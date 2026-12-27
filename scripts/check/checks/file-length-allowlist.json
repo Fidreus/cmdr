@@ -257,10 +257,6 @@
       "lines": 885,
       "reason": "The Windows disk's one `impl Volume` block, which Rust needs in one place, plus the constructors and the one crossing (`locate`) every method starts with. The bodies that change the disk are in `local_windows/mutations.rs`, and links, paths, renames, conflict scans, and write access have files of their own; what's left are reads of a few lines each and the docs saying what each method promises on Windows."
     },
-    "crates/cmdr-mtp/src/connection/mod.rs": {
-      "lines": 1204,
-      "reason": "TODO: split; the file even carries a comment listing which impl blocks live in submodules, and two more belong there. Move `connect` with `resolve_device_location_id`, `open_device`, `probe_write_capability`, and `get_storages` (roughly 400 lines, one device-open conversation end to end) to `connect.rs`, and the storage-level handlers `handle_storage_added`, `handle_storage_removed`, `invalidate_storage_cache`, and `get_live_storage_space` (roughly 230) to `storage_ops.rs`. That leaves the vocabulary (`MtpDisconnectReason`, `DeviceWatch`, `MtpObjectInfo`, `ConnectedDeviceInfo`, `DeviceEntry`), the `MtpConnectionManager` struct, the priority-gate accessors, `disconnect`, and the small path and icon helpers at roughly 500 lines."
-    },
     "crates/cmdr-network/src/manual_servers.rs": {
       "lines": 804,
       "reason": "TODO: address parsing (`parse_server_address`, `parse_smb_url`, `extract_protocol`, `validate_host`, `parse_port`, `is_ip_address`) is its own concern. Moved into `manual_server_address.rs`, this file keeps the store and the discovery wiring and falls well under 800."

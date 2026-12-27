@@ -10,10 +10,11 @@ use std::sync::Arc;
 
 use cmdr_fs::volume::host::VolumeHost;
 
+use super::connect::resolve_device_location_id;
 use super::storage_path::storage_path;
 use super::{
     ConnectedDeviceInfo, MtpConnectionManager, MtpDisconnectReason, MtpObjectInfo, MtpVolumeRegistrar, events,
-    get_mtp_icon_id, resolve_device_location_id,
+    get_mtp_icon_id,
 };
 
 fn detached_manager() -> Arc<MtpConnectionManager> {

@@ -390,8 +390,11 @@
     "crates/cmdr-menu/src/ids.rs": {
       "outsideSeam": 2
     },
+    "crates/cmdr-mtp/src/connection/connect.rs": {
+      "outsideSeam": 3
+    },
     "crates/cmdr-mtp/src/connection/mod.rs": {
-      "outsideSeam": 4
+      "outsideSeam": 1
     },
     "crates/cmdr-multi-rename/src/names_file.rs": {
       "outsideSeam": 7

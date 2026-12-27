@@ -16,8 +16,9 @@
     "crates/cmdr-mtp/src/connection/directory_ops.rs": 2,
     "crates/cmdr-mtp/src/connection/file_ops.rs": 3,
     "crates/cmdr-mtp/src/connection/handle_resolver.rs": 2,
-    "crates/cmdr-mtp/src/connection/mod.rs": 4,
+    "crates/cmdr-mtp/src/connection/mod.rs": 2,
     "crates/cmdr-mtp/src/connection/mutation_ops.rs": 4,
+    "crates/cmdr-mtp/src/connection/storage_ops.rs": 2,
     "crates/cmdr-network/src/smb_cache.rs": 3,
     "crates/cmdr-smb/src/volume/reconnect.rs": 2,
     "crates/cmdr-smb/src/volume/volume_impl.rs": 1

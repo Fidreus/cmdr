@@ -256,7 +256,7 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   `b2`, `wasabi`, `hetzner`, `gcs`, `digitalocean`, `other`: `S3Provider::kind_name`), a fixed preset name. No endpoint, key, bucket, or region.
   The connection events go through the `AnalyticsSink` seam rather than `capture` directly, since the backend crates
   can't see `tauri` (`volume_sink.rs`).
-- `mtp_connected` (backend, `crates/cmdr-mtp/src/connection/mod.rs` `connect`): no device/product props.
+- `mtp_connected` (backend, `crates/cmdr-mtp/src/connection/connect.rs`): no device/product props.
 - `adb_connected` (backend, `crates/cmdr-adb/src/volume/mod.rs`): no serial/model/Android-version props. Rides the
   same `AnalyticsSink` seam as the other two crate-side connection events.
 - `tag_toggled` (backend, `crates/cmdr-file-tools/src/tags_io.rs` `toggle_colors`, at its single exit): `action` (`applied` / `removed`),
