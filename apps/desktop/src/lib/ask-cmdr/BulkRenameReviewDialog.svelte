@@ -2,7 +2,6 @@
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import { mayBeToolRaised } from '#lib/ui/tool-raised.js'
     import Button from '#lib/ui/Button.svelte'
-    import TextInput from '#lib/ui/TextInput.svelte'
     import Icon from '#lib/ui/Icon.svelte'
     import Checkbox from '#lib/ui/Checkbox.svelte'
     import ColumnList from '#lib/ui/ColumnList.svelte'
@@ -14,10 +13,7 @@
     } from '#lib/ui/column-list-types.js'
     import { claimKey } from '#lib/shortcuts/claim-key.js'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { formatInteger } from '#lib/intl/number-format.js'
     import {
-        mediaIndexDropThumbnailTokens,
-        mediaIndexThumbnailToken,
         onBulkRenameCheckProgress,
         onDirectoryDiff,
     } from '#lib/tauri-commands/index.js'
@@ -26,11 +22,10 @@
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import { openFileViewer } from '#lib/file-viewer/open-viewer.js'
     import PictureTile from '#lib/file-explorer/selection/PictureTile.svelte'
-    import type { ImageThumbnail } from '#lib/ipc/bindings.js'
-    import { evidenceSourceLabel } from './ask-cmdr-labels'
     import { parentOf, toCanonical } from '#lib/path/canonical.js'
-    import { coverageStrength } from './rename-evidence-coverage'
-    import { nameProvenance } from './rename-name-provenance'
+    import { createRenameThumbnails, withoutKeys } from './bulk-rename-thumbnails.svelte'
+    import BulkRenameNameCell from './BulkRenameNameCell.svelte'
+    import BulkRenameEvidenceCell from './BulkRenameEvidenceCell.svelte'
     import BulkRenameReviewStatus from './BulkRenameReviewStatus.svelte'
     import { uncheckedRowCount } from './rename-review-status'
     import {
@@ -195,74 +190,12 @@
     // neutral glyph and stays fully reviewable, and so does one that's only in the cloud, which
     // shows the cloud badge rather than download.
 
-    /** `rowId` → what the backend can show for the row's file. */
-    let thumbnails = $state<Record<string, ImageThumbnail>>({})
-    /** `rowId` → the token minted for it, so exactly the rows that leave get theirs dropped. */
-    let mintedTokens: Record<string, string> = {}
-    /** Monotonic id, so a late mint for a closed review can't install or leak tokens. */
-    let thumbnailSeq = 0
+    const thumbnails = createRenameThumbnails((rowIds) => {
+        // A draft belongs to the row it was typed on, and that row is gone.
+        nameDrafts = withoutKeys(nameDrafts, rowIds)
+    })
     /** The row whose preview button holds focus, so the whole row reads as focused. */
     let focusedRowId = $state<string | null>(null)
-
-    async function dropTokens(tokens: string[]): Promise<void> {
-        if (tokens.length === 0) return
-        await mediaIndexDropThumbnailTokens(tokens).catch(() => {
-            // Best-effort: a failed drop only risks a stale map entry, never correctness.
-        })
-    }
-
-    /** Everything minted so far, for a closing review. */
-    async function releaseThumbnails(): Promise<void> {
-        const toDrop = Object.values(mintedTokens)
-        mintedTokens = {}
-        await dropTokens(toDrop)
-    }
-
-    /**
-     * Mint what the review gained and drop what it lost.
-     *
-     * Incremental rather than a fresh pass per batch: a job's later batches must not re-mint
-     * the rows the user is already looking at, and a token has no window-close choke point, so
-     * a row that leaves owes its token back right then.
-     */
-    async function syncThumbnails(rows: Array<{ rowId: string; sourcePath: string }>, seq: number): Promise<void> {
-        const present: Record<string, true> = {}
-        for (const row of rows) present[row.rowId] = true
-        const gone = Object.keys(thumbnails).filter((rowId) => !(rowId in present))
-        if (gone.length > 0) {
-            const toDrop = gone.filter((rowId) => rowId in mintedTokens).map((rowId) => mintedTokens[rowId])
-            mintedTokens = withoutKeys(mintedTokens, gone)
-            thumbnails = withoutKeys(thumbnails, gone)
-            // A draft belongs to the row it was typed on, and that row is gone.
-            nameDrafts = withoutKeys(nameDrafts, gone)
-            void dropTokens(toDrop)
-        }
-        const minted: Record<string, string> = {}
-        const answers: Record<string, ImageThumbnail> = {}
-        await Promise.all(
-            rows
-                .filter((row) => !(row.rowId in mintedTokens))
-                .map(async (row) => {
-                    try {
-                        const answer = await mediaIndexThumbnailToken(row.sourcePath)
-                        if (answer.type === 'picture') minted[row.rowId] = answer.token
-                        answers[row.rowId] = answer
-                    } catch {
-                        // No answer → the row falls back to the neutral glyph.
-                    }
-                }),
-        )
-        if (seq !== thumbnailSeq) {
-            void dropTokens(Object.values(minted))
-            return
-        }
-        mintedTokens = { ...mintedTokens, ...minted }
-        thumbnails = { ...thumbnails, ...answers }
-    }
-
-    function withoutKeys<T>(source: Record<string, T>, keys: string[]): Record<string, T> {
-        return Object.fromEntries(Object.entries(source).filter(([key]) => !keys.includes(key)))
-    }
 
     // One pass per change to the SET of batches on show (the token map has no window-close
     // choke point, so a missed drop leaks path mappings). Depends on the proposal ids ALONE:
@@ -270,10 +203,9 @@
     // would re-mint every token each time.
     $effect(() => {
         const key = proposals.map((proposal) => proposal.proposalId).join('\n')
-        const seq = ++thumbnailSeq
         if (key === '') {
             nameDrafts = {}
-            void releaseThumbnails()
+            thumbnails.release()
             return
         }
         const rows = untrack(() =>
@@ -281,13 +213,14 @@
                 proposal.rows.map((row) => ({ rowId: row.rowId, sourcePath: row.sourcePath })),
             ),
         )
-        // Untracked: it reads and writes `thumbnails`, which would re-run this pass forever.
-        untrack(() => void syncThumbnails(rows, seq))
+        // Untracked: it reads and writes the thumbnail state, which would re-run this pass forever.
+        untrack(() => {
+            thumbnails.show(rows)
+        })
     })
 
     onDestroy(() => {
-        thumbnailSeq += 1
-        void releaseThumbnails()
+        thumbnails.release()
     })
 
     let list = $state<ColumnListApi>()
@@ -435,7 +368,7 @@
         >
             <PictureTile
                 path={row.sourcePath}
-                thumbnail={thumbnails[row.rowId]}
+                thumbnail={thumbnails.byRow[row.rowId]}
                 iconSize={22}
                 badgeId={`cloud-badge-${row.rowId}`}
             >
@@ -468,176 +401,26 @@
     {@const file = fileOf(item)}
     {#if file}
         {@const row = file.row}
-        {@const hasBadges =
-            row.warnings.includes('extensionChanged') ||
-            row.warnings.includes('cycle') ||
-            row.warnings.includes('notPortable') ||
-            row.blockedReason === 'targetExists' ||
-            row.blockedReason === 'sourceMissing' ||
-            row.blockedReason === 'nameNotAllowed'}
-        {@const provenance = nameProvenance(row)}
-        {@const keptName = provenance === 'nameKept'}
-        {@const provenanceLabel = keptName
-            ? tString('askCmdr.renameReview.nameKeptTooltip')
-            : tString('askCmdr.renameReview.nothingReadTooltip')}
-        <span class="name" class:is-blocked={row.blockedReason}>
-            <!-- Editable, so a wrong name can be corrected in place instead of abandoned. The
-                 value is one-way from the server: the field is the edit buffer, and a commit
-                 puts back whatever the backend accepted. -->
-            <TextInput
-                variant="chromeless"
-                radius="sm"
-                spellcheck="false"
-                autocomplete="off"
-                data-row-id={row.rowId}
-                value={draftName(row)}
-                invalid={row.nameRejected}
-                ariaLabel={tString('askCmdr.renameReview.editName', { name: row.sourceName })}
-                oninput={(event: Event) => {
-                    onNameInput(event, row.rowId)
-                }}
-                onkeydown={(event: KeyboardEvent) => {
-                    onNameKeydown(event, file.proposalId, row.rowId)
-                }}
-                onblur={() => {
-                    commitName(file.proposalId, row.rowId)
-                }}
-            />
-            {#if row.nameRejected}
-                <small class="rejected type-small" role="status">{tString('askCmdr.renameReview.nameRejected')}</small>
-            {/if}
-            {#if provenance === 'nothingRead' || provenance === 'nameKept'}
-                <!-- Scannable per row, not only inferable from the evidence column: this is the
-                     state the "keep a neutral name" path lands in, and it must keep saying
-                     nothing inside the file was read. -->
-                <span class="badges">
-                    <span
-                        class="quiet-badge focus-ring type-small"
-                        data-name-provenance={provenance}
-                        tabindex="0"
-                        aria-label={provenanceLabel}
-                        use:tooltip={provenanceLabel}
-                        >{keptName
-                            ? tString('askCmdr.renameReview.nameKeptBadge')
-                            : tString('askCmdr.renameReview.nothingReadBadge')}</span
-                    >
-                </span>
-            {/if}
-            {#if hasBadges}
-                <span class="badges">
-                    {#if row.warnings.includes('extensionChanged')}
-                        <span
-                            class="warning-badge type-small"
-                            data-rename-warning="extensionChanged"
-                            tabindex="0"
-                            aria-label={tString('askCmdr.renameReview.extensionTooltip')}
-                            use:tooltip={tString('askCmdr.renameReview.extensionTooltip')}
-                            >{tString('askCmdr.renameReview.extensionBadge')}</span
-                        >
-                    {/if}
-                    {#if row.warnings.includes('cycle')}
-                        <span
-                            class="warning-badge type-small"
-                            data-rename-warning="cycle"
-                            tabindex="0"
-                            aria-label={tString('askCmdr.renameReview.cycleTooltip')}
-                            use:tooltip={tString('askCmdr.renameReview.cycleTooltip')}
-                            >{tString('askCmdr.renameReview.cycleBadge')}</span
-                        >
-                    {/if}
-                    {#if row.warnings.includes('notPortable')}
-                        <span
-                            class="warning-badge type-small"
-                            data-rename-warning="notPortable"
-                            tabindex="0"
-                            aria-label={tString('askCmdr.renameReview.notPortableTooltip')}
-                            use:tooltip={tString('askCmdr.renameReview.notPortableTooltip')}
-                            >{tString('askCmdr.renameReview.notPortableBadge')}</span
-                        >
-                    {/if}
-                    {#if row.blockedReason === 'nameNotAllowed'}
-                        <span
-                            class="danger-badge type-small"
-                            data-warning="name-not-allowed"
-                            tabindex="0"
-                            aria-label={tString('askCmdr.renameReview.nameNotAllowedTooltip')}
-                            use:tooltip={tString('askCmdr.renameReview.nameNotAllowedTooltip')}
-                            >{tString('askCmdr.renameReview.nameNotAllowedBadge')}</span
-                        >
-                    {/if}
-                    {#if row.blockedReason === 'targetExists'}
-                        <span
-                            class="danger-badge type-small"
-                            data-warning="overwrite"
-                            tabindex="0"
-                            aria-label={tString('askCmdr.renameReview.overwriteTooltip')}
-                            use:tooltip={tString('askCmdr.renameReview.overwriteTooltip')}
-                            >{tString('askCmdr.renameReview.overwriteBadge')}</span
-                        >
-                    {/if}
-                    {#if row.blockedReason === 'sourceMissing'}
-                        <span
-                            class="danger-badge type-small"
-                            data-warning="source-missing"
-                            tabindex="0"
-                            aria-label={tString('askCmdr.renameReview.sourceMissingTooltip')}
-                            use:tooltip={tString('askCmdr.renameReview.sourceMissingTooltip')}
-                            >{tString('askCmdr.renameReview.sourceMissingBadge')}</span
-                        >
-                    {/if}
-                </span>
-            {/if}
-            {#if row.blockedReason}
-                <small class="type-small">{tString('askCmdr.renameReview.blocked')}</small>
-            {/if}
-        </span>
+        <BulkRenameNameCell
+            {row}
+            value={draftName(row)}
+            oninput={(event: Event) => {
+                onNameInput(event, row.rowId)
+            }}
+            onkeydown={(event: KeyboardEvent) => {
+                onNameKeydown(event, file.proposalId, row.rowId)
+            }}
+            onblur={() => {
+                commitName(file.proposalId, row.rowId)
+            }}
+        />
     {/if}
 {/snippet}
 
 {#snippet whyCell({ row: item }: ColumnListCellContext<ListRow>)}
     {@const file = fileOf(item)}
     {#if file}
-        {@const row = file.row}
-        <!-- Evidence and the text Cmdr read in the image are both untrusted text, so they render
-             as plain text (Svelte escapes it), never `{@html}`. -->
-        <span class="why" class:is-blocked={row.blockedReason} data-evidence-source={row.evidence.source}>
-            <span class="evidence-source type-caption">{evidenceSourceLabel(row.evidence.source)}</span>
-            {#if row.coverage}
-                {@const coverage = row.coverage}
-                {@const strength = coverageStrength(coverage)}
-                <!-- The quote inside the line it came from: a bare quote made a sliver of a page
-                     of OCR look as strong as a decisive match. -->
-                <span class="evidence-detail"
-                    >{#if coverage.trimmedBefore}…{/if}{coverage.contextBefore}<mark>{coverage.matchedText}</mark
-                    >{coverage.contextAfter}{#if coverage.trimmedAfter}…{/if}</span
-                >
-                <span class="coverage type-hint" data-coverage={strength}>
-                    {#if strength === 'thin'}
-                        <!-- `role="img"`: the marker's meaning IS the icon, so its label can't
-                             come from text content the way a badge's does. -->
-                        <span
-                            class="coverage-warning focus-ring"
-                            data-coverage-warning="thin"
-                            role="img"
-                            tabindex="0"
-                            aria-label={tString('askCmdr.renameReview.coverageThin')}
-                            use:tooltip={tString('askCmdr.renameReview.coverageThin')}
-                            ><Icon name="triangle-alert" size={12} aria-hidden="true" /></span
-                        >
-                    {/if}
-                    {tString('askCmdr.renameReview.coverage', {
-                        matchedText: formatInteger(coverage.matchedChars),
-                        matched: coverage.matchedChars,
-                        totalText: formatInteger(coverage.deliveredChars),
-                        total: coverage.deliveredChars,
-                    })}
-                </span>
-            {:else if row.evidence.detail}
-                <!-- A user-typed name carries no detail at all: the label above IS the whole
-                     answer. -->
-                <span class="evidence-detail">{row.evidence.detail}</span>
-            {/if}
-        </span>
+        <BulkRenameEvidenceCell row={file.row} />
     {/if}
 {/snippet}
 
@@ -793,108 +576,7 @@
         display: block;
     }
 
-    /* The proposed name is a field, not a label: correcting a wrong name in place is the point.
-       `chromeless` keeps 50 rows from reading as a form; the primitive owns the rest. */
-    .name,
-    .why {
-        display: block;
-        padding-block: var(--spacing-xs);
-        white-space: normal;
-    }
-
-    .name :global(.text-field) {
-        width: 100%;
-    }
-
-    .rejected {
-        color: var(--color-error-text);
-    }
-
-    .name .badges {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--spacing-xs);
-        margin-top: var(--spacing-xs);
-    }
-
     .is-blocked {
         color: var(--color-text-secondary);
-    }
-
-    /* Why this name: a quiet caption naming the source, then the quote or note under it.
-       The caption is what keeps a metadata-only name from reading as content-derived. */
-    .evidence-source {
-        display: block;
-    }
-
-    /* A long quote wraps rather than stretching the column, and an unbroken string can't
-       push out of the list. The backend caps the detail, so the four-line clamp is a floor
-       against a squeezed column, not a routine truncation. */
-    .evidence-detail {
-        display: -webkit-box;
-        margin-top: var(--spacing-xxs);
-        overflow: hidden;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 4;
-        line-clamp: 4;
-    }
-
-    /* The matched span, so the eye lands on the quote and reads the surrounding line as
-       context rather than as part of it. */
-    .evidence-detail mark {
-        background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
-        border-radius: var(--radius-sm);
-        padding: 0 var(--spacing-xxs);
-    }
-
-    /* How much of the image's text the quote covers. A thin match takes the warning tone AND
-       a marker, so it doesn't rely on color alone. */
-    .coverage {
-        display: flex;
-        align-items: center;
-        gap: var(--spacing-xxs);
-        margin-top: var(--spacing-xxs);
-    }
-
-    .coverage[data-coverage='thin'] {
-        color: var(--color-warning-text);
-    }
-
-    .coverage-warning {
-        display: inline-flex;
-        border-radius: var(--radius-sm);
-    }
-
-    small {
-        display: block;
-        margin-top: var(--spacing-xxs);
-    }
-
-    .warning-badge,
-    .danger-badge,
-    .quiet-badge {
-        display: inline-flex;
-        width: fit-content;
-        padding: 0 var(--spacing-xs);
-        border-radius: var(--radius-sm);
-        white-space: nowrap;
-    }
-
-    /* "Nothing was read inside this file" is a limit to notice, not a problem to fix, so it
-       takes the quiet tone rather than the warning one. It still says so on every such row. */
-    .quiet-badge {
-        color: var(--color-text-secondary);
-        background: var(--color-bg-tertiary);
-    }
-
-    .warning-badge {
-        color: var(--color-warning-text);
-        background: var(--color-warning-bg);
-    }
-
-    .danger-badge {
-        color: var(--color-error-text);
-        background: var(--color-error-bg);
     }
 </style>

@@ -99,6 +99,8 @@ vi.mock('#lib/file-viewer/open-viewer.js', () => ({
 }))
 
 import BulkRenameReviewDialog from './BulkRenameReviewDialog.svelte'
+import BulkRenameEvidenceCell from './BulkRenameEvidenceCell.svelte'
+import BulkRenameNameCell from './BulkRenameNameCell.svelte'
 import type { ImageThumbnail } from '#lib/ipc/bindings.js'
 
 function row(overrides: Partial<BulkRenameReviewRow> = {}): BulkRenameReviewRow {
@@ -868,5 +870,55 @@ describe('BulkRenameReviewDialog', () => {
     await tick()
 
     expect(requiredButton(target, 'button[aria-label="Rename 0 files"]').disabled).toBe(true)
+  })
+})
+
+describe('the rename review cells', () => {
+  it('a name with every badge has no a11y violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mounted = mount(BulkRenameNameCell, {
+      target,
+      props: {
+        row: row({
+          warnings: ['extensionChanged', 'cycle', 'notPortable'],
+          blockedReason: 'nameNotAllowed',
+          nameRejected: true,
+          evidence: { source: 'metadata', detail: 'Taken 2026-07-20' },
+        }),
+        value: 'after-one.png',
+        oninput: () => {},
+        onkeydown: () => {},
+        onblur: () => {},
+      },
+    })
+    await tick()
+    expect(target.querySelectorAll('[data-rename-warning], [data-warning], [data-name-provenance]')).toHaveLength(5)
+    await expectNoA11yViolations(target)
+  })
+
+  it('a thin quote says so without a11y violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mounted = mount(BulkRenameEvidenceCell, {
+      target,
+      props: {
+        row: row({
+          coverage: {
+            matchOffset: 8,
+            matchedChars: 4,
+            deliveredChars: 4000,
+            matchedText: '4021',
+            contextBefore: 'Invoice ',
+            contextAfter: ' total',
+            trimmedBefore: true,
+            trimmedAfter: true,
+          },
+        }),
+      },
+    })
+    await tick()
+    requiredElement(target, '[data-coverage-warning="thin"]')
+    await expectNoA11yViolations(target)
   })
 })

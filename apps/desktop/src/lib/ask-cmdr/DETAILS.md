@@ -812,6 +812,9 @@ screen, and a row that leaves the review owes its token back right then (the tok
 
 ## Rename review apply
 
+The dialog's two wordy cells are components of their own: `BulkRenameNameCell.svelte` (the field and its badges) and
+`BulkRenameEvidenceCell.svelte` (why this name). Both only render a row; the drafts and the commit stay in the dialog.
+
 `BulkRenameReviewDialog` owns the user's allow/deny decisions. Its Apply action sends only the staged proposal id and
 the currently allowed row ids to `apply_bulk_rename`; it cannot supply a path, destination name, fingerprint, or
 approval from the model. The backend requires that exact subset to have passed the latest preflight, rechecks it if the
@@ -997,10 +1000,10 @@ move it: the highlight marks the row Space acts on.
 - **Thumbnails reuse the viewer's `cmdr-media://` preview scheme** through `mediaIndexThumbnailToken` and `PictureTile`,
   the same path `lib/search/ImageSearchResults.svelte` takes. They do NOT depend on media-index enrichment: the token is
   minted from a magic-byte classification of the file itself, so a never-indexed image still previews.
-- **The dialog owns the token lifecycle.** The backend token map has no window-close choke point, so a missed drop leaks
-  path mappings for the session. One mint pass per proposal; every token dropped when the review closes, when another
-  proposal replaces it, or on unmount. A monotonic sequence number discards a late mint for a closed review (and drops
-  what it minted).
+- **The dialog owns the token lifecycle** (`bulk-rename-thumbnails.svelte.ts`, which it drives). The backend token map
+  has no window-close choke point, so a missed drop leaks path mappings for the session. One mint pass per proposal;
+  every token dropped when the review closes, when another proposal replaces it, or on unmount. A monotonic sequence
+  number discards a late mint for a closed review (and drops what it minted).
 - **The mint effect depends on the proposal id ALONE**, and the pass it starts runs under `untrack`: it reads and writes
   `thumbnails`, so a tracked one would re-run itself forever. Preflight mutates rows in place on every recheck, so
   reading the rows reactively there would re-mint 50 tokens per watcher event; the row ids and paths are read through
