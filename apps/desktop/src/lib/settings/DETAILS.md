@@ -55,6 +55,11 @@ One deliberate wrinkle: `whatsNew.lastSeenVersion` has `section: ['Advanced']` b
 byte-for-byte identical. It's a hidden state flag, so it renders on the Advanced page regardless of which file it's
 authored in.
 
+`types.ts` holds what a setting is (`SettingDefinition`, its authored `SettingDefinitionSource`, `SettingsValues`) and
+re-exports the rest: the value unions (`setting-value-types.ts`), a duration's units (`duration-setting.ts`), and what
+the search indexes (`search-entry-types.ts`). ❗ `SettingsValues` stays in `types.ts`, which a Rust test embeds for its
+ids (`apps/desktop/src-tauri/src/error_reporter/triage_settings.rs`).
+
 Each entry is authored as a `SettingDefinitionSource` (in `types.ts`) carrying:
 
 - `id`: Unique key (e.g., `appearance.uiDensity`)
@@ -712,7 +717,7 @@ Every settings page renders things no setting models: "Clear index", "Open log f
 license". The registry was search's only source, so those rows were unfindable, and a card gated on `anyVisible(...)`
 couldn't know to show for one — searching "index size" produced a blank pane.
 
-A `SearchableRow` (`types.ts`) gives such a row a searchable identity without modelling it as a setting:
+A `SearchableRow` (`search-entry-types.ts`) gives such a row a searchable identity without modelling it as a setting:
 
 - **Shape**: a `row:`-prefixed `id`, the hosting page's `section`, the `labelKey` the row already renders, an optional
   `cardKey` (the key its `SectionCard` title displays), `keywordsKey`, and `terms`. No `SettingsValues` key, no default,

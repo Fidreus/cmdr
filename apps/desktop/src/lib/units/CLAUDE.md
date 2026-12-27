@@ -54,7 +54,7 @@ code-side rate formatter that bakes in the noun: `'files/s'` once shipped Englis
 - **Decimals and separators follow the active locale** via `#lib/intl`'s `getNumberFormatter`, in EVERY unit. ❌ Never
   `toFixed`, which always emits an ASCII dot and once put "2.3 files/s" beside a pane reading "250,00 MB". The
   value↔unit ASCII space is added by us, never by Intl.
-- **`settings/types.ts::formatDurationSetting(ms)` is a deliberate second duration formatter** for a duration SETTING's
-  stored value ("500ms" / "5min"). Don't merge them.
+- **`settings/duration-setting.ts::formatDurationSetting(ms)` is a deliberate second duration formatter** for a duration
+  SETTING's stored value ("500ms" / "5min"). Don't merge them.
 
 Rationale, the speed/ETA definitions, and the type-safety decision: `DETAILS.md`.

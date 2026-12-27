@@ -8,14 +8,48 @@ import type { EnterAction } from '#lib/file-explorer/pane/opening/archive-enter-
 import type { Capability } from '#lib/platform/index.js'
 import type { CommandId } from '#lib/commands/command-ids.js'
 import type { MenuBarChoice } from '#lib/ui/command-menu/menu-layout.js'
+import type { DurationUnit } from './duration-setting'
+import type { SearchKeywordsKey } from './search-entry-types'
+import type {
+  UiDensity,
+  FileSizeFormat,
+  FileSizeUnit,
+  DateTimeFormat,
+  ThemeMode,
+  FullDiskAccessChoice,
+  ExtensionChangePolicy,
+  PasteClipboardAsFileMode,
+  OsJunkFilesPolicy,
+  DefaultConflictPolicy,
+  DirectorySortMode,
+  TypeToJumpMode,
+  SizeDisplayMode,
+  BriefColumnWidthMode,
+  AppColor,
+  SizeColorsPalette,
+  DateColorsPalette,
+  VolumeTintColor,
+  MediaIndexScope,
+  DownloadsNotificationsMode,
+  LowDiskSpaceNotificationsMode,
+  AiProvider,
+  AiLocalContextSize,
+  AskCmdrToolGroupsOnAnswer,
+  SyncNoTrashTarget,
+  AskCmdrChatMemorySize,
+  AskCmdrSpendPause,
+  LanguageSetting,
+} from './setting-value-types'
+
+export * from './duration-setting'
+export * from './search-entry-types'
+export * from './setting-value-types'
 
 // ============================================================================
 // Core Types
 // ============================================================================
 
 export type SettingType = 'boolean' | 'number' | 'string' | 'enum' | 'duration' | 'string-array'
-
-export type DurationUnit = 'ms' | 's' | 'min' | 'h' | 'd'
 
 export interface EnumOption {
   value: string | number
@@ -37,9 +71,6 @@ export interface EnumOption {
 // receiving a rendered string with no call-site change. Keys are typed
 // `MessageKey` so a typo is a compile error and `keys.gen.ts` stays the contract.
 // ============================================================================
-
-/** A catalog key holding a comma-separated list of Settings search keywords. */
-export type SearchKeywordsKey = Extract<MessageKey, `settings.${string}.keywords`>
 
 /** An enum option as authored in the registry: a value plus message keys. */
 export interface EnumOptionSource {
@@ -100,75 +131,6 @@ export interface SettingDefinitionSource extends Omit<
   /** i18n KEY for the in-page SectionCard group title this setting belongs to. Resolved to `card`. */
   cardKey?: MessageKey
   constraints?: SettingConstraintsSource
-}
-
-// ============================================================================
-// Searchable rows (things the Settings search must find that aren't settings)
-//
-// A `SearchableRow` gives a non-setting row ("Clear index", "Open log file",
-// "Get a license") a searchable identity WITHOUT modelling it as a setting: no
-// `SettingsValues` key, no default, nothing read or written. Declarations live
-// in a `<Component>.rows.ts` beside the markup they describe, aggregated by
-// `sections/searchable-rows.ts`; a row NEVER decides what renders.
-//
-// The rationale and the guardrails: `DETAILS.md` § "Searchable rows".
-// ============================================================================
-
-/**
- * A searchable row's id. The `row:` prefix is what keeps row ids out of
- * `SettingId`'s space; `NoRowPrefixedSettingId` (in `searchable-rows.test.ts`)
- * fails to compile if a `SettingsValues` key ever takes the prefix, and
- * `settingAnchorId(SettingId)` rejects a row id for the same reason.
- */
-export type SearchableRowId = `row:${string}`
-
-/** A non-setting row, as authored in its section's `<Component>.rows.ts`. */
-export interface SearchableRow {
-  id: SearchableRowId
-  /**
-   * MUST equal the hosting page's section, or the row lands outside that page's
-   * section-scoped match set and the page comes up blank on a hit.
-   */
-  section: string[]
-  /** The SAME key the row's rendered label displays, so a hit matches what the user reads. */
-  labelKey: MessageKey
-  /** i18n KEY of the `SectionCard` title the row sits in (the key that card renders). */
-  cardKey?: MessageKey
-  /** See `SettingDefinition.keywordsKey`. */
-  keywordsKey?: SearchKeywordsKey
-  /** See `SettingDefinition.terms`. */
-  terms?: string[]
-  /**
-   * The row renders only where this capability holds (`hasCapability`, `#lib/platform`),
-   * so it joins the search index only there. Elsewhere a hit would land on a page with
-   * nothing to show for it.
-   */
-  needsCapability?: Capability
-}
-
-/**
- * One entry in the Settings search index: a setting or a searchable row.
- * `SettingDefinition` satisfies this structurally, so merging the two sources is
- * a concatenation.
- */
-export interface SearchableEntry {
-  id: string
-  section: string[]
-  label: string
-  description: string
-  /** See `SettingDefinition.summary`. */
-  summary?: string
-  card?: string
-  /** The keys behind `label` / `card`, so search can index them in another language (the English fallback). */
-  labelKey: MessageKey
-  cardKey?: MessageKey
-  /** See `SettingDefinition.keywordsKey` / `.terms`. */
-  keywordsKey?: SearchKeywordsKey
-  terms?: string[]
-  /** See `SettingDefinition.liveTerms`. */
-  liveTerms?: () => readonly string[]
-  /** See `SettingDefinition.searchAllLocales`. */
-  searchAllLocales?: true
 }
 
 export interface SettingConstraints {
@@ -331,129 +293,6 @@ export interface SettingDefinition {
 // ============================================================================
 // Setting Value Types (for type-safe access)
 // ============================================================================
-
-export type UiDensity = 'compact' | 'comfortable' | 'spacious'
-export type FileSizeFormat = 'binary' | 'si'
-/** How file sizes are displayed: `dynamic` picks the friendliest unit per file; the others force a fixed unit; `bytes` shows raw byte triads. */
-export type FileSizeUnit = 'dynamic' | 'bytes' | 'kB' | 'MB' | 'GB'
-export type DateTimeFormat = 'system' | 'iso' | 'short' | 'custom'
-export type ThemeMode = 'light' | 'dark' | 'system'
-/**
- * The user's answer to the Full Disk Access step: `allow` if they clicked "Open System
- * Settings" (presumably granted), `deny` if they declined, `unanswered` while the question
- * is still open.
- *
- * ❗ `unanswered` does NOT mean "we haven't asked". The wizard opens on the FDA step at
- * every launch while it holds, so someone can meet the question daily for a week and still
- * be here. It was called `notAskedYet`, and that name cost real triage time.
- *
- * Rust reads the persisted value at startup (`settings/loader.rs`), so the three tokens are
- * a wire contract, not just a frontend enum. Schema migration 6 renames the old token on
- * disk; the Rust side keeps a serde alias for it, since it reads the file first.
- */
-export type FullDiskAccessChoice = 'allow' | 'deny' | 'unanswered'
-export type ExtensionChangePolicy = 'yes' | 'no' | 'ask'
-/** What ⌘V does in a pane when the clipboard holds no file URLs but has pasteable content (text, image, PDF). */
-export type PasteClipboardAsFileMode = 'doNothing' | 'createFile' | 'createFileAndRename'
-/**
- * Whether copy, move, and compress leave OS junk files out
- * (#314): the default the dialog's toggle starts from, or `ask` to start it off with a
- * "Don't ask again" link. The backend matches the names (`cmdr_fs::os_junk_files`).
- */
-export type OsJunkFilesPolicy = 'include' | 'skip' | 'ask'
-/**
- * The policy the copy/move dialog's "files already exist" radios start on: the
- * dialog's own five choices, spelled as the wire `ConflictResolution` values
- * (`stop` = ask later). `rename` stays out: the dialog doesn't offer it upfront.
- */
-export type DefaultConflictPolicy = 'stop' | 'skip' | 'overwrite' | 'overwrite_smaller' | 'overwrite_older'
-export type DirectorySortMode = 'likeFiles' | 'alwaysByName'
-/** What typing a letter in a pane does: jump the cursor, or narrow the list (quick filter). */
-export type TypeToJumpMode = 'jump' | 'filter'
-/**
- * What a listing's comparator is told (the Rust `DirectorySortMode`): the "Sort folders"
- * choice while "Show folders first" is on, else `mixedWithFiles`. `getDirectorySortMode()` folds
- * the two settings into it; it's never stored.
- */
-export type ListingDirectorySortMode = DirectorySortMode | 'mixedWithFiles'
-export type SizeDisplayMode = 'smart' | 'logical' | 'physical'
-export type BriefColumnWidthMode = 'paneWidth' | 'limited'
-export type AppColor = 'system' | 'cmdr-gold'
-export type SizeColorsPalette = 'none' | 'app' | 'rainbow'
-export type DateColorsPalette = 'none' | 'app' | 'wilting'
-export type VolumeTintColor =
-  | 'none'
-  | 'red'
-  | 'orange'
-  | 'amber'
-  | 'lime'
-  | 'green'
-  | 'teal'
-  | 'cyan'
-  | 'blue'
-  | 'indigo'
-  | 'purple'
-  | 'pink'
-  | 'brown'
-/** Ordered list of selectable tints (excludes 'none'), as shown in the picker. */
-export const VOLUME_TINT_COLORS: readonly Exclude<VolumeTintColor, 'none'>[] = [
-  'red',
-  'orange',
-  'amber',
-  'lime',
-  'green',
-  'teal',
-  'cyan',
-  'blue',
-  'indigo',
-  'purple',
-  'pink',
-  'brown',
-] as const
-/**
- * Which folders image indexing may cover: only the ones the user chose, or those plus every
- * folder above the importance threshold. Mirrors the backend `media_index::gate::IndexScope`
- * tokens.
- */
-export type MediaIndexScope = 'chosen' | 'importance'
-
-export type DownloadsNotificationsMode = 'in-app' | 'macos' | 'both' | 'neither'
-export type LowDiskSpaceNotificationsMode = 'in-app' | 'macos' | 'off'
-
-export type AiProvider = 'off' | 'cloud' | 'local'
-/**
- * The local llama-server context window. Starts at 32,768: below that, one Ask Cmdr turn
- * cannot fit its own prefix plus a paged tool result
- * (`cmdr_agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS`). A smaller stored size from an earlier
- * build no longer validates, so it reads as the 32,768 default.
- */
-export type AiLocalContextSize = '32768' | '65536' | '131072' | '262144'
-
-/**
- * How much of an Ask Cmdr thread one message may carry. `'auto'` follows the model's known
- * window; a preset overrides it and is honoured as given (the section warns when it is
- * larger than the window Cmdr believes the model has).
- */
-export type AskCmdrToolGroupsOnAnswer = 'collapse' | 'keep'
-
-/** What Synchronize folders does with a delete on a side that has no trash: delete for good, or
- *  move it into `.cmdr-sync/deleted/<date time>/` on that side. */
-export type SyncNoTrashTarget = 'deletePermanently' | 'keepInDatedFolder'
-export type AskCmdrChatMemorySize = 'auto' | '16000' | '32000' | '60000' | '128000' | '200000'
-
-/** Where one Ask Cmdr answer the user started pauses on its estimated spend and asks to keep going: an
- * amount in dollars, or `'never'`. */
-export type AskCmdrSpendPause = '0.5' | '1' | '2' | '5' | '10' | 'never'
-
-/**
- * UI language: `'system'` follows the OS locale (the default); any other value
- * is a BCP-47 locale tag with a loaded catalog (e.g. `'en'`, `'en-XA'`). The
- * valid non-`'system'` values are derived at runtime from the loaded catalogs
- * (`availableLocales()`), so they aren't a fixed union here. `string & {}` keeps
- * the `'system'` literal visible in autocomplete without it being swallowed by
- * the open `string` (which `'system' | string` would be, flagged as redundant).
- */
-export type LanguageSetting = 'system' | (string & {})
 
 export interface SettingsValues {
   // Appearance
@@ -912,17 +751,6 @@ export interface SettingsValues {
 export type SettingId = keyof SettingsValues
 
 // ============================================================================
-// Search Result Types
-// ============================================================================
-
-export interface SettingSearchResult {
-  /** The setting or searchable row that matched. */
-  entry: SearchableEntry
-  matchedIndices: number[]
-  searchableText: string
-}
-
-// ============================================================================
 // Validation Error
 // ============================================================================
 
@@ -952,47 +780,4 @@ export const densityMappings: Record<UiDensity, DensityValues> = {
   compact: { rowHeight: 16, iconSize: 24, spacing: 2 },
   comfortable: { rowHeight: 20, iconSize: 32, spacing: 4 },
   spacious: { rowHeight: 28, iconSize: 40, spacing: 8 },
-}
-
-// ============================================================================
-// Duration Conversion Helpers
-// ============================================================================
-
-/** Milliseconds per `DurationUnit`. The one source of truth for unit scaling; UI that
-    edits a `duration` setting in its display unit multiplies/divides through this. */
-export const DURATION_UNIT_MS: Record<DurationUnit, number> = {
-  ms: 1,
-  s: 1000,
-  min: 60_000,
-  h: 3_600_000,
-  d: 86_400_000,
-}
-
-/** ms-per-unit for `unit`, or 1 when `unit` is absent (a plain, unscaled number). */
-export function durationUnitFactor(unit: DurationUnit | undefined): number {
-  return unit ? DURATION_UNIT_MS[unit] : 1
-}
-
-/** Stored milliseconds → the value shown in the `unit` field (e.g. 20000 ms, `'s'` → 20). */
-export function msToDurationValue(ms: number, unit: DurationUnit | undefined): number {
-  return ms / durationUnitFactor(unit)
-}
-
-/** A `unit`-field value → stored milliseconds (e.g. 20, `'s'` → 20000 ms). */
-export function durationValueToMs(value: number, unit: DurationUnit | undefined): number {
-  return value * durationUnitFactor(unit)
-}
-
-/**
- * Render a duration SETTING's stored milliseconds for the settings UI
- * ("500ms", "20s", "5min"). Not the display formatter for ETAs and elapsed
- * time — that's `formatDuration(seconds)` in `#lib/units`.
- */
-// eslint-disable-next-line cmdr/no-private-unit-format -- renders a duration SETTING's stored ms in the settings UI ("500ms"/"5min"); the display formatter is `formatDuration` in `#lib/units`
-export function formatDurationSetting(ms: number): string {
-  if (ms < 1000) return ms.toString() + 'ms'
-  if (ms < 60000) return (ms / 1000).toString() + 's'
-  if (ms < 3600000) return (ms / 60000).toString() + 'min'
-  if (ms < 86400000) return (ms / 3600000).toString() + 'h'
-  return (ms / 86400000).toString() + 'd'
 }

@@ -9,7 +9,7 @@
  *
  * These declarations are for SEARCH only. They never decide what renders: the
  * sections stay free-form Svelte and gate their own markup on `shouldShow(id)`.
- * Type and rationale: `../types.ts` § Searchable rows.
+ * Type and rationale: `../search-entry-types.ts`.
  */
 
 import { tString } from '#lib/intl/messages.svelte.js'
