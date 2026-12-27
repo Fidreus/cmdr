@@ -185,6 +185,8 @@ fn a_share_is_asked_per_folder_and_the_item_has_the_last_word() {
 
 /// A lock is told apart from every other refusal and names what wears it, so the message can say what to
 /// unlock. A folder's lock keeps what's in it, and the folder holding the selection isn't being deleted.
+/// Unix only: Windows doesn't ask before it removes (`ASKS_BEFORE_REMOVING`), and `EPERM` means something else there.
+#[cfg(unix)]
 #[test]
 fn a_locked_item_is_named_and_so_is_a_locked_folder_in_the_selection() {
     let sources = [PathBuf::from("/disk/picked")];
