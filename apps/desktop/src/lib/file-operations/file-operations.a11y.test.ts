@@ -85,6 +85,7 @@ vi.mock('#lib/settings/reactive-settings.svelte.js', async (importOriginal) => (
   getFileSizeUnit: vi.fn(() => 'bytes'),
 }))
 
+import ScanTallies from './ScanTallies.svelte'
 import OperationConflictDialog from './OperationConflictDialog.svelte'
 import RollbackConfirmDialog from './RollbackConfirmDialog.svelte'
 import SourcesGoneDialog from './SourcesGoneDialog.svelte'
@@ -637,5 +638,26 @@ describe('StartInBackgroundButton a11y', () => {
       expect(button?.getAttribute('aria-keyshortcuts')).toBe('F2')
       await expectNoA11yViolations(host)
     }
+  })
+})
+
+/** Tier 3 a11y tests for `ScanTallies.svelte`, the running count both setup dialogs show. */
+describe('ScanTallies a11y', () => {
+  it('has no violations while counting', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(ScanTallies, {
+      target,
+      props: {
+        scanState: 'counting',
+        files: 2,
+        fileLabel: 'files',
+        folders: 1,
+        folderLabel: 'folder',
+        isScanning: true,
+      },
+    })
+    await tick()
+    await expectNoA11yViolations(target)
   })
 })

@@ -34,6 +34,7 @@ Umbrella-level files:
   no name yet, so ambient main-window surfaces stay quiet about all three (§ below).
 - `foreground-request.ts`: `adoptedOperationFor(rows, id)`, the pure half of the queue's Show button, resolving the id
   that crossed the window boundary against the MAIN window's own snapshot.
+- `ScanTallies.svelte`: the running size, files, and folders line of the Copy, Move, and Delete dialogs.
 - `StartInBackgroundButton.svelte` + `start-in-background-key.ts`: the setup dialogs' Background / Queue button and
   their dialog-scoped F2, shared by the transfer and delete dialogs (`transfer/DETAILS.md` § "Starting in the
   background").

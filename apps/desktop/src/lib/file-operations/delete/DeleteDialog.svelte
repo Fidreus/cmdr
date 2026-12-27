@@ -26,6 +26,7 @@
     import { getAppLogger } from '#lib/logging/logger.js'
     import S3CostLine from '../S3CostLine.svelte'
     import ScanRateLine from '../ScanRateLine.svelte'
+    import ScanTallies from '../ScanTallies.svelte'
     import { scanFileTotal } from '../scan-progress'
     import InArchiveLine from './InArchiveLine.svelte'
     import S3VersionsNote from './S3VersionsNote.svelte'
@@ -560,38 +561,21 @@
             </div>
         {/if}
 
-        <!-- Scan stats (live counting). `data-scan-state` is the race-free
-             "counting done" marker for E2E; there's no visual completion badge. -->
         {#if scan.countStopped === 'nothingCounted'}
             <p class="scan-stopped type-small" role="status" data-test="delete-count-stopped">
                 {tString('fileOperations.delete.countStoppedNothing')}
             </p>
         {:else}
-            <div class="scan-stats type-small" data-scan-state={scan.scanComplete ? 'done' : 'counting'}>
-                <div class="scan-stat">
-                    <span class="scan-value"><Size bytes={scan.bytesFound} /></span>
-                </div>
-                <span class="scan-divider">/</span>
-                <div class="scan-stat">
-                    <span class="scan-value">{formatNumber(scan.filesFound)}</span>
-                    <span class="scan-label">{t('fileOperations.delete.scanFile', { count: scan.filesFound })}</span>
-                </div>
-                <span class="scan-divider">/</span>
-                <div class="scan-stat">
-                    <span class="scan-value">{formatNumber(scan.dirsFound)}</span>
-                    <span class="scan-label">{t('fileOperations.delete.scanDir', { count: scan.dirsFound })}</span>
-                </div>
-                {#if scan.isScanning}
-                    <span
-                        class="scan-status"
-                        role="img"
-                        aria-label={tString('fileOperations.shared.scanningTooltip')}
-                        use:tooltip={{ text: tString('fileOperations.shared.scanningTooltip') }}
-                    >
-                        <Spinner size="sm" />
-                    </span>
-                {/if}
-            </div>
+            {#snippet scannedSize()}<Size bytes={scan.bytesFound} />{/snippet}
+            <ScanTallies
+                scanState={scan.scanComplete ? 'done' : 'counting'}
+                size={scannedSize}
+                files={scan.filesFound}
+                fileLabel={tString('fileOperations.delete.scanFile', { count: scan.filesFound })}
+                folders={scan.dirsFound}
+                folderLabel={tString('fileOperations.delete.scanDir', { count: scan.dirsFound })}
+                isScanning={scan.isScanning}
+            />
         {/if}
         {#if scan.countStopped === 'partlyCounted'}
             <p class="scan-stopped type-fine-print" role="status" data-test="delete-count-stopped">
@@ -760,39 +744,6 @@
     .symlink-icon {
         flex-shrink: 0;
         margin-top: 1px;
-    }
-
-    /* Scan stats. Right-aligned so the tallies sit under the dialog's right edge
-       and don't compete with the left-aligned labels above them. */
-    .scan-stats {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: var(--spacing-sm);
-    }
-
-    .scan-stat {
-        display: flex;
-        align-items: baseline;
-        gap: var(--spacing-xs);
-    }
-
-    .scan-value {
-        font-variant-numeric: tabular-nums;
-        font-weight: var(--font-weight-medium);
-    }
-
-    .scan-label {
-        color: var(--color-text-tertiary);
-    }
-
-    .scan-divider {
-        color: var(--color-text-tertiary);
-    }
-
-    .scan-status {
-        display: inline-flex;
-        align-items: center;
     }
 
     /* Says a press was handed back, right above the button that changed meaning.
