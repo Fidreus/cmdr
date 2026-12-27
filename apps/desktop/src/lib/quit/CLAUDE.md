@@ -17,6 +17,8 @@ The main window's view of a held quit. The backend owns the decision and the clo
   number instead of drifting behind the backend.
 - **`initQuitPrompt()` runs synchronously at the top of `onMount`**, before the awaited setup. The gate can hold a quit
   at any moment, and a missed `quit-requested` means the app quits on its own countdown with no dialog ever shown.
+- ❗ **The question comes up whatever the event holds**: `show` drops a list or an entry it can't use. A throw in the
+  dialog calls the quit off with a toast that doesn't say why.
 - **The dialog is `topmost`** (`--z-modal-top`), so it's answerable over a modal conflict prompt or a progress dialog.
   The old-macOS notice and background mode's first-close note (`lib/background/`) are the only other `topmost` callers,
   and `+layout.svelte` raises this one AFTER both, so the quit prompt still wins. ❌ Don't spend the prop again without

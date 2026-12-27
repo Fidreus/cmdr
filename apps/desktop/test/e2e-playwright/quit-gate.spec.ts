@@ -46,9 +46,15 @@ async function emitQuitRequested(main: TauriPage, countdownMs: number): Promise<
         status: 'running',
         source: 'Holiday.mov',
         destination: 'Backup',
-        supportsRollback: true,
-        error: null
+        rollbackSupport: 'supported',
+        reverses: null,
+        error: null,
+        canRetry: false,
+        conflictPolicy: null,
+        startedAt: null,
+        items: null
       }],
+      unsentEdits: [],
       countdownMs: ${String(countdownMs)}
     }
   })`)

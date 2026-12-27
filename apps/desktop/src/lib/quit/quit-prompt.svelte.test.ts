@@ -110,6 +110,17 @@ describe('the quit prompt', () => {
     expect(quitPrompt.secondsLeft).toBe(15)
   })
 
+  it.each([
+    ['a list is missing', { operations: [operation()] }, 1],
+    ['a list is null', { operations: [operation()], unsentEdits: null }, 1],
+    ['the other list is missing', { unsentEdits: [] }, 0],
+    ['an entry is no entry', { operations: [null, operation()], unsentEdits: [undefined] }, 1],
+  ])('still opens when %s: no question would mean a quit nobody was asked about', (_what, parts, operations) => {
+    requested?.({ ...parts, countdownMs: 15_000 } as unknown as QuitRequested)
+    expect(quitPrompt).toMatchObject({ open: true, secondsLeft: 15, unsentEdits: [] })
+    expect(quitPrompt.operations).toHaveLength(operations)
+  })
+
   it('counts down against the wall clock, so a stalled webview never shows a stale number', () => {
     requested?.({ operations: [operation()], unsentEdits: [], countdownMs: 15_000 })
 

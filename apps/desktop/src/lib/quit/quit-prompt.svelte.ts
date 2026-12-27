@@ -33,6 +33,19 @@ const log = getAppLogger('quit')
  *  without a per-frame loop. */
 const TICK_MS = 250
 
+/** The entries of a list from the event that can be shown. ❗ A list that's missing or broken is an
+ *  empty one: the prompt then says less, where a throw would leave a held quit with no question. */
+function usable<T extends object>(name: string, list: T[]): T[] {
+  const received: unknown = list
+  const entries = Array.isArray(received)
+    ? received.filter((entry): entry is T => typeof entry === 'object' && entry !== null)
+    : []
+  if (!Array.isArray(received) || entries.length < received.length) {
+    log.error('The held quit came with an unusable {name}; asking without it', { name })
+  }
+  return entries
+}
+
 class QuitPrompt {
   /** The operations the backend is holding the quit for. Empty means closed. */
   operations = $state<OperationSnapshot[]>([])
@@ -58,8 +71,8 @@ class QuitPrompt {
     unsentEdits: UnsentEdit[]
     countdownMs: number
   }) {
-    this.operations = operations
-    this.unsentEdits = unsentEdits
+    this.operations = usable('operations', operations)
+    this.unsentEdits = usable('unsentEdits', unsentEdits)
     this.uploading = false
     this.open = true
     this.#startClock(countdownMs)
