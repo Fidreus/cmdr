@@ -22,6 +22,8 @@ mod stress_tests_concurrency;
 #[cfg(test)]
 mod stress_tests_lifecycle;
 #[cfg(test)]
+mod stress_tests_listing_sla;
+#[cfg(test)]
 mod stress_tests_partial_aggregation;
 // What today's index does when its drive vanishes mid-scan, on a real HFS+ image.
 // macOS-only and `#[ignore]`d; see the module.

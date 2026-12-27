@@ -19,6 +19,7 @@ Tests use temp dirs and real SQLite. What each file covers:
 - **lifecycle_phase_tests.rs** — the `should_auto_start_indexing` FDA gate and the `IndexPhase` lifecycle transitions.
 - **stress_tests_concurrency.rs** — concurrency stress: concurrent scan + replay, concurrent batch inserts, concurrent
   scan + enrichment reads, live event storm + reads.
+- **stress_tests_listing_sla.rs** — the hand-run (`#[ignore]`d) repro for slow listings under reconciler load.
 - **stress_tests_lifecycle.rs** — lifecycle stress: start/stop/restart under load, clean lifecycle, double-start guard,
   early shutdown, rapid cycles, mixed queued work shutdown, and `disconnect_storm_writer_drain_holds_across_volumes`
   (20× spawn/write-burst/shutdown across two volume DBs via the non-search-feeding `spawn_for(.., false)` path,
