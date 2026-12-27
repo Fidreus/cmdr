@@ -312,6 +312,7 @@ fn the_wire_carries_the_facts_a_dialog_words_and_nothing_to_run_from() {
             "operationId": "op-1",
             "opKind": "copy",
             "archiveSubkind": null,
+            "editedFile": null,
             "startedBy": "agent",
             "itemCount": 3,
             "itemsDone": 2,

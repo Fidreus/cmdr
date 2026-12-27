@@ -451,6 +451,8 @@ fn operation_as_a_tool_says_it(row: &OperationRow) -> Value {
         && let Some(fields) = value.as_object_mut()
     {
         fields.remove("agent");
+        // For a person's list. A tool has every name in `names` or the items.
+        fields.remove("editedFile");
     }
     if let Some(fields) = value.as_object_mut()
         && let Some(id) = fields.remove("opId")
