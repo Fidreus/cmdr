@@ -5308,5 +5308,11 @@
       }
     ],
     "note": "Status: 尚未存回 / 已存回; with a target: 存回伺服器, 存回 zip, 存回裝置. Never 換回, which is putting back the original version."
+  },
+  "reopen": {
+    "chosen": "重新開啟",
+    "accept": ["重新開啟"],
+    "confidence": "high",
+    "sources": "Dolphin and GNOME zh-TW → \"重新開啟\"; macOS zh-TW \"重新打開\" is the outlier the open ruling already overrides"
   }
 }

@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.reopenInApp": "Якщо файл відкрито в іншій програмі, відкрийте його там знову, перш ніж зберігати. Можливо, програма досі показує стару версію.",
+  "@remoteEdit.toast.reopenInApp": {
+    "sourceHash": "cf24e06"
+  },
   "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Cmdr знову намагається звʼязатися із сервером «{server}». Ваші зміни буде закачано, щойно сервер відповість.} other {Cmdr знову намагається звʼязатися із сервером. Ваші зміни буде закачано, щойно сервер відповість.}}",
   "@remoteEdit.toast.askingAgain": {
     "sourceHash": "7bf3d14"

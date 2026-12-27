@@ -5409,5 +5409,11 @@
     "confidence": "tentative",
     "forms": "progress «Передача змін…»; done «Передано»; with room: «передати зміни туди, звідки файл»; a named place takes its own verb: закачати на сервер, оновити zip-архів, скопіювати на пристрій",
     "note": "Bare «зберегти» would deny the save the person already made in their app; «передати» says it hasn't arrived yet."
+  },
+  "reopen": {
+    "chosen": "відкрити знову",
+    "accept": ["знову"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Відкрити знову\"; catalog commands.tabReopen.label"
   }
 }

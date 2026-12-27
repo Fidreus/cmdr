@@ -5162,5 +5162,11 @@
     ],
     "confidence": "tentative",
     "sources": "Coined on uložit (macOS AppKit Save → Uložit); the pile has no save back"
+  },
+  "reopen": {
+    "chosen": "znovu otevřít",
+    "accept": ["znovu"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Otevřít znovu\"; catalog commands.tabReopen.label"
   }
 }

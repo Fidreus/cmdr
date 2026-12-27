@@ -4922,5 +4922,11 @@
     "accept": ["sneller", "snel"],
     "confidence": "high",
     "sources": "GNOME Settings (Speed → Snelheid), Double Commander (Snelheid %s/s), Microsoft compounds (kloksnelheid); no macOS hit"
+  },
+  "reopen": {
+    "chosen": "opnieuw openen",
+    "accept": ["opnieuw", "heropen"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Open opnieuw\"; catalog search.walkHandoff.reopen"
   }
 }

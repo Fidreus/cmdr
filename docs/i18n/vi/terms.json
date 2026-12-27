@@ -4438,5 +4438,11 @@
       "remoteEdit.device.toast.firstSave": "Names the place: Đang lưu {fileName} về thiết bị, so nguồn would be vaguer than the English."
     },
     "decision": "Chỉnh sửa tệp từ xa"
+  },
+  "reopen": {
+    "chosen": "mở lại",
+    "accept": ["mở lại"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Mở lại\"; Dolphin"
   }
 }

@@ -5090,5 +5090,11 @@
     "confidence": "high",
     "sources": "Microsoft terminology: configuration → konfiguráció; macOS System Settings: Configuration Profile → Konfigurációs profil",
     "forms": "az SSH-konfigurációdban (article az); proxy command → proxyparancs (no pile hit; proxy plus the parancs ruling)"
+  },
+  "reopen": {
+    "chosen": "újbóli megnyitás",
+    "accept": ["újra", "újból"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Újbóli megnyitás\"; Dolphin \"nyissa meg újra\"; catalog commands.tabReopen.label (újranyitása)"
   }
 }

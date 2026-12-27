@@ -4863,5 +4863,11 @@
       }
     ],
     "note": "A server's own upload is envoyer, a device's copy is copier, a zip's update is mettre à jour; renvoyer is the word that covers all three."
+  },
+  "reopen": {
+    "chosen": "rouvrir",
+    "accept": ["rouvr"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Rouvrir\"; Dolphin; GNOME"
   }
 }

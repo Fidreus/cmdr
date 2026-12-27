@@ -4510,5 +4510,11 @@
     "confidence": "tentative",
     "sources": "no hit in the pile for “save back”; built on Salvar (Finder) and origem, the catalog's word for the source",
     "note": "Where the place is named, the place replaces na origem. A save as a noun → o que você salvou; only the counts and row states say salvamento."
+  },
+  "reopen": {
+    "chosen": "reabrir",
+    "accept": ["reabr"],
+    "confidence": "high",
+    "sources": "macOS System Settings \"quit and reopen\" → \"encerrar e reabrir\"; Dolphin; GNOME"
   }
 }

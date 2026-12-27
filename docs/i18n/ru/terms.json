@@ -6831,5 +6831,17 @@
     ],
     "confidence": "tentative",
     "sources": "no pile entry (macOS, MS, Nautilus, Dolphin, DC searched); built on the save ruling (сохранить)"
+  },
+  "reopen": {
+    "chosen": "открыть снова",
+    "accept": ["снова", "заново", "повторно"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Открыть снова\"; catalog search.walkHandoff.reopen",
+    "exceptions": {
+      "commands.tabReopen.label": "«закрытую» already says the tab was open before",
+      "menu.tab.reopenClosedTab": "same label as commands.tabReopen.label",
+      "settings.fileExplorer.tabs.closedTabHistorySize.descriptionWithKey": "quotes the commands.tabReopen.label command",
+      "settings.fileExplorer.tabs.closedTabHistorySize.descriptionWithoutKey": "quotes the commands.tabReopen.label command"
+    }
   }
 }

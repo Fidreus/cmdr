@@ -5159,5 +5159,17 @@
     ],
     "note": "A literal rendering can read as \"went back\" or \"restored\", which is what put-back means. Say that the changes get saved where the file came from.",
     "sense": "Writing the person's changes to the file on the server or phone, or in the zip, that they opened in their own app."
+  },
+  "reopen": {
+    "en": "reopen",
+    "match": ["reopen", "reopens", "reopening"],
+    "sense": "Opening again something that was open before: a closed tab, a file in its app, an app after quitting it.",
+    "distinct": ["open"],
+    "notMatch": [
+      {
+        "key": "onboarding.stepFda.step3",
+        "why": "Quotes macOS's own \"Quit & Reopen\" button, so each locale copies Apple's label."
+      }
+    ]
   }
 }

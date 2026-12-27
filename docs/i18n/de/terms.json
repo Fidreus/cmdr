@@ -5101,5 +5101,11 @@
     "forms": "no place named → zurückübertragen (Noch nicht zurückübertragen); a named place → auf dem Server / auf dem Gerät sichern; a zip → ins Zip kommen, das Zip aktualisieren",
     "confidence": "tentative",
     "sources": "no hit in the reference pile; composed from the catalog's Übertragung"
+  },
+  "reopen": {
+    "chosen": "erneut öffnen",
+    "accept": ["erneut", "wieder"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Erneut öffnen\"; catalog commands.tabReopen.label (wieder öffnen)"
   }
 }

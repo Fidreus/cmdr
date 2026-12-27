@@ -4724,5 +4724,11 @@
     "forms": "Saving back… → 正在保存回去…; saved back → 已保存回去; not saved back yet → 还没保存回去; back to a named place → 保存回“{server}”; the button → 保存回去并退出",
     "sources": "no pile entry for the phrase; built on macOS zh-CN 保存",
     "note": "Never 放回 or 恢复: those return an earlier version (put-back)."
+  },
+  "reopen": {
+    "chosen": "重新打开",
+    "accept": ["重新打开"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"重新打开\"; Dolphin; GNOME"
   }
 }

@@ -4631,5 +4631,11 @@
     ],
     "confidence": "tentative",
     "sources": "no pile source has the phrase; built on macOS spara (AppKit Document.json) plus the direction adverb tillbaka"
+  },
+  "reopen": {
+    "chosen": "öppna igen",
+    "accept": ["igen"],
+    "confidence": "high",
+    "sources": "macOS AppKit \"Reopen\" → \"Öppna igen\"; Dolphin; GNOME"
   }
 }

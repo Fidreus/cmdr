@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.reopenInApp": "如果你在其他 App 里开着这个文件，请先在那里重新打开，再保存。那个 App 显示的可能还是旧版本。",
+  "@remoteEdit.toast.reopenInApp": {
+    "sourceHash": "cf24e06"
+  },
   "remoteEdit.toast.askingAgain": "{hasServer, select, yes {正在重新尝试连接“{server}”。一有响应，你的更改就会上传。} other {正在重新尝试连接服务器。一有响应，你的更改就会上传。}}",
   "@remoteEdit.toast.askingAgain": {
     "sourceHash": "7bf3d14"

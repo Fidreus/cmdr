@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.reopenInApp": "Si tienes el archivo abierto en otra app, vuelve a abrirlo allí antes de guardar. Puede que la app siga mostrando la versión antigua.",
+  "@remoteEdit.toast.reopenInApp": {
+    "sourceHash": "cf24e06"
+  },
   "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Intentando conectar de nuevo con “{server}”. Tus cambios se subirán en cuanto responda.} other {Intentando conectar de nuevo con el servidor. Tus cambios se subirán en cuanto responda.}}",
   "@remoteEdit.toast.askingAgain": {
     "sourceHash": "7bf3d14"
