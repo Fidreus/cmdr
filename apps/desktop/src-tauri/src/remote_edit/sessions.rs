@@ -9,7 +9,7 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::host::same_place::PlaceLook;
 use cmdr_operations::OriginalLook;
-use cmdr_remote_edit::{ContentHash, Effect, Event, LogEntryId, RemoteFile, Session, SessionId, Ticket};
+use cmdr_remote_edit::{ContentHash, Effect, Event, LogEntryId, RemoteFile, Session, SessionId, Status, Ticket};
 use futures_util::future::BoxFuture;
 use tokio::sync::mpsc;
 
@@ -42,15 +42,10 @@ pub(crate) struct Live {
 }
 
 impl Live {
-    /// Its copy was touched, and nobody has read since whether that was a save.
-    pub(super) fn is_unsure(&self) -> bool {
-        self.session.may_have_unsent() && !self.session.has_unsent()
-    }
-
     /// Whether the server may lack its newest save, as far as anyone can say: one that was asked and hasn't
-    /// answered yet (`Host::read_what_was_touched`) may be reading a save.
+    /// answered yet (`Host::check_copies`) may be reading a save. While a file opens, no app has a copy to save.
     pub(super) fn may_lack_a_save(&self) -> bool {
-        self.session.has_unsent() || (self.unheard > 0 && self.is_unsure())
+        self.session.has_unsent() || (self.unheard > 0 && self.session.status() != Status::Opening)
     }
 }
 
@@ -153,5 +148,7 @@ pub(crate) enum Msg {
     WentBack(OriginalLook),
     /// For everyone, and answered once it's taken in (`Host::ask`).
     Asked(Event<OriginalLook>, Sender<()>),
+    /// The same, for a look at the copy where nothing proves that it's the one last read (`Host::check_copies`).
+    CheckCopy(Sender<()>),
     Close,
 }

@@ -90,13 +90,28 @@ says that, and what's said where a row can't: `crates/cmdr-operations/DETAILS.md
 
 FSEvents reports a clone as news about the file it's made FROM (`Create(File)`, with neither of its dates moved; verified
 on macOS 27.2 with a `notify` watch, 2026-12-27). So every snapshot of a copy was the next touch, whose read made the
-next snapshot, about once a second. The actor keeps the copy's `Stamp` (device, inode, size, both times) from right
-before the last read, and drops a touch that finds the same one. ❗ Only a stamp more than a second old rules a write out
-(a disk's clock ticks), and Windows gives none, so there every touch is read. Anything else, an attribute an app set
-included, is read after the quiet second and shows only if it's a save.
+next snapshot, about once a second. So on macOS the actor keeps the copy's `Stamp` (device, inode, size, both times) from
+right before the last read, and drops a touch that finds the same one. Anything else, an attribute an app set included, is
+read after the quiet second and shows only if it's a save.
 
-A question that speaks of an unsent edit (the quit's, a put-back's) has touched copies read first
-(`Host::read_what_was_touched`), so it neither claims an edit that isn't there nor misses a save from this very second.
+- ❗ **Only a stamp more than a second old rules a write out** (a disk's clock ticks), by a clock read before the stamp.
+- ❗ **A write through a shared memory mapping can move none of it.** On Linux, the second store into a page changes the
+  content and no date (pinned by `platform/linux.rs`'s test). There and on Windows, whose change time `Metadata` lacks, a stamp proves
+  nothing, so `platform::stamp` gives none and every touch is read. Neither watcher reports clones, so nothing flickers.
+- **On macOS such stores move no date until the file is unmapped**, not even after an `msync`; then the change time moves
+  and FSEvents reports it (macOS 27.2 on APFS, `stat` and a `notify` watch around `mmap`, 2026-12-27). Until then such a
+  save goes unseen.
+
+A question that speaks of an unsent edit (the quit's, a put-back's) has every copy checked first (`Host::check_copies`),
+touched or not, since the watcher gathers events for a moment. So it neither claims an edit that isn't there nor misses a
+save from this very second:
+
+- A copy whose stamp is the one last read isn't read again. Any other is: on Linux and Windows, all of them.
+- **Half a second in all** (`ANSWER_TIMEOUT`). A copy that isn't read by then counts as maybe unsent, so with a big file
+  open the quit can ask about it though nobody saved. A quit that says nothing would be the worse mistake.
+- ❗ The check counts as a touch, so a save it finds waits out the quiet second: an app may be halfway through it.
+- A save hidden in a mapping on macOS isn't mentioned. It's on disk, and the next launch, which hashes every kept copy,
+  shows it.
 
 ## Ending, and what follows
 

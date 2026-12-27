@@ -77,7 +77,7 @@ struct Logged {
 
 impl PutBacks {
     pub(crate) async fn prepare(&self, host: &Host, target: PutBackTarget) -> Result<PutBackCheck, PutBackRefusal> {
-        host.touched_copies_read().await;
+        host.copies_checked().await;
         match target {
             PutBackTarget::Operation { operation_id } => {
                 self.check_entry(host, OperationId::from_wire(operation_id)).await
@@ -119,7 +119,7 @@ impl PutBacks {
         } = check.ok_or(PutBackRefusal::CheckOver)?;
         let op_id = match of {
             Of::Session(id) => {
-                host.touched_copies_read().await;
+                host.copies_checked().await;
                 let has_unsent_now = {
                     let sessions = host.sessions.lock_ignore_poison();
                     sessions.find(&id).is_some_and(Live::may_lack_a_save)

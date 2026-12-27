@@ -123,6 +123,8 @@ pub(super) struct World {
     /// Whoever steps a session now is stuck there, like on a disk that doesn't answer.
     is_stalled: Mutex<bool>,
     moves_again: Condvar,
+    /// Once something is in this folder, a minute has gone by: for a read that takes that long.
+    pub(super) slow_until_in: Mutex<Option<PathBuf>>,
     /// The zips on the server, each as its own volume.
     zips: Mutex<Vec<Arc<ArchiveVolume>>>,
 }
@@ -168,6 +170,13 @@ impl Outside for World {
             is_stalled = self.moves_again.wait(is_stalled).expect("nobody panics with it");
         }
         drop(is_stalled);
+        let mut slow = self.slow_until_in.lock_ignore_poison();
+        let is_there =
+            |folder: &PathBuf| cmdr_fs::dir_read::read_dir(folder).is_ok_and(|mut held| held.next().is_some());
+        if slow.take_if(|folder| is_there(folder)).is_some() {
+            self.clock.advance(Duration::from_secs(60));
+        }
+        drop(slow);
         Millis(*self.clock.now.lock_ignore_poison())
     }
 
@@ -290,6 +299,7 @@ impl Rig {
             is_disk_full: AtomicBool::new(false),
             is_stalled: Mutex::default(),
             moves_again: Condvar::new(),
+            slow_until_in: Mutex::default(),
             zips: Mutex::default(),
         });
         world.clock.advance(Duration::from_secs(1_000_000));
@@ -480,6 +490,14 @@ impl Rig {
         let host = Arc::clone(&self.host);
         let unsent = tokio::task::spawn_blocking(move || host.unsent());
         unsent.await.expect("it answers").len()
+    }
+
+    /// Moves the clock to a second before `copy` was written.
+    pub(super) fn go_to_just_before(&self, copy: &Path) {
+        let written = cmdr_fs::disk::metadata(copy).and_then(|metadata| metadata.modified());
+        let written = written.expect("a date").duration_since(std::time::UNIX_EPOCH);
+        let ahead = written.expect("after 1970") - Duration::from_millis(self.world.now().0);
+        self.advance(ahead - Duration::from_secs(1));
     }
 
     /// Moves the clock to a minute past the disk's.

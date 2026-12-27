@@ -1,12 +1,17 @@
-//! macOS: the quarantine attribute, which Gatekeeper reads, and an `NSProcessInfo` activity.
+//! macOS: the quarantine attribute, which Gatekeeper reads, an `NSProcessInfo` activity, and a stamp, since
+//! FSEvents reports a clone as news about the file it's made from.
 
+use std::fs::Metadata;
 use std::io;
+use std::os::unix::fs::MetadataExt as _;
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
+
+use super::Stamp;
 
 const QUARANTINE: &str = "com.apple.quarantine";
 
@@ -44,6 +49,20 @@ impl Drop for Awake {
         // SAFETY: `self.0` is the token `beginActivityWithOptions:reason:` returned, and it's ended once, here.
         unsafe { NSProcessInfo::processInfo().endActivity(&self.0) };
     }
+}
+
+/// Both times, since an app can put the modification time back, and the change time moves for that too.
+pub(in crate::remote_edit) fn stamp(metadata: &Metadata) -> Option<Stamp> {
+    let time = |seconds: i64, nanos: i64| {
+        let whole = Duration::from_secs(u64::try_from(seconds).ok()?);
+        Some(whole + Duration::from_nanos(u64::try_from(nanos).ok()?))
+    };
+    Some(Stamp {
+        file: (metadata.dev(), metadata.ino()),
+        size: metadata.len(),
+        modified: time(metadata.mtime(), metadata.mtime_nsec())?,
+        changed: time(metadata.ctime(), metadata.ctime_nsec())?,
+    })
 }
 
 #[cfg(test)]

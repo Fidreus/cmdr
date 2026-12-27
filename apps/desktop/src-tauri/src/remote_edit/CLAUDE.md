@@ -34,11 +34,10 @@ What a session does is decided by
   ❗ No record on disk that knows of the copy, no app either (`save_as_if`).
 - **Mark as downloaded before the copy is in place** (`mark_downloaded` on `incoming`).
 - **The rules are asked before the download and again by the launch itself**, so a rule's missing app is said at once.
-- **Whoever adds a way to undo an edit** needs nothing here: the engine tells `KeptOriginals::went_back`.
+- **A new way to undo an edit** needs nothing here: the engine tells `KeptOriginals::went_back`.
 - **Ended means unreachable**: `Host::retire` runs before a session's last effects.
-- ❗ **`unsent()` reads touched copies, else goes by the books, and guards the quit. A wipe asks the disk**
-  (`let_go_for_wipe`), editing off or not: a watcher may lag, and the launch may still be hashing. A
-  new way to remove `<data>/remote-edits/` goes through that.
+- ❗ **Whoever asks about unsent edits asks the disk, ❌ never the books alone**: a watcher lags. `unsent()` (the quit)
+  gives it half a second, and an unchecked copy counts. A wipe goes by `let_go_for_wipe`, editing off or not. A new way to remove `<data>/remote-edits/` goes through that.
 - No name, path, or server in a log (`LogPrivate`) or an analytics event.
 
 Decisions, flows, what a click on a notification is, and limits: `DETAILS.md`. Read it before any non-trivial work here.

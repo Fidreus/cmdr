@@ -155,9 +155,14 @@ impl Actor {
             Msg::Touched => {
                 // ❗ On macOS a clone is news about the file it's made from (`Create`, 27.2), so every snapshot
                 // would be the next touch. Only what certainly isn't a save is dropped.
-                if self.read_as.is_none() || stamp_of(self.copy_path()).await != self.read_as {
+                if !self.is_copy_as_read().await {
                     self.tell(Event::CopyTouched).await;
                 }
+            }
+            Msg::CheckCopy(checked) => {
+                self.check_copy().await;
+                self.host.heard(self.key);
+                let _ = checked.send(()); // whoever asked may have stopped waiting
             }
             Msg::LandedIn(now, seen_at) => self.landed_in(now, seen_at).await,
             Msg::PlaceMoved(moved) => self.somebody_landed(moved).await,
@@ -210,6 +215,25 @@ impl Actor {
             }
             Msg::Close => {}
         }
+    }
+
+    /// Whether the copy is certainly still the one last read. Never where a stamp proves nothing.
+    async fn is_copy_as_read(&mut self) -> bool {
+        let now = stamp_of(self.copy_path()).await;
+        now.is_some() && now == self.read_as
+    }
+
+    /// Reads the copy unless it's certainly the one last read, so the books say whether there's a save the watcher
+    /// hasn't told of yet.
+    async fn check_copy(&mut self) {
+        if !self.session.may_have_unsent() {
+            if self.is_copy_as_read().await {
+                return;
+            }
+            // ❗ First: an app may be halfway through its save, so what's found goes up after a quiet second.
+            self.tell(Event::CopyTouched).await;
+        }
+        self.tell(Event::LookNow).await;
     }
 
     /// Steps the session, and runs what it asks for, answers given on the spot included.
@@ -331,12 +355,12 @@ impl Actor {
             }
             Effect::ReadCopy { read, keep } => {
                 let name = self.local_name()?;
-                // Before the read, so a save during it shows.
+                // Both before the read: a save during it shows, and a long one doesn't make a fresh stamp look old.
+                let now = Duration::from_millis(self.host.outside.now().0);
                 let stamp = stamp_of(self.copy_path()).await;
                 let read_copy = blocking(move || Ok(store.read_copy(&id, &name, read, keep))).await;
                 // ❗ A read that broke answers too: a stop waits for it.
                 let answer = read_copy.unwrap_or(ReadAnswer::Trouble(CopyTrouble::Unreadable));
-                let now = Duration::from_millis(self.host.outside.now().0);
                 let is_read = matches!(answer, ReadAnswer::Holds { .. });
                 self.read_as = stamp.filter(|stamp| is_read && stamp.tells_later_writes(now));
                 Some(Event::CopyRead { read, answer })

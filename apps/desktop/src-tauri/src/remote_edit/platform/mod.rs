@@ -9,10 +9,6 @@ use std::path::Path;
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 mod imp;
 
-#[cfg_attr(unix, path = "stamp_unix.rs")]
-#[cfg_attr(windows, path = "stamp_windows.rs")]
-mod stamp_imp;
-
 /// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
 fn _signatures() {
     let _: fn(&Path) -> io::Result<()> = mark_downloaded;
@@ -28,7 +24,8 @@ pub(super) use imp::mark_downloaded;
 /// after a save into minutes. Windows and Linux don't nap apps, so theirs holds nothing.
 pub(super) use imp::{Awake, stay_awake};
 
-/// What moves whenever a file's bytes do, times counted from 1970.
+/// What tells a file that was written from one that was only looked at, times counted from 1970. ❗ Not a write
+/// through a shared memory mapping: `../DETAILS.md` § "What counts as a touch".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Stamp {
     file: (u64, u64),
@@ -38,12 +35,14 @@ pub(super) struct Stamp {
 }
 
 impl Stamp {
-    /// Whether any later write is sure to change it: ❗ one within the same tick of the disk's clock wouldn't,
-    /// so a file written in the last second before `now` doesn't count. HFS+ ticks once a second, others faster.
+    /// Whether a write after `now` changes it: ❗ one within the same tick of the disk's clock wouldn't, so a file
+    /// written in the last second before `now` doesn't count. HFS+ ticks once a second, others faster. ❗ `now` is
+    /// from before the stamp was taken, or whatever took long in between would make a fresh file look old.
     pub(super) fn tells_later_writes(&self, now: std::time::Duration) -> bool {
         self.modified.max(self.changed) + std::time::Duration::from_secs(1) <= now
     }
 }
 
-/// `None` where the OS doesn't say enough to rule a write out.
-pub(super) use stamp_imp::stamp;
+/// `None` on Linux and Windows, where every touch is read: their watchers hear no clones, so there's nothing to
+/// tell apart, and what they say of a file doesn't rule a write out.
+pub(super) use imp::stamp;

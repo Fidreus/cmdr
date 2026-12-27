@@ -9,6 +9,7 @@ mod rig;
 mod routing;
 mod wipe;
 
+use std::path::Path;
 use std::sync::Arc;
 #[cfg(unix)]
 use std::sync::atomic::Ordering;
@@ -381,6 +382,7 @@ async fn a_copy_nobody_saves_in_for_three_days_goes() {
     rig.open(true).await;
     rig.relaunch().await;
     rig.quiet_second().await;
+    rig.until("the copy is read", Rig::is_all_read_and_sent).await;
     assert_eq!(rig.session_folders(), 1);
     // The housekeeping wakes every hour at the latest, and looks at the date.
     rig.until("the housekeeping sleeps", |rig| {
@@ -545,6 +547,8 @@ async fn a_save_while_the_put_back_question_is_up_asks_again() {
     let target = PutBackTarget::Session { session_id };
     let check = rig.put_backs.prepare(&rig.host, target).await.expect("it can go back");
     assert!(!check.has_unsent, "so the question says nothing of the Trash");
+    rig.quiet_second().await; // the check counts as a touch
+    rig.all_heard().await;
     rig.save_and_wait(&copy, THEIRS).await;
     rig.until("it's unsent", |rig| is_kept(rig, RemoteEditUnsentReason::Manual))
         .await;
@@ -670,6 +674,12 @@ async fn upload_and_quit_waits_for_a_session_that_hasnt_heard() {
     assert_eq!(rig.on_server(file()).await.as_deref(), Some(MINE));
 }
 
+/// Whether this OS can tell that nobody wrote to a file.
+fn has_stamp(copy: &Path) -> bool {
+    let metadata = cmdr_fs::disk::symlink_metadata(copy).expect("it's there");
+    super::platform::stamp(&metadata).is_some()
+}
+
 #[tokio::test]
 async fn cmdrs_own_look_at_a_copy_is_no_touch() {
     let rig = Rig::new().await;
@@ -679,12 +689,71 @@ async fn cmdrs_own_look_at_a_copy_is_no_touch() {
     rig.touch(&copy);
     rig.quiet_second().await;
     rig.until("the copy is read", |rig| !rig.is_touched()).await;
-    // As macOS reports the snapshot that was made from it.
+    // As macOS reports the snapshot that was made from it, so there it's dropped. Elsewhere nothing proves that
+    // it's no save, so it's read, and claims no edit.
     rig.touch(&copy);
     rig.all_heard().await;
-    assert!(!rig.is_touched());
-    rig.save_and_wait(&copy, MINE).await;
-    rig.until_on_server(MINE).await;
+    assert_eq!(rig.is_touched(), !cfg!(target_os = "macos"));
+    assert_eq!(rig.unsent().await, 0);
+    rig.save(&copy, MINE);
+    rig.quiet_until_on_server(MINE).await;
+}
+
+/// The copy was a moment old when the read began, and a minute old once it was over. A write in that first
+/// moment may have left the same dates.
+#[tokio::test]
+async fn a_slow_read_doesnt_make_a_fresh_copy_an_old_one() {
+    let rig = Rig::new().await;
+    let copy = rig.open(true).await;
+    rig.go_to_just_before(&copy);
+    let session = copy.parent().and_then(|folder| folder.parent()).expect("a folder");
+    *rig.world.slow_until_in.lock_ignore_poison() = Some(session.join("outgoing"));
+    rig.touch(&copy);
+    rig.quiet_second().await;
+    rig.until("the copy is read, slowly", |rig| {
+        !rig.is_touched() && rig.world.slow_until_in.lock_ignore_poison().is_none()
+    })
+    .await;
+    rig.touch(&copy);
+    rig.all_heard().await;
+    assert!(rig.is_touched(), "it has to be read again");
+}
+
+/// The quit comes while the watcher still gathers its events.
+#[tokio::test]
+async fn a_save_no_watcher_has_told_of_counts_at_the_quit() {
+    let rig = Rig::new().await;
+    let copy = rig.open(true).await;
+    assert_eq!(rig.unsent().await, 0, "it was only opened");
+    std::fs::write(&copy, MINE).expect("saved");
+    assert_eq!(rig.unsent().await, 1);
+    assert_eq!(
+        rig.on_server(file()).await.as_deref(),
+        Some(ORIGINAL),
+        "the app may still be writing, so it goes up after the quiet second"
+    );
+    rig.quiet_until_on_server(MINE).await;
+}
+
+/// A copy too big to read in time may hold a save. Where its stamp says it's the one last read, nobody reads it.
+#[tokio::test]
+async fn a_copy_the_quit_cant_check_in_time_counts() {
+    let rig = Rig::new().await;
+    let copy = rig.open(true).await;
+    rig.catch_up_with_the_disk();
+    rig.touch(&copy);
+    rig.quiet_second().await;
+    rig.until("the copy is read", |rig| !rig.is_touched()).await;
+    rig.all_heard().await;
+    let has_stamp = has_stamp(&copy);
+    rig.stall(true);
+    let without_a_save = rig.unsent().await;
+    std::fs::write(&copy, MINE).expect("saved");
+    let with_a_save = rig.unsent().await;
+    rig.stall(false);
+    assert_eq!((without_a_save, with_a_save), (usize::from(!has_stamp), 1));
+    rig.all_heard().await;
+    assert_eq!(rig.unsent().await, 1);
 }
 
 #[tokio::test]
