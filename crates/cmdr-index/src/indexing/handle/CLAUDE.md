@@ -30,8 +30,9 @@ front door.
 
 ## Module map
 
-- `mod.rs` — `Index` and its methods, grouped: turning volumes on and off, what it knows about a volume, serving what it
-  indexed, coverage (what it can't answer for yet), reading the database directly, and corrections from the host.
+- `mod.rs` — `Index` and its methods, grouped: what it knows about a volume, serving what it indexed, coverage (what it
+  can't answer for yet), reading the database directly, and corrections from the host.
+- `lifecycle.rs` — the rest of `Index`: turning volumes on and off (start, rescan, stop, forget, resume).
 - `builder.rs` — `IndexBuilder`, the process claim, and the test install path.
 - `error.rs` — `IndexError`. `ingest.rs` — the designed-not-implemented write side plus its types.
 - `tests.rs` — the single-instance contract, and the acceptance scan that drives a real walk over an `InMemoryVolume`
