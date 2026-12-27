@@ -39,7 +39,7 @@ use std::path::{Path, PathBuf};
 use jiff::tz::TimeZone;
 use uuid::Uuid;
 use zip::write::{FullFileOptions, SimpleFileOptions};
-use zip::{CompressionMethod, ZipArchive, ZipWriter};
+use zip::{CompressionMethod, System, ZipArchive, ZipWriter};
 
 /// `foo.zip` builds into the same-directory sibling `foo.zip.cmdr-tmp-<uuid>`
 /// (the app-wide scratch convention, shortened when it wouldn't fit); the
@@ -473,7 +473,9 @@ fn write_added_file(
         .unwrap_or(inner);
     let mut options = add_entry_options(add, changeset.compression_level);
     if let Some(mode) = changeset.modes.get(inner) {
-        options = options.unix_permissions(mode & 0o777);
+        // ❗ A mode names a Unix creator: the `zip` crate declares the host's own (DOS on Windows), whose
+        // readers take the attributes for a read-only flag, so a script would stop being one.
+        options = options.unix_permissions(mode & 0o777).system(System::Unix);
     }
     if changeset.edited && replaces.is_some_and(|replaced| replaced.was_stored) {
         // No level goes with it: the `zip` crate refuses one on a stored entry.
