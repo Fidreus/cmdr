@@ -3,6 +3,10 @@
   "@remoteEdit.state.unsentEmptied": {
     "sourceHash": "d1712b8"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {El servidor “{server}” parece distinto ahora, así que lo último que guardaste está en espera. Puede que aún se esté iniciando o que sea otro servidor.} other {El servidor parece distinto ahora, así que lo último que guardaste está en espera. Puede que aún se esté iniciando o que sea otro servidor.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "1dacdc7"
+  },
   "remoteEdit.state.conflict": "Modificado en el servidor. No se sobrescribió nada.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "358b11d"
@@ -155,6 +159,10 @@
   "@remoteEdit.zip.state.unsentEmptied": {
     "sourceHash": "2016e74"
   },
+  "remoteEdit.zip.state.unrecognized": "La ubicación de “{server}” parece distinta ahora, así que lo último que guardaste está en espera. Puede que aún se esté iniciando o que sea otra.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "9cafb79"
+  },
   "remoteEdit.zip.state.conflict": "Modificado en el zip. No se sobrescribió nada.",
   "@remoteEdit.zip.state.conflict": {
     "sourceHash": "aa1d915"
@@ -234,6 +242,10 @@
   "remoteEdit.device.state.unsentEmptied": "Se guardó vacío, así que Cmdr no lo copió al dispositivo. Cópialo si es lo que querías.",
   "@remoteEdit.device.state.unsentEmptied": {
     "sourceHash": "235623b"
+  },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {El dispositivo “{server}” parece distinto ahora, así que lo último que guardaste está en espera. Puede que sea otro dispositivo.} other {El dispositivo parece distinto ahora, así que lo último que guardaste está en espera. Puede que sea otro dispositivo.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "3507ec5"
   },
   "remoteEdit.device.state.conflict": "Modificado en el dispositivo. No se sobrescribió nada.",
   "@remoteEdit.device.state.conflict": {

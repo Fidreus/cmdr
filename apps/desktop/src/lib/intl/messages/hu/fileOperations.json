@@ -1634,6 +1634,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "99ca84b"
   },
+  "fileOperations.leftovers.attributesUnsure": "Nézd meg „{name}” címkéit, és hogy ki nyithatja meg a fájlt ezen a meghajtón: {volumeName}. A Cmdr módosította a fájlt, és a szerver nem közölte, hogy ezek változatlanok maradtak-e.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "6e8f1fd"
+  },
   "fileOperations.leftovers.renamedItemHasNewName": "„{nameBefore}” egy félbeszakadt átnevezés miatt rejtve maradt, de most már megvan ezen a néven: „{nameNow}”.",
   "@fileOperations.leftovers.renamedItemHasNewName": {
     "sourceHash": "ff92e50"

@@ -1638,6 +1638,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "99ca84b"
   },
+  "fileOperations.leftovers.attributesUnsure": "Prüfe, wer {name} auf {volumeName} öffnen kann, und auch die Tags der Datei. Cmdr hat die Datei geändert, und der Server hat nicht gemeldet, ob beides gleich geblieben ist.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "6e8f1fd"
+  },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} ist als {nameNow} wieder da, nachdem eine mittendrin gestoppte Umbenennung das Objekt verborgen zurückgelassen hatte.",
   "@fileOperations.leftovers.renamedItemHasNewName": {
     "sourceHash": "ff92e50"

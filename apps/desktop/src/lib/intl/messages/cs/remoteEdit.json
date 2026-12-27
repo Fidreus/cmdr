@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {Server „{server}“ teď vypadá jinak, takže vaše uložená verze čeká. Server se možná ještě spouští, nebo je to jiný server.} other {Server teď vypadá jinak, takže vaše uložená verze čeká. Možná se ještě spouští, nebo je to jiný server.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "Změněno na serveru. Nic nebylo přepsáno.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "Nahrát hned",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "Je to můj server",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "Zkusit znovu",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "Server je teď pro Cmdr nedostupný. Když zvolíte „Nahrát a ukončit úpravy“, vaše změny se nahrají, jakmile bude server zase dostupný, a pak se úpravy ukončí.",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "Server teď vypadá jinak. Když zvolíte „Nahrát a ukončit úpravy“, vaše změny se nahrají, jakmile Cmdr server zase pozná nebo potvrdíte, že je váš, a pak se úpravy ukončí.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "Server vaši poslední uloženou verzi nepřijal. Než se úpravy ukončí, Cmdr to může zkusit ještě jednou.",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "Soubor {fileName} čeká na uložení",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "Server teď vypadá jinak. Možná se ještě spouští, nebo je to jiný server. Vaše úpravy jsou v bezpečí, podívejte se na ně v Cmdru.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "Vaše úpravy jsou v bezpečí a nic nebylo přepsáno. V Cmdru vyberte, co dál.",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -559,6 +579,10 @@
   "remoteEdit.zip.state.waiting": "Čeká se, až bude mít Cmdr zase přístup k zipu „{server}“.",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "Místo, kde je zip „{server}“, teď vypadá jinak, takže vaše uložená verze čeká. Možná se to tam ještě spouští, nebo je to jiné místo.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "Změněno v zipu. Nic nebylo přepsáno.",
   "@remoteEdit.zip.state.conflict": {
@@ -624,6 +648,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "Je to správné místo",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "Soubor {fileName} se v zipu změnil",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -659,6 +687,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "Zip je teď pro Cmdr nedostupný. Když zvolíte „Aktualizovat zip a ukončit úpravy“, vaše změny se do něj uloží, jakmile bude zip zase dostupný, a pak se úpravy ukončí.",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "Místo, kde je zip, teď vypadá jinak. Když zvolíte „Aktualizovat zip a ukončit úpravy“, vaše změny se do něj uloží, jakmile Cmdr místo zase pozná nebo potvrdíte, že je správné, a pak se úpravy ukončí.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "Zip vaši poslední uloženou verzi nepřijal. Než se úpravy ukončí, Cmdr to může zkusit ještě jednou.",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -800,6 +832,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {Zařízení „{server}“ teď vypadá jinak, takže vaše uložená verze čeká. Možná je to jiné zařízení.} other {Zařízení teď vypadá jinak, takže vaše uložená verze čeká. Možná je to jiné zařízení.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "Změněno na zařízení. Nic nebylo přepsáno.",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -844,6 +880,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "Je to moje zařízení",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "Soubor {fileName} se na zařízení změnil",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -879,6 +919,10 @@
   "remoteEdit.device.stop.bodyWaiting": "Zařízení je teď pro Cmdr nedostupné. Když zvolíte „Zkopírovat a ukončit úpravy“, vaše změny se zkopírují, jakmile bude zařízení zase dostupné, a pak se úpravy ukončí.",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "Zařízení teď vypadá jinak. Když zvolíte „Zkopírovat a ukončit úpravy“, vaše změny se zkopírují, jakmile Cmdr zařízení zase pozná nebo potvrdíte, že je vaše, a pak se úpravy ukončí.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "Zařízení vaši poslední uloženou verzi nepřijalo. Než se úpravy ukončí, Cmdr to může zkusit ještě jednou.",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -971,6 +1015,14 @@
   "remoteEdit.device.notify.manualBody": "Ukládáte rychleji, než zařízení stíhá změny přijímat, takže je Cmdr přestal odesílat automaticky.",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "Zařízení teď vypadá jinak a možná je to jiné zařízení. Vaše úpravy jsou v bezpečí, podívejte se na ně v Cmdru.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "Místo, kde je zip, teď vypadá jinak. Možná se to tam ještě spouští, nebo je to jiné místo. Vaše úpravy jsou v bezpečí, podívejte se na ně v Cmdru.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "Po posledním uložení v něm nic nezůstalo, takže ho Cmdr nezkopíroval do zařízení. Pokud to tak má být, zkopírujte ho v Cmdru.",
   "@remoteEdit.device.notify.emptiedBody": {

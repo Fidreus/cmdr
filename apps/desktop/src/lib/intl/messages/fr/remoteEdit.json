@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {Le serveur « {server} » semble maintenant différent, votre enregistrement est donc en attente. Le serveur est peut-être encore en train de démarrer, ou c’en est un autre.} other {Le serveur semble maintenant différent, votre enregistrement est donc en attente. Le serveur est peut-être encore en train de démarrer, ou c’en est un autre.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "A changé sur le serveur. Rien n’a été écrasé.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "Envoyer maintenant",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "C’est mon serveur",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "Réessayer",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "Cmdr ne peut pas joindre le serveur pour le moment. Avec « Envoyer et arrêter », vos modifications partent dès son retour, puis la modification s’arrête.",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "Le serveur semble maintenant différent. Avec « Envoyer et arrêter », vos modifications partent dès que Cmdr reconnaît le serveur ou que vous confirmez que c’est le vôtre, puis la modification s’arrête.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "Le serveur n’a pas accepté votre dernier enregistrement. Cmdr peut réessayer une fois avant que la modification s’arrête.",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "En attente d’enregistrement : {fileName}",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "Le serveur semble maintenant différent. Il est peut-être encore en train de démarrer, ou c’en est un autre. Vos modifications sont en sécurité, jetez donc un œil dans Cmdr.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "Vos modifications sont en sécurité, et rien n’a été écrasé. Choisissez quoi faire dans Cmdr.",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -558,6 +578,10 @@
   "remoteEdit.zip.state.waiting": "En attente : Cmdr ne peut pas accéder à « {server} » pour le moment.",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "L’emplacement de « {server} » semble maintenant différent, votre enregistrement est donc en attente. Cet emplacement est peut-être encore en train de démarrer, ou c’en est un autre.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "A changé dans le zip. Rien n’a été écrasé.",
   "@remoteEdit.zip.state.conflict": {
@@ -623,6 +647,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "C’est le bon emplacement",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "{fileName} a changé dans le zip",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -658,6 +686,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "Cmdr ne peut pas accéder au zip pour le moment. Avec « Mettre à jour le zip et arrêter », vos modifications y entrent dès qu’il est de nouveau accessible, puis la modification s’arrête.",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "L’emplacement du zip semble maintenant différent. Avec « Mettre à jour le zip et arrêter », vos modifications entrent dans le zip dès que Cmdr reconnaît l’emplacement ou que vous confirmez que c’est le bon, puis la modification s’arrête.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "Le zip n’a pas accepté votre dernier enregistrement. Cmdr peut réessayer une fois avant que la modification s’arrête.",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -799,6 +831,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {L’appareil « {server} » semble maintenant différent, votre enregistrement est donc en attente. C’est peut-être un autre appareil.} other {L’appareil semble maintenant différent, votre enregistrement est donc en attente. C’est peut-être un autre appareil.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "A changé sur l’appareil. Rien n’a été écrasé.",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -843,6 +879,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "C’est mon appareil",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "{fileName} a changé sur l’appareil",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -878,6 +918,10 @@
   "remoteEdit.device.stop.bodyWaiting": "Cmdr ne peut pas accéder à l’appareil pour le moment. Avec « Copier et arrêter », vos modifications y sont copiées dès son retour, puis la modification s’arrête.",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "L’appareil semble maintenant différent. Avec « Copier et arrêter », vos modifications y sont copiées dès que Cmdr reconnaît l’appareil ou que vous confirmez que c’est le vôtre, puis la modification s’arrête.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "L’appareil n’a pas accepté votre dernier enregistrement. Cmdr peut réessayer une fois avant que la modification s’arrête.",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -970,6 +1014,14 @@
   "remoteEdit.device.notify.manualBody": "Vos enregistrements arrivent plus vite que l’appareil ne peut les recevoir, Cmdr a donc arrêté de les envoyer tout seul.",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "L’appareil semble maintenant différent, et c’en est peut-être un autre. Vos modifications sont en sécurité, jetez donc un œil dans Cmdr.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "L’emplacement du zip semble maintenant différent. Il est peut-être encore en train de démarrer, ou c’en est un autre. Vos modifications sont en sécurité, jetez donc un œil dans Cmdr.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "Votre dernier enregistrement n’y a rien laissé, Cmdr n’a donc pas copié le fichier sur l’appareil. Si c’est bien ce que vous vouliez, copiez-le depuis Cmdr.",
   "@remoteEdit.device.notify.emptiedBody": {

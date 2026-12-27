@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {O servidor “{server}” parece diferente agora, então o que você salvou está aguardando. Talvez o servidor ainda esteja iniciando ou seja outro.} other {O servidor parece diferente agora, então o que você salvou está aguardando. Talvez o servidor ainda esteja iniciando ou seja outro.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "Mudou no servidor. Nada foi substituído.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "Enviar agora",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "É o meu servidor",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "Tentar novamente",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "O Cmdr não consegue alcançar o servidor agora. Com “Enviar e parar”, suas alterações são enviadas quando o servidor voltar, e só então o Cmdr interrompe a edição.",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "O servidor parece diferente agora. Com “Enviar e parar”, suas alterações são enviadas quando o Cmdr reconhecer o servidor de novo ou você confirmar que é o seu, e só então o Cmdr interrompe a edição.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "O servidor não aceitou o que você salvou por último. O Cmdr pode tentar mais uma vez antes de interromper a edição.",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "O arquivo {fileName} aguarda para ser salvo",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "O servidor parece diferente agora. Talvez ele ainda esteja iniciando ou seja outro. Suas alterações estão a salvo, então dê uma olhada no Cmdr.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "Suas alterações estão a salvo, e nada foi substituído. Escolha no Cmdr o que fazer.",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -559,6 +579,10 @@
   "remoteEdit.zip.state.waiting": "Aguardando até o Cmdr conseguir alcançar “{server}” de novo.",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "O local de “{server}” parece diferente agora, então o que você salvou está aguardando. Talvez o local ainda esteja iniciando ou seja outro.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "Mudou no zip. Nada foi substituído.",
   "@remoteEdit.zip.state.conflict": {
@@ -624,6 +648,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "É o local certo",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "{fileName} mudou no zip",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -659,6 +687,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "O Cmdr não consegue alcançar o zip agora. Com “Atualizar zip e parar”, suas alterações entram nele quando o zip voltar, e só então o Cmdr interrompe a edição.",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "O local do zip parece diferente agora. Com “Atualizar zip e parar”, suas alterações entram no zip quando o Cmdr reconhecer o local de novo ou você confirmar que é o certo, e só então o Cmdr interrompe a edição.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "O zip não aceitou o que você salvou por último. O Cmdr pode tentar mais uma vez antes de interromper a edição.",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -800,6 +832,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {O dispositivo “{server}” parece diferente agora, então o que você salvou está aguardando. Talvez seja outro dispositivo.} other {O dispositivo parece diferente agora, então o que você salvou está aguardando. Talvez seja outro dispositivo.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "Mudou no dispositivo. Nada foi substituído.",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -844,6 +880,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "É o meu dispositivo",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "{fileName} mudou no dispositivo",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -879,6 +919,10 @@
   "remoteEdit.device.stop.bodyWaiting": "O Cmdr não consegue alcançar o dispositivo agora. Com “Copiar e parar”, suas alterações são copiadas quando o dispositivo voltar, e só então o Cmdr interrompe a edição.",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "O dispositivo parece diferente agora. Com “Copiar e parar”, suas alterações são copiadas quando o Cmdr reconhecer o dispositivo de novo ou você confirmar que é o seu, e só então o Cmdr interrompe a edição.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "O dispositivo não aceitou o que você salvou por último. O Cmdr pode tentar mais uma vez antes de interromper a edição.",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -971,6 +1015,14 @@
   "remoteEdit.device.notify.manualBody": "Você salva mais rápido do que o dispositivo consegue receber, então o Cmdr parou de enviar automaticamente.",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "O dispositivo parece diferente agora e talvez seja outro. Suas alterações estão a salvo, então dê uma olhada no Cmdr.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "O local do zip parece diferente agora. Talvez ele ainda esteja iniciando ou seja outro. Suas alterações estão a salvo, então dê uma olhada no Cmdr.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "O que você salvou por último não tem nenhum conteúdo, então o Cmdr não copiou o arquivo para o dispositivo. Se era isso que você queria, copie-o pelo Cmdr.",
   "@remoteEdit.device.notify.emptiedBody": {

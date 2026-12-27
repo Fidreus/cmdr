@@ -1634,6 +1634,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "99ca84b"
   },
+  "fileOperations.leftovers.attributesUnsure": "Comprueba quién puede abrir {name} en {volumeName} y qué etiquetas tiene. Cmdr ha modificado el archivo y el servidor no ha indicado si eso sigue igual.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "6e8f1fd"
+  },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} está de vuelta como {nameNow}, después de que un cambio de nombre que se detuvo a medias dejara oculto el elemento.",
   "@fileOperations.leftovers.renamedItemHasNewName": {
     "sourceHash": "ff92e50"

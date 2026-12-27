@@ -1635,6 +1635,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "99ca84b"
   },
+  "fileOperations.leftovers.attributesUnsure": "Kontrollera vem som kan öppna {name} på {volumeName} och vilka taggar filen har. Cmdr har ändrat filen, och servern meddelade inte om det är oförändrat.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "6e8f1fd"
+  },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} är tillbaka som {nameNow}, efter att ett namnbyte stoppades halvvägs och lämnade objektet dolt.",
   "@fileOperations.leftovers.renamedItemHasNewName": {
     "sourceHash": "ff92e50"

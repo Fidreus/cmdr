@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {„{server}” most másképp néz ki, ezért a mentésed várakozik. Lehet, hogy a szerver még indul, vagy hogy ez egy másik szerver.} other {A szerver most másképp néz ki, ezért a mentésed várakozik. Lehet, hogy a szerver még indul, vagy hogy ez egy másik szerver.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "Megváltozott a szerveren. A Cmdr semmit nem írt felül.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "Feltöltés most",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "Ez az én szerverem",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "Próbáld újra",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "A Cmdr most nem éri el a szervert. A „Feltöltés és befejezés” gombbal a módosításaid feltöltődnek, amint a szerver újra elérhető, és a Cmdr csak utána fejezi be a szerkesztést.",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "A szerver most másképp néz ki. A „Feltöltés és befejezés” gombbal a módosításaid feltöltődnek, amint a Cmdr újra felismeri a szervert, vagy jelzed, hogy a tiéd, és a Cmdr csak utána fejezi be a szerkesztést.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "A szerver nem fogadta el a legutóbbi mentésedet. A Cmdr még egyszer megpróbálhatja, mielőtt befejezi a szerkesztést.",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "„{fileName}” mentésre vár",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "A szerver most másképp néz ki. Lehet, hogy még indul, vagy hogy ez egy másik szerver. A módosításod biztonságban van, nézz rá a Cmdrben.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "A módosításod biztonságban van, és a Cmdr semmit nem írt felül. Válaszd ki a Cmdrben, mi legyen vele.",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -558,6 +578,10 @@
   "remoteEdit.zip.state.waiting": "Várakozás, amíg a Cmdr újra el nem éri ezt: „{server}”.",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "„{server}” helye most másképp néz ki, ezért a mentésed várakozik. Lehet, hogy ott még tart az indulás, vagy hogy ez egy másik hely.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "Megváltozott a zipben. A Cmdr semmit nem írt felül.",
   "@remoteEdit.zip.state.conflict": {
@@ -623,6 +647,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "Ez a megfelelő hely",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "„{fileName}” megváltozott a zipben",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -658,6 +686,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "A Cmdr most nem éri el a zipet. A „Zip frissítése és befejezés” gombbal a módosításaid bekerülnek, amint a zip újra elérhető, és a Cmdr csak utána fejezi be a szerkesztést.",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "A zip helye most másképp néz ki. A „Zip frissítése és befejezés” gombbal a módosításaid bekerülnek, amint a Cmdr újra felismeri a helyet, vagy jelzed, hogy ez a megfelelő, és a Cmdr csak utána fejezi be a szerkesztést.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "A legutóbbi mentésed nem került be a zipbe. A Cmdr még egyszer megpróbálhatja, mielőtt befejezi a szerkesztést.",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -799,6 +831,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {„{server}” most másképp néz ki, ezért a mentésed várakozik. Lehet, hogy ez egy másik eszköz.} other {Az eszköz most másképp néz ki, ezért a mentésed várakozik. Lehet, hogy ez egy másik eszköz.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "Megváltozott az eszközön. A Cmdr semmit nem írt felül.",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -843,6 +879,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "Ez az én eszközöm",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "„{fileName}” megváltozott az eszközön",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -878,6 +918,10 @@
   "remoteEdit.device.stop.bodyWaiting": "A Cmdr most nem éri el az eszközt. A „Másolás és befejezés” gombbal a módosításaid átkerülnek, amint az eszköz újra elérhető, és a Cmdr csak utána fejezi be a szerkesztést.",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "Az eszköz most másképp néz ki. A „Másolás és befejezés” gombbal a módosításaid átkerülnek, amint a Cmdr újra felismeri az eszközt, vagy jelzed, hogy a tiéd, és a Cmdr csak utána fejezi be a szerkesztést.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "Az eszköz nem fogadta el a legutóbbi mentésedet. A Cmdr még egyszer megpróbálhatja, mielőtt befejezi a szerkesztést.",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -970,6 +1014,14 @@
   "remoteEdit.device.notify.manualBody": "Gyorsabban mentesz, mint ahogy az eszköz fogadni tudja a mentéseidet, ezért a Cmdr leállította az automatikus küldésüket.",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "Az eszköz most másképp néz ki, és lehet, hogy ez egy másik eszköz. A módosításod biztonságban van, nézz rá a Cmdrben.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "A zip helye most másképp néz ki. Lehet, hogy ott még tart az indulás, vagy hogy ez egy másik hely. A módosításod biztonságban van, nézz rá a Cmdrben.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "A legutóbbi mentésed után semmi sem maradt a fájlban, ezért a Cmdr nem másolta az eszközre. Ha ezt szeretted volna, másold át a Cmdrben.",
   "@remoteEdit.device.notify.emptiedBody": {

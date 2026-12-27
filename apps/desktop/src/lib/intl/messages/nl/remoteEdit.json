@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {‘{server}’ ziet er nu anders uit, dus je bewaarde versie wacht. Misschien is de server nog aan het opstarten, of is het een andere server.} other {De server ziet er nu anders uit, dus je bewaarde versie wacht. Misschien is de server nog aan het opstarten, of is het een andere server.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "Gewijzigd op de server. Er is niets overschreven.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "Upload nu",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "Dit is mijn server",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "Probeer opnieuw",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "Cmdr kan de server nu niet bereiken. Met ‘Upload en stop’ worden je wijzigingen geüpload zodra de server er weer is, en daarna stopt het bewerken.",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "De server ziet er nu anders uit. Met ‘Upload en stop’ worden je wijzigingen geüpload zodra Cmdr de server weer herkent of jij bevestigt dat het de jouwe is, en daarna stopt het bewerken.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "De server nam je laatst bewaarde versie niet aan. Cmdr kan het nog één keer proberen voordat het bewerken stopt.",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "{fileName} wacht om bewaard te worden",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "De server ziet er nu anders uit. Misschien is de server nog aan het opstarten, of is het een andere. Je wijzigingen zijn veilig, dus neem even een kijkje in Cmdr.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "Je wijzigingen zijn veilig, en er is niets overschreven. Kies in Cmdr wat je wilt doen.",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -559,6 +579,10 @@
   "remoteEdit.zip.state.waiting": "Wachten tot Cmdr ‘{server}’ weer kan bereiken.",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "De locatie van ‘{server}’ ziet er nu anders uit, dus je bewaarde versie wacht. Misschien is de locatie nog aan het opstarten, of is het een andere.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "Gewijzigd in de zip. Er is niets overschreven.",
   "@remoteEdit.zip.state.conflict": {
@@ -624,6 +648,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "Dit is de juiste locatie",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "{fileName} is gewijzigd in de zip",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -659,6 +687,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "Cmdr kan de zip nu niet bereiken. Met ‘Werk zip bij en stop’ gaan je wijzigingen erin zodra de zip er weer is, en daarna stopt het bewerken.",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "De locatie van de zip ziet er nu anders uit. Met ‘Werk zip bij en stop’ gaan je wijzigingen in de zip zodra Cmdr de locatie weer herkent of jij bevestigt dat het de juiste is, en daarna stopt het bewerken.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "Je laatst bewaarde versie kon niet in de zip worden gezet. Cmdr kan het nog één keer proberen voordat het bewerken stopt.",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -800,6 +832,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {‘{server}’ ziet er nu anders uit, dus je bewaarde versie wacht. Misschien is het een ander apparaat.} other {Het apparaat ziet er nu anders uit, dus je bewaarde versie wacht. Misschien is het een ander apparaat.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "Gewijzigd op het apparaat. Er is niets overschreven.",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -844,6 +880,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "Dit is mijn apparaat",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "{fileName} is gewijzigd op het apparaat",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -879,6 +919,10 @@
   "remoteEdit.device.stop.bodyWaiting": "Cmdr kan het apparaat nu niet bereiken. Met ‘Kopieer en stop’ worden je wijzigingen gekopieerd zodra het apparaat er weer is, en daarna stopt het bewerken.",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "Het apparaat ziet er nu anders uit. Met ‘Kopieer en stop’ worden je wijzigingen gekopieerd zodra Cmdr het apparaat weer herkent of jij bevestigt dat het het jouwe is, en daarna stopt het bewerken.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "Het apparaat nam je laatst bewaarde versie niet aan. Cmdr kan het nog één keer proberen voordat het bewerken stopt.",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -971,6 +1015,14 @@
   "remoteEdit.device.notify.manualBody": "Je bewaart sneller dan het apparaat aankan, dus Cmdr is gestopt met automatisch versturen.",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "Het apparaat ziet er nu anders uit en is misschien een ander apparaat. Je wijzigingen zijn veilig, dus neem even een kijkje in Cmdr.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "De locatie van de zip ziet er nu anders uit. Misschien is de locatie nog aan het opstarten, of is het een andere. Je wijzigingen zijn veilig, dus neem even een kijkje in Cmdr.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "Na de laatste keer bewaren stond er niets meer in, dus Cmdr heeft het bestand niet naar het apparaat gekopieerd. Was dat de bedoeling, kopieer het dan vanuit Cmdr.",
   "@remoteEdit.device.notify.emptiedBody": {

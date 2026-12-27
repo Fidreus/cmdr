@@ -1631,6 +1631,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "99ca84b"
   },
+  "fileOperations.leftovers.attributesUnsure": "請查看誰能開啟 {volumeName} 上的 {name}，以及它的標籤。Cmdr 更改了這個檔案，但伺服器沒有說明這些設定是否維持不變。",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "6e8f1fd"
+  },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} 已經找回來了，現在的名稱是 {nameNow}。之前重新命名時中途停了下來，它就一直是隱藏的。",
   "@fileOperations.leftovers.renamedItemHasNewName": {
     "sourceHash": "ff92e50"

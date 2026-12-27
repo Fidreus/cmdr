@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {”{server}” ser annorlunda ut nu, så det du sparade väntar. Servern kanske fortfarande håller på att starta, eller så är det en annan server.} other {Servern ser annorlunda ut nu, så det du sparade väntar. Servern kanske fortfarande håller på att starta, eller så är det en annan server.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "Ändrad på servern. Inget har skrivits över.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "Ladda upp nu",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "Det är min server",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "Försök igen",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "Cmdr kan inte nå servern just nu. Med ”Ladda upp och sluta” laddas dina ändringar upp när det går att nå servern igen, och sedan avslutar Cmdr redigeringen.",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "Servern ser annorlunda ut nu. Med ”Ladda upp och sluta” laddas dina ändringar upp när Cmdr åter känner igen servern eller du bekräftar att den är din, och sedan avslutar Cmdr redigeringen.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "Servern tog inte emot det du sparade senast. Cmdr kan försöka en gång till innan Cmdr avslutar redigeringen.",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "{fileName} väntar på att sparas",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "Servern ser annorlunda ut nu. Den kanske fortfarande håller på att starta, eller så är det en annan server. Dina ändringar är i tryggt förvar, så ta en titt i Cmdr.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "Dina ändringar är i tryggt förvar och inget har skrivits över. Välj vad du vill göra i Cmdr.",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -559,6 +579,10 @@
   "remoteEdit.zip.state.waiting": "Väntar tills Cmdr kan nå ”{server}” igen.",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "Platsen där ”{server}” ligger ser annorlunda ut nu, så det du sparade väntar. Platsen kanske fortfarande håller på att starta, eller så är det en annan plats.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "Ändrad i zip-filen. Inget har skrivits över.",
   "@remoteEdit.zip.state.conflict": {
@@ -624,6 +648,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "Det är rätt plats",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "{fileName} har ändrats i zip-filen",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -659,6 +687,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "Cmdr kan inte nå zip-filen just nu. Med ”Uppdatera zip-filen och sluta” läggs dina ändringar in när det går att nå zip-filen igen, och sedan avslutar Cmdr redigeringen.",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "Platsen där zip-filen ligger ser annorlunda ut nu. Med ”Uppdatera zip-filen och sluta” läggs dina ändringar in när Cmdr åter känner igen platsen eller du bekräftar att den är rätt, och sedan avslutar Cmdr redigeringen.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "Det du sparade senast gick inte att lägga in i zip-filen. Cmdr kan försöka en gång till innan Cmdr avslutar redigeringen.",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -800,6 +832,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {”{server}” ser annorlunda ut nu, så det du sparade väntar. Det kanske är en annan enhet.} other {Enheten ser annorlunda ut nu, så det du sparade väntar. Det kanske är en annan enhet.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "Ändrad på enheten. Inget har skrivits över.",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -844,6 +880,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "Det är min enhet",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "{fileName} har ändrats på enheten",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -879,6 +919,10 @@
   "remoteEdit.device.stop.bodyWaiting": "Cmdr kan inte nå enheten just nu. Med ”Kopiera och sluta” kopieras dina ändringar över när det går att nå enheten igen, och sedan avslutar Cmdr redigeringen.",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "Enheten ser annorlunda ut nu. Med ”Kopiera och sluta” kopieras dina ändringar över när Cmdr åter känner igen enheten eller du bekräftar att den är din, och sedan avslutar Cmdr redigeringen.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "Enheten tog inte emot det du sparade senast. Cmdr kan försöka en gång till innan Cmdr avslutar redigeringen.",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -971,6 +1015,14 @@
   "remoteEdit.device.notify.manualBody": "Du sparar snabbare än enheten hinner ta emot, så Cmdr har slutat skicka ändringarna av sig själv.",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "Enheten ser annorlunda ut nu och kan vara en annan enhet. Dina ändringar är i tryggt förvar, så ta en titt i Cmdr.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "Platsen där zip-filen ligger ser annorlunda ut nu. Den kanske fortfarande håller på att starta, eller så är det en annan plats. Dina ändringar är i tryggt förvar, så ta en titt i Cmdr.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "När du sparade senast blev det inget kvar i filen, så Cmdr kopierade den inte till enheten. Om det var meningen kan du kopiera den i Cmdr.",
   "@remoteEdit.device.notify.emptiedBody": {

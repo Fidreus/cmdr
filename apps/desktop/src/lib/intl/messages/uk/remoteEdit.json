@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {Сервер «{server}» тепер має інший вигляд, тож ваші збережені зміни чекають. Можливо, сервер ще запускається або це інший сервер.} other {Сервер тепер має інший вигляд, тож ваші збережені зміни чекають. Можливо, сервер ще запускається або це інший сервер.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "Файл змінився на сервері. Нічого не перезаписано.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "Закачати зараз",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "Це мій сервер",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "Спробувати ще раз",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "Cmdr зараз не може звʼязатися із сервером. Якщо вибрати «Закачати й припинити», Cmdr закачає ваші зміни, щойно сервер знову буде доступний, а тоді припинить редагування.",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "Сервер тепер має інший вигляд. Якщо вибрати «Закачати й припинити», Cmdr закачає ваші зміни, щойно знову впізнає сервер або ви підтвердите, що він ваш, а тоді припинить редагування.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "Сервер не прийняв ваші останні збережені зміни. Cmdr може спробувати ще раз, перш ніж припинить редагування.",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "Файл {fileName} чекає на збереження",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "Сервер тепер має інший вигляд. Можливо, він ще запускається або це інший сервер. Ваші зміни в безпеці, тож зазирніть у Cmdr.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "Ваші зміни в безпеці, і нічого не перезаписано. Виберіть у Cmdr, що робити.",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -559,6 +579,10 @@
   "remoteEdit.zip.state.waiting": "Cmdr чекає, доки zip-архів «{server}» знову буде доступний.",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "Місце, де лежить zip-архів «{server}», тепер має інший вигляд, тож ваші збережені зміни чекають. Можливо, там ще триває запуск або це інше місце.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "Файл змінився в zip-архіві. Нічого не перезаписано.",
   "@remoteEdit.zip.state.conflict": {
@@ -624,6 +648,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "Це правильне місце",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "Файл {fileName} змінився в zip-архіві",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -659,6 +687,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "Zip-архів зараз недоступний. Якщо вибрати «Оновити zip-архів і припинити», Cmdr додасть ваші зміни, щойно архів знову буде доступний, а тоді припинить редагування.",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "Місце, де лежить zip-архів, тепер має інший вигляд. Якщо вибрати «Оновити zip-архів і припинити», Cmdr додасть ваші зміни, щойно знову впізнає це місце або ви підтвердите, що воно правильне, а тоді припинить редагування.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "Не вдалося додати ваші останні збережені зміни до zip-архіву. Cmdr може спробувати ще раз, перш ніж припинить редагування.",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -800,6 +832,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {Пристрій «{server}» тепер має інший вигляд, тож ваші збережені зміни чекають. Можливо, це інший пристрій.} other {Пристрій тепер має інший вигляд, тож ваші збережені зміни чекають. Можливо, це інший пристрій.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "Файл змінився на пристрої. Нічого не перезаписано.",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -844,6 +880,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "Це мій пристрій",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "Файл {fileName} змінився на пристрої",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -879,6 +919,10 @@
   "remoteEdit.device.stop.bodyWaiting": "Cmdr зараз не може звʼязатися з пристроєм. Якщо вибрати «Скопіювати й припинити», Cmdr скопіює ваші зміни, щойно пристрій знову буде доступний, а тоді припинить редагування.",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "Пристрій тепер має інший вигляд. Якщо вибрати «Скопіювати й припинити», Cmdr скопіює ваші зміни, щойно знову впізнає пристрій або ви підтвердите, що він ваш, а тоді припинить редагування.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "Пристрій не прийняв ваші останні збережені зміни. Cmdr може спробувати ще раз, перш ніж припинить редагування.",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -971,6 +1015,14 @@
   "remoteEdit.device.notify.manualBody": "Ви зберігаєте файл швидше, ніж пристрій його приймає, тож Cmdr припинив надсилати зміни автоматично.",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "Пристрій тепер має інший вигляд, і, можливо, це інший пристрій. Ваші зміни в безпеці, тож зазирніть у Cmdr.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "Місце, де лежить zip-архів, тепер має інший вигляд. Можливо, там ще триває запуск або це інше місце. Ваші зміни в безпеці, тож зазирніть у Cmdr.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "Після вашого останнього збереження в ньому нічого не залишилося, тож Cmdr не скопіював його на пристрій. Якщо так і задумано, відкрийте Cmdr і скопіюйте файл.",
   "@remoteEdit.device.notify.emptiedBody": {

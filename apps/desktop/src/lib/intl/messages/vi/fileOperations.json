@@ -1633,6 +1633,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "99ca84b"
   },
+  "fileOperations.leftovers.attributesUnsure": "Hãy kiểm tra những ai mở được {name} trên {volumeName} và các thẻ của tệp. Cmdr đã thay đổi tệp này, và máy chủ không cho biết những điều đó có được giữ nguyên hay không.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "6e8f1fd"
+  },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} đã trở lại với tên {nameNow}, sau khi một lần đổi tên dừng giữa chừng khiến mục này bị ẩn.",
   "@fileOperations.leftovers.renamedItemHasNewName": {
     "sourceHash": "ff92e50"

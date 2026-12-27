@@ -1635,6 +1635,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "99ca84b"
   },
+  "fileOperations.leftovers.attributesUnsure": "Controleer wie {name} op {volumeName} kan openen en welke tags het bestand heeft. Cmdr heeft het bestand gewijzigd, en de server heeft niet gemeld of dat hetzelfde is gebleven.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "6e8f1fd"
+  },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} is terug als {nameNow}, nadat een naamwijziging die halverwege stopte, het onderdeel verborgen had achtergelaten.",
   "@fileOperations.leftovers.renamedItemHasNewName": {
     "sourceHash": "ff92e50"

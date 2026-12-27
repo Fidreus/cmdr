@@ -343,6 +343,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "e0f0db6"
   },
+  "fileOperations.leftovers.attributesUnsure": "Comprueba quién puede abrir {name} en {volumeName} y qué etiquetas tiene. Cmdr modificó el archivo y el servidor no indicó si eso sigue igual.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "54c4e88"
+  },
   "fileOperations.leftovers.stagingFolderKept": "Cmdr encontró archivos de un movimiento sin terminar en {volumeName} y los conservó donde estaban, en una carpeta oculta llamada {folderName}.",
   "@fileOperations.leftovers.stagingFolderKept": {
     "sourceHash": "23f2ca5"

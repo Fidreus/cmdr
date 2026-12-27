@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {「{server}」現在看起來跟之前不一樣，所以你儲存的內容正在等待。伺服器可能還在啟動，也可能是另一部伺服器。} other {伺服器現在看起來跟之前不一樣，所以你儲存的內容正在等待。伺服器可能還在啟動，也可能是另一部伺服器。}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "伺服器上的檔案有了更動。沒有覆寫任何內容。",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "立即上傳",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "這是我的伺服器",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "再試一次",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "Cmdr 現在連不上伺服器。選擇「上傳並停止」的話，你的改動會在恢復連線後上傳，接著 Cmdr 就會停止編輯。",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "伺服器現在看起來跟之前不一樣。選擇「上傳並停止」的話，等 Cmdr 重新認出伺服器，或你確認這是你的伺服器後，你的改動就會上傳，接著 Cmdr 就會停止編輯。",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "伺服器沒有接受你最新儲存的內容。Cmdr 可以在停止編輯前再試一次。",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "「{fileName}」正在等待儲存",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "伺服器現在看起來跟之前不一樣。它可能還在啟動，也可能是另一部伺服器。你的改動很安全，請到 Cmdr 中看一下。",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "你的改動很安全，沒有任何內容被覆寫。請在 Cmdr 中選擇處理方式。",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -558,6 +578,10 @@
   "remoteEdit.zip.state.waiting": "正在等待 Cmdr 重新連上「{server}」。",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "「{server}」所在的位置現在看起來跟之前不一樣，所以你儲存的內容正在等待。那裡可能還在啟動，也可能是另一個位置。",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "zip 裡的檔案有了更動。沒有覆寫任何內容。",
   "@remoteEdit.zip.state.conflict": {
@@ -623,6 +647,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "這是正確的位置",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "「{fileName}」在 zip 裡有了更動",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -658,6 +686,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "Cmdr 現在連不上 zip。選擇「更新 zip 並停止」的話，你的改動會在連得上時放進去，接著 Cmdr 就會停止編輯。",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "zip 所在的位置現在看起來跟之前不一樣。選擇「更新 zip 並停止」的話，等 Cmdr 重新認出這個位置，或你確認這是正確的位置後，你的改動就會放進去，接著 Cmdr 就會停止編輯。",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "zip 沒有接受你最新儲存的內容。Cmdr 可以在停止編輯前再試一次。",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -799,6 +831,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {「{server}」現在看起來跟之前不一樣，所以你儲存的內容正在等待。這可能是另一部裝置。} other {裝置現在看起來跟之前不一樣，所以你儲存的內容正在等待。這可能是另一部裝置。}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "裝置上的檔案有了更動。沒有覆寫任何內容。",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -843,6 +879,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "這是我的裝置",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "「{fileName}」在裝置上有了更動",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -878,6 +918,10 @@
   "remoteEdit.device.stop.bodyWaiting": "Cmdr 現在連不上裝置。選擇「複製並停止」的話，你的改動會在恢復連線後複製過去，接著 Cmdr 就會停止編輯。",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "裝置現在看起來跟之前不一樣。選擇「複製並停止」的話，等 Cmdr 重新認出裝置，或你確認這是你的裝置後，你的改動就會複製過去，接著 Cmdr 就會停止編輯。",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "裝置沒有接受你最新儲存的內容。Cmdr 可以在停止編輯前再試一次。",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -970,6 +1014,14 @@
   "remoteEdit.device.notify.manualBody": "你儲存的速度比裝置接收還快，所以 Cmdr 已停止自動傳送。",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "裝置現在看起來跟之前不一樣，可能是另一部裝置。你的改動很安全，請到 Cmdr 中看一下。",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "zip 所在的位置現在看起來跟之前不一樣。那裡可能還在啟動，也可能是另一個位置。你的改動很安全，請到 Cmdr 中看一下。",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "你最近一次儲存後，檔案裡什麼都沒有了，所以 Cmdr 沒有把它複製到裝置。如果這是你要的，請在 Cmdr 中複製它。",
   "@remoteEdit.device.notify.emptiedBody": {

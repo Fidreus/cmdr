@@ -79,6 +79,10 @@
   "@remoteEdit.state.waiting": {
     "sourceHash": "364225f"
   },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {“{server}” giờ trông khác trước, nên bản lưu của bạn đang chờ. Có thể máy chủ vẫn đang khởi động, hoặc đây là một máy chủ khác.} other {Máy chủ giờ trông khác trước, nên bản lưu của bạn đang chờ. Có thể máy chủ vẫn đang khởi động, hoặc đây là một máy chủ khác.}}",
+  "@remoteEdit.state.unrecognized": {
+    "sourceHash": "b6fc03a"
+  },
   "remoteEdit.state.conflict": "Đã thay đổi trên máy chủ. Chưa có gì bị ghi đè.",
   "@remoteEdit.state.conflict": {
     "sourceHash": "92898d8"
@@ -166,6 +170,10 @@
   "remoteEdit.action.uploadNow": "Tải lên ngay",
   "@remoteEdit.action.uploadNow": {
     "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.acceptPlace": "Đây là máy chủ của tôi",
+  "@remoteEdit.action.acceptPlace": {
+    "sourceHash": "dec8e45"
   },
   "remoteEdit.action.tryAgain": "Thử lại",
   "@remoteEdit.action.tryAgain": {
@@ -274,6 +282,10 @@
   "remoteEdit.stop.bodyWaiting": "Lúc này Cmdr không kết nối được tới máy chủ. Nếu chọn “Tải lên và dừng”, các thay đổi của bạn sẽ được tải lên khi máy chủ hoạt động trở lại, rồi việc chỉnh sửa sẽ dừng.",
   "@remoteEdit.stop.bodyWaiting": {
     "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyUnrecognized": "Máy chủ giờ trông khác trước. Nếu chọn “Tải lên và dừng”, các thay đổi của bạn sẽ được tải lên khi Cmdr nhận ra lại máy chủ hoặc bạn xác nhận đó là máy chủ của mình, rồi việc chỉnh sửa sẽ dừng.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "sourceHash": "2bd84f5"
   },
   "remoteEdit.stop.bodyRefused": "Máy chủ không nhận bản lưu mới nhất của bạn. Cmdr có thể thử thêm một lần nữa trước khi việc chỉnh sửa dừng.",
   "@remoteEdit.stop.bodyRefused": {
@@ -503,6 +515,14 @@
   "@remoteEdit.notify.emptiedBody": {
     "sourceHash": "5a34f3f"
   },
+  "remoteEdit.notify.unrecognizedTitle": "{fileName} đang chờ được lưu",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "sourceHash": "ae1dcfa"
+  },
+  "remoteEdit.notify.unrecognizedBody": "Máy chủ giờ trông khác trước. Có thể máy chủ vẫn đang khởi động, hoặc đây là một máy chủ khác. Thay đổi của bạn vẫn an toàn, hãy xem qua trong Cmdr.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "sourceHash": "84ba2a5"
+  },
   "remoteEdit.notify.conflictBody": "Thay đổi của bạn vẫn an toàn, và chưa có gì bị ghi đè. Hãy chọn cách xử lý trong Cmdr.",
   "@remoteEdit.notify.conflictBody": {
     "sourceHash": "88e77fb"
@@ -559,6 +579,10 @@
   "remoteEdit.zip.state.waiting": "Đang chờ đến khi Cmdr truy cập lại được “{server}”.",
   "@remoteEdit.zip.state.waiting": {
     "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.unrecognized": "Nơi chứa “{server}” giờ trông khác trước, nên bản lưu của bạn đang chờ. Có thể nơi đó vẫn đang khởi động, hoặc đây là một nơi khác.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "sourceHash": "5fea9cc"
   },
   "remoteEdit.zip.state.conflict": "Đã thay đổi trong tệp zip. Chưa có gì bị ghi đè.",
   "@remoteEdit.zip.state.conflict": {
@@ -624,6 +648,10 @@
   "@remoteEdit.zip.action.uploadNow": {
     "sourceHash": "85bc65e"
   },
+  "remoteEdit.zip.action.acceptPlace": "Đây đúng là nơi cần lưu",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "sourceHash": "83b325a"
+  },
   "remoteEdit.zip.conflict.title": "{fileName} đã thay đổi trong tệp zip",
   "@remoteEdit.zip.conflict.title": {
     "sourceHash": "b4a504e"
@@ -659,6 +687,10 @@
   "remoteEdit.zip.stop.bodyWaiting": "Lúc này Cmdr không thể truy cập tệp zip. Nếu chọn “Cập nhật tệp zip và dừng”, các thay đổi của bạn sẽ được đưa vào khi truy cập lại được tệp zip, rồi việc chỉnh sửa sẽ dừng.",
   "@remoteEdit.zip.stop.bodyWaiting": {
     "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "Nơi chứa tệp zip giờ trông khác trước. Nếu chọn “Cập nhật tệp zip và dừng”, các thay đổi của bạn sẽ được đưa vào khi Cmdr nhận ra lại nơi đó hoặc bạn xác nhận đó đúng là nơi cần lưu, rồi việc chỉnh sửa sẽ dừng.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "sourceHash": "afac3f0"
   },
   "remoteEdit.zip.stop.bodyRefused": "Tệp zip không nhận bản lưu mới nhất của bạn. Cmdr có thể thử thêm một lần nữa trước khi việc chỉnh sửa dừng.",
   "@remoteEdit.zip.stop.bodyRefused": {
@@ -800,6 +832,10 @@
   "@remoteEdit.device.state.waiting": {
     "sourceHash": "b8f36bc"
   },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {“{server}” giờ trông khác trước, nên bản lưu của bạn đang chờ. Có thể đây là một thiết bị khác.} other {Thiết bị giờ trông khác trước, nên bản lưu của bạn đang chờ. Có thể đây là một thiết bị khác.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "sourceHash": "a98bb01"
+  },
   "remoteEdit.device.state.conflict": "Đã thay đổi trên thiết bị. Chưa có gì bị ghi đè.",
   "@remoteEdit.device.state.conflict": {
     "sourceHash": "a149bf5"
@@ -844,6 +880,10 @@
   "@remoteEdit.device.action.uploadNow": {
     "sourceHash": "eaa9a8a"
   },
+  "remoteEdit.device.action.acceptPlace": "Đây là thiết bị của tôi",
+  "@remoteEdit.device.action.acceptPlace": {
+    "sourceHash": "e3c4b06"
+  },
   "remoteEdit.device.conflict.title": "{fileName} đã thay đổi trên thiết bị",
   "@remoteEdit.device.conflict.title": {
     "sourceHash": "ea2a021"
@@ -879,6 +919,10 @@
   "remoteEdit.device.stop.bodyWaiting": "Lúc này Cmdr không thể truy cập thiết bị. Nếu chọn “Sao chép và dừng”, các thay đổi của bạn sẽ được sao chép khi truy cập lại được thiết bị, rồi việc chỉnh sửa sẽ dừng.",
   "@remoteEdit.device.stop.bodyWaiting": {
     "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "Thiết bị giờ trông khác trước. Nếu chọn “Sao chép và dừng”, các thay đổi của bạn sẽ được sao chép khi Cmdr nhận ra lại thiết bị hoặc bạn xác nhận đó là thiết bị của mình, rồi việc chỉnh sửa sẽ dừng.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "sourceHash": "17b0b30"
   },
   "remoteEdit.device.stop.bodyRefused": "Thiết bị không nhận bản lưu mới nhất của bạn. Cmdr có thể thử thêm một lần nữa trước khi việc chỉnh sửa dừng.",
   "@remoteEdit.device.stop.bodyRefused": {
@@ -971,6 +1015,14 @@
   "remoteEdit.device.notify.manualBody": "Bạn lưu nhanh hơn tốc độ thiết bị nhận, nên Cmdr đã ngừng tự động gửi các bản lưu.",
   "@remoteEdit.device.notify.manualBody": {
     "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "Thiết bị giờ trông khác trước, và có thể đây là một thiết bị khác. Thay đổi của bạn vẫn an toàn, hãy xem qua trong Cmdr.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "sourceHash": "2260e62"
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "Nơi chứa tệp zip giờ trông khác trước. Có thể nơi đó vẫn đang khởi động, hoặc đây là một nơi khác. Thay đổi của bạn vẫn an toàn, hãy xem qua trong Cmdr.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "sourceHash": "1e508c9"
   },
   "remoteEdit.device.notify.emptiedBody": "Bản lưu mới nhất của bạn không có nội dung nào, nên Cmdr chưa sao chép vào thiết bị. Nếu đó là điều bạn muốn, hãy sao chép trong Cmdr.",
   "@remoteEdit.device.notify.emptiedBody": {

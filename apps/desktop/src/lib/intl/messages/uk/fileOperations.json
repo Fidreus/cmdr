@@ -1633,6 +1633,10 @@
   "@fileOperations.leftovers.newerVersionKept": {
     "sourceHash": "99ca84b"
   },
+  "fileOperations.leftovers.attributesUnsure": "Перевірте, хто може відкривати файл {name} на «{volumeName}» і які в цього файлу теги. Cmdr змінив файл, а сервер не повідомив, чи все це залишилося таким самим.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "sourceHash": "6e8f1fd"
+  },
   "fileOperations.leftovers.renamedItemHasNewName": "Елемент «{nameBefore}» знову доступний, тепер під назвою «{nameNow}»: перед цим перейменування зупинилося на півдорозі, і він залишився прихованим.",
   "@fileOperations.leftovers.renamedItemHasNewName": {
     "sourceHash": "ff92e50"
