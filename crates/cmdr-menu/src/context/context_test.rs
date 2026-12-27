@@ -300,6 +300,20 @@ fn a_windows_or_linux_folder_row_has_no_mac_rows() {
     }
 }
 
+/// Finder has no Get Info window for a row the OS can't see (a server's, a phone's, inside an archive).
+#[test]
+fn get_info_greys_where_finder_cannot_see_the_row() {
+    let on_a_server = PaneFacts {
+        can_share: false,
+        ..EVERY_PANE_FACT
+    };
+    let get_info = "item ctx:get_info menu.file.getInfo [own]";
+    let rendered = render(&file_menu(&facts("a.txt", false, on_a_server), Platform::MacOs));
+    assert!(rendered.contains(&format!("{get_info} disabled\n")), "{rendered}");
+    let rendered = render(&file_menu(&facts("a.txt", false, EVERY_PANE_FACT), Platform::MacOs));
+    assert!(rendered.contains(&format!("{get_info}\n")), "{rendered}");
+}
+
 /// The search-results snapshot: no Rename, Duplicate, or create items, plus Show in folder keyed
 /// like Go to parent; Share and Services stay, Open terminal here greys.
 #[test]

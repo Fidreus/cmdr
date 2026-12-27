@@ -51,7 +51,7 @@ pub struct PaneFacts {
     /// Whether `Share` and `Services` may appear at all: whether the pane's ROWS are real OS paths,
     /// which is what both a share service and a macOS service need. The search-results snapshot
     /// says yes (its rows are real files) where `can_open_terminal_here` says no, so the two can't
-    /// be folded into one flag.
+    /// be folded into one flag. Get info is greyed by it too: Finder shows only what the OS sees.
     pub can_share: bool,
     /// Whether the seven Finder tag colors may appear (macOS): a tag is an xattr written through
     /// the row's path. ❗ Off on a phone, an SFTP / WebDAV server, an archive's insides, or a
@@ -338,7 +338,13 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
         rows.push(ContextRow::Slot(Slot::FileProvider));
 
         rows.push(ContextRow::Separator);
-        rows.push(command(GET_INFO_ID, "menu.file.getInfo"));
+        // Greyed where Finder can't see the row, like the menu bar's: a server, a phone, an archive's insides.
+        rows.push(ContextRow::Item(ContextItem {
+            id: row_id(GET_INFO_ID),
+            label: ContextLabel::key("menu.file.getInfo"),
+            enabled: pane.can_share,
+            shortcut: Shortcut::OfMenuId(GET_INFO_ID),
+        }));
     } else {
         rows.push(ContextRow::Separator);
     }

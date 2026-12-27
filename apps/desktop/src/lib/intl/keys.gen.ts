@@ -1361,6 +1361,7 @@ export type MessageKey =
   | 'commands.handler.favoriteAddSlow'
   | 'commands.handler.favoriteAdded'
   | 'commands.handler.getInfo.automationOff'
+  | 'commands.handler.getInfo.notOnThisMac'
   | 'commands.handler.getInfo.notReached'
   | 'commands.handler.getInfo.openAutomationSettings'
   | 'commands.handler.googleDriveCopyFailed'

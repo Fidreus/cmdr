@@ -15833,6 +15833,11 @@ export type GetInfoError =
    *  nothing has to read the message.
    */
   | { type: 'launchRefused'; errno: number | null }
+  /**
+   *  The path is no place on this Mac (a server's, a phone's), so Finder has nothing to
+   *  show and wasn't asked.
+   */
+  | { type: 'notOnThisMac' }
   // The ask didn't finish inside the command's deadline.
   | { type: 'timedOut' }
 

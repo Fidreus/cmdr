@@ -1973,6 +1973,10 @@
     },
     "screenshot": "toast-get-info-automation-off.png"
   },
+  "commands.handler.getInfo.notOnThisMac": "Finder can’t see this item, so it has no Get info window for it. “Tell me about this” shows what Cmdr knows.",
+  "@commands.handler.getInfo.notOnThisMac": {
+    "description": "Toast shown on a Mac when the user presses the Get info key on an item that isn't a file macOS itself can reach: on a server (SFTP, WebDAV, S3), on a phone, or inside an archive. Finder draws the Get info window, so there's none to open; nothing went wrong and trying again won't help. \"Get info\" matches the File menu item (menu.file.getInfo), and “Tell me about this” is Cmdr's own command (menu.file.tellMeAbout), which works everywhere: use your language's text of both, word for word. Conversational; avoid the words \"error\" and \"failed\"."
+  },
   "commands.handler.getInfo.notReached": "Cmdr couldn’t reach Finder to open Get info. Give it another try.",
   "@commands.handler.getInfo.notReached": {
     "description": "Toast shown when Cmdr couldn't ask Finder to open its Get info window (the helper didn't start, or didn't answer in a few seconds). Usually a one-off; the second sentence suggests trying again. \"Get info\" matches the File menu item (menu.file.getInfo). Conversational; avoid the words \"error\" and \"failed\".",

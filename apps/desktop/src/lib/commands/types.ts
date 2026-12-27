@@ -331,6 +331,7 @@ export type PaletteCondition =
   | 'focusedPaneOnSmbShare'
   | 'focusedPaneChangesAttributes'
   | 'focusedPaneHoldsTags'
+  | 'focusedPaneHasGetInfo'
   | 'trashUndoAvailable'
 
 /**
