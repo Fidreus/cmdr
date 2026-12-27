@@ -359,6 +359,30 @@ fn filters_compose() {
 
 /// Paging over the recent feed is stable: page 1 then page 2 cover every op once,
 /// with no duplicates or skips across the boundary.
+/// The list shows when an operation ended, so that's its order: a long copy, and above all an edit, whose
+/// entry each save brings up to date.
+#[test]
+fn recent_operations_come_in_the_order_of_the_times_they_show() {
+    let (store, writer, _dir) = fresh();
+    for (id, started_at, ended_at) in [("long", 1, 50), ("short", 10, 11), ("middle", 5, 20)] {
+        journal_op(
+            &writer,
+            id,
+            OpKind::Delete,
+            Initiator::User,
+            started_at,
+            ended_at,
+            SearchCoverage::Full,
+            None,
+            vec![],
+        );
+    }
+    let recent = recent_operations(store.conn(), 10, 0).expect("recent");
+    let ids: Vec<&str> = recent.iter().map(|row| row.op_id.as_str()).collect();
+    assert_eq!(ids, ["long", "middle", "short"]);
+    writer.shutdown();
+}
+
 #[test]
 fn recent_paging_is_stable() {
     let (store, writer, _dir) = fresh();

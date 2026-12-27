@@ -2165,9 +2165,10 @@ do the same off the MCP task, on a connection the host's `OperationLogReads` sea
 
 - **A rollback is never listed as its own operation**: the feed and search take `rolls_back_op_id IS NULL`, and the
   original carries the state and the running reversal's id (§ "No rollback of a rollback").
-- **Within one second, "newest first" has no defined order.** `get_recent_operation_log_entries` sorts
-  `started_at DESC, op_id DESC`, and `op_id` is a random UUID, so operations that start in the same second come back in
-  arbitrary order. That's invisible in normal use and a trap for anything that identifies an operation as "the top row":
+- **The feed is in the order of the times it shows**: `COALESCE(ended_at, started_at)`, as the dialog's rows do. By start
+  alone, an edit or a long copy sat below operations with an earlier time beside them.
+- **Within one second, "newest first" has no defined order.** `get_recent_operation_log_entries` breaks a tie by
+  `op_id`, which says when an operation started, so operations that end in the same second come back in no order to rely on. That's invisible in normal use and a trap for anything that identifies an operation as "the top row":
   a reversal journals its own inverse operation, which lands in the same second as whatever ran next. Identify an
   operation by DIFFERENCE from the ids you'd already seen
   (`apps/desktop/test/e2e-playwright/operation-log-rollback.spec.ts::stageTransfer` is the worked example) rather than

@@ -190,7 +190,8 @@ fn view_from_row(conn: &Connection, item: &OperationItemRow) -> Result<Operation
     })
 }
 
-/// The most recent operations by start time (newest first), paged. This is the
+/// The most recent operations by the time the list shows for each (newest first), paged: when it ended, or
+/// started while it still runs. So a long copy, and an edit's entry with each save, comes where its time says. This is the
 /// alpha UI's feed ("last 50 + load 50 more" = `limit = 50` with a growing
 /// `offset`). Includes unfinished ops; leaves out every rollback (an inverse op),
 /// whose original carries its state and its `inverse_op_id`.
@@ -201,7 +202,7 @@ pub fn recent_operations(
 ) -> Result<Vec<OperationRow>, OperationLogStoreError> {
     let sql = format!(
         "SELECT {OPERATION_COLUMNS} FROM operations WHERE rolls_back_op_id IS NULL \
-         ORDER BY started_at DESC, op_id DESC LIMIT ?1 OFFSET ?2"
+         ORDER BY COALESCE(ended_at, started_at) DESC, op_id DESC LIMIT ?1 OFFSET ?2"
     );
     let mut out = Vec::new();
     {
