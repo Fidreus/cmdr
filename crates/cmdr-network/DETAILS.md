@@ -64,6 +64,7 @@ compile without was opened. Argue a new public item here first.
 - **`smb_share_back`** (#2413): the app's unmount handler, eject, and "Forget" say what left and what a person let go
   (`note_left`, `let_go`, `let_go_of`, with `SmbServer::from_name` for the names), and the write engine's wait asks for
   the share back (`reopen`). The rest of it stays inside.
+- **`smb_same_share::AppSamePlace`** (#2582): the app hands it to the volume host as the `SamePlace` seam's answer.
 
 ## Architecture
 

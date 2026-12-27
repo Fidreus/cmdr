@@ -1266,11 +1266,14 @@ var surfaceGuardedCrates = []struct {
 		// that a share left (`note_left`) or that a person let one go (`let_go`, `let_go_of`, and
 		// `SmbServer::from_name` for the names a password was saved under), and the write engine's
 		// wait asks for it back (`reopen`).
+		//
+		// Up by one module and one item for telling a share that answers again from another one
+		// (#2582): `smb_same_share::AppSamePlace`, which the app hands to the volume host.
 		Name: "cmdr-network",
 		Ceilings: surfaceCeilings{
-			RootPromises:   83,
-			PublicModules:  64,
-			SubsystemItems: 365,
+			RootPromises:   84,
+			PublicModules:  65,
+			SubsystemItems: 366,
 		},
 	},
 	{
