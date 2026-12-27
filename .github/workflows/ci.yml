@@ -364,7 +364,7 @@ jobs:
       # - `rust`, `svelte`, `desktop`, and `scripts` skip agent docs (`CLAUDE.md`, `DETAILS.md`): their
       #   jobs never read them, while every docs check and `analytics-event-catalog` (which reads one)
       #   run in the light lane on every change. Other `.md` files stay in: the agent prompts
-      #   (`src-tauri/src/agent/prompts/*.md`) and `CHANGELOG.md` compile into the app.
+      #   (`crates/cmdr-agent/src/prompts/*.md`) and `CHANGELOG.md` compile into the app.
       # Not on the nightly schedule: a full run reads no filter, and a schedule has no change to
       # compare against. Nor on a docs-only change: it turns on no lane's filter but the light
       # lane's catch-all, so with no answer from here every lane skips.

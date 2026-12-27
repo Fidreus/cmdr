@@ -153,6 +153,9 @@ jobs:
       - name: Check error-string-match
         run: ./scripts/check/check --check desktop-rust-error-string-match --ci
 
+      - name: Check bare-operation-id
+        run: ./scripts/check/check --check desktop-rust-bare-operation-id --ci
+
       - name: Check fixture-lane-coverage
         run: ./scripts/check/check --check desktop-fixture-lane-coverage --ci
 
