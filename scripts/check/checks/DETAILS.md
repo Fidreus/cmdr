@@ -3263,7 +3263,8 @@ crate fails at any depth while transitive unmaintained and unsound notices don't
 they're ignored there one by one, with a reason). The check reinstalls its pinned cargo-deny (`cargoDenyVersion`) when
 the one on PATH differs: a dev machine's older 0.18.9 predates the `unsound` scope and flagged transitive notices CI
 never saw (`heapless` 0.8.0, 2026-11-21). `osv-scanner` reads every tracked lockfile (Rust, npm, Go, Python): a hit
-there but not in deny means "real, but nothing we ship links it". See `deny.toml` and `docs/maintenance.md`.
+there but not in deny means "real, but nothing we ship links it": upgrade it when you can, since Scorecard counts it,
+else ignore it with a reason. See `deny.toml`.
 
 **Decision**: `osv-scanner` replaced `cargo-audit`. **Why**: OpenSSF Scorecard's Vulnerabilities check is osv-scanner
 over every lockfile, honoring each directory's `osv-scanner.toml`, while cargo-audit read the root `Cargo.lock` alone.
