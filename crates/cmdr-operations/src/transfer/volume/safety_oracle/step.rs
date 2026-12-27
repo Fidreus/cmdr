@@ -49,6 +49,9 @@ use torn::assert_archives_whole;
 #[path = "attributes.rs"]
 mod attributes;
 pub(crate) use attributes::{AttributesAct, JournalRow, UndoAct};
+#[cfg(test)]
+#[path = "attributes_tests.rs"]
+mod attributes_tests;
 
 /// Clauses U1–U3 (`assert_undone`).
 #[cfg(test)]

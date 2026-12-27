@@ -401,7 +401,11 @@ any bug in it.
   target; never a mix, never an untouched bit moved.
 - **A3 "an attributes row disagrees with the volume"**: each row names an item in scope once, its before is what the
   item wore, its after is what the volume reads now, and they differ; every item that changed has its row; rows come in
-  write order (`seq` is write order, so the undo's `seq DESC` is access-safe).
+  write order (`seq` is write order, so the undo's `seq DESC` is access-safe). A row in doubt (`JournalRow::in_doubt`:
+  still pending, since the volume left in the middle of its write) may find its item at its before or its after, and
+  only a stopped operation may leave one: a completed change with a row in doubt trips A3
+  (`crates/cmdr-operation-log/DETAILS.md` § "A metadata write is recorded before it happens"). Pinned by
+  `attributes_tests.rs` and the shrunk nightly finding in `fuzzing/judge_tests.rs`.
 - **A4 "an attributes skip went uncounted"**, on `write-complete`: every item the walk wrote that still wears what it
   wore (the volume refused it) is in `files_skipped`. An item refused at its read, or under a folder never listed, is
   counted only by its reason in `attribute_skips`, which has no per-item total to hold it to.
