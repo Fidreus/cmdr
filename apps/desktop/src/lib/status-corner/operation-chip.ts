@@ -101,6 +101,16 @@ export function destinationName(destination: string | null): string {
 export type ChipState = { kind: 'progress'; operation: ChipOperation } | { kind: 'failure'; count: number }
 
 /**
+ * A save of an edited server file, or the undo of one. The corner item beside this chip shows a save
+ * (`#lib/remote-edit/`), and whoever asked for an undo hears how it went, so neither the chip nor the
+ * failure toast speaks of one: an editor that saves every few seconds would keep both busy. The
+ * queue window still lists it. An undo that RUNS does show here, since the operation log let go of it.
+ */
+export function isFollowedElsewhere({ operationType, reverses, status }: OperationRow['snapshot']): boolean {
+  return operationType === 'edit' && (reverses === null || status === 'failed')
+}
+
+/**
  * The chip's whole decision: which operation to preview, or how many failures
  * to mark, or nothing at all.
  *
@@ -126,14 +136,18 @@ export function pickChipState(
     (row) =>
       row.snapshot.status === 'failed' &&
       row.snapshot.operationId !== foregroundFailureId &&
-      !isInstantOperation(row.snapshot.operationType),
+      !isInstantOperation(row.snapshot.operationType) &&
+      !isFollowedElsewhere(row.snapshot),
   ).length
   return count > 0 ? { kind: 'failure', count } : null
 }
 
 export function pickChipOperation(rows: OperationRow[], foregroundOperationId: string | null): ChipOperation | null {
   const eligible = rows.filter(
-    (row) => !isInstantOperation(row.snapshot.operationType) && row.snapshot.operationId !== foregroundOperationId,
+    (row) =>
+      !isInstantOperation(row.snapshot.operationType) &&
+      !isFollowedElsewhere(row.snapshot) &&
+      row.snapshot.operationId !== foregroundOperationId,
   )
   const row =
     eligible.find((r) => r.snapshot.status === 'running') ?? eligible.find((r) => r.snapshot.status === 'paused')

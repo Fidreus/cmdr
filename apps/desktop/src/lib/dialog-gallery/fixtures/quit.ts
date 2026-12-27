@@ -4,17 +4,28 @@
  * Raw copy on purpose: this module is dev-only and sits outside the i18n-enforced
  * areas, so fixture strings never reach the message catalog.
  *
- * The states cover the three things that break this panel's layout: a long
+ * The operation states cover the three things that break this panel's layout: a long
  * filename with nowhere to wrap, more operations than the list's height cap, and
- * the last second of the countdown (where the sentence goes singular).
+ * the last second of the countdown (where the sentence goes singular). The edit states cover
+ * each wording of unsent server files, alone and beside operations.
  */
 
-import type { OperationSnapshot } from '#lib/tauri-commands/index.js'
+import type { OperationSnapshot, UnsentEdit } from '#lib/tauri-commands/index.js'
 
 export interface QuitFixture {
   operations: OperationSnapshot[]
+  unsentEdits: UnsentEdit[]
+  uploadedEditIds?: string[]
+  uploading?: boolean
   secondsLeft: number
 }
+
+const edit = (sessionId: string, fileName: string, serverName: string | null = 'demo-server'): UnsentEdit => ({
+  sessionId,
+  fileName,
+  serverName,
+  place: serverName?.endsWith('.zip') === true ? 'zip' : 'server',
+})
 
 function operation(
   operationId: string,
@@ -41,6 +52,7 @@ function operation(
 export const quitFixtures: Record<string, QuitFixture | undefined> = {
   'one-copy': {
     operations: [operation('op-1', 'copy', 'Holiday.mov', 'Backup')],
+    unsentEdits: [],
     secondsLeft: 15,
   },
   'several-operations': {
@@ -51,6 +63,7 @@ export const quitFixtures: Record<string, QuitFixture | undefined> = {
       operation('op-4', 'trash', 'Screenshot 2026-08-10.png', null),
       operation('op-5', 'archive_edit', 'press-kit.zip', null),
     ],
+    unsentEdits: [],
     secondsLeft: 9,
   },
   // No spaces to wrap on, and a destination just as bad: both cells have to
@@ -64,12 +77,36 @@ export const quitFixtures: Record<string, QuitFixture | undefined> = {
         'testnas-media-photos-2026-07-summer-archive-raw-originals',
       ),
     ],
+    unsentEdits: [],
     secondsLeft: 12,
   },
   // The singular branch of the countdown sentence, and the moment the panel is
   // about to go away on its own.
   'last-second': {
     operations: [operation('op-1', 'copy', 'Holiday.mov', 'Backup')],
+    unsentEdits: [],
     secondsLeft: 1,
+  },
+  'one-edit': { operations: [], unsentEdits: [edit('e1', 'site.conf')], secondsLeft: 15 },
+  'several-edits': {
+    operations: [],
+    unsentEdits: [
+      edit('e1', 'site.conf'),
+      edit('e2', 'nginx-reverse-proxy-configuration-for-the-demo-site-behind-the-load-balancer.conf'),
+      edit('e3', 'deploy.sh', null),
+    ],
+    secondsLeft: 15,
+  },
+  'edits-and-operations': {
+    operations: [operation('op-1', 'copy', 'Holiday.mov', 'Backup')],
+    unsentEdits: [edit('e1', 'site.conf'), edit('e2', 'index.html')],
+    secondsLeft: 15,
+  },
+  'uploading-edits': {
+    operations: [],
+    unsentEdits: [edit('e1', 'site.conf'), edit('e2', 'dump.sql')],
+    uploadedEditIds: ['e1'],
+    uploading: true,
+    secondsLeft: 42,
   },
 }

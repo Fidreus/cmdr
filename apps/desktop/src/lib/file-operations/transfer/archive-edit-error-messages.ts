@@ -61,6 +61,12 @@ export function archiveEditMessage(error: WriteOperationError): FriendlyErrorMes
             : w('archiveDuplicateEntryName.message', { name: escapeHtml(error.name), path: pathHtml(error.path) }),
         suggestion: w('archiveDuplicateEntryName.suggestion'),
       }
+    case 'archive_access_would_change':
+      return {
+        title: w('archiveAccessWouldChange.title'),
+        message: w('archiveAccessWouldChange.message', { path: pathHtml(error.path) }),
+        suggestion: w('archiveAccessWouldChange.suggestion'),
+      }
     // Named, because the protected entry is rarely the one the user touched.
     case 'archive_encrypted_entry':
       return {

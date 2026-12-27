@@ -45,6 +45,7 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'log.operationLog',
   'suggestedOps.show',
   'activity.show',
+  'remoteEdits.show',
   'askCmdr.toggle',
   'search.open',
   'search.quickFind',

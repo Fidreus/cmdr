@@ -38,6 +38,8 @@ const SHOWABLE_TYPES: Record<OperationSnapshot['operationType'], TransferOperati
   create_file: null,
   tag: null,
   attributes: 'attributes',
+  // A save of an edited file, or the undo of one: a single file whose session shows it.
+  edit: null,
 }
 
 /** The dialog chrome for `operationId`, or `null` when this window's snapshot

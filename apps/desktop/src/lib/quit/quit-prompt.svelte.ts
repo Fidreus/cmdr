@@ -17,9 +17,12 @@ import type { UnlistenFn } from '@tauri-apps/api/event'
 import {
   onQuitCalledOff,
   onQuitRequested,
+  onQuitWaitsForUploads,
+  quitAfterUploading,
   quitCancel,
   quitConfirm,
   type OperationSnapshot,
+  type UnsentEdit,
 } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 
@@ -33,6 +36,10 @@ const TICK_MS = 250
 class QuitPrompt {
   /** The operations the backend is holding the quit for. Empty means closed. */
   operations = $state<OperationSnapshot[]>([])
+  /** Edited server files whose newest saves the server doesn't have. Quitting keeps them. */
+  unsentEdits = $state<UnsentEdit[]>([])
+  /** "Upload and quit" was chosen: the clock is now how long the uploads may take. */
+  uploading = $state(false)
   open = $state(false)
   /** Seconds left, floored, never below zero. Display only. */
   secondsLeft = $state(0)
@@ -42,10 +49,31 @@ class QuitPrompt {
   #ticker: ReturnType<typeof setInterval> | null = null
 
   /** Opens the prompt for a fresh `quit-requested`. */
-  show(operations: OperationSnapshot[], countdownMs: number) {
+  show({
+    operations,
+    unsentEdits,
+    countdownMs,
+  }: {
+    operations: OperationSnapshot[]
+    unsentEdits: UnsentEdit[]
+    countdownMs: number
+  }) {
     this.operations = operations
-    this.#deadlineAt = Date.now() + countdownMs
+    this.unsentEdits = unsentEdits
+    this.uploading = false
     this.open = true
+    this.#startClock(countdownMs)
+  }
+
+  /** The uploads "Upload and quit" asked for are running. */
+  waitForUploads(countdownMs: number) {
+    if (!this.open) return
+    this.uploading = true
+    this.#startClock(countdownMs)
+  }
+
+  #startClock(countdownMs: number) {
+    this.#deadlineAt = Date.now() + countdownMs
     this.#retick()
     this.#ticker ??= setInterval(() => {
       this.#retick()
@@ -60,6 +88,14 @@ class QuitPrompt {
       // The gate's deadline is the backstop, so a dropped confirm costs
       // the user a wait, not the quit.
       log.warn('Confirming the quit returned an error: {error}', { error: e })
+    })
+  }
+
+  /** Upload the unsent edits, then quit. The prompt stays up and shows how long that may take. */
+  uploadAndQuit() {
+    void quitAfterUploading().catch((e: unknown) => {
+      // The first deadline still runs, and it keeps the edits for later.
+      log.warn('Uploading before the quit returned an error: {error}', { error: e })
     })
   }
 
@@ -85,6 +121,8 @@ class QuitPrompt {
   #close() {
     this.open = false
     this.operations = []
+    this.unsentEdits = []
+    this.uploading = false
     if (this.#ticker !== null) {
       clearInterval(this.#ticker)
       this.#ticker = null
@@ -95,13 +133,17 @@ class QuitPrompt {
 export const quitPrompt = new QuitPrompt()
 
 let unlistenRequested: Promise<UnlistenFn> | undefined
+let unlistenUploads: Promise<UnlistenFn> | undefined
 let unlistenCalledOff: Promise<UnlistenFn> | undefined
 
 /** Starts listening for the backend holding a quit, and for one being called
  *  off. Main window only: it's the window that owns the app's dialogs. */
 export function initQuitPrompt() {
   unlistenRequested ??= onQuitRequested((event) => {
-    quitPrompt.show(event.operations, event.countdownMs)
+    quitPrompt.show(event)
+  })
+  unlistenUploads ??= onQuitWaitsForUploads(({ countdownMs }) => {
+    quitPrompt.waitForUploads(countdownMs)
   })
   unlistenCalledOff ??= onQuitCalledOff(() => {
     quitPrompt.dismiss()
@@ -109,11 +151,12 @@ export function initQuitPrompt() {
 }
 
 export function cleanupQuitPrompt() {
-  for (const pending of [unlistenRequested, unlistenCalledOff]) {
+  for (const pending of [unlistenRequested, unlistenUploads, unlistenCalledOff]) {
     void pending?.then((stop) => {
       stop()
     })
   }
   unlistenRequested = undefined
+  unlistenUploads = undefined
   unlistenCalledOff = undefined
 }

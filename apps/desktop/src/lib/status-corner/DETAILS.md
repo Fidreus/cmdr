@@ -4,8 +4,9 @@ Depth for `CLAUDE.md`. Up: `apps/desktop/src/CLAUDE.md`.
 
 ## What's here
 
-- `StatusCorner.svelte`: the row. One optional `children` snippet, then `OperationChip`, then `WakeIndicator`, then
-  `SuggestedOpsIndicator`, then `#lib/onboarding/FdaBadge.svelte`, then `IndexingStatusIndicator`.
+- `StatusCorner.svelte`: the row. One optional `children` snippet, then `RemoteEditIndicator`, then `OperationChip`,
+  then `WakeIndicator`, then `SuggestedOpsIndicator`, then `#lib/onboarding/FdaBadge.svelte`, then
+  `IndexingStatusIndicator`.
 - `OperationChip.svelte`: the corner chip (markup, copy, and the settle timer), in either of its two states.
 - `operation-chip.ts`: pure — what the corner has to say (`pickChipState`), which operation it previews, how full its
   bar is, and the destination name its tooltip uses.
@@ -177,6 +178,9 @@ Each of these is a branch of `pickChipOperation`, each with its own test:
   `isInstantOperation`, never a substring test; they emit no progress and are gone before the eye lands on them;
 - the operation the foreground progress modal owns (`getForegroundOperationId()`), which the modal is already showing in
   full;
+- a save of an edited server file (`operationType` `edit`, `isFollowedElsewhere`): the item beside the chip shows it,
+  and an editor that saves every few seconds would keep the chip and the failure toast busy. An undo of one from the
+  operation log does show;
 - a queue that's only `queued`: something else holds the lane it's waiting on, and that row speaks for it.
 
 `pickChipState` applies the same instant-op and foreground exclusions to the FAILURE count, so the two states agree

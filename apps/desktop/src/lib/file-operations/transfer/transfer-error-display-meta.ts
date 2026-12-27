@@ -149,6 +149,7 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // No Retry: the zip still holds both entries. The way out is renaming one
   // in a tool that shows both.
   archive_duplicate_entry_name: { category: 'needs_action', retryHint: false },
+  archive_access_would_change: { category: 'needs_action', retryHint: false },
   // No Retry: the same edit keeps the same protected entry.
   archive_encrypted_entry: { category: 'needs_action', retryHint: false },
   // No Retry: the same edit lands the same entry under the same file.

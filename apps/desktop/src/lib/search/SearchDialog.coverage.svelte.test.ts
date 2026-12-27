@@ -531,6 +531,7 @@ describe('a server search can’t cover', () => {
       hasOsMountFallback: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
   }
   const SCOPE = 'sftp://test_user_1@testnas.local:22/srv/data'

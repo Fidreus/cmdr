@@ -511,8 +511,17 @@ export type {
 } from './operations'
 
 // The quit gate: the backend holding an exit while operations run, and the
-// dialog's two answers.
-export { quitConfirm, quitCancel, quitApp, relaunchApp, onQuitRequested, onQuitCalledOff } from './quit'
+// dialog's three answers.
+export {
+  quitConfirm,
+  quitCancel,
+  quitAfterUploading,
+  quitApp,
+  relaunchApp,
+  onQuitRequested,
+  onQuitWaitsForUploads,
+  onQuitCalledOff,
+} from './quit'
 export {
   onBackgroundCloseAsked,
   backgroundCloseSheetShown,
@@ -522,7 +531,7 @@ export {
   setOpenAtLogin,
 } from './background'
 export type { LoginItemState } from './background'
-export type { QuitAnswer, QuitRequested } from './quit'
+export type { QuitAnswer, QuitRequested, UnsentEdit } from './quit'
 
 // Network types
 export type { ManualConnectResult } from './networking'
@@ -678,6 +687,26 @@ export type {
   SnippetPart,
   ProposalDecision,
 } from './ask-cmdr'
+
+// Editing servers' files in other apps
+export {
+  acceptRemoteEditPlace,
+  compareRemoteEdit,
+  confirmPutBack,
+  listRemoteEdits,
+  onRemoteEditListRequested,
+  onRemoteEditNotice,
+  onRemoteEditOpenEnded,
+  onRemoteEditsChanged,
+  preparePutBack,
+  resolveRemoteEditConflict,
+  saveRemoteEditAsCopy,
+  setRemoteEditAutoUpload,
+  showRemoteEditOrphan,
+  stopRemoteEdit,
+  trashRemoteEditOrphan,
+  uploadRemoteEditNow,
+} from './remote-edit'
 
 // Suggested ops (the review dialog's reads, and the rejection it records)
 export {

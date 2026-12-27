@@ -54,6 +54,15 @@ function replaceToast(content: Parameters<typeof addToast>[0], options: Paramete
   addToast(content, { ...options, id: TOAST_ID })
 }
 
+export interface OpenFileInEditorOptions {
+  /** Skips Cmdr's rules: straight to the app in "Edit files in". */
+  ignoreRules?: boolean
+  /** Runs once an app was asked after all, from a missing rule app's toast. */
+  onOpenedLater?: () => void
+  /** For a server's file, the volume it's on: the editor gets a working copy (`#lib/remote-edit/`). */
+  volumeId?: string
+}
+
 /**
  * Opens `path` in the Edit app a Cmdr rule names for its type, else in the chosen text
  * editor (`ignoreRules` goes straight there). Resolves `true` when an app was asked to
@@ -64,10 +73,8 @@ function replaceToast(content: Parameters<typeof addToast>[0], options: Paramete
  * Never throws: every outcome the user should hear about becomes a toast, and the
  * callers are fire-and-forget key and command handlers.
  */
-export async function openFileInEditor(
-  path: string,
-  { ignoreRules = false, onOpenedLater }: { ignoreRules?: boolean; onOpenedLater?: () => void } = {},
-): Promise<boolean> {
+export async function openFileInEditor(path: string, options: OpenFileInEditorOptions = {}): Promise<boolean> {
+  const { ignoreRules = false, volumeId = null } = options
   // Read synchronously, before any await, so the launch starts in the same tick
   // as the key press that asked for it.
   const appChoice = getTextEditorChoice()
@@ -78,27 +85,46 @@ export async function openFileInEditor(
 
   let report: EditorOpenReport | null = null
   try {
-    report = await openInEditor(path, appChoice, askAboutOtherEditors, ignoreRules)
-    retireNextStepToast(TOAST_ID)
+    report = await openInEditor(path, appChoice, askAboutOtherEditors, ignoreRules, volumeId)
   } catch (error) {
-    const refusal = asOpenInEditorError(error)
-    if (refusal?.type === 'ruleAppMissing') await reportMissingRuleApp(path, appChoice, refusal, onOpenedLater)
-    else {
-      // An editor that's slow to start asks for nothing.
-      const lasting = refusal?.type === 'timedOut' ? {} : nextStepToast(TOAST_ID)
-      replaceToast(refusalText(refusal, path), { level: 'error', ...lasting })
-    }
+    await explainEditorRefusal(path, asOpenInEditorError(error), options)
   }
+  // The real report comes once the working copy is here (`#lib/remote-edit/`).
+  if (report?.outcome === 'working_copy_on_its_way') return true
 
+  sayWhatOpened(report, { appChoice, hintSeen })
+  return report !== null
+}
+
+/** Everything a launch brings back other than a refusal: a chosen app that's gone, and the one-time hint. */
+function sayWhatOpened(report: EditorOpenReport | null, press: { appChoice: string; hintSeen: boolean }): void {
+  if (report !== null) retireNextStepToast(TOAST_ID)
   if (report?.outcome === 'chosen_app_missing_opened_default_instead') {
     reportMissingApp(report.openedInName)
   }
 
-  const hint = decideEditorHint({ hintSeen, storedChoice: appChoice, report })
+  const hint = decideEditorHint({ hintSeen: press.hintSeen, storedChoice: press.appChoice, report })
   if (hint.markSeen) markTextEditorHintSeen()
   if (hint.showHint) showHint(report?.openedInName ?? null)
+}
 
-  return report !== null
+/** The report of an F4 whose file had to be downloaded first: what a local file's press says, said late. */
+export function reportEditorOpened(report: EditorOpenReport): void {
+  sayWhatOpened(report, { appChoice: getTextEditorChoice(), hintSeen: getTextEditorHintSeen() })
+}
+
+/** Says why no editor got the file. `null`: it threw with no typed reason. */
+export async function explainEditorRefusal(
+  path: string,
+  refusal: OpenInEditorError | null,
+  options: OpenFileInEditorOptions = {},
+): Promise<void> {
+  if (refusal?.type === 'ruleAppMissing') await reportMissingRuleApp(path, getTextEditorChoice(), refusal, options)
+  else {
+    // An editor that's slow to start asks for nothing.
+    const lasting = refusal?.type === 'timedOut' ? {} : nextStepToast(TOAST_ID)
+    replaceToast(refusalText(refusal, path), { level: 'error', ...lasting })
+  }
 }
 
 /** The words for a launch that never started, a missing rule app aside. */
@@ -127,7 +153,7 @@ async function reportMissingRuleApp(
   path: string,
   appChoice: string,
   missing: MissingRuleApp,
-  onOpenedLater?: () => void,
+  { onOpenedLater, volumeId }: OpenFileInEditorOptions,
 ): Promise<void> {
   const otherAppName = await chosenEditorName(appChoice)
   replaceToast(RuleAppMissingToastContent, {
@@ -142,7 +168,7 @@ async function reportMissingRuleApp(
       }),
       otherAppName,
       onOpenOtherwise: () =>
-        void openFileInEditor(path, { ignoreRules: true }).then((opened) => {
+        void openFileInEditor(path, { ignoreRules: true, volumeId }).then((opened) => {
           if (opened) onOpenedLater?.()
         }),
     },

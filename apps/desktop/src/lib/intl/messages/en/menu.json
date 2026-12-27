@@ -1080,6 +1080,10 @@
   "@menu.tray.transfer.attributes": {
     "description": "⚠️ RAW string, NOT ICU: apostrophes stay single and any {token} is replaced literally, with no plural forms. In the menu of Cmdr's menu bar item (macOS) or tray icon (Windows, Linux), which shows while Cmdr keeps running in the background with its window closed. One running change of file attributes (dates, permissions, hidden flag). This is a native menu, so no screenshot can show it."
   },
+  "menu.tray.transfer.edit": "Saving an edited file",
+  "@menu.tray.transfer.edit": {
+    "description": "⚠️ RAW string, NOT ICU: apostrophes stay single and any {token} is replaced literally, with no plural forms. In the menu of Cmdr's menu bar item (macOS) or tray icon (Windows, Linux), which shows while Cmdr keeps running in the background with its window closed. One save on its way: a file on a server, on a phone, or in a zip that the person edits in another app (a text editor), whose newest version Cmdr is saving back there. This is a native menu, so no screenshot can show it."
+  },
   "menu.tray.transferProgress": "{label} · {percent}%",
   "@menu.tray.transferProgress": {
     "description": "⚠️ RAW string, NOT ICU: apostrophes stay single and any {token} is replaced literally, with no plural forms. In the menu of Cmdr's menu bar item (macOS) or tray icon (Windows, Linux), which shows while Cmdr keeps running in the background with its window closed. A running transfer's row with how much of it is done, for example \"Copying to Backups · 42%\". {label} is one of the menu.tray.transfer.* texts; {percent} is a whole number from 0 to 99. Reorder or change the percent sign's spacing to your language's habit; keep both tokens. This is a native menu, so no screenshot can show it.",

@@ -485,6 +485,12 @@ export interface SettingsValues {
   'network.showShareParentRow': boolean
   /** `..` in a server's top folder (SFTP, WebDAV, NFS, an S3 account or bucket) opens where it was found. */
   'network.showServerParentRow': boolean
+  /** Whether each save of a server's file edited in another app uploads by itself. */
+  'remoteEdits.uploadOnSave': boolean
+  /** Megabytes; the biggest version from before the edits Cmdr keeps for undo. 0 keeps none. */
+  'remoteEdits.keepOriginalsUpToMb': number
+  /** Hours a kept original stays after editing stops. */
+  'remoteEdits.keepOriginalsForHours': number
   'network.shareCacheDuration': number
   /** Milliseconds; edited in seconds. */
   'network.timeout': number

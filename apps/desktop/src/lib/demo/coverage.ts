@@ -65,6 +65,7 @@ const INDEX = "no drive or media index: folder sizes come from the engine's fold
 const AI = 'no AI in a page: no local model, no provider key, so Ask Cmdr and the AI modes stay off'
 const SERVICES = 'no license server, updater, report upload, or newsletter from a page'
 const LIFECYCLE = "a page can't quit, relaunch, or wipe its tab"
+const REMOTE_EDITS = 'no servers and no apps to open their files in, so nothing is ever being edited'
 const THEME_FILES = 'no themes folder: theme files live in the app data dir, which a page has none of'
 const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the demo has no backend for'
 const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo doesn't run"
@@ -389,10 +390,24 @@ export const notInDemo = {
   // Quitting, relaunching, and wiping the app's data
   quitConfirm: LIFECYCLE,
   quitCancel: LIFECYCLE,
+  quitAfterUploading: LIFECYCLE,
   relaunchApp: LIFECYCLE,
   dataWipeSummary: LIFECYCLE,
   deleteAllAppData: LIFECYCLE,
   quitAfterDataWipe: LIFECYCLE,
+  // Editing servers' files in the visitor's own apps
+  listRemoteEdits: REMOTE_EDITS,
+  uploadRemoteEditNow: REMOTE_EDITS,
+  setRemoteEditAutoUpload: REMOTE_EDITS,
+  resolveRemoteEditConflict: REMOTE_EDITS,
+  acceptRemoteEditPlace: REMOTE_EDITS,
+  saveRemoteEditAsCopy: REMOTE_EDITS,
+  compareRemoteEdit: REMOTE_EDITS,
+  preparePutBack: REMOTE_EDITS,
+  confirmPutBack: REMOTE_EDITS,
+  stopRemoteEdit: REMOTE_EDITS,
+  showRemoteEditOrphan: REMOTE_EDITS,
+  trashRemoteEditOrphan: REMOTE_EDITS,
   // Developer tooling
   getMcpRunning: DEV,
   getMcpPort: DEV,

@@ -33,6 +33,7 @@
     import CopyBoxSection from './sections/CopyBoxSection.svelte'
     import FindBarSection from './sections/FindBarSection.svelte'
     import EmptyStates from './sections/EmptyStates.svelte'
+    import RemoteEditSection from './sections/RemoteEditSection.svelte'
     import TransferTreeSection from './sections/TransferTreeSection.svelte'
 
     interface Props {
@@ -80,6 +81,7 @@
         'commandbox',
         'empty-states',
         'transfer-tree',
+        'remote-edit',
     ] as const
 </script>
 
@@ -131,6 +133,7 @@
         <CopyBoxSection />
         <EmptyStates />
         <TransferTreeSection />
+        <RemoteEditSection />
     </CatalogPage>
 {/if}
 

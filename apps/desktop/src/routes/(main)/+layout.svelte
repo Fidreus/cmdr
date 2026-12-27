@@ -83,6 +83,10 @@
     import { loadDialogGallery } from '#lib/dialog-gallery/load-dialog-gallery.js'
     import QuitConfirmationDialog from '#lib/quit/QuitConfirmationDialog.svelte'
     import { quitPrompt, initQuitPrompt, cleanupQuitPrompt } from '#lib/quit/quit-prompt.svelte.js'
+    import RemoteEditDialogs from '#lib/remote-edit/RemoteEditDialogs.svelte'
+    import { closeEditDialog } from '#lib/remote-edit/remote-edit-actions.js'
+    import { uploadedEditIds } from '#lib/remote-edit/remote-edit-state.svelte.js'
+    import { closePutBack } from '#lib/remote-edit/put-back.svelte.js'
     import BackgroundCloseDialog from '#lib/background/BackgroundCloseDialog.svelte'
     import {
         backgroundCloseSheet,
@@ -168,6 +172,11 @@
                 // Error will trigger another event if it's still exclusive access
             }
         }
+    }
+
+    function closeRemoteEditQuestions() {
+        closeEditDialog()
+        closePutBack()
     }
 
     function closeCrashReportDialog() {
@@ -496,6 +505,11 @@
         <ErrorReportDialog />
     {/if}
 </DialogBoundary>
+<!-- Files on servers being edited in other apps: the conflict, stop, and put-back questions. After
+     the page, because the operation log asks the last one over itself. -->
+<DialogBoundary name="remoteEdit" onClose={closeRemoteEditQuestions}>
+    <RemoteEditDialogs />
+</DialogBoundary>
 <!-- Background mode's one-time first-close note (`lib/background/`). `topmost`, and before the
      quit prompt, which its "Quit Cmdr" can raise and which must stay on top. A broken note lets
      the close go ahead, the answer that loses nothing. -->
@@ -521,9 +535,15 @@
     {#if quitPrompt.open}
         <QuitConfirmationDialog
             operations={quitPrompt.operations}
+            unsentEdits={quitPrompt.unsentEdits}
+            uploadedEditIds={uploadedEditIds(quitPrompt.unsentEdits)}
+            uploading={quitPrompt.uploading}
             secondsLeft={quitPrompt.secondsLeft}
             onQuit={() => {
                 quitPrompt.confirm()
+            }}
+            onUploadAndQuit={() => {
+                quitPrompt.uploadAndQuit()
             }}
             onKeepWorking={() => {
                 quitPrompt.keepWorking()

@@ -3,8 +3,8 @@
  * screen before any launch, the backend's own refusal (a direct SMB share whose macOS
  * mount is gone) gets the same toast, and macOS saying no is no longer silent.
  *
- * The capability check is the real one, over an empty volume list, so the ids below
- * classify off their shape alone (as `editor-open.test.ts` does).
+ * The capability check is the real one, over a list of one server, so the other
+ * ids below classify off their shape alone (as `editor-open.test.ts` does).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { OpenPathError } from '#lib/ipc/bindings.js'
@@ -45,9 +45,11 @@ vi.mock(import('#lib/shortcuts/shortcuts-store.js'), async (importOriginal) => (
   ...(await importOriginal()),
   getLiveShortcuts: m.liveShortcuts,
 }))
-vi.mock('#lib/stores/volume-store.svelte.js', () => ({ getVolumes: () => [] }))
+vi.mock('#lib/stores/volume-store.svelte.js', () => ({
+  getVolumes: () => [{ id: 'sftp-testnas-22-me-1a2b', path: 'sftp://test_user_1@testnas.local:22/', fsType: 'sftp' }],
+}))
 
-import { openWithDefaultAppOrExplain } from './default-app-open'
+import { explainCopyRefusal, openWithDefaultAppOrExplain } from './default-app-open'
 
 const { openFile, openFileIgnoringRules, announceOpening, addToast } = m
 
@@ -264,5 +266,29 @@ describe('a file whose open-with rule names an app that’s gone', () => {
 
     const [text] = onlyToast()
     expect(text).toContain('fileExplorer.open.didNotOpen')
+  })
+})
+
+describe('a file on a server that opens by working copy', () => {
+  const SITE = fileAt('sftp://test_user_1@testnas.local:22/srv/site.conf')
+  const VOLUME = 'sftp-testnas-22-me-1a2b'
+
+  it('goes to the backend with its volume, and leaves the words to what the download comes to', async () => {
+    await expect(openWithDefaultAppOrExplain(VOLUME, SITE)).resolves.toBe('opened')
+
+    expect(openFile).toHaveBeenCalledExactlyOnceWith(SITE.path, VOLUME)
+    expect(announceOpening).not.toHaveBeenCalled()
+    expect(addToast).not.toHaveBeenCalled()
+  })
+
+  it('offers the OS’s app, on the same server file, when a rule’s app is gone', async () => {
+    const gone = new Refused({ type: 'ruleAppMissing', extension: 'conf', appName: 'Sublime Text' })
+    await explainCopyRefusal(VOLUME, SITE, gone)
+
+    const [, options] = addToast.mock.calls[0] as [unknown, { props: { onOpenOtherwise: () => void } }]
+    options.props.onOpenOtherwise()
+    await vi.waitFor(() => {
+      expect(openFileIgnoringRules).toHaveBeenCalledExactlyOnceWith(SITE.path, VOLUME)
+    })
   })
 })

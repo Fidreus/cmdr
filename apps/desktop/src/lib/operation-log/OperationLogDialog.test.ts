@@ -23,6 +23,8 @@ import OperationLogDialog from './OperationLogDialog.svelte'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import { operationLogState, closeOperationLog } from './operation-log-trigger.svelte'
 import { RollbackRefusalFailure } from './rollback-refusal'
+import { remoteEditState } from '#lib/remote-edit/remote-edit-state.svelte.js'
+import { closePutBack } from '#lib/remote-edit/put-back.svelte.js'
 import { fileRow, folderRow, tally, treeView } from './operation-tree-test-fixtures'
 
 const ipc = vi.hoisted(() => ({
@@ -40,6 +42,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   getRecentOperationLogEntries: vi.fn(() => Promise.resolve([])),
   getOperationLogDetail: vi.fn(() => Promise.resolve(null)),
   rollbackOperation: ipc.rollbackOperation,
+  preparePutBack: vi.fn(() => new Promise(() => {})),
 }))
 
 vi.mock('#lib/tauri-commands/operation-log.js', () => ({
@@ -574,5 +577,22 @@ describe('rolling back', () => {
       opRow({ opId: 'op-del', kind: 'delete', rollbackState: 'notRollbackable' }),
     ])
     await expectNoA11yViolations(target)
+  })
+})
+
+describe('undoing an edit of a server’s file', () => {
+  it('asks the put-back question, which looks at the server, never the plain rollback', async () => {
+    ipc.getOperationLogTree.mockResolvedValue(treeView([fileRow(1, { label: 'site.conf' })]))
+    setEntries([opRow({ opId: 'op-edit', kind: 'edit', itemCount: 1 })])
+    const target = await mountDialog()
+    await vi.waitFor(() => {
+      const button = [...target.querySelectorAll('button')].find((one) => one.textContent.includes('Roll back'))
+      expect(button?.disabled).toBe(false)
+      button?.click()
+    })
+    expect(remoteEditState.putBack?.target).toEqual({ type: 'operation', operationId: 'op-edit' })
+    expect(ipc.rollbackOperation).not.toHaveBeenCalled()
+    closePutBack()
+    target.remove()
   })
 })

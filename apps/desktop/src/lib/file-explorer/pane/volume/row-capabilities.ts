@@ -6,12 +6,14 @@
  * knows whether a real file sits behind the row.
  */
 
-import { capabilitiesFor, paneRowsAreOsVisible } from './volume-capabilities'
+import { archiveReadOnlyReason, capabilitiesFor, paneRowsAreOsVisible } from './volume-capabilities'
 import { pathInsideArchive } from './archive-paths'
 import { isVirtualGitPath } from '../../git/path-detection'
 import { isVirtualResticPath } from '../../restic/path-detection'
 import { getShowVirtualGitPortal } from '#lib/settings/reactive-settings.svelte.js'
-import { isPlainFilesystemPath } from '#lib/path/canonical.js'
+import { parentOrRoot } from '#lib/path/grammar.js'
+import { isPathOnVolume, isPlainFilesystemPath } from '#lib/path/canonical.js'
+import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 
 /**
  * Whether ONE row hands out a path the OS filesystem knows: the gate behind
@@ -50,6 +52,36 @@ export function rowIsOsVisible(volumeId: string, rowPath: string): boolean {
  */
 export function rowHasFileOnThisMac(volumeId: string, rowPath: string): boolean {
   return isPlainFilesystemPath(rowPath) && rowIsOsVisible(volumeId, rowPath)
+}
+
+/**
+ * The volume through which ONE file opens in another app as a working copy (`#lib/remote-edit/`),
+ * or `null` when it doesn't: a file on a server or a phone whose volume says `opensByWorkingCopy`,
+ * and a file inside a zip Cmdr can write, there or on this computer. ❌ Nothing a tar, an archive
+ * inside an archive, a `.git` portal, or a backup view serves: nothing could go back there.
+ *
+ * It names the volume because a search-results row's own `volumeId` is the snapshot's, which the
+ * backend has no server behind: such a row is found by its path, on the volume holding it.
+ */
+export function workingCopyVolumeOf(volumeId: string, rowPath: string): string | null {
+  if (isVirtualResticPath(rowPath) || rowIsServedByGitPortal(rowPath)) return null
+  if (pathInsideArchive(rowPath)) return isInAWritableZip(volumeId, rowPath) ? volumeId : null
+  // Before any look at the path: a phone's rows over MTP read `/DCIM/…`, like a local file's.
+  if (capabilitiesFor(volumeId).opensByWorkingCopy) return volumeId
+  if (volumeId !== 'search-results' || isPlainFilesystemPath(rowPath)) return null
+  const holder = getVolumes()
+    .filter((volume) => !isPlainFilesystemPath(volume.path) && isPathOnVolume(rowPath, volume.path))
+    // A server can be saved twice, once deeper: the deepest root is the one that lists the row.
+    .sort((a, b) => b.path.length - a.path.length)
+    .at(0)
+  return holder !== undefined && capabilitiesFor(holder.id).opensByWorkingCopy ? holder.id : null
+}
+
+/** Asked of the row's FOLDER: the row itself may be an archive too (a `.docx`), and opens as the file it is. */
+function isInAWritableZip(volumeId: string, rowPath: string): boolean {
+  const drive = capabilitiesFor(volumeId)
+  if (!drive.canWrite || !(drive.opensByWorkingCopy || paneRowsAreOsVisible(drive.kind))) return false
+  return archiveReadOnlyReason(volumeId, parentOrRoot(rowPath)) === null
 }
 
 /**

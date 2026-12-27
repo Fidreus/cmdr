@@ -39,6 +39,7 @@ const CONFIRM_BODY: Record<UndoVariant, MessageKey> = {
   undoByRenamingBack: 'fileOperations.rollbackConfirm.bodyUndoByRenamingBack',
   undoByRestoringTags: 'fileOperations.rollbackConfirm.bodyUndoByRestoringTags',
   undoByRestoringAttributes: 'fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes',
+  undoByRestoringOriginal: 'fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal',
 }
 
 describe('rollbackConfirmVariant', () => {
@@ -56,6 +57,7 @@ describe('rollbackConfirmVariant', () => {
       rename: 'undoByRenamingBack',
       tag: 'undoByRestoringTags',
       attributes: 'undoByRestoringAttributes',
+      edit: 'undoByRestoringOriginal',
     }
     for (const [kind, variant] of Object.entries(cases)) {
       expect(rollbackConfirmVariant(kind as OpKind)).toBe(variant)

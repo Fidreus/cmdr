@@ -85,6 +85,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'edit.undo': 'Undo',
   'suggestedOps.show': 'AI suggestions',
   'activity.show': 'AI activity',
+  'remoteEdits.show': 'Show files being edited',
   'askCmdr.toggle': 'Ask Cmdr',
   'askCmdr.newChat': 'New Ask Cmdr chat',
   'askCmdr.find': 'Find in chat',
@@ -359,6 +360,8 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
   'edit.undo': 'Opens the operation log so you can pick what to roll back. In a text field, undoes your typing.',
   'suggestedOps.show': 'Shows the file operations the AI suggested, so you can decide what runs',
   'activity.show': 'Shows what Ask Cmdr and other AI apps read, suggested, and changed',
+  'remoteEdits.show':
+    'Lists the files from servers, phones, and zips you’re editing in other apps, with what’s saved back and what isn’t',
   'askCmdr.toggle': 'Opens a chat with an AI about your files, drives, and history',
   'askCmdr.newChat': 'Starts a fresh chat with Ask Cmdr, opening it if it’s closed',
   'file.openTerminalHere': 'Opens your terminal app in the folder you’re looking at',

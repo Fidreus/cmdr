@@ -1,7 +1,7 @@
 /**
  * The searchable non-setting rows of `ServersSection.svelte`: the trusted host keys,
- * certificates, and link sign-ins, one Forget per row. The page's one setting
- * (`network.showServerParentRow`) is what puts it in the sidebar.
+ * certificates, and link sign-ins, one Forget per row. The page's settings
+ * (`definitions/file-systems.ts`) are what put it in the sidebar.
  */
 
 import type { SearchableRow } from '../types'

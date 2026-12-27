@@ -47,6 +47,7 @@ import { rollbackConfirmFixtures } from './rollback'
 import { selectionAddFixtures, selectionRemoveFixtures } from './selection'
 import { serverSignInFixtures } from './servers'
 import { sourcesGoneFixtures } from './sources-gone'
+import { conflictFixtures, putBackFixtures, stopEditFixtures } from './remote-edit'
 import { lockedSourcesFixtures } from './locked-sources'
 import { unopenableArchiveFixtures } from './unopenable-archive'
 import {
@@ -90,6 +91,9 @@ export const fixtureRecords = {
   'operation-log': operationLogFixtures,
   ptpcamerad: ptpcameradFixtures,
   'quit-confirmation': quitFixtures,
+  'remote-edit-conflict': conflictFixtures,
+  'remote-edit-stop': stopEditFixtures,
+  'remote-edit-put-back': putBackFixtures,
   'rename-conflict': renameConflictFixtures,
   'rollback-confirmation': rollbackConfirmFixtures,
   'tool-ask': toolAskFixtures,

@@ -28,37 +28,30 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { rollbackConfirmVariant } from '#lib/file-operations/reversal-wording.js'
 
+const SUMMARY_KEYS: Record<Exclude<OpKind, 'archiveEdit'>, MessageKey> = {
+  copy: 'operationLog.summary.copy',
+  move: 'operationLog.summary.move',
+  delete: 'operationLog.summary.delete',
+  trash: 'operationLog.summary.trash',
+  rename: 'operationLog.summary.rename',
+  createFolder: 'operationLog.summary.createFolder',
+  createFile: 'operationLog.summary.createFile',
+  tag: 'operationLog.summary.tag',
+  attributes: 'operationLog.summary.attributes',
+  edit: 'operationLog.summary.edit',
+}
+
 function summaryKey(kind: OpKind, subkind: ArchiveSubkind | null): MessageKey {
-  switch (kind) {
-    case 'copy':
-      return 'operationLog.summary.copy'
-    case 'move':
-      return 'operationLog.summary.move'
-    case 'delete':
-      return 'operationLog.summary.delete'
-    case 'trash':
-      return 'operationLog.summary.trash'
-    case 'rename':
-      return 'operationLog.summary.rename'
-    case 'createFolder':
-      return 'operationLog.summary.createFolder'
-    case 'createFile':
-      return 'operationLog.summary.createFile'
-    case 'tag':
-      return 'operationLog.summary.tag'
-    case 'attributes':
-      return 'operationLog.summary.attributes'
-    case 'archiveEdit':
-      switch (subkind) {
-        case 'compress':
-          return 'operationLog.summary.compress'
-        case 'extract':
-          return 'operationLog.summary.archiveExtract'
-        // A zip-inner edit, or a subkind the backend didn't record.
-        case 'edit':
-        case null:
-          return 'operationLog.summary.archiveEdit'
-      }
+  if (kind !== 'archiveEdit') return SUMMARY_KEYS[kind]
+  switch (subkind) {
+    case 'compress':
+      return 'operationLog.summary.compress'
+    case 'extract':
+      return 'operationLog.summary.archiveExtract'
+    // A zip-inner edit, or a subkind the backend didn't record.
+    case 'edit':
+    case null:
+      return 'operationLog.summary.archiveEdit'
   }
 }
 
@@ -350,6 +343,8 @@ function rollbackableNotice(kind: OpKind): MessageKey {
       return 'operationLog.rollback.rollbackableNoticeTagsBack'
     case 'undoByRestoringAttributes':
       return 'operationLog.rollback.rollbackableNoticeAttributesBack'
+    case 'undoByRestoringOriginal':
+      return 'operationLog.rollback.rollbackableNoticeOriginalBack'
   }
 }
 
@@ -486,5 +481,11 @@ export function notRollbackableNotice(reason: NotRollbackableReason): MessageKey
       return 'operationLog.rollback.refusalMayBeDeletedForGood'
     case 'nothingToUndo':
       return 'operationLog.rollback.refusalNothingToUndo'
+    case 'originalTooBig':
+      return 'operationLog.rollback.refusalOriginalTooBig'
+    case 'originalsOff':
+      return 'operationLog.rollback.refusalOriginalsOff'
+    case 'originalNoLongerKept':
+      return 'operationLog.rollback.refusalOriginalNoLongerKept'
   }
 }

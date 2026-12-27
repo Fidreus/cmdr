@@ -18,6 +18,7 @@ import { openAcknowledgements } from '#lib/licensing/acknowledgements-trigger.sv
 import { openWhatsNew } from '#lib/whats-new/whats-new-trigger.svelte.js'
 import { openOperationLog } from '#lib/operation-log/operation-log-trigger.svelte.js'
 import { openSuggestedOps } from '#lib/suggested-ops/suggested-ops-trigger.svelte.js'
+import { showRemoteEditList } from '#lib/remote-edit/remote-edit-host.js'
 import { openActivityWindow } from '#lib/activity/activity-window.js'
 import { openNewChat, openOrFocusRail } from '#lib/ask-cmdr/ask-cmdr-trigger.svelte.js'
 import { applySearchPrefill } from '#lib/search/search-state.svelte.js'
@@ -125,6 +126,10 @@ export const appDialogHandlers = {
 
   'activity.show': () => {
     detached(openActivityWindow())
+  },
+
+  'remoteEdits.show': () => {
+    showRemoteEditList()
   },
 
   'askCmdr.toggle': () => {

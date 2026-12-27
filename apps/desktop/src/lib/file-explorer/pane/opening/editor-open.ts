@@ -1,12 +1,14 @@
 /**
  * F4: hand a file to the text editor, or say plainly why not.
  *
- * Every editor launch takes a path the Mac's own filesystem knows. A row on a phone
- * (MTP, ADB), on a server (SFTP, WebDAV, S3), inside an archive, or in the virtual `.git`
+ * A file on a server or a phone that opens by working copy, or one inside a zip (`workingCopyVolumeOf`),
+ * goes to Rust, which fetches it, starts the editor, and sends each save back (`#lib/remote-edit/`).
+ *
+ * Every other launch takes a path the Mac's own filesystem knows. A row on a phone
+ * (MTP, ADB), on another server (WebDAV, S3, NFS), inside an archive no save could go back into, or in the virtual `.git`
  * portal has none, and handing its `adb://` or archive-inner path over does nothing
  * at all: no editor, no message. So every F4 goes through here, and a row with no
  * real file behind it gets a toast pointing at View (its live key), which can read it.
- * ❌ Editing those files in place (pull, edit, write back) isn't built.
  *
  * Which app opens the file, and everything said around that launch, belongs to
  * `#lib/text-editor`. The guard stays here because it's a pane question: is there
@@ -23,7 +25,7 @@ import { retireNextStepToast } from '#lib/ui/toast/next-step-toast.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { openFileInEditor } from '#lib/text-editor/open-file-in-editor.js'
 import { viewShortcut } from './default-app-open'
-import { rowHasFileOnThisMac } from '../volume/row-capabilities'
+import { rowHasFileOnThisMac, workingCopyVolumeOf } from '../volume/row-capabilities'
 
 /**
  * What an F4 press did: asked an app to open the file, refused the row on screen,
@@ -33,7 +35,7 @@ import { rowHasFileOnThisMac } from '../volume/row-capabilities'
  */
 export type EditorPressOutcome = 'opened' | 'refusedNotOnThisMac' | 'launchFailed'
 
-/** Whether `rowPath`, living on `volumeId`, is a file the OS text editor can open. */
+/** Whether `rowPath`, living on `volumeId`, is a file the OS text editor can open as it is. */
 export function canOpenInEditor(volumeId: string, rowPath: string): boolean {
   return rowHasFileOnThisMac(volumeId, rowPath)
 }
@@ -44,6 +46,10 @@ export function canOpenInEditor(volumeId: string, rowPath: string): boolean {
  * a search-results snapshot covered.
  */
 export async function openInEditorOrExplain(volumeId: string, rowPath: string): Promise<EditorPressOutcome> {
+  const serverVolumeId = workingCopyVolumeOf(volumeId, rowPath)
+  if (serverVolumeId !== null) {
+    return (await openFileInEditor(rowPath, { volumeId: serverVolumeId })) ? 'opened' : 'launchFailed'
+  }
   if (!canOpenInEditor(volumeId, rowPath)) {
     const viewKey = viewShortcut()
     const message =

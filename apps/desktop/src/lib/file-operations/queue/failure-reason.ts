@@ -44,6 +44,7 @@ const REASON_OPERATION_TYPE: Record<OperationSnapshot['operationType'], Transfer
   create_file: 'copy',
   tag: 'copy',
   attributes: 'copy',
+  edit: 'copy',
 }
 
 /**

@@ -102,6 +102,9 @@ export const COMMAND_IDS = [
   'suggestedOps.show',
   'activity.show',
 
+  // Files on servers being edited in other apps
+  'remoteEdits.show',
+
   // Ask Cmdr chat rail (alpha)
   'askCmdr.toggle',
   'askCmdr.newChat',

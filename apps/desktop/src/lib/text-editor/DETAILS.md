@@ -27,6 +27,9 @@ mock answers one number for every key still sees the system default. Linux runs 
 - **`OpenInEditorFailure`** (`launchRefused`, `timedOut`, `noPlainPath`): a plain error toast, the choice left alone,
   and `false`, which the pane maps to `launchFailed`. `timedOut` stays honest that the editor may still appear. A throw
   with no typed reason gets the `launchRefused` wording, so nothing escapes as a rejection.
+- **`working_copy_on_its_way`**: a server's file, downloading first. Nothing is said yet, and the hint stays unspent:
+  `reportEditorOpened` / `explainEditorRefusal` say it once `remote-edit-open-ended` brings the real answer
+  (`#lib/remote-edit/`).
 - **`openedInName`** is filled in only when something will word it: the missing-app toast, or a press that may show the
   hint (the caller asked about other editors). A plain open of a stored choice skips the name lookup, which shares the
   launch's 5 s deadline and could otherwise turn an editor that did open into a `timedOut`.
@@ -112,8 +115,8 @@ away and the scroll does nothing; every deep link shares that.
 ## Out of scope, and edges left as they are
 
 Deliberately not built: terminal editors (vim, Helix) or a command-template option, jump-to-line from content search
-(`subl file:42`), editing files that aren't on this Mac (the pane guard's refusal stays), a Linux row (`xdg-open`
-unchanged), changing macOS's own default handler from Cmdr, and analytics properties on `editor_opened`.
+(`subl file:42`), a Linux row (`xdg-open` unchanged), changing macOS's own default handler from Cmdr, and analytics
+properties on `editor_opened`.
 
 Edges that behave as they did before the setting existed, on purpose:
 
@@ -141,9 +144,9 @@ Edges that behave as they did before the setting existed, on purpose:
   module mocked.
 - `apps/desktop/src/routes/(main)/command-dispatch.characterization.test.ts` and
   `apps/desktop/src/lib/file-explorer/pane/input/search-pane-keys.test.ts` assert
-  `openInEditor(path, 'system', false, false)` right after the key, synchronously, which is why `openFileInEditor` reads
-  its settings before its first `await`. The first mocks every setting as `100`, which reads as a spent hint; the second
-  mocks the hint spent. Both `openInEditor` mocks resolve an `opened` report, because this module reads it.
+  `openInEditor(path, 'system', false, false, null)` right after the key, synchronously, which is why `openFileInEditor`
+  reads its settings before its first `await`. The first mocks every setting as `100`, which reads as a spent hint; the
+  second mocks the hint spent. Both `openInEditor` mocks resolve an `opened` report, because this module reads it.
 - No Playwright spec of its own: the `playwright-e2e` build records only the file path into `open_mock`, so which app
   would have launched is a Rust unit test (`text_editor/`). The "New file round-trip" test in
   `apps/desktop/test/e2e-playwright/file-operations.spec.ts` spends `behavior.textEditorHintSeen` before its ⇧F4:

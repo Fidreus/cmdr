@@ -137,3 +137,30 @@ describe('the notice about an original whose name is taken (#2350)', () => {
     expect(options.level).toBe('info')
   })
 })
+
+describe('the notice about a save that slipped in under a replacement (#2577)', () => {
+  it('names the file, the drive, and where the other version is', () => {
+    emit({
+      volumeName: 'Testnas',
+      kept: { kind: 'newerVersionKept', name: 'site.conf', keptName: 'site (recovered).conf' },
+    })
+
+    const [message, options] = addToast.mock.calls[0]
+    expect(message).toBe(
+      'Someone else saved site.conf on Testnas while Cmdr was replacing it, so Cmdr kept their version as site (recovered).conf.',
+    )
+    expect(options.level).toBe('info')
+  })
+})
+
+describe('the notice about a file that may be open to others now (#2577)', () => {
+  it('names the file and the drive, as a warning', () => {
+    emit({ volumeName: 'Testnas', kept: { kind: 'attributesUnsure', name: 'site.zip' } })
+
+    const [message, options] = addToast.mock.calls[0]
+    expect(message).toBe(
+      'Check who can open site.zip on Testnas, and its tags. Cmdr changed the file, and the server didn’t say whether they stayed the same.',
+    )
+    expect(options.level).toBe('warn')
+  })
+})

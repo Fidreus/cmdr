@@ -251,8 +251,8 @@ describe('characterization — id partition self-check', () => {
     for (const id of EXEMPT_IDS) expect(COMMAND_IDS).toContain(id)
   })
 
-  it('dispatchable set is exactly 177 ids', () => {
-    expect(DISPATCHABLE_IDS).toHaveLength(177)
+  it('dispatchable set is exactly 178 ids', () => {
+    expect(DISPATCHABLE_IDS).toHaveLength(178)
   })
 
   it('dispatchable ∪ exempt = COMMAND_IDS, disjoint', () => {
@@ -353,7 +353,7 @@ describe('characterization — entry-under-cursor arms', () => {
     const explorer = makeExplorerSpy()
     explorer.getFileAndPathUnderCursor.mockReturnValue(ENTRY)
     await handleCommandExecute('file.edit', makeCtx(explorer))
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(ENTRY.path, 'system', false, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(ENTRY.path, 'system', false, false, null)
   })
 
   it('file.edit → refuses a file that isn’t on the Mac with a toast, and never opens an editor', async () => {

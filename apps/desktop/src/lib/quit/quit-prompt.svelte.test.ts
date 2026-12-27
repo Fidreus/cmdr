@@ -6,11 +6,13 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 // `vi.mock` is hoisted above this, so the subject imports the stubbed IPC layer.
 import { quitPrompt, initQuitPrompt, cleanupQuitPrompt } from './quit-prompt.svelte'
-import type { OperationSnapshot, QuitRequested } from '#lib/ipc/bindings.js'
+import type { OperationSnapshot, QuitRequested, QuitWaitsForUploads } from '#lib/ipc/bindings.js'
 
 let requested: ((event: QuitRequested) => void) | null = null
+let waits: ((event: QuitWaitsForUploads) => void) | null = null
 let calledOff: (() => void) | null = null
 const quitConfirm = vi.fn(() => Promise.resolve('answered'))
+const quitAfterUploading = vi.fn(() => Promise.resolve('answered'))
 const quitCancel = vi.fn(() => Promise.resolve('answered'))
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
@@ -18,6 +20,12 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
     requested = cb
     return Promise.resolve(() => {
       requested = null
+    })
+  }),
+  onQuitWaitsForUploads: vi.fn((cb: (event: QuitWaitsForUploads) => void) => {
+    waits = cb
+    return Promise.resolve(() => {
+      waits = null
     })
   }),
   onQuitCalledOff: vi.fn((cb: () => void) => {
@@ -28,6 +36,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   }),
   quitConfirm: () => quitConfirm(),
   quitCancel: () => quitCancel(),
+  quitAfterUploading: () => quitAfterUploading(),
 }))
 
 function operation(): OperationSnapshot {
@@ -61,20 +70,48 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('a quit with unsent edits', () => {
+  const edit = { sessionId: 'e1', fileName: 'site.conf', serverName: 'demo-server', place: 'server' as const }
+
+  it('uploads first on request, and shows the longer clock once the backend starts it', () => {
+    requested?.({ operations: [], unsentEdits: [edit], countdownMs: 15_000 })
+    expect(quitPrompt.unsentEdits).toEqual([edit])
+
+    quitPrompt.uploadAndQuit()
+    expect(quitAfterUploading).toHaveBeenCalledOnce()
+    // The backend's word starts the wait, ❌ not the press: a lost command must not promise one.
+    expect(quitPrompt.uploading).toBe(false)
+
+    waits?.({ countdownMs: 60_000 })
+    expect(quitPrompt).toMatchObject({ open: true, uploading: true, secondsLeft: 60 })
+  })
+
+  it('can still be called off while it uploads, and starts over the next time', () => {
+    requested?.({ operations: [], unsentEdits: [edit], countdownMs: 15_000 })
+    waits?.({ countdownMs: 60_000 })
+    quitPrompt.keepWorking()
+    expect(quitCancel).toHaveBeenCalledOnce()
+    expect(quitPrompt).toMatchObject({ open: false, uploading: false, unsentEdits: [] })
+
+    requested?.({ operations: [], unsentEdits: [edit], countdownMs: 15_000 })
+    expect(quitPrompt).toMatchObject({ uploading: false, secondsLeft: 15 })
+  })
+})
+
 describe('the quit prompt', () => {
   it('stays closed until the backend holds a quit', () => {
     expect(quitPrompt.open).toBe(false)
   })
 
   it('opens with the operations and the deadline the backend set', () => {
-    requested?.({ operations: [operation()], countdownMs: 15_000 })
+    requested?.({ operations: [operation()], unsentEdits: [], countdownMs: 15_000 })
     expect(quitPrompt.open).toBe(true)
     expect(quitPrompt.operations).toHaveLength(1)
     expect(quitPrompt.secondsLeft).toBe(15)
   })
 
   it('counts down against the wall clock, so a stalled webview never shows a stale number', () => {
-    requested?.({ operations: [operation()], countdownMs: 15_000 })
+    requested?.({ operations: [operation()], unsentEdits: [], countdownMs: 15_000 })
 
     vi.advanceTimersByTime(1_000)
     expect(quitPrompt.secondsLeft).toBe(14)
@@ -86,13 +123,13 @@ describe('the quit prompt', () => {
   })
 
   it('never counts past zero', () => {
-    requested?.({ operations: [operation()], countdownMs: 2_000 })
+    requested?.({ operations: [operation()], unsentEdits: [], countdownMs: 2_000 })
     vi.advanceTimersByTime(30_000)
     expect(quitPrompt.secondsLeft).toBe(0)
   })
 
   it('"keep working" closes the prompt and tells the backend to drop the countdown', () => {
-    requested?.({ operations: [operation()], countdownMs: 15_000 })
+    requested?.({ operations: [operation()], unsentEdits: [], countdownMs: 15_000 })
     quitPrompt.keepWorking()
 
     expect(quitPrompt.open).toBe(false)
@@ -106,7 +143,7 @@ describe('the quit prompt', () => {
   })
 
   it('confirming asks the backend to quit and leaves the prompt up', () => {
-    requested?.({ operations: [operation()], countdownMs: 15_000 })
+    requested?.({ operations: [operation()], unsentEdits: [], countdownMs: 15_000 })
     quitPrompt.confirm()
 
     expect(quitConfirm).toHaveBeenCalledOnce()
@@ -120,7 +157,7 @@ describe('the quit prompt', () => {
     // An agent can answer the confirmation over MCP, and the gate answers there.
     // Nothing else closes this prompt, and one left counting toward a quit that
     // will never come is a lie.
-    requested?.({ operations: [operation()], countdownMs: 15_000 })
+    requested?.({ operations: [operation()], unsentEdits: [], countdownMs: 15_000 })
     calledOff?.()
 
     expect(quitPrompt.open).toBe(false)
@@ -134,9 +171,9 @@ describe('the quit prompt', () => {
   })
 
   it('a second hold re-arms the countdown from the new deadline', () => {
-    requested?.({ operations: [operation()], countdownMs: 15_000 })
+    requested?.({ operations: [operation()], unsentEdits: [], countdownMs: 15_000 })
     quitPrompt.keepWorking()
-    requested?.({ operations: [operation(), operation()], countdownMs: 15_000 })
+    requested?.({ operations: [operation(), operation()], unsentEdits: [], countdownMs: 15_000 })
 
     expect(quitPrompt.open).toBe(true)
     expect(quitPrompt.operations).toHaveLength(2)

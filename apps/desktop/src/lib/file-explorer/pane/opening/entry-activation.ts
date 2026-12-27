@@ -11,7 +11,8 @@
  *    the PANE itself is inside an archive;
  * 3. a directory or archive file browses in place;
  * 4. a file inside an archive goes to the viewer (its inner path doesn't exist
- *    on disk, so the OS open would be a silent no-op);
+ *    on disk, so the OS open would be a silent no-op), unless its app can get a working copy
+ *    whose saves go back into the zip (`workingCopyVolumeOf`): that one goes on to step 7;
  * 5. a later part of a multi-volume RAR (`movie.part2.rar`, `backup.r00`) whose
  *    first part this folder holds opens as that first part would, through step 2;
  * 6. an `.exe` is probed once for a self-extracting RAR (`probeSfxArchive`: at most 1 MiB, remembered
@@ -38,6 +39,7 @@ import {
   pathCrossesArchiveBoundary,
   pathInsideArchive,
 } from '../volume/archive-paths'
+import { workingCopyVolumeOf } from '../volume/row-capabilities'
 import { rememberArchiveWritability } from '../volume/confirmed-writable-archives.svelte'
 import { rememberSfxArchive } from '../volume/confirmed-sfx-archives.svelte'
 import { resolveEnterPolicy, enterBehaviorFromSettings, type EnterBehaviorByFormat } from './archive-enter-policy'
@@ -58,7 +60,7 @@ export type ActivationKind = 'browse' | 'viewer' | 'launch' | 'choose'
 
 export function resolveActivation(
   entry: FileEntry,
-  context: { panePath: string; isSearchResultsView: boolean; behavior: EnterBehaviorByFormat },
+  context: { panePath: string; volumeId: string; isSearchResultsView: boolean; behavior: EnterBehaviorByFormat },
 ): ActivationKind {
   if (entry.redirectToPath) return 'browse'
   // Gate on the PANE's path, not the entry's, and with the WIDE check: a pane sitting AT
@@ -80,10 +82,9 @@ export function resolveActivation(
   // on an archive, so it's an explicit second arm.
   if (entry.isDirectory || entry.isArchive) return 'browse'
   // The NARROW check: only a path with a real inner part is unopenable. The inner path doesn't exist
-  // on disk, so the OS open would be a silent no-op: the viewer (bounded temp-extract, same as F3) is
-  // the honest interim until extract-then-launch lands (`crates/cmdr-archive/DETAILS.md` § "Left for
-  // later").
-  if (pathInsideArchive(entry.path)) return 'viewer'
+  // on disk, so the OS open would be a silent no-op: the viewer (bounded temp-extract, same as F3)
+  // shows the ones no app's saves could go back into.
+  if (pathInsideArchive(entry.path) && workingCopyVolumeOf(context.volumeId, entry.path) === null) return 'viewer'
   return 'launch'
 }
 
@@ -243,6 +244,7 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
   function activationOf(entry: FileEntry): ActivationKind {
     return resolveActivation(entry, {
       panePath: deps.getCurrentPath(),
+      volumeId: deps.getVolumeId(),
       isSearchResultsView: deps.getIsSearchResultsView(),
       behavior: enterBehaviorFromSettings(getSetting),
     })
@@ -287,6 +289,8 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
    */
   async function browseIfSfxArchive(entry: FileEntry): Promise<'browsed' | 'cancelled' | 'program'> {
     if (entry.isDirectory || deps.getIsSearchResultsView() || !mayHoldSfxArchive(entry.name)) return 'program'
+    // Inside a zip it's a file to copy out, and no probe reads through one.
+    if (pathInsideArchive(entry.path)) return 'program'
     const running = { id: `sfx-probe-${String(++probeCounter)}`, cancelled: false }
     probe = running
     const stalled = setTimeout(() => {

@@ -243,6 +243,77 @@
     "description": "Small heading above the list of operations in the quit-while-running dialog, naming what the rows below are. Each row shows what the operation is doing and the names it is working on, for example \"Copying · Holiday.mov → Backup\". Keep it to a couple of words.",
     "screenshot": "quit-confirmation-one-copy.png"
   },
+  "main.quit.titleEdits": "{count, plural, one {{fileName} has changes that aren’t saved back yet} other {{countText} files have changes that aren’t saved back yet}}",
+  "@main.quit.titleEdits": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. The title.",
+    "placeholders": {
+      "count": "how many files (drives the plural form)",
+      "countText": "the same number, already formatted",
+      "fileName": "the name of the only file (do not translate)"
+    }
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr can save your changes back now, or keep them on this Mac until you open Cmdr again.} windows {Cmdr can save your changes back now, or keep them on this PC until you open Cmdr again.} other {Cmdr can save your changes back now, or keep them on this computer until you open Cmdr again.}}",
+  "@main.quit.bodyEdits": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. The body. “Back” is to where each file came from."
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Your edits below aren’t saved back yet. They stay safe on this Mac, or Cmdr can save them back before it quits.} windows {Your edits below aren’t saved back yet. They stay safe on this PC, or Cmdr can save them back before it closes.} other {Your edits below aren’t saved back yet. They stay safe on this computer, or Cmdr can save them back before it quits.}}",
+  "@main.quit.bodyEditsToo": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. One more paragraph, when operations are running too. “Back” is to where each file came from."
+  },
+  "main.quit.editsHeading": "Not saved back yet",
+  "@main.quit.editsHeading": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. Heading of the list of those files."
+  },
+  "main.quit.editPlace": "on “{server}”",
+  "@main.quit.editPlace": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. After a file’s name in the list, for one that’s on a server or a phone.",
+    "placeholders": {
+      "server": "the name of the server or the phone (do not translate)"
+    }
+  },
+  "main.quit.editPlaceZip": "in “{server}”",
+  "@main.quit.editPlaceZip": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. After a file’s name in the list, for one that’s inside a zip.",
+    "placeholders": {
+      "server": "the zip’s filename, like photos.zip (do not translate)"
+    }
+  },
+  "main.quit.editUploaded": "Saved back",
+  "@main.quit.editUploaded": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. After a file’s name in the list, once its newest save got back."
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {Closing in {secondsText} second and keeping your edits for later, so a restart or sign-out never waits on Cmdr.} other {Closing in {secondsText} seconds and keeping your edits for later, so a restart or sign-out never waits on Cmdr.}}} other {{seconds, plural, one {Quitting in {secondsText} second and keeping your edits for later, so a restart or logout never waits on Cmdr.} other {Quitting in {secondsText} seconds and keeping your edits for later, so a restart or logout never waits on Cmdr.}}}}",
+  "@main.quit.countdownEdits": {
+    "description": "Live line in the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. It says what happens when nobody answers. The Windows branch uses that system’s words for quitting.",
+    "placeholders": {
+      "seconds": "how many seconds are left (drives the plural form)",
+      "secondsText": "the same number, already formatted"
+    }
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {Saving your edits back. Cmdr closes once that’s done, or in {secondsText} second with the rest kept for later.} other {Saving your edits back. Cmdr closes once that’s done, or in {secondsText} seconds with the rest kept for later.}}} other {{seconds, plural, one {Saving your edits back. Cmdr quits once that’s done, or in {secondsText} second with the rest kept for later.} other {Saving your edits back. Cmdr quits once that’s done, or in {secondsText} seconds with the rest kept for later.}}}}",
+  "@main.quit.uploading": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. A live line after the person chose “Upload and quit” (main.quit.uploadAndQuit) or “Save back and quit” (main.quit.saveBackAndQuit). The Windows branch uses that system’s words for quitting.",
+    "placeholders": {
+      "seconds": "how many seconds are left (drives the plural form)",
+      "secondsText": "the same number, already formatted"
+    }
+  },
+  "main.quit.cancel": "Cancel",
+  "@main.quit.cancel": {
+    "description": "Button in the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. Calls the quit off."
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Exit and keep for later} other {Quit and keep for later}}",
+  "@main.quit.keepForLater": {
+    "description": "Button in the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. Quits at once; the edits stay on the computer. The Windows branch uses that system’s words for quitting."
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Upload and exit} other {Upload and quit}}",
+  "@main.quit.uploadAndQuit": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. The main button. Sends each file’s newest save back to its server or phone, then quits. With a file inside a zip among them, main.quit.saveBackAndQuit shows instead. The Windows branch uses that system’s words for quitting."
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Save back and exit} other {Save back and quit}}",
+  "@main.quit.saveBackAndQuit": {
+    "description": "In the dialog that appears when the person quits Cmdr while files they edit in their own apps, from a server, a phone, or a zip, have saves that didn’t get back there yet. The main button, in place of main.quit.uploadAndQuit when at least one of the files is inside a zip, which can be on this computer, where nothing uploads. Gets each file’s newest save back to where it came from, then quits. The Windows branch uses that system’s words for quitting."
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr needs a newer Safari} other {Cmdr needs a newer WebKitGTK}}",
   "@main.oldWebkit.title": {
     "description": "Heading of the full-screen notice Cmdr shows instead of its interface when the system's WebKit is too old to run the app at all. It replaces the whole window, so this is the first and only thing the person sees. \"Cmdr\" is the product name and stays untranslated. In the macOS branch, \"Safari\" is Apple's browser and keeps whatever name Apple uses in the target language: Cmdr's interface is drawn by the system WebKit, which tracks the Safari version, so \"a newer Safari\" is literally what is needed. The other branch (Linux, the only other OS this screen can appear on) names WebKitGTK, a project name kept in English. Keep it short: it is a heading."

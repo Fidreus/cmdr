@@ -2831,6 +2831,29 @@
     "description": "Recovery suggestion for that dialog. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "transfer-error-archive_duplicate_entry_name.png"
   },
+  "errors.write.archiveAccessWouldChange.title": "This would change who can open the zip",
+  "@errors.write.archiveAccessWouldChange.title": {
+    "description": "Title of the error dialog when the user tries to change a zip on S3 storage (copy or move files into it, move files out, delete, rename, or create something inside it), and the server can’t give the changed zip the same access rights. Cmdr refuses before changing anything on the server. Plain text. This is a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.archiveAccessWouldChange.message": "{path} is shared with people in a way Cmdr can’t give the changed zip on this server, so it left the zip as it was.",
+  "@errors.write.archiveAccessWouldChange.message": {
+    "description": "Body of that dialog. Plain text, raw errors.* string (no ICU): keep {path} spelled exactly.",
+    "placeholders": {
+      "path": {
+        "description": "The zip file's full path, for example s3://storage.example.com/photos/trip.zip. Inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.archiveAccessWouldChange.suggestion": "Copy the zip to your computer and change it there, or change who can open it on the server, then try again.",
+  "@errors.write.archiveAccessWouldChange.suggestion": {
+    "description": "Recovery suggestion for that dialog. Plain text. This is a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.archiveEncryptedEntry.title": "This zip holds a password-protected item",
   "@errors.write.archiveEncryptedEntry.title": {
     "description": "Title of the error dialog when the user tries to change a zip (copy or move files into it, move some files out, rename, or create something inside it) and the change would have to keep a password-protected item of the zip. Cmdr can't rewrite such an item intact, so it refuses before changing anything. Deleting the protected item itself works. Plain text. This is a raw errors.* string (no ICU).",

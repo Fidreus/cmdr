@@ -286,7 +286,7 @@ export function markOperationRollingBack(opId: string, inverseOpId: string): voi
  * Re-read ONE row's header from the journal and swap it in place. A row the journal no
  * longer has is left alone.
  */
-async function refreshOperation(opId: string): Promise<void> {
+export async function refreshOperation(opId: string): Promise<void> {
   try {
     // Zero items: only the header drifts; a finished operation's items don't.
     const detail = await getOperationLogDetail(opId, 0, 0)

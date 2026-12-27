@@ -9,7 +9,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import { withConventions, withPlatform } from '#lib/platform/test-platform.js'
 import QuitConfirmationDialog from './QuitConfirmationDialog.svelte'
-import type { OperationSnapshot } from '#lib/ipc/bindings.js'
+import type { OperationSnapshot, UnsentEdit } from '#lib/ipc/bindings.js'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
@@ -36,7 +36,14 @@ function operation(operationId: string, operationType: OperationSnapshot['operat
 async function renderDialog(
   operations: OperationSnapshot[],
   secondsLeft: number,
-  handlers: { onQuit?: () => void; onKeepWorking?: () => void } = {},
+  handlers: {
+    onQuit?: () => void
+    onKeepWorking?: () => void
+    onUploadAndQuit?: () => void
+    unsentEdits?: UnsentEdit[]
+    uploadedEditIds?: string[]
+    uploading?: boolean
+  } = {},
 ): Promise<HTMLElement> {
   const target = document.createElement('div')
   document.body.appendChild(target)
@@ -44,7 +51,11 @@ async function renderDialog(
     target,
     props: {
       operations,
+      unsentEdits: handlers.unsentEdits ?? [],
+      uploadedEditIds: handlers.uploadedEditIds,
+      uploading: handlers.uploading,
       secondsLeft,
+      onUploadAndQuit: handlers.onUploadAndQuit ?? (() => {}),
       onQuit: handlers.onQuit ?? (() => {}),
       onKeepWorking: handlers.onKeepWorking ?? (() => {}),
     },
@@ -198,5 +209,90 @@ describe('the topmost layer really is above every other modal', () => {
   it('the `topmost` class is what spends that token', () => {
     const modalDialog = read('../ui/ModalDialog.svelte')
     expect(modalDialog).toContain('.modal-overlay.topmost {\n        z-index: var(--z-modal-top);')
+  })
+})
+
+describe('unsent edits of files on servers', () => {
+  const site: UnsentEdit = { sessionId: 'e1', fileName: 'site.conf', serverName: 'demo-server', place: 'server' }
+  const deploy: UnsentEdit = { sessionId: 'e2', fileName: 'deploy.sh', serverName: null, place: 'server' }
+  const labels = (target: HTMLElement): string[] =>
+    [...target.querySelectorAll<HTMLButtonElement>('.modal-footer button')].map((b) => b.textContent.trim())
+  const onMac = (): void => {
+    onTestFinished(withPlatform('macos'))
+  }
+
+  it('alone: names the file, and says nothing about operations', async () => {
+    onMac()
+    const target = await renderDialog([], 15, { unsentEdits: [site] })
+    expect(target.textContent).toContain('site.conf has changes that aren’t saved back yet')
+    expect(target.textContent).toContain('keep them on this Mac until you open Cmdr again')
+    expect(target.textContent).toContain('keeping your edits for later')
+    expect(target.textContent).toContain('on “demo-server”')
+    expect(target.textContent).not.toContain('Still running')
+    expect(target.textContent).not.toContain('half-written')
+    expect(labels(target)).toEqual(['Cancel', 'Quit and keep for later', 'Upload and quit'])
+    expect(target.querySelector('.btn-danger')).toBeNull()
+  })
+
+  it('offers to upload for a phone too, and to save back once one is in a zip', async () => {
+    onMac()
+    const phone: UnsentEdit = { sessionId: 'e3', fileName: 'notes.txt', serverName: 'Demo phone', place: 'device' }
+    const zipped: UnsentEdit = { sessionId: 'e4', fileName: 'index.html', serverName: 'demo.zip', place: 'zip' }
+    expect(labels(await renderDialog([], 15, { unsentEdits: [phone] }))).toContain('Upload and quit')
+    const target = await renderDialog([], 15, { unsentEdits: [site, zipped] })
+    expect(labels(target)).toEqual(['Cancel', 'Quit and keep for later', 'Save back and quit'])
+    expect(target.textContent).toContain('in “demo.zip”')
+  })
+
+  it('several: counts them', async () => {
+    onMac()
+    const target = await renderDialog([], 15, { unsentEdits: [site, deploy] })
+    expect(target.textContent).toContain('2 files have changes that aren’t saved back yet')
+  })
+
+  it('beside an operation: leads with what gets cut short, and keeps both honest', async () => {
+    onMac()
+    const target = await renderDialog([operation('op-1', 'copy')], 15, { unsentEdits: [site] })
+    expect(target.textContent).toContain('Quit while an operation is running?')
+    expect(target.textContent).toContain('half-written')
+    expect(target.textContent).toContain('They stay safe on this Mac')
+    expect(target.textContent).toContain('Still running')
+    expect(target.textContent).toContain('Not saved back yet')
+    expect(labels(target)).toEqual(['Cancel', 'Quit and keep for later', 'Upload and quit'])
+    // Every way out but Cancel cuts the copy short, so none of them is a default.
+    expect(target.querySelectorAll('.btn-danger')).toHaveLength(2)
+    expect(target.querySelector('[data-dialog-default]')).toBeNull()
+  })
+
+  it('answers through its callbacks, with uploading as the default when nothing runs', async () => {
+    onMac()
+    const onUploadAndQuit = vi.fn()
+    const onQuit = vi.fn()
+    const target = await renderDialog([], 15, { unsentEdits: [site], onUploadAndQuit, onQuit })
+    target.querySelector<HTMLButtonElement>('[data-dialog-default]')?.click()
+    expect(onUploadAndQuit).toHaveBeenCalledOnce()
+    expect(onQuit).not.toHaveBeenCalled()
+  })
+
+  it('uploading: says what it waits for, what’s done, and still lets go', async () => {
+    onMac()
+    const target = await renderDialog([], 42, {
+      unsentEdits: [site, deploy],
+      uploadedEditIds: ['e1'],
+      uploading: true,
+    })
+    expect(target.textContent).toContain('Cmdr quits once that’s done, or in 42 seconds')
+    expect([...target.querySelectorAll('.operation')].map((row) => row.textContent.includes('Saved back'))).toEqual([
+      true,
+      false,
+    ])
+    expect(labels(target)).toEqual(['Cancel', 'Quit and keep for later'])
+  })
+
+  it('says “exit” on Windows', async () => {
+    onTestFinished(withPlatform('windows'))
+    const target = await renderDialog([], 15, { unsentEdits: [site] })
+    expect(target.textContent).toContain('Closing in 15 seconds and keeping your edits for later')
+    expect(labels(target)).toEqual(expect.arrayContaining(['Exit and keep for later', 'Upload and exit']))
   })
 })

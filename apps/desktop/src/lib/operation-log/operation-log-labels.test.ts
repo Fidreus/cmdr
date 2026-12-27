@@ -152,6 +152,7 @@ describe('operationSummary', () => {
     expect(summaryOf('delete', null, 1_234)).toBe('Deleted 1,234 items')
     expect(summaryOf('tag', null, 1)).toBe('Changed the tags on 1 item')
     expect(summaryOf('attributes', null, 1_234)).toBe('Changed the attributes of 1,234 items')
+    expect(summaryOf('edit', null, 1)).toBe('Edited a file in another app')
   })
 
   it('covers every OpKind (no unmapped kind)', () => {
@@ -166,6 +167,7 @@ describe('operationSummary', () => {
       'archiveEdit',
       'tag',
       'attributes',
+      'edit',
     ]
     for (const kind of kinds) expect(summaryOf(kind, null, 2)).toBeTruthy()
     const subkinds: ArchiveSubkind[] = ['compress', 'edit', 'extract']
@@ -284,6 +286,15 @@ describe('rollbackRefusalNotice', () => {
         'Windows didn’t say where it put some of these items, so they may be deleted for good and Cmdr can’t put them back. Look in the Recycle Bin.',
       ],
       ['nothingToUndo', 'This operation didn’t change anything, so there’s nothing to roll back.'],
+      [
+        'originalTooBig',
+        'This file was too big for Cmdr to keep the version from before your edits, so there’s nothing to put back.',
+      ],
+      ['originalsOff', 'Keeping originals was off when you edited this file, so there’s nothing to put back.'],
+      [
+        'originalNoLongerKept',
+        'Cmdr no longer has the version from before your edits, so there’s nothing to put back.',
+      ],
     ]
     for (const [reason, notice] of cases) {
       expect(tString(rollbackRefusalNotice({ kind: 'notRollbackable', detail: reason }))).toBe(notice)
@@ -302,6 +313,9 @@ describe('rollbackRefusalNotice', () => {
       'trashLocationUnknown',
       'mayBeDeletedForGood',
       'nothingToUndo',
+      'originalTooBig',
+      'originalsOff',
+      'originalNoLongerKept',
     ]
     for (const reason of reasons) {
       const sentence = tString(rollbackRefusalNotice({ kind: 'notRollbackable', detail: reason })).toLowerCase()
@@ -465,6 +479,7 @@ describe('rowStandingNotice', () => {
       ['rename', 'Rolling back gives the selected items their old names back.'],
       ['tag', 'Rolling back gives the selected items the tags they had before.'],
       ['attributes', 'Rolling back gives the selected items the attributes they had before.'],
+      ['edit', 'Rolling back restores the version from before your edits.'],
     ]
     for (const [kind, sentence] of cases) {
       expect(tString(rowStandingNotice(notable('rollbackable', null, kind)) as MessageKey)).toBe(sentence)

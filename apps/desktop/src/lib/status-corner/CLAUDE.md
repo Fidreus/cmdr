@@ -1,21 +1,21 @@
 # Status corner
 
 The main window's word on background work: the top-right row (`StatusCorner.svelte`, mounted once by
-`routes/(main)/+page.svelte`) hosting `OperationChip.svelte`, `#lib/ask-cmdr/WakeIndicator.svelte`,
-`#lib/suggested-ops/SuggestedOpsIndicator.svelte`, `#lib/onboarding/FdaBadge.svelte`, and
-`#lib/indexing/IndexingStatusIndicator.svelte` (the hourglass), with any `children` to their left. `operation-chip.ts`
-holds the chip's pure pick-and-measure rules; `operation-failure-watch.svelte.ts` raises the failure toast.
+`routes/(main)/+page.svelte`) hosting `#lib/remote-edit/RemoteEditIndicator.svelte`, `OperationChip.svelte`,
+`#lib/ask-cmdr/WakeIndicator.svelte`, `#lib/suggested-ops/SuggestedOpsIndicator.svelte`,
+`#lib/onboarding/FdaBadge.svelte`, and `#lib/indexing/IndexingStatusIndicator.svelte` (the hourglass), with any
+`children` to their left. `operation-chip.ts` holds the chip's pure pick-and-measure rules;
+`operation-failure-watch.svelte.ts` raises the failure toast.
 
 ## Must-knows
 
 - **The corner owns placement AND order, its members don't**: members are plain inline boxes. It floats top-right, or
   sits in the tab row before the main-menu button wherever that shows (`placement`, #1608). The hourglass stays last. ⚠️
-  The more TRANSIENT a member, the further LEFT (wake indicator, suggestions badge, then the FDA badge right before the
-  hourglass): the row grows leftward, so the other order shoves the persistent one sideways whenever the transient one
-  shows up. ❌ No `order` prop; render order here says it.
+  The more TRANSIENT a member, the further LEFT: the row grows leftward, so the other order shoves the persistent one
+  sideways. ❌ No `order` prop; render order here says it.
 - **An ambient top-right indicator belongs HERE, ❌ never in the title-bar header**, which the corner overlays: a
   header-placed one draws over the hourglass. `onOpenOnboarding` is the one prop the corner forwards (only
-  `+page.svelte` can mount the wizard); the FDA badge asks `#lib/onboarding/` for the rest.
+  `+page.svelte` can mount the wizard).
 - **A member opens NO subscription at mount.** `StatusCorner.svelte.test.ts` and `StatusCorner.a11y.test.ts` mount the
   real corner and stub neither the suggestions badge nor the wake indicator, so a listener in a member's `onMount`
   breaks both suites. Each member's state lives in its own `*.svelte.ts`, started from `routes/(main)/`.
@@ -38,6 +38,8 @@ holds the chip's pure pick-and-measure rules; `operation-failure-watch.svelte.ts
   with the foreground modal's claim); a handover is immediate. ❌ No session before it settles (DETAILS).
 - **The failure toast NEVER auto-dismisses**, and past three they collapse into one summary. A stack full of persistent
   toasts silently DROPS new ones, so ❌ don't raise that cap, and keep `toastGroup: 'operation-failure'`.
+- **An edited server file's save is `#lib/remote-edit/`'s to show** (`isFollowedElsewhere`), ❌ never the chip's or the
+  toast's.
 - **Suppression needs BOTH foreground slots**, in the chip and in the watch: the dialog releases
   `getForegroundOperationId()` as it unmounts and the failure row lands only after, so `getForegroundFailureId()` is
   what stops a double report.

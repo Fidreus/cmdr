@@ -111,10 +111,14 @@
     import type { ExpirationFixture } from './fixtures/licensing'
     import type { ExtensionChangeFixture, RenameConflictFixture } from './fixtures/rename'
     import type { ArchivePasswordFixture } from './fixtures/archive-password'
-    import type { TransferErrorFixture } from './fixtures/transfer-error'
+    import type { TransferErrorFixture } from './fixtures/transfer-error-extra-states'
     import type { PtpcameradFixture } from './fixtures/devices'
     import type { MoveToApplicationsFixture } from './fixtures/updates'
     import type { QuitFixture } from './fixtures/quit'
+    import type { ConflictFixture, PutBackFixture, StopEditFixture } from './fixtures/remote-edit'
+    import ConflictDialog from '#lib/remote-edit/ConflictDialog.svelte'
+    import PutBackDialog from '#lib/remote-edit/PutBackDialog.svelte'
+    import StopEditDialog from '#lib/remote-edit/StopEditDialog.svelte'
     import type { ToolAskFixture } from './fixtures/tool-ask'
     import ToolAskDialog from '#lib/tool-ask/ToolAskDialog.svelte'
     import { heldSlot } from '#lib/ui/held-slot.svelte.js'
@@ -163,6 +167,9 @@
         | { kind: 'tag-rename'; props: TagRenameFixture }
         | { kind: 'delete-all-data'; props: DeleteAllDataFixture }
         | { kind: 'quit-confirmation'; props: QuitFixture }
+        | { kind: 'remote-edit-conflict'; props: ConflictFixture }
+        | { kind: 'remote-edit-stop'; props: StopEditFixture }
+        | { kind: 'remote-edit-put-back'; props: PutBackFixture }
         /** Renders nothing: the app's own mount site shows the seeded dialog. */
         | { kind: 'store-seeded'; seed: StoreSeed }
         | null
@@ -240,6 +247,18 @@
             withFixture(fixtureRecords['move-to-applications'][id], (f) => ({ kind: 'move-to-applications', props: f })),
         'quit-confirmation': (id) =>
             withFixture(fixtureRecords['quit-confirmation'][id], (f) => ({ kind: 'quit-confirmation', props: f })),
+        'remote-edit-conflict': (id) =>
+            withFixture(fixtureRecords['remote-edit-conflict'][id], (f) => ({
+                kind: 'remote-edit-conflict',
+                props: f,
+            })),
+        'remote-edit-stop': (id) =>
+            withFixture(fixtureRecords['remote-edit-stop'][id], (f) => ({ kind: 'remote-edit-stop', props: f })),
+        'remote-edit-put-back': (id) =>
+            withFixture(fixtureRecords['remote-edit-put-back'][id], (f) => ({
+                kind: 'remote-edit-put-back',
+                props: f,
+            })),
         'crash-report': (id) =>
             withFixture(fixtureRecords['crash-report'][id], (report) => ({ kind: 'crash-report', props: { report } })),
         'viewer-copy-confirm': (id) =>
@@ -452,7 +471,34 @@
         {:else if shown.kind === 'move-to-applications'}
             <MoveToApplicationsDialog {...shown.props} onClose={closeGalleryDialog} />
         {:else if shown.kind === 'quit-confirmation'}
-            <QuitConfirmationDialog {...shown.props} onQuit={closeGalleryDialog} onKeepWorking={closeGalleryDialog} />
+            <QuitConfirmationDialog
+                {...shown.props}
+                onQuit={closeGalleryDialog}
+                onUploadAndQuit={closeGalleryDialog}
+                onKeepWorking={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'remote-edit-conflict'}
+            <ConflictDialog
+                {...shown.props}
+                onAnswer={closeGalleryDialog}
+                onCompare={closeGalleryDialog}
+                onLater={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'remote-edit-stop'}
+            <StopEditDialog
+                {...shown.props}
+                onUpload={closeGalleryDialog}
+                onTrash={closeGalleryDialog}
+                onResolve={closeGalleryDialog}
+                onKeep={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'remote-edit-put-back'}
+            <PutBackDialog
+                {...shown.props}
+                onConfirm={closeGalleryDialog}
+                onTryAgain={closeGalleryDialog}
+                onClose={closeGalleryDialog}
+            />
         {:else if shown.kind === 'crash-report'}
             <CrashReportDialog {...shown.props} onClose={closeGalleryDialog} />
         {:else if shown.kind === 'viewer-copy'}

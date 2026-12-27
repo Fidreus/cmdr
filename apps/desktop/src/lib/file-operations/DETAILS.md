@@ -79,10 +79,11 @@ Umbrella-level files:
 - `decision-keys.ts`: the fixed letter keys that answer the clash prompt and the transfer error dialog (each button
   shows its letter through `Button`'s `keyHint`) (§ "Letter keys on decision prompts"). `test-button-label.ts` is the
   tests' way to read such a button's label without its chip.
-- `leftover-notice-bridge.ts`: words the engine-wide `leftovers-kept` event, one toast per kind (a move's staging folder
-  kept on a drive, an unfinished landing kept under a ` (recovered)` name, a replacement a quit cut off and Cmdr undid,
-  an original kept under a ` (recovered)` name because something else has its own). BE:
-  `crates/cmdr-operations/DETAILS.md` § "What the sweep does with each kind".
+- `leftover-notice-bridge.ts`: words the engine-wide `leftovers-kept` event, one toast per kind (a file or zip that may
+  be open to other people since a change to it, which is the one warning; a move's staging folder kept on a drive, an
+  unfinished landing kept under a ` (recovered)` name, a replacement a quit cut off and Cmdr undid, an original kept
+  under a ` (recovered)` name because something else has its own). BE: `crates/cmdr-operations/DETAILS.md` § "What the
+  sweep does with each kind".
 - `renamed-items-back.ts`: says once per item that it has a name again after a batch rename that was cut off had left it
   hidden. Drains the backend's queue at start and on each nudge, since most turn up before the window does, and stays
   until dismissed. BE: `crates/cmdr-operations/DETAILS.md` § "An item parked under a private name".
@@ -586,11 +587,11 @@ the same on every surface.
   running move share the copy's arm: "this deletes every file the operation has written so far" over a red button, for a
   reversal that takes nothing away, pushes people onto Cancel — which is the choice that actually leaves their files
   split across two folders.
-- `undoByDeleting` / `undoByMovingBack` / `undoByRenamingBack` / `undoByRestoringTags` / `undoByRestoringAttributes`,
-  for undoing a FINISHED operation from the history dialog. Each names the inverse action, then admits the reversal may
-  come out partial. They mirror the backend's `inverse_kind`; the picker is `rollbackConfirmVariant` in
-  `reversal-wording.ts`, and the reasoning behind the wording is `#lib/operation-log/DETAILS.md` § "Decision: the
-  confirmation is worded by the inverse".
+- `undoByDeleting` / `undoByMovingBack` / `undoByRenamingBack` / `undoByRestoringTags` / `undoByRestoringAttributes` /
+  `undoByRestoringOriginal`, for undoing a FINISHED operation from the history dialog. Each names the inverse action,
+  then admits the reversal may come out partial. They mirror the backend's `inverse_kind`; the picker is
+  `rollbackConfirmVariant` in `reversal-wording.ts`, and the reasoning behind the wording is
+  `#lib/operation-log/DETAILS.md` § "Decision: the confirmation is worded by the inverse".
 
 **Two pickers, one vocabulary.** `inFlightRollbackVariant(kind)` answers for an operation still running and
 `rollbackConfirmVariant(kind)` for undoing a finished one; both live in `reversal-wording.ts` and the tests pin them to

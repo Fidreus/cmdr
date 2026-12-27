@@ -165,6 +165,12 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
   },
+  "operationLog.tree.statusOriginalRestored": "Original restored",
+  "@operationLog.tree.statusOriginalRestored": {
+    "description": "Status of one file in the Operation log’s item tree after a rollback put back the version from before the person edited it. One or two words.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
+  },
   "operationLog.tree.statusSkipped": "Skipped",
   "@operationLog.tree.statusSkipped": {
     "description": "Status of one item in the Operation log’s item tree that was skipped, either by the operation itself or by a rollback that wasn’t sure about it. The row’s explanation says which and why. One word.",
@@ -483,6 +489,12 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },
+  "operationLog.skipReason.keptOriginalGone": "Cmdr no longer has the version from before your edits, so it left this file as it is.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "description": "Why undoing an edit left the file alone: Cmdr keeps the version from before the person edited a server’s file only for a limited time, and that copy is gone now. The file on the server stays as the person last saved it. Shown under the item tree for the row under the cursor, and read by screen readers.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
   "operationLog.skipReason.archiveOriginalGone": "{path} is gone or has changed since Cmdr packed it. This archive may hold the only copy, so Cmdr kept it.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "description": "Why undoing a compress kept the archive (a .zip or .7z) it had made: undoing would delete the archive, and at least one of the files or folders packed into it is no longer where it was, or was edited or replaced since. path is that first one's full path, never translated; there may be more. Shown under the item tree for the archive's row, and read by screen readers.",
@@ -673,6 +685,12 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
+  "operationLog.summary.edit": "Edited a file in another app",
+  "@operationLog.summary.edit": {
+    "description": "One-line summary of one editing session, in the operation log's list: the person opened a file that sits on a server, on a phone, or in a zip in their own app (a text editor, for example), and each version they saved went back there. One session is one line, however many times they saved, and it is always about exactly one file, whose name shows in the item tree.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
   "operationLog.summary.archiveEdit": "Edited an archive",
   "@operationLog.summary.archiveEdit": {
     "description": "One-line summary of editing the contents of an existing archive (adding to or changing files inside a zip).",
@@ -860,6 +878,12 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "Rolling back restores the version from before your edits.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "description": "Shown under the Operation log’s detail header for an edit of a file on a server, on a phone, or in a zip that can be rolled back: what the rollback button does. \"Your edits\" are every version the person saved while the file was open in their own app.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "This one is already rolling back. Watch it in the queue.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "description": "Shown on a row of the Operation log when the user presses Roll back but a reversal of that same operation is already under way, started somewhere else (another window, the AI agent, or an external AI client). \"The queue\" is Cmdr’s operation queue window, where running operations are listed.",
@@ -941,6 +965,24 @@
   "operationLog.rollback.refusalNothingToUndo": "This operation didn’t change anything, so there’s nothing to roll back.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "description": "Shown on a row of the Operation log for an operation that ended without changing any file: it was canceled or stopped before its first item, or every item was skipped. It takes the place of the Roll back button, so it says why there’s none. Neutral and short; nothing went wrong. The apostrophes are curly typographic apostrophes (U+2019).",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "This file was too big for Cmdr to keep the version from before your edits, so there’s nothing to put back.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "description": "Shown on a row of the Operation log for an edit of a file on a server, in place of the Roll back button. Cmdr keeps the version from before the edit only up to a size the person sets in Settings, and this file was over it. Neutral; nothing went wrong. The apostrophes are curly typographic apostrophes (U+2019).",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
+  "operationLog.rollback.refusalOriginalsOff": "Keeping originals was off when you edited this file, so there’s nothing to put back.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "description": "Shown on a row of the Operation log for an edit of a file on a server, in place of the Roll back button. The person had switched off keeping the version from before an edit (a setting). Neutral; nothing went wrong. The apostrophe is a curly typographic apostrophe (U+2019).",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "Cmdr no longer has the version from before your edits, so there’s nothing to put back.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "description": "Shown on a row of the Operation log for an edit of a file on a server, in place of the Roll back button. Cmdr did keep the version from before the edit, for a limited time after the person stopped editing, and that time is over. Neutral; nothing went wrong. The apostrophe is a curly typographic apostrophe (U+2019).",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },

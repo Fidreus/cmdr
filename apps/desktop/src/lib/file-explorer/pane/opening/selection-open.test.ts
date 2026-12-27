@@ -17,6 +17,7 @@ const m = vi.hoisted(() => ({
   addToast: vi.fn(),
   askToOpenMany: vi.fn(),
   rowHasFileOnThisMac: vi.fn(),
+  workingCopyVolumeOf: vi.fn(),
 }))
 vi.mock('#lib/settings/index.js', () => ({
   getSetting: (id: string) => m.settings[id],
@@ -28,7 +29,10 @@ vi.mock('#lib/settings/index.js', () => ({
 vi.mock('#lib/tauri-commands/index.js', () => ({ openSelection: m.openSelection }))
 vi.mock('#lib/ui/toast/index.js', () => ({ addToast: m.addToast }))
 vi.mock('./open-many-prompt.svelte', () => ({ askToOpenMany: m.askToOpenMany }))
-vi.mock('../volume/row-capabilities', () => ({ rowHasFileOnThisMac: m.rowHasFileOnThisMac }))
+vi.mock('../volume/row-capabilities', () => ({
+  rowHasFileOnThisMac: m.rowHasFileOnThisMac,
+  workingCopyVolumeOf: m.workingCopyVolumeOf,
+}))
 vi.mock('./SelectionHintToastContent.svelte', () => ({ default: 'hint-body' }))
 vi.mock('./SelectionProblemsToastContent.svelte', () => ({ default: 'problems-body' }))
 
@@ -82,6 +86,7 @@ beforeEach(() => {
   m.openSelection.mockImplementation(opensAll)
   m.askToOpenMany.mockResolvedValue(true)
   m.rowHasFileOnThisMac.mockReturnValue(true)
+  m.workingCopyVolumeOf.mockReturnValue(null)
   selected = [file('a.mkv'), file('b.mkv'), file('c.pdf')]
   activations = {}
   stepIn = new Set()
@@ -95,6 +100,17 @@ describe('with the setting on', () => {
     expect(m.openSelection).toHaveBeenCalledExactlyOnceWith(['/dir/a.mkv', '/dir/b.mkv', '/dir/c.pdf'], 'root')
     expect(openCursorEntry).not.toHaveBeenCalled()
     expect(toastBodies()).toEqual(['Opening 3 files…'])
+  })
+
+  it('opens a server’s files, which get a working copy each, beside the others', async () => {
+    const onServer = ['/dir/b.mkv', '/dir/c.pdf']
+    m.rowHasFileOnThisMac.mockImplementation((_volumeId: string, path: string) => !onServer.includes(path))
+    m.workingCopyVolumeOf.mockImplementation((_volumeId: string, path: string) =>
+      path === '/dir/b.mkv' ? 'sftp-nas' : null,
+    )
+    await enter(selected[0])
+    expect(sentPaths()).toEqual([['/dir/a.mkv', '/dir/b.mkv']])
+    expect(toastBodies()).toEqual(['Opening 2 files…', 'problems-body'])
   })
 
   it('opens the selection from an unselected file too, where selecting by keyboard leaves the cursor', async () => {

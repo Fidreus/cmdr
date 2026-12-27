@@ -59,6 +59,7 @@ var messageKeyKnownAreas = map[string]bool{
 	"notifications":   true,
 	"main":            true,
 	"queue":           true,
+	"remoteEdit":      true,
 	"suggestedOps":    true,
 	"selection":       true,
 	"servers":         true,

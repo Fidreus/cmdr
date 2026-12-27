@@ -276,6 +276,8 @@ The arms:
 - rename → `undoByRenamingBack`
 - tag → `undoByRestoringTags` (each file gets its prior Finder tags back; nothing moves or is deleted)
 - attributes → `undoByRestoringAttributes` (each item gets its prior mode, flags, or DOS attributes back; nothing moves)
+- edit → `undoByRestoringOriginal` (the version from before an editing session goes back over the one file; what was
+  saved leaves the server, so the button is red)
 - delete → `undoByDeleting`, unreachable (a permanent delete is gated as not-rollbackable, so no button appears on one).
   It's mapped anyway so a NEW `OpKind` surfaces as a compile error here rather than as a confidently wrong sentence in
   front of a user.
@@ -397,3 +399,9 @@ reversal for `RollbackControls`. There are no links between an operation and its
 The dialog's own strings are `operationLog.*` (`#lib/intl/messages/en/operationLog.json`). The confirmation's strings
 are `fileOperations.rollbackConfirm.*`, because the dialog belongs to `#lib/file-operations/` and its copy travels with
 it (`#lib/file-operations/DETAILS.md` § "Rollback asks first").
+
+## Undoing an edit of a server's file
+
+“Roll back” on an `edit` entry asks `#lib/remote-edit/put-back.svelte.ts`'s question in place of the confirmation here:
+it looks at the server first, and can put the original over somebody else's change on a second, informed yes, where the
+plain rollback leaves a changed file alone. The row reads again once it's done.

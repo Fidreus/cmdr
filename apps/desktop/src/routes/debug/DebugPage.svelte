@@ -67,6 +67,7 @@
         | 'components-copybox'
         | 'components-empty-states'
         | 'components-transfer-tree'
+        | 'components-remote-edit'
         | 'graphics'
         | 'graphics-icons'
         | 'graphics-row-icons'
@@ -128,6 +129,7 @@
                 { id: 'components-copybox', label: 'CopyBox' },
                 { id: 'components-empty-states', label: 'Empty states' },
                 { id: 'components-transfer-tree', label: 'Transfer tree' },
+                { id: 'components-remote-edit', label: 'Files being edited' },
             ],
         },
         {

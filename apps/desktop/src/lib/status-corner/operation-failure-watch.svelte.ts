@@ -32,6 +32,7 @@ import {
 import { dismissQueueHandoffToast } from '#lib/file-operations/queue/queue-handoff-toast.js'
 import { failureIncidentFor } from '#lib/file-operations/queue/failure-reason.js'
 import { addToast, dismissToast, getToasts } from '#lib/ui/toast/index.js'
+import { isFollowedElsewhere } from './operation-chip'
 import OperationFailedToastContent from './OperationFailedToastContent.svelte'
 import OperationFailuresToastContent from './OperationFailuresToastContent.svelte'
 
@@ -117,7 +118,7 @@ function raiseToast(row: OperationRow, failureCount: number): void {
  * for yet. Idempotent, so the effect can run it on every snapshot tick.
  */
 export function announceFailures(rows: OperationRow[]): void {
-  const failures = rows.filter((row) => row.snapshot.status === 'failed')
+  const failures = rows.filter((row) => row.snapshot.status === 'failed' && !isFollowedElsewhere(row.snapshot))
 
   // Forget failures that left the snapshot, so the set can't grow for the life
   // of the process. An operation id is never reused, so a forgotten failure can

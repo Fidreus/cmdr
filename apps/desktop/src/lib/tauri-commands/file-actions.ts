@@ -63,9 +63,10 @@ export function asOpenPathError(error: unknown): OpenPathError | null {
  * @param path - Path to the file to open.
  * @param volumeId - The volume the row lives on, which refuses when its paths aren't ones
  *   another app can open right now (a direct SMB share whose macOS mount is gone).
+ * @returns `workingCopyOnItsWay` for a server's file: `remote-edit-open-ended` says how it went.
  * @throws OpenPathFailure carrying the typed `OpenPathError`; `asOpenPathError` gets it back.
  */
-export const openFile = unwrapVoidIpc(
+export const openFile = unwrapIpc(
   () => commands.openPath,
   (err) => {
     throw new OpenPathFailure(err)
@@ -78,7 +79,7 @@ export const openFile = unwrapVoidIpc(
  * (`ruleAppMissing`); off macOS, where no rules apply, it's {@link openFile}.
  * @throws OpenPathFailure carrying the typed `OpenPathError`; `asOpenPathError` gets it back.
  */
-export const openFileIgnoringRules = unwrapVoidIpc(
+export const openFileIgnoringRules = unwrapIpc(
   () => commands.openPathIgnoringRules,
   (err) => {
     throw new OpenPathFailure(err)
@@ -490,6 +491,8 @@ export function asOpenInEditorError(error: unknown): OpenInEditorError | null {
  * @param appChoice - The stored `behavior.textEditorApp`: `system`, a bundle id, or an `.app` path.
  * @param askAboutOtherEditors - Whether to also answer `otherEditorsInstalled`, for the one-time hint.
  * @param ignoreRules - Skips the rules: the missing-app toast's way to `appChoice`.
+ * @param volumeId - The volume the row lives on. A server's file answers `working_copy_on_its_way`, and
+ *   `remote-edit-open-ended` carries the report.
  */
 export const openInEditor = unwrapIpc(
   () => commands.openInEditor,

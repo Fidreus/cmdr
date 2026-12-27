@@ -19,12 +19,16 @@
     // each wake can't be allowed to shove the persistent badge sideways every
     // time the agent has a look at something.
     //
+    // Files being edited in other apps come first, so left of the queue chip: both come and go, and
+    // the list that opens under this one is the wider of the two.
+    //
     // The FDA badge is the least transient member of all (a missing grant stays
     // missing until someone goes and gives it), so it takes the one slot left of
     // the hourglass and everything that comes and goes renders further left.
     import type { Snippet } from 'svelte'
     import WakeIndicator from '#lib/ask-cmdr/WakeIndicator.svelte'
     import IndexingStatusIndicator from '#lib/indexing/IndexingStatusIndicator.svelte'
+    import RemoteEditIndicator from '#lib/remote-edit/RemoteEditIndicator.svelte'
     import FdaBadge from '#lib/onboarding/FdaBadge.svelte'
     import SuggestedOpsIndicator from '#lib/suggested-ops/SuggestedOpsIndicator.svelte'
     import OperationChip from './OperationChip.svelte'
@@ -60,6 +64,7 @@
 
 <div class="status-corner" class:in-tab-row={placement === 'tabRow'} bind:this={corner}>
     {@render children?.()}
+    <RemoteEditIndicator />
     <OperationChip />
     <WakeIndicator />
     <SuggestedOpsIndicator />

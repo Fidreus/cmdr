@@ -1,5 +1,5 @@
 /** Permanent deletes the engine refuses before anything goes, for `transfer-error.ts`'s gallery states. */
-import type { TransferErrorFixture } from './transfer-error'
+import type { TransferErrorFixture } from './transfer-error-extra-states.js'
 
 export const deleteRefusals = {
   // A permanent delete of five items, three of which hold folders Cmdr can't change.

@@ -8,13 +8,14 @@
  * with its files (`file_system::open_selection` groups and launches them).
  *
  * **The selection opens only when Enter would hand every row of it, and the cursor's, to an
- * app.** A folder, an archive Enter browses or asks about, or a file inside an archive (Cmdr's
- * viewer shows those) anywhere among them, and Enter acts on the cursor's row alone, as ever.
+ * app.** A folder, an archive Enter browses or asks about, or a file Cmdr's
+ * viewer shows (one inside a tar) anywhere among them, and Enter acts on the cursor's row alone, as ever.
  * The cursor's row needn't be selected: selecting by keyboard leaves the cursor one row past.
  *
- * Rows no other app can open by their path (a phone's, a server's, in a search-results pane that
- * mixes them) are left out and named in the message; with nothing else selected, Enter does what
- * it does today, which says why. ❌ Nothing is fetched to a temp file, as for one file.
+ * A file that opens by working copy (on an SFTP server, inside a zip) gets one of its own from the backend, and
+ * `#lib/remote-edit/` says how each went. Rows no other app can open (a phone's, another server's, in a
+ * search-results pane that mixes them) are left out and named in the message; with nothing else
+ * selected, Enter does what it does on the cursor's file, which says why.
  */
 
 import type { FileEntry } from '../../types'
@@ -26,7 +27,7 @@ import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import { rowHasFileOnThisMac } from '../volume/row-capabilities'
+import { rowHasFileOnThisMac, workingCopyVolumeOf } from '../volume/row-capabilities'
 import { askToOpenMany } from './open-many-prompt.svelte'
 import { OPENING_TOAST_ID, OPENING_TOAST_MS } from './opening-toast'
 import SelectionHintToastContent from './SelectionHintToastContent.svelte'
@@ -57,7 +58,7 @@ export interface SelectionOpenDeps {
 
 /** What a selection comes to when all of it is files for apps. */
 interface Files {
-  /** Paths other apps can open, in the pane's order. */
+  /** Paths other apps can open, a server's files through a working copy included, in the pane's order. */
   open: string[]
   unreachable: ClosedFile[]
 }
@@ -121,7 +122,7 @@ export function createSelectionOpen(deps: SelectionOpenDeps): SelectionOpen {
     if (entries.some((entry) => deps.activationOf(entry) !== 'launch')) return null
     const files: Files = { open: [], unreachable: [] }
     for (const entry of entries) {
-      if (!rowHasFileOnThisMac(volumeId, entry.path)) {
+      if (!opensInAnApp(volumeId, entry.path)) {
         files.unreachable.push({ path: entry.path, reason: { type: 'notOnThisMac' } })
         continue
       }
@@ -141,7 +142,7 @@ export function createSelectionOpen(deps: SelectionOpenDeps): SelectionOpen {
     try {
       const volumeId = deps.getVolumeId()
       // The notice says the cursor's file opened, so it has to be one that could.
-      if (!rowHasFileOnThisMac(volumeId, entry.path) || !(await deps.goesToAnApp(entry))) return
+      if (!opensInAnApp(volumeId, entry.path) || !(await deps.goesToAnApp(entry))) return
       const entries = await deps.readSelectedEntries({ limit: MAX_FILES_AT_ONCE, quiet: true })
       const files = entries && (await filesForApps(entries, volumeId))
       if (!files || files.open.length < 2) return
@@ -161,6 +162,11 @@ export function createSelectionOpen(deps: SelectionOpenDeps): SelectionOpen {
   }
 
   return { open }
+}
+
+/** By its path, or through a working copy of a server's file. */
+function opensInAnApp(volumeId: string, path: string): boolean {
+  return rowHasFileOnThisMac(volumeId, path) || workingCopyVolumeOf(volumeId, path) !== null
 }
 
 function announceOpening(count: number): void {

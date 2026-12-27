@@ -1,0 +1,1394 @@
+{
+  "remoteEdit.chip.editing": "{count, plural, one {Editing {countText} file} other {Editing {countText} files}}",
+  "@remoteEdit.chip.editing": {
+    "description": "Cmdr lets people edit a file that sits on a server, on a phone or camera, or inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to where the file came from. This is the short text of the button in the main window’s top right corner that shows while such files are being edited. It can speak of several files in different places at once, so it names no place. Keep it very short. Nothing needs the person.",
+    "placeholders": {
+      "count": "how many files, used only for the plural form",
+      "countText": "the same number, already formatted"
+    }
+  },
+  "remoteEdit.chip.uploading": "Saving back…",
+  "@remoteEdit.chip.uploading": {
+    "description": "Cmdr lets people edit a file that sits on a server, on a phone or camera, or inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to where the file came from. This is the short text of the button in the main window’s top right corner that shows while such files are being edited. It can speak of several files in different places at once, so it names no place. Keep it very short. A save is on its way to where its file came from."
+  },
+  "remoteEdit.chip.unsent": "Edits not saved back",
+  "@remoteEdit.chip.unsent": {
+    "description": "Cmdr lets people edit a file that sits on a server, on a phone or camera, or inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to where the file came from. This is the short text of the button in the main window’s top right corner that shows while such files are being edited. It can speak of several files in different places at once, so it names no place. Keep it very short. At least one save isn’t back where its file came from, and nothing sends it by itself."
+  },
+  "remoteEdit.chip.waiting": "Waiting to save back",
+  "@remoteEdit.chip.waiting": {
+    "description": "Cmdr lets people edit a file that sits on a server, on a phone or camera, or inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to where the file came from. This is the short text of the button in the main window’s top right corner that shows while such files are being edited. It can speak of several files in different places at once, so it names no place. Keep it very short. A save can’t get back right now, because Cmdr can’t reach the place its file came from. It goes on by itself."
+  },
+  "remoteEdit.chip.conflict": "Changed elsewhere",
+  "@remoteEdit.chip.conflict": {
+    "description": "Cmdr lets people edit a file that sits on a server, on a phone or camera, or inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to where the file came from. This is the short text of the button in the main window’s top right corner that shows while such files are being edited. It can speak of several files in different places at once, so it names no place. Keep it very short. A file changed in its own place while the person was editing it, so they have to choose what to do."
+  },
+  "remoteEdit.chip.aria": "{label}. Shows the files being edited.",
+  "@remoteEdit.chip.aria": {
+    "description": "What a screen reader says for the corner button. label is its visible text, so it has to stay in the sentence word for word.",
+    "placeholders": {
+      "label": "one of the remoteEdit.chip.* texts"
+    },
+    "visibility": "screenReader"
+  },
+  "remoteEdit.list.title": "Editing",
+  "@remoteEdit.list.title": {
+    "description": "Heading of the small panel that opens from the corner button and lists the files on servers the person is editing in other apps. One word, a state."
+  },
+  "remoteEdit.list.aria": "Files being edited",
+  "@remoteEdit.list.aria": {
+    "description": "Screen-reader name of the panel headed “Editing” (remoteEdit.list.title).",
+    "visibility": "screenReader"
+  },
+  "remoteEdit.state.downloading": "Downloading…",
+  "@remoteEdit.state.downloading": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. Cmdr is getting the working copy. A progress bar shows below."
+  },
+  "remoteEdit.state.downloadingAmount": "Downloading {doneText} of {totalText}",
+  "@remoteEdit.state.downloadingAmount": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. Cmdr is getting the working copy.",
+    "placeholders": {
+      "doneText": "how much arrived, with its unit, for example 12 MB",
+      "totalText": "the whole size, with its unit"
+    }
+  },
+  "remoteEdit.state.clean": "Open, no changes yet",
+  "@remoteEdit.state.clean": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The file is open in the person’s app and nothing was saved so far."
+  },
+  "remoteEdit.state.settling": "Saved, uploading in a moment",
+  "@remoteEdit.state.settling": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The person saved, and Cmdr waits a second for more saves before it uploads."
+  },
+  "remoteEdit.state.uploading": "Uploading to the server…",
+  "@remoteEdit.state.uploading": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. A progress bar shows below."
+  },
+  "remoteEdit.state.uploadingAmount": "Uploading {doneText} of {totalText}",
+  "@remoteEdit.state.uploadingAmount": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. A progress bar shows below.",
+    "placeholders": {
+      "doneText": "how much is up, with its unit, for example 12 MB",
+      "totalText": "the whole size, with its unit"
+    }
+  },
+  "remoteEdit.state.saved": "On the server since {time}",
+  "@remoteEdit.state.saved": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The server has the person’s newest save.",
+    "placeholders": {
+      "time": "when the upload finished: a time such as 14:32, or a date when it wasn’t today. Word the sentence so both fit, with no preposition or ending that only suits one"
+    }
+  },
+  "remoteEdit.state.unsentManual": "{count, plural, one {{countText} save not uploaded yet} other {{countText} saves not uploaded yet}}",
+  "@remoteEdit.state.unsentManual": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. This file uploads only when the person says so.",
+    "placeholders": {
+      "count": "how many saves, used only for the plural form",
+      "countText": "the same number, already formatted"
+    }
+  },
+  "remoteEdit.state.unsentLastRun": "Not uploaded yet, kept from last time",
+  "@remoteEdit.state.unsentLastRun": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The save was there when Cmdr started: it didn’t reach the server before Cmdr last closed."
+  },
+  "remoteEdit.state.unsentForLater": "Not uploaded yet, kept for later",
+  "@remoteEdit.state.unsentForLater": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The person chose to keep the save without uploading it."
+  },
+  "remoteEdit.state.unsentEmptied": "Saved empty, so Cmdr didn’t upload it. Upload it if you meant that.",
+  "@remoteEdit.state.unsentEmptied": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The person’s app saved the file with nothing in it, though it had content before. That can be an accident (a full disk), so Cmdr waits for the person’s word. An “Upload now” button (remoteEdit.action.uploadNow) is in the same row."
+  },
+  "remoteEdit.state.waiting": "{hasServer, select, yes {Waiting for “{server}”.} other {Waiting for the server.}}",
+  "@remoteEdit.state.waiting": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The connection is gone; the upload goes on by itself once it’s back. A sentence that says the edit is safe can follow.",
+    "placeholders": {
+      "hasServer": "“yes” when Cmdr knows what the server is called; the other branch is for when it doesn’t",
+      "server": "the server’s name as the person sees it in Cmdr (do not translate)"
+    }
+  },
+  "remoteEdit.state.unrecognized": "{hasServer, select, yes {“{server}” looks different now, so your save is waiting. It may still be starting up, or be another server.} other {The server looks different now, so your save is waiting. It may still be starting up, or be another server.}}",
+  "@remoteEdit.state.unrecognized": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, S3, or SMB) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. Something answers at the server’s address, but Cmdr can’t tell that it’s the same server as before: a home server that answers before its disks are up, another machine that took over the name, or the same server after most of its files changed. Cmdr waits, since a save must never go to the wrong place. It asks again by itself, and a button in the same row (remoteEdit.action.acceptPlace) lets the person say that it’s theirs. A sentence that says the edit is safe can follow.",
+    "placeholders": {
+      "hasServer": "“yes” when Cmdr knows what the server is called; the other branch is for when it doesn’t",
+      "server": "the server’s name as the person sees it in Cmdr (do not translate)"
+    }
+  },
+  "remoteEdit.state.conflict": "Changed on the server. Nothing was overwritten.",
+  "@remoteEdit.state.conflict": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. Someone else changed the file on the server. A sentence that says the edit is safe can follow."
+  },
+  "remoteEdit.state.conflictPutBack": "Changed on the server, so the original didn’t go back.",
+  "@remoteEdit.state.conflictPutBack": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The person asked to put back the version from before their edits, and someone changed the server’s file meanwhile."
+  },
+  "remoteEdit.refused.noPermission": "The server won’t let you change this file.",
+  "@remoteEdit.refused.noPermission": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is why a save didn’t reach the server. It shows as the file’s state in the panel, and in a system notification. A sentence that says the edit is safe can follow. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.refused.noRoom": "The server is out of space.",
+  "@remoteEdit.refused.noRoom": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is why a save didn’t reach the server. It shows as the file’s state in the panel, and in a system notification. A sentence that says the edit is safe can follow. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.refused.gone": "This file isn’t on the server anymore.",
+  "@remoteEdit.refused.gone": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is why a save didn’t reach the server. It shows as the file’s state in the panel, and in a system notification. A sentence that says the edit is safe can follow. Never use the words “error” or “failed”. The file was deleted, moved, or renamed there."
+  },
+  "remoteEdit.refused.accessWouldChange": "Saving here would change who can open this file.",
+  "@remoteEdit.refused.accessWouldChange": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is why a save didn’t reach the server. It shows as the file’s state in the panel, and in a system notification. A sentence that says the edit is safe can follow. Never use the words “error” or “failed”. The file (on S3) is shared with a set of people that Cmdr can’t give the new version exactly, so it uploaded nothing. A “Save as a new file” button sits below."
+  },
+  "remoteEdit.refused.other": "The server wouldn’t take your save.",
+  "@remoteEdit.refused.other": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is why a save didn’t reach the server. It shows as the file’s state in the panel, and in a system notification. A sentence that says the edit is safe can follow. Never use the words “error” or “failed”. The server gave a reason Cmdr has no words for."
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {The copy you were editing isn’t on this Mac anymore.} windows {The copy you were editing isn’t on this PC anymore.} other {The copy you were editing isn’t on this computer anymore.}}",
+  "@remoteEdit.refused.copyMissing": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is why Cmdr can’t go on with a file: its working copy is gone. The branches name the computer per system."
+  },
+  "remoteEdit.refused.copyUnreadable": "Cmdr can’t read the copy you were editing.",
+  "@remoteEdit.refused.copyUnreadable": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is why Cmdr can’t go on with a file."
+  },
+  "remoteEdit.refused.noLocalRoom": "{platform, select, macos {This Mac is too full to get your save ready.} windows {This PC is too full to get your save ready.} other {This computer is too full to get your save ready.}}",
+  "@remoteEdit.refused.noLocalRoom": {
+    "description": "Why a save didn’t go back to the server, or to the phone or camera, its file came from. Cmdr first makes a copy of the save on the person’s computer, and there’s no room for one. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {Your edit couldn’t go to the Recycle Bin, so it’s still here.} other {Your edit couldn’t go to the Trash, so it’s still here.}}",
+  "@remoteEdit.refused.trash": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is why something the person asked for stopped: their edit should have moved to the trash, and it didn’t. Nothing was lost. The branches name the trash per system."
+  },
+  "remoteEdit.state.editSafe": "{platform, select, macos {Your edit is safe on this Mac.} windows {Your edit is safe on this PC.} other {Your edit is safe on this computer.}}",
+  "@remoteEdit.state.editSafe": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is a reassuring sentence that follows one that says why a save isn’t on the server yet. The branches name the computer per system."
+  },
+  "remoteEdit.state.reloading": "Updating your copy…",
+  "@remoteEdit.state.reloading": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. Cmdr replaces the working copy with the server’s version, or with the original."
+  },
+  "remoteEdit.state.ending": "Stopping…",
+  "@remoteEdit.state.ending": {
+    "description": "Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. This is one file’s state in the panel that lists the files being edited, under its name. The person stopped editing the file, and Cmdr is finishing up."
+  },
+  "remoteEdit.row.autoUpload": "Upload when I save",
+  "@remoteEdit.row.autoUpload": {
+    "description": "Label of a switch on one file in the panel that lists the files being edited. On: each save goes to the server by itself. Off: the person uploads by hand. The person speaks (“I”)."
+  },
+  "remoteEdit.row.tooBig": "This file is too big for Cmdr to keep the original, so you can’t put it back.",
+  "@remoteEdit.row.tooBig": {
+    "description": "Note on one file in the panel. Cmdr normally keeps the version from before the edits, up to a size the person sets. Neutral; nothing went wrong."
+  },
+  "remoteEdit.row.ownerChanged": "Your upload changed the file’s owner or group on the server.",
+  "@remoteEdit.row.ownerChanged": {
+    "description": "Note on one file in the panel. On a server, each file belongs to a user (owner) and a group; the server gave the uploaded file different ones than it had."
+  },
+  "remoteEdit.row.attributesUnsure": "Check who can open this file, and its tags. Your save may have changed them.",
+  "@remoteEdit.row.attributesUnsure": {
+    "description": "Note on one file in the panel, about a file on S3 storage or an SMB network share. Each file there has its own list of who can open it, and on S3 also tags (short labels, such as “project: website”). The upload went fine, but the server wouldn’t say whether both stayed as they were, so the person should look. “Them” is who can open it, and the tags."
+  },
+  "remoteEdit.row.downloadAria": "Downloading {fileName}",
+  "@remoteEdit.row.downloadAria": {
+    "description": "Screen-reader name of a progress bar.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    },
+    "visibility": "screenReader"
+  },
+  "remoteEdit.row.uploadAria": "Uploading {fileName}",
+  "@remoteEdit.row.uploadAria": {
+    "description": "Screen-reader name of a progress bar.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    },
+    "visibility": "screenReader"
+  },
+  "remoteEdit.action.resolve": "Choose what to do",
+  "@remoteEdit.action.resolve": {
+    "description": "Button on one file in the panel that lists the files being edited. The file changed on the server; this opens a dialog with the ways to go on."
+  },
+  "remoteEdit.action.uploadNow": "Upload now",
+  "@remoteEdit.action.uploadNow": {
+    "description": "Button on one file in the panel that lists the files being edited. Sends the newest save to the server. Also on a file that waits for a connection: there it tries right away."
+  },
+  "remoteEdit.action.acceptPlace": "It’s my server",
+  "@remoteEdit.action.acceptPlace": {
+    "description": "Button on one file in the panel that lists the files being edited, under the sentence remoteEdit.state.unrecognized. With it, the person says that the server that looks different now is theirs all the same, and the waiting upload goes on. It’s a statement about the server, in the person’s voice."
+  },
+  "remoteEdit.action.tryAgain": "Try again",
+  "@remoteEdit.action.tryAgain": {
+    "description": "Button on one file in the panel that lists the files being edited. Tries the upload once more after the server said no."
+  },
+  "remoteEdit.action.saveAsNew": "Save as a new file",
+  "@remoteEdit.action.saveAsNew": {
+    "description": "Button on one file in the panel that lists the files being edited. The file is gone from the server, or saving over it would change who can open it; this uploads the person’s edit as a new file in the same folder."
+  },
+  "remoteEdit.action.putBack": "Put back the original",
+  "@remoteEdit.action.putBack": {
+    "description": "Button on one file in the panel that lists the files being edited. Restores the version from before the person’s edits on the server, after a question. Also on the message that says that editing stopped, and on the dialog that asks."
+  },
+  "remoteEdit.action.show": "Show in pane",
+  "@remoteEdit.action.show": {
+    "description": "Button on one file in the panel that lists the files being edited. Goes to the file’s folder on the server in one of the two file panes, with the cursor on the file."
+  },
+  "remoteEdit.action.stop": "Stop editing",
+  "@remoteEdit.action.stop": {
+    "description": "Button on one file in the panel that lists the files being edited. Ends Cmdr’s part: later saves in the person’s app don’t go to the server anymore. It doesn’t close their app."
+  },
+  "remoteEdit.action.cancelOpening": "Cancel",
+  "@remoteEdit.action.cancelOpening": {
+    "description": "Button that stops downloading a file the person asked to open, in the panel and on the message that shows the download."
+  },
+  "remoteEdit.action.cancelOpenings": "Cancel all",
+  "@remoteEdit.action.cancelOpenings": {
+    "description": "Button in the corner message remoteEdit.toast.openingMany: stops every download, so none of those files open. Its sibling for one file is remoteEdit.action.cancelOpening."
+  },
+  "remoteEdit.conflict.title": "{fileName} changed on the server",
+  "@remoteEdit.conflict.title": {
+    "description": "Title of the dialog about a file that somebody else changed on the server while the person was editing it. ",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.conflict.body": "The file changed there while you were editing. Both versions are safe.",
+  "@remoteEdit.conflict.body": {
+    "description": "Body of the dialog about a file that changed in its own place (on a server, on a phone, or inside a zip) while the person was editing their copy of it. Another person or another app may have changed it. The dialog’s title names the place, and “there” points back to it. The two versions are that one and the person’s own. The three choices follow."
+  },
+  "remoteEdit.conflict.bodyPutBack": "The file changed there before the original could go back, so Cmdr left it alone.",
+  "@remoteEdit.conflict.bodyPutBack": {
+    "description": "Body of the dialog about a file that changed in its own place (on a server, on a phone, or inside a zip) just before Cmdr could put the original back, which is the version from before the person’s edits. Another person or another app may have changed it. The dialog’s title names the place, and “there” points back to it."
+  },
+  "remoteEdit.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {On the server now: {size}, changed {date}} other {On the server now: {size}}}} other {On the server now: changed {date}}}",
+  "@remoteEdit.conflict.serverFacts": {
+    "description": "Small line in the dialog about a file that somebody else changed on the server while the person was editing it. It says what the server’s file looks like now.",
+    "placeholders": {
+      "hasSize": "“yes” when the size is known",
+      "hasDate": "“yes” when the date is known",
+      "size": "the file’s size with its unit",
+      "date": "when the file last changed, a formatted date and time"
+    }
+  },
+  "remoteEdit.conflict.saveCopy": "Save mine as a copy",
+  "@remoteEdit.conflict.saveCopy": {
+    "description": "Choice in the dialog about a file that somebody else changed on the server while the person was editing it. The first and safest one."
+  },
+  "remoteEdit.conflict.saveCopyDetail": "Keeps both on the server, next to each other. You go on editing the copy.",
+  "@remoteEdit.conflict.saveCopyDetail": {
+    "description": "Small text under “Save mine as a copy” (remoteEdit.conflict.saveCopy)."
+  },
+  "remoteEdit.conflict.replace": "Replace the server’s version",
+  "@remoteEdit.conflict.replace": {
+    "description": "Choice in the dialog about a file that somebody else changed on the server while the person was editing it. "
+  },
+  "remoteEdit.conflict.replaceDetail": "Your version takes its place.",
+  "@remoteEdit.conflict.replaceDetail": {
+    "description": "Small text under “Replace the server’s version” (remoteEdit.conflict.replace)."
+  },
+  "remoteEdit.conflict.useServers": "Use the server’s version",
+  "@remoteEdit.conflict.useServers": {
+    "description": "Choice in the dialog about a file that somebody else changed on the server while the person was editing it. "
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {Your edit goes to the Recycle Bin.} other {Your edit goes to the Trash.}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "description": "Small text under “Use the server’s version” (remoteEdit.conflict.useServers). The branches name the trash per system."
+  },
+  "remoteEdit.conflict.dropPutBack": "Leave everything as it is",
+  "@remoteEdit.conflict.dropPutBack": {
+    "description": "Button: a choice, worded as what Cmdr will do. Choice in the dialog about a file that somebody else changed on the server while the person was editing it. Here the person was putting back the version from before their edits; this gives that up."
+  },
+  "remoteEdit.conflict.dropPutBackDetail": "The server keeps its version, and your copy stays the way you left it.",
+  "@remoteEdit.conflict.dropPutBackDetail": {
+    "description": "Small text under “Leave everything as it is” (remoteEdit.conflict.dropPutBack)."
+  },
+  "remoteEdit.conflict.putBackAnyway": "Put the original back anyway",
+  "@remoteEdit.conflict.putBackAnyway": {
+    "description": "Choice in the dialog about a file that somebody else changed on the server while the person was editing it. “The original” is the version from before the person’s edits."
+  },
+  "remoteEdit.conflict.putBackAnywayDetail": "It replaces the version that’s there now.",
+  "@remoteEdit.conflict.putBackAnywayDetail": {
+    "description": "Small text under “Put the original back anyway” (remoteEdit.conflict.putBackAnyway)."
+  },
+  "remoteEdit.conflict.compare": "Compare",
+  "@remoteEdit.conflict.compare": {
+    "description": "Button in the dialog about a file that somebody else changed on the server while the person was editing it. Opens a window with the two versions side by side."
+  },
+  "remoteEdit.conflict.later": "Decide later",
+  "@remoteEdit.conflict.later": {
+    "description": "Button in the dialog about a file that somebody else changed on the server while the person was editing it. Closes it and changes nothing."
+  },
+  "remoteEdit.stop.title": "Upload your changes to {fileName} first?",
+  "@remoteEdit.stop.title": {
+    "description": "Title of the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. ",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.stop.titleConflict": "Stop editing {fileName}?",
+  "@remoteEdit.stop.titleConflict": {
+    "description": "Title of the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. This one is for a file that also changed on the server.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.stop.body": "The server doesn’t have your latest save yet.",
+  "@remoteEdit.stop.body": {
+    "description": "Body of the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. "
+  },
+  "remoteEdit.stop.bodyWaiting": "Cmdr can’t reach the server right now. With “Upload and stop”, your changes go up once it’s back, and then the editing stops.",
+  "@remoteEdit.stop.bodyWaiting": {
+    "description": "Body of the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. “Upload and stop” is the button remoteEdit.stop.upload; quote it as you translate it there."
+  },
+  "remoteEdit.stop.bodyUnrecognized": "The server looks different now. With “Upload and stop”, your changes go up once Cmdr knows the server again or you say it’s yours, and then the editing stops.",
+  "@remoteEdit.stop.bodyUnrecognized": {
+    "description": "Body of the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file while the row says remoteEdit.state.unrecognized. “Say it’s yours” is what the button remoteEdit.action.acceptPlace does. “Upload and stop” is the button remoteEdit.stop.upload; quote it as you translate it there."
+  },
+  "remoteEdit.stop.bodyRefused": "The server didn’t take your latest save. Cmdr can try once more before the editing stops.",
+  "@remoteEdit.stop.bodyRefused": {
+    "description": "Body of the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. "
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {The file changed on the server too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Recycle Bin.} other {The file changed on the server too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Trash.}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "description": "Body of the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. The branches name the trash per system."
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {Move my edit to the Recycle Bin} other {Move my edit to the Trash}}",
+  "@remoteEdit.stop.trash": {
+    "description": "Button in the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. Stops without uploading. The person speaks (“my”). The branches name the trash per system."
+  },
+  "remoteEdit.stop.keep": "Keep editing",
+  "@remoteEdit.stop.keep": {
+    "description": "Button in the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. Closes the dialog and changes nothing."
+  },
+  "remoteEdit.stop.upload": "Upload and stop",
+  "@remoteEdit.stop.upload": {
+    "description": "Main button in the dialog that asks what to do with an edit the server doesn’t have, when the person stops editing the file. "
+  },
+  "remoteEdit.putBack.title": "Put back the original {fileName}?",
+  "@remoteEdit.putBack.title": {
+    "description": "Title of the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. ",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.putBack.titleUnnamed": "Put back the original?",
+  "@remoteEdit.putBack.titleUnnamed": {
+    "description": "Title of the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. It shows for a moment, while Cmdr doesn’t know the file’s name yet."
+  },
+  "remoteEdit.putBack.body": "The server gets the version from before your edits. It replaces everything you saved since.",
+  "@remoteEdit.putBack.body": {
+    "description": "Body of the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. "
+  },
+  "remoteEdit.putBack.bodyChanged": "The file changed on the server since your last upload. Putting back the original replaces that change too.",
+  "@remoteEdit.putBack.bodyChanged": {
+    "description": "Body of the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. A warning: somebody else’s change would be lost."
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {Changes you haven’t uploaded go to the Recycle Bin.} other {Changes you haven’t uploaded go to the Trash.}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "description": "Extra sentence in the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. The branches name the trash per system."
+  },
+  "remoteEdit.putBack.unsentKept": "Changes you haven’t uploaded stay in your copy.",
+  "@remoteEdit.putBack.unsentKept": {
+    "description": "Extra sentence in the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. “Your copy” is the working copy open in the person’s app."
+  },
+  "remoteEdit.putBack.checking": "Taking a look at the file…",
+  "@remoteEdit.putBack.checking": {
+    "description": "Cmdr lets people edit a file that sits on a server or inside a zip in their own app. Each save goes back to where the file came from. Shown in the dialog titled remoteEdit.putBack.title while Cmdr looks at the file where it came from, a server or a zip, which can take a moment."
+  },
+  "remoteEdit.putBack.working": "Putting the original back…",
+  "@remoteEdit.putBack.working": {
+    "description": "Shows in the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. The person said yes. A spinner sits beside it."
+  },
+  "remoteEdit.putBack.confirmChanged": "Replace it anyway",
+  "@remoteEdit.putBack.confirmChanged": {
+    "description": "Button in the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. “It” is the changed file on the server."
+  },
+  "remoteEdit.putBack.cancel": "Cancel",
+  "@remoteEdit.putBack.cancel": {
+    "description": "Button in the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. "
+  },
+  "remoteEdit.putBack.close": "Close",
+  "@remoteEdit.putBack.close": {
+    "description": "Button that closes a dialog: the original didn’t go back and there’s nothing to choose, or it’s on its way and the person needn’t watch."
+  },
+  "remoteEdit.putBack.refusedTitle": "The original didn’t go back",
+  "@remoteEdit.putBack.refusedTitle": {
+    "description": "Title of the dialog that asks before Cmdr puts the version from before the person’s edits (“the original”) back on the server. It replaces the question when it can’t be done. The body says why."
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "This edit isn’t in Cmdr’s records anymore.",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "description": "Says why the version from before the person’s edits can’t go back on the server. A whole sentence in a dialog or a corner message. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.putBackRefused.alreadyUndone": "The original is back already, or on its way.",
+  "@remoteEdit.putBackRefused.alreadyUndone": {
+    "description": "Says why the version from before the person’s edits can’t go back on the server. A whole sentence in a dialog or a corner message. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.putBackRefused.originalGone": "Cmdr no longer has the version from before your edits, so there’s nothing to put back.",
+  "@remoteEdit.putBackRefused.originalGone": {
+    "description": "Says why the version from before the person’s edits can’t go back on the server. A whole sentence in a dialog or a corner message. Never use the words “error” or “failed”. Cmdr keeps it for a limited time only."
+  },
+  "remoteEdit.putBackRefused.fileGone": "The file isn’t there anymore, so there’s nothing to put the original over.",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "description": "Cmdr lets people edit a file that sits on a server or inside a zip in their own app. Each save goes back to where the file came from. Why the version from before the edits can’t go back: the file is gone from its server or zip."
+  },
+  "remoteEdit.putBackRefused.serverAway": "Cmdr can’t reach the place this file is in right now. Connect to it, then try again.",
+  "@remoteEdit.putBackRefused.serverAway": {
+    "description": "Cmdr lets people edit a file that sits on a server or inside a zip in their own app. Each save goes back to where the file came from. Why the version from before the edits can’t go back. The place is a server, or the drive or server a zip is on."
+  },
+  "remoteEdit.putBackRefused.refused": "The file stayed as it is. Give it another try in a moment.",
+  "@remoteEdit.putBackRefused.refused": {
+    "description": "Cmdr lets people edit a file that sits on a server or inside a zip in their own app. Each save goes back to where the file came from. Why the version from before the edits didn’t go back, when nothing more is known."
+  },
+  "remoteEdit.putBackRefused.checkOver": "Too much time passed since Cmdr looked at the file. Try again, and it’ll take a fresh look.",
+  "@remoteEdit.putBackRefused.checkOver": {
+    "description": "Says why the version from before the person’s edits can’t go back on the server. A whole sentence in a dialog or a corner message. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.toast.started": "{hasServer, select, yes {Editing {fileName} from “{server}”. Each save goes back to the server.} other {Editing {fileName}. Each save goes back to the server.}}",
+  "@remoteEdit.toast.started": {
+    "description": "Corner message. Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. It shows once, when the person’s app got the file.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "hasServer": "“yes” when Cmdr knows what the server is called; the other branch is for when it doesn’t",
+      "server": "the server’s name as the person sees it in Cmdr (do not translate)"
+    }
+  },
+  "remoteEdit.toast.startedManual": "{hasServer, select, yes {Editing {fileName} from “{server}”. Your saves wait until you upload them.} other {Editing {fileName}. Your saves wait until you upload them.}}",
+  "@remoteEdit.toast.startedManual": {
+    "description": "Corner message. Cmdr lets people edit a file that sits on a server (over SFTP, WebDAV, NFS, or S3) in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back to the server. It shows once, when the person’s app got the file and uploading by itself is off.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "hasServer": "“yes” when Cmdr knows what the server is called; the other branch is for when it doesn’t",
+      "server": "the server’s name as the person sees it in Cmdr (do not translate)"
+    }
+  },
+  "remoteEdit.toast.firstSave": "{hasServer, select, yes {Saving {fileName} back to “{server}”.} other {Saving {fileName} back to the server.}}",
+  "@remoteEdit.toast.firstSave": {
+    "description": "Corner message. The person opened a file from a server just to look at it, then saved a change in their app. Cmdr now uploads it.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "hasServer": "“yes” when Cmdr knows what the server is called; the other branch is for when it doesn’t",
+      "server": "the server’s name as the person sees it in Cmdr (do not translate)"
+    }
+  },
+  "remoteEdit.toast.firstSaveManual": "{hasServer, select, yes {Your save of {fileName} isn’t on “{server}” yet. Upload it when you’re ready.} other {Your save of {fileName} isn’t on the server yet. Upload it when you’re ready.}}",
+  "@remoteEdit.toast.firstSaveManual": {
+    "description": "Corner message. The person opened a file from a server just to look at it, then saved a change in their app. Uploading by itself is off.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "hasServer": "“yes” when Cmdr knows what the server is called; the other branch is for when it doesn’t",
+      "server": "the server’s name as the person sees it in Cmdr (do not translate)"
+    }
+  },
+  "remoteEdit.toast.stopped": "Stopped editing {fileName}.",
+  "@remoteEdit.toast.stopped": {
+    "description": "Corner message. The person stopped editing, and the server has everything. A “Put back the original” button can follow.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {Stopped editing {fileName}. The edit you didn’t upload is in the Recycle Bin.} other {Stopped editing {fileName}. The edit you didn’t upload is in the Trash.}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "description": "Corner message. The branches name the trash per system.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.toast.copySaved": "Saved your edit as {copyName}. {fileName} keeps the server’s version.",
+  "@remoteEdit.toast.copySaved": {
+    "description": "Corner message. It answers “Save mine as a copy” (remoteEdit.conflict.saveCopy).",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "copyName": "the new file’s name, for example site (my edit).conf (do not translate)"
+    }
+  },
+  "remoteEdit.toast.newFileSaved": "Your edit is on the server again as {copyName}.",
+  "@remoteEdit.toast.newFileSaved": {
+    "description": "Corner message. It answers “Save as a new file” (remoteEdit.action.saveAsNew).",
+    "placeholders": {
+      "copyName": "the new file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {You have the server’s version of {fileName} now. Your edit is in the Recycle Bin.} other {You have the server’s version of {fileName} now. Your edit is in the Trash.}}",
+  "@remoteEdit.toast.usingServers": {
+    "description": "Corner message. It answers “Use the server’s version” (remoteEdit.conflict.useServers). The branches name the trash per system.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.toast.putBackDone": "The original {fileName} is back on the server.",
+  "@remoteEdit.toast.putBackDone": {
+    "description": "Corner message. “The original” is the version from before the person’s edits.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.toast.opening": "{hasServer, select, yes {Getting {fileName} from “{server}”…} other {Getting {fileName}…}}",
+  "@remoteEdit.toast.opening": {
+    "description": "Corner message. The person asked to open a file from a server, a phone, or a zip, and getting it takes a moment. A progress bar and a Cancel button follow.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "hasServer": "“yes” when Cmdr knows the name of the place the file is in; the other branch is for when it doesn’t",
+      "server": "the name of the server, the phone, or the zip (do not translate)"
+    }
+  },
+  "remoteEdit.toast.openingMany": "{count, plural, one {Getting {countText} file…} other {Getting {countText} files…}}",
+  "@remoteEdit.toast.openingMany": {
+    "description": "Corner message. The person asked to open many files at once, from a server, a phone, or a zip, and fetching them takes a moment. It names no place, since the files can be in several. Counts down as they arrive. A “Cancel all” button follows. The sibling for one file is remoteEdit.toast.opening.",
+    "placeholders": {
+      "count": "how many files are still on their way, for choosing the plural form",
+      "countText": "the same number, already formatted, for example 12"
+    }
+  },
+  "remoteEdit.toast.keptOne": "{platform, select, macos {{hasServer, select, yes {Your edit to {fileName} hasn’t reached “{server}” yet. It’s safe on this Mac.} other {Your edit to {fileName} isn’t saved back yet. It’s safe on this Mac.}}} windows {{hasServer, select, yes {Your edit to {fileName} hasn’t reached “{server}” yet. It’s safe on this PC.} other {Your edit to {fileName} isn’t saved back yet. It’s safe on this PC.}}} other {{hasServer, select, yes {Your edit to {fileName} hasn’t reached “{server}” yet. It’s safe on this computer.} other {Your edit to {fileName} isn’t saved back yet. It’s safe on this computer.}}}}",
+  "@remoteEdit.toast.keptOne": {
+    "description": "Corner message. It shows after Cmdr starts: one save from last time isn’t back on the server, on the phone, or in the zip its file came from. Cmdr doesn’t send it without being told. The branches name the computer per system.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "hasServer": "“yes” when Cmdr knows the name of the place the file is in; the other branch is for when it doesn’t",
+      "server": "the name of the server, the phone, or the zip (do not translate)"
+    }
+  },
+  "remoteEdit.toast.keptMany": "{platform, select, macos {{count, plural, one {{countText} edit from last time isn’t saved back yet. It’s safe on this Mac.} other {{countText} edits from last time aren’t saved back yet. They’re safe on this Mac.}}} windows {{count, plural, one {{countText} edit from last time isn’t saved back yet. It’s safe on this PC.} other {{countText} edits from last time aren’t saved back yet. They’re safe on this PC.}}} other {{count, plural, one {{countText} edit from last time isn’t saved back yet. It’s safe on this computer.} other {{countText} edits from last time aren’t saved back yet. They’re safe on this computer.}}}}",
+  "@remoteEdit.toast.keptMany": {
+    "description": "Cmdr lets people edit a file that sits on a server, on a phone or camera, or inside a zip in their own app. Each save goes back to where the file came from. A message at the start, when Cmdr was closed before some saves got back to their places.",
+    "placeholders": {
+      "count": "how many edits, used only for the plural form",
+      "countText": "the same number, already formatted"
+    }
+  },
+  "remoteEdit.toast.show": "Show",
+  "@remoteEdit.toast.show": {
+    "description": "Button on a corner message. Opens the panel that lists the files being edited."
+  },
+  "remoteEdit.toast.nothing": "You’re not editing any files from servers, phones, or zips right now.",
+  "@remoteEdit.toast.nothing": {
+    "description": "Cmdr lets people edit a file that sits on a server or inside a zip in their own app. Each save goes back to where the file came from. A short message when the person asks for the list of such files and there are none."
+  },
+  "remoteEdit.toast.sessionOver": "Cmdr isn’t editing that file anymore.",
+  "@remoteEdit.toast.sessionOver": {
+    "description": "Corner message. The person pressed a button about a file that Cmdr had just finished with."
+  },
+  "remoteEdit.toast.filesStayed": "The files are still where they were. Try again, or move them yourself.",
+  "@remoteEdit.toast.filesStayed": {
+    "description": "Corner message. Cmdr was asked to show leftover files or move them to the trash, and the system didn’t do it."
+  },
+  "remoteEdit.orphan.message": "{count, plural, one {Cmdr kept {fileName} from an earlier edit, but can’t tell where it belongs. It may hold changes that never made it back.} other {Cmdr kept {countText} files from an earlier edit, {fileName} among them, but can’t tell where they belong. They may hold changes that never made it back.}}",
+  "@remoteEdit.orphan.message": {
+    "description": "Corner message. After a crash or a damaged record, Cmdr found files from an earlier edit of a file on a server. Buttons to show them and to move them to the trash follow.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "count": "how many files, used only for the plural form",
+      "countText": "the same number, already formatted"
+    }
+  },
+  "remoteEdit.orphan.show": "{platform, select, macos {Show in Finder} windows {Show in File Explorer} other {Show in file manager}}",
+  "@remoteEdit.orphan.show": {
+    "description": "Button on the message about leftover files (remoteEdit.orphan.message). Each branch names that system’s file manager."
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {Delete} other {Move to trash}}",
+  "@remoteEdit.orphan.trash": {
+    "description": "Button on the message about leftover files (remoteEdit.orphan.message). Windows calls the move to the Recycle Bin “Delete”."
+  },
+  "remoteEdit.notOpened.tooLarge": "{fileName} is {size}, and Cmdr opens files from servers up to {limit}. Copy it to your computer to work on it there.",
+  "@remoteEdit.notOpened.tooLarge": {
+    "description": "Why a file on a server didn’t open in another app. A corner message. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "size": "the file’s size with its unit",
+      "limit": "the most Cmdr opens this way, with its unit"
+    }
+  },
+  "remoteEdit.notOpened.noLocalRoom": "{platform, select, macos {There’s not enough room on this Mac to open {fileName}. Free up some space, then try again.} windows {There’s not enough room on this PC to open {fileName}. Free up some space, then try again.} other {There’s not enough room on this computer to open {fileName}. Free up some space, then try again.}}",
+  "@remoteEdit.notOpened.noLocalRoom": {
+    "description": "Why a file on a server didn’t open in another app. A corner message. Never use the words “error” or “failed”. The branches name the computer per system.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notOpened.gone": "{fileName} isn’t on the server anymore.",
+  "@remoteEdit.notOpened.gone": {
+    "description": "Why a file on a server didn’t open in another app. A corner message. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notOpened.notAFile": "{fileName} isn’t a file that other apps can open.",
+  "@remoteEdit.notOpened.notAFile": {
+    "description": "Why a file on a server didn’t open in another app. A corner message. Never use the words “error” or “failed”. It’s a folder or something special, such as a device.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notOpened.noPermission": "The server won’t let you read {fileName}.",
+  "@remoteEdit.notOpened.noPermission": {
+    "description": "Why a file on a server didn’t open in another app. A corner message. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notOpened.serverAway": "{fileName} didn’t open, because Cmdr can’t reach its server. Try again once it’s back.",
+  "@remoteEdit.notOpened.serverAway": {
+    "description": "Why a file on a server didn’t open in another app. A corner message. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notOpened.unreadable": "Cmdr couldn’t get {fileName} from the server. Give it another try in a moment.",
+  "@remoteEdit.notOpened.unreadable": {
+    "description": "Why a file on a server didn’t open in another app. A corner message. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notOpened.runsWhenOpened": "{fileName} is a program or a script, so Cmdr doesn’t start it together with other files. To run it, open it on its own.",
+  "@remoteEdit.notOpened.runsWhenOpened": {
+    "description": "Why a file on a server didn’t open in another app: the person selected several files on a server and pressed Enter, and this one is a program or a script, which only ever starts on its own. A corner message. Its sibling for files that aren’t on a server is fileExplorer.openSelection.reason.runsWhenOpened. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the name of the file, for example install.command (do not translate)"
+    }
+  },
+  "remoteEdit.notify.manualTitle": "{fileName} waits for you to upload it",
+  "@remoteEdit.notify.manualTitle": {
+    "description": "Title of a system notification about a file on a server that the person edits in another app. Cmdr stopped uploading this file by itself.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notify.manualBody": "Your saves come faster than they can upload, so Cmdr stopped sending them by itself.",
+  "@remoteEdit.notify.manualBody": {
+    "description": "Body of a system notification about a file on a server that the person edits in another app. "
+  },
+  "remoteEdit.notify.emptiedTitle": "{fileName} is empty now",
+  "@remoteEdit.notify.emptiedTitle": {
+    "description": "Title of a system notification about a file on a server, on a phone, or inside a zip that the person edits in another app. The person’s app saved the file with nothing in it, though it had content before. That can be an accident (a full disk), so Cmdr waits for the person’s word.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notify.emptiedBody": "Your last save left nothing in it, so Cmdr didn’t upload it. If you meant that, upload it in Cmdr.",
+  "@remoteEdit.notify.emptiedBody": {
+    "description": "Body of a system notification about a file on a server that the person edits in another app. Its title is remoteEdit.notify.emptiedTitle. The person’s app saved the file with nothing in it, though it had content before. That can be an accident (a full disk), so Cmdr waits for the person’s word."
+  },
+  "remoteEdit.notify.unrecognizedTitle": "{fileName} is waiting to be saved",
+  "@remoteEdit.notify.unrecognizedTitle": {
+    "description": "Title of a system notification about a file on a server, on a phone, or inside a zip that the person edits in another app. The person saved it, but what answers where its server or device was doesn’t look like the same one any more, so Cmdr sends nothing until the person says it’s theirs, or the right one is back. The body says so: remoteEdit.notify.unrecognizedBody and its siblings for a device and a zip.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.notify.unrecognizedBody": "The server looks different now. It may still be starting up, or be another one. Your edit is safe, so take a look in Cmdr.",
+  "@remoteEdit.notify.unrecognizedBody": {
+    "description": "Body of a system notification about a file on a server that the person edits in another app. Its title is remoteEdit.notify.unrecognizedTitle. Something answers at the server’s address, but it doesn’t look like the server the file came from: for example, a NAS whose disks aren’t ready yet, or another computer. “Another one” is another server. In Cmdr, the file’s row says the same (remoteEdit.state.unrecognized) with the button remoteEdit.action.acceptPlace."
+  },
+  "remoteEdit.notify.conflictBody": "Your edit is safe, and nothing was overwritten. Choose what to do in Cmdr.",
+  "@remoteEdit.notify.conflictBody": {
+    "description": "Body of a system notification about a file on a server that the person edits in another app. Its title is remoteEdit.conflict.title: somebody else changed the file on the server."
+  },
+  "remoteEdit.notify.refusedTitle": "{fileName} needs a look",
+  "@remoteEdit.notify.refusedTitle": {
+    "description": "Title of a system notification about a file on a server that the person edits in another app. Something stopped the upload. The body says what.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)"
+    }
+  },
+  "remoteEdit.announce.problem": "{fileName}: {state}",
+  "@remoteEdit.announce.problem": {
+    "description": "What a screen reader hears when a file being edited needs the person.",
+    "placeholders": {
+      "fileName": "the name of the file being edited, for example site.conf (do not translate)",
+      "state": "one of the remoteEdit.state.* or remoteEdit.refused.* sentences"
+    },
+    "visibility": "screenReader"
+  },
+  "remoteEdit.zip.state.downloading": "Getting the file…",
+  "@remoteEdit.zip.state.downloading": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. Its copy is being made."
+  },
+  "remoteEdit.zip.state.downloadingAmount": "Getting {doneText} of {totalText}",
+  "@remoteEdit.zip.state.downloadingAmount": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. Its copy is being made.",
+    "placeholders": {
+      "doneText": "a size with its unit, already formatted",
+      "totalText": "a size with its unit, already formatted"
+    }
+  },
+  "remoteEdit.zip.state.settling": "Saved, going into the zip in a moment",
+  "@remoteEdit.zip.state.settling": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The person just saved."
+  },
+  "remoteEdit.zip.state.uploading": "Updating the zip…",
+  "@remoteEdit.zip.state.uploading": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The save is going into the zip."
+  },
+  "remoteEdit.zip.state.uploadingAmount": "Updating the zip, {doneText} of {totalText}",
+  "@remoteEdit.zip.state.uploadingAmount": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The whole zip is written anew, so the sizes are the zip’s.",
+    "placeholders": {
+      "doneText": "a size with its unit, already formatted",
+      "totalText": "a size with its unit, already formatted"
+    }
+  },
+  "remoteEdit.zip.state.saved": "In the zip since {time}",
+  "@remoteEdit.zip.state.saved": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The zip has the newest save.",
+    "placeholders": {
+      "time": "a time of day, or a date with a time, already formatted. Word the sentence so both fit, with no preposition or ending that only suits one"
+    }
+  },
+  "remoteEdit.zip.state.unsentManual": "{count, plural, one {{countText} save not in the zip yet} other {{countText} saves not in the zip yet}}",
+  "@remoteEdit.zip.state.unsentManual": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The person puts its saves into the zip by hand.",
+    "placeholders": {
+      "count": "how many, used only for the plural form",
+      "countText": "the same number, already formatted"
+    }
+  },
+  "remoteEdit.zip.state.unsentLastRun": "Not in the zip yet, kept from last time",
+  "@remoteEdit.zip.state.unsentLastRun": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. Cmdr was closed before the save got into the zip."
+  },
+  "remoteEdit.zip.state.unsentForLater": "Not in the zip yet, kept for later",
+  "@remoteEdit.zip.state.unsentForLater": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The person chose to keep the save for later."
+  },
+  "remoteEdit.zip.state.unsentEmptied": "Saved empty, so Cmdr didn’t put it in the zip. Update the zip if you meant that.",
+  "@remoteEdit.zip.state.unsentEmptied": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The person’s app saved the file with nothing in it, though it had content before. That can be an accident (a full disk), so Cmdr waits for the person’s word. A button that updates the zip (remoteEdit.zip.action.uploadNow) is in the same row."
+  },
+  "remoteEdit.zip.state.waiting": "Waiting until Cmdr can reach “{server}” again.",
+  "@remoteEdit.zip.state.waiting": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The drive or server the zip is on can’t be reached right now.",
+    "placeholders": {
+      "server": "the zip’s filename, like photos.zip (do not translate)"
+    }
+  },
+  "remoteEdit.zip.state.unrecognized": "The place “{server}” is in looks different now, so your save is waiting. It may still be starting up, or be another one.",
+  "@remoteEdit.zip.state.unrecognized": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The zip is on a server, and something answers at that server’s address, but Cmdr can’t tell that it’s the same server as before. “It” is the place, not the zip. Cmdr waits, since a save must never go to the wrong place. It asks again by itself, and a button in the same row (remoteEdit.zip.action.acceptPlace) lets the person say that it’s theirs. A sentence that says the edit is safe can follow.",
+    "placeholders": {
+      "server": "the zip’s filename, like photos.zip (do not translate)"
+    }
+  },
+  "remoteEdit.zip.state.conflict": "Changed in the zip. Nothing was overwritten.",
+  "@remoteEdit.zip.state.conflict": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. Somebody else changed the file in the zip."
+  },
+  "remoteEdit.zip.state.conflictPutBack": "Changed in the zip, so the original didn’t go back.",
+  "@remoteEdit.zip.state.conflictPutBack": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A file’s state in the list. The person asked for the version from before their edits."
+  },
+  "remoteEdit.zip.refused.noPermission": "You can’t make changes in the folder this zip is in.",
+  "@remoteEdit.zip.refused.noPermission": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a save didn’t go into the zip."
+  },
+  "remoteEdit.zip.refused.noRoom": "There’s not enough room to update the zip.",
+  "@remoteEdit.zip.refused.noRoom": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a save didn’t go into the zip: the disk or server the zip is on is full. Updating writes the whole zip anew beside the old one."
+  },
+  "remoteEdit.zip.refused.gone": "This file isn’t in the zip anymore.",
+  "@remoteEdit.zip.refused.gone": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a save didn’t go into the zip."
+  },
+  "remoteEdit.zip.refused.accessWouldChange": "Saving here would change who can open the zip.",
+  "@remoteEdit.zip.refused.accessWouldChange": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a save didn’t go into the zip. The zip (on S3 storage) is shared with a set of people that Cmdr can’t give the new version exactly, so it uploaded nothing. A sentence that says the edit is safe can follow."
+  },
+  "remoteEdit.zip.refused.zipGone": "The zip isn’t where it was. Put it back there, then try again.",
+  "@remoteEdit.zip.refused.zipGone": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a save didn’t go into the zip: it was moved, renamed, or deleted."
+  },
+  "remoteEdit.zip.refused.zipCantChange": "Cmdr can’t put this save into the zip without harming something in it.",
+  "@remoteEdit.zip.refused.zipCantChange": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a save didn’t go into the zip. For example, two files in it have the same name, or somebody put a password on it."
+  },
+  "remoteEdit.zip.refused.other": "The zip didn’t take your save.",
+  "@remoteEdit.zip.refused.other": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a save didn’t go into the zip, when nothing more is known."
+  },
+  "remoteEdit.zip.refused.noLocalRoom": "{platform, select, macos {This Mac is too full to get the zip ready.} windows {This PC is too full to get the zip ready.} other {This computer is too full to get the zip ready.}}",
+  "@remoteEdit.zip.refused.noLocalRoom": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a save didn’t go into a zip on a server: Cmdr works on a copy of the zip here."
+  },
+  "remoteEdit.zip.row.autoUpload": "Update the zip when I save",
+  "@remoteEdit.zip.row.autoUpload": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Label of a switch in a file’s row. Off means that the person puts each save into the zip with a button."
+  },
+  "remoteEdit.zip.row.ownerChanged": "Your save changed the zip’s owner or group.",
+  "@remoteEdit.zip.row.ownerChanged": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A note in a file’s row."
+  },
+  "remoteEdit.zip.row.attributesUnsure": "Check who can open the zip, and its tags. Your save may have changed them.",
+  "@remoteEdit.zip.row.attributesUnsure": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Note on one file in the panel, when the zip is on S3 storage or an SMB network share. Each file there has its own list of who can open it, and on S3 also tags (short labels, such as “project: website”). The save went fine, but the server wouldn’t say whether both stayed as they were for the zip, so the person should look. “Them” is who can open it, and the tags."
+  },
+  "remoteEdit.zip.row.downloadAria": "Getting {fileName}",
+  "@remoteEdit.zip.row.downloadAria": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Read by screen readers as the name of a progress bar.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.row.uploadAria": "Putting {fileName} into the zip",
+  "@remoteEdit.zip.row.uploadAria": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Read by screen readers as the name of a progress bar.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.action.uploadNow": "Update the zip now",
+  "@remoteEdit.zip.action.uploadNow": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Button in a file’s row: puts the newest save into the zip. Also on a file that waits for a connection: there it tries right away."
+  },
+  "remoteEdit.zip.action.acceptPlace": "It’s the right place",
+  "@remoteEdit.zip.action.acceptPlace": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Button in a file’s row, under the sentence remoteEdit.zip.state.unrecognized. With it, the person says that the place the zip is in, which looks different now, is the right one all the same, and the waiting save goes on."
+  },
+  "remoteEdit.zip.conflict.title": "{fileName} changed in the zip",
+  "@remoteEdit.zip.conflict.title": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Title of a dialog, and of a system notification. Somebody else changed the file in the zip while the person was editing it.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {In the zip now: {size}, changed {date}} other {In the zip now: {size}}}} other {In the zip now: changed {date}}}",
+  "@remoteEdit.zip.conflict.serverFacts": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A line in the dialog about a file somebody else changed in the zip.",
+    "placeholders": {
+      "hasSize": "“yes” when the size is known",
+      "hasDate": "“yes” when the date is known",
+      "size": "the file’s size with its unit",
+      "date": "when the file last changed, a formatted date and time"
+    }
+  },
+  "remoteEdit.zip.conflict.saveCopyDetail": "Keeps both in the zip, next to each other. You go on editing the copy.",
+  "@remoteEdit.zip.conflict.saveCopyDetail": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. What the choice “Save mine as a copy” (remoteEdit.conflict.saveCopy) does."
+  },
+  "remoteEdit.zip.conflict.replace": "Replace the zip’s version",
+  "@remoteEdit.zip.conflict.replace": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A choice in the dialog about a file somebody else changed in the zip."
+  },
+  "remoteEdit.zip.conflict.useServers": "Use the zip’s version",
+  "@remoteEdit.zip.conflict.useServers": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A choice in the dialog about a file somebody else changed in the zip."
+  },
+  "remoteEdit.zip.conflict.dropPutBackDetail": "The zip keeps its version, and your copy stays the way you left it.",
+  "@remoteEdit.zip.conflict.dropPutBackDetail": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. What the choice “Leave everything as it is” (remoteEdit.conflict.dropPutBack) does."
+  },
+  "remoteEdit.zip.stop.title": "Put your changes to {fileName} into the zip first?",
+  "@remoteEdit.zip.stop.title": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Title of the dialog that comes up when the person stops editing a file whose newest save isn’t in the zip.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.stop.body": "The zip doesn’t have your latest save yet.",
+  "@remoteEdit.zip.stop.body": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the dialog titled remoteEdit.zip.stop.title."
+  },
+  "remoteEdit.zip.stop.bodyWaiting": "Cmdr can’t reach the zip right now. With “Update zip and stop”, your changes go in once it’s back, and then the editing stops.",
+  "@remoteEdit.zip.stop.bodyWaiting": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the dialog titled remoteEdit.zip.stop.title. The quoted button is remoteEdit.zip.stop.upload."
+  },
+  "remoteEdit.zip.stop.bodyUnrecognized": "The place the zip is in looks different now. With “Update zip and stop”, your changes go in once Cmdr knows the place again or you say it’s the right one, and then the editing stops.",
+  "@remoteEdit.zip.stop.bodyUnrecognized": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the dialog titled remoteEdit.zip.stop.title, while the row says remoteEdit.zip.state.unrecognized. “Say it’s the right one” is what the button remoteEdit.zip.action.acceptPlace does. The quoted button is remoteEdit.zip.stop.upload."
+  },
+  "remoteEdit.zip.stop.bodyRefused": "The zip didn’t take your latest save. Cmdr can try once more before the editing stops.",
+  "@remoteEdit.zip.stop.bodyRefused": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the dialog titled remoteEdit.zip.stop.title."
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {The file changed in the zip too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Recycle Bin.} other {The file changed in the zip too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Trash.}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the dialog titled remoteEdit.stop.titleConflict."
+  },
+  "remoteEdit.zip.stop.upload": "Update zip and stop",
+  "@remoteEdit.zip.stop.upload": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Button of the dialog titled remoteEdit.zip.stop.title."
+  },
+  "remoteEdit.zip.putBack.body": "The zip gets the version from before your edits. It replaces everything you saved since.",
+  "@remoteEdit.zip.putBack.body": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the dialog titled remoteEdit.putBack.title."
+  },
+  "remoteEdit.zip.putBack.bodyChanged": "The file changed in the zip since your last save. Putting back the original replaces that change too.",
+  "@remoteEdit.zip.putBack.bodyChanged": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the dialog titled remoteEdit.putBack.title, when somebody else changed the file."
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {Changes that aren’t in the zip yet go to the Recycle Bin.} other {Changes that aren’t in the zip yet go to the Trash.}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. One more sentence in the dialog titled remoteEdit.putBack.title."
+  },
+  "remoteEdit.zip.putBack.unsentKept": "Changes that aren’t in the zip yet stay in your copy.",
+  "@remoteEdit.zip.putBack.unsentKept": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. One more sentence in the dialog titled remoteEdit.putBack.title."
+  },
+  "remoteEdit.zip.toast.started": "{hasServer, select, yes {Editing {fileName} from “{server}”. Each save goes back into the zip.} other {Editing {fileName}. Each save goes back into the zip.}}",
+  "@remoteEdit.zip.toast.started": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message once an editor has the file.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasServer": "yes or other: whether the zip’s name is known",
+      "server": "the zip’s filename, like photos.zip (do not translate)"
+    }
+  },
+  "remoteEdit.zip.toast.startedManual": "{hasServer, select, yes {Editing {fileName} from “{server}”. Your saves wait until you update the zip.} other {Editing {fileName}. Your saves wait until you update the zip.}}",
+  "@remoteEdit.zip.toast.startedManual": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message once an editor has the file, when saves go into the zip by hand.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasServer": "yes or other: whether the zip’s name is known",
+      "server": "the zip’s filename, like photos.zip (do not translate)"
+    }
+  },
+  "remoteEdit.zip.toast.firstSave": "{hasServer, select, yes {Saving {fileName} back into “{server}”.} other {Saving {fileName} back into the zip.}}",
+  "@remoteEdit.zip.toast.firstSave": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message at a file’s first save.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasServer": "yes or other: whether the zip’s name is known",
+      "server": "the zip’s filename, like photos.zip (do not translate)"
+    }
+  },
+  "remoteEdit.zip.toast.firstSaveManual": "{hasServer, select, yes {Your save of {fileName} isn’t in “{server}” yet. Update the zip when you’re ready.} other {Your save of {fileName} isn’t in the zip yet. Update it when you’re ready.}}",
+  "@remoteEdit.zip.toast.firstSaveManual": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message at a file’s first save, when saves go into the zip by hand.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasServer": "yes or other: whether the zip’s name is known",
+      "server": "the zip’s filename, like photos.zip (do not translate)"
+    }
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {Stopped editing {fileName}. The edit that isn’t in the zip is in the Recycle Bin.} other {Stopped editing {fileName}. The edit that isn’t in the zip is in the Trash.}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message after the person stopped editing and threw away their newest save.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.toast.copySaved": "Saved your edit as {copyName}. {fileName} keeps the zip’s version.",
+  "@remoteEdit.zip.toast.copySaved": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message after “Save mine as a copy” (remoteEdit.conflict.saveCopy).",
+    "placeholders": {
+      "copyName": "the new file’s name (do not translate)",
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.toast.newFileSaved": "Your edit is in the zip again as {copyName}.",
+  "@remoteEdit.zip.toast.newFileSaved": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message after “Save as a new file” (remoteEdit.action.saveAsNew).",
+    "placeholders": {
+      "copyName": "the new file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {You have the zip’s version of {fileName} now. Your edit is in the Recycle Bin.} other {You have the zip’s version of {fileName} now. Your edit is in the Trash.}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message after “Use the zip’s version” (remoteEdit.zip.conflict.useServers).",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.toast.putBackDone": "The original {fileName} is back in the zip.",
+  "@remoteEdit.zip.toast.putBackDone": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. A short message after “Put back the original” (remoteEdit.action.putBack).",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.notOpened.tooLarge": "{fileName} is {size}, and Cmdr opens files from zips up to {limit}. Copy it to your computer to work on it there.",
+  "@remoteEdit.zip.notOpened.tooLarge": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a file inside a zip didn’t open.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "size": "a size with its unit, already formatted",
+      "limit": "a size with its unit, already formatted"
+    }
+  },
+  "remoteEdit.zip.notOpened.gone": "{fileName} isn’t in the zip anymore.",
+  "@remoteEdit.zip.notOpened.gone": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a file inside a zip didn’t open.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.notOpened.noPermission": "You don’t have permission to read {fileName}.",
+  "@remoteEdit.zip.notOpened.noPermission": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a file inside a zip didn’t open.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.notOpened.passwordProtected": "{hasViewKey, select, yes {{fileName} has a password, and Cmdr can’t save changes back to a file like that yet. Press {viewKey} to view it.} other {{fileName} has a password, and Cmdr can’t save changes back to a file like that yet. View it with the View command instead.}}",
+  "@remoteEdit.zip.notOpened.passwordProtected": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a file inside a zip didn’t open in the person’s own app. Cmdr’s own viewer can show it. “View” is the command commands.fileView.label.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasViewKey": "yes or other: whether a key runs View",
+      "viewKey": "the key that runs View, like F3"
+    }
+  },
+  "remoteEdit.zip.notOpened.serverAway": "{fileName} didn’t open, because Cmdr can’t reach its zip right now. Try again once it can.",
+  "@remoteEdit.zip.notOpened.serverAway": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a file inside a zip didn’t open.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.notOpened.unreadable": "Cmdr couldn’t get {fileName} out of the zip. Give it another try in a moment.",
+  "@remoteEdit.zip.notOpened.unreadable": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a file inside a zip didn’t open.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.notify.manualTitle": "{fileName} waits for you to update the zip",
+  "@remoteEdit.zip.notify.manualTitle": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Title of a system notification.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.zip.notify.manualBody": "Your saves come faster than Cmdr can update the zip, so it stopped doing that by itself.",
+  "@remoteEdit.zip.notify.manualBody": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the system notification titled remoteEdit.zip.notify.manualTitle."
+  },
+  "remoteEdit.device.state.downloading": "Copying from the device…",
+  "@remoteEdit.device.state.downloading": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The file is on its way to the computer."
+  },
+  "remoteEdit.device.state.downloadingAmount": "Copying from the device, {doneText} of {totalText}",
+  "@remoteEdit.device.state.downloadingAmount": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The file is on its way to the computer.",
+    "placeholders": {
+      "doneText": "how much is done, with its unit",
+      "totalText": "the whole size, with its unit"
+    }
+  },
+  "remoteEdit.device.state.settling": "Saved, going to the device in a moment",
+  "@remoteEdit.device.state.settling": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The person saved in their app, and Cmdr sends that save after a short pause."
+  },
+  "remoteEdit.device.state.uploading": "Copying to the device…",
+  "@remoteEdit.device.state.uploading": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. A save is on its way to the device."
+  },
+  "remoteEdit.device.state.uploadingAmount": "Copying to the device, {doneText} of {totalText}",
+  "@remoteEdit.device.state.uploadingAmount": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. A save is on its way to the device.",
+    "placeholders": {
+      "doneText": "how much is done, with its unit",
+      "totalText": "the whole size, with its unit"
+    }
+  },
+  "remoteEdit.device.state.saved": "On the device since {time}",
+  "@remoteEdit.device.state.saved": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The device has the newest save.",
+    "placeholders": {
+      "time": "a time of day, or a date with a time, already formatted. Word the sentence so both fit, with no preposition or ending that only suits one"
+    }
+  },
+  "remoteEdit.device.state.unsentManual": "{count, plural, one {{countText} save not on the device yet} other {{countText} saves not on the device yet}}",
+  "@remoteEdit.device.state.unsentManual": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The person sends this file’s saves by hand.",
+    "placeholders": {
+      "count": "how many, used only for the plural form",
+      "countText": "the same number, already formatted"
+    }
+  },
+  "remoteEdit.device.state.unsentLastRun": "Not on the device yet, kept from last time",
+  "@remoteEdit.device.state.unsentLastRun": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. A save from before Cmdr last quit. Cmdr doesn’t send it without being told."
+  },
+  "remoteEdit.device.state.unsentForLater": "Not on the device yet, kept for later",
+  "@remoteEdit.device.state.unsentForLater": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The person chose to keep this save on the computer for now."
+  },
+  "remoteEdit.device.state.unsentEmptied": "Saved empty, so Cmdr didn’t copy it to the device. Copy it if you meant that.",
+  "@remoteEdit.device.state.unsentEmptied": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. A file’s state in the list. The person’s app saved the file with nothing in it, though it had content before. That can be an accident (a full disk), so Cmdr waits for the person’s word. A button that copies the file to the device (remoteEdit.device.action.uploadNow) is in the same row."
+  },
+  "remoteEdit.device.state.waiting": "{hasServer, select, yes {Waiting for “{server}”.} other {Waiting for the device.}}",
+  "@remoteEdit.device.state.waiting": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The device is unplugged or locked; the save goes on by itself once it’s back. A sentence that says the edit is safe can follow.",
+    "placeholders": {
+      "hasServer": "“yes” when Cmdr knows what the device is called; the other branch is for when it doesn’t",
+      "server": "the device’s name as the person sees it in Cmdr, like Pixel 9 (do not translate)"
+    }
+  },
+  "remoteEdit.device.state.unrecognized": "{hasServer, select, yes {“{server}” looks different now, so your save is waiting. It may be another device.} other {The device looks different now, so your save is waiting. It may be another device.}}",
+  "@remoteEdit.device.state.unrecognized": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. A device answers, but Cmdr can’t tell that it’s the same one as before. Cmdr waits, since a save must never go to the wrong place. It asks again by itself, and a button in the same row (remoteEdit.device.action.acceptPlace) lets the person say that it’s theirs. A sentence that says the edit is safe can follow.",
+    "placeholders": {
+      "hasServer": "“yes” when Cmdr knows what the device is called; the other branch is for when it doesn’t",
+      "server": "the device’s name as the person sees it in Cmdr, like Pixel 9 (do not translate)"
+    }
+  },
+  "remoteEdit.device.state.conflict": "Changed on the device. Nothing was overwritten.",
+  "@remoteEdit.device.state.conflict": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The file changed on the device while the person was editing it, so Cmdr asks what to do. A sentence that says the edit is safe can follow."
+  },
+  "remoteEdit.device.state.conflictPutBack": "Changed on the device, so the original didn’t go back.",
+  "@remoteEdit.device.state.conflictPutBack": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. The person asked for the version from before their edits (“the original”), but the file changed on the device first."
+  },
+  "remoteEdit.device.refused.noPermission": "The device won’t let you change this file.",
+  "@remoteEdit.device.refused.noPermission": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. Why the save didn’t go through. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.device.refused.noRoom": "The device is out of space.",
+  "@remoteEdit.device.refused.noRoom": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. Why the save didn’t go through. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.device.refused.gone": "This file isn’t on the device anymore.",
+  "@remoteEdit.device.refused.gone": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. Why the save didn’t go through. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.device.refused.other": "The device wouldn’t take your save.",
+  "@remoteEdit.device.refused.other": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. This is one file’s state in the panel that lists the files being edited, under its name. Why the save didn’t go through, when the device gave no reason Cmdr knows. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.device.row.autoUpload": "Copy to the device when I save",
+  "@remoteEdit.device.row.autoUpload": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Label of a switch in one file’s row: on, each save goes to the device by itself."
+  },
+  "remoteEdit.device.row.ownerChanged": "Your save changed the file’s owner or group on the device.",
+  "@remoteEdit.device.row.ownerChanged": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Note on one file in the panel. On an Android device, each file belongs to a user (owner) and a group; the device gave the saved file different ones than it had."
+  },
+  "remoteEdit.device.row.downloadAria": "Copying {fileName} from the device",
+  "@remoteEdit.device.row.downloadAria": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. What a screen reader calls the progress bar while the file is on its way to the computer.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.row.uploadAria": "Copying {fileName} to the device",
+  "@remoteEdit.device.row.uploadAria": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. What a screen reader calls the progress bar while a save is on its way to the device.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.action.uploadNow": "Copy to the device now",
+  "@remoteEdit.device.action.uploadNow": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Button in a file’s row: sends the newest save to the device. Also on a file that waits for a connection: there it tries right away."
+  },
+  "remoteEdit.device.action.acceptPlace": "It’s my device",
+  "@remoteEdit.device.action.acceptPlace": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Button in a file’s row, under the sentence remoteEdit.device.state.unrecognized. With it, the person says that the device that looks different now is theirs all the same, and the waiting save goes on. It’s a statement about the device, in the person’s voice."
+  },
+  "remoteEdit.device.conflict.title": "{fileName} changed on the device",
+  "@remoteEdit.device.conflict.title": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Title of the dialog, and of a system notification, about a file that changed on the device while the person was editing it.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {On the device now: {size}, changed {date}} other {On the device now: {size}}}} other {On the device now: changed {date}}}",
+  "@remoteEdit.device.conflict.serverFacts": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. In the dialog about a file that changed on the device: facts about the version that’s there.",
+    "placeholders": {
+      "hasSize": "“yes” when the size is known",
+      "hasDate": "“yes” when the date is known",
+      "size": "the file’s size with its unit",
+      "date": "when the file last changed, a formatted date and time"
+    }
+  },
+  "remoteEdit.device.conflict.saveCopyDetail": "Keeps both on the device, next to each other. You go on editing the copy.",
+  "@remoteEdit.device.conflict.saveCopyDetail": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Under the choice “Save mine as a copy” (remoteEdit.conflict.saveCopy) in the dialog about a file that changed on the device."
+  },
+  "remoteEdit.device.conflict.replace": "Replace the device’s version",
+  "@remoteEdit.device.conflict.replace": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. A choice in the dialog about a file that changed on the device: the person’s version takes the place of the one there."
+  },
+  "remoteEdit.device.conflict.useServers": "Use the device’s version",
+  "@remoteEdit.device.conflict.useServers": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. A choice in the dialog about a file that changed on the device: the person’s copy becomes the version from the device."
+  },
+  "remoteEdit.device.conflict.dropPutBackDetail": "The device keeps its version, and your copy stays the way you left it.",
+  "@remoteEdit.device.conflict.dropPutBackDetail": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Under the choice “Leave everything as it is” (remoteEdit.conflict.dropPutBack), when the original couldn’t go back because the file changed on the device."
+  },
+  "remoteEdit.device.stop.title": "Put your changes to {fileName} on the device first?",
+  "@remoteEdit.device.stop.title": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Title of the dialog that comes up when the person stops editing a file whose newest save isn’t on the device.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.stop.body": "The device doesn’t have your latest save yet.",
+  "@remoteEdit.device.stop.body": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the dialog remoteEdit.device.stop.title."
+  },
+  "remoteEdit.device.stop.bodyWaiting": "Cmdr can’t reach the device right now. With “Copy and stop”, your changes go over once it’s back, and then the editing stops.",
+  "@remoteEdit.device.stop.bodyWaiting": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the dialog remoteEdit.device.stop.title while the device is unplugged or locked. “Copy and stop” is the button remoteEdit.device.stop.upload; quote it as you translate it there."
+  },
+  "remoteEdit.device.stop.bodyUnrecognized": "The device looks different now. With “Copy and stop”, your changes go over once Cmdr knows the device again or you say it’s yours, and then the editing stops.",
+  "@remoteEdit.device.stop.bodyUnrecognized": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the dialog remoteEdit.device.stop.title, while the row says remoteEdit.device.state.unrecognized. “Say it’s yours” is what the button remoteEdit.device.action.acceptPlace does. “Copy and stop” is the button remoteEdit.device.stop.upload; quote it as you translate it there."
+  },
+  "remoteEdit.device.stop.bodyRefused": "The device didn’t take your latest save. Cmdr can try once more before the editing stops.",
+  "@remoteEdit.device.stop.bodyRefused": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the dialog remoteEdit.device.stop.title when the device turned the newest save down. Never use the words “error” or “failed”."
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {The file changed on the device too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Recycle Bin.} other {The file changed on the device too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Trash.}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the dialog remoteEdit.stop.titleConflict, when the file changed on the device while the person was editing it. “It” is the edit."
+  },
+  "remoteEdit.device.stop.upload": "Copy and stop",
+  "@remoteEdit.device.stop.upload": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Main button of the dialog remoteEdit.device.stop.title: sends the newest save to the device, then stops editing the file."
+  },
+  "remoteEdit.device.putBack.body": "The device gets the version from before your edits. It replaces everything you saved since.",
+  "@remoteEdit.device.putBack.body": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the dialog remoteEdit.putBack.title. “It” is the version from before the person’s edits."
+  },
+  "remoteEdit.device.putBack.bodyChanged": "The file changed on the device since your last save. Putting back the original replaces that change too.",
+  "@remoteEdit.device.putBack.bodyChanged": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the dialog remoteEdit.putBack.title, when the file changed on the device since Cmdr last wrote it."
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {Changes that aren’t on the device yet go to the Recycle Bin.} other {Changes that aren’t on the device yet go to the Trash.}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. One more sentence in the dialog remoteEdit.putBack.title, when the person’s copy has saves that the device doesn’t."
+  },
+  "remoteEdit.device.putBack.unsentKept": "Changes that aren’t on the device yet stay in your copy.",
+  "@remoteEdit.device.putBack.unsentKept": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. One more sentence in the dialog remoteEdit.putBack.title, when the person’s copy has saves that the device doesn’t, and they stay on the computer."
+  },
+  "remoteEdit.device.toast.started": "{hasServer, select, yes {Editing {fileName} from “{server}”. Each save goes back to the device.} other {Editing {fileName}. Each save goes back to the device.}}",
+  "@remoteEdit.device.toast.started": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message. It shows once, when the person’s app got the file.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasServer": "“yes” when Cmdr knows what the device is called; the other branch is for when it doesn’t",
+      "server": "the device’s name as the person sees it in Cmdr, like Pixel 9 (do not translate)"
+    }
+  },
+  "remoteEdit.device.toast.startedManual": "{hasServer, select, yes {Editing {fileName} from “{server}”. Your saves wait until you copy them back.} other {Editing {fileName}. Your saves wait until you copy them back.}}",
+  "@remoteEdit.device.toast.startedManual": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message. It shows once, when the person’s app got the file, for a file whose saves the person sends by hand.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasServer": "“yes” when Cmdr knows what the device is called; the other branch is for when it doesn’t",
+      "server": "the device’s name as the person sees it in Cmdr, like Pixel 9 (do not translate)"
+    }
+  },
+  "remoteEdit.device.toast.firstSave": "{hasServer, select, yes {Saving {fileName} back to “{server}”.} other {Saving {fileName} back to the device.}}",
+  "@remoteEdit.device.toast.firstSave": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message at the first save, which goes to the device by itself.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasServer": "“yes” when Cmdr knows what the device is called; the other branch is for when it doesn’t",
+      "server": "the device’s name as the person sees it in Cmdr, like Pixel 9 (do not translate)"
+    }
+  },
+  "remoteEdit.device.toast.firstSaveManual": "{hasServer, select, yes {Your save of {fileName} isn’t on “{server}” yet. Copy it back when you’re ready.} other {Your save of {fileName} isn’t on the device yet. Copy it back when you’re ready.}}",
+  "@remoteEdit.device.toast.firstSaveManual": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message at the first save, for a file whose saves the person sends by hand.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "hasServer": "“yes” when Cmdr knows what the device is called; the other branch is for when it doesn’t",
+      "server": "the device’s name as the person sees it in Cmdr, like Pixel 9 (do not translate)"
+    }
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {Stopped editing {fileName}. The edit that isn’t on the device is in the Recycle Bin.} other {Stopped editing {fileName}. The edit that isn’t on the device is in the Trash.}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message after the person stopped editing a file and threw away its newest save.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.toast.copySaved": "Saved your edit as {copyName}. {fileName} keeps the device’s version.",
+  "@remoteEdit.device.toast.copySaved": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message after the choice “Save mine as a copy”: both versions are on the device.",
+    "placeholders": {
+      "copyName": "the new file’s name (do not translate)",
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.toast.newFileSaved": "Your edit is on the device again as {copyName}.",
+  "@remoteEdit.device.toast.newFileSaved": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message after the person saved an edit as a new file, because the edited file was gone from the device.",
+    "placeholders": {
+      "copyName": "the new file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {You have the device’s version of {fileName} now. Your edit is in the Recycle Bin.} other {You have the device’s version of {fileName} now. Your edit is in the Trash.}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message after the choice “Use the device’s version” (remoteEdit.device.conflict.useServers).",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.toast.putBackDone": "The original {fileName} is back on the device.",
+  "@remoteEdit.device.toast.putBackDone": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message once the version from before the person’s edits (“the original”) is back.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.notOpened.tooLarge": "{fileName} is {size}, and Cmdr opens files from phones and cameras up to {limit}. Copy it to your computer to work on it there.",
+  "@remoteEdit.device.notOpened.tooLarge": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message: why a file didn’t open in another app. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)",
+      "size": "the file’s size with its unit",
+      "limit": "the most Cmdr opens this way, with its unit"
+    }
+  },
+  "remoteEdit.device.notOpened.gone": "{fileName} isn’t on the device anymore.",
+  "@remoteEdit.device.notOpened.gone": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message: why a file didn’t open in another app. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.notOpened.noPermission": "The device won’t let you read {fileName}.",
+  "@remoteEdit.device.notOpened.noPermission": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message: why a file didn’t open in another app. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.notOpened.serverAway": "{fileName} didn’t open, because Cmdr can’t reach its device. Try again once it’s back.",
+  "@remoteEdit.device.notOpened.serverAway": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message: why a file didn’t open in another app. The device is unplugged or locked. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.notOpened.unreadable": "Cmdr couldn’t get {fileName} from the device. Give it another try in a moment.",
+  "@remoteEdit.device.notOpened.unreadable": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message: why a file didn’t open in another app. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.notify.manualTitle": "{fileName} waits for you to copy it back",
+  "@remoteEdit.device.notify.manualTitle": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Title of a system notification. The person saved faster than the device could take it, so Cmdr stopped sending this file’s saves by itself.",
+    "placeholders": {
+      "fileName": "the file’s name (do not translate)"
+    }
+  },
+  "remoteEdit.device.notify.manualBody": "Your saves come faster than the device takes them, so Cmdr stopped sending them by itself.",
+  "@remoteEdit.device.notify.manualBody": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the system notification titled remoteEdit.device.notify.manualTitle."
+  },
+  "remoteEdit.device.notify.unrecognizedBody": "The device looks different now, and may be another one. Your edit is safe, so take a look in Cmdr.",
+  "@remoteEdit.device.notify.unrecognizedBody": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the system notification titled remoteEdit.notify.unrecognizedTitle. A device answers where the file’s own one was, but it doesn’t look like the same one. “Another one” is another device. In Cmdr, the file’s row says the same (remoteEdit.device.state.unrecognized) with the button remoteEdit.device.action.acceptPlace."
+  },
+  "remoteEdit.zip.notify.unrecognizedBody": "The place the zip is in looks different now. It may still be starting up, or be another one. Your edit is safe, so take a look in Cmdr.",
+  "@remoteEdit.zip.notify.unrecognizedBody": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the system notification titled remoteEdit.notify.unrecognizedTitle. Something answers where the server or device with the zip was, but it doesn’t look like the same one. “Place” is that server, drive, or device, and “another one” is another place. In Cmdr, the file’s row says the same (remoteEdit.zip.state.unrecognized) with the button remoteEdit.zip.action.acceptPlace."
+  },
+  "remoteEdit.device.notify.emptiedBody": "Your last save left nothing in it, so Cmdr didn’t copy it to the device. If you meant that, copy it in Cmdr.",
+  "@remoteEdit.device.notify.emptiedBody": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the system notification titled remoteEdit.notify.emptiedTitle. The person’s app saved the file with nothing in it, though it had content before. That can be an accident (a full disk), so Cmdr waits for the person’s word."
+  },
+  "remoteEdit.zip.notify.emptiedBody": "Your last save left nothing in it, so Cmdr didn’t put it in the zip. If you meant that, update the zip in Cmdr.",
+  "@remoteEdit.zip.notify.emptiedBody": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the system notification titled remoteEdit.notify.emptiedTitle. The person’s app saved the file with nothing in it, though it had content before. That can be an accident (a full disk), so Cmdr waits for the person’s word."
+  }
+}

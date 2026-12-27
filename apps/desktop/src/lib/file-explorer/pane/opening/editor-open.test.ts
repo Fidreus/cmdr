@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const m = vi.hoisted(() => ({
-  openFileInEditor: vi.fn<(path: string) => Promise<boolean>>(),
+  openFileInEditor: vi.fn<(path: string, options?: { volumeId?: string }) => Promise<boolean>>(),
   addToast: vi.fn(),
   liveShortcuts: vi.fn<(commandId: string) => string[]>(),
 }))
@@ -19,8 +19,10 @@ vi.mock(import('#lib/shortcuts/shortcuts-store.js'), async (importOriginal) => (
   getLiveShortcuts: m.liveShortcuts,
 }))
 vi.mock('#lib/ui/toast/index.js', () => ({ addToast: m.addToast }))
-// An empty volume list: the guard classifies the ids below off their shape alone.
-vi.mock('#lib/stores/volume-store.svelte.js', () => ({ getVolumes: () => [] }))
+// One server: the guard classifies the other ids below off their shape alone.
+vi.mock('#lib/stores/volume-store.svelte.js', () => ({
+  getVolumes: () => [{ id: 'sftp-testnas-22-me-1a2b', path: 'sftp://test_user_1@testnas.local:22/', fsType: 'sftp' }],
+}))
 
 import { openInEditorOrExplain } from './editor-open'
 
@@ -56,10 +58,10 @@ describe('openInEditorOrExplain: the guard', () => {
     )
   })
 
-  it('refuses a file inside an archive, whose path looks like a plain one', async () => {
-    await expect(openInEditorOrExplain('root', '/Users/test_user_10/photos.zip/notes.txt')).resolves.toBe(
-      'refusedNotOnThisMac',
-    )
+  it('refuses a file inside an archive nothing could go back into, whose path looks like a plain one', async () => {
+    for (const inside of ['photos.tar.gz/notes.txt', 'photos.zip/more.zip/notes.txt']) {
+      await expect(openInEditorOrExplain('root', `/Users/test_user_10/${inside}`)).resolves.toBe('refusedNotOnThisMac')
+    }
 
     expect(openFileInEditor).not.toHaveBeenCalled()
   })
@@ -77,5 +79,21 @@ describe('openInEditorOrExplain: a real file', () => {
     openFileInEditor.mockResolvedValue(false)
 
     await expect(openInEditorOrExplain('root', '/Users/test_user_10/notes.txt')).resolves.toBe('launchFailed')
+  })
+})
+
+describe('openInEditorOrExplain: a file that opens by working copy', () => {
+  it('hands one inside a zip over with the volume the zip is on', async () => {
+    const path = '/Users/test_user_10/photos.zip/notes.txt'
+    await expect(openInEditorOrExplain('root', path)).resolves.toBe('opened')
+    expect(openFileInEditor).toHaveBeenCalledExactlyOnceWith(path, { volumeId: 'root' })
+  })
+
+  it('hands it over with its volume, and says nothing here', async () => {
+    const path = 'sftp://test_user_1@testnas.local:22/srv/site.conf'
+    await expect(openInEditorOrExplain('sftp-testnas-22-me-1a2b', path)).resolves.toBe('opened')
+
+    expect(openFileInEditor).toHaveBeenCalledExactlyOnceWith(path, { volumeId: 'sftp-testnas-22-me-1a2b' })
+    expect(addToast).not.toHaveBeenCalled()
   })
 })

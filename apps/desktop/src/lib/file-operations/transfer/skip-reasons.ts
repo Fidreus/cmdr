@@ -79,6 +79,7 @@ const SENTENCE_FOR: Record<SkipReason, SkipSentence | null> = {
   alreadyGone: null,
   vanished: null,
   originalGone: null,
+  keptOriginalGone: null,
   inUse: null,
   movedCopyInUse: null,
   movedCopyStays: null,

@@ -34,6 +34,7 @@ describe('treeRowStatus', () => {
       ['rename', 'Renamed back'],
       ['tag', 'Tags restored'],
       ['attributes', 'Attributes restored'],
+      ['edit', 'Original restored'],
     ]
     for (const [kind, word] of cases) {
       expect(treeRowStatus(fileRow(1, { outcome: 'rolledBack', role: 'settled' }), kind)).toEqual({

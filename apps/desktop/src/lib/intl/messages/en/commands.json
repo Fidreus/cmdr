@@ -2034,6 +2034,14 @@
   "@commands.activityShow.description": {
     "description": "Longer help text for the AI activity command, shown as a secondary line in the command palette. ❗ Keep \"Ask Cmdr\" verbatim."
   },
+  "commands.remoteEditsShow.label": "Show files being edited",
+  "@commands.remoteEditsShow.label": {
+    "description": "Command name in the command palette. Opens the panel that lists the files on servers and inside zips the person is editing in other apps, such as a text editor."
+  },
+  "commands.remoteEditsShow.description": "Lists the files from servers, phones, and zips you’re editing in other apps, with what’s saved back and what isn’t",
+  "@commands.remoteEditsShow.description": {
+    "description": "Longer help text for the command “Show files being edited” (commands.remoteEditsShow.label), a secondary line in the command palette."
+  },
   "commands.helpViewDebugLog.label": "View debug log",
   "@commands.helpViewDebugLog.label": {
     "description": "Verb phrase (imperative). Command palette action that opens the running app’s own current debug log file in the internal read-only file viewer. Use the same wording as menu.help.viewDebugLog. No ellipsis; there is no input to collect.",

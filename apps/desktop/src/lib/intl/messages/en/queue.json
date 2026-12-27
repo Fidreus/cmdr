@@ -20,11 +20,11 @@
     "description": "Supporting line under the empty-state title, explaining what will appear in the operation queue window and why. It names the most common actions first so the user knows what they’ll actually see, then “other file operations” covers the rest (renames, new folders, archive edits).",
     "screenshot": "queue-empty.png"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Copying} move {Moving} delete {Deleting} trash {Moving to the Recycle Bin} rename {Renaming} create_folder {Creating folder} create_file {Creating file} archive_edit {Editing archive} compress {Compressing} sync {Synchronizing} tag {Changing tags} attributes {Changing attributes} other {Working}}} other {{type, select, copy {Copying} move {Moving} delete {Deleting} trash {Moving to trash} rename {Renaming} create_folder {Creating folder} create_file {Creating file} archive_edit {Editing archive} compress {Compressing} sync {Synchronizing} tag {Changing tags} attributes {Changing attributes} other {Working}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Copying} move {Moving} delete {Deleting} trash {Moving to the Recycle Bin} rename {Renaming} create_folder {Creating folder} create_file {Creating file} archive_edit {Editing archive} compress {Compressing} sync {Synchronizing} tag {Changing tags} attributes {Changing attributes} edit {Saving an edited file} other {Working}}} other {{type, select, copy {Copying} move {Moving} delete {Deleting} trash {Moving to trash} rename {Renaming} create_folder {Creating folder} create_file {Creating file} archive_edit {Editing archive} compress {Compressing} sync {Synchronizing} tag {Changing tags} attributes {Changing attributes} edit {Saving an edited file} other {Working}}}}",
   "@queue.row.label": {
     "description": "Names what an operation row is doing, shown next to a direction arrow and the source-to-destination summary. Reads as a present-continuous action. The rename, create_folder, and create_file arms are near-instant metadata ops that usually flash by too fast to read. The archive_edit arm covers changing a zip (adding, removing, or renaming entries inside it), while compress creates a fresh zip from selected files; \"archive\" means a zip file. The tag arm is putting macOS Finder color tags back on files, as an undo. The sync arm is one Synchronize folders run, which copies in both directions and deletes, trashes, or sets aside what the plan says. In the Windows branch, the trash arm names the Recycle Bin, Windows' own name for it. The screenshot shows the macOS wording.",
     "placeholders": {
-      "type": "the kind of operation: copy, move, delete, trash, rename, create_folder, create_file, archive_edit, compress, tag, sync (synchronize folders), or attributes (Change attributes: permissions and attributes)"
+      "type": "the kind of operation: copy, move, delete, trash, rename, create_folder, create_file, archive_edit, compress, tag, sync (synchronize folders), attributes (Change attributes: permissions and attributes), or edit (saving a file the person edited in another app back to its server, phone, or zip)"
     },
     "screenshot": "quit-confirmation-one-copy.png"
   },
@@ -55,6 +55,12 @@
   "queue.row.reversalRestoringAttributes": "Putting the old attributes back",
   "@queue.row.reversalRestoringAttributes": {
     "description": "Names an operation row that is UNDOING a finished change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive): each item gets back the attributes it had before, and nothing moves or is deleted. Replaces the plain action word (queue.row.label) on that row, which sits next to an undo arrow icon and the source-to-destination summary. Reads as a present-continuous action, like the other row labels. Keep it short and count-free: the progress readout under the row already carries the numbers. It must agree with the confirmation the user answered a moment earlier (fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes).",
+    "screenshot": "queue.png",
+    "screenshotNote": "The operations queue window, pictured here. Your string belongs to a row state this screenshot doesn’t show: an undo in progress, an operation waiting for your answer, or a paused one with its Resume button."
+  },
+  "queue.row.reversalRestoringOriginal": "Putting the original back",
+  "@queue.row.reversalRestoringOriginal": {
+    "description": "Names an operation row that is UNDOING a finished edit of one file on a server: the version from before the person’s edits goes back over the file. Replaces the plain action word (queue.row.label) on that row, which sits next to an undo arrow icon and the source-to-destination summary. Reads as a present-continuous action, like the other row labels. Keep it short. It must agree with the confirmation the user answered a moment earlier (fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal).",
     "screenshot": "queue.png",
     "screenshotNote": "The operations queue window, pictured here. Your string belongs to a row state this screenshot doesn’t show: an undo in progress, an operation waiting for your answer, or a paused one with its Resume button."
   },

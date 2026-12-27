@@ -740,17 +740,20 @@ whole design:
   archive check, so it would call a `.zip` FILE unshareable, and sharing a freshly-made archive is the point.
 - **F4 (edit) goes through `editor-open.ts`**: `openInEditorOrExplain(volumeId, rowPath)` hands a file to
   `#lib/text-editor`'s `openFileInEditor` only when its path is a plain filesystem path AND `rowIsOsVisible` holds, and
-  otherwise shows `fileExplorer.edit.notOnThisMacWithKey` (a phone, a server, an archive’s insides, the `.git` portal),
-  pointing at View’s live key (`viewShortcut`), or `notOnThisMacWithoutKey` naming the View command once none runs it.
-  The guard lives here because it's a pane question; WHICH app opens the file, the missing-app fallback, and every toast
-  around the launch belong to `apps/desktop/src/lib/text-editor/DETAILS.md`, and neither the setting nor a rule's Edit
-  app widens what the guard accepts. The pane's `file.edit`, the search-results F4 (against the snapshot's `volumeId`),
-  and the new-file auto-open all call it; its `EditorPressOutcome` is `opened` (an app was asked, a fallback included),
-  `refusedNotOnThisMac`, or `launchFailed`, and `file.edit` counts `editor_opened` only on `opened`. ❌ Never call
-  `openInEditor` on a row directly: an editor launch on a scheme path does nothing and says nothing. Its gate is
-  `rowHasFileOnThisMac` (scheme plus `rowIsOsVisible`), shared with the default-app open below.
+  otherwise shows `fileExplorer.edit.notOnThisMacWithKey` (a camera that takes no writes, an archive’s insides, the
+  `.git` portal), pointing at View’s live key (`viewShortcut`), or `notOnThisMacWithoutKey` naming the View command once
+  none runs it. A file on a server that opens by working copy (`workingCopyVolumeOf`; a phone too) goes to
+  `openFileInEditor` with its volume before that gate, and `apps/desktop/src/lib/remote-edit/DETAILS.md` § "Opening" has
+  the rest. The guard lives here because it's a pane question; WHICH app opens the file, the missing-app fallback, and
+  every toast around the launch belong to `apps/desktop/src/lib/text-editor/DETAILS.md`, and neither the setting nor a
+  rule's Edit app widens what the guard accepts. The pane's `file.edit`, the search-results F4 (against the snapshot's
+  `volumeId`), and the new-file auto-open all call it; its `EditorPressOutcome` is `opened` (an app was asked, a
+  fallback included), `refusedNotOnThisMac`, or `launchFailed`, and `file.edit` counts `editor_opened` only on `opened`.
+  ❌ Never call `openInEditor` on a row directly: an editor launch on a scheme path does nothing and says nothing. Its
+  gate is `rowHasFileOnThisMac` (scheme plus `rowIsOsVisible`), shared with the default-app open below.
 - **Opening a file in its default app goes through `default-app-open.ts`** (Enter, double-click, the Enter popup's Open,
-  the context menu's Open, `open_under_cursor`). `openWithDefaultAppOrExplain(volumeId, entry)` refuses a row
+  the context menu's Open, `open_under_cursor`). `openWithDefaultAppOrExplain(volumeId, entry)` sends a server's
+  working-copy file (`workingCopyVolumeOf`) straight to `openFile`, with no "Opening…" toast, and refuses a row
   `rowHasFileOnThisMac` rejects with `fileExplorer.open.notOnThisMac` (pointing at the live View key), then calls
   `openFile(path, volumeId)`, which now waits for macOS's answer and throws a typed `OpenPathError`. The backend asks
   the ROW's volume too, because a direct SMB share whose macOS mount went away keeps `/Volumes/…` rows, has no switcher
@@ -788,8 +791,8 @@ whole design:
   "Opening a selection").
   - **It opens the selection only when Enter would hand the cursor's row and every selected row to an app**
     (`activationOf`, then `goesToAnApp` for the looks a listing can't answer). A folder, an archive Enter browses or
-    asks about, or a file inside an archive (the viewer shows those) anywhere among them means Enter acts on the
-    cursor's row alone. One rule rather than "skip the folders": a half-opened selection looks like a bug.
+    asks about, or a file inside an archive Cmdr can't write (the viewer shows those) anywhere among them means Enter
+    acts on the cursor's row alone. One rule rather than "skip the folders": a half-opened selection looks like a bug.
   - **The cursor's row needn't be selected**, as for F5 and F8: Insert and ⇧↓ leave the cursor one row past the last
     selected one. The cursor on a folder, a link to one, or `..` still steps in.
   - **Nothing is fetched.** A row `rowHasFileOnThisMac` rejects (a phone, a server) is left out and named; when no row
@@ -2520,10 +2523,10 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   "Following a link") reads `launch` here; `handleNavigate` and `openForTool` look at its target first
   (`link_target_is_dir`) and browse a folder like any link to one.
 - **`handleNavigate` consults it before the browse arm**, but only when NOT `pathInsideArchive(entry.path)` (a file
-  inside an archive keeps the viewer interim). `ask` → `enterMenu.openFor`; `open` → `openEntryExternally`
-  (`default-app-open.ts`, i.e. LaunchServices — a `.zip` opens in the OS archive tool, a `.app` launches); `browse` →
-  falls through to `browseIntoEntry`. On the search-results snapshot pane the popup is skipped (opening any real entry
-  switches volume first via `goToRealEntry`).
+  inside a zip opens through a working copy, `workingCopyVolumeOf`; in any other archive the viewer shows it). `ask` →
+  `enterMenu.openFor`; `open` → `openEntryExternally` (`default-app-open.ts`, i.e. LaunchServices — a `.zip` opens in
+  the OS archive tool, a `.app` launches); `browse` → falls through to `browseIntoEntry`. On the search-results snapshot
+  pane the popup is skipped (opening any real entry switches volume first via `goToRealEntry`).
 - **Two commands skip the policy, so a person is never stuck with one answer**: Browse inside (`nav.browseInside`, `⌘↓`
   / `⌃PgDown`, `Ctrl+PageDown` off macOS) steps into anything `canBrowseInside` (folder, bundle, `isArchive`, redirect),
   a later RAR part through its first part, and opens anything else as Enter does, so Finder's `⌘↓` keeps opening a plain

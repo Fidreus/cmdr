@@ -106,6 +106,21 @@ export const SOFT_DIALOG_REGISTRY = [
     whileOpen: BLOCKS_OPERATIONS,
   },
   {
+    id: 'remote-edit-conflict',
+    description: 'Asks what to do when a server’s file changed while the person edited it in another app',
+    whileOpen: BLOCKS_OPERATIONS,
+  },
+  {
+    id: 'remote-edit-stop',
+    description: 'Asks what to do with an edit its server doesn’t have, before Cmdr stops following the file',
+    whileOpen: BLOCKS_OPERATIONS,
+  },
+  {
+    id: 'remote-edit-put-back',
+    description: 'Asks before the version from before an edit goes back on the server',
+    whileOpen: BLOCKS_OPERATIONS,
+  },
+  {
     id: 'sources-gone',
     description:
       'Asks whether a queued operation should carry on when some of its files were moved or deleted while it waited',

@@ -21,6 +21,7 @@ log.operationLog	⌘⌥L
 edit.undo	⌘Z
 suggestedOps.show	⇧F10
 activity.show	
+remoteEdits.show	
 askCmdr.toggle	F10, ⌘⌥A
 search.open	⌘F, ⌥F7
 search.quickFind	⌘⇧F

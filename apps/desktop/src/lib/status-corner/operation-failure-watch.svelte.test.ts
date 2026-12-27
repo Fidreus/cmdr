@@ -124,6 +124,13 @@ describe('announceFailures', () => {
     })
   })
 
+  it('never speaks of a save of an edited server file, which has its own words', () => {
+    const save = failedRow('op-1')
+    save.snapshot = { ...save.snapshot, operationType: 'edit' }
+    announceFailures([save])
+    expect(failureToasts()).toHaveLength(0)
+  })
+
   it('does not toast the same failure twice when the snapshot is re-emitted', () => {
     announceFailures([failedRow('a')])
     announceFailures([failedRow('a')])

@@ -28,6 +28,21 @@ per-frame loop.
 - **`aria-live="polite"` on the countdown, not `assertive`.** A screen reader shouldn't interrupt its user once a
   second; the label names what the number measures, mirroring `fileExplorer.smbReconnect.progressBarAriaLabel`.
 
+## Unsent edits of server files
+
+`quit-requested` also names files edited on servers whose newest saves aren't up. The prompt covers three cases:
+
+- **Operations alone**: as ever, “Keep working” and “Quit now”.
+- **Edits alone**: the title and body are about the files, nothing is red, and “Upload and quit” is the default button,
+  since no answer loses anything.
+- **Both**: the operations lead, since only they get cut short; a second paragraph and list cover the edits, and both
+  ways of quitting are red with no default.
+
+With edits, the calm answer reads “Cancel” (there may be no work to keep), and the countdown line says it ends in
+keeping them for later. After “Upload and quit” the backend answers `quit-waits-for-uploads` with a longer clock: the
+button goes, each file that arrives reads “Uploaded” (`remote-edit-state.svelte.ts::uploadedEditIds`), and the other two
+answers still work.
+
 ## What the gallery row can and can't show
 
 The gallery renders the dialog with fixed props, so its countdown doesn't move and its buttons close the preview rather

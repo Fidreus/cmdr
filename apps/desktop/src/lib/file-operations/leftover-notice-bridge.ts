@@ -10,6 +10,10 @@
  * landed of the folder beside it; or something else has the name of an original
  * Cmdr had set aside, so it kept that one under a ` (recovered)` name.
  *
+ * Two kinds come right from the operation that landed a file, for what its own ending can't say: a
+ * version somebody else saved at that very moment (`newerVersionKept`), and a file or zip that may be
+ * open to other people now (`attributesUnsure`).
+ *
  * **Why this isn't part of a transfer's own toasts.** It belongs to no
  * operation. The move that made the folder ended in an earlier session, or
  * before the drive was unplugged, so there is no `operationId` to hang it off
@@ -43,13 +47,14 @@ export async function startLeftoverNoticeBridge(): Promise<UnlistenFn> {
 
 function raiseNotice(payload: LeftoversKeptEvent): void {
   const { volumeName, kept } = payload
-  log.info('An unfinished transfer left {kind} on {volumeName}, kept as {name}', {
+  log.info('Something to know about a file on {volumeName}: {kind}, {name}', {
     kind: kept.kind,
     volumeName,
     name: keptName(kept),
   })
   addToast(noticeText(volumeName, kept), {
-    level: 'info',
+    // The one that asks for something: a private file may lie open.
+    level: kept.kind === 'attributesUnsure' ? 'warn' : 'info',
     timeoutMs: NOTICE_TIMEOUT_MS,
     id: `leftovers-kept-${kept.kind}-${keptName(kept)}`,
   })
@@ -63,7 +68,10 @@ function keptName(kept: KeptLeftover): string {
     case 'unfinishedLanding':
     case 'replacementUndone':
     case 'originalKept':
+    case 'newerVersionKept':
       return kept.keptName
+    case 'attributesUnsure':
+      return kept.name
   }
 }
 
@@ -83,6 +91,14 @@ function noticeText(volumeName: string, kept: KeptLeftover): string {
         volumeName,
         keptName: kept.keptName,
       })
+    case 'newerVersionKept':
+      return tString('fileOperations.leftovers.newerVersionKept', {
+        name: kept.name,
+        volumeName,
+        keptName: kept.keptName,
+      })
+    case 'attributesUnsure':
+      return tString('fileOperations.leftovers.attributesUnsure', { name: kept.name, volumeName })
     case 'replacementUndone':
       return tString('fileOperations.leftovers.replacementUndone', {
         name: kept.name,

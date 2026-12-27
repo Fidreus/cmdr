@@ -56,7 +56,7 @@ describe('onQuitRequested', () => {
     const seen: QuitRequested[] = []
     const stop = await onQuitRequested((event) => seen.push(event))
 
-    const payload: QuitRequested = { operations: [], countdownMs: 15_000 }
+    const payload: QuitRequested = { operations: [], unsentEdits: [], countdownMs: 15_000 }
     deliver?.({ payload })
     expect(seen).toEqual([payload])
 

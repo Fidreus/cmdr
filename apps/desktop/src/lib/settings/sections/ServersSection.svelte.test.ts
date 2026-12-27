@@ -270,3 +270,34 @@ describe('the trusted certificates', () => {
     target.remove()
   })
 })
+
+describe('the “Editing files from servers, phones, and zips” card', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listTrustedSftpHostKeys.mockResolvedValue([])
+    listTrustedWebdavCertificates.mockResolvedValue([])
+  })
+
+  it('holds its switch and two numbers with their units', async () => {
+    const target = await mountSection()
+    expect(target.textContent).toContain('Editing files from servers, phones, and zips')
+    expect(target.textContent).toContain('Send changes back when I save')
+    expect(target.textContent).toMatch(/Keep originals up to[\s\S]*MB/)
+    expect(target.textContent).toMatch(/Keep them after I stop editing[\s\S]*hours/)
+    target.remove()
+  })
+
+  it.each([
+    ['revert', 'Keep originals up to'],
+    ['write back', 'Send changes back when I save'],
+    ['expire', 'Keep them after I stop editing'],
+  ])('a search for “%s” finds “%s” and drops the trusted lists', async (searchQuery, label) => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(ServersSection, { target, props: { searchQuery } })
+    await tick()
+    expect(target.textContent).toContain(label)
+    expect(target.textContent).not.toContain('Trusted host keys')
+    target.remove()
+  })
+})

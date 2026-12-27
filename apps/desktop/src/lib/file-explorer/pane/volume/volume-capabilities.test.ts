@@ -81,6 +81,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: true,
       canChangeAttributes: true,
+      opensByWorkingCopy: false,
     },
     smb: {
       kind: 'smb',
@@ -95,6 +96,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: true,
       canChangeAttributes: true,
+      opensByWorkingCopy: false,
     },
     sftp: {
       kind: 'sftp',
@@ -110,6 +112,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: true,
+      opensByWorkingCopy: true,
     },
     webdav: {
       kind: 'webdav',
@@ -124,6 +127,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: true,
     },
     s3: {
       kind: 's3',
@@ -138,6 +142,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: true,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: true,
     },
     nfs: {
       kind: 'nfs',
@@ -152,6 +157,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: true,
+      opensByWorkingCopy: true,
     },
     mtp: {
       kind: 'mtp',
@@ -166,6 +172,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
     adb: {
       kind: 'adb',
@@ -181,6 +188,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
     network: {
       kind: 'network',
@@ -196,6 +204,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
     'share-list': {
       kind: 'share-list',
@@ -212,6 +221,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
     'search-results': {
       kind: 'search-results',
@@ -230,6 +240,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: true,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
     archive: {
       kind: 'archive',
@@ -246,6 +257,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
     'git-portal': {
       kind: 'git-portal',
@@ -264,6 +276,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
     restic: {
       kind: 'restic',
@@ -281,6 +294,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       renamesCanCopy: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     },
   }
 
@@ -529,6 +543,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
         hasOsMountFallback: false,
         canStoreXattrs: true,
         canChangeAttributes: true,
+        opensByWorkingCopy: false,
       }),
     ).toBe(row)
   })
@@ -544,6 +559,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
       hasOsMountFallback: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     })
     expect(folded.canWrite).toBe(false)
     expect(folded.canBeSource).toBe(false)
@@ -566,6 +582,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
       hasOsMountFallback: false,
       canStoreXattrs: false,
       canChangeAttributes: false,
+      opensByWorkingCopy: false,
     })
     expect(folded.canBeIndexed).toBe(false)
     expect(folded.canWrite).toBe(true)
@@ -587,6 +604,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
     ]
@@ -612,6 +630,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
     ]
@@ -636,6 +655,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
       vol({
@@ -651,6 +671,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
     ]
@@ -673,6 +694,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
     ]
@@ -703,6 +725,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
     ]
@@ -763,6 +786,7 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
     ]
@@ -862,6 +886,7 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
     ]
@@ -901,6 +926,7 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
           hasOsMountFallback: false,
           canStoreXattrs: false,
           canChangeAttributes: false,
+          opensByWorkingCopy: false,
         },
       }),
     ]

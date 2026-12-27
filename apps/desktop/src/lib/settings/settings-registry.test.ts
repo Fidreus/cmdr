@@ -824,15 +824,20 @@ function fileSystemsSubsections(): string[] {
 
 describe('File systems > Servers (SFTP, WebDAV, NFS, S3)', () => {
   /**
-   * The page's one control is `..` in a server's top folder; the rest is the
-   * trusted-host-key, certificate, and link lists, which are rows, not settings.
+   * `..` in a server's top folder, and the three about editing server files in other
+   * apps; the rest is the trusted-host-key, certificate, and link lists, which are rows.
    */
-  it('reaches the sidebar through its one setting, right after SMB', () => {
+  it('holds its four settings, right after SMB', () => {
     expect(
       settingsRegistry
         .filter((setting) => setting.section[1] === 'Servers (SFTP, WebDAV, NFS, S3)')
         .map((setting) => setting.id),
-    ).toEqual(['network.showServerParentRow'])
+    ).toEqual([
+      'network.showServerParentRow',
+      'remoteEdits.uploadOnSave',
+      'remoteEdits.keepOriginalsUpToMb',
+      'remoteEdits.keepOriginalsForHours',
+    ])
 
     const subsections = fileSystemsSubsections()
     expect(subsections.indexOf('Servers (SFTP, WebDAV, NFS, S3)')).toBe(subsections.indexOf('SMB/Network shares') + 1)

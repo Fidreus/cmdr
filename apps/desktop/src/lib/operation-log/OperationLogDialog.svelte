@@ -30,6 +30,7 @@
     import { claimKey } from '#lib/shortcuts/claim-key.js'
     import { eventMatchesCommand } from '#lib/shortcuts/index.js'
     import { useInlineSize } from '#lib/utils/inline-size-action.js'
+    import { askPutBack } from '#lib/remote-edit/put-back.svelte.js'
     import RollbackControls from './RollbackControls.svelte'
     import OperationList from './OperationList.svelte'
     import OperationDetail from './OperationDetail.svelte'
@@ -40,6 +41,7 @@
         closeOperationLog,
         loadMoreOperations,
         markOperationRollingBack,
+        refreshOperation,
     } from './operation-log-trigger.svelte'
     import {
         rollbackAction,
@@ -131,6 +133,13 @@
     function askRollback(): void {
         if (op === undefined || bar === null || bar.disabled) return
         refusals.delete(op.opId)
+        // Undoing an edit of a server's file looks at the server first and may put back over
+        // somebody else's change, so it has a question of its own.
+        if (op.kind === 'edit') {
+            const { opId } = op
+            askPutBack({ type: 'operation', operationId: opId }, { done: () => void refreshOperation(opId) })
+            return
+        }
         // Untouched, every check is on: no selection says "everything" and works on an
         // operation whose tree can't be read too.
         asked = { opId: op.opId, action: bar.action, selection: narrowed ? tree.selection : null }

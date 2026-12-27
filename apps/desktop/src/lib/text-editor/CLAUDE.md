@@ -17,8 +17,9 @@ Backend counterpart: `crates/cmdr-file-tools/src/text_editor/`. Whether a row ha
 
 ## Must-knows
 
-- **The guard lives in the pane, ❌ never here.** Callers reach this module only through `openInEditorOrExplain`, so a
-  phone's or an archive's row is refused before any launch, and the setting never widens what F4 accepts.
+- **The guard lives in the pane, ❌ never here.** Callers reach this module only through `openInEditorOrExplain` (or
+  `#lib/remote-edit/`, for a server's file that arrived), so a phone's or an archive's row is refused before any launch,
+  and the setting never widens what F4 accepts.
 - **Rust decides, this side words it.** The stored choice is PASSED into `openInEditor` on every press (Rust's settings
   loader reads once, at startup), and Rust answers with a typed report. ❌ No sentence crosses IPC.
 - **The hint flag is spent only when the hint shows**, or when a non-`system` choice proves the setting was found. ❗

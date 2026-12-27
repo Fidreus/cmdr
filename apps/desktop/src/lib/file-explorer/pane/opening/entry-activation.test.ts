@@ -29,6 +29,7 @@ const { launcher, inApp, settings, policy, viewer, navigate, toasts } = vi.hoist
     pathInsideArchive: Mock
     pathCrossesArchiveBoundary: Mock
     rememberSfxArchive: Mock
+    workingCopyVolumeOf: Mock
   }
   viewer: { openFileViewer: Mock }
   toasts: { announceOpeningUnnamed: Mock; dismissToast: Mock }
@@ -49,6 +50,7 @@ const { launcher, inApp, settings, policy, viewer, navigate, toasts } = vi.hoist
     pathInsideArchive: vi.fn(),
     pathCrossesArchiveBoundary: vi.fn(),
     rememberSfxArchive: vi.fn(),
+    workingCopyVolumeOf: vi.fn(),
   },
   viewer: { openFileViewer: vi.fn() },
   toasts: { announceOpeningUnnamed: vi.fn(), dismissToast: vi.fn() },
@@ -77,6 +79,7 @@ vi.mock('../volume/archive-paths', async (importActual) => ({
   // The real rule for which names the person added (the overrides store says).
   isUserAddedArchiveName: (await importActual<typeof import('../volume/archive-paths')>()).isUserAddedArchiveName,
 }))
+vi.mock('../volume/row-capabilities', () => ({ workingCopyVolumeOf: policy.workingCopyVolumeOf }))
 vi.mock('../volume/confirmed-sfx-archives.svelte', () => ({ rememberSfxArchive: policy.rememberSfxArchive }))
 vi.mock('./opening-toast', () => ({
   announceOpeningUnnamed: toasts.announceOpeningUnnamed,
@@ -135,6 +138,7 @@ describe('createEntryActivation', () => {
     vi.clearAllMocks()
     launcher.open.mockResolvedValue(undefined)
     policy.pathInsideArchive.mockReturnValue(false)
+    policy.workingCopyVolumeOf.mockReturnValue(null)
     policy.pathCrossesArchiveBoundary.mockReturnValue(false)
     policy.resolveEnterPolicy.mockReturnValue(null)
     policy.enterBehaviorFromSettings.mockReturnValue({})
@@ -512,6 +516,19 @@ describe('createEntryActivation', () => {
       expect(launcher.openOnVolume).not.toHaveBeenCalled()
     })
 
+    it('hands a file inside a zip Cmdr can write to its app, an `.exe` there without a probe', async () => {
+      policy.pathInsideArchive.mockImplementation((p: string) => p.startsWith('/dir/a.zip/'))
+      policy.workingCopyVolumeOf.mockReturnValue('root')
+      for (const name of ['inner.txt', 'setup.exe']) {
+        const entry = entryOf({ name, path: `/dir/a.zip/${name}` })
+        await createEntryActivation(deps).handleNavigate(entry)
+        expect(launcher.openOnVolume).toHaveBeenLastCalledWith('root', entry)
+      }
+      expect(policy.workingCopyVolumeOf).toHaveBeenCalledWith('root', '/dir/a.zip/inner.txt')
+      expect(viewer.openFileViewer).not.toHaveBeenCalled()
+      expect(calls.probeSfxArchive).not.toHaveBeenCalled()
+    })
+
     it('hands a plain file to the OS default app', async () => {
       await createEntryActivation(deps).handleNavigate(entryOf())
       expect(launcher.open).toHaveBeenCalledWith('/dir/a.txt')
@@ -677,6 +694,7 @@ describe('whether Enter hands a row to an app, for a selection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     policy.pathInsideArchive.mockReturnValue(false)
+    policy.workingCopyVolumeOf.mockReturnValue(null)
     policy.pathCrossesArchiveBoundary.mockReturnValue(false)
     policy.resolveEnterPolicy.mockReturnValue(null)
     policy.enterBehaviorFromSettings.mockReturnValue({})
@@ -710,7 +728,7 @@ describe('what a tool has to ask about', () => {
   const bundle = entryOf({ name: 'Thing.app', path: '/dir/Thing.app', isDirectory: true })
 
   function context(isSearchResultsView = false) {
-    return { panePath: '/dir', isSearchResultsView, behavior: {} }
+    return { panePath: '/dir', volumeId: 'root', isSearchResultsView, behavior: {} }
   }
 
   function activate() {
@@ -737,6 +755,7 @@ describe('what a tool has to ask about', () => {
     vi.clearAllMocks()
     launcher.open.mockResolvedValue(undefined)
     policy.pathInsideArchive.mockReturnValue(false)
+    policy.workingCopyVolumeOf.mockReturnValue(null)
     policy.pathCrossesArchiveBoundary.mockReturnValue(false)
     policy.resolveEnterPolicy.mockReturnValue(null)
     policy.enterBehaviorFromSettings.mockReturnValue({})
@@ -765,6 +784,9 @@ describe('what a tool has to ask about', () => {
     it('a file inside an archive goes to the viewer', () => {
       policy.pathInsideArchive.mockReturnValue(true)
       expect(resolveActivation(file, context())).toBe('viewer')
+      // One whose saves can go back in launches, so a tool's open asks a person first.
+      policy.workingCopyVolumeOf.mockReturnValue('root')
+      expect(resolveActivation(file, context())).toBe('launch')
     })
 
     it('a redirect browses', () => {

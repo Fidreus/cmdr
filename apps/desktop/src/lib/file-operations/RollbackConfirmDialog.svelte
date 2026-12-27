@@ -58,7 +58,8 @@
 
     /**
      * Body + cancel wording + whether the confirming button reads as destructive.
-     * Only the two DELETING variants get `danger`: red on "put my files back" would
+     * Only the two DELETING variants and an edit's undo, which takes the
+     * versions the person saved off the server, get `danger`: red on "put my files back" would
      * cry wolf, and this app spends that colour on operations that take something
      * away. That's why a running move takes `stopAndMoveBack` rather than sharing
      * the running copy's arm — its reversal removes nothing.
@@ -119,6 +120,13 @@
                         : 'fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes',
                     cancel: 'fileOperations.rollbackConfirm.leaveAsIs',
                     destructive: false,
+                }
+            case 'undoByRestoringOriginal':
+                // One file, so a selection of it is all of it. It replaces what the edit saved.
+                return {
+                    body: 'fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal',
+                    cancel: 'fileOperations.rollbackConfirm.leaveAsIs',
+                    destructive: true,
                 }
         }
     }

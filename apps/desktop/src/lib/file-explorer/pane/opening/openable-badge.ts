@@ -97,8 +97,9 @@ export function openableBadgeTooltip(
     const value = reads.readEnterSetting(id)
     return isEnterAction(value) ? value : 'ask'
   })
-  const enterBrowses =
-    isConfirmedSfx(entry) || resolveActivation(entry, { panePath, isSearchResultsView: false, behavior }) === 'browse'
+  // A badged row's answer doesn't take the volume: that only decides what Enter does with a plain file in a zip.
+  const context = { panePath, volumeId: '', isSearchResultsView: false, behavior }
+  const enterBrowses = isConfirmedSfx(entry) || resolveActivation(entry, context) === 'browse'
   const shortcut = (enterBrowses ? reads.shortcut('nav.open') : undefined) ?? reads.shortcut('nav.browseInside')
   const keys = TOOLTIP_KEYS[kind]
   return shortcut === undefined

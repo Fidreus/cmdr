@@ -573,6 +573,8 @@ const SKIP_REASON_KEYS: Record<SkipReason, { named: MessageKey; counted: Message
   locked: null,
   // Only undoing a copy or a compress checks an original, and a rename's undo renames back.
   originalGone: null,
+  // Only undoing an edit looks for a kept original.
+  keptOriginalGone: null,
   // A damaged journal row, which no rename this chat made writes; the undo dialog names it.
   unreadablePath: null,
   // Only a synchronize run checks its targets, and no rename an Ask Cmdr chat made is one.

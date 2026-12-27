@@ -23,6 +23,9 @@ export function operationTypeIcon(operationType: WriteOperationType): IconName {
     // Putting a Finder-tag change's prior tags back (the change itself never queues).
     case 'tag':
       return 'tag'
+    // A file on a server edited in the person's own app, saved back to it.
+    case 'edit':
+      return 'pencil'
     // Permissions and attributes changed in place.
     case 'attributes':
       return 'lock'

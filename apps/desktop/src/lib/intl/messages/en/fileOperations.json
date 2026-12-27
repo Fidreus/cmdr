@@ -678,9 +678,9 @@
     "screenshot": "transfer-s3-cost.png",
     "visibility": "screenReader"
   },
-  "fileOperations.s3Cost.infoText": "This uses the provider’s public list prices. Free tiers, discounts, included allowances, and minimum charges can make your bill lower or higher.",
+  "fileOperations.s3Cost.infoText": "This uses the provider’s public list prices. Free tiers, discounts, included allowances, and minimum charges can make your bill lower or higher. A file you edit in your own app counts too: each save is an upload, and a bucket that keeps versions keeps every one.",
   "@fileOperations.s3Cost.infoText": {
-    "description": "Tooltip behind the ⓘ after the cloud storage cost estimate in the Copy, Move, and Delete dialogs. Explains that the estimate uses the provider's published prices, so the real bill can differ. \"Free tiers\" are a provider's no-cost usage allowances; \"minimum charges\" are fees a provider bills even for tiny usage.",
+    "description": "Tooltip behind the ⓘ after the cloud storage cost estimate in the Copy, Move, and Delete dialogs. Explains that the estimate uses the provider's published prices, so the real bill can differ. \"Free tiers\" are a provider's no-cost usage allowances; \"minimum charges\" are fees a provider bills even for tiny usage. The second half is about opening a file from cloud storage in another app (a text editor) and saving it there: Cmdr uploads it on each save. \"Bucket\" is S3's own word for a storage container, and \"keeps versions\" is its versioning feature, worded as in fileOperations.delete.s3VersionsKeptEnabled.",
     "screenshot": "transfer-s3-cost.png",
     "visibility": "tooltip"
   },
@@ -1153,6 +1153,12 @@
       "count": "how many items get their old attributes back (drives the plural form); 0 means the count isn’t known yet",
       "countText": "the same count, already formatted with the locale’s digit grouping (for example 1,240)"
     },
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string is its title while the dialog is showing a rollback launched from the operation history, rather than a copy or a move."
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Putting the original back…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "description": "Progress-dialog title while UNDOING a finished edit of one file on a server the user asked to roll back from their operation history: the version from before their edits is uploaded over the file. Always exactly one file. Keep the trailing ellipsis. It must agree with the confirmation the user answered a moment earlier (fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal).",
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string is its title while the dialog is showing a rollback launched from the operation history, rather than a copy or a move."
   },
@@ -2270,6 +2276,10 @@
     "description": "Body of the Rollback confirmation when the user undoes a FINISHED change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive) on files and folders. Nothing moves and nothing is deleted; only the attributes change back, so keep the tone calm. Second sentence: Cmdr leaves alone every item whose attributes someone changed after the operation, so the reversal can come out partial. Keep it parallel with the sibling copy, move, rename, and tag wordings.",
     "screenshot": "rollback-confirmation-undoByRestoringAttributes.png"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "This puts back the version from before your edits, in place of the one there now. If the file changed since your last save, Cmdr leaves it alone.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "description": "Body of the Rollback confirmation when the user undoes a FINISHED edit of one file on a server, on a phone, or in a zip: they had it open in their own app, and each version they saved went back there. The version from before the first save replaces the file, so what they saved is gone from there. Second sentence: when the file there isn’t what they last saved any more (another person or app changed it), Cmdr doesn’t touch it. Keep it parallel with the sibling copy, move, rename, and tag wordings."
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Leave it as is",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "description": "Button that closes the Rollback confirmation without doing anything, shown when the user is undoing a FINISHED operation from their history. \"It\" is the operation: leave it standing as it is. The sibling button \"Keep them\" covers the other case, an operation still running, where \"them\" is the files it has written so far.",
@@ -2625,6 +2635,23 @@
       "name": "the name both had, which something else has now, e.g. Scans. Uncontrolled text, never translate it.",
       "volumeName": "the drive or server as it names itself, e.g. Testnas. Uncontrolled text, never translate it.",
       "keptName": "the name the old file or folder has now, e.g. Scans (recovered). The ‘(recovered)’ part is always English. Uncontrolled text, never translate it."
+    }
+  },
+  "fileOperations.leftovers.newerVersionKept": "Someone else saved {name} on {volumeName} while Cmdr was replacing it, so Cmdr kept their version as {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "description": "Info toast shown right after Cmdr put a new version of a file on a server or phone (the person saved a file they edit in their own app, or changed something inside a zip there), when somebody else, or another app, saved the same file in the very same moment. The person’s own new version landed under {name}. The other version would otherwise be lost, so Cmdr keeps it beside it under a name ending in ‘ (recovered)’. The person may want to compare the two and merge them by hand. Occasionally shown later instead, when the drive or server is reconnected after a lost connection cut this off. Nobody did anything wrong and nothing was lost. Matter-of-fact and reassuring; never use the words \"error\" or \"failed\". Sentence case.",
+    "placeholders": {
+      "name": "the file’s name, which the person’s own new version has now, e.g. site.conf. Uncontrolled text, never translate it.",
+      "volumeName": "the drive or server as it names itself, e.g. Testnas. Uncontrolled text, never translate it.",
+      "keptName": "the name the other version has now, e.g. site (recovered).conf. The ‘(recovered)’ part is always English. Uncontrolled text, never translate it."
+    }
+  },
+  "fileOperations.leftovers.attributesUnsure": "Check who can open {name} on {volumeName}, and its tags. Cmdr changed the file, and the server didn’t say whether they stayed the same.",
+  "@fileOperations.leftovers.attributesUnsure": {
+    "description": "Warning toast shown right after Cmdr put a new version of a file on S3 storage or an SMB network share: the person changed something inside a zip there, put the original of an edited file back, or stopped editing a file with one last upload. Each file there has its own list of who can open it, and it can have tags (short labels, such as “project: website”). The new version landed fine, but the server wouldn’t say whether both stayed as they were, so a private file may be open to others now, and the person should look. “They” is who can open it, and the tags. The same thing is said on one file’s row in remoteEdit.row.attributesUnsure; keep the two matched. Calm, no blame; never use the words \"error\" or \"failed\". Sentence case.",
+    "placeholders": {
+      "name": "the name of the file or the zip, e.g. site.zip. Uncontrolled text, never translate it.",
+      "volumeName": "the drive or server as it names itself, e.g. Testnas. Uncontrolled text, never translate it."
     }
   },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} is back as {nameNow}, after a rename that stopped partway had left it hidden.",

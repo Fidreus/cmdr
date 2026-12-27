@@ -238,6 +238,7 @@ vi.mock('#lib/stores/volume-store.svelte.js', () => ({
         hasOsMountFallback: false,
         canStoreXattrs: false,
         canChangeAttributes: false,
+        opensByWorkingCopy: false,
       },
     },
   ],

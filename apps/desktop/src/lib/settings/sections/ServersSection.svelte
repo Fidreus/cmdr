@@ -1,7 +1,7 @@
 <script lang="ts">
     /**
      * `File systems > Servers (SFTP, WebDAV, NFS, S3)`: the Behavior card (`..` in a server's top
-     * folder), then three cards: the SSH host keys and the server certificates this Mac
+     * folder), the "Editing files on servers" card (`#lib/remote-edit/`), then three cards: the SSH host keys and the server certificates this Mac
      * has trusted, and the other servers a person let SMB links sign in to, each with a
      * Forget button.
      *
@@ -9,7 +9,7 @@
      * "Servers" row), a pane state so a person can navigate, sort, and act
      * on them the way they do files. This page keeps only what the Servers list can't show.
      *
-     * Its one setting (`network.showServerParentRow`) puts the page in the sidebar; its
+     * Its settings put the page in the sidebar; its
      * "host key" and "certificate" search hits come from the `SearchableRow`s in
      * `ServersSection.rows.ts`.
      */
@@ -18,6 +18,7 @@
     import SectionCard from '#lib/ui/SectionCard.svelte'
     import SettingRow from '../components/SettingRow.svelte'
     import SettingSwitch from '../components/SettingSwitch.svelte'
+    import SettingNumberInput from '../components/SettingNumberInput.svelte'
     import { getSettingDefinition } from '#lib/settings/index.js'
     import Button from '#lib/ui/Button.svelte'
     import DateLabel from '#lib/ui/DateLabel.svelte'
@@ -46,6 +47,15 @@
     const shouldShow = $derived(createShouldShow(searchQuery))
 
     const serverParentRowDef = getSettingDefinition('network.showServerParentRow') ?? { label: '', description: '' }
+
+    const uploadOnSaveDef = getSettingDefinition('remoteEdits.uploadOnSave') ?? { label: '', description: '' }
+    const keepUpToDef = getSettingDefinition('remoteEdits.keepOriginalsUpToMb') ?? { label: '', description: '' }
+    const keepForDef = getSettingDefinition('remoteEdits.keepOriginalsForHours') ?? { label: '', description: '' }
+    const editingCardShows = $derived(
+        shouldShow('remoteEdits.uploadOnSave') ||
+            shouldShow('remoteEdits.keepOriginalsUpToMb') ||
+            shouldShow('remoteEdits.keepOriginalsForHours'),
+    )
 
     // `null` until the store has answered, so the empty sentence never flashes in
     // front of someone who does have trusted keys.
@@ -175,6 +185,46 @@
             >
                 <SettingSwitch id="network.showServerParentRow" />
             </SettingRow>
+        </SectionCard>
+    {/if}
+    {#if editingCardShows}
+        <SectionCard label={tString('settings.remoteEdits.card')}>
+            {#if shouldShow('remoteEdits.uploadOnSave')}
+                <SettingRow
+                    id="remoteEdits.uploadOnSave"
+                    label={uploadOnSaveDef.label}
+                    description={uploadOnSaveDef.description}
+                    {searchQuery}
+                >
+                    <SettingSwitch id="remoteEdits.uploadOnSave" />
+                </SettingRow>
+            {/if}
+            {#if shouldShow('remoteEdits.keepOriginalsUpToMb')}
+                <SettingRow
+                    id="remoteEdits.keepOriginalsUpToMb"
+                    label={keepUpToDef.label}
+                    description={keepUpToDef.description}
+                    {searchQuery}
+                >
+                    <SettingNumberInput
+                        id="remoteEdits.keepOriginalsUpToMb"
+                        unit={tString('settings.remoteEdits.keepOriginalsUpToMb.unit')}
+                    />
+                </SettingRow>
+            {/if}
+            {#if shouldShow('remoteEdits.keepOriginalsForHours')}
+                <SettingRow
+                    id="remoteEdits.keepOriginalsForHours"
+                    label={keepForDef.label}
+                    description={keepForDef.description}
+                    {searchQuery}
+                >
+                    <SettingNumberInput
+                        id="remoteEdits.keepOriginalsForHours"
+                        unit={tString('settings.remoteEdits.keepOriginalsForHours.unit')}
+                    />
+                </SettingRow>
+            {/if}
         </SectionCard>
     {/if}
     {#if shouldShow('row:network.trustedHostKeys')}

@@ -237,3 +237,21 @@ describe('pickChipState', () => {
     })
   })
 })
+
+describe('a save of an edited server file', () => {
+  const save = { operationType: 'edit', destination: null } as const
+
+  it('leaves the corner to the item that shows it, running or not', () => {
+    expect(pickChipOperation([row(save)], null)).toBeNull()
+    expect(pickChipState([row({ ...save, status: 'failed' })], null, null)).toBeNull()
+  })
+
+  it('doesn’t hide the copy running beside it', () => {
+    const picked = pickChipOperation([row({ ...save, operationId: 'save' }), row({ operationId: 'copy' })], null)
+    expect(picked?.row.snapshot.operationId).toBe('copy')
+  })
+
+  it('shows an undo of one from the operation log', () => {
+    expect(pickChipOperation([row({ ...save, reverses: 'edit' })], null)).not.toBeNull()
+  })
+})

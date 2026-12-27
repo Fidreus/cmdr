@@ -140,8 +140,8 @@ export const fileSystemsSettings: SettingDefinitionSource[] = [
     },
   },
 
-  // `File systems › Servers (SFTP, WebDAV, NFS, S3)`: this one switch, then the trusted host keys,
-  // certificates, and link sign-ins (`sections/ServersSection.rows.ts`). The saved servers
+  // `File systems › Servers (SFTP, WebDAV, NFS, S3)`: one switch, the three about
+  // editing server files in other apps, then the trusted host keys, certificates, and link sign-ins (`sections/ServersSection.rows.ts`). The saved servers
   // live in the Servers list rather than here (`src/lib/file-explorer/network/DETAILS.md`
   // § "Acting on a Servers row" says why a pane state and not a Settings list).
   {
@@ -157,6 +157,48 @@ export const fileSystemsSettings: SettingDefinitionSource[] = [
     type: 'boolean',
     default: true,
     component: 'switch',
+  },
+  // Editing a server's file in the person's own app (`#lib/remote-edit/`). Rust reads all three
+  // fresh and follows a change at once; the defaults are mirrored in
+  // `src-tauri/src/settings/remote_edits.rs`, which also caps the two numbers where these do.
+  {
+    id: 'remoteEdits.uploadOnSave',
+    section: ['File systems', 'Servers (SFTP, WebDAV, NFS, S3)'],
+    labelKey: 'settings.remoteEdits.uploadOnSave.label',
+    descriptionKey: 'settings.remoteEdits.uploadOnSave.description',
+    cardKey: 'settings.remoteEdits.card',
+    keywordsKey: 'settings.remoteEdits.uploadOnSave.keywords',
+    terms: ['sftp', 'ssh', 'F4'],
+    type: 'boolean',
+    default: true,
+    component: 'switch',
+  },
+  {
+    // Megabytes of 1,000,000 bytes. 0 keeps none.
+    id: 'remoteEdits.keepOriginalsUpToMb',
+    section: ['File systems', 'Servers (SFTP, WebDAV, NFS, S3)'],
+    labelKey: 'settings.remoteEdits.keepOriginalsUpToMb.label',
+    descriptionKey: 'settings.remoteEdits.keepOriginalsUpToMb.description',
+    cardKey: 'settings.remoteEdits.card',
+    keywordsKey: 'settings.remoteEdits.keepOriginalsUpToMb.keywords',
+    terms: ['sftp'],
+    type: 'number',
+    default: 20,
+    component: 'number-input',
+    constraints: { min: 0, max: 2000, step: 10 },
+  },
+  {
+    id: 'remoteEdits.keepOriginalsForHours',
+    section: ['File systems', 'Servers (SFTP, WebDAV, NFS, S3)'],
+    labelKey: 'settings.remoteEdits.keepOriginalsForHours.label',
+    descriptionKey: 'settings.remoteEdits.keepOriginalsForHours.description',
+    cardKey: 'settings.remoteEdits.card',
+    keywordsKey: 'settings.remoteEdits.keepOriginalsForHours.keywords',
+    terms: ['sftp'],
+    type: 'number',
+    default: 4,
+    component: 'number-input',
+    constraints: { min: 0, max: 720, step: 1 },
   },
 
   // ========================================================================

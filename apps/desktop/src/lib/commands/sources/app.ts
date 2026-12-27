@@ -313,6 +313,17 @@ export const appCommands: CommandSource[] = [
     descriptionKey: 'commands.activityShow.description',
   },
   {
+    // The corner item's list (`#lib/remote-edit/`), for a keyboard: `Tab` is the pane switch, so
+    // the item itself is out of its reach. No default key: it matters for a few people, sometimes.
+    id: 'remoteEdits.show',
+    nameKey: 'commands.remoteEditsShow.label',
+    scope: 'App',
+    showInPalette: true,
+    shortcuts: sameOnAll(),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+    descriptionKey: 'commands.remoteEditsShow.description',
+  },
+  {
     // F10 on macOS opens the rail, or focuses it when it's open (`openOrFocusRail`, #1930). ⌘⌥A
     // ("A for Ask") stays as the second key, because many Macs send a media key for F10 unless
     // Fn is held. Command-then-Option order (⌘⌥), matching what `formatKeyCombo` emits; macOS

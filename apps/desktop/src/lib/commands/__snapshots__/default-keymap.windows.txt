@@ -17,6 +17,7 @@ log.operationLog	Ctrl+Shift+L
 edit.undo	Ctrl+Z
 suggestedOps.show	
 activity.show	
+remoteEdits.show	
 askCmdr.toggle	Ctrl+Shift+K
 search.open	Ctrl+F, Alt+F7
 search.quickFind	Ctrl+Shift+F

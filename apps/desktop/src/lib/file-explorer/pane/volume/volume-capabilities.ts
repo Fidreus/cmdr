@@ -197,6 +197,13 @@ export interface VolumeCapabilities {
    * snapshot: the dialog reads ONE pane's rows, and the engine refuses a routed path.
    */
   canChangeAttributes: boolean
+  /**
+   * F4, Enter, and "Open with" work here though no other app can read the paths: Cmdr makes a
+   * working copy and sends its saves back (`#lib/remote-edit/`). The backend's
+   * `opensByWorkingCopy`, folded like the others. ❗ For one ROW, ask
+   * `row-capabilities.ts::workingCopyVolumeOf`.
+   */
+  opensByWorkingCopy: boolean
 }
 
 /**
@@ -221,6 +228,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: true,
     canChangeAttributes: true,
+    opensByWorkingCopy: false,
   }),
   smb: Object.freeze({
     kind: 'smb',
@@ -237,6 +245,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: true,
     canChangeAttributes: true,
+    opensByWorkingCopy: false,
   }),
   sftp: Object.freeze({
     // A server: a real backend listing over a session Cmdr owns, with `..` and a
@@ -259,6 +268,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: true,
+    opensByWorkingCopy: true,
   }),
   webdav: Object.freeze({
     // The `sftp` row, for the same reasons: a session-backed listing with no OS
@@ -275,6 +285,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: true,
   }),
   s3: Object.freeze({
     // The `webdav` row's shape, plus share links. The backend's published answer
@@ -292,6 +303,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: true,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: true,
   }),
   nfs: Object.freeze({
     // The `webdav` row: a session-backed listing with no OS mount behind it. ❗ Not an
@@ -308,6 +320,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: true,
+    opensByWorkingCopy: true,
   }),
   mtp: Object.freeze({
     kind: 'mtp',
@@ -323,6 +336,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: false,
   }),
   adb: Object.freeze({
     // Same shape as `mtp`: a device-anchored real listing. The transport differs
@@ -341,6 +355,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: false,
   }),
   network: Object.freeze({
     kind: 'network',
@@ -359,6 +374,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: false,
   }),
   'share-list': Object.freeze({
     kind: 'share-list',
@@ -380,6 +396,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: false,
   }),
   'search-results': Object.freeze({
     kind: 'search-results',
@@ -400,6 +417,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: true,
     canChangeAttributes: false,
+    opensByWorkingCopy: false,
   }),
   archive: Object.freeze({
     kind: 'archive',
@@ -429,6 +447,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: false,
   }),
   'git-portal': Object.freeze({
     kind: 'git-portal',
@@ -456,6 +475,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: false,
   }),
   restic: Object.freeze({
     kind: 'restic',
@@ -475,6 +495,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     renamesCanCopy: false,
     canStoreXattrs: false,
     canChangeAttributes: false,
+    opensByWorkingCopy: false,
   }),
 })
 
@@ -607,7 +628,8 @@ export function withBackendCapabilities(
     published.canShareLinks === row.canShareLinks &&
     published.renamesCanCopy === row.renamesCanCopy &&
     published.canStoreXattrs === row.canStoreXattrs &&
-    published.canChangeAttributes === row.canChangeAttributes
+    published.canChangeAttributes === row.canChangeAttributes &&
+    published.opensByWorkingCopy === row.opensByWorkingCopy
   ) {
     return row
   }
@@ -620,6 +642,7 @@ export function withBackendCapabilities(
     renamesCanCopy: published.renamesCanCopy,
     canStoreXattrs: published.canStoreXattrs,
     canChangeAttributes: published.canChangeAttributes,
+    opensByWorkingCopy: published.opensByWorkingCopy,
   })
 }
 

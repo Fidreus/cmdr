@@ -346,6 +346,8 @@ export interface VolumeBackendCapabilities {
   canStoreXattrs: boolean
   /** "Change attributes" can run here: the backend can change modes, flags, or DOS attributes. */
   canChangeAttributes: boolean
+  /** Another app opens a file here through a working copy whose saves Cmdr sends back (SFTP). */
+  opensByWorkingCopy: boolean
 }
 
 /**

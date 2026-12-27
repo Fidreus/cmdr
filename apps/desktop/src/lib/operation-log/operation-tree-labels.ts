@@ -33,7 +33,7 @@ export interface TreeRowStatus {
 
 /**
  * Whether the tree shows an operation where its things LANDED (copies, moves, new
- * items) or where they WERE (a trash, a delete, a rename, a tag or attributes change). Mirrors the
+ * items) or where they WERE (a trash, a delete, a rename, a tag or attributes change, an edit). Mirrors the
  * backend's `TreeAxis::of`, which picks the side the undo acts on.
  */
 function showsLandedSide(kind: OpKind): boolean {
@@ -49,6 +49,7 @@ function showsLandedSide(kind: OpKind): boolean {
     case 'rename':
     case 'tag':
     case 'attributes':
+    case 'edit':
       return false
   }
 }
@@ -68,6 +69,8 @@ function rolledBackWord(kind: OpKind): string {
       return tString('operationLog.tree.statusTagsRestored')
     case 'undoByRestoringAttributes':
       return tString('operationLog.tree.statusAttributesRestored')
+    case 'undoByRestoringOriginal':
+      return tString('operationLog.tree.statusOriginalRestored')
   }
 }
 
@@ -188,6 +191,7 @@ const SKIP_REASON_NOTICES: Record<SkipReason, MessageKey> = {
   alreadyGone: 'operationLog.skipReason.alreadyGone',
   vanished: 'operationLog.skipReason.vanished',
   originalGone: 'operationLog.skipReason.originalGone',
+  keptOriginalGone: 'operationLog.skipReason.keptOriginalGone',
   failed: 'operationLog.skipReason.failed',
   locked: 'operationLog.skipReason.locked',
   inUse: 'operationLog.skipReason.inUse',
@@ -263,6 +267,7 @@ export function operationRoute(kind: OpKind, rootPath: string | null, otherRoot:
     case 'rename':
     case 'tag':
     case 'attributes':
+    case 'edit':
     case 'createFile':
     case 'createFolder':
     case 'archiveEdit':

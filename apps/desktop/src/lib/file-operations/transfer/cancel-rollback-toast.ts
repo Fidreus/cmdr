@@ -119,6 +119,8 @@ const REASON_KEYS: Record<SkipReason, { named: MessageKey; counted: MessageKey }
   // Only the journal's undo of a FINISHED copy or compress checks the originals; a cancel's
   // reversal removes copies whose originals it was reading moments ago.
   originalGone: null,
+  // Only the journal's undo of an edit looks for a kept original.
+  keptOriginalGone: null,
   // Only the journal's undo reads a stored path; a cancel's reversal holds the live ones.
   unreadablePath: null,
   // Only a synchronize run checks what it is about to overwrite or delete; a reversal never does.

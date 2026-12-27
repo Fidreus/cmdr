@@ -94,7 +94,7 @@ describe('openFileInEditor: the one-time hint', () => {
   it('asks about other editors while the hint is due and the choice is the system default', async () => {
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', true, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', true, false, null)
   })
 
   it('does not ask once the hint is spent', async () => {
@@ -102,7 +102,7 @@ describe('openFileInEditor: the one-time hint', () => {
 
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false, null)
   })
 
   it('raises the hint naming the app the file opened in, and spends the flag', async () => {
@@ -142,7 +142,7 @@ describe('openFileInEditor: the one-time hint', () => {
 
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, false, null)
     expect(settings.get(HINT_KEY)).toBe(true)
     expect(addToast).not.toHaveBeenCalled()
   })
@@ -162,13 +162,13 @@ describe('openFileInEditor: which app it asks for', () => {
 
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, false, null)
   })
 
   it('sends the system default when nothing is stored', async () => {
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false, null)
   })
 
   it('sends the system default when the stored value is not a string', async () => {
@@ -176,7 +176,7 @@ describe('openFileInEditor: which app it asks for', () => {
 
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false, null)
   })
 
   it('resolves true and says nothing on a plain open', async () => {
@@ -340,7 +340,7 @@ describe('openFileInEditor: a Cmdr rule names the Edit app', () => {
       reports({})
       toastProps().onOpenOtherwise()
 
-      expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, true)
+      expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, true, null)
     })
 
     it('tells a waiting caller once the toast’s button got the file open, and only then', async () => {
@@ -375,5 +375,20 @@ describe('openFileInEditor: a Cmdr rule names the Edit app', () => {
 
       expect(toastProps().otherAppName).toBeNull()
     })
+  })
+})
+
+describe('openFileInEditor: a server’s file, whose working copy is on its way', () => {
+  it('passes the volume, answers opened, and keeps the hint for the real report', async () => {
+    openInEditor.mockResolvedValue({
+      outcome: 'working_copy_on_its_way',
+      openedInName: null,
+      otherEditorsInstalled: null,
+    })
+
+    await expect(openFileInEditor('sftp://testnas.local/a.txt', { volumeId: 'sftp-nas' })).resolves.toBe(true)
+
+    expect(openInEditor.mock.calls[0].at(-1)).toBe('sftp-nas')
+    expect(addToast).not.toHaveBeenCalled()
   })
 })

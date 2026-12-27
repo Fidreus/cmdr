@@ -523,6 +523,18 @@ const cases: Case[] = [
     },
   },
   {
+    name: 'archive_access_would_change',
+    error: { type: 'archive_access_would_change', path: '/photos/a&b.zip' },
+    op: 'copy',
+    expected: {
+      title: 'This would change who can open the zip',
+      message:
+        '/photos/a&amp;b.zip is shared with people in a way Cmdr can’t give the changed zip on this server, so it left the zip as it was.',
+      suggestion:
+        'Copy the zip to your computer and change it there, or change who can open it on the server, then try again.',
+    },
+  },
+  {
     name: 'archive_duplicate_entry_name (no name known)',
     error: { type: 'archive_duplicate_entry_name', path: '/tmp/a&b.zip', name: null },
     op: 'move',

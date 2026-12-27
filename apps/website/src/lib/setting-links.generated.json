@@ -174,7 +174,10 @@
     "network.timeout": "Network timeout"
   },
   "File systems > Servers (SFTP, WebDAV, NFS, S3)": {
-    "network.showServerParentRow": "Show “..” in each server’s top folder"
+    "network.showServerParentRow": "Show “..” in each server’s top folder",
+    "remoteEdits.uploadOnSave": "Send changes back when I save",
+    "remoteEdits.keepOriginalsUpToMb": "Keep originals up to",
+    "remoteEdits.keepOriginalsForHours": "Keep them after I stop editing"
   },
   "File systems > MTP (Android/Kindle/cameras)": {
     "fileOperations.mtpEnabled": "Android/Kindle/camera support (PTP and MTP)",

@@ -210,8 +210,7 @@ describe('QueueRow', () => {
     expect(bar?.getAttribute('aria-valuenow')).toBe('25')
   })
 
-  it('maps each instant op type to its own glyph, not the trash-2 fallback', () => {
-    // Pure mapping: the snake_case wire values must hit their explicit arms.
+  it('gives every operation type a glyph that says what it does', () => {
     expect(operationTypeIcon('rename')).toBe('pencil')
     expect(operationTypeIcon('create_folder')).toBe('folder-plus')
     expect(operationTypeIcon('create_file')).toBe('file-plus')
@@ -223,6 +222,11 @@ describe('QueueRow', () => {
     // A zip edit gets the dedicated archive glyph, not the move placeholder.
     expect(operationTypeIcon('archive_edit')).toBe('file-archive')
     expect(operationTypeIcon('compress')).toBe('file-archive')
+    // A file edited in the person’s own app is a pencil too, as a rename is.
+    expect(operationTypeIcon('edit')).toBe('pencil')
+    expect(operationTypeIcon('tag')).toBe('tag')
+    expect(operationTypeIcon('attributes')).toBe('lock')
+    expect(operationTypeIcon('sync')).toBe('refresh-cw')
   })
 
   it('labels instant op rows with their action, not the "Working" fallback', () => {

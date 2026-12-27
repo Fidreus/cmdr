@@ -5,7 +5,7 @@
  *
  * Two gates, then the launch:
  *
- * 1. `rowHasFileOnThisMac`, instant and frontend-only: a row on a phone, a server, or
+ * 1. `rowHasFileOnThisMac`, instant and frontend-only: a row on a phone, most servers, or
  *    in the `.git` portal or a backup snapshot has no path another app can open.
  * 2. The backend's own check, inside `openFile`: a direct SMB share whose macOS mount
  *    went away still lists `/Volumes/…` rows, and only its volume knows they lead
@@ -14,7 +14,9 @@
  * Either refusal gets a toast pointing at the viewer, which reads the file over Cmdr's
  * own connection. The launch itself now answers too: when macOS's opener says no, the
  * toast says so, where the open used to vanish into a silent catch.
- * ❌ Downloading to a temp file and opening that isn't built.
+ *
+ * A file that opens by working copy (on a server or a phone, or inside a zip; `workingCopyVolumeOf`) skips the first
+ * gate and the "Opening…" toast: Rust downloads it first, and `#lib/remote-edit/` says how it went.
  *
  * Cmdr's own open-with rules (`#lib/open-rules/`) apply inside the backend's open. When
  * a rule names an app that's gone, nothing opens and the toast offers the OS's default
@@ -29,7 +31,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
 import { announceOpening, OPENING_TOAST_ID, type OpenableEntry } from './opening-toast'
-import { rowHasFileOnThisMac } from '../volume/row-capabilities'
+import { rowHasFileOnThisMac, workingCopyVolumeOf } from '../volume/row-capabilities'
 
 const log = getAppLogger('fileExplorer')
 
@@ -70,7 +72,8 @@ export async function openWithDefaultAppOrExplain(
   entry: OpenableEntry,
   options: DefaultAppOpenOptions = {},
 ): Promise<DefaultAppOpenOutcome> {
-  if (!rowHasFileOnThisMac(volumeId, entry.path)) {
+  const serverVolumeId = workingCopyVolumeOf(volumeId, entry.path)
+  if (serverVolumeId === null && !rowHasFileOnThisMac(volumeId, entry.path)) {
     log.info('Not opening {path}: no file another app can open on volume {volumeId}', { path: entry.path, volumeId })
     explainNotOnThisMac()
     return 'refusedNotOnThisMac'
@@ -78,22 +81,36 @@ export async function openWithDefaultAppOrExplain(
   const ignoreRules = options.ignoreRules === true
   // Side by side with the launch, never in front of it: the toast is the feedback a
   // slow share otherwise lacks. Skipping the rules, it names the OS's pick, not the rule's app.
-  const announcing = announceOpening(entry, { ignoreRules })
+  const announcing = serverVolumeId === null ? announceOpening(entry, { ignoreRules }) : Promise.resolve()
+  const rowVolumeId = serverVolumeId ?? volumeId
   try {
-    if (ignoreRules) await openFileIgnoringRules(entry.path, volumeId)
-    else await openFile(entry.path, volumeId)
+    if (ignoreRules) await openFileIgnoringRules(entry.path, rowVolumeId)
+    else await openFile(entry.path, rowVolumeId)
     return 'opened'
   } catch (error) {
     // Let the "Opening…" toast land first, so the reason replaces it and never the
     // other way round: its app-name lookup can answer after a fast refusal.
     await announcing
-    return await explainRefusal(entry, error, {
-      message: 'fileExplorer.open.ruleAppMissing.message',
-      // The OS's own pick: "default app" alone read like ⇧⏎'s "Open in app", which follows the rules.
-      otherAppName: () => defaultAppName(entry.path, { ignoreRules: true }),
-      openOtherwise: () => void openWithDefaultAppOrExplain(volumeId, entry, { ignoreRules: true }),
-    })
+    return await explainOpenRefusal(volumeId, entry, error)
   }
+}
+
+function explainOpenRefusal(volumeId: string, entry: OpenableEntry, error: unknown): Promise<DefaultAppOpenOutcome> {
+  return explainRefusal(entry, error, {
+    message: 'fileExplorer.open.ruleAppMissing.message',
+    // The OS's own pick: "default app" alone read like ⇧⏎'s "Open in app", which follows the rules.
+    otherAppName: () => defaultAppName(entry.path, { ignoreRules: true }),
+    openOtherwise: () => void openWithDefaultAppOrExplain(volumeId, entry, { ignoreRules: true }),
+  })
+}
+
+/** A server's file whose working copy arrived and whose app didn't take it: the words a local file's refusal gets. */
+export async function explainCopyRefusal(
+  volumeId: string,
+  file: { path: string; name: string },
+  error: unknown,
+): Promise<void> {
+  await explainOpenRefusal(volumeId, { ...file, isDirectory: false }, error)
 }
 
 /** What the missing-app toast says and offers for one of a rule's roles. */

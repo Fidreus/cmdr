@@ -53,6 +53,7 @@
         getFocusedPaneSearchTargetVolume,
     } from '#lib/file-explorer/pane/focused-pane-reads.js'
     import type { FileEntry } from '#lib/file-explorer/types.js'
+    import { remoteEditState } from '#lib/remote-edit/remote-edit-state.svelte.js'
     import StatusCorner from '#lib/status-corner/StatusCorner.svelte'
     import OperationConflictDialog from '#lib/file-operations/OperationConflictDialog.svelte'
     import ToolAskHost from '#lib/tool-ask/ToolAskHost.svelte'
@@ -236,6 +237,7 @@
      * fire — text-editing keys reach the textbox instead — Fix E).
      */
     function isExplorerOverlayOpen(): boolean {
+        if (remoteEditState.listOpen) return true
         if (!explorerRef) return false
         return explorerRef.isConfirmationDialogOpen() || explorerRef.isRenaming() || explorerRef.isHeaderMenuOpen()
     }

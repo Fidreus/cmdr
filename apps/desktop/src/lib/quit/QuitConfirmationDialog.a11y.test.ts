@@ -9,7 +9,7 @@
 import { describe, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import QuitConfirmationDialog from './QuitConfirmationDialog.svelte'
-import type { OperationSnapshot } from '#lib/ipc/bindings.js'
+import type { OperationSnapshot, UnsentEdit } from '#lib/ipc/bindings.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
@@ -34,12 +34,23 @@ function operation(operationId: string, operationType: OperationSnapshot['operat
   }
 }
 
-async function renderDialog(operations: OperationSnapshot[], secondsLeft: number): Promise<HTMLElement> {
+async function renderDialog(
+  operations: OperationSnapshot[],
+  secondsLeft: number,
+  unsentEdits: UnsentEdit[] = [],
+): Promise<HTMLElement> {
   const target = document.createElement('div')
   document.body.appendChild(target)
   mount(QuitConfirmationDialog, {
     target,
-    props: { operations, secondsLeft, onQuit: () => {}, onKeepWorking: () => {} },
+    props: {
+      operations,
+      unsentEdits,
+      secondsLeft,
+      onQuit: () => {},
+      onUploadAndQuit: () => {},
+      onKeepWorking: () => {},
+    },
   })
   await tick()
   return target
@@ -58,6 +69,15 @@ describe('QuitConfirmationDialog a11y', () => {
       operation('op-4', 'archive_edit'),
     ]
     await expectNoA11yViolations(await renderDialog(operations, 9))
+  })
+
+  it('edits alone, and edits beside an operation, have no a11y violations', async () => {
+    const edits = [
+      { sessionId: 'e1', fileName: 'site.conf', serverName: 'demo-server', place: 'server' as const },
+      { sessionId: 'e2', fileName: 'deploy.sh', serverName: null, place: 'server' as const },
+    ]
+    await expectNoA11yViolations(await renderDialog([], 15, edits))
+    await expectNoA11yViolations(await renderDialog([operation('op-1', 'copy')], 15, edits))
   })
 
   it('the last second has no a11y violations', async () => {

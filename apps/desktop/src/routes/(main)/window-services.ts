@@ -87,6 +87,7 @@ import {
   stopOperationFailureWatch,
 } from '#lib/status-corner/operation-failure-watch.svelte.js'
 import { startSuggestedOpsBadge, stopSuggestedOpsBadge } from '#lib/suggested-ops/suggested-ops-badge.svelte.js'
+import { startRemoteEdits, stopRemoteEdits } from '#lib/remote-edit/remote-edit-host.js'
 import type { CommandDispatchers, DialogsOnScreen } from './command-dispatch-context'
 import type { ExplorerAPI } from './explorer-api'
 import {
@@ -310,6 +311,11 @@ export async function startWindowServices(scope: MountScope, ctx: WindowServices
     async (s) => {
       s.add(stopUnopenableArchiveHost)
       await startUnopenableArchiveHost()
+    },
+    // Files on servers being edited in other apps: the corner item, its list, and its toasts.
+    async (s) => {
+      s.add(stopRemoteEdits)
+      await startRemoteEdits(ctx.getExplorer)
     },
     () => setupWindowFocusListener(listenerCtx),
     // Notes double-clicks and window drags, so a selection utility's synthetic ⌘C right after

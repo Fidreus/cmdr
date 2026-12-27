@@ -56,6 +56,13 @@ export function refusalText(refusal: DataWipeError): string {
         count: refusal.count,
         countText: formatInteger(refusal.count),
       })
+    case 'editsNotUploaded':
+      return tString('settings.dataWipe.refused.editsNotUploaded', {
+        count: refusal.count,
+        countText: formatInteger(refusal.count),
+      })
+    case 'editsLeft':
+      return tString('settings.dataWipe.refused.editsLeft', { folder: refusal.folder })
     case 'alreadyRunning':
       return tString('settings.dataWipe.refused.alreadyRunning')
     // `timedOut` only ever answers the summary, which the dialog survives without; listed so

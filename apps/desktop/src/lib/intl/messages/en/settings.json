@@ -2134,6 +2134,54 @@
   "@settings.network.showServerParentRow.keywords": {
     "description": "Search keywords for the “Show “..” in each server’s top folder” setting (settings.network.showServerParentRow.label) in Settings > File systems > Servers (SFTP, WebDAV, NFS, S3). What it does: in a server’s top folder, a “..” row leads back to the Servers list (or a bucket’s account). Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.remoteEdits.card": "Editing files from servers, phones, and zips",
+  "@settings.remoteEdits.card": {
+    "description": "Heading of the card about opening a file from a server, a phone, or a zip in another app (F4, Enter) and what happens to each save, in Settings > File systems > Servers (SFTP, WebDAV, NFS, S3)."
+  },
+  "settings.remoteEdits.uploadOnSave.label": "Send changes back when I save",
+  "@settings.remoteEdits.uploadOnSave.label": {
+    "description": "Label for the switch (on by default) in Settings > File systems > Servers (SFTP, WebDAV, NFS, S3), card “Editing files from servers, phones, and zips” (settings.remoteEdits.card). On: each save in the person’s own app goes back by itself to the server, the phone, or the zip the file came from."
+  },
+  "settings.remoteEdits.uploadOnSave.description": "To the server or phone, or into the zip. Turn this off to do it yourself for each file. You can also switch it for one file, in the list of files you’re editing. On S3, each save is an upload you may pay for, and a bucket that keeps versions keeps every one.",
+  "@settings.remoteEdits.uploadOnSave.description": {
+    "description": "Help text under settings.remoteEdits.uploadOnSave.label. The list is the panel that opens from the “Editing 1 file” button in the window’s corner. S3 is Amazon’s cloud storage and every service that works like it; a “bucket” is its storage container, and “keeps versions” is its versioning feature, worded as in fileOperations.delete.s3VersionsKeptEnabled."
+  },
+  "settings.remoteEdits.uploadOnSave.keywords": "sync, upload, automatic, manual, editor, remote, phone, device, archive, write back",
+  "@settings.remoteEdits.uploadOnSave.keywords": {
+    "description": "Search keywords for “Send changes back when I save” (settings.remoteEdits.uploadOnSave.label) in Settings > File systems > Servers (SFTP, WebDAV, NFS, S3), card “Editing files from servers, phones, and zips” (settings.remoteEdits.card). Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.label": "Keep originals up to",
+  "@settings.remoteEdits.keepOriginalsUpToMb.label": {
+    "description": "Label for a number field in Settings > File systems > Servers (SFTP, WebDAV, NFS, S3), card “Editing files from servers, phones, and zips” (settings.remoteEdits.card). The number and “MB” follow it. Cmdr keeps the version from before the person’s edits (“the original”) of files up to this size, so they can put it back."
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.description": "Lets you put back the version from before your edits. 0 keeps none.",
+  "@settings.remoteEdits.keepOriginalsUpToMb.description": {
+    "description": "Help text under settings.remoteEdits.keepOriginalsUpToMb.label."
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.unit": "MB",
+  "@settings.remoteEdits.keepOriginalsUpToMb.unit": {
+    "description": "Unit after the number field settings.remoteEdits.keepOriginalsUpToMb.label: megabytes."
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.keywords": "undo, backup, restore, revert, version, size limit, previous",
+  "@settings.remoteEdits.keepOriginalsUpToMb.keywords": {
+    "description": "Search keywords for “Keep originals up to” (settings.remoteEdits.keepOriginalsUpToMb.label) in Settings > File systems > Servers (SFTP, WebDAV, NFS, S3), card “Editing files from servers, phones, and zips” (settings.remoteEdits.card). Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.remoteEdits.keepOriginalsForHours.label": "Keep them after I stop editing",
+  "@settings.remoteEdits.keepOriginalsForHours.label": {
+    "description": "Label for a number field in Settings > File systems > Servers (SFTP, WebDAV, NFS, S3), card “Editing files from servers, phones, and zips” (settings.remoteEdits.card). “Them” are the originals of the row above (settings.remoteEdits.keepOriginalsUpToMb.label). The number and “hours” follow it."
+  },
+  "settings.remoteEdits.keepOriginalsForHours.description": "How long “Put back the original” stays possible. A restart may clear them sooner.",
+  "@settings.remoteEdits.keepOriginalsForHours.description": {
+    "description": "Help text under settings.remoteEdits.keepOriginalsForHours.label. “Put back the original” is the button remoteEdit.action.putBack; quote it as you translate it there. “Restart” is restarting the computer, which can empty its temporary folder."
+  },
+  "settings.remoteEdits.keepOriginalsForHours.unit": "hours",
+  "@settings.remoteEdits.keepOriginalsForHours.unit": {
+    "description": "Unit after the number field settings.remoteEdits.keepOriginalsForHours.label. The number can be 0, 1, or more."
+  },
+  "settings.remoteEdits.keepOriginalsForHours.keywords": "undo, backup, restore, time limit, clean up, expire, temporary",
+  "@settings.remoteEdits.keepOriginalsForHours.keywords": {
+    "description": "Search keywords for “Keep them after I stop editing” (settings.remoteEdits.keepOriginalsForHours.label) in Settings > File systems > Servers (SFTP, WebDAV, NFS, S3), card “Editing files from servers, phones, and zips” (settings.remoteEdits.card). Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.network.shareCacheDuration.label": "Share cache duration",
   "@settings.network.shareCacheDuration.label": {
     "description": "Label for the picker controlling how long the list of a server's shares is cached. In Settings > File systems > SMB/Network shares.",
@@ -5532,6 +5580,21 @@
     "placeholders": {
       "count": "how many file operations are running, a number used only to choose the plural form",
       "countText": "the same number, already formatted for the locale"
+    }
+  },
+  "settings.dataWipe.refused.editsNotUploaded": "{count, plural, one {A file you’re editing has changes that aren’t saved back yet. Save it back or stop editing it, then try again.} other {{countText} files you’re editing have changes that aren’t saved back yet. Save them back or stop editing them, then try again.}}",
+  "@settings.dataWipe.refused.editsNotUploaded": {
+    "description": "Shown in the \"Delete all Cmdr data\" dialog when the user confirmed while files they edit in their own apps have saves that aren't back on the server, on the phone, or in the zip each came from. Cmdr's data holds the only copy of those, so nothing was deleted.",
+    "placeholders": {
+      "count": "how many edited files have changes that aren't saved back, a number used only to choose the plural form",
+      "countText": "the same number, already formatted for the locale"
+    }
+  },
+  "settings.dataWipe.refused.editsLeft": "The folder “{folder}” may hold edits that are nowhere else, and Cmdr can’t tell. Keep what you need from it, delete the folder, then try again.",
+  "@settings.dataWipe.refused.editsLeft": {
+    "description": "Shown in the \"Delete all Cmdr data\" dialog when the user confirmed, and the folder where Cmdr keeps files from servers that people edit in their own apps still has something in it that Cmdr can't read or doesn't recognize. It could be the only copy of somebody's work, so nothing was deleted.",
+    "placeholders": {
+      "folder": "the full path of that folder on this computer (do not translate)"
     }
   },
   "settings.dataWipe.refused.alreadyRunning": "Cmdr is already deleting its data. Give it a moment.",

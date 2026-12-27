@@ -37,7 +37,8 @@ import type {
  *  `archive_edit` — the zip mutation op — included). `tag` reaches the queue only as
  *  the reversal of a Finder-tag change; the change itself is instant. `sync` is one
  *  synchronize run (copies, deletes, trashes, and set-asides between two folders).
- *  `attributes` changes items' mode, macOS Locked and Hidden, or DOS attributes in place. */
+ *  `attributes` changes items' mode, macOS Locked and Hidden, or DOS attributes in place. `edit` saves
+ *  a file edited in the person's own app back to its server, or undoes such an edit. */
 export type WriteOperationType =
   | 'copy'
   | 'move'
@@ -51,6 +52,7 @@ export type WriteOperationType =
   | 'tag'
   | 'sync'
   | 'attributes'
+  | 'edit'
 
 /** Transfer-style operations that share the progress UI. `archive_edit` (a zip
  *  temp+rename rewrite) reports progress like a transfer, so it rides this set.
@@ -318,6 +320,9 @@ export type WriteOperationError =
   // The zip being edited holds two entries under one name, and a rewrite would
   // drop the earlier one. Refused before anything is written.
   | { type: 'archive_duplicate_entry_name'; path: string; name: string | null }
+  // The zip's object store can't give the edited one the same access. Refused
+  // before anything is written.
+  | { type: 'archive_access_would_change'; path: string }
   // The edit would have to keep a password-protected entry, which the rewrite
   // can't copy intact. Refused before anything is written.
   | { type: 'archive_encrypted_entry'; path: string; name: string }
