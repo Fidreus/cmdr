@@ -29,7 +29,9 @@ use std::collections::{HashMap, HashSet};
 use cmdr_fs::apple_double::SidecarRule;
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::os_junk_files::OsJunkFiles;
+use cmdr_operation_log::store::FileLook;
 use cmdr_operation_log::types::SkipReason;
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -52,26 +54,8 @@ use crate::validation::is_real_directory;
 
 use super::super::left_in_source::LeftInSource;
 use super::super::originals_progress::{OriginalsProgress, SweptFiles};
+use super::read_as::ReadAs;
 use cmdr_fs::file_identity::device_of;
-
-/// How the entry at `path` looks right before its copy reads it, a link as itself. `None` when the
-/// stat fails, which the sweep reads as unprovable and keeps.
-///
-/// An mtime is sound HERE though the in-flight ledgers refuse one
-/// (`../DETAILS.md` § "What the in-flight ledgers record"): both stats read the
-/// SAME file on the SAME filesystem, so a coarse clock (FAT's two seconds)
-/// truncates both alike and can't invent a change. What it can do is hide a
-/// same-size save inside one tick, which is why the node rides along: an
-/// editor's write-temp-then-rename gives the original a new one.
-///
-/// ❗ Settles the date first (`crate::mounted_dates`), or an untouched file on a mounted share would
-/// get another one from the copy's own open.
-pub(super) fn stamp_original(path: &Path, dates: &MountedDates) -> Option<Stamp> {
-    dates.settle(path);
-    fs::symlink_metadata(path)
-        .ok()
-        .map(|metadata| Stamp::of_stat(path, &metadata))
-}
 
 /// One source file this move staged, and what it looked like when the copy
 /// read it.
@@ -79,7 +63,9 @@ pub(super) struct LandedOriginal {
     pub(super) path: PathBuf,
     /// `None` when the stat before the copy failed: nothing proves the original
     /// is still what landed, so the sweep keeps it.
-    pub(super) stamp: Option<Stamp>,
+    pub(super) read_as: Option<ReadAs>,
+    /// The sweep removed it.
+    pub(super) gone: Cell<bool>,
 }
 
 /// What the sweep may remove under one top-level source.
@@ -184,6 +170,15 @@ impl SourceSweep {
     pub(super) fn sparing_streams(mut self, destination: &Path) -> Self {
         self.streams_unwarned_at = Some(destination.to_path_buf());
         self
+    }
+
+    /// The originals whose copies landed and that the sweep didn't remove, as the move read them. An
+    /// undo keeps one of those and takes its copy, once it has seen that neither changed.
+    pub(super) fn left_standing(&self) -> impl Iterator<Item = (&Path, FileLook)> {
+        let landed = self.per_source.iter().flat_map(|source| &source.landed_files);
+        landed
+            .filter(|original| !original.gone.get())
+            .filter_map(|original| Some((original.path.as_path(), original.read_as?.look)))
     }
 
     /// Whether `original` has to stay for its streams.
@@ -562,6 +557,7 @@ fn remove_landed(
         }
         let unlocked = locked.unlock(&original.path);
         remove_landed_file(&original.path, drive)?;
+        original.gone.set(true);
         unlocked.gone();
         dealt_with(&original.path, true);
     }
@@ -593,8 +589,8 @@ fn compare_since_copy(original: &LandedOriginal, dates: &MountedDates) -> Result
         return Ok(StillThe::CantTell);
     }
     match fs::symlink_metadata(&original.path) {
-        Ok(metadata) => Ok(original.stamp.map_or(StillThe::Changed, |before| {
-            before.compare(&Stamp::of_stat(&original.path, &metadata))
+        Ok(metadata) => Ok(original.read_as.map_or(StillThe::Changed, |before| {
+            before.stamp.compare(&Stamp::of_stat(&original.path, &metadata))
         })),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(StillThe::Same),
         Err(e) => Err(e).with_path(&original.path),

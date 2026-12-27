@@ -320,6 +320,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "Этот объект уже на исходном месте, и перемещенная копия тоже осталась. Файл на исходном месте с тех пор изменился, поэтому Cmdr оставил оба файла. Удалите тот, который вам не нужен.",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "Этот объект уже на исходном месте, и перемещенная копия тоже осталась. Перемещенная копия с тех пор изменилась, поэтому Cmdr оставил оба файла. Удалите тот, который вам не нужен.",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "Cmdr не удалось точно определить по журналу операций, где находится этот объект, поэтому он оставлен как есть.",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

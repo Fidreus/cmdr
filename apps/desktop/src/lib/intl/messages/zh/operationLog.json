@@ -319,6 +319,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "这一项已经在原来的位置，移动过去的副本也还在。原来位置的那份后来有了改动，所以 Cmdr 把两份都保留了下来。请删除你不需要的那份。",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "这一项已经在原来的位置，移动过去的副本也还在。移动过去的副本后来有了改动，所以 Cmdr 把两份都保留了下来。请删除你不需要的那份。",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "Cmdr 无法从操作日志确定这一项的确切位置，所以没有动它。",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

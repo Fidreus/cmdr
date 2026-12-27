@@ -1,6 +1,8 @@
 //! What an undo of a move between two places remembers when the file came home but the moved
 //! copy couldn't be removed (`operation_items.came_home`, schema v10; `DETAILS.md` § "A move
-//! back that's half done"). The next undo deletes that copy only on this record's word.
+//! back that's half done"). A move that stopped before its originals went leaves the same record,
+//! since the file is in both places then too (§ "A move that left both files"). The next undo
+//! deletes that copy only on this record's word.
 //!
 //! The text is JSON with explicit field names, so `sqlite3` reads it as is. ❗ The spelling is
 //! durable: a name here is a schema fact. Decoding is STRICT: an unknown or missing field reads
@@ -57,18 +59,52 @@ impl FileLook {
     /// file saved over in place keeps its node and may keep its size.
     #[must_use]
     pub fn is_still(&self, now: &Self) -> bool {
-        self.size.is_some() && self.modified_at.is_some() && self == now
+        self.compare(now) == Still::TheSame
+    }
+
+    /// [`Self::is_still`], with a file that provably changed told from one nothing can be said of.
+    #[must_use]
+    pub(crate) fn compare(&self, now: &Self) -> Still {
+        let says_enough = |look: &Self| look.size.is_some() && look.modified_at.is_some();
+        if !says_enough(self) || !says_enough(now) {
+            Still::CantTell
+        } else if self == now {
+            Still::TheSame
+        } else if self.identity.is_some() != now.identity.is_some()
+            && (self.size, self.modified_at) == (now.size, now.modified_at)
+        {
+            Still::CantTell
+        } else {
+            Still::Changed
+        }
+    }
+
+    /// Whether `now` is provably this very link: which node it is, and a date. A link has no size
+    /// everywhere, and needs none: it holds nothing but where it leads.
+    #[must_use]
+    pub(crate) fn is_still_link(&self, now: &Self) -> bool {
+        self.identity.is_some()
+            && self.modified_at.is_some()
+            && (self.identity, self.modified_at) == (now.identity, now.modified_at)
     }
 }
 
-/// Both files of a half-done move back, as the undo left them.
+/// What holding two looks at one file against each other came to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Still {
+    TheSame,
+    Changed,
+    CantTell,
+}
+
+/// Both files of a half-done move, or move back, as it left them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CameHome {
-    /// The file Cmdr brought back.
+    /// The file Cmdr brought back, or the original as the move read it.
     pub(crate) home: FileLook,
     /// The moved copy it couldn't remove.
     pub(crate) moved: FileLook,
-    /// When it came home, in Unix seconds.
+    /// When it came home, or the move stopped, in Unix seconds.
     pub(crate) at: i64,
 }
 

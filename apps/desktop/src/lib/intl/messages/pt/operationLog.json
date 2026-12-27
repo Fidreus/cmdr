@@ -321,6 +321,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "Este item já está no lugar original, e a cópia movida também continua lá. O do lugar original mudou desde então, então o Cmdr manteve ambos. Apague o que você não precisar.",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "Este item já está no lugar original, e a cópia movida também continua lá. A cópia movida mudou desde então, então o Cmdr manteve ambos. Apague o que você não precisar.",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "O Cmdr não conseguiu saber pelo registro de operações onde exatamente este item está, então não mexeu nele.",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

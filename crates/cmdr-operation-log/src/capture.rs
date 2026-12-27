@@ -34,6 +34,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 
 use open_ops::{IssuedCounts, OpAccum, OpenOps};
 
+use super::store::FileLook;
 use super::types::{
     ArchiveSubkind, ExecutionStatus, NotRollbackableReason, OpKind, OperationId, RollbackState, RowRole,
     SearchCoverage, SearchCoverageReason,
@@ -131,6 +132,10 @@ pub trait OperationJournal: Send + Sync {
     /// items that are home, or that a later operation moved since. Kept until [`Self::finalize`],
     /// since the rows of the folders the op made are only recorded after its rollback.
     fn record_own_rollback(&self, op_id: &OperationId, own: OwnRollback);
+
+    /// Hear that a move left the original at `source` (volume, folder, and name, as its row spells it)
+    /// standing though its copy landed, and how the move read it (`rollback/came_home.rs`).
+    fn record_original_left(&self, _op_id: &OperationId, _source: (&VolumeId, String, String), _read_as: FileLook) {}
 
     /// From here on this op's rows say where files WILL be: a staged write records them while the
     /// files still sit in its staging folder. So they stay in memory until [`Self::release_rows`]
@@ -573,6 +578,10 @@ impl OperationJournal for WriterJournal {
         }
     }
 
+    fn record_original_left(&self, op_id: &OperationId, source: (&VolumeId, String, String), read_as: FileLook) {
+        self.open.note_original_left(op_id, source, read_as);
+    }
+
     fn hold_rows(&self, op_id: &OperationId) {
         if let Some(accum) = self.open.ops().get_mut(op_id) {
             accum.waiting.hold();
@@ -593,17 +602,16 @@ impl OperationJournal for WriterJournal {
         // From here the timer can't find the op: what it took is queued already.
         let mut accum = self.open.ops().remove(op_id).unwrap_or_default();
 
-        // Flush the waiting tail BEFORE finalize so the writer commits every
-        // record before it counts rows (messages are processed in FIFO order).
+        // The waiting tail goes BEFORE finalize: the writer works in order, so it has every row to count.
         self.open.send(op_id, accum.waiting.take());
 
-        // A driver's note wins over the per-kind rule: it saw something the item
-        // rows can't express (a directory merge, a conflict resolved after the
-        // rows were written).
+        // A driver's note wins over the per-kind rule: it saw something the item rows can't express
+        // (a directory merge, a conflict resolved after the rows were written).
         let (state, reason) = match accum.noted_not_rollbackable {
             Some(noted) => (RollbackState::NotRollbackable, Some(noted)),
             None => compute_eligibility(inputs.kind, accum.any_overwrote, inputs.archive_subkind, inputs.net_new),
         };
+        accum.write_originals_left(&self.open.writer, op_id, state);
         // Every row is on its way to the writer by now, the ones of the folders it made too.
         let (state, reason) = match accum.own_rollback.take() {
             Some(own) => own_rollback::settle(&self.open.writer, op_id, own, (state, reason)),

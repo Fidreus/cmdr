@@ -114,10 +114,10 @@ impl Moved {
     }
 
     /// The next undo keeps both files, never tried a removal, and says why.
-    async fn assert_kept_by_the_next_undo(&self, what: &str) {
+    async fn assert_kept_by_the_next_undo(&self, why: SkipReason, what: &str) {
         let tries = self.held.tries_at("/moved/a.jpg");
         let report = self.again().await;
-        assert_eq!(reasons(&report), [SkipReason::BothKept], "{what}: {report:?}");
+        assert_eq!(reasons(&report), [why], "{what}: {report:?}");
         assert_eq!(report.final_state, RollbackState::PartiallyRolledBack, "{what}");
         assert!(exists(&self.home, "/home/a.jpg").await, "{what}");
         assert!(exists(&self.there, "/moved/a.jpg").await, "{what}");
@@ -269,7 +269,7 @@ async fn a_home_copy_that_changed_since_keeps_both() {
                 .home
                 .replace_file_from_outside(app_path!("/home/a.jpg"), bytes.to_vec(), date);
             moved
-                .assert_kept_by_the_next_undo(&format!("{between:?}, {what}"))
+                .assert_kept_by_the_next_undo(SkipReason::HomeChanged, &format!("{between:?}, {what}"))
                 .await;
             assert_eq!(read(&moved.home, "/home/a.jpg").await, bytes);
         }
@@ -278,7 +278,7 @@ async fn a_home_copy_that_changed_since_keeps_both() {
         moved.home.delete(app_path!("/home/a.jpg")).await.unwrap();
         put(&moved.home, "/home/a.jpg", b"mine!").await;
         moved
-            .assert_kept_by_the_next_undo(&format!("{between:?}, another file"))
+            .assert_kept_by_the_next_undo(SkipReason::HomeChanged, &format!("{between:?}, another file"))
             .await;
     }
 }
@@ -305,7 +305,7 @@ async fn other_bytes_behind_the_same_look_keep_both() {
                 .expect("a date");
             volume.replace_file_from_outside(AppPath::from_normalized(path).unwrap(), b"mine!".to_vec(), date);
             moved
-                .assert_kept_by_the_next_undo(&format!("{between:?}, at home: {edited_at_home}"))
+                .assert_kept_by_the_next_undo(SkipReason::BothKept, &format!("{between:?}, at home: {edited_at_home}"))
                 .await;
             assert_eq!(read(volume, path).await, b"mine!");
         }
@@ -340,7 +340,9 @@ async fn a_save_while_the_bytes_are_read_keeps_both() {
     moved.held.once_opened(move || {
         there.replace_file_from_outside(app_path!("/moved/a.jpg"), b"mine!".to_vec(), MT + 60);
     });
-    moved.assert_kept_by_the_next_undo("saved while read").await;
+    moved
+        .assert_kept_by_the_next_undo(SkipReason::MovedCopyChanged, "saved while read")
+        .await;
     assert_eq!(read(&moved.there, "/moved/a.jpg").await, b"mine!");
 }
 
@@ -360,7 +362,9 @@ async fn a_moved_copy_saved_over_while_it_is_copied_home_stays() {
     assert_eq!(read(&moved.there, "/moved/a.jpg").await, b"mine!");
     assert!(moved.held.tried().is_empty(), "no removal tried");
 
-    moved.assert_kept_by_the_next_undo("saved while copied").await;
+    moved
+        .assert_kept_by_the_next_undo(SkipReason::MovedCopyChanged, "saved while copied")
+        .await;
 }
 
 /// ❗ A place that can't say how big the moved copy is, or when it was saved, or whose one look at
@@ -449,7 +453,9 @@ async fn a_home_disk_that_refuses_the_flush_keeps_the_moved_copy() {
     assert!(home.fault_fired(FaultyOp::FlushWrites), "{report:?}");
     assert_eq!(reasons(&report), [SkipReason::BothKept], "{report:?}");
     moved.assert_both().await;
-    moved.assert_kept_by_the_next_undo("not proven on disk").await;
+    moved
+        .assert_kept_by_the_next_undo(SkipReason::BothKept, "not proven on disk")
+        .await;
 }
 
 /// A drive with no flush to offer isn't one that refused it: the undo finishes there, as it does
@@ -569,7 +575,9 @@ async fn a_moved_copy_that_changed_since_keeps_both() {
             moved
                 .there
                 .replace_file_from_outside(app_path!("/moved/a.jpg"), bytes.to_vec(), date);
-            moved.assert_kept_by_the_next_undo(&format!("{between:?}")).await;
+            moved
+                .assert_kept_by_the_next_undo(SkipReason::MovedCopyChanged, &format!("{between:?}"))
+                .await;
             assert_eq!(read(&moved.there, "/moved/a.jpg").await, bytes);
         }
     }
@@ -599,7 +607,8 @@ async fn a_moved_copy_saved_over_between_two_tries_keeps_both() {
             )
             .await;
             let report = moved.rig.rollback("op").await;
-            assert_eq!(reasons(&report), [SkipReason::BothKept], "{undated} {saved_at}");
+            // Without a date on its row, the look the undo took is all that shows the save.
+            assert_eq!(reasons(&report), [SkipReason::MovedCopyChanged], "{undated} {saved_at}");
             assert_eq!(read(&moved.there, "/moved/a.jpg").await, b"mine!");
             assert_eq!(read(&moved.home, "/home/a.jpg").await, b"photo");
             assert_eq!(moved.held.tries_at("/moved/a.jpg"), saved_at);
@@ -626,7 +635,9 @@ async fn a_file_without_a_date_keeps_both() {
             (&moved.there, app_path!("/moved/a.jpg"))
         };
         volume.set_modified_at(path, None);
-        moved.assert_kept_by_the_next_undo(&format!("home: {home_side}")).await;
+        moved
+            .assert_kept_by_the_next_undo(SkipReason::BothKept, &format!("home: {home_side}"))
+            .await;
     }
 }
 

@@ -320,6 +320,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "Cet élément est déjà à son emplacement d’origine, et la copie déplacée est toujours là aussi. Celui à l’emplacement d’origine a changé depuis, Cmdr a donc gardé les deux. Supprimez celui dont vous n’avez pas besoin.",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "Cet élément est déjà à son emplacement d’origine, et la copie déplacée est toujours là aussi. La copie déplacée a changé depuis, Cmdr a donc gardé les deux. Supprimez celui dont vous n’avez pas besoin.",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "Cmdr n’a pas pu savoir d’après l’historique des opérations où se trouve exactement cet élément, Cmdr l’a donc laissé tel quel.",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

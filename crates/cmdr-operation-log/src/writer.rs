@@ -276,6 +276,12 @@ enum WriteMessage {
         items: DecidedItems,
         reply: mpsc::Sender<Result<bool, OperationLogStoreError>>,
     },
+    RecordOriginalsLeft {
+        op_id: OperationId,
+        left: OriginalsLeft,
+        at: i64,
+        reply: mpsc::Sender<Result<(), OperationLogStoreError>>,
+    },
     EndInterrupted {
         op_id: OperationId,
         eligibility: Option<(RollbackState, Option<NotRollbackableReason>)>,
@@ -586,6 +592,9 @@ fn apply_message(state: &mut WriterState, msg: WriteMessage) -> std::ops::Contro
         WriteMessage::RecordOwnRollback { op_id, items, reply } => {
             let _ = reply.send(own_rollback::apply(conn, &op_id, &items));
         }
+        WriteMessage::RecordOriginalsLeft { op_id, left, at, reply } => {
+            let _ = reply.send(originals_left::apply(conn, &op_id, &left, at));
+        }
         WriteMessage::BackFromPrivateName { back, reply } => private_names::apply(conn, &back, &reply),
         WriteMessage::EndInterrupted {
             op_id,
@@ -715,8 +724,11 @@ mod retract;
 use retract::{RetractedRows, apply_retract_sources};
 pub(crate) use retract::{SourceItem, SourceItems};
 
+/// The originals a move left standing though their copies landed.
+mod originals_left;
 /// What an operation's own rollback did to its rows.
 mod own_rollback;
+pub(crate) use originals_left::OriginalsLeft;
 pub(crate) use own_rollback::DecidedItems;
 
 /// Where an item is that was stuck under a batch rename's private name.

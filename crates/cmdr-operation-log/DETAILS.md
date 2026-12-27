@@ -1152,8 +1152,10 @@ because of what stands somewhere else**, and it does that only on a record's wor
   they aren't one node, **and they hold the same bytes** (`RollbackRunner::holds_the_same`, `cmdr-fs`'
   `content_compare`), after which the looks and links are checked once more. The moved copy also passes the row's own
   snapshot check first, as on any undo.
-- **Any doubt keeps both files** and says so (`SkipReason::BothKept`): a changed file on either side, a volume that
-  couldn't answer, a file without a date. A moved copy that something holds so that nobody may read it (Windows) is
+- **The tags count too**: two files of the same bytes on this computer's disks that wear different attributes both stay.
+- **Any doubt keeps both files** and says which it is: `HomeChanged` or `MovedCopyChanged` where one provably changed,
+  `BothKept` for anything that can't be told: other bytes behind the same look, a link that may join the two, a volume
+  that couldn't answer, a file without a date. A moved copy that something holds so that nobody may read it (Windows) is
   still in use, `MovedCopyInUse`.
 - **A row without a record** (written before v10, a damaged one, or the app quit between the delete and the record) is
   an occupied restore target, as ever: `RestoreTargetOccupied`, nothing deleted.
@@ -1183,6 +1185,28 @@ move between two drives has between its copy and its delete.
 Pinned by `planner_tests/came_home_tests.rs` (held once then done, either file edited, replaced, or undated, other bytes
 behind the same look, a copy nobody can check, a refused barrier, a crash or an app restart between, a row without the
 record, S3, and a refused right) and the migration tests in `src/store/`.
+
+### A move that left both files
+
+A move to another disk that stops while it removes its originals (a cancel, a failed flush, a drive that left) leaves
+some files in both places. Nothing is lost, and the original never went, so undoing it takes the COPY and keeps the
+original (David, 2026-12-26, #2547). It's the same act as above, on the same record:
+
+- **The move writes the record** (`OperationJournal::record_original_left`, `src/writer/originals_left.rs`): each
+  original still standing, as the move saw it right before it read it, on the row it's the source of. The copy's side is
+  the row's own size, date, and node. ❌ Never a look taken when the move stops: that would vouch for a save made since.
+- **An undo then finishes through `came_home.rs`**, so the copy goes only while the original is still the very file the
+  move read (node, size, and date), the copy is still what the row says, both hold the same bytes and tags, and no link
+  joins them, all looked at again right before the act.
+- **A copy on a disk whose node numbers don't last (FAT) has none on its row**, so there the size, the date, and the
+  bytes say it, with no link on the way.
+- **No record keeps both** (`RestoreTargetOccupied`): an app that quit before the move ended, or a move from before
+  this. An original that's gone by then is brought back from its copy, as ever.
+- **Only the local engine's moves.** A move through volumes writes no row for a file still in both places
+  (`volume/held_sweeps.rs::journal_what_went`), so its undo leaves both.
+
+Pinned by `crates/cmdr-operations/src/transfer/move_op/move_left_in_both_tests.rs`, a cell for each case where both
+stay, and the generated sequence that found it (`fuzzing/local/seeds_tests.rs`).
 
 ### Many files share one flush
 

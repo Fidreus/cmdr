@@ -351,9 +351,14 @@ token_enum! {
         /// The same, where the moved copy couldn't be removed for another reason (missing
         /// rights, a lost connection).
         MovedCopyStays => "moved_copy_stays",
-        /// An earlier undo brought the file home and left the moved copy. One of the two
-        /// changed since, or couldn't be checked, so both stay.
+        /// An earlier undo brought the file home and left the moved copy, or the move stopped
+        /// before the original went. Nothing shows that both are untouched, so both stay.
         BothKept => "both_kept",
+        /// The file is back in its old place, or never left it, and the moved copy is still there
+        /// too: the one in the old place changed since, so both stay.
+        HomeChanged => "home_changed",
+        /// The same, where the moved copy is the one that changed.
+        MovedCopyChanged => "moved_copy_changed",
         /// The row's stored path names no place undo can act on (relative text, a `..`
         /// name, or anything else the typed app path refuses), so the undo never touches
         /// it. No operation Cmdr journals writes one; it guards a damaged or hand-edited log.
@@ -423,7 +428,10 @@ impl SkipReason {
 
     /// Whether the file is back in its old place all the same, with its moved copy still there.
     pub fn is_home(self) -> bool {
-        matches!(self, Self::MovedCopyInUse | Self::MovedCopyStays | Self::BothKept)
+        matches!(
+            self,
+            Self::MovedCopyInUse | Self::MovedCopyStays | Self::BothKept | Self::HomeChanged | Self::MovedCopyChanged
+        )
     }
 
     /// Whether something else held the item, or its moved copy, so another try may do.

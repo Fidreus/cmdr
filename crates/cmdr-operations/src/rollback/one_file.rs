@@ -1,13 +1,15 @@
 //! Whether two paths an undo is about to tell apart lead to one file (`RollbackRunner::one_file`).
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::file_identity::{FileId, Follow, Sameness};
+use cmdr_fs::metadata::MetadataComparison;
 use cmdr_fs::rt::Runtime as Handle;
 use cmdr_fs::volume::Volume;
 
-use crate::local_disk::is_on_own_disk;
+use crate::local_disk::{compare_metadata, is_on_own_disk};
 use crate::removal::one_holds_the_other;
 
 type Place<'a> = (&'a dyn Volume, &'a AppPath);
@@ -96,4 +98,22 @@ async fn real_place((volume, path): Place<'_>, follow: Follow) -> Option<AppPath
     }
     let folder = volume.resolved_path(path.parent()?).await.known()?;
     folder.join(path.file_name()?).ok()
+}
+
+/// Whether two files of the same bytes on this computer's disks differ in their tags, or in another
+/// attribute somebody gave them. Where nothing can say (Windows, a server), they don't.
+pub(super) async fn wear_other_metadata(
+    runtime: &Handle,
+    a: (&Arc<dyn Volume>, &AppPath),
+    b: (&Arc<dyn Volume>, &AppPath),
+) -> bool {
+    let native =
+        |(volume, path): (&Arc<dyn Volume>, &AppPath)| crate::wire_paths::os_key_under(&volume.local_path()?, path);
+    let (Some(a), Some(b)) = (native(a), native(b)) else {
+        return false;
+    };
+    let compared = runtime
+        .spawn_blocking(move || compare_metadata(&a, &b, &|| false))
+        .await;
+    !matches!(compared, Ok(MetadataComparison::Same | MetadataComparison::Unknown))
 }

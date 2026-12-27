@@ -49,7 +49,13 @@ describe('treeRowStatus', () => {
   })
 
   it('says both were kept where the file is home and the moved copy stayed, never skipped', () => {
-    for (const skipReason of ['bothKept', 'movedCopyInUse', 'movedCopyStays'] as const) {
+    for (const skipReason of [
+      'bothKept',
+      'homeChanged',
+      'movedCopyChanged',
+      'movedCopyInUse',
+      'movedCopyStays',
+    ] as const) {
       expect(treeRowStatus(fileRow(1, { outcome: 'skipped', skipReason }), 'move'), skipReason).toEqual({
         word: 'Both kept',
         tone: 'skipped',
@@ -147,6 +153,8 @@ describe('the words never blame the person or reach for "error" and "failed"', (
     'movedCopyInUse',
     'movedCopyStays',
     'bothKept',
+    'homeChanged',
+    'movedCopyChanged',
     'unreadablePath',
     'targetChanged',
     'nameRefused',

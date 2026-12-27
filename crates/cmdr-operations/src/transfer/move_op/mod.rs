@@ -45,6 +45,7 @@ use cmdr_operation_log::types::SkipReason;
 mod cross_fs;
 mod dispatch;
 mod preflight;
+mod read_as;
 mod same_fs;
 mod source_sweep;
 
@@ -856,6 +857,9 @@ mod move_vanished_tests;
 mod journal_tests;
 #[cfg(test)]
 mod move_empty_folder_tests;
+/// The undo of a file a stopped move left in both places (#2547).
+#[cfg(test)]
+mod move_left_in_both_tests;
 #[cfg(test)]
 mod move_stopped_count_tests;
 

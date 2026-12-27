@@ -15,6 +15,7 @@
 
 use cmdr_fs::disk as fs;
 use cmdr_operation_log::types::OperationId;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -31,8 +32,9 @@ use super::super::named_destination::Landings;
 use super::MoveTransaction;
 use super::merge_move_directory;
 use super::move_resolved_into_place;
+use super::read_as::stamp_original;
 use super::rename_onto_free_name;
-use super::source_sweep::{LandedOriginal, SourceSweep, delete_sources_after_move, stamp_original};
+use super::source_sweep::{LandedOriginal, SourceSweep, delete_sources_after_move};
 
 use crate::conflict::{ApplyToAll, ClashOutcome, IncomingItem, note_clash_skip, resolve_conflict};
 use crate::durability::flush_created_destinations;
@@ -289,11 +291,9 @@ pub(in crate::transfer) fn move_with_staging(
                 LogPrivate::file_path(&file_info.path),
                 file_info.size
             );
-            // What the original looks like BEFORE the copy reads it, so a save
-            // that lands during the copy counts as a change too, not only one
-            // that lands after it. Phase 4 keeps any original that no longer
-            // matches.
-            let stamp = stamp_original(&file_info.path, &state.mounted_dates);
+            // What the original looks like BEFORE the copy reads it, so a save during the copy counts
+            // as a change too. Phase 4 keeps any original that no longer matches.
+            let read_as = stamp_original(&file_info.path, &state.mounted_dates);
             // Copy to staging directory instead of final destination
             let staged_before = transaction.created_files().len();
             // The tree tracks this COPY phase; the source sweep after it is a
@@ -346,7 +346,8 @@ pub(in crate::transfer) fn move_with_staging(
             if transaction.created_files().len() > staged_before {
                 landed_files.push(LandedOriginal {
                     path: file_info.path.clone(),
-                    stamp,
+                    read_as,
+                    gone: Cell::new(false),
                 });
             } else {
                 let why = match verdict {
@@ -735,6 +736,28 @@ pub(in crate::transfer) fn move_with_staging(
         apart_folders: &apart_folders,
         record: staging_record,
     };
+    // What Phase 4 may remove: exactly what this move landed. A Skip in either phase takes its
+    // original out of the ledger, so the sweep never reaches it.
+    let sweep = SourceSweep::plan(
+        sources,
+        landed_files
+            .into_iter()
+            .filter(|original| {
+                !original
+                    .path
+                    .ancestors()
+                    .any(|above| skipped_source_paths.contains_key(above))
+            })
+            .collect(),
+        &scan_result,
+        skipped_source_paths,
+    );
+    // Nobody saw the dialog's line about the extra data this drive can't store.
+    let sweep = if config.warned_of_lost_streams {
+        sweep
+    } else {
+        sweep.sparing_streams(destination)
+    };
     if let Err(failure) = flush_created_destinations(
         events,
         operation_id,
@@ -754,6 +777,7 @@ pub(in crate::transfer) fn move_with_staging(
             operation_id, failure = LogError(&failure)
         );
         retire_staging_folder(state, operation_id, staging);
+        journal::record_originals_left(state.scope(), destination, sweep.left_standing());
         state.endings.only_went(0);
         // Typed, so the user reads "Cmdr kept your originals" rather than a
         // generic failure: the errno and the path come straight from the flush,
@@ -784,6 +808,7 @@ pub(in crate::transfer) fn move_with_staging(
             LogPrivate::volume(&sides.destination.volume_name)
         );
         retire_staging_folder(state, operation_id, staging);
+        journal::record_originals_left(state.scope(), destination, sweep.left_standing());
         state.endings.only_went(0);
         let e = WriteOperationError::DeviceDisconnected {
             path: crate::wire_paths::engine_text(&sides.destination.root),
@@ -795,30 +820,9 @@ pub(in crate::transfer) fn move_with_staging(
         return Err(e);
     }
 
-    // Phase 4: Delete source files (only after the destination is durable on
-    // disk), removing exactly what this move landed. A Skip in either phase
-    // takes its original out of the ledger, so the sweep never reaches it.
-    let sweep = SourceSweep::plan(
-        sources,
-        landed_files
-            .into_iter()
-            .filter(|original| {
-                !original
-                    .path
-                    .ancestors()
-                    .any(|above| skipped_source_paths.contains_key(above))
-            })
-            .collect(),
-        &scan_result,
-        skipped_source_paths,
-    );
-    // Nobody saw the dialog's line about the extra data this drive can't store.
-    let sweep = if config.warned_of_lost_streams {
-        sweep
-    } else {
-        sweep.sparing_streams(destination)
-    };
+    // Phase 4: Delete source files (only after the destination is durable on disk).
     let delete_result = delete_sources_after_move(events, operation_id, state, sources, &sweep, &locked);
+    journal::record_originals_left(state.scope(), destination, sweep.left_standing());
 
     // Phase 5: the staging folder goes, on EVERY path out of Phase 4: Phase 3 renamed the staged
     // tree away, so it's an empty shell whichever way Phase 4 ended.

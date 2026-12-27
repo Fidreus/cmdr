@@ -15,11 +15,13 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::volume::VolumeId;
 
 use super::OwnRollback;
 use crate::rt::Instant;
-use crate::types::{NotRollbackableReason, OperationId, RowRole, SearchCoverage, SearchCoverageReason};
-use crate::writer::{JournalItem, OperationLogWriter, SourceItems};
+use crate::store::FileLook;
+use crate::types::{NotRollbackableReason, OperationId, RollbackState, RowRole, SearchCoverage, SearchCoverageReason};
+use crate::writer::{JournalItem, OperationLogWriter, OriginalsLeft, SourceItems};
 
 /// Hand an op's waiting rows to the writer once there are this many, so a huge op coalesces its
 /// inserts into batched transactions instead of one writer message per leaf.
@@ -154,6 +156,8 @@ pub(super) struct OpAccum {
     pub(super) noted_not_rollbackable: Option<NotRollbackableReason>,
     /// What the op's own rollback did ([`super::OperationJournal::record_own_rollback`]).
     pub(super) own_rollback: Option<OwnRollback>,
+    /// The originals a move left standing ([`super::OperationJournal::record_original_left`]).
+    originals_left: OriginalsLeft,
     pub(super) coverage: SearchCoverage,
     pub(super) coverage_reason: Option<SearchCoverageReason>,
     pub(super) waiting: WaitingRows,
@@ -175,11 +179,31 @@ impl Default for OpAccum {
             any_overwrote: false,
             noted_not_rollbackable: None,
             own_rollback: None,
+            originals_left: OriginalsLeft::new(),
             coverage: SearchCoverage::Full,
             coverage_reason: None,
             waiting: WaitingRows::default(),
             records_after: false,
             next_seq: 0,
+        }
+    }
+}
+
+impl OpAccum {
+    /// Notes the originals left on their rows, which are all on their way to `writer` by now. An
+    /// operation nobody can undo has no use for them.
+    pub(super) fn write_originals_left(
+        &mut self,
+        writer: &OperationLogWriter,
+        op_id: &OperationId,
+        state: RollbackState,
+    ) {
+        let left = std::mem::take(&mut self.originals_left);
+        if state == RollbackState::Rollbackable
+            && !left.is_empty()
+            && let Err(e) = writer.record_originals_left(op_id, left, crate::now_secs())
+        {
+            log::warn!(target: "operation_log", "journal originals left({op_id}) failed, so an undo keeps both files: {e}");
         }
     }
 }
@@ -252,6 +276,19 @@ impl OpenOps {
 
     pub(super) fn ops(&self) -> MutexGuard<'_, Ops> {
         self.ops.lock_ignore_poison()
+    }
+
+    /// Keeps `read_as` for the original at `source` until its operation ends.
+    pub(super) fn note_original_left(
+        &self,
+        op_id: &OperationId,
+        (volume_id, folder, name): (&VolumeId, String, String),
+        read_as: FileLook,
+    ) {
+        if let Some(accum) = self.ops().get_mut(op_id) {
+            let folders = accum.originals_left.entry(volume_id.clone()).or_default();
+            folders.entry(folder).or_default().insert(name, read_as);
+        }
     }
 
     /// The op's send-order lock ([`OpAccum::send_order`]), while it's open.

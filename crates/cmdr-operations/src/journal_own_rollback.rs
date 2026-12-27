@@ -1,13 +1,15 @@
 //! What the history hears of a rollback an operation ran on itself, as part of its cancel
-//! (`cmdr-operation-log`'s `capture/own_rollback.rs`). Called right before `write-cancelled` says
-//! the same to the person, by every place that sends one after a rollback.
+//! (`cmdr-operation-log`'s `capture/own_rollback.rs`), called right before `write-cancelled` says
+//! the same to the person, by every place that sends one after a rollback. And of the originals a
+//! move left standing.
 
 use cmdr_fs::volume::VolumeId;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_operation_log::capture::OwnRollback;
 use cmdr_operation_log::rollback::ItemResult;
+use cmdr_operation_log::store::FileLook;
 use cmdr_operation_log::types::RollbackState;
 
 use super::super::scope::OpScope;
@@ -60,4 +62,19 @@ fn record(
             .insert(name, result.on_the_original());
     }
     journal.record_own_rollback(own);
+}
+
+/// Tell the history which originals a move on this computer's disks left standing though their copies
+/// landed in `destination`, each as the move read it.
+pub(crate) fn record_originals_left<'a>(
+    scope: &OpScope,
+    destination: &Path,
+    left: impl Iterator<Item = (&'a Path, FileLook)>,
+) {
+    let Some(journal) = scope.journal() else { return };
+    for (original, read_as) in left {
+        let (folder, name) = journal_split(original);
+        let volume_id = scope.local_ids_for(original, Some(destination)).0;
+        journal.record_original_left((volume_id, folder, name), read_as);
+    }
 }

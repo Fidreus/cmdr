@@ -321,6 +321,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "Det här objektet är redan på sin ursprungliga plats, och den flyttade kopian finns också kvar. Det på den ursprungliga platsen har ändrats sedan dess, så Cmdr behöll båda. Radera den du inte behöver.",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "Det här objektet är redan på sin ursprungliga plats, och den flyttade kopian finns också kvar. Den flyttade kopian har ändrats sedan dess, så Cmdr behöll båda. Radera den du inte behöver.",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "Cmdr kunde inte se i åtgärdsloggen exakt var det här objektet ligger, så Cmdr lät det vara.",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

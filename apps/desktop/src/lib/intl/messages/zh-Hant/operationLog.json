@@ -319,6 +319,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "這個項目已經在原本的位置，移動過去的副本也還在。原本位置的那份後來有了更動，所以 Cmdr 把兩份都保留了下來。請刪除你不需要的那份。",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "這個項目已經在原本的位置，移動過去的副本也還在。移動過去的副本後來有了更動，所以 Cmdr 把兩份都保留了下來。請刪除你不需要的那份。",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "Cmdr 無法從操作記錄確定這個項目的確切位置，所以讓它維持原樣。",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

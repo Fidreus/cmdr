@@ -13,9 +13,9 @@ use crate::testing::TestOperations;
 use crate::types::{WriteOperationError, WriteSourceItemDoneEvent};
 
 /// Presses Cancel once the first original is gone.
-struct CancelsAfterTheFirstOriginal<'a> {
-    inner: CollectorEventSink,
-    engine: &'a TestOperations,
+pub(super) struct CancelsAfterTheFirstOriginal<'a> {
+    pub(super) inner: CollectorEventSink,
+    pub(super) engine: &'a TestOperations,
 }
 
 impl SinkDecorator for CancelsAfterTheFirstOriginal<'_> {
@@ -63,9 +63,9 @@ fn a_cross_fs_move_stopped_while_it_removes_the_originals_counts_and_undoes_what
         .block_on(fixture.attempt_rollback())
         .expect("it can be undone");
 
-    assert_eq!(undo.skipped, 2, "the two that never left: {undo:?}");
+    assert_eq!(undo.skipped, 0, "{undo:?}");
     for name in names {
         assert_eq!(fixture.read(&format!("src/{name}")), name, "home");
     }
-    assert_eq!(fixture.names_in("dst"), ["b.txt", "c.txt"], "their copies stay");
+    assert_eq!(fixture.names_in("dst"), Vec::<String>::new(), "no copy stays");
 }

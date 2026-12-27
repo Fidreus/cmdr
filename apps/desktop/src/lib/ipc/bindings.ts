@@ -28683,10 +28683,17 @@ export type SkipReason =
    */
   | 'movedCopyStays'
   /**
-   *  An earlier undo brought the file home and left the moved copy. One of the two
-   *  changed since, or couldn't be checked, so both stay.
+   *  An earlier undo brought the file home and left the moved copy, or the move stopped
+   *  before the original went. Nothing shows that both are untouched, so both stay.
    */
   | 'bothKept'
+  /**
+   *  The file is back in its old place, or never left it, and the moved copy is still there
+   *  too: the one in the old place changed since, so both stay.
+   */
+  | 'homeChanged'
+  /** The same, where the moved copy is the one that changed. */
+  | 'movedCopyChanged'
   /**
    *  The row's stored path names no place undo can act on (relative text, a `..`
    *  name, or anything else the typed app path refuses), so the undo never touches

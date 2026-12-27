@@ -320,6 +320,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "Mục này đã ở vị trí gốc, và bản sao đã di chuyển cũng vẫn còn ở đó. Bản ở vị trí gốc đã thay đổi kể từ đó, nên Cmdr giữ lại cả hai. Hãy xóa bản bạn không cần.",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "Mục này đã ở vị trí gốc, và bản sao đã di chuyển cũng vẫn còn ở đó. Bản sao đã di chuyển đã thay đổi kể từ đó, nên Cmdr giữ lại cả hai. Hãy xóa bản bạn không cần.",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "Cmdr không xác định được chính xác vị trí của mục này từ nhật ký thao tác, nên giữ nguyên mục này.",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

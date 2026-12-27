@@ -322,6 +322,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "Dit onderdeel staat al op zijn originele plek, en de verplaatste kopie staat er ook nog. Dat op de originele plek is sindsdien gewijzigd, dus Cmdr heeft ze allebei bewaard. Verwijder degene die je niet nodig hebt.",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "Dit onderdeel staat al op zijn originele plek, en de verplaatste kopie staat er ook nog. De verplaatste kopie is sindsdien gewijzigd, dus Cmdr heeft ze allebei bewaard. Verwijder degene die je niet nodig hebt.",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "Cmdr kon uit het bewerkingenlogboek niet precies opmaken waar dit onderdeel staat, dus heeft het dit ongemoeid gelaten.",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

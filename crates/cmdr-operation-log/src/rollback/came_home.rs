@@ -1,5 +1,6 @@
 //! Finishing a move back whose file is home already: an earlier try brought it back and then
-//! couldn't remove the moved copy (`DETAILS.md` § "A move back that's half done").
+//! couldn't remove the moved copy (`DETAILS.md` § "A move back that's half done"), or the move
+//! stopped before its original went (§ "A move that left both files").
 //!
 //! **Data-safety-critical: this is where an undo deletes one of two files.** It does so only
 //! when the row's record proves that the file at home is the one Cmdr brought back and that
@@ -12,6 +13,7 @@ use std::sync::Arc;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::{Volume, VolumeError};
 
+use super::super::store::came_home::Still;
 use super::super::store::{CameHome, FileLook, RollbackUnit};
 use super::super::types::SkipReason;
 use super::copy_links::{LinksSinceCopy, can_lead_to};
@@ -58,8 +60,8 @@ pub(super) async fn remove_moved_copy(
         }
         return delete_moved_copy(runner, moved).await;
     }
-    if !still_the_two(runner, unit, record, moved, home).await {
-        return KEEP;
+    if let Err(reason) = still_the_two(runner, unit, record, moved, home).await {
+        return ItemResult::Skipped(reason);
     }
     let Some(size) = record.moved.size else { return KEEP };
     if !on_the_spot || size <= READ_ON_THE_SPOT {
@@ -75,8 +77,8 @@ pub(super) async fn remove_moved_copy(
         }
         // Reading them can take minutes, so everything else is looked at again, right before
         // the act.
-        if !still_the_two(runner, unit, record, moved, home).await {
-            return KEEP;
+        if let Err(reason) = still_the_two(runner, unit, record, moved, home).await {
+            return ItemResult::Skipped(reason);
         }
     }
     delete_moved_copy(runner, moved).await
@@ -116,7 +118,7 @@ async fn still_the_two_links(record: &CameHome, moved: End<'_>, home: End<'_>) -
     let live_home = FileLook::at_link(home.volume.as_ref(), home.path).await;
     let two_nodes =
         live_moved.identity.is_some() && live_home.identity.is_some() && live_moved.identity != live_home.identity;
-    same_place && two_nodes && record.moved.is_still(&live_moved) && record.home.is_still(&live_home)
+    same_place && two_nodes && record.moved.is_still_link(&live_moved) && record.home.is_still_link(&live_home)
 }
 
 /// The verdict on a file that's home while its moved copy stayed, remembered in `last_try` so that
@@ -130,34 +132,26 @@ pub(super) fn home_with_its_copy(last_try: &mut LastTry, half: &HalfMoved) -> It
     ItemResult::Skipped(half.refused.as_ref().map_or(SkipReason::BothKept, moved_copy_stays))
 }
 
-/// Whether `moved` and `home` are the two files `record` left, unchanged as far as their looks
-/// tell, and not one file under two names.
+/// `Ok` while `moved` and `home` are the two files `record` left, unchanged as far as their looks
+/// tell, and not one file under two names; else why both stay.
 async fn still_the_two(
     runner: &dyn RollbackRunner,
     unit: &RollbackUnit,
     record: &CameHome,
     moved: End<'_>,
     home: End<'_>,
-) -> bool {
-    // A copy is as long as what it was read from.
-    if record.home.size != record.moved.size {
-        return false;
-    }
+) -> Result<(), SkipReason> {
+    const KEEP: Result<(), SkipReason> = Err(SkipReason::BothKept);
     // A link made since could show one file at both places. One made in the very second the
     // file came home can't be told from an older one, so it counts as newer.
     let mut links = LinksSinceCopy::new(record.at - 1);
+    let copy_is_known = unit.dest_identity.is_some() || record.moved.identity.is_some();
     if links
-        .keep_the_ends_apart(
-            runner,
-            home.volume.as_ref(),
-            moved.volume.as_ref(),
-            unit,
-            unit.dest_identity.is_some() || record.moved.identity.is_some(),
-        )
+        .keep_the_ends_apart(runner, home.volume.as_ref(), moved.volume.as_ref(), unit, copy_is_known)
         .await
         .is_err()
     {
-        return false;
+        return KEEP;
     }
     // ❗ Where a file has no node to know it by, its path may lead to the other one by now.
     for (end, look, other) in [(home, &record.home, moved), (moved, &record.moved, home)] {
@@ -167,14 +161,31 @@ async fn still_the_two(
                 .await
                 .is_err()
         {
-            return false;
+            return KEEP;
         }
     }
     // The looks come last, right before the act.
     let live_moved = moved.look().await;
     let live_home = home.look().await;
-    let one_node = live_home.identity.is_some() && live_home.identity == live_moved.identity;
-    record.moved.is_still(&live_moved) && record.home.is_still(&live_home) && !one_node
+    if live_home.identity.is_some() && live_home.identity == live_moved.identity {
+        return KEEP;
+    }
+    // A row names no node on a disk whose numbers don't last (FAT), though the volume gives one.
+    // Then the size, the date, and the bytes say it, as for any undo there.
+    let live_moved = match record.moved.identity {
+        Some(_) => live_moved,
+        None => FileLook {
+            identity: None,
+            ..live_moved
+        },
+    };
+    match (record.home.compare(&live_home), record.moved.compare(&live_moved)) {
+        // A copy is as long as what it was read from.
+        (Still::TheSame, Still::TheSame) if record.home.size == record.moved.size => Ok(()),
+        (Still::Changed, _) => Err(SkipReason::HomeChanged),
+        (_, Still::Changed) => Err(SkipReason::MovedCopyChanged),
+        _ => KEEP,
+    }
 }
 
 /// Why the moved copy is still there though the file is home: held by something else, or

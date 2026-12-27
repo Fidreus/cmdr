@@ -213,6 +213,9 @@ seeds! {
         led_nowhere(vec![cancelled(transfer(Move, (B, 11, 0b11), (A, 1), Skip), Cancel::Keep(24))]) => ["cancelled"];
     a_staged_move_stopped_while_it_removes_its_originals_keeps_the_rest:
         led_nowhere(vec![cancelled(transfer(Move, (B, 11, 0b11), (A, 1), Skip), Cancel::Keep(29))]) => ["cancelled"];
+    // #2547, as the hunt found it: a link and a file, each left in both places.
+    a_staged_move_stopped_while_it_removes_its_originals_undoes_whole:
+        Program::from_hex("203982d14813010b0200100100") => ["cancelled", "undone"];
     // #2453: the count ends it, before the engine has anything of its own to say.
     a_staged_move_cancelled_while_it_counts_says_so:
         led_nowhere(vec![cancelled(transfer(Move, (B, 11, 0b1), (A, ROOT), Skip), Cancel::RollBack(0))]) => ["cancelled"];

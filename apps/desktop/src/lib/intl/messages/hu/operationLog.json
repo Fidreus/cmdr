@@ -320,6 +320,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "Ez már az eredeti helyén van, és az áthelyezett másolat is megmaradt. Az eredeti helyen lévő azóta megváltozott, ezért a Cmdr mindkettőt megtartotta. Töröld azt, amelyikre nincs szükséged.",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "Ez már az eredeti helyén van, és az áthelyezett másolat is megmaradt. Az áthelyezett másolat azóta megváltozott, ezért a Cmdr mindkettőt megtartotta. Töröld azt, amelyikre nincs szükséged.",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "A Cmdr a műveletnaplóból nem tudta pontosan megállapítani, hol van ez az elem, ezért nem nyúlt hozzá.",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

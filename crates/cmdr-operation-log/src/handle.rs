@@ -20,6 +20,7 @@ use super::interrupted::end_interrupted_on_open;
 use super::recording::Recording;
 use super::retention::{self, RetentionLimitsSource};
 use super::rollback::reconcile_rolling_back_on_open;
+use super::store::FileLook;
 use super::store::{OperationLogStore, OperationLogStoreError};
 use super::tree::status::BackfillRegistry;
 use super::types::{NotRollbackableReason, OperationId, SearchCoverage, SearchCoverageReason};
@@ -303,6 +304,14 @@ impl OpJournal {
     pub fn record_own_rollback(&self, own: OwnRollback) {
         if let Some(journal) = &self.journal {
             journal.record_own_rollback(&self.op_id, own);
+        }
+    }
+
+    /// Hear that a move left an original standing though its copy landed
+    /// ([`OperationJournal::record_original_left`]).
+    pub fn record_original_left(&self, source: (&VolumeId, String, String), read_as: FileLook) {
+        if let Some(journal) = &self.journal {
+            journal.record_original_left(&self.op_id, source, read_as);
         }
     }
 

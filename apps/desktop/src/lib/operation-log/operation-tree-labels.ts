@@ -71,9 +71,18 @@ function rolledBackWord(kind: OpKind): string {
   }
 }
 
+/** The reasons that leave a moved file in both places. */
+const IN_BOTH_PLACES: ReadonlySet<SkipReason> = new Set<SkipReason>([
+  'movedCopyInUse',
+  'movedCopyStays',
+  'bothKept',
+  'homeChanged',
+  'movedCopyChanged',
+])
+
 /** A held-back row's word. "Skipped" would hide that the file is home where only its moved copy stayed. */
 function skippedWord(reason: SkipReason | null): string {
-  const isHome = reason === 'bothKept' || reason === 'movedCopyInUse' || reason === 'movedCopyStays'
+  const isHome = reason !== null && IN_BOTH_PLACES.has(reason)
   return tString(isHome ? 'operationLog.tree.statusBothKept' : 'operationLog.tree.statusSkipped')
 }
 
@@ -185,6 +194,8 @@ const SKIP_REASON_NOTICES: Record<SkipReason, MessageKey> = {
   movedCopyInUse: 'operationLog.skipReason.movedCopyInUse',
   movedCopyStays: 'operationLog.skipReason.movedCopyStays',
   bothKept: 'operationLog.skipReason.bothKept',
+  homeChanged: 'operationLog.skipReason.homeChanged',
+  movedCopyChanged: 'operationLog.skipReason.movedCopyChanged',
   unreadablePath: 'operationLog.skipReason.unreadablePath',
   targetChanged: 'operationLog.skipReason.targetChanged',
   nameRefused: 'operationLog.skipReason.nameRefused',

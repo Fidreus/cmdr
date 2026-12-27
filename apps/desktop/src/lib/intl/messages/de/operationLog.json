@@ -323,6 +323,14 @@
   "@operationLog.skipReason.bothKept": {
     "sourceHash": "7afd3cf"
   },
+  "operationLog.skipReason.homeChanged": "Das Objekt liegt schon am ursprünglichen Ort, und die bewegte Kopie ist auch noch da. Das am ursprünglichen Ort hat sich seitdem geändert, deshalb hat Cmdr beide behalten. Lösche das, was du nicht brauchst.",
+  "@operationLog.skipReason.homeChanged": {
+    "sourceHash": "b8a35ec"
+  },
+  "operationLog.skipReason.movedCopyChanged": "Das Objekt liegt schon am ursprünglichen Ort, und die bewegte Kopie ist auch noch da. Die bewegte Kopie hat sich seitdem geändert, deshalb hat Cmdr beide behalten. Lösche das, was du nicht brauchst.",
+  "@operationLog.skipReason.movedCopyChanged": {
+    "sourceHash": "9de1a30"
+  },
   "operationLog.skipReason.unreadablePath": "Cmdr konnte aus dem Vorgangsprotokoll nicht genau erkennen, wo sich dieses Objekt befindet, und hat es deshalb unverändert gelassen.",
   "@operationLog.skipReason.unreadablePath": {
     "sourceHash": "9fc06ef"

@@ -451,6 +451,10 @@ files and aren't asked about: they go only once they're empty, and an emptied on
 original still in place. Pinned by
 `move_source_sweep_tests.rs::{a_cancel_inside_a_folder_stops_at_the_next_file, a_file_saved_while_the_sweep_waited_inside_its_folder_stays}`.
 
+**What the sweep left standing goes into the history** (`SourceSweep::left_standing`, `journal::record_originals_left`),
+each original as Phase 2 stamped it, on every way out from the flush on, so an undo can take the copy and keep the
+original: `crates/cmdr-operation-log/DETAILS.md` § "A move that left both files".
+
 **The cross-FS source sweep deletes a LEDGER, never a tree** (`move_op/source_sweep.rs`). Phase 2 records every source
 file it actually staged; Phase 4 removes exactly that list, then the scanned directories under each source, deepest
 first, each with `fs::remove_dir`. A landed file or link goes through `local_disk::remove_leaf`, so a link goes as the
@@ -473,22 +477,22 @@ they are not reported as news. Anything else still standing **appeared during th
 hands `AppearedDuringMove { item_count, changed_count, folder_name, folder_count }` to the completion event, which the
 frontend words. The operation still completes as a success.
 
-An original **saved over after its copy started** stays too. Phase 2 stamps each file
-(`source_sweep.rs::stamp_original`: size, mtime, and `(dev, ino)`, via `symlink_metadata`; on a mounted share after an
-open that settles the date, `../mounted_dates.rs`) right BEFORE `copy_single_item` reads it, so a write that lands
-during the copy counts as well as one after it, and the stamp rides the ledger as `LandedOriginal`. The sweep stats each
-original again just before its `remove_file`; any difference, a stamp that couldn't be taken, or a drive that gives no
-date (`unproven_count`) keeps the file, and its directories stay through their own `ENOTEMPTY`. The count goes out as
-`changed_count`, named by the folder holding it (a folder source's own name, a file source's parent's). Without it an
-app saving into the source between the copy and the sweep (the whole rest of the copy, plus the flush) lost that save:
-the destination held what the copy read and the delete took the only copy of the new bytes. **Decision/Why an mtime
-here**: the in-flight ledgers refuse one (§ "What the in-flight ledgers record") because a destination filesystem can
-store a coarser clock than the source, but this compares the SAME file on the SAME filesystem twice, so truncation hits
-both stats alike and can't invent a change. A same-size save inside one coarse tick is the gap mtime can't see, which is
-what the node covers for rename-into-place saves. The remaining window is the two syscalls between the recheck and the
-unlink; POSIX has no compare-and-unlink. Pinned by `move_source_drift_tests.rs`. The cross-volume engine follows the
-same ledger rule with a listing-based stamp, and the two share the tally (`left_in_source.rs`): `volume/DETAILS.md` §
-"Cross-volume move source-delete removes a LEDGER".
+An original **saved over after its copy started** stays too. Phase 2 stamps each file (`read_as.rs::stamp_original`:
+size, mtime, and `(dev, ino)`, via `symlink_metadata`; on a mounted share after an open that settles the date,
+`../mounted_dates.rs`) right BEFORE `copy_single_item` reads it, so a write that lands during the copy counts as well as
+one after it, and the stamp rides the ledger as `LandedOriginal`. The sweep stats each original again just before its
+`remove_file`; any difference, a stamp that couldn't be taken, or a drive that gives no date (`unproven_count`) keeps
+the file, and its directories stay through their own `ENOTEMPTY`. The count goes out as `changed_count`, named by the
+folder holding it (a folder source's own name, a file source's parent's). Without it an app saving into the source
+between the copy and the sweep (the whole rest of the copy, plus the flush) lost that save: the destination held what
+the copy read and the delete took the only copy of the new bytes. **Decision/Why an mtime here**: the in-flight ledgers
+refuse one (§ "What the in-flight ledgers record") because a destination filesystem can store a coarser clock than the
+source, but this compares the SAME file on the SAME filesystem twice, so truncation hits both stats alike and can't
+invent a change. A same-size save inside one coarse tick is the gap mtime can't see, which is what the node covers for
+rename-into-place saves. The remaining window is the two syscalls between the recheck and the unlink; POSIX has no
+compare-and-unlink. Pinned by `move_source_drift_tests.rs`. The cross-volume engine follows the same ledger rule with a
+listing-based stamp, and the two share the tally (`left_in_source.rs`): `volume/DETAILS.md` § "Cross-volume move
+source-delete removes a LEDGER".
 
 A source that survives the sweep, for any of these reasons, ends on `SourceItemOutcome::Skipped` with
 `source_removed: false`, read off `symlink_metadata` after the sweep rather than off what the sweep intended —

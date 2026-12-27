@@ -567,6 +567,8 @@ const SKIP_REASON_KEYS: Record<SkipReason, { named: MessageKey; counted: Message
   movedCopyInUse: BOTH_NAMES,
   movedCopyStays: BOTH_NAMES,
   bothKept: BOTH_NAMES,
+  homeChanged: BOTH_NAMES,
+  movedCopyChanged: BOTH_NAMES,
   // Only a REMOVAL meets a lock it can't clear, and a rename's undo renames back.
   locked: null,
   // Only undoing a copy or a compress checks an original, and a rename's undo renames back.

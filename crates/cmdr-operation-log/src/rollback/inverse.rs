@@ -278,17 +278,23 @@ async fn restore_move(
         Err(VolumeError::NotFound(_)) => return gone_from_where_it_landed(sides).await,
         Err(e) => return ItemResult::Skipped(SkipReason::of_refusal(&e)),
     };
-    // An earlier try brought the file home and couldn't remove this copy. With nothing at home
+    // An earlier try brought the file home and couldn't remove this copy, or the move stopped before
+    // its original went. With nothing at home
     // any more, this copy is the only one left, so the whole move runs again.
     if let Some(record) = last_try.came_home.or(unit.came_home)
         && !matches!(to_volume.get_metadata(to_app).await, Err(VolumeError::NotFound(_)))
     {
         let [moved, home] = [(&from_volume, from_app), (&to_volume, to_app)].map(|(volume, path)| End { volume, path });
-        let unchanged = landed_node_holds(&*from_volume, from_app, unit).await.is_ok()
-            && verify_snapshot(unit.size, unit.mtime, from_entry.size, from_entry.modified_at)
-                == SnapshotVerdict::Match;
-        if !unchanged {
-            return ItemResult::Skipped(SkipReason::BothKept);
+        let node = landed_node_holds(&*from_volume, from_app, unit).await;
+        match (
+            node,
+            verify_snapshot(unit.size, unit.mtime, from_entry.size, from_entry.modified_at),
+        ) {
+            (Ok(()), SnapshotVerdict::Match) => {}
+            (Err(SkipReason::Drift), _) | (Ok(()), SnapshotVerdict::Drift) => {
+                return ItemResult::Skipped(SkipReason::MovedCopyChanged);
+            }
+            _ => return ItemResult::Skipped(SkipReason::BothKept),
         }
         // A record of this very try's own round: the retry comes right behind the copy home.
         let on_the_spot = last_try.came_home.is_some();
