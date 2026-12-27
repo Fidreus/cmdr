@@ -25,9 +25,9 @@ paths. `remote-edit-open-ended` brings the result, with the editor's own `Editor
   copies of one file would conflict with each other.
 - **A file opened again** (`Msg::Open`) has its copy checked, then asks the server, only if the copy is clean. ❗ Clean
   means no edit is known (`has_unsent`), ❌ not `may_have_unsent`: every touch from the last second would count, and a
-  question about another file touches this one. A newer version is fetched, then
-  the app starts; with an unsent edit, a conflict, or no answer, the copy opens as it is. Opening a dormant copy, or a
-  refreshed one, starts a new operation log entry with an original of its own, so its undo goes back to what was opened now.
+  question about another file touches this one. A newer version is fetched, then the app starts; with an unsent edit, a
+  conflict, or no answer, the copy opens as it is. Opening a dormant copy, or a refreshed one, starts a new operation log
+  entry with an original of its own, so its undo goes back to what was opened now.
 - **Every other place other apps can't reach** (§ "Places", and inside an archive Cmdr can't write) answers
   `NotOnThisMac` as before.
 - **One spelling per file**: `server_file` takes the volume's `listing_path`, since a phone's rows over MTP read
