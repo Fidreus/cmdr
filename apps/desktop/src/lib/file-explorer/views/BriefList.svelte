@@ -6,10 +6,9 @@
     import type { FileIndexState, FolderCoverage, MenuAnchor } from '#lib/tauri-commands/index.js'
     import { calculateVirtualWindowVariable, getScrollToPositionVariable } from './virtual-scroll'
     import { handleNavigationShortcut } from '../navigation/keyboard-shortcuts'
-    import { blocksClickToRename, rowSelectPayload } from './row-click'
-    import { rightButtonDrags, startSelectionDragTracking, type DragFileInfo } from '../drag/drag-drop'
-    import { collectFileInfos, planRowMouseDown } from './full-list-mouse'
-    import { lowestIndex } from '../selection/first-selected-index'
+    import { rowSelectPayload } from './row-click'
+    import { rightButtonDrags, startSelectionDragTracking } from '../drag/drag-drop'
+    import { planRowMouseDown } from './full-list-mouse'
     import type { SelectionReader } from '../selection/index-selection.svelte'
     import type { PressedPane } from '../pane/listing/pressed-rows'
     import {
@@ -27,23 +26,9 @@
     import InlineRenameEditor from '../rename/InlineRenameEditor.svelte'
     import RenameOverlay from '../rename/RenameOverlay.svelte'
     import { renameEditorRow } from '../rename/rename-mount'
-    import {
-        getImageIndexBadge,
-        getFolderCoverageBadge,
-        createParentEntry,
-        createRowKeys,
-        getEntryAt as getEntryAtUtil,
-        indexOfEntry as indexOfEntryUtil,
-        fetchVisibleRange as fetchVisibleRangeUtil,
-        calculateFetchRange,
-        isRangeCached,
-        shouldResetCache,
-        refetchIconsForEntries,
-        updateIndexSizesInPlace,
-        applyFolderSizes,
-        rowBadgeFor,
-        type DirStats,
-    } from './file-list-utils'
+    import { getImageIndexBadge, getFolderCoverageBadge, rowBadgeFor } from './file-list-utils'
+    import { createBriefListCache } from './brief-list-cache.svelte'
+    import { buildDirTooltip, buildNameTooltip } from './brief-list-tooltips'
     import { fileRowAttributes, fileRowName, renderedCursorRow } from './file-row-a11y'
     import { tagsCellParts, tagsCellVisibleText } from './tags-cell'
     import { createListFocus } from './list-focus.svelte'
@@ -54,14 +39,7 @@
         clampColumnWidths,
         provisionalColumnWidth,
     } from './brief-column-widths.svelte'
-    import { getDirStatsBatch } from '#lib/tauri-commands/index.js'
-    import {
-        buildDirSizeTooltip,
-        isDirSizeUpdating,
-        isHiddenRowDimmed,
-        wordResticSnapshot,
-        rowDescription,
-    } from './full-list-utils'
+    import { isDirSizeUpdating, isHiddenRowDimmed } from './full-list-utils'
     import {
         getRowHeight,
         getSizeMismatchWarning,
@@ -73,10 +51,8 @@
     import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
     import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
     import { getSetting } from '#lib/settings/settings-store.js'
-    import { formatNumber } from '../selection/selection-info-utils'
     import { isVolumeAggregating, getWalkedGround } from '#lib/indexing/index-state.svelte.js'
     import { isPathAffectedByWalk } from '#lib/indexing/walked-ground.js'
-    import { noteRenderedFolderSizes } from '#lib/indexing/first-size-timing.js'
     import { isRestricted } from '#lib/stores/restricted-paths-store.svelte.js'
     import { restrictedFolderTooltip } from '#lib/system-strings.svelte.js'
     import StatusGlyph from '#lib/ui/StatusGlyph.svelte'
@@ -90,13 +66,12 @@
     const ARCHIVED_FILE_LABEL = $derived(tString('fileExplorer.archivedFile.label'))
     const ARCHIVED_FILE_TOOLTIP = $derived(tString('fileExplorer.archivedFile.tooltip'))
     import { iconCacheCleared } from '#lib/icon-cache.js'
-    import { escapeHtml, tooltip } from '#lib/tooltip/tooltip.js'
+    import { tooltip } from '#lib/tooltip/tooltip.js'
     import { shownName } from '#lib/path/escape.js'
     import type { RenameState, RenameSessionId } from '../rename/rename-state.svelte'
     import type { RenameStepDirection } from '../rename/rename-step'
-    import { formatByteSizeTiered } from '#lib/units/index.js'
     import type { ListWords } from './list-words'
-    import { cursorRowCount, trailingRowIndex, trailingRowWithin, widenTrailingColumn, type TrailingRow } from './trailing-row'
+    import { cursorRowCount, trailingRowIndex, widenTrailingColumn, type TrailingRow } from './trailing-row'
     import TrailingActionRow from './TrailingActionRow.svelte'
     import { createRowActivation } from './row-activation'
     import { sortFallbackNote } from '../pane/sorting/sort-fallback'
@@ -262,29 +237,6 @@
         return column === sortBy ? sortFallback : undefined
     }
 
-    // ==== Cached entries (prefetch buffer) ====
-    let cachedEntries = $state<FileEntry[]>([])
-    let cachedRange = $state({ start: 0, end: 0 })
-    let isFetching = $state(false)
-    let fetchEpoch = 0
-    // The epoch `cachedEntries` was fetched in. After a cold context change the old
-    // rows stay painted until the forced fetch lands, but they no longer match the
-    // indices, so lookups must not hand them out as the entry under the cursor.
-    let cachedEntriesEpoch = 0
-    // The listing and `..` row `cachedEntries` were fetched under. Rows retained from
-    // another listing paint under their own `..`: the new one can be one of the old
-    // rows (`/a` → `/a/b/c` makes it `/a/b`), a duplicate key in the keyed `#each`.
-    let cachedEntriesListingId = ''
-    let cachedEntriesParentRow = { hasParent: false, parentPath: '' }
-    let forceFetchAfterCurrent = false
-
-    /** The cached rows that are safe to act on: none while retained rows await replacement. */
-    function actionableEntries(): FileEntry[] {
-        return cachedEntriesEpoch === fetchEpoch ? cachedEntries : []
-    }
-    // Recursive stats for the CURRENT directory (shown on the ".." row so that space isn't wasted).
-    let parentDirStats = $state<DirStats | null>(null)
-
     // What this pane's drive is having walked right now, plus its aggregation.
     // Both are per-volume, so another drive's work never lights up these rows.
     const walkedGround = $derived(getWalkedGround(volumeId))
@@ -427,155 +379,51 @@
         calculateVirtualWindowVariable(prefixSums, bufferColumns, usableWidth, scrollLeft, totalColumns),
     )
 
+    /**
+     * The prefetch buffer: which entries this view currently holds, plus the rules keeping
+     * them in step with the backend listing (`brief-list-cache.svelte.ts`).
+     */
+    const cache = createBriefListCache({
+        listingId: () => listingId,
+        volumeId: () => volumeId,
+        totalCount: () => totalCount,
+        includeHidden: () => includeHidden,
+        hasParent: () => hasParent,
+        parentPath: () => parentPath,
+        currentPath: () => currentPath,
+        cacheGeneration: () => cacheGeneration,
+        softRefreshTick: () => softRefreshTick,
+        columnWindow: () => virtualWindow,
+        itemsPerColumn: () => itemsPerColumn,
+        trailingIndex: () => trailingIndex,
+        onSyncStatusRequest: () => onSyncStatusRequest,
+        onIndexStatusRequest: () => onIndexStatusRequest,
+        onFolderCoverageRequest: () => onFolderCoverageRequest,
+        wantsTags: () => wantsTags,
+    })
+
     // Get entry at global index (handling ".." entry)
     export function getEntryAt(globalIndex: number): FileEntry | undefined {
-        return getEntryAtUtil(
-            globalIndex,
-            hasParent,
-            parentPath,
-            actionableEntries(),
-            cachedRange,
-            parentDirStats ?? undefined,
-        )
+        return cache.getEntryAt(globalIndex)
     }
 
     /** The UI index of a loaded row, or `undefined` when it isn't in the window. */
     export function indexOfEntry(path: string): number | undefined {
-        return indexOfEntryUtil(path, hasParent, actionableEntries(), cachedRange, cursorIndex)
+        return cache.indexOfEntry(path, cursorIndex)
     }
 
     /** Updates index size fields on cached directory entries AND on the ".." row. */
     export function refreshIndexSizes(): void {
-        if (cachedEntries.length === 0 && !hasParent) return
-        void updateIndexSizesInPlace(cachedEntries, hasParent ? currentPath : undefined).then((stats) => {
-            parentDirStats = stats
-            noteRenderedFolderSizes(cachedEntries, volumeId)
-        })
+        cache.refreshIndexSizes()
     }
 
     /** Applies a pushed index-size change to the cached rows and the ".." row (no IPC). */
     export function applyIndexSizes(change: ListingIndexSizesChanged): void {
-        if (change.full) {
-            refreshIndexSizes()
-            return
-        }
-        applyFolderSizes(cachedEntries, change.folders)
-        if (change.currentDirChanged && hasParent) parentDirStats = change.currentDir
-        noteRenderedFolderSizes(cachedEntries, volumeId)
-    }
-
-    // Fetch entries for the visible range.
-    // `force=true` skips the "already cached" short-circuit; used when the
-    // backing listing changed (file watcher diff) and the cached entries are
-    // stale even though the range indices may still match.
-    async function fetchVisibleRange(force = false) {
-        if (!listingId) return
-        if (isFetching) {
-            if (force) forceFetchAfterCurrent = true
-            return
-        }
-        const capturedEpoch = fetchEpoch
-        const capturedListingId = listingId
-        const capturedParentRow = { hasParent, parentPath }
-
-        // Calculate which backend indices we need (convert column range to item range)
-        const startCol = virtualWindow.startIndex
-        const endCol = virtualWindow.endIndex
-        const startItem = startCol * itemsPerColumn
-        const endItem = Math.min(endCol * itemsPerColumn, totalCount)
-
-        // Check if range is already cached BEFORE setting isFetching
-        // This prevents blocking subsequent fetches when data is already available
-        const { fetchStart, fetchEnd } = calculateFetchRange({ startItem, endItem, hasParent, totalCount })
-        if (!force && isRangeCached(fetchStart, fetchEnd, cachedRange)) {
-            return // Already cached
-        }
-
-        isFetching = true
-        try {
-            const result = await fetchVisibleRangeUtil({
-                listingId,
-                startItem,
-                endItem,
-                hasParent,
-                totalCount,
-                includeHidden,
-                cachedRange,
-                onSyncStatusRequest,
-                onIndexStatusRequest,
-                onFolderCoverageRequest,
-                wantsTags,
-                force,
-            })
-            if (result && capturedEpoch === fetchEpoch && capturedListingId === listingId) {
-                cachedEntries = result.entries
-                cachedRange = result.range
-                cachedEntriesEpoch = capturedEpoch
-                cachedEntriesListingId = capturedListingId
-                cachedEntriesParentRow = capturedParentRow
-                noteRenderedFolderSizes(cachedEntries, volumeId)
-            }
-        } catch {
-            // Never leave rows from another listing under the current breadcrumb.
-            if (force && capturedEpoch === fetchEpoch && capturedListingId === listingId) {
-                cachedEntries = []
-                cachedRange = { start: 0, end: 0 }
-                cachedEntriesEpoch = capturedEpoch
-            }
-        } finally {
-            isFetching = false
-            if (forceFetchAfterCurrent) {
-                forceFetchAfterCurrent = false
-                void fetchVisibleRange(true)
-            }
-        }
+        cache.applyIndexSizes(change)
     }
 
     // Get visible columns with files
-    // Note: We read cachedEntries/cachedRange here to establish reactive dependency
-    const visibleColumns = $derived.by(() => {
-        // MUST read reactive state to establish dependency tracking
-        // Create local copies so the derived re-runs when these change
-        const entries = [...cachedEntries] // Spread to read all elements
-        const rangeStart = cachedRange.start
-        const rangeEnd = cachedRange.end
-        const live = { hasParent, parentPath }
-        const retained = entries.length > 0 && cachedEntriesListingId !== listingId
-        const parentRow = retained ? cachedEntriesParentRow : live
-
-        const columns: {
-            columnIndex: number
-            files: { key: string; file: FileEntry; globalIndex: number }[]
-            /** The trailing row's index when this column draws it, else `null`. */
-            trailingAt: number | null
-        }[] = []
-        for (let col = virtualWindow.startIndex; col < virtualWindow.endIndex; col++) {
-            const startFileIndex = col * itemsPerColumn
-            const endFileIndex = Math.min(startFileIndex + itemsPerColumn, totalCount)
-            const columnFiles: { key: string; file: FileEntry; globalIndex: number }[] = []
-            const keyOf = createRowKeys()
-            for (let i = startFileIndex; i < endFileIndex; i++) {
-                // Inline getEntryAt logic to use local variables
-                let entry: FileEntry | undefined
-                if (parentRow.hasParent && i === 0) {
-                    entry = createParentEntry(parentRow.parentPath, parentDirStats ?? undefined)
-                } else {
-                    const backendIndex = parentRow.hasParent ? i - 1 : i
-                    if (backendIndex >= rangeStart && backendIndex < rangeEnd) {
-                        entry = entries[backendIndex - rangeStart]
-                    }
-                }
-                if (entry) {
-                    columnFiles.push({ key: keyOf(entry.path), file: entry, globalIndex: i })
-                }
-            }
-            const trailingAt = trailingRowWithin(trailingIndex, startFileIndex, startFileIndex + itemsPerColumn)
-            if (columnFiles.length > 0 || trailingAt !== null) {
-                columns.push({ columnIndex: col, files: columnFiles, trailingAt })
-            }
-        }
-        return columns
-    })
+    const visibleColumns = $derived.by(() => cache.windowColumns())
 
     /** The row whose name the rename field is editing. */
     const renamingRow = $derived(
@@ -661,20 +509,7 @@
         cancelClickToRename()
         if (!scrollContainer) return
         scrollLeft = scrollContainer.scrollLeft
-        void fetchVisibleRange()
-    }
-
-    // Click-to-rename: if clicking the entry already under the cursor (no modifiers),
-    // start a timer that activates rename after 800ms. Drag tracking still runs in
-    // `handleMouseDown` so the cursor item remains draggable; crossing the drag
-    // threshold cancels the rename timer.
-    function maybeStartClickToRename(event: MouseEvent, index: number) {
-        if (index === cursorIndex && !blocksClickToRename(event) && !renameState?.active && onStartRename) {
-            startClickToRename(event, onStartRename)
-        } else {
-            // Clicking a different entry cancels any pending click-to-rename timer
-            cancelClickToRename()
-        }
+        void cache.fetch()
     }
 
     // A selection drag reads the pane LIVE when it starts (`readPressedRows`): the
@@ -687,14 +522,14 @@
         getLastSequence: () => getRowSequence?.() ?? 0,
     }
 
-    /**
-     * A right press where the right button drags (Windows): it only arms a drag, of the selection
-     * when there is one, else of the pressed row, which gets the cursor once the drag starts. A
-     * right-click without a drag stays the context menu's.
-     */
-    function handleRightPress(event: MouseEvent, index: number) {
-        if (index === trailingIndex) return
-        // Full's planner decides the payload; a right press never selects or renames there.
+    // Selects and initiates drag tracking. `planRowMouseDown` (full-list-mouse.ts, shared with
+    // Full) owns the decision and the drag payload; this only performs it.
+    function handleMouseDown(event: MouseEvent, index: number) {
+        // The trailing row only takes the cursor: no modifier selects it, and it never drags.
+        if (index === trailingIndex) {
+            if (event.button === 0) onSelect({ index })
+            return
+        }
         const plan = planRowMouseDown({
             event,
             index,
@@ -706,98 +541,42 @@
             currentPath,
             includeHidden,
             usingStaticEntries: false,
-            isRenaming: false,
-            canStartRename: false,
-            rightButtonDrags: true,
+            isRenaming: renameState?.active ?? false,
+            canStartRename: onStartRename !== undefined,
+            rightButtonDrags: rightButtonDrags(),
         })
-        if (plan.kind !== 'drag') return
+        if (plan.kind === 'ignore') return
+
+        const selectRow = () => {
+            onSelect(rowSelectPayload(event, index))
+        }
+        if (plan.kind === 'select') {
+            selectRow()
+            return
+        }
+        if (event.button === 2) {
+            // A right press only arms a drag: the row it carries gets the cursor once the drag
+            // starts, and a right-click without one stays the context menu's.
+            startSelectionDragTracking(event, plan.context, { onDragStart: selectRow, onDragInitiate })
+            return
+        }
+
+        if (plan.startClickToRename && onStartRename) startClickToRename(event, onStartRename)
+        else cancelClickToRename()
+
+        if (plan.selectNow) {
+            // Shift+click ranges, Cmd+click toggles; the drag then carries the whole
+            // selection, whichever row was pressed.
+            selectRow()
+            startSelectionDragTracking(event, plan.context, { onDragInitiate })
+            return
+        }
+        // No selection: defer selection until the drag threshold decides between a drag and a click.
         startSelectionDragTracking(event, plan.context, {
-            onDragStart: () => {
-                onSelect(rowSelectPayload(event, index))
-            },
+            onDragStart: selectRow,
+            onDragCancel: selectRow,
             onDragInitiate,
         })
-    }
-
-    // Handle file mousedown - selects and initiates drag tracking
-    function handleMouseDown(event: MouseEvent, index: number) {
-        if (event.button === 2 && rightButtonDrags()) {
-            handleRightPress(event, index)
-            return
-        }
-        if (event.button !== 0) return
-        // The trailing row only takes the cursor: no modifier selects it, and it never drags.
-        if (index === trailingIndex) {
-            onSelect({ index })
-            return
-        }
-
-        const entry = getEntryAt(index)
-        if (!entry) return
-
-        // ".." entry: just move cursor, no drag tracking
-        if (entry.name === '..') {
-            onSelect(rowSelectPayload(event, index))
-            return
-        }
-
-        maybeStartClickToRename(event, index)
-
-        const hasSelection = selectedIndices.size > 0
-
-        if (!hasSelection) {
-            // No selection: defer selection until drag threshold is crossed
-            const fileInfo: DragFileInfo = { name: entry.name, isDirectory: entry.isDirectory, iconId: entry.iconId }
-            startSelectionDragTracking(
-                event,
-                {
-                    type: 'single',
-                    path: entry.path,
-                    iconId: entry.iconId,
-                    index,
-                    sourceVolumeId: volumeId,
-                    sourcePath: currentPath,
-                    fileInfo,
-                },
-                {
-                    onDragStart: () => {
-                        onSelect(rowSelectPayload(event, index))
-                    },
-                    onDragCancel: () => {
-                        // Just do a normal select on cancel (mouseup without drag)
-                        onSelect(rowSelectPayload(event, index))
-                    },
-                    onDragInitiate,
-                },
-            )
-        } else {
-            // Has selection: move cursor immediately (Shift+click ranges, Cmd+click toggles)
-            onSelect(rowSelectPayload(event, index))
-
-            // Always drag the selection (regardless of which file clicked)
-            // Find the first selected file's icon for the drag preview
-            // A loop, ❌ never `Math.min(...selectedIndices)`: 200k selected overflows the stack.
-            const firstSelectedIndex = lowestIndex(selectedIndices)
-            const firstSelectedEntry = firstSelectedIndex === null ? undefined : getEntryAt(firstSelectedIndex)
-            const iconId = firstSelectedEntry?.iconId ?? entry.iconId
-
-            // Collect file info for the drag image (only from cached/visible entries)
-            const fileInfos = collectFileInfos(selectedIndices, getEntryAt)
-
-            startSelectionDragTracking(
-                event,
-                {
-                    type: 'selection',
-                    pane: pressedPane,
-                    includeHidden,
-                    sourceVolumeId: volumeId,
-                    sourcePath: currentPath,
-                    iconId,
-                    fileInfos,
-                },
-                { onDragInitiate },
-            )
-        }
     }
 
     // A double-click (mouse) or double tap (touch, pen) opens the row (`row-activation.ts`).
@@ -833,7 +612,7 @@
             // (scroll events may be batched or delayed by the browser)
             scrollLeft = position
             // Fetch entries for the new visible range
-            void fetchVisibleRange()
+            void cache.fetch()
         }
     }
 
@@ -853,7 +632,7 @@
         if (step.scrolled) {
             scrollContainer.scrollLeft = step.nextScrollOffset
             scrollLeft = step.nextScrollOffset
-            void fetchVisibleRange()
+            void cache.fetch()
         }
         return { active: step.active, scrolled: step.scrolled }
     }
@@ -918,11 +697,6 @@
         return undefined
     }
 
-    // Track previous values to detect actual changes
-    let prevCacheProps = { listingId: '', includeHidden: false, cacheGeneration: 0 }
-    let prevSoftTick = 0
-    let prevTotalCount = 0
-
     // Hard refresh on cold context changes (nav, sort, hidden toggle, explicit
     // refresh): invalidate widths, refetch, then atomically replace the old rows.
     // Soft refresh on totalCount or softRefreshTick changes (caused by
@@ -931,38 +705,20 @@
     // existing entries and widths visible until the new ones land — no
     // empty/first-column flicker.
     $effect(() => {
-        const currentProps = { listingId, includeHidden, cacheGeneration }
-        const currentTotal = totalCount
-        const currentTick = softRefreshTick
-        if (!listingId || containerHeight <= 0) return
-
-        if (shouldResetCache(currentProps, prevCacheProps)) {
-            fetchEpoch++
-            prevCacheProps = currentProps
-            prevTotalCount = currentTotal
-            prevSoftTick = currentTick
+        const sync = cache.syncToProps(containerHeight > 0)
+        if (sync === 'idle') return
+        if (sync === 'reset') {
             // Drop the measured widths so the new listing starts fresh. `reset` also
             // discards every response still in flight for the previous listing.
             widthsStore.reset()
             snapWidthTransition()
             widthsStore.request()
-            void fetchVisibleRange(true)
-            return
         }
-
-        if (currentTotal !== prevTotalCount || currentTick !== prevSoftTick) {
-            prevTotalCount = currentTotal
-            prevSoftTick = currentTick
-            // `force=true` bypasses the cached-range short-circuit so stale
-            // entries within an unchanged range get replaced. Column widths
-            // are refreshed by FilePane's throttled `refetchColumnWidths`
-            // call, not here, so a 10 k-file delete doesn't fire one width
-            // IPC per coalesced event.
-            void fetchVisibleRange(true)
-            return
-        }
-
-        void fetchVisibleRange()
+        // On a refresh, `force` bypasses the cached-range short-circuit so stale
+        // entries within an unchanged range get replaced. Column widths are refreshed
+        // by FilePane's throttled `refetchColumnWidths` call, not here, so a 10 k-file
+        // delete doesn't fire one width IPC per coalesced event.
+        void cache.fetch(sync === 'reset' || sync === 'refresh')
     })
 
     /**
@@ -989,27 +745,13 @@
     // Re-fetch icons when the icon cache is cleared (settings or theme change)
     $effect(() => {
         dependOn($iconCacheCleared) // Track the store value
-        // Re-fetch icons for all cached entries
-        if (cachedEntries.length > 0) {
-            refetchIconsForEntries(cachedEntries)
-        }
+        cache.refetchIcons()
     })
 
     // Fetch the current folder's recursive stats so the ".." row can show the total.
     // Re-runs when the directory changes; cleared when we're at a volume root.
     $effect(() => {
-        if (!hasParent || !currentPath) {
-            parentDirStats = null
-            return
-        }
-        dependOn(cacheGeneration)
-        void getDirStatsBatch([currentPath])
-            .then((results) => {
-                parentDirStats = results[0] ?? null
-            })
-            .catch(() => {
-                // Silently ignore -- indexing may not be initialized yet.
-            })
+        cache.syncParentDirStats()
     })
 
     // Size mismatch warning setting
@@ -1021,59 +763,8 @@
     // Colored Finder-tag dots after the name (default on). Gates render + enrich.
     const showTags = $derived(getShowTags())
 
-    /**
-     * Build tooltip for a directory entry showing recursive size info, under a
-     * restic snapshot row's host, tags, and paths, or a server's share row's
-     * description (Brief has no Ext cell to show them in, so the hover is where
-     * they live).
-     */
-    function buildDirTooltip(file: FileEntry): string | { html: string } | undefined {
-        const sizeTip = buildDirSizeOnlyTooltip(file)
-        const snapshotTip =
-            file.resticMeta != null ? wordResticSnapshot(file.resticMeta) : (rowDescription(file) ?? '')
-        if (snapshotTip === '') return sizeTip
-        if (!sizeTip) return snapshotTip
-        const sizeHtml = typeof sizeTip === 'object' ? sizeTip.html : escapeHtml(sizeTip)
-        return { html: `${escapeHtml(snapshotTip).replaceAll('\n', '<br>')}<br><br>${sizeHtml}` }
-    }
-
-    function buildDirSizeOnlyTooltip(file: FileEntry): string | { html: string } | undefined {
-        if (!file.isDirectory) return undefined
-        const base = buildDirSizeTooltip(
-            file.recursiveSize,
-            file.recursivePhysicalSize,
-            file.recursiveFileCount ?? 0,
-            file.recursiveDirCount ?? 0,
-            isSizeUpdating(file),
-            formatByteSizeTiered,
-            formatNumber,
-            file.recursiveSizeComplete,
-            file.recursiveSizeStale,
-        )
-        if (!base) return undefined
-
-        // Prepend mismatch warning when applicable
-        if (showSizeMismatchWarning && file.shownSize?.onDiskDiffers === true) {
-            const baseHtml = typeof base === 'object' ? base.html : base
-            return { html: 'Content and on-disk sizes differ significantly.<br><br>' + baseHtml }
-        }
-
-        return base
-    }
-
-    /** Build tooltip for the filename span: shows name when overflowing; for dirs, combines name with dir-size info. */
-    function buildNameTooltip(file: FileEntry): { text?: string; html?: string; overflowOnly: true } {
-        const name = shownName(file.name)
-        if (!file.isDirectory) {
-            return { text: name, overflowOnly: true }
-        }
-        const dirTip = buildDirTooltip(file)
-        if (!dirTip) {
-            return { text: name, overflowOnly: true }
-        }
-        const dirHtml = typeof dirTip === 'object' ? dirTip.html : escapeHtml(dirTip)
-        return { html: `${escapeHtml(name)}<br><br>${dirHtml}`, overflowOnly: true }
-    }
+    /** What the hover texts need beyond the row (`brief-list-tooltips.ts`). */
+    const dirTooltipState = $derived({ isSizeUpdating, showSizeMismatchWarning })
 
     // Report visible range to parent for MCP state sync
     $effect(() => {
@@ -1251,7 +942,7 @@
                                 class:is-restricted={fileIsRestricted}
                                 data-filename={file.name}
                                 data-drop-target-path={file.isDirectory ? file.path : undefined}
-                                use:tooltip={buildDirTooltip(file)}
+                                use:tooltip={buildDirTooltip(file, dirTooltipState)}
                                 style="height: {rowHeight}px;"
                                 onpointerdown={(e: PointerEvent) => {
                                     rowActivation.onPointerDown(e, globalIndex)
@@ -1292,7 +983,7 @@
                                     <span
                                         class="name"
                                         class:is-hidden={rowIsHiddenDimmed}
-                                        use:tooltip={buildNameTooltip(file)}
+                                        use:tooltip={buildNameTooltip(file, dirTooltipState)}
                                         >{shownName(file.name)}{#if fileIsRestricted}<StatusGlyph
                                                 name="info"
                                                 label={RESTRICTED_FOLDER_LABEL}

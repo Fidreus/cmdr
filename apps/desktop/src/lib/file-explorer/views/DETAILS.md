@@ -87,6 +87,15 @@ it says `aria-busy` and points `aria-activedescendant` at nothing, since its row
 `../pane/file-pane-loading-header.svelte.test.ts`. ❌ Don't render the loading view in place of the list: unmounting the
 list is what blinked the column header out on every slow navigation (`../pane/DETAILS.md` has the pane side).
 
+### BriefList's siblings
+
+- **`brief-list-cache.svelte.ts`**: Brief's twin of `full-list-cache.svelte.ts`, with the same reset / refresh /
+  retained rows rules, building columns rather than rows. Kept apart for one real difference: its in-flight flag is
+  `$state`, so the refresh effect re-runs when a fetch lands and catches up on a scroll that arrived meanwhile.
+- **`brief-list-tooltips.ts`**: a row's hover text and its name's.
+- **`brief-column-widths.svelte.ts`**: the backend-measured widths (§ below).
+- The mousedown plan is Full's, `full-list-mouse.ts`.
+
 ### FullList's siblings
 
 `FullList.svelte` keeps what needs the component (the props contract, the reactive readers, the `$effect`s, the DOM
@@ -102,7 +111,7 @@ refs, and the row template). Four siblings hold the rest, each with its own suit
 - **`full-list-git-column.svelte.ts`** — the repo-relative status map and its watcher subscription. `watch()` returns a
   teardown, so the host's `$effect` cancels an in-flight load when the directory changes.
 - **`full-list-mouse.ts`** — the pure mousedown plan (ignore / select / drag) and the drag payload, including the
-  paths-by-value flavour a static-entries pane needs.
+  paths-by-value flavour a static-entries pane needs. Both views plan with it.
 - **`FullListHeader.svelte`** — the column header, rendered above the scroll container. It owns `.header-row` /
   `.header-icon` / `.header-name-ext` / `.header-git` (all self-contained: no rule reaches outside the header's own
   sub-tree), and takes a `scrollbarWidth` prop it spends on its right padding (see § Key decisions). Every pane that
@@ -227,8 +236,8 @@ FilePane (parent)
         └── visibleFiles: FileEntry[]    ($derived from virtual window)
 ```
 
-`BriefList` holds those three inline; `FullList` holds the same shape in `full-list-cache.svelte.ts` (`cache.entries` /
-`cache.range` / `cache.windowRows()`).
+Each view holds those three in its cache: `full-list-cache.svelte.ts` (`cache.windowRows()`) and
+`brief-list-cache.svelte.ts` (`cache.windowColumns()`).
 
 Opening a row (`row-activation.ts`, shared by both views) splits by the pointer type of the row's last `pointerdown`. A
 mouse opens on `dblclick` only, so the OS's double-click speed decides. A touch or pen opens on the second of two clicks
