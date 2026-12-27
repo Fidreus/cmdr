@@ -60,12 +60,12 @@ the next section.
   never `to_string_lossy`); the path pins beside it (`path_arithmetic_pin_test.rs` over the case table's `arithmetic`
   rows, `path_helper_pin_test.rs`, `path_order_pin_test.rs`, and `list_alloc_ceiling_test.rs`) hold the macOS and Linux
   answers the typed app path must keep, ❌ never edited to green a change; `friendly_error/` (typed, word-free
-  classification); `usb_speed.rs` (❗ its doc comment reaches `bindings.ts`); `in_memory.rs` (the store and its knobs;
-  `in_memory/volume_impl.rs` is its `impl Volume`; `src/volume/in_memory/keys.rs` the store's keys, § "App paths";
-  `src/volume/in_memory/imports.rs` its door for outside bytes, the browser demo's dropped files, stored as real bytes
-  beside the synthetic ones, no clobber, each door with an app-path `_at` twin, plus the `testing`-only
-  `replace_file_from_outside`, another client changing a file in place); `conformance.rs` (+
-  `conformance/directory_creation.rs`, the three `create_directory_all` promises, and
+  classification); `usb_speed.rs` (❗ its doc comment reaches `bindings.ts`); `in_memory.rs` (the store;
+  `in_memory/knobs.rs` bends its answers, `in_memory/volume_impl.rs` is its `impl Volume`;
+  `src/volume/in_memory/keys.rs` the store's keys, § "App paths"; `src/volume/in_memory/imports.rs` its door for outside
+  bytes, the browser demo's dropped files, stored as real bytes beside the synthetic ones, no clobber, each door with an
+  app-path `_at` twin, plus the `testing`-only `replace_file_from_outside`, another client changing a file in place);
+  `conformance.rs` (+ `conformance/directory_creation.rs`, the three `create_directory_all` promises, and
   `conformance/modification_date.rs`, the two date ones, `src/volume/conformance/xattrs.rs`, the xattr one, and
   `src/volume/conformance/link_landing.rs`, what `can_hold_links` promises); and `host/` (what a backend needs from the
   app, as named traits; read `src/volume/host/CLAUDE.md` before writing a backend).
