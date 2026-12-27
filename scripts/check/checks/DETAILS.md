@@ -2838,20 +2838,23 @@ Checks by app and tech:
   `app-path-native-crossing-allowlist.json` is a strict shrink-wrapping ratchet (a local run lowers an entry to the
   current count and drops a file at zero; CI only reports), a file over its count fails naming the sites, and raising or
   adding one needs David's OK, `§ "Allowlist consent"`. No opt-out directive; cross at an existing door instead),
-  bare-operation-id (fails, in production Rust, each field, parameter, or `let` named `op_id`, `operation_id`, or
-  `listing_id`, with any prefix, whose type is `String`, `&str`, or an `Option` of one: an id is an `OperationId` or a
-  `ListingId`, so it can't be swapped with a path or another id. The wire is text and doesn't count: an item with a
-  serde or specta derive, and an IPC command's signature. Test code doesn't either. ❗ It reads names, so an id in a
-  tuple, a `Vec`, or a map key, or under another name, gets past it. No allowlist and no opt-out directive),
-  platform-cfg-placement (negated OS cfgs, and OS cfgs outside a `platform/` seam, on a per-file ratchet; § "Platform
-  cfg placement"), os-test-gate-reason (an OS-gated test file or test module with no reason comment, on a shrink-only
-  allowlist; § "OS-gated tests say why"), log-private-values (an unmarked path, name, or identity in a log macro, strict
-  with no allowlist, and a marked value made into a `String`; § "The log-private-values check"), test-sleep (flags a
-  fixed `thread::sleep` / `tokio::time::sleep` in test code, where a condition-based `wait_until` belongs; opt out a
-  genuine sleep-is-the-subject site with `// allowed-test-sleep: <reason>`), fixed-temp-dir (flags a test fixture built
-  on `std::env::temp_dir()`, where every process on the machine shares the path and two suite runs delete each other's
-  live fixtures; the sanctioned fixture is `crate::test_support::TestDir`, and a site where the temp root is load
-  bearing opts out with `// allowed-fixed-temp-dir: <reason>`), no-hand-rolled-fixture (bans a struct literal of
+  bare-operation-id (fails, in production Rust, each field, parameter, or `let` named `op_id`, `operation_id`,
+  `listing_id`, `volume_id`, or `vid`, with any prefix and in the plural, whose type is `String` or `str` behind any mix
+  of references, slices, `Option`, `Vec`, sets, and `impl Into`: an id is an `OperationId`, a `ListingId`, or a
+  `VolumeId`, so it can't be swapped with a path or another id. `&(impl Borrow<str> + ?Sized)` passes: it reads the
+  typed id. The wire is text and doesn't count: an item with a serde or specta derive, and an IPC command's signature.
+  Test code doesn't either, a crate's `testing` feature included. ❗ It reads names, so an id in a tuple, a map, or a
+  closure's type, or under another name (`id`, `view_id`), gets past it, and so does a stored struct's bare field, which
+  its serde derive makes wire. No allowlist and no opt-out directive), platform-cfg-placement (negated OS cfgs, and OS
+  cfgs outside a `platform/` seam, on a per-file ratchet; § "Platform cfg placement"), os-test-gate-reason (an OS-gated
+  test file or test module with no reason comment, on a shrink-only allowlist; § "OS-gated tests say why"),
+  log-private-values (an unmarked path, name, or identity in a log macro, strict with no allowlist, and a marked value
+  made into a `String`; § "The log-private-values check"), test-sleep (flags a fixed `thread::sleep` /
+  `tokio::time::sleep` in test code, where a condition-based `wait_until` belongs; opt out a genuine
+  sleep-is-the-subject site with `// allowed-test-sleep: <reason>`), fixed-temp-dir (flags a test fixture built on
+  `std::env::temp_dir()`, where every process on the machine shares the path and two suite runs delete each other's live
+  fixtures; the sanctioned fixture is `crate::test_support::TestDir`, and a site where the temp root is load bearing
+  opts out with `// allowed-fixed-temp-dir: <reason>`), no-hand-rolled-fixture (bans a struct literal of
   `CachedScanResult` / `SourceHint` / `VolumePreflight` / `WrittenFile` in test code, so a fixture can only be one of
   the shapes a named constructor actually builds; it ships with ZERO findings on purpose and is a regression fence
   rather than a finder — the shapes are already clean, and the point is that the next test author can't undo that by

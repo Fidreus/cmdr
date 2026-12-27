@@ -57,6 +57,7 @@ const RUST_TO_TS_TYPE: Record<string, string> = {
   f64: 'number',
   usize: 'number',
   isize: 'number',
+  VolumeId: 'string',
 }
 
 interface RustField {

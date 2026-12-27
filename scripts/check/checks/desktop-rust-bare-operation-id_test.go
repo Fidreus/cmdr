@@ -30,6 +30,15 @@ func TestBareOperationID_FlagsAnIDDeclaredAsText(t *testing.T) {
 		"command_body":  "#[tauri::command]\nfn f(op_id: OperationId) {\n    let op_id: String = op_id.to_string();\n}\n",
 		"after_a_test":  "#[cfg(test)]\nfn t() {}\nfn f(op_id: &str) {}\n",
 		"wrapped_param": "fn f(\n    a: u8,\n    op_id: &str,\n) {}\n",
+		"volume":        "fn f(volume_id: &str) {}\n",
+		"volume_field":  "struct S {\n    source_volume_id: Option<String>,\n}\n",
+		"volume_short":  "fn f(vid: String) {}\n",
+		"volume_let":    "fn f() {\n    let volume_id: String = g();\n}\n",
+		"volume_ref":    "fn f(volume_id: Option<&String>) {}\n",
+		"volume_slice":  "fn f(volume_ids: &[String]) {}\n",
+		"volume_vec":    "struct S {\n    volume_ids: Vec<String>,\n}\n",
+		"volume_set":    "fn f(volume_ids: &HashSet<String>) {}\n",
+		"volume_into":   "fn f(volume_id: impl Into<String>) {}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := runBareOperationIDOn(t, map[string]string{"x.rs": body})
@@ -42,14 +51,18 @@ func TestBareOperationID_FlagsAnIDDeclaredAsText(t *testing.T) {
 
 func TestBareOperationID_LetsTheWireTestsAndTypedIDsPass(t *testing.T) {
 	for name, files := range map[string]map[string]string{
-		"typed":        {"x.rs": "fn f(op_id: &OperationId, listing_id: ListingId) {}\n"},
+		"typed":        {"x.rs": "fn f(op_id: &OperationId, listing_id: ListingId, volume_id: &VolumeId, vid: Option<VolumeId>) {}\n"},
+		"reader":       {"x.rs": "fn f(volume_id: &(impl Borrow<str> + ?Sized)) {}\n"},
+		"volume_door":  {"x.rs": "#[tauri::command]\nfn f(volume_id: String) {\n    let volume_id = VolumeId::from_wire(volume_id);\n}\n"},
+		"mint":         {"x.rs": "fn f(volume_id: impl Fn(&str) -> VolumeId) {}\n"},
 		"serde_struct": {"x.rs": "#[derive(Debug, Serialize, specta::Type)]\n#[serde(rename_all = \"camelCase\")]\npub struct S {\n    /// It's text.\n    pub op_id: String,\n}\n"},
 		"wire_variant": {"x.rs": "#[derive(Deserialize)]\nenum E {\n    A,\n    Gone { listing_id: String },\n}\n"},
 		"command":      {"x.rs": "#[tauri::command]\n#[specta::specta]\npub async fn f(\n    operation_id: String,\n) -> bool {\n    true\n}\n"},
 		"test_mod":     {"x.rs": "#[cfg(test)]\nmod tests {\n    fn f(op_id: &str) {}\n}\n"},
+		"test_kit":     {"x.rs": "#[cfg(any(test, feature = \"testing\"))]\nmod kit {\n    fn f(volume_id: &str) {}\n}\n"},
 		"test_file":    {"x_tests.rs": "fn f(op_id: &str) {}\n"},
 		"comment":      {"x.rs": "// fn f(op_id: &str) {}\n"},
-		"other_id":     {"x.rs": "fn f(drop_id: &str, volume_id: String) {}\n"},
+		"other_id":     {"x.rs": "fn f(drop_id: &str, device_id: String) {}\n"},
 		"literal":      {"x.rs": "fn f() -> W {\n    W { op_id: String::new() }\n}\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
