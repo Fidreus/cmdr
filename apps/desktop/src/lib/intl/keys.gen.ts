@@ -6528,7 +6528,6 @@ export type MessageKey =
   | 'settings.control.linkCopyRefused'
   | 'settings.control.moreAbout'
   | 'settings.control.resetToDefault'
-  | 'settings.control.restartRequired'
   | 'settings.control.showValue'
   | 'settings.control.unitItems'
   | 'settings.dataWipe.button'
