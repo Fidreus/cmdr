@@ -28,8 +28,8 @@ pub const DEFAULT_MAX_REMOVAL_PERCENT: u8 = 50;
 /// A side holding at most this many entries isn't held to
 /// [`GuardLimits::max_removal_percent`]: two deletes of three files pass any
 /// percentage and say nothing about an accident. Counted before the filter, and only
-/// while both sides were read whole and the other compares a file or a link
-/// ([`is_very_small`], `Tally::compares_a_file`).
+/// while one of its entries stays, both sides were read whole, and the other compares a
+/// file or a link ([`very_small_size`], `Tally::compares_a_file`).
 const SMALL_SIDE_MAX_ENTRIES: u64 = 10;
 
 /// The limits a plan is held to.
@@ -85,7 +85,8 @@ pub struct SideFacts {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum GuardRefusal {
-    /// The run would delete more of one side than the limit allows. The one refusal
+    /// The run would delete more of one side than the limit allows, or all of a very
+    /// small one. The one refusal
     /// a person's word for the plan shown lifts; the host takes it.
     TooManyRemovals {
         /// The side losing entries.
@@ -182,7 +183,8 @@ pub struct GuardOutcome {
 /// mirror source against a target with entries; a written
 /// side that's read-only or inside a route; a side losing more than the limit
 /// (deletes, plus copies that replace an entry of another kind, against that
-/// side's compared entries; a very small side is let past it). Warnings, in the
+/// side's compared entries; a very small side is let past it unless it loses every
+/// entry it has). Warnings, in the
 /// confirmation's order: the person's changes past the mode's promise, older copies
 /// over newer ones, permanent deletes per side, unreadable folders, and S3's
 /// upload-time dates (only when a pair was told apart by date).
@@ -237,7 +239,10 @@ pub fn check(
             // filter that matches nothing there, or a drive missing one level down (its mount point
             // is an empty folder), and `EmptySideWouldMirror` sees neither. Nor while a folder on
             // either side didn't list: that's a drive or a share on its way out.
-            && !(is_very_small(tree) && tally.compares_a_file[1 - at] && unreadable == 0)
+            // ❌ Nor when nothing that was there stays, whatever the run copies onto it.
+            && !(very_small_size(tree).is_some_and(|held| removing < held)
+                && tally.compares_a_file[1 - at]
+                && unreadable == 0)
         {
             outcome.refusals.push(GuardRefusal::TooManyRemovals {
                 side,
@@ -381,28 +386,29 @@ fn has_entries(tree: &SyncTree) -> bool {
         .any(|child| !is_set_aside_folder(tree, child))
 }
 
-/// Whether `tree`'s side is known whole and holds at most [`SMALL_SIDE_MAX_ENTRIES`].
+/// How many entries `tree`'s side holds, where it's known whole and they're at most
+/// [`SMALL_SIDE_MAX_ENTRIES`]; `None` for any other side.
 /// Counts the tree, ❌ never the rows: a filter that leaves ten of 10,000 files makes no
 /// small folder. A folder nobody opened (Subfolders is off, or its listing failed) or a
 /// listing cut short may hold any number, so such a side isn't small.
-fn is_very_small(tree: &SyncTree) -> bool {
+fn very_small_size(tree: &SyncTree) -> Option<u64> {
     let mut held = 0;
     let mut waiting = vec![tree.root()];
     while let Some(folder) = waiting.pop() {
         if tree.child_state(folder) != ChildState::Read {
-            return false;
+            return None;
         }
         for child in tree.children(folder).filter(|&child| !is_set_aside_folder(tree, child)) {
             held += 1;
             if held > SMALL_SIDE_MAX_ENTRIES {
-                return false;
+                return None;
             }
             if tree.node(child).kind == NodeKind::Dir {
                 waiting.push(child);
             }
         }
     }
-    !tree.may_hold_more()
+    (!tree.may_hold_more()).then_some(held)
 }
 
 fn unreadable_folders(tree: &SyncTree) -> u64 {

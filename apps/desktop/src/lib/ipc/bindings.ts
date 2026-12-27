@@ -16362,7 +16362,8 @@ export type GuardOutcome = {
 // Why a plan can't run. Typed, so the frontend words it.
 export type GuardRefusal =
   /**
-   *  The run would delete more of one side than the limit allows. The one refusal
+   *  The run would delete more of one side than the limit allows, or all of a very
+   *  small one. The one refusal
    *  a person's word for the plan shown lifts; the host takes it.
    */
   | {

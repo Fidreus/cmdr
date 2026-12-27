@@ -177,7 +177,7 @@ both tools is `crates/cmdr-tools/DETAILS.md` § "Adding a tool".
   per-side open errors, the guards and both settings, walk progress, and close and eviction.
 - `accepted_removals_test`: the person's word for deletes past the limit: right, missing, stale, from another session,
   beside another refusal, for a plan that reads the same, for one that moves while a start asks the drives, from a drive
-  that left, and on an agent's proposal; and the small side.
+  that left, and on an agent's proposal; and the small side, which starts unasked unless it would lose every item.
 - `run_test`: starts through the write engine on a real disk: a mirror, set-aside deletes, a skipped row, a target or
   source changed after the comparison, a folder holding hidden entries kept, type replacements as units, and a plan
   with nothing to do.

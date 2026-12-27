@@ -204,9 +204,12 @@ The plan's checks, before the confirmation (each refusal and warning is document
     jpg on the right read as a small share of a tree mostly made of files the filter skips, so the limit never fired.
   - **A very small side is let past it** (`SMALL_SIDE_MAX_ENTRIES`, ten entries): two deletes of three files pass any
     percentage. All of these have to hold, else the limit does:
-    - **The side's TREE holds ten or fewer** (`is_very_small`), ❌ not its rows: a filter that leaves ten of 10,000
+    - **The side's TREE holds ten or fewer** (`very_small_size`), ❌ not its rows: a filter that leaves ten of 10,000
       files makes no small folder. Decision/Why hidden entries the walk left out don't count against it: nearly every
       Mac folder has a `.DS_Store`, and no run touches one.
+    - **One of those items stays.** Emptying a folder is worth a question at any size. Counted in the tree too: a file
+      the filter skips stays, so the folder isn't emptied. What the run copies onto the side doesn't make up for it, and
+      hidden entries the walk left out don't count as staying.
     - **Both sides were read whole.** A folder that failed to list is a drive or a share on its way out. On the losing
       side a folder nobody opened (Subfolders off) or a listing cut short may hold any number too.
     - **The other side compares a file or a link** (`Tally::compares_a_file`): with none, the limit is all that stops a

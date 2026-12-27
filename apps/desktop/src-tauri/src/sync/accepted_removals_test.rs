@@ -553,3 +553,27 @@ async fn a_small_side_starts_unasked_unless_the_source_compares_nothing() {
         .expect("the run starts");
     assert_eq!(extras_left(&right).await, 0);
 }
+
+// One file onto three others: nothing of the right would stay, so its size is no excuse. The
+// person's word lets that plan run.
+#[tokio::test]
+async fn a_small_side_that_would_lose_every_item_waits_for_the_person_s_word() {
+    let (left, right) = (Disk::new("empties-left"), Disk::new("empties-right"));
+    left.file("/L/new.txt", b"new", 100).await;
+    for n in 0..3 {
+        right.file(&format!("/R/extra{n:02}"), b"x", 100).await;
+    }
+    let sessions = store();
+    let (id, shown) = mirror(&sessions, &left, &right).await;
+    assert_only_the_limit(&shown.guards.refusals, 3);
+    assert!(matches!(
+        plainly(&sessions, &id, StartConsent::default()).await,
+        Err(SyncError::GuardRefused { .. })
+    ));
+    assert_eq!(extras_left(&right).await, 3);
+
+    plainly(&sessions, &id, accepting(&shown))
+        .await
+        .expect("the run starts");
+    assert_eq!(extras_left(&right).await, 0);
+}

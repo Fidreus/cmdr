@@ -96,6 +96,123 @@ fn a_side_of_ten_compared_items_skips_the_limit_and_one_of_eleven_does_not() {
     }
 }
 
+/// Only the jpgs are compared.
+fn jpgs_only() -> CompareOptions {
+    CompareOptions {
+        filter: NameFilter {
+            include: vec!["*.jpg".to_owned()],
+            exclude: Vec::new(),
+        },
+        ..CompareOptions::default()
+    }
+}
+
+// Ten or fewer is no reason to empty a folder unasked: the switch stands there whenever nothing
+// that was on the side stays. The copies onto it don't make up for that.
+#[test]
+fn a_small_side_that_would_lose_every_item_asks() {
+    let options = CompareOptions::default();
+    let new = tree(vec![f("new", 1, 1)]);
+    let three = || tree(extras(3));
+    assert_eq!(mirrored(&new, &three(), &options), [too_many(3, 3)], "all three go");
+    let one_stays = tree(vec![f("extra00", 1, 1)]);
+    assert_eq!(mirrored(&one_stays, &three(), &options), [], "two of three go");
+    assert_eq!(
+        mirrored(&new, &tree(extras(1)), &options),
+        [too_many(1, 1)],
+        "the only one"
+    );
+    assert_eq!(mirrored(&new, &tree(extras(10)), &options), [too_many(10, 10)], "ten");
+
+    // A folder counts like the files in it.
+    let nested = tree(vec![d("docs", extras(2))]);
+    assert_eq!(
+        mirrored(&new, &nested, &options),
+        [too_many(3, 3)],
+        "a folder and its files"
+    );
+    let folder_stays = tree(vec![f("new", 1, 1), d("docs", vec![])]);
+    assert_eq!(mirrored(&folder_stays, &nested, &options), [], "the folder stays");
+
+    // An entry replaced by one of another kind is gone too.
+    let file = tree(vec![f("docs", 1, 1)]);
+    let folder = tree(vec![d("docs", vec![])]);
+    assert_eq!(
+        mirrored(&file, &folder, &options),
+        [too_many(1, 1)],
+        "a file onto a folder"
+    );
+
+    // With the limit off nobody asks.
+    let pairs = planned(&new, &three(), SyncMode::MirrorRight);
+    let off = GuardLimits {
+        max_removal_percent: 100,
+    };
+    let outcome = check(&pairs, &new, &three(), SyncMode::MirrorRight, PLAIN, PLAIN, off);
+    assert_eq!(outcome.refusals, []);
+}
+
+// Every item is the folder's own: what a filter leaves out stays, so the folder isn't emptied.
+#[test]
+fn every_item_of_a_small_side_counts_what_the_filter_leaves_out() {
+    let new = tree(vec![f("new.jpg", 1, 1)]);
+    let jpgs = || (0..3).map(|n| f(&format!("p{n}.jpg"), 1, 1));
+    assert_eq!(
+        mirrored(&new, &tree(jpgs().collect()), &jpgs_only()),
+        [too_many(3, 3)],
+        "nothing but jpgs there"
+    );
+    let with_a_text = tree(jpgs().chain([f("notes.txt", 1, 1)]).collect());
+    assert_eq!(mirrored(&new, &with_a_text, &jpgs_only()), [], "the text stays");
+    // One of the jpgs stays.
+    let shared = tree(vec![f("p0.jpg", 1, 1)]);
+    assert_eq!(mirrored(&shared, &tree(jpgs().collect()), &jpgs_only()), []);
+}
+
+// What earlier runs set aside stays there, and is no item of the folder's own.
+#[test]
+fn a_set_aside_folder_never_stands_for_an_item_that_stays() {
+    let new = tree(vec![f("new", 1, 1)]);
+    let right = tree(extras(3).into_iter().chain([set_aside(2)]).collect());
+    assert_eq!(mirrored(&new, &right, &with_hidden()), [too_many(3, 3)]);
+}
+
+// Each side answers for itself: here a person's picks empty the left.
+#[test]
+fn a_small_left_side_that_would_lose_every_item_asks_too() {
+    let left = tree(extras(2));
+    let right = tree(vec![f("new", 1, 1)]);
+    let mut pairs = planned(&left, &right, SyncMode::BothWays);
+    let refusals = |pairs: &SyncPairs| {
+        check(
+            pairs,
+            &left,
+            &right,
+            SyncMode::BothWays,
+            PLAIN,
+            PLAIN,
+            GuardLimits::default(),
+        )
+        .refusals
+    };
+    for (name, expected) in [
+        ("extra00", vec![]),
+        (
+            "extra01",
+            vec![GuardRefusal::TooManyRemovals {
+                side: SyncSide::Left,
+                removing: 2,
+                total: 2,
+                limit_percent: 50,
+            }],
+        ),
+    ] {
+        let row = row_at(&pairs, &left, &right, name);
+        set_action(&mut pairs, SyncMode::BothWays, row, PlanAction::DeleteLeft).unwrap();
+        assert_eq!(refusals(&pairs), expected, "{name}");
+    }
+}
+
 // The size is the losing side's own: a big left says nothing about a small right.
 #[test]
 fn the_small_side_is_the_one_that_loses_items() {
