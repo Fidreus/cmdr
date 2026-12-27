@@ -142,7 +142,7 @@ live-`activity` map, aggregation keys its own `aggregation` map, and the phase e
 ### Aggregation is per-volume
 
 `index-aggregation-progress` and `index-aggregation-complete` (`AggregationProgressEvent` /
-`IndexAggregationCompleteEvent`, Rust `writer/mod.rs` + `events.rs`) both carry the `volumeId`. The writer is spawned
+`IndexAggregationCompleteEvent`, Rust `writer/handle.rs` + `events.rs`) both carry the `volumeId`. The writer is spawned
 per volume, so the id is known at spawn time and threaded down to every emit site (the `saving_entries` phase in
 `writer/entries.rs` and the compute/write phases via `writer/aggregation.rs::build_progress_callback`). The FE keeps a
 separate `aggregation` map keyed by `volumeId`, so two drives aggregating at once each get their own progress — no

@@ -4,10 +4,10 @@ Every write to a volume's index DB goes through one dedicated `std::thread`. Thi
 (coverage + freshness), the `dir_stats` ledger, coverage epochs, in-memory accumulation, delta propagation, and the
 search-generation bump. Other areas point here.
 
-`mod.rs` the `WriteMessage` protocol + `IndexWriter` handle + `writer_loop`; `batch.rs` the implicit transaction;
-`entries.rs`, `delta.rs`, `aggregation.rs`, `repair/` (+ `deferred.rs` queue), `pending_rollups.rs`,
-`abandoned_retry.rs`, `maintenance.rs`, `vacuum.rs`, `space_guard.rs`, `probe_stats.rs`, `wait_probe.rs`,
-`flush_wait.rs`, one job each.
+`mod.rs` the `writer_loop`, `process.rs` one arm per message, `message.rs` the `WriteMessage` protocol, `handle.rs`
+`IndexWriter`, `mutation_tracker.rs`, `accumulator.rs`, `stats.rs`; `batch.rs` the implicit transaction; `entries.rs`,
+`delta.rs`, `aggregation.rs`, `repair/` (+ `deferred.rs` queue), `pending_rollups.rs`, `abandoned_retry.rs`,
+`maintenance.rs`, `vacuum.rs`, `space_guard.rs`, `probe_stats.rs`, `wait_probe.rs`, `flush_wait.rs`.
 
 ## Must-knows (all hold PER volume id)
 

@@ -522,7 +522,7 @@ impl IndexStore {
         // `sqlite3RunParser` → `sqlite3Insert` → `sqlite3GenerateConstraintChecks`,
         // against 182 in `sqlite3_step`. Re-parsing cost 10x what executing did.
         // The cache lives on the connection, which the writer opens once
-        // (`writer/mod.rs`), so the compile happens once per process.
+        // (`writer/handle.rs`), so the compile happens once per process.
         let mut stmt = conn.prepare_cached(
             "INSERT INTO entries (id, parent_id, name, name_folded, is_directory, is_symlink, logical_size, physical_size, modified_at, inode, tags)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",

@@ -142,7 +142,7 @@ pub(super) fn flush_busy_episode() {
 /// explicit TRUNCATE that file size persists until the next app restart.
 ///
 /// TRUNCATE blocks waiting for readers, invoking this connection's busy handler
-/// (installed in `writer/mod.rs::spawn`) while it waits. That handler — NOT the
+/// (installed in `writer/handle.rs::spawn_for`) while it waits. That handler — NOT the
 /// `busy_timeout = 5000` pragma, which installing a `busy_handler` overrides —
 /// caps the wait at ~250 ms (it sleeps 5 ms per retry and gives up at attempt 51),
 /// after which the call degrades to PASSIVE semantics (busy code = 1 in the return

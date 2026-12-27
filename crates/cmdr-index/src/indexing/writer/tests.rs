@@ -3,11 +3,16 @@
 //! bumps, and the writer-loop dispatch. The shared helpers (`setup_db`, `open_read`)
 //! live here and are imported by each writer submodule's `tests`. Extracted verbatim
 //! from `writer/mod.rs`'s `tests` module; pure code movement.
+use super::handle::{send_blocking_with_depth, try_send_with_depth};
+use super::message::WRITER_CHANNEL_CAPACITY;
 use super::*;
 use crate::indexing::store::{EntryRow, IndexStore, ROOT_ID};
 use crate::indexing::stress_test_helpers::TestInstanceGuard;
 use crate::indexing::volume::IndexVolumeKind;
 use cmdr_fs::testing::{test_volume_id, wait_until};
+use std::path::{Path, PathBuf};
+use std::thread;
+use tokio::sync::oneshot;
 
 /// The budget for the writer's `idle_epoch` to tick after a `flush_blocking`, that is, for the
 /// end-of-iteration hooks (hourglass clear, deferred-repair drain) to run. `flush_blocking` replies

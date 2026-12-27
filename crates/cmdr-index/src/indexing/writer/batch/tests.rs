@@ -17,8 +17,9 @@ use cmdr_fs::testing::test_volume_id;
 use super::*;
 use crate::indexing::store::{IndexStore, ROOT_ID};
 use crate::indexing::writer::flush_wait::BusyOn;
+use crate::indexing::writer::message::WRITER_CHANNEL_CAPACITY;
 use crate::indexing::writer::tests::{setup_db, wait_for_writer_to_settle};
-use crate::indexing::writer::{AggSource, IndexWriter, MutationTracker, WRITER_CHANNEL_CAPACITY, writer_loop};
+use crate::indexing::writer::{AggSource, IndexWriter, MutationTracker, writer_loop};
 
 /// A write connection on a throwaway DB, plus the temp dir keeping it alive.
 fn write_conn() -> (rusqlite::Connection, tempfile::TempDir) {
@@ -79,8 +80,8 @@ fn every_message() -> Vec<WriteMessage> {
         WriteMessage::Flush(tokio::sync::oneshot::channel().0.into()),
         WriteMessage::TruncateData,
         WriteMessage::SetDeltaPropagation(false),
-        WriteMessage::BeginTransaction(crate::indexing::writer::TransactionToken(())),
-        WriteMessage::CommitTransaction(crate::indexing::writer::TransactionToken(())),
+        WriteMessage::BeginTransaction(crate::indexing::writer::transaction::TransactionToken(())),
+        WriteMessage::CommitTransaction(crate::indexing::writer::transaction::TransactionToken(())),
         WriteMessage::BackfillMissingDirStats,
         WriteMessage::ArmLedgerHealLatch { empty_index: false },
         WriteMessage::MarkLedgerUnpaid,
@@ -102,8 +103,8 @@ fn every_message() -> Vec<WriteMessage> {
 fn every_durability_barrier_forces_the_batch_shut() {
     let barriers = [
         WriteMessage::Flush(tokio::sync::oneshot::channel().0.into()),
-        WriteMessage::BeginTransaction(crate::indexing::writer::TransactionToken(())),
-        WriteMessage::CommitTransaction(crate::indexing::writer::TransactionToken(())),
+        WriteMessage::BeginTransaction(crate::indexing::writer::transaction::TransactionToken(())),
+        WriteMessage::CommitTransaction(crate::indexing::writer::transaction::TransactionToken(())),
         WriteMessage::TruncateData,
         WriteMessage::IncrementalVacuum,
         WriteMessage::WalCheckpoint,
@@ -440,11 +441,11 @@ fn an_explicit_transaction_is_neither_nested_nor_swallowed() {
     let (db_path, _dir) = setup_db();
     let mut messages: Vec<WriteMessage> = (0..10).map(|i| upsert(&format!("implicit{i}.txt"))).collect();
     messages.push(WriteMessage::BeginTransaction(
-        crate::indexing::writer::TransactionToken(()),
+        crate::indexing::writer::transaction::TransactionToken(()),
     ));
     messages.extend((0..10).map(|i| upsert(&format!("explicit{i}.txt"))));
     messages.push(WriteMessage::CommitTransaction(
-        crate::indexing::writer::TransactionToken(()),
+        crate::indexing::writer::transaction::TransactionToken(()),
     ));
 
     let commits = run_prefilled_loop(&db_path, messages);

@@ -947,7 +947,7 @@ outside the process, and the retired churn-baseline harness (its `parse.go`, rec
 `volume_id` and `writer_cpu_ms_total` off it. Restore that harness and a rename silently zeroes its CPU column. A Rust
 unit test pins the exact string.
 
-**The busy handler logs per episode.** The writer's SQLite busy handler (`mod.rs::spawn`) emits ONE
+**The busy handler logs per episode.** The writer's SQLite busy handler (`handle.rs::spawn_for`) emits ONE
 `stall_probe::sqlite_busy` line per contention episode, not per retry: "writer waited 340 ms over 27 attempts…", or
 "writer gave up… after 260 ms over 52 attempts" once it passes `BUSY_GIVE_UP_ATTEMPT` (50, ~255 ms at 5 ms a retry).
 Brief contention is routine (WAL checkpoints, long-lived readers), so a short episode stays at DEBUG; a sustained one
