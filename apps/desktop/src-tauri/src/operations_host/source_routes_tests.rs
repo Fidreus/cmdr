@@ -8,7 +8,6 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor, reading_as};
 use cmdr_operations::testing::possibly_routed;
 use proptest::prelude::*;
 
-use crate::file_system::git::wiring::set_virtual_portal_enabled;
 use crate::volume_registry::app_path_routes_over_its_parent;
 
 /// Paths as rows spell them, in any host's grammar, canonical or not.
@@ -50,7 +49,7 @@ fn siblings_get_their_own_answers() {
         ("sftp://box.zip/a.txt", false),
     ];
     let paths = rows(&texts.map(|(text, _)| text));
-    set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     for host in [PathFlavor::Windows, PathFlavor::Posix] {
         let answers = reading_as(host, || possibly_routed(&engine, &paths));
         for ((text, expected), answer) in texts.iter().zip(answers) {
@@ -125,7 +124,7 @@ proptest! {
     fn a_list_answers_as_each_path_by_itself(texts in list(), portal in any::<bool>()) {
         let engine = super::test_engine();
         let paths = rows(&texts);
-        set_virtual_portal_enabled(portal);
+        crate::drives_host::git().set_virtual_portal_enabled(portal);
         for host in [PathFlavor::Posix, PathFlavor::Windows] {
             let (batch, each) = reading_as(host, || {
                 let each: Vec<bool> = paths.iter().map(|path| app_path_routes_over_its_parent(path)).collect();

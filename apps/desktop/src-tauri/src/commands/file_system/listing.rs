@@ -114,7 +114,7 @@ pub async fn list_directory_start_streaming(
     cmdr_network::smb_pane_upgrade::upgrade_on_pane_open(
         crate::network_host::network(),
         &volume_id,
-        crate::volume_lifecycle::let_go_if_unmounted,
+        cmdr_drives::let_go_if_unmounted,
     );
     // Only expand tilde for local volumes (not MTP)
     let expanded_path = if volume_id == "root" {
@@ -653,7 +653,7 @@ async fn refresh_listing_within(listing_id: ListingId, force: bool, wait: Durati
     // read runs to completion and emits its diff whenever it lands. The wait
     // decides how long the CALLER blocks, nothing else.
     let reread = tokio::spawn(async move {
-        crate::file_system::watcher::handle_directory_change(&listing_id).await;
+        crate::drives_host::watches().handle_directory_change(&listing_id).await;
     });
     let timed_out = tokio::time::timeout(wait, reread).await.is_err();
     TimedOut { data: (), timed_out }

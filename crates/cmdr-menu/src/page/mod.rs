@@ -42,10 +42,9 @@ pub use keys::KeyHint;
 /// The wire is the browser demo's (`lib/demo/menu-bar.svelte.ts` reads `kind`, `id`, `label`,
 /// `shortcut`, `enabled`, `checked`, `rows`), so new facts are new fields beside those.
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Row {
     /// A command item.
-    #[serde(rename_all = "camelCase")]
     Item {
         /// The menu id a pick names.
         id: String,
@@ -64,7 +63,6 @@ pub enum Row {
         icon: Option<String>,
     },
     /// A check item: a checkbox, or one choice of a radio group.
-    #[serde(rename_all = "camelCase")]
     Check {
         /// The menu id a pick names.
         id: String,

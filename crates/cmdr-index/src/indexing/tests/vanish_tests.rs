@@ -96,7 +96,7 @@ async fn scan_through_the_park(at_the_park: AtThePark) -> Observed {
     let files_created = populate(&root);
 
     // The host's mount table, which is what every presence gate asks — ❗ never the
-    // filesystem. The real one lives in the app (`file_system::index_provider`), so
+    // filesystem. The real one lives in `cmdr_drives::index_provider`, so
     // this pin plays that part: the image is listed while it is attached, and taken
     // out of the table at the moment `hdiutil` really detaches it. Everything else
     // here is real — the walk, the park, the detach, and the gates' own decisions.

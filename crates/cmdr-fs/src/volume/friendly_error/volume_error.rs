@@ -51,7 +51,7 @@ pub(super) fn git_category(kind: FriendlyGitErrorKind) -> ErrorCategory {
 /// For typed `VolumeError` variants, delegates to the shared `kinds::*` constructors.
 ///
 /// Git failures arrive as `VolumeError::FriendlyGit(FriendlyGitError)` from the
-/// `file_system::git` volume hooks; the `FriendlyGit` arm is matched FIRST (the
+/// git portal's volume; the `FriendlyGit` arm is matched FIRST (the
 /// Layer-0 pass-through), before any errno mapping, so git copy isn't clobbered
 /// by the generic I/O fallback. The carried kind rides as the `Git` reason and
 /// the FE renders the git-specific copy.

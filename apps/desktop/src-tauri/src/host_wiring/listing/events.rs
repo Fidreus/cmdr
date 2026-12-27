@@ -366,7 +366,7 @@ impl ListingEndEffects for AppListingEndEffects {
     }
 
     fn note_root_failure(&self, volume_id: &VolumeId, error: &VolumeError) {
-        crate::file_system::volume::note_root_failure(volume_id.as_str(), error);
+        cmdr_drives::root_failure::note_root_failure(&crate::network_host::network().live, volume_id.as_str(), error);
     }
 
     fn share_parent(&self, volume_id: &VolumeId) -> Option<ShareParent> {

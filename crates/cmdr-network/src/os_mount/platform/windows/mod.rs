@@ -25,7 +25,7 @@ pub(crate) fn take_back_mount(_mount_path: &str) {}
 ///
 /// **Decision/Why: a letter, ❌ not a letterless (deviceless) connection.** A share Cmdr mounts
 /// should be what a mount is on macOS: a volume every app sees, a row in the switcher, and an
-/// arrival the drive watcher hears (`volume_lifecycle/DETAILS.md` § "Windows: drive arrival and
+/// arrival the drive watcher hears (`crates/cmdr-drives/DETAILS.md` § "Windows: drive arrival and
 /// removal"). A deviceless `\\server\share` connection is none of those: the drive table and the
 /// watcher never see it. The letter goes from `Z:` down, as Explorer and `net use *` pick, and
 /// isn't remembered for the next sign-in, the lifetime of a macOS mount.

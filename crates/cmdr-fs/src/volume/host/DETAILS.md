@@ -432,7 +432,7 @@ surfaces at the end of a move: check every `[\`Type::method\`]` link for an app-
    `authoritative_listing`. Claiming freshness you can't keep is how a pre-flight scan reuses a stale cache.
 6. Spawn through `host.runtime()`, never `tokio::spawn`.
 7. Read `settings().max_concurrent_operations(BACKEND)` per batch dispatch, not once at construction. Until your
-   namespace has a row in `file_system::backend_settings`, you get a conservative built-in rather than someone else's
+   namespace has a row in `cmdr_drives::backend_settings`, you get a conservative built-in rather than someone else's
    number, so a forgotten row costs speed and nothing else.
 8. Report connection transitions through `events()`, comparing against your previous state so a server that's down
    doesn't emit one per failed operation.
@@ -466,8 +466,8 @@ answer is a small adapter next to the subsystem that can actually give it.
 - `IndexNotifier` ⇒ `host_wiring::index::VolumeIndexNotifier`
 - `UserActivity` ⇒ `priority::host_policy::AppUserActivity`
 - `AnalyticsSink` ⇒ `analytics::volume_sink::SpooledVolumeAnalytics`
-- `BackendSettings` ⇒ `file_system::backend_settings::AppBackendSettings`
-- `ScratchSpace` ⇒ `file_system::archive_scratch::AppArchiveScratch` (`<app data dir>/nested-archives/`, the viewer's
+- `BackendSettings` ⇒ `cmdr_drives::backend_settings::AppBackendSettings`
+- `ScratchSpace` ⇒ `cmdr_drives::archive_scratch::AppArchiveScratch` (`<app data dir>/nested-archives/`, the viewer's
   kept-copies budget, `.cmdr-nested-*` reaped at startup)
 - `SamePlace` ⇒ `cmdr_network::smb_same_share::AppSamePlace`
 - the runtime ⇒ the app's own `tauri::async_runtime` handle, so there's one thread pool
@@ -492,7 +492,7 @@ Three things the adapters found that aren't trait shape, and matter to whoever w
   authentication. A namespace with no row gets a conservative built-in (2), because the day someone adds a backend and
   forgets its row is the day that number ships, and an FTP server capped at four connections answers the fifth with a
   ban. Adding a backend means adding its row, exposed knob or not; which row a backend may read is settled in
-  `file_system::backend_settings`' own doc comment.
+  `cmdr_drives::backend_settings`' own doc comment.
 - **`IndexNotifier` needs no platform fork.** `Index::on_watch_gap` compiles everywhere and cfg-gates its own MTP arm,
   so the adapter is unconditional; only the app's own call sites carry
   `#[cfg(any(target_os = "macos", target_os = "linux"))]`.

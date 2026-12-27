@@ -15,8 +15,8 @@
 //! - indexing — `index::VolumeIndexNotifier`
 //! - activity — `priority::host_policy::AppUserActivity`
 //! - analytics — `analytics::volume_sink::SpooledVolumeAnalytics`
-//! - settings — `file_system::backend_settings::AppBackendSettings`
-//! - scratch — `file_system::archive_scratch::AppArchiveScratch`
+//! - settings — `cmdr_drives::backend_settings::AppBackendSettings`
+//! - scratch — `cmdr_drives::archive_scratch::AppArchiveScratch`
 //! - same place — `cmdr_network::smb_same_share::AppSamePlace`
 //! - runtime — the app's own tokio handle, so there's one thread pool
 //! - state dir — `<app data dir>/backend-state/`, one subdirectory per backend
@@ -57,8 +57,10 @@ fn wire(events: Option<Arc<dyn VolumeEventSink>>, state_root: Option<&std::path:
         .indexing(Arc::new(super::index::VolumeIndexNotifier))
         .activity(Arc::new(crate::priority::host_policy::AppUserActivity))
         .analytics(Arc::new(crate::analytics::volume_sink::SpooledVolumeAnalytics))
-        .settings(Arc::new(crate::file_system::backend_settings::AppBackendSettings))
-        .scratch(Arc::new(crate::file_system::archive_scratch::AppArchiveScratch::new()))
+        .settings(Arc::new(cmdr_drives::backend_settings::AppBackendSettings))
+        .scratch(Arc::new(cmdr_drives::archive_scratch::AppArchiveScratch::new(
+            crate::config::temp_root(),
+        )))
         .same_place(Arc::new(cmdr_network::smb_same_share::AppSamePlace));
     // ❗ Only from `install`: a test binary's host keeps backend state in
     // memory, so no cell ever writes into the real data dir.

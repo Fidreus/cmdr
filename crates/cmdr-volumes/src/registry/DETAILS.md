@@ -38,7 +38,7 @@ capped by an LRU of its own; `ResolvedVolume.routed` says which one fired. The a
   through. The repo folder and its real files stay on the parent. When the folder's listing fails or outruns the
   deadline the verdict is UNDECIDED: `resolve` passes through with `ResolvedVolume::unconfirmed`, so a read goes to the
   drive and `route_serving` (every write gate behind it) refuses, ❌ never writing a real `Browse snapshots/` into what
-  may be a repo. `apps/desktop/src-tauri/src/file_system/restic/DETAILS.md`.
+  may be a repo. `crates/cmdr-drives/src/restic/DETAILS.md`.
 - **`RoutedKind::Archive`** (`archive_routing.rs`), when the path crosses a `.zip` boundary. Confirming a boundary on a
   remote parent (direct SMB / MTP) costs a `get_metadata` plus a 512-byte `read_range` over the network, where a local
   parent confirms with a `std::fs` stat and magic sniff. The detectors are `cmdr-archive`'s
@@ -113,7 +113,7 @@ capped by an LRU of its own; `ResolvedVolume.routed` says which one fired. The a
   viewer must treat as bytes on disk, and a `.git` path stops counting the moment the portal toggle goes off. The restic
   half is permissive (a real folder of that name answers too, then resolves to no route), so ❌ never refuse a write on
   this alone; the write guards that bypass `resolve` ask a confirmed question instead
-  (`apps/desktop/src-tauri/src/file_system/restic/DETAILS.md` § "Write guards"). Whoever acts on the answer still reads
+  (`crates/cmdr-drives/src/restic/DETAILS.md` § "Write guards"). Whoever acts on the answer still reads
   `resolved.routed`; this only decides whether to ask. Its askers are the transfer source resolver, the scan-preview
   source, the local write fast path's guard, the viewer's materialization and open budget, the agent's `inspect_file`
   and its proposal boundary, and the MCP path-existence probe.
@@ -165,11 +165,11 @@ list. `VolumeManager::new` takes it, and `host_wiring/volume_routes.rs` answers 
 
 ## Key decisions
 
-**Decision**: the registry is a crate below the app, and its bootstrap is `file_system`'s
+**Decision**: the registry is a crate below the app, and its bootstrap is the drives'
 
 **Why**: nearly every subsystem reaches for `get_volume_manager()`. In a facade that re-exports downward, or beside the
 backends' wiring, it ties everything below into one circle: they reach up for the accessor while the facade reaches
-down. Which volumes get registered at startup is `file_system::init_volume_manager`'s, and what the routes need is
+down. Which volumes get registered at startup is `cmdr_drives::startup::register_volumes`'s, and what the routes need is
 handed in (§ "What the routes ask the app"). ❌ Never a `pub use` of `volume_registry` anywhere else: that brings the
 old edges back.
 
@@ -210,7 +210,7 @@ inserts), and `force_register` announce the ID to them once the `volumes` guard 
 
 **Why**: some work can only run when a volume is there, and has no way to go looking for it. The in-flight temp ledger
 holds the `.cmdr-tmp-*` partials an interrupted transfer left on a share, and its startup sweep runs before
-`init_volume_manager`; a NAS registers later still, or a session later. Without an announcement those records would ride
+`register_volumes`; a NAS registers later still, or a session later. Without an announcement those records would ride
 from launch to launch and never be acted on, which is the dead backstop this exists to end
 (`crates/cmdr-operations/src/transfer/DETAILS.md` § "Which path space a recorded partial lives in").
 
@@ -376,7 +376,7 @@ Before the handler, the registry stayed rooted at a path that no longer existed,
 all failed until a restart. Unmount plus mount would stop the drive's index and send every pane on it home, for a drive
 that never left.
 
-What `volume_lifecycle/platform/lifecycle.rs::handle_volume_renamed` does with it:
+What `crates/cmdr-drives/src/platform/lifecycle.rs::handle_volume_renamed` does with it:
 
 - **Only when the id survives.** The new root has to derive the same id the old one is registered under (a UUID-keyed
   local volume does). A volume with no UUID keys on its path, so its rename IS a new id, and unmount plus mount is the
@@ -386,12 +386,11 @@ What `volume_lifecycle/platform/lifecycle.rs::handle_volume_renamed` does with i
 - **The panes**: `volume-root-changed` with `RootChangeKind::Moved`, so a pane deep inside keeps its place under the new
   root rather than being sent to the top (`navigation/root-change-follow.ts`).
 - **The index**: `Index::follow_volume_move` restarts a local-scanner drive's index at the new root, through the
-  drive-release gate as `StartKind::DriveRenamed` (`apps/desktop/src-tauri/src/volume_lifecycle/DETAILS.md` § "One
-  release, one start"). Why a restart and what it costs: `crates/cmdr-index/src/indexing/lifecycle/DETAILS.md` § "A
-  drive whose mount point moved".
+  drive-release gate as `StartKind::DriveRenamed` (`crates/cmdr-drives/DETAILS.md` § "One release, one start"). Why a
+  restart and what it costs: `crates/cmdr-index/src/indexing/lifecycle/DETAILS.md` § "A drive whose mount point moved".
 
 Pinned by `root_move_tests.rs` and, on real APFS and HFS+ images,
-`apps/desktop/src-tauri/src/volume_lifecycle/platform/macos/rename_real_image.rs`.
+`crates/cmdr-drives/src/platform/macos/rename_real_image.rs`.
 
 **Decision**: a caller that retires the incumbent asks `would_keep_incumbent` first **Why**:
 `register_replacing_predecessor` (the SMB upgrade's entry point) calls `on_superseded` on the volume it is displacing,

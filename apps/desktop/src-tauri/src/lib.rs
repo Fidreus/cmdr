@@ -75,7 +75,10 @@ mod downloads;
 mod drag_image_detection;
 #[cfg(target_os = "macos")]
 mod drag_image_swap;
+#[cfg(test)]
+mod drive_cells;
 mod drive_indexing;
+mod drives_host;
 mod drop_in;
 mod error_reporter;
 pub mod events;
@@ -220,9 +223,6 @@ mod visits_host;
 mod volume_broadcast;
 mod volume_discovery;
 mod volume_host;
-// Ejecting, letting go of a drive, and the OS's mount and unmount news. Above `volumes`,
-// `file_system`, and `network`, which never name it.
-mod volume_lifecycle;
 mod volume_listing;
 // The volumes this run holds, by id, and which one serves a path. Below everything that asks.
 mod volume_registry;
@@ -271,6 +271,8 @@ pub fn run() {
     // `crash_reporter::init` resolves the data dir; see `crash_reporter/CLAUDE.md`.
     crash_reporter::install_panic_hook();
 
+    // What a path through a `.git` or a backup is read by, so before the routes that ask it.
+    host_wiring::drives::install_listing_parts();
     // Before anything can use the volume registry: a use earlier than this ends the app
     // (`volume_registry.rs`). It keeps nothing, so it needs no running app.
     host_wiring::volume_routes::install();
@@ -333,6 +335,9 @@ pub fn run() {
             host_wiring::volumes::install(app.handle());
             // What every connect, probe, and saved-server list needs, right after what it's built on.
             host_wiring::network::install(app.handle());
+            // The gate every drive's index starts and stops through, and what an eject and a mount
+            // mean, right after the network they hand shares to.
+            host_wiring::drives::install(app.handle());
 
             // The operation log, detached until `operation_log_host::start` opens it
             // below: anything that journals or rolls back reaches this one handle.
@@ -340,7 +345,7 @@ pub fn run() {
 
             // The write engine, journaling into the log above (passed by value,
             // never re-read). ❗ Startup order is a contract: the operation log,
-            // then this, then the leftover sweep below, then `init_volume_manager`.
+            // then this, then the leftover sweep below, then `register_volumes`.
             // Its runtime is the volume host's, so after it; unconditional, so a
             // data-dir failure still leaves an app that can copy. Mirror of
             // `cmdr_operations::host`.
@@ -483,9 +488,6 @@ pub fn run() {
             // Initialize benchmarking (enabled by RUSTY_COMMANDER_BENCHMARK=1)
             cmdr_fs::benchmark::init_benchmarking();
 
-            // Initialize the file watcher manager with app handle for events
-            file_system::init_watcher_manager(app.handle().clone());
-
             // Backstop reaper for orphaned directory listings. The primary, fast
             // eviction is the FE-fired `list_directory_end` IPC; this only catches
             // listings whose close IPC was never delivered (a thrown FE handler, an
@@ -517,8 +519,8 @@ pub fn run() {
                 // out of it ends; per instance, and swept at startup (`drop_in/folders.rs`).
                 drop_in::init_drop_folder_root(data_dir.join("drops"));
                 // An archive inside an archive unpacks here before it parses; per instance,
-                // and any copy a crash left is reaped now (`file_system::archive_scratch`).
-                file_system::archive_scratch::init_archive_scratch_dir(data_dir.join("nested-archives"));
+                // and any copy a crash left is reaped now (`cmdr_drives::archive_scratch`).
+                cmdr_drives::archive_scratch::init_archive_scratch_dir(data_dir.join("nested-archives"));
             }
 
             // The write engine claims its leftover ledger: points it at the data dir
@@ -533,7 +535,7 @@ pub fn run() {
             operations_host::claim_ledger(data_dir.as_deref());
 
             // Initialize the volume manager with the root volume
-            file_system::init_volume_manager();
+            cmdr_drives::startup::register_volumes(drives_host::drives());
 
             // The `network` volume: the Servers list and each server's share list. It lists
             // nothing until a pane opens a share list, so registering it dials nothing.
@@ -565,11 +567,6 @@ pub fn run() {
             // resolution see its storages. `device_volumes` is the seam.
             mtp::volume_wiring::install_device_provider();
             adb::volume_wiring::install_device_provider();
-
-            // `volumes-ejecting-changed`, the twin of the write engine's
-            // `volumes-busy-changed`: which Eject controls show an eject still
-            // running. Before the frontend can ask for one.
-            volume_lifecycle::eject::init_ejecting_volume_emitter(app.handle());
 
             // The status-corner indicator subscribes to this rather than polling `main.db`.
             suggested_ops::connect(app.handle(), cmdr_agent::activity::on_suggestions_moved);
@@ -779,10 +776,10 @@ pub fn run() {
             // Apply the in-app-only SMB setting (default: false): Cmdr's own
             // connects make no system mount while it is on.
             cmdr_network::smb_switches::set_smb_in_app_only(saved_settings.smb_in_app_only.unwrap_or(false));
-            file_system::git::wiring::set_virtual_portal_enabled(saved_settings.show_virtual_git_portal.unwrap_or(true));
+            drives_host::git().set_virtual_portal_enabled(saved_settings.show_virtual_git_portal.unwrap_or(true));
             // The one portal every `.git` browse, IPC command, and watcher
             // subscription shares, reporting repo changes into this window.
-            file_system::git::wiring::install_git_portal(app.handle());
+            drives_host::git().install_portal(std::sync::Arc::new(events::drive_mapping::TauriGitStateSink::new(app.handle().clone())));
             // Index size updates reach only the listings they touch (`listing_index_sizes`);
             // its open-listing observer is installed with the listing host.
             listing_index_sizes::start(app.handle().clone());
@@ -790,7 +787,7 @@ pub fn run() {
                 show_safe_save_files: saved_settings.show_safe_save_files.unwrap_or(true),
                 show_staging_temps: saved_settings.show_staging_temp_files.unwrap_or(false),
             });
-            file_system::set_smb_concurrency(saved_settings.smb_concurrency.unwrap_or(10) as usize);
+            cmdr_drives::backend_settings::set_smb_concurrency(saved_settings.smb_concurrency.unwrap_or(10) as usize);
             // The SMB share listing's budget; the settings applier pushes later changes.
             if let Some(ms) = saved_settings.network_timeout_ms {
                 cmdr_network::smb_client::set_list_shares_timeout_ms(ms);
@@ -823,7 +820,7 @@ pub fn run() {
             // The macOS Local Network prompt fires once per app and only when an SMB mount is
             // present at launch.
             #[cfg(any(target_os = "macos", target_os = "linux"))]
-            cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(network_host::network(), volume_lifecycle::let_go_if_unmounted);
+            cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(network_host::network(), cmdr_drives::let_go_if_unmounted);
 
             // Every server a share is mounted from joins the Servers list and stays there:
             // the mount table and the stores only, no network. An E2E run leaves the
@@ -832,8 +829,8 @@ pub fn run() {
                 tauri::async_runtime::spawn_blocking(|| cmdr_network::manual_servers::remember_mounted_servers(network_host::network().data_dir.as_deref(), &*network_host::network().live.news));
             }
             // Linux learns of GVFS's shares after this point, so both look again then.
-            volume_lifecycle::once_late_shares_are_known(|| {
-                cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(network_host::network(), volume_lifecycle::let_go_if_unmounted);
+            cmdr_drives::once_late_shares_are_known(|| {
+                cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(network_host::network(), cmdr_drives::let_go_if_unmounted);
                 if test_mode::may_adopt_preexisting_network_mounts() {
                     std::thread::spawn(|| cmdr_network::manual_servers::remember_mounted_servers(network_host::network().data_dir.as_deref(), &*network_host::network().live.news));
                 }

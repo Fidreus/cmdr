@@ -11,7 +11,7 @@ use std::sync::atomic::AtomicBool;
 use cmdr_fs::app_path::AppPath;
 use cmdr_tools::testing::read::inspect::*;
 
-use crate::file_system::restic::test_repo::{SourceFile, backed_up_drive};
+use crate::drive_cells::backed_up_drive::{SourceFile, backed_up_drive};
 use crate::file_viewer::materialize::{PREVIEW_CAP_BYTES, extract_if_routed_with};
 use crate::test_support::{TestDir, isolate_secrets};
 

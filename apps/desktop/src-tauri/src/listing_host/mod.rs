@@ -91,34 +91,6 @@ pub(crate) fn directory_changed(volume_id: &VolumeId, parent_path: &AppPath, cha
     }
 }
 
-/// Every cached listing whose path `which` accepts, as `(volume id, path)`: what a
-/// settings change that alters what a listing SHOWS asks before it re-reads them
-/// ([`refresh_listings_where`]). Asks the listing cache, ❌ never a watcher registry:
-/// a pane can show a folder nothing subscribed to.
-pub(crate) fn listings_where(which: impl Fn(&AppPath) -> bool) -> Vec<(VolumeId, AppPathBuf)> {
-    let listings = listings();
-    listings
-        .summaries()
-        .into_iter()
-        .filter_map(|entry| {
-            listings
-                .location(&entry.listing_id)
-                .map(|(_, path)| (entry.volume_id, path))
-        })
-        .filter(|(_, path)| which(path))
-        .collect()
-}
-
-/// Re-reads every cached listing whose path `which` accepts
-/// ([`DirectoryChange::FullRefresh`] through the composer), so a setting that changes
-/// what a listing shows (the `.git` portal, the names browsed as archives) lands in
-/// the panes without a manual reload. Over-selecting costs a re-read and nothing more.
-pub(crate) fn refresh_listings_where(which: impl Fn(&AppPath) -> bool) {
-    for (volume_id, path) in listings_where(which) {
-        directory_changed(&volume_id, &path, DirectoryChange::FullRefresh);
-    }
-}
-
 #[cfg(not(test))]
 mod early_reads {
     use std::sync::OnceLock;

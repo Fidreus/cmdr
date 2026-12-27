@@ -21,7 +21,7 @@ use cmdr_index::testing::scan::{
 use cmdr_index::{Index, NoopEventSink};
 use serde_json::{Value, json};
 
-use crate::file_system::index_provider::AppVolumeProvider;
+use crate::host_wiring::drives::index_provider;
 use crate::search::{live, volumes};
 use crate::test_support::TestDir;
 use crate::tool_cells::grant_rig::{Given, Rig, rig, rig_reading_the_index, rig_with, token};
@@ -53,7 +53,7 @@ impl Indexed {
         let data = TestDir::new("granted-search-data");
         let (index, installed) = Index::builder()
             .data_dir(&*data)
-            .volumes(std::sync::Arc::new(AppVolumeProvider))
+            .volumes(std::sync::Arc::new(index_provider()))
             .events(NoopEventSink::shared())
             .install_for_test();
         let search_data = volumes::install_data_dir_for_test(&data);

@@ -2,8 +2,8 @@
 //!
 //! Shared across four upgrade paths:
 //! 1. **Startup** (`crate::smb_launch_upgrade::upgrade_existing_smb_mounts`): scans existing mounts
-//! 2. **Mount-time** (`volume_lifecycle::platform::lifecycle::try_upgrade_smb_mount`; GVFS shares on Linux:
-//!    `volume_lifecycle/platform/linux/gvfs_watcher.rs`): the mount watcher hears of a new mount
+//! 2. **Mount-time** (`cmdr_drives::platform::lifecycle::try_upgrade_smb_mount`; GVFS shares on Linux:
+//!    `crates/cmdr-drives/src/platform/linux/gvfs_watcher.rs`): the mount watcher hears of a new mount
 //! 3. **Pane-open** (`smb_pane_upgrade::upgrade_on_pane_open`): a pane lands on an OS-mounted share
 //! 4. **Manual** (`smb_connect_directly`): user clicks "Connect directly"
 //!
@@ -515,7 +515,7 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
 ///
 /// Single entry point for the three fire-and-forget auto-upgrade paths: startup
 /// (`crate::smb_launch_upgrade::upgrade_existing_smb_mounts`), mount-time
-/// (`volume_lifecycle::platform::lifecycle::try_upgrade_smb_mount`, Linux's `gvfs_watcher.rs`), and pane-open
+/// (`cmdr_drives::platform::lifecycle::try_upgrade_smb_mount`, Linux's `gvfs_watcher.rs`), and pane-open
 /// (`smb_pane_upgrade::upgrade_on_pane_open`). A private copy that used the one-shot
 /// `resolve_ip_to_hostname` looked up creds by LAN IP and missed hostname-keyed
 /// creds → guest → `STATUS_LOGON_FAILURE`. Keeping every caller here means the
@@ -537,7 +537,7 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
 /// `lookup` says whether a person started it ([`CredentialLookup`](super::smb_server_address::CredentialLookup)): only then is the
 /// Keychain read (network `DETAILS.md` § "The OS-mount upgrade reads the Keychain only for a person").
 /// `let_go_if_unmounted` hears the mount path once the attempt is over, however it went:
-/// `volume_lifecycle::let_go_if_unmounted`, handed in because that module sits above this one.
+/// `cmdr_drives::let_go_if_unmounted`, handed in because that module sits above this one.
 pub async fn resolve_and_register_smb_volume(
     app: &FromApp,
     mount: &SmbMountInfo,

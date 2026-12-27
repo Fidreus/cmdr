@@ -16,7 +16,7 @@ use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
-use crate::file_system::restic::test_repo::{BackedUpDrive, SourceFile, backed_up_drive};
+use crate::drive_cells::backed_up_drive::{BackedUpDrive, SourceFile, backed_up_drive};
 use crate::file_system::volume::unlock;
 use crate::test_support::{isolate_secrets, native_app_path};
 use crate::volume_registry::get_volume_manager;

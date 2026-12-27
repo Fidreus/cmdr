@@ -4,14 +4,12 @@
 //! pins against a recording observer; this pins that the app's change watch is
 //! among the observers that let go.
 
-use crate::file_system::watcher::{WATCHER_MANAGER, start_watching};
 use crate::listing_host::listings;
-use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_listing::ListingId;
 use cmdr_listing::testing::TestListing;
 
 fn is_watched(id: &ListingId) -> bool {
-    WATCHER_MANAGER.read_ignore_poison().watches.contains_key(id)
+    crate::drives_host::watches().is_watching(id)
 }
 
 #[test]
@@ -22,7 +20,9 @@ fn reaper_evicts_stale_listing_and_its_watcher_together() {
         .path(&*crate::test_support::native_app_path(dir.path()).wire())
         .last_accessed_ms(0)
         .insert(listings(), "orphan");
-    start_watching(listing.id(), dir.path()).expect("start_watching should succeed on a real dir");
+    crate::drives_host::watches()
+        .start_watching(listing.id(), dir.path())
+        .expect("start_watching should succeed on a real dir");
     assert!(is_watched(listing.id()), "precondition: watcher is attached");
 
     listings().end(listing.id());

@@ -1,6 +1,6 @@
 //! The seam itself: registration, the shadowing merge rule, and the
 //! zero-contributor fast path. What the GIT contributor decides is pinned
-//! beside it in `file_system/git/overlay_tests.rs`.
+//! beside it in `crates/cmdr-drives/src/git/overlay_tests.rs`.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::testing::test_volume_id;

@@ -451,7 +451,7 @@ impl Volume for LocalWindowsVolume {
     }
 
     /// A drive or share folder is on disk, so the app's `ReadDirectoryChangesW` watch arms on
-    /// it (`file_system/watcher/notify_stream.rs`). What it covers is decided there, per drive
+    /// it (`crates/cmdr-drives/src/watcher/notify_stream.rs`). What it covers is decided there, per drive
     /// kind, when it arms (`watcher.rs::coverage_for_watched_path`).
     fn can_watch_listings(&self) -> bool {
         true

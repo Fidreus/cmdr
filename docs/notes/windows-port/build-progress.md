@@ -434,8 +434,8 @@ Builder hygiene (one agent at a time, `CARGO_BUILD_JOBS=2`, but `1` for `-p cmdr
   and a deleted root (#1128). Suites: `windows-test-failures.md` § "By milestone", task 35's listing watch. On the
   desktop, driven by Cmdr's MCP server and PowerShell, the pane followed creates, renames (case-only too), deletes, a
   size change, a 3,000-file burst, a 20,000-file delete that overflowed, and its own folder's deletion
-  (`apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Windows listing watches"). Gotchas: `cmdr://state`'s rows lag
-  a same-count change (#1343), so check a rename by screenshot; the app's file log ignores `RUST_LOG`, so a third-party
+  (`crates/cmdr-drives/src/watcher/DETAILS.md` § "Windows listing watches"). Gotchas: `cmdr://state`'s rows lag a
+  same-count change (#1343), so check a rename by screenshot; the app's file log ignores `RUST_LOG`, so a third-party
   crate's trace (`notify`) never reaches it, and a small standalone harness against the patched `notify` was the quicker
   probe; a `.cmd` job that runs `pnpm` needs `call`, or the job's last line never runs; a job started with
   `Invoke-CimMethod Win32_Process Create` outlives the SSH session. `cmdr-m6` is back on `origin/main`, clean.

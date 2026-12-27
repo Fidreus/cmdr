@@ -39,7 +39,7 @@ fn stop_background_services() {
     ai::manager::shutdown();
     mcp::stop_mcp_server();
     cmdr_network::discovery_gate::shut_down();
-    crate::volume_lifecycle::stop_volume_watcher();
+    cmdr_drives::stop_volume_watcher();
     crate::themes::stop_watching();
 }
 

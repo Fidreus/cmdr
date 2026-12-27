@@ -2,7 +2,7 @@
 
 Reads a restic backup repository, wherever it lives, as a read-only volume of snapshots (#422). Built on `rustic_core`,
 read THROUGH the repo's parent `Volume`, so a repo on SMB, SFTP, S3, or a phone opens like a local one. No `tauri`, no
-English a user reads. The app's half: `apps/desktop/src-tauri/src/file_system/restic/CLAUDE.md`.
+English a user reads. The app's half: `crates/cmdr-drives/src/restic/CLAUDE.md`.
 
 ## Module map
 

@@ -307,7 +307,7 @@ way, is [the crate's](../../../../../crates/cmdr-mtp/DETAILS.md#which-side-a-tes
 
 - `volume_wiring_test.rs` — this module's own half: that `volume_wiring` really registers a storage in the app's volume
   registry, and that the attach runs inline on the connecting thread.
-- `file_system/volume/mtp_scan_oracle_tests.rs` — the app's fresh-listing oracle, asserted with
+- `apps/desktop/src-tauri/src/drive_cells/mtp_scan_oracle_tests.rs` — the app's fresh-listing oracle, asserted with
   `cmdr_mtp::volume::testing`'s `list_directory` counter (an oracle hit issues zero calls).
 - `operations_host/backend_suites/mtp_archive_test.rs` — archive browsing and remote editing over a device. The routing is
   the app's; `cmdr-mtp` knows nothing about zips.

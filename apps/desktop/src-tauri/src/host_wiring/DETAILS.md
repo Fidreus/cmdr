@@ -55,13 +55,13 @@ Registered in this order by `install` (the list is `observers()` in `mod.rs`, pi
 `adapters_test.rs::the_app_installs_its_observers_watch_then_git_portal_then_restic_then_index_sizes`), and called in it on every
 open and close (after the cache removal on close):
 
-1. **The FSEvents change watch** (`file_system::watcher::observer()`): arms through `start_watching_detached` only when
+1. **The FSEvents change watch** (`cmdr_drives::watcher::observer()`): arms through `start_watching_detached` only when
    `Volume::can_watch_listings`, and disarms in the close call, so an event landing between the removal and the disarm
-   finds no listing to patch. Why the arm is detached: `file_system/DETAILS.md` § "Arming a listing watch is detached".
-2. **Git arming** (`file_system::git::arming::observer()`): keeps a repo's `.git/*` watcher armed while a pane shows one
-   of its virtual listings, which FSEvents can't watch (`file_system/git/DETAILS.md` § "Who arms the repo watcher").
-3. **The restic snapshot watch** (`file_system::restic::snapshot_watch::observer()`): keeps a repo's real `snapshots/`
-   watched while a pane shows its `Browse snapshots` root (`file_system/restic/DETAILS.md` § "A new backup reaches an
+   finds no listing to patch. Why the arm is detached: `crates/cmdr-drives/src/watcher/DETAILS.md` § "Arming a listing watch is detached".
+2. **Git arming** (`cmdr_drives::git::arming::observer()`): keeps a repo's `.git/*` watcher armed while a pane shows one
+   of its virtual listings, which FSEvents can't watch (`crates/cmdr-drives/src/git/DETAILS.md` § "Who arms the repo watcher").
+3. **The restic snapshot watch** (`cmdr_drives::restic::snapshot_watch::observer()`): keeps a repo's real `snapshots/`
+   watched while a pane shows its `Browse snapshots` root (`crates/cmdr-drives/src/restic/DETAILS.md` § "A new backup reaches an
    open pane").
 4. **Index sizes** (`listing_index_sizes::observer()`): routes the index's folder-size updates to the listings they
    touch, keyed on `OpenedListing`'s volume id and stored spelling, checking `still_open()` before keeping a record.
@@ -148,7 +148,7 @@ sends a batch of one per item (`WriteSourceItemsDoneEvent::of_one`), which its f
 
 `AppOperationVolumes` answers the engine's `OperationVolumes` (and so the rollback planner's `VolumeLookup`) from
 `get_volume_manager()`, reached per call: the registry is where volumes come and go, so a host that captured it at
-`install` would answer from a stale picture, and one built before `init_volume_manager` from nothing. `unregistered`
+`install` would answer from a stale picture, and one built before `register_volumes` from nothing. `unregistered`
 maps `unregistered_volumes::why_unregistered`'s answer onto the engine's `UnregisteredVolume`, one variant each.
 `adopt_unregistered`, which every start asks first, registers a cloud drive set up while Cmdr runs
 (`volumes::cloud_drives::adopt_in_time`), so its checks and its write see the volume from the beginning.
@@ -175,7 +175,7 @@ announce reaches the hook. The engine's own announce order is pinned against its
 Each announce also goes to `watcher::release_watches_at_or_below`: a Windows listing watch on the announced folder or
 below it closes its handle first, since NTFS refuses to rename a folder above an open one (#1340). An announce with no
 such watch costs a read lock and a prefix compare per open listing; FSEvents and inotify watches never match.
-`file_system/DETAILS.md` § "Windows listing watches".
+`crates/cmdr-drives/src/watcher/DETAILS.md` § "Windows listing watches".
 
 ### The drive index (`index.rs`)
 

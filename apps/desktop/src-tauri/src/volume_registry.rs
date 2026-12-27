@@ -10,8 +10,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::FolderRoutes;
 
 pub(crate) use cmdr_volumes::{
-    ArchiveWritability, ArrivalOnReconnect, RootRemoval, RouteSources, SfxProbeVerdict, StaleRootOutcome,
-    VolumeManager, connection_news, is_stale_mount, volume_holds_real_repos,
+    ArchiveWritability, ArrivalOnReconnect, RouteSources, SfxProbeVerdict, VolumeManager, connection_news,
 };
 
 /// The sources [`install_route_sources`] was handed.
@@ -23,7 +22,7 @@ static VOLUME_MANAGER: LazyLock<VolumeManager> = LazyLock::new(|| VolumeManager:
 /// Returns a reference to the global volume manager.
 ///
 /// Which volumes get registered at startup is `file_system`'s job
-/// (`init_volume_manager`).
+/// (`register_volumes`).
 pub(crate) fn get_volume_manager() -> &'static VolumeManager {
     &VOLUME_MANAGER
 }

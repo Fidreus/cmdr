@@ -143,7 +143,7 @@ compile without was opened. Argue a new public item here first.
     against `statfs` (§ "A reported mount counts once it's there"); also `unmount_smb_shares_from_host` (iterates
     `/Volumes/`, matches via `statfs`, unmounts via `diskutil`)
   - `os_mount/platform/linux/mount.rs`: Linux `gio mount` for GVFS-based user-space mounts, confirmed the same way. A
-    server's Disconnect goes through the eject (`volume_lifecycle/DETAILS.md` § "Eject", "Linux: a GVFS share")
+    server's Disconnect goes through the eject (`crates/cmdr-drives/DETAILS.md` § "Eject", "Linux: a GVFS share")
   - `os_mount/platform/windows/`: a mapped drive through `WNetAddConnection2W` (`wnet.rs`), Windows' saved sign-ins in
     Credential Manager (`credential_manager.rs`); the pure rules (letters, UNC and target names, Win32 codes) are
     `os_mount/platform/wnet_rules.rs`, compiled for the tests everywhere (§ "Windows mounting via mapped drives")
@@ -486,7 +486,7 @@ What changes in this module while it's on:
     nothing about encryption) keeps the share refused (verified on macOS 27.0.1 against the `auth` fixture, a copy of it
     with `smb encrypt = required`, and a QNAP, 2026-11-05; snapshots in `smb_mount_gate_test.rs`).
   - **Every SMB kernel-mount volume is built there**: `mount_registration` (sweep, mount watcher, adoption),
-    `file_system::register_discovered_volumes`, Linux's mount watcher, and
+    `cmdr_drives::startup::register_volumes`, Linux's mount watcher, and
     `smb_direct_switch::serve_without_direct_connection`.
   - **A flip applies at once** (`smb_encryption::apply` → `follow_requirement`): each SMB kernel mount swaps between the
     plain mount and the gate through `register_replacing_predecessor`, so work running on it finishes and open panes
@@ -556,18 +556,18 @@ in-flight holders it protects, and the id-scoped parts that do retire live in `f
 "Supersede vs. unmount", the canonical doc, next to the `SmbVolume` code that implements it.
 
 **Gotcha**: the `Volume::on_superseded` DEFAULT delegates to `on_unmount`, which uses `blocking_write()` /
-`blocking_lock()` because its FSEvents-thread call site
-(`volume_lifecycle::platform::lifecycle::handle_volume_unmounted`) is sync. Inside `register_replacing_predecessor`
-we're in an async context, so a direct call would panic ("cannot block_on within a runtime") for any backend that hasn't
-overridden the hook. The helper wraps the call in `tokio::task::spawn_blocking(...).await` so the lock acquisition runs
-on the blocking-thread pool. Don't switch back to a direct call.
+`blocking_lock()` because its FSEvents-thread call site (`cmdr_drives::platform::lifecycle::handle_volume_unmounted`) is
+sync. Inside `register_replacing_predecessor` we're in an async context, so a direct call would panic ("cannot block_on
+within a runtime") for any backend that hasn't overridden the hook. The helper wraps the call in
+`tokio::task::spawn_blocking(...).await` so the lock acquisition runs on the blocking-thread pool. Don't switch back to
+a direct call.
 
 ### Windows mounting via mapped drives
 
 `os_mount/platform/windows/` mounts a share the way Explorer's "Map network drive" does: `WNetAddConnection2W` maps
 `\\host\share` to a drive letter, and the drive watcher brings the drive in like any other
-(`volume_lifecycle/DETAILS.md` § "Windows: drive arrival and removal"). The mount path is the drive's app root (`Z:/`);
-`register_smb_volume` then tries the direct smb2 session on top, keyed by the drive table's id
+(`crates/cmdr-drives/DETAILS.md` § "Windows: drive arrival and removal"). The mount path is the drive's app root
+(`Z:/`); `register_smb_volume` then tries the direct smb2 session on top, keyed by the drive table's id
 (`smb_mount_identity/platform/windows.rs`).
 
 - **Decision/Why: a free letter, ❌ not a letterless connection** (David's brief, task 45 of
@@ -586,8 +586,8 @@ on the blocking-thread pool. Don't switch back to a direct call.
   mount table (`volumes::smb_mounts` answers nothing), so a Servers row asks `os_mount::smb_mounts_from_host` (the
   mapped letters here, the mount table and GVFS's list elsewhere) before it offers Disconnect. ⏏ on a mapped share takes
   its one letter (`os_mount::platform::unmap_drive`, the eject's "unmount tool" in
-  `volume_lifecycle/eject/platform/windows.rs`); a share with no letter lets go of its UNC root instead. Which letter:
-  `volume_lifecycle/DETAILS.md` § "Eject".
+  `crates/cmdr-drives/src/eject/platform/windows.rs`); a share with no letter lets go of its UNC root instead. Which
+  letter: `crates/cmdr-drives/DETAILS.md` § "Eject".
 - **Mapped again in the same session** (#1905): the share's session outlived its letter on the UNC root, so the upgrade
   has nothing to dial and tells the registry about the new letter instead (`VolumeManager::note_mapped_letter`).
 - **Every letter Cmdr maps or takes away drops the cached drive table** (`volumes::forget_drive_table`): a letter reused
@@ -1238,7 +1238,7 @@ What the code has to defend:
   through.
 - **A Linux GVFS mount saves its place like a CIFS one**: `smb_upgrade::mounted_volume_id` reads the share folder's name
   through `volumes::get_smb_mount_info`, the same read the mount row's id comes off (§ "Linux GVFS folder names"). An
-  unmount from outside Cmdr unregisters the share, which brings the saved row back (`volume_lifecycle/DETAILS.md` §
+  unmount from outside Cmdr unregisters the share, which brings the saved row back (`crates/cmdr-drives/DETAILS.md` §
   "Linux: watching GVFS shares").
 - **A restored tab on an unmounted saved share keeps its folder**: launch leaves the path unprobed and keeps the share's
   id (`pane/initialization.ts::restoreShareTab`), the `saved` row dials, and the pane enters that folder or the nearest
@@ -1259,12 +1259,18 @@ What the code has to defend:
 reconnect tick (`OperationVolumes::reopen_share`), and this opens the share or leaves it to the person, whom the wait's
 line then tells. Nothing else calls it: with no operation waiting, a dropped share stays closed.
 
-- **Only a share that left by itself** has an entry in `DROPPED`. `volume_lifecycle`'s unmount handler files it
-  (`note_left`) when nobody asked for the unmount (`departures::somebody_asked`: Cmdr's own eject and Disconnect, and
+- **Only a share that left by itself** has an entry in `DROPPED`. `cmdr-drives`'s unmount handler files it (`note_left`)
+  when nobody asked for the unmount (`departures::somebody_asked`: Cmdr's own eject and Disconnect, and
   DiskArbitration's ask for Finder's and any other app's) AND the connection was lost by then. The second half is for a
   raw `umount`, which raises no ask: with the server fine, somebody did it. ❗ The connection is read off the socket
   (`SmbVolume::lost_sign_in`), ❌ not `connection_state`: macOS can drop the mount within 20 ms of the server hanging
-  up, before any call has failed. Residual: a raw `umount` during an outage reads as a drop.
+  up, before any call has failed. ❗ And a connection that came back within the last minute counts as lost
+  (`DROPS_LATE_WITHIN`): macOS often keeps a dead mount until the server answers and drops it only then, 30 ms to 12 s
+  after Cmdr's own session is back (macOS 27.2.0, Docker Samba cut by a proxy and stopped, guest and account,
+  2026-12-27). Read as "the server was fine", each of those left the share to the person. Residual: a raw `umount`
+  during an outage, or in the minute after it, reads as a drop. That minute follows every reconnect of a lost session,
+  so also a wake or a sign-in, and doesn't count sleep. Cmdr answers it once: the share it opened has a session of its
+  own, which was never lost, so a second `umount` stands. An idle connection the server closed starts no minute.
 - **What the person said stands, before the drop and after it.** Disconnecting the server, forgetting it, the share, or
   a password, and every ask to unmount (`let_go`, `let_go_of`) take out the entry AND the mount's own record
   (`MOUNTED`), so a later drop files nothing. ❗ Both: a dead server's mount can refuse the unmount and drop minutes
@@ -1312,7 +1318,7 @@ line then tells. Nothing else calls it: with no operation waiting, a dropped sha
   in place, so one that left was taken away.
 
 Rules: `smb_share_back_test.rs`. Real mounts, a copy included:
-`apps/desktop/src-tauri/src/volume_lifecycle/platform/macos/share_back_live_test.rs`.
+`apps/desktop/src-tauri/src/drive_cells/share_back_live_test.rs`.
 
 ## Which server a share is on
 
@@ -2475,12 +2481,13 @@ credential's shape (`user_empty`, `user_domain=none|backslash|at`, `password_emp
   help there. The wait fails open: if mDNS never warms, the IP-only credential lookup still runs. The returned
   `DiscoveredServer` carries the lease, so keep it alive until the dial is done. **Every upgrade path is covered.** The
   three fire-and-forget paths, startup (`cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts`), mount-time
-  (`volume_lifecycle::platform::lifecycle::try_upgrade_smb_mount`, and `volume_lifecycle/platform/linux/gvfs_watcher.rs`
-  for a GVFS share), and pane-open (`smb_pane_upgrade::upgrade_on_pane_open`), all go through the shared
-  `smb_upgrade::resolve_and_register_smb_volume`, so the resolver choice can't drift between them (a startup copy that
-  used the one-shot `resolve_ip_to_hostname` looked creds up by LAN IP, missed hostname-keyed creds, and fell back to
-  guest → `STATUS_LOGON_FAILURE`). The manual "Connect directly" path (`smb_connect_directly`) stays separate because it
-  surfaces `CredentialsNeeded` to prompt the user, but uses the same `discover_server` + `get_keychain_password` pair.
+  (`cmdr_drives::platform::lifecycle::try_upgrade_smb_mount`, and
+  `crates/cmdr-drives/src/platform/linux/gvfs_watcher.rs` for a GVFS share), and pane-open
+  (`smb_pane_upgrade::upgrade_on_pane_open`), all go through the shared `smb_upgrade::resolve_and_register_smb_volume`,
+  so the resolver choice can't drift between them (a startup copy that used the one-shot `resolve_ip_to_hostname` looked
+  creds up by LAN IP, missed hostname-keyed creds, and fell back to guest → `STATUS_LOGON_FAILURE`). The manual "Connect
+  directly" path (`smb_connect_directly`) stays separate because it surfaces `CredentialsNeeded` to prompt the user, but
+  uses the same `discover_server` + `get_keychain_password` pair.
 - **The OS-mount upgrade reads the Keychain only for a person** (#1515, `smb_server_address::CredentialLookup`, picked
   by each trigger, ❌ never inferred): the launch and Servers-visit adopter pass and the FSEvents mount watcher pass
   `SessionOnly` (memory only: a share-level or server-level entry this session read, or a sheet's session credential,

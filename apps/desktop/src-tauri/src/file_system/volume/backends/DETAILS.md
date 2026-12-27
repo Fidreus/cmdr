@@ -46,12 +46,12 @@ SMB mounts are automatically upgraded to `SmbVolume` (direct smb2 connection) in
    present (no network activity, no macOS Local Network prompt). When mounts are present AND `network.directSmbConnection`
    is on (default `true`), it starts the browse — that's when the macOS prompt fires, once per app per data dir. Without
    this, dev profiles with auto-reconnected SMB shares would stay on the slow OS-mount path forever.
-   On Linux it runs once more when the GVFS shares are known (`volume_lifecycle::once_late_shares_are_known`): startup can't
+   On Linux it runs once more when the GVFS shares are known (`cmdr_drives::once_late_shares_are_known`): startup can't
    wait for that read (`crates/cmdr-volumes/src/discovery/platform/linux/DETAILS.md` § "Who may read the GVFS folder").
 
-2. **Mount detection** (`volume_lifecycle/platform/lifecycle.rs::try_upgrade_smb_mount`): When FSEvents detects a new volume in `/Volumes/`
+2. **Mount detection** (`crates/cmdr-drives/src/platform/lifecycle.rs::try_upgrade_smb_mount`): When FSEvents detects a new volume in `/Volumes/`
    and it's `smbfs`, spawns a background upgrade attempt, which holds the mDNS browse through `discover_server`.
-   On Linux, a GVFS share that mounts gets the same attempt from `volume_lifecycle/platform/linux/gvfs_watcher.rs`.
+   On Linux, a GVFS share that mounts gets the same attempt from `crates/cmdr-drives/src/platform/linux/gvfs_watcher.rs`.
 
 3. **Pane open** (`cmdr_network::smb_pane_upgrade::upgrade_on_pane_open`, from `list_directory_start_streaming`): a pane
    landing on an OS-mounted share Cmdr hasn't upgraded tries that one share, behind a 60 s per-share cooldown.
@@ -155,7 +155,7 @@ The SMB backend's own decisions moved with its code: `crates/cmdr-smb/DETAILS.md
 
 - **`on_unmount`**: the device is gone (ejected, network mount torn down, FSEvents unmount). Tear everything down.
   `SmbVolume` flips `unmounted`, forces state to `Disconnected`, cancels the watcher, closes the scan pool, and drops
-  the smb2 `Tree` + `SmbClient`. Callers: `volume_lifecycle::platform::lifecycle::handle_volume_unmounted` and `volume_lifecycle::eject`.
+  the smb2 `Tree` + `SmbClient`. Callers: `cmdr_drives::platform::lifecycle::handle_volume_unmounted` and `cmdr_drives::eject`.
 - **`on_superseded`**: a NEWER instance took this volume's id in the `VolumeManager`, but the device is still there.
   Sole caller: `cmdr_network::smb_upgrade::register_replacing_predecessor`.
 

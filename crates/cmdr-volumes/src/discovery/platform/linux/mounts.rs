@@ -39,7 +39,7 @@ pub fn mount_rows() -> Option<Vec<(String, String, String)>> {
     )
 }
 
-/// The mount points the volume REGISTRY sweeps (`file_system::volume::mount_registration`):
+/// The mount points the volume REGISTRY sweeps (`cmdr_drives::mount_registration`):
 /// every row except another account's own FUSE mounts.
 ///
 /// A different question from what the switcher shows: resolution can mint an ID for any mount

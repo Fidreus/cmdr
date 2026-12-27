@@ -10,7 +10,7 @@
 //! and escalates to a full re-read of the directory when one does.
 //!
 //! The overlay is a `StaticOverlay` marker, which decorates only a volume with
-//! its name. What the git portal decides is `file_system/git/overlay_tests.rs`.
+//! its name. What the git portal decides is `crates/cmdr-drives/src/git/overlay_tests.rs`.
 
 use crate::testing::unique_listing_id;
 use cmdr_fs::testing::test_volume_id;

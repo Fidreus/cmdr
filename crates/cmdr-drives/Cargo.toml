@@ -1,0 +1,163 @@
+[package]
+name = "cmdr-drives"
+version = "0.0.0"
+edition = "2024"
+license = "LicenseRef-BSL-1.1"
+publish = false
+
+# The house lint set lives in the workspace root's `[workspace.lints]`, so this
+# crate can't quietly become a lint-free zone. `unused_crate_dependencies` is the
+# one lint that stays at the crate root instead (it's judged per compilation unit).
+[lints]
+workspace = true
+
+[features]
+# Re-reading every watched listing at once, which a spec asks for in place of the debounce.
+# Never enable in a production build; the app's `playwright-e2e` forwards to it.
+playwright-e2e = []
+# "This is a test build." The app turns it on through a dev-dependency, which keeps it
+# off in every shipped build. A listing's watch and a repo's watcher are then scripted,
+# so no consumer's test waits on `fseventsd`, and `testing` publishes drives and listings
+# of a test's own.
+testing = [
+  "cmdr-fs/testing",
+  "cmdr-git/testing",
+  "cmdr-listing/testing",
+  "cmdr-network/testing",
+  "cmdr-restic/testing",
+  "cmdr-volumes/testing",
+]
+
+[dependencies]
+# App paths, the `Volume` trait and its host seams, deadlines, and the private log forms.
+cmdr-fs = { path = "../cmdr-fs" }
+# The `.git` portal, whose open repositories an unmount has to let go of.
+cmdr-git = { path = "../cmdr-git" }
+# The drive index: stopped before a drive leaves, and asking which volumes are mounted.
+cmdr-index = { path = "../cmdr-index" }
+# The open listings, which the change watches keep fresh.
+cmdr-listing = { path = "../cmdr-listing" }
+# The mount table and local reads.
+cmdr-local = { path = "../cmdr-local" }
+# The shares among the drives: mounting, dialing, and dropping them.
+cmdr-network = { path = "../cmdr-network" }
+# Child processes with a deadline, and Windows' Shell calls.
+cmdr-os-shell = { path = "../cmdr-os-shell" }
+# A backup's snapshots as a folder.
+cmdr-restic = { path = "../cmdr-restic" }
+# The registry, and which volumes there are.
+cmdr-volumes = { path = "../cmdr-volumes" }
+futures-util = "0.3"
+log = "0.4"
+notify-debouncer-full = "0.8.0"
+serde = { version = "1", features = ["derive"] }
+# Type export for the Rust↔TS bindings. Pinned to the EXACT same version the app
+# uses: two `specta` crates in one graph would make these `Type` impls stop
+# satisfying `tauri-specta`.
+specta = { version = "=2.0.0-rc.24", features = ["derive", "serde_json"] }
+thiserror.workspace = true
+tokio = { version = "1", features = ["macros", "process", "rt-multi-thread", "sync", "time"] }
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# The versions and the family the app uses, so no second copy is linked.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+# A pane's per-listing FSEvents watch (`src/watcher/fsevents.rs`). Our vendored fork, the
+# indexer's FSEvents layer too: unlike `notify`, it hands us every event, so a dropped-events or
+# must-scan signal anchored above the pane's folder still reaches it.
+cmdr-fsevent-stream = { path = "../fsevent-stream" }
+core-foundation = "0.10.1"
+# The unmount approver's session runs on its own serial queue at user-initiated QoS, so Cmdr's own
+# indexing load can't stall an ask.
+dispatch2 = { version = "0.3.1", default-features = false, features = ["std"] }
+objc2 = { version = "0.6", features = ["std", "exception"] }
+objc2-app-kit = { version = "0.3", features = ["NSWorkspace"] }
+# `CFArray` and `CFUUID` are for the approver's watch list and a volume's UUID.
+objc2-core-foundation = { version = "0.3.2", features = [
+  "CFArray",
+  "CFBase",
+  "CFDictionary",
+  "CFString",
+  "CFURL",
+  "CFUUID",
+] }
+# DiskArbitration's unmount approval (`src/platform/macos/unmount_approver/`): Cmdr's own DA session
+# asks to let go of a drive before any DA-mediated unmount, whoever started it.
+objc2-disk-arbitration = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "DADisk",
+  "DADissenter",
+  "DASession",
+  "dispatch2",
+  "libc",
+] }
+objc2-foundation = { version = "0.3", features = [
+  "NSDictionary",
+  "NSNotification",
+  "NSOperation",
+  "NSString",
+  "NSURL",
+] }
+# `hdiutil`'s list of attached images, some of which a drive may hold.
+plist = "1.10.5"
+# Who holds a drive: a holder's own code signature.
+security-framework = "3.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# GVFS's mount tracker (`src/platform/linux/gvfs_watcher.rs`).
+zbus = "5"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+# The drive watcher's hidden window and removal queries, Cmdr's own drive eject (storage IOCTLs,
+# cfgmgr32's device tree and `CM_Request_Device_EjectW`, virtdisk's detach), and who holds a drive
+# (the Restart Manager and the open-handle table).
+windows-sys = { version = "0.61", features = [
+  "Wdk_Storage_FileSystem",
+  "Wdk_System_SystemInformation",
+  "Wdk_System_SystemServices",
+  "Win32_Devices_DeviceAndDriverInstallation",
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Vhd",
+  "Win32_System_IO",
+  "Win32_System_Ioctl",
+  "Win32_System_LibraryLoader",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_RestartManager",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+# The drive menu's own Eject, through the Shell (`src/eject/platform/windows_shell_eject.rs`). The
+# version the app links, so nothing new enters the lockfile.
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+proptest = "1.12.0"
+
+[dev-dependencies]
+cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
+cmdr-git = { path = "../cmdr-git", features = ["testing"] }
+cmdr-index = { path = "../cmdr-index", features = ["testing"] }
+cmdr-listing = { path = "../cmdr-listing", features = ["testing"] }
+cmdr-local = { path = "../cmdr-local", features = ["testing"] }
+cmdr-network = { path = "../cmdr-network", features = ["testing"] }
+# What a walker meets in a `.git` or a backup: the engine's own delete and copy.
+cmdr-operations = { path = "../cmdr-operations", features = ["testing"] }
+cmdr-restic = { path = "../cmdr-restic", features = ["testing"] }
+cmdr-volumes = { path = "../cmdr-volumes", features = ["testing"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "test-util"] }
+tokio-util = { version = "0.7.18", features = ["rt"] }

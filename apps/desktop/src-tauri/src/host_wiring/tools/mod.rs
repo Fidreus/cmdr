@@ -108,13 +108,15 @@ fn answers<R: Runtime>(
             list_within: |limit| crate::volume_listing::list_with_timeout(limit).boxed(),
             is_smb_fs_type: crate::volumes::is_smb_fs_type,
             is_network_fs_type: crate::volumes::is_network_fs_type,
-            in_git_portal: crate::file_system::git::wiring::portal_serves,
+            in_git_portal: |path| crate::drives_host::git().portal_serves(path),
             in_restic_view: |volume_id, path| {
-                crate::file_system::restic::wiring::memo_says_in_a_restic_view(volume_id.as_str(), path)
+                crate::drives_host::restic().memo_says_in_a_restic_view(volume_id.as_str(), path)
             },
             unlock: |ask| unlock(ask).boxed(),
             typed_paths: crate::go_to_path::registry,
-            eject: |volume_id, scope| crate::volume_lifecycle::eject::eject_scoped(volume_id, scope).boxed(),
+            eject: |volume_id, scope| {
+                cmdr_drives::eject::eject_scoped(crate::drives_host::drives(), volume_id, scope).boxed()
+            },
         },
         search: Search {
             live: || Some(Arc::new(live_search::AppLiveSearch)),

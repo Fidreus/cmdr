@@ -15,6 +15,7 @@
 #[cfg(test)]
 use crate::ignore_poison::IgnorePoison;
 use crate::volume_listing::{self, LocationInfo};
+use cmdr_drives::departures::{self, DepartureCause};
 use log::{debug, error};
 use serde::{Deserialize, Serialize};
 #[cfg(test)]
@@ -405,10 +406,15 @@ pub struct VolumeContextAction {
 /// ([`departures`]). `gone_id` is set only when the volume itself is gone
 /// ([`VolumeUnmounted::volume_id`]); `served` names the volume that was there either way.
 pub(crate) fn emit_volume_left(volume_path: &str, gone_id: Option<String>, served: Option<&str>) {
+    // An operation still running on it is about to say so.
+    let in_use = served.is_some_and(|id| {
+        crate::operations_host::operations()
+            .is_ok_and(|ops| ops.busy_volume_ids().iter().any(|busy| busy.as_str() == id))
+    });
     let payload = VolumeUnmounted {
         volume_path: volume_path.to_string(),
         volume_id: gone_id,
-        cause: departures::cause_of_leaving(volume_path, served),
+        cause: departures::cause_of_leaving(volume_path, served, in_use),
     };
     // allowed-log-private: why it left, an enum of our own
     debug!("A volume left: {:?}", payload.cause);
@@ -448,13 +454,14 @@ pub fn emit_volume_gone(volume_id: &str, volume_path: &str) {
 }
 
 /// The `VolumeRootChanged` events emitted so far. Test-only; a cell reads its
-/// own through [`volume_root_changes`], by a volume id no other cell uses. macOS only, like the
-/// renamed-drive cell that reads it: an edited place's cells read `cmdr_network::testing`'s record.
-#[cfg(all(test, target_os = "macos"))]
+/// own through [`volume_root_changes`], by a volume id no other cell uses. What the network and the
+/// drives said to be told of is their own cells' to read (`cmdr_network::testing`,
+/// `cmdr_drives::testing`).
+#[cfg(test)]
 static VOLUME_ROOTS_CHANGED: Mutex<Vec<VolumeRootChanged>> = Mutex::new(Vec::new());
 
 /// Every `VolumeRootChanged` this process emitted for `volume_id`, in order.
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(test)]
 pub(crate) fn volume_root_changes(volume_id: &str) -> Vec<VolumeRootChanged> {
     VOLUME_ROOTS_CHANGED
         .lock_ignore_poison()
@@ -468,7 +475,7 @@ pub(crate) fn volume_root_changes(volume_id: &str) -> Vec<VolumeRootChanged> {
 /// on the old one follows. Not debounced: the registry already serves the new
 /// root when this goes out.
 pub fn emit_volume_root_changed(change: VolumeRootChanged) {
-    #[cfg(all(test, target_os = "macos"))]
+    #[cfg(test)]
     VOLUME_ROOTS_CHANGED.lock_ignore_poison().push(change.clone());
     let Some(app) = APP_HANDLE.get() else {
         // No app in a unit test; the recording above is what a cell reads.
@@ -520,9 +527,7 @@ async fn do_emit() {
         .await;
 }
 
-pub(crate) mod departures;
 mod round;
-pub use departures::DepartureCause;
 use round::Broadcaster;
 
 #[cfg(test)]

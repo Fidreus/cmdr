@@ -122,7 +122,7 @@ fn a_hostile_name_in_an_error_field_never_closes_its_span_early() {
 /// and asked-for name too. Their plain spelling ships the share-relative path whole.
 #[test]
 fn an_error_nesting_a_volume_error_marks_the_path_through_it() {
-    use crate::file_system::volume::reconnect_error::ReconnectError;
+    use cmdr_drives::reconnect_error::ReconnectError;
     use cmdr_operations::{MutationError, VolumeScanError as ConflictScanError};
 
     let inner = || VolumeError::NotFound(SHARE_PATH.to_string());

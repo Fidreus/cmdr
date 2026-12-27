@@ -61,7 +61,7 @@ fn classify(stderr: &str) {
     }
 }
 `,
-		"file_system/git/status.rs": `
+		"crates/cmdr-drives/src/git/status.rs": `
 fn detect(stderr: &str) {
     let kind = if stderr.contains("index.lock") { 1 } else { 0 };
 }

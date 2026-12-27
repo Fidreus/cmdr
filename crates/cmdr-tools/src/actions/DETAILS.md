@@ -462,13 +462,13 @@ The semantic tools, grouped by category:
 - Eject (1): `eject` (`volumeId`, optional `scope` = `volume` (default) | `disk`: `volume` takes one volume of a disk
   that keeps others, answering `volumeEjectedDiskStays`, and the disk with the last one; `disk` is the menu's Eject all,
   refusing `heldBeforeEject` with nothing unmounted when it can tell someone's holding a volume). A thin adapter over
-  `volume_lifecycle::eject::eject` — parity with the one-click Eject button, and it detaches every kind that button
-  does: a disk or disk image ejects, an SMB share unmounts, a phone disconnects, and an SFTP or WebDAV connection closes
-  while the server stays SAVED (forgetting it is `remove_manual_server`, a different act). Named `eject` although the
-  frontend says "detach" internally: it's a shipped tool name, and renaming it would break scripts. The backend refuses
-  honestly (surfaced as errors, not false OKs) while a write op reads from or writes to the volume (`EjectError::Busy`)
-  and for a volume that can't be detached at all. A call for a volume whose eject is still running (from the UI or
-  another call) joins it and answers with that eject's result, never a second teardown.
+  `cmdr_drives::eject::eject` — parity with the one-click Eject button, and it detaches every kind that button does: a
+  disk or disk image ejects, an SMB share unmounts, a phone disconnects, and an SFTP or WebDAV connection closes while
+  the server stays SAVED (forgetting it is `remove_manual_server`, a different act). Named `eject` although the frontend
+  says "detach" internally: it's a shipped tool name, and renaming it would break scripts. The backend refuses honestly
+  (surfaced as errors, not false OKs) while a write op reads from or writes to the volume (`EjectError::Busy`) and for a
+  volume that can't be detached at all. A call for a volume whose eject is still running (from the UI or another call)
+  joins it and answers with that eject's result, never a second teardown.
   - **Both answers are typed.** Success returns `{ "outcome": <EjectOutcome>, "volumeId", "message" }`, so an agent
     learns WHICH teardown ran (`deviceDisconnected`, `remoteDisconnected`, `unmounted`, `diskEjected`,
     `volumeEjectedDiskStays`, `alreadyGone`) rather than parsing a sentence. Every refusal sets `data.refusal` to that
@@ -477,8 +477,8 @@ The semantic tools, grouped by category:
     by `eject_test.rs`, not by discipline.
   - ❌ Never branch on the message. ❌ Never read `holders` with an empty `named` as "nobody is holding it": only the
     `complete` arm means that, while `incomplete` means the scan couldn't cover every mount
-    (`volume_lifecycle/DETAILS.md` § "A refusal names who held the drive"). ❌ Never read an ABSENT key in `data` as an
-    empty answer either: a key the tool couldn't fill is left out rather than nulled.
+    (`crates/cmdr-drives/DETAILS.md` § "A refusal names who held the drive"). ❌ Never read an ABSENT key in `data` as
+    an empty answer either: a key the tool couldn't fill is left out rather than nulled.
 - Async (1): `await` (poll until a condition is met. Pane conditions (`pane` required): `has_item`, `not_has_item`,
   `item_count_gte`, `item_count_lte`, `path`, or `path_contains` — the absence conditions are for "wait until the delete
   finished" flows; `~` expands in path-condition values; `afterGeneration` avoids matching stale state. Volume condition

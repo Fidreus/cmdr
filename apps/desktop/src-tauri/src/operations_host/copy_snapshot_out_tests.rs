@@ -19,7 +19,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::file_system::git;
 use crate::volume_registry::get_volume_manager;
 use cmdr_operations::VolumeCopyConfig;
 use cmdr_operations::testing::{CollectorEventSink, copy_volumes_with_progress, new_operation_state};
@@ -55,7 +54,7 @@ fn repo_registered_as_the_local_drive(name: &str) -> PathBuf {
             crate::volume_host::host(),
         )),
     );
-    git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     dir
 }
 

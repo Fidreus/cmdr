@@ -1,6 +1,6 @@
 //! Volume and location discovery: the favorites, disks, cloud drives, and network shares the
 //! volume switcher lists. Distinct from `file_system/volume/` (the `Volume` trait) and
-//! `volume_lifecycle/` (the live mount watching that keeps the list current).
+//! `crates/cmdr-drives/src/` (the live mount watching that keeps the list current).
 //!
 //! This module owns the model every OS publishes (one `LocationInfo`, one `SmbMountInfo`), so the
 //! frontend reads one shape everywhere. How each OS finds its mounts is `platform/`, a platform

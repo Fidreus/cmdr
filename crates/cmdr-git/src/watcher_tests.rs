@@ -10,7 +10,7 @@
 //!
 //! Two cells pay for a real watcher, because what they prove is the operating
 //! system's rather than the registry's: delivery across git's renames is app-side
-//! (`file_system::git::wiring_tests::a_burst_reports_its_end_state_and_the_watch_survives_for_the_next_one`),
+//! (`cmdr_drives::git::wiring_tests::a_burst_reports_its_end_state_and_the_watch_survives_for_the_next_one`),
 //! and what a DELETED repository does to its own watch is
 //! [`a_deleted_repository_stops_reporting_and_still_gives_its_hold_back`] here.
 

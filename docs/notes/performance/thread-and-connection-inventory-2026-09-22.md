@@ -88,7 +88,7 @@ it; that is the accepted cost, not a defect.
 
 Each `new_debouncer` costs one pair. Five sites create them, all on macOS:
 
-- `apps/desktop/src-tauri/src/file_system/watcher.rs:130` — one per open **listing**, keyed by `listing_id` in
+- `crates/cmdr-drives/src/watcher.rs:130` — one per open **listing**, keyed by `listing_id` in
   `WATCHER_MANAGER.watches`, removed and dropped by `stop_watching` (`watcher.rs:265-273`).
 - `apps/desktop/src-tauri/src/file_viewer/watcher.rs:197` — the open file viewer.
 - `apps/desktop/src-tauri/src/downloads/watcher.rs:313` — the downloads folder.
@@ -273,9 +273,9 @@ share's own `volume serial`, with the address kept only as a way to reach it. `c
 the identifier is available without a new round trip.
 
 Size: medium. The id function and its call sites are small and well factored (`smb_upgrade.rs:57`, `:355`,
-`file_system/index_provider.rs:202`, `crates/cmdr-smb/src/volume/mod.rs:490`), and `identity_from_statfs` is already the
-single canonicalization seam, so the change lands in one place. The real work is migration: three existing DBs per
-aliased share have to collapse onto one, or be dropped and re-scanned.
+`crates/cmdr-drives/src/index_provider.rs:202`, `crates/cmdr-smb/src/volume/mod.rs:490`), and `identity_from_statfs` is
+already the single canonicalization seam, so the change lands in one place. The real work is migration: three existing
+DBs per aliased share have to collapse onto one, or be dropped and re-scanned.
 
 **Tradeoff, not a clear win.** Getting it wrong in the other direction is worse than the current state: two genuinely
 different shares that collide onto one id would interleave in one index. Two shares on one server, or a server whose

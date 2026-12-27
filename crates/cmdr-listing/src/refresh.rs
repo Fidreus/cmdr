@@ -32,7 +32,7 @@ impl Inner {
     /// thread-local context, so a bare `tokio::spawn` panics with "there is no reactor
     /// running" and takes the app down. The engine's own runtime handle works from
     /// any thread instead of inheriting a thread-local one.
-    /// Same rule as `file_system::watcher` and `cmdr_archive::watch`.
+    /// Same rule as `cmdr_drives::watcher` and `cmdr_archive::watch`.
     pub(crate) fn spawn_full_refresh(
         self: &Arc<Self>,
         volume_id: VolumeId,

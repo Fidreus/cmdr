@@ -1,6 +1,6 @@
 //! The `eject` tool: detaches a volume by id, whichever kind it is.
 //!
-//! Thin adapter over the typed `volume_lifecycle::eject::eject` (smart backend
+//! Thin adapter over the typed `cmdr_drives::eject::eject_scoped` (smart backend
 //! / thin frontend). It dispatches no FE action and invents no ack — it calls the
 //! backend directly and returns OK (the `connect_to_server` / `indexing` / `queue`
 //! precedent, so there is no FE action to ack). It has parity with the one-click Eject button, and

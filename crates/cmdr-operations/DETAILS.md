@@ -3444,6 +3444,12 @@ unplugged tomorrow.
 nowhere at its turn is asked once more after the others (`run_removal.rs::replace_each`). A longer chain may need the
 next mirror, and says so among the skipped.
 
+**Decision: a link stays a link in a run, within one drive too (#2338)**, wherever the drive can hold it: the link lands
+as itself and nothing behind it is read, counted, or needs room (`src/transfer/volume/DETAILS.md` § "A copy carries a
+link as the link"). A folder it replaces goes entry by entry where the settings say. The comparison reads two links by
+what they hold (`crates/cmdr-sync/DETAILS.md` § "Decisions"), so the next run finds nothing to do. Pinned by
+`src/synchronize/one_drive_link_tests.rs` and the app's `sync/one_drive_link_test.rs`.
+
 Pinned by `src/synchronize/dead_link_tests.rs` (both sides on a disk, for good and through the dated folder), and on a
 live SFTP server, both ways, by the app's `sftp_transfer_safety_test.rs`.
 
@@ -4490,7 +4496,8 @@ share), and `smb_cross_share_test.rs` (a move between two shares of one server s
 of the semantics suite, sharing its platform gate). They connect through `cmdr_smb::volume::testing`, wrapped by
 `smb_test_support.rs` so the volume they get reports to the suites' host. The app compiles that file too, over its own
 host, for the cells that assert on its modules (`listing_host/tests/smb_pane_close_watch_integration_test.rs`,
-`file_system/volume/smb_media_fetch_integration_test.rs`, and `network_cells/smb_upgrade_respell_test.rs`).
+`apps/desktop/src-tauri/src/drive_cells/smb_media_fetch_integration_test.rs`, and
+`network_cells/smb_upgrade_respell_test.rs`).
 
 - **The semantics, safety, look-alike, and archive cells delegate** to the shared `network_*_test_support.rs` scenarios
   through `smb_test_support::fixture`; only the dialog-addressed move in `smb_transfer_semantics_test.rs` is SMB's own
@@ -4791,7 +4798,7 @@ ledger file:
   handle, so the log never emptied there and every launch replayed every record the log ever held.
 - **The app claims through `operations_host::claim_ledger`**, which goes through `operations()`, so only the `OnceLock`
   winner can be claimed. It runs where the launch sweep always ran: after the instance lock (`instance_lock.rs` keeps a
-  second process off the data dir whenever its lock can be taken), before `init_volume_manager`, unconditionally.
+  second process off the data dir whenever its lock can be taken), before `register_volumes`, unconditionally.
 - **No data dir, no file**: the claim runs unpersisted and raises `OperationErrorReport::LedgerUnpersisted`. That is the
   only unpersisted production path.
 

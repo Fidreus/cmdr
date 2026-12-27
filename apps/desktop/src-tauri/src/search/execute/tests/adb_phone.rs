@@ -23,7 +23,7 @@ use super::live_drive::pattern_query_for;
 use super::*;
 use crate::adb::device_provider::apply_device_list;
 use crate::adb::test_support::{a_listed_phone, dial, retire_phone};
-use crate::file_system::index_provider::AppVolumeProvider;
+use crate::host_wiring::drives::index_provider;
 use crate::search::live;
 use crate::test_support::wait_until_async;
 
@@ -69,7 +69,7 @@ async fn dialed_phone(serial: &'static str) -> Phone {
 fn install_index(data: &Path) -> (Index, impl Sized, impl Sized) {
     let (index, installed) = Index::builder()
         .data_dir(data)
-        .volumes(Arc::new(AppVolumeProvider))
+        .volumes(Arc::new(index_provider()))
         .install_for_test();
     (index, installed, volumes::install_data_dir_for_test(data))
 }

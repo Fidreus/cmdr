@@ -154,11 +154,11 @@ impl OperationVolumes for AppOperationVolumes {
     /// Cmdr's own eject in flight (the ejecting set, every adopted sibling and a timeout's hold
     /// included).
     fn is_ejecting(&self, volume_id: &VolumeId) -> bool {
-        crate::volume_lifecycle::eject::is_ejecting(volume_id.as_str())
+        cmdr_drives::eject::is_ejecting(volume_id.as_str())
     }
 
     fn on_eject_ended(&self, listener: Box<dyn Fn() + Send + Sync>) {
-        crate::volume_lifecycle::eject::on_eject_ended(listener);
+        cmdr_drives::eject::on_eject_ended(listener);
     }
 }
 

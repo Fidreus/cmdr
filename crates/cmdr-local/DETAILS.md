@@ -26,8 +26,8 @@ native path through `from_native`, a name that isn't Unicode text with its escap
 its patch is skipped and logged). The host is a required argument, ❗ never a default: a production volume on
 `VolumeHost::detached()` would silently turn off the scan oracle's fast path and leave panes stale after every local
 copy. The git portal is ❌ not a coupling: it reaches a repo's virtual trees through a route plus a listing overlay, and
-`local_posix.rs` names git nowhere (`apps/desktop/src-tauri/src/file_system/git/DETAILS.md` § "Two seams, no hooks").
-Seam rationale: `crates/cmdr-fs/src/volume/host/DETAILS.md`.
+`local_posix.rs` names git nowhere (`crates/cmdr-drives/src/git/DETAILS.md` § "Two seams, no hooks"). Seam rationale:
+`crates/cmdr-fs/src/volume/host/DETAILS.md`.
 
 **Decision**: a `Volume` method's blocking work goes to an ambient `tokio::task::spawn_blocking`, not to
 `self.host.runtime()` **Why**: a `Volume` method runs on its CALLER's runtime, as every backend's does (SMB, SFTP,

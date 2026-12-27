@@ -34,16 +34,16 @@ import (
 // one module.
 var diskImageLaneTestAtoms = []string{
 	"testing::disk_images::real_images::",
-	"volume_lifecycle::eject::real_image::",
-	"file_system::index_provider::real_image::",
+	"eject::real_image::",
+	"index_provider::real_image::",
 	"transfer::real_image::",
 	"delete::real_image::",
 	"synchronize::real_image::",
 	"rename::real_image::",
 	"attributes::real_image::",
 	"indexing::tests::vanish_tests::",
-	"volume_lifecycle::platform::imp::unmount_approver::real_image::",
-	"volume_lifecycle::platform::imp::rename_real_image::",
+	"platform::imp::unmount_approver::real_image::",
+	"platform::imp::rename_real_image::",
 	"tool_cells::agent_path::real_image::",
 	// Real `fseventsd` round trips, too slow under load for the default lane (`crates/cmdr-index/src/indexing/lifecycle/cover/DETAILS.md`
 	// § "What the cold-drive cells pin about FSEvents").

@@ -50,23 +50,20 @@ const STORE_KEY_CLOCK_HIGH_WATER: &str = "license_clock_high_water";
 
 /// Current status of the application license.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum AppStatus {
     /// No license - personal use only.
-    #[serde(rename_all = "camelCase")]
     Personal {
         /// Whether to show the commercial license reminder modal.
         show_commercial_reminder: bool,
     },
     /// Active commercial license.
-    #[serde(rename_all = "camelCase")]
     Commercial {
         license_type: LicenseType,
         organization_name: Option<String>,
         expires_at: Option<String>,
     },
     /// Expired commercial license - reverted to personal.
-    #[serde(rename_all = "camelCase")]
     Expired {
         organization_name: Option<String>,
         expired_at: String,

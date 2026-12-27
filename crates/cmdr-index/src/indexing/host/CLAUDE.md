@@ -40,7 +40,7 @@ into a Tauri-free crate, and this directory is what it will ask its host for.
   `priority::host_policy::AppHostPolicy`.
 - `volumes.rs` — what's mounted (`MountIdentity`), where, what kind of storage, plus the SMB upgrade and MTP handle
   resolution: `VolumeProvider`, `MountFacts`, `NoVolumes`, and the test `FakeVolumeProvider`. App side:
-  `file_system::index_provider::AppVolumeProvider`.
+  `cmdr_drives::index_provider::DriveProvider`.
 - `config.rs` — `IndexConfig` in, no settings reads: the data dir plus the media policy. App side:
   `host_wiring::index::index_config_from`.
 - `events.rs` — the injection point for the `EventSink` from `../events/sink.rs`. App side:

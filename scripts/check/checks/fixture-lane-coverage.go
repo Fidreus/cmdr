@@ -311,8 +311,9 @@ func countGatedFixtureCells(files map[string]string) int {
 const engineSuitesDir = "crates/cmdr-operations/tests/backend_suites"
 
 // fixtureCellMembers are the crates whose Docker cells the lane selects by name. ❗ When cells move
-// to a crate the lane doesn't take whole, it belongs here.
-var fixtureCellMembers = []string{"apps/desktop/src-tauri", "crates/cmdr-network", "crates/cmdr-operations"}
+// to a crate the lane doesn't take whole, it belongs here. `cmdr-drives` holds none today (the live
+// shares' cells are the app's, which has the write engine): it's here so the first one can't go unrun.
+var fixtureCellMembers = []string{"apps/desktop/src-tauri", "crates/cmdr-drives", "crates/cmdr-network", "crates/cmdr-operations"}
 
 // fixtureCellRoots are the source trees of `fixtureCellMembers`, `tests/` included. A backend crate's are left out, since the
 // lane takes that crate whole. ❗ The suites' directory has to be there: walking around a

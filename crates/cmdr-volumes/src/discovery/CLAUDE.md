@@ -1,7 +1,7 @@
 # Volume discovery
 
 Which volumes and places there are: one model for every OS behind a seam. The app reaches it as `crate::volumes`. Mounts
-and unmounts as news, and eject, are the app's `volume_lifecycle/`. Linux's arm: `platform/linux/CLAUDE.md`.
+and unmounts as news, and eject, are the app's `crates/cmdr-drives/src/`. Linux's arm: `platform/linux/CLAUDE.md`.
 
 ## Module map
 

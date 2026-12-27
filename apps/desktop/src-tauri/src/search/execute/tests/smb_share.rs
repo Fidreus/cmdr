@@ -46,7 +46,7 @@ use cmdr_smb::volume::{MountAnchor, SmbConnectionParams, SmbVolume, connect_smb_
 
 use super::live_drive::{MOUNT_PREFIX, pattern_query_for, settled};
 use super::*;
-use crate::file_system::index_provider::AppVolumeProvider;
+use crate::host_wiring::drives::index_provider;
 use crate::search::live::{self, WalkEnding};
 use crate::volume_registry::get_volume_manager;
 
@@ -146,7 +146,7 @@ impl Drop for Share {
 fn install_index(data: &Path) -> (Index, impl Sized, impl Sized) {
     let (index, installed) = Index::builder()
         .data_dir(data)
-        .volumes(Arc::new(AppVolumeProvider))
+        .volumes(Arc::new(index_provider()))
         .install_for_test();
     (index, installed, volumes::install_data_dir_for_test(data))
 }

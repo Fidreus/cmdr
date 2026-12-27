@@ -4,7 +4,7 @@
 //!   like every observer, and an observer after it hears a close with the watch
 //!   gone.
 //! - A listing on a watchable volume arms its watch in the TEST binary too
-//!   (bookkeeping only, no OS stream: `file_system/DETAILS.md` § "Tests arm no OS
+//!   (bookkeeping only, no OS stream: `crates/cmdr-drives/src/watcher/DETAILS.md` § "Tests arm no OS
 //!   stream"), since the test binary's engine (`host_wiring::listing::test_listings`) carries
 //!   the watch observer. Tests lean on that
 //!   (`local_host_test::test_listing_watch_coverage_flips_with_watcher_lifecycle`,
@@ -20,11 +20,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::support::{Heard, disarms_of, heard, record_disarms_of, record_lifecycle_of};
-use crate::file_system::watcher::WATCHER_MANAGER;
 use crate::listing_host::listings;
 use crate::test_support::wait_until_async;
 use crate::volume_registry::get_volume_manager;
-use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::testing::unique_test_id;
 use cmdr_listing::ListingId;
 use cmdr_listing::testing::{TestListingGuard, read_to_end, request, unique_listing_id};
@@ -44,7 +42,7 @@ async fn stream(listing_id: &ListingId, volume_id: &str, path: &Path) {
 
 /// Whether a watch is registered for `listing_id`.
 fn is_watching(listing_id: &ListingId) -> bool {
-    WATCHER_MANAGER.read_ignore_poison().watches.contains_key(listing_id)
+    crate::drives_host::watches().is_watching(listing_id)
 }
 
 /// A real folder on a `LocalVolume`, registered under a fresh id.

@@ -57,7 +57,7 @@ pub struct TagOnSelection {
 
 /// One staged change from the tag editor, or an MCP `add` / `remove`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum TagEditRequest {
     /// Add this tag to every item that lacks it (in any spelling).
     Add {
@@ -89,7 +89,7 @@ pub struct TagEditReply {
 
 /// Why the tag editor's apply refused before touching anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum TagEditRefusal {
     /// A name that's empty or only spaces.
     BlankName,

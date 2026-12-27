@@ -12,7 +12,7 @@
 //! such a swap. Watching the archive's PARENT DIRECTORY (non-recursive) tracks
 //! the stable directory inode instead, so it keeps firing across inode swaps with
 //! no re-arming; we filter the directory's events down to the archive path. This
-//! mirrors the local listing watcher (`file_system::watcher::start_watching`),
+//! mirrors the local listing watcher (`cmdr_drives::watcher::ListingWatches::start_watching`),
 //! which watches a directory non-recursively for the same reason.
 //!
 //! ## Lifecycle (leak-free by construction)
@@ -196,7 +196,7 @@ fn arm_notify_stream(
         // The debouncer callback runs on notify-rs's own thread, which has no
         // Tokio runtime — `tokio::spawn` would panic there. `host.runtime()`
         // RESOLVES the app's runtime instead of inheriting an ambient one, so it
-        // works from any thread (same rule as `file_system::watcher`).
+        // works from any thread (same rule as `cmdr_drives::watcher`).
         let volume_id = parent_volume_id.clone();
         let shown_at = shown_at.clone();
         let host = host.clone();

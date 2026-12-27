@@ -15,7 +15,6 @@ use cmdr_fs::volume::root_volume_id;
 /// answered `notFound`.
 #[test]
 fn opens_a_file_out_of_a_git_snapshot_and_reads_its_lines() {
-    use crate::file_system::git;
     use crate::volume_registry::get_volume_manager;
     use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
     use cmdr_local::LocalVolume;
@@ -33,7 +32,7 @@ fn opens_a_file_out_of_a_git_snapshot_and_reads_its_lines() {
             crate::volume_host::host(),
         )),
     );
-    git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let snapshot = dir.join(".git/branches/main/notes.txt");
     let opened = viewer()
@@ -67,7 +66,7 @@ fn opens_a_file_out_of_a_git_snapshot_and_reads_its_lines() {
 /// from the bounded temp, sniffed there like any local file.
 #[test]
 fn a_picture_in_a_restic_snapshot_renders_from_its_temp() {
-    use crate::file_system::restic::test_repo::{SourceFile, backed_up_drive};
+    use crate::drive_cells::backed_up_drive::{SourceFile, backed_up_drive};
 
     const HEIC: &[u8] = b"\0\0\0\x18ftypheic\0\0\0\0mif1heic";
     let _secrets = crate::test_support::isolate_secrets();
@@ -101,7 +100,7 @@ fn a_picture_in_a_restic_snapshot_renders_from_its_temp() {
 /// viewer opens that.
 #[test]
 fn opens_a_file_out_of_a_restic_snapshot_and_reads_its_lines() {
-    use crate::file_system::restic::test_repo::{SourceFile, backed_up_drive};
+    use crate::drive_cells::backed_up_drive::{SourceFile, backed_up_drive};
 
     let _secrets = crate::test_support::isolate_secrets();
     let drive = tauri::async_runtime::block_on(async {

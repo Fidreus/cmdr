@@ -8,7 +8,7 @@
 //! would silently empty the portal out of it.
 //!
 //! What the overlays themselves decide: `crates/cmdr-listing/src/host/overlays_test.rs` and
-//! `file_system/git/overlay_tests.rs`. That a diff patch keeps the contributed
+//! `crates/cmdr-drives/src/git/overlay_tests.rs`. That a diff patch keeps the contributed
 //! count is the engine's own cell (`crates/cmdr-listing/src/overlay_read_paths_test.rs`).
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -47,7 +47,7 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
     let dir = repo("full_refresh");
     let dot_git = dir.join(".git");
     let dot_git_app = AppPathBuf::from_native(&dot_git).expect("a scratch path");
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let volume_id = unique_test_id("overlay-refresh-vol");
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Repo", &dir, crate::volume_host::host()));
@@ -82,9 +82,9 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
 
     // Portal off: the same refresh leaves the directory and nothing else, and
     // clears the flag so a delete walker may reuse the listing again.
-    crate::file_system::git::wiring::set_virtual_portal_enabled(false);
+    crate::drives_host::git().set_virtual_portal_enabled(false);
     refresh(&volume_id, &dot_git_app, listing.id()).await;
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let names = listing.entry_names();
     for category in CATEGORIES {
@@ -114,7 +114,7 @@ async fn a_listing_refresh_of_dot_git_keeps_the_portal_rows() {
     let dir = repo("listing_refresh");
     let dot_git = dir.join(".git");
     let dot_git_app = AppPathBuf::from_native(&dot_git).expect("a scratch path");
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let volume_id = unique_test_id("overlay-listing-refresh-vol");
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Repo", &dir, crate::volume_host::host()));
@@ -132,7 +132,9 @@ async fn a_listing_refresh_of_dot_git_keeps_the_portal_rows() {
 
     // A new real file, so the re-read differs from the cache and the diff lands.
     std::fs::write(dot_git.join("ORIG_HEAD"), b"0000\n").expect("write ORIG_HEAD");
-    crate::file_system::watcher::handle_directory_change(listing.id()).await;
+    crate::drives_host::watches()
+        .handle_directory_change(listing.id())
+        .await;
 
     let names = listing.entry_names();
     assert!(names.iter().any(|n| n == "ORIG_HEAD"), "the re-read landed: {names:?}");

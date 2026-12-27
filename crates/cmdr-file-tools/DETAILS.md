@@ -5,8 +5,8 @@ Depth and rationale. `CLAUDE.md` holds the must-knows. The cloud badges have doc
 
 ## Why its own crate
 
-An edit to how a file opens used to wait for the whole app to build (#2562, `docs/specs/2562-volumes-out-of-the-app.md`,
-which has the times). Nothing here needs `tauri`: the tools hardly touch a volume, and what they ask of the app fits one
+An edit to how a file opens used to wait for the whole app to build (#2562): about 29 s from saving to a finished test,
+and about 6 s here. Nothing here needs `tauri`: the tools hardly touch a volume, and what they ask of the app fits one
 list.
 
 **What stays in the app**: the menus ("Open with", "Send to", "Cmdr rule for .ext files", Share, the tag circles), which

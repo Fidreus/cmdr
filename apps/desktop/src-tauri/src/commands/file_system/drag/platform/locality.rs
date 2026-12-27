@@ -159,7 +159,7 @@ mod tests {
         let dir = temp_dir("drag_locality", "snapshot");
         let mut fixture = Fixture::init(dir.clone());
         fixture.commit_file("README.md", b"hello\n", "initial");
-        crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+        crate::drives_host::git().set_virtual_portal_enabled(true);
 
         // Inside a repo's history: no inode.
         assert_eq!(
@@ -187,12 +187,12 @@ mod tests {
         }
 
         // And with the portal off, a snapshot path is just a missing local path.
-        crate::file_system::git::wiring::set_virtual_portal_enabled(false);
+        crate::drives_host::git().set_virtual_portal_enabled(false);
         assert_eq!(
             session_locality(&[app_path_of_native(&dir.join(".git/branches/main/README.md"))], None),
             SessionLocality::Local
         );
-        crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+        crate::drives_host::git().set_virtual_portal_enabled(true);
 
         cleanup(&dir);
     }

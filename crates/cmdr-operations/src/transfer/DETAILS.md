@@ -1089,15 +1089,18 @@ say Overwrite (one answer, "…all", a policy, "older" and "smaller" once reduce
 - `volume/conflict.rs::enact`, through `volume/replaced_by_link.rs`: every volume engine, a synchronize run's copies
   included. Two volumes of this machine are asked by the paths the OS opens.
 - `volume/link_carry.rs::copy_would_land_nothing`, for a synchronize run's type replacement, which clears the place
-  before its copies land, so no resolver sees a clash (`../../DETAILS.md` § "Synchronize").
+  before its copies land, so no resolver sees a clash (`../../DETAILS.md` § "Synchronize"). A server that names no node
+  and won't say where a path leads is asked by the links it reads out (`reads_as_around_itself`), or a link holding `.`
+  would take a folder's place there.
 
 **A link from somewhere else is read where it lands.** Out of an archive, a backup, or another server, its target says
 nothing about this side until it stands here, so a link that lands AS the link (`resolve_volume_conflict`'s
 `lands_with_target`) is asked whether it would lead to itself there (`landing_locally`, `landing_on_volume`): an album
-zipped while links stood in for moved files, taken out over those files. Asked at each link's own turn, which for an
-archive is after everything else (`volume/DETAILS.md` § "An archive's links land last"). A folder AROUND the place
-doesn't count there, since `.` and `..` lead to one from anywhere, and a link that's followed isn't asked: what lands is
-a file.
+zipped while links stood in for moved files, taken out over those files. Within one volume, or two of this machine, both
+questions are asked: where the link leads from where it is, then from where it lands, since a relative link can lead to
+another file now and to itself once it stands here. Asked at each link's own turn, which for an archive is after
+everything else (`volume/DETAILS.md` § "An archive's links land last"). A folder AROUND the place doesn't count there,
+since `.` and `..` lead to one from anywhere, and a link that's followed isn't asked: what lands is a file.
 
 **Every top-level skip says why** in its `source_item_done` too (`ClashOutcome::Leave` carries it), which is what a
 synchronize run reports; without it a run called the file changed since the comparison.
@@ -1115,13 +1118,12 @@ that's gone, that no disk could hold, or that goes round in circles leads nowher
 - **On a direct SMB share, every link is `CantTell`**: the server describes the link itself, whoever asks
   (`listings_mark_links`), so its node always reads as another one. Such an Overwrite keeps both.
 
-**What it doesn't cover.** A folder that replaces a file and holds a link to it (the folder isn't a link), a relative
-link that leads to another file now and to itself once it lands, one server opened as two volumes, two links that cross
-and land at the same moment, and a link a server hides behind its target's own listing, where it leads INTO the folder
-it would replace.
+**What it doesn't cover.** A folder that replaces a file and holds a link to it (the folder isn't a link), one server
+opened as two volumes, two links that cross and land at the same moment, and a link a server hides behind its target's
+own listing, where it leads INTO the folder it would replace.
 
 Pinned by `link_over_its_file_tests.rs`, `volume/replaced_by_link_tests.rs`, `volume/links_last_tests.rs`,
-`../synchronize/broken_link_tests.rs`, and `../removal/replace_tests.rs`.
+`../synchronize/broken_link_tests.rs`, `../synchronize/one_drive_link_tests.rs`, and `../removal/replace_tests.rs`.
 
 ### Symlinks are opaque to a move
 
@@ -2200,10 +2202,10 @@ a root doesn't: macOS remounts the same share at `/Volumes/testshare-1` after a 
 construction (`cmdr_fs::volume::ids`) and is what the index DB and `lastUsedPaths` already key on.
 
 **Decision: an unreachable volume keeps its record; the sweep never goes looking.** The ledger claim runs before
-`init_volume_manager`, and a NAS registers later still, so a volume-borne record is normally re-recorded and held
-pending. ❌ The sweep must not mount, dial, reconnect, or authenticate to reach one: a launch that blocks on a dead
-mount, or that pops a password box, is worse than the leftover it was chasing. Dropping the record instead would forget
-the only trace of a multi-gigabyte partial.
+`register_volumes`, and a NAS registers later still, so a volume-borne record is normally re-recorded and held pending.
+❌ The sweep must not mount, dial, reconnect, or authenticate to reach one: a launch that blocks on a dead mount, or
+that pops a password box, is worse than the leftover it was chasing. Dropping the record instead would forget the only
+trace of a multi-gigabyte partial.
 
 **What makes the deferral terminate** is `OperationVolumes::on_volume_arrival` (the registry's own, in the app): the
 ledger subscribes (once, and only when something actually waits), and the moment that volume ID lands in the registry,

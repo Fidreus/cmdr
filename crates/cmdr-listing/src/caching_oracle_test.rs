@@ -171,7 +171,7 @@ fn try_get_authoritative_listing_miss_for_start_streaming_watcher_gap() {
     let engine = TestEngine::new();
     // Simulates the documented race window between
     // `list_directory_start_streaming` populating the listing cache and
-    // `start_watching` inserting into WATCHER_MANAGER: the listing exists
+    // `start_watching` registering its watch: the listing exists
     // in cache, but the volume reports no watcher yet (here: by reporting
     // `None` from the test volume's `listing_watch_coverage`). The oracle
     // must miss in that window so write ops fall through to a real read.

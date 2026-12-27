@@ -109,8 +109,7 @@ mod tests {
     fn a_backend_built_without_an_app_still_reaches_the_real_settings_table() {
         assert_eq!(
             host().settings().max_concurrent_operations("a-namespace-nobody-wired"),
-            crate::file_system::backend_settings::AppBackendSettings
-                .max_concurrent_operations("a-namespace-nobody-wired"),
+            cmdr_drives::backend_settings::AppBackendSettings.max_concurrent_operations("a-namespace-nobody-wired"),
             "the uninstalled host has to be the app's real wiring, not a no-op stand-in"
         );
         assert_ne!(

@@ -1405,6 +1405,7 @@ dependencies = [
  "cmdr-brief-columns",
  "cmdr-cli",
  "cmdr-collation",
+ "cmdr-drives",
  "cmdr-explorer-command",
  "cmdr-file-tools",
  "cmdr-fs",
@@ -1760,6 +1761,49 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
+]
+
+[[package]]
+name = "cmdr-drives"
+version = "0.0.0"
+dependencies = [
+ "block2 0.6.2",
+ "cmdr-fs",
+ "cmdr-fsevent-stream",
+ "cmdr-git",
+ "cmdr-index",
+ "cmdr-listing",
+ "cmdr-local",
+ "cmdr-network",
+ "cmdr-operations",
+ "cmdr-os-shell",
+ "cmdr-restic",
+ "cmdr-volumes",
+ "core-foundation 0.10.1",
+ "dispatch2",
+ "futures-util",
+ "libc",
+ "log",
+ "notify-debouncer-full",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-disk-arbitration",
+ "objc2-foundation 0.3.2",
+ "plist",
+ "proptest",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "uuid",
+ "windows 0.62.2",
+ "windows-sys 0.61.2",
+ "zbus 5.19.0",
 ]
 
 [[package]]

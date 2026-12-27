@@ -4,9 +4,8 @@ Issue #461. Must-knows in `CLAUDE.md`.
 
 ## Why its own crate
 
-Every saved-server list of the network's is read and written through here, so it has to sit below that before the
-network can leave the app (#2562, `docs/specs/2562-volumes-out-of-the-app.md`). `cmdr-secrets` needs it too, for a
-`credentials.enc` this machine can't open.
+Every saved-server list of the network's is read and written through here, so it sits below `cmdr-network` (#2562).
+`cmdr-secrets` needs it too, for a `credentials.enc` this machine can't open.
 
 **What a host hears** (`RecoveryHost`): a file started fresh, the queue has something, the unsaved lists changed, and a
 bug of ours to log as an error. The app installs it as `run()` starts, before anything reads a state file. The queue,

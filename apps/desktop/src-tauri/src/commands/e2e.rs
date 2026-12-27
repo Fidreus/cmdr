@@ -152,7 +152,7 @@ pub fn reset_share_listing_asks() {
 #[tauri::command]
 #[specta::specta]
 pub fn listing_watch_armed(listing_id: String) -> bool {
-    crate::file_system::watcher::coverage_for_listings(&[cmdr_listing::ListingId::from_wire(listing_id)])
+    crate::drives_host::watches().coverage_for_listings(&[cmdr_listing::ListingId::from_wire(listing_id)])
         != cmdr_fs::volume::WatchCoverage::None
 }
 
@@ -346,9 +346,11 @@ fn stage_rollup(folder: &str) {
 #[specta::specta]
 pub async fn flush_file_watcher(listing_ids: Vec<String>) -> Result<(), String> {
     for listing_id in listing_ids {
-        crate::file_system::watcher::handle_directory_change(&cmdr_listing::ListingId::from_wire(listing_id)).await;
+        crate::drives_host::watches()
+            .handle_directory_change(&cmdr_listing::ListingId::from_wire(listing_id))
+            .await;
     }
-    crate::file_system::flush_all_watchers().await;
+    crate::drives_host::watches().flush_all_watchers().await;
     Ok(())
 }
 

@@ -1558,7 +1558,7 @@ one-shot read (see the comments at both sites in `helpers/app-lifecycle.ts` and 
 **Gotcha**: `flushFileWatcher` names the panes' listing ids, ❌ don't reduce it to "flush every armed watch". **Why**:
 the backend arms a listing's FSEvents watch detached, and under fseventsd load that lands 4–10 s after the listing opens
 (verified on macOS 27, release E2E build, load ~7–18, `start_watching_detached: … ended while arming` in the app's debug
-file log, 2026-10-13). A spec writes right after `ensureAppReady`, so a flush that only walked `WATCHER_MANAGER` re-read
+file log, 2026-10-13). A spec writes right after `ensureAppReady`, so a flush that only walked the armed watches re-read
 nothing ("flushing 0 watches"), and the watch, starting "since now", never reported the write. That failed every
 external-change test in `file-watching.spec.ts` and the `moveCursorToFile` step of both `compress-basic.spec.ts` tests
 that write their own source file.

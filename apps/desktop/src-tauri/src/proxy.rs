@@ -19,7 +19,7 @@ use crate::ignore_poison::IgnorePoison;
 
 /// Where the proxy Cmdr can't use is set.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum RefusedProxySource {
     /// An environment variable, which Cmdr reads once, so a fix needs a restart.
     Variable {

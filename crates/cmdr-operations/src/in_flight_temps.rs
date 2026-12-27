@@ -62,7 +62,7 @@
 //! `/Volumes/Backups 1` still finds it ([`home_for`]).
 //!
 //! **A volume the sweep can't reach keeps its record.** The startup sweep runs
-//! before `init_volume_manager`, and a NAS registers later still (or not at all
+//! before `register_volumes`, and a NAS registers later still (or not at all
 //! this session), so a volume-borne record is normally DEFERRED: re-recorded on
 //! disk, held in [`Store::pending`], and acted on the moment that volume ID
 //! arrives in the registry or reconnects in place

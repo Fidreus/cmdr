@@ -642,3 +642,118 @@ async fn a_hidden_link_back_up_on_a_mounted_share_is_unknown_and_never_entered()
         );
     }
 }
+
+/// Two links holding the same target are the same link, whatever their dates and the rule; two
+/// holding different ones differ even where date and size agree. Only links facing a link are read.
+#[tokio::test]
+async fn links_facing_each_other_compare_by_what_they_hold() {
+    use crate::classify::classify;
+    use crate::model::{CompareBy, Verdict};
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .symlink("/L/same", "real")
+        .symlink("/L/other", "here")
+        .symlink("/L/alone", "real")
+        .shared();
+    let right = ScriptedVolume::new()
+        .folder("/R")
+        .await
+        .symlink("/R/SAME", "real")
+        .symlink("/R/other", "there")
+        .shared();
+    let seen = [Arc::clone(&left.seen), Arc::clone(&right.seen)];
+
+    let (left, right) = walk((left, "/L"), (right, "/R")).await.trees.unwrap();
+
+    assert_eq!(seen.map(|seen| seen.targets_read.load(Ordering::SeqCst)), [2, 2]);
+    for by in [CompareBy::DateAndSize, CompareBy::SizeOnly, CompareBy::Content] {
+        // Shifted by a day, so no two dates agree.
+        for time_offset_secs in [0, 86_400] {
+            let options = CompareOptions {
+                by,
+                time_offset_secs,
+                ..CompareOptions::default()
+            };
+            let pairs = classify(&left, &right, &options);
+            let verdict = |name: &str| {
+                let row = pairs
+                    .iter()
+                    .find(|(_, row)| row.left.is_some_and(|id| left.node(id).name == name));
+                row.expect("a row").1.verdict
+            };
+            let what = format!("{by:?}, {time_offset_secs}");
+            assert_eq!(verdict("same"), Verdict::Equal, "{what}");
+            assert_ne!(verdict("other"), Verdict::Equal, "{what}");
+            assert_ne!(verdict("other"), Verdict::Unknown, "{what}");
+            assert_eq!(verdict("alone"), Verdict::LeftOnly, "{what}");
+        }
+    }
+}
+
+/// A drive that goes silent over a link's target costs one wait, not one per link, and the pairs
+/// compare by date and size.
+#[tokio::test(start_paused = true)]
+async fn a_silent_target_leaves_the_links_to_their_dates() {
+    let side = async |root: &str| {
+        let mut volume = ScriptedVolume::new().folder(root).await.silent_targets();
+        for n in 0..40 {
+            volume = volume.symlink(&format!("{root}/{n}"), "real");
+        }
+        volume.shared()
+    };
+    let (left, right) = (side("/L").await, side("/R").await);
+    let started = cmdr_fs::rt::time::now();
+
+    let (left, _) = walk((left, "/L"), (right, "/R")).await.trees.unwrap();
+
+    let waited = cmdr_fs::rt::time::now().saturating_duration_since(started);
+    assert!(waited < LISTING_STALL_LIMIT * 2, "waited {waited:?}");
+    assert_eq!(left.link_target(at(&left, "7")), None);
+}
+
+/// One side of `count` links in `/{root}`, each to a target of its own.
+async fn side_of_links(root: &str, count: usize, shape: fn(ScriptedVolume) -> ScriptedVolume) -> Arc<ScriptedVolume> {
+    let mut volume = shape(ScriptedVolume::new().folder(root).await);
+    for n in 0..count {
+        volume = volume.symlink(&format!("{root}/{n}"), &format!("real-{n}"));
+    }
+    volume.shared()
+}
+
+/// A server that's gone answers no better the next time: the links left aren't asked about, since
+/// each could take a whole timeout.
+#[tokio::test]
+async fn a_connection_lost_over_a_target_ends_the_asking() {
+    let left = side_of_links("/L", 500, ScriptedVolume::lost_at_targets).await;
+    let right = side_of_links("/R", 500, |volume| volume).await;
+    let (seen, slots) = (Arc::clone(&left.seen), listing_slots(&*left));
+
+    let (left, _) = walk((left, "/L"), (right, "/R")).await.trees.unwrap();
+
+    assert_eq!(left.link_target(at(&left, "7")), None);
+    let asked = seen.targets_read.load(Ordering::SeqCst);
+    assert!(asked <= slots * 2, "asked too often: {asked}");
+}
+
+/// Cancel lands while the targets are still being read.
+#[tokio::test(start_paused = true)]
+async fn a_cancel_while_targets_are_read_ends_the_walk() {
+    let left = side_of_links("/L", 40, ScriptedVolume::silent_targets).await;
+    let right = side_of_links("/R", 40, ScriptedVolume::silent_targets).await;
+    let seen = Arc::clone(&left.seen);
+    let cancel = CancellationToken::new();
+    let options = CompareOptions::default();
+    let started = cmdr_fs::rt::time::now();
+
+    let (walked, ()) = tokio::join!(walk_with((left, "/L"), (right, "/R"), &options, &cancel), async {
+        while seen.targets_read.load(Ordering::SeqCst) == 0 {
+            tokio::task::yield_now().await;
+        }
+        cancel.cancel();
+    });
+
+    assert!(matches!(walked.trees, Err(WalkError::Cancelled)));
+    let waited = cmdr_fs::rt::time::now().saturating_duration_since(started);
+    assert!(waited < LISTING_STALL_LIMIT, "waited {waited:?}");
+}

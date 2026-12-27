@@ -29,7 +29,7 @@ use cmdr_index::{Index, NoopEventSink};
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
-use crate::file_system::index_provider::AppVolumeProvider;
+use crate::host_wiring::drives::index_provider;
 use crate::search::{live, volumes};
 use crate::volume_registry::get_volume_manager;
 use cmdr_tools::testing::{Caller, ToolCtx, ToolResult};
@@ -237,7 +237,7 @@ async fn a_server_scope_is_not_covered_and_the_answer_says_so() {
     let data = tempfile::tempdir().expect("index data dir");
     let (_index, _installed) = Index::builder()
         .data_dir(data.path())
-        .volumes(Arc::new(AppVolumeProvider))
+        .volumes(Arc::new(index_provider()))
         .install_for_test();
     let _search_data = volumes::install_data_dir_for_test(data.path());
     let server = a_connected_sftp_server("test_user_1-search-golden");

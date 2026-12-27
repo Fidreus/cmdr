@@ -347,7 +347,7 @@ pub enum RestoredTabPath {
 /// be about to register at another root. Blocks: call it off the IPC thread.
 pub(crate) fn restored_tab_path(volumes: &VolumeManager, volume_id: &str, path: &str) -> RestoredTabPath {
     restored_tab_path_after(volumes, volume_id, path, || {
-        crate::file_system::discovery::wait_until_done(DISCOVERY_WAIT)
+        cmdr_drives::discovery::wait_until_done(DISCOVERY_WAIT)
     })
 }
 

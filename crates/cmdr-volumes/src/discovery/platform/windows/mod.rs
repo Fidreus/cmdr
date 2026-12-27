@@ -7,7 +7,7 @@
 //!
 //! The drive table is read at startup, on every switcher refresh (`list_locations`), when a
 //! path names a root it doesn't hold, and whenever Windows says a drive came or went
-//! (`volume_lifecycle/platform/windows/watcher/`, task 39). A mapped drive's UNC spelling, and a second letter mapped to the same
+//! (`crates/cmdr-drives/src/platform/windows/watcher/`, task 39). A mapped drive's UNC spelling, and a second letter mapped to the same
 //! place, register as alias roots of the same volume, so `Z:/x` and `//server/share/x` land on
 //! one id with one switcher row.
 
@@ -300,7 +300,7 @@ pub struct EjectTarget {
 
 /// What an eject of the volume at `mount_path` does, or `None` when it can't be ejected.
 /// Blocking, and it opens devices (the storage probe if none is cached, the device tree): only for
-/// the eject's own blocking thread, under its deadline (`volume_lifecycle/DETAILS.md` § "Windows: drive
+/// the eject's own blocking thread, under its deadline (`crates/cmdr-drives/DETAILS.md` § "Windows: drive
 /// arrival and removal").
 pub fn eject_target(mount_path: &str) -> Option<EjectTarget> {
     let drive = drive_for(mount_path)?;

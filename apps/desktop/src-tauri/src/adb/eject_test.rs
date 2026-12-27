@@ -1,4 +1,4 @@
-//! Ejecting a phone, end to end: `volume_lifecycle/eject/` routes the id to this provider, the
+//! Ejecting a phone, end to end: `crates/cmdr-drives/src/eject/` routes the id to this provider, the
 //! provider retires the volume, the row stays listed with nothing registered
 //! behind it, and the next dial opens the phone as a NEW volume.
 
@@ -10,8 +10,8 @@ use super::device_provider;
 use super::test_support::{a_listed_phone, dial, dials_seen, registry_and_provider_agree, retire_phone};
 use super::volume_wiring::install_device_provider;
 use crate::device_volumes::provider_for_volume_id;
-use crate::volume_lifecycle::eject::{EjectAction, EjectContext, decide_eject_action, eject};
 use crate::volume_registry::get_volume_manager;
+use cmdr_drives::eject::{EjectAction, EjectContext, decide_eject_action, eject};
 
 /// Whether the volume list has a row for `volume_id` (`None` when it doesn't),
 /// and whether that row carries `capabilities`, which enrichment fills only for
@@ -61,7 +61,9 @@ async fn ejecting_a_phone_retires_its_volume_keeps_its_row_and_the_next_dial_ope
         }
     );
 
-    eject(&volume_id).await.expect("the phone ejects");
+    eject(crate::drives_host::drives(), &volume_id)
+        .await
+        .expect("the phone ejects");
 
     assert!(
         get_volume_manager().get(&volume_id).is_none(),

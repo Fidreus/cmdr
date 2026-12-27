@@ -85,7 +85,7 @@ impl ListingHost for AppListings {
         // in-memory read: a `statfs` here would land in the middle of every
         // recursive scan walk. `watcher::coverage_for_watched_path` is where the
         // network-mount question is actually asked.
-        crate::file_system::watcher::coverage_for_listings(&listings)
+        crate::drives_host::watches().coverage_for_listings(&listings)
     }
 
     fn sort_listing(&self, entries: &mut [FileEntry]) {

@@ -18,7 +18,7 @@ use cmdr_index::testing::host::test_lock;
 
 use super::live_drive::{pattern_query_for, settled};
 use super::*;
-use crate::file_system::index_provider::AppVolumeProvider;
+use crate::host_wiring::drives::index_provider;
 use crate::search::live::{self, WalkEnding};
 use crate::volume_registry::get_volume_manager;
 
@@ -82,7 +82,7 @@ fn the_index_only_answer_for_a_server_is_not_covered() {
     let data = tempfile::tempdir().expect("index data dir");
     let (_index, _installed) = Index::builder()
         .data_dir(data.path())
-        .volumes(Arc::new(AppVolumeProvider))
+        .volumes(Arc::new(index_provider()))
         .install_for_test();
     let _search_data = volumes::install_data_dir_for_test(data.path());
     let server = a_connected_sftp_server("test_user_1-index-only");
@@ -104,7 +104,7 @@ fn a_live_search_on_a_server_walks_nothing_and_says_it_is_not_covered() {
     let data = tempfile::tempdir().expect("index data dir");
     let (_index, _installed) = Index::builder()
         .data_dir(data.path())
-        .volumes(Arc::new(AppVolumeProvider))
+        .volumes(Arc::new(index_provider()))
         .install_for_test();
     let _search_data = volumes::install_data_dir_for_test(data.path());
     let server = a_connected_sftp_server("test_user_1-live");

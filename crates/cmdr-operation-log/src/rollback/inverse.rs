@@ -94,7 +94,7 @@ async fn remove_file_if_unchanged(
     let recheck = matches!(redundant, Redundant::WhileEveryOriginalStays(_));
     let kept = match redundant {
         Redundant::Always => Ok(()),
-        Redundant::WhileItsOriginalStays(links) => original_stays(volumes, unit, live.modified_at, links).await,
+        Redundant::WhileItsOriginalStays(links) => original_stays(volumes, unit, &live, links).await,
         Redundant::WhileEveryOriginalStays(packed) => packed.stay(volumes, runner).await,
     };
     if let Err(reason) = kept {
@@ -332,6 +332,11 @@ async fn restore_move(
         } else {
             return ItemResult::Skipped(SkipReason::RestoreTargetOccupied);
         }
+    }
+    // A link in the place of a folder on the way home would take the item to wherever it leads.
+    let beside = same_volume.then_some(from_app);
+    if let Err(reason) = links.lead_home(runner, &*to_volume, to_app, beside).await {
+        return ItemResult::Skipped(reason);
     }
 
     // A folder where a FILE landed is somebody else's. A listing calls a link to a folder one too.

@@ -21,7 +21,7 @@ workspace = true
 # builds and clippies this feature so the unused path can't rot.
 mimalloc = ["cmdr-fs/mimalloc"]
 # Playwright E2E testing plugin (socket bridge to real webview). Never enable in production builds.
-playwright-e2e = ["dep:tauri-plugin-playwright", "cmdr-file-tools/playwright-e2e", "cmdr-fs/playwright-e2e", "cmdr-index/playwright-e2e", "cmdr-listing/playwright-e2e", "cmdr-local/playwright-e2e", "cmdr-network/playwright-e2e", "cmdr-nfs/playwright-e2e", "cmdr-tools/playwright-e2e", "cmdr-agent/playwright-e2e"]
+playwright-e2e = ["dep:tauri-plugin-playwright", "cmdr-drives/playwright-e2e", "cmdr-file-tools/playwright-e2e", "cmdr-fs/playwright-e2e", "cmdr-index/playwright-e2e", "cmdr-listing/playwright-e2e", "cmdr-local/playwright-e2e", "cmdr-network/playwright-e2e", "cmdr-nfs/playwright-e2e", "cmdr-tools/playwright-e2e", "cmdr-agent/playwright-e2e"]
 # Virtual MTP device for E2E testing (registers a fake Android device). Never enable in production builds.
 #
 # It forwards through `cmdr-mtp`, which owns the session layer and the virtual
@@ -122,12 +122,12 @@ cmdr-adb = { path = "../../../crates/cmdr-adb" }
 # No `tauri` in its tree, so `gix` stays out of this manifest and
 # `cargo check -p cmdr-git` verifies the whole thing without building the app.
 # The route, the listing overlay, the toggle, and the `git-state-changed` event
-# stay here in `file_system/git/wiring.rs`.
+# stay here in `crates/cmdr-drives/src/git/wiring.rs`.
 cmdr-git = { path = "../../../crates/cmdr-git" }
 # Restic backup repos as a read-only volume of snapshots, read through the
 # repo's own parent volume. No `tauri` in its tree, so `rustic_core` stays out of
 # this manifest. The route, the `Browse snapshots` overlay row, and the parked
-# hub stay here in `file_system/restic/`.
+# hub stay here in `crates/cmdr-drives/src/restic/`.
 cmdr-restic = { path = "../../../crates/cmdr-restic" }
 # The index: the file index, the media index, and folder importance, behind one
 # `Index` handle. Tauri-free by design and enforced — the app is its host, which
@@ -224,6 +224,9 @@ cmdr-secrets = { path = "../../../crates/cmdr-secrets" }
 # SMB, SFTP, WebDAV, S3, and NFS servers: finding, saving, signing in to, and connecting them, and
 # mounting a share through the OS.
 cmdr-network = { path = "../../../crates/cmdr-network" }
+# Ejecting, the gate a drive's index starts and stops through, the mount watchers, and the watches on
+# what the open listings show. The app keeps the one instance and answers its questions.
+cmdr-drives = { path = "../../../crates/cmdr-drives" }
 # How the system is asked about other apps: the Windows Shell and its COM apartments, the
 # freedesktop MIME database and folders, and Launch Services. Also a child process with a deadline.
 cmdr-os-shell = { path = "../../../crates/cmdr-os-shell" }
@@ -421,7 +424,7 @@ arboard = { version = "3.7", default-features = false }
 # capture (`crash_reporter/platform/exception_filter.rs`: the unhandled-exception filter, the stack walk,
 # `VirtualQuery`, `NtQueryVirtualMemory` for an image's name, `WriteFile` to the pre-opened record, and the
 # Toolhelp thread count), and Cmdr's own drive eject (`crates/cmdr-volumes/src/discovery/platform/windows/storage.rs` and
-# `volume_lifecycle/eject/platform/windows.rs`: storage IOCTLs, cfgmgr32's device tree and
+# `crates/cmdr-drives/src/eject/platform/windows.rs`: storage IOCTLs, cfgmgr32's device tree and
 # `CM_Request_Device_EjectW`, and virtdisk's detach). Already in the lockfile through the
 # workspace crates.
 windows-sys = { version = "0.61", features = [
@@ -612,7 +615,7 @@ objc2-quick-look-ui = { version = "0.3.2", default-features = false, features = 
     "std", "QLPreviewPanel", "QLPreviewItem", "objc2-app-kit",
 ] }
 block2 = "0.6"
-# A pane's per-listing FSEvents watch (`file_system/watcher/fsevents.rs`). Our vendored fork, the
+# A pane's per-listing FSEvents watch (`crates/cmdr-drives/src/watcher/fsevents.rs`). Our vendored fork, the
 # indexer's FSEvents layer too: unlike `notify`, it hands us every event, so a dropped-events or
 # must-scan signal anchored above the pane's folder still reaches it.
 cmdr-fsevent-stream = { path = "../../../crates/fsevent-stream" }
@@ -637,7 +640,7 @@ security-framework-sys = "2.17"
 # default behind "Reveal in Cmdr" (`reveal/registration.rs`); shelling out to `defaults` is not the
 # sanctioned way to write it.
 objc2-core-foundation = { version = "0.3.2", features = ["CFData", "CFDictionary", "CFString", "CFNumber", "CFBase", "CFCGTypes", "CFUserNotification", "CFDate", "CFURL", "CFPreferences", "CFPropertyList", "CFError", "CFArray", "CFUUID"] }
-# DiskArbitration's unmount approval (`volume_lifecycle/platform/macos/unmount_approver/`): Cmdr's own DA session asks to let
+# DiskArbitration's unmount approval (`crates/cmdr-drives/src/platform/macos/unmount_approver/`): Cmdr's own DA session asks to let
 # go of a drive before any DA-mediated unmount, whoever started it. Published 2025-10-04, same objc2
 # 0.3 family as the bindings above; Zlib OR Apache-2.0 OR MIT. `CFArray` and `CFUUID` above are for
 # its watch list and a volume's UUID.
@@ -782,6 +785,8 @@ cmdr-state-recovery = { path = "../../../crates/cmdr-state-recovery", features =
 cmdr-secrets = { path = "../../../crates/cmdr-secrets", features = ["testing"] }
 # `cmdr_network::testing`, and a build that reads no `~/.ssh/config` of the developer's.
 cmdr-network = { path = "../../../crates/cmdr-network", features = ["testing"] }
+# Scripted watches, so no app test waits on `fseventsd`.
+cmdr-drives = { path = "../../../crates/cmdr-drives", features = ["testing"] }
 # A preferences domain that belongs to nobody, for the Dock and managed-policy cells.
 cmdr-os-shell = { path = "../../../crates/cmdr-os-shell", features = ["testing"] }
 # SMB integration tests hash source and destination bytes to catch pipeline

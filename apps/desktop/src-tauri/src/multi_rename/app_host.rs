@@ -24,7 +24,6 @@ use super::error::{MultiRenameError, ReadOnlyPlace};
 use super::media::{FileJob, FileReader, Loader, MAX_PARALLEL_READS, MediaProgressEvent, ProgressEmit};
 use super::plan::PreviewRow;
 use super::{MultiRename, MultiRenameHost, RenamePlace};
-use crate::file_system::git::wiring::portal_serves;
 use crate::file_system::volume::io_budget_for_volume;
 use crate::volume_registry::{app_path_routes_over_its_parent, get_volume_manager};
 
@@ -138,7 +137,7 @@ fn volume_reader(disk: Option<Arc<dyn Volume>>, volume_id: String, runtime: Runt
 /// Which route serves a row's path, lexically and in `resolve`'s order (the git
 /// portal first, so a `.zip` inside a snapshot is the portal's).
 fn row_route(path: &AppPath) -> Option<ReadOnlyPlace> {
-    if portal_serves(path) {
+    if crate::drives_host::git().portal_serves(path) {
         Some(ReadOnlyPlace::GitPortal)
     } else if app_path_routes_over_its_parent(path) {
         Some(ReadOnlyPlace::Archive)

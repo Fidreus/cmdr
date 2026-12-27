@@ -10,7 +10,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock, Mutex};
 
-use cmdr_fs::ignore_poison::{IgnorePoison, RwLockIgnorePoison};
+use cmdr_fs::ignore_poison::IgnorePoison;
 
 use crate::listing_host::listings;
 use cmdr_listing::ListingId;
@@ -65,10 +65,7 @@ impl ListingObserver for LifecycleProbe {
         if WATCHED.lock_ignore_poison().contains(id) {
             crate::test_support::note_effect("listing ended");
         }
-        let watching = crate::file_system::watcher::WATCHER_MANAGER
-            .read_ignore_poison()
-            .watches
-            .contains_key(id);
+        let watching = crate::drives_host::watches().is_watching(id);
         Self::hear(id, |cached| Heard::Closed { cached, watching });
     }
 }

@@ -1231,7 +1231,7 @@ call rather than a habit.
 **Signature pins**: it also refuses, strict with no allowlist, every `const _` but an `assert!` in a `platform/mod.rs`
 of the app. rustc counts what one names as used, so `dead_code` stays quiet about a seam function nothing calls (#1481);
 the pins belong in `fn _signatures()`. A `const _` anywhere else passes: there the use can be the point
-(`file_system/watcher/release.rs` keeps Windows' doors built on macOS and Linux).
+(`crates/cmdr-drives/src/watcher/release.rs` keeps Windows' doors built on macOS and Linux).
 
 **Decision**: this check carries it rather than one of its own. **Why**: it's the same convention over the same files.
 
@@ -2576,15 +2576,15 @@ suites are 17,000 lines in a `tests/` target, and rules written for tests (no sl
 on every OS gate) have to reach them there.
 
 - **An app-tree scanner can walk a crate too** (`AndCrates`): code that left the app and still answers to the app's
-  rule. Today that's `cmdr-tools` and `cmdr-agent`, for `log-error-macro` and `discarded-outcome`, `cmdr-network` for
-  `discarded-outcome` too, and `cmdr-tools` alone for `tools-module-boundary`. The coverage check fails when a named
-  crate isn't a workspace member, so a rename can't empty the scan.
+  rule. Today that's `cmdr-tools`, `cmdr-agent`, and `cmdr-drives`, for `log-error-macro` and `discarded-outcome`,
+  `cmdr-network` for `discarded-outcome` too, and `cmdr-tools` alone for `tools-module-boundary`. The coverage check
+  fails when a named crate isn't a workspace member, so a rename can't empty the scan.
 - **`desktop-rust-log-error-macro`** is `AppTreeOnly`. `log_error!` is a crate-root `macro_rules!` no separate crate can
   invoke, so pointing it at `crates/` would make every diagnostic `log::error!` there a hard failure with no legal
   alternative. Crates raise errors as typed values the app re-raises.
-- **`desktop-fixture-lane-coverage`** declares `KindApp` and then narrows further, to the app, `cmdr-network`, and
-  `cmdr-operations` (`fixtureCellMembers`): only their Docker cells are selected by name. It fails when the engine's
-  suites aren't where it looks.
+- **`desktop-fixture-lane-coverage`** declares `KindApp` and then narrows further, to the app, `cmdr-drives`,
+  `cmdr-network`, and `cmdr-operations` (`fixtureCellMembers`): only their Docker cells are selected by name. It fails
+  when the engine's suites aren't where it looks.
 - **`desktop-rust-mtp-dropping-timeout`** and **`desktop-rust-mtp-no-transport-reset`** declare `KindApp` and then
   narrow further, to the TWO trees the MTP subsystem spans: all of `crates/cmdr-mtp/src/` plus the app's `src/mtp/`.
   Both rules are about a PTP transaction on the wire, and both trees issue mtp-rs calls. The decision entries for the
@@ -2598,11 +2598,11 @@ on every OS gate) have to reach them there.
 - **`desktop-rust-cfg-gate`** governs every kind, because it pairs each member's OWN manifest with that member's tree
   and skips members that are already macOS-only at the crate level.
 - **`desktop-rust-discarded-outcome`** is `AppTreeOnly`, so the write engine's crate stays out. It guards the IPC and
-  MCP surfaces and, through `AndCrates`, `cmdr-network`, whose typed answers the app's commands pass on. Its scanner
-  resolves a callee's return type by NAME across everything it scans: scanning the library crates beside the app reads
-  `tauri::async_runtime::spawn_blocking` as `cmdr-index`'s and flags sites that drop nothing (28, measured 2026-10-17
-  when the engine became a crate). The engine's typed outcomes still reach the app's pass-throughs, which the check does
-  scan.
+  MCP surfaces and, through `AndCrates`, `cmdr-network` and `cmdr-drives`, whose typed answers the app's commands pass
+  on. Its scanner resolves a callee's return type by NAME across everything it scans: scanning the library crates beside
+  the app reads `tauri::async_runtime::spawn_blocking` as `cmdr-index`'s and flags sites that drop nothing (28, measured
+  2026-10-17 when the engine became a crate). The engine's typed outcomes still reach the app's pass-throughs, which the
+  check does scan.
 
 `claude-md-length` needed no re-rooting: it enumerates via `git ls-files` across the whole repo already.
 
@@ -2784,23 +2784,23 @@ Checks by app and tech:
   clippy, finder-extension-compile (macOS only: both slices of the Swift Finder extension through `build.sh compile`, in
   the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI nightly; clippy with `cmdr/mimalloc` in a private
   target dir, so the global-allocator path macOS doesn't ship can't rot), clippy-e2e-features (slow, local:
-  `-p cmdr -p cmdr-network` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target dir, the E2E builds'
-  feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over every first-party member,
-  with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the check too; the vendored fork
-  is skipped because `--all-features` turns on two mutually exclusive arms there; a branch-scoped run documents its own
-  crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz (CI-only and slow:
-  every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens its sanitizer limits
-  only through `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its seeds' size only
-  through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through `fuzzTargetRustflags`;
-  `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an unknown name fails, and
-  `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for a job to upload, `fuzz/DETAILS.md` § "Running
-  and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per crate on the pinned Kani;
-  `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI nightly: the modules whose `unsafe` is pure
-  Rust, under Miri; § "Miri"), mutant-records and property-mutants (every property has a recorded one-line change that
-  makes it fail: the fast half checks the records still apply, the slow CI-only half applies each in a mirror and runs
-  its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests, each crate with its
-  `shuttle` feature in a private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone list, on a
-  per-file-pair ratchet), log-error-macro, macos-availability (no call to a selector newer than the bundle's
+  `-p cmdr -p cmdr-drives -p cmdr-network` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target dir,
+  the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over every
+  first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the check too;
+  the vendored fork is skipped because `--all-features` turns on two mutually exclusive arms there; a branch-scoped run
+  documents its own crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz
+  (CI-only and slow: every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens
+  its sanitizer limits only through `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its
+  seeds' size only through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through
+  `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an
+  unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for a job to upload,
+  `fuzz/DETAILS.md` § "Running and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per
+  crate on the pinned Kani; `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI nightly: the modules
+  whose `unsafe` is pure Rust, under Miri; § "Miri"), mutant-records and property-mutants (every property has a recorded
+  one-line change that makes it fail: the fast half checks the records still apply, the slow CI-only half applies each
+  in a mirror and runs its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests,
+  each crate with its `shuttle` feature in a private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone
+  list, on a per-file-pair ratchet), log-error-macro, macos-availability (no call to a selector newer than the bundle's
   `minimumSystemVersion`; § "macOS availability"), macos-framework-floor (no framework in the BUILT binary's load
   commands newer than that same floor, which is the half no runtime gate can save; § "macOS framework floor"),
   sqlite-open-direct (every SQLite connection opens through `crate::sqlite_util`, so the process-wide shared page cache

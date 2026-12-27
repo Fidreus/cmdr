@@ -259,7 +259,7 @@ mod tests {
 
         // `stat` resolves against the default volume, so the repo has to be on it.
         crate::test_support::ensure_scratch_root_volume();
-        crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+        crate::drives_host::git().set_virtual_portal_enabled(true);
 
         // macOS resolves the scratch folder's `/var` link; Windows' canonical form is a verbatim
         // `\\?\` path no pane shows, and its scratch folder is already spelled long.

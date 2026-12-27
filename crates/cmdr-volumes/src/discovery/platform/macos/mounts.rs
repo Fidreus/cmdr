@@ -130,7 +130,7 @@ pub fn mount_rows() -> Option<Vec<(String, String, String)>> {
     )
 }
 
-/// The mount points the volume REGISTRY sweeps (`file_system::volume::mount_registration`):
+/// The mount points the volume REGISTRY sweeps (`cmdr_drives::mount_registration`):
 /// every row except another account's own mounts.
 ///
 /// A different question from what the switcher shows: resolution can mint an ID for any mount
@@ -226,7 +226,7 @@ pub fn has_mount_identity(fsid: u64) -> Option<bool> {
 /// Whether a mount should surface as a drive in the switcher.
 ///
 /// ❗ A DISPLAY question, and the strict one. The volume REGISTRY sweeps the whole
-/// mount table regardless (`file_system::volume::mount_registration`), because
+/// mount table regardless (`cmdr_drives::mount_registration`), because
 /// resolution can mint an ID for any row of it; a mount this drops is still
 /// openable, it just doesn't get a row of its own.
 ///

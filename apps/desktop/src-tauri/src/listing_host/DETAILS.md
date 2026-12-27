@@ -15,7 +15,7 @@ the wiring builds:
   `AppMountTable` (the shared `builder` helper, so the test engines carry the same answers).
 - The runtime: Tauri's own tokio handle, so listings share one thread pool with the app and a watcher's OS thread (no
   reactor) can still start a refresh.
-- The overlay: the git portal's `.git/` category rows (`file_system/git/overlay.rs`).
+- The overlay: the git portal's `.git/` category rows (`crates/cmdr-drives/src/git/overlay.rs`).
 - The observers, in order (`../host_wiring/DETAILS.md` § "The observers").
 
 `setup()` also calls `listings().start_orphan_reaper()` and seeds the scratch visibility from settings; the two
@@ -38,9 +38,9 @@ own creates), and the rename command. It tells each subsystem that keeps a copy,
    open; and writing it before the panes' enrich means the enrich (and the `DirsUpdated` the writer emits) see the
    just-written sizes. A no-op for `root` and any non-indexed volume.
 2. **The cloud badge** (`sync_status::invalidate_dir`, macOS), which caches per directory. One hash lookup.
-3. **The restic snapshot watch** (`file_system::restic::snapshot_watch::directory_changed`): a change in a watched
+3. **The restic snapshot watch** (`cmdr_drives::restic::snapshot_watch::directory_changed`): a change in a watched
    repo's `snapshots/` re-lists its `Browse snapshots` panes, which is how a direct SMB share's watcher shows a new
-   backup. Returns at once while no such pane is open (`file_system/restic/DETAILS.md` § "A new backup reaches an open
+   backup. Returns at once while no such pane is open (`crates/cmdr-drives/src/restic/DETAILS.md` § "A new backup reaches an open
    pane").
 4. **The panes** (`Listings::directory_changed`), then once more per other spelling of the folder a pane shows
    (`host_wiring/listing/share_roots.rs`).
@@ -48,10 +48,10 @@ own creates), and the rename command. It tells each subsystem that keeps a copy,
 The first three are one function in the wiring (`host_wiring::listing::tell_before_panes`), and the other spellings are a
 second. `install` gets both as `ChangeHooks`, so this module names none of them.
 
-A setting that changes what a listing SHOWS re-reads the listings it touches through the composer with
-`refresh_listings_where(predicate)` (`FullRefresh` per cached listing the predicate accepts, from the listing cache,
-❌ never a watcher registry): the `.git` portal toggle (`.git` paths). An archive-extension edit re-reads every listing
-through `watcher::reread_every_listing` instead, whose outcome handling lands a pane inside an archive that's a plain
+A setting that changes what a listing SHOWS re-reads the listings it touches through the composer, a `FullRefresh` per
+listing, picked from the listing cache, ❌ never a watcher registry: the `.git` portal toggle
+(`GitBrowser::refresh_all_virtual_listings_after_toggle`). An archive-extension edit re-reads every listing
+through `ListingWatches::reread_every_listing` instead, whose outcome handling lands a pane inside an archive that's a plain
 file now on the folder holding it (`DirectoryGone`).
 
 The coupling is one-directional: listing → indexer, never the reverse. The archive content watch's

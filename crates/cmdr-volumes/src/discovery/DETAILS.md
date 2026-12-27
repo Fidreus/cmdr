@@ -36,7 +36,7 @@ share is its own volume, so it answers that drive's id (§ "Windows: a volume pe
 
 What only one OS has stays in its arm, re-exported under a positive gate: on macOS, disk images, whole-disk units, and
 the readers eject and the SMB paths use; on Linux, what GVFS has mounted and the parser of its folder names. The mount
-watchers and the unmount approver are in `volume_lifecycle/`, above this module.
+watchers and the unmount approver are in `crates/cmdr-drives/src/`, above this module.
 
 **Decision**: one command module, `commands/volumes.rs`, for every OS, over the seam. **Why**: a file existing only to
 be a registration target reads like an OS implementation and invites someone to put OS behavior in it, which then has to
@@ -153,9 +153,9 @@ index (fixes the cheapest store and leaves every store holding user intent on th
     the rebase existed. Without it, a clone plugged in alone could take the undo meant for its twin, since a block clone
     also carries the same size, mtime, and inode.
   - **Decision/Why: a restored tab waits for the startup sweep.** `live_volume_path` answers at once for a registered
-    id, else waits up to 5 s for `volume-init` (`apps/desktop/src-tauri/src/file_system/discovery.rs`) and then answers
-    `notReady`, and the tab keeps its stored id and path, unreachable. Asking before the sweep, the old letter's new
-    disk would answer the path and re-key the tab for good.
+    id, else waits up to 5 s for `volume-init` (`crates/cmdr-drives/src/discovery.rs`) and then answers `notReady`, and
+    the tab keeps its stored id and path, unreachable. Asking before the sweep, the old letter's new disk would answer
+    the path and re-key the tab for good.
   - The arrival listener only notes a root in memory; the `volume-roots` thread writes the file, debounced 2 s, pruned
     to 256 volumes seen within a year (a shared one kept longest).
 
@@ -232,7 +232,7 @@ split. The one family where this arm could overlap the cloud arm is iCloud Drive
 the cloud arm's path, and `list_locations` dedupes on path.
 
 **What this does NOT decide**: whether a path can be OPENED. The volume registry sweeps every mount this account can
-reach regardless (`file_system/volume/DETAILS.md` § "Registration covers the whole mount table"); a mount dropped here
+reach regardless (`crates/cmdr-drives/DETAILS.md` § "Registration covers the whole mount table"); a mount dropped here
 is still navigable, it just has no row of its own. The one mount the registry skips too is another account's own, next.
 
 ## Another account's mounts
@@ -412,7 +412,7 @@ at `/Volumes/testshare` and `/Volumes/testshare-1`, and both derive the same ID 
 `(server, port, share)`; a local disk on its filesystem UUID). Deduplicating on path alone let both survive under one
 ID, and everything downstream keys on the ID:
 
-- `file_system::register_discovered_volumes` registered both, so the registry ended up rooted at whichever mount
+- `cmdr_drives::startup::register_volumes` registered both, so the registry ended up rooted at whichever mount
   registered last. A pane restoring a saved `/Volumes/testshare/…` path then hit a backend rooted at
   `/Volumes/testshare-1` and the listing failed.
 - The frontend builds keyed lists from the volume list, and duplicate keys throw during render (Svelte
@@ -439,7 +439,7 @@ roots". This collapse stays purely about what the switcher SHOWS, and it still r
 
 **The problem.** A network mount (SMB, NFS, …) can wedge so that every metadata syscall on it blocks in the kernel for
 30s–forever (uninterruptible: even `SIGKILL` won't land until the mount is force-unmounted). Volume discovery is riddled
-with such syscalls, and a single dead mount used to take the whole app down at launch: `init_volume_manager` ran
+with such syscalls, and a single dead mount used to take the whole app down at launch: `register_volumes` ran
 `get_attached_volumes` synchronously on the main thread (inside the Tauri `setup` closure), and NSFileManager's
 `mountedVolumeURLsIncludingResourceValuesForKeys` `getattrlist`s every mount to build the URL array. On a wedged
 `/Volumes/testshare` the main thread stuck in `__getattrlist` for 90s+ and the webview never recovered (its startup IPC
@@ -460,13 +460,13 @@ took a flat ~30s (one smbfs kernel timeout). (Incident: live NAS QA, 2026-07-13.
 2. **Skip blocking enrichment for network mounts.** `build_attached_location` runs the blocking NSURL / NSWorkspace /
    DiskArbitration enrichment (`resolve_local`) ONLY for local mounts. Network mounts (`is_network_fs_type`) derive
    everything from the getfsstat snapshot: id/name from `f_mntfromname` (SMB → "share on server"), `is_ejectable = true`
-   without asking (a share ejects by unmounting, like Finder's eject; `volume_lifecycle/DETAILS.md` § "Eject"), no icon,
-   never a disk image. So a dead network mount contributes its entry and never blocks discovery of the healthy volumes
-   beside it.
-3. **Off-main + timeout-guarded callers.** `init_volume_manager` registers root synchronously (cheap, `/` never hangs)
-   and spawns attached/cloud discovery on the `volume-init` helper thread, then re-emits `volumes-changed`. Every caller
-   of `list_locations` is wrapped in a ~2s `spawn_blocking` timeout: `volume_listing::discover_local` is the only door
-   for the `volumes-changed` push and the `list_volumes` IPC, and it has no unbounded path; the MCP `snapshot_volumes`
+   without asking (a share ejects by unmounting, like Finder's eject; `crates/cmdr-drives/DETAILS.md` § "Eject"), no
+   icon, never a disk image. So a dead network mount contributes its entry and never blocks discovery of the healthy
+   volumes beside it.
+3. **Off-main + timeout-guarded callers.** `register_volumes` registers root synchronously (cheap, `/` never hangs) and
+   spawns attached/cloud discovery on the `volume-init` helper thread, then re-emits `volumes-changed`. Every caller of
+   `list_locations` is wrapped in a ~2s `spawn_blocking` timeout: `volume_listing::discover_local` is the only door for
+   the `volumes-changed` push and the `list_volumes` IPC, and it has no unbounded path; the MCP `snapshot_volumes`
    guards its own. So the remaining unguarded blocking path inside `list_locations` (`get_cloud_drives`, which still
    `statfs`/icons per item and would hang on a cloud folder that lives on a wedged mount) degrades to a bounded 2s
    partial result instead of an infinite stall. `get_main_volume` builds root directly from `/`, never enumerating.
@@ -505,15 +505,15 @@ good set. Fully fixing "one dead mount never hides the others" here needs per-it
 ## Why a volume left
 
 `volume-unmounted` carries a `cause`, because the panes say "W: was disconnected." only for a drive that went by itself
-(David, #2443), and a mount watcher can't tell: it sees a mount gone. `volume_broadcast/departures.rs` holds what others
-noted BEFORE it went, and `cause_of_leaving` spends it as the event goes out:
+(David, #2443), and a mount watcher can't tell: it sees a mount gone. `crates/cmdr-drives/src/departures.rs` holds what
+others noted BEFORE it went, and `cause_of_leaving` spends it as the event goes out:
 
-- **`onPurpose`**: Cmdr's own eject noted it (`volume_lifecycle/eject/in_flight.rs`, for every volume the flight takes,
-  called off when the eject is refused; one that timed out may still land, so its note stands), or the OS asked first.
-  On Windows that's a removal query with no refusal after it (the worker's `pending`); on macOS an ask the unmount
-  approver approved, or `WillUnmount` where that's the fallback. Linux asks nobody, so the watch looks at the device: a
-  pulled disk takes its `/dev` node along, an unmounted one keeps it, and a share never had one. Disconnect and "Forget
-  server" say it themselves (`emit_volume_gone`), and so does a rename modeled as unmount + mount.
+- **`onPurpose`**: Cmdr's own eject noted it (`crates/cmdr-drives/src/eject/in_flight.rs`, for every volume the flight
+  takes, called off when the eject is refused; one that timed out may still land, so its note stands), or the OS asked
+  first. On Windows that's a removal query with no refusal after it (the worker's `pending`); on macOS an ask the
+  unmount approver approved, or `WillUnmount` where that's the fallback. Linux asks nobody, so the watch looks at the
+  device: a pulled disk takes its `/dev` node along, an unmounted one keeps it, and a share never had one. Disconnect
+  and "Forget server" say it themselves (`emit_volume_gone`), and so does a rename modeled as unmount + mount.
 - **`toldByOperation`**: an operation stopped because the volume was gone, or still runs on it and is about to say so
   (`host_wiring/operations/terminal_effects.rs`).
 - **`wentAway`**: nobody knew anything.

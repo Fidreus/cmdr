@@ -13,7 +13,7 @@
  * secret store) by its path, so a reused path would skip the prompt under test.
  *
  * The routing, guards, walkers, and the index lifecycle have Rust cells
- * (`apps/desktop/src-tauri/src/file_system/restic/`, `crates/cmdr-restic/`); this
+ * (`crates/cmdr-drives/src/restic/`, `crates/cmdr-restic/`); this
  * spec is the proof that they meet in the running app.
  *
  * Requires `--features playwright-e2e`.

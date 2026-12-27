@@ -11,6 +11,7 @@
 //! registers: a caller here would tie the whole app to itself again. Test code may.
 
 pub(crate) mod agent;
+pub(crate) mod drives;
 pub(crate) mod file_tools;
 pub(crate) mod index;
 pub(crate) mod listing;

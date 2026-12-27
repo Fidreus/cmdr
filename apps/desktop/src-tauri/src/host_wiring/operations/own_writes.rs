@@ -2,7 +2,7 @@
 //! ignore set, so a file Cmdr lands in `~/Downloads` never reads as a new
 //! download, and by the listing watches at or below the path whose OS handle
 //! pins the folders above it (Windows'), which let go first, since NTFS refuses
-//! to rename a folder above an open one (#1340, `file_system/watcher/release.rs`).
+//! to rename a folder above an open one (#1340, `crates/cmdr-drives/src/watcher/release.rs`).
 
 use std::path::Path;
 
@@ -16,7 +16,7 @@ impl OwnWrites for AppOwnWrites {
     fn announce(&self, path: &Path) {
         crate::downloads::note_pending_write_for_cmdr(path);
         // A backend whose watch pins nothing (FSEvents, inotify) finds no watch to release.
-        crate::file_system::watcher::release_watches_at_or_below(path);
+        crate::drives_host::watches().release_watches_at_or_below(path);
     }
 }
 

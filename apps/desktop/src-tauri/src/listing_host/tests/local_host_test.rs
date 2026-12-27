@@ -16,7 +16,6 @@ fn volume_at(dir: &AppTestDir) -> LocalVolume {
 /// opens, covered after `start_watching` succeeds, `None` again after `stop_watching`.
 #[test]
 fn test_listing_watch_coverage_flips_with_watcher_lifecycle() {
-    use crate::file_system::watcher::{start_watching, stop_watching};
     use cmdr_listing::testing::TestListing;
 
     let test_dir = AppTestDir::new("listing_watch_coverage");
@@ -45,7 +44,9 @@ fn test_listing_watch_coverage_flips_with_watcher_lifecycle() {
 
     // Start the watcher: now covered. A temp dir is local disk, so every writer
     // reaches the OS watcher (a network mount would report `ThisMachineOnly` here).
-    start_watching(listing.id(), &path).expect("start_watching should succeed on a real temp dir");
+    crate::drives_host::watches()
+        .start_watching(listing.id(), &path)
+        .expect("start_watching should succeed on a real temp dir");
     assert_eq!(
         volume.listing_watch_coverage(app),
         WatchCoverage::EveryWriter,
@@ -53,7 +54,7 @@ fn test_listing_watch_coverage_flips_with_watcher_lifecycle() {
     );
 
     // Stop the watcher: back to `None`.
-    stop_watching(listing.id());
+    crate::drives_host::watches().stop_watching(listing.id());
     assert_eq!(
         volume.listing_watch_coverage(app),
         WatchCoverage::None,

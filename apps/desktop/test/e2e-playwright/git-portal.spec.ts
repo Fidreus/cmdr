@@ -37,7 +37,7 @@
  *    backend then refuses.
  *
  * Editing, renaming, and removing a REAL file under `.git/` is
- * `file_system::git::walker_exposure_tests::real_files_under_dot_git_stay_fully_mutable`,
+ * `cmdr_drives::git::walker_exposure_tests::real_files_under_dot_git_stay_fully_mutable`,
  * which drives every write method on the local volume directly.
  */
 

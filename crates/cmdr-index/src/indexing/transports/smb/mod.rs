@@ -5,5 +5,5 @@ pub(crate) mod index;
 pub(crate) mod watch;
 
 // The live-share half of this scanner's coverage lives app-side, in
-// `file_system/volume/smb_index_scan_test.rs`: it needs a real `SmbVolume`, which
+// `apps/desktop/src-tauri/src/drive_cells/smb_index_scan_test.rs`: it needs a real `SmbVolume`, which
 // only the app can build. The backend-agnostic half is `network_scanner/tests`.

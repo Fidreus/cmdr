@@ -67,7 +67,8 @@ Frontend (FilePane)                    Rust backend (streaming.rs)
 ```
 
 Multiple listings coexist (two panes, rapid navigation). Each keyed by unique `listingId` in the engine's state (its
-cache and in-flight reads) and the app's `WATCHER_MANAGER`. Events carry `listingId`; listeners filter by it.
+cache and in-flight reads) and the change watches (`cmdr_drives::watcher::ListingWatches`). Events carry `listingId`;
+listeners filter by it.
 
 ## Concurrency guards
 
