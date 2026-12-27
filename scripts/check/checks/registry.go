@@ -300,7 +300,7 @@ var AllChecks = []CheckDefinition{
 		Tech:        "🦀 Rust",
 		DependsOn:   nil,
 		IsFast:      true,
-		Inputs:      rustAppToolsAndAgentInputs,
+		Inputs:      rustErrorReportingInputs,
 		Run:         RunLogErrorMacro,
 	},
 	{

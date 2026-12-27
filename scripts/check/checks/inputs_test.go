@@ -232,6 +232,7 @@ func TestInputSetsExcludeOnlyAgentDocs(t *testing.T) {
 		"rustAppTreeInputs":    rustAppTreeInputs,
 		"rustAppAndTools":      rustAppAndToolsInputs,
 		"rustAppToolsAndAgent": rustAppToolsAndAgentInputs,
+		"rustErrorReporting":   rustErrorReportingInputs,
 		"rustSurfaceCrates":    rustSurfaceCrateInputs,
 		"rustScanApp":          rustScanInputs(KindApp),
 		"rustScanAppTool":      rustScanInputs(KindApp, KindTool),

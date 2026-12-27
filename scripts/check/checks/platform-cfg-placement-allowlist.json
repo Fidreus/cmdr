@@ -86,16 +86,6 @@
     "apps/desktop/src-tauri/src/favorites/store.rs": {
       "outsideSeam": 1
     },
-    "apps/desktop/src-tauri/src/file_system/mod.rs": {
-      "outsideSeam": 2
-    },
-    "apps/desktop/src-tauri/src/file_system/watcher.rs": {
-      "negated": 2,
-      "outsideSeam": 5
-    },
-    "apps/desktop/src-tauri/src/file_system/watcher/release.rs": {
-      "outsideSeam": 1
-    },
     "apps/desktop/src-tauri/src/file_viewer/materialize.rs": {
       "outsideSeam": 2
     },
@@ -176,13 +166,6 @@
     "apps/desktop/src-tauri/src/mtp/watcher.rs": {
       "outsideSeam": 8
     },
-    "crates/cmdr-network/src/smb_mount_gate.rs": {
-      "negated": 1,
-      "outsideSeam": 5
-    },
-    "crates/cmdr-network/src/smb_server_address.rs": {
-      "outsideSeam": 2
-    },
     "apps/desktop/src-tauri/src/operations_host/backend_suites/mod.rs": {
       "outsideSeam": 25
     },
@@ -218,39 +201,49 @@
       "negated": 1,
       "outsideSeam": 2
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/drive_release/mod.rs": {
+    "apps/desktop/src-tauri/src/volume_listing.rs": {
       "outsideSeam": 3
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/drive_release/release.rs": {
+    "crates/cmdr-drives/src/drive_release/mod.rs": {
+      "outsideSeam": 3
+    },
+    "crates/cmdr-drives/src/drive_release/release.rs": {
       "outsideSeam": 1
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/drive_release/resume.rs": {
+    "crates/cmdr-drives/src/drive_release/resume.rs": {
       "negated": 1,
       "outsideSeam": 2
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/eject/deadlines.rs": {
+    "crates/cmdr-drives/src/eject/deadlines.rs": {
       "outsideSeam": 1
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/eject/holders/facts.rs": {
+    "crates/cmdr-drives/src/eject/holders/facts.rs": {
       "outsideSeam": 3
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/eject/holders/facts/nested_images.rs": {
+    "crates/cmdr-drives/src/eject/holders/facts/nested_images.rs": {
       "outsideSeam": 3
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/eject/holders/scan.rs": {
+    "crates/cmdr-drives/src/eject/holders/scan.rs": {
       "outsideSeam": 2
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/eject/in_flight.rs": {
+    "crates/cmdr-drives/src/eject/in_flight.rs": {
       "outsideSeam": 1
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/eject/mod.rs": {
+    "crates/cmdr-drives/src/eject/mod.rs": {
       "outsideSeam": 12
     },
-    "apps/desktop/src-tauri/src/volume_lifecycle/eject/unmount_tool.rs": {
+    "crates/cmdr-drives/src/eject/unmount_tool.rs": {
       "outsideSeam": 7
     },
-    "apps/desktop/src-tauri/src/volume_listing.rs": {
-      "outsideSeam": 3
+    "crates/cmdr-drives/src/startup.rs": {
+      "outsideSeam": 2
+    },
+    "crates/cmdr-drives/src/watcher.rs": {
+      "negated": 2,
+      "outsideSeam": 5
+    },
+    "crates/cmdr-drives/src/watcher/release.rs": {
+      "outsideSeam": 1
     },
     "crates/cmdr-file-tools/src/cloud_actions.rs": {
       "negated": 2,
@@ -402,6 +395,13 @@
     },
     "crates/cmdr-multi-rename/src/names_file.rs": {
       "outsideSeam": 7
+    },
+    "crates/cmdr-network/src/smb_mount_gate.rs": {
+      "negated": 1,
+      "outsideSeam": 5
+    },
+    "crates/cmdr-network/src/smb_server_address.rs": {
+      "outsideSeam": 2
     },
     "crates/cmdr-operations/src/delete/trash.rs": {
       "outsideSeam": 2

@@ -127,6 +127,7 @@ var rustMemberTrees = []rustMemberTree{
 	{Pkg: "cmdr-brief-columns", Kind: KindApp, Glob: "crates/cmdr-brief-columns/**"},
 	{Pkg: "cmdr-cli", Kind: KindApp, Glob: "crates/cmdr-cli/**"},
 	{Pkg: "cmdr-collation", Kind: KindApp, Glob: "crates/cmdr-collation/**"},
+	{Pkg: "cmdr-drives", Kind: KindApp, Glob: "crates/cmdr-drives/**"},
 	{Pkg: "cmdr-explorer-command", Kind: KindApp, Glob: "crates/cmdr-explorer-command/**"},
 	{Pkg: "cmdr-file-tools", Kind: KindApp, Glob: "crates/cmdr-file-tools/**"},
 	{Pkg: "cmdr-fs", Kind: KindApp, Glob: "crates/cmdr-fs/**"},
@@ -314,10 +315,17 @@ var rustAppToolsAndAgentInputs = inputs(
 	agentDocExclusions,
 )
 
-// rustSurfaceCrateInputs is `rustAppToolsAndAgentInputs` plus the network's crate, whose typed answers the app's
+// rustErrorReportingInputs is `rustAppToolsAndAgentInputs` plus the drives' crate, the third with a macro of its own
+// that hands an error to the app (`log-error-macro`).
+var rustErrorReportingInputs = inputs(
+	rustAppToolsAndAgentInputs,
+	[]string{"crates/cmdr-drives/**"},
+)
+
+// rustSurfaceCrateInputs is `rustErrorReportingInputs` plus the network's crate, whose typed answers the app's
 // commands pass on (`discarded-outcome`).
 var rustSurfaceCrateInputs = inputs(
-	rustAppToolsAndAgentInputs,
+	rustErrorReportingInputs,
 	[]string{"crates/cmdr-network/**"},
 )
 

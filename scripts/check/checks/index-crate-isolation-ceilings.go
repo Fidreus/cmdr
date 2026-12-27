@@ -1254,6 +1254,20 @@ var surfaceGuardedCrates = []struct {
 		},
 	},
 	{
+		// Measured 2026-12-27, at the extraction (#2562), and set to exactly what the crate
+		// exposes, with no headroom.
+		//
+		// The one `Drives` with what it's handed, the eject's answers, the gate's starts, the mount
+		// watchers' start and stop, and the parts that follow the open listings. Only what the app
+		// couldn't compile without was opened. A new item is argued in `crates/cmdr-drives/DETAILS.md` first.
+		Name: "cmdr-drives",
+		Ceilings: surfaceCeilings{
+			RootPromises:   21,
+			PublicModules:  28,
+			SubsystemItems: 93,
+		},
+	},
+	{
 		// Measured 2026-12-26, at the extraction (#2562), and set to exactly what the crate
 		// exposes, with no headroom.
 		//
