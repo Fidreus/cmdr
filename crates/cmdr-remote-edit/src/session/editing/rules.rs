@@ -492,6 +492,7 @@ impl<L: Clone + PartialEq> Run<'_, L> {
         if self.s.interruptions >= INTERRUPTIONS_BEFORE_MANUAL {
             self.s.interruptions = 0;
             self.s.kept.auto_upload = Some(false);
+            self.s.kept.turned_manual = true;
             self.effects.push(Effect::Notify(Notice::SwitchedToManual));
         }
     }
@@ -641,6 +642,7 @@ impl<L: Clone + PartialEq> Run<'_, L> {
             }
             Action::SetAutoUpload(on) => {
                 self.s.kept.auto_upload = Some(on);
+                self.s.kept.turned_manual = false;
                 if on {
                     self.s.interruptions = 0;
                     self.s.hold = None;
@@ -741,7 +743,7 @@ impl<L: Clone + PartialEq> Run<'_, L> {
         if kept.original != OriginalState::Kept {
             return;
         }
-        if agreed.is_none() && kept.synced.hash == kept.first && kept.is_sure() {
+        if agreed.is_none() && kept.is_undone() {
             // The server never had anything else from us, so only the working copy goes back.
             self.bring_back_original(copy);
         } else {

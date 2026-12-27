@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { publishCornerBottom, STATUS_CORNER_BOTTOM_VAR } from './toast-clearance'
+import { publishCornerBottom, STATUS_CORNER_BOTTOM_VAR, STATUS_CORNER_INSET_VAR } from './toast-clearance'
 
 const published = () => document.documentElement.style.getPropertyValue(STATUS_CORNER_BOTTOM_VAR)
 
@@ -32,6 +32,19 @@ describe('publishCornerBottom', () => {
     expect(published()).toBe('33.5px')
     stop()
     expect(published()).toBe('')
+  })
+
+  // Regression: the corner item for edited files ran over the window's title in a narrow window.
+  it('says how much of the title bar the corner takes', () => {
+    const inset = () => document.documentElement.style.getPropertyValue(STATUS_CORNER_INSET_VAR)
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(640)
+    const corner = document.createElement('div')
+    corner.getBoundingClientRect = () => ({ bottom: 20, left: 325 }) as DOMRect
+    const stop = publishCornerBottom(corner)
+    expect(inset()).toBe('315px')
+    stop()
+    expect(inset()).toBe('')
+    vi.restoreAllMocks()
   })
 
   // The corner moves between the window's corner and the tab row as the main-menu button comes

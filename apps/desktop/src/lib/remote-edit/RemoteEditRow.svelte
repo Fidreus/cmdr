@@ -67,6 +67,9 @@
             >
         </div>
     {/if}
+    {#if edit.turnedManual && !edit.autoUpload}
+        <p class="note type-caption">{tString(placeKey('remoteEdit.notify.manualBody', edit.place))}</p>
+    {/if}
     {#if edit.original === 'tooBig'}
         <p class="note type-caption">{tString('remoteEdit.row.tooBig')}</p>
     {/if}

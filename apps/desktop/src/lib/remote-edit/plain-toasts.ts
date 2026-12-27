@@ -3,8 +3,9 @@ import type { PutBackRefusal, RemoteEdit, RemoteEditActionError } from '#lib/ipc
 import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
-import { putBackRefusalWords } from './edit-words'
+import { putBackRefusalWords, serverParams } from './edit-words'
 import { placeKey } from './place-words'
+import { serverNameOf } from './remote-edit-state.svelte'
 
 /** Long enough for a two-sentence notice. */
 export const NOTICE_TIMEOUT_MS = 8000
@@ -23,6 +24,12 @@ export function sayPutBackRefused(why: PutBackRefusal): void {
 export function sayActionRefused(why: RemoteEditActionError): void {
   const key = why.type === 'sessionOver' ? 'remoteEdit.toast.sessionOver' : 'remoteEdit.toast.filesStayed'
   addToast(tString(key), { level: why.type === 'sessionOver' ? 'info' : 'warn', id: `remote-edit-${why.type}` })
+}
+
+/** “Upload now” on a file whose server is away: Cmdr asks once more, and goes on waiting if nobody answers. */
+export function sayAskingAgain(edit: Pick<RemoteEdit, 'volumeId' | 'serverName' | 'place'>): void {
+  const words = tString(placeKey('remoteEdit.toast.askingAgain', edit.place), serverParams(serverNameOf(edit)))
+  addToast(words, { level: 'info', id: 'remote-edit-asking-again' })
 }
 
 /** “Show files being edited” with nothing to show. */

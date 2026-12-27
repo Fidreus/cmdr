@@ -61,11 +61,14 @@ pub struct RemoteEdit {
     pub status: RemoteEditStatus,
     /// Whether its saves upload by themselves, the setting and the file's own choice considered.
     pub auto_upload: bool,
+    /// They don't because Cmdr stopped it, after newer saves kept interrupting the uploads. Until the person
+    /// chooses again.
+    pub turned_manual: bool,
     /// The server may lack something the working copy holds. Stopping then has to ask what to do with it.
     pub has_unsent: bool,
     /// What became of the version first opened. `None` while it downloads.
     pub original: Option<RemoteEditOriginal>,
-    /// Offer "Put back the original": one is kept, and at least one upload landed since.
+    /// Offer "Put back the original": one is kept, and the server holds something else.
     pub can_put_back: bool,
     /// An upload left the server file with a different owner or group.
     pub owner_changed: bool,

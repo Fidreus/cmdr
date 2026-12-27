@@ -347,11 +347,13 @@ fn two_interruptions_in_a_row_turn_the_file_manual() {
     interrupt(&mut story, upload, "c");
     story.upload_ends(upload, UploadAnswer::Canceled);
     assert!(story.effects.contains(&Effect::Notify(Notice::SwitchedToManual)));
+    assert!(story.session.turned_manual(), "so the row can say why");
     assert!(!story.session.auto_uploads(&story.settings));
     let reason = UnsentReason::Manual;
     assert_eq!(story.session.status(), Status::Unsent { saves: 3, reason });
     // Back on: it goes at once.
     story.act(Action::SetAutoUpload(true));
+    assert!(!story.session.turned_manual());
     assert!(matches!(story.effects[..], [_, Effect::ReadCopy { keep: true, .. }]));
 }
 
@@ -562,8 +564,13 @@ fn putting_back_the_original_restores_the_server_and_then_the_copy() {
     assert!(story.effects.contains(&brings_back));
     let hash = hash(ORIGINAL);
     let answer = ReloadAnswer::FromOriginal { hash };
+    assert!(!story.session.can_put_back(), "it's there");
     story.tell(Event::CopyReloaded { reload, answer });
     assert!(!story.session.is_busy());
+    story.save("again");
+    let upload = story.asked();
+    story.lands(upload, 4);
+    assert!(story.session.can_put_back(), "there's something to undo again");
 }
 
 #[test]

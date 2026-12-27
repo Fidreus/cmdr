@@ -24757,11 +24757,16 @@ export type RemoteEdit = {
   status: RemoteEditStatus
   // Whether its saves upload by themselves, the setting and the file's own choice considered.
   autoUpload: boolean
+  /**
+   *  They don't because Cmdr stopped it, after newer saves kept interrupting the uploads. Until the person
+   *  chooses again.
+   */
+  turnedManual: boolean
   // The server may lack something the working copy holds. Stopping then has to ask what to do with it.
   hasUnsent: boolean
   // What became of the version first opened. `None` while it downloads.
   original: RemoteEditOriginal | null
-  // Offer "Put back the original": one is kept, and at least one upload landed since.
+  // Offer "Put back the original": one is kept, and the server holds something else.
   canPutBack: boolean
   // An upload left the server file with a different owner or group.
   ownerChanged: boolean

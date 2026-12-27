@@ -23,7 +23,7 @@ import type { ExplorerAPI } from '../../routes/(main)/explorer-api'
 import type { EditAction } from './edit-words'
 import type { EditWish } from './edit-news'
 import { asActionFailure } from './failures'
-import { sayActionRefused } from './plain-toasts'
+import { sayActionRefused, sayAskingAgain } from './plain-toasts'
 import { askPutBack } from './put-back.svelte'
 import { closeRemoteEditList, remoteEditState } from './remote-edit-state.svelte'
 import { dropWish, wishFor } from './wishes'
@@ -132,6 +132,10 @@ export async function showInPane(edit: Pick<RemoteEdit, 'path'>): Promise<void> 
 export function runEditAction(action: EditAction, edit: RemoteEdit): void {
   switch (action) {
     case 'uploadNow':
+      // Its row goes on saying that it waits, so this is all the person hears of the press.
+      if (edit.status.type === 'waiting') sayAskingAgain(edit)
+      void uploadNow(edit.sessionId)
+      return
     case 'tryAgain':
       void uploadNow(edit.sessionId)
       return

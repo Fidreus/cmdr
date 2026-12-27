@@ -9,6 +9,12 @@
 export const STATUS_CORNER_BOTTOM_VAR = '--titlebar-status-corner-bottom'
 
 /**
+ * How much of the window's width the corner takes, from its left edge to the window's right one, so the title makes way
+ * (`routes/(main)/+page.svelte`): centered over the whole window, it ran under the corner in a narrow one.
+ */
+export const STATUS_CORNER_INSET_VAR = '--titlebar-status-corner-inset'
+
+/**
  * The corner whose edge the variable holds. The page swaps one corner for another as the main-menu button comes and
  * goes (`StatusCorner.svelte`'s `placement`), and the outgoing one's stop may run after the incoming one published.
  */
@@ -23,11 +29,13 @@ export function publishCornerBottom(corner: HTMLElement): () => void {
   owner = corner
   const publish = () => {
     if (owner !== corner) return
-    root.style.setProperty(STATUS_CORNER_BOTTOM_VAR, `${String(corner.getBoundingClientRect().bottom)}px`)
+    const { bottom, left } = corner.getBoundingClientRect()
+    root.style.setProperty(STATUS_CORNER_BOTTOM_VAR, `${String(bottom)}px`)
+    root.style.setProperty(STATUS_CORNER_INSET_VAR, `${String(Math.max(0, root.clientWidth - left))}px`)
   }
   publish()
   // A member appearing, a zoom, or a text-size change resizes the corner; that's every way its bottom moves.
-  // eslint-disable-next-line no-restricted-syntax -- publishes a variable only the toasts read, never the corner
+  // eslint-disable-next-line no-restricted-syntax -- publishes variables only the toasts and the title read, never the corner
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(publish) : undefined
   observer?.observe(corner)
   return () => {
@@ -35,5 +43,6 @@ export function publishCornerBottom(corner: HTMLElement): () => void {
     if (owner !== corner) return
     owner = null
     root.style.removeProperty(STATUS_CORNER_BOTTOM_VAR)
+    root.style.removeProperty(STATUS_CORNER_INSET_VAR)
   }
 }

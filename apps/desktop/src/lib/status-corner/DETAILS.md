@@ -67,6 +67,11 @@ zoom, and the macOS text size; at 125% the "Still running in the background" toa
 took its click (`apps/website/e2e/demo.spec.ts`'s queue cell pins it at the demo's 125%). An idle corner's bottom sits
 above the stack's inset, so it moves nothing.
 
+Beside it goes `--titlebar-status-corner-inset`, the width the corner takes at the window's right edge. The title bar
+(`routes/(main)/+page.svelte`) keeps that clear: the title stays in the window's middle while there's room, then moves
+left as far as the window buttons, then ends in an ellipsis. Centered regardless, it ran under the corner's words in a
+narrow window.
+
 ## Member contract
 
 A member is a plain inline box:

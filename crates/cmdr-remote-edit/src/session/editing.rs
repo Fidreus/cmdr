@@ -57,6 +57,9 @@ pub(crate) struct Kept<L> {
     pub(crate) listing: Listing,
     /// The person's (or the interruption rule's) choice for this file. `None` follows the setting.
     auto_upload: Option<bool>,
+    /// It was the rule's doing ([`super::Notice::SwitchedToManual`]), and nobody chose since.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) turned_manual: bool,
     pub(crate) synced: Synced<L>,
     /// What the file held when it was first opened: what the kept original holds.
     first: ContentHash,
@@ -100,6 +103,11 @@ enum Job<L> {
 }
 
 impl<L> Kept<L> {
+    /// Whether an undo would change nothing: the server certainly holds the original.
+    pub(super) fn is_undone(&self) -> bool {
+        self.is_sure() && self.synced.hash == self.first
+    }
+
     /// Whether the server certainly holds what `synced` says we left there, or someone replaced it.
     fn is_sure(&self) -> bool {
         self.maybe_landed.is_empty() && !self.taking_servers
@@ -315,6 +323,7 @@ impl<L: Clone + PartialEq> Editing<L> {
                     Listing::FromFirstSave
                 },
                 auto_upload: None,
+                turned_manual: false,
                 synced,
                 first: hash,
                 original,

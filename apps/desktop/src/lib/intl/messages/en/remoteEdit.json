@@ -520,6 +520,14 @@
       "fileName": "the name of the file being edited, for example site.conf (do not translate)"
     }
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Trying “{server}” again. Your edit uploads as soon as it answers.} other {Trying the server again. Your edit uploads as soon as it answers.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "description": "Corner message after the person presses “Upload now” (remoteEdit.action.uploadNow) while the server can’t be reached. Cmdr asks once more right away. If nobody answers, it goes on waiting and does it by itself later, so the message must not promise that it happens now.",
+    "placeholders": {
+      "hasServer": "“yes” when Cmdr knows what the server is called; the other branch is for when it doesn’t",
+      "server": "the server’s name as the person sees it in Cmdr (do not translate)"
+    }
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {Getting {fileName} from “{server}”…} other {Getting {fileName}…}}",
   "@remoteEdit.toast.opening": {
     "description": "Corner message. The person asked to open a file from a server, a phone, or a zip, and getting it takes a moment. A progress bar and a Cancel button follow.",
@@ -654,7 +662,7 @@
   },
   "remoteEdit.notify.manualBody": "Your saves come faster than they can upload, so Cmdr stopped sending them by itself.",
   "@remoteEdit.notify.manualBody": {
-    "description": "Body of a system notification about a file on a server that the person edits in another app. "
+    "description": "Body of a system notification about a file on a server that the person edits in another app. Also a note in the file’s row in the panel that lists the files being edited, under the switch remoteEdit.row.autoUpload, which Cmdr turned off."
   },
   "remoteEdit.notify.emptiedTitle": "{fileName} is empty now",
   "@remoteEdit.notify.emptiedTitle": {
@@ -993,6 +1001,13 @@
       "fileName": "the file’s name (do not translate)"
     }
   },
+  "remoteEdit.zip.toast.askingAgain": "Trying to reach “{server}” again. Your edit goes into it as soon as Cmdr can.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Corner message after the person presses “Update the zip now” (remoteEdit.zip.action.uploadNow) while the drive or server the zip is on can’t be reached. Cmdr asks once more right away. If nobody answers, it goes on waiting and does it by itself later, so the message must not promise that it happens now.",
+    "placeholders": {
+      "server": "the zip’s filename, like photos.zip (do not translate)"
+    }
+  },
   "remoteEdit.zip.notOpened.tooLarge": "{fileName} is {size}, and Cmdr opens files from zips up to {limit}. Copy it to your computer to work on it there.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Why a file inside a zip didn’t open.",
@@ -1048,7 +1063,7 @@
   },
   "remoteEdit.zip.notify.manualBody": "Your saves come faster than Cmdr can update the zip, so it stopped doing that by itself.",
   "@remoteEdit.zip.notify.manualBody": {
-    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the system notification titled remoteEdit.zip.notify.manualTitle."
+    "description": "Cmdr lets people edit a file that sits inside a zip in their own app, such as a text editor. Cmdr keeps a working copy on their computer, and each save goes back into the zip, which can be on their computer, on a server, or on a phone. Body of the system notification titled remoteEdit.zip.notify.manualTitle. Also a note in the file’s row, under the switch remoteEdit.zip.row.autoUpload, which Cmdr turned off."
   },
   "remoteEdit.device.state.downloading": "Copying from the device…",
   "@remoteEdit.device.state.downloading": {
@@ -1327,6 +1342,14 @@
       "fileName": "the file’s name (do not translate)"
     }
   },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {Trying “{server}” again. Your edit goes there as soon as it answers.} other {Trying the device again. Your edit goes there as soon as it answers.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message after the person presses “Copy to the device now” (remoteEdit.device.action.uploadNow) while the device can’t be reached. Cmdr asks once more right away. If nobody answers, it goes on waiting and does it by itself later, so the message must not promise that it happens now.",
+    "placeholders": {
+      "hasServer": "“yes” when Cmdr knows what the device is called; the other branch is for when it doesn’t",
+      "server": "the device’s name as the person sees it in Cmdr, like Pixel 9 (do not translate)"
+    }
+  },
   "remoteEdit.device.notOpened.tooLarge": "{fileName} is {size}, and Cmdr opens files from phones and cameras up to {limit}. Copy it to your computer to work on it there.",
   "@remoteEdit.device.notOpened.tooLarge": {
     "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Corner message: why a file didn’t open in another app. Never use the words “error” or “failed”.",
@@ -1373,7 +1396,7 @@
   },
   "remoteEdit.device.notify.manualBody": "Your saves come faster than the device takes them, so Cmdr stopped sending them by itself.",
   "@remoteEdit.device.notify.manualBody": {
-    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the system notification titled remoteEdit.device.notify.manualTitle."
+    "description": "Cmdr lets people edit a file that sits on a phone, a camera, or another device plugged into their computer in their own app, such as a text editor. Cmdr keeps a working copy on the computer, and each save goes back to the device. Body of the system notification titled remoteEdit.device.notify.manualTitle. Also a note in the file’s row, under the switch remoteEdit.device.row.autoUpload, which Cmdr turned off."
   },
   "remoteEdit.device.notify.unrecognizedBody": "The device looks different now, and may be another one. Your edit is safe, so take a look in Cmdr.",
   "@remoteEdit.device.notify.unrecognizedBody": {

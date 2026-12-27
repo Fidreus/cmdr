@@ -231,10 +231,20 @@ impl<L: Clone + PartialEq> Session<L> {
         }
     }
 
-    /// Whether there's an undo to offer: an original is kept, and the server took something since.
+    /// Whether there's an undo to offer: an original is kept, and the server took something since that isn't it.
     pub fn can_put_back(&self) -> bool {
+        self.has_undoable_entry() && !matches!(&self.0, Phase::Editing(editing) if editing.kept.is_undone())
+    }
+
+    /// Whether its log entry can be undone, a put-back that changes nothing included.
+    pub fn has_undoable_entry(&self) -> bool {
         matches!(&self.0, Phase::Editing(editing) if editing.kept.original == OriginalState::Kept
             && editing.kept.saved_at.is_some())
+    }
+
+    /// Whether Cmdr stopped uploading this file's saves by itself, since they kept interrupting each other.
+    pub fn turned_manual(&self) -> bool {
+        matches!(&self.0, Phase::Editing(editing) if editing.kept.turned_manual)
     }
 
     /// Whether an upload left the server file with a different owner or group.

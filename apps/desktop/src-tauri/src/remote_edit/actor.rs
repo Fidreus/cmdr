@@ -227,7 +227,7 @@ impl Actor {
             }
             self.session = next;
             if self.session.status() != Status::Ended {
-                let entry = self.session.log_entry().filter(|_| self.session.can_put_back());
+                let entry = self.session.log_entry().filter(|_| self.session.has_undoable_entry());
                 let volume = self.session.file().map(|file| file.volume.clone());
                 self.undoable = entry.cloned().zip(volume).map(|(log_entry, volume)| Finished {
                     volume,

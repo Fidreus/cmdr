@@ -153,6 +153,7 @@ fn row(live: &Live, settings: &Settings, outside: &dyn Outside) -> Option<Remote
         listed: session.is_listed(),
         status,
         auto_upload: session.auto_uploads(settings),
+        turned_manual: session.turned_manual(),
         has_unsent: session.has_unsent(),
         original: session.original().map(|original| match original {
             OriginalState::Kept => RemoteEditOriginal::Kept,

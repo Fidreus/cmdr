@@ -1028,9 +1028,18 @@
         align-items: center;
         justify-content: center;
         padding-top: var(--spacing-xxs);
+        padding-right: var(--titlebar-status-corner-inset);
         background-color: var(--color-bg-secondary);
         flex-shrink: 0;
         position: relative;
+    }
+
+    /* As wide as the status corner on the other side, so the title sits in the window's middle. In a narrow window
+       this gives way first, down to the window buttons, and only then the title. */
+    .title-bar::before {
+        content: '';
+        flex: 0 1000 var(--titlebar-status-corner-inset);
+        min-width: 78px;
     }
 
     /* Dev/E2E/capture mode title-bar tint at 25 % alpha — strong enough to read
@@ -1069,6 +1078,11 @@
     }
 
     .title-text {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         /* Capped at 1.5× base (12 → 18px) so the title text never outgrows the
          * fixed-height title bar. The compounded scale (system × user) can
          * push `--font-size-sm` higher than this; `min()` keeps the rendered
