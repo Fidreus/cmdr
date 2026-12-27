@@ -310,6 +310,25 @@ The volume is device-anchored, the same shape MTP has, and every answer below fo
   storage rather than under `/`. `classify_failed_verb` relies on the same verb, whose exit 1 on `/` is verified (§
   "Verified on a real phone").
 
+## Saving an edited file back
+
+A phone's file opens in the person's own app through a working copy (`opens_by_working_copy`). How a save lands is the
+engine's (`crates/cmdr-operations/DETAILS.md` § "Saving an edited file back"); what's this backend's:
+
+- **Decision: the original goes aside, ❌ never `mv -f` over it** (`supports_atomic_replace_rename` stays `false`).
+  **Why**: toybox's `mv -f` is one `rename(2)`, which replaces a file in one step, but where that answers `EXDEV` it
+  falls back to copying INTO the existing file, truncating it first (toybox `toys/posix/cp.c`, `cp_main` and `cp_node`,
+  read 2026-12-27). Within one folder a phone has no reason to answer `EXDEV`, but shared storage is a FUSE file system
+  whose answers no fixture here can vouch for, and the aside never needs to know: every `mv` goes onto a name that was
+  free, and the old file is whole under one name or the other all the way. Pinned by the app's
+  `adb_save_back_test.rs::adb_a_save_never_moves_over_a_file`.
+- **The mode is kept exactly** (`volume/attributes.rs`): `STAT` reads it, and the shell's `chmod` sets it on the upload
+  where the push left another. On `/sdcard` every file has the mode the file system serves, so there's nothing to set.
+  ❌ That doesn't make "Change attributes" work here: `uniform_attribute_model` stays `None`.
+- **`/sdcard` is a link**, so a save lands at `/storage/emulated/0/…`, and the engine tells the pane at `/sdcard`.
+- **Unverified on a real phone**: the whole flow. The transfers and renames under it are the copy engine's, which has
+  run on one (§ "Verified on a real phone"); `chmod` under `/data/local/tmp` hasn't.
+
 ## The error policy
 
 Typed only. `AdbError` is the transport's failure shape (`Io`, `Refused`, `Protocol`, `DeviceGone`, `Timeout`,

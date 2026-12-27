@@ -18,7 +18,7 @@ use cmdr_fs::volume::Volume;
 use cmdr_local::LocalVolume;
 use cmdr_operations::{ConflictResolution, VolumeCopyConfig};
 
-use super::network_transfer_test_support::start_copy_on;
+use super::super::network_transfer_test_support::start_copy_on;
 use crate::mtp::test_support::{connect_virtual_device, device_lock, make_twins, teardown, volume_for};
 use crate::operations_host::app_engine;
 use crate::test_support::TestDir;
@@ -119,7 +119,7 @@ async fn bulk_rename(volume: Arc<dyn Volume>, rows: Vec<(AppPathBuf, AppPathBuf)
     use cmdr_operations::testing::CollectorEventSink;
     use cmdr_operations::{BulkRenameRow, SourceFingerprint};
 
-    let registered = super::network_safety_test_support::Registered::new(&volume, "mtp-twins-rename");
+    let registered = super::super::network_safety_test_support::Registered::new(&volume, "mtp-twins-rename");
     let mut bulk_rows = Vec::new();
     for (source, destination) in rows {
         bulk_rows.push(BulkRenameRow {

@@ -64,7 +64,7 @@ const SETTLE_BUDGET: Duration = Duration::from_secs(6);
 /// own on the shared storage. Retires the phone on drop. Shared with
 /// `adb_index_test.rs`, whose cells need the app's own listing host behind it.
 pub(super) struct DialedPhone {
-    pub(super) fake: FakeAdbServer,
+    pub(super) fake: Arc<FakeAdbServer>,
     serial: &'static str,
     pub(super) volume_id: VolumeId,
     pub(super) volume: Arc<dyn Volume>,
@@ -96,7 +96,7 @@ pub(super) async fn dialed_phone_with(serial: &'static str, what: &str, tree: Fa
         .await
         .expect("making the scratch folder on the phone");
     DialedPhone {
-        fake,
+        fake: Arc::new(fake),
         serial,
         volume_id: test_volume_id(&volume_id),
         volume,

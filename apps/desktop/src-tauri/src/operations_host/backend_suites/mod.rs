@@ -46,6 +46,10 @@ mod network_named_leaves_test_support;
 mod network_safety_test_support;
 #[cfg(any(target_os = "macos", target_os = "linux"))] // Its cells run on these two (Docker, phones).
 #[allow(dead_code, unused_imports, reason = "the engine's suites use the rest of this file")]
+#[path = "../../../../../../crates/cmdr-operations/tests/backend_suites/network_save_back_test_support.rs"]
+mod network_save_back_test_support;
+#[cfg(any(target_os = "macos", target_os = "linux"))] // Its cells run on these two (Docker, phones).
+#[allow(dead_code, unused_imports, reason = "the engine's suites use the rest of this file")]
 #[path = "../../../../../../crates/cmdr-operations/tests/backend_suites/network_semantics_test_support.rs"]
 mod network_semantics_test_support;
 #[cfg(any(target_os = "macos", target_os = "linux"))] // Its cells run on these two (Docker, phones).
@@ -90,6 +94,9 @@ mod smb_replaced_volume_test;
 // ADB, against the crate's fake server, through the app's own write operations.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod adb_transfer_test;
+// A phone's file edited in the person's own app, saved back over ADB.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod adb_save_back_test;
 // A phone's drive index end to end: the scan over the fake server, a Cmdr copy
 // and delete patching it, an unplug mid-scan, and another phone's path kept out.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -103,15 +110,9 @@ mod adb_small_files_test;
 // than with the backend. The MTP twin of `smb_archive_integration_test`.
 #[cfg(all(any(target_os = "macos", target_os = "linux"), feature = "virtual-mtp"))]
 mod mtp_archive_test;
-// "A copy keeps the source's date" onto and off a virtual MTP device.
+// Dates, names, same-named items, and saved-back edits on a virtual MTP device.
 #[cfg(all(any(target_os = "macos", target_os = "linux"), feature = "virtual-mtp"))]
-mod mtp_dates_test;
-// Each item under its own name, onto and within a virtual MTP device, then undone.
-#[cfg(all(any(target_os = "macos", target_os = "linux"), feature = "virtual-mtp"))]
-mod mtp_named_leaves_test;
-// Two same-named items in a device folder, copied off: both land.
-#[cfg(all(any(target_os = "macos", target_os = "linux"), feature = "virtual-mtp"))]
-mod mtp_twins_test;
+mod mtp_cells;
 // A same-volume rename-merge's Skip against a device-shaped backend, which is
 // the one that could quietly stop refusing to delete a non-empty folder.
 #[cfg(feature = "virtual-mtp")]

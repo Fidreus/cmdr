@@ -205,6 +205,13 @@ impl Volume for MtpVolume {
         })
     }
 
+    fn fresh_metadata<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
+        Box::pin(self.object_now(path))
+    }
+
     /// PTP has no links.
     fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
         Box::pin(async { Ok(true) })
@@ -247,6 +254,12 @@ impl Volume for MtpVolume {
 
     fn supports_local_fs_access(&self) -> bool {
         false
+    }
+
+    /// Per storage: only where a file can be replaced through a recorded aside, since MTP has no
+    /// replace of its own (`MtpConnectionManager::takes_saves`).
+    fn opens_by_working_copy(&self) -> bool {
+        self.manager.takes_saves(&self.device_id, self.storage_id)
     }
 
     fn listing_watch_coverage(&self, _path: &AppPath) -> WatchCoverage {

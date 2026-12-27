@@ -149,6 +149,7 @@ fn kind_reads_the_type_bits() {
         size_is_exact: true,
         mtime: 0,
         errno: None,
+        owner: None,
     };
     assert_eq!(stat(0o100644).kind(), SyncEntryKind::File);
     assert_eq!(stat(0o040755).kind(), SyncEntryKind::Directory);
@@ -241,6 +242,7 @@ fn a_stat_reports_its_mtime_as_a_date_and_a_pre_epoch_one_as_none() {
         size_is_exact: true,
         mtime,
         errno: None,
+        owner: None,
     };
     let at = |secs| UNIX_EPOCH + Duration::from_secs(secs);
     assert_eq!(stat(1_611_909_015).modified_at(), Some(at(1_611_909_015)));

@@ -214,17 +214,24 @@ impl AdbVolume {
         Ok(entry)
     }
 
+    /// One `STAT` of what is at `device` itself, a link never followed, on a socket of its own.
+    /// Nothing there is an error.
+    pub(super) async fn stat_itself(&self, device: &str) -> Result<SyncStat, VolumeError> {
+        let mut session = self.open_sync(device).await?;
+        let stat = session.stat(device).await;
+        session.quit().await;
+        let stat = stat.map_err(|e| self.inner.map_adb_error(e, device))?;
+        if !stat.exists() {
+            return Err(volume_error_from_errno(stat.errno.unwrap_or(ENOENT), device));
+        }
+        Ok(stat)
+    }
+
     /// What is at `path`, a link answered AS a link: one `STAT`, which the sync
     /// service answers as an `lstat`, and ❌ no `readlink` to follow it.
     pub(super) async fn entry_kind_impl(&self, path: &AppPath) -> Result<EntryKind, VolumeError> {
         let device = self.to_device_path(path)?;
-        let mut session = self.open_sync(&device).await?;
-        let stat = session.stat(&device).await;
-        session.quit().await;
-        let stat = stat.map_err(|e| self.inner.map_adb_error(e, &device))?;
-        if !stat.exists() {
-            return Err(volume_error_from_errno(stat.errno.unwrap_or(ENOENT), &device));
-        }
+        let stat = self.stat_itself(&device).await?;
         Ok(match stat.kind() {
             SyncEntryKind::Directory => EntryKind::Directory,
             SyncEntryKind::Symlink => EntryKind::Symlink,

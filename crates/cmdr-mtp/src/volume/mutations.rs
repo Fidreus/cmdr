@@ -1,17 +1,32 @@
-//! Removing and renaming on a phone: the bodies behind `MtpVolume`'s `Volume` methods.
+//! Looking at, removing, and renaming one item on a phone: the bodies behind `MtpVolume`'s `Volume` methods.
 
 use super::cancel::MtpCancelBridge;
 use super::mapping::map_mtp_error;
 use super::{MtpVolume, device_spelling, device_text};
 use crate::connection::mutation_ops::Wanted;
 use crate::connection::storage_path::{folder_or_root, storage_path};
+use crate::connection::twins;
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{MutationEvent, Volume, VolumeError};
 use std::future::Future;
 use std::pin::Pin;
 use tokio_util::sync::CancellationToken;
 
 impl MtpVolume {
+    /// `Volume::fresh_metadata`: the object as the device describes it now. A twin's row path, and
+    /// the root, go through the listing: one names its object by handle, the other is no object.
+    pub(super) async fn object_now(&self, path: &AppPath) -> Result<FileEntry, VolumeError> {
+        let mtp_path = self.to_mtp_path(path)?;
+        if mtp_path.is_empty() || twins::pick_in(path).is_some() {
+            return self.get_metadata(path).await;
+        }
+        self.manager
+            .object_now(&self.device_id, self.storage_id, &mtp_path)
+            .await
+            .map_err(map_mtp_error)
+    }
+
     /// Deletes one node, as long as it's what the caller `wanted`.
     pub(super) fn delete_wanted<'a>(
         &'a self,

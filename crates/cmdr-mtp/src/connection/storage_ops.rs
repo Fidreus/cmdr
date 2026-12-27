@@ -5,6 +5,7 @@ use super::connect::probe_write_capability;
 use super::events::MtpDeviceEvent;
 use super::{MtpConnectionManager, acquire_device_lock};
 use crate::types::MtpStorageInfo;
+use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use log::{debug, info, warn};
 
@@ -53,7 +54,8 @@ impl MtpConnectionManager {
         };
 
         let info = storage.info();
-        let device_supports_write = device.capabilities().can_upload;
+        let caps = device.capabilities();
+        let device_supports_write = caps.can_upload;
         let storage_reports_read_only = !info.is_writable;
 
         let is_read_only = if !device_supports_write || storage_reports_read_only {
@@ -78,6 +80,7 @@ impl MtpConnectionManager {
             storage_type: Some(format!("{:?}", info.storage_type)),
             is_read_only,
         };
+        self.note_saves(device_id, &storage_info, caps);
 
         info!(
             target: "cmdr_mtp::connection",
@@ -154,6 +157,27 @@ impl MtpConnectionManager {
             device_id: device_id.to_string(),
             storage_id,
         });
+    }
+
+    /// Whether a file on this storage can be replaced without ever being missing or half there:
+    /// uploaded under another name, the original renamed aside, the new one renamed onto its name,
+    /// the aside deleted. That takes a writable storage and a device that renames and deletes, which
+    /// a phone does and many cameras don't.
+    pub(crate) fn takes_saves(&self, device_id: &str, storage_id: u32) -> bool {
+        let saves = self.takes_saves.read_ignore_poison();
+        saves.contains(&(device_id.to_string(), storage_id))
+    }
+
+    /// Notes what [`takes_saves`](Self::takes_saves) answers for `storage`. ❗ Before its volume is
+    /// attached, since attaching publishes what the volume can do.
+    pub(super) fn note_saves(&self, device_id: &str, storage: &MtpStorageInfo, caps: &mtp_rs::Capabilities) {
+        let key = (device_id.to_string(), storage.id);
+        let mut saves = self.takes_saves.write_ignore_poison();
+        if !storage.is_read_only && caps.can_upload && caps.can_rename && caps.can_delete {
+            saves.insert(key);
+        } else {
+            saves.remove(&key);
+        }
     }
 
     /// Queries live storage space from the device and updates the cache.

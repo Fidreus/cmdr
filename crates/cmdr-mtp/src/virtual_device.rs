@@ -186,9 +186,25 @@ pub(crate) fn setup_virtual_mtp_device_without_partial_reads() -> VirtualDeviceF
     VirtualDeviceFixture { location_id, root }
 }
 
+/// [`setup_virtual_mtp_device`] for a device that takes uploads and renames nothing, as some
+/// cameras do.
+#[cfg(any(test, feature = "testing"))]
+pub fn setup_virtual_mtp_device_without_renames() -> VirtualDeviceFixture {
+    let root = tempfile::tempdir().expect("failed to create a virtual-device fixture root");
+    let shape = DeviceShape {
+        renames: false,
+        android: false,
+        ..DeviceShape::PIXEL
+    };
+    let location_id = register_virtual_mtp_device_at(root.path(), false, shape);
+    VirtualDeviceFixture { location_id, root }
+}
+
 /// How a fixture's device departs from the Pixel it stands in for.
 #[derive(Clone, Copy)]
 struct DeviceShape {
+    /// Whether it renames objects (`SetObjectPropValue` on the filename).
+    renames: bool,
     partial_reads: PartialReads,
     /// How long after an upload's last byte the device answers its `SendObject`.
     upload_answer_delay: Duration,
@@ -198,6 +214,7 @@ struct DeviceShape {
 
 impl DeviceShape {
     const PIXEL: Self = Self {
+        renames: true,
         partial_reads: PartialReads::Supported,
         upload_answer_delay: Duration::ZERO,
         android: true,
@@ -234,6 +251,7 @@ fn register_virtual_mtp_device_at(root: &Path, watch_backing_dirs: bool, shape: 
         partial_reads,
         upload_answer_delay,
         android,
+        renames,
     } = shape;
     let internal = root.join("internal");
     let readonly = root.join("readonly");
@@ -300,9 +318,10 @@ fn register_virtual_mtp_device_at(root: &Path, watch_backing_dirs: bool, shape: 
                 read_only: true,
             },
         ],
-        // `supports_rename` comes from the default (true), which models a modern
-        // Android device: the virtual device stands in for a Pixel 9. The partial
+        // Renames, as a modern Android device does (the virtual device stands in for a
+        // Pixel 9), unless a cell models one that doesn't. The partial
         // reads stay on unless a cell models a whole-objects-only responder.
+        supports_rename: renames,
         supports_partial_object_64: partial_reads == PartialReads::Supported,
         supports_partial_object: partial_reads == PartialReads::Supported,
         event_poll_interval: Duration::from_millis(100),

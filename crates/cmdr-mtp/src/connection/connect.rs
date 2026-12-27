@@ -319,6 +319,10 @@ impl MtpConnectionManager {
             }
         };
 
+        for storage in &storages {
+            self.note_saves(device_id, storage, caps);
+        }
+
         let connected_info = ConnectedDeviceInfo {
             device: device_info.clone(),
             storages: storages.clone(),

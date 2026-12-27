@@ -189,6 +189,30 @@ at proposal time (`crates/cmdr-tools/src/suggestions/names.rs`). Android's share
 folder on the host) takes whatever the host's disk takes, so that rule is enforced only at proposal time. An ADB
 destination takes the same proposal rules.
 
+## Saving an edited file back
+
+A file here opens in the person's own app through a working copy where `opens_by_working_copy` says so, per storage: it
+takes writes, and the device uploads, renames, and deletes (`MtpConnectionManager::takes_saves`, noted at connect before
+the volume is attached). A read-only card, and a camera without renames, keep their old answer. The landing is the
+engine's (`crates/cmdr-operations/DETAILS.md` § "Saving an edited file back").
+
+- **MTP has no replace**, so the new file goes up under another name, the original is renamed aside under a record on
+  this computer's disk, the new one takes its name, and the aside is deleted. A cable pulled at any step leaves a whole
+  version on the phone, and the sweep that follows the next connect puts the file back at its name. Pinned at each step
+  by the app's `mtp_save_back_test.rs`.
+- **`fresh_metadata` asks the device now**: one `GetObjectInfo` on the cached handle, checked against the path
+  (`connection/mutation_ops.rs::object_now`), a fresh listing when it names something else. `get_metadata` may answer
+  from a listing five seconds old, which would let a save go over one just made on the phone. It also spares a file in
+  `DCIM/Camera` the listing of thousands, several times per save.
+- **A look has no handle in it** (`cmdr-operations`' `OriginalLook::of`): every connection numbers objects anew, so with
+  one, each replug would read as a change by somebody else.
+- **What a real phone should do** (read in AOSP `main`, `MtpStorageManager.java`, 2026-12-27; not tried on one): size
+  and date come from the file itself on every ask (`getSize`, `getModifiedTime`), an object keeps its handle through a
+  rename, and `beginRenameObject` refuses a name already taken, so the landing's rename can't bury a file that appeared
+  meanwhile. ❗ The virtual device can't vouch for any of the three, nor for other vendors' MTP servers.
+- **What a look can miss**: a save on the device of the same size within the same second. A device that gives no dates
+  could hide any save of the same size, so its files don't open this way.
+
 ## A write needs its length up front
 
 PTP's `SendObjectInfo` carries the object's size before a byte of it goes out, so `write_from_stream` refuses a
@@ -281,6 +305,8 @@ test lives on" states in full. Both sides drive the same virtual device through 
   synchronize run never takes the missing row for a file that's gone.
 - `volume/twins_test.rs` and `connection/same_name_test.rs` — two same-named items in one folder, through the `Volume`
   surface and the session layer. `testing::make_twins` makes them (`src/connection/DETAILS.md` § "Same-named siblings").
+- `volume/save_back_test.rs`: which storages open files by working copy, and that `fresh_metadata` sees what the cached
+  row doesn't.
 - `volume/host_seam_test.rs` — the PACE of what this backend tells the listing seam, which no type can hold: one call
   per mutation, none per directory entry. It seeds 40 files, then walks them with a listing, a stat, a stream, a ranged
   read, and both scans, asserting `RecordingListings::change_count` doesn't move.
@@ -296,8 +322,8 @@ asserts on rather than beside the backend: `mtp/volume_wiring_test.rs` (that `vo
 the attach runs inline on the connecting thread), `apps/desktop/src-tauri/src/drive_cells/mtp_scan_oracle_tests.rs` (the
 app's fresh-listing oracle), `operations_host/backend_suites/mtp_archive_test.rs` (archive routing, which this crate
 knows nothing about), `operations_host/backend_suites/rename_merge_mtp_tests.rs` (the transfer pipeline), and
-`operations_host/backend_suites/mtp_twins_test.rs` (a copy off a device keeps both same-named items). The delete
-pipeline's MTP cells are the engine's own, in `crates/cmdr-operations/src/delete/volume_cancel_tests.rs`.
+`operations_host/backend_suites/mtp_cells/mtp_twins_test.rs` (a copy off a device keeps both same-named items). The
+delete pipeline's MTP cells are the engine's own, in `crates/cmdr-operations/src/delete/volume_cancel_tests.rs`.
 
 Two consequences that bit during the extraction:
 

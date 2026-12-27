@@ -16,10 +16,12 @@ use log::{debug, warn};
 use mtp_rs::{CancelToken, ObjectHandle, ObjectInfo, Storage, StorageId};
 use std::future::Future;
 
+use super::directory_ops::entry_for_object;
 use super::errors::MtpConnectionError;
 use super::storage_path::{child, child_and_text, folder_or_root, storage_path, storage_path_on};
 use super::{MtpConnectionManager, MtpObjectInfo, acquire_device_lock, twins};
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
 
 /// What one attempt at a path-addressed mutation found.
@@ -241,6 +243,50 @@ impl MtpConnectionManager {
             .await
             .map_err(|e| self.map_device_error(e, device_id))?;
         Ok(Attempt::Done(()))
+    }
+
+    /// The object at `object_path` as the device describes it NOW: one `GetObjectInfo` on the handle
+    /// the path cache holds, or a fresh listing when that names something else by now. ❌ Never the
+    /// listing cache's row, which is up to five seconds old and would hide a file the phone just
+    /// saved. It also spares a stat of one photo the listing of the thousands beside it.
+    pub(crate) async fn object_now(
+        &self,
+        device_id: &str,
+        storage_id: u32,
+        object_path: &str,
+    ) -> Result<FileEntry, MtpConnectionError> {
+        // Foreground priority: somebody's save waits for it.
+        let _fg = self.foreground_guard(device_id).await;
+        let info = self
+            .on_the_object_at(device_id, storage_id, object_path, move || {
+                self.describe_once(device_id, storage_id, object_path)
+            })
+            .await?;
+        let path = storage_path_on(device_id, object_path)?;
+        let row = entry_for_object(folder_or_root(&path), &info);
+        row.map(|(entry, _)| entry)
+            .ok_or_else(|| MtpConnectionError::ObjectNotFound {
+                device_id: device_id.to_string(),
+                path: path.wire().into_owned(),
+            })
+    }
+
+    /// One attempt at [`object_now`](Self::object_now), on the handle the cache holds now.
+    async fn describe_once(
+        &self,
+        device_id: &str,
+        storage_id: u32,
+        object_path: &str,
+    ) -> Result<Attempt<ObjectInfo>, MtpConnectionError> {
+        let (object, parent) = self.resolve_with_parent(device_id, storage_id, object_path).await?;
+        let device_arc = self.device_arc(device_id).await?;
+        let device = acquire_device_lock(&device_arc, device_id, "object_now").await?;
+        let storage = device
+            .storage(StorageId(u64::from(storage_id)))
+            .await
+            .map_err(|e| self.map_device_error(e, device_id))?;
+        let info = self.object_at(&storage, device_id, object, object_path, parent).await?;
+        Ok(info.map_or(Attempt::StaleHandle, Attempt::Done))
     }
 
     /// Runs `attempt`, and once more from a fresh listing when the cached handle

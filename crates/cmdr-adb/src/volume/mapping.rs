@@ -50,6 +50,7 @@ mod tests {
             size_is_exact: true,
             mtime: 0,
             errno: None,
+            owner: None,
         };
         let entry = stat_to_file_entry("pipe", "adb://s/pipe", &stat).expect("a plain row");
         assert_eq!(entry.permissions & 0o170_000, 0o010_000);

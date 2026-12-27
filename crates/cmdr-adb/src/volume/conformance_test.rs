@@ -927,3 +927,46 @@ async fn a_batch_scan_asks_its_boundary_inside_the_walk() {
     let (_server, volume) = seeded().await;
     conformance::assert_batch_scan_asks_inside_the_walk(volume.as_ref(), &fixture_app_path("/sdcard"), 6).await;
 }
+
+/// What a file edited in the person's own app keeps when it's saved back. A link's own mode is no
+/// one's to change, and the shell's `chmod` would change what it leads to.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_mode_lands_exactly_and_never_through_a_link() {
+    use cmdr_fs::metadata::{AttributeRefusal, AttributeState};
+
+    let mut tree = seeded_tree();
+    tree.add_symlink("/sdcard/link.txt", "/sdcard/notes.txt");
+    let server = FakeAdbServer::start(tree).await;
+    let (volume, _) = connect_fake(&server, FIXTURE_SERIAL).await;
+    let (notes, link) = (
+        fixture_app_path("/sdcard/notes.txt"),
+        fixture_app_path("/sdcard/link.txt"),
+    );
+
+    let before = volume.read_attributes(&notes).await.expect("reads");
+    assert_eq!(
+        (before.mode, before.kind),
+        (Some(0o644), cmdr_fs::volume::EntryKind::File)
+    );
+    assert!(before.owner.is_some(), "`STA2` names it");
+    let to = AttributeState {
+        mode: Some(0o600),
+        ..before
+    };
+    let after = volume.write_attributes(&notes, &to).await.expect("chmod");
+    assert_eq!(after.mode, Some(0o600));
+
+    let refused = volume.write_attributes(&link, &before).await.expect_err("a link");
+    assert!(matches!(refused.refusal, AttributeRefusal::Link), "{refused:?}");
+    assert_eq!(volume.read_attributes(&notes).await.expect("reads").mode, Some(0o600));
+
+    let gone = fixture_app_path("/sdcard/gone.txt");
+    assert!(matches!(
+        volume.read_attributes(&gone).await,
+        Err(VolumeError::NotFound(_))
+    ));
+    assert!(
+        !volume.supports_attribute_changes(),
+        "no \"Change attributes\" on a phone"
+    );
+}

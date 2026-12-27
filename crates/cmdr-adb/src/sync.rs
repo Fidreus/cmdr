@@ -61,6 +61,8 @@ pub struct SyncStat {
     /// The device's errno when the stat itself failed (v2 only). `None` on v1,
     /// where a mode of 0 is the only "not there" signal.
     pub errno: Option<i32>,
+    /// The owning user's and group's ids (v2 only).
+    pub owner: Option<(u32, u32)>,
 }
 
 impl SyncStat {
@@ -222,6 +224,7 @@ impl SyncSession {
             size_is_exact: false,
             mtime: i64::from(mtime),
             errno: None,
+            owner: None,
         })
     }
 
@@ -233,8 +236,8 @@ impl SyncSession {
         let _ino = self.conn.read_u64_le().await?;
         let mode = self.conn.read_u32_le().await?;
         let _nlink = self.conn.read_u32_le().await?;
-        let _uid = self.conn.read_u32_le().await?;
-        let _gid = self.conn.read_u32_le().await?;
+        let uid = self.conn.read_u32_le().await?;
+        let gid = self.conn.read_u32_le().await?;
         let size = self.conn.read_u64_le().await?;
         let _atime = self.conn.read_i64_le().await?;
         let mtime = self.conn.read_i64_le().await?;
@@ -245,6 +248,7 @@ impl SyncSession {
             size_is_exact: true,
             mtime,
             errno: (error != 0).then(|| i32::try_from(error).unwrap_or(i32::MAX)),
+            owner: (error == 0).then_some((uid, gid)),
         })
     }
 

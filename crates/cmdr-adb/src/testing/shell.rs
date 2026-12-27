@@ -228,6 +228,18 @@ pub fn run_fake_shell(tree: &Mutex<FakeTree>, argv: &[String]) -> (u8, String, S
             };
             (u8::from(!ok), String::new(), String::new())
         }
+        "chmod" => {
+            let [mode, path] = args[..] else {
+                return (1, String::new(), "chmod: need two arguments\n".to_string());
+            };
+            let Ok(mode) = u32::from_str_radix(mode, 8) else {
+                return (1, String::new(), format!("chmod: bad mode '{mode}'\n"));
+            };
+            match tree.chmod(path, mode) {
+                Ok(()) => (0, String::new(), String::new()),
+                Err(e) => (1, String::new(), format!("chmod: '{path}': {}\n", errno_text(e))),
+            }
+        }
         "rmdir" => {
             for p in &args {
                 let result = match tree.get(p) {

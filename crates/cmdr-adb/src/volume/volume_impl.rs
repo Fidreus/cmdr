@@ -13,6 +13,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::metadata::{AttributeState, AttributeWriteError};
 use cmdr_fs::volume::{
     Answering, BatchScanResult, CopyScanResult, DirectoryCreation, EntryKind, Flushed, FolderTwins, FoldersGo, LaneKey,
     ListingProgress, MutationEvent, NodeIdentity, Presence, RealPath, Retirement, ScanBoundary, ScanConflict,
@@ -494,6 +495,30 @@ impl Volume for AdbVolume {
 
     fn paths_are_os_visible(&self) -> bool {
         false
+    }
+
+    /// A save back needs whole uploads and renames onto free names, and that's all it uses here:
+    /// ❌ `supports_atomic_replace_rename` stays `false`, though the phone's `mv -f` is one
+    /// `rename(2)`, since it turns into a copy over the file where that answers `EXDEV`
+    /// (`DETAILS.md` § "Saving an edited file back").
+    fn opens_by_working_copy(&self) -> bool {
+        true
+    }
+
+    fn read_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.noting(self.read_attributes_impl(path)).await })
+    }
+
+    /// The mode alone (`attributes.rs`).
+    fn write_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+        target: &'a AttributeState,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, AttributeWriteError>> + Send + 'a>> {
+        Box::pin(self.write_attributes_impl(path, target))
     }
 
     fn local_path(&self) -> Option<AppPathBuf> {

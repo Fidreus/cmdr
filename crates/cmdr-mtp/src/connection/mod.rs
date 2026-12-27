@@ -257,6 +257,10 @@ pub struct MtpConnectionManager {
     host: VolumeHost,
     /// Where a device's lifecycle is reported.
     events: Arc<dyn MtpDeviceEvents>,
+    /// The storages, by device and id, whose files can be saved back
+    /// ([`takes_saves`](Self::takes_saves)). A lock of its own: a volume's capabilities are asked
+    /// from sync code, and `devices` may be held across a wait.
+    takes_saves: RwLock<HashSet<(String, u32)>>,
     /// How an attached storage becomes a browsable volume.
     registrar: MtpVolumeRegistrar,
     /// Devices whose session-reset recovery is already in flight, so N
@@ -345,6 +349,7 @@ impl MtpConnectionManager {
             event_debouncer: EventDebouncer::new(Duration::from_millis(EVENT_DEBOUNCE_MS)),
             host,
             events,
+            takes_saves: RwLock::default(),
             registrar,
             recovering: std::sync::Mutex::new(HashSet::new()),
             connect_gates: connect_gate::ConnectGates::default(),

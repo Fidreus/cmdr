@@ -469,6 +469,21 @@ impl FakeTree {
         Ok(())
     }
 
+    /// `chmod`: the mode of what `path` leads to, a link followed as the kernel does.
+    pub fn chmod(&mut self, path: &str, bits: u32) -> Result<(), i32> {
+        if self.writes_refused_at(path) {
+            return Err(EROFS);
+        }
+        let at = self.canonical(path)?;
+        match self.nodes.get_mut(&at) {
+            Some(FakeNode::File { mode, .. } | FakeNode::Dir { mode, .. }) => {
+                *mode = (*mode & !0o7777) | (bits & 0o7777);
+                Ok(())
+            }
+            _ => Err(ENOENT),
+        }
+    }
+
     /// Removes `path` and everything under it (`rm -rf`). `Err(ENOENT)` when
     /// nothing was there.
     pub fn remove_tree(&mut self, path: &str) -> Result<(), i32> {
