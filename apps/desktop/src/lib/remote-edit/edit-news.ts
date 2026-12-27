@@ -56,14 +56,14 @@ function isKept({ status }: RemoteEdit): boolean {
   return status.type === 'unsent' && status.reason === 'keptFromLastRun'
 }
 
-function isProblem({ status }: RemoteEdit): boolean {
+function isProblem(edit: RemoteEdit): boolean {
+  return edit.status.type === 'waiting' || needsAnswer(edit)
+}
+
+/** Waits for the person's own word: nothing about this file goes on by itself. */
+export function needsAnswer({ status }: RemoteEdit): boolean {
   if (status.type === 'unsent') return status.reason === 'emptied'
-  return (
-    status.type === 'conflict' ||
-    status.type === 'refused' ||
-    status.type === 'waiting' ||
-    status.type === 'unrecognized'
-  )
+  return status.type === 'conflict' || status.type === 'refused' || status.type === 'unrecognized'
 }
 
 /** A file that wasn't listed is now, because of a save (F4 lists one from the start, unchanged). */

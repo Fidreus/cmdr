@@ -175,6 +175,15 @@ describe('opening', () => {
     expect(b.editorOpened).toHaveBeenCalledTimes(2)
   })
 
+  it('takes the explanation down once the file needs an answer', () => {
+    send([editFixture({ sessionId: 's1' })])
+    ended({ type: 'openedInEditor', report })
+    send([editFixture({ sessionId: 's1', status: { type: 'waiting' } })])
+    expect(said()).toHaveLength(1)
+    send([editFixture({ sessionId: 's1', status: { type: 'refused', why: 'noPermission' } })])
+    expect(said()).toEqual([])
+  })
+
   it('says a file by hand waits', () => {
     send([editFixture({ sessionId: 's1', autoUpload: false })])
     ended({ type: 'openedInEditor', report })

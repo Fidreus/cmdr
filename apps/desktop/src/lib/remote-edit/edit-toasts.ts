@@ -8,7 +8,7 @@ import { getSetting } from '#lib/settings/index.js'
 import { OpenPathFailure } from '#lib/tauri-commands/index.js'
 import { explainEditorRefusal, reportEditorOpened } from '#lib/text-editor/open-file-in-editor.js'
 import { explainCopyRefusal } from '#lib/file-explorer/pane/opening/default-app-open.js'
-import type { EditNews } from './edit-news'
+import { needsAnswer, type EditNews } from './edit-news'
 import { notOpenedWords, serverParams } from './edit-words'
 import OpeningManyToastContent from './OpeningManyToastContent.svelte'
 import { placeKey } from './place-words'
@@ -173,7 +173,7 @@ function sayKept(edits: RemoteEdit[]): void {
   })
 }
 
-/** Says one piece of news. A `problem` is for the screen reader alone: the corner item shows it. */
+/** Says one piece of news. A `problem` is for the screen reader: the corner item shows it, and no toast does. */
 export function sayNews(news: EditNews): void {
   switch (news.type) {
     case 'firstSave':
@@ -207,6 +207,8 @@ export function sayNews(news: EditNews): void {
       sayKept(news.edits)
       return
     case 'problem':
+      // “Each save goes back to the server” isn't so any more, and it would cover the question.
+      if (needsAnswer(news.edit)) dismissToast(fileToastId(news.edit))
       return
   }
 }
