@@ -537,6 +537,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, one {Tímto by se {side, select, left {vlevo} other {vpravo}} smazala jediná porovnaná položka.} few {Tímto by se {side, select, left {vlevo} other {vpravo}} smazaly všechny {countText} porovnané položky.} many {Tímto by se {side, select, left {vlevo} other {vpravo}} smazalo všech {countText} porovnané položky.} other {Tímto by se {side, select, left {vlevo} other {vpravo}} smazalo všech {countText} porovnaných položek.}} Než začnete, zkontrolujte, co by se smazalo.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Přesto smazat {countText} položku} few {Přesto smazat {countText} položky} many {Přesto smazat {countText} položky} other {Přesto smazat {countText} položek}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

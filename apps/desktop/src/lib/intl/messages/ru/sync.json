@@ -536,6 +536,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, =1 {{side, select, left {Слева} other {Справа}} будет удален единственный сравненный объект.} one {{side, select, left {Слева} other {Справа}} будут удалены все сравненные объекты ({countText}).} few {{side, select, left {Слева} other {Справа}} будут удалены все сравненные объекты ({countText}).} many {{side, select, left {Слева} other {Справа}} будут удалены все сравненные объекты ({countText}).} other {{side, select, left {Слева} other {Справа}} будут удалены все сравненные объекты ({countText}).}} Прежде чем начать, проверьте, что будет удалено.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Все равно удалить {countText} объект} few {Все равно удалить {countText} объекта} many {Все равно удалить {countText} объектов} other {Все равно удалить {countText} объекта}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

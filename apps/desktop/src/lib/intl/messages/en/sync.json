@@ -610,9 +610,17 @@
       "side": "which folder: left or right (selects the word)"
     }
   },
+  "sync.guard.removesEverything": "{count, plural, one {This would delete the only compared item on the {side, select, left {left} other {right}}.} other {This would delete all {countText} compared items on the {side, select, left {left} other {right}}.}} Check what would be deleted before you start.",
+  "@sync.guard.removesEverything": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Takes the place of sync.guard.tooManyRemovals where none of the items compared on that side would stay. Usually a switch stands under it (sync.guard.deleteAnyway), and Start works once that’s on; beside another reason there’s no switch, so the text doesn’t mention one.",
+    "placeholders": {
+      "countText": "all the items on that side the comparison covered (after the Files filter and hidden files), formatted",
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Delete {countText} item anyway} other {Delete {countText} items anyway}}",
   "@sync.guard.deleteAnyway": {
-    "description": "Label of a switch in the red box on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. It stands under sync.guard.tooManyRemovals. Off at first, and Start stays disabled until it’s on: the person confirms that this one run may delete that many files and folders. “Delete” covers moving to the Trash too.",
+    "description": "Label of a switch in the red box on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. It stands under sync.guard.tooManyRemovals or sync.guard.removesEverything. Off at first, and Start stays disabled until it’s on: the person confirms that this one run may delete that many files and folders. “Delete” covers moving to the Trash too.",
     "placeholders": {
       "countText": "the same count, formatted (e.g. 1,204)"
     }

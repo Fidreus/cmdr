@@ -53,6 +53,13 @@ describe('words', () => {
     expect(guardText({ type: 'tooManyRemovals', side: 'right', removing: 1200, total: 2000, limitPercent: 50 })).toBe(
       'This would delete 1,200 of the 2,000 compared items on the right, more than the 50% limit. Check what would be deleted before you start.',
     )
+    // Every compared item goes: said as such, since a small folder is asked about for that alone.
+    expect(guardText({ type: 'tooManyRemovals', side: 'right', removing: 3, total: 3, limitPercent: 50 })).toBe(
+      'This would delete all 3 compared items on the right. Check what would be deleted before you start.',
+    )
+    expect(guardText({ type: 'tooManyRemovals', side: 'left', removing: 1, total: 1, limitPercent: 50 })).toBe(
+      'This would delete the only compared item on the left. Check what would be deleted before you start.',
+    )
     expect(guardText({ type: 'rootInsideRoute', side: 'right', route: 'archive' })).toBe(
       'The right folder is inside an archive, which a sync never writes to.',
     )

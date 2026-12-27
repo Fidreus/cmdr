@@ -537,6 +537,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, one {Isto apagaria o único item comparado à {side, select, left {esquerda} other {direita}}.} many {Isto apagaria todos os {countText} itens comparados à {side, select, left {esquerda} other {direita}}.} other {Isto apagaria todos os {countText} itens comparados à {side, select, left {esquerda} other {direita}}.}} Confira o que seria apagado antes de iniciar.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Apagar {countText} item mesmo assim} many {Apagar {countText} itens mesmo assim} other {Apagar {countText} itens mesmo assim}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

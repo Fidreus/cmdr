@@ -536,6 +536,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, one {Ez a {side, select, left {bal} other {jobb}} oldalon az egyetlen összehasonlított elemet törölné.} other {Ez a {side, select, left {bal} other {jobb}} oldalon az összes összehasonlított elemet törölné ({countText}).}} Indítás előtt nézd meg, mi törlődne.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {{countText} elem törlése mindenképp} other {{countText} elem törlése mindenképp}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

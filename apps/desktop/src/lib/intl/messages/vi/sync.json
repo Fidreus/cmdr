@@ -536,6 +536,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, other {Lần đồng bộ hóa này sẽ xóa toàn bộ {countText} mục được so sánh ở bên {side, select, left {trái} other {phải}}.}} Hãy kiểm tra những gì sẽ bị xóa trước khi bắt đầu.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, other {Vẫn xóa {countText} mục}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

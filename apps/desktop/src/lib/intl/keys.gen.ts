@@ -7521,6 +7521,7 @@ export type MessageKey =
   | 'sync.guard.deleteAnyway'
   | 'sync.guard.emptySideWouldMirror'
   | 'sync.guard.readOnlyTarget'
+  | 'sync.guard.removesEverything'
   | 'sync.guard.rootInsideRoute'
   | 'sync.guard.rootsOverlap'
   | 'sync.guard.tooManyRemovals'

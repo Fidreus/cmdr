@@ -535,6 +535,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, other {這會刪除{side, select, left {左側} other {右側}}比對過的全部 {countText} 個項目。}}開始之前，請檢查會刪除哪些項目。",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, other {仍要刪除 {countText} 個項目}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

@@ -209,7 +209,9 @@ swaps in the new review and stays on the review step with `sync.problem.reviewCh
 **Deletes past the limit**: where `tooManyRemovals` is all the guards refuse (`removalsToAcceptOf`), the red box carries
 a switch, "Delete 12 items anyway", one for both sides with their counts added up. On, it makes Start work and sends the
 review's `planRevision` with it, which the backend holds the start to (`src-tauri/src/sync/DETAILS.md` § "Deletes past
-the limit"). `shown-review.svelte.ts` holds the word beside the review it's for.
+the limit"). `shown-review.svelte.ts` holds the word beside the review it's for. Where every compared item on the side
+goes, `guardText` says that (`sync.guard.removesEverything`) and leaves out the percentage: a folder of ten or fewer
+items is asked about for that reason alone (`crates/cmdr-sync/DETAILS.md` § "Guards").
 
 - It's off on open and after every change: `takeBack()` runs before the change goes out (a pick, the mode, the options,
   a show filter, a preset, Refresh, swapping sides, the way back to the list, and the Filter's keystroke, ❌ not its

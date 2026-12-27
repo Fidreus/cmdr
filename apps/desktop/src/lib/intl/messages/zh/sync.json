@@ -535,6 +535,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, other {这会删除{side, select, left {左侧} other {右侧}}已比较的全部 {countText} 个项目。}}开始之前，请检查会删除哪些项目。",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, other {仍然删除 {countText} 个项目}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

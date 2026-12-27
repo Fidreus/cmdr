@@ -539,6 +539,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, one {Hiermee zou {side, select, left {links} other {rechts}} het enige vergeleken onderdeel worden verwijderd.} other {Hiermee zouden {side, select, left {links} other {rechts}} alle {countText} vergeleken onderdelen worden verwijderd.}} Controleer voor je start wat er zou worden verwijderd.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Verwijder toch {countText} onderdeel} other {Verwijder toch {countText} onderdelen}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

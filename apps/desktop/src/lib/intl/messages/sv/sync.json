@@ -537,6 +537,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, one {Det här skulle radera det enda jämförda objektet {side, select, left {till vänster} other {till höger}}.} other {Det här skulle radera alla {countText} jämförda objekt {side, select, left {till vänster} other {till höger}}.}} Kontrollera vad som skulle raderas innan du startar.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Radera {countText} objekt ändå} other {Radera {countText} objekt ändå}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

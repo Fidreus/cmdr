@@ -539,6 +539,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, one {Cela supprimerait le seul élément comparé {side, select, left {à gauche} other {à droite}}.} many {Cela supprimerait tous les éléments comparés {side, select, left {à gauche} other {à droite}} ({countText}).} other {Cela supprimerait tous les éléments comparés {side, select, left {à gauche} other {à droite}} ({countText}).}} Vérifiez ce qui serait supprimé avant de démarrer.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Supprimer quand même {countText} élément} many {Supprimer quand même {countText} éléments} other {Supprimer quand même {countText} éléments}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

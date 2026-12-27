@@ -264,6 +264,14 @@ export function isSideProblem(error: SyncError): error is SideProblem {
 export function guardText(refusal: GuardRefusal): string {
   switch (refusal.type) {
     case 'tooManyRemovals':
+      // Nothing compared there stays: that's what to say, and for a very small folder the only reason.
+      if (refusal.removing === refusal.total) {
+        return tString('sync.guard.removesEverything', {
+          side: refusal.side,
+          count: refusal.total,
+          countText: formatInteger(refusal.total),
+        })
+      }
       return tString('sync.guard.tooManyRemovals', {
         side: refusal.side,
         removingText: formatInteger(refusal.removing),

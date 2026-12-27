@@ -537,6 +537,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, one {Das würde {side, select, left {links} other {rechts}} das einzige verglichene Objekt löschen.} other {Das würde {side, select, left {links} other {rechts}} alle {countText} verglichenen Objekte löschen.}} Prüfe vor dem Start, was gelöscht würde.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Trotzdem {countText} Objekt löschen} other {Trotzdem {countText} Objekte löschen}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"

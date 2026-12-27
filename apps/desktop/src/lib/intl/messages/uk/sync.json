@@ -536,6 +536,10 @@
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "eca2e9c"
   },
+  "sync.guard.removesEverything": "{count, plural, =1 {Це видалило б {side, select, left {ліворуч} other {праворуч}} єдиний порівняний елемент.} one {Це видалило б {side, select, left {ліворуч} other {праворуч}} усі порівняні елементи ({countText}).} few {Це видалило б {side, select, left {ліворуч} other {праворуч}} усі порівняні елементи ({countText}).} many {Це видалило б {side, select, left {ліворуч} other {праворуч}} усі порівняні елементи ({countText}).} other {Це видалило б {side, select, left {ліворуч} other {праворуч}} усі порівняні елементи ({countText}).}} Перш ніж почати, перевірте, що буде видалено.",
+  "@sync.guard.removesEverything": {
+    "sourceHash": "9b6ca81"
+  },
   "sync.guard.deleteAnyway": "{count, plural, one {Усе одно видалити {countText} елемент} few {Усе одно видалити {countText} елементи} many {Усе одно видалити {countText} елементів} other {Усе одно видалити {countText} елемента}}",
   "@sync.guard.deleteAnyway": {
     "sourceHash": "09f7376"
