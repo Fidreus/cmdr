@@ -33,13 +33,8 @@ import {
   restoreLongChatDismissal,
   unstoredCard,
 } from './ask-cmdr-state.svelte'
-import {
-  forgetHeardOpeners,
-  followJoinedBubble,
-  leaveChat,
-  resumeThread,
-  stopStreaming,
-} from './ask-cmdr-stream.svelte'
+import { forgetHeardOpeners, leaveChat, resumeThread, stopStreaming } from './ask-cmdr-stream.svelte'
+import { followJoinedBubble } from './ask-cmdr-stops'
 import { settleDecisionsHeardWhileLoading } from './ask-cmdr-decisions'
 import { growMainWindowForRail, shrinkMainWindowForRail } from './rail-window'
 import {

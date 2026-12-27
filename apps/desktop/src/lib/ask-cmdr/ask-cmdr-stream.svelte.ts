@@ -16,25 +16,17 @@
  *
  * **Stop is local first, settled by the backend.** `stopStreaming` ends the turn on screen at
  * once, but dispatch isn't cancellable: the round's calls still run and store their results. So
- * the stopped bubble waits, as a {@link PendingStop}, for the backend's terminal, which settles it
- * the way a reload would read it. See `DETAILS.md` § The streaming model.
+ * the stopped bubble waits, as a {@link PendingStop} in `ask-cmdr-stops.ts`, for the backend's
+ * terminal, which settles it the way a reload would read it. See `DETAILS.md` § The streaming model.
  */
 
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getCloudProvider, getSetting } from '#lib/settings/index.js'
 import { refreshRailGate } from './ask-cmdr-gate.svelte'
 import { openerItems } from './ask-cmdr-history'
-import type { AssistantItem, RailMessage, RailToolCall, Round } from './ask-cmdr-messages'
-import type {
-  CancelOutcomeView,
-  LineRef,
-  ManagedAiRefusal,
-  ResolvedCall,
-  ToolOutcome,
-  ToolSubject,
-  TurnStats,
-  SpendQuestion,
-} from '#lib/ipc/bindings.js'
+import { applyToolFinished, ensureAssistant, openRound, resolveRound, stampAnswer } from './ask-cmdr-live-rounds'
+import type { AssistantItem, RailMessage } from './ask-cmdr-messages'
+import type { ManagedAiRefusal, SpendQuestion, TurnStats } from '#lib/ipc/bindings.js'
 import {
   discardStagedRenameProposals,
   openStagedRenameReview,
@@ -49,9 +41,20 @@ import {
   streamingAssistant,
   unstoredCard,
 } from './ask-cmdr-state.svelte'
+import {
+  claimStops,
+  forgetStopsIn,
+  pendingStopIn,
+  resetStops,
+  settlePendingStop,
+  stopOnceThreadKnown,
+  stopTurn,
+  withdrawStop,
+  type PendingStop,
+  type TypedOpener,
+} from './ask-cmdr-stops'
 import { holdTurnGroupsOpen, settleTurnGroups } from './ask-cmdr-tool-groups.svelte'
 import {
-  cancelAskCmdr,
   keepGoingAskCmdr,
   sendAskCmdrMessage,
   type AskCmdrErrorKind,
@@ -75,44 +78,9 @@ const STOP_AFTER_MS = 150_000
 let stallTimer: ReturnType<typeof setTimeout> | null = null
 let stopTimer: ReturnType<typeof setTimeout> | null = null
 
-/**
- * A turn the user stopped here, waiting for the backend to say how it ended. Until then every
- * event of its thread is still that turn's (a new send queues behind it), so they apply to the
- * stopped bubble, or are dropped, and never re-enter the working state.
- */
-interface PendingStop {
-  conversationId: number
-  /** The stopped turn's bubble, `null` when it hadn't opened one yet. */
-  bubble: AssistantItem | null
-  /** The user bubble this rail typed for the stopped turn, still waiting for its id. */
-  opener: TypedOpener | null
-  /** The send that started the turn, so a send the backend refused (no turn, so no terminal
-   * coming) takes its stop back. `null` for a turn this rail didn't send (a wake, or one a
-   * reload adopted). */
-  send: symbol | null
-  /** The stopped turn's run, which its terminal carries; `null` while the rail hadn't learned it
-   * (a send whose answer hasn't come back yet, which then fills it in). */
-  run: number | null
-}
-
-/** Oldest first. A terminal settles the stop of its own run, else the oldest of its thread whose
- * run is unknown. */
-let pendingStops: PendingStop[] = []
-
 /** The run of the turn the rail is streaming, `null` until it is known: from the send's answer,
  * a thread load that found the turn running, or the first event of a turn the rail picked up. */
 let liveRun: number | null = null
-
-/**
- * Runs whose turn the rail already settled before their terminal arrived (a Stop answered
- * `live: 0`: the turn had ended, its terminal still on the way). That terminal is swallowed when
- * it comes, so it can only end its own turn, never one sent since. Capped: a terminal that never
- * comes (lost to a reload) leaves its run here.
- */
-let settledRuns: number[] = []
-const SETTLED_RUNS_KEPT = 32
-
-type TypedOpener = Extract<RailMessage, { kind: 'user' }>
 
 /**
  * The user bubble `sendMessage` put up for the turn now starting, waiting for `userPersisted` to
@@ -125,13 +93,6 @@ let typedOpener: TypedOpener | null = null
  * the user leaves that chat ({@link leaveChat}), so a send still in flight can't write into the
  * chat they went to. */
 let activeSend: symbol | null = null
-
-/**
- * Stops pressed before their send's thread id came back, by send. A brand-new chat has no thread
- * until the send command answers, but its turn runs all the same, so the stop waits here and
- * sends its cancel the moment the id arrives.
- */
-let stopsAwaitingId: Omit<PendingStop, 'conversationId'>[] = []
 
 /** Sends from a chat with no thread yet, still waiting for the id. */
 let sendsAwaitingId = 0
@@ -161,14 +122,12 @@ export function forgetHeardOpeners(): void {
  * thread. */
 export function resetTurnBookkeeping(): void {
   askCmdrState.awaitingThread = false
-  pendingStops = []
+  resetStops()
   typedOpener = null
   activeSend = null
-  stopsAwaitingId = []
   sendsAwaitingId = 0
   unclaimedEvents = []
   liveRun = null
-  settledRuns = []
 }
 
 /**
@@ -199,7 +158,7 @@ export function resumeThread(
   runningRun: number | null,
   spendQuestion: SpendQuestion | null,
 ): void {
-  pendingStops = pendingStops.filter((stop) => stop.conversationId !== conversationId)
+  forgetStopsIn(conversationId)
   liveRun = runningRun
   askCmdrState.spendQuestion = null
   for (const heard of heardOpeners) {
@@ -249,15 +208,6 @@ function applyProviderBusy(attempt: number, attempts: number): void {
   assistant.stalled = false
   assistant.busy = { attempt, attempts, provider: namedCloudProvider() }
   resetProgressWatchdog()
-}
-
-/**
- * A "load earlier" page joined the bubble `from` with its turn's older half into `to`, a new
- * object. A stop still waiting there follows it, or its terminal would settle a bubble no longer
- * on screen.
- */
-export function followJoinedBubble(from: AssistantItem, to: AssistantItem): void {
-  for (const stop of pendingStops) if (stop.bubble === from) stop.bubble = to
 }
 
 // ── Sending + streaming ──────────────────────────────────────────────────────────
@@ -366,29 +316,11 @@ function claimThread(
     askCmdrState.aboutHandoffId = null
     if (askCmdrState.streaming) liveRun = run
   }
-  for (const pending of pendingStops) if (pending.send === send) pending.run = run
-  const stop = stopsAwaitingId.find((candidate) => candidate.send === send)
-  if (stop) {
-    stopsAwaitingId = stopsAwaitingId.filter((candidate) => candidate !== stop)
-    pendingStops.push({ conversationId, ...stop, run })
-    requestCancel(conversationId)
-  }
+  claimStops(send, conversationId, run)
   if (!fresh) return
   const claimed = unclaimedEvents.filter((turn) => turn.conversationId === conversationId)
   unclaimedEvents = unclaimedEvents.filter((turn) => turn.conversationId !== conversationId)
   for (const turn of claimed) handleTurnEvent(turn)
-}
-
-/** Ask the backend to stop the thread's turns; its answer says which terminals are still coming. */
-function requestCancel(conversationId: number): void {
-  void cancelAskCmdr(conversationId).then(
-    (reach) => {
-      matchStopsToTerminals(conversationId, reach)
-    },
-    (e: unknown) => {
-      log.warn('Stopping the turn in thread {conversationId} broke: {error}', { conversationId, error: e })
-    },
-  )
 }
 
 /**
@@ -396,17 +328,16 @@ function requestCancel(conversationId: number): void {
  * opens over what it staged. Its bubble keeps everything the backend may still store, because the
  * round's calls run on after a cancel; the backend's terminal settles it ({@link PendingStop}).
  * A brand-new chat's turn has no thread id yet: its stop waits for the send's answer and cancels
- * then ({@link stopsAwaitingId}), so it reaches the turn all the same.
+ * then ({@link stopOnceThreadKnown}), so it reaches the turn all the same.
  */
 export function stopStreaming(): void {
   if (!askCmdrState.streaming) return
   const bubble = streamingAssistant()
   const conversationId = askCmdrState.conversationId
   if (conversationId !== null) {
-    pendingStops.push({ conversationId, bubble, opener: typedOpener, send: activeSend, run: liveRun })
-    requestCancel(conversationId)
+    stopTurn({ conversationId, bubble, opener: typedOpener, send: activeSend, run: liveRun })
   } else if (activeSend !== null) {
-    stopsAwaitingId.push({ bubble, opener: typedOpener, send: activeSend, run: liveRun })
+    stopOnceThreadKnown({ bubble, opener: typedOpener, send: activeSend, run: liveRun })
   } else {
     // Streaming with no thread is a fresh chat's send, which always has a token: reaching this
     // means a turn the rail can't name, so it can't be stopped from here.
@@ -455,7 +386,7 @@ export function handleTurnEvent(turn: AskCmdrTurn): void {
     return
   }
   if (conversationId !== askCmdrState.conversationId) return
-  const stop = pendingStops.find((candidate) => candidate.conversationId === conversationId)
+  const stop = pendingStopIn(conversationId)
   if (stop) {
     applyToStoppedTurn(stop, event)
     return
@@ -463,81 +394,6 @@ export function handleTurnEvent(turn: AskCmdrTurn): void {
   // A turn picked up mid-way (a reload, a wake) names its run with its first event.
   if (liveRun === null) liveRun = run
   applyStreamEvent(event)
-}
-
-/**
- * The backend said what a Stop reached, so the thread waits for exactly the terminals still
- * coming. With no turn live there, none is: every stop it holds settles now, the way a reload
- * would read it, or it would take the thread's NEXT turn's terminal for its own (a watchdog
- * timeout over a turn that had already ended, or one that died). A Stop that also tripped a turn
- * nobody here waits for (a send queued behind a wake) owes one more terminal per such turn; a
- * placeholder takes each, or it would end a turn sent since. A terminal the backend emitted just
- * before the Stop can still arrive after a `live: 0`: its run goes to {@link settledRuns}, so it
- * ends nothing when it comes.
- */
-function matchStopsToTerminals(conversationId: number, reach: CancelOutcomeView): void {
-  if (reach.live === 0) {
-    const settled = pendingStops.filter((stop) => stop.conversationId === conversationId)
-    pendingStops = pendingStops.filter((stop) => stop.conversationId !== conversationId)
-    for (const { bubble, run } of settled) {
-      if (run !== null) settledRuns = [...settledRuns, run].slice(-SETTLED_RUNS_KEPT)
-      if (!bubble) continue
-      settleAssistant(bubble)
-      settleTurnGroups(bubble)
-    }
-    return
-  }
-  for (let extra = 1; extra < reach.tripped; extra++) {
-    pendingStops.push({ conversationId, bubble: null, opener: null, send: null, run: null })
-  }
-}
-
-/** Which pending stop a terminal of `run` in `conversationId` settles, or -1 for none. */
-function findStopFor(conversationId: number, run: number | null): number {
-  const ofThread = (stop: PendingStop) => stop.conversationId === conversationId
-  if (run === null) return pendingStops.findIndex(ofThread)
-  const own = pendingStops.findIndex((stop) => ofThread(stop) && stop.run === run)
-  return own !== -1 ? own : pendingStops.findIndex((stop) => ofThread(stop) && stop.run === null)
-}
-
-/** A send the backend refused ran no turn, so no terminal will come for a stop the user gave it. */
-function withdrawStop(send: symbol): void {
-  pendingStops = pendingStops.filter((stop) => stop.send !== send)
-  stopsAwaitingId = stopsAwaitingId.filter((stop) => stop.send !== send)
-}
-
-/**
- * The first terminal after a stop is the stopped turn's: it settles that bubble the way a reload
- * reads its rows, and attaches what the turn spent. It touches nothing else (`streaming`, the
- * watchdog, the review): those ended at the click, and a send since may own them. A `discarded`
- * takes the thread, stops and all, and goes on to the reducer. Returns whether it consumed the
- * event.
- *
- * A terminal ends only its own turn: one of a run the rail already settled is swallowed, a stop
- * waiting on its run takes it, and only then the oldest stop of the thread whose run is unknown.
- * An event with no run (a caller that names none) takes the oldest stop of its thread.
- */
-function settlePendingStop(conversationId: number, run: number | null, event: TurnEvent): boolean {
-  if (event.type === 'discarded') {
-    pendingStops = pendingStops.filter((stop) => stop.conversationId !== conversationId)
-    return false
-  }
-  if (event.type !== 'done' && event.type !== 'failed' && event.type !== 'stopped') return false
-  if (run !== null && settledRuns.includes(run)) {
-    settledRuns = settledRuns.filter((settled) => settled !== run)
-    return true
-  }
-  const at = findStopFor(conversationId, run)
-  if (at === -1) return false
-  const [{ bubble }] = pendingStops.splice(at, 1)
-  if (!bubble) return true
-  // A stopped turn that answered anyway keeps its answer; one that didn't loses the round it was
-  // streaming, which was never stored.
-  if (event.type === 'done') stampAnswer(bubble, event.messageId)
-  bubble.stats = event.turn
-  settleAssistant(bubble)
-  settleTurnGroups(bubble)
-  return true
 }
 
 /**
@@ -551,11 +407,13 @@ function applyToStoppedTurn(stop: PendingStop, event: TurnEvent): void {
     case 'toolCallsResolved':
       if (!stop.bubble) return
       resolveRound(stop.bubble, event.messageId, event.calls)
+      resetProgressWatchdog()
       // The resolved round's group has a new key; it holds open like the rest until the terminal.
       holdTurnGroupsOpen(stop.bubble)
       return
     case 'toolCallFinished':
       applyToolFinished({ messageId: event.messageId, callId: event.callId }, event.outcome, event.subject)
+      resetProgressWatchdog()
       return
     case 'userPersisted':
       applyUserPersisted(event.messageId, event.opener, { typed: stop.opener, bubble: stop.bubble })
@@ -650,10 +508,12 @@ function handleLineContextOrSpendEvent(
     case 'toolCallsResolved':
       adoptLiveTurn()
       resolveRound(ensureAssistant(), event.messageId, event.calls)
+      resetProgressWatchdog()
       return
     case 'toolCallFinished':
       adoptLiveTurn()
       applyToolFinished({ messageId: event.messageId, callId: event.callId }, event.outcome, event.subject)
+      resetProgressWatchdog()
       return
     case 'contextTrimmed':
       applyContextTrimmed(event.elidedResults)
@@ -690,46 +550,6 @@ function adoptLiveTurn(): void {
   if (askCmdrState.streaming) return
   askCmdrState.streaming = true
   resetProgressWatchdog()
-}
-
-/** The streaming bubble this turn writes into, created if there is none: the turn's first
- * round, or a turn the rail wasn't watching when it started (a wake, or a reload that landed
- * before the turn's first row). A reload that caught rows of the running turn folds its bubble
- * still streaming, so the rest of the turn lands there. */
-function ensureAssistant(): AssistantItem {
-  const assistant = streamingAssistant()
-  if (assistant) return assistant
-  const fresh: AssistantItem = {
-    kind: 'assistant',
-    id: null,
-    // Patched when the opener persists (`userPersisted`), which comes after round 1 streamed.
-    turnId: null,
-    rounds: [],
-    thinking: false,
-    stalled: false,
-    streaming: true,
-    stats: null,
-  }
-  askCmdrState.messages.push(fresh)
-  return fresh
-}
-
-/**
- * The round this turn is streaming into, opened if there is none. A round with a `messageId` is
- * SEALED (its row is stored), so a chunk after it starts the next round. That is also what makes
- * a reload mid-turn come out right: every folded round is sealed, so the live chunks that follow
- * open a round of their own instead of writing into a stored one.
- */
-function openRound(): Round {
-  return openRoundIn(ensureAssistant())
-}
-
-function openRoundIn(assistant: AssistantItem): Round {
-  const last = assistant.rounds.at(-1)
-  if (last && last.messageId === null) return last
-  assistant.rounds.push({ messageId: null, text: '', calls: [] })
-  // The pushed object, through the state proxy, so later writes are reactive.
-  return assistant.rounds[assistant.rounds.length - 1]
 }
 
 /** Record what one call's prompt cost, for the footer gauge. Each completed call reports its own
@@ -820,75 +640,10 @@ function applyToolStarted(callId: string, tool: string): void {
   resetProgressWatchdog()
 }
 
-/**
- * A round's row persisted, with every call of its final message. The batch is the round's truth:
- * it stamps the row id (sealing the round), gives each line its subject and repeat mark, adds a
- * line whose start never came, and drops a started line the stored message doesn't hold (a
- * nameless call the provider sent and the backend discarded). The k-th call with an id takes the
- * k-th started line with it, as the backend pairs them.
- *
- * The round is the bubble's last one, the round still streaming; a stopped turn passes its own
- * bubble, whose last round may still wait for its row.
- */
-function resolveRound(assistant: AssistantItem, messageId: number, calls: ResolvedCall[]): void {
-  let round = assistant.rounds.at(-1)
-  if (!round || (round.messageId !== null && round.messageId !== messageId)) round = openRoundIn(assistant)
-  const started = round.calls
-  const taken: RailToolCall[] = []
-  round.messageId = messageId
-  round.calls = calls.map((resolved) => {
-    const line = started.find((candidate) => candidate.callId === resolved.callId && !taken.includes(candidate)) ?? {
-      callId: resolved.callId,
-      tool: resolved.tool,
-      running: true,
-      subject: null,
-      outcome: null,
-      repeatOf: null,
-    }
-    taken.push(line)
-    return { ...line, tool: resolved.tool, subject: resolved.subject, repeatOf: resolved.repeatOf }
-  })
-  resetProgressWatchdog()
-}
-
-/** A call's result row persisted. Found by its line, `(messageId, callId)`: call ids collide
- * across rounds, so the id alone could settle another round's line. */
-function applyToolFinished(line: LineRef, outcome: ToolOutcome, subject: ToolSubject): void {
-  const call = findLine(line)
-  if (call) {
-    call.running = false
-    call.outcome = outcome
-    call.subject = subject
-  }
-  resetProgressWatchdog()
-}
-
-/** The line `ref` names, newest bubble first. Within a round that called one id twice, the first
- * still waiting for its result is the next to finish (results persist in call order). */
-function findLine({ messageId, callId }: LineRef): RailToolCall | undefined {
-  for (let i = askCmdrState.messages.length - 1; i >= 0; i--) {
-    const item = askCmdrState.messages[i]
-    if (item.kind !== 'assistant') continue
-    const round = item.rounds.find((candidate) => candidate.messageId === messageId)
-    if (!round) continue
-    const withId = round.calls.filter((candidate) => candidate.callId === callId)
-    return withId.find((candidate) => candidate.outcome === null) ?? withId.at(-1)
-  }
-  return undefined
-}
-
 function applyDone(messageId: number, stats: TurnStats | null): void {
   const assistant = streamingAssistant()
   if (assistant) stampAnswer(assistant, messageId)
   endTurn(stats)
-}
-
-/** The answer round is text-only, so no `toolCallsResolved` stamped it: `done` does, BEFORE the
- * bubble settles, or settling would drop the answer as never stored. */
-function stampAnswer(assistant: AssistantItem, messageId: number): void {
-  const last = assistant.rounds.at(-1)
-  if (last?.messageId === null) last.messageId = messageId
-  else if (last?.messageId !== messageId) assistant.rounds.push({ messageId, text: '', calls: [] })
 }
 
 function applyFailed(

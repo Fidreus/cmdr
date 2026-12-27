@@ -157,12 +157,12 @@ user switched threads is dropped locally (the rows still show on revisit). Histo
 `event`-role fold in `buildRailMessages`. Backend mechanics: `crates/cmdr-agent/src/chat/DETAILS.md` § Slot-change
 events.
 
-**Stop is local first, settled by the backend** (`stopStreaming`, `PendingStop`). The click cancels the backend and ends
-the turn ON SCREEN at once: `streaming = false`, the bubble's cursor and "thinking…" off, the watchdog cleared, the
-review opened over what was staged. The bubble itself keeps everything, the round still streaming and its running lines
-included, because dispatch isn't cancellable: the round's calls run on and store their results, and the round may still
-reach `End`. The thread holds a pending stop (oldest first, per thread) carrying the bubble, the user item typed for the
-turn, and the send that started it. Until the stopped turn's terminal:
+**Stop is local first, settled by the backend** (`stopStreaming`, and `PendingStop` in `ask-cmdr-stops.ts`). The click
+cancels the backend and ends the turn ON SCREEN at once: `streaming = false`, the bubble's cursor and "thinking…" off,
+the watchdog cleared, the review opened over what was staged. The bubble itself keeps everything, the round still
+streaming and its running lines included, because dispatch isn't cancellable: the round's calls run on and store their
+results, and the round may still reach `End`. The thread holds a pending stop (oldest first, per thread) carrying the
+bubble, the user item typed for the turn, and the send that started it. Until the stopped turn's terminal:
 
 - `toolCallsResolved` resolves the stopped bubble's last round, `toolCallFinished` settles its line by
   `(messageId, callId)`, and `userPersisted` patches the stopped turn's own user item (or inserts its opener above its

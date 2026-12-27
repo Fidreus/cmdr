@@ -7,8 +7,9 @@ Ask Cmdr's frontend: a right-side chat panel over a BYO-key LLM. Backend: `crate
 
 - `ask-cmdr-state.svelte.ts` DEFINES the core `$state`. Three slices mutate it and never each other:
   `ask-cmdr-trigger.svelte.ts` (open/close, focus, width, threads; also the entry point re-exporting the rest),
-  `ask-cmdr-stream.svelte.ts` (send, the streaming reducer, the watchdog), `ask-cmdr-rename-review.svelte.ts`.
-  `ask-cmdr-sessions.svelte.ts` is a SEPARATE slice for the sessions panel: it calls the trigger, never the reverse.
+  `ask-cmdr-stream.svelte.ts` (send, reducer, watchdog; + `ask-cmdr-stops.ts`, `ask-cmdr-live-rounds.ts`),
+  `ask-cmdr-rename-review.svelte.ts`. `ask-cmdr-sessions.svelte.ts` is a SEPARATE slice for the sessions panel: it calls
+  the trigger, never the reverse.
 - `ask-cmdr-turn-stream.svelte.ts`: the window's one turn-event subscription, fanned out to the stream reducer and the
   sessions slice.
 - `wake-indicator.svelte.ts` + `WakeIndicator.svelte`: the status corner's PROACTIVE word.
