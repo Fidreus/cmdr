@@ -13,7 +13,7 @@ use cmdr_fs::volume::Volume;
 use cmdr_operations::testing::{
     CollectorEventSink, TestOperations, app_path_of, copy_volumes_with_progress, new_operation_state,
 };
-use cmdr_operations::{OperationEventSink, VolumeCopyConfig, WriteOperationError};
+use cmdr_operations::{OperationEventSink, OriginalLook, SaveBack, SaveOutcome, VolumeCopyConfig, WriteOperationError};
 use cmdr_smb::volume::testing::memory_server::{HeldRequest, Hold, HoldAt, MemorySmbServer, Rule};
 use cmdr_smb::volume::{MountAnchor, SmbConnectionParams, connect_smb_volume};
 use std::path::Path;
@@ -393,4 +393,99 @@ async fn an_unpacked_file_still_arrives_on_a_share_without_delete_rights() {
 
     ends(upload.start_unpacking()).await.expect("it may add files");
     upload.has_the_note_and_nothing_else();
+}
+
+/// Saves a file edited in the person's own app over the share's, or beside it.
+struct Saving {
+    upload: Upload,
+    engine: TestOperations,
+    save: SaveBack,
+}
+
+impl Saving {
+    async fn over(old: &[u8]) -> Self {
+        let upload = Upload::onto_an_empty_share().await;
+        upload.server.put_file(DOCS, NAME, old);
+        let engine = TestOperations::new();
+        let volume_id = cmdr_fs::testing::test_volume_id("smb-small-save");
+        engine.volumes().register(&volume_id, Arc::clone(&upload.share));
+        let path = app_path_of(&Path::new("/Volumes/docs").join(NAME));
+        let there = upload.share.get_metadata(&path).await.expect("the share's file");
+        let save = SaveBack {
+            volume_id,
+            path,
+            snapshot: upload.local.path().join(NAME),
+            over: OriginalLook::of(&there),
+            place: None,
+            entry: None,
+        };
+        Self { upload, engine, save }
+    }
+
+    fn start(&self) -> JoinHandle<Option<SaveOutcome>> {
+        tokio::spawn(self.engine.save_back(self.save.clone(), Arc::new(|_| {})).ended())
+    }
+
+    fn start_beside(&self) -> JoinHandle<Option<SaveOutcome>> {
+        let SaveBack {
+            volume_id,
+            path,
+            snapshot,
+            over,
+            ..
+        } = self.save.clone();
+        let quiet = Arc::new(|_| {});
+        tokio::spawn(
+            self.engine
+                .save_beside(volume_id, path, Some(over), None, snapshot, quiet)
+                .ended(),
+        )
+    }
+}
+
+async fn outcome_of(save: JoinHandle<Option<SaveOutcome>>) -> SaveOutcome {
+    tokio::time::timeout(WAIT, save)
+        .await
+        .expect("the save ends")
+        .expect("it doesn't panic")
+        .expect("and says how")
+}
+
+/// ❗ The road of a small upload names a file with its last byte, and it's not for a save: that one
+/// looks at the share's file once more between the upload and the swap.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_small_save_over_the_shares_file_never_replaces_somebody_elses() {
+    let saving = Saving::over(b"as it was opened").await;
+    let server = &saving.upload.server;
+    let landed = outcome_of(saving.start()).await;
+    assert!(matches!(landed, SaveOutcome::Landed(_)), "{landed:?}");
+    assert_eq!(server.file(DOCS, NAME), Some(note()));
+
+    let saving = Saving::over(b"as it was opened").await;
+    let server = &saving.upload.server;
+    let hold = server.hold(HeldRequest::Write, NAME, 0, HoldAt::BeforeItHappens);
+    let save = saving.start();
+    reached(&hold, "the WRITE").await;
+    server.put_file(DOCS, NAME, b"somebody else saved this meanwhile");
+    hold.release();
+    let refused = outcome_of(save).await;
+    assert!(matches!(refused, SaveOutcome::OriginalChanged { .. }), "{refused:?}");
+    assert_eq!(
+        server.file(DOCS, NAME).as_deref(),
+        Some(&b"somebody else saved this meanwhile"[..])
+    );
+    assert_eq!(server.paths(DOCS), [NAME], "nothing of ours beside it");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_small_save_beside_the_shares_file_leaves_that_one_alone() {
+    let saving = Saving::over(b"as it was opened").await;
+    let landed = outcome_of(saving.start_beside()).await;
+    assert!(matches!(landed, SaveOutcome::Landed(_)), "{landed:?}");
+    let server = &saving.upload.server;
+    let mut there = server.paths(DOCS);
+    there.sort();
+    assert_eq!(there, ["note (my edit).txt", NAME]);
+    assert_eq!(server.file(DOCS, NAME).as_deref(), Some(&b"as it was opened"[..]));
+    assert_eq!(server.file(DOCS, "note (my edit).txt"), Some(note()));
 }
