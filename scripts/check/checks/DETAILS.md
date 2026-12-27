@@ -39,15 +39,17 @@ recipe for adding one is § "Adding a new check". Only the layout rules live her
   `desktop-svelte-e2e-stale-selector`, kept apart so the check file holds only its wiring, vocabulary, and scan.
   `rust-source.go` is the Rust lexing the multi-line scanners share (`discarded-outcome`, `log-private-values`): a
   masked copy of a file with every comment and literal body blanked, its string literals, and its test-gated regions (an
-  out-of-line `#[cfg(test)] mod tests;` gates nothing in this file, so it yields no region). `tracked-files.go` is the
-  shared "what does git know about, and how do you read one" vocabulary (`repoFiles`, `gitTrackedFiles`,
-  `readTrackedFile`) that every whole-tree scanner enumerates and reads through. `corpus.go` is the run's one read of
-  the tree and `literal-gate.go` the cheap pre-check in front of a per-line regex, both shared by the source scanners (§
-  "The shared source corpus"). `property-mutants.go` is the record format and loader both property-mutant checks share,
-  `property-mutants-<kind>.go` one property family each, `property-mutants-nextest.go` what the two that run unit tests
-  share, and `property-mutants-switch.go` the one build many mutants share (§ "Property mutants"). `rust-test-scope.go`
-  decides which crates' tests a change can affect and turns that into the host Rust lanes' nextest filter (§ "The Rust
-  test scope"). None appears in `AllChecks`.
+  out-of-line `#[cfg(test)] mod tests;` gates nothing in this file, so it yields no region). `rust-line-scan.go` is its
+  line-based sibling, for a scanner that walks lines and only looks ahead at a hit (`lock-poison`): the next brace
+  block, the arms of a `match`, and where a `//` comment starts. `lock-poison-report.go` words that check's two lanes.
+  `tracked-files.go` is the shared "what does git know about, and how do you read one" vocabulary (`repoFiles`,
+  `gitTrackedFiles`, `readTrackedFile`) that every whole-tree scanner enumerates and reads through. `corpus.go` is the
+  run's one read of the tree and `literal-gate.go` the cheap pre-check in front of a per-line regex, both shared by the
+  source scanners (§ "The shared source corpus"). `property-mutants.go` is the record format and loader both
+  property-mutant checks share, `property-mutants-<kind>.go` one property family each, `property-mutants-nextest.go`
+  what the two that run unit tests share, and `property-mutants-switch.go` the one build many mutants share (§ "Property
+  mutants"). `rust-test-scope.go` decides which crates' tests a change can affect and turns that into the host Rust
+  lanes' nextest filter (§ "The Rust test scope"). None appears in `AllChecks`.
 - **`changelog-commit-links.go` resolves every commit hash in `CHANGELOG.md` through ONE `git cat-file --batch-check`
   process**, not a process per reference. The recognition rule is § "CHANGELOG commit refs" below.
 
