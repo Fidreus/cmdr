@@ -30,7 +30,9 @@ fn file() -> &'static AppPath {
 
 struct Rig {
     engine: TestOperations,
-    log: TestOperationLog,
+    /// Only for a cell that reads the journal ([`Rig::journaled`]): a fresh database costs a Windows runner up to
+    /// 200 ms, and a sweep makes a rig per case.
+    log: Option<TestOperationLog>,
     server: Arc<InMemoryVolume>,
     dir: TestDir,
 }
@@ -44,12 +46,20 @@ impl Rig {
         Self::on(a_store()).await
     }
 
-    async fn on(server: InMemoryVolume) -> Self {
+    async fn journaled() -> Self {
         let log = TestOperationLog::opened("save-back");
+        let engine = TestOperations::journaling_into(&log);
+        Self::with(InMemoryVolume::new("Server"), engine, Some(log)).await
+    }
+
+    async fn on(server: InMemoryVolume) -> Self {
+        Self::with(server, TestOperations::new(), None).await
+    }
+
+    async fn with(server: InMemoryVolume, engine: TestOperations, log: Option<TestOperationLog>) -> Self {
         let server = Arc::new(server);
         server.create_directory(app_path!("/etc")).await.expect("folder");
         server.create_file(file(), OLD).await.expect("file");
-        let engine = TestOperations::journaling_into(&log);
         engine
             .volumes()
             .register(&server_id(), Arc::clone(&server) as Arc<dyn Volume>);
@@ -109,8 +119,12 @@ impl Rig {
         assert_eq!(names(&self.server).await, ["site.conf"], "nothing beside it");
     }
 
+    fn db(&self) -> &Path {
+        self.log.as_ref().expect("a journaled rig").db()
+    }
+
     fn entry(&self, op_id: &OperationId) -> Option<OperationRow> {
-        let conn = open_read_connection(self.log.db()).expect("read");
+        let conn = open_read_connection(self.db()).expect("read");
         read_operation(&conn, op_id).expect("read")
     }
 }
@@ -732,7 +746,7 @@ async fn a_save_holds_the_server_to_its_place_until_it_ends() {
 
 #[tokio::test]
 async fn a_session_has_one_entry_however_many_saves_land() {
-    let rig = Rig::new().await;
+    let rig = Rig::journaled().await;
     let session = cmdr_operation_log::new_operation_id();
     let entry = EditEntry {
         op_id: session.clone(),
@@ -760,7 +774,7 @@ async fn a_session_has_one_entry_however_many_saves_land() {
     assert_eq!(row.rollback_state, RollbackState::Rollbackable);
     assert_eq!(row.bytes_total, 13);
     assert_eq!(row.source_volume_id, Some(server_id()));
-    let conn = open_read_connection(rig.log.db()).expect("read");
+    let conn = open_read_connection(rig.db()).expect("read");
     let count: i64 = conn
         .query_row("SELECT COUNT(*) FROM operations", [], |row| row.get(0))
         .expect("count");
@@ -769,7 +783,7 @@ async fn a_session_has_one_entry_however_many_saves_land() {
 
 #[tokio::test]
 async fn a_save_that_doesnt_land_journals_nothing() {
-    let rig = Rig::new().await;
+    let rig = Rig::journaled().await;
     let session = cmdr_operation_log::new_operation_id();
     let save = SaveBack {
         entry: Some(EditEntry {

@@ -85,6 +85,12 @@ async fn dropping(drop: (Replaces, Cut), meanwhile: Meanwhile) -> Dropped {
     dropping_as(drop, meanwhile, Which::Over).await
 }
 
+/// [`dropping`] at every step on every kind of server, all at once: each waits for its server, and has a rig
+/// of its own.
+async fn dropping_at_each(meanwhile: Meanwhile) -> Vec<Dropped> {
+    futures_util::future::join_all(EVERY_DROP.map(|cut| dropping(cut, meanwhile))).await
+}
+
 async fn dropping_as((replaces, cut): (Replaces, Cut), meanwhile: Meanwhile, which: Which) -> Dropped {
     let label = format!("{replaces:?}/{cut:?}/{meanwhile:?}/{which:?}");
     let engine = TestOperations::new();
@@ -205,8 +211,7 @@ async fn dropping_as((replaces, cut): (Replaces, Cut), meanwhile: Meanwhile, whi
 
 #[tokio::test]
 async fn a_dropped_server_is_waited_for_and_the_save_lands() {
-    for cut in EVERY_DROP {
-        let ran = dropping(cut, Meanwhile::ComesBack).await;
+    for ran in dropping_at_each(Meanwhile::ComesBack).await {
         let label = &ran.label;
         assert!(ran.waited, "{label}: the wait is said");
         let landed = landed_as(ran.outcome);
@@ -219,9 +224,8 @@ async fn a_dropped_server_is_waited_for_and_the_save_lands() {
 /// ❗ Whatever the drop cut off, somebody else's save is never lost: it's at the name.
 #[tokio::test]
 async fn a_file_saved_while_the_server_was_away_stays() {
-    for cut in EVERY_DROP {
-        // Our rename went through before the drop, so theirs came after ours, onto it.
-        let ran = dropping(cut, Meanwhile::ComesBackChanged).await;
+    // Where our rename went through before the drop, theirs came after ours, onto it.
+    for ran in dropping_at_each(Meanwhile::ComesBackChanged).await {
         let label = &ran.label;
         assert!(
             !matches!(ran.outcome, SaveOutcome::Landed(_)),
@@ -234,8 +238,7 @@ async fn a_file_saved_while_the_server_was_away_stays() {
 
 #[tokio::test]
 async fn a_server_that_stays_away_says_so_and_keeps_one_whole_file() {
-    for cut in EVERY_DROP {
-        let ran = dropping(cut, Meanwhile::StaysGone).await;
+    for ran in dropping_at_each(Meanwhile::StaysGone).await {
         assert!(
             matches!(ran.outcome, SaveOutcome::ServerAway),
             "{}: {:?}",
@@ -285,8 +288,7 @@ async fn a_file_set_aside_by_a_cut_off_save_isnt_gone() {
 #[tokio::test]
 async fn a_cancel_while_the_server_is_away_keeps_one_whole_file() {
     for meanwhile in [Meanwhile::Cancel, Meanwhile::CancelOnceBack] {
-        for cut in EVERY_DROP {
-            let ran = dropping(cut, meanwhile).await;
+        for ran in dropping_at_each(meanwhile).await {
             let label = &ran.label;
             let there = read(&ran.server, file()).await;
             match ran.outcome {
