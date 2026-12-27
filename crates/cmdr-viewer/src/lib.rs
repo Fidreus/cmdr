@@ -104,7 +104,13 @@ mod search_cancel_test_support;
 #[cfg(test)]
 mod search_matcher_test;
 #[cfg(test)]
+mod session_encoding_test;
+#[cfg(test)]
 mod session_range_test;
+#[cfg(test)]
+mod session_search_test;
+#[cfg(test)]
+mod session_tail_test;
 #[cfg(test)]
 mod session_test;
 #[cfg(test)]
