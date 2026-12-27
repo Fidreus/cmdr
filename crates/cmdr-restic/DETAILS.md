@@ -43,13 +43,13 @@ path stays the caller's path.
   `restic_meta` carries the host, tags, and paths the snapshot recorded (sorted, as rustic's `StringList` keeps them),
   on `latest` too; the frontend words them. Every root listing re-reads `snapshots/` (rustic's `update_all_snapshots`:
   only new files are read, deleted ones drop), so a re-list shows a new backup: a manual refresh, or the app's watch on
-  the parent's `snapshots/` re-listing an open root pane (`apps/desktop/src-tauri/src/file_system/restic/DETAILS.md` §
-  "A new backup reaches an open pane"). Refreshes are one at a time per repo. A listing takes the list of a refresh that
-  STARTED after it asked (`Snapshots::read_at` is the start), so the ones that asked while a refresh ran share the next
-  one; ❌ never the running one's, which may have listed `snapshots/` before the backup they're asking about landed. One
-  at a time down to the blocking work: a refresh whose pane cancelled still holds the repo's refresh permit until its
-  rustic read ends (`ResticRepo::refresh_snapshots`), so one stuck on a hung parent makes the next wait instead of
-  building a second pool beside it.
+  the parent's `snapshots/` re-listing an open root pane (`crates/cmdr-drives/src/restic/DETAILS.md` § "A new backup
+  reaches an open pane"). Refreshes are one at a time per repo. A listing takes the list of a refresh that STARTED after
+  it asked (`Snapshots::read_at` is the start), so the ones that asked while a refresh ran share the next one; ❌ never
+  the running one's, which may have listed `snapshots/` before the backup they're asking about landed. One at a time
+  down to the blocking work: a refresh whose pane cancelled still holds the repo's refresh permit until its rustic read
+  ends (`ResticRepo::refresh_snapshots`), so one stuck on a hung parent makes the next wait instead of building a second
+  pool beside it.
 - **A snapshot folder** holds that snapshot's tree. Restic snapshots of a Mac start at `/`, so the tree under a folder
   is `Users/…`; it's shown as-is.
 - **Read-only by construction**: `is_writable` false, every mutation at the trait's `NotSupported` default, and
@@ -470,7 +470,7 @@ unlocked view.
 - **The host route** walks `restic_route_candidates`, then `confirm_repo_at` (or `serves_confirmed_at` on a sync seam),
   and builds a `ResticVolume` over the parked hub. The overlay calls `is_restic_repo` on the entries, then
   `overlay_row`, whose row carries the reserved `restic:snapshots` icon id (`OVERLAY_ROW_ICON_ID`) the frontend draws
-  and recognizes it by. Both: `apps/desktop/src-tauri/src/file_system/restic/DETAILS.md`.
+  and recognizes it by. Both: `crates/cmdr-drives/src/restic/DETAILS.md`.
 - `ResticVolume::backend_kind` is `BackendKind::Restic`, so the host's matches (favorites, the error report, the stall
   watch, the index) never read a snapshot as a local disk. `VIRTUAL_ENTRY_NAME` and `restic_route` are defined in
   `cmdr_fs::restic_view` (the listing engine asks them without linking rustic) and re-exported here.
@@ -536,7 +536,7 @@ mechanism is described.
 3. The `Browse snapshots` row reaches a PANE and nothing else; no volume listing holds it
    (`crates/cmdr-listing/src/host/DETAILS.md` § "Overlays").
 4. No walker but a pane and a selection-driven, cancelable scan enters the view
-   (`apps/desktop/src-tauri/src/file_system/restic/DETAILS.md` § "What each walker sees").
+   (`crates/cmdr-drives/src/restic/DETAILS.md` § "What each walker sees").
 5. The repo's real files are ordinary files: listable, copyable, deletable, indexable, with no guard.
 6. Every mutation inside the view is refused with a typed read-only refusal, on every seam, the ones that bypass
    `resolve` included; a move out is refused before anything is copied (the app's DETAILS § "Write guards").

@@ -146,7 +146,7 @@ Grouped by crate, then by cause cluster and the effort that owns it (`scripts/wi
 - `commands::servers::servers_test::saving_a_start_folder_under_the_root_stores_it_normalized`
 - `favorites::target::tests::a_local_folder_is_stat_and_reads_yes_or_no` (cause unread)
 - `favorites::target::tests::a_protected_folder_is_taken_on_trust_without_a_stat` (cause unread)
-- `file_system::restic::overlay_tests::the_row_points_at_the_view_and_confirms_the_repo`
+- `cmdr_drives::restic::overlay_tests::the_row_points_at_the_view_and_confirms_the_repo`
 - `file_system::volume::manager::archive_routing::tests::mount_id_for_path_skips_a_registered_archive_and_names_its_parent_mount`
   (cause unread)
 - `file_system::volume::manager::archive_routing::tests::path_is_inside_archive_confirms_a_local_inner_path_but_not_the_zip_itself`

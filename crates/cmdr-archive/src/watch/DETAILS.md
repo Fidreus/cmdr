@@ -140,10 +140,9 @@ cell covers a later part: the two real cells are capped on purpose (`.config/nex
 coverage it reports) and `arm_stream`, the OS half. A test build arms `WatchStream::Scripted` there unless the archive
 path opted in with `watch::watch_for_real`, and `ArchiveVolume::content_watch_has_os_stream` says which one a watch got.
 Both are gated on `any(test, feature = "testing")`, because the app's test build compiles this crate without `cfg(test)`
-(the crate must-know). Same split, and same why, as the listing watcher
-(`apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Tests arm no OS stream"): the app's LRU-eviction cell armed a
-real stream only to assert bookkeeping, and needed a 20 s cap for `fseventsd`'s arm and teardown under load. The two
-rewrite cells below are the only ones that opt in.
+(the crate must-know). Same split, and same why, as the listing watcher (`crates/cmdr-drives/src/watcher/DETAILS.md` §
+"Tests arm no OS stream"): the app's LRU-eviction cell armed a real stream only to assert bookkeeping, and needed a 20 s
+cap for `fseventsd`'s arm and teardown under load. The two rewrite cells below are the only ones that opt in.
 
 `watch_answers_test.rs` puts the real stream under each kind of change (create, change, swap, move in and out, delete,
 both at once, the folder going, a read) and asks which count, on Linux and Windows. On macOS it's `#[ignore]`d and run

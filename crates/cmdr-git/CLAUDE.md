@@ -3,7 +3,7 @@
 Everything Cmdr knows about a git repository, with no app around it: repo info and per-entry status for the breadcrumb
 chip, and the read-only `Volume` that turns `.git/branches/`, `tags/`, `commits/`, `stash/`, `worktrees/`, and
 `submodules/` into browsable trees. The app half (the route, the `.git/` listing overlay, the toggle, and the
-`git-state-changed` event) is `apps/desktop/src-tauri/src/file_system/git/wiring.rs`.
+`git-state-changed` event) is `crates/cmdr-drives/src/git/wiring.rs`.
 
 ## Module map
 

@@ -682,10 +682,9 @@ flag set, and that the scan opener finds a line exactly with no index).
 
 ## Tail mode + external-change watcher
 
-The viewer watcher (`watcher.rs`) is a shared singleton modelled on the existing
-`apps/desktop/src-tauri/src/file_system/watcher.rs`. One `notify-debouncer-full` debouncer per watched path; each
-`ViewerSession` holds a single subscription via `VIEWER_WATCHER_MANAGER.subscribe(path)`. Dropping the subscription
-unregisters the path. Debounce window is 300 ms.
+The viewer watcher (`watcher.rs`) is a shared singleton modelled on the existing `crates/cmdr-drives/src/watcher.rs`.
+One `notify-debouncer-full` debouncer per watched path; each `ViewerSession` holds a single subscription via
+`VIEWER_WATCHER_MANAGER.subscribe(path)`. Dropping the subscription unregisters the path. Debounce window is 300 ms.
 
 Classification per debounce window:
 
@@ -808,9 +807,9 @@ when the file is idle (no events). Without it, `recv` would block forever and th
 and `arm_stream`, the OS half. A test build arms `WatchStream::Scripted` there, so a session test gets a live
 subscription that `test_only_emit` reaches, with no `fseventsd` round trip and a free drop; `has_os_stream` says which
 one a path got. A cell that blocks on real delivery opts its path in with `watch_for_real` first (the four below,
-through `subscribe_for_real`). Same split, and same why, as the listing watcher (`file_system/DETAILS.md` § "Tests arm
-no OS stream"): every session test used to arm a real stream, and the five that synced on it ran serialized in
-`real-notify`.
+through `subscribe_for_real`). Same split, and same why, as the listing watcher
+(`crates/cmdr-drives/src/watcher/DETAILS.md` § "Tests arm no OS stream"): every session test used to arm a real stream,
+and the five that synced on it ran serialized in `real-notify`.
 
 **Real-FSEvents delivery is proven in `watcher_test.rs` and nowhere else.** `watcher_observes_append_within_debounce`
 (one append → `Grew(n)` with `n` equal to the on-disk size), `watcher_debounces_rapid_writes` (50 writes in under 100 ms

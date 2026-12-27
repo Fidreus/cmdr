@@ -2,8 +2,7 @@
 
 Read this before any non-trivial work here: editing, planning, reorganizing, or advising. `CLAUDE.md` holds the
 must-knows; this is the depth. What the APP does with this crate — the route, the `.git/` listing overlay, the toggle,
-and the `git-state-changed` event — is `apps/desktop/src-tauri/src/file_system/git/DETAILS.md`, and this document
-doesn't restate it.
+and the `git-state-changed` event — is `crates/cmdr-drives/src/git/DETAILS.md`, and this document doesn't restate it.
 
 ## Where the boundary runs, and why
 
@@ -18,12 +17,12 @@ so all of it verifies with `cargo check -p cmdr-git --all-targets` and no app in
 - **Whether the portal is on at all** — a user setting, read by the route and by the overlay. This crate has no opinion.
 - **Which paths route here** (`crates/cmdr-volumes/src/registry/git_routing.rs`) — the app owns its `VolumeManager`, so
   it asks [`portal_route`](src/path.rs) the lexical question and does the routing itself.
-- **The `.git/` landing listing** (`file_system/git/overlay.rs`) — the six category rows reach a PANE and nothing else,
-  which is a property of the app's listing pipeline. This crate only builds the rows, through
+- **The `.git/` landing listing** (`crates/cmdr-drives/src/git/overlay.rs`) — the six category rows reach a PANE and
+  nothing else, which is a property of the app's listing pipeline. This crate only builds the rows, through
   `GitPortal::category_rows`.
-- **Every word and every event** (`file_system/git/wiring.rs`) — the `tauri_specta` payload the chip subscribes to, and
-  the listing re-reads a repo change drives. The watcher here reports a typed snapshot through `GitStateSink` and knows
-  nothing about either.
+- **Every word and every event** (`crates/cmdr-drives/src/git/wiring.rs`) — the `tauri_specta` payload the chip
+  subscribes to, and the listing re-reads a repo change drives. The watcher here reports a typed snapshot through
+  `GitStateSink` and knows nothing about either.
 
 The one thing that could have gone either way is `volume_holds_real_repos`, the "can `gix` open this volume's paths?"
 predicate. It's app-side, because it reads a `Volume` capability (`local_path().is_some()`), both of its callers are the
@@ -42,7 +41,7 @@ methods are reachable but unmeasured, so what holds them is the list below rathe
 `GitPortalVolume`'s trait methods aren't counted. What IS counted serves one of four callers, and a new item should name
 which:
 
-- **Browsing** (`crates/cmdr-volumes/src/registry/git_routing.rs`, `roots.rs`, `file_system/git/overlay.rs`):
+- **Browsing** (`crates/cmdr-volumes/src/registry/git_routing.rs`, `roots.rs`, `crates/cmdr-drives/src/git/overlay.rs`):
   `GitPortal` (the value the app parks, and everything a browse goes through), `GitPortalVolume` (a type the registry
   downcasts to, to tell a routed volume from a mount), and `portal_route` (the lexical question `resolve` asks).
 - **The breadcrumb chip** (`commands/file_system/git.rs`): `RepoInfo`, which crosses IPC, `repo_info`, and `RepoHandle`,
@@ -56,12 +55,12 @@ which:
   one from the process's own folder, so a Cmdr started inside the repo called edited files clean), with no cache. Only
   `Clean` may become "git can restore it": a folder holding ignored files beside its tracked ones, or a submodule, is
   `TrackedInPart`.
-- **Reporting a change** (`file_system/git/wiring.rs`): the `GitStateSink` trait the app implements, and
+- **Reporting a change** (`crates/cmdr-drives/src/git/wiring.rs`): the `GitStateSink` trait the app implements, and
   `no_git_state_sink` for a session with no window.
-- **Filling in commit counts** (`apps/desktop/src-tauri/src/file_system/git/commit_counts.rs`):
-  `GitPortal::commit_rows_with_counts` and `GitPortal::COUNT_ALL_LIMIT`, a method and an associated const on the
-  browsing type rather than new root exports (approved 2026-10-14), so the count stays 11 while the list names them.
-- **Letting a drive eject** (`apps/desktop/src-tauri/src/volume_lifecycle/platform/macos/unmount_approver/mod.rs`):
+- **Filling in commit counts** (`crates/cmdr-drives/src/git/commit_counts.rs`): `GitPortal::commit_rows_with_counts` and
+  `GitPortal::COUNT_ALL_LIMIT`, a method and an associated const on the browsing type rather than new root exports
+  (approved 2026-10-14), so the count stays 11 while the list names them.
+- **Letting a drive eject** (`crates/cmdr-drives/src/platform/macos/unmount_approver/mod.rs`):
   `GitPortal::release_volume`, one method on the browsing type for the same reason (added 2026-10-19 for GitHub #488,
   pending David's say-so; § "Letting go of a volume that's about to unmount").
 
@@ -175,7 +174,7 @@ cap at all (measured 2026-09-05).
 **Two cells in the default macOS lane take the real backend**, and each one is about something only an operating system
 does.
 
-- `file_system::git::wiring_tests::a_burst_reports_its_end_state_and_the_watch_survives_for_the_next_one`: the debounce
+- `cmdr_drives::git::wiring_tests::a_burst_reports_its_end_state_and_the_watch_survives_for_the_next_one`: the debounce
   is `notify`'s own, and so is the watch surviving git's rename over `HEAD`, so a fake standing in for either would
   assert the fake's arithmetic. Each burst is REDONE on a fresh branch until it's delivered, because a saturated
   `fseventsd` drops events silently and the in-process burst takes milliseconds, so a lost one is lost whole; a new act
@@ -502,8 +501,8 @@ stay pending). The watcher's recompute and the chip's handshake go through `repo
 A plain unmount (Finder's eject, `diskutil unmount`) FAILS while any file on the volume is mapped, and every open repo
 keeps its packs mapped for as long as its handle lives, so an open repo used to block the user's eject (verified with a
 RAM disk on Darwin 27.0.0 arm64, 2026-10-19). The app's DiskArbitration unmount approver asks
-`GitPortal::release_volume(mount_root, deadline)` first (`apps/desktop/src-tauri/src/volume_lifecycle/DETAILS.md` § "The
-unmount approver"), which:
+`GitPortal::release_volume(mount_root, deadline)` first (`crates/cmdr-drives/DETAILS.md` § "The unmount approver"),
+which:
 
 1. **Refuses to open or cache a repo under the root** (`RepoCache::let_go_under`), as `VolumeGone`, until `REOPEN_HOLD`
    (5 s) past the deadline: long enough to cover the unmount that follows an approval, short enough that a refused one
@@ -612,12 +611,11 @@ under the 300 ms p95 budget the spec sets for the listing pipeline. A commit row
 diff and ~11 µs without (Cmdr's own 10,646 commits: ~2.4 s of CPU time vs 116 ms; CPU time because the machine was under
 heavy load, release build, `list_commits` on the Cmdr repo, 2026-10-14). So the walk counts nothing: every row is
 `GitEntryMeta::CountPending` (shown as `…`), and the list with its total lands at once. Then the pane asks for a
-whole-listing pass (`apps/desktop/src-tauri/src/file_system/git/commit_counts.rs`): at most `GitPortal::COUNT_ALL_LIMIT`
-(5,000) commits are counted in full, in 200-row batches, so the cells fill and Size sort works. A longer listing answers
-`TooMany`: only the rows a pane shows get counted, and Size sort is refused with a toast, since most rows would have
-nothing to sort by. Counted rows are patched into the listing as `DirectoryChange::Modified`, so they re-sort and stay,
-through the listing engine alone, ❌ never `listing_host::directory_changed`, which would also feed virtual rows to the
-file index.
+whole-listing pass (`crates/cmdr-drives/src/git/commit_counts.rs`): at most `GitPortal::COUNT_ALL_LIMIT` (5,000) commits
+are counted in full, in 200-row batches, so the cells fill and Size sort works. A longer listing answers `TooMany`: only
+the rows a pane shows get counted, and Size sort is refused with a toast, since most rows would have nothing to sort by.
+Counted rows are patched into the listing as `DirectoryChange::Modified`, so they re-sort and stay, through the listing
+engine alone, ❌ never `listing_host::directory_changed`, which would also feed virtual rows to the file index.
 
 ## Decisions
 

@@ -2333,7 +2333,7 @@ is derived from the PATH while all I/O routing happens in `VolumeManager::resolv
   and MCP; it reads the backend's answer through `git/commit-count-fill.ts::commitSizeSortLimit`.
 
 Backend routing, the overlay that decorates the `.git/` root listing, and the repo cache: `crates/cmdr-git/DETAILS.md`
-and `apps/desktop/src-tauri/src/file_system/git/DETAILS.md`.
+and `crates/cmdr-drives/src/git/DETAILS.md`.
 
 ## A restic repo's snapshot view (kind-from-path)
 

@@ -1,6 +1,6 @@
 # Volumes (Linux): details
 
-Decision rationale for the Linux arm. The mount watchers: `volume_lifecycle/DETAILS.md` § "Linux: the two mount
+Decision rationale for the Linux arm. The mount watchers: `crates/cmdr-drives/DETAILS.md` § "Linux: the two mount
 watchers". `CLAUDE.md` holds the must-knows; the seam: `../../DETAILS.md` § "The seam".
 
 ## What each location category covers
@@ -21,7 +21,7 @@ reading `volumes::get_volume_space` re-exports on every OS; `crates/cmdr-local/D
 `gvfsd-fuse` serves `/run/user/<uid>/gvfs`, so listing it blocks for as long as that daemon is frozen, and a `stat` on a
 share folder blocks for as long as the share's server is silent. `gvfs_shares.rs` owns every read of the folder:
 
-- **The watch** (`volume_lifecycle/platform/linux/gvfs_watcher.rs`) reads it with no limit (`read`), on a blocking
+- **The watch** (`crates/cmdr-drives/src/platform/linux/gvfs_watcher.rs`) reads it with no limit (`read`), on a blocking
   thread of its own.
 - **Someone acting on a share** (an eject, a mount, a server's Disconnect) reads it fresh under a 1 s limit
   (`is_mounted`, `mounted`). While an abandoned read is still stuck, the next one answers "couldn't tell" at once, so a

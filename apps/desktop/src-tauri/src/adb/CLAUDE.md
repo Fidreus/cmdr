@@ -38,7 +38,7 @@ puts a device in the switcher, the dial a pane asks for, the two settings, eject
 - **❗ No `adb` binary STOPS the tracker** rather than retrying. Only a human action restarts it: a
   `recheck_adb_install` click, or the setting going back on; both clear the start-attempt memory, so `adb start-server`
   runs once per action. ❌ Nothing may poll the status.
-- **❗ `"adb"` has a row in `MAX_CONCURRENT_OPERATIONS_SOURCES`** (`file_system/backend_settings.rs`) answering 1; a
+- **❗ `"adb"` has a row in `MAX_CONCURRENT_OPERATIONS_SOURCES`** (`crates/cmdr-drives/src/backend_settings.rs`) answering 1; a
   namespace without one silently gets 2.
 - **❗ Suites here drive the crate's fake server**, ❌ never a real `adb`.
 

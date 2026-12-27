@@ -13,11 +13,11 @@ cells that need the app around it. Who answers the engine's seams (each seam's c
 `operation_log_host::install` returned (passed by value, so the engine's log IS `operation_log()`), the app's answer
 to every optional seam (`app_answers`, shared with the test binary's `test_engine`), the leave-out hook `protected` (what an agent's copy or compress leaves out of a folder: `cmdr_tools::hosted::protected_entries()`, handed in by `lib.rs`), and a sink factory that builds a
 `TauriEventSink`, and hands it to `install` here, which keeps it behind `operations()`. That's before anything can start an operation, before the
-ledger claim, and before `init_volume_manager`. Every app caller reaches the engine through `operations()` and calls a
+ledger claim, and before `register_volumes`. Every app caller reaches the engine through `operations()` and calls a
 method on it; the engine's root `pub use` list is all it may name.
 
 `claim_ledger(data_dir)` runs later in `setup()`: after the instance lock (no other
-process holds this data dir) and before `init_volume_manager`, unconditionally. It claims the installed engine's
+process holds this data dir) and before `register_volumes`, unconditionally. It claims the installed engine's
 in-flight ledger through `operations()`, so a duplicate that lost the install is never the one claimed; a second claim
 is refused and logged. With no data dir the engine runs the ledger unpersisted and reports it
 (`crates/cmdr-operations/DETAILS.md` § "Who claims the ledger").

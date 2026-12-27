@@ -1,4 +1,4 @@
-# File system › git
+# Git browser
 
 The app's side of the git browser: the two seams that reach `crates/cmdr-git` and the decisions only the app can make.
 Everything that talks to a repository lives in that crate, whose `CLAUDE.md` is the one to read before touching a
@@ -10,8 +10,8 @@ Frontend counterpart: `apps/desktop/src/lib/file-explorer/git/CLAUDE.md`.
 
 - `overlay.rs`: the `ListingOverlay` contributor that puts the six category rows into a repo's `.git/` listing. It asks
   `GitPortal::category_rows` and does nothing else.
-- `wiring.rs`: the parked portal, the toggle both seams consult, the `git-state-changed` payload and the sink that emits
-  it, and the listing re-reads a repo change or a toggle drives.
+- `wiring.rs`: the parked portal, the toggle both seams consult, and the listing re-reads a repo change or a toggle
+  drives. The `git-state-changed` payload and the sink that emits it are the app's (`events/drive_mapping.rs`).
 - `commit_counts.rs`: fills in the files-changed counts the commit walk leaves out (all of them up to
   `GitPortal::COUNT_ALL_LIMIT`, else the rows on screen), patching them into the listing.
 - `arming.rs`: the `ListingObserver` that keeps a repo's `.git/*` watcher armed while a pane is showing one of its
@@ -30,10 +30,10 @@ Frontend counterpart: `apps/desktop/src/lib/file-explorer/git/CLAUDE.md`.
 - **Real files under `.git` are ordinary local files**, portal on or off, which is what lets a repo-folder delete walk
   `.git/` to the end. ❌ Never add a guard back: the last one refused `.git/config` too and half-deleted repos.
 - **Flipping the toggle must refresh open listings.** `set_show_virtual_git_portal` flips the atomic AND calls
-  `wiring::refresh_all_virtual_listings_after_toggle`, across every volume; the atomic alone leaves stale children on
-  screen. That set comes from the LISTING CACHE, ❌ never the watcher registry. `DETAILS.md` § Decisions.
-- **The portal is parked, ❌ never rebuilt.** `wiring::portal()` is the app's one `GitPortal`; a second would open every
-  repository twice and watch it twice.
+  `GitBrowser::refresh_all_virtual_listings_after_toggle`, across every volume; the atomic alone leaves stale children
+  on screen. That set comes from the LISTING CACHE, ❌ never the watcher registry. `DETAILS.md` § Decisions.
+- **The portal is parked, ❌ never rebuilt.** `GitBrowser::portal()` is the app's one `GitPortal`; a second would open
+  every repository twice and watch it twice.
 - **A repo's watcher is armed by its OPEN LISTINGS, ❌ never by a frontend subscription alone.** `arming.rs` takes a
   subscriber when a portal listing opens and gives it back when it closes, sharing the chip's refcount. The chip's
   `subscribeGitState` only fires while a git feature is on and only for the working tree, so a lone `branches/` pane

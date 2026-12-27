@@ -1,8 +1,8 @@
 # File explorer › restic
 
 The frontend half of browsing a restic backup: which paths are inside a repo's snapshot view, and what a pane there may
-do. Backend: `apps/desktop/src-tauri/src/file_system/restic/CLAUDE.md` (the route and the row) and
-`crates/cmdr-restic/CLAUDE.md` (everything that reads a repo).
+do. Backend: `crates/cmdr-drives/src/restic/CLAUDE.md` (the route and the row) and `crates/cmdr-restic/CLAUDE.md`
+(everything that reads a repo).
 
 ## Module map
 

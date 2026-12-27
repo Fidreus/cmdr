@@ -206,25 +206,13 @@ above is separate: it ships per-character widths to Rust for backend column sizi
 
 All under `apps/desktop/src-tauri/src/`.
 
-- `file_system/volume/`: mount registration plus the `backends/` umbrella, re-exporting the `Volume` trait and its types
-  from `crates/cmdr-fs/`. Checklist + capability matrix for new backends
-- `volume_lifecycle/`: volumes coming and going, above `volumes`, `file_system/`, and `crates/cmdr-network`. `platform/`
-  hears the OS (macOS's mount observer and `unmount_approver/`, the DiskArbitration approval session that holds every
-  DA-mediated unmount while the drive's index lets go; Windows' drive watcher). `drive_release/` is the one gate for
-  every index stop of a removable drive and every non-root index start. See
-  `apps/desktop/src-tauri/src/volume_lifecycle/CLAUDE.md`
-- `volume_lifecycle/eject/`: Cmdr's own eject, per PHYSICAL disk: the per-disk flight that gates, stops, and resumes
-  every sibling (`disk_flight.rs`), the guarded unmount tool, and `holders/`, the bounded scan and classification behind
-  "which app is still using this drive" (`volume_lifecycle/DETAILS.md` § "Eject")
+- `file_system/volume/`: the `backends/` umbrella, re-exporting the `Volume` trait and its types from `crates/cmdr-fs/`.
+  Checklist + capability matrix for new backends
 - `file_system/volume/backends/`: what a caller reaching a backend from the app still has to know. Every backend is a
   crate (`cmdr-local`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-network`,
   `cmdr-adb`, `cmdr-mtp`, `cmdr-git`), imported by crate name at its call sites, and each one's app-side tests sit
   beside the app code they assert on. What stays app-side is what needs the app: archive routing and the archive LRU,
   SMB's mount and upgrade passes, and edit / transfer driving
-- `file_system/git/`: the app's two git seams, the `.git/` listing overlay and the wiring (the parked portal, the
-  toggle, and the `git-state-changed` event). The route itself sits with the registry in
-  `crates/cmdr-volumes/src/registry/git_routing.rs`; everything a repository answers, typed git-error classification
-  (`FriendlyGitErrorKind`) included, is `crates/cmdr-git`
 - `crates/cmdr-file-tools/src/terminal/`: "Open terminal here" on macOS and Windows: which terminal apps Cmdr knows per
   OS, how each one takes a folder, and whether a pane's folder has a path a shell can reach. Rationale: the module's own
   docs; the sources behind the table: `docs/notes/terminal-launch-sources-2026-09-04.md`
@@ -276,6 +264,8 @@ All under `apps/desktop/src-tauri/src/`.
   registry is `crates/cmdr-volumes`. Contract in the module doc
 - `volume_host.rs`: the one `VolumeHost` a storage backend is built on (`host()`). Contract in the module doc
 - `network_host.rs`: what the app hands `cmdr-network` at every call (`network()`). Contract in the module doc
+- `drives_host.rs`: the one `Drives` (`drives()`), and the one of each part that follows the open listings (`watches()`,
+  `git()`, `restic()`). Contract in the module doc
 - `host_wiring/`: what plugs this app into its hosts at launch: whoever answers each question a host's crate asks, built
   into the host and handed to its handle (`listing_host`, `operations_host`, `index_host`, `volume_host`,
   `network_host`). The listing engine's part holds its events' wire payloads, its adapters, the git overlay, and the
@@ -518,22 +508,22 @@ All under `apps/desktop/src-tauri/src/`.
 ## Workspace crates
 
 All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`,
-`cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-network`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-http`,
-`cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`,
+`cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-network`, `cmdr-drives`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`,
+`cmdr-http`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`,
 `cmdr-media-meta`, `cmdr-menu`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`,
 `cmdr-scope`, `cmdr-viewer`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`,
 `cmdr-agent-tools`, `cmdr-grants`, `cmdr-main-db`, `cmdr-visits`, `cmdr-volumes`, `cmdr-state-recovery`, `cmdr-secrets`,
 `cmdr-os-shell`, `cmdr-file-tools`, `cmdr-cli`, `cmdr-explorer-command`, `cmdr-update-trust`, and `cmdr-update-manifest`
 carry no `tauri` dependency and no reach into the app, and neither do `cmdr-demo` and the two dev CLIs;
 `index-crate-isolation` enforces that against the `cargo metadata` graph, and caps the public surface of `cmdr-index`,
-`cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-network`, `cmdr-mtp`, `cmdr-git`,
-`cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`,
-`cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-scope`,
-`cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`, `cmdr-grants`,
-`cmdr-agent-memory`, `cmdr-main-db`, `cmdr-suggested-ops`, `cmdr-saved-servers`, `cmdr-ui-state`, `cmdr-visits`,
-`cmdr-volumes`, `cmdr-state-recovery`, `cmdr-secrets`, `cmdr-os-shell`, `cmdr-file-tools`, `cmdr-tools`, `cmdr-agent`,
-`cmdr-cli`, `cmdr-explorer-command`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork
-is an ordinary member.
+`cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-network`, `cmdr-drives`,
+`cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`,
+`cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`,
+`cmdr-search`, `cmdr-scope`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`,
+`cmdr-agent-tools`, `cmdr-grants`, `cmdr-agent-memory`, `cmdr-main-db`, `cmdr-suggested-ops`, `cmdr-saved-servers`,
+`cmdr-ui-state`, `cmdr-visits`, `cmdr-volumes`, `cmdr-state-recovery`, `cmdr-secrets`, `cmdr-os-shell`,
+`cmdr-file-tools`, `cmdr-tools`, `cmdr-agent`, `cmdr-cli`, `cmdr-explorer-command`, and `cmdr-update-manifest` at the
+numbers their audits landed on. The vendored fork is an ordinary member.
 
 - `crates/cmdr-cli/`: the `cmdr` command (shipped as `Cmdr.app/Contents/Helpers/cmdr`): `cmdr mcp` forwards an agent's
   stdio to the agent socket, starting Cmdr with no window when nothing listens; everything else goes to the bundled
@@ -658,6 +648,14 @@ is an ordinary member.
   smbutil/smbclient fallback), mounting (`os_mount/`), the Keychain, the auto-upgrade passes, and the saved-server
   stores and connect wiring SFTP, WebDAV, S3, and NFS share. The app hands it `FromApp` (`network_host.rs`) and turns
   its news into events. See `crates/cmdr-network/CLAUDE.md`
+- `crates/cmdr-drives/`: volumes coming and going, above `cmdr-volumes` and `cmdr-network`. `src/platform/` hears the OS
+  (macOS's mount observer and `unmount_approver/`, the DiskArbitration approval session that holds every DA-mediated
+  unmount while the drive's index lets go; Windows' drive watcher). `src/drive_release/` is the one gate for every index
+  stop of a removable drive and every non-root index start. `src/eject/` is Cmdr's own eject, per PHYSICAL disk: the
+  flight that gates, stops, and resumes every sibling (`disk_flight.rs`), the guarded unmount tool, and `holders/`, who
+  is still using this drive. Beside them, what follows the open listings: the change watches (`src/watcher/`), and the
+  git and restic browsers' overlay rows, parked portal and hub, and arming (`src/git/`, `src/restic/`; the routes sit
+  with the registry). The app holds the one instance (`drives_host.rs`). See `crates/cmdr-drives/CLAUDE.md`
 - `crates/cmdr-state-recovery/`: a state file Cmdr can't read (a recents list, a saved-server list, a database) is set
   aside as a timestamped copy, told once, and never saved over; and a list the person built whose save didn't land. See
   `crates/cmdr-state-recovery/CLAUDE.md`
@@ -793,14 +791,13 @@ is an ordinary member.
   through a `GitStateSink`, never to a window), and `GitPortalVolume`, the read-only `Volume` that turns `.git`'s
   branches, tags, commits, stash, worktrees, and submodules into browsable trees a copy can stream out of. The app-side
   half (the route, the `.git/` listing overlay, the toggle, the `git-state-changed` event) is
-  `apps/desktop/src-tauri/src/file_system/git/`. Where the boundary runs, the capped surface, and every decision:
+  `crates/cmdr-drives/src/git/`. Where the boundary runs, the capped surface, and every decision:
   `crates/cmdr-git/DETAILS.md`; guardrails: `crates/cmdr-git/CLAUDE.md`
 - `crates/cmdr-restic/`: browsing a restic backup repository wherever it lives (#422). `ResticVolume`, the read-only
   view of a repo's snapshots at `<repo>/Browse snapshots`, over a parked hub that holds passwords, indexes, and which
   folders are repos; `rustic_core` reads the repo through its parent `Volume`, every write refused. The app-side half
-  (the route, the `Browse snapshots` listing overlay, the write guards) is
-  `apps/desktop/src-tauri/src/file_system/restic/`; the pane kind and index progress are
-  `apps/desktop/src/lib/file-explorer/restic/`. Guardrails: `crates/cmdr-restic/CLAUDE.md`
+  (the route, the `Browse snapshots` listing overlay, the write guards) is `crates/cmdr-drives/src/restic/`; the pane
+  kind and index progress are `apps/desktop/src/lib/file-explorer/restic/`. Guardrails: `crates/cmdr-restic/CLAUDE.md`
 - `crates/cmdr-smb/`: everything Cmdr says to an SMB server. `SmbVolume` over a live smb2 session, with its change
   watcher, reconnect state machine, and refcounted scan-connection pool, plus the protocol layer under it (address
   building, `smb2::Error` classification, the share-listing vocabulary). The second backend in its own crate; what

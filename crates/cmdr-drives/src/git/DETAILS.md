@@ -1,7 +1,7 @@
 # The app's git wiring: details
 
-Pull-tier docs for `file_system/git/`: the two seams that reach `crates/cmdr-git`, and the decisions only the app can
-make. Must-know invariants live in `CLAUDE.md`.
+Pull-tier docs for `crates/cmdr-drives/src/git/`: the two seams that reach `crates/cmdr-git`, and the decisions only the
+app can make. Must-know invariants live in `CLAUDE.md`.
 
 Everything that talks to a repository — discovery, `repo_info`, status, the portal volume, the `.git/*` watcher — is
 `crates/cmdr-git/DETAILS.md`, and this document doesn't restate it. Frontend counterpart:
@@ -14,14 +14,14 @@ the listing pipeline, through the overlay (§ "Two seams, no hooks").
 
 ## File map
 
-Three files, and each is one of the app's answers:
+`GitBrowser` is the value the first three hang off, one per app (`drives_host::git()`):
 
 - **`overlay.rs`** — the `ListingOverlay` contributor that puts the six category rows into a repo's `.git/` listing, for
   a PANE and nothing else (`crates/cmdr-listing/src/host/overlays.rs`). It asks the crate for the rows and does nothing
   else.
-- **`wiring.rs`** — the parked `GitPortal` (`install_git_portal` at startup, `portal()` with a detached-sink fallback so
-  a test binary that never runs `setup()` still browses), the toggle both seams consult, the `GitStateChangedPayload`
-  event and the sink that emits it, and the listing re-reads a repo change or a toggle drives.
+- **`wiring.rs`** — the parked `GitPortal` (`install_portal` at startup, `portal()` with a detached-sink fallback so a
+  test binary that never runs `setup()` still browses), the toggle both seams consult, and the listing re-reads a repo
+  change or a toggle drives. The event and the sink that emits it are the app's (`events/drive_mapping.rs`).
 - **`arming.rs`** — the `ListingObserver` (`crates/cmdr-listing/src/host/observers.rs`) that keeps a repo's `.git/*`
   watcher armed while a pane is showing one of its virtual listings. § "Who arms the repo watcher".
 - **`mod.rs`** — the module declarations and the `cmdr_git` re-exports the IPC commands import.
@@ -43,8 +43,8 @@ That FSEvents watch on `.git/` is non-recursive, so it sees a new direct child a
 pane's category-row COUNTS honest after a `git branch` is the per-repo watcher instead, which is why that pane arms one
 of its own (§ "Who arms the repo watcher").
 
-❗ **A repo change reaches these panes as a report, ❌ not as a payload.** `TauriGitStateSink` emits `git-state-changed`
-AND calls `refresh_virtual_listings`, and the refresh re-reads the repository rather than reading the `RepoInfo` it was
+❗ **A repo change reaches these panes as a report, ❌ not as a payload.** The app's sink emits `git-state-changed` AND
+calls `refresh_virtual_listings`, and the refresh re-reads the repository rather than reading the `RepoInfo` it was
 handed. So a `git branch` moves the pane even though every field of that snapshot is identical. The watcher coalesces
 repeats to keep one burst of writes at one refresh, and the window that makes that safe for changes the snapshot can't
 see is `crates/cmdr-git/DETAILS.md` § "One burst is one report". A pane that needs to move on something `RepoInfo`
@@ -64,13 +64,12 @@ three cases had nothing arming the watcher and sat on the refs as they were when
 pane, a pane the MCP server drove, and any window with both git features off. Backend arming holds for all three and for
 whatever asks next.
 
-**The arm is detached, and the reconcile is not optional.** `arm_detached` hands the subscribe to
-`tauri::async_runtime::spawn_blocking`, because arming is a repository open plus an FSEvents stream start on the gitdir,
-and a listing open must not sit on a runtime worker for it. `list_directory_end` then runs the release against a map the
-arm may not have written yet, so the arm re-checks listing-cache membership afterwards and gives the subscriber straight
-back if the listing ended meanwhile. Same shape, same reason, as `watcher::start_watching_detached`. ❗
-`list_directory_end` calls the observer AFTER removing the cache entry, which is what makes that membership check answer
-honestly.
+**The arm is detached, and the reconcile is not optional.** `arm_detached` hands the subscribe to the host's blocking
+pool, because arming is a repository open plus an FSEvents stream start on the gitdir, and a listing open must not sit
+on a runtime worker for it. `list_directory_end` then runs the release against a map the arm may not have written yet,
+so the arm re-checks listing-cache membership afterwards and gives the subscriber straight back if the listing ended
+meanwhile. Same shape, same reason, as `watcher::start_watching_detached`. ❗ `list_directory_end` calls the observer
+AFTER removing the cache entry, which is what makes that membership check answer honestly.
 
 **Deleting the repository needs nothing extra from this side.** The panes standing in its virtual trees close their
 listings, which releases every hold `arming.rs` took, and a report for a repository that no longer opens never leaves
@@ -88,7 +87,7 @@ because that would re-read `objects/` and `hooks/` panes on every commit.
 
 A virtual entry is a name with no inode. A pane renders one; anything that stats, copies, or removes one meets a path
 that isn't there. **No walker can reach one**, and that follows from the shape rather than from a guard (verified on
-macOS 26.6, `cargo test --lib file_system::git::walker_exposure_tests`, 2026-09-05):
+macOS 26.6, `cargo test --lib cmdr_drives::git::walker_exposure_tests`, 2026-09-05):
 
 - **A walker lists through `Volume::list_directory`, and no `Volume` holds a category row.** The six reach a pane from
   the listing pipeline's overlay step; `LocalPosixVolume` answers `.git/` with what `read_dir` found. So the volume
@@ -176,8 +175,8 @@ volume's, and always were editable from a terminal.
 
 **Toggle invalidates open listings.** Flipping the atomic alone isn't enough: panes already showing a `.git/...` listing
 keep their cached children until the next navigation. So `set_show_virtual_git_portal` also calls
-`wiring::refresh_all_virtual_listings_after_toggle`, which emits a `FullRefresh` for every cached listing that IS a
-`.git` directory or sits inside one, on any volume (`listing_host::refresh_listings_where`).
+`GitBrowser::refresh_all_virtual_listings_after_toggle`, which emits a `FullRefresh` for every cached listing that IS a
+`.git` directory or sits inside one, on any volume.
 
 **Gotcha**: that set comes from the LISTING CACHE, ❌ never from the watcher registry. **Why**: a pane standing in
 `.git/` doesn't imply a `subscribe_git_state` for that repo, so the registry-derived version left the pane the user was

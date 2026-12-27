@@ -466,8 +466,8 @@ answer is a small adapter next to the subsystem that can actually give it.
 - `IndexNotifier` ⇒ `host_wiring::index::VolumeIndexNotifier`
 - `UserActivity` ⇒ `priority::host_policy::AppUserActivity`
 - `AnalyticsSink` ⇒ `analytics::volume_sink::SpooledVolumeAnalytics`
-- `BackendSettings` ⇒ `file_system::backend_settings::AppBackendSettings`
-- `ScratchSpace` ⇒ `file_system::archive_scratch::AppArchiveScratch` (`<app data dir>/nested-archives/`, the viewer's
+- `BackendSettings` ⇒ `cmdr_drives::backend_settings::AppBackendSettings`
+- `ScratchSpace` ⇒ `cmdr_drives::archive_scratch::AppArchiveScratch` (`<app data dir>/nested-archives/`, the viewer's
   kept-copies budget, `.cmdr-nested-*` reaped at startup)
 - `SamePlace` ⇒ `cmdr_network::smb_same_share::AppSamePlace`
 - the runtime ⇒ the app's own `tauri::async_runtime` handle, so there's one thread pool

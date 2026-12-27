@@ -142,7 +142,7 @@ fallback contract, and the snapshot-pane note.
   its selection with it, so a pane sorted by date doesn't leave the cursor behind when a folder bumps its own mtime. A
   followed row can land off-screen, so that case (and only that case, `cursorFollowedMove`) also scrolls it back into
   view; an ordinary index shift leaves the row where it already was on screen. Rust's side of the contract:
-  `src-tauri/src/file_system/DETAILS.md` § "Reordered rows".
+  `crates/cmdr-drives/src/watcher/DETAILS.md` § "Reordered rows".
 - **Source-item-done deselection**: each item a `write-source-items-done` batch carries deselects its row (for copy and
   other ops that don't trigger diffs), but only the events of the operation this pane started: the one its foreground
   progress dialog owns (`getForegroundOperationId()`), the only operation a pane snapshot exists for. **Why**: the queue

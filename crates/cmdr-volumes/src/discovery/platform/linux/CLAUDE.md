@@ -1,7 +1,7 @@
 # Volumes (Linux)
 
 The Linux arm of the `volumes` seam: location discovery. Publishes the model in `../../mod.rs`; the seam and the macOS
-arm: `../../CLAUDE.md`; the mount watchers: `volume_lifecycle/platform/linux/`.
+arm: `../../CLAUDE.md`; the mount watchers: `crates/cmdr-drives/src/platform/linux/`.
 
 ## Key files
 
@@ -31,8 +31,8 @@ platform), `gvfs_shares.rs` (which GVFS shares are mounted), `gvfs_tracker.rs` (
   server never answers. `smb_mounts` reads neither. DETAILS § "Who may read the GVFS folder".
 - **An unreadable mount table or GVFS folder is `None`, ❌ never empty**: read as empty, it unmounts every volume.
 - **Virtual filesystems are filtered by an explicit fstype allowlist, NOT by mount path.** The list is duplicated in
-  `VIRTUAL_FS_TYPES` (`fs_type.rs`) and `real_mounts` (`volume_lifecycle/platform/linux/watcher.rs`); keep both in sync,
-  or the watcher emits spurious mount/unmount events for the type added to only one.
+  `VIRTUAL_FS_TYPES` (`fs_type.rs`) and `real_mounts` (`crates/cmdr-drives/src/platform/linux/watcher.rs`); keep both in
+  sync, or the watcher emits spurious mount/unmount events for the type added to only one.
 - **Hidden mounts (`/snap/`, `/boot/`, `/run/user/`) are filtered by path prefix, not fstype**, because snap loopback
   mounts are `squashfs` and EFI is `vfat`, real types you can't exclude without hiding a mounted ISO.
 - **Another account's FUSE mount (`user_id=` not ours, no `allow_other`) gets no row, registration, or watcher event**,

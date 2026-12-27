@@ -28,7 +28,7 @@ Frontend                          Backend
 `listing-complete` is what commits the listing in the pane, so nothing slow may sit in front of it, and an observer's
 `listing_opened` runs right before it. Cmdr's change watch therefore detaches its arm to the blocking pool
 (`start_watching_detached`). Why arming is slow, what an inline arm cost, and the rules that keep it cheap:
-`apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Arming a listing watch is detached".
+`crates/cmdr-drives/src/watcher/DETAILS.md` § "Arming a listing watch is detached".
 
 ## Driving the engine without Cmdr
 
@@ -1019,12 +1019,12 @@ wrong rows in a pane sorted any other way.
 
 All variants enrich entries with index data and queue `directory-diff` events through `diff_emitter::Publish`. A re-stat
 whose sort key changed (`sort_key_changed`, § "Requested and effective sort") re-inserts the entry at its new sorted
-position and reports one `DiffChangeType::Move` (`apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Reordered
-rows"), which is what lets the pane cursor follow the row. Natural deduplication: `insert_entry_sorted` returns `None`
-for duplicates, `remove_entry_by_name` returns `None` if already removed. Callers: `Volume::notify_mutation()` (after
-each successful create/delete/rename on all volume types) and the `rename_file` command (local FS renames), both through
-the app's composer. A create on a volume where `supports_local_fs_access()` is `true` goes through the same local
-mutation patch (§ "Decisions", the instant row).
+position and reports one `DiffChangeType::Move` (`crates/cmdr-drives/src/watcher/DETAILS.md` § "Reordered rows"), which
+is what lets the pane cursor follow the row. Natural deduplication: `insert_entry_sorted` returns `None` for duplicates,
+`remove_entry_by_name` returns `None` if already removed. Callers: `Volume::notify_mutation()` (after each successful
+create/delete/rename on all volume types) and the `rename_file` command (local FS renames), both through the app's
+composer. A create on a volume where `supports_local_fs_access()` is `true` goes through the same local mutation patch
+(§ "Decisions", the instant row).
 
 `Listings::refresh_archive_listings(volume_id, archive_path)` is a sibling entry point for the archive content watch: it
 `FullRefresh`es every open listing at or inside a changed `.zip` (parent drive id + full path) WITHOUT the drive-index

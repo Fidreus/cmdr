@@ -199,7 +199,7 @@ export function createEdgeFlowHandlers(deps: EdgeFlowHandlersDeps): EdgeFlowHand
   /**
    * Says why the panes on a drive that went by itself are home now: once, however many showed it. An
    * eject stays quiet, and so does a drive whose going a running operation reports. The backend tells
-   * those apart (`cause`, `volume_broadcast/departures.rs`).
+   * those apart (`cause`, `crates/cmdr-drives/src/departures.rs`).
    */
   function sayItWentAway({ volumeId, volumePath, cause }: VolumeUnmounted): void {
     if (cause !== 'wentAway') return

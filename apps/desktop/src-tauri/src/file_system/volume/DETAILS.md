@@ -60,7 +60,7 @@ the crate boundary is what makes that a compile error rather than a habit.
    in by the listing pipeline (`crates/cmdr-listing/src/streaming.rs`, `crates/cmdr-listing/src/operations.rs`, and every watcher-driven `FullRefresh`)
    after the volume's entries arrive and before the cache insert. A contributed row shadows a real one of the same
    name. Today's one contributor is the git portal, which puts the six virtual category rows into a repo's `.git/`
-   listing (`file_system/git/overlay.rs`).
+   listing (`crates/cmdr-drives/src/git/overlay.rs`).
    ❌ **Never move an overlay into a `Volume` impl or into the volume manager.** Contributed rows must reach a PANE and
    nothing else: a copy scan, a delete walker, and the indexer all list through `Volume`, and the last time one of them
    could see a row with no inode behind it, deleting a repo folder stopped with `.git/` still on disk. The same rule is
@@ -121,7 +121,7 @@ Optional methods default to `Err(VolumeError::NotSupported)` or `false`, so new 
 - `operations_are_local()`: whether one operation here is a local syscall rather than a transport round trip. A claim about COST, so it is a different question from `supports_local_fs_access` (an OS-mounted SMB share is `true` there, `false` here). Default `false`, the conservative answer in both directions. `true` for `LocalPosixVolume` and `InMemoryVolume` only.
 - `create_directory_all()`: reports `DirectoryCreation::{Created, AlreadyExisted}` for the LEAF. The copy driver skips its destination conflict pre-check entirely on `Created` (`transfer/DETAILS.md` § "Answering the pre-check from one listing"), so an overriding backend must answer honestly and answer `AlreadyExisted` when unsure — including when it lost a create race. A FILE at the path or at an ancestor is refused with `VolumeError::NotADirectory` carrying the file's path, ❌ never `AlreadyExisted` and never the `NotFound` of the level below; a link that leads to a folder is a folder here, and the walk creates through it (`crates/cmdr-fs/src/volume/mkdir_all.rs`).
 - `presence()` / `exists()` / `is_directory()`: `presence` is the three-way answer (`Presence::{Present, Absent, Unknown}`), and `exists` is it folded to a yes/no (`Unknown` reads as no), so a backend overrides `presence`, ❌ never `exists`. `presence` defaults to `Presence::of(get_metadata)`: only `NotFound` is `Absent`, and a refusal is `Unknown` (#1018: SMB's `stat(..).is_ok()` read a QNAP folder the account may not read as deleted, and the pane walked to its parent). `is_directory` defaults to the directory bit. `GitPortalVolume` takes both defaults, and `AdbVolume`, `SftpVolume`, and `WebDavVolume` take the `is_directory` one. Override only for a cheaper primitive or a different truth: `SmbVolume` answers with a bare protocol `stat` (and the share root without a round trip at all), `ArchiveVolume` reads its parsed central directory (a locked or unreadable archive is `Unknown`), `InMemoryVolume` its map, `MtpVolume` counts a `DuplicateName` as `Present`, and `LocalPosixVolume` uses `symlink_metadata`, because a BROKEN symlink is still something on disk the user can see and delete while `get_metadata` would say it isn't there. `AdbVolume`, `SftpVolume`, `WebDavVolume`, `NfsVolume`, and `S3Volume` keep a `presence` override for a lifecycle reason rather than a cost one: the default routes through their `noting`-wrapped `get_metadata`, so a bare existence probe on a dropped link would report a connection transition and drive a reconnect.
-- `local_path()`: returns `Some` only for local volumes; allows `copyfile(2)` fast-path in copy operations. `SmbVolume` returns `None` so copies go through smb2 instead of the slow OS mount. ❗ Also THE predicate for "this volume's paths are ones a local library can open", which is what the git portal's route and listing overlay both key on (`file_system/git/DETAILS.md` § "Two seams, no hooks").
+- `local_path()`: returns `Some` only for local volumes; allows `copyfile(2)` fast-path in copy operations. `SmbVolume` returns `None` so copies go through smb2 instead of the slow OS mount. ❗ Also THE predicate for "this volume's paths are ones a local library can open", which is what the git portal's route and listing overlay both key on (`crates/cmdr-drives/src/git/DETAILS.md` § "Two seams, no hooks").
 - `routes_over_a_parent()`: whether a ROUTE minted this volume rather than a mount, so its root is a path inside another volume's storage. Default `false`; `true` on `ArchiveVolume` (root = the `.zip` file) and `GitPortalVolume` (root = `<worktree>/.git`). Read by `mount_id_for_path`, which must not hand a routed volume a path that belongs to the disk under it. ❗ A new routed backend has to declare it: nothing else can tell, and the symptom is silent (index reads land on a mount with no index). `InMemoryVolume::routing_over_a_parent()` is the stub for pinning a host's rule without naming a concrete backend.
 - `local_backing_file()`: the one local FILE a volume presents as a folder. Default `None`; `ArchiveVolume` answers its `.zip` (or tar, 7z) when the parent is local, `None` on a remote parent or inside another archive. Read by the copy engine to hand an archive's `com.apple.quarantine` to everything an extract creates (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "An extract carries the archive's quarantine"). A trait question so the engine stays backend-blind and the backend never reads its parent's metadata.
 - `supports_local_fs_access()`: whether `std::fs` operations (stat, read_dir) work on this volume's paths. Default `true`. `MtpVolume` and `SmbVolume` return `false`. Used to skip the legacy synthetic entry diff path (now superseded by `notify_mutation`).
@@ -285,7 +285,7 @@ At-a-glance view of which capabilities each current volume opts into. Use this w
 | `renames_can_copy` | no | no | no | no (knob: `with_renames_by_copy`) | no | yes: a folder, or an object past the part floor | no |
 | `write_from_stream` | yes: spawn_blocking | yes: streaming | yes: streaming | yes: in-memory | no (mutation planned) | yes: final key, one streamed PUT or a multipart upload | yes: `UNSTABLE` WRITE spans, each vouched for by a `COMMIT` |
 | `can_watch_listings` | yes: FSEvents/inotify | no (own USB watcher) | no (own smb2 CHANGE_NOTIFY watcher) | no | no (own content watch on the `.zip`) | no (S3 has no change feed a client holds) | no (polls: one `GETATTR` per shown folder every 3 s) |
-| `listing_watch_coverage` | path-level (WATCHER_MANAGER); `ThisMachineOnly` on a network mount | volume-level `EveryWriter` (device connected) | volume-level `EveryWriter` (watcher + Direct) | `None` (default) | `EveryWriter` while the content watch lives | `None` (default) | `None` (default; a poll can't vouch for a pre-flight) |
+| `listing_watch_coverage` | path-level (`ListingWatches`); `ThisMachineOnly` on a network mount | volume-level `EveryWriter` (device connected) | volume-level `EveryWriter` (watcher + Direct) | `None` (default) | `EveryWriter` while the content watch lives | `None` (default) | `None` (default; a poll can't vouch for a pre-flight) |
 | `supports_local_fs_access` | yes (default) | no | no | no | no (inner paths) | no | no |
 | `paths_are_os_visible` | yes (inherited) | no (inherited) | yes: OVERRIDE while its mount lives | no (inherited) | no (inherited) | no (inherited) | no (inherited) |
 | `local_path` | yes: `Some(root)` | `None` | `None` | `None` | `None` | `None` | `None` |
@@ -421,45 +421,6 @@ destination goes through, plus `path_exists`.
 
 **Decision**: `notify_mutation` lives on the Volume trait, not in Tauri commands
 **Why**: Every mutation method (`create_file`, `create_directory`, `delete`, `rename`) knows what changed. Adding the notification call at the end of each method keeps it colocated with the mutation. The alternative (notification calls in every Tauri command) is fragile, easy to miss a call site.
-
-### Registration covers the whole mount table
-
-**Decision**: `mount_registration::register_every_mount` registers every row of the kernel's mount table this account
-can reach at startup, browsable or not, and it is the only way a mount becomes a registered volume (the mount watcher and the listing's adoption
-path go through the same module). What the volume SWITCHER publishes stays a separate, stricter question that
-`crates/cmdr-volumes/src/discovery/platform/macos/mounts.rs` answers.
-
-**Why**: path resolution and volume registration were two different answers to "which volumes exist", and resolution's
-was bigger. `resolve_path_volume_fast` reads `statfs`, so it mints an ID for any mount; registration took
-`get_attached_volumes()`, which required a `/Volumes/` prefix. Every mount elsewhere therefore resolved to an ID nothing
-served, and the listing ended in `VolumeError::NotFound` with the pane on a dead end. Users
-hit it through cloud clients that mount into the home folder (pCloud's `~/pCloud Drive` is `pcloudfs`, a real mount, and
-a favorite pointing at it failed every time), and it was reproducible with any `mount -t hfs` outside `/Volumes`.
-
-The asymmetry is what makes the rule one-directional: registering a mount nothing resolves to costs a HashMap entry,
-while skipping one that resolution can name costs the user their folder. So the sweep never filters. It's cheap because
-registration is an insert plus the arrival listeners, and `register_if_absent` keeps every incumbent, so it can't
-downgrade an upgraded `smb2` session or rename a switcher row (discovery re-registers those with their pretty names
-right after).
-
-**The one row the sweep leaves out** is another account's own mount (a second user's cloud or FUSE drive), which this
-account can't open, so resolution has no business naming it either. The platform's `registrable_mount_roots` draws that
-line, and the mount watcher asks the same question; adoption below still covers the case where `statfs` does answer for
-a path inside one. The rule and its evidence: `crates/cmdr-volumes/src/discovery/DETAILS.md` § "Another account's mounts" (Linux:
-`crates/cmdr-volumes/src/discovery/platform/linux/DETAILS.md` § "Another account's FUSE mounts").
-
-**Adoption**, the net under the sweep: a listing whose ID nothing serves asks whether the mount under its path derives
-exactly that ID, and registers it if so (`adopt_mount_serving`). It covers the two gaps a startup sweep can't: a
-filesystem mounted while Cmdr runs that posts no `NSWorkspace` notification (FUSE and NFS-backed cloud drives don't, so
-the watcher never hears), and a tab restored before the sweep finishes (discovery runs off the main thread deliberately,
-so a resolve can beat it).
-
-❗ The ID equality check is the whole safety argument, and adoption may never be loosened past it. Asking the SAME
-funnel what the live mount is called, and requiring the answer to equal the requested ID, means adoption can only ever
-confirm what the caller already believed: it can't invent a volume, can't answer for a disconnected phone or a saved
-server (those IDs derive from no mount, so they never match and keep their `NotConnected` answer), and can't bind a
-path to a drive it isn't on. For the same reason the registration then uses the ID the probe proved rather than
-re-deriving it, which would reopen a window for a mount change to bind the path elsewhere.
 
 ### Recursive destination create
 

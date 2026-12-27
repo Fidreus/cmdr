@@ -1,12 +1,13 @@
 # The app's restic wiring: details
 
-Pull-tier docs for `file_system/restic/`. Must-knows live in `CLAUDE.md`. Everything that reads a repository (the
-storage adapter, unlock, snapshots, trees, the hub's memo) is `crates/cmdr-restic/DETAILS.md`; this doesn't restate it.
+Pull-tier docs for `crates/cmdr-drives/src/restic/`. Must-knows live in `CLAUDE.md`. Everything that reads a repository
+(the storage adapter, unlock, snapshots, trees, the hub's memo) is `crates/cmdr-restic/DETAILS.md`; this doesn't restate
+it.
 
 ## Two seams, no hooks
 
-The same split as the git portal (`file_system/git/DETAILS.md`), for the same reason: a repo folder is a real folder
-whose real entries must stay editable and deletable, so the view can't be a volume over it.
+The same split as the git portal (`crates/cmdr-drives/src/git/DETAILS.md`), for the same reason: a repo folder is a real
+folder whose real entries must stay editable and deletable, so the view can't be a volume over it.
 
 - **The route.** `VolumeManager::resolve` sends `<repo>/Browse snapshots` and everything below it to a
   `cmdr_restic::ResticVolume` once the hub confirms `<repo>` is a repo
@@ -31,12 +32,12 @@ The view answers `can_watch_listings` false (its paths are on no disk), so the l
 view's root when a file there appears or goes (#626). restic writes a backup's snapshot file last, after its packs and
 index files, so by the time the folder shows, everything it names is on the parent.
 
-- **Arming follows the listing**, the git portal's shape (`file_system/git/DETAILS.md` § "Who arms the repo watcher"):
-  the observer takes a hold on `(volume id, repo folder)` when a listing of `<repo>/Browse snapshots` opens and gives it
-  back on close; the last hold drops the watch. Only the root arms (`repo_a_listing_watches`: a routed view's path, the
-  repo the hub's memo confirmed, zero I/O): a snapshot's tree never changes. A locked repo's root never lands in the
-  listing cache, so it arms only once the unlock re-lists it. The stream arms on the blocking pool and is kept only if
-  the same watch (its `epoch`) is still there, so a pane leaving mid-arm leaks nothing.
+- **Arming follows the listing**, the git portal's shape (`crates/cmdr-drives/src/git/DETAILS.md` § "Who arms the repo
+  watcher"): the observer takes a hold on `(volume id, repo folder)` when a listing of `<repo>/Browse snapshots` opens
+  and gives it back on close; the last hold drops the watch. Only the root arms (`repo_a_listing_watches`: a routed
+  view's path, the repo the hub's memo confirmed, zero I/O): a snapshot's tree never changes. A locked repo's root never
+  lands in the listing cache, so it arms only once the unlock re-lists it. The stream arms on the blocking pool and is
+  kept only if the same watch (its `epoch`) is still there, so a pane leaving mid-arm leaks nothing.
 - **Which parents update live** (verified in code, 2026-10-21):
   - The local disk, and an OS-mounted share, through a `notify` stream of ours on `<repo>/snapshots` (non-recursive, 300
     ms debounce, reads neither asked for nor counted, so our own read of the new file can't loop on Linux). On an

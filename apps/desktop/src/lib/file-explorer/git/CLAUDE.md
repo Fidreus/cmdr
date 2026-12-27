@@ -6,7 +6,7 @@ Frontend git browser: the per-pane breadcrumb chip (`RepoChip.svelte`), the opti
 directly. Settings UI lives in `settings/sections/GitSection.svelte`.
 
 Backend counterpart: `crates/cmdr-git/CLAUDE.md` for repo discovery, the portal volume, the per-repo watcher, and git
-error CLASSIFICATION; `apps/desktop/src-tauri/src/file_system/git/CLAUDE.md` for the app's two seams and the toggle.
+error CLASSIFICATION; `crates/cmdr-drives/src/git/CLAUDE.md` for the app's two seams and the toggle.
 
 ## File map
 

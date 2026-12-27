@@ -1,15 +1,35 @@
-# Volume lifecycle details
+# cmdr-drives details
 
-Pull-tier docs for `volume_lifecycle/`. Must-knows live in `CLAUDE.md`. Which volumes there are:
-`crates/cmdr-volumes/src/discovery/DETAILS.md`; the trait and mount registration: `file_system/volume/DETAILS.md`; the
-registry and its mount roots: `crates/cmdr-volumes/src/registry/DETAILS.md`.
+`CLAUDE.md` has the must-knows. Which volumes there are: `crates/cmdr-volumes/src/discovery/DETAILS.md`; the trait:
+`crates/cmdr-fs/src/volume/mod.rs`; the registry and its mount roots: `crates/cmdr-volumes/src/registry/DETAILS.md`. The
+listing watches, the git browser, and the restic browser have docs beside them (`src/watcher/`, `src/git/`,
+`src/restic/`).
 
-## Why a module of its own
+## What the app hands in
+
+Two values, both answered in `apps/desktop/src-tauri/src/host_wiring/drives.rs` and kept in `drives_host.rs`:
+
+- **`FromApp`** (`src/from_app.rs`), for ejecting, the gate, and the mounts. `index_door::connect` turns it into the one
+  `Drives`: the answers plus the gate. ❗ One per app, since a second gate would let an index start on a drive that's
+  leaving. A watcher, an OS callback, or a background thread holds a clone.
+- **`ListingSide`** (`src/listing_side.rs`), for what follows the open listings: `ListingWatches`, `GitBrowser`, and
+  `ResticBrowser`. Asked per call, ❌ never kept: the listing engine is built over their observers, so it exists only
+  after them. They're wired before the volume routes, which ask two of them.
+
+- **Background work goes to the volume host's runtime**, the app's own: most callers are OS threads with no reactor. The
+  holder scan's thread enters it, since a GVFS share is asked about over D-Bus.
+- **An error that can raise an error report goes through `report_error!`** (`src/report.rs`), which the app answers with
+  its own `log_error!`.
+- **What tests get**: `testing::OwnDrives` has a registry, a gate, and a record of its own.
+  `testing::{listings, watches, git, restic, registry}` are one world per process, so register under an id no other test
+  uses. A build with the `testing` feature scripts every OS stream, for the app's tests too. What needs the write
+  engine, a phone, or a live share is in the app's `drive_cells/`.
+
+## Why a crate of its own
 
 Letting go of a volume means telling its index, its listing watches, its sessions, and the volume list. So eject, the
-drive-release gate, the unmount approver, and the mount watchers use `volumes`, `file_system`, and `cmdr-network`.
-Neither of the first two may name this module back: that would tie them into one circle again (`module-pairs`). The
-crate can't.
+drive-release gate, the unmount approver, and the mount watchers sit above `cmdr-volumes` and `cmdr-network`, which
+can't name them back.
 
 - **A server's Disconnect lives here too** (`eject::unmount_host_shares`), since its answer names what stayed with an
   `EjectError`. `cmdr_network::os_mount` keeps what the OS does about it.
@@ -23,9 +43,8 @@ notification. `lifecycle.rs` holds what each event means (registration, index st
 `volume-mounted` / `volume-unmounted` events), including the rename handler, which falls back to unmount + mount. The
 dependency runs one way, observer to handlers.
 
-- `APP_HANDLE: OnceLock<AppHandle>` (`lifecycle.rs`): app handle the handlers emit through. `start_volume_watcher` sets
-  it via `set_app_handle`, and a second set failing is the idempotency gate.
-- `OBSERVER_INSTALLED: OnceLock<()>` (`watcher.rs`): idempotency gate for the observer install.
+- `OBSERVER_INSTALLED: OnceLock<()>` (`watcher.rs`): what makes `start_volume_watcher` idempotent. Each block holds the
+  `Drives` its handler takes.
 
 The observer `RcBlock` closures aren't kept in our own static; `addObserverForName:object:queue:usingBlock:` retains the
 block for the lifetime of the registration, and we never remove the observer. Same pattern as
@@ -301,7 +320,7 @@ calls warns on every OS, because its pin isn't a use (`docs/guides/platform-seam
   - `DBT_DEVICEQUERYREMOVE`, or a volume lock (`DBT_CUSTOMEVENT` `GUID_IO_VOLUME_LOCK`: format, `chkdsk /f`): the window
     waits (8 s at most) while the worker closes its handle, marks an unmount pending at the drive-release gate, stops
     the index (`stop_removable_volume`, 6 s), and holds every listing watch on the drive
-    (`file_system::watcher::release::hold_drive`: nothing under it re-arms, a Cmdr write's quiet timer included); then
+    (`cmdr_drives::watcher::release::hold_drive`: nothing under it re-arms, a Cmdr write's quiet timer included); then
     it answers `TRUE`. A handle still open past the wait makes Windows refuse the removal honestly ("in use").
   - **Decision/Why: one let-go per drive at a time.** A removal can bring a query AND a lock, and a refusal can bring a
     `DBT_DEVICEQUERYREMOVEFAILED` AND a `GUID_IO_VOLUME_UNLOCK`. A second let-go only notes the lock, and a take-back
@@ -988,13 +1007,13 @@ full incident writeup and the ordering guarantee.
 
 `drive_release/` is the one door for every app-side index stop of a removable drive Cmdr decides on, and every app-side
 start of a non-root index. Stops: the eject's pre-stop (`stop_index_blocking`), the DiskArbitration unmount approver's
-ask (`volume_lifecycle/platform/macos/unmount_approver/`, which also sets the unmount-pending flag and resumes what it
-stopped), and the `WillUnmount` / `DidUnmount` hooks (`volume_lifecycle/platform/lifecycle.rs`; BOTH stand down while
-the approver is installed, and stand in only for one that couldn't). Starts: `enable_drive_index` and
+ask (`crates/cmdr-drives/src/platform/macos/unmount_approver/`, which also sets the unmount-pending flag and resumes
+what it stopped), and the `WillUnmount` / `DidUnmount` hooks (`crates/cmdr-drives/src/platform/lifecycle.rs`; BOTH stand
+down while the approver is installed, and stand in only for one that couldn't). Starts: `enable_drive_index` and
 `rescan_drive_index` (IPC and MCP), the master switch's resume loop in `set_indexing_enabled`, a search's
 `Index::read_ground` (`search/ground/plan.rs`), and a renamed drive's restart (`Index::follow_volume_move`,
-`volume_lifecycle/platform/lifecycle.rs`). The user's `disable_drive_index` goes through it too. The boot disk's launch
-and FDA starts stay outside, and the gate passes `root` straight through: it never unmounts.
+`crates/cmdr-drives/src/platform/lifecycle.rs`). The user's `disable_drive_index` goes through it too. The boot disk's
+launch and FDA starts stay outside, and the gate passes `root` straight through: it never unmounts.
 
 **Why one door.** A `LocalExternal` start has no index instance and no `VolumeHold` through its classification probe (up
 to 2 s) and store open, and `Index::start_volume` returns only after `resume_or_scan` and `start_pending_phases`. A stop
@@ -1031,9 +1050,9 @@ release's `LateStop`), a pending-resume flag, and an unmount-pending flag.
   other owner is ejecting it), and intent. The record is consumed either way, so a later idle never re-runs a start (a
   stopped first scan would get `force_scan`). The start runs on the Tauri runtime holding the ticket. The macOS unmount
   approver is the one owner that resumes through the gate and the one caller of `set_unmount_pending` /
-  `clear_unmount_pending` (`volume_lifecycle/platform/macos/unmount_approver/callbacks.rs`), which is why `resume.rs`
-  carries a `dead_code` expectation naming that platform. The eject's own flight resumes through `FlightResume`
-  (`eject/disk_flight.rs`).
+  `clear_unmount_pending` (`crates/cmdr-drives/src/platform/macos/unmount_approver/callbacks.rs`), which is why
+  `resume.rs` carries a `dead_code` expectation naming that platform. The eject's own flight resumes through
+  `FlightResume` (`eject/disk_flight.rs`).
 
 **Lock order.** The gate reads `eject::is_ejecting` under its own lock, and an eject flight's `Landing` wakes the gate
 only after dropping `IN_FLIGHT`. ❌ Never take the gate's lock while holding `IN_FLIGHT`.
@@ -1066,24 +1085,22 @@ and they carry the volume URL directly in `userInfo[NSWorkspaceVolumeURLKey]` (n
 would work too but needs a CFRunLoop scheduled separately from Tokio; `NSWorkspace` rides on the AppKit runloop Tauri
 already runs.
 
-**Decision**: Use `OnceLock` for `APP_HANDLE` and `OBSERVER_INSTALLED`. **Why**: `start_volume_watcher` must be
-idempotent; `OnceLock::set` failing on the second call is the gate. `LazyLock` would initialize eagerly, which doesn't
-work because the `AppHandle` isn't available at static-init time.
+**Decision**: a `OnceLock<()>` per OS (`OBSERVER_INSTALLED`, `STARTED`) marks the watcher as started. **Why**:
+`start_volume_watcher` must be idempotent, and `OnceLock::set` failing on the second call is the gate.
 
 ## Gotchas
 
-**Gotcha**: The watcher registers/unregisters volumes with `VolumeManager` directly (tight coupling to
-`volume_registry::get_volume_manager()`). **Why**: A mounting volume must be immediately available for file operations.
-Emitting only a Tauri event and letting the frontend trigger registration would open a race window where ops fail
-because the volume isn't registered yet. Direct registration ensures that by the time the frontend gets
-`volume-mounted`, the volume is usable.
+**Gotcha**: The watcher registers/unregisters volumes with `VolumeManager` directly (`FromApp::network`'s registry).
+**Why**: A mounting volume must be immediately available for file operations. Emitting only a Tauri event and letting
+the frontend trigger registration would open a race window where ops fail because the volume isn't registered yet.
+Direct registration ensures that by the time the frontend gets `volume-mounted`, the volume is usable.
 
 **Gotcha**: The observer block in `watcher.rs::install_observers` runs on the main thread. **Why**: With `queue: nil`,
 AppKit dispatches the block on the thread that posted the notification, and `diskarbitrationd` posts on the main thread,
 and the mount and unmount blocks run their `lifecycle.rs` handler inline. Keep both cheap: `register_mount_root` is
-microseconds, `try_upgrade_smb_mount` and `emit_volumes_changed` both `tauri::async_runtime::spawn`, and `app.emit` is
-non-blocking. Don't add blocking I/O here without moving it onto a background task. The rename block does exactly that:
-following a rename derives an id (an NSURL read) and restarts the drive's index (a drain of up to seconds), so it hands
+microseconds, `try_upgrade_smb_mount` and the app's `volumes_changed` both spawn, and its emit is non-blocking. Don't
+add blocking I/O here without moving it onto a background task. The rename block does exactly that: following a rename
+derives an id (an NSURL read) and restarts the drive's index (a drain of up to seconds), so it hands
 `handle_volume_renamed` a thread of its own (`crates/cmdr-volumes/src/registry/DETAILS.md` § "A renamed drive").
 
 **Gotcha**: `userInfo` is downcast with `Retained::cast_unchecked` to `NSDictionary<NSString, NSURL>`. **Why**: AppKit
@@ -1092,3 +1109,78 @@ those are the only keys read through the cast (the dictionary also carries local
 cast trades a runtime type check for a hard contract on Apple's side. A safer alternative (`cast::<NSDictionary>` plus a
 per-value `downcast::<NSURL>`) costs an `isKindOfClass:` call per notification. We lean on the documented contract;
 revisit if a future macOS version breaks it.
+
+## Local disk or not (`filesystem_kind.rs`)
+
+`MountFacts::is_network` (the index's walker choice, in `index_provider.rs`) and `path_is_on_network_mount` (a watch's
+`WatchCoverage`), both beside the probe in `crates/cmdr-local/src/filesystem_kind.rs`, share one predicate,
+`cmdr_fs::filesystem_kind::mount_is_local_disk`, over a single probe (`filesystem_kind::probe_mount_for_path`: `statfs`
+on macOS, `/proc/mounts` on Linux) that returns the fs type AND the mount source. A mount is local only if its source is
+a block device (`/dev/…`: disks, partitions, attached disk images) or its type is a known local disk type that needn't
+have a device source (`zfs`, `overlay`, `tmpfs`, …). Everything else is "network": shares, FUSE, cloud mounts
+(`pcloudfs`, rclone and sshfs over `macfuse`/`osxfuse`), and a mount the probe couldn't resolve.
+
+- **Decision: an allowlist of local, not a denylist of network.** Why: a miss in the allowlist walks a local disk with
+  the network walker (slower, safe), while a miss in a denylist (`pcloudfs`, a new FSKit type, FUSE-T posing as `nfs`)
+  crawls a remote tree at local-walker speed. That's what a pCloud mount did to a search scoped into it.
+- **Decision: watch coverage follows the same answer.** A FUSE or cloud mount's other writers never reach FSEvents, so
+  `ThisMachineOnly` is the true answer there too.
+- **Consequence:** a FUSE mount under `/Volumes` indexes through the network (trait) walker, never the local one.
+- ❌ **Don't trust `MNT_LOCAL`**: Xcode's `devicefs` is flagged local.
+- ❌ **Don't widen `volumes::is_network_fs_type` instead**: it also picks the volume-ID derivation, so changing it
+  re-IDs existing FUSE volumes and orphans their tabs, `lastUsedPaths`, and index DBs.
+- Evidence: exFAT, FAT, and HFS+ disk images report `exfat`, `msdos`, and `hfs` from `/dev/diskNs1` sources (verified on
+  macOS 26, `hdiutil attach -nobrowse`, 2026-09-30).
+
+## Registration covers the whole mount table
+
+**Decision**: `mount_registration::register_every_mount` registers every row of the kernel's mount table this account
+can reach at startup, browsable or not, and it is the only way a mount becomes a registered volume (the mount watcher
+and the listing's adoption path go through the same module). What the volume SWITCHER publishes stays a separate,
+stricter question that `crates/cmdr-volumes/src/discovery/platform/macos/mounts.rs` answers.
+
+**Why**: path resolution and volume registration were two different answers to "which volumes exist", and resolution's
+was bigger. `resolve_path_volume_fast` reads `statfs`, so it mints an ID for any mount; registration took
+`get_attached_volumes()`, which required a `/Volumes/` prefix. Every mount elsewhere therefore resolved to an ID nothing
+served, and the listing ended in `VolumeError::NotFound` with the pane on a dead end. Users hit it through cloud clients
+that mount into the home folder (pCloud's `~/pCloud Drive` is `pcloudfs`, a real mount, and a favorite pointing at it
+failed every time), and it was reproducible with any `mount -t hfs` outside `/Volumes`.
+
+The asymmetry is what makes the rule one-directional: registering a mount nothing resolves to costs a HashMap entry,
+while skipping one that resolution can name costs the user their folder. So the sweep never filters. It's cheap because
+registration is an insert plus the arrival listeners, and `register_if_absent` keeps every incumbent, so it can't
+downgrade an upgraded `smb2` session or rename a switcher row (discovery re-registers those with their pretty names
+right after).
+
+**The one row the sweep leaves out** is another account's own mount (a second user's cloud or FUSE drive), which this
+account can't open, so resolution has no business naming it either. The platform's `registrable_mount_roots` draws that
+line, and the mount watcher asks the same question; adoption below still covers the case where `statfs` does answer for
+a path inside one. The rule and its evidence: `crates/cmdr-volumes/src/discovery/DETAILS.md` § "Another account's
+mounts" (Linux: `crates/cmdr-volumes/src/discovery/platform/linux/DETAILS.md` § "Another account's FUSE mounts").
+
+**Adoption**, the net under the sweep: a listing whose ID nothing serves asks whether the mount under its path derives
+exactly that ID, and registers it if so (`adopt_mount_serving`). It covers the two gaps a startup sweep can't: a
+filesystem mounted while Cmdr runs that posts no `NSWorkspace` notification (FUSE and NFS-backed cloud drives don't, so
+the watcher never hears), and a tab restored before the sweep finishes (discovery runs off the main thread deliberately,
+so a resolve can beat it).
+
+❗ The ID equality check is the whole safety argument, and adoption may never be loosened past it. Asking the SAME
+funnel what the live mount is called, and requiring the answer to equal the requested ID, means adoption can only ever
+confirm what the caller already believed: it can't invent a volume, can't answer for a disconnected phone or a saved
+server (those IDs derive from no mount, so they never match and keep their `NotConnected` answer), and can't bind a path
+to a drive it isn't on. For the same reason the registration then uses the ID the probe proved rather than re-deriving
+it, which would reopen a window for a mount change to bind the path elsewhere.
+
+## The volume wiring
+
+- `index_provider.rs`: the app's `VolumeProvider`, so the index never has to import `VolumeManager`. Its
+  `ensure_direct_smb` is `cmdr_network::smb_connect_directly::connect_directly`, with every `UpgradeResult` but
+  `Success` read as a refusal. Its presence answer (`mount_identity`, `is_mounted`) reads the non-blocking mount table
+  by filesystem identity (`f_fsid` on macOS, `major:minor` from `/proc/self/mountinfo` on Linux), ❌ never by root path:
+  a rename moves a mounted drive's root while the drive stays mounted. `index_provider/real_image.rs` pins that on real
+  APFS and HFS+ images (`crates/cmdr-index/src/indexing/host/DETAILS.md` § "The volume seam"). `mount_points` hands the
+  index the same table, unfiltered (another account's mounts included), which it cuts the boot scan at. Its network
+  answer is § "Local disk or not".
+- `archive_scratch.rs`: where an archive inside an archive is unpacked (`VolumeHost::scratch`): per instance, one budget
+  across every copy (the viewer's kept-copies rule), `.cmdr-nested-*` reaped at startup.
+- `backend_settings.rs`: live per-backend knobs.

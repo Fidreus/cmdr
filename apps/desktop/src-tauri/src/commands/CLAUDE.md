@@ -43,7 +43,7 @@ themselves; the index subsystems are the reverse, since they can't carry `tauri:
   `..` in it resolves on its volume (`wire_path.rs::destination`) for every probe and start alike, never refused as a bug.
   `DETAILS.md` § "Sent paths".
 - **The create core errors on an unregistered volume; ❌ NO `std::fs` fallback** (it would carry no timeout). An
-  unregistered id means an unmount race. Unit tests use `ensure_root_volume()`, ❌ never `init_volume_manager`.
+  unregistered id means an unmount race. Unit tests use `ensure_root_volume()`, ❌ never `register_volumes`.
 - **Platform-gate at the module level in `mod.rs`, ❌ not per-function**, so an unsupported command isn't registered.
   Per-function `#[cfg]` only where behavior differs (`sync_status`).
 - **Drag locality comes from `Volume::paths_are_os_visible()`, ❌ never `supports_local_fs_access()`**, and both drag

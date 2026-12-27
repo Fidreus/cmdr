@@ -108,7 +108,7 @@ fixed: a directory replaced wholesale left its old entries in the pane forever. 
 Remove+Create on the WATCH ROOT plus one Create per new child and never a remove for the old ones, so the incremental
 classifier applied the adds and kept the vanished entries. `recreateFixtures` deletes and recreates `left/`, which is
 exactly that shape, so the pane genuinely served a union of both trees. Full mechanism and the raw event batch:
-`apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Replacing a watch root".
+`crates/cmdr-drives/src/watcher/DETAILS.md` § "Replacing a watch root".
 
 **Primitives that now work**, measured against a live app (not the harness):
 

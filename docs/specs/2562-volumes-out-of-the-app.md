@@ -41,12 +41,10 @@ edit to eject would rebuild 24,000 lines of network.
    in, answered by `host_wiring/network.rs`), the commands, the event payloads (`events/network_mapping.rs`), and
    `network_cells/` (the tests whose subject is a pane, a running operation, or a command). § "What piece 4's second
    landing taught".
-5. **The drives' life** (`volume_lifecycle` and the volume wiring, 16,365 / 13,932) into `cmdr-drives`.
-   - Needs: registry 26, broadcast 25, listings 15, index 12, host 6, write engine 3: 87 calls.
-   - Eject's Shell calls are in `cmdr-os-shell` already.
-   - Blocks it: pieces 1, 2, and 4; `log_error!` (9 uses, an app macro: return the failure and log it above); and
-     `tauri::async_runtime::spawn`, which works before a runtime runs where `tokio::spawn` panics.
-   - Hard to check: eject and the unmount approver need real disk images on a Mac, and Windows' watcher a real Windows.
+5. **The drives' life**: done, in `crates/cmdr-drives`, with the volume wiring: the watches on the open listings, the
+   git and restic browsers' rows, mount registration, the startup sweep, and the index's volume provider. The app keeps
+   `drives_host.rs` (the one instance), `host_wiring/drives.rs` (what it's handed), `events/drive_mapping.rs`, and
+   `drive_cells/`. `volume/unlock.rs` stays too: it reads a path the frontend sent. § "What piece 5 taught".
 6. **The file tools**: done, in `crates/cmdr-file-tools/`, above `crates/cmdr-os-shell/`. The app keeps the menus,
    `file_system/tool_wiring/` (events, the open panel, and the one place that names `state_recovery`), and
    `host_wiring/file_tools/` (the list handed over at launch). § "What piece 6 taught".
@@ -54,7 +52,7 @@ edit to eject would rebuild 24,000 lines of network.
 ## Measured
 
 From saving a one-line edit to a finished test, three runs each, on David's Mac (16 cores, shared with other builders,
-one-minute load in brackets), 2026-12-26:
+one-minute load in brackets), 2026-12-26, the drives a day later:
 
 - **`network`, in the app**: 39, 29, and 24 s (7 to 12).
 - **The registry, in the app**: 31, 26, and 27 s (8 to 9).
@@ -72,8 +70,13 @@ one-minute load in brackets), 2026-12-26:
 - **The file tools, in `cmdr-file-tools`**: 5.8, 6.5, and 6.3 s (8 to 9).
 - **An app test after an edit in `cmdr-file-tools`**: 52 and 43 s, with the Mac busy (35 to 43), so not to be compared.
 
+- **The drives, in the app**: 25, 23, and 23 s (17 to 26), after a first build of 217 s.
+- **The drives, in `cmdr-drives`**: 7.9, 4.7, and 4.4 s (17 to 18).
+- **An app test after an edit in `cmdr-drives`**: 30 and 21 s (12 to 15).
+
 So a crate pays off about five to eightfold for the tests that move with their code, and changes nothing for a test that
-stays in the app. The app itself is at about half the 60 s the issue names. **Next**: piece 5.
+stays in the app. The app itself is at about half the 60 s the issue names. Every piece is done. Piece 5 took the app
+crate from 339734 lines to 310291, tests and comments included.
 
 ## What piece 1 taught
 
@@ -165,6 +168,24 @@ stays in the app. The app itself is at about half the 60 s the issue names. **Ne
   give `CC`, `AR`, `windres`, and `pkg-config` stand-ins that do nothing, and run `cargo check --tests --target …`.
   About a minute per round, and no linking or running, so the real lanes still decide.
 
+## What piece 5 taught
+
+- **What an observer needs can't be handed in, only asked for.** The listing engine is built over the watches, the git
+  browser, and the restic browser, and all three ask the engine back. `ListingSide` answers per call, so the three exist
+  first. They're wired before the volume routes, the earliest step that asks a path.
+- **A gate that was a global becomes part of the value.** Two gates would let an index start on a drive that's leaving,
+  so `connect` builds the gate and the value together, and the app keeps one.
+- **OS callbacks carry a clone.** An `NSWorkspace` block, a DiskArbitration context, and a window's worker thread each
+  hold a `Drives`, where they reached for a static.
+- **A trait's news can say it didn't arrive.** The Linux and the macOS watcher log a mount's failed event under two
+  targets, so `volume_mounted` answers with why, and each watcher logs its own line.
+- **Why a volume left was the drives' own**, though it sat with the broadcast: most of the broadcast calls the map
+  counted were its notes.
+- **Lanes that pick tests by module path go empty on a move**: the disk-image lane and nextest's groups name
+  `eject::real_image::` and four more. The lane fails on zero tests, a group doesn't.
+- **A stand-in compiler for a cross-check must not be called `cc`**: on `PATH`, it also links the host's build scripts,
+  into empty files that cargo then trusts. Name it by the target's variables (`CC_x86_64_unknown_linux_gnu`).
+
 ## What will bite
 
 - **Tests**: outside `network` they still call `get_volume_manager()` and name `crate::test_support` over a hundred
@@ -173,5 +194,5 @@ stays in the app. The app itself is at about half the 60 s the issue names. **Ne
 - **Cross-platform code**: only `clippy-linux` and `clippy-windows` compile it off its own system, so both run on every
   landing, and the Windows lane before piece 5 lands.
 - **Log targets**: a line's target is its module path, and filters and past reports know the old ones. Every moved file
-  keeps its target by name (`volume_lifecycle/CLAUDE.md`).
+  keeps its target by name (`crates/cmdr-drives/CLAUDE.md`).
 - **IPC types**: `network` is full of `specta::Type` derives. `bindings.ts` must come out unchanged.

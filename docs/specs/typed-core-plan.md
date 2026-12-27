@@ -637,9 +637,9 @@ TC1 before #1993's Wave 2 goes on; TC1b before M3b; TC2a before M9a and M10a; TC
     cell keeps them agreeing.
   - A destination inside a read-only view (the `.git` portal, a restic view) refuses through the routed path, now naming
     the route's root and device: check `transfer-error-messages.ts` words it, and pin the new words. The window's restic
-    check confirmed with I/O (`file_system/restic/wiring.rs`) where `route_serving` fails closed on a folder it can't
-    decide: keep a person's answer where it was (the app's seam answer may confirm with I/O too), or pin the new
-    refusal.
+    check confirmed with I/O (`crates/cmdr-drives/src/restic/wiring.rs`) where `route_serving` fails closed on a folder
+    it can't decide: keep a person's answer where it was (the app's seam answer may confirm with I/O too), or pin the
+    new refusal.
   - `desktop-ipc-unused` and the demo's coverage (`coverage.test.ts`, `engine_command_names_test.rs`) fail until every
     trace of `move_files` goes, the `apps/desktop/src/lib/ipc/` examples included.
 - **Test plan**: step 1's cells, green through `move_between_volumes` alone after step 3, the cross-device one included;
@@ -674,8 +674,8 @@ TC1 before #1993's Wave 2 goes on; TC1b before M3b; TC2a before M9a and M10a; TC
   command), `crates/cmdr-operations/DETAILS.md` and `src/transfer/volume/DETAILS.md` (the scan preview picks its routed
   volume), `src/delete/DETAILS.md` (trash checks once), `crates/cmdr-demo/DETAILS.md` (the demo's preview routes), and
   every other doc naming `scan_preview_source_volume`, `reject_if_routed_over_a_parent`, or `local_volume_id_for_path`
-  (`file_system/volume/DETAILS.md`, `file_system/restic/DETAILS.md`, `crates/cmdr-volumes/src/discovery/DETAILS.md`,
-  `lib/file-operations/transfer/DETAILS.md` on 2026-12-19).
+  (`file_system/volume/DETAILS.md`, `crates/cmdr-drives/src/restic/DETAILS.md`,
+  `crates/cmdr-volumes/src/discovery/DETAILS.md`, `lib/file-operations/transfer/DETAILS.md` on 2026-12-19).
 - **DONE**: each named item moved into its engine start with a cell, or `commands/DETAILS.md` lists it with why it's the
   caller's.
 
