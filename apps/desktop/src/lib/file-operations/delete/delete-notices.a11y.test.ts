@@ -48,6 +48,18 @@ describe('delete notices a11y', () => {
     await audit((target) => mount(DeleteRefusal, { target, props: { text: linksText, why: 'hiddenLinks' } }))
   })
 
+  it('DeleteRefusal: folders that take no changes', async () => {
+    await audit((target) =>
+      mount(DeleteRefusal, {
+        target,
+        props: {
+          text: { title: 'Test title', message: 'Test message', suggestion: 'Test suggestion' },
+          why: 'notWritable',
+        },
+      }),
+    )
+  })
+
   it('HiddenLinksWarning with its way out', async () => {
     await audit((target) => mount(HiddenLinksWarning, { target, props: { text: linksText, onConnect: () => {} } }))
   })
@@ -63,6 +75,22 @@ describe('delete notices a11y', () => {
           trashOffInSettings: false,
           onlineOnlyExtent: null,
           supportsTrash: false,
+        },
+      }),
+    )
+  })
+
+  it('PermanentDeleteWarning on items in the trash already', async () => {
+    await audit((target) =>
+      mount(PermanentDeleteWarning, {
+        target,
+        props: {
+          isArchive: false,
+          pathCrossesSignedPackage: false,
+          alreadyInTrashCount: 2,
+          trashOffInSettings: false,
+          onlineOnlyExtent: null,
+          supportsTrash: true,
         },
       }),
     )
