@@ -102,6 +102,8 @@
         osJunkFiles?: OsJunkFiles
         /** Move only: the person was told what the move loses at the destination. */
         warnedOfLostStreams?: boolean
+        /** Move only: a Retry of a move that an agent started. */
+        firstStartedByAgent?: boolean
         /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
         spaceShortfall?: SpaceShortfall
         /** Trash only: the person's "Ask Finder to delete" (`../delete/ask-finder.ts`). */
@@ -173,6 +175,7 @@
         preKnownConflicts,
         osJunkFiles,
         warnedOfLostStreams,
+        firstStartedByAgent,
         spaceShortfall,
         askFinderToTrash,
         acceptHiddenLinks,
@@ -275,6 +278,7 @@
         preKnownConflicts,
         osJunkFiles,
         warnedOfLostStreams,
+        firstStartedByAgent,
         spaceShortfall,
         askFinderToTrash,
         acceptHiddenLinks,
