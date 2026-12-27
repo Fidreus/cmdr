@@ -133,6 +133,7 @@ test.describe('MTP clipboard paste', () => {
 
     const landed = path.join(MTP_FIXTURE_ROOT, 'internal', 'file-a.txt')
     expect(fs.readFileSync(landed)).toEqual(fs.readFileSync(source))
+    await mcpCall('refresh', {})
     await mcpAwaitItem('right', 'file-a.txt', 30)
   })
 })
