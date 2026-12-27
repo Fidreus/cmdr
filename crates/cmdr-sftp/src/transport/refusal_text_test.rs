@@ -74,7 +74,7 @@ async fn only_a_refusals_unreadable_bytes_change_wherever_the_stream_is_cut() {
     for most in 1..=sent.len() {
         for buffer in [1, 7, 4096] {
             let read = read_through(sent.clone(), most, buffer).await;
-            assert!(read == expected, "cut every {most} bytes, read {buffer} at a time");
+            assert!(read == expected, "cut at every {most}, read by {buffer}");
         }
     }
 }
