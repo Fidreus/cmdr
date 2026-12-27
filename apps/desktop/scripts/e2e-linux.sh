@@ -679,6 +679,7 @@ else
         -e CI=true \
         -e "E2E_REPEAT_EACH=${REPEAT_EACH:-}" \
         -e "E2E_SHARD=${SHARD:-}" \
+        -e "E2E_STACK_DUMP_AFTER_SECS=${E2E_STACK_DUMP_AFTER_SECS:-}" \
         -e PWTEST_SHARD_WEIGHTS \
         -e "E2E_GREP=${GREP_FILTER:-}" \
         -e "CMDR_E2E_JSON_REPORT=$CONTAINER_E2E_JSON_REPORT" \
