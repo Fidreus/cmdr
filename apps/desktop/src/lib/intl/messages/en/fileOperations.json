@@ -198,7 +198,9 @@
     "description": "Warning at the top of the delete dialog when the user presses the delete key while looking into the trash folder itself. There's nowhere further to move the items, so the dialog offers to delete them permanently. macOS only.",
     "placeholders": {
       "count": "how many items are selected, for the plural"
-    }
+    },
+    "screenshot": "delete-confirm.png",
+    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
   },
   "fileOperations.delete.deleteOthers": "{count, plural, one {Delete the other item} other {Delete the other {countText}}}",
   "@fileOperations.delete.deleteOthers": {
@@ -206,7 +208,9 @@
     "placeholders": {
       "count": "how many items the button deletes, for the plural",
       "countText": "the same number, formatted"
-    }
+    },
+    "screenshot": "delete-confirm.png",
+    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
   },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Delete permanently} other {Delete}}",
   "@fileOperations.delete.confirmDelete": {

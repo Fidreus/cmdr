@@ -2980,28 +2980,36 @@
     "description": "Shown on a Mac when folders couldn't go to the trash because another user account owns them (often the system administrator, after an installer put them there) and Cmdr isn't allowed to change them. # is the number of folders.",
     "placeholders": {
       "count": "how many folders this is about"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# folder is read-only, so it stayed where it was.} other {# folders are read-only, so they stayed where they were.}}",
   "@errors.write.trashRefused.message.folderReadOnly": {
     "description": "Shown on a Mac when folders of the user's own couldn't go to the trash because write access to them is turned off. # is the number of folders.",
     "placeholders": {
       "count": "how many folders this is about"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# item is protected from being deleted, so it stayed where it was.} other {# items are protected from being deleted, so they stayed where they were.}}",
   "@errors.write.trashRefused.message.protectedFromDeletion": {
     "description": "Shown on a Mac when items couldn't go to the trash because they carry a rule that nobody may delete them. macOS puts it on its own standard folders. # is the number of items.",
     "placeholders": {
       "count": "how many items this is about"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# item is already in the trash.} other {# items are already in the trash.}}",
   "@errors.write.trashRefused.message.alreadyInTrash": {
     "description": "Shown on a Mac when a move to the trash named items that are in the trash already, so nothing happened to them. # is the number of items.",
     "placeholders": {
       "count": "how many items this is about"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {The Recycle Bin on this drive doesn’t let Cmdr put anything in it, so # item stayed where it was.} other {The Recycle Bin on this drive doesn’t let Cmdr put anything in it, so # items stayed where they were.}}} other {{count, plural, one {The trash on this drive doesn’t let Cmdr put anything in it, so # item stayed where it was.} other {The trash on this drive doesn’t let Cmdr put anything in it, so # items stayed where they were.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
@@ -3087,26 +3095,36 @@
   },
   "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder can still move such a folder, after asking for an administrator’s password.",
   "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
-    "description": "The way out under errors.write.trashRefused.message.folderOwnedByAnotherUser. Plain text, macOS only. “Such a folder” is any folder that belongs to another user."
+    "description": "The way out under errors.write.trashRefused.message.folderOwnedByAnotherUser. Plain text, macOS only. “Such a folder” is any folder that belongs to another user.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.suggestion.folderReadOnly": "Turn on write access in Finder’s Get Info, then try again.",
   "@errors.write.trashRefused.suggestion.folderReadOnly": {
-    "description": "The way out under errors.write.trashRefused.message.folderReadOnly. Plain text, macOS only. “Get Info” is Finder's window with the folder's permissions, so use macOS's own name for it. The same words as the macOS branch of errors.write.foldersNotWritable.suggestion.readOnly."
+    "description": "The way out under errors.write.trashRefused.message.folderReadOnly. Plain text, macOS only. “Get Info” is Finder's window with the folder's permissions, so use macOS's own name for it. The same words as the macOS branch of errors.write.foldersNotWritable.suggestion.readOnly.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS protects some of its own folders this way, like Documents and Public’s Drop Box. It’s best to leave them where they are.",
   "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
-    "description": "Advice under errors.write.trashRefused.message.protectedFromDeletion. Plain text, macOS only. Documents, Public, and Drop Box are standard folders in a Mac user's home folder: use the names Finder shows in your language."
+    "description": "Advice under errors.write.trashRefused.message.protectedFromDeletion. Plain text, macOS only. Documents, Public, and Drop Box are standard folders in a Mac user's home folder: use the names Finder shows in your language.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "To get rid of them for good, delete them permanently with {deletePermanentlyKey}.",
   "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
     "description": "The way out under errors.write.trashRefused.message.alreadyInTrash. Plain text, macOS only. When no key runs Delete permanently, errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey shows instead.",
     "placeholders": {
       "deletePermanentlyKey": "the key that runs Cmdr’s Delete permanently command right now, e.g. \"⇧F8\"; the user can rebind it. A key glyph or key name, never a word."
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "To get rid of them for good, use the Delete permanently command.",
   "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
-    "description": "The keyless sibling of errors.write.trashRefused.suggestion.alreadyInTrashWithKey. “Delete permanently” is the command’s name in the File menu: use your language’s text of it."
+    "description": "The keyless sibling of errors.write.trashRefused.suggestion.alreadyInTrashWithKey. “Delete permanently” is the command’s name in the File menu: use your language’s text of it.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {This can happen when the trash folder’s permissions change, for example after moving to a new Mac. To fix it, make your user account the owner of the trash folder again, with read and write access. On your startup disk, that’s the hidden .Trash folder in your home folder. You can still delete the items permanently with {deletePermanentlyKey}.} windows {This can happen when the Recycle Bin’s permissions change, for example after moving to a new PC. You can still delete the items permanently with {deletePermanentlyKey}.} other {This can happen when the trash folder’s permissions change, for example after moving to a new computer. To fix it, make your user account the owner of the trash folder again, with read and write access. You can still delete the items permanently with {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -3859,7 +3877,9 @@
     "description": "Title of the delete dialog (and of the error dialog) when a permanent delete of ONE selected item can't start, because it is, or holds, a folder Cmdr isn't allowed to change. Nothing was deleted. Plain text.",
     "placeholders": {
       "name": "the name of the selected item, inserted verbatim"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.foldersNotWritable.title.some": "Can’t delete {blockedText} of {totalText} items",
   "@errors.write.foldersNotWritable.title.some": {
@@ -3867,47 +3887,63 @@
     "placeholders": {
       "blockedText": "how many selected items can’t be deleted, a formatted number of 1 or more",
       "totalText": "how many items are selected, a formatted number of 2 or more"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name}, or a folder inside it, belongs to another user, so Cmdr can’t delete all of it.",
   "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
     "description": "Why a permanent delete of the one selected item doesn't start. The item itself or some folder within it is owned by another user account of the computer (often the system administrator, after an installer put it there), so only part of it could be deleted, and Cmdr won't leave it half deleted. The suggestion errors.write.foldersNotWritable.suggestion.ownedByAnotherUser follows.",
     "placeholders": {
       "name": "the name of the selected item, inserted verbatim"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.foldersNotWritable.message.readOnlyOne": "{name}, or a folder inside it, is read-only, so Cmdr can’t delete all of it.",
   "@errors.write.foldersNotWritable.message.readOnlyOne": {
     "description": "Why a permanent delete of the one selected item doesn't start. The item itself or some folder within it belongs to the user but has write access turned off, so only part of it could be deleted. The suggestion errors.write.foldersNotWritable.suggestion.readOnly follows.",
     "placeholders": {
       "name": "the name of the selected item, inserted verbatim"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# item belongs to another user, or holds a folder that does.} other {# items belong to another user, or hold a folder that does.}}",
   "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
     "description": "Why some of several selected items can't be deleted: each belongs to another user account of the computer, or has a folder inside that does. errors.write.foldersNotWritable.message.readOnlySome can follow it as a sentence of its own, about other items.",
     "placeholders": {
       "count": "how many of the selected items this is about"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# item is read-only, or holds a folder that is.} other {# items are read-only, or hold a folder that is.}}",
   "@errors.write.foldersNotWritable.message.readOnlySome": {
     "description": "Why some of several selected items can't be deleted: each is a folder with write access turned off, or has such a folder inside. Can follow errors.write.foldersNotWritable.message.ownedByAnotherUserSome, about other items.",
     "placeholders": {
       "count": "how many of the selected items this is about"
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.foldersNotWritable.message.nothingDeleted": "Nothing was deleted.",
   "@errors.write.foldersNotWritable.message.nothingDeleted": {
-    "description": "Last sentence of the explanation in the error dialog, after the reason: a permanent delete was refused before it removed anything. A whole sentence of its own."
+    "description": "Last sentence of the explanation in the error dialog, after the reason: a permanent delete was refused before it removed anything. A whole sentence of its own.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder can delete everything after asking for an administrator’s password.} windows {An administrator can delete everything. Ask whoever manages this PC.} other {An administrator can delete everything, for example with sudo in a terminal.}}",
   "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
-    "description": "The way out under errors.write.foldersNotWritable.message.ownedByAnotherUserOne or …Some. Plain text. “Everything” is the selected items with all they hold. On macOS a “Show in Finder” button sits below. sudo is a command and stays as it is. Word it like errors.write.trashRefused.suggestion.ownedByAnotherUser."
+    "description": "The way out under errors.write.foldersNotWritable.message.ownedByAnotherUserOne or …Some. Plain text. “Everything” is the selected items with all they hold. On macOS a “Show in Finder” button sits below. sudo is a command and stays as it is. Word it like errors.write.trashRefused.suggestion.ownedByAnotherUser.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Turn on write access in Finder’s Get Info, then try again.} windows {Turn on write access in the folder’s Properties, then try again.} other {Turn on write access, then try again.}}",
   "@errors.write.foldersNotWritable.suggestion.readOnly": {
-    "description": "The way out under errors.write.foldersNotWritable.message.readOnlyOne or …Some. Plain text. macOS: “Get Info” is Finder's window with the item's permissions, so use macOS's own name for it. Windows: “Properties” is File Explorer's window."
+    "description": "The way out under errors.write.foldersNotWritable.message.readOnlyOne or …Some. Plain text. macOS: “Get Info” is Finder's window with the item's permissions, so use macOS's own name for it. Windows: “Properties” is File Explorer's window.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.mountedVolumeInside.title": "A mounted drive is in the way",
   "errors.write.mountedVolumeInside.message.delete": "A drive or server is mounted at {mountPoint}, and deleting there would erase everything on it. Cmdr stopped before deleting anything.",

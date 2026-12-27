@@ -19,8 +19,8 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4997 / 7694 keys have a screenshot (65%):** 2413 direct (31%), 2309 representative (30%), and 275 not shown
-(4%). 2455 remain uncoupled, and 242 are native surfaces a webview capture cannot reach.
+**Total: 5017 / 7715 keys have a screenshot (65%):** 2413 direct (31%), 2329 representative (30%), and 275 not shown
+(4%). 2456 remain uncoupled, and 242 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
@@ -30,16 +30,16 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | ai              |      1 |            179 |         0 |         0 |      0 |   180 |  100% |
 | askCmdr         |    176 |            369 |         7 |        60 |      0 |   612 |   90% |
 | commandPalette  |      3 |              2 |         0 |         2 |      0 |     7 |   71% |
-| commands        |    269 |              5 |        32 |       110 |      0 |   416 |   74% |
+| commands        |    269 |              5 |        32 |       111 |      0 |   417 |   73% |
 | common          |      8 |              1 |         1 |         9 |      0 |    19 |   53% |
 | compare         |      0 |              0 |         0 |        63 |      0 |    63 |    0% |
 | crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
 | downloads       |      7 |              6 |         2 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    234 |            639 |         0 |         0 |      0 |   873 |  100% |
+| errors          |    234 |            657 |         0 |         0 |      0 |   891 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
 | fileExplorer    |    189 |             71 |        12 |       477 |      0 |   749 |   36% |
-| fileOperations  |    182 |            142 |        10 |       236 |      0 |   570 |   59% |
+| fileOperations  |    182 |            144 |        10 |       236 |      0 |   572 |   59% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     39 |             13 |         0 |        17 |      0 |    69 |   75% |
 | licensing       |     53 |             36 |         1 |        28 |      0 |   118 |   76% |
