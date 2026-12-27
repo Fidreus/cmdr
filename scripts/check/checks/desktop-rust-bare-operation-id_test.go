@@ -39,6 +39,7 @@ func TestBareOperationID_FlagsAnIDDeclaredAsText(t *testing.T) {
 		"volume_vec":    "struct S {\n    volume_ids: Vec<String>,\n}\n",
 		"volume_set":    "fn f(volume_ids: &HashSet<String>) {}\n",
 		"volume_into":   "fn f(volume_id: impl Into<String>) {}\n",
+		"os_or_test":    "#[cfg(any(test, target_os = \"macos\"))]\nfn f(volume_id: &str) {}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := runBareOperationIDOn(t, map[string]string{"x.rs": body})

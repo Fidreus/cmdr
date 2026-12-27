@@ -65,6 +65,11 @@ func bareIDSites(relPath, source string) []appPathStdBridgeSite {
 	}
 	exempt := findRustTestRegions(masked)
 	for _, gate := range testingFeatureGate.FindAllStringIndex(masked, -1) {
+		// `any(test, target_os = "macos")` compiles into the app: only the feature's name makes a gate a
+		// test kit's, and the mask blanked it, so it's read off the source.
+		if !strings.Contains(source[gate[0]:gate[1]], `feature = "testing"`) {
+			continue
+		}
 		exempt = append(exempt, [2]int{gate[0], endOfRustItem(masked, gate[1])})
 	}
 	for _, attr := range wireItemAttribute.FindAllStringIndex(masked, -1) {
