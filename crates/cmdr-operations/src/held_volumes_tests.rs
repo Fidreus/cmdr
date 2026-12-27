@@ -208,6 +208,51 @@ async fn a_volume_is_held_to_its_place_from_the_queue_until_the_operation_settle
     assert_eq!(queue.names().await, ["b.txt"], "and only once it's done");
 }
 
+/// Something that still works on a canceled operation keeps its state, and must not keep the
+/// share's pane disconnected with it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn canceling_a_queued_operation_lets_go_of_the_place_at_once() {
+    let mut queue = Queue::on(TestOperations::new()).await;
+    queue.occupy();
+    let started = queue
+        .engine
+        .delete_files_start(
+            queue.events(),
+            app_paths_of(["/dir/a.txt"]),
+            WriteOperationConfig::default(),
+            Some(test_volume_id(SHARE)),
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("it queues");
+    let id = OperationId::from_wire(&started.operation_id);
+    let state = queue.engine.registry().get(&id).expect("it's registered");
+    assert_eq!(queue.files.live_same_place_holds(), 1);
+    assert!(queue.engine.manager().cancel_if_queued(&id));
+    assert_eq!(queue.files.live_same_place_holds(), 0);
+    drop(state);
+}
+
+/// A share opened again meanwhile is another instance, and an undo looks it up for every item.
+#[test]
+fn a_volume_found_part_way_is_held_once_and_never_after_the_end() {
+    let held = super::HeldVolumes::default();
+    let (noted, found) = (
+        Arc::new(InMemoryVolume::new("docs")),
+        Arc::new(InMemoryVolume::new("docs")),
+    );
+    held.note(vec![(test_volume_id(SHARE), Arc::clone(&noted) as Arc<dyn Volume>)]);
+    let found_volume = Arc::clone(&found) as Arc<dyn Volume>;
+    for _ in 0..2 {
+        held.hold_to_its_place(&found_volume);
+    }
+    assert_eq!((noted.live_same_place_holds(), found.live_same_place_holds()), (1, 1));
+    held.let_go_of_places();
+    held.hold_to_its_place(&found_volume);
+    assert_eq!((noted.live_same_place_holds(), found.live_same_place_holds()), (0, 0));
+}
+
 /// A queue can stand for hours, and a drive that leaves meanwhile isn't its to keep alive.
 #[test]
 fn a_volume_nobody_can_switch_off_is_not_held() {

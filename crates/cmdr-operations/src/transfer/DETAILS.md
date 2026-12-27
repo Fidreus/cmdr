@@ -2852,8 +2852,11 @@ with no session to lose (a local disk, an OS-mounted share, MTP) answers `None` 
 - **Back means the same place.** An operation holds every volume it names to the place it is (`Volume::hold_same_place`,
   `held_volumes.rs`), from its registration, the queue included, until it settles. A backend that can tell (SMB:
   `crates/cmdr-smb/DETAILS.md` § "Is it still the same share?") refuses a reconnect that isn't provably there, as one
-  more failed attempt, so the wait goes on and tries again. ❗ `free_and_remove` drops the holds, ❌ not the operation
-  state's `Drop`, which cleanup can put off.
+  more failed attempt, so the wait goes on and tries again. ❗ The registry's `forget` drops the holds, ❌ not the
+  operation state's `Drop`, which cleanup can put off. A volume an operation looks up by id once it runs
+  (`WriteOperationState::volume`, an undo's lookup) is held from then on. ❗ Residual: a share somebody opened again by
+  hand is another instance, and what it leads to isn't compared for such a lookup. An undo looks up per item, so one
+  that puts files back on a share could carry on into its empty folder.
 - **Cancelable at once.** Every await races `stop_work`, a reconnect attempt included; a cancel during the wait is
   reported as the cancel it is. A sibling's failure ends the wait the same way (the failure drain), and once the work
   has stopped a transport fault starts no wait at all and reads as the stop (`Cancelled`): a call the share cut off

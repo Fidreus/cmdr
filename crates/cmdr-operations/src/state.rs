@@ -405,9 +405,12 @@ impl WriteOperationState {
     /// operation started on off since. Then it's that one, whose every call answers so,
     /// ❌ never the OS mount that took its place (`held_volumes.rs`).
     pub(crate) fn volume(&self, volume_id: &VolumeId) -> Option<Arc<dyn cmdr_fs::volume::Volume>> {
-        self.held_volumes
+        let volume = self
+            .held_volumes
             .switched_off(volume_id)
-            .or_else(|| self.scope.host().volumes().get(volume_id))
+            .or_else(|| self.scope.host().volumes().get(volume_id))?;
+        self.held_volumes.hold_to_its_place(&volume);
+        Some(volume)
     }
 
     /// A fresh state for a new operation that reaches its engine through

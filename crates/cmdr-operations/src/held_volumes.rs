@@ -14,9 +14,10 @@
 //! fails with the reason, so the operation ends there and says why.
 //!
 //! It also asks each of them to stay the place it is until the operation settles
-//! ([`Volume::hold_same_place`]), so no reconnect in between leads it somewhere else.
+//! ([`Volume::hold_same_place`]), so no reconnect in between leads it somewhere else. One it
+//! looks up part-way is asked as it's found.
 
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{ConnectionState, TransferHold, Volume, VolumeId};
@@ -27,7 +28,16 @@ use cmdr_fs::volume::{ConnectionState, TransferHold, Volume, VolumeId};
 #[derive(Default)]
 pub(crate) struct HeldVolumes {
     switchable: OnceLock<Vec<(VolumeId, Arc<dyn Volume>)>>,
-    same_places: Mutex<Vec<TransferHold>>,
+    same_places: Mutex<SamePlaces>,
+}
+
+// DEFAULT-OK: nothing held yet, and the operation is still on.
+#[derive(Default)]
+struct SamePlaces {
+    /// Each volume once, however often an undo looks it up.
+    held: Vec<(Weak<dyn Volume>, TransferHold)>,
+    /// The operation settled, and what cleans up after it holds nothing.
+    let_go: bool,
 }
 
 impl HeldVolumes {
@@ -37,18 +47,37 @@ impl HeldVolumes {
     /// wait for hours behind others, and a drive or a phone that left meanwhile isn't its to
     /// keep alive.
     pub(crate) fn note(&self, volumes: Vec<(VolumeId, Arc<dyn Volume>)>) {
-        *self.same_places.lock_ignore_poison() = volumes
-            .iter()
-            .filter_map(|(_, volume)| volume.hold_same_place())
-            .collect();
+        for (_, volume) in &volumes {
+            self.hold_to_its_place(volume);
+        }
         let switchable = volumes.into_iter().filter(|(_, volume)| volume.off_switch().is_some());
         let _ = self.switchable.set(switchable.collect());
+    }
+
+    /// Asks `volume` to stay the place it is until the operation settles. ❗ Also for one found
+    /// part-way: a share opened again since, or whose direct connection came up only once the
+    /// operation ran, is another instance than the one noted.
+    pub(crate) fn hold_to_its_place(&self, volume: &Arc<dyn Volume>) {
+        let mut places = self.same_places.lock_ignore_poison();
+        let held = |(held, _): &(Weak<dyn Volume>, TransferHold)| std::ptr::addr_eq(held.as_ptr(), Arc::as_ptr(volume));
+        if places.let_go || places.held.iter().any(held) {
+            return;
+        }
+        if let Some(hold) = volume.hold_same_place() {
+            places.held.push((Arc::downgrade(volume), hold));
+        }
     }
 
     /// The operation settled, so where its volumes reconnect to is nothing to it any more. ❗ Not
     /// left to the drop: what cleans up after an operation can keep its state for long.
     pub(crate) fn let_go_of_places(&self) {
-        self.same_places.lock_ignore_poison().clear();
+        let held = {
+            let mut places = self.same_places.lock_ignore_poison();
+            places.let_go = true;
+            std::mem::take(&mut places.held)
+        };
+        // Outside the lock: a volume may act on being let go of.
+        drop(held);
     }
 
     /// The volume noted under `volume_id`, if a person has switched it off since.

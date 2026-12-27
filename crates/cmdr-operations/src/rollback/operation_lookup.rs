@@ -26,7 +26,11 @@ impl VolumeLookup for OperationLookup<'_> {
     ) -> Pin<Box<dyn Future<Output = Option<Arc<dyn Volume>>> + Send + 'a>> {
         match self.0.held_volumes.switched_off(volume_id) {
             Some(volume) => Box::pin(async move { Some(volume) }),
-            None => self.0.scope().host().volumes().serving(volume_id, path),
+            None => Box::pin(async move {
+                let volume = self.0.scope().host().volumes().serving(volume_id, path).await?;
+                self.0.held_volumes.hold_to_its_place(&volume);
+                Some(volume)
+            }),
         }
     }
 

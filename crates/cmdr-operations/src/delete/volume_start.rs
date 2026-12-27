@@ -215,7 +215,10 @@ async fn run_volume_delete(
         // connection may have gone since its start (`share_links.rs`). ❗ The very volume that was
         // asked, ❌ never whichever serves the id a moment later.
         None => match crate::share_links::way_into(host, volume_id, &sources, config.accept_hidden_links).await {
-            Ok(WayIn::Direct { volume, .. }) => Some(volume),
+            Ok(WayIn::Direct { volume, .. }) => {
+                state.held_volumes.hold_to_its_place(&volume);
+                Some(volume)
+            }
             Ok(WayIn::AsAsked) => state.volume(volume_id),
             Err(refusal) => {
                 events.emit_error(WriteErrorEvent::new(op_id, WriteOperationType::Delete, refusal));

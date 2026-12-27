@@ -61,11 +61,13 @@ impl WriteOperationRegistry {
     /// ❌ Every removal goes through here. Removing the entry alone would leave a
     /// wedged operation's staged temps hidden forever (a task the driver
     /// abandoned still holds an `Arc` to the state, so the map entry going away
-    /// doesn't drop it): `WriteOperationState::end_liveness`.
+    /// doesn't drop it): `WriteOperationState::end_liveness`. The same goes for the shares it
+    /// holds to their place, whose panes would stay disconnected.
     pub(crate) fn forget(&self, operation_id: &OperationId) {
         let removed = self.entries.write_ignore_poison().remove(operation_id);
         if let Some(state) = removed {
             state.end_liveness();
+            state.held_volumes.let_go_of_places();
         }
     }
 
