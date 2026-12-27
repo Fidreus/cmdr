@@ -192,3 +192,20 @@ fn a_dial_outlives_the_runtime_of_the_caller_that_started_it() {
         !flights.state.lock_ignore_poison().flights.contains_key("nas")
     }));
 }
+
+/// A dial that panics is no answer, and the place takes the next one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dial_that_panics_leaves_the_place_free() {
+    let flights = flights();
+    let panics = |_: CancellationToken| async { panic!("on purpose") };
+    let first = flights
+        .dial(Handle::current(), "nas", "pane", Share::Plain, panics)
+        .await;
+    assert_eq!(first, None);
+
+    let again = flights.dial(Handle::current(), "nas", "pane", Share::Plain, |_| async {
+        "connected"
+    });
+    let again = tokio::time::timeout(Duration::from_secs(5), again).await;
+    assert_eq!(again, Ok(Some("connected")));
+}

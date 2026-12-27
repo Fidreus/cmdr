@@ -92,8 +92,9 @@ impl<T: Clone + Send + Sync + 'static> DialFlights<T> {
     /// caller starts the flight; it gets the token that fires once nobody waits.
     ///
     /// ❗ The dial runs on its own task on `runtime`, the app's: others may join it,
-    /// and an Ask Cmdr turn's own runtime ends with the turn. So dropping this future (Stop on an Ask
-    /// Cmdr turn) only stops this caller waiting; the flight decides the dial.
+    /// and an Ask Cmdr turn's own runtime ends with the turn. So dropping this future
+    /// (Stop on an Ask Cmdr turn) only stops this caller waiting; the flight decides
+    /// the dial.
     pub async fn dial<F, Fut>(
         &'static self,
         runtime: Handle,
@@ -136,11 +137,15 @@ impl<T: Clone + Send + Sync + 'static> DialFlights<T> {
                                 call_off,
                             },
                         );
-                        let place = place.to_string();
+                        let landing = Landing {
+                            flights: self,
+                            place: place.to_string(),
+                            serial,
+                        };
                         runtime.spawn(async move {
+                            let _landing = landing;
                             let answer = running.await;
                             sender.send_replace(Some(answer));
-                            self.land(&place, serial);
                         });
                         Step::Await(serial, outcome)
                     }
@@ -245,6 +250,20 @@ async fn settled<T: Clone>(mut outcome: watch::Receiver<Option<T>>) -> Option<T>
     match outcome.wait_for(Option::is_some).await {
         Ok(answer) => answer.clone(),
         Err(_) => None,
+    }
+}
+
+/// Frees the place once its dial's task is over, however it ends. ❗ A panic included: a flight
+/// left behind can never answer, and whoever comes next would wait on it forever.
+struct Landing<T: Clone + Send + Sync + 'static> {
+    flights: &'static DialFlights<T>,
+    place: String,
+    serial: u64,
+}
+
+impl<T: Clone + Send + Sync + 'static> Drop for Landing<T> {
+    fn drop(&mut self) {
+        self.flights.land(&self.place, self.serial);
     }
 }
 
