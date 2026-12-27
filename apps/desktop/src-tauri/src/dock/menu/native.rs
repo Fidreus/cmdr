@@ -13,7 +13,7 @@
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Sel};
-use objc2::{MainThreadMarker, MainThreadOnly, msg_send};
+use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{NSMenu, NSMenuItem};
 use objc2_foundation::{NSInteger, NSString};
 
@@ -99,18 +99,4 @@ fn render(label: &DockLabel) -> String {
         DockLabel::Plain(name) | DockLabel::Path(name) => name.clone(),
         DockLabel::InParent { name, parent } => menu_t_with(IN_PARENT_KEY, &[("name", name), ("parent", parent)]),
     }
-}
-
-/// The app delegate, which is both the class we hang our two selectors on and the
-/// target every clickable item points at.
-///
-/// `None` before tao installs it, which can't happen after `RunEvent::Ready` but is
-/// answered rather than asserted: this runs inside an AppKit callback.
-pub fn app_delegate(mtm: MainThreadMarker) -> Option<Retained<AnyObject>> {
-    let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
-    let delegate = app.delegate()?;
-    // SAFETY: every Objective-C object answers `-self` with itself; the cast to
-    // `AnyObject` erases the protocol type without changing the pointer. Reached only
-    // from the main thread, which `mtm` witnesses.
-    Some(unsafe { msg_send![&*delegate, self] })
 }

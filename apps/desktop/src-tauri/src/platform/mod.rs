@@ -21,6 +21,10 @@ pub(crate) use frontend::init_script as frontend_init_script;
 #[cfg_attr(target_os = "windows", path = "windows/mod.rs")]
 mod imp;
 
+// Not the platform's identity, but an extra only macOS code can use.
+#[cfg(target_os = "macos")]
+pub(crate) mod macos_app_delegate;
+
 // Pure text, so its tests run on every OS.
 #[cfg(any(target_os = "windows", test))]
 mod windows_version;

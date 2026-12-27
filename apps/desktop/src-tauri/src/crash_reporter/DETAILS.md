@@ -137,12 +137,12 @@ and is then quit, so the guard matters more than the ordering.
   `SURVIVAL_PROOF_DELAY` (10 s). The thread reaching its second line IS the proof: a panic
   that took the app down took the thread with it. Keep-first means at most one watchdog per
   session, so this costs one sleeping thread only in a session that actually panicked.
-- **The quit path.** `app_lifecycle.rs`'s `ExitRequested` arm calls
-  `crash_reporter::note_app_still_running()`. An app alive enough to be asked to quit
+- **The quit path.** `app_lifecycle.rs`'s `ExitRequested` arm and its `on_os_quit` (macOS's
+  own quits) call `crash_reporter::note_app_still_running()`. An app alive enough to be asked to quit
   outlived its panic, and this covers the user who quits inside the timer's window. It's
   two loads and out unless this session wrote a crash file.
 
-`ExitRequested` rather than `RunEvent::Exit` on purpose: it fires only for real quit
+These rather than `RunEvent::Exit` on purpose: they fire only for real quit
 requests (⌘Q, the Dock, `AppHandle::exit`, a restart), never as part of a panic's teardown.
 Marking there is still true when the quit gate holds the exit and the user picks "Keep
 working" — the app is, if anything, even more alive.

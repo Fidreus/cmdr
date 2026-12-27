@@ -359,7 +359,7 @@ pub(crate) fn on_main_destroyed<R: Runtime>(app: &AppHandle<R>, forget_window: i
 }
 
 /// Whether to refuse an `ExitRequested`: the one with no exit code is the last window going
-/// away, which in background mode leaves the process running. Every other exit (⌘Q, the menu
+/// away, which in background mode leaves the process running. Every other exit (the menu
 /// bar item's Quit, an `AppHandle::exit`) carries a code and goes to the gate as always.
 pub(crate) fn keeps_process(code: Option<i32>) -> bool {
     code.is_none() && is_windowless()

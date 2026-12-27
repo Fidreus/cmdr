@@ -54,13 +54,50 @@ pub(crate) fn quit_through_gate<R: tauri::Runtime>(app: &AppHandle<R>) -> quit::
 /// Cmdr's own Quit command (the palette, the File menu, a key the user bound), where no app menu
 /// owns Quit (Windows and Linux). The same path closing the main window takes
 /// (`app_lifecycle::quit_through_gate`): with work in flight the gate asks, else the app exits.
-/// macOS never calls it: AppKit's Quit item reaches the gate through `ExitRequested`.
+/// macOS never calls it: AppKit's Quit item reaches the gate through [`on_os_quit`].
 #[tauri::command]
 #[specta::specta]
 pub fn quit_app(app: AppHandle) {
     // The outcome isn't the caller's to act on: a held quit is the gate's to finish (it shows the
     // prompt and exits on the answer or its deadline), and a proceeding one ends the process.
     let _ = quit_through_gate(&app);
+}
+
+/// How long a rebuilt window may take to ask, before the gate asks without one.
+const WINDOW_TO_ASK_IN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// macOS wants Cmdr to quit: ⌘Q, the app menu, the Dock, an Apple event, or (`ends_session`) a logout,
+/// restart, or shutdown. ❗ None of these is an `ExitRequested`; a "now" goes straight to `RunEvent::Exit`.
+fn on_os_quit(app: &AppHandle, ends_session: bool) -> quit::OsQuitAnswer {
+    crash_reporter::note_app_still_running();
+    if !crate::main_window_visibility::is_windowless() || !quit::would_hold(app) {
+        return quit::gate().answer_os(quit::TauriQuitHost::new(app.clone()), ends_session);
+    }
+    // In background mode the question needs the window back first, like the menu bar item's Quit.
+    if ends_session {
+        quit::gate().hold_session_end();
+        ask_without_a_window_if_need_be(app.clone());
+    }
+    background::when_frontend_ready(app, background::WhenReady::Quit);
+    match ends_session {
+        true => quit::OsQuitAnswer::Later,
+        false => quit::OsQuitAnswer::NotNow,
+    }
+}
+
+/// A logout must get its answer even when the window never comes up: the gate's countdown sees to it.
+fn ask_without_a_window_if_need_be(app: AppHandle) {
+    let spawned = std::thread::Builder::new()
+        .name("cmdr-quit-window-wait".to_string())
+        .spawn(move || {
+            std::thread::sleep(WINDOW_TO_ASK_IN);
+            if quit::gate().session_waits() {
+                let _ = quit_through_gate(&app); // asked already: the gate's countdown is running
+            }
+        });
+    if let Err(e) = spawned {
+        log::warn!(target: "quit", "couldn't wait for the window to ask in: {e}");
+    }
 }
 
 /// Per-window signals: focus re-checks the FDA gate, closing the main window quits
@@ -189,6 +226,7 @@ pub fn on_run_event(app: &AppHandle<Wry>, event: tauri::RunEvent) {
             // on a right-click, so the timing is generous either way.
             #[cfg(target_os = "macos")]
             dock::menu::install(app.clone());
+            quit::answer_the_os_with(app, on_os_quit);
         }
         // Another app asked the OS to show a file, and the OS picked us
         // (`NSFileViewer`, see `reveal/`). It arrives as an open-documents
@@ -201,9 +239,9 @@ pub fn on_run_event(app: &AppHandle<Wry>, event: tauri::RunEvent) {
         tauri::RunEvent::Opened { urls } => {
             reveal::delivery::on_urls_opened(app, urls);
         }
-        // ⌘Q, the app menu's Quit, the Dock's Quit, a logout or
-        // restart, and every `AppHandle::exit` in the app all land
-        // here. With non-instant work in flight the gate holds the
+        // Every `AppHandle::exit` in the app lands here. ⌘Q, the app
+        // menu, the Dock, and a logout don't: AppKit asks `on_os_quit`.
+        // With non-instant work in flight the gate holds the
         // exit and takes the decision over (dialog + its own
         // countdown); with nothing running this is a pass-through and
         // the app quits exactly as it always did.
@@ -222,7 +260,8 @@ pub fn on_run_event(app: &AppHandle<Wry>, event: tauri::RunEvent) {
                 api.prevent_exit();
                 return;
             }
-            if code != Some(tauri::RESTART_EXIT_CODE) && quit::request_quit(app).is_held() {
+            if code != Some(tauri::RESTART_EXIT_CODE) && (quit::request_quit(app).is_held() || quit::let_session_end())
+            {
                 api.prevent_exit();
             }
         }

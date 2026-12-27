@@ -188,7 +188,7 @@ Objective-C class anywhere in the repo (there is none today), and the target out
 every menu built from it by construction: `NSApp` retains its delegate for the life of
 the process.
 
-`add_method` refuses to replace an existing implementation and logs loudly instead. If a
+`add_method` (`../../platform/macos_app_delegate.rs`) refuses to replace an existing implementation and logs loudly instead. If a
 tao upgrade ever grows `applicationDockMenu:`, the answer is a swizzle that forwards to
 theirs; silently overwriting it would break whatever they added it for.
 

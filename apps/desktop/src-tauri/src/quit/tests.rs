@@ -36,9 +36,11 @@ struct RecordingHost {
     asked: AtomicUsize,
     /// How many times the gate told the windows to take the prompt down.
     called_off: AtomicUsize,
+    /// How many times the gate refused a logout that waited.
+    session_ends_refused: AtomicUsize,
     /// The unsent edits, and whether uploads of them are running.
     edits: Mutex<Vec<UnsentEdit>>,
-    is_uploading: std::sync::atomic::AtomicBool,
+    is_uploading: AtomicBool,
     uploads_announced: AtomicUsize,
 }
 
@@ -51,6 +53,7 @@ impl RecordingHost {
             announced: Mutex::new(Vec::new()),
             asked: AtomicUsize::new(0),
             called_off: AtomicUsize::new(0),
+            session_ends_refused: AtomicUsize::new(0),
             edits: Mutex::default(),
             is_uploading: false.into(),
             uploads_announced: AtomicUsize::new(0),
@@ -67,6 +70,7 @@ impl RecordingHost {
             announced: Mutex::new(Vec::new()),
             asked: AtomicUsize::new(0),
             called_off: AtomicUsize::new(0),
+            session_ends_refused: AtomicUsize::new(0),
             edits: Mutex::default(),
             is_uploading: false.into(),
             uploads_announced: AtomicUsize::new(0),
@@ -140,6 +144,10 @@ impl QuitHost for RecordingHost {
         self.calls.lock_ignore_poison().push(Call::FlushLedger);
     }
 
+    fn refuse_session_end(&self) {
+        self.session_ends_refused.fetch_add(1, Ordering::SeqCst);
+    }
+
     fn exit(&self) {
         self.calls.lock_ignore_poison().push(Call::Exit);
     }
@@ -169,6 +177,79 @@ fn operation(operation_type: WriteOperationType, status: LifecycleStatus) -> Ope
         conflict_policy: None,
         started_at: None,
     }
+}
+
+/// ⌘Q, the Dock, and an Apple event: macOS hears "no" at once, and the gate ends the process itself.
+#[test]
+fn the_os_hears_no_while_the_gate_asks() {
+    let host = RecordingHost::with(vec![operation(WriteOperationType::Copy, LifecycleStatus::Running)]);
+    let gate = gate(Duration::from_secs(600), Duration::from_millis(50));
+
+    assert_eq!(gate.answer_os(Arc::clone(&host), false), OsQuitAnswer::NotNow);
+    assert_eq!(host.announcements().len(), 1);
+    assert_eq!(gate.answer_os(Arc::clone(&host), false), OsQuitAnswer::NotNow);
+    assert_eq!(host.announcements().len(), 1, "a second ⌘Q asks nothing new");
+
+    gate.confirm();
+    // The teardown is on its way: a third ⌘Q must not cut it short.
+    assert_eq!(gate.answer_os(Arc::clone(&host), false), OsQuitAnswer::NotNow);
+    wait_until(Duration::from_secs(5), "the app exits", || host.has_exited());
+    assert!(!gate.take_session_wait(), "nobody waits for an answer");
+}
+
+#[test]
+fn the_os_may_quit_at_once_when_nothing_runs() {
+    for ends_session in [false, true] {
+        let host = RecordingHost::with(vec![]);
+        let gate = gate(Duration::from_secs(600), Duration::from_millis(50));
+        assert_eq!(gate.answer_os(Arc::clone(&host), ends_session), OsQuitAnswer::Now);
+        assert!(host.announcements().is_empty());
+        assert!(!gate.take_session_wait());
+    }
+}
+
+/// A logout waits for the person's answer, or for the countdown when nobody gives one.
+#[test]
+fn a_logout_waits_and_goes_on_once_the_time_is_up() {
+    let host = RecordingHost::with(vec![operation(WriteOperationType::Copy, LifecycleStatus::Running)]);
+    let gate = gate(Duration::from_millis(50), Duration::from_millis(50));
+
+    assert_eq!(gate.answer_os(Arc::clone(&host), true), OsQuitAnswer::Later);
+    wait_until(Duration::from_secs(5), "the app exits", || host.has_exited());
+
+    assert!(gate.take_session_wait(), "the exit owes the logout its answer");
+    assert!(!gate.take_session_wait(), "once");
+    assert_eq!(host.session_ends_refused.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn keep_working_calls_a_logout_off() {
+    let host = RecordingHost::with(vec![operation(WriteOperationType::Copy, LifecycleStatus::Running)]);
+    let gate = gate(Duration::from_secs(600), Duration::from_millis(50));
+
+    // A plain ⌘Q first, whose question the logout finds up.
+    assert_eq!(gate.answer_os(Arc::clone(&host), false), OsQuitAnswer::NotNow);
+    assert_eq!(gate.answer_os(Arc::clone(&host), true), OsQuitAnswer::Later);
+    assert_eq!(gate.cancel(), QuitAnswer::Answered);
+    assert_eq!(host.session_ends_refused.load(Ordering::SeqCst), 1);
+    assert!(!gate.take_session_wait());
+
+    // A later plain quit has no logout to answer.
+    assert_eq!(gate.answer_os(Arc::clone(&host), false), OsQuitAnswer::NotNow);
+    gate.cancel();
+    assert_eq!(host.session_ends_refused.load(Ordering::SeqCst), 1);
+}
+
+/// A logout that arrives while Cmdr is already on its way out waits for that, too.
+#[test]
+fn a_logout_during_the_teardown_waits_for_it() {
+    let host = RecordingHost::wedged(vec![operation(WriteOperationType::Copy, LifecycleStatus::Running)]);
+    let gate = gate(Duration::from_secs(600), Duration::from_millis(100));
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+    gate.confirm();
+    assert_eq!(gate.answer_os(Arc::clone(&host), true), OsQuitAnswer::Later);
+    wait_until(Duration::from_secs(5), "the app exits", || host.has_exited());
+    assert!(gate.take_session_wait());
 }
 
 #[test]

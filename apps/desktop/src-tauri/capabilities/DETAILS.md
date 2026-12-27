@@ -108,7 +108,7 @@ menu bar would still quit.
 
 The permission does NOT open a path around the quit gate. `tauri-plugin-process`'s `exit` command is `AppHandle::exit`,
 which Tauri delivers back as `RunEvent::ExitRequested`, and `src-tauri/src/app_lifecycle.rs` routes every one of those
-through `src-tauri/src/quit/` the same way ⌘Q, the menu, and a logout go. On the boot-guard path there's nothing in
+through `src-tauri/src/quit/`, the gate that ⌘Q, the menu, and a logout meet too. On the boot-guard path there's nothing in
 flight to ask about, so the gate lets it straight through.
 
 The other windows' capability files deliberately don't carry it: a below-floor WebKit never gets far enough to open one.

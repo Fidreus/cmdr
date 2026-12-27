@@ -38,13 +38,14 @@ use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
 
 use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
-use objc2::{MainThreadMarker, msg_send, sel};
+use objc2::runtime::{AnyObject, Imp, Sel};
+use objc2::{MainThreadMarker, sel};
 use objc2_app_kit::{NSMenu, NSMenuItem};
 use tauri::AppHandle;
 use tauri_specta::Event as _;
 
 use crate::logging::warn_once;
+use crate::platform::macos_app_delegate::{add_method, app_delegate};
 use crate::window_events::{CommandRoad, ExecuteCommand, OpenFavorite, RevealPath};
 use rows::{DockCommand, DockRow, LocationClick};
 
@@ -96,25 +97,6 @@ pub fn install(app: AppHandle) {
         drop(crate::favorites::store::list());
     });
 
-    let Some(mtm) = MainThreadMarker::new() else {
-        log::warn!(target: LOG_TARGET, "install ran off the main thread; the Dock tile menu stays macOS's default");
-        return;
-    };
-    let Some(delegate) = native::app_delegate(mtm) else {
-        log::warn!(target: LOG_TARGET, "NSApplication has no delegate yet; the Dock tile menu stays macOS's default");
-        return;
-    };
-    // SAFETY: `delegate` is the live app delegate object. `-class` is a universal
-    // `NSObject` selector answering the object's class, so `*const AnyClass` matches
-    // the real signature. Main thread, witnessed by `mtm`.
-    let cls: *const AnyClass = unsafe { msg_send![&*delegate, class] };
-    // SAFETY: the class pointer `-class` just returned; `as_ref` dereferences it only
-    // when non-null.
-    let Some(cls) = (unsafe { cls.as_ref() }) else {
-        log::warn!(target: LOG_TARGET, "couldn't read the app delegate's class; the Dock tile menu stays macOS's default");
-        return;
-    };
-
     // SAFETY: `Imp` is the runtime's type-erased function pointer, so the
     // implementation has to be transmuted into it, the same shape
     // `drag_image_detection.rs` uses. `dock_menu` is an `extern "C-unwind"` function
@@ -123,7 +105,6 @@ pub fn install(app: AppHandle) {
     // to replace an existing implementation, so this can't clobber tao's.
     unsafe {
         add_method(
-            cls,
             sel!(applicationDockMenu:),
             std::mem::transmute::<*const (), Imp>(dock_menu as *const ()),
             c"@@:@",
@@ -135,42 +116,11 @@ pub fn install(app: AppHandle) {
     // namespace AppKit and tao draw from.
     unsafe {
         add_method(
-            cls,
             sel!(cmdrDockMenuItemClicked:),
             std::mem::transmute::<*const (), Imp>(item_clicked as *const ()),
             c"v@:@",
             "Dock tile menu clicks",
         );
-    }
-}
-
-/// Adds one method to a class we don't own, refusing to replace one that's there.
-///
-/// A selector that has appeared since (a tao upgrade implementing `applicationDockMenu:`)
-/// means the answer is a swizzle, not an add, and silently overwriting theirs would
-/// break whatever they added it for. So: log loudly and leave the feature off.
-///
-/// # Safety
-/// `imp` must be an `extern "C-unwind"` function whose signature matches `types` and
-/// the ObjC calling convention for `selector`.
-unsafe fn add_method(cls: &AnyClass, selector: Sel, imp: Imp, types: &std::ffi::CStr, what: &str) {
-    if cls.instance_method(selector).is_some() {
-        log::warn!(
-            target: LOG_TARGET,
-            "{:?} already implements `{selector:?}`, which leaves {what} switched off. \
-             Something upstream (most likely a tao upgrade) grew this method; \
-             adopting it now needs a swizzle that forwards to theirs, rather than an add.",
-            cls.name() // allowed-log-private: an Objective-C class name, not a user value
-        );
-        return;
-    }
-    // SAFETY: forwarded from the caller's contract (`imp`'s signature matches `types`
-    // and the selector's calling convention), plus the guard above, which means this
-    // adds a method rather than replacing one.
-    let added =
-        unsafe { objc2::ffi::class_addMethod(cls as *const AnyClass as *mut AnyClass, selector, imp, types.as_ptr()) };
-    if !added.as_bool() {
-        log::warn!(target: LOG_TARGET, "the runtime refused `{selector:?}`, which leaves {what} switched off");
     }
 }
 
@@ -241,7 +191,7 @@ unsafe extern "C-unwind" fn item_clicked(_this: &AnyObject, _cmd: Sel, sender: *
 fn build() -> Option<Retained<NSMenu>> {
     let mtm = MainThreadMarker::new()?;
     let app = APP.get()?;
-    let target = native::app_delegate(mtm)?;
+    let target = app_delegate(mtm)?;
 
     let home = HOME.get().and_then(|home| home.as_deref());
     let built = rows::menu_rows(&sources::bookmarks(), &sources::tabs(app), home);

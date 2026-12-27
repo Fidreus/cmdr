@@ -1,9 +1,10 @@
 //! The quit gate: the backend owns the decision to exit.
 //!
 //! Quitting with work in flight asks the user, counts down on a timer this
-//! module owns, then stops everything and exits inside a hard budget. Both ways
-//! out of the app funnel through [`request_quit`] — `RunEvent::ExitRequested`
-//! (⌘Q, the menu, `AppHandle::exit`) and the main window's `CloseRequested`.
+//! module owns, then stops everything and exits inside a hard budget. Every way
+//! out of the app comes here: `RunEvent::ExitRequested` (every `AppHandle::exit`),
+//! the main window's `CloseRequested`, and on macOS AppKit's own question
+//! ([`platform`]: ⌘Q, the app menu, the Dock, an Apple event, a logout).
 //!
 //! **The countdown is Rust's, and the dialog only displays it.** A frontend
 //! `setInterval` would never fire in a wedged webview, and a wedged UI is a
@@ -15,9 +16,10 @@
 //! `DETAILS.md`.
 
 pub(crate) mod commands;
+mod platform;
 pub(crate) mod relaunch;
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -32,11 +34,9 @@ use crate::remote_edit::wire::UnsentEdit;
 /// How long the dialog counts down before the gate quits on its own.
 ///
 /// macOS gives an app a limited window to answer a logout or restart before the
-/// system complains or cancels the restart, and Tauri surfaces no signal that
-/// separates that case from a plain ⌘Q (`RunEvent::ExitRequested` carries only
-/// an exit code, and a user-driven quit carries `None` either way). So the one
-/// countdown has to fit the strictest case: 15 s plus [`DRAIN`] plus the rest of
-/// the teardown leaves margin where 20 s did not.
+/// system complains or cancels the restart. One countdown serves every quit, so
+/// it has to fit that strictest case: 15 s plus [`DRAIN`] plus the rest of the
+/// teardown leaves margin where 20 s did not.
 pub(crate) const COUNTDOWN: Duration = Duration::from_secs(15);
 
 /// How long the teardown waits for the cooperative cancel to be obeyed before
@@ -135,8 +135,31 @@ pub(crate) trait QuitHost: Send + Sync + 'static {
     fn abort_all(&self);
     /// Fence the in-flight temp ledger so the next launch sweeps the leftovers.
     fn flush_temp_ledger(&self);
+    /// The person keeps working, so the logout, restart, or shutdown that waits for Cmdr is off.
+    fn refuse_session_end(&self);
     /// End the process.
     fn exit(&self);
+}
+
+/// What the OS hears when it asks Cmdr to quit ([`QuitGate::answer_os`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OsQuitAnswer {
+    /// Nothing holds it.
+    Now,
+    /// Not on the OS's word: the gate asks the person, and ends the process itself if that's the answer.
+    /// Also while the teardown runs, which a second ⌘Q must not cut short.
+    NotNow,
+    /// The computer is logging out, restarting, or shutting down, and waits. It hears "go on" from
+    /// [`let_session_end`] or "no" from [`QuitHost::refuse_session_end`].
+    Later,
+}
+
+/// What [`QuitGate::ask`] found.
+enum Asked {
+    Proceed,
+    /// The decision was made before, and the exit is on its way.
+    Underway,
+    Held(QuitOutcome),
 }
 
 /// Whether this operation is worth interrupting a quit for.
@@ -219,6 +242,9 @@ pub(crate) struct QuitGate {
     /// Deadline threads started, ever. Nothing in production reads it; it names
     /// each thread so a log or a sample tells two apart.
     countdowns: AtomicU64,
+    /// A logout, restart, or shutdown waits for the answer. Written only under `phase`'s lock, so an
+    /// answer can't slip between the decision and the wait and leave the computer hanging.
+    session_waits: AtomicBool,
 }
 
 impl QuitGate {
@@ -227,6 +253,7 @@ impl QuitGate {
             phase: Mutex::new(Phase::Idle),
             timings,
             countdowns: AtomicU64::new(0),
+            session_waits: AtomicBool::new(false),
         }
     }
 
@@ -254,20 +281,62 @@ impl QuitGate {
     ///
     /// Cheap and synchronous — it runs on the event loop thread.
     pub(crate) fn request_quit(self: &Arc<Self>, host: Arc<impl QuitHost>) -> QuitOutcome {
+        match self.ask(host, false) {
+            Asked::Proceed | Asked::Underway => QuitOutcome::Proceed,
+            Asked::Held(held) => held,
+        }
+    }
+
+    /// Answers the OS asking Cmdr to quit. `ends_session`: the computer logs out, restarts, or shuts
+    /// down, and waits for a late answer.
+    pub(crate) fn answer_os(self: &Arc<Self>, host: Arc<impl QuitHost>, ends_session: bool) -> OsQuitAnswer {
+        match self.ask(host, ends_session) {
+            Asked::Proceed => OsQuitAnswer::Now,
+            Asked::Underway | Asked::Held(_) if ends_session => OsQuitAnswer::Later,
+            Asked::Underway | Asked::Held(_) => OsQuitAnswer::NotNow,
+        }
+    }
+
+    /// The session's end waits, and there's no window yet to ask in: the asking comes later.
+    pub(crate) fn hold_session_end(&self) {
+        let _phase = self.phase.lock_ignore_poison();
+        self.session_waits.store(true, Ordering::SeqCst);
+    }
+
+    pub(crate) fn session_waits(&self) -> bool {
+        self.session_waits.load(Ordering::SeqCst)
+    }
+
+    /// Whether the session's end waited until now. Whoever takes it owes the OS the answer.
+    fn take_session_wait(&self) -> bool {
+        let _phase = self.phase.lock_ignore_poison();
+        self.session_waits.swap(false, Ordering::SeqCst)
+    }
+
+    fn ask(self: &Arc<Self>, host: Arc<impl QuitHost>, ends_session: bool) -> Asked {
         let host: Arc<dyn QuitHost> = host;
         let mut phase = self.phase.lock_ignore_poison();
+        let wait_if_session_ends = || {
+            if ends_session {
+                self.session_waits.store(true, Ordering::SeqCst);
+            }
+        };
         match &*phase {
-            Phase::Quitting => return QuitOutcome::Proceed,
+            Phase::Quitting => {
+                wait_if_session_ends();
+                return Asked::Underway;
+            }
             // Asking again must not restart the clock the user is watching, so
             // this answers with what's left of the one already running.
             Phase::Waiting { deadline, .. } => {
                 let deadline = *deadline;
+                wait_if_session_ends();
                 drop(phase);
-                return QuitOutcome::Held {
+                return Asked::Held(QuitOutcome::Held {
                     operations: host.operations().into_iter().filter(blocks_quit).collect(),
                     unsent_edits: count(&host.unsent_edits()),
                     countdown_ms: remaining_ms(deadline),
-                };
+                });
             }
             Phase::Idle => {}
         }
@@ -276,7 +345,7 @@ impl QuitGate {
         let unsent_edits = host.unsent_edits();
         if operations.is_empty() && unsent_edits.is_empty() {
             *phase = Phase::Quitting;
-            return QuitOutcome::Proceed;
+            return Asked::Proceed;
         }
 
         let countdown = self.timings.countdown;
@@ -291,6 +360,7 @@ impl QuitGate {
             deadline: Instant::now() + countdown,
             host: Arc::clone(&host),
         };
+        wait_if_session_ends();
         drop(phase);
 
         log::info!(
@@ -340,14 +410,19 @@ impl QuitGate {
         if let Err(e) = spawned {
             // No timer means no way back out of a held quit, so don't hold it.
             crate::log_error!(target: "quit", "couldn't start the quit countdown ({e}); quitting straight away");
-            *self.phase.lock_ignore_poison() = Phase::Quitting;
-            return QuitOutcome::Proceed;
+            let mut phase = self.phase.lock_ignore_poison();
+            *phase = Phase::Quitting;
+            if ends_session {
+                // Answered with a plain "now", so nobody waits.
+                self.session_waits.store(false, Ordering::SeqCst);
+            }
+            return Asked::Proceed;
         }
-        QuitOutcome::Held {
+        Asked::Held(QuitOutcome::Held {
             operations,
             unsent_edits: unsent_count,
             countdown_ms,
-        }
+        })
     }
 
     /// Uploads the unsent edits, for `limit` at most, and answers like the wait it replaces: with what
@@ -416,6 +491,7 @@ impl QuitGate {
         match std::mem::replace(&mut *phase, Phase::Idle) {
             Phase::Waiting { decisions, host, .. } => {
                 let _ = decisions.send(Decision::Cancel);
+                let session_waited = self.session_waits.swap(false, Ordering::SeqCst);
                 // Off the lock before touching the outside world, and only on
                 // the arm that actually took a prompt down.
                 drop(phase);
@@ -423,6 +499,10 @@ impl QuitGate {
                 // next plain ⌘Q would reopen the app.
                 relaunch::disarm();
                 host.announce_called_off();
+                if session_waited {
+                    log::info!(target: "quit", "the logout or restart is off, because the person keeps working");
+                    host.refuse_session_end();
+                }
                 QuitAnswer::Answered
             }
             other => {
@@ -594,6 +674,10 @@ impl<R: tauri::Runtime> QuitHost for TauriQuitHost<R> {
         }
     }
 
+    fn refuse_session_end(&self) {
+        platform::answer_session_end(false);
+    }
+
     fn exit(&self) {
         // Comes back around as `RunEvent::ExitRequested`, where the gate is now
         // `Quitting` and waves it through to `RunEvent::Exit`.
@@ -605,6 +689,25 @@ impl<R: tauri::Runtime> QuitHost for TauriQuitHost<R> {
 /// [`QuitGate::request_quit`].
 pub(crate) fn request_quit<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> QuitOutcome {
     gate().request_quit(TauriQuitHost::new(app.clone()))
+}
+
+/// Has the OS ask `answer` before it quits Cmdr (⌘Q, the app menu, the Dock, an Apple event, a logout),
+/// where it would end the process without `RunEvent::ExitRequested`. From `RunEvent::Ready`.
+pub(crate) fn answer_the_os_with(app: &tauri::AppHandle, answer: platform::AnswerOs) {
+    platform::install(app, answer);
+}
+
+/// Ends the process the way the OS waits for, when a logout, restart, or shutdown does: `true`, and the
+/// caller must not exit by itself. `RunEvent::Exit` follows either way.
+///
+/// ❗ While it waits, AppKit sits in a loop of its own inside `terminate:`, which Tauri's exit doesn't end.
+pub(crate) fn let_session_end() -> bool {
+    let waited = gate().take_session_wait();
+    if waited {
+        log::info!(target: "quit", "the logout or restart may go on");
+        platform::answer_session_end(true);
+    }
+    waited
 }
 
 /// Whether a quit asked now would be held: some operation the gate asks about is running, or an edit of

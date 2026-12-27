@@ -73,13 +73,42 @@ schedulable behind whatever the runtime is already doing, and the runtime is exa
 keeps the whole flow synchronous and readable — receive, decide, tear down, exit — with no cancellation-safety story to
 get wrong.
 
+## When macOS asks
+
+`terminate:` is how macOS quits an app: ⌘Q and the app menu's Quit (a `PredefinedMenuItem`), the Dock's Quit, a quit
+Apple event (`osascript`, Homebrew, an installer), and a logout, restart, or shutdown. AppKit then asks the app delegate
+`applicationShouldTerminate:`, which tao 0.38 doesn't implement, so it used to go ahead at once: `applicationWillTerminate:`
+→ `RunEvent::Exit`, with no `ExitRequested` and no question. (Verified on macOS 27.2 with a dev build and a paused copy:
+the process ended with the copy's partial left behind, 2026-12-27.) `platform/macos.rs` adds the method to tao's delegate
+class, and `app_lifecycle::on_os_quit` answers it:
+
+- **Nothing holds it**: `TerminateNow`, and `RunEvent::Exit` flushes as on every exit.
+- **The gate holds a plain quit**: `TerminateCancel`. The gate asks, and ends the process itself with
+  `AppHandle::exit`, which sends no `terminate:`. An Apple event's sender hears "user canceled" (-128) meanwhile.
+- **The gate holds a logout, restart, or shutdown** (the quit event carries `kAEQuitReason`): `TerminateLater`, so the
+  computer waits for the person or the countdown. Then `replyToApplicationShouldTerminate:` says yes, which ends Cmdr
+  and lets the logout go on, or no after "Keep working". ❗ AppKit waits in a loop of its own inside `terminate:`,
+  which `AppHandle::exit` can't end. So the `ExitRequested` arm asks `quit::let_session_end` first, and answers from the main
+  queue, since the reply runs Tauri's handler again. Windows, clicks, and IPC work during that loop.
+- **The teardown runs already**: `TerminateCancel` too (`TerminateLater` for a logout), so an impatient second ⌘Q can't cut
+  it short.
+- **Background mode, no window**: the window comes back first and then asks. A logout can't wait for one that never
+  comes, so after `WINDOW_TO_ASK_IN` the gate asks without it, and its countdown ends the wait.
+
+"Upload and quit" may outlast the time macOS gives a logout. Then macOS says that Cmdr interrupted it, and Cmdr quits once
+the uploads are done.
+
+**Decision: add the method to tao's class, ❌ no custom menu item and no `tao` patch.** Why: a menu item covers one road
+of five, and the class takes the method as it is (the Dock tile menu's recipe, `../platform/macos_app_delegate.rs`). If
+tao grows the method, `add_method` refuses and warns, and the quit question is off until it's a swizzle.
+
+Windows and Linux have no such question: a sign-out there ends Cmdr without asking.
+
 ## The two clocks
 
 - **`COUNTDOWN` = 15 s**, the user-facing one. macOS gives an app a limited window to answer a logout or restart before
-  the system complains or cancels the restart. Tauri surfaces no signal separating that case from a plain ⌘Q:
-  `RunEvent::ExitRequested` carries only an exit code, `None` for any user-driven quit, so there is nothing to branch
-  on and the single countdown has to fit the strictest case. 20 s plus the ~2 s teardown sat too close to that window;
-  15 + 2 leaves margin. **If Tauri ever surfaces the logout case distinctly, a shorter countdown there is the upgrade.**
+  the system complains or cancels the restart. One countdown serves every quit, so it has to fit that strictest case.
+  20 s plus the ~2 s teardown sat too close to that window; 15 + 2 leaves margin.
 - **`DRAIN` = 1.5 s**, how long the teardown waits for the cooperative cancel before firing tier 2. Polled every 20 ms
   (`DRAIN_POLL`), so an operation that answers promptly isn't waited out — pinned by
   `tests::a_cooperative_cancel_that_lands_skips_the_rest_of_the_drain`.

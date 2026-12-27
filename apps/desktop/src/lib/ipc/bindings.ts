@@ -6470,7 +6470,7 @@ export const commands = {
    *  Cmdr's own Quit command (the palette, the File menu, a key the user bound), where no app menu
    *  owns Quit (Windows and Linux). The same path closing the main window takes
    *  (`app_lifecycle::quit_through_gate`): with work in flight the gate asks, else the app exits.
-   *  macOS never calls it: AppKit's Quit item reaches the gate through `ExitRequested`.
+   *  macOS never calls it: AppKit's Quit item reaches the gate through [`on_os_quit`].
    */
   quitApp: () => __TAURI_INVOKE<void>('quit_app'),
   /**
