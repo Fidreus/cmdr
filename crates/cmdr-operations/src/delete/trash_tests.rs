@@ -818,7 +818,7 @@ fn a_locked_or_parent_blocked_folder_keeps_its_own_reason() {
 #[cfg(unix)]
 #[test]
 fn only_the_drives_own_trash_folder_counts_as_the_trash() {
-    let tmp = create_test_dir("in_trash_folder");
+    let tmp = TestDir::new("in_trash_folder");
     let trash = tmp.join(".Trash");
     fs::create_dir_all(trash.join("photos/2026")).unwrap();
     let road = tmp.join("road");
