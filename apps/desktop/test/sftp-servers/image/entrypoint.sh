@@ -170,7 +170,7 @@ StrictModes no
 PidFile /run/sshd.pid
 LogLevel INFO
 # A fixture serves a whole test binary at once, and nextest runs its cells in
-# parallel. OpenSSH's stock `MaxStartups 10:30:100` starts refusing the 11th
+# parallel. OpenSSH's stock \`MaxStartups 10:30:100\` starts refusing the 11th
 # unauthenticated connection, which surfaces as a flaky "Disconnected" rather
 # than as anything a test is about.
 MaxStartups 200:30:400
