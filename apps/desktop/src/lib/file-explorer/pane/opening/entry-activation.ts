@@ -170,9 +170,10 @@ export interface EntryActivation {
   /**
    * Browse inside (⌘↓ / ⌃PgDown): step into anything browsable (a folder, an archive, a document
    * package, a bundle, a redirect), whatever its Enter setting says; anything else opens as Enter
-   * would, so the key still opens a plain file for someone used to Finder's ⌘↓.
+   * would, so the key still opens a plain file for someone used to Finder's ⌘↓. `openPlainFile`
+   * stands in for that Enter: the key passes the pane's, which knows of a selection.
    */
-  browseInside: (entry: FileEntry) => Promise<void>
+  browseInside: (entry: FileEntry, openPlainFile?: (entry: FileEntry) => Promise<void>) => Promise<void>
   /** Open in app (⇧⏎): launch the entry whatever its Enter setting says. Not the `..` row. */
   openInDefaultApp: (entry: FileEntry) => Promise<void>
   /** View in app (⌥F3): the View app a Cmdr rule names, else Open in app. Not the `..` row. */
@@ -409,7 +410,7 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     }
   }
 
-  async function browseInside(entry: FileEntry): Promise<void> {
+  async function browseInside(entry: FileEntry, openPlainFile = handleNavigate): Promise<void> {
     if (canBrowseInside(entry)) {
       await browse(entry)
       return
@@ -417,10 +418,10 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     // A later RAR part steps into its set's first part, like Enter opens the set from there.
     const firstPart = await archiveSetFirstPartOf(entry)
     if (firstPart) {
-      await browseInside(firstPart)
+      await browseInside(firstPart, openPlainFile)
       return
     }
-    await handleNavigate(entry)
+    await openPlainFile(entry)
   }
 
   async function openInDefaultApp(entry: FileEntry): Promise<void> {

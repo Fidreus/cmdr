@@ -814,9 +814,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "Ha több fájl van kijelölve, az Enter mindet megnyitja, és minden app egyszerre kapja meg a saját fájljait. Ha ez ki van kapcsolva, vagy mappa is van kijelölve, az Enter a kurzor alatti elemre vonatkozik.",
+  "settings.behavior.enterOpensSelection.description": "Ha több fájl van kijelölve, az Enter mindet megnyitja, és minden app egyszerre kapja meg a saját fájljait. A „Tartalom böngészése” ugyanezt teszi, ha a kurzor egy fájlon áll. Ha ez ki van kapcsolva, vagy mappa is van kijelölve, az Enter a kurzor alatti elemre vonatkozik.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "több fájl, többszörös, tömeges, egyszerre, együtt, mind, kijelölés, indítás, elindítás, lejátszási lista, return",
   "@settings.behavior.enterOpensSelection.keywords": {

@@ -816,9 +816,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "Quand plusieurs fichiers sont sélectionnés, la touche Entrée les ouvre tous, en transmettant à chaque app ses fichiers en une seule fois. Si cette option est désactivée, ou si un dossier est aussi sélectionné, la touche Entrée agit sur l’élément sous le curseur.",
+  "settings.behavior.enterOpensSelection.description": "Quand plusieurs fichiers sont sélectionnés, la touche Entrée les ouvre tous, en transmettant à chaque app ses fichiers en une seule fois. « Parcourir le contenu » fait de même quand le curseur est sur un fichier. Si cette option est désactivée, ou si un dossier est aussi sélectionné, la touche Entrée agit sur l’élément sous le curseur.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "plusieurs, multiple, sélection, lancer, ensemble, en même temps, d’un coup, liste de lecture, retour",
   "@settings.behavior.enterOpensSelection.keywords": {

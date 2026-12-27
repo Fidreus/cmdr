@@ -24,6 +24,7 @@ import { eventMatchesCommand } from '#lib/shortcuts/index.js'
 export type SearchPaneKeyAction =
   | { kind: 'move-cursor'; index: number; overflow: boolean; shiftKey: boolean; direction: 1 | -1 }
   | { kind: 'open-cursor' }
+  | { kind: 'browse-inside-cursor' }
   | { kind: 'reveal-cursor' }
   | { kind: 'toggle-selection-at-cursor' }
   | { kind: 'toggle-selection-and-advance' }
@@ -40,7 +41,7 @@ export interface SearchPaneKeyContext {
 }
 
 /** Commands the unified dispatch layer runs on this pane's cursor row, so their keys aren't this pane's. */
-const LEFT_TO_DISPATCH = ['nav.browseInside', 'nav.openInDefaultApp', 'file.viewInApp'] as const
+const LEFT_TO_DISPATCH = ['nav.openInDefaultApp', 'file.viewInApp'] as const
 
 /** Clamp a target index to `[0, count - 1]`. Returns `0` when the snapshot is empty. */
 function clamp(target: number, count: number): number {
@@ -155,7 +156,10 @@ export function computeSearchPaneKeyAction(
   // binding works.
   if (eventMatchesCommand(event, 'nav.parent')) return { kind: 'reveal-cursor' }
 
-  // Browse inside, Open in app, and View in app belong to the unified dispatch layer, which acts
+  // Claimed here, since the key opens a whole selection where the palette's command opens one row.
+  if (eventMatchesCommand(event, 'nav.browseInside')) return { kind: 'browse-inside-cursor' }
+
+  // Open in app and View in app belong to the unified dispatch layer, which acts
   // on this pane's cursor row: ⇧⏎ must not read as a plain Enter below.
   if (LEFT_TO_DISPATCH.some((commandId) => eventMatchesCommand(event, commandId))) return null
 

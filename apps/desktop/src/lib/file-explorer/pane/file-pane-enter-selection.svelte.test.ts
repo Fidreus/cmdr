@@ -1,6 +1,6 @@
 /**
- * Enter in a mounted pane with several files selected, the setting on: the wiring `FilePane` owns
- * between the key, the selection, and `opening/selection-open.ts`, whose rules have their own
+ * Enter and ⌘↓ in a mounted pane with several files selected, the setting on: the wiring `FilePane`
+ * owns between the key, the selection, and `opening/selection-open.ts`, whose rules have their own
  * tests. The rows are read by the pane's own row numbers, and every other way of opening a row
  * stays with the one under the cursor.
  */
@@ -218,12 +218,37 @@ describe('Enter with several files selected, in a mounted pane', () => {
     await unmount(component)
   })
 
-  it('opens only the file under the cursor with the setting off', async () => {
+  // #2192: ⌘↓ on a plain file does what Enter does, like Finder's.
+  it('opens them all on Browse inside’s key too', async () => {
+    m.opensSelection = true
+    const { component, pane } = await mountPane()
+    await pane.selectAll()
+    await pane.setCursorIndex(1)
+    pane.handleKeyDown(key('PageDown', { ctrlKey: true }))
+    await vi.waitFor(() => {
+      expect(m.openSelection).toHaveBeenCalledExactlyOnceWith(
+        ROWS.map((row) => row.path),
+        'root',
+      )
+    })
+    expect(m.openFile).not.toHaveBeenCalled()
+
+    // The palette's Browse inside is no key: one row, whatever is selected.
+    await pane.browseInsideCursorItem()
+    expect(m.openFile).toHaveBeenCalledExactlyOnceWith('/stub/beta.mkv', 'root')
+    expect(m.openSelection).toHaveBeenCalledOnce()
+    await unmount(component)
+  })
+
+  it.each([
+    ['Enter', key('Enter')],
+    ['Browse inside’s key', key('PageDown', { ctrlKey: true })],
+  ])('opens only the file under the cursor on %s with the setting off', async (_name, press) => {
     m.opensSelection = false
     const { component, pane } = await mountPane()
     await pane.selectAll()
     await pane.setCursorIndex(1)
-    pane.handleKeyDown(key('Enter'))
+    pane.handleKeyDown(press)
     await vi.waitFor(() => {
       expect(m.openFile).toHaveBeenCalledExactlyOnceWith('/stub/beta.mkv', 'root')
     })

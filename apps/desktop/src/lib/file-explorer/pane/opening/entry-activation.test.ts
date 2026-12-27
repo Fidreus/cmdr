@@ -592,6 +592,18 @@ describe('createEntryActivation', () => {
       expect(calls.openEnterMenu).not.toHaveBeenCalled()
     })
 
+    it('hands a plain file to whoever stands in for Enter, and never what it steps into', async () => {
+      const openPlainFile = vi.fn().mockResolvedValue(undefined)
+      const { browseInside } = createEntryActivation(deps)
+      const file = entryOf()
+      await browseInside(file, openPlainFile)
+      expect(openPlainFile).toHaveBeenCalledExactlyOnceWith(file)
+      await browseInside(entryOf({ name: 'a.zip', path: '/dir/a.zip', isArchive: true }), openPlainFile)
+      await browseInside(entryOf({ name: 'sub', path: '/dir/sub', isDirectory: true }), openPlainFile)
+      expect(openPlainFile).toHaveBeenCalledOnce()
+      expect(calls.loadDirectory).toHaveBeenCalledTimes(2)
+    })
+
     it('opens anything it can`t step into the way Enter does', async () => {
       await createEntryActivation(deps).browseInside(entryOf())
       expect(launcher.open).toHaveBeenCalledWith('/dir/a.txt')

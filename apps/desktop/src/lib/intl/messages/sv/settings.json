@@ -816,9 +816,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "När flera filer är markerade öppnar Retur alla, och varje app får sina filer på en gång. När det här är avstängt, eller när även en mapp är markerad, gäller Retur objektet under markören.",
+  "settings.behavior.enterOpensSelection.description": "När flera filer är markerade öppnar Retur alla, och varje app får sina filer på en gång. ”Bläddra i innehållet” gör samma sak när markören står på en fil. När det här är avstängt, eller när även en mapp är markerad, gäller Retur objektet under markören.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "fler, många, markering, markera, välja, starta, tillsammans, samtidigt, spellista, enter, returtangent",
   "@settings.behavior.enterOpensSelection.keywords": {

@@ -40,6 +40,7 @@ function setup(over: Partial<SearchPaneKeysDeps> = {}) {
     extendSelection: vi.fn((args: { toIndex: number }) => args.toIndex),
     toggleSelectionAt: vi.fn(),
     openCursorItem: vi.fn(),
+    browseInsideCursorItem: vi.fn(),
     revealCursorItem: vi.fn(),
     getSnapshotEntryAt: vi.fn(() => ({ path: '/f.txt', isDirectory: false })) as Mock,
   }
@@ -53,6 +54,7 @@ function setup(over: Partial<SearchPaneKeysDeps> = {}) {
     extendSelection: spies.extendSelection,
     toggleSelectionAt: spies.toggleSelectionAt,
     openCursorItem: spies.openCursorItem,
+    browseInsideCursorItem: spies.browseInsideCursorItem,
     revealCursorItem: spies.revealCursorItem,
     ...over,
   }
@@ -91,6 +93,14 @@ describe('createSearchPaneKeys', () => {
     const { keys, spies } = setup()
     keys.handleSearchResultsKeyDown(fakeEvent().e)
     expect(spies.openCursorItem).toHaveBeenCalled()
+  })
+
+  it('browse-inside-cursor steps into the entry under the cursor, or opens it', () => {
+    computeSpy.mockReturnValue({ kind: 'browse-inside-cursor' })
+    const { keys, spies } = setup()
+    keys.handleSearchResultsKeyDown(fakeEvent().e)
+    expect(spies.browseInsideCursorItem).toHaveBeenCalledTimes(1)
+    expect(spies.openCursorItem).not.toHaveBeenCalled()
   })
 
   it('reveal-cursor opens the cursor result’s containing folder', () => {

@@ -812,9 +812,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "Если выделено несколько файлов, клавиша Enter открывает их все, и каждое приложение получает свои файлы за один раз. Если параметр выключен или выделена еще и папка, Enter действует на объект под курсором.",
+  "settings.behavior.enterOpensSelection.description": "Если выделено несколько файлов, клавиша Enter открывает их все, и каждое приложение получает свои файлы за один раз. Команда «Просмотреть содержимое» делает то же самое, если курсор стоит на файле. Если параметр выключен или выделена еще и папка, Enter действует на объект под курсором.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "несколько, много, сразу, вместе, разом, одновременно, группа, отмеченные, запуск, запустить, плейлист, список воспроизведения, ввод, return",
   "@settings.behavior.enterOpensSelection.keywords": {

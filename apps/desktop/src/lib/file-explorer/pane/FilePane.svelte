@@ -1865,8 +1865,8 @@
     const handleNavigate = (entry: FileEntry): Promise<void> =>
         (entry.name === '..' && topParent.leave()) || shareList.openShare(entry)
             ? Promise.resolve() : activation.handleNavigate(entry)
-    // Enter with several files selected, when the person had it open them all (`selection-open.ts`). The key only:
-    // a double-click, the menu's Open, and the tools act on one row.
+    // Enter, or ⌘↓ on a plain file, with several files selected, when the person had it open them all
+    // (`selection-open.ts`). The keys only: a double-click, the menu's Open, and the tools act on one row.
     const selectionOpen = createSelectionOpen({
         getSelectedCount: () => selection.selectedIndices.size,
         readSelectedEntries: (want) => readSelectedEntries({ getListingId, getSelectedIndices, getCursorIndex, hasParentEntry,
@@ -1878,9 +1878,10 @@
         openCursorEntry: (entry) => void handleNavigate(entry),
     })
     // Browse inside (⌘↓): the same two pane-level doors first, then `entry-activation.ts`.
-    const browseInsideEntry = (entry: FileEntry): Promise<void> =>
+    const browseInsideEntry = (entry: FileEntry, openPlainFile?: (entry: FileEntry) => Promise<void>): Promise<void> =>
         (entry.name === '..' && topParent.leave()) || shareList.openShare(entry)
-            ? Promise.resolve() : activation.browseInside(entry)
+            ? Promise.resolve() : activation.browseInside(entry, openPlainFile)
+    const browseInsideByKey = (entry: FileEntry) => void browseInsideEntry(entry, selectionOpen.open)
 
     // The breadcrumb's three interactions (ancestor click, right-click menu with
     // its eject item, volume switch).
@@ -2035,6 +2036,10 @@
             const entry = entryForTool()
             if (entry) void selectionOpen.open(entry)
         },
+        browseInsideCursorItem: () => {
+            const entry = entryForTool()
+            if (entry) browseInsideByKey(entry)
+        },
         revealCursorItem: () => {
             const path = searchSnapshot?.entries[cursorIndex]?.path
             if (path) onRevealSearchResult?.(path)
@@ -2058,7 +2063,7 @@
         handleBriefModeKeys: (e) => { cursorNav.handleBriefModeKeys(e); },
         handleFullModeKeys: (e) => { cursorNav.handleFullModeKeys(e); },
         openEntry: (entry) => void selectionOpen.open(entry),
-        browseInside: (entry) => void browseInsideEntry(entry),
+        browseInside: browseInsideByKey,
         openInDefaultApp: (entry) => void activation.openInDefaultApp(entry),
         navigateToParent: () => void navigateToParent(),
         onCommand: (commandId) => onCommand?.(commandId),

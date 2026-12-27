@@ -964,9 +964,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "description": "Row label (a switch, off by default) in Settings > Behavior > Opening files, first in the card settings.openingFiles.card.enter (“What Enter does”). On: with several files selected, Enter opens all of them, not only the one under the cursor."
   },
-  "settings.behavior.enterOpensSelection.description": "With several files selected, Enter opens them all, handing each app its files in one go. When this is off, or a folder is selected too, Enter acts on the item under the cursor.",
+  "settings.behavior.enterOpensSelection.description": "With several files selected, Enter opens them all, handing each app its files in one go. Browse inside does the same when the cursor is on a file. When this is off, or a folder is selected too, Enter acts on the item under the cursor.",
   "@settings.behavior.enterOpensSelection.description": {
-    "description": "Help text under the switch settings.behavior.enterOpensSelection.label. \"Enter\" is the Return/Enter key. “Item” because a folder may be under the cursor. “Cursor” is the highlighted row in the file list, not the mouse pointer."
+    "description": "Help text under the switch settings.behavior.enterOpensSelection.label. \"Enter\" is the Return/Enter key. “Item” because a folder may be under the cursor. “Browse inside” names the command commands.navBrowseInside.label (⌘↓ on macOS): use your translation of that label, quoted if your language needs it to read as a name. “Cursor” is the highlighted row in the file list, not the mouse pointer."
   },
   "settings.behavior.enterOpensSelection.keywords": "multiple, several, selection, launch, together, playlist, return",
   "@settings.behavior.enterOpensSelection.keywords": {

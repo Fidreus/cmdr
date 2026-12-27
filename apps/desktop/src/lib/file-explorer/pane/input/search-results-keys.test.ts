@@ -183,6 +183,13 @@ describe('computeSearchPaneKeyAction', () => {
       expect(computeSearchPaneKeyAction(key('Enter'), ctx)).toEqual({ kind: 'open-cursor' })
     })
 
+    it('claims Browse inside (⌘↓), which opens a selection as Enter does', () => {
+      eventMatchesCommandSpy.mockImplementation((_event: unknown, command: string) => command === 'nav.browseInside')
+      expect(computeSearchPaneKeyAction(key('ArrowDown', { meta: true }), ctx)).toEqual({
+        kind: 'browse-inside-cursor',
+      })
+    })
+
     it('leaves Open in app (⇧⏎) to the unified dispatcher, never reading it as Enter', () => {
       eventMatchesCommandSpy.mockImplementation(
         (_event: unknown, command: string) => command === 'nav.openInDefaultApp',

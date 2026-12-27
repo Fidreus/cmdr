@@ -816,9 +816,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "Als er meerdere bestanden zijn geselecteerd, opent Enter ze allemaal en krijgt elke app zijn bestanden in één keer. Staat dit uit, of is er ook een map geselecteerd, dan werkt Enter op het onderdeel onder de cursor.",
+  "settings.behavior.enterOpensSelection.description": "Als er meerdere bestanden zijn geselecteerd, opent Enter ze allemaal en krijgt elke app zijn bestanden in één keer. ‘Blader erin’ doet hetzelfde als de cursor op een bestand staat. Staat dit uit, of is er ook een map geselecteerd, dan werkt Enter op het onderdeel onder de cursor.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "meer, meerdere, verschillende, selectie, starten, samen, tegelijk, in één keer, afspeellijst, return",
   "@settings.behavior.enterOpensSelection.keywords": {

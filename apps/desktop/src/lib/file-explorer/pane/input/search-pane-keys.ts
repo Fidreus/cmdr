@@ -43,6 +43,8 @@ export interface SearchPaneKeysDeps {
   toggleSelectionAt: (index: number) => void
   /** Open the entry under the cursor (Enter). */
   openCursorItem: () => void
+  /** Step into the entry under the cursor, or open it as Enter does (`nav.browseInside`). */
+  browseInsideCursorItem: () => void
   /** Reveal the entry under the cursor in its containing folder (`nav.parent`). */
   revealCursorItem: () => void
 }
@@ -94,6 +96,9 @@ export function createSearchPaneKeys(deps: SearchPaneKeysDeps): SearchPaneKeys {
     switch (action.kind) {
       case 'open-cursor':
         deps.openCursorItem()
+        return
+      case 'browse-inside-cursor':
+        deps.browseInsideCursorItem()
         return
       case 'reveal-cursor':
         deps.revealCursorItem()

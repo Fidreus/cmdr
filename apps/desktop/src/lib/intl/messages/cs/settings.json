@@ -812,9 +812,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "Když je vybráno víc souborů, klávesa Enter je otevře všechny a každá aplikace dostane své soubory najednou. Když je tato volba vypnutá nebo je vybraná i složka, klávesa Enter pracuje s položkou pod kurzorem.",
+  "settings.behavior.enterOpensSelection.description": "Když je vybráno víc souborů, klávesa Enter je otevře všechny a každá aplikace dostane své soubory najednou. Příkaz Procházet obsah dělá totéž, když je kurzor na souboru. Když je tato volba vypnutá nebo je vybraná i složka, klávesa Enter pracuje s položkou pod kurzorem.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "více, několik, hromadně, výběr, označené, spustit, najednou, společně, seznam skladeb, playlist, return",
   "@settings.behavior.enterOpensSelection.keywords": {

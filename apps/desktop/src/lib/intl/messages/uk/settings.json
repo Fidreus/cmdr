@@ -812,9 +812,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "Якщо вибрано кілька файлів, клавіша Enter відкриває їх усі, і кожна програма отримує свої файли за один раз. Якщо цей параметр вимкнено або вибрано ще й папку, Enter діє на елемент під курсором.",
+  "settings.behavior.enterOpensSelection.description": "Якщо вибрано кілька файлів, клавіша Enter відкриває їх усі, і кожна програма отримує свої файли за один раз. Команда «Переглянути вміст» робить те саме, якщо курсор стоїть на файлі. Якщо цей параметр вимкнено або вибрано ще й папку, Enter діє на елемент під курсором.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "декілька, багато, одразу, разом, одночасно, група, позначені, виділені, запуск, запустити, плейлист, список відтворення, return",
   "@settings.behavior.enterOpensSelection.keywords": {

@@ -813,9 +813,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "选择了多个文件时，按 Enter 键会把它们全部打开，每个 App 会一次收到要由它打开的所有文件。关闭这一项时，或者还选择了文件夹时，Enter 键只作用于光标所在的项目。",
+  "settings.behavior.enterOpensSelection.description": "选择了多个文件时，按 Enter 键会把它们全部打开，每个 App 会一次收到要由它打开的所有文件。光标在文件上时，“进入浏览”也会这样做。关闭这一项时，或者还选择了文件夹时，Enter 键只作用于光标所在的项目。",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "多个、多选、批量、一起、同时、一次、全部、所选、启动、运行、播放列表、回车",
   "@settings.behavior.enterOpensSelection.keywords": {

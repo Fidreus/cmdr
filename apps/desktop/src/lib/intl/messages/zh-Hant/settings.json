@@ -813,9 +813,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "選取多個檔案時，按 Enter 鍵會把它們全部開啟，每個 App 會一次收到要由它開啟的所有檔案。關閉這一項時，或同時選取了資料夾時，Enter 鍵只會作用於游標所在的項目。",
+  "settings.behavior.enterOpensSelection.description": "選取多個檔案時，按 Enter 鍵會把它們全部開啟，每個 App 會一次收到要由它開啟的所有檔案。游標在檔案上時，「進去瀏覽」也會這麼做。關閉這一項時，或同時選取了資料夾時，Enter 鍵只會作用於游標所在的項目。",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "多個, 多選, 批次, 一起, 同時, 一次, 全部, 所選, 啟動, 執行, 播放列表, 播放清單, 輸入鍵, 回車",
   "@settings.behavior.enterOpensSelection.keywords": {

@@ -567,10 +567,10 @@ view-mode split so every view inherits it) handles Enter → open (`nav.open`), 
 (`nav.browseInside`), `⇧⏎` → Open in app (`nav.openInDefaultApp`), and Backspace/`⌘↑` → parent. Every one is ALSO bound
 in the registry for Settings display and palette/MCP, so the local handler `stopPropagation`s them — without that, the
 document-level dispatcher runs the command a SECOND time (`⌘↑` → grandparent, `⌘↓` → double-open). The search-results
-pane hands `⌘↓`, `⇧⏎`, and View in app's `⌥F3` to the dispatcher (`search-results-keys.ts`), whose handlers act on its
-cursor row. Browse inside and Open in app ignore the archive Enter setting (§ "Enter-behavior policy"). `⌘Backspace` is
-deliberately excluded from the parent branch so it falls through to `file.delete` (`⌘⌫` = move to trash, alongside
-`F8`).
+pane claims `⌘↓` too, and hands `⇧⏎` and View in app's `⌥F3` to the dispatcher (`search-results-keys.ts`), whose
+handlers act on its cursor row. Browse inside and Open in app ignore the archive Enter setting (§ "Enter-behavior
+policy"). `⌘Backspace` is deliberately excluded from the parent branch so it falls through to `file.delete` (`⌘⌫` = move
+to trash, alongside `F8`).
 
 **Selection moves the cursor on SELECT only.** `FilePane.applyIndices` reveals the first freshly selected row on an
 `add` and leaves the cursor put on a `remove`: there's nothing new to reveal on a deselect, and yanking the cursor onto
@@ -780,10 +780,12 @@ whole design:
   popup's Open follow the rules, so they say "app", not "default app"; an archive's right-click item names the rule's
   app when a rule covers the type (`FileMenuFacts::rule_app_name`), else keeps "Open in default app". Only the
   missing-app toast's button skips the rules, and it names the app it lands in (#1778).
-- **Enter on a selection (#2192)** goes through `selection-open.ts`, the KEY only: a double-click, the menu's Open, ⇧⏎,
-  ⌘↓, and `open_under_cursor` keep to one row. With `behavior.enterOpensSelection` off (the default) it's the ordinary
-  Enter, in the same tick. On, it opens every selected file through one `openSelection` call, and Rust groups them by
-  app (`crates/cmdr-file-tools/DETAILS.md` § "Opening a selection").
+- **Enter on a selection (#2192)** goes through `selection-open.ts`, and so does ⌘↓ on a plain file, as in Finder; on
+  anything it steps into, ⌘↓ steps in whatever is selected (`browseInside`'s `openPlainFile`). The KEYS only: a
+  double-click, the menu's Open, ⇧⏎, the palette's Browse inside, and `open_under_cursor` keep to one row. With
+  `behavior.enterOpensSelection` off (the default) it's the ordinary Enter, in the same tick. On, it opens every
+  selected file through one `openSelection` call, and Rust groups them by app (`crates/cmdr-file-tools/DETAILS.md` §
+  "Opening a selection").
   - **It opens the selection only when Enter would hand the cursor's row and every selected row to an app**
     (`activationOf`, then `goesToAnApp` for the looks a listing can't answer). A folder, an archive Enter browses or
     asks about, or a file inside an archive (the viewer shows those) anywhere among them means Enter acts on the

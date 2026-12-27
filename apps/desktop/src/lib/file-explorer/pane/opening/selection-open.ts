@@ -1,5 +1,6 @@
 /**
- * Enter with several files selected (#2192).
+ * Enter with several files selected (#2192), and Browse inside's key (⌘↓) on a plain file, which does
+ * what Enter does there.
  *
  * With `behavior.enterOpensSelection` off, the default, it's the pane's ordinary Enter on the
  * cursor's row, in the same tick; the first press the setting would have changed also raises a

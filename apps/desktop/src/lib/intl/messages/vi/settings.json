@@ -812,9 +812,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "Khi có nhiều tệp được chọn, nhấn Enter sẽ mở tất cả, và mỗi ứng dụng nhận mọi tệp của mình cùng một lúc. Khi cài đặt này tắt, hoặc khi có cả thư mục được chọn, phím Enter chỉ áp dụng cho mục dưới con trỏ.",
+  "settings.behavior.enterOpensSelection.description": "Khi có nhiều tệp được chọn, nhấn Enter sẽ mở tất cả, và mỗi ứng dụng nhận mọi tệp của mình cùng một lúc. “Duyệt bên trong” cũng làm vậy khi con trỏ ở trên một tệp. Khi cài đặt này tắt, hoặc khi có cả thư mục được chọn, phím Enter chỉ áp dụng cho mục dưới con trỏ.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "nhiều, nhiều tệp, hàng loạt, cùng lúc, một lượt, cùng nhau, lựa chọn, khởi chạy, danh sách phát, phím return",
   "@settings.behavior.enterOpensSelection.keywords": {

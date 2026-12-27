@@ -815,9 +815,9 @@
   "@settings.behavior.enterOpensSelection.label": {
     "sourceHash": "2131a82"
   },
-  "settings.behavior.enterOpensSelection.description": "Con varios archivos seleccionados, Intro los abre todos y le pasa a cada app sus archivos de una vez. Si esto está desactivado, o si también hay una carpeta seleccionada, Intro actúa sobre el elemento bajo el cursor.",
+  "settings.behavior.enterOpensSelection.description": "Con varios archivos seleccionados, Intro los abre todos y le pasa a cada app sus archivos de una vez. “Explorar por dentro” hace lo mismo si el cursor está sobre un archivo. Si esto está desactivado, o si también hay una carpeta seleccionada, Intro actúa sobre el elemento bajo el cursor.",
   "@settings.behavior.enterOpensSelection.description": {
-    "sourceHash": "390b23d"
+    "sourceHash": "f2a68cd"
   },
   "settings.behavior.enterOpensSelection.keywords": "varios, múltiples, selección, lanzar, juntos, a la vez, de golpe, lista de reproducción, enter, retorno",
   "@settings.behavior.enterOpensSelection.keywords": {
