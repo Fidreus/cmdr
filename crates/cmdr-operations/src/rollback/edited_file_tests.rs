@@ -127,6 +127,7 @@ impl Edited {
                 op_id: op_id.clone(),
                 initiator: Initiator::User,
                 original,
+                puts_original_back: false,
             }),
         };
         let outcome = engine.save_back(save, Arc::new(|_| {})).ended().await;
@@ -466,6 +467,7 @@ mod in_a_zip {
                     op_id: op_id.clone(),
                     initiator: Initiator::User,
                     original: EditOriginal::Kept,
+                    puts_original_back: false,
                 }),
             };
             let outcome = engine.save_back(save, Arc::new(|_| {})).ended().await;

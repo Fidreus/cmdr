@@ -493,6 +493,34 @@ async fn a_rollback_from_the_log_takes_the_copy_along_and_the_next_save_goes_up(
     assert_ne!(entry_id(&rig), entry, "a new entry, with an undo of its own");
 }
 
+/// From the corner, the session puts the original back itself. The log has to say so, like after its own.
+#[tokio::test]
+async fn a_put_back_from_the_corner_shows_in_the_log_and_the_next_save_has_its_own_undo() {
+    let rig = Rig::new().await;
+    let (copy, entry) = edited(&rig).await;
+    let state_of = |entry: &OperationId| {
+        let conn = open_read_connection(rig.log.db()).expect("reads");
+        let row = read_operation(&conn, entry).expect("reads").expect("an entry");
+        row.rollback_state
+    };
+    act(&rig, Action::PutBackOriginal);
+    rig.until("the copy follows", |_| {
+        std::fs::read(&copy).is_ok_and(|held| held == ORIGINAL)
+    })
+    .await;
+    assert_eq!(state_of(&entry), RollbackState::RolledBack);
+
+    rig.save(&copy, THEIRS);
+    rig.quiet_until_on_server(THEIRS).await;
+    let next = entry_id(&rig);
+    assert_ne!(next, entry);
+    rig.until("it's saved", is_saved).await;
+    assert_eq!(state_of(&next), RollbackState::Rollbackable);
+    assert_eq!(state_of(&entry), RollbackState::RolledBack);
+    act(&rig, Action::PutBackOriginal);
+    rig.until_on_server(ORIGINAL).await;
+}
+
 #[tokio::test]
 async fn a_rollback_from_the_log_leaves_an_unsent_edit_alone() {
     let rig = Rig::new().await;

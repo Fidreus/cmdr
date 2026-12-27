@@ -35,7 +35,11 @@ pub(super) fn answer_of(outcome: SaveOutcome, file: &RemoteFile, is_new_file: bo
             look: landed.look,
             owner_changed: landed.owner_changed,
             attributes_unsure: landed.unsure.any(),
-            next_entry: (landed.entry == Some(EditRecorded::AlreadyRolledBack)).then(fresh_log_entry),
+            next_entry: matches!(
+                landed.entry,
+                Some(EditRecorded::RolledBack | EditRecorded::AlreadyRolledBack)
+            )
+            .then(fresh_log_entry),
         },
         SaveOutcome::OriginalChanged { now: Some(server) } => UploadAnswer::OriginalChanged { server },
         // Nothing was written, and nothing is known to ask about. "Try again" looks once more.

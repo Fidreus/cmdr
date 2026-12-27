@@ -1689,7 +1689,9 @@ only), with the size and date the LAST landed save left.
   writes each landed save as ONE transaction (`OperationLog::record_edit_save`): the first makes header, row, and ending
   together, each later one brings size, date, `ended_at`, and `bytes_total` up to date. A crash leaves the entry as of
   the last save it heard of. A save it never heard of makes the undo find the file changed, and ask: the safe side.
-- **`started_at` is the first landed save, and stays.** The feed pages by it, so a refresh never moves an entry.
+- **`started_at` is the first landed save, and stays**; `ended_at` is the last one, which the feed shows and sorts by.
+- **A session that puts its original back itself** (`EditSave::puts_original_back`) rolls the entry back in that same
+  transaction, with no inverse operation: size, date, and time stay the last save's.
 - **Eligibility is the host's word, given when the entry is made** (`EditOriginal`): kept, too big, off. ❌ Never
   `compute_eligibility`'s, which only ever sees an edit's undo. `note_edit_original_gone` takes the offer back when the
   kept original's time is up; it leaves an entry that was undone, is being undone, or already says why it can't be.
@@ -2165,12 +2167,13 @@ do the same off the MCP task, on a connection the host's `OperationLogReads` sea
 
 - **A rollback is never listed as its own operation**: the feed and search take `rolls_back_op_id IS NULL`, and the
   original carries the state and the running reversal's id (§ "No rollback of a rollback").
-- **The feed is in the order of the times it shows**: `COALESCE(ended_at, started_at)`, as the dialog's rows do. By start
-  alone, an edit or a long copy sat below operations with an earlier time beside them.
+- **The feed is in the order of the times it shows**: `COALESCE(ended_at, started_at)`, as the dialog's rows do. By
+  start alone, an edit or a long copy sat below operations with an earlier time beside them.
 - **Within one second, "newest first" has no defined order.** `get_recent_operation_log_entries` breaks a tie by
-  `op_id`, which says when an operation started, so operations that end in the same second come back in no order to rely on. That's invisible in normal use and a trap for anything that identifies an operation as "the top row":
-  a reversal journals its own inverse operation, which lands in the same second as whatever ran next. Identify an
-  operation by DIFFERENCE from the ids you'd already seen
+  `op_id`, which says when an operation started, so operations that end in the same second come back in no order to rely
+  on. That's invisible in normal use and a trap for anything that identifies an operation as "the top row": a reversal
+  journals its own inverse operation, which lands in the same second as whatever ran next. Identify an operation by
+  DIFFERENCE from the ids you'd already seen
   (`apps/desktop/test/e2e-playwright/operation-log-rollback.spec.ts::stageTransfer` is the worked example) rather than
   by position.
 - **Name search is an indexed folded-name lookup, not FTS.** The product headline — "when did I delete `dog.jpg`?" — is

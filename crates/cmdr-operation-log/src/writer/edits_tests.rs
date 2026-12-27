@@ -77,6 +77,7 @@ fn save(size: i64, at: i64) -> EditSave {
         mtime: Some(at),
         saved_at: at,
         original: EditOriginal::Kept,
+        puts_original_back: false,
     }
 }
 
@@ -222,6 +223,29 @@ fn an_expired_original_leaves_an_undone_entry_alone() {
         assert!(!rig.log.note_edit_original_gone(&test_op_id("edit")));
         assert_eq!(rig.entry().expect("there").rollback_state, state);
     }
+}
+
+/// "Put back the original" while the file is still being edited is the session's own save of it.
+#[test]
+fn a_session_that_puts_its_original_back_rolls_its_entry_back() {
+    let put_back = || EditSave {
+        puts_original_back: true,
+        ..save(7, 200)
+    };
+    let rig = Rig::new();
+    assert_eq!(rig.log.record_edit_save(put_back()), EditRecorded::NotRecorded);
+    assert!(rig.entry().is_none(), "there was no edit to undo");
+
+    rig.log.record_edit_save(save(10, 100));
+    assert_eq!(rig.log.record_edit_save(put_back()), EditRecorded::RolledBack);
+
+    let entry = rig.entry().expect("there");
+    assert_eq!(entry.rollback_state, RollbackState::RolledBack);
+    assert!(!entry.nothing_rolled_back);
+    assert_eq!(entry.ended_at, Some(100), "when it was edited");
+    assert!(rig.rows().is_empty(), "nothing is left to roll back");
+    rig.assert_the_summary_is_exact();
+    assert_eq!(rig.log.record_edit_save(save(12, 300)), EditRecorded::AlreadyRolledBack);
 }
 
 #[test]

@@ -152,6 +152,7 @@ impl SaveSession {
                 op_id: self.op_id.clone(),
                 initiator: Initiator::User,
                 original: EditOriginal::Kept,
+                puts_original_back: false,
             }),
         }
     }

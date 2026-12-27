@@ -121,6 +121,7 @@ save from this very second:
   uploaded something, for the toast's "Put back the original".
 - **Two ways back.** A live session uploads its original itself (`Action::PutBackOriginal`, or `Event::PutBackOver` with the
   changed version the person was shown). An ended one, and every log entry, goes through `Operations::undo_edit`.
+  Both leave the log entry rolled back: a live session's upload says so (`EditEntry::puts_original_back`).
 - **A rollback from the log reaches a live session** through `KeptOriginals::went_back`, whoever started it (the log's
   dialog, MCP). The session moves to a new entry, since a rolled-back one takes no more saves; its copy follows, unless it
   holds an unsent edit.

@@ -72,6 +72,8 @@ pub struct EditSave {
     /// Whether the undo has something to put back. Read when the entry is made; later saves leave
     /// it as it is.
     pub original: EditOriginal,
+    /// It put the session's kept original back: the entry was rolled back by this, and stays so.
+    pub puts_original_back: bool,
 }
 
 /// What [`OperationLog::record_edit_save`](crate::OperationLog::record_edit_save) came to.
@@ -81,6 +83,8 @@ pub enum EditRecorded {
     Created,
     /// The entry that was there says how this save left the file.
     Refreshed,
+    /// The save put the original back, and the session's entry says so. The next one belongs under a new id.
+    RolledBack,
     /// The session's entry was rolled back, and stays so: it tells of the saves before that. This
     /// one belongs under a new id.
     AlreadyRolledBack,
@@ -127,12 +131,17 @@ pub(super) fn apply_record_edit_save(
 ) -> Result<EditRecorded, OperationLogStoreError> {
     let tx = conn.unchecked_transaction()?;
     let recorded = match entry_state(&tx, &save.op_id)? {
-        None if !may_create => EditRecorded::NotRecorded,
+        // Nothing to say was undone: an entry made for this would claim an edit.
+        None if !may_create || save.puts_original_back => EditRecorded::NotRecorded,
         None => {
             create(&tx, save)?;
             EditRecorded::Created
         }
         Some(RollbackState::RolledBack) => EditRecorded::AlreadyRolledBack,
+        Some(RollbackState::Rollbackable | RollbackState::PartiallyRolledBack) if save.puts_original_back => {
+            roll_back(&tx, &save.op_id)?;
+            EditRecorded::RolledBack
+        }
         Some(state) => {
             refresh(&tx, save, state)?;
             EditRecorded::Refreshed
@@ -195,6 +204,37 @@ fn create(conn: &Connection, save: &EditSave) -> Result<(), OperationLogStoreErr
             dev_summary: None,
         },
     )?;
+    Ok(())
+}
+
+/// The session put its original back by itself, so the entry reads as after an undo from the log: its time
+/// and size stay the last save's.
+fn roll_back(conn: &Connection, op_id: &OperationId) -> Result<(), OperationLogStoreError> {
+    let mut summary = SummaryBatch::begin(conn, op_id);
+    let before = read_row_facts(conn, op_id, THE_FILE);
+    conn.execute(
+        "UPDATE operation_items SET outcome = ?3, rollback_skip_reason = NULL WHERE op_id = ?1 AND seq = ?2",
+        rusqlite::params![op_id, THE_FILE, ItemOutcome::RolledBack.as_token()],
+    )?;
+    super::op_state::apply_set_rollback_state(conn, op_id, RollbackState::RolledBack, None)?;
+    conn.execute(
+        "UPDATE operations SET outcome_generation = outcome_generation + 1 WHERE op_id = ?1",
+        rusqlite::params![op_id],
+    )?;
+    match before {
+        Ok(rows) => {
+            for old in rows {
+                let new = RowFacts {
+                    outcome: ItemOutcome::RolledBack,
+                    skip_reason: None,
+                    ..old.clone()
+                };
+                summary.add_change(&old, &new);
+            }
+        }
+        Err(e) => summary.fail(op_id, &e),
+    }
+    summary.finish(conn, op_id);
     Ok(())
 }
 

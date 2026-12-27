@@ -1082,6 +1082,7 @@ async fn saved_and_undone_on_this_runtime() {
             op_id: op_id.clone(),
             initiator: Initiator::User,
             original: cmdr_operation_log::writer::EditOriginal::Kept,
+            puts_original_back: false,
         }),
         ..rig.save().await
     };

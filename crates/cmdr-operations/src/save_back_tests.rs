@@ -738,6 +738,7 @@ async fn a_session_has_one_entry_however_many_saves_land() {
         op_id: session.clone(),
         initiator: Initiator::User,
         original: EditOriginal::Kept,
+        puts_original_back: false,
     };
     let mut over = rig.look().await;
     for (bytes, recorded) in [
@@ -775,6 +776,7 @@ async fn a_save_that_doesnt_land_journals_nothing() {
             op_id: session.clone(),
             initiator: Initiator::User,
             original: EditOriginal::Kept,
+            puts_original_back: false,
         }),
         ..rig.save().await
     };

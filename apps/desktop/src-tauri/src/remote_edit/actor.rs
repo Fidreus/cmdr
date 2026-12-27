@@ -591,6 +591,7 @@ impl Actor {
         let (Some(engine), Ok(path)) = (self.host.outside.operations(), read_on_volume(&file.path)) else {
             return ended(UploadAnswer::ServerAway);
         };
+        let puts_original_back = matches!(source, UploadSource::Original(_));
         let local = match &source {
             UploadSource::Snapshot(read) => self.host.store.snapshot_path(&self.id, *read),
             UploadSource::Original(entry) => {
@@ -610,7 +611,7 @@ impl Actor {
                     snapshot: local,
                     over: self.knowing_what_it_held(over),
                     place: self.session.place().cloned(),
-                    entry: self.edit_entry(),
+                    entry: self.edit_entry(puts_original_back),
                 },
                 progress,
             ),
@@ -650,7 +651,7 @@ impl Actor {
         }
     }
 
-    fn edit_entry(&self) -> Option<EditEntry> {
+    fn edit_entry(&self, puts_original_back: bool) -> Option<EditEntry> {
         let original = match self.session.original()? {
             OriginalState::Kept => EditOriginal::Kept,
             OriginalState::TooBig => EditOriginal::TooBig,
@@ -661,6 +662,7 @@ impl Actor {
             op_id: OperationId::from_wire(self.session.log_entry()?.as_str()),
             initiator: Initiator::User,
             original,
+            puts_original_back,
         })
     }
 

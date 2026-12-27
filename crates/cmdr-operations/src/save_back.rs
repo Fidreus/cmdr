@@ -97,6 +97,8 @@ pub struct EditEntry {
     pub initiator: Initiator,
     /// Whether the version from before the session is kept.
     pub original: EditOriginal,
+    /// The save is that version going back, which rolls the entry back.
+    pub puts_original_back: bool,
 }
 
 /// What a running save reports.
@@ -416,6 +418,7 @@ impl Running {
             mtime: look.modified_at().map(|date| date as i64),
             saved_at: journal::now_secs(),
             original: entry.original,
+            puts_original_back: entry.puts_original_back,
         };
         let runtime = self.state.scope().host().runtime();
         runtime
