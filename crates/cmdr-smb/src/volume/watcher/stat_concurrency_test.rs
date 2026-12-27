@@ -41,6 +41,9 @@ async fn run(events: Vec<(FileNotifyAction, &str)>, delay_for: fn(&str) -> Durat
         let name = path.file_name()?.wire().into_owned();
         // allowed-test-sleep: the fake latency IS the server under test
         tokio::time::sleep(delay_for(&name)).await;
+        if name.starts_with("gone") {
+            return None;
+        }
         Some(FileEntry::test_row(&name, &*path.wire(), false, false))
     };
 
@@ -130,4 +133,34 @@ async fn the_listing_hears_the_changes_in_the_servers_order() {
             "added fast.txt"
         ]
     );
+}
+
+/// A server tells of a replaced file as a removal and an arrival, or as a move aside and one back. One row
+/// changed: a removal would take the cursor and the selection off it.
+#[tokio::test(start_paused = true)]
+async fn a_file_replaced_within_a_batch_never_leaves_the_listing() {
+    use FileNotifyAction::{Removed, RenamedNewName, RenamedOldName};
+    let at_once = |_: &str| Duration::ZERO;
+    let over_it = vec![
+        (Removed, "site.conf"),
+        (RenamedOldName, "site.conf.cmdr-tmp-1"),
+        (RenamedNewName, "site.conf"),
+    ];
+    let (heard, _) = run(over_it, at_once).await;
+    assert_eq!(heard, ["renamed site.conf.cmdr-tmp-1 -> site.conf"]);
+
+    let aside = vec![
+        (RenamedOldName, "site.conf"),
+        (RenamedNewName, "aside"),
+        (RenamedOldName, "temp"),
+        (RenamedNewName, "site.conf"),
+        (Removed, "aside"),
+    ];
+    let (heard, _) = run(aside, at_once).await;
+    assert_eq!(heard, ["added aside", "renamed temp -> site.conf", "removed aside"]);
+
+    // It came back and was gone again before the look: it leaves after all.
+    let gone = vec![(Removed, "gone.txt"), (FileNotifyAction::Added, "gone.txt")];
+    let (heard, _) = run(gone, at_once).await;
+    assert_eq!(heard, ["removed gone.txt"]);
 }

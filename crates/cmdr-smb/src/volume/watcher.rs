@@ -251,8 +251,16 @@ where
         }
 
         let mut pending_old_name: Option<String> = None;
+        // Names a file left and one came to again, all in this batch: a replaced file, whose row stays (it carries
+        // the cursor and the selection). One the later look doesn't find leaves at the end after all.
+        let mut held_back: Vec<String> = Vec::new();
+        let comes_back = |nth: usize, name: &str| {
+            events.iter().skip(nth + 1).any(|(action, later)| {
+                later == name && matches!(action, FileNotifyAction::Added | FileNotifyAction::RenamedNewName)
+            })
+        };
 
-        for (action, filename) in events {
+        for (nth, (action, filename)) in events.iter().enumerate() {
             let file_name_only: String = Path::new(filename)
                 .file_name()
                 .map(|n| n.to_string_lossy().to_string())
@@ -265,11 +273,13 @@ where
                     };
                     match stat_for().await {
                         Some(entry) => {
+                            held_back.retain(|held| *held != file_name_only);
                             listings.directory_changed(volume_id, parent_path, DirectoryChange::Added(entry));
                         }
                         None => misses.note(&entry_path),
                     }
                 }
+                FileNotifyAction::Removed if comes_back(nth, filename) => held_back.push(file_name_only),
                 FileNotifyAction::Removed => {
                     listings.directory_changed(volume_id, parent_path, DirectoryChange::Removed(file_name_only));
                 }
@@ -290,15 +300,19 @@ where
                     maybe_refresh_archive_listings(host, volume_id, &entry_path).await;
                 }
                 FileNotifyAction::RenamedOldName => {
+                    if comes_back(nth, filename) {
+                        held_back.push(file_name_only.clone());
+                    }
                     pending_old_name = Some(file_name_only);
                 }
                 FileNotifyAction::RenamedNewName => {
                     let Some(entry_path) = to_display_path(anchor, filename) else {
                         continue;
                     };
-                    if let Some(old_name) = pending_old_name.take() {
+                    if let Some(old_name) = pending_old_name.take().filter(|old| !held_back.contains(old)) {
                         match stat_for().await {
                             Some(new_entry) => {
+                                held_back.retain(|held| *held != file_name_only);
                                 listings.directory_changed(
                                     volume_id,
                                     parent_path,
@@ -311,8 +325,9 @@ where
                             }
                         }
                     } else {
-                        // Got new name without old name, treating as add
+                        // Got new name without old name (or that one stays), treating as add
                         if let Some(entry) = stat_for().await {
+                            held_back.retain(|held| *held != file_name_only);
                             listings.directory_changed(volume_id, parent_path, DirectoryChange::Added(entry));
                         }
                     }
@@ -326,7 +341,11 @@ where
         }
 
         // If we have a dangling old name with no new name, treat as remove
-        if let Some(old_name) = pending_old_name {
+        for old_name in pending_old_name
+            .into_iter()
+            .filter(|old| !held_back.contains(old))
+            .chain(held_back.clone())
+        {
             listings.directory_changed(volume_id, parent_path, DirectoryChange::Removed(old_name));
         }
 

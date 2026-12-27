@@ -297,6 +297,16 @@ copies (`newerAndMissing`, TC's default), nothing more (`missing`), or both copi
 - No content comparison: like TC's ⇧F2, it reads metadata only. Byte comparison belongs to Synchronize folders
   (`crates/cmdr-sync/CLAUDE.md`).
 
+## A file that's being replaced
+
+A volume without a one-step replace lands an overwrite in three renames' worth of news: the original moves aside
+(`staging`'s `.cmdr-temp-` name), the new file takes its name, and the aside goes. To the person that's one file that
+changed. So a rename to an aside that a running operation owns (`is_aside_in_flight`) adds the aside's (hidden) row and
+leaves the original's alone, and the new file then updates it in place. **Why**: as a removal plus an addition it moved
+the cursor to the next file and deselected the saved one, so the next F8 hit a neighbor. If the overwrite fails, the
+original comes back to the same row. Files only: a folder that's replaced by a file may stay aside for a whole upload. A
+folder re-read that lands between the two renames still shows the file gone for that moment.
+
 ## Quick filter (row_filter.rs, name_filter.rs, quick_filter.rs)
 
 The pane's "type to narrow" mode (Total Commander's quick filter), by name, by Finder tag, or both. The filter lives on

@@ -394,6 +394,12 @@ pub fn is_staging_temp_in_flight(name: &str) -> bool {
             .is_some_and(|owners| owners.iter().any(owner_is_live))
 }
 
+/// Whether `name` holds an original a running overwrite moved out of the way: the file's replacement is about
+/// to take the name it left, or it goes back there itself.
+pub fn is_aside_in_flight(name: &str) -> bool {
+    name.contains(STAGING_ASIDE_MARKER) && is_staging_temp_in_flight(name)
+}
+
 fn owner_is_live(owner: &StagingOwner) -> bool {
     owner.as_ref().is_none_or(|token| token.strong_count() > 0)
 }

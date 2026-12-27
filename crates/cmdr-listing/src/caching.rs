@@ -171,8 +171,14 @@ impl Inner {
             DirectoryChange::Renamed { old_name, new_entry } => {
                 let mut new_entry = new_entry;
                 self.index.enrich(volume_id, std::slice::from_mut(&mut new_entry));
+                // An overwrite in progress: its file is back at this name in a moment, so the row stays, and with
+                // it the cursor and the selection (`DETAILS.md` § "A file that's being replaced").
+                let is_being_replaced =
+                    !new_entry.is_directory && cmdr_fs::staging::is_aside_in_flight(&new_entry.listed_name());
                 for listing_id in &listings {
-                    self.notify_removed(listing_id, &old_name);
+                    if !is_being_replaced {
+                        self.notify_removed(listing_id, &old_name);
+                    }
                     self.notify_added(listing_id, new_entry.clone());
                 }
             }

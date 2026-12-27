@@ -352,3 +352,48 @@ fn a_removal_drops_only_the_exactly_named_case_twin() {
     assert!(!names.contains(&"a.txt".to_string()), "{names:?}");
     assert!(names.contains(&"b.txt".to_string()), "{names:?}");
 }
+
+/// A server without a one-step replace: the original goes aside, the new file takes its name, the aside
+/// goes. The row is one file to the person throughout, so the cursor and the selection stay on it.
+#[test]
+fn a_replaced_file_keeps_its_row_while_the_original_is_aside() {
+    use cmdr_fs::staging::StagingTemp;
+    use cmdr_fs::volume::DirectoryChange;
+
+    let listing = pane("pane-diff-swap", false, home_entries());
+    let row = row(&listing, "charlie.txt", false);
+    let volume = listing
+        .engine()
+        .inner
+        .get_listing_volume_id_and_path(listing.id())
+        .expect("cached");
+    let says = |change| {
+        listing
+            .engine()
+            .inner
+            .notify_directory_changed(&volume.0, &volume.1, change)
+    };
+    let uuid = cmdr_fs::staging::scratch_uuid();
+    let aside = StagingTemp::mint_aside(&std::path::Path::new(DIR).join("charlie.txt"), uuid, None);
+    let aside_name = aside.path().file_name().expect("a name").to_string_lossy().into_owned();
+    let renamed = |old: &str, new: FileEntry| DirectoryChange::Renamed {
+        old_name: old.to_string(),
+        new_entry: new,
+    };
+
+    says(renamed("charlie.txt", entry(&aside_name, 3)));
+    says(renamed("charlie.txt.cmdr-tmp-1", entry("charlie.txt", 30)));
+    says(DirectoryChange::Removed(aside_name.clone()));
+    assert_eq!(
+        queued(&listing),
+        vec![(DiffChangeType::Modify, "charlie.txt".to_string(), row)],
+        "one row changed in place"
+    );
+    assert_eq!(cached(&listing, "charlie.txt").size, Some(30));
+    assert!(!listing.entry_names().contains(&aside_name));
+
+    // Nobody's replacing anything: a leftover named like an aside is a rename like any other.
+    drop(aside);
+    says(renamed("charlie.txt", entry(&aside_name, 30)));
+    assert!(!listing.entry_names().contains(&"charlie.txt".to_string()));
+}
