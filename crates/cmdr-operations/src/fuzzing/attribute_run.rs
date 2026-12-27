@@ -10,7 +10,7 @@ use std::sync::Arc;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::store::{open_read_connection, read_operation_items, reconstruct_dir_path};
-use cmdr_operation_log::types::{Initiator, OperationId};
+use cmdr_operation_log::types::{Initiator, ItemOutcome, OperationId};
 
 use super::super::attribute_steps::change_of;
 use super::super::personality::SideStack;
@@ -130,7 +130,11 @@ fn rows_of(log: &TestOperationLog, id: &str) -> Vec<JournalRow> {
             let change = row.attributes?;
             let dir = reconstruct_dir_path(&conn, row.source_dir_id).expect("a row's folder resolves");
             let path = format!("{}/{}", dir.trim_end_matches('/'), row.source_name);
-            Some(JournalRow { path, change })
+            Some(JournalRow {
+                path,
+                change,
+                in_doubt: row.outcome == ItemOutcome::Pending,
+            })
         })
         .collect()
 }

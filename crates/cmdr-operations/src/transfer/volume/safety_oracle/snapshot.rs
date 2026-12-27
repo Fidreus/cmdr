@@ -165,6 +165,15 @@ impl Snapshot {
             .insert(path.to_owned(), node);
     }
 
+    /// Records what the entry at `path` on `volume` wears, for a hand-built cell.
+    #[cfg(test)]
+    pub(crate) fn insert_attributes(&mut self, volume: &str, path: &str, state: AttributeState) {
+        self.attributes
+            .entry(volume.to_owned())
+            .or_default()
+            .insert(path.to_owned(), state);
+    }
+
     /// Records `volume` with no entries, so it counts as taken.
     pub(crate) fn insert_volume(&mut self, volume: &str) {
         self.volumes.entry(volume.to_owned()).or_default();

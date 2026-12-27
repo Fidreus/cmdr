@@ -28,6 +28,9 @@ pub(crate) struct JournalRow {
     pub(crate) path: String,
     /// What it wore before, and what the write left.
     pub(crate) change: AttributesChange,
+    /// The row is still pending: the volume left in the middle of its write, so nobody knows
+    /// whether `change.after` landed.
+    pub(crate) in_doubt: bool,
 }
 
 /// A Change attributes operation, as the person asked for it and as the engine reported it.
@@ -265,24 +268,36 @@ fn assert_nothing_else_changed(
 /// A3: every row names an item in scope once, its before is what the item wore, its after is
 /// what the volume reads now, and the two differ; every item that changed has its row; and
 /// rows come in write order (`seq` is write order, so the undo's `seq DESC` is access-safe).
+///
+/// A row in doubt (pending: the volume left in the middle of its write) may find its item at
+/// its before or its after, since nobody knows whether the write landed; only a stopped
+/// operation leaves one (`cmdr-operation-log`'s `DETAILS.md` § "A metadata write is recorded
+/// before it happens").
 fn assert_journal_is_the_truth(
     after: &Snapshot,
     act: &AttributesAct,
     scope: &BTreeMap<String, AttributeState>,
     ctx: &Ctx<'_>,
 ) {
+    let completed = matches!(ctx.outcome, super::Outcome::Complete(_));
     let mut journaled = BTreeSet::new();
     for row in &act.journal {
         let path = row.path.as_str();
         let was = scope.get(path).map(AttributeState::values);
         let now = after.attributes_at(&act.volume, path).map(AttributeState::values);
+        let reads_true = if row.in_doubt {
+            !completed && (now == Some(row.change.after) || now == Some(row.change.before))
+        } else {
+            now == Some(row.change.after)
+        };
         assert!(
             journaled.insert(path)
                 && was == Some(row.change.before)
-                && now == Some(row.change.after)
+                && reads_true
                 && row.change.before != row.change.after,
-            "{ATTRIBUTES_JOURNAL}: the row for {path} says {:?}, where the item wore {was:?} and reads {now:?} (or it's journaled twice){ctx}",
-            row.change
+            "{ATTRIBUTES_JOURNAL}: the row for {path} says {:?}{}, where the item wore {was:?} and reads {now:?} (or it's journaled twice){ctx}",
+            row.change,
+            if row.in_doubt { " in doubt" } else { "" }
         );
     }
     for (path, was) in scope {

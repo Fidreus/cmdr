@@ -775,3 +775,30 @@ fn a_move_into_a_zip_keeps_the_original_its_disk_wont_answer_for_and_says_so() {
     let stayed = event.appeared_during_move.as_ref().expect("the kept one is news");
     assert_eq!((stayed.unproven_count, stayed.changed_count), (1, 0), "{stayed:?}");
 }
+
+/// The nightly lane's A3 finding (run 52090875858, getcmdr/cmdr#2609), shrunk: a Change
+/// attributes on SMB whose share leaves in the middle of the first write. Nobody knows whether
+/// that write landed, so its row stays pending, which the judge read as a landed row.
+#[test]
+fn a_change_of_attributes_cut_off_mid_write_leaves_its_row_in_doubt() {
+    let program = Program::decode(&[
+        0x00, 0x01, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x29, 0x30, 0x37, 0x01, 0x31, 0x07,
+    ]);
+    let ran = run_program(&program);
+    let step = &ran.steps[0];
+    assert!(
+        matches!(
+            &step.terminal,
+            Some(super::Terminal::Failed(failed))
+                if matches!(failed.error, crate::types::WriteOperationError::DeviceDisconnected { .. })
+        ),
+        "the share left: {step:?}"
+    );
+    let Some(StepAct::ChangeAttributes(change)) = step.act.as_ref() else {
+        panic!("not a change of attributes: {step:?}");
+    };
+    assert!(
+        change.journal.iter().any(|row| row.in_doubt),
+        "the write cut off keeps its row pending: {change:?}"
+    );
+}
