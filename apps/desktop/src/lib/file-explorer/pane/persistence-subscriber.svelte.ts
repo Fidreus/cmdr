@@ -60,7 +60,7 @@
  *   the subscriber owns active-tab NAV-state + focus, `tab-operations` owns tab
  *   structure. Both write `app-status.json` tab keys via `savePaneTabs`, but a
  *   nav change and a tab-bar action are distinct triggers.
- * - **The MCP backend mirror** (`updatePaneTabs` / `updateFocusedPane` /
+ * - **The MCP backend mirror** (`updatePaneTabs` / `focused-pane-mirror.svelte.ts` /
  *   `syncTabsToBackend`, L8) — that's the Rust state store for MCP, a different
  *   target and debounce (100 ms), not disk persistence.
  * - **`showHiddenFiles`** — a SETTING, persisted via the settings store

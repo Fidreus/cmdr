@@ -40,7 +40,6 @@
     import {
         listen,
         type Location,
-        updateFocusedPane,
         onVolumeContextAction,
         onVolumeUnmounted,
     } from '#lib/tauri-commands/index.js'
@@ -158,6 +157,7 @@
     import { moveCursorToTarget } from './move-cursor'
     import { handleVolumeContextAction } from './volume/volume-context-action'
     import { initPersistenceSubscriber } from './persistence-subscriber.svelte'
+    import { initFocusedPaneMirror } from './focused-pane-mirror.svelte'
     import { initDebugEmitters } from './debug-emitters.svelte'
     import { initTabMcpSync } from './mcp/tab-mcp-sync.svelte'
     import { initQuickLookFollow } from '../quick-look/quick-look-follow.svelte'
@@ -470,6 +470,7 @@
         },
         saveTabsForPaneSide,
     })
+    initFocusedPaneMirror({ getInitialized: () => initialized, getFocusedPane: () => focusedPane })
 
     /** The single coordinator-level navigation entry. Delegates to the `navigate()` transaction. */
     function navigateIntent(intent: NavigateIntent): NavigateResult {
@@ -607,7 +608,6 @@
             // shouldn't keep matching.
             getPaneRef(focusedPane)?.clearJumpState()
             explorerState.setFocusedPane(pane)
-            void updateFocusedPane(pane)
             syncPinTabMenu()
             syncReopenMenuState()
             pushViewMenuState()
@@ -663,8 +663,6 @@
         explorerState.setTabMgr('left', persistedState.leftTabMgr)
         explorerState.setTabMgr('right', persistedState.rightTabMgr)
         explorerState.setFocusedPane(persistedState.focusedPane)
-        await updateFocusedPane(persistedState.focusedPane)
-        if (mountScope.isDisposed()) return
         explorerState.setLeftPaneWidthPercent(persistedState.leftPaneWidthPercent)
 
         initialized = true
@@ -952,7 +950,6 @@
         getPaneRef('right')?.closeHeaderMenu()
         const newFocus = otherPane(focusedPane)
         explorerState.setFocusedPane(newFocus)
-        void updateFocusedPane(newFocus)
         pushViewMenuState()
         settleFocus(by)
     }
@@ -967,7 +964,6 @@
         getPaneRef(fromPane)?.closeHeaderMenu()
         const newFocus = otherPane(fromPane)
         explorerState.setFocusedPane(newFocus)
-        void updateFocusedPane(newFocus)
         pushViewMenuState()
         focusActivePane()
         getPaneRef(newFocus)?.openVolumeChooser()

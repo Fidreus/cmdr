@@ -268,6 +268,22 @@ describe('DualPaneExplorer', () => {
     expect(updateFocusedPane).toHaveBeenCalledWith('right')
   })
 
+  // Regression: only a click or Tab told the backend, so after a volume picked in the other pane, or an
+  // MCP navigation, an agent asked about "this folder" was answered about the pane the person had left.
+  it('tells the backend whichever way the focus moves', async () => {
+    const { updateFocusedPane } = await import('#lib/tauri-commands/index.js')
+    const explorer = mount(DualPaneExplorer, { target: document.createElement('div') })
+    await new Promise((resolve) => setTimeout(resolve, 10)) // the startup's own push
+    const other = explorer.getFocusedPane() === 'left' ? 'right' : 'left'
+    vi.mocked(updateFocusedPane).mockClear()
+
+    explorer.setFocusedPane(other)
+
+    await vi.waitFor(() => {
+      expect(updateFocusedPane).toHaveBeenLastCalledWith(other)
+    })
+  })
+
   // Regression: `onMount` is async, so an explorer torn down before its awaits
   // settle used to keep going and register listeners nothing ever removed.
   it('removes every listener its startup registers, even when unmounted mid-startup', async () => {

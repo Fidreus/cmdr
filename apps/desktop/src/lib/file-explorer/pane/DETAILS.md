@@ -1826,8 +1826,9 @@ single module — A5 is per concern, not per call shape):
   distinct triggers. The same split applies to the MCP `tab` tool's CRUD branches in `handleMcpTabAction` (close /
   close_others / set_pinned), which keep their own `saveTabsForPaneSide`. A tab MOVE (a drag, or MCP `tab move`)
   persists from `moveTabToPane`: both panes when the tab crossed over, one for a reorder.
-- **The MCP backend mirror** (`syncTabsToBackend` / `updatePaneTabs` / `updateFocusedPane`, L8): the Rust state store
-  for MCP, a different target and debounce (100 ms), NOT disk persistence. Untouched.
+- **The MCP backend mirror** (`syncTabsToBackend` / `updatePaneTabs`, L8): the Rust state store for MCP, a different
+  target and debounce (100 ms), NOT disk persistence. Untouched. The focused pane has a mirror of its own,
+  `focused-pane-mirror.svelte.ts`, which follows the store with no debounce.
 - **Dotfile visibility**: the `listing.showHiddenFiles` SETTING, not pane state and not `app-status`. Both panes read
   the one reactive value (`getShowHiddenFiles()` from `#lib/settings/reactive-settings.svelte`), the settings store
   persists it, and `settings-applier.ts` mirrors it onto the View menu's CheckMenuItem.

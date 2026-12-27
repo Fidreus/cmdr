@@ -1687,22 +1687,14 @@ Both halves matter, and both have bitten:
   → `handleFocus(side)` either does nothing or lands exactly the side you asked for.
 - **Read `.file-pane.is-focused`, ❌ never `cmdr://state`'s `focused:` field.** They are two different variables. The
   class renders off `explorerState.focusedPane`, which is what `openSearchSnapshotInPane` and every other focused-pane
-  action reads. The MCP field is a backend mirror in `crates/cmdr-ui-state/src/pane_state.rs`, written by exactly two
-  paths: the FE's fire-and-forget `updateFocusedPane` IPC (from `handleFocus` / `switchPane`), and the backend MCP
-  executor, which sets it optimistically for its own tools (`crates/cmdr-tools/src/actions/nav.rs`). Which means a spec
-  that emits an `mcp-*` event STRAIGHT at the FE listener — `mcp-nav-to-path`, `mcp-volume-select`, what every reset
-  helper here does — takes the FE-side focus shift (`mcp-listeners.ts` calls the store-only `setFocusedPane`) without
-  the backend half, and the two disagree until something calls `handleFocus`. Production is consistent, because a real
-  agent goes through the executor; the harness's shortcut is what splits them.
+  action reads. The MCP field is a backend mirror in `crates/cmdr-ui-state/src/pane_state.rs`. The frontend pushes every
+  change of the class there (`focused-pane-mirror.svelte.ts`), an IPC call later, and the backend MCP executor sets it
+  ahead for its own tools (`crates/cmdr-tools/src/actions/nav.rs`). So a read right after a move can still be the old
+  pane, and a poll on it settles.
 
 Getting both wrong at once cost this suite a long-lived flake: `search-open-in-pane.spec.ts` answered a mirror read with
 a toggle, so "Open in pane" promoted the snapshot into the LEFT pane while the focus helper reported success, and the
 test failed three steps later on what looked like broken navigation history.
-
-Both facts are measured, not inferred (probe spec against the E2E binary, macOS 26.5.2, 2026-08-10): after
-`ensureAppReady` the two agree (`dom=left mirror=left`); one `mcp-volume-select` at the right pane splits them
-(`dom=right mirror=left`); and one `pane.switch` dispatched at that split state moves focus to `dom=left`, the opposite
-of what the dispatcher wanted.
 
 ### Fixture-churn readiness
 
