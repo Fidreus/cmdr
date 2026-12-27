@@ -1,21 +1,21 @@
 # Indexing integration + stress tests
 
-Cross-module tests that exercise the whole pipeline (scan → aggregate → enrich → watch) or hammer it under load. Unit
-tests stay colocated in each module; these are the integration tier.
+Cross-module tests running the whole pipeline (scan → aggregate → enrich → watch) or hammer it under load. Unit tests
+stay colocated in each module.
 
 ## Module map
 
-- **integration_tests.rs** — end-to-end (scan → aggregate → enrich → watcher update → re-enrich), the enrichment fast
-  path / fallback / root-level path, partial and pending sizes.
-- **read_pool_tests.rs** — the `ReadPool` (reuse, invalidation, cross-thread, contention).
+- **integration_tests.rs** — end-to-end (scan → enrich → watcher update → re-enrich), the enrichment fast path /
+  fallback / root-level path, partial and pending sizes.
+- **read_pool_tests.rs** — the `ReadPool` (reuse, invalidation, contention).
 - **lifecycle_phase_tests.rs** — the `should_auto_start_indexing` FDA gate and the `IndexPhase` lifecycle transitions.
 - **event_stream_tests.rs** — what a scan tells its host, asserted at the `EventSink`: the lifecycle's shape
   (`ScanStarted` first, `ScanComplete` after, progress in between), the reporter's tick, and per-volume isolation (two
   concurrent scans, two streams, neither mentioning the other). Drives a real `IndexManager` over a temp-dir fixture
   with a `RecordingSink` — no app involved.
 - **stress_tests\_{concurrency,lifecycle,listing_sla,partial_aggregation}.rs** + **stress_test_helpers.rs** —
-  concurrency, start/stop/restart-under-load, a hand-run listing-latency repro, and the partial-aggregation differential
-  test, plus shared setup helpers.
+  concurrency, start/stop/restart-under-load, a hand-run latency repro, and the partial-aggregation differential test,
+  plus shared helpers.
 - **external_drive_fixture.rs** — a macOS-only synthetic disk-image FIXTURE (`#[cfg(target_os = "macos")]`), NOT a test
   file. Its FSKit-panic-safe attach/detach discipline is load-bearing.
 - **vanish_tests.rs** — macOS real-image pins on the walker's park point (`#[ignore]`d): a mid-scan vanish, and a parked
