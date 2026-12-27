@@ -525,11 +525,9 @@ impl RemoteEditing {
 // ── Quitting, and "Delete all Cmdr data" ────────────────────────────────────────────────────────
 
 impl RemoteEditing {
-    /// The files whose newest saves their server may lack, for the quit question and the data wipe.
+    /// The files whose newest saves their server may lack, for the quit question. Blocks briefly.
     pub(crate) fn unsent(&self) -> Vec<UnsentEdit> {
-        self.host()
-            .map(|host| snapshot::unsent(&host.sessions.lock_ignore_poison(), &*host.outside))
-            .unwrap_or_default()
+        self.host().map(|host| host.unsent()).unwrap_or_default()
     }
 
     /// Quitting: sends every unsent edit. [`Self::is_uploading`] says when that's over. Blocks briefly.

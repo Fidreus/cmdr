@@ -45,6 +45,7 @@ impl<L: Clone + PartialEq> Editing<L> {
         };
         run.take(event);
         run.decide();
+        run.s.sends_by_itself = run.sends_by_itself();
         ((!run.over).then_some(run.s), run.effects)
     }
 }
@@ -113,12 +114,16 @@ impl<L: Clone + PartialEq> Run<'_, L> {
             Event::SettingsChanged => self.auto_may_be_off(),
             Event::Acted(action) => self.act(action),
             Event::Quitting(QuitAnswer::UploadAndQuit) => {
-                if self.s.has_unsent() {
+                if self.s.may_have_unsent() {
                     self.upload_now();
                 }
             }
             Event::Quitting(QuitAnswer::KeepForLater) => self.keep_for_later(),
         }
+    }
+
+    fn sends_by_itself(&self) -> bool {
+        self.s.goal == Goal::KeepEditing && self.s.hold.is_none() && self.s.auto(self.settings)
     }
 
     /// Starts what the facts call for, when nothing is going on. After every event.
@@ -165,8 +170,7 @@ impl<L: Clone + PartialEq> Run<'_, L> {
             return;
         }
         self.s.settling = None;
-        let sends = self.s.goal == Goal::KeepEditing && self.s.hold.is_none() && self.s.auto(self.settings);
-        if self.s.lane == Lane::Idle && sends {
+        if self.s.lane == Lane::Idle && self.sends_by_itself() {
             // One read for both: is it a save, and the snapshot to send if it is.
             self.start(Job::Edit {
                 by: By::Auto,
@@ -426,7 +430,7 @@ impl<L: Clone + PartialEq> Run<'_, L> {
 
     fn go_on(&mut self, then: Then) {
         match then {
-            Then::UploadNow if self.s.has_unsent() => self.start(Job::BY_PERSON),
+            Then::UploadNow if self.s.may_have_unsent() => self.start(Job::BY_PERSON),
             Then::UploadNow => {}
             Then::PutBack { copy } => self.put_back(None, copy),
             Then::KeepForLater => {

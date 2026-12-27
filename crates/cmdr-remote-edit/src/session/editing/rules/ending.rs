@@ -56,7 +56,7 @@ impl<L: Clone + PartialEq> Run<'_, L> {
     /// A dormant session nobody saved in for days. The ending checks the copy once more, so a save the
     /// watcher missed wakes it instead.
     pub(super) fn end_if_stale(&mut self) {
-        if self.s.lane == Lane::Idle && !self.s.has_unsent() && self.s.is_stale(self.now) {
+        if self.s.lane == Lane::Idle && !self.s.may_have_unsent() && self.s.is_stale(self.now) {
             self.end(EndHow::OnlyIfSaved);
         }
     }

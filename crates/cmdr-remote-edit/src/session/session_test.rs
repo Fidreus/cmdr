@@ -221,7 +221,6 @@ fn a_file_opened_with_enter_is_listed_from_its_first_save() {
 fn a_save_uploads_its_snapshot_over_the_version_we_read() {
     let mut story = Story::open();
     story.tell(Event::CopyTouched);
-    assert_eq!(story.session.status(), Status::Settling);
     story.tell(Event::QuietPeriodOver { timer: story.asked() });
     let read = story.asked();
     assert_eq!(story.effects, [Effect::ReadCopy { read, keep: true }]);
@@ -266,7 +265,31 @@ fn only_the_last_touch_ends_the_quiet_period() {
     story.tell(Event::CopyTouched);
     story.tell(Event::QuietPeriodOver { timer: first });
     assert_eq!(story.effects, []);
-    assert_eq!(story.session.status(), Status::Settling);
+    assert!(story.session.may_have_unsent(), "still waiting for quiet");
+}
+
+#[test]
+fn a_touch_that_changes_nothing_never_shows() {
+    let saved = || {
+        let mut story = Story::open();
+        story.save("a");
+        let upload = story.asked();
+        story.lands(upload, 2);
+        story
+    };
+    let mut manual = Story::manual();
+    manual.save("a");
+    for (mut story, content) in [(Story::open(), ORIGINAL), (saved(), "a"), (manual, "a")] {
+        let shown = |story: &Story| (story.session.status(), story.session.has_unsent());
+        let before = shown(&story);
+        story.tell(Event::CopyTouched);
+        assert_eq!(shown(&story), before, "touched");
+        assert!(story.session.may_have_unsent(), "it may be a save");
+        story.tell(Event::QuietPeriodOver { timer: story.asked() });
+        assert_eq!(shown(&story), before, "being read");
+        story.read_as(content);
+        assert_eq!(shown(&story), before, "read");
+    }
 }
 
 /// Saves `content` while `upload` runs, which cancels it.
@@ -917,7 +940,7 @@ fn quitting_for_later_cancels_and_keeps() {
 fn quitting_with_an_upload_sends_a_save_still_settling() {
     let mut story = Story::manual();
     story.tell(Event::CopyTouched);
-    assert!(story.session.has_unsent());
+    assert!(story.session.may_have_unsent());
     story.tell(Event::Quitting(QuitAnswer::UploadAndQuit));
     assert!(story.session.is_busy());
     story.read_as("a");
@@ -963,7 +986,7 @@ fn quitting_while_a_save_is_being_read_still_counts_it() {
     story.tell(Event::QuietPeriodOver { timer: story.asked() });
     let read = story.asked();
     story.tell(Event::Quitting(QuitAnswer::KeepForLater));
-    assert!(story.session.has_unsent());
+    assert!(story.session.may_have_unsent());
     let answer = ReadAnswer::Holds {
         hash: hash("a"),
         bytes: 1,

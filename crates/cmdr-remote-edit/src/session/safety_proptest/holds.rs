@@ -96,7 +96,7 @@ impl World {
             );
         }
         let is_noticed = !self.going.contains(&Going::Touch);
-        if is_noticed && !self.session.has_unsent() {
+        if is_noticed && !self.session.may_have_unsent() {
             assert_eq!(
                 self.copy,
                 Some(self.ours),

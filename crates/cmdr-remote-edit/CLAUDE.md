@@ -25,6 +25,7 @@ with events.
   take a place that `AnotherPlace` speaks of by yourself.
 - **`decide` runs after every event** and starts what the facts call for. A handler changes facts and leaves the lane
   `Idle`; ❌ it never starts an automatic upload itself.
+- ❗ **`has_unsent` is what a person may be told; `may_have_unsent` guards what could lose a save.** ❌ Never swap them.
 - **Leave `Lane::Uploading` only on its answer**, canceled or not: until then nobody knows what the server holds.
 - **`maybe_landed` is written before an upload starts** and is what tells our own bytes from someone else's after a
   crash or a cut connection. Only a certain "it didn't land" takes a hash out.

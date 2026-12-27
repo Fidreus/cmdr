@@ -33,6 +33,7 @@ use self::answers::{answer_of, refusal_of};
 use super::LOG_TARGET;
 use super::host::{Host, fresh_log_entry};
 use super::outside::{Held, News};
+use super::platform::{self, Stamp};
 use super::server::{self, NotRead, ServerNow, ServerPlace, ServerRead};
 use super::sessions::{Finished, Msg, OpenRequest};
 use super::snapshot;
@@ -52,6 +53,8 @@ pub(crate) struct Actor {
     /// Who waits for the working copy.
     requests: Vec<OpenRequest>,
     watch: Option<Held>,
+    /// The copy as it lay when its newest content was read: still the same, and nobody saved since.
+    read_as: Option<Stamp>,
     timer: Option<JoinHandle<()>>,
     /// The upload that's going, once the engine named it, and whether it's to be canceled by then.
     upload: Arc<Mutex<Going>>,
@@ -87,6 +90,7 @@ impl Actor {
             tx,
             requests,
             watch: None,
+            read_as: None,
             timer: None,
             upload: Arc::default(),
             over: CancellationToken::new(),
@@ -149,6 +153,13 @@ impl Actor {
                 }
             }
             Msg::Event(event) => self.tell(event).await,
+            Msg::Touched => {
+                // ❗ On macOS a clone is news about the file it's made from (`Create`, 27.2), so every snapshot
+                // would be the next touch. Only what certainly isn't a save is dropped.
+                if self.read_as.is_none() || stamp_of(self.copy_path()).await != self.read_as {
+                    self.tell(Event::CopyTouched).await;
+                }
+            }
             Msg::LandedIn(now, seen_at) => self.landed_in(now, seen_at).await,
             Msg::PlaceMoved(moved) => self.somebody_landed(moved).await,
             Msg::Open(request) => self.open_again(request).await,
@@ -316,9 +327,14 @@ impl Actor {
             }
             Effect::ReadCopy { read, keep } => {
                 let name = self.local_name()?;
+                // Before the read, so a save during it shows.
+                let stamp = stamp_of(self.copy_path()).await;
                 let read_copy = blocking(move || Ok(store.read_copy(&id, &name, read, keep))).await;
                 // ❗ A read that broke answers too: a stop waits for it.
                 let answer = read_copy.unwrap_or(ReadAnswer::Trouble(CopyTrouble::Unreadable));
+                let now = Duration::from_millis(self.host.outside.now().0);
+                let is_read = matches!(answer, ReadAnswer::Holds { .. });
+                self.read_as = stamp.filter(|stamp| is_read && stamp.tells_later_writes(now));
                 Some(Event::CopyRead { read, answer })
             }
             Effect::DropSnapshot { snapshot } => {
@@ -479,7 +495,7 @@ impl Actor {
     async fn open_again(&mut self, request: OpenRequest) {
         let listed = request.listed;
         self.requests.push(request);
-        let is_clean = self.session.status() != Status::Opening && !self.session.has_unsent();
+        let is_clean = self.session.status() != Status::Opening && !self.session.may_have_unsent();
         let Some(place) = self.server_file().filter(|_| is_clean) else {
             return self.reopen(listed, None).await;
         };
@@ -515,7 +531,7 @@ impl Actor {
         };
         let (outside, tx) = (Arc::clone(&self.host.outside), self.tx.clone());
         let on_touch = Box::new(move || {
-            let _ = tx.send(Msg::Event(Event::CopyTouched)); // the session may be over
+            let _ = tx.send(Msg::Touched); // the session may be over
         });
         let watch = blocking(move || Ok(outside.watch(&folder, on_touch))).await;
         self.watch = watch.ok().flatten();
@@ -728,6 +744,12 @@ impl Actor {
     fn copy_path(&self) -> Option<PathBuf> {
         Some(self.host.store.copy_path(&self.id, self.session.local_name()?))
     }
+}
+
+async fn stamp_of(copy: Option<PathBuf>) -> Option<Stamp> {
+    let copy = copy?;
+    let stamp = blocking(move || Ok(platform::stamp(&cmdr_fs::disk::symlink_metadata(copy)?)));
+    stamp.await.ok().flatten()
 }
 
 /// Runs `work` off the async threads. A panic in it is an error like any other.

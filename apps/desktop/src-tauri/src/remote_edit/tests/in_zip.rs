@@ -93,10 +93,8 @@ async fn a_save_goes_back_into_the_zip_and_the_row_names_the_zip() {
     assert_eq!(rig.row().and_then(|row| row.server_name).as_deref(), Some("site.zip"));
     for content in [MINE, b"and again"] {
         rig.save_and_wait(&copy, content).await;
-        rig.until("it's saved", |rig| {
-            is_saved(rig) && rig.row().is_some_and(|row| !row.has_unsent)
-        })
-        .await;
+        rig.until("it's saved", |rig| is_saved(rig) && rig.is_all_read_and_sent())
+            .await;
         assert_eq!(held(&rig, "www/index.html").await, content);
     }
     assert_eq!(held(&rig, "robots.txt").await, b"old");
@@ -114,10 +112,11 @@ async fn two_files_of_one_zip_dont_conflict() {
         let (first, second) = (format!("index {round}"), format!("robots {round}"));
         rig.save(&one, first.as_bytes());
         rig.save_and_wait(&two, second.as_bytes()).await;
+        rig.all_heard().await;
         rig.until("both are saved", |rig| {
-            let is_saved = |row: &RemoteEdit| matches!(row.status, RemoteEditStatus::Saved { .. }) && !row.has_unsent;
+            let is_saved = |row: &RemoteEdit| matches!(row.status, RemoteEditStatus::Saved { .. });
             rig.advance(std::time::Duration::from_millis(100));
-            rows(rig).len() == 2 && rows(rig).iter().all(is_saved)
+            rig.is_all_read_and_sent() && rows(rig).len() == 2 && rows(rig).iter().all(is_saved)
         })
         .await;
         assert_eq!(held(&rig, "www/index.html").await, first.as_bytes());
@@ -143,7 +142,7 @@ async fn a_file_somebody_changed_in_the_zip_is_asked_about() {
         act(&rig, Action::ResolveConflict { conflict, answer });
         rig.until("it's settled", |rig| {
             rig.advance(std::time::Duration::from_millis(100)); // a copy that was replaced settles too
-            rig.row().is_some_and(|row| !row.has_unsent)
+            rig.is_all_read_and_sent()
         })
         .await;
         assert_eq!(held(&rig, name).await, content, "{answer:?}");

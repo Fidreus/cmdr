@@ -17,6 +17,12 @@ stop and trash), `hold` (kept from the last run, kept for later), and the file's
 **Decision**: `CopyTouched` says nothing about content, and the read comes after the quiet period. **Why**: a save is
 noticed by content, and hashing a 200 MB file on every file event would cost more than uploading it.
 
+**A touch is not a save**, so nothing says one until the read does: `Status` and `has_unsent` stay what the books say
+through the quiet period, and `Settling` is only for a copy that's known to hold a newer save. `may_have_unsent` counts
+the touch too, and guards what could lose a save (a refresh, going stale, the quit). **Why**: opening a file touches its
+copy (macOS notes the app in an extended attribute), and the row then claimed a save, and a put-back spoke of unsent
+changes that would go to the Trash, where there were none.
+
 **Decision**: one read serves both "is this a save?" and the snapshot to send, when an upload would follow. Otherwise
 the read only hashes, so a manual file on a disk without clones isn't copied on every save.
 

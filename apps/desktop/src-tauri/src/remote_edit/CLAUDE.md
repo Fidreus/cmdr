@@ -36,7 +36,7 @@ What a session does is decided by
 - **The rules are asked before the download and again by the launch itself**, so a rule's missing app is said at once.
 - **Whoever adds a way to undo an edit** needs nothing here: the engine tells `KeptOriginals::went_back`.
 - **Ended means unreachable**: `Host::retire` runs before a session's last effects.
-- ❗ **`unsent()` is what the books say, and guards the quit. A wipe asks the disk** (`let_go_for_wipe`), with editing off
+- ❗ **`unsent()` reads touched copies, else says what the books say, and guards the quit. A wipe asks the disk** (`let_go_for_wipe`), with editing off
   too: a watcher may not have reported a save, and the launch may still be hashing. A new way to remove
   `<data>/remote-edits/` goes through that one.
 - No name, path, or server in a log (`LogPrivate`) or an analytics event.

@@ -37,8 +37,21 @@ pub(crate) struct Live {
     pub(crate) opened: (u64, Option<u64>),
     /// The write engine is waiting for the server in the middle of an upload.
     pub(crate) is_server_away: bool,
-    /// Questions to everyone (`Host::ask_all`) its actor hasn't taken in yet.
+    /// Questions to everyone (`Host::ask`) its actor hasn't taken in yet.
     pub(crate) unheard: u32,
+}
+
+impl Live {
+    /// Its copy was touched, and nobody has read since whether that was a save.
+    pub(super) fn is_unsure(&self) -> bool {
+        self.session.may_have_unsent() && !self.session.has_unsent()
+    }
+
+    /// Whether the server may lack its newest save, as far as anyone can say: one that was asked and hasn't
+    /// answered yet (`Host::read_what_was_touched`) may be reading a save.
+    pub(super) fn may_lack_a_save(&self) -> bool {
+        self.session.has_unsent() || (self.unheard > 0 && self.is_unsure())
+    }
 }
 
 /// A session that ended in this run, whose original may still go back.
@@ -114,6 +127,8 @@ pub(crate) enum Msg {
     /// The first message of one the last run left.
     Found(Vec<Effect<OriginalLook>>),
     Event(Event<OriginalLook>),
+    /// Something happened to the working copy, or beside it.
+    Touched,
     /// This session's own upload landed, and what it left the place known by. Told before the upload's end.
     LandedIn(PlaceLook, Instant),
     /// Somebody else's did, on the same volume.
@@ -136,7 +151,7 @@ pub(crate) enum Msg {
     },
     /// The write engine put the original back from the operation log.
     WentBack(OriginalLook),
-    /// For everyone, and answered once it's taken in (`Host::ask_all`).
+    /// For everyone, and answered once it's taken in (`Host::ask`).
     Asked(Event<OriginalLook>, Sender<()>),
     Close,
 }

@@ -545,7 +545,7 @@ pub enum Status<L> {
     Opening,
     /// Nothing changed yet.
     Clean,
-    /// A save was seen and is waiting out the quiet period, or for the upload it interrupts.
+    /// The copy is known to hold a save the server lacks, and it's about to go up. ❌ Not a mere touch.
     Settling,
     /// Uploading.
     Uploading {

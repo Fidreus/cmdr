@@ -295,6 +295,8 @@ pub(super) struct Editing<L> {
     hold: Option<Hold>,
     /// The person was shown [`Hold::Emptied`] and said to send it. Until the next save.
     is_empty_meant: bool,
+    /// Whether a save goes up by itself, as of the last step: the settings are the caller's.
+    pub(super) sends_by_itself: bool,
     goal: Goal,
     next_ticket: u64,
 }
@@ -350,6 +352,7 @@ impl<L: Clone + PartialEq> Editing<L> {
             interruptions: 0,
             hold: None,
             is_empty_meant: false,
+            sends_by_itself: false,
             goal: Goal::KeepEditing,
             next_ticket: 1,
         }
@@ -416,11 +419,18 @@ impl<L: Clone + PartialEq> Editing<L> {
         self.kept.is_sure()
     }
 
+    /// Whether an edit is known that the server lacks: what a person may be told. ❌ Never on a touch alone:
+    /// opening a file touches it too.
     pub(super) fn has_unsent(&self) -> bool {
-        self.is_dirty()
+        self.is_dirty() || matches!(self.lane, Lane::Refused(Refusal::Copy(_)))
+    }
+
+    /// [`Self::has_unsent`], or a touch nobody has read yet, which may be a save.
+    pub(super) fn may_have_unsent(&self) -> bool {
+        self.has_unsent()
             || self.settling.is_some()
             || self.noticing.is_some()
-            || matches!(self.lane, Lane::Preparing { .. } | Lane::Refused(Refusal::Copy(_)))
+            || matches!(self.lane, Lane::Preparing { .. })
     }
 
     pub(super) fn is_busy(&self) -> bool {
@@ -436,7 +446,8 @@ impl<L: Clone + PartialEq> Editing<L> {
 
     pub(super) fn status(&self) -> Status<L> {
         match &self.lane {
-            Lane::Preparing { job, .. } if job.is_auto() => Status::Settling,
+            // The read that says whether there's a save at all.
+            Lane::Preparing { job, .. } if job.is_auto() => self.at_rest(),
             Lane::Preparing { .. } | Lane::Checking { .. } => Status::Uploading { done: 0, total: 0 },
             Lane::Uploading(upload) if upload.cancel == Some(CancelWhy::NewerSave) => Status::Settling,
             Lane::Uploading(upload) => Status::Uploading {
@@ -453,19 +464,28 @@ impl<L: Clone + PartialEq> Editing<L> {
             Lane::Refused(why) => Status::Refused(*why),
             Lane::Reloading { .. } => Status::Reloading,
             Lane::Ending { .. } => Status::Ending,
-            Lane::Idle if self.settling.is_some() => Status::Settling,
-            Lane::Idle if self.is_dirty() => Status::Unsent {
-                saves: self.kept.saves.max(1),
-                reason: match self.hold {
-                    Some(Hold::LastRun) => UnsentReason::KeptFromLastRun,
-                    Some(Hold::Later) => UnsentReason::KeptForLater,
-                    Some(Hold::Emptied) => UnsentReason::Emptied,
-                    None => UnsentReason::Manual,
-                },
-            },
-            Lane::Idle => match self.kept.saved_at {
+            Lane::Idle => self.at_rest(),
+        }
+    }
+
+    /// The status by the books, whatever a touch that nobody has read yet turns out to be.
+    fn at_rest(&self) -> Status<L> {
+        if !self.is_dirty() {
+            return match self.kept.saved_at {
                 Some(at) => Status::Saved { at },
                 None => Status::Clean,
+            };
+        }
+        if self.sends_by_itself {
+            return Status::Settling;
+        }
+        Status::Unsent {
+            saves: self.kept.saves.max(1),
+            reason: match self.hold {
+                Some(Hold::LastRun) => UnsentReason::KeptFromLastRun,
+                Some(Hold::Later) => UnsentReason::KeptForLater,
+                Some(Hold::Emptied) => UnsentReason::Emptied,
+                None => UnsentReason::Manual,
             },
         }
     }

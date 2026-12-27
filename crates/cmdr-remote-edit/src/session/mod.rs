@@ -253,9 +253,16 @@ impl<L: Clone + PartialEq> Session<L> {
         matches!(&self.0, Phase::Editing(editing) if editing.is_stopping())
     }
 
-    /// Whether the server may lack something the working copy holds: what the quit question is about.
+    /// Whether an edit is known that the server lacks: what a person may be told of, and what the quit
+    /// question is about.
     pub fn has_unsent(&self) -> bool {
         matches!(&self.0, Phase::Editing(editing) if editing.has_unsent())
+    }
+
+    /// [`Self::has_unsent`], or the copy was touched and nobody has read it since. It may be a save, so what
+    /// could lose one goes by this, or has it read first ([`Event::LookNow`]). ❌ Never tell a person by it.
+    pub fn may_have_unsent(&self) -> bool {
+        matches!(&self.0, Phase::Editing(editing) if editing.may_have_unsent())
     }
 
     /// Whether anybody still wants to know when the server is back ([`Effect::AwaitServer`]).

@@ -671,14 +671,63 @@ async fn upload_and_quit_waits_for_a_session_that_hasnt_heard() {
 }
 
 #[tokio::test]
+async fn cmdrs_own_look_at_a_copy_is_no_touch() {
+    let rig = Rig::new().await;
+    let copy = rig.open(true).await;
+    // The disk's dates are real, and only one that's a while ago rules a later write out.
+    rig.catch_up_with_the_disk();
+    rig.touch(&copy);
+    rig.quiet_second().await;
+    rig.until("the copy is read", |rig| !rig.is_touched()).await;
+    // As macOS reports the snapshot that was made from it.
+    rig.touch(&copy);
+    rig.all_heard().await;
+    assert!(!rig.is_touched());
+    rig.save_and_wait(&copy, MINE).await;
+    rig.until_on_server(MINE).await;
+}
+
+#[tokio::test]
+async fn a_touch_claims_no_edit_and_a_save_right_before_the_question_counts() {
+    let rig = Rig::new().await;
+    let (copy, _) = edited(&rig).await;
+    act(&rig, Action::SetAutoUpload(false));
+    rig.touch(&copy);
+    rig.until("it's touched", |rig| rig.is_touched()).await;
+    let row = rig.row().expect("a row");
+    assert!(
+        !row.has_unsent && matches!(row.status, RemoteEditStatus::Saved { .. }),
+        "{row:?}"
+    );
+    let session_id = rig.session_id().as_str().to_owned();
+    let target = || PutBackTarget::Session {
+        session_id: session_id.clone(),
+    };
+    let check = rig
+        .put_backs
+        .prepare(&rig.host, target())
+        .await
+        .expect("it can go back");
+    assert!(!check.has_unsent, "nothing goes to the Trash");
+    assert_eq!(rig.unsent().await, 0);
+
+    rig.save(&copy, THEIRS);
+    rig.until("it's touched", |rig| rig.is_touched()).await;
+    let check = rig
+        .put_backs
+        .prepare(&rig.host, target())
+        .await
+        .expect("it can go back");
+    assert!(check.has_unsent, "read before the quiet second is over");
+    assert_eq!(rig.unsent().await, 1);
+}
+
+#[tokio::test]
 async fn an_edit_kept_at_the_quit_is_there_at_the_next_launch() {
     let mut rig = Rig::new().await;
     let copy = rig.open(true).await;
     rig.save(&copy, MINE);
-    rig.until("the save is seen", |rig| {
-        rig.status() == Some(RemoteEditStatus::Settling)
-    })
-    .await;
+    rig.until("the save is seen", |rig| rig.is_touched()).await;
     quit_with(&rig, QuitAnswer::KeepForLater).await;
     rig.relaunch().await;
     rig.until("it says so", |rig| {

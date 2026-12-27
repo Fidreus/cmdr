@@ -22,6 +22,7 @@ use cmdr_remote_edit::{Action, Event, LogEntryId, OriginalState, Session};
 
 use super::host::Host;
 use super::server::{self, ServerPlace};
+use super::sessions::Live;
 use super::snapshot;
 use super::wire::{PutBackCheck, PutBackOutcome, PutBackRefusal, PutBackTarget, RemoteEditNotOpened, RemoteEditPlace};
 
@@ -75,6 +76,7 @@ struct Logged {
 
 impl PutBacks {
     pub(crate) async fn prepare(&self, host: &Host, target: PutBackTarget) -> Result<PutBackCheck, PutBackRefusal> {
+        host.touched_copies_read().await;
         match target {
             PutBackTarget::Operation { operation_id } => {
                 self.check_entry(host, OperationId::from_wire(operation_id)).await
@@ -116,9 +118,10 @@ impl PutBacks {
         } = check.ok_or(PutBackRefusal::CheckOver)?;
         let op_id = match of {
             Of::Session(id) => {
+                host.touched_copies_read().await;
                 let has_unsent_now = {
                     let sessions = host.sessions.lock_ignore_poison();
-                    sessions.find(&id).is_some_and(|live| live.session.has_unsent())
+                    sessions.find(&id).is_some_and(Live::may_lack_a_save)
                 };
                 if has_unsent_now && !has_unsent {
                     // Saved while the question was up, which said nothing of an edit that goes.
@@ -170,7 +173,8 @@ impl PutBacks {
     async fn check_session(&self, host: &Host, id: String) -> Result<PutBackCheck, PutBackRefusal> {
         let (file, known, about, has_unsent, known_place) = {
             let sessions = host.sessions.lock_ignore_poison();
-            let session = &sessions.find(&id).ok_or(PutBackRefusal::NoSuchEdit)?.session;
+            let live = sessions.find(&id).ok_or(PutBackRefusal::NoSuchEdit)?;
+            let session = &live.session;
             if session.original() != Some(OriginalState::Kept) {
                 return Err(PutBackRefusal::OriginalGone);
             }
@@ -178,7 +182,7 @@ impl PutBacks {
                 return Err(PutBackRefusal::NoSuchEdit);
             };
             let place = session.place().cloned();
-            (file.clone(), *known, About::of(session), session.has_unsent(), place)
+            (file.clone(), *known, About::of(session), live.may_lack_a_save(), place)
         };
         let path = AppPathBuf::from_wire(&file.path).map_err(|_| PutBackRefusal::NoSuchEdit)?;
         let (now, _) = look_now(host, &file.volume, &path, known_place).await?;
@@ -208,16 +212,12 @@ impl PutBacks {
         let is_changed = !is_same(now.size(), logged.size) || !is_same(now.modified_at(), logged.mtime);
         let has_unsent = {
             let sessions = host.sessions.lock_ignore_poison();
-            let its = |live: &&super::sessions::Live| {
+            let its = |live: &&Live| {
                 live.session
                     .log_entry()
                     .is_some_and(|entry| entry.as_str() == op_id.as_str())
             };
-            sessions
-                .live
-                .values()
-                .find(its)
-                .is_some_and(|live| live.session.has_unsent())
+            sessions.live.values().find(its).is_some_and(Live::may_lack_a_save)
         };
         let about = About {
             file_name: snapshot::shown_name(&logged.path),

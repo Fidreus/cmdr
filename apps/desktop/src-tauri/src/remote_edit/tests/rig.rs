@@ -452,6 +452,45 @@ impl Rig {
         );
     }
 
+    /// Some copy was touched, and nobody has read since what it holds.
+    pub(super) fn is_touched(&self) -> bool {
+        let sessions = self.host.sessions.lock_ignore_poison();
+        sessions
+            .live
+            .values()
+            .any(|live| live.session.may_have_unsent() && !live.session.has_unsent())
+    }
+
+    /// Every copy was read since it was last touched, and its server has it.
+    pub(super) fn is_all_read_and_sent(&self) -> bool {
+        let sessions = self.host.sessions.lock_ignore_poison();
+        sessions.live.values().all(|live| !live.session.may_have_unsent())
+    }
+
+    /// Everything the sessions were told so far is taken in.
+    pub(super) async fn all_heard(&self) {
+        let host = Arc::clone(&self.host);
+        tokio::task::spawn_blocking(move || host.settings_heard())
+            .await
+            .expect("they answer");
+    }
+
+    /// How many files the quit question would name.
+    pub(super) async fn unsent(&self) -> usize {
+        let host = Arc::clone(&self.host);
+        let unsent = tokio::task::spawn_blocking(move || host.unsent());
+        unsent.await.expect("it answers").len()
+    }
+
+    /// Moves the clock to a minute past the disk's.
+    pub(super) fn catch_up_with_the_disk(&self) {
+        let disk = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("after 1970");
+        let behind = disk.saturating_sub(Duration::from_millis(self.world.now().0));
+        self.advance(behind + Duration::from_secs(60));
+    }
+
     pub(super) fn advance(&self, time: Duration) {
         self.world.clock.advance(time);
     }

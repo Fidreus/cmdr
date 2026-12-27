@@ -40,7 +40,7 @@ pub(super) fn of(sessions: &Sessions, settings: &Settings, outside: &dyn Outside
 
 /// The files whose newest saves their server may lack.
 pub(super) fn unsent(sessions: &Sessions, outside: &dyn Outside) -> Vec<UnsentEdit> {
-    let unsent = sessions.live.values().filter(|live| live.session.has_unsent());
+    let unsent = sessions.live.values().filter(|live| live.may_lack_a_save());
     unsent
         .map(|live| UnsentEdit {
             session_id: live.id.as_str().to_owned(),

@@ -24,7 +24,7 @@ use super::outside::{Held, News, Outside};
 use super::server::is_one_place;
 use super::sessions::{Finished, Live, Msg, OpenRequest, Orphan, PlaceMoved, Sessions};
 use super::snapshot;
-use super::wire::{RemoteEditActionError, RemoteEdits};
+use super::wire::{RemoteEditActionError, RemoteEdits, UnsentEdit};
 use crate::settings::RemoteEditSettings;
 
 /// How long the working copy lies still before a save is read.
@@ -407,16 +407,49 @@ impl Host {
         self.ask_all(&Event::Quitting(answer), ANSWER_TIMEOUT);
     }
 
-    /// Tells every session `event`, and waits until each has taken it in, its own files' work included. For
-    /// `limit` at most: answers how many haven't by then. Blocks.
+    /// The files whose newest saves their server may lack. A copy that was touched a moment ago is read first,
+    /// and counts if that takes too long. Blocks for half a second at most.
+    pub(crate) fn unsent(&self) -> Vec<UnsentEdit> {
+        self.read_what_was_touched();
+        snapshot::unsent(&self.sessions.lock_ignore_poison(), &*self.outside)
+    }
+
+    /// Has every session whose copy was touched read it now, so the books say whether that was a save. Blocks,
+    /// as [`Self::quitting`] does.
+    fn read_what_was_touched(&self) {
+        self.ask(&Event::LookNow, ANSWER_TIMEOUT, Live::is_unsure);
+    }
+
+    /// [`Self::read_what_was_touched`], off the async threads: before a question that speaks of an edit.
+    pub(super) async fn touched_copies_read(&self) {
+        if let Some(host) = self.me.upgrade() {
+            let reading = tauri::async_runtime::spawn_blocking(move || host.read_what_was_touched());
+            let _ = reading.await; // then the books say what they said
+        }
+    }
+
+    /// Waits until every session has taken in what it was told so far.
+    #[cfg(test)]
+    pub(super) fn settings_heard(&self) {
+        self.ask_all(&Event::SettingsChanged, Duration::from_secs(5));
+    }
+
     fn ask_all(&self, event: &Event<OriginalLook>, limit: Duration) -> usize {
+        self.ask(event, limit, |_| true)
+    }
+
+    /// Tells `whom` `event`, and waits until each has taken it in, its own files' work included. For
+    /// `limit` at most: answers how many haven't by then. Blocks.
+    fn ask(&self, event: &Event<OriginalLook>, limit: Duration, whom: impl Fn(&Live) -> bool) -> usize {
         let (heard, all_heard) = std_mpsc::channel();
-        for live in self.sessions.lock_ignore_poison().live.values_mut() {
+        let mut sessions = self.sessions.lock_ignore_poison();
+        for live in sessions.live.values_mut().filter(|live| whom(live)) {
             // One that just ended has nothing to say.
             if live.tx.send(Msg::Asked(event.clone(), heard.clone())).is_ok() {
                 live.unheard += 1;
             }
         }
+        drop(sessions);
         drop(heard);
         let deadline = Instant::now() + limit;
         // Until everyone has answered or ended, or the time is up.
@@ -437,7 +470,7 @@ impl Host {
     /// come. One that never answers does, so whoever waits for this needs a deadline.
     pub(crate) fn is_busy(&self) -> bool {
         let sessions = self.sessions.lock_ignore_poison();
-        let is_moving = |live: &Live| live.session.is_busy() && live.session.has_unsent() && !live.is_server_away;
+        let is_moving = |live: &Live| live.session.is_busy() && live.session.may_have_unsent() && !live.is_server_away;
         sessions.live.values().any(|live| live.unheard > 0 || is_moving(live))
     }
 

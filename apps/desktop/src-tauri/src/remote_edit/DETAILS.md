@@ -83,6 +83,18 @@ A save that may have changed more than the content says so in the file's row, fo
 (`RemoteEdit::attributes_unsure`): who can open it, or on S3 its tags, may differ, and nobody can tell. When a server
 says that, and what's said where a row can't: `crates/cmdr-operations/DETAILS.md` § "Saving an edited file back".
 
+## What counts as a touch
+
+FSEvents reports a clone as news about the file it's made FROM (`Create(File)`, with neither of its dates moved; verified
+on macOS 27.2 with a `notify` watch, 2026-12-27). So every snapshot of a copy was the next touch, whose read made the
+next snapshot, about once a second. The actor keeps the copy's `Stamp` (device, inode, size, both times) from right
+before the last read, and drops a touch that finds the same one. ❗ Only a stamp more than a second old rules a write out
+(a disk's clock ticks), and Windows gives none, so there every touch is read. Anything else, an attribute an app set
+included, is read after the quiet second and shows only if it's a save.
+
+A question that speaks of an unsent edit (the quit's, a put-back's) has touched copies read first
+(`Host::read_what_was_touched`), so it neither claims an edit that isn't there nor misses a save from this very second.
+
 ## Ending, and what follows
 
 - Sessions end on Stop, or when dormant and stale for three days. At launch an unchanged copy comes back dormant: unlisted,
