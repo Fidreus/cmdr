@@ -45,7 +45,7 @@ fn look_of(path: &Path, metadata: &fs::Metadata) -> FileLook {
     let modified = metadata.modified().ok();
     let since_1970 = modified.and_then(|date| date.duration_since(std::time::UNIX_EPOCH).ok());
     FileLook {
-        size: metadata.is_file().then(|| metadata.len()),
+        size: metadata.is_file().then_some(metadata.len()),
         modified_at: since_1970.map(|date| date.as_secs()),
         identity: NodeIdentity::of_at(metadata, path),
     }
