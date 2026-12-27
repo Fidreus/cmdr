@@ -34,7 +34,7 @@ use super::super::types::{
     WriteSourceItemDoneEvent,
 };
 use super::super::unique_name::{create_unique_dir, next_available_name};
-use super::super::validation::{lands_on_itself, validate_file_sizes_for_filesystem};
+use super::super::validation::{is_real_directory, lands_on_itself, validate_file_sizes_for_filesystem};
 use super::links_left_out::LinksLeftOut;
 use super::named_destination::Landings;
 use super::transfer_driver::{DriverConfig, PostLoopIntent, SourceLeaves, TransferOutcome, drive_transfer_serial_sync};
@@ -256,7 +256,8 @@ pub(crate) fn copy_files_with_progress_inner(
         if !lands_on_itself(source, &original_dest) {
             continue;
         }
-        let unique_dest = if fs::is_dir(source) {
+        // ❗ A link to a folder is copied as the link, so a folder at its name would be in its way.
+        let unique_dest = if is_real_directory(source) {
             // A directory claims its name eagerly, and the `create_dir` loop IS
             // the reservation. Recorded so rollback owns it.
             let claimed =

@@ -232,6 +232,9 @@ seeds! {
             => ["cancelled"];
     a_file_never_replaces_a_folder_by_its_size:
         cousins(vec![Step { answer: OverwriteSmaller, ..transfer(Copy, (B, 0, 0), (A, ROOT), Stop) }]) => ["completed"];
+    // As the hunt found it: the copy was an empty folder, and the link was skipped.
+    a_link_to_a_folder_copied_beside_itself_is_a_link:
+        Program::from_hex("20438d1800100000") => ["completed"];
     a_big_file_arrives_whole:
         on(Layout::Mirrored, 18, false, vec![transfer(Copy, (A, 8, 0b1), (B, INBOX), Skip)]) => ["completed"];
     a_copy_stopped_inside_a_big_file_leaves_no_part_of_it:
