@@ -1,95 +1,9 @@
-//! Explicit writer transactions: the guard that opens one and can't leave it open,
-//! and the writer-side watch that says so if one stays open anyway.
-//!
-//! An explicit `BEGIN IMMEDIATE` makes a bulk run (a journal replay, a network
-//! walk) one fsync instead of thousands. Its cost is that every write behind it is
-//! invisible to every read connection until the `COMMIT`. A sender that returns
-//! without committing leaves the writer inside that transaction for the rest of the
-//! process: every later write lands in it, no reader ever sees one, the WAL grows
-//! without a checkpoint, and the stored replay position never advances, so the next
-//! launch replays the same span and leaks again. That's why nothing outside this
-//! module can send the raw messages: the [`TransactionToken`] they carry is only
-//! minted here, by [`WriterTransaction`], which commits on drop.
+//! The writer-side watch over explicit transactions, which says so if one stays open. The guard that
+//! opens one and can't leave it open is [`WriterTransaction`](super::WriterTransaction) (`handle.rs`).
 
 use std::time::{Duration, Instant};
 
 use cmdr_fs::volume::VolumeId;
-
-use super::{IndexWriter, WriteMessage};
-use crate::indexing::store::IndexStoreError;
-
-/// Proof that a `BeginTransaction` / `CommitTransaction` came from a
-/// [`WriterTransaction`]. Constructible only inside `writer`, so a caller can't open
-/// a transaction it isn't forced to close.
-#[derive(Debug)]
-pub struct TransactionToken(pub(super) ());
-
-/// One explicit transaction on a volume's writer. Commits when dropped, so every
-/// exit path (an early return, a `?`, a dropped future) closes it.
-///
-/// Drop COMMITS rather than rolls back: every write a bulk run sends is a fact read
-/// off the disk, so keeping what landed is right even when the run gives up early,
-/// and whatever runs next (a fallback rescan, the live loop) builds on it.
-#[must_use = "an explicit transaction commits when dropped; bind it for the span it should cover"]
-pub(crate) struct WriterTransaction {
-    writer: IndexWriter,
-    open: bool,
-}
-
-impl IndexWriter {
-    /// Open an explicit transaction that lasts until the returned guard commits or
-    /// drops.
-    pub(crate) fn begin_transaction(&self) -> Result<WriterTransaction, IndexStoreError> {
-        self.send(WriteMessage::BeginTransaction(TransactionToken(())))?;
-        Ok(WriterTransaction {
-            writer: self.clone(),
-            open: true,
-        })
-    }
-}
-
-impl WriterTransaction {
-    /// Commit now, reporting a writer that's gone.
-    pub(crate) fn commit(mut self) -> Result<(), IndexStoreError> {
-        self.finish()
-    }
-
-    /// Commit now if still open, keeping the guard: for a run that has to commit
-    /// before what it sends next (marks and aggregates run in autocommit), at a
-    /// point where it still holds the guard. Idempotent.
-    pub(crate) fn finish(&mut self) -> Result<(), IndexStoreError> {
-        if !self.open {
-            return Ok(());
-        }
-        self.open = false;
-        self.writer.send(WriteMessage::CommitTransaction(TransactionToken(())))
-    }
-
-    /// Commit what's landed so far and keep going in a fresh transaction, so a long
-    /// walk's rows become visible in steps.
-    pub(crate) fn commit_and_continue(&mut self) -> Result<(), IndexStoreError> {
-        self.finish()?;
-        self.writer.send(WriteMessage::BeginTransaction(TransactionToken(())))?;
-        self.open = true;
-        Ok(())
-    }
-
-    /// Whether this guard still holds an open transaction.
-    pub(crate) fn is_open(&self) -> bool {
-        self.open
-    }
-}
-
-impl Drop for WriterTransaction {
-    fn drop(&mut self) {
-        if self.open
-            && let Err(e) = self.writer.send(WriteMessage::CommitTransaction(TransactionToken(())))
-        {
-            // The writer is gone, and its connection with it: nothing is left open.
-            log::debug!("Writer transaction: commit on drop found the writer gone: {e}");
-        }
-    }
-}
 
 /// How long an explicit transaction may stay open before the writer says so. A
 /// network walk commits every 2 s and a healthy replay finishes in seconds to a

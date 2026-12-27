@@ -1,14 +1,13 @@
-//! What can be asked of the writer thread: every [`WriteMessage`], and the source an aggregate
-//! computes from. What each one does is `process_message` in `mod.rs`.
+//! What can be asked of the writer thread: every [`WriteMessage`], plus what some of them carry (the
+//! source an aggregate computes from, where a flush's reply goes, and the token a transaction needs).
+//! What each one does is `process_message` in `process.rs`.
 
-use super::flush_wait::FlushReply;
 use super::tag_ledger::TagBatch;
-use super::transaction::TransactionToken;
 #[cfg(test)]
 use crate::indexing::store::IndexStoreError;
 use crate::indexing::store::{EntryRow, UnreadableCause};
 use cmdr_fs::entry::TagRef;
-#[cfg(test)]
+use std::sync::mpsc;
 use tokio::sync::oneshot;
 
 /// Capacity of the bounded writer channel. When full, senders block,
@@ -275,7 +274,7 @@ pub enum WriteMessage {
     /// Dramatically reduces fsync overhead for bulk operations (replay).
     /// Sent only by [`IndexWriter::begin_transaction`](super::IndexWriter::begin_transaction)'s guard, which the token
     /// enforces: a hand-sent `BEGIN` an early return forgets to close left the
-    /// writer inside one for the rest of the process (`transaction.rs`).
+    /// writer inside one for the rest of the process (`handle.rs`).
     BeginTransaction(TransactionToken),
     /// Commit the current explicit transaction. Sent only by the guard.
     CommitTransaction(TransactionToken),
@@ -380,3 +379,35 @@ impl WriteMessage {
         }
     }
 }
+
+/// Where a `Flush` reply goes: an async waiter's oneshot, or a blocking waiter's
+/// channel. The blocking one is a std channel because it has to wait with a
+/// timeout, so it can say what it's waiting on.
+pub enum FlushReply {
+    /// `IndexWriter::flush`'s.
+    Async(oneshot::Sender<()>),
+    /// `IndexWriter::flush_blocking`'s.
+    Blocking(mpsc::SyncSender<()>),
+}
+
+impl FlushReply {
+    pub(super) fn send(self) {
+        // The waiter may have gone (a dropped task, a test's timeout); nothing to tell.
+        match self {
+            FlushReply::Async(tx) => drop(tx.send(())),
+            FlushReply::Blocking(tx) => drop(tx.send(())),
+        }
+    }
+}
+
+impl From<oneshot::Sender<()>> for FlushReply {
+    fn from(tx: oneshot::Sender<()>) -> Self {
+        FlushReply::Async(tx)
+    }
+}
+
+/// Proof that a `BeginTransaction` / `CommitTransaction` came from a
+/// [`WriterTransaction`](super::WriterTransaction). Constructible only inside `writer`,
+/// so a caller can't open a transaction it isn't forced to close.
+#[derive(Debug)]
+pub struct TransactionToken(pub(super) ());

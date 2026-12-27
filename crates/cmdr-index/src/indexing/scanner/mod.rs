@@ -58,7 +58,6 @@ use policy::WalkPolicy;
 mod refusal;
 
 mod types;
-use types::ScanOutcome;
 pub use types::{CoveredEntry, ScanConfig, ScanHandle, ScanProgress, ScanProgressSnapshot, ScanSummary};
 pub(in crate::indexing) use types::{EntrySender, LiveWalk};
 
@@ -366,6 +365,43 @@ fn walk_subtree(
 }
 
 // ── Core scan logic ──────────────────────────────────────────────────
+
+/// Everything [`run_scan`] produced, INCLUDING whether the walk ran to the end.
+///
+/// Internal on purpose: the write sequences that follow a walk (stamping listed
+/// dirs, the subtree aggregate) need the ids and the epoch on the cancel path
+/// too, so the cancelled/completed split only becomes a `Result` at the public
+/// entry points, via [`ScanOutcome::into_result`].
+#[derive(Debug)]
+struct ScanOutcome {
+    summary: ScanSummary,
+    /// True when the scan's token fired before the walk ended.
+    cancelled: bool,
+    /// True when the drive was no longer in the host's mount table by the end of
+    /// the walk, so nothing this walk read or failed to read says anything about
+    /// what is on it.
+    drive_left: bool,
+    root_id: i64,
+}
+
+impl ScanOutcome {
+    /// The caller-facing answer: totals for a finished walk, the typed
+    /// cancellation for a stopped one, and the vanish ahead of both.
+    ///
+    /// ⚠️ **A drive that left outranks a cancel.** Both stop the walk short, but a
+    /// cancelled walk's rows are real and a vanished one's reads are not, and only
+    /// the vanish must stop every completion claim downstream
+    /// (`lifecycle/scan_completion.rs`).
+    fn into_result(self) -> Result<ScanSummary, ScanError> {
+        if self.drive_left {
+            Err(ScanError::RootUnlistable)
+        } else if self.cancelled {
+            Err(ScanError::Cancelled(self.summary))
+        } else {
+            Ok(self.summary)
+        }
+    }
+}
 
 /// Walk the local tree from `root` and insert every discovered entry, guarded so
 /// a hung directory read can't stall the scan (see [`walker`]).

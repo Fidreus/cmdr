@@ -1,7 +1,6 @@
 //! The values a scan takes and hands back: its configuration, the live progress counters and
 //! the entries a listener receives, the handle that stops it, and what it came to.
 
-use super::error::ScanError;
 use super::heartbeat::WalkHeartbeat;
 use crate::indexing::IndexPathSpace;
 use std::path::PathBuf;
@@ -197,8 +196,8 @@ impl ScanHandle {
 
 /// What a walk covered. Reaching a caller as `Ok` means the walk ran to the END:
 /// a cancelled walk's partial totals arrive inside
-/// [`ScanError::Cancelled`] instead, so no caller can treat
-/// a partial as a completion by forgetting to check a flag.
+/// [`ScanError::Cancelled`](super::ScanError::Cancelled) instead, so no caller can
+/// treat a partial as a completion by forgetting to check a flag.
 #[derive(Debug, Clone)]
 pub struct ScanSummary {
     pub total_entries: u64,
@@ -207,41 +206,4 @@ pub struct ScanSummary {
     /// `bytes_scanned` counter). Apples-to-apples with the stored physical-size sums.
     pub total_physical_bytes: u64,
     pub duration_ms: u64,
-}
-
-/// Everything [`run_scan`](super::run_scan) produced, INCLUDING whether the walk ran to the end.
-///
-/// Internal on purpose: the write sequences that follow a walk (stamping listed
-/// dirs, the subtree aggregate) need the ids and the epoch on the cancel path
-/// too, so the cancelled/completed split only becomes a `Result` at the public
-/// entry points, via [`ScanOutcome::into_result`].
-#[derive(Debug)]
-pub(super) struct ScanOutcome {
-    pub(super) summary: ScanSummary,
-    /// True when the scan's token fired before the walk ended.
-    pub(super) cancelled: bool,
-    /// True when the drive was no longer in the host's mount table by the end of
-    /// the walk, so nothing this walk read or failed to read says anything about
-    /// what is on it.
-    pub(super) drive_left: bool,
-    pub(super) root_id: i64,
-}
-
-impl ScanOutcome {
-    /// The caller-facing answer: totals for a finished walk, the typed
-    /// cancellation for a stopped one, and the vanish ahead of both.
-    ///
-    /// ⚠️ **A drive that left outranks a cancel.** Both stop the walk short, but a
-    /// cancelled walk's rows are real and a vanished one's reads are not, and only
-    /// the vanish must stop every completion claim downstream
-    /// (`lifecycle/scan_completion.rs`).
-    pub(super) fn into_result(self) -> Result<ScanSummary, ScanError> {
-        if self.drive_left {
-            Err(ScanError::RootUnlistable)
-        } else if self.cancelled {
-            Err(ScanError::Cancelled(self.summary))
-        } else {
-            Ok(self.summary)
-        }
-    }
 }

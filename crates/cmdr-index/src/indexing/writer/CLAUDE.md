@@ -5,9 +5,10 @@ Every write to a volume's index DB goes through one dedicated `std::thread`. Thi
 search-generation bump. Other areas point here.
 
 `mod.rs` the `writer_loop`, `process.rs` one arm per message, `message.rs` the `WriteMessage` protocol, `handle.rs`
-`IndexWriter`, `mutation_tracker.rs`, `accumulator.rs`, `stats.rs`; `batch.rs` the implicit transaction; `entries.rs`,
-`delta.rs`, `aggregation.rs`, `repair/` (+ `deferred.rs` queue), `pending_rollups.rs`, `abandoned_retry.rs`,
-`maintenance.rs`, `vacuum.rs`, `space_guard.rs`, `probe_stats.rs`, `wait_probe.rs`, `flush_wait.rs`.
+`IndexWriter` + `WriterTransaction`, `transaction.rs` its watch, `mutation_tracker.rs`, `accumulator.rs`, `stats.rs`;
+`batch.rs` the implicit transaction; `entries.rs`, `delta.rs`, `aggregation.rs`, `repair/` (+ `deferred.rs` queue),
+`pending_rollups.rs`, `abandoned_retry.rs`, `maintenance.rs`, `vacuum.rs`, `space_guard.rs`, `probe_stats.rs`,
+`wait_probe.rs`, `flush_wait.rs`.
 
 ## Must-knows (all hold PER volume id)
 
@@ -39,7 +40,7 @@ search-generation bump. Other areas point here.
 - **❌ No test may assert on process-global state (`WRITER_GENERATION`, the root tracker) across a before/after
   window**: every `IndexWriter::spawn()` is a ROOT writer that bumps and clears it, so a global read flakes under
   `cargo test`. Use `global_generation_bumps` or a `TestInstanceGuard`.
-- **Explicit transactions come only from `begin_transaction()`**, a guard that commits on drop (`transaction.rs`).
+- **Explicit transactions come only from `begin_transaction()`**, a guard that commits on drop (`handle.rs`).
 - **Live mutations batch, they don't autocommit** (`batch.rs`): queued work coalesces into one `BEGIN IMMEDIATE`, closed
   on an empty queue. Every new `WriteMessage` needs a `BatchRole`; a reply, emit, or pragma must be `Barrier`.
 - **`flush_blocking` ≠ settled**: it replies from inside the handler, before the end-of-iteration hourglass clear and
@@ -47,4 +48,4 @@ search-generation bump. Other areas point here.
 - **The subtree handler QUEUES its ancestor roll-up** (`pending_rollups.rs`), drained when caught up, deepest first,
   each dir once, yielding; ❌ never one chain alone (`O(width²)`). A huge subtree is a stepped job (`subtree_jobs.rs`).
 
-Depth, the caught-up point, the heal, and maintenance: `DETAILS.md`; read it before non-trivial work here.
+Depth, caught-up point, heal, maintenance: `DETAILS.md`; read it before non-trivial work.

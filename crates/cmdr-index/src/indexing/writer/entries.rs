@@ -639,7 +639,7 @@ pub(super) fn handle_truncate_data(
         // The replay point goes FIRST: a death part-way then leaves rows with no replay
         // point (the next watch starts from now), ❌ never an empty index with one. No
         // `BEGIN` here: a truncate can land inside a sender's explicit transaction, and
-        // only `transaction.rs` opens those.
+        // only `begin_transaction` opens those.
         "DELETE FROM meta WHERE key = 'last_event_id'; \
          DELETE FROM dir_stats; DELETE FROM entries; \
          INSERT OR IGNORE INTO entries (id, parent_id, name, is_directory, is_symlink) VALUES (1, 0, '', 1, 0);",

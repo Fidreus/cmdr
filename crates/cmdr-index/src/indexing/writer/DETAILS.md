@@ -93,7 +93,14 @@ microseconds), and a hard crash loses at most one batch of recent live index wor
 is a disposable cache the reconciler resyncs (`../CLAUDE.md` § "Rebuild, don't migrate"), and search already tolerates
 far more (it serves a warm arena with a 30 s refresh floor).
 
-## Explicit transactions (`transaction.rs`)
+## Which split file may import which
+
+The dependencies run one way: `handle.rs` → `flush_wait.rs` and `message.rs`, and neither of those knows `IndexWriter`.
+So a type a message carries (`FlushReply`, `TransactionToken`) lives in `message.rs`, and an `impl IndexWriter` lives in
+`handle.rs`, together with `WriterTransaction`, which holds a writer and is what `begin_transaction` returns. An impl or
+a carried type put elsewhere closes a circle that `module-cycles` fails on.
+
+## Explicit transactions (`handle.rs`, `transaction.rs`)
 
 A bulk run (the journal replay, the network fresh and cover walks) wraps its writes in one explicit `BEGIN IMMEDIATE` so
 it pays one fsync instead of thousands. It opens one with `IndexWriter::begin_transaction()`, which returns a
@@ -102,24 +109,25 @@ before its marks and aggregate, which run in autocommit), `commit_and_continue()
 and DROP commits whatever is still open, so an early return, a `?`, or a dropped future can't leave it open.
 
 **Decision: the raw messages carry a `TransactionToken` only `writer` can mint.** `BeginTransaction(TransactionToken)`
-and `CommitTransaction(TransactionToken)` exist for the guard to send; nothing outside this module can construct the
-token, so a hand-sent BEGIN with no matching COMMIT is unrepresentable rather than a rule to remember. **Why:** the
-replay used to send both by hand, and its five early fallback returns (journal gap, over budget three ways, ingestion
-backlog) all skipped the COMMIT. On 2026-11-03 an over-budget replay left the root writer inside its transaction for
-days: the fallback rescan and the live loop wrote into a transaction no reader could see (`reconcile_subtree`'s "root
-still not in DB after upsert" fired about 1,000 times a minute), sizes and search froze at the last commit, the WAL grew
-with every checkpoint deferred, and the stored replay position never advanced, so each launch replayed the same span,
-overflowed again, and leaked again. Regression: `../watch/event_loop/tests/replay.rs`.
+and `CommitTransaction(TransactionToken)` exist for the guard to send; nothing outside `writer` can construct the token,
+so a hand-sent BEGIN with no matching COMMIT is unrepresentable rather than a rule to remember. **Why:** the replay used
+to send both by hand, and its five early fallback returns (journal gap, over budget three ways, ingestion backlog) all
+skipped the COMMIT. On 2026-11-03 an over-budget replay left the root writer inside its transaction for days: the
+fallback rescan and the live loop wrote into a transaction no reader could see (`reconcile_subtree`'s "root still not in
+DB after upsert" fired about 1,000 times a minute), sizes and search froze at the last commit, the WAL grew with every
+checkpoint deferred, and the stored replay position never advanced, so each launch replayed the same span, overflowed
+again, and leaked again. Regression: `../watch/event_loop/tests/replay.rs`.
 
 **Decision: drop COMMITS, it doesn't roll back.** Every write a bulk run sends is a fact read off the disk, so keeping
 what landed is right even when the run gives up early, and whatever runs next (a fallback rescan, the live loop) builds
 on it.
 
-**`LongTransactionWatch`: the writer's own backstop.** After each message and each idle wakeup the loop asks the
-CONNECTION whether a transaction is open that isn't its implicit batch (`!is_autocommit() && !batch.is_open()`). Past
-five minutes (a network walk commits every 2 s; a healthy replay ends in seconds to a minute or two) it warns, naming
-the volume, the age, and the messages held, then repeats every 15 minutes while it stays open. The guard covers every
-sender; this catches what a guard can't, like a bulk run that hangs while holding one.
+**`LongTransactionWatch` (`transaction.rs`): the writer's own backstop.** After each message and each idle wakeup the
+loop asks the CONNECTION whether a transaction is open that isn't its implicit batch
+(`!is_autocommit() && !batch.is_open()`). Past five minutes (a network walk commits every 2 s; a healthy replay ends in
+seconds to a minute or two) it warns, naming the volume, the age, and the messages held, then repeats every 15 minutes
+while it stays open. The guard covers every sender; this catches what a guard can't, like a bulk run that hangs while
+holding one.
 
 ## The caught-up point and the idle epoch
 

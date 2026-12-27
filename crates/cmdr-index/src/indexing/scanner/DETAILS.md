@@ -14,13 +14,14 @@ the shared `extract_metadata` primitive at `../metadata/mod.rs` (documented in t
 ## Module structure
 
 - **policy.rs** — the `ScanRoot` mode and `WalkPolicy`. **types.rs** — `ScanConfig` / `ScanProgress` / `ScanHandle` /
-  `ScanSummary` / `CoveredEntry`. **error.rs** — `ScanError`.
+  `ScanSummary` / `CoveredEntry`. **error.rs** — `ScanError`, which carries a `ScanSummary`, so `types.rs` never imports
+  it back.
 - **mod.rs** — the scan driver: `scan_volume()` (full scan) / `scan_subtree()` (targeted subtree rescan, used by
   post-replay background verification and the per-navigation verifier) / `cover_subtree()` (the cover walk over a
-  coverage frontier node) / `read_ground()` (the same for a search, writing nothing), `run_scan`, and
-  `LOCAL_LIST_TIMEOUT` (15 s). No path→id map: the walker carries each directory's id to its own read, so the visitor
-  attributes children to their parent via the carried `parent_id` (`dir.id`) directly, allocating fresh child ids from
-  the shared `Arc<AtomicI64>` counter owned by `IndexWriter`. The scan root resolves via `resolve_scan_root`
+  coverage frontier node) / `read_ground()` (the same for a search, writing nothing), `run_scan` and its `ScanOutcome`,
+  and `LOCAL_LIST_TIMEOUT` (15 s). No path→id map: the walker carries each directory's id to its own read, so the
+  visitor attributes children to their parent via the carried `parent_id` (`dir.id`) directly, allocating fresh child
+  ids from the shared `Arc<AtomicI64>` counter owned by `IndexWriter`. The scan root resolves via `resolve_scan_root`
   (`ROOT_ID` = 1 for a volume scan, the existing entry id for a subtree scan). Sizes come from a per-child
   `symlink_metadata` (lstat); physical sizes are `st_blocks * 512`. Hardlink dedup: files with `nlink > 1` are tracked
   in a mutex-guarded `HashSet<u64>` by inode (workers run concurrently); only the first link's size counts, later links

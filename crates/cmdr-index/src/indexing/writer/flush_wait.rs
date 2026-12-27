@@ -24,47 +24,10 @@ use tokio::sync::oneshot;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::pluralize::pluralize_grouped;
 
-use super::{IndexWriter, WriteMessage};
 use crate::indexing::store::IndexStoreError;
 
 /// How long a flush waits between "still waiting" lines.
 pub(super) const STALL_REPORT_INTERVAL: Duration = Duration::from_secs(30);
-
-/// Where a `Flush` reply goes: an async waiter's oneshot, or a blocking waiter's
-/// channel. The blocking one is a std channel because it has to wait with a
-/// timeout, so it can say what it's waiting on.
-pub enum FlushReply {
-    /// `IndexWriter::flush`'s.
-    Async(oneshot::Sender<()>),
-    /// `IndexWriter::flush_blocking`'s.
-    Blocking(mpsc::SyncSender<()>),
-}
-
-impl FlushReply {
-    pub(super) fn send(self) {
-        // The waiter may have gone (a dropped task, a test's timeout); nothing to tell.
-        match self {
-            FlushReply::Async(tx) => drop(tx.send(())),
-            FlushReply::Blocking(tx) => drop(tx.send(())),
-        }
-    }
-}
-
-impl From<oneshot::Sender<()>> for FlushReply {
-    fn from(tx: oneshot::Sender<()>) -> Self {
-        FlushReply::Async(tx)
-    }
-}
-
-impl IndexWriter {
-    /// A `Flush` nobody waits for: the receiver answers once everything sent so far is
-    /// committed, for a caller that polls it. `None` when the writer is gone.
-    pub(in crate::indexing) fn when_landed(&self) -> Option<mpsc::Receiver<()>> {
-        let (tx, rx) = mpsc::sync_channel(1);
-        self.send(WriteMessage::Flush(FlushReply::Blocking(tx))).ok()?;
-        Some(rx)
-    }
-}
 
 /// Where a flush stood in the queue when it was sent: how many messages were
 /// ahead of it, and how many the writer had taken by then. Best effort, since the

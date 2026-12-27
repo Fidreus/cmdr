@@ -48,6 +48,7 @@ mod transaction;
 mod vacuum;
 use accumulator::AccumulatorMaps;
 pub use handle::IndexWriter;
+pub(crate) use handle::WriterTransaction;
 pub use message::{AggSource, WriteMessage};
 use mutation_tracker::MutationTracker;
 pub(crate) use mutation_tracker::WRITER_GENERATION;
@@ -56,7 +57,6 @@ use stats::WriterStats;
 pub use tag_ledger::TagBatch;
 use tag_ledger::TagLedger;
 use transaction::LongTransactionWatch;
-pub(crate) use transaction::WriterTransaction;
 pub(crate) mod wait_probe;
 
 #[cfg(test)]
