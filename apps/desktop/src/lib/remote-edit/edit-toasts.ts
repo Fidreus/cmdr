@@ -14,7 +14,7 @@ import OpeningManyToastContent from './OpeningManyToastContent.svelte'
 import { placeKey } from './place-words'
 import OpeningToastContent from './OpeningToastContent.svelte'
 import RemoteEditToastContent from './RemoteEditToastContent.svelte'
-import { NOTICE_TIMEOUT_MS, sayPutBackDone } from './plain-toasts'
+import { NOTICE_TIMEOUT_MS, sayPutBackDone, withReopenAdvice } from './plain-toasts'
 import { askPutBack } from './put-back.svelte'
 import { showOrphan, trashOrphan } from './remote-edit-actions'
 import { editAt, openRemoteEditList, serverNameOf } from './remote-edit-state.svelte'
@@ -194,11 +194,12 @@ export function sayNews(news: EditNews): void {
       )
       return
     case 'usingServers':
-      addToast(tString(placeKey('remoteEdit.toast.usingServers', news.edit.place), { fileName: news.edit.fileName }), {
-        id: fileToastId(news.edit),
-        level: 'success',
-        timeoutMs: NOTICE_TIMEOUT_MS,
-      })
+      addToast(
+        withReopenAdvice(
+          tString(placeKey('remoteEdit.toast.usingServers', news.edit.place), { fileName: news.edit.fileName }),
+        ),
+        { id: fileToastId(news.edit), level: 'success', timeoutMs: NOTICE_TIMEOUT_MS },
+      )
       return
     case 'putBackDone':
       sayPutBackDone(news.edit)

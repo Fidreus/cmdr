@@ -52,6 +52,9 @@ rest.
 Rust says whether there's an original to put back and an upload it would undo (`canPutBack`). A stop that uploads first
 offers it too, since that upload may be the file's first and its list never comes.
 
+A copy that was replaced (“Use the server’s version”, “Put back the original”) says to reopen the file in the app
+(`withReopenAdvice`): many apps go on showing the old text, and saving that would send it back.
+
 `serverName` is `null` while a server is away, which is when its name matters most, so the last one is remembered, and
 the volume list answers after that.
 

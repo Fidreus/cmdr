@@ -5,13 +5,25 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
 import { putBackRefusalWords, serverParams } from './edit-words'
 import { placeKey } from './place-words'
-import { serverNameOf } from './remote-edit-state.svelte'
+import { remoteEditState, serverNameOf } from './remote-edit-state.svelte'
 
 /** Long enough for a two-sentence notice. */
 export const NOTICE_TIMEOUT_MS = 8000
 
+/**
+ * For a working copy that was replaced: not every app notices, and a save of what it still shows would
+ * send the old version back.
+ */
+export function withReopenAdvice(message: string): string {
+  return joinSentences([message, tString('remoteEdit.toast.reopenInApp')])
+}
+
 export function sayPutBackDone({ fileName, place }: Pick<RemoteEdit, 'fileName' | 'place'>): void {
-  addToast(tString(placeKey('remoteEdit.toast.putBackDone', place), { fileName }), { level: 'success' })
+  const message = tString(placeKey('remoteEdit.toast.putBackDone', place), { fileName })
+  // Once editing stopped, there's no copy left to open.
+  const isEdited = remoteEditState.sessions.some((edit) => edit.fileName === fileName && edit.place === place)
+  if (isEdited) addToast(withReopenAdvice(message), { level: 'success', timeoutMs: NOTICE_TIMEOUT_MS })
+  else addToast(message, { level: 'success' })
 }
 
 export function sayPutBackRefused(why: PutBackRefusal): void {

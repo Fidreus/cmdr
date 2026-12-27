@@ -520,6 +520,10 @@
       "fileName": "the name of the file being edited, for example site.conf (do not translate)"
     }
   },
+  "remoteEdit.toast.reopenInApp": "If the file is open in your app, reopen it there before you save. The app may still show the old version.",
+  "@remoteEdit.toast.reopenInApp": {
+    "description": "Two sentences that follow remoteEdit.toast.usingServers or remoteEdit.toast.putBackDone (or their zip and device versions) in the same corner message. Cmdr has replaced the working copy of a file that the person has open in their own app, such as a text editor. Many apps don’t notice and go on showing the old text, and saving that would send it back over the version the person chose. “Reopen” means: close the file in that app and open it again. “Your app” is that other app, never Cmdr."
+  },
   "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Trying “{server}” again. Your edit uploads as soon as it answers.} other {Trying the server again. Your edit uploads as soon as it answers.}}",
   "@remoteEdit.toast.askingAgain": {
     "description": "Corner message after the person presses “Upload now” (remoteEdit.action.uploadNow) while the server can’t be reached. Cmdr asks once more right away. If nobody answers, it goes on waiting and does it by itself later, so the message must not promise that it happens now.",

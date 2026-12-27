@@ -202,6 +202,9 @@ describe('opening', () => {
   })
 })
 
+const REOPEN =
+  'If the file is open in your app, reopen it there before you save. The app may still show the old version.'
+
 describe('stopping', () => {
   it('stops at once when the server has everything, and offers the original', () => {
     send([SAVED])
@@ -236,6 +239,13 @@ describe('a conflict', () => {
     send([conflict(2)])
     await answerConflict(shown, 1, 'replaceServers')
     expect(b.resolve).toHaveBeenCalledExactlyOnceWith('s1', 1, 'replaceServers')
+  })
+
+  it('says to reopen the file once the server’s version is here', () => {
+    send([SAVED])
+    editMemory.wishes = new Map([['s1', { wish: { type: 'useServers' }, moved: false, savedAt: 1_000 }]])
+    send([{ ...SAVED, status: { type: 'clean' } }])
+    expect(said()[0]).toMatch(new RegExp(`^You have the server’s version of site.conf now. .* ${REOPEN}$`))
   })
 
   it('closes its dialog once the conflict is over', () => {
@@ -283,6 +293,13 @@ describe('putting the original back', () => {
     expect(remoteEditState.putBack).toBeNull()
     expect(done).toHaveBeenCalledOnce()
     expect(said()).toEqual(['The original site.conf is back on the server.'])
+  })
+
+  it('says to reopen the file in the app while it’s still being edited', () => {
+    send([SAVED])
+    editMemory.wishes = new Map([['s1', { wish: { type: 'putBack' }, moved: false, savedAt: 1_000 }]])
+    send([{ ...SAVED, status: { type: 'saved', at: 2_000 } }])
+    expect(said()).toContain(`The original site.conf is back on the server. ${REOPEN}`)
   })
 
   it('asks again, with the new version, when the file changed meanwhile', async () => {

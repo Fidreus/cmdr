@@ -5646,6 +5646,7 @@ export type MessageKey =
   | 'remoteEdit.toast.opening'
   | 'remoteEdit.toast.openingMany'
   | 'remoteEdit.toast.putBackDone'
+  | 'remoteEdit.toast.reopenInApp'
   | 'remoteEdit.toast.sessionOver'
   | 'remoteEdit.toast.show'
   | 'remoteEdit.toast.started'
