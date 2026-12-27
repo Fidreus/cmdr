@@ -324,7 +324,7 @@ fn a_row_in_the_trash_offers_the_permanent_delete() {
     };
     let rendered = render(&file_menu(&facts("a.txt", false, in_trash), Platform::MacOs));
     assert!(rendered.contains("menu.file.deletePermanently"), "{rendered}");
-    assert!(!rendered.contains("menu.file.delete "), "{rendered}");
+    assert!(!rendered.contains("ctx:file_delete "), "{rendered}");
 }
 
 /// The search-results snapshot: no Rename, Duplicate, or create items, plus Show in folder keyed

@@ -2221,11 +2221,6 @@ export const commands = {
            *  path and the OS's sentence, the codes never made the cut (cmdr-reports#121).
            */
           codes?: string | null
-          /**
-           *  One refused item to show in the file manager, set where that's the way out: a folder
-           *  refused for its owner or its missing write access, which only the file manager gets past.
-           */
-          showPath?: string | null
           // The OS's own words, for the technical-details disclosure ONLY.
           message: string
           // Every reason with its own count, `reason` first: a mixed batch says each one.
@@ -2248,6 +2243,13 @@ export const commands = {
            *  to delete" trashes exactly these, so it never retries an item that's gone.
            */
           finderMayTrash?: string[]
+          /**
+           *  One refused item to show in the file manager, set where that's the way out: a folder
+           *  refused for its owner or its missing write access, which only the file manager gets past.
+           *  Last, so its path never costs `codes` or `message` their place under a report's cap.
+           *  Boxed, like `codes`: a `String` more would make every `Result` of this error a large one.
+           */
+          showPath?: string | null
         }
       // Catch-all for genuinely unexpected IO errors.
       | { type: 'io_error'; path: string; message: string }
@@ -3000,11 +3002,6 @@ export const commands = {
            *  path and the OS's sentence, the codes never made the cut (cmdr-reports#121).
            */
           codes?: string | null
-          /**
-           *  One refused item to show in the file manager, set where that's the way out: a folder
-           *  refused for its owner or its missing write access, which only the file manager gets past.
-           */
-          showPath?: string | null
           // The OS's own words, for the technical-details disclosure ONLY.
           message: string
           // Every reason with its own count, `reason` first: a mixed batch says each one.
@@ -3027,6 +3024,13 @@ export const commands = {
            *  to delete" trashes exactly these, so it never retries an item that's gone.
            */
           finderMayTrash?: string[]
+          /**
+           *  One refused item to show in the file manager, set where that's the way out: a folder
+           *  refused for its owner or its missing write access, which only the file manager gets past.
+           *  Last, so its path never costs `codes` or `message` their place under a report's cap.
+           *  Boxed, like `codes`: a `String` more would make every `Result` of this error a large one.
+           */
+          showPath?: string | null
         }
       // Catch-all for genuinely unexpected IO errors.
       | { type: 'io_error'; path: string; message: string }
@@ -35780,11 +35784,6 @@ export type WriteOperationError =
        *  path and the OS's sentence, the codes never made the cut (cmdr-reports#121).
        */
       codes?: string | null
-      /**
-       *  One refused item to show in the file manager, set where that's the way out: a folder
-       *  refused for its owner or its missing write access, which only the file manager gets past.
-       */
-      showPath?: string | null
       // The OS's own words, for the technical-details disclosure ONLY.
       message: string
       // Every reason with its own count, `reason` first: a mixed batch says each one.
@@ -35807,6 +35806,13 @@ export type WriteOperationError =
        *  to delete" trashes exactly these, so it never retries an item that's gone.
        */
       finderMayTrash?: string[]
+      /**
+       *  One refused item to show in the file manager, set where that's the way out: a folder
+       *  refused for its owner or its missing write access, which only the file manager gets past.
+       *  Last, so its path never costs `codes` or `message` their place under a report's cap.
+       *  Boxed, like `codes`: a `String` more would make every `Result` of this error a large one.
+       */
+      showPath?: string | null
     }
   // Catch-all for genuinely unexpected IO errors.
   | { type: 'io_error'; path: string; message: string }

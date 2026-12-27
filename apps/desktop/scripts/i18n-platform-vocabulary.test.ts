@@ -190,6 +190,16 @@ const MAC_ONLY_PLAIN_VALUES: Readonly<Record<string, string>> = {
   'errors.provider.pCloudFuse.': 'found only under `/Volumes/pCloudDrive` or by the macOS `statfs` fs type',
   'errors.write.trashRefused.message.locked': 'the Locked flag (`uchg`) is read only by the macOS metadata body',
   'errors.write.trashRefused.suggestion.locked': 'the Locked flag (`uchg`) is read only by the macOS metadata body',
+  'errors.write.trashRefused.suggestion.folderOwnedByAnotherUser':
+    'only the macOS trash arm asks about the folder itself (`refine_permission_refusal`)',
+  'errors.write.trashRefused.suggestion.folderReadOnly':
+    'only the macOS trash arm asks about the folder itself (`refine_permission_refusal`)',
+  'errors.write.trashRefused.suggestion.protectedFromDeletion':
+    'an access control entry only the macOS trash arm reads',
+  'errors.write.trashRefused.message.alreadyInTrash':
+    'only macOS names a drive’s trash folder (`trash_dir_for_path`), so nothing is found in it elsewhere',
+  'fileOperations.delete.alreadyInTrashWarning':
+    'only macOS names a drive’s trash folder (`trash_dir_for_path`), so nothing is found in it elsewhere',
   'errors.write.trashRefused.message.cloudDriveRefused':
     'only the macOS trash arm reads a `~/Library/CloudStorage` refusal (cmdr-reports#164)',
   'errors.write.trashRefused.suggestion.cloudDriveRefused*':
