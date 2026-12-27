@@ -16,6 +16,8 @@ use super::credential_store::KeychainCredentials;
 use super::events::{NetworkEvents, OsMountFallback};
 use super::from_app::{FromApp, ThisRun};
 use super::live_volumes::{EditedRoot, LiveVolumes, MovedShare, VolumeNews};
+use super::sftp_host_keys::AppHostKeys;
+use super::webdav_certificates::AppTrustedCertificates;
 use super::{DiscoveryState, NetworkHost};
 use cmdr_fs::testing::TestDir;
 
@@ -60,9 +62,14 @@ impl OwnNetwork {
             registry,
             news: Arc::clone(&news) as Arc<dyn VolumeNews>,
         };
+        // The two trust stores are this crate's own, so an approval counts at the next dial, as in the app.
+        let host = VolumeHost::builder()
+            .host_keys(Arc::new(AppHostKeys))
+            .certificates(Arc::new(AppTrustedCertificates))
+            .build();
         Self {
             news,
-            ..Self::over(live, VolumeHost::detached())
+            ..Self::over(live, host)
         }
     }
 
