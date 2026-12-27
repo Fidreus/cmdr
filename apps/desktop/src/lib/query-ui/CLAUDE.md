@@ -10,9 +10,10 @@ Primitives shared by Search and Selection. Chips: `filter-chips/CLAUDE.md`. Cons
   `recent-popover.svelte.ts`, `query-shortcuts.ts`, `result-actions.ts`, plus `query-stream.ts` and `result-paging.ts`.
   Their two silent traps (`getConfig` stays a GETTER; `highlightedFields` is ONE mutated `SvelteSet`): DETAILS § The
   controller split.
-- UI pieces (`QueryBar`, `ModeChips`, `AiPromptStrip`, `QueryResults` (states + cells over `#lib/ui/ColumnList`),
-  `EmptyState`, `recent-items/*`), helpers (`result-column-widths.ts`, `result-path-text.ts`, `ai-summary.ts`,
-  `apply-ai-filters.ts`), `query-filter-state.svelte.ts`, and `filter-chips/`. Subsets and adapters: DETAILS § Files.
+- UI pieces (`QueryBar`, `ModeChips`, `AiPromptStrip`, `QueryResults` (states + cells over `#lib/ui/ColumnList`, with
+  `QueryStatusBar` under them), `EmptyState`, `recent-items/*`), helpers (`result-column-widths.ts`,
+  `result-path-text.ts`, `ai-summary.ts`, `apply-ai-filters.ts`), `query-filter-state.svelte.ts`, and `filter-chips/`.
+  Subsets and adapters: DETAILS § Files.
 
 ## Must-knows
 

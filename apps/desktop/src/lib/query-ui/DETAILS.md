@@ -826,7 +826,7 @@ which `liveWaitElapsed` turns into the `m:ss` reading beside it.
 
 ❗ `phaseSince` is stamped on the phase TRANSITION and carried forward while the phase holds. The waiting phase
 re-announces every 200 ms, so stamping it per update pegs the reading at zero — which is exactly the "is it alive?"
-question the reading exists to answer. `QueryResults` scopes its 1 s tick to the waiting phase, so no other phase
+question the reading exists to answer. `QueryStatusBar` scopes its 1 s tick to the waiting phase, so no other phase
 re-renders on it.
 
 The reading is a wordless `m:ss` on purpose: a clock face beside a spinner reads the same in every locale, so the one

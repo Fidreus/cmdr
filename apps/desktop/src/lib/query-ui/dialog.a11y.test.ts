@@ -16,6 +16,7 @@ import { mount, tick } from 'svelte'
 import { writable } from 'svelte/store'
 import QueryDialog from './QueryDialog.svelte'
 import SearchResults from './QueryResults.svelte'
+import QueryStatusBar from './QueryStatusBar.svelte'
 import { createQueryFilterState, type QueryFilterState } from './query-filter-state.svelte'
 import { createRecentItemsState } from './recent-items/recent-items-state.svelte'
 import type { QueryDialogConfig } from './query-dialog-config'
@@ -484,5 +485,23 @@ describe('SearchResults a11y: a live run', () => {
     })
     await tick()
     await expectNoA11yViolations(target)
+  })
+
+  it('the status bar alone, as a progress strip, has no a11y violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(QueryStatusBar, {
+      target,
+      props: {
+        statusText: 'test text',
+        spokenStatus: 'test text',
+        live: walking,
+        streaming: true,
+        onStopLive: () => {},
+      },
+    })
+    await tick()
+    await expectNoA11yViolations(target)
+    target.remove()
   })
 })
