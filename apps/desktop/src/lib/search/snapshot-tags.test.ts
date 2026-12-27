@@ -224,6 +224,26 @@ describe('what it reads', () => {
     expect(tagsIn('sr-1')).toEqual([[BLUE]])
   })
 
+  it('stops asking a volume that timed out, and still reads the other ones', async () => {
+    const many = Array.from({ length: 1_200 }, (_, i) => `/gone/${String(i)}.txt`)
+    store(
+      'sr-1',
+      many.map((path) => row(path, [BLUE])),
+      'gone-share',
+    )
+    store('sr-2', [row(A)])
+    disk.set(A, [RED])
+    readTags.mockImplementation((volumeId, paths) =>
+      volumeId === 'gone-share' ? Promise.resolve({ data: [], timedOut: true }) : answerFromDisk(volumeId, paths),
+    )
+
+    await changed(...many, A)
+
+    expect(readTags.mock.calls.filter(([volumeId]) => volumeId === 'gone-share')).toHaveLength(1)
+    expect(getSnapshot('sr-1')?.entries.every(({ tags }) => tags?.[0] === BLUE)).toBe(true)
+    expect(tagsIn('sr-2')).toEqual([[RED]])
+  })
+
   it('goes on after a read that threw', async () => {
     store('sr-1', [row(A)])
     readTags.mockRejectedValueOnce(new Error('gone'))

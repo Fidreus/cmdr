@@ -1,9 +1,11 @@
 use super::*;
-use crate::tags_io::{TagWriteError, TagWrites, apply_merge, clear_tags, read_for_merge, refresh_rows, toggle_colors};
+use crate::tags_io::{
+    TagWriteError, TagWrites, apply_merge, clear_tags, read_chunk, read_for_merge, refresh_rows, toggle_colors,
+};
 use crate::test_support::RETAGGED;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{TestDir, test_volume_id};
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{VolumeId, XattrReadMode};
 use std::path::Path;
 
 fn tag(name: &str, color: u8) -> TagRef {
@@ -477,4 +479,23 @@ async fn a_change_the_engine_reports_is_told_with_no_listing_open() {
     refresh_rows(disk().expect("registered"), &parent, vec![app]);
 
     assert_eq!(times_retagged(&path), 1);
+}
+
+/// A results pane's row can outlive its file, so its read answers nothing for one that's gone
+/// (❌ never "no tags", which would take the dots off a file that was moved).
+#[tokio::test]
+async fn a_read_for_unlisted_rows_leaves_out_a_file_that_is_gone() {
+    let dir = temp_dir("unlisted");
+    let (stays, gone) = (dir.join("stays.txt"), dir.join("gone.txt"));
+    std::fs::write(&stays, b"x").unwrap();
+    toggle(&[path_str(&stays)], 6).await.unwrap();
+
+    let rows = read_chunk(
+        disk().expect("registered"),
+        vec![path_str(&gone), path_str(&stays)],
+        XattrReadMode::Verified,
+    )
+    .await;
+
+    assert_eq!(rows, vec![(path_str(&stays), vec![tag("Red", 6)])]);
 }

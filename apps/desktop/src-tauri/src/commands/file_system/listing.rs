@@ -17,7 +17,7 @@ use crate::listing_index_sizes::count::{CountFolderSizesError, FolderSizeCountOu
 use crate::volume_registry::get_volume_manager;
 use cmdr_brief_columns::{BriefColumnWidths, BriefColumnsError, BriefColumnsIpcError, BriefColumnsQuery};
 use cmdr_fs::deadline::{TimedOut, blocking_typed_result_with_timeout, io_budget, timeout_detached_typed};
-use cmdr_fs::volume::{VolumeId, WatchCoverage, root_volume_id_ref};
+use cmdr_fs::volume::{VolumeId, WatchCoverage, XattrReadMode, root_volume_id_ref};
 
 use super::expand_tilde;
 
@@ -62,8 +62,8 @@ pub struct RowTags {
 }
 
 /// Reads the Finder tags of `paths` on `volume_id`, for rows no listing holds (a search results
-/// pane, after `tags-may-have-changed`). A path whose tags couldn't be read is left out, ❌ never
-/// answered as untagged. `timed_out` answers no rows.
+/// pane, after `tags-may-have-changed`). A path whose tags couldn't be read, or whose file is gone,
+/// is left out, ❌ never answered as untagged. `timed_out` answers no rows.
 #[tauri::command]
 #[specta::specta]
 pub async fn read_tags(volume_id: String, paths: Vec<String>) -> TimedOut<Vec<RowTags>> {
@@ -71,7 +71,9 @@ pub async fn read_tags(volume_id: String, paths: Vec<String>) -> TimedOut<Vec<Ro
     let state = get_volume_manager()
         .get(&volume_id)
         .and_then(|volume| volume.connection_state());
-    let work = async move { Ok::<_, ()>(crate::file_system::tags_io::read_chunk(&volume_id, paths).await) };
+    let work = async move {
+        Ok::<_, ()>(crate::file_system::tags_io::read_chunk(&volume_id, paths, XattrReadMode::Verified).await)
+    };
     match timeout_detached_typed(io_budget(state, Duration::from_secs(2)), || (), |_| (), work).await {
         Ok(rows) => TimedOut {
             data: rows.into_iter().map(|(path, tags)| RowTags { path, tags }).collect(),

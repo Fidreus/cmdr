@@ -5,7 +5,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use cmdr_fs::entry::TagRef;
-use cmdr_fs::volume::{Volume, VolumeId};
+use cmdr_fs::volume::{Volume, VolumeId, XattrReadMode};
 use cmdr_listing::host::TagReader;
 
 /// Reads through `file_system::tags_io`, whose I/O budget the visible-range read and the
@@ -27,7 +27,7 @@ impl TagReader for AppTags {
             if let Some(ms) = crate::test_mode::tag_read_delay::e2e_tag_read_delay_ms() {
                 tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
             }
-            crate::file_system::tags_io::read_chunk(volume_id, paths).await
+            crate::file_system::tags_io::read_chunk(volume_id, paths, XattrReadMode::AssumePathsExist).await
         })
     }
 }

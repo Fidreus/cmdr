@@ -902,6 +902,8 @@ snapshot's own `volumeId`) and patches those rows in every snapshot.
   for.
 - **One read at a time**, and a row named again meanwhile is read once more after, so two quick toggles can't land in
   the wrong order.
+- **A row whose tags can't be read keeps the ones it shows**: its file is gone or renamed, or the read failed. A read
+  that times out also ends the reading on that volume, since each one holds a place in the budget all tag reads share.
 - **From the keyboard**, `pane-commands.ts::toggleTagOnFocusedSelection` takes the rows from the snapshot and sends no
   listing id, as the menu's circles do. ⌃T's tag editor needs a listing and doesn't open here.
 

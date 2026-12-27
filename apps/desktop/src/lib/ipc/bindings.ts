@@ -1128,8 +1128,8 @@ export const commands = {
     __TAURI_INVOKE<TimedOut<null>>('enrich_packages', { listingId, paths }),
   /**
    *  Reads the Finder tags of `paths` on `volume_id`, for rows no listing holds (a search results
-   *  pane, after `tags-may-have-changed`). A path whose tags couldn't be read is left out, ❌ never
-   *  answered as untagged. `timed_out` answers no rows.
+   *  pane, after `tags-may-have-changed`). A path whose tags couldn't be read, or whose file is gone,
+   *  is left out, ❌ never answered as untagged. `timed_out` answers no rows.
    */
   readTags: (volumeId: string, paths: string[]) =>
     __TAURI_INVOKE<TimedOut<RowTags[]>>('read_tags', { volumeId, paths }),

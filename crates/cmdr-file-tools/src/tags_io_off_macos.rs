@@ -3,7 +3,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::deadline::TimedOut;
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{VolumeId, XattrReadMode};
 use cmdr_listing::ListingId;
 
 const NOTHING_TO_DO: TimedOut<()> = TimedOut {
@@ -17,7 +17,11 @@ pub fn holds_tags(_volume: &dyn cmdr_fs::volume::Volume) -> bool {
 }
 
 /// One chunk of a tag sweep. A row off macOS holds no tags to read.
-pub async fn read_chunk(_volume_id: &VolumeId, _paths: Vec<String>) -> Vec<(String, Vec<cmdr_fs::entry::TagRef>)> {
+pub async fn read_chunk(
+    _volume_id: &VolumeId,
+    _paths: Vec<String>,
+    _mode: XattrReadMode,
+) -> Vec<(String, Vec<cmdr_fs::entry::TagRef>)> {
     Vec::new()
 }
 

@@ -8,7 +8,8 @@
  * ❌ Never run the search again for it: that moves rows, and drops one the search found by its tag.
  *
  * **It reads the disk, ❌ never trusts what a write meant to do**, so a refused write shows the
- * tags the file really has. A read that failed or timed out leaves the row as it was.
+ * tags the file really has. A read that failed or timed out leaves the row as it was, and a timeout
+ * also ends the reading on that volume.
  *
  * **One read at a time**, and a row named again while it's being read is read once more after:
  * two quick toggles can't land their answers in the wrong order.
@@ -75,7 +76,9 @@ async function readNamedRows(): Promise<void> {
       for (const [volumeId, onVolume] of held) {
         const paths = [...onVolume]
         for (let start = 0; start < paths.length; start += READ_CHUNK) {
-          await readRows(volumeId, paths.slice(start, start + READ_CHUNK))
+          // A read that outran its deadline still holds one of the few places all tag reads share, so
+          // asking a stuck share for the rest would leave none for the drives that answer.
+          if (!(await readRows(volumeId, paths.slice(start, start + READ_CHUNK)))) break
         }
       }
     }
@@ -84,12 +87,15 @@ async function readNamedRows(): Promise<void> {
   }
 }
 
-async function readRows(volumeId: string, paths: string[]): Promise<void> {
+/** Reads and patches one chunk. `false` when the volume didn't answer in time. */
+async function readRows(volumeId: string, paths: string[]): Promise<boolean> {
   try {
     const { data: rows, timedOut } = await readTags(volumeId, paths)
     if (timedOut) log.warn('Reading the tags of {count} search result rows timed out', { count: paths.length })
     patchTagsInAllSnapshots(volumeId, new Map(rows.map(({ path, tags }) => [path, tags])))
+    return !timedOut
   } catch (error) {
     log.warn("Couldn't read the tags of {count} search result rows: {error}", { count: paths.length, error })
+    return true
   }
 }

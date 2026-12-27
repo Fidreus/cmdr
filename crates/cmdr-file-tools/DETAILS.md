@@ -788,13 +788,14 @@ share `TAG_READS`, a `BlockingBudget` of four (the listing engine's sweep reads 
 frontend sweep), so a sweep chunk that outran its reply keeps its place and a slow share slows the sweep down rather
 than piling up behind it.
 
-**Reading for display.** Paths a listing just named, so `XattrReadMode::AssumePathsExist`. Decision/Why: a steady cost
-whatever share of the folder is tagged: about 10% slower than `Verified` at 5% tagged, about twice as fast when every
-file is, with a tighter p99 under load, and a row gone since the listing is the same answer ("no tags"). Numbers:
-`docs/notes/smb-finder-tags-2026-10-31.md`; a whole-folder sweep on a direct share spreads over extra sessions (about 2×
-on a QNAP): `docs/notes/smb-finder-tags-2026-12-20.md`. ❌ A failed read leaves its path out of the update rather than
-reading as empty: the listing replaces unconditionally, so a dropped connection would otherwise blank every dot in the
-pane.
+**Reading for display.** Paths a listing just named, so `XattrReadMode::AssumePathsExist` (rows no listing holds go
+through `read_chunk` with `Verified`: a results pane's file may be long gone, and keeps its dots). Decision/Why: a
+steady cost whatever share of the folder is tagged: about 10% slower than `Verified` at 5% tagged, about twice as fast
+when every file is, with a tighter p99 under load, and a row gone since the listing is the same answer ("no tags").
+Numbers: `docs/notes/smb-finder-tags-2026-10-31.md`; a whole-folder sweep on a direct share spreads over extra sessions
+(about 2× on a QNAP): `docs/notes/smb-finder-tags-2026-12-20.md`. ❌ A failed read leaves its path out of the update
+rather than reading as empty: the listing replaces unconditionally, so a dropped connection would otherwise blank every
+dot in the pane.
 
 **Write path.** `tags_io::write_tags` encodes the full desired set as a **binary** plist
 (`plist::Value::to_writer_binary`; `plist` defaults to XML, which is NOT Finder-compatible) of `"Name\nN"` strings

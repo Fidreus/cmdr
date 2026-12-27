@@ -199,16 +199,18 @@ async fn read_on_group(group: &VolumeGroup, mode: XattrReadMode) -> Vec<(String,
     rows
 }
 
-/// Tags for rows a listing just named, so a row gone since then reads as none.
+/// Tags as rows show them. `mode` says what a file that's gone answers: none for a row a listing just
+/// named, nothing for any other.
 async fn read_for_display(
     volumes: &VolumeManager,
     volume_id: Option<&VolumeId>,
     paths: Vec<String>,
+    mode: XattrReadMode,
 ) -> Vec<(String, Vec<TagRef>)> {
     let (groups, _nowhere) = group_by_store(volumes, volume_id, paths).await;
     let mut out = Vec::new();
     for group in &groups {
-        out.extend(read_on_group(group, XattrReadMode::AssumePathsExist).await);
+        out.extend(read_on_group(group, mode).await);
     }
     out
 }
@@ -225,7 +227,12 @@ async fn read_and_apply(
     let budgeted = TAG_READS.run(move || {
         // On a blocking thread, holding the budget's permit until the read really ends:
         // that's what keeps a dead mount's stragglers counted.
-        let updates = runtime.block_on(read_for_display(volumes, volume_id.as_ref(), paths));
+        let updates = runtime.block_on(read_for_display(
+            volumes,
+            volume_id.as_ref(),
+            paths,
+            XattrReadMode::AssumePathsExist,
+        ));
         if updates.is_empty() {
             return;
         }
@@ -247,11 +254,15 @@ pub fn holds_tags(volume: &dyn Volume) -> bool {
 /// the store answered, read under ONE permit of the budget the visible-range read and the
 /// watcher share, so a sweep never starves them (never all four permits for its whole
 /// run). A path whose read failed is left out (`read_on_group`).
-pub async fn read_chunk(volume_id: &VolumeId, paths: Vec<String>) -> Vec<(String, Vec<TagRef>)> {
+///
+/// `mode` says what a file that's gone answers. A listing's sweep takes `AssumePathsExist` (none).
+/// Rows nothing named just now (a search results pane's) take `Verified`: a gone file is left out,
+/// ❌ never read as untagged.
+pub async fn read_chunk(volume_id: &VolumeId, paths: Vec<String>, mode: XattrReadMode) -> Vec<(String, Vec<TagRef>)> {
     let volumes = (from_app().volumes)();
     let volume_id = volume_id.clone();
     let runtime = tokio::runtime::Handle::current();
-    let budgeted = TAG_READS.run(move || runtime.block_on(read_for_display(volumes, Some(&volume_id), paths)));
+    let budgeted = TAG_READS.run(move || runtime.block_on(read_for_display(volumes, Some(&volume_id), paths, mode)));
     match budgeted.await {
         Ok(updates) => updates,
         Err(e) => {
