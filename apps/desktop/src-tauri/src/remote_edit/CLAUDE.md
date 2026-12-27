@@ -10,7 +10,7 @@ What a session does is decided by
 - `mod.rs`: the door, `RemoteEditing`: `server_file` (does this row open this way?), `open`, `open_path`, the person's
   actions, quitting, the data wipe. One per app, made by `../host_wiring/remote_edits.rs`. IPC: `../commands/remote_edit.rs`. `wire.rs`: every type that crosses.
 - `host.rs`: all sessions (`sessions.rs`), the list, the settings, the originals' expiry. `starting.rs`: where sessions
-  begin. `actor.rs` (+ `actor/`): one session, one task, its effects.
+  begin. `actor.rs`: one session, one task, its effects.
 - `server.rs`: a look and a read that belong together. `in_zip.rs`: which files inside an archive open this way. `put_back.rs`: prepare, then confirm. `snapshot.rs`: what the list shows.
 - `outside.rs`: the seam to the app (`app.rs`), which the tests replace. `watch.rs`, `platform/` (download mark, App Nap).
 - `tests/`: stories through the real queue, store, and write engine; `rig.rs` is the server, clock, and editor.
