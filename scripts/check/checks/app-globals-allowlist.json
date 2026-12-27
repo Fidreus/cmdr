@@ -61,6 +61,9 @@
     "drive_indexing": {
       "calls": 4
     },
+    "drives_host": {
+      "globals": 2
+    },
     "drop_in": {
       "globals": 2
     },
@@ -77,8 +80,7 @@
       "globals": 1
     },
     "file_system": {
-      "globals": 12,
-      "calls": 30
+      "calls": 2
     },
     "file_viewer": {
       "globals": 5,
@@ -97,6 +99,9 @@
     },
     "grants": {
       "globals": 2
+    },
+    "host_wiring": {
+      "globals": 1
     },
     "icons": {
       "globals": 5
@@ -124,7 +129,7 @@
     },
     "listing_host": {
       "globals": 3,
-      "calls": 3
+      "calls": 2
     },
     "listing_index_sizes": {
       "globals": 4,
@@ -283,7 +288,7 @@
       "globals": 1
     },
     "volume_broadcast": {
-      "globals": 4,
+      "globals": 3,
       "calls": 1
     },
     "volume_discovery": {
@@ -292,10 +297,6 @@
     },
     "volume_host": {
       "globals": 1
-    },
-    "volume_lifecycle": {
-      "globals": 15,
-      "calls": 29
     },
     "volume_listing": {
       "calls": 1
@@ -332,7 +333,6 @@
     "drag_image_detection::ORIGINAL_PERFORM_IMP": "a system callback: the AppKit method ours replaced for the whole process, called from ours",
     "drag_image_detection::ORIGINAL_UPDATED_IMP": "a system callback: the AppKit method ours replaced for the whole process, called from ours",
     "drop_in::folders::NEXT_DROP": "an id counter: tells one drop from the next",
-    "file_system::watcher::release::RELEASES": "an id counter: tells one watch release from the next",
     "logging::FILE_CHAIN_INSTALLED": "logging: whether the process logger writes to a file",
     "logging::KEEP_COUNT": "logging: how many old log files to keep, read when the one log file rolls over",
     "logging::LOG_DIR": "logging: where this process writes its log, set once before anything logs",
@@ -346,7 +346,6 @@
     "logging::storm_watch::WATCH": "logging: the guard every log record passes, whoever wrote it",
     "menu::context_menu_live::GENERATION": "an id counter: tells one context menu from the next",
     "native_drag::NEXT": "an id counter: tells one drag session from the next",
-    "themes::host::HOUSE_PAYLOAD": "a fixed table: the house colors, worked out once and never changed",
-    "volume_lifecycle::eject::in_flight::NEXT_FLIGHT_ID": "an id counter: tells one eject from the next"
+    "themes::host::HOUSE_PAYLOAD": "a fixed table: the house colors, worked out once and never changed"
   }
 }

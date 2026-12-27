@@ -2784,23 +2784,23 @@ Checks by app and tech:
   clippy, finder-extension-compile (macOS only: both slices of the Swift Finder extension through `build.sh compile`, in
   the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI nightly; clippy with `cmdr/mimalloc` in a private
   target dir, so the global-allocator path macOS doesn't ship can't rot), clippy-e2e-features (slow, local:
-  `-p cmdr -p cmdr-drives -p cmdr-network` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target dir, the E2E builds'
-  feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over every first-party member,
-  with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the check too; the vendored fork
-  is skipped because `--all-features` turns on two mutually exclusive arms there; a branch-scoped run documents its own
-  crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz (CI-only and slow:
-  every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens its sanitizer limits
-  only through `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its seeds' size only
-  through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through `fuzzTargetRustflags`;
-  `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an unknown name fails, and
-  `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for a job to upload, `fuzz/DETAILS.md` § "Running
-  and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per crate on the pinned Kani;
-  `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI nightly: the modules whose `unsafe` is pure
-  Rust, under Miri; § "Miri"), mutant-records and property-mutants (every property has a recorded one-line change that
-  makes it fail: the fast half checks the records still apply, the slow CI-only half applies each in a mirror and runs
-  its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests, each crate with its
-  `shuttle` feature in a private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone list, on a
-  per-file-pair ratchet), log-error-macro, macos-availability (no call to a selector newer than the bundle's
+  `-p cmdr -p cmdr-drives -p cmdr-network` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target dir,
+  the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over every
+  first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the check too;
+  the vendored fork is skipped because `--all-features` turns on two mutually exclusive arms there; a branch-scoped run
+  documents its own crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz
+  (CI-only and slow: every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens
+  its sanitizer limits only through `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its
+  seeds' size only through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through
+  `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an
+  unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for a job to upload,
+  `fuzz/DETAILS.md` § "Running and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per
+  crate on the pinned Kani; `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI nightly: the modules
+  whose `unsafe` is pure Rust, under Miri; § "Miri"), mutant-records and property-mutants (every property has a recorded
+  one-line change that makes it fail: the fast half checks the records still apply, the slow CI-only half applies each
+  in a mirror and runs its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests,
+  each crate with its `shuttle` feature in a private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone
+  list, on a per-file-pair ratchet), log-error-macro, macos-availability (no call to a selector newer than the bundle's
   `minimumSystemVersion`; § "macOS availability"), macos-framework-floor (no framework in the BUILT binary's load
   commands newer than that same floor, which is the half no runtime gate can save; § "macOS framework floor"),
   sqlite-open-direct (every SQLite connection opens through `crate::sqlite_util`, so the process-wide shared page cache
