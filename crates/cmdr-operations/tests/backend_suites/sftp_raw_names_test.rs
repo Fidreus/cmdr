@@ -1,5 +1,5 @@
 //! Files on an SFTP server whose names aren't UTF-8, through the whole engine (#193): copied
-//! off, copied back, moved, deleted, and undone out of the operation log. Two of them differ
+//! off, copied back, moved, renamed, deleted, and undone out of the operation log. Two of them differ
 //! in one invalid byte and read alike, and a third holds the name a lossy spelling of either
 //! would give, so an operation that lost a byte anywhere touches a file it wasn't asked to.
 //!
@@ -19,7 +19,9 @@ use cmdr_operation_log::types::{Initiator, OperationId};
 use cmdr_operations::testing::{
     CollectorEventSink, Reversal, TestOperationLog, delete_volume_files_for_test, new_operation_state,
 };
-use cmdr_operations::{Operations, VolumeCopyConfig, WriteOperationConfig};
+use cmdr_operations::{
+    BulkRenameRow, ConflictResolution, Operations, SourceFingerprint, VolumeCopyConfig, WriteOperationConfig,
+};
 
 use super::network_transfer_test_support::budget;
 use super::sftp_test_support::{SftpFixture, fixture_on};
@@ -127,9 +129,25 @@ impl Rig {
     }
 
     /// Copies or moves `sources` into `dest` to the end, and gives the operation's id.
-    async fn run(&self, moving: bool, (from, to): (&str, &str), sources: Vec<AppPathBuf>, dest: &AppPath) -> String {
+    async fn run(&self, moving: bool, ends: (&str, &str), sources: Vec<AppPathBuf>, dest: &AppPath) -> String {
+        self.run_answering(ConflictResolution::Stop, moving, ends, sources, dest)
+            .await
+    }
+
+    /// [`Self::run`], with `answer` for every clash.
+    async fn run_answering(
+        &self,
+        answer: ConflictResolution,
+        moving: bool,
+        (from, to): (&str, &str),
+        sources: Vec<AppPathBuf>,
+        dest: &AppPath,
+    ) -> String {
         let collector = Arc::new(CollectorEventSink::new());
-        let config = VolumeCopyConfig::default();
+        let config = VolumeCopyConfig {
+            conflict_resolution: answer,
+            ..VolumeCopyConfig::default()
+        };
         let dest = dest.wire().into_owned();
         let (from, to) = (test_volume_id(from), test_volume_id(to));
         let started = if moving {
@@ -158,12 +176,7 @@ impl Rig {
             start.await
         };
         let started = started.expect("starts");
-        wait_until_async(budget(Duration::from_secs(6)), "the transfer to settle", || {
-            !collector.settled.lock_ignore_poison().is_empty()
-        })
-        .await;
-        let errors = collector.errors.lock_ignore_poison().clone();
-        assert!(errors.is_empty(), "{errors:?}");
+        settled(&collector).await;
         started.operation_id
     }
 
@@ -184,6 +197,16 @@ impl Rig {
         .await;
         assert_eq!(report.skipped, 0, "{report:?}");
     }
+}
+
+/// Waits for `collector`'s operation to end, which it does without an error.
+async fn settled(collector: &CollectorEventSink) {
+    wait_until_async(budget(Duration::from_secs(6)), "the operation to settle", || {
+        !collector.settled.lock_ignore_poison().is_empty()
+    })
+    .await;
+    let errors = collector.errors.lock_ignore_poison().clone();
+    assert!(errors.is_empty(), "{errors:?}");
 }
 
 async fn copied_off_and_back_then_undone(on: SftpFixture, what: &str) {
@@ -320,6 +343,104 @@ async fn sftp_integration_deleting_a_name_that_isnt_utf8_spares_its_look_alikes(
     volumes().unregister(&id);
 }
 
+/// Overwrite replaces the file of that very name, and "Keep both" numbers it, bytes and all. The
+/// two that look the same stay as they were.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
+async fn sftp_integration_a_clash_over_a_name_that_isnt_utf8_touches_that_name_alone() {
+    let (remote, dir) = server(SftpFixture::Stock, "raw-names-clash").await;
+    let folder = seed(remote.as_ref(), &dir).await;
+    let into = under(&dir, b"into");
+    remote.create_directory(&into).await.expect("a folder to copy into");
+    for file in [E_ACUTE, E_GRAVE, LOSSY] {
+        remote
+            .create_file(&under(&into, file), b"theirs")
+            .await
+            .expect("a file");
+    }
+    let rig = Rig::new("raw-names-clash");
+    let id = rig.register("server", &remote);
+    let theirs = |acute: &[u8]| {
+        vec![
+            (E_GRAVE.to_vec(), b"theirs".to_vec()),
+            (E_ACUTE.to_vec(), acute.to_vec()),
+            (LOSSY.to_vec(), b"theirs".to_vec()),
+        ]
+    };
+
+    for (answer, expected) in [
+        (
+            ConflictResolution::Rename,
+            [
+                theirs(b"theirs"),
+                vec![(b"caf\xE9 (1).txt".to_vec(), b"acute".to_vec())],
+            ]
+            .concat(),
+        ),
+        (
+            ConflictResolution::Overwrite,
+            [theirs(b"acute"), vec![(b"caf\xE9 (1).txt".to_vec(), b"acute".to_vec())]].concat(),
+        ),
+    ] {
+        rig.run_answering(answer, false, (&id, &id), vec![under(&folder, E_ACUTE)], &into)
+            .await;
+        assert_eq!(holds(remote.as_ref(), &into).await, sorted(expected), "{answer:?}");
+    }
+    assert_eq!(
+        holds(remote.as_ref(), &folder).await,
+        sorted(all_three()),
+        "the originals"
+    );
+
+    empty_out(remote.as_ref(), &dir).await;
+    volumes().unregister(&id);
+}
+
+/// The batch that would show a mix-up at once: the two names one byte apart trade places, through
+/// a scratch name, and the undo trades them back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
+async fn sftp_integration_two_names_one_byte_apart_trade_places_and_back() {
+    let (remote, dir) = server(SftpFixture::Stock, "raw-names-swap").await;
+    let folder = seed(remote.as_ref(), &dir).await;
+    let rig = Rig::new("raw-names-swap");
+    let id = rig.register("server", &remote);
+
+    let mut rows = Vec::new();
+    for (from, to) in [(E_ACUTE, E_GRAVE), (E_GRAVE, E_ACUTE)] {
+        let source = under(&folder, from);
+        rows.push(BulkRenameRow {
+            row_id: rows.len().to_string(),
+            expected_fingerprint: SourceFingerprint::capture_remote(remote.as_ref(), &source)
+                .await
+                .expect("a fingerprint"),
+            source,
+            destination: under(&folder, to),
+        });
+    }
+    let collector = Arc::new(CollectorEventSink::new());
+    let started = rig
+        .engine
+        .start_renames(collector.clone(), test_volume_id(&id), rows, Initiator::User, None)
+        .await
+        .expect("starts");
+    settled(&collector).await;
+    assert_eq!(
+        holds(remote.as_ref(), &folder).await,
+        vec![
+            (E_GRAVE.to_vec(), b"acute".to_vec()),
+            (E_ACUTE.to_vec(), b"grave".to_vec()),
+            (LOSSY.to_vec(), b"literal".to_vec())
+        ]
+    );
+
+    rig.undo(&started.operation.operation_id).await;
+    assert_eq!(holds(remote.as_ref(), &folder).await, sorted(all_three()));
+
+    empty_out(remote.as_ref(), &dir).await;
+    volumes().unregister(&id);
+}
+
 /// A Mac's disk refuses a name that isn't UTF-8. The copy asks about that file, says it's its
 /// NAME, and takes the rest; nothing lands under a look-alike. No server needed: any source
 /// with such a name will do.
@@ -329,7 +450,6 @@ async fn a_mac_disk_refuses_a_name_that_isnt_utf8_and_says_so() {
     use super::suite_host::volume_host;
     use cmdr_fs::testing::TestDir;
     use cmdr_local::LocalVolume;
-    use cmdr_operations::ConflictResolution;
 
     let source: Arc<dyn Volume> = Arc::new(
         InMemoryVolume::new("server")
