@@ -111,6 +111,33 @@ async fn a_created_file_holds_its_bytes() {
     device.teardown(test_connection_manager()).await;
 }
 
+/// A read-only card refuses a new file as read-only, and nothing shows up on it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_read_only_card_refuses_a_new_file() {
+    let _guard = device_lock().await;
+    let device = connect_virtual_device(test_connection_manager()).await;
+    let card_id = *device.storage_ids.get(1).expect("the read-only card");
+    let card = MtpVolume::new(
+        std::sync::Arc::clone(test_connection_manager()),
+        &device.id,
+        card_id,
+        "SD Card",
+    );
+    let before = card.list_directory(cmdr_fs::app_path!("/"), None).await.expect("list");
+
+    for content in [&b""[..], &b"pasted"[..]] {
+        let refused = card.create_file(cmdr_fs::app_path!("/new.txt"), content).await;
+        assert!(
+            matches!(refused, Err(cmdr_fs::volume::VolumeError::ReadOnly(_))),
+            "{refused:?}"
+        );
+    }
+
+    let after = card.list_directory(cmdr_fs::app_path!("/"), None).await.expect("list");
+    assert_eq!(after.len(), before.len());
+    device.teardown(test_connection_manager()).await;
+}
+
 /// A phone that re-keyed the folder since it was listed (Android's media rescan) refuses the
 /// first upload before a byte lands; the create heals the handle and lands, once.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

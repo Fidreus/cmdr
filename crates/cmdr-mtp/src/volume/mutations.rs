@@ -62,7 +62,7 @@ impl MtpVolume {
     }
 
     /// One upload under `CreateNew`: `write_from_stream` has the window that leaves and why it
-    /// stays. A failed upload takes its partial back.
+    /// stays. A failed upload takes its partial back while the phone still answers.
     pub(super) async fn create_file_impl(&self, path: &AppPath, content: &[u8]) -> Result<(), VolumeError> {
         let upload = || {
             self.write_from_stream(

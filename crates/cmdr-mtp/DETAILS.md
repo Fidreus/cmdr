@@ -164,8 +164,10 @@ clients mutate the same storage — so a lock this side would buy nothing and re
 
 **A new file and an upload have the same window.** `create_file` is one `write_from_stream` under `CreateNew`, which
 asks `exists` right before the upload. A name taken inside that window gains a same-named sibling, and the file already
-there keeps its bytes: an upload never writes into an existing object. A failed upload deletes its partial, and a stale
-folder handle (the device re-keyed it) refreshes and uploads once more, as a copy does.
+there keeps its bytes: an upload never writes into an existing object. A failed upload deletes its partial while the
+phone still answers. A cable pulled mid-upload leaves the short file, so content that matters stages first, as a copy
+does (`crates/cmdr-operations/src/create_numbered.rs` for pasted content). A stale folder handle (the device re-keyed
+it) refreshes and uploads once more, as a copy does.
 
 ### A move that also renames
 
