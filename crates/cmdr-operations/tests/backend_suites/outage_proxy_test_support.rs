@@ -27,6 +27,8 @@ pub(crate) struct OutageProxy {
 
 struct Shared {
     up: AtomicBool,
+    /// What each 64 KiB the client sends waits before it goes on.
+    per_read: Option<std::time::Duration>,
     live: Mutex<Vec<JoinHandle<()>>>,
     /// Every byte the server sent the client, across every connection.
     to_client: AtomicU64,
@@ -37,12 +39,23 @@ struct Shared {
 impl OutageProxy {
     /// Starts forwarding from a fresh `127.0.0.1` port to `127.0.0.1:target_port`.
     pub(crate) async fn start(target_port: u16) -> Self {
+        Self::start_with(target_port, None).await
+    }
+
+    /// [`start`](Self::start) over an uplink of some 12 MB/s, so an upload of a few megabytes has a
+    /// middle: over loopback a whole one can fit between two progress ticks.
+    pub(crate) async fn start_slow(target_port: u16) -> Self {
+        Self::start_with(target_port, Some(std::time::Duration::from_millis(5))).await
+    }
+
+    async fn start_with(target_port: u16, per_read: Option<std::time::Duration>) -> Self {
         let listener = TcpListener::bind(("127.0.0.1", 0))
             .await
             .expect("binding the outage proxy to a loopback port");
         let port = listener.local_addr().expect("the proxy's own address").port();
         let shared = Arc::new(Shared {
             up: AtomicBool::new(true),
+            per_read,
             live: Mutex::new(Vec::new()),
             to_client: AtomicU64::new(0),
             to_server: AtomicU64::new(0),
@@ -115,8 +128,13 @@ async fn forward(client: TcpStream, target_port: u16, shared: Arc<Shared>) {
     let (mut client_reads, mut client_writes) = client.into_split();
     let (mut server_reads, mut server_writes) = server.into_split();
     // Counted as it goes, so a connection `cut` aborts still counts.
-    let up = pump(&mut client_reads, &mut server_writes, &shared.to_server);
-    let down = pump(&mut server_reads, &mut client_writes, &shared.to_client);
+    let up = pump(
+        &mut client_reads,
+        &mut server_writes,
+        &shared.to_server,
+        shared.per_read,
+    );
+    let down = pump(&mut server_reads, &mut client_writes, &shared.to_client, None);
     // Ends when either side closes, or when `cut` aborts this task, which drops
     // both sockets.
     tokio::select! {
@@ -130,6 +148,7 @@ async fn pump(
     from: &mut (impl tokio::io::AsyncRead + Unpin),
     to: &mut (impl tokio::io::AsyncWrite + Unpin),
     count: &AtomicU64,
+    per_read: Option<std::time::Duration>,
 ) -> std::io::Result<()> {
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     let mut buf = vec![0u8; 64 * 1024];
@@ -137,6 +156,10 @@ async fn pump(
         let n = from.read(&mut buf).await?;
         if n == 0 {
             return Ok(());
+        }
+        if let Some(wait) = per_read {
+            // allowed-test-sleep: the slow uplink itself
+            tokio::time::sleep(wait).await;
         }
         to.write_all(&buf[..n]).await?;
         count.fetch_add(n as u64, Ordering::SeqCst);

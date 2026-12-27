@@ -1,5 +1,6 @@
 //! "Change attributes" on a server: the mode, read with `LSTAT` and written with a
-//! `SETSTAT` that carries the permissions and nothing else.
+//! `SETSTAT` that carries the permissions and nothing else. And whose a file is, for one Cmdr made
+//! in place of another (`write_owner_impl`).
 //!
 //! ❗ `SETSTAT` takes a path and the server's `chmod` follows a link there, so the write
 //! `LSTAT`s first and refuses a link before sending anything. What's left is the window
@@ -9,7 +10,7 @@
 //! `DETAILS.md` § "Changing attributes".
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::metadata::{AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes, UserFlags};
+use cmdr_fs::metadata::{AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes, OwnerIds, UserFlags};
 use cmdr_fs::volume::{EntryKind, VolumeError};
 use openssh_sftp_client::metadata::{MetaData, MetaDataBuilder, Permissions};
 
@@ -60,6 +61,44 @@ impl SftpVolume {
             ..current
         }))
     }
+
+    /// Gives the file at `path` to `owner`: the group first, which its owner may change to one of
+    /// their own, then the user, which only root may. SFTP v3 sends both ids in one, so each step
+    /// repeats the half it leaves alone, and a server that refuses the second still takes the
+    /// first. A refusal leaves that half as it is; the answer says.
+    ///
+    /// ❗ `SETSTAT` follows a link, so an item that isn't a file is left alone.
+    pub(super) async fn write_owner_impl(
+        &self,
+        path: &AppPath,
+        owner: OwnerIds,
+    ) -> Result<AttributeState, VolumeError> {
+        let mut now = self.read_attributes_impl(path).await?;
+        let Some(current) = now.owner.filter(|_| now.kind == EntryKind::File) else {
+            return Ok(now);
+        };
+        let remote = self.to_remote_path(path)?;
+        let session = self.clone_session().await?;
+        let group_only = OwnerIds {
+            group: owner.group,
+            ..current
+        };
+        let steps = [Some(group_only), Some(owner).filter(|owner| owner.user != current.user)];
+        for step in steps.into_iter().flatten().filter(|step| *step != current) {
+            let attrs = MetaDataBuilder::new().id((step.user, step.group)).create();
+            match session.sftp().fs().set_metadata(&remote, attrs).await {
+                Ok(()) => {}
+                Err(e) => {
+                    let error = map_sftp_error(&e, &remote);
+                    if error.transport_fault().is_some() {
+                        return Err(error);
+                    }
+                }
+            }
+            now = self.read_attributes_impl(path).await?;
+        }
+        Ok(now)
+    }
 }
 
 /// An `LSTAT` answer as attributes: the mode, no flags or DOS attributes, no node number
@@ -78,5 +117,6 @@ pub(super) fn state_of(meta: &MetaData) -> AttributeState {
         has_acl: false,
         system_locked: false,
         identity: None,
+        owner: meta.uid().zip(meta.gid()).map(|(user, group)| OwnerIds { user, group }),
     }
 }

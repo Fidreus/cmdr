@@ -376,6 +376,10 @@ The mode, and nothing else: SFTP v3 attrs carry no flags or DOS attributes, so `
 - **Skips land as `NoAccess`**: OpenSSH folds `EPERM` and `EACCES` into one `SSH_FX_PERMISSION_DENIED`
   (`sftp-server.c`'s `errno_to_portable`), so `PermissionDenied` carries no errno and the engine can't tell "not the
   owner" from "no access". It carries the PATH (§ "What a variant CARRIES").
+- **`write_owner`** gives a file Cmdr made in place of another one that one's group, then its user, in a `SETSTAT` each.
+  v3's attrs carry both ids or neither, so each repeats the half it leaves alone. The owner may pick a group they're in,
+  and only root may pick another user (verified on stock OpenSSH, `sftp_save_back_test.rs`, 2026-12-27). A refusal is no
+  error, and the `LSTAT` after each says how far it got.
 - **`write_attributes` doesn't notify**; the engine's caller does, one `Modified` per changed item.
 
 ## Scanning, before a copy runs

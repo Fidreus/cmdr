@@ -350,6 +350,20 @@ attributes".
   `HttpBackend::noting_attribute_write`, which passes the volume's own error through `noting`, so a lost server is still
   noticed.
 
+### Editing files in the person's own apps
+
+`opens_by_working_copy`, on the staged landing as it is (`crates/cmdr-operations/DETAILS.md` § "Saving an edited file
+back"). What a save asks of this backend:
+
+- **The version** (`mapping.rs::version_of`): the mtime down to the nanosecond, which tells two saves of one size within
+  one second apart. ❌ Never the `ctime`: the landing rename and the chmod before it change that too.
+- **`resolved_path`** follows links as the walk does, so a save replaces the file a link leads to. A link that leaves
+  the export or names an absolute path is `CantSay`, and the file doesn't open.
+- **`write_owner`** gives the new file the old one's group, then its user, in a `SETATTR` each: the owner may pick one
+  of their own groups, and only root another user. What's refused stays, and the save says the file changed hands.
+
+Pinned by `nfs_save_back_test.rs` in the write engine's backend suites (knfsd) and `fake_volume_test.rs`.
+
 ### Polling for changes
 
 `poll.rs`, the one exception to "subscribe, don't poll": NFSv3 has no change notification. **Decision: one `GETATTR` per

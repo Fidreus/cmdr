@@ -17,6 +17,7 @@ pub(super) fn propfind_to_file_entry(name: &str, app_path: &str, prop: &Propfind
     entry.size = if prop.is_collection { None } else { prop.size };
     entry.modified_at = prop.modified_at;
     entry.created_at = prop.created_at;
+    entry.version = prop.version;
     Ok(entry)
 }
 

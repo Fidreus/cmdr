@@ -7,7 +7,7 @@ use cmdr_fs::volume::Presence;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::error_detail::ErrorDetail;
-use cmdr_fs::volume::{EntryKind, ListingProgress, SpaceInfo, UnwritableReason, VolumeError, WriteAccess};
+use cmdr_fs::volume::{EntryKind, ListingProgress, RealPath, SpaceInfo, UnwritableReason, VolumeError, WriteAccess};
 use tokio_util::sync::CancellationToken;
 
 use super::NfsVolume;
@@ -201,6 +201,22 @@ impl NfsVolume {
         let client = self.client().await.ok()?;
         let found = self.resolve(&client, &remote, Follow::Always, true).await.ok()?;
         found.attributes.as_ref().map(super::mapping::node_of)
+    }
+
+    /// Where `path` really is, every link on the way followed. A link this volume can't follow (one
+    /// that leaves the export, or names the server's own tree) is `CantSay`.
+    pub(super) async fn resolved_path_impl(&self, path: &AppPath) -> RealPath {
+        let Ok(remote) = self.to_remote_path(path) else {
+            return RealPath::CantSay;
+        };
+        let Ok(client) = self.client().await else {
+            return RealPath::CantSay;
+        };
+        match self.resolve(&client, &remote, Follow::Always, true).await {
+            Ok(found) => (self.root.spelled_to_app(&found.real)).map_or(RealPath::CantSay, RealPath::At),
+            Err(VolumeError::NotFound(_)) => RealPath::NotThere,
+            Err(_) => RealPath::CantSay,
+        }
     }
 
     /// Whether anything is at `path`, a dangling link included. A path off

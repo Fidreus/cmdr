@@ -8,8 +8,9 @@ use cmdr_fs::app_path::AppPathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
+use cmdr_fs::metadata::OwnerIds;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{EntryKind, ListingProgress, SignInShape, SpaceInfo, Volume, VolumeError, WriteAccess};
+use cmdr_fs::volume::{EntryKind, ListingProgress, RealPath, SignInShape, SpaceInfo, Volume, VolumeError, WriteAccess};
 use tokio_util::sync::CancellationToken;
 
 use super::fake_nfs::{FAKE_EXPORT, FakeNfs, proc};
@@ -84,6 +85,63 @@ fn seeded() -> FakeNfs {
     fake.add_link("/link-outside", "/etc/hostname");
     fake.add_link("/photo-dir", "photos");
     fake
+}
+
+/// An edited file's save goes to the file at the end of a link, ❌ never over the link.
+#[tokio::test]
+async fn a_path_through_links_says_where_it_really_is() {
+    let fake = FakeNfs::start_with(seeded()).await;
+    let volume = over_tcp(&fake).await;
+    let beach = at(&volume, "/photos/2024/beach.txt");
+    for path in ["/link-inside", "/photo-dir/2024/beach.txt", "/photos/2024/beach.txt"] {
+        assert_eq!(
+            volume.resolved_path(&at(&volume, path)).await,
+            RealPath::At(beach.clone()),
+            "{path}"
+        );
+    }
+    assert_eq!(
+        volume.resolved_path(&at(&volume, "/gone.txt")).await,
+        RealPath::NotThere
+    );
+    assert_eq!(
+        volume.resolved_path(&at(&volume, "/link-outside")).await,
+        RealPath::CantSay
+    );
+}
+
+/// Two saves of one size within one second.
+#[tokio::test]
+async fn a_stat_names_the_version_by_its_whole_date() {
+    let fake = FakeNfs::start_with(seeded()).await;
+    let volume = over_tcp(&fake).await;
+    let file = at(&volume, "/file-00.txt");
+    let before = volume.get_metadata(&file).await.expect("there").version;
+    assert!(before.is_some());
+    assert_eq!(volume.get_metadata(&file).await.expect("there").version, before);
+    fake.touch("/file-00.txt");
+    assert_ne!(volume.get_metadata(&file).await.expect("there").version, before);
+}
+
+/// A `SETATTR` per half, so a server that refuses the user still takes the group (the refusal:
+/// `nfs_save_back_test.rs`, on knfsd).
+#[tokio::test]
+async fn a_file_is_given_to_an_owner_as_far_as_the_server_goes() {
+    let fake = FakeNfs::start_with(seeded()).await;
+    let volume = over_tcp(&fake).await;
+    let file = at(&volume, "/file-00.txt");
+    let was = volume
+        .read_attributes(&file)
+        .await
+        .expect("reads")
+        .owner
+        .expect("NFS names owners");
+    let to = OwnerIds {
+        user: was.user,
+        group: was.group + 1,
+    };
+    let after = volume.write_owner(&file, to).await.expect("given");
+    assert_eq!(after.owner, Some(to));
 }
 
 async fn read_all(volume: &NfsVolume, path: &str) -> Vec<u8> {

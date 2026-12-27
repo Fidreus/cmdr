@@ -535,6 +535,11 @@ impl Volume for WebdavVolume {
         false
     }
 
+    /// Every write here is a staged upload and a MOVE, which is what a save back needs.
+    fn opens_by_working_copy(&self) -> bool {
+        true
+    }
+
     fn local_path(&self) -> Option<AppPathBuf> {
         None
     }

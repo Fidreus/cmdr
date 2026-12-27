@@ -43,6 +43,9 @@ mod network_semantics_test_support;
 mod network_mirror_test_support;
 // Filing onto a server, each item under its own name, then undone.
 mod network_named_leaves_test_support;
+// An edited file saved back to a server, undone, canceled, and cut off.
+mod network_save_back_server_test_support;
+mod network_save_back_test_support;
 // "A copy keeps the source's date", onto a server and off it, for every backend.
 mod network_dates_test_support;
 
@@ -54,6 +57,7 @@ mod in_memory_dates_test;
 mod sftp_archive_integration_test;
 mod sftp_look_alike_test;
 mod sftp_raw_names_test;
+mod sftp_save_back_test;
 mod sftp_test_support;
 mod sftp_transfer_integration_test;
 mod sftp_transfer_safety_test;
@@ -61,12 +65,14 @@ mod sftp_transfer_semantics_test;
 
 // SMB. All Docker-gated and named for the lane, except the soak and stress loops,
 // which are opt-in by hand. The backend's own white-box suites live in `cmdr-smb`.
+mod smb_access_test;
 mod smb_archive_integration_test;
 // Hidden and Locked onto and off a share: the local half needs macOS's flags.
 #[cfg(target_os = "macos")]
 mod smb_flags_test;
 mod smb_full_concurrency_test;
 mod smb_look_alike_test;
+mod smb_save_back_test;
 // Finder tags and other xattrs onto and off a share: the local half writes `com.apple.*` xattrs.
 #[cfg(target_os = "macos")]
 mod smb_xattrs_test;
@@ -91,6 +97,7 @@ mod copy_concurrency_bench;
 mod packed_delete_bench;
 
 // NFS, on the knfsd fixture.
+mod nfs_save_back_test;
 mod nfs_test_support;
 mod nfs_transfer_integration_test;
 mod nfs_transfer_safety_test;
@@ -104,6 +111,7 @@ mod s3_engine_integration_test;
 mod s3_live_engine_test;
 mod s3_live_matrix_test_support;
 mod s3_rename_integration_test;
+mod s3_save_back_test;
 mod s3_transfer_integration_test;
 mod s3_transfer_safety_test;
 mod s3_transfer_semantics_test;
@@ -114,6 +122,7 @@ mod webdav_look_alike_test;
 mod webdav_pause_test;
 mod webdav_refusal_test;
 mod webdav_refusing_proxy_test_support;
+mod webdav_save_back_test;
 mod webdav_test_support;
 mod webdav_transfer_integration_test;
 mod webdav_transfer_safety_test;

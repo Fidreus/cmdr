@@ -62,6 +62,8 @@ impl FakeNfs {
                     if let Some(mode) = sattr.mode {
                         node.mode = mode;
                     }
+                    node.uid = sattr.uid.unwrap_or(node.uid);
+                    node.gid = sattr.gid.unwrap_or(node.gid);
                     if let (Some(size), Body::File(data)) = (sattr.size, &mut node.body) {
                         data.resize(usize::try_from(size).unwrap_or(0), 0);
                     }
@@ -409,6 +411,8 @@ fn wcc(enc: &mut Encoder, before: (u64, NfsTime, NfsTime), after: &Fattr3) {
 /// The parts of a `sattr3` the fake applies, and whether the rest were set.
 struct SetAttrs {
     mode: Option<u32>,
+    uid: Option<u32>,
+    gid: Option<u32>,
     owner_set: bool,
     size: Option<u64>,
     times_set: bool,
@@ -448,6 +452,8 @@ fn decode_sattr(args: &mut Decoder) -> SetAttrs {
     let (mtime_set, mtime) = time(args);
     SetAttrs {
         mode,
+        uid,
+        gid,
         owner_set: uid.is_some() || gid.is_some(),
         size,
         times_set: atime_set || mtime_set,

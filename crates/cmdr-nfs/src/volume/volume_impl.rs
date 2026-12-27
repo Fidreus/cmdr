@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::metadata::{
-    AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataReport,
+    AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataReport, OwnerIds,
 };
 use cmdr_fs::volume::http_session::HttpBackend;
 use cmdr_fs::volume::{
@@ -111,10 +111,9 @@ impl Volume for NfsVolume {
         Box::pin(async move { self.noting(self.entry_kind_impl(path)).await })
     }
 
-    /// Links are followed here, one LOOKUP at a time, and only the node at the end is
-    /// kept ([`reached_node`](Volume::reached_node)).
-    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, RealPath> {
-        Box::pin(async { RealPath::CantSay })
+    /// Links are followed here, one LOOKUP at a time, ❌ never by the server.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(self.resolved_path_impl(path))
     }
 
     /// `fsid` + `fileid` of what a following LOOKUP reaches, for the copy's
@@ -334,6 +333,14 @@ impl Volume for NfsVolume {
         )
     }
 
+    fn write_owner<'a>(
+        &'a self,
+        path: &'a AppPath,
+        owner: OwnerIds,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.noting(self.write_owner_impl(path, owner)).await })
+    }
+
     fn notify_mutation<'a>(
         &'a self,
         _volume_id: &'a VolumeId,
@@ -427,6 +434,11 @@ impl Volume for NfsVolume {
 
     fn paths_are_os_visible(&self) -> bool {
         false
+    }
+
+    /// Every write here is a staged upload and a rename, which is what a save back needs.
+    fn opens_by_working_copy(&self) -> bool {
+        true
     }
 
     fn local_path(&self) -> Option<AppPathBuf> {

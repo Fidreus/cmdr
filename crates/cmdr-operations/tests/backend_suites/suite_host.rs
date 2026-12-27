@@ -21,8 +21,9 @@ use std::sync::{Arc, LazyLock};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::events::{VolumeConnection, VolumeEventSink};
+use cmdr_fs::volume::host::same_place::{PlaceLook, SamePlace};
 use cmdr_fs::volume::host::settings::{BackendName, BackendSettings};
-use cmdr_fs::volume::{Volume, VolumeId};
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeId};
 use cmdr_operation_log::rollback::VolumeLookup;
 use cmdr_operations::Operations;
 use cmdr_operations::host::testing::{FakeVolumes, PaneListings, RecordingEngineEvents};
@@ -47,8 +48,21 @@ static HOST: LazyLock<VolumeHost> = LazyLock::new(|| {
         .listings(PaneListings::new())
         .events(Arc::new(ArrivalOnReconnect))
         .settings(Arc::new(AppWidths))
+        .same_place(Arc::new(ByNumbers))
         .build()
 });
+
+/// Judges a share that's back, as the app does (`cmdr_network::smb_same_share`, which weighs more).
+/// ❗ Without a judge nothing is ever proven, and an operation that names its share to the queue (a
+/// save, a delete) waits out a dropped connection for good.
+struct ByNumbers;
+
+impl SamePlace for ByNumbers {
+    fn is_the_same(&self, was: &PlaceLook, now: &PlaceLook) -> bool {
+        let is_kept = |(name, number)| now.entries.get(name) == Some(number);
+        was.own.is_some() && was.own == now.own && was.entries.iter().any(is_kept)
+    }
+}
 
 /// How many operations an SMB volume runs at once here, the app's default until a
 /// cell moves it.
@@ -70,6 +84,11 @@ pub(crate) fn engine_journaling_into(log: &TestOperationLog) -> Operations {
 /// The registry both engines above resolve ids in.
 pub(crate) fn volumes() -> &'static SuiteVolumes {
     &VOLUMES
+}
+
+/// That registry, for a cell that builds an engine with a seam of its own.
+pub(crate) fn operation_volumes() -> Arc<dyn OperationVolumes> {
+    VOLUMES.0.clone()
 }
 
 /// What an undo looks its volumes up in: that same registry.
@@ -105,6 +124,11 @@ impl SuiteVolumes {
     /// Registers `volume` under `id`.
     pub(crate) fn register(&self, id: &VolumeId, volume: Arc<dyn Volume>) {
         self.0.register(id, volume);
+    }
+
+    /// Serves what's inside the zip at `under` through `archive`, as the app's routing does.
+    pub(crate) fn route_archive(&self, under: &AppPath, archive: Arc<dyn Volume>) {
+        self.0.route(under, RoutedKind::Archive, archive);
     }
 
     /// Tells `listener` each id that arrives, a reconnect in place included.

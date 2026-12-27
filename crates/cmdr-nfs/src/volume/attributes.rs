@@ -15,7 +15,9 @@
 //! `DETAILS.md` § "Changing attributes".
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::metadata::{AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes, MODE_BITS, UserFlags};
+use cmdr_fs::metadata::{
+    AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes, MODE_BITS, OwnerIds, UserFlags,
+};
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::VolumeError;
 
@@ -74,6 +76,46 @@ impl NfsVolume {
         ))
     }
 
+    /// Gives the file at `path` to `owner`: the group first, which its owner may change to one of
+    /// their own, then the user, which only root may. A `SETATTR` each, so a server that refuses the
+    /// second still takes the first. A refusal leaves that half as it is; the answer says.
+    pub(super) async fn write_owner_impl(
+        &self,
+        path: &AppPath,
+        owner: OwnerIds,
+    ) -> Result<AttributeState, VolumeError> {
+        let remote = self.to_remote_path(path)?;
+        let client = self.client().await?;
+        let (handle, attrs) = self.item_for_attributes(&client, &remote).await?;
+        let mut halves = Vec::new();
+        if attrs.gid != owner.group {
+            halves.push(Sattr3 {
+                gid: Some(owner.group),
+                ..Sattr3::default()
+            });
+        }
+        if attrs.uid != owner.user {
+            halves.push(Sattr3 {
+                uid: Some(owner.user),
+                ..Sattr3::default()
+            });
+        }
+        for half in &halves {
+            match client.nfs.setattr(&handle, half, None).await {
+                Ok(_) => {}
+                Err(err) => {
+                    let error = map_nfs_error(&err, &remote);
+                    if error.transport_fault().is_some() {
+                        return Err(error);
+                    }
+                }
+            }
+        }
+        let now = client.nfs.getattr(&handle).await;
+        now.map(|now| state_of(&now))
+            .map_err(|err| map_nfs_error(&err, &remote))
+    }
+
     /// The handle and attributes of the item at `remote`, never through a link at the end:
     /// the export root's own, else a fresh `LOOKUP` in the proven parent.
     async fn item_for_attributes(&self, client: &NfsClient, remote: &str) -> Result<(FileHandle, Fattr3), VolumeError> {
@@ -130,6 +172,10 @@ fn state_of(attrs: &Fattr3) -> AttributeState {
         has_acl: false,
         system_locked: false,
         identity: Some(node_of(attrs)),
+        owner: Some(OwnerIds {
+            user: attrs.uid,
+            group: attrs.gid,
+        }),
     }
 }
 

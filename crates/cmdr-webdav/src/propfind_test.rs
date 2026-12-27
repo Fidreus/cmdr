@@ -94,6 +94,7 @@ fn a_nextcloud_listing_yields_decoded_hrefs_and_typed_props() {
             size: Some(42),
             modified_at: Some(STAMP),
             created_at: Some(STAMP - 34 * 60 - 56),
+            version: cmdr_fs::entry::VersionTag::of_etag("\"abc\""),
             quota_available: None,
             quota_used: None,
             oc_size: None,

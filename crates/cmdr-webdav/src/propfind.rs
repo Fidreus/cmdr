@@ -5,6 +5,7 @@
 //! as the default namespace from others. Only the local name plus the
 //! resolved namespace decides what an element is.
 
+use cmdr_fs::entry::VersionTag;
 use percent_encoding::percent_decode_str;
 use quick_xml::escape::resolve_predefined_entity;
 use quick_xml::events::Event;
@@ -50,6 +51,8 @@ pub(crate) struct PropfindEntry {
     pub modified_at: Option<u64>,
     /// `creationdate` as Unix seconds.
     pub created_at: Option<u64>,
+    /// `getetag`, where the server gives one.
+    pub version: Option<VersionTag>,
     /// `quota-available-bytes` (RFC 4331). Negative on Nextcloud for
     /// "unlimited", hence signed.
     pub quota_available: Option<i64>,
@@ -161,6 +164,7 @@ pub(crate) fn parse_multistatus(body: &str) -> Result<Vec<PropfindEntry>, NotMul
                     // time recorded (everything not uploaded with `X-OC-CTime`):
                     // that's "unknown", or a copy off the server would stamp it.
                     "creationdate" => pending.created_at = parse_rfc3339(&value).filter(|&secs| secs != 0),
+                    "getetag" => pending.version = VersionTag::of_etag(&value),
                     "quota-available-bytes" => pending.quota_available = value.parse().ok(),
                     "quota-used-bytes" => pending.quota_used = value.parse().ok(),
                     "oc:size" => pending.oc_size = value.parse().ok(),
@@ -232,6 +236,7 @@ fn merge(entry: &mut PropfindEntry, from: &PropfindEntry) {
     entry.size = entry.size.or(from.size);
     entry.modified_at = entry.modified_at.or(from.modified_at);
     entry.created_at = entry.created_at.or(from.created_at);
+    entry.version = entry.version.or(from.version);
     entry.quota_available = entry.quota_available.or(from.quota_available);
     entry.quota_used = entry.quota_used.or(from.quota_used);
     entry.oc_size = entry.oc_size.or(from.oc_size);

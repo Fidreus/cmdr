@@ -3,7 +3,7 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use cmdr_fs::entry::{FileEntry, ListedNode, NotARow};
+use cmdr_fs::entry::{FileEntry, ListedNode, NotARow, VersionTag};
 use cmdr_fs::file_identity::FileId;
 use cmdr_fs::volume::{EntryKind, SpaceInfo};
 
@@ -32,6 +32,7 @@ pub(super) fn attrs_to_file_entry(name: &str, app_path: &str, attrs: &Fattr3) ->
     entry.size = (!is_directory).then_some(attrs.size);
     entry.physical_size = (!is_directory).then_some(attrs.used);
     entry.modified_at = Some(u64::from(attrs.mtime.seconds));
+    entry.version = Some(version_of(attrs));
     entry.permissions = type_bits(attrs.file_type) | (attrs.mode & 0o7777);
     entry.owner = attrs.uid.to_string();
     entry.group = attrs.gid.to_string();
@@ -41,6 +42,12 @@ pub(super) fn attrs_to_file_entry(name: &str, app_path: &str, attrs: &Fattr3) ->
 /// Which node `attrs` describes: the export's `fsid` and the `fileid`.
 pub(super) fn node_of(attrs: &Fattr3) -> FileId {
     FileId::from_stored(attrs.fsid, u128::from(attrs.fileid))
+}
+
+/// Which version `attrs` describes: the mtime down to the nanosecond, which tells two saves within
+/// one second apart. ❌ Never the ctime, which a rename and a chmod change too.
+fn version_of(attrs: &Fattr3) -> VersionTag {
+    VersionTag::of(&[&format!("{}.{}", attrs.mtime.seconds, attrs.mtime.nseconds)])
 }
 
 /// What `attrs` describes, a link as the link.

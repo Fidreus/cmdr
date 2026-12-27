@@ -10,7 +10,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::metadata::{
-    AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataReport,
+    AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataReport, OwnerIds,
 };
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::RealPath;
@@ -408,6 +408,14 @@ impl Volume for SftpVolume {
         })
     }
 
+    fn write_owner<'a>(
+        &'a self,
+        path: &'a AppPath,
+        owner: OwnerIds,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.noting(self.write_owner_impl(path, owner)).await })
+    }
+
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.delete_impl(path)).await })
     }
@@ -649,6 +657,11 @@ impl Volume for SftpVolume {
     /// nothing (or, worse, to a local file of the same name).
     fn paths_are_os_visible(&self) -> bool {
         false
+    }
+
+    /// Every write here is a staged upload and a rename, which is what a save back needs.
+    fn opens_by_working_copy(&self) -> bool {
+        true
     }
 
     fn local_path(&self) -> Option<AppPathBuf> {

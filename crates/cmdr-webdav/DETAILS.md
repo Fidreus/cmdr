@@ -391,6 +391,19 @@ drop nothing. Unit-tested only: no fixture puts a rewriting proxy in front of a 
 redirects off, a PROPFIND on a slash-less collection that answers 3xx (nginx and some NAS firmware) is retried once WITH
 the slash.
 
+## Which version a file is
+
+A stat and a listing row carry `getetag` as `FileEntry::version`, which is how an edited file's save tells somebody
+else's save from its own (`crates/cmdr-operations/DETAILS.md` § "Saving an edited file back"). A server that names no
+ETag leaves size and date.
+
+- ❗ **The weak mark is dropped** (`VersionTag::of_etag`): Apache calls a file's ETag weak for the second after a write
+  and strong from then on, with the file untouched (`webdav_save_back_test.rs`, httpd 2.4 fixture, 2026-12-27).
+- **It outlives the landing MOVE** on `mod_dav` and Nextcloud (the same suite on both, 2026-12-27). On a server that
+  makes it from the path, the engine proves the landed file by its bytes.
+- **Files open in the person's own apps** (`opens_by_working_copy`) on the staged landing as it is. ❗ A link on the
+  server's own disk doesn't show over WebDAV, so a save's MOVE replaces it with a file, as any upload here does.
+
 ## New names go out composed
 
 Every path goes out byte for byte (`url_for` percent-encodes the bytes it's given), so an entry stored decomposed (NFD)
