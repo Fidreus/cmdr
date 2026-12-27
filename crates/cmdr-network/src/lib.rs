@@ -151,6 +151,8 @@ pub mod smb_mount_gate;
 pub mod smb_move_landing;
 // Saved SMB share places: recorded when Cmdr mounts a share, brought back by `connect_saved_place`.
 pub mod smb_saved_shares;
+// Whether a share that answers again is still the one an operation started on, for `cmdr-smb`.
+pub mod smb_same_share;
 // Opening a share again after macOS dropped its mount, while an operation waits for it.
 pub mod smb_share_back;
 // What a share's top folder looked like, which tells it from another one under its name.
