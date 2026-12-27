@@ -51,6 +51,7 @@ pub async fn media_index_covered_count(
     threshold: f64,
     volume_ids: Vec<String>,
 ) -> Result<CoveredCount, String> {
+    let volume_ids = volume_ids.into_iter().map(VolumeId::from_wire).collect::<Vec<_>>();
     // Feature off ⇒ nothing is covered (the slider is disabled anyway).
     if !gate::is_enabled() {
         return Ok(CoveredCount {

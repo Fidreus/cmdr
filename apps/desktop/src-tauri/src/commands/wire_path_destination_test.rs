@@ -5,6 +5,7 @@
 
 #![cfg(unix)] // POSIX symlinks.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -38,7 +39,7 @@ fn wire(dir: &TestDir, rel: &str) -> String {
 /// The boot volume the probes and the resolver ask, as production registers it.
 fn ensure_root_volume() {
     get_volume_manager().register_if_absent(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(LocalVolume::local_folder("Test root", "/", crate::volume_host::host())),
     );
 }
@@ -64,7 +65,9 @@ async fn a_transfer_start_hands_the_engine_the_resolved_place() {
     ensure_root_volume();
     let dir = link_tree("dest_dot_dot_start");
     let real = std::fs::canonicalize(dir.join("real/dst")).unwrap();
-    let resolved = transfer_destination("root", wire(&dir, "x/link/../dst")).await.unwrap();
+    let resolved = transfer_destination(&test_volume_id("root"), wire(&dir, "x/link/../dst"))
+        .await
+        .unwrap();
     assert_eq!(
         std::fs::canonicalize(&resolved).unwrap(),
         real,
@@ -107,7 +110,12 @@ async fn a_destination_with_no_dot_dot_answers_as_before() {
     ensure_root_volume();
     let dir = link_tree("dest_no_dot_dot");
     for sent in [wire(&dir, "x/dst/"), "/photos".to_string(), "~/Downloads".to_string()] {
-        assert_eq!(transfer_destination("root", sent.clone()).await.unwrap(), sent);
+        assert_eq!(
+            transfer_destination(&test_volume_id("root"), sent.clone())
+                .await
+                .unwrap(),
+            sent
+        );
     }
     let lexical = path_exists(Some("root".into()), wire(&dir, "x/dst")).await;
     assert!(!lexical.data && !lexical.timed_out, "{lexical:?}");

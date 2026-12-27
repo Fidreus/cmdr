@@ -5,6 +5,7 @@
 use super::locality::{SessionLocality, drag_rows, local_rows, session_locality};
 use crate::native_drag::{self, DragRows};
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::mpsc::channel;
 use tauri::Manager;
@@ -14,7 +15,7 @@ pub(crate) fn start_drag(
     app: tauri::AppHandle,
     paths: Vec<String>,
     icon_path: String,
-    source_volume_id: Option<String>,
+    source_volume_id: Option<VolumeId>,
 ) -> Result<(), String> {
     // The rows as app paths, for the route check and a promise session, which reads each one
     // back through the source volume (`native_drag/fulfillment.rs`).
@@ -22,7 +23,7 @@ pub(crate) fn start_drag(
     if items.is_empty() {
         return Err("No valid files to drag".to_string());
     }
-    let rows = match session_locality(&items, source_volume_id.as_deref()) {
+    let rows = match session_locality(&items, source_volume_id.as_ref()) {
         // A local session hands the OS file URLs, so each row crosses to its native file.
         SessionLocality::Local => {
             let natives: Vec<PathBuf> = local_rows(&paths);
@@ -45,13 +46,13 @@ fn run_drag_on_main_thread(
     app: &tauri::AppHandle,
     rows: DragRows,
     icon_path: PathBuf,
-    source_volume_id: Option<String>,
+    source_volume_id: Option<VolumeId>,
 ) -> Result<(), String> {
     let window = app.get_webview_window("main").ok_or("Main window not found")?;
     let (tx, rx) = channel();
 
     app.run_on_main_thread(move || {
-        let result = native_drag::start_drag(&window, rows, &icon_path, source_volume_id.as_deref());
+        let result = native_drag::start_drag(&window, rows, &icon_path, source_volume_id.as_ref());
         let _ = tx.send(result);
     })
     .map_err(|e| format!("Failed to run on main thread: {}", e))?;

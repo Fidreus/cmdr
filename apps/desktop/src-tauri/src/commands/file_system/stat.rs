@@ -13,6 +13,7 @@
 //! behavior" rather than blocking the drop.
 
 use cmdr_fs::deadline::{TimedOut, blocking_with_timeout, blocking_with_timeout_flag};
+use cmdr_fs::volume::root_volume_id_ref;
 use std::path::Path;
 use tokio::time::Duration;
 
@@ -95,7 +96,7 @@ pub async fn stat_paths_kinds(paths: Vec<String>) -> TimedOut<Vec<Option<bool>>>
                 continue;
             };
             let resolved = crate::volume_registry::get_volume_manager()
-                .resolve(crate::file_system::volume::DEFAULT_VOLUME_ID, &app_path)
+                .resolve(root_volume_id_ref(), &app_path)
                 .await;
             if let Some(volume) = resolved.volume
                 && let Ok(is_dir) = volume.is_directory(&resolved.path).await

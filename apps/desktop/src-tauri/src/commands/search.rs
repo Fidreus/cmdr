@@ -2,6 +2,7 @@
 //!
 //! Thin wrappers around `search` module functions, exposed to the frontend via Tauri commands.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::atomic::Ordering;
 
 use serde::Serialize;
@@ -43,7 +44,9 @@ pub struct PrepareResult {
 #[serde(rename_all = "camelCase")]
 pub struct SearchIndexReadyEvent {
     /// The volume whose arena just landed.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// That volume's indexed entry count.
     pub entry_count: u64,
 }
@@ -65,9 +68,7 @@ pub struct SearchIndexReadyEvent {
 #[tauri::command]
 #[specta::specta]
 pub async fn prepare_search_index(app: tauri::AppHandle, volume_id: Option<String>) -> Result<PrepareResult, String> {
-    use cmdr_index::ROOT_VOLUME_ID;
-
-    let volume_id = volume_id.unwrap_or_else(|| ROOT_VOLUME_ID.to_string());
+    let volume_id = volume_id.map_or_else(root_volume_id, VolumeId::from_wire);
 
     search::touch_activity();
     search::DIALOG_OPEN.store(true, Ordering::Relaxed);
@@ -173,11 +174,11 @@ pub async fn is_search_run_live(run_id: String) -> bool {
 
 /// Nudge the dialog that a volume's index is now searchable, naming the volume and
 /// its entry count.
-fn emit_index_ready(app: &tauri::AppHandle, volume_id: &str, entry_count: u64) {
+fn emit_index_ready(app: &tauri::AppHandle, volume_id: &VolumeId, entry_count: u64) {
     use tauri_specta::Event;
 
     let _ = SearchIndexReadyEvent {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         entry_count,
     }
     .emit(app);

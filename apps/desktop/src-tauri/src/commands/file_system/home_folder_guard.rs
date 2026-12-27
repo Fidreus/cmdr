@@ -1,7 +1,7 @@
 //! The home-folder guard the frontend asks before a delete or move dialog or a folder's
 //! rename editor opens. The rule is the engine's (`cmdr_operations`' `home_folder.rs`).
 
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 use tokio::time::Duration;
 
 use cmdr_fs::deadline::{BlockingBudget, blocking_with_timeout};
@@ -31,11 +31,10 @@ pub async fn check_home_folder_guard(
     blocking_with_timeout(HOME_FOLDER_CHECK_TIMEOUT, None, move || {
         // Held for as long as the thread runs, a stuck one included.
         let _hold = hold;
-        let volume_id = volume_id.unwrap_or_else(|| "root".to_string());
-        let sources = wire_path::pre_check_paths(&sources, volume_id == "root").map_err(WriteOperationError::from);
-        sources.map_or_else(Some, |sources| {
-            engine.home_folder_guard(&VolumeId::from_wire(&volume_id), &sources, action)
-        })
+        let volume_id = volume_id.map_or_else(root_volume_id, VolumeId::from_wire);
+        let sources =
+            wire_path::pre_check_paths(&sources, volume_id == *root_volume_id_ref()).map_err(WriteOperationError::from);
+        sources.map_or_else(Some, |sources| engine.home_folder_guard(&volume_id, &sources, action))
     })
     .await
 }

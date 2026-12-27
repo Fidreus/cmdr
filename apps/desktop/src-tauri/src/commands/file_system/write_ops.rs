@@ -5,7 +5,7 @@ use crate::operations_host::{
     refuse_scan_preview_not_installed, wire,
 };
 use crate::settled::broadcast_settled;
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 use cmdr_operations::{
     ConflictId, ConflictResolution, ConflictResolutionOutcome, LockedSourcesAnswer, LockedSourcesAnswerOutcome,
     MUTATION_REPLY_DEADLINE, MutationError, MutationReply, MutationSettled, OperationEventSink, ScanPreviewPurpose,
@@ -41,6 +41,7 @@ pub async fn create_directory(
     name: String,
     initiator: Initiator,
 ) -> Result<MutationReply, MutationError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     create_directory_replying(
         volume_id,
         parent_path,
@@ -53,7 +54,7 @@ pub async fn create_directory(
 
 /// [`create_directory`] with the settle delivery passed in.
 async fn create_directory_replying(
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     parent_path: String,
     name: String,
     initiator: Initiator,
@@ -72,6 +73,7 @@ pub async fn create_file(
     name: String,
     initiator: Initiator,
 ) -> Result<MutationReply, MutationError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     create_file_replying(
         volume_id,
         parent_path,
@@ -84,7 +86,7 @@ pub async fn create_file(
 
 /// [`create_file`] with the settle delivery passed in.
 async fn create_file_replying(
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     parent_path: String,
     name: String,
     initiator: Initiator,
@@ -103,36 +105,24 @@ enum NewEntry {
 /// The one body behind [`create_directory_replying`] and [`create_file_replying`].
 async fn create_entry_replying(
     kind: NewEntry,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     parent_path: String,
     name: String,
     initiator: Initiator,
     on_settled: impl FnOnce(MutationSettled) + Send + 'static,
 ) -> Result<MutationReply, MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
-    let parent = wire_path::start_path(&expand_parent(volume_id.as_deref(), &parent_path))?;
+    let parent = wire_path::start_path(&expand_parent(volume_id.as_ref(), &parent_path))?;
     // Named up front, so a `StillRunning` reply can say which operation to watch and cancel.
     let operation_id = cmdr_operation_log::new_operation_id();
     let reply_id = Some(operation_id.clone());
     match kind {
         NewEntry::Folder => {
-            let work = engine.create_directory_managed_as(
-                operation_id,
-                volume_id.map(VolumeId::from_wire),
-                parent,
-                name,
-                initiator,
-            );
+            let work = engine.create_directory_managed_as(operation_id, volume_id, parent, name, initiator);
             reply_within(MUTATION_REPLY_DEADLINE, reply_id, work, on_settled).await
         }
         NewEntry::File => {
-            let work = engine.create_file_managed_as(
-                operation_id,
-                volume_id.map(VolumeId::from_wire),
-                parent,
-                name,
-                initiator,
-            );
+            let work = engine.create_file_managed_as(operation_id, volume_id, parent, name, initiator);
             reply_within(MUTATION_REPLY_DEADLINE, reply_id, work, on_settled).await
         }
     }
@@ -140,8 +130,8 @@ async fn create_entry_replying(
 
 /// Expands tilde for local (`root`) parents only; volume paths are
 /// volume-relative and must never be tilde-expanded.
-fn expand_parent(volume_id: Option<&str>, parent_path: &str) -> String {
-    if volume_id.unwrap_or("root") == "root" {
+fn expand_parent(volume_id: Option<&VolumeId>, parent_path: &str) -> String {
+    if volume_id.is_none_or(|id| id == root_volume_id_ref()) {
         expand_tilde(parent_path)
     } else {
         parent_path.to_string()
@@ -191,6 +181,7 @@ pub async fn delete_files(
     config: Option<WriteOperationConfig>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     let events: Arc<dyn OperationEventSink> = event_sink().map_err(refuse_not_installed)?;
     delete_files_with(events, sources, volume_id, config, initiator).await
 }
@@ -199,13 +190,13 @@ pub async fn delete_files(
 async fn delete_files_with(
     events: Arc<dyn OperationEventSink>,
     sources: Vec<String>,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     config: Option<WriteOperationConfig>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
     // Before `install` there is no engine to start on: refuse, never write.
     let engine = operations().map_err(refuse_not_installed)?;
-    let is_local = volume_id.as_deref().unwrap_or("root") == "root";
+    let is_local = volume_id.as_ref().is_none_or(|id| id == root_volume_id_ref());
     // Read at the command edge (`wire_path`): `x/link/` names the link, and a `..`
     // refuses the whole delete before anything goes.
     let sources = if is_local {
@@ -219,14 +210,7 @@ async fn delete_files_with(
     // driver inside `delete_files_start` (a `{ delete }` changeset), so no
     // rejection here. The `.zip` file itself deletes on the normal path.
     engine
-        .delete_files_start(
-            events,
-            sources,
-            config,
-            volume_id.map(VolumeId::from_wire),
-            initiator,
-            None,
-        )
+        .delete_files_start(events, sources, config, volume_id, initiator, None)
         .await
 }
 
@@ -315,8 +299,8 @@ pub async fn start_scan_preview(
     os_junk_files: Option<cmdr_fs::os_junk_files::OsJunkFiles>,
 ) -> Result<ScanPreviewStartResult, ScanPreviewRefusal> {
     let (received, count) = (std::time::Instant::now(), sources.len()); // after the IPC hop (#1952)
-    let volume_id = source_volume_id.unwrap_or_else(|| "root".to_string());
-    let is_local = volume_id == "root";
+    let volume_id = source_volume_id.map_or_else(root_volume_id, VolumeId::from_wire);
+    let is_local = volume_id == *root_volume_id_ref();
     let sources: Vec<AppPathBuf> = sources // a `..` row (a logged sender bug) has nothing to preview
         .iter()
         .filter_map(|row| wire_path::pre_check_path(row, is_local).ok())
@@ -333,7 +317,7 @@ pub async fn start_scan_preview(
             events,
             preview_id,
             sources,
-            VolumeId::from_wire(volume_id),
+            volume_id,
             progress_interval,
             purpose,
             os_junk_files.unwrap_or_default(),

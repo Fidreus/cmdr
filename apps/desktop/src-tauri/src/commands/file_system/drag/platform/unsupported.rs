@@ -1,12 +1,14 @@
 //! The answer where there's no drag-out yet: a drag is refused and the self-drag overlay has
 //! nothing to swap. Linux re-exports it.
 
+use cmdr_fs::volume::VolumeId;
+
 /// Not supported yet.
 pub(crate) fn start_drag(
     _app: tauri::AppHandle,
     _paths: Vec<String>,
     _icon_path: String,
-    _source_volume_id: Option<String>,
+    _source_volume_id: Option<VolumeId>,
 ) -> Result<(), String> {
     Err("Drag operation is not yet supported on this platform".to_string())
 }

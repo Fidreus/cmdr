@@ -30,11 +30,11 @@ async fn a_phone_sending_slowly(id: &str, len: usize, delay: Duration) -> String
     path
 }
 
-fn request(left_path: String, left_volume_id: &str, right_path: String) -> CompareRequest {
+fn request(left_path: String, left_volume_id: &VolumeId, right_path: String) -> CompareRequest {
     CompareRequest {
         window_label: String::new(),
         left_path: crate::commands::file_viewer::sent_path(&left_path).expect("an app path"),
-        left_volume_id: test_volume_id(left_volume_id),
+        left_volume_id: left_volume_id.clone(),
         right_path: crate::commands::file_viewer::sent_path(&right_path).expect("an app path"),
         right_volume_id: root_volume_id(),
         mode: CompareMode::Auto,
@@ -66,7 +66,7 @@ async fn a_compare_reports_a_pulling_sides_progress_and_lets_go_of_its_temp_on_c
         open_compare(
             request(
                 phone,
-                "compare-emit-cell",
+                &test_volume_id("compare-emit-cell"),
                 crate::test_support::native_app_path(&right).to_text().into_owned(),
             ),
             Duration::from_secs(5),
@@ -122,7 +122,7 @@ async fn a_side_that_goes_quiet_answers_stopped_responding_and_leaves_no_temp() 
     let outcome = open_compare(
         request(
             phone,
-            "compare-stall-cell",
+            &test_volume_id("compare-stall-cell"),
             crate::test_support::native_app_path(&right).to_text().into_owned(),
         ),
         Duration::from_millis(250),

@@ -19,6 +19,7 @@ use cmdr_fs::volume::VolumeId;
 #[tauri::command]
 #[specta::specta]
 pub async fn eject_volume(volume_id: String, shown_root: Option<String>) -> Result<EjectOutcome, EjectError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     eject::eject_shown(drives(), &volume_id, shown_root).await
 }
 
@@ -26,6 +27,7 @@ pub async fn eject_volume(volume_id: String, shown_root: Option<String>) -> Resu
 #[tauri::command]
 #[specta::specta]
 pub async fn eject_all_on_disk(volume_id: String) -> Result<EjectOutcome, EjectError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     eject::eject_all(drives(), &volume_id).await
 }
 
@@ -48,5 +50,5 @@ pub fn get_busy_volume_ids() -> Vec<VolumeId> {
 #[tauri::command]
 #[specta::specta]
 pub fn get_ejecting_volume_ids() -> Vec<String> {
-    eject::ejecting_volume_ids()
+    eject::ejecting_volume_ids().iter().map(VolumeId::to_string).collect()
 }

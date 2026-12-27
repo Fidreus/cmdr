@@ -19,6 +19,7 @@
 //! Ops are read a PAGE at a time and counted with `COUNT(*)`: a group of 60 000 is legitimate,
 //! so nothing here loads a group to describe it.
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use tauri::AppHandle;
 
@@ -95,7 +96,7 @@ pub struct SuggestedGroupView {
     pub display_name: String,
     /// The agent's reason. Shown labelled as the agent's words, never as a fact Cmdr checked.
     pub rationale: Option<String>,
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// What the source volume is called: the registered volume's own name, or a saved place's
     /// while nobody has connected it. `None` when nothing knows that id.
     pub source_volume_name: Option<String>,
@@ -109,7 +110,7 @@ pub struct SuggestedGroupView {
     /// The id of the volume `destination` is on (the source volume's for a rename), so the dialog
     /// can look the volume up the way the switcher does (its icon). `None` exactly when
     /// `destination` is: trash and delete bind no target.
-    pub destination_volume_id: Option<String>,
+    pub destination_volume_id: Option<VolumeId>,
     /// The folder every op sits directly in, so the dialog can name it once instead of on every
     /// row. `None` when the ops span folders.
     pub source_folder: Option<String>,
@@ -248,35 +249,29 @@ struct GroupReadFacts {
 /// stores for one nobody connected. Both are cached state, so asking costs no I/O, and the
 /// seam lets tests hand in volumes without registering them.
 struct VolumeFacts<'a> {
-    registered: &'a dyn Fn(&str) -> Option<std::sync::Arc<dyn Volume>>,
-    saved_name: &'a dyn Fn(&str) -> Option<String>,
+    registered: &'a dyn Fn(&VolumeId) -> Option<std::sync::Arc<dyn Volume>>,
+    saved_name: &'a dyn Fn(&VolumeId) -> Option<String>,
 }
 
 /// The volume `destination` is on: its own id, or the source volume's for a rename (whose parent
 /// lives there). `None` when the verb binds no destination.
-fn destination_volume_id_of(group: &ProposalGroup) -> Option<&str> {
+fn destination_volume_id_of(group: &ProposalGroup) -> Option<&VolumeId> {
     group.destination.as_ref()?;
-    Some(
-        group
-            .destination_volume_id
-            .as_ref()
-            .unwrap_or(&group.source_volume_id)
-            .as_str(),
-    )
+    Some(group.destination_volume_id.as_ref().unwrap_or(&group.source_volume_id))
 }
 
 /// Fold what the volumes say into a group's facts. No I/O: a registry lookup and a predicate
 /// per group, so the list never runs a volume discovery to describe a suggestion.
 fn read_facts(group: &ProposalGroup, volumes: VolumeFacts<'_>, destination_state: DestinationState) -> GroupReadFacts {
-    let name_of = |id: &str| match (volumes.registered)(id) {
+    let name_of = |id: &VolumeId| match (volumes.registered)(id) {
         Some(volume) => Some(volume.name().to_string()),
         None => (volumes.saved_name)(id),
     };
-    let source = (volumes.registered)(group.source_volume_id.as_str());
+    let source = (volumes.registered)(&group.source_volume_id);
     GroupReadFacts {
         destination_state,
         destination_lands_on: None,
-        source_volume_name: name_of(group.source_volume_id.as_str()),
+        source_volume_name: name_of(&group.source_volume_id),
         destination_volume_name: destination_volume_id_of(group).and_then(name_of),
         runs_as: runs_as(group.verb, source.as_deref()),
     }
@@ -411,7 +406,7 @@ fn to_group_view(
     server: Option<ServerProposalView>,
 ) -> SuggestedGroupView {
     let group = summary.group;
-    let destination_volume_id = destination_volume_id_of(&group).map(str::to_string);
+    let destination_volume_id = destination_volume_id_of(&group).cloned();
     SuggestedGroupView {
         group_id: group.id,
         sweep_id: group.set_id,
@@ -420,7 +415,7 @@ fn to_group_view(
         status: group.status,
         display_name: group.display_name,
         rationale: group.rationale,
-        source_volume_id: group.source_volume_id.to_string(),
+        source_volume_id: group.source_volume_id.clone(),
         source_volume_name: facts.source_volume_name,
         destination: group.destination.map(|path| path.wire().into_owned()),
         destination_volume_name: facts.destination_volume_name,

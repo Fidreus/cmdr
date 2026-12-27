@@ -2,6 +2,7 @@
 //! the user-explicit prune that deletes it. Both read the scheduler's single-source
 //! `stored_coverage`, so the preview always counts exactly what the prune removes.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
@@ -70,6 +71,7 @@ pub async fn media_index_reclaim_preview(
     threshold: f64,
     volume_ids: Vec<String>,
 ) -> Result<ReclaimPreview, String> {
+    let volume_ids = volume_ids.into_iter().map(VolumeId::from_wire).collect::<Vec<_>>();
     let empty = ReclaimPreview {
         total_stored: 0,
         covered_stored: 0,
@@ -137,6 +139,7 @@ pub async fn media_index_prune_below_threshold(
     threshold: f64,
     volume_ids: Vec<String>,
 ) -> Result<ReclaimResult, ReclaimError> {
+    let volume_ids = volume_ids.into_iter().map(VolumeId::from_wire).collect::<Vec<_>>();
     let nothing = ReclaimResult {
         deleted_rows: 0,
         freed_bytes: Some(0),

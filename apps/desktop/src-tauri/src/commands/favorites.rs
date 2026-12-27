@@ -10,6 +10,7 @@
 //! somewhere a favorite can point. The agent tools' `favorites` calls the same four functions there
 //! for adding, removing, renaming, and reordering.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use crate::favorite_gate::{self, AddFavoriteError, persist};
@@ -73,8 +74,9 @@ pub async fn set_favorite_shortcut(id: String, shortcut: Option<String>) -> Resu
 #[tauri::command]
 #[specta::specta]
 pub async fn set_volume_shortcut(volume_id: String, shortcut: Option<String>) -> Result<(), SetShortcutError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     check_letter(shortcut.as_deref())?;
-    if volume_id.is_empty() || volume_id.starts_with(crate::favorites::FAVORITE_ROW_PREFIX) {
+    if volume_id.as_str().is_empty() || volume_id.as_str().starts_with(crate::favorites::FAVORITE_ROW_PREFIX) {
         return Err(SetShortcutError::NotAVolumeRow);
     }
     persist(move || {

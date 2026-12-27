@@ -1,5 +1,6 @@
 //! Tauri commands for clipboard file operations (copy/cut/paste).
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
@@ -284,6 +285,7 @@ pub async fn paste_clipboard_as_file(
     volume_id: Option<String>,
     directory: String,
 ) -> Result<clipboard::PasteClipboardReply, MutationError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     clipboard::platform::paste_as_file(app, volume_id, directory).await
 }
 

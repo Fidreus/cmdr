@@ -10,6 +10,7 @@
 //! (`S3ConnectionParams::credential_service`, scoped by the key id), which every
 //! bucket place under that key reads.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use cmdr_network::keychain::{self, KeychainError};
@@ -123,7 +124,9 @@ pub(crate) async fn delete_s3_credentials(
 #[serde(rename_all = "camelCase")]
 pub struct SavedS3Place {
     /// The place's volume id (`cmdr_fs::volume::s3_volume_id`).
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The provider preset, with Other's endpoint, region, and path style.
     pub provider: S3ProviderChoice,
     /// The account's key.
@@ -142,7 +145,7 @@ pub struct SavedS3Place {
 impl SavedS3Place {
     fn of(entry: KnownS3Place) -> Option<Self> {
         Some(Self {
-            volume_id: entry.volume_id()?.into_unswept(),
+            volume_id: entry.volume_id()?,
             display_name: s3_known_places::account_name(&entry),
             provider: entry.provider,
             access_key_id: entry.access_key_id,
@@ -214,6 +217,7 @@ impl From<cmdr_s3::volume::BucketVersioning> for S3BucketVersioning {
 #[tauri::command]
 #[specta::specta]
 pub async fn get_s3_bucket_versioning(volume_id: String, path: String) -> Option<S3BucketVersioning> {
+    let volume_id = VolumeId::from_wire(volume_id);
     let path = crate::commands::wire_path::app_path(&path).ok().flatten()?;
     // Detached, so an answer landing after the deadline still fills the cache
     // for the next dialog.
@@ -236,6 +240,7 @@ const VERSIONING_TIMEOUT: Duration = cmdr_fs::deadline::SESSION_IO_TIMEOUT;
 #[tauri::command]
 #[specta::specta]
 pub async fn get_s3_unattended_reconnect(volume_id: String) -> Option<S3UnattendedReconnect> {
+    let volume_id = VolumeId::from_wire(volume_id);
     s3_volume_wiring::unattended_reconnect(crate::network_host::network().live.registry, &volume_id)
         .await
         .map(S3UnattendedReconnect::from)

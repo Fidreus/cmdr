@@ -28,13 +28,14 @@
 //! question in the meantime.
 
 use crate::volume_registry::get_volume_manager;
+use cmdr_fs::volume::VolumeId;
 use cmdr_smb::volume::SmbVolume;
 
 // ── DTO mirror types ──────────────────────────────────────────────────
 
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]
 pub struct SmbVolumeRef {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub name: String,
     pub server: String,
     pub disconnected: bool,
@@ -388,7 +389,7 @@ pub async fn list_smb_volumes() -> Vec<SmbVolumeRef> {
             continue;
         }
         out.push(SmbVolumeRef {
-            volume_id: id.into_unswept(),
+            volume_id: id,
             name,
             server,
             disconnected,

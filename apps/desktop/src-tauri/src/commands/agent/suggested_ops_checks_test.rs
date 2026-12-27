@@ -2,10 +2,11 @@
 //! slot that frees only when its check really ends.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 fn exists(destination: &str) -> CheckKey {
     CheckKey::Exists {
-        volume_id: "checks-test".into(),
+        volume_id: test_volume_id("checks-test"),
         destination: destination.into(),
     }
 }

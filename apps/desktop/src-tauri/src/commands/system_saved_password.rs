@@ -4,6 +4,7 @@
 //! refuses anywhere else): each command here is one press or one opened share list, ❌ never a
 //! prefetch or a retry.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_network::smb_connect_directly::{self, UpgradeResult};
 use cmdr_network::system_saved_password::{self, PersonAsked, SystemSavedAccount};
 use cmdr_network::{NetworkHost, ShareListError, ShareListResult};
@@ -49,6 +50,7 @@ pub async fn list_shares_with_system_saved_password(
 #[tauri::command]
 #[specta::specta]
 pub async fn upgrade_to_smb_volume_using_saved_password(volume_id: String) -> UpgradeResult {
+    let volume_id = VolumeId::from_wire(volume_id);
     #[expect(
         clippy::disallowed_methods,
         reason = "the person pressed \"Use the password macOS saved\" on a mounted share"

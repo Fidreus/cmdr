@@ -3,6 +3,7 @@
 
 mod platform;
 
+use cmdr_fs::volume::VolumeId;
 pub(crate) use platform::install_drop_target;
 
 /// Begins a native drag with the given file paths. Used for single-file drags
@@ -21,6 +22,7 @@ pub fn start_drag_paths(
     icon_path: String,
     source_volume_id: Option<String>,
 ) -> Result<(), String> {
+    let source_volume_id = source_volume_id.map(VolumeId::from_wire);
     platform::start_drag(app, paths, icon_path, source_volume_id)
 }
 

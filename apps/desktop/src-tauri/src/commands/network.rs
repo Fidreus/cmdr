@@ -1,5 +1,6 @@
 //! Tauri commands for network host discovery and SMB share listing.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_network::smb_sign_in_diagnostics::{CredentialSource, log_sign_in_refusal};
 use cmdr_network::{
     DiscoveryState, NetworkHost, ShareListError, ShareListResult, cached_discovered_hosts, get_discovery_state_value,
@@ -455,6 +456,7 @@ pub async fn mount_network_share(
 #[tauri::command]
 #[specta::specta]
 pub async fn upgrade_to_smb_volume(volume_id: String) -> UpgradeResult {
+    let volume_id = VolumeId::from_wire(volume_id);
     // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
     Box::pin(smb_connect_directly::connect_directly(
         crate::network_host::network(),
@@ -469,6 +471,7 @@ pub async fn upgrade_to_smb_volume(volume_id: String) -> UpgradeResult {
 #[tauri::command]
 #[specta::specta]
 pub async fn get_smb_direct_connection_enabled(volume_id: String) -> Option<bool> {
+    let volume_id = VolumeId::from_wire(volume_id);
     smb_direct_switch::direct_connection_enabled_for(crate::network_host::network().live.registry, &volume_id).await
 }
 
@@ -478,6 +481,7 @@ pub async fn get_smb_direct_connection_enabled(volume_id: String) -> Option<bool
 #[tauri::command]
 #[specta::specta]
 pub async fn set_smb_direct_connection_enabled(volume_id: String, enabled: bool) -> DirectConnectionSwitch {
+    let volume_id = VolumeId::from_wire(volume_id);
     smb_direct_switch::set_direct_connection_for(crate::network_host::network(), &volume_id, enabled).await
 }
 
@@ -497,6 +501,7 @@ pub async fn allow_smb_direct_connection(server: String, share: String) {
 #[tauri::command]
 #[specta::specta]
 pub async fn get_smb_share_parent(volume_id: String) -> Option<ShareParent> {
+    let volume_id = VolumeId::from_wire(volume_id);
     smb_share_parent::share_parent_of(crate::network_host::network().live.registry, &volume_id)
 }
 
@@ -507,6 +512,7 @@ pub async fn get_smb_share_parent(volume_id: String) -> Option<ShareParent> {
 #[tauri::command]
 #[specta::specta]
 pub async fn set_smb_share_parent_row(volume_id: String, show: bool, default_show: bool) -> bool {
+    let volume_id = VolumeId::from_wire(volume_id);
     smb_share_parent::set_parent_row_of(
         crate::network_host::network().live.registry,
         &volume_id,
@@ -533,6 +539,7 @@ pub async fn upgrade_to_smb_volume_with_credentials(
     password: Option<String>,
     remember_in_keychain: bool,
 ) -> UpgradeResult {
+    let volume_id = VolumeId::from_wire(volume_id);
     // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
     Box::pin(smb_connect_directly::connect_directly_with_credentials(
         crate::network_host::network(),
@@ -551,6 +558,7 @@ pub async fn upgrade_to_smb_volume_with_credentials(
 #[tauri::command]
 #[specta::specta]
 pub async fn system_has_saved_smb_password(volume_id: String) -> Result<bool, String> {
+    let volume_id = VolumeId::from_wire(volume_id);
     Ok(smb_connect_directly::system_has_saved_password(crate::network_host::network().live.registry, &volume_id).await)
 }
 
@@ -582,8 +590,7 @@ pub async fn disconnect_network_host(host: NetworkHost) -> cmdr_drives::eject::S
     // In-app-only shares of this host have no mount to unmount: their
     // sessions are dropped the remote-place way.
     for volume_id in &in_app_ids {
-        cmdr_network::smb_in_app_only::disconnect_volume(&crate::network_host::network().live, volume_id.as_str())
-            .await;
+        cmdr_network::smb_in_app_only::disconnect_volume(&crate::network_host::network().live, volume_id).await;
     }
     disconnected
 }
@@ -621,6 +628,7 @@ pub async fn smb_host_has_mounts(host: NetworkHost) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub async fn disconnect_smb_volume(volume_id: String) -> Result<(), cmdr_drives::eject::EjectError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     cmdr_drives::eject::disconnect_smb(crate::drives_host::drives(), &volume_id).await
 }
 

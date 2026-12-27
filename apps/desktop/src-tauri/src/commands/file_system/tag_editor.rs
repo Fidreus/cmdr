@@ -48,6 +48,7 @@ pub async fn count_tag_rename(
     request: TagRenameRequest,
     request_id: String,
 ) -> Result<TagRenameCountReply, TagRenameCountRefusal> {
+    let volume_id = VolumeId::from_wire(volume_id);
     let engine = operations().map_err(|_| TagRenameCountRefusal::CouldNotCount)?;
     let rename = engine_rename(&request).map_err(|_| TagRenameCountRefusal::NotSearchableHere)?;
     let cancel = CancellationToken::new();
@@ -81,12 +82,11 @@ pub async fn start_tag_rename(
     progress_interval_ms: u64,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     let engine = operations().map_err(refuse_not_installed)?;
     let config = rename_config(volume_id.clone(), request, progress_interval_ms).await?;
     let events: Arc<dyn OperationEventSink> = event_sink().map_err(refuse_not_installed)?;
-    engine
-        .start_tag_rename(events, VolumeId::from_wire(volume_id), config, initiator)
-        .await
+    engine.start_tag_rename(events, volume_id, config, initiator).await
 }
 
 /// What `paths` (rows of `listing_id`) carry: each tag once, with how many items carry it,

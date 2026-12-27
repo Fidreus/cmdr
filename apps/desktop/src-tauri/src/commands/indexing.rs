@@ -222,6 +222,7 @@ pub async fn start_indexing_after_fda_decision(app: AppHandle) -> Result<(), Str
 #[tauri::command]
 #[specta::specta]
 pub async fn enable_drive_index(volume_id: String) -> Result<EnableIndexingOutcome, String> {
+    let volume_id = VolumeId::from_wire(volume_id);
     drive_indexing::enable_drive_index(volume_id).await
 }
 
@@ -240,6 +241,7 @@ pub async fn enable_drive_index(volume_id: String) -> Result<EnableIndexingOutco
 #[tauri::command]
 #[specta::specta]
 pub async fn disable_drive_index(volume_id: String) -> Result<(), String> {
+    let volume_id = VolumeId::from_wire(volume_id);
     drive_indexing::disable_drive_index(volume_id).await
 }
 
@@ -258,6 +260,7 @@ pub async fn disable_drive_index(volume_id: String) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn forget_drive_index(volume_id: String) -> Result<(), String> {
+    let volume_id = VolumeId::from_wire(volume_id);
     drive_indexing::forget_drive(volume_id).await
 }
 
@@ -271,5 +274,6 @@ pub async fn forget_drive_index(volume_id: String) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn rescan_drive_index(volume_id: String) -> Result<EnableIndexingOutcome, String> {
+    let volume_id = VolumeId::from_wire(volume_id);
     drive_indexing::rescan_drive_index(volume_id).await
 }

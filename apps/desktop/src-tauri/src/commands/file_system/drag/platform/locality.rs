@@ -3,6 +3,7 @@
 //! data object or a virtual-file one (`windows/virtual_files/`).
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 
 use crate::volume_registry::app_path_routes_over_its_parent;
 
@@ -29,7 +30,7 @@ pub(super) enum SessionLocality {
 /// SMB answers `false` to it while handing out perfectly openable paths. A virtual drag is
 /// refused by most targets, so the mistake looks like "drag to Mail/browser silently does
 /// nothing".
-fn locality_for_volume(volume_id: Option<&str>) -> SessionLocality {
+fn locality_for_volume(volume_id: Option<&VolumeId>) -> SessionLocality {
     let Some(volume_id) = volume_id else {
         return SessionLocality::Local;
     };
@@ -87,7 +88,7 @@ pub(super) fn local_rows(rows: &[String]) -> Vec<std::path::PathBuf> {
 ///
 /// ❗ One locality for the whole session: a mixed session is impossible by construction (one
 /// pane, one volume).
-pub(super) fn session_locality(paths: &[AppPathBuf], source_volume_id: Option<&str>) -> SessionLocality {
+pub(super) fn session_locality(paths: &[AppPathBuf], source_volume_id: Option<&VolumeId>) -> SessionLocality {
     if paths.iter().any(|p| app_path_routes_over_its_parent(p)) {
         return SessionLocality::Virtual;
     }
@@ -99,14 +100,16 @@ mod tests {
     use super::*;
     use crate::file_system::volume::Volume;
     use crate::test_support::CapabilityStub;
+    use cmdr_fs::testing::test_volume_id;
     use std::sync::Arc;
 
     /// Registers a stub under a unique id and returns the locality the drag path derives for it.
     /// Ids are per-test so the process-wide manager can't make two tests collide.
     fn locality_of(id: &str, supports_local_fs_access: bool, paths_are_os_visible: bool) -> SessionLocality {
+        let id = &test_volume_id(id);
         let manager = crate::volume_registry::get_volume_manager();
         manager.register(
-            &cmdr_fs::testing::test_volume_id(id),
+            id,
             Arc::new(CapabilityStub {
                 supports_local_fs_access,
                 paths_are_os_visible,
@@ -141,7 +144,7 @@ mod tests {
     #[test]
     fn unknown_volume_id_drags_as_local() {
         assert_eq!(
-            locality_for_volume(Some("stub-never-registered")),
+            locality_for_volume(Some(&test_volume_id("stub-never-registered"))),
             SessionLocality::Local
         );
         assert_eq!(locality_for_volume(None), SessionLocality::Local);
@@ -165,13 +168,16 @@ mod tests {
         assert_eq!(
             session_locality(
                 &[app_path_of_native(&dir.join(".git/branches/main/README.md"))],
-                Some("root")
+                Some(&test_volume_id("root"))
             ),
             SessionLocality::Virtual
         );
         // Inside a `.zip`.
         assert_eq!(
-            session_locality(&[app_path_of_native(&dir.join("bundle.zip/inner.txt"))], Some("root")),
+            session_locality(
+                &[app_path_of_native(&dir.join("bundle.zip/inner.txt"))],
+                Some(&test_volume_id("root"))
+            ),
             SessionLocality::Virtual
         );
 

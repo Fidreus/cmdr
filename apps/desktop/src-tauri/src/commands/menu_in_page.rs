@@ -5,6 +5,7 @@
 //! `MenuState` exactly as a native pick does. `menu/DETAILS.md` § "Right-click menus a page
 //! draws".
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_menu::context::ContextMenuShortcuts;
 use cmdr_menu::context::file::{FileMenuFacts, TargetFacts, file_menu};
 use cmdr_menu::context::popups::{function_key_bar_menu, header_sort_menu, queue_row_menu, tab_menu, viewer_text_menu};
@@ -38,7 +39,9 @@ pub enum InPageContextMenuRequest {
     /// `show_breadcrumb_context_menu`'s.
     Breadcrumb {
         shortcuts: ContextMenuShortcuts,
-        eject_volume_id: Option<String>,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id::option")]
+        #[specta(type = Option<String>)]
+        eject_volume_id: Option<VolumeId>,
         eject_volume_name: Option<String>,
         eject_volume_root: Option<String>,
         offer_eject_all: bool,

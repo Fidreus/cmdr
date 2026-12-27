@@ -6,6 +6,7 @@
 
 mod platform;
 
+use cmdr_fs::volume::VolumeId;
 use tauri::{AppHandle, Runtime};
 use tokio::time::Duration;
 
@@ -145,6 +146,7 @@ pub async fn list_text_editors(app_choice: String) -> TimedOut<TextEditorList> {
 #[tauri::command]
 #[specta::specta]
 pub async fn open_path(path: String, volume_id: Option<String>) -> Result<(), OpenPathError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     crate::file_system::default_app::open_with_default_app(path, volume_id).await
 }
 
@@ -154,6 +156,7 @@ pub async fn open_path(path: String, volume_id: Option<String>) -> Result<(), Op
 #[tauri::command]
 #[specta::specta]
 pub async fn open_path_ignoring_rules(path: String, volume_id: Option<String>) -> Result<(), OpenPathError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     crate::file_system::default_app::open_with_default_app_ignoring_rules(path, volume_id).await
 }
 
@@ -173,6 +176,7 @@ pub async fn view_in_app(
     volume_id: Option<String>,
     listing_id: Option<String>,
 ) -> Result<ViewInAppOutcome, OpenPathError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     let listing_id = listing_id.map(cmdr_listing::ListingId::from_wire);
     let needs_copy = crate::location::path_volume::routes_over_its_parent(&path);
     crate::file_system::view_in_app::view_in_app(path, volume_id, needs_copy, move |path, app_path| {
@@ -187,6 +191,7 @@ pub async fn view_in_app(
 #[tauri::command]
 #[specta::specta]
 pub async fn open_selection(paths: Vec<String>, volume_id: Option<String>) -> OpenSelectionReport {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     crate::file_system::open_selection::open_selection(paths, volume_id).await
 }
 
@@ -242,6 +247,7 @@ pub async fn open_terminal_here(
     volume_id: String,
     app_choice: String,
 ) -> Result<OpenTerminalOutcome, OpenTerminalError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     blocking_typed_result_with_timeout(
         OPEN_TERMINAL_TIMEOUT,
         || OpenTerminalError::TimedOut,

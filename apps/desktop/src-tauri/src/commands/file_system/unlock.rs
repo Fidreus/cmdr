@@ -20,7 +20,7 @@ use crate::IgnorePoison;
 use crate::file_system::volume::unlock::{resolve, unlock_within};
 use crate::file_system::volume::{PasswordForgotten, UnlockOutcome, VolumeError};
 use crate::volume_registry::get_volume_manager;
-use cmdr_fs::volume::UnlockError;
+use cmdr_fs::volume::{UnlockError, VolumeId};
 
 /// How long an unlock may take. Covers a repo's key derivation plus its open
 /// over a slow NAS; an archive answers at once.
@@ -77,6 +77,7 @@ pub async fn unlock_container(
     remember: bool,
     unlock_id: String,
 ) -> Result<UnlockOutcome, UnlockError> {
+    let parent_volume_id = VolumeId::from_wire(parent_volume_id);
     let cancel = claim_unlock(&unlock_id);
     let _in_flight = InFlightGuard(unlock_id);
     unlock_within(&parent_volume_id, &path, password, remember, &cancel, UNLOCK_BUDGET).await
@@ -101,6 +102,7 @@ pub async fn cancel_container_unlock(unlock_id: String) {
 #[tauri::command]
 #[specta::specta]
 pub async fn forget_container_password(parent_volume_id: String, path: String) -> Result<(), UnlockError> {
+    let parent_volume_id = VolumeId::from_wire(parent_volume_id);
     let volume = resolve(&parent_volume_id, &path).await?;
     volume
         .as_password_locked()
@@ -126,6 +128,7 @@ pub async fn forget_saved_container_password(
     parent_volume_id: String,
     path: String,
 ) -> Result<PasswordForgotten, UnlockError> {
+    let parent_volume_id = VolumeId::from_wire(parent_volume_id);
     let volume = resolve(&parent_volume_id, &path).await?;
     if volume.as_password_locked().is_none() {
         return Err(UnlockError::NotLocked);

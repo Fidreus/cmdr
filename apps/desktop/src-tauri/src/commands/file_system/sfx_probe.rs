@@ -5,6 +5,7 @@
 //! and mtime), within `SFX_PROBE_DEADLINE` (2 s, in `sfx_routing.rs`),
 //! and Esc cancels it. `crates/cmdr-archive/DETAILS.md` § "Self-extracting RAR".
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
@@ -63,7 +64,10 @@ pub async fn probe_sfx_archive(volume_id: String, path: String, probe_id: String
     let Ok(path) = crate::commands::wire_path::read_on_volume(&path) else {
         return SfxProbeAnswer::Program;
     };
-    match get_volume_manager().probe_sfx_archive(&volume_id, &path, &token).await {
+    match get_volume_manager()
+        .probe_sfx_archive(&VolumeId::from_wire(volume_id), &path, &token)
+        .await
+    {
         SfxProbeVerdict::SfxRar(_) => SfxProbeAnswer::Archive,
         SfxProbeVerdict::Cancelled => SfxProbeAnswer::Cancelled,
         SfxProbeVerdict::NotAnArchive | SfxProbeVerdict::TimedOut | SfxProbeVerdict::Unreadable => {

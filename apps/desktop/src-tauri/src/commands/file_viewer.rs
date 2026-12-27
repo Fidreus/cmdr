@@ -78,6 +78,7 @@ pub async fn viewer_open(
     window_label: String,
     rows: RowText,
 ) -> Result<ViewerOpenResult, ViewerError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     let request = OpenRequest {
         path: crate::location::last_roots::at_serving_root(
             crate::volume_registry::get_volume_manager(),
@@ -96,7 +97,7 @@ pub async fn viewer_open(
 struct OpenRequest {
     /// The file, read at the command edge ([`sent_path`]).
     path: AppPathBuf,
-    volume_id: String,
+    volume_id: VolumeId,
     window_label: String,
     /// The "View as text" override.
     force_text: bool,
@@ -215,7 +216,7 @@ impl OpenRequest {
     fn open(&self, open: &PendingOpen) -> Result<ViewerOpenResult, ViewerError> {
         file_viewer::app_viewer().open_for_window(
             &self.path,
-            &VolumeId::from_wire(&self.volume_id),
+            &self.volume_id,
             &self.window_label,
             self.force_text,
             self.rows,
@@ -238,6 +239,7 @@ pub async fn viewer_open_as_text(
     volume_id: String,
     window_label: String,
 ) -> Result<ViewerOpenResult, ViewerError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     let request = OpenRequest {
         path: crate::location::last_roots::at_serving_root(
             crate::volume_registry::get_volume_manager(),

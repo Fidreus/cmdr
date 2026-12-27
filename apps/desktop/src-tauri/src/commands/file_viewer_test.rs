@@ -4,6 +4,7 @@
 use super::*;
 use crate::file_viewer::RangeEnd;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::io::Write as _;
 
@@ -40,15 +41,15 @@ async fn a_phone_sending_slowly(id: &str, len: usize, delay: Duration) -> String
         )
         .await
         .expect("seed the file");
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), Arc::new(volume));
+    get_volume_manager().register(&test_volume_id(id), Arc::new(volume));
     path
 }
 
 /// An ordinary open of `path` on the phone `volume_id`, with no window.
-fn pull_request(path: String, volume_id: &str) -> OpenRequest {
+fn pull_request(path: String, volume_id: &VolumeId) -> OpenRequest {
     OpenRequest {
         path: sent_path(&path).expect("an app path"),
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         window_label: String::new(),
         force_text: false,
         rows: RowText::Raw,
@@ -92,7 +93,7 @@ async fn a_pull_that_goes_quiet_answers_stopped_responding_and_leaves_no_temp() 
 
     let outcome = open_pulling(
         &Arc::new(PendingOpen::new()),
-        pull_request(path, "viewer-stall-cell"),
+        pull_request(path, &test_volume_id("viewer-stall-cell")),
         Duration::from_millis(250),
         |_| {},
     )
@@ -124,7 +125,7 @@ async fn a_pull_reports_its_progress_to_the_window_as_bytes_arrive() {
         let heard = Arc::clone(&heard);
         open_pulling(
             &Arc::new(PendingOpen::new()),
-            pull_request(path, "viewer-emit-cell"),
+            pull_request(path, &test_volume_id("viewer-emit-cell")),
             Duration::from_secs(5),
             move |progress| heard.lock_ignore_poison().push(progress),
         )
@@ -457,7 +458,7 @@ async fn the_cloud_wait_opens_a_local_file_through_the_ordinary_open() {
     std::fs::write(&file, b"line one\nline two\n").expect("write the file");
     let request = OpenRequest {
         path: crate::test_support::native_app_path(&file),
-        volume_id: "root".to_string(),
+        volume_id: test_volume_id("root"),
         window_label: String::new(),
         force_text: false,
         rows: RowText::Raw,

@@ -125,9 +125,9 @@ impl Volume for CountingVolume {
     }
 }
 
-fn insert_listing(tag: &str, volume_id: &str, path: &str) -> TestListingGuard {
+fn insert_listing(tag: &str, volume_id: &VolumeId, path: &str) -> TestListingGuard {
     TestListing::new()
-        .volume(volume_id)
+        .volume(volume_id.as_str())
         .path(path)
         .sequence(1)
         .insert(listings(), tag)
@@ -141,7 +141,7 @@ async fn refresh_listing_short_circuits_on_watched_volume() {
 
     let vol = Arc::new(CountingVolume::new("watched-vol", true));
     get_volume_manager().register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
-    let listing = insert_listing("refresh-listing-short-circuit", &vid, path);
+    let listing = insert_listing("refresh-listing-short-circuit", &test_volume_id(&vid), path);
 
     let result = refresh_listing(listing.id().to_string(), false).await;
 
@@ -168,7 +168,7 @@ async fn forced_refresh_listing_rereads_watched_volume() {
     // Populate one file so `list_directory` succeeds.
     vol.inner.create_file(app_path!("/dcim/a.jpg"), b"alpha").await.unwrap();
     get_volume_manager().register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
-    let listing = insert_listing("refresh-listing-forced", &vid, path);
+    let listing = insert_listing("refresh-listing-forced", &test_volume_id(&vid), path);
 
     let result = refresh_listing(listing.id().to_string(), true).await;
 
@@ -194,7 +194,7 @@ async fn refresh_listing_falls_through_on_unwatched() {
     // Populate one file so `list_directory` succeeds.
     vol.inner.create_file(app_path!("/dcim/a.jpg"), b"alpha").await.unwrap();
     get_volume_manager().register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
-    let listing = insert_listing("refresh-listing-fallthrough", &vid, path);
+    let listing = insert_listing("refresh-listing-fallthrough", &test_volume_id(&vid), path);
 
     let result = refresh_listing(listing.id().to_string(), false).await;
 
@@ -222,7 +222,7 @@ async fn a_read_slower_than_the_wait_still_finishes() {
     vol.inner.create_file(app_path!("/dcim/a.jpg"), b"alpha").await.unwrap();
     vol.close_gate();
     get_volume_manager().register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
-    let listing = insert_listing("refresh-listing-slow-read", &vid, path);
+    let listing = insert_listing("refresh-listing-slow-read", &test_volume_id(&vid), path);
 
     let result = refresh_listing_within(listing.id().clone(), false, Duration::from_millis(50)).await;
 
@@ -264,7 +264,7 @@ async fn refresh_listing_falls_through_when_volume_not_registered() {
     let path = "/tmp/cmdr-refresh-listing-test-nonexistent-path-xyz123";
 
     // Note: NO get_volume_manager().register() call.
-    let listing = insert_listing("refresh-listing-unregistered", &vid, path);
+    let listing = insert_listing("refresh-listing-unregistered", &test_volume_id(&vid), path);
 
     let result = refresh_listing(listing.id().to_string(), false).await;
 

@@ -151,17 +151,17 @@ fn facts(destination_state: DestinationState) -> GroupReadFacts {
 
 /// Two registered volumes, named as their backends name them: an SMB share (no Trash) and the
 /// boot disk (which `LocalPosixVolume` reports as keeping one).
-fn registered(id: &str) -> Option<std::sync::Arc<dyn Volume>> {
+fn registered(id: &VolumeId) -> Option<std::sync::Arc<dyn Volume>> {
     use cmdr_fs::volume::InMemoryVolume;
-    match id {
+    match id.as_str() {
         "smb-testshare" => Some(std::sync::Arc::new(InMemoryVolume::new("testshare on 192.168.1.5"))),
         "root" => Some(std::sync::Arc::new(TrashKeeping(InMemoryVolume::new("Macintosh HD")))),
         _ => None,
     }
 }
 
-fn saved_name(id: &str) -> Option<String> {
-    (id == "smb-saved").then(|| "archive on 192.168.1.5".to_string())
+fn saved_name(id: &VolumeId) -> Option<String> {
+    (id.as_str() == "smb-saved").then(|| "archive on 192.168.1.5".to_string())
 }
 
 fn volume_facts() -> VolumeFacts<'static> {
@@ -249,8 +249,11 @@ fn the_destination_volume_is_named_even_before_anyone_connects_it() {
     assert_eq!(name(&onto_saved).as_deref(), Some("archive on 192.168.1.5"));
     assert_eq!(name(&renaming).as_deref(), Some("Macintosh HD"));
     assert_eq!(name(&trashing), None);
-    assert_eq!(destination_volume_id_of(&moving), Some("smb-testshare"));
-    assert_eq!(destination_volume_id_of(&renaming), Some("root"));
+    assert_eq!(
+        destination_volume_id_of(&moving),
+        Some(&test_volume_id("smb-testshare"))
+    );
+    assert_eq!(destination_volume_id_of(&renaming), Some(&test_volume_id("root")));
     assert_eq!(destination_volume_id_of(&trashing), None);
 }
 
@@ -313,7 +316,7 @@ fn a_re_addressed_destination_is_named_as_the_volume_written_to() {
         read.destination_volume_name.as_deref(),
         Some("testshare on 192.168.1.5")
     );
-    assert_eq!(destination_volume_id_of(&group), Some("smb-testshare"));
+    assert_eq!(destination_volume_id_of(&group), Some(&test_volume_id("smb-testshare")));
     assert_eq!(
         group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some("/Volumes/testshare-1/documents")
@@ -353,14 +356,14 @@ fn a_group_view_carries_every_fact_the_user_judges_it_by() {
     assert_eq!(view.status, ProposalStatus::Pending);
     assert_eq!(view.display_name, "five invoices");
     assert_eq!(view.rationale.as_deref(), Some("They all look like invoices."));
-    assert_eq!(view.source_volume_id, "root");
+    assert_eq!(view.source_volume_id, test_volume_id("root"));
     assert_eq!(view.destination.as_deref(), Some("/Users/someone/Documents/Invoices"));
     assert_eq!(view.destination_volume_name.as_deref(), Some("Macintosh HD"));
     assert_eq!(view.destination_lands_on.as_deref(), Some("/Volumes/Other/inbox"));
     assert_eq!(view.source_volume_name.as_deref(), Some("Macintosh HD"));
     assert_eq!(
-        view.destination_volume_id.as_deref(),
-        Some("root"),
+        view.destination_volume_id.as_ref(),
+        Some(&test_volume_id("root")),
         "a move with no destination volume id is on its source volume"
     );
     assert_eq!(view.source_folder.as_deref(), Some("/Users/someone/Downloads"));
@@ -435,10 +438,10 @@ fn only_the_verbs_that_can_create_a_folder_answer_the_destination_question() {
     }
 }
 
-fn move_to(destination_volume_id: &str, destination: &str) -> ProposalGroup {
+fn move_to(destination_volume_id: &VolumeId, destination: &str) -> ProposalGroup {
     let mut summary = group(1, 1, ProposalVerb::Move);
     summary.group.destination = cmdr_main_db::proposals::typed_place(destination);
-    summary.group.destination_volume_id = Some(test_volume_id(destination_volume_id));
+    summary.group.destination_volume_id = Some(destination_volume_id.clone());
     summary.group
 }
 
@@ -460,14 +463,18 @@ async fn a_destination_on_a_saved_share_nobody_connected_says_so() {
         username: None,
         address: Some("198.51.100.62".to_string()),
         port: Some(445),
-        volume_id: Some(volume_id.to_string()),
+        volume_id: Some(test_volume_id(volume_id)),
         mount_path: Some("/Volumes/testshare-suggested-ops-test".to_string()),
         pinned: true,
         server_guid: None,
         server_guid_proof: cmdr_network::server_guid::GuidProof::Unauthenticated,
     });
 
-    let state = destination_state(&move_to(volume_id, "/Volumes/testshare-suggested-ops-test/Installers")).await;
+    let state = destination_state(&move_to(
+        &test_volume_id(volume_id),
+        "/Volumes/testshare-suggested-ops-test/Installers",
+    ))
+    .await;
 
     assert_eq!(state, DestinationState::NotConnected);
 }
@@ -483,14 +490,14 @@ async fn a_connected_destination_answers_whether_the_folder_is_there() {
         .create_directory(app_path!("/Volumes/share-test/Invoices"))
         .await
         .expect("seed folder");
-    let _registration = TestVolumeRegistration::install(volume_id, std::sync::Arc::new(volume));
+    let _registration = TestVolumeRegistration::install(&test_volume_id(volume_id), std::sync::Arc::new(volume));
 
     assert_eq!(
-        destination_state(&move_to(volume_id, "/Volumes/share-test/Invoices")).await,
+        destination_state(&move_to(&test_volume_id(volume_id), "/Volumes/share-test/Invoices")).await,
         DestinationState::Exists
     );
     assert_eq!(
-        destination_state(&move_to(volume_id, "/Volumes/share-test/Receipts")).await,
+        destination_state(&move_to(&test_volume_id(volume_id), "/Volumes/share-test/Receipts")).await,
         DestinationState::WillBeCreated
     );
 }
@@ -508,10 +515,10 @@ async fn a_destination_whose_volume_refuses_the_check_is_unknown() {
         .await
         .expect("seed folder");
     volume.set_stat_failing(Path::new("/Volumes/refusing-test/Invoices"));
-    let _registration = TestVolumeRegistration::install(volume_id, std::sync::Arc::new(volume));
+    let _registration = TestVolumeRegistration::install(&test_volume_id(volume_id), std::sync::Arc::new(volume));
 
     assert_eq!(
-        destination_state(&move_to(volume_id, "/Volumes/refusing-test/Invoices")).await,
+        destination_state(&move_to(&test_volume_id(volume_id), "/Volumes/refusing-test/Invoices")).await,
         DestinationState::Unknown
     );
 }
@@ -566,8 +573,8 @@ async fn repeated_reads_of_a_hung_destination_start_one_check() {
         inner: cmdr_fs::volume::InMemoryVolume::new("Hung").with_root("/Volumes/hung-test"),
         asked: std::sync::Arc::clone(&asked),
     };
-    let _registration = TestVolumeRegistration::install(volume_id, std::sync::Arc::new(volume));
-    let group = move_to(volume_id, "/Volumes/hung-test/Invoices");
+    let _registration = TestVolumeRegistration::install(&test_volume_id(volume_id), std::sync::Arc::new(volume));
+    let group = move_to(&test_volume_id(volume_id), "/Volumes/hung-test/Invoices");
 
     assert_eq!(destination_state(&group).await, DestinationState::Unknown);
     for _ in 0..5 {

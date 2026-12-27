@@ -2,6 +2,7 @@
 //! claims the card, checks it again against what's saved, and saves it through the cores the
 //! add and edit server sheets run. This file only bridges it and words the answer for the dialog.
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use tauri::AppHandle;
 
@@ -21,7 +22,7 @@ use cmdr_saved_servers::server_fields::SavedServerOutcome;
 pub enum ServerApprovalResultView {
     /// Saved, and in the servers list now, not connected. `volumeId` is the saved place's
     /// (`None` for an SMB host, whose share learns one at its first mount).
-    Saved { volume_id: Option<String> },
+    Saved { volume_id: Option<VolumeId> },
     /// The AI changed the card since the user read it. Nothing was saved; re-read it.
     ListChanged,
     /// The card left `pending` before this arrived.
@@ -89,9 +90,7 @@ pub(super) fn to_server_approval_view(
     outcome: ServerApprovalOutcome,
 ) -> Result<ServerApprovalResultView, SuggestedOpsError> {
     Ok(match outcome {
-        ServerApprovalOutcome::Saved { volume_id } => ServerApprovalResultView::Saved {
-            volume_id: volume_id.map(|id| id.to_string()),
-        },
+        ServerApprovalOutcome::Saved { volume_id } => ServerApprovalResultView::Saved { volume_id },
         ServerApprovalOutcome::ListChanged => ServerApprovalResultView::ListChanged,
         ServerApprovalOutcome::AlreadyAnswered => ServerApprovalResultView::AlreadyAnswered,
         ServerApprovalOutcome::Unknown => ServerApprovalResultView::Unknown,

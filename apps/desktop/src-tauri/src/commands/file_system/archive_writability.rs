@@ -5,6 +5,7 @@
 //! "Archive extensions the person added".
 
 use crate::volume_registry::{ArchiveWritability, get_volume_manager};
+use cmdr_fs::volume::VolumeId;
 
 /// How writes into the archive at `path` (the archive file, or any path inside it) on
 /// `volume_id` go: `writable` for a zip on the archive route, `writableDocument` for a
@@ -19,5 +20,7 @@ pub async fn archive_writability(volume_id: String, path: String) -> ArchiveWrit
     let Ok(path) = crate::commands::wire_path::read_on_volume(&path) else {
         return ArchiveWritability::NotAnArchive;
     };
-    get_volume_manager().archive_writability(&volume_id, &path).await
+    get_volume_manager()
+        .archive_writability(&VolumeId::from_wire(volume_id), &path)
+        .await
 }

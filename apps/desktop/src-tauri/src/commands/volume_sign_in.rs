@@ -5,6 +5,7 @@
 //! on backend.
 
 use cmdr_drives::reconnect_error::ReconnectError;
+use cmdr_fs::volume::VolumeId;
 use cmdr_network::known_shares;
 
 /// What FORM a "Sign in" affordance on this volume takes, right now: which fields
@@ -33,6 +34,7 @@ use cmdr_network::known_shares;
 #[specta::specta]
 // No timeout wrapper: this reads a lock and a map, and reaches no device.
 pub async fn get_volume_sign_in_state(volume_id: String) -> cmdr_fs::volume::SignInShape {
+    let volume_id = VolumeId::from_wire(volume_id);
     use crate::volume_registry::get_volume_manager;
 
     match get_volume_manager().get(&volume_id) {
@@ -65,6 +67,7 @@ pub async fn get_volume_sign_in_state(volume_id: String) -> cmdr_fs::volume::Sig
 #[tauri::command]
 #[specta::specta]
 pub async fn reconnect_volume(volume_id: String) -> Result<(), ReconnectError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     use crate::volume_registry::get_volume_manager;
 
     let volume = get_volume_manager()
@@ -108,6 +111,7 @@ pub async fn reconnect_volume_with_credentials(
     password: String,
     remember: bool,
 ) -> Result<SignedInReply, ReconnectError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     use crate::volume_registry::get_volume_manager;
 
     let volume = get_volume_manager()
@@ -145,6 +149,7 @@ pub async fn remember_volume_sign_in(
     password: String,
     remember: bool,
 ) -> Result<SignedInReply, ReconnectError> {
+    let volume_id = VolumeId::from_wire(volume_id);
     use crate::volume_registry::get_volume_manager;
 
     let volume = get_volume_manager()

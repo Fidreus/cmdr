@@ -20,6 +20,7 @@
 //! offered", and recovering any of those from a message breaks the first time
 //! the copy is edited.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use crate::saved_servers::{ServerConnectOutcome, outcome_from_sftp};
@@ -315,6 +316,7 @@ pub async fn sign_in_to_sftp_volume(
     secret: Option<SecretOffer>,
     attempt_id: String,
 ) -> SftpSignInReply {
+    let volume_id = VolumeId::from_wire(volume_id);
     // Boxed to keep the dispatched future small (`DETAILS.md` § "What a dispatch costs the main thread").
     let answer = Box::pin(sftp_volume_wiring::sign_in(
         crate::network_host::network().live.registry,
@@ -369,6 +371,7 @@ pub async fn list_ssh_config_hosts() -> Vec<SshConfigHost> {
 #[tauri::command]
 #[specta::specta]
 pub async fn get_sftp_unattended_reconnect(volume_id: String) -> Option<SftpUnattendedReconnect> {
+    let volume_id = VolumeId::from_wire(volume_id);
     sftp_volume_wiring::unattended_reconnect(crate::network_host::network().live.registry, &volume_id)
         .await
         .map(SftpUnattendedReconnect::from)

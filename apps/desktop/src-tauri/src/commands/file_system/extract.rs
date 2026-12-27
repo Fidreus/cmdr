@@ -43,6 +43,8 @@ pub async fn extract_archive(
     config: Option<VolumeCopyConfig>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
+    let source_volume_id = VolumeId::from_wire(source_volume_id);
+    let dest_volume_id = VolumeId::from_wire(dest_volume_id);
     let events: Arc<dyn OperationEventSink> = event_sink().map_err(refuse_not_installed)?;
     // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
     Box::pin(extract_archive_on(
@@ -67,9 +69,9 @@ pub async fn extract_archive(
 async fn extract_archive_on(
     engine: Result<&'static Operations, NotInstalled>,
     events: Arc<dyn OperationEventSink>,
-    source_volume_id: String,
+    source_volume_id: VolumeId,
     archive_path: String,
-    dest_volume_id: String,
+    dest_volume_id: VolumeId,
     dest_path: String,
     landing: ExtractLanding,
     config: Option<VolumeCopyConfig>,
@@ -83,9 +85,9 @@ async fn extract_archive_on(
     let started = engine
         .start_extract(
             events,
-            VolumeId::from_wire(source_volume_id),
+            source_volume_id,
             archive.clone(),
-            VolumeId::from_wire(dest_volume_id),
+            dest_volume_id,
             dest_path,
             landing,
             config.unwrap_or_default(),
@@ -104,6 +106,7 @@ async fn extract_archive_on(
 #[tauri::command]
 #[specta::specta]
 pub async fn examine_archive(volume_id: String, archive_path: String) -> ArchiveExamination {
+    let volume_id = VolumeId::from_wire(volume_id);
     let (Ok(engine), Ok(archive)) = (operations(), wire_path::start_path(&archive_path)) else {
         return ArchiveExamination::Unknown;
     };
@@ -115,7 +118,7 @@ async fn examine_within(
     engine: &'static Operations,
     slots: &'static BlockingBudget,
     deadline: Duration,
-    volume_id: String,
+    volume_id: VolumeId,
     archive: AppPathBuf,
 ) -> ArchiveExamination {
     let Some(slot) = slots.try_hold() else {
@@ -124,7 +127,7 @@ async fn examine_within(
     let looking = async move {
         // The slot goes back when the read ends, ❌ not when the dialog stops waiting for it.
         let _slot = slot;
-        Ok(engine.examine_archive(&VolumeId::from_wire(volume_id), archive).await)
+        Ok(engine.examine_archive(&volume_id, archive).await)
     };
     timeout_detached_typed(deadline, || (), |_| (), looking)
         .await
@@ -138,9 +141,9 @@ mod tests {
     use cmdr_archive::test_fixtures::build_tar_gz;
     use cmdr_archive::{ArchiveVolume, format_for_name};
     use cmdr_fs::ignore_poison::IgnorePoison;
-    use cmdr_fs::testing::wait_until_async;
+    use cmdr_fs::testing::{test_volume_id, wait_until_async};
     use cmdr_fs::volume::host::VolumeHost;
-    use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
+    use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume, root_volume_id};
     use cmdr_operations::testing::{CollectorEventSink, TestOperations, app_path_buf};
 
     use super::*;
@@ -153,9 +156,9 @@ mod tests {
         let refused = extract_archive_on(
             crate::operations_host::operations_in(&NEVER_INSTALLED),
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             "/photos.zip".to_string(),
-            "root".to_string(),
+            root_volume_id(),
             "/out".to_string(),
             ExtractLanding::OwnFolder,
             None,
@@ -194,7 +197,7 @@ mod tests {
         ));
         engine.volumes().route(&at, RoutedKind::Archive, Arc::new(archive));
 
-        let ask = |deadline| examine_within(engine, &ONE, deadline, "disk".to_string(), at.clone());
+        let ask = |deadline| examine_within(engine, &ONE, deadline, test_volume_id("disk"), at.clone());
         assert_eq!(ask(Duration::from_millis(50)).await, ArchiveExamination::Unknown);
         assert!(ONE.try_hold().is_none(), "the read is still going");
         assert_eq!(ask(Duration::from_secs(60)).await, ArchiveExamination::Unknown);

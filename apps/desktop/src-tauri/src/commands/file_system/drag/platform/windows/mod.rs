@@ -11,6 +11,7 @@ mod effects;
 mod tests;
 mod virtual_files;
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -36,7 +37,7 @@ pub(crate) fn start_drag(
     app: AppHandle,
     paths: Vec<String>,
     _icon_path: String,
-    source_volume_id: Option<String>,
+    source_volume_id: Option<VolumeId>,
 ) -> Result<(), String> {
     // The rows as app paths: the route check reads them, and a virtual session serves them
     // through the source volume.
@@ -48,7 +49,7 @@ pub(crate) fn start_drag(
     // (`virtual_files/`); a drop on Cmdr still goes through the frontend's recorded self-drag
     // identity. One locality per session: a selection holding any item with no file behind it
     // goes virtual whole, its real files read through the volume like the rest.
-    let items = match session_locality(&items, source_volume_id.as_deref()) {
+    let items = match session_locality(&items, source_volume_id.as_ref()) {
         SessionLocality::Local => {
             let natives: Vec<PathBuf> = local_rows(&paths);
             if natives.is_empty() {
@@ -58,7 +59,7 @@ pub(crate) fn start_drag(
         }
         SessionLocality::Virtual => DragItems::Virtual {
             items,
-            volume_id: source_volume_id.unwrap_or_default(),
+            volume_id: source_volume_id.unwrap_or_else(|| VolumeId::from_wire("")),
         },
     };
     drag_out::start(app, items)

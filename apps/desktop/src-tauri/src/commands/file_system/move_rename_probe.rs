@@ -27,7 +27,8 @@ static RENAME_PROBES: BlockingBudget = BlockingBudget::new(4);
 #[tauri::command]
 #[specta::specta]
 pub async fn local_move_is_rename(source_folders: Vec<String>, destination: String) -> bool {
-    let Ok(destination) = wire_path::transfer_destination(cmdr_fs::volume::DEFAULT_VOLUME_ID, destination).await else {
+    let Ok(destination) = wire_path::transfer_destination(cmdr_fs::volume::root_volume_id_ref(), destination).await
+    else {
         return false;
     };
     let Ok(destination) = same_root_destination(&destination) else {

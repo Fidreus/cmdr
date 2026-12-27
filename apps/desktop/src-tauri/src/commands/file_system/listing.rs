@@ -17,7 +17,7 @@ use crate::listing_index_sizes::count::{CountFolderSizesError, FolderSizeCountOu
 use crate::volume_registry::get_volume_manager;
 use cmdr_brief_columns::{BriefColumnWidths, BriefColumnsError, BriefColumnsIpcError, BriefColumnsQuery};
 use cmdr_fs::deadline::{TimedOut, blocking_typed_result_with_timeout};
-use cmdr_fs::volume::{VolumeId, WatchCoverage};
+use cmdr_fs::volume::{VolumeId, WatchCoverage, root_volume_id_ref};
 
 use super::expand_tilde;
 
@@ -105,10 +105,11 @@ pub async fn list_directory_start_streaming(
     listing_id: String,
     wants: Option<ListingWants>,
 ) -> Result<StreamingListingStartResult, String> {
+    let volume_id = VolumeId::from_wire(volume_id);
     // Foreground activity: the user navigated THIS volume. Attributing it is what
     // lets the NAS index scan and SMB transfers back off for the share the user is
     // actually browsing, without a local navigation slowing an unrelated share.
-    crate::priority::foreground::note_foreground_activity_on(&VolumeId::from_wire(&volume_id));
+    crate::priority::foreground::note_foreground_activity_on(&volume_id);
     // A pane on an SMB share macOS mounted, and Cmdr hasn't upgraded yet, tries the
     // direct connection in the background. Returns at once (issue #123).
     cmdr_network::smb_pane_upgrade::upgrade_on_pane_open(
@@ -117,7 +118,7 @@ pub async fn list_directory_start_streaming(
         cmdr_drives::let_go_if_unmounted,
     );
     // Only expand tilde for local volumes (not MTP)
-    let expanded_path = if volume_id == "root" {
+    let expanded_path = if volume_id == *root_volume_id_ref() {
         expand_tilde(&path)
     } else {
         path.clone()
@@ -130,10 +131,10 @@ pub async fn list_directory_start_streaming(
     // An original a failed swap left aside in this folder goes back to its name
     // now, not at the drive's next arrival: the user opened the folder it's
     // missing from. One lock when nothing waits; the settle runs in the background.
-    crate::operations_host::announce_folder_listed(&VolumeId::from_wire(&volume_id), &path);
+    crate::operations_host::announce_folder_listed(&volume_id, &path);
     listings().start(ListingRequest {
         id: ListingId::from_wire(listing_id.as_str()),
-        volume_id: VolumeId::from_wire(volume_id),
+        volume_id,
         path,
         include_hidden,
         sort_by,
@@ -574,7 +575,7 @@ pub async fn get_listing_tags(listing_id: String, include_hidden: bool) -> Resul
 /// cache entry, or a watcher that admits it misses writes.
 async fn watcher_backed_listing_path(listing_id: &ListingId) -> Option<AppPathBuf> {
     let (volume_id, path) = listings().location(listing_id)?;
-    let resolved = get_volume_manager().resolve(volume_id.as_str(), &path).await;
+    let resolved = get_volume_manager().resolve(&volume_id, &path).await;
     let volume = resolved.volume?;
     let watcher_sees_every_writer =
         volume.local_path().is_none() && volume.listing_watch_coverage(&resolved.path) == WatchCoverage::EveryWriter;

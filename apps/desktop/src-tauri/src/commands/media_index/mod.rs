@@ -72,8 +72,8 @@ fn resolve_limit(limit: Option<u32>) -> usize {
 }
 
 /// The volume ids a command got from the frontend.
-fn adopt_ids(volume_ids: Vec<String>) -> Vec<VolumeId> {
-    volume_ids.into_iter().map(VolumeId::from_wire).collect()
+fn adopt_ids(volume_ids: Vec<VolumeId>) -> Vec<VolumeId> {
+    volume_ids.into_iter().collect()
 }
 
 #[cfg(test)]

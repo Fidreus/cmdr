@@ -6,6 +6,7 @@
 //! branches on "the server won't list its exports" (a typed export still works)
 //! against "nothing answered", and a message can't carry that.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 use tokio_util::sync::CancellationToken;
 
@@ -130,7 +131,9 @@ pub async fn guess_nfs_identity(host: String, port: Option<u16>, export_path: St
 #[serde(rename_all = "camelCase")]
 pub struct SavedNfsPlace {
     /// The place's volume id (`cmdr_fs::volume::nfs_volume_id`).
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The server, as the person typed it.
     pub host: String,
     /// The NFS port the address named, or `null` for the portmapper's.
@@ -163,7 +166,7 @@ pub fn get_known_nfs_places() -> Vec<SavedNfsPlace> {
     cmdr_network::nfs_known_places::all()
         .into_iter()
         .map(|entry| SavedNfsPlace {
-            volume_id: entry.volume_id().into_unswept(),
+            volume_id: entry.volume_id(),
             display_name: cmdr_network::nfs_known_places::server_name(&entry),
             host: entry.host,
             port: entry.port,

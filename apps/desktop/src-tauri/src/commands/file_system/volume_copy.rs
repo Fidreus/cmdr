@@ -31,6 +31,8 @@ pub async fn copy_between_volumes(
     config: Option<VolumeCopyConfig>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
+    let source_volume_id = VolumeId::from_wire(source_volume_id);
+    let dest_volume_id = VolumeId::from_wire(dest_volume_id);
     let events: Arc<dyn OperationEventSink> = event_sink().map_err(refuse_not_installed)?;
     // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
     Box::pin(copy_between_volumes_on(
@@ -54,9 +56,9 @@ pub async fn copy_between_volumes(
 async fn copy_between_volumes_on(
     engine: Result<&'static Operations, NotInstalled>,
     events: Arc<dyn OperationEventSink>,
-    source_volume_id: String,
+    source_volume_id: VolumeId,
     source_paths: Vec<String>,
-    dest_volume_id: String,
+    dest_volume_id: VolumeId,
     dest_path: String,
     config: Option<VolumeCopyConfig>,
     initiator: Initiator,
@@ -70,9 +72,9 @@ async fn copy_between_volumes_on(
     let started = engine
         .start_volume_copy(
             events,
-            VolumeId::from_wire(source_volume_id),
+            source_volume_id,
             sources.clone(),
-            VolumeId::from_wire(dest_volume_id),
+            dest_volume_id,
             dest_path,
             config.unwrap_or_default(),
             initiator,
@@ -101,6 +103,8 @@ pub async fn move_between_volumes(
     config: Option<VolumeCopyConfig>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
+    let source_volume_id = VolumeId::from_wire(source_volume_id);
+    let dest_volume_id = VolumeId::from_wire(dest_volume_id);
     let events: Arc<dyn OperationEventSink> = event_sink().map_err(refuse_not_installed)?;
     // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
     Box::pin(move_between_volumes_on(
@@ -124,9 +128,9 @@ pub async fn move_between_volumes(
 pub(super) async fn move_between_volumes_on(
     engine: Result<&'static Operations, NotInstalled>,
     events: Arc<dyn OperationEventSink>,
-    source_volume_id: String,
+    source_volume_id: VolumeId,
     source_paths: Vec<String>,
-    dest_volume_id: String,
+    dest_volume_id: VolumeId,
     dest_path: String,
     config: Option<VolumeCopyConfig>,
     initiator: Initiator,
@@ -143,9 +147,9 @@ pub(super) async fn move_between_volumes_on(
     let started = engine
         .start_volume_move(
             events,
-            VolumeId::from_wire(source_volume_id),
+            source_volume_id,
             sources.clone(),
-            VolumeId::from_wire(dest_volume_id),
+            dest_volume_id,
             dest_path,
             config.unwrap_or_default(),
             initiator,
@@ -212,6 +216,8 @@ pub async fn compress_files(
     encryption: Option<CompressEncryption>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
+    let source_volume_id = VolumeId::from_wire(source_volume_id);
+    let dest_volume_id = VolumeId::from_wire(dest_volume_id);
     // Before `install` there is no engine to start on: refuse, never write.
     let engine = operations().map_err(refuse_not_installed)?;
     let events: Arc<dyn OperationEventSink> = event_sink().map_err(refuse_not_installed)?;
@@ -221,9 +227,9 @@ pub async fn compress_files(
     let started = engine
         .start_volume_compress(
             events,
-            VolumeId::from_wire(source_volume_id),
+            source_volume_id,
             sources.clone(),
-            VolumeId::from_wire(dest_volume_id),
+            dest_volume_id,
             dest_zip_path,
             config.unwrap_or_default(),
             encryption,
@@ -245,6 +251,7 @@ pub async fn compress_files(
 #[tauri::command]
 #[specta::specta]
 pub async fn destination_write_access(dest_volume_id: String, dest_path: String) -> cmdr_fs::volume::WriteAccess {
+    let dest_volume_id = VolumeId::from_wire(dest_volume_id);
     use cmdr_fs::volume::WriteAccess;
 
     let Some(dest_volume) = super::path_checks::box_volume(&dest_volume_id, &dest_path).await else {
@@ -298,6 +305,7 @@ pub struct DestinationRootEcho {
 #[tauri::command]
 #[specta::specta]
 pub async fn destination_root_echo(dest_volume_id: String, dest_path: String) -> Option<DestinationRootEcho> {
+    let dest_volume_id = VolumeId::from_wire(dest_volume_id);
     let dest_volume = super::path_checks::box_volume(&dest_volume_id, &dest_path).await?;
     let echo = cmdr_fs::volume::root_echo(dest_volume.root(), &dest_path)?;
     Some(DestinationRootEcho {
@@ -332,11 +340,11 @@ pub async fn scan_volume_for_conflicts(
     source_volume_id: Option<String>,
     source_paths: Option<Vec<String>>,
 ) -> Result<Vec<ScanConflict>, VolumeScanError> {
+    let volume_id = VolumeId::from_wire(volume_id);
+    let source_volume_id = source_volume_id.map(VolumeId::from_wire);
     // Before `install` no volume is registered, so the destination isn't found.
     let Ok(engine) = operations() else {
-        return Err(VolumeScanError::DestinationVolumeNotFound {
-            volume_id: VolumeId::from_wire(volume_id),
-        });
+        return Err(VolumeScanError::DestinationVolumeNotFound { volume_id });
     };
     // The preview names the place the write will: a typed `..` resolves as the start's does.
     let dest_path = match wire_path::box_destination(&volume_id, &dest_path).await {
@@ -352,10 +360,10 @@ pub async fn scan_volume_for_conflicts(
         .scan_volume_for_conflicts_within(
             Deadline::new(CONFLICT_CHECK_BUDGET),
             check_id,
-            VolumeId::from_wire(volume_id),
+            volume_id,
             source_items,
             dest_path,
-            source_volume_id.map(VolumeId::from_wire),
+            source_volume_id,
             source_paths,
         )
         .await
@@ -379,6 +387,7 @@ mod destination_root_echo_test;
 
 #[cfg(test)]
 mod tests {
+    use cmdr_fs::volume::root_volume_id;
     use std::sync::{Arc, OnceLock};
 
     use crate::test_support::TestDir;
@@ -401,9 +410,9 @@ mod tests {
         let refused = super::copy_between_volumes_on(
             crate::operations_host::operations_in(&NEVER_INSTALLED),
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             vec![source.display().to_string()],
-            "root".to_string(),
+            root_volume_id(),
             destination.display().to_string(),
             None,
             cmdr_operation_log::types::Initiator::User,
@@ -457,9 +466,9 @@ mod tests {
             let started = super::copy_between_volumes_on(
                 Ok(engine),
                 Arc::new(CollectorEventSink::new()),
-                "root".to_string(),
+                root_volume_id(),
                 vec![app_text(&source)],
-                "root".to_string(),
+                root_volume_id(),
                 app_text(&destination),
                 None,
                 initiator,

@@ -88,17 +88,21 @@ fn store_path_of_visit(location: &Location, live_root: Option<&str>) -> Option<S
 mod tests {
     use super::*;
     use cmdr_fs::testing::test_volume_id;
+    use cmdr_fs::volume::VolumeId;
 
-    fn at(volume_id: &str, path: &str) -> Location {
+    fn at(volume_id: &VolumeId, path: &str) -> Location {
         Location {
-            volume_id: test_volume_id(volume_id),
+            volume_id: volume_id.clone(),
             path: path.to_string(),
         }
     }
 
     #[test]
     fn a_share_visit_is_stored_relative_to_the_share() {
-        let visit = at("smb-192-168-50-10-445-testshare", "/Volumes/testshare-1/documents/x");
+        let visit = at(
+            &test_volume_id("smb-192-168-50-10-445-testshare"),
+            "/Volumes/testshare-1/documents/x",
+        );
         assert_eq!(
             store_path_of_visit(&visit, Some("/Volumes/testshare-1")).as_deref(),
             Some("/documents/x")
@@ -109,13 +113,13 @@ mod tests {
     #[test]
     fn a_cloud_drive_visit_is_stored_relative_to_the_drive() {
         let drive = "/Users/test/Library/CloudStorage/GoogleDrive-test@example.com";
-        let visit = at("cloud-google-drive", &format!("{drive}/Apps"));
+        let visit = at(&test_volume_id("cloud-google-drive"), &format!("{drive}/Apps"));
         assert_eq!(store_path_of_visit(&visit, Some(drive)).as_deref(), Some("/Apps"));
     }
 
     #[test]
     fn a_boot_disk_visit_keeps_its_absolute_path() {
-        let visit = at("root", "/Users/test/Projects");
+        let visit = at(&test_volume_id("root"), "/Users/test/Projects");
         assert_eq!(
             store_path_of_visit(&visit, Some("/")).as_deref(),
             Some("/Users/test/Projects")
@@ -124,7 +128,10 @@ mod tests {
 
     #[test]
     fn a_visit_with_no_volume_root_or_off_its_root_is_not_recorded() {
-        let visit = at("smb-192-168-50-10-445-testshare", "/Volumes/testshare/documents");
+        let visit = at(
+            &test_volume_id("smb-192-168-50-10-445-testshare"),
+            "/Volumes/testshare/documents",
+        );
         assert_eq!(store_path_of_visit(&visit, None), None, "not registered");
         assert_eq!(
             store_path_of_visit(&visit, Some("/Volumes/testshare-1")),

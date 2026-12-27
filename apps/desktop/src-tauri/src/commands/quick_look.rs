@@ -10,6 +10,7 @@
 //! `blocking_with_timeout` (2 s) so a wedged AppKit pump never freezes the IPC blocking pool.
 //! A file the OS can't open (an archive entry, a file on a phone or server) is copied out first, on the blocking pool under the Quick Look size limit.
 
+use cmdr_fs::volume::VolumeId;
 use tauri::AppHandle;
 
 use crate::quick_look::{QuickLookOutcome, platform};
@@ -20,6 +21,7 @@ use crate::quick_look::{QuickLookOutcome, platform};
 #[tauri::command]
 #[specta::specta]
 pub async fn quick_look_open(app: AppHandle, path: String, volume_id: String) -> Result<QuickLookOutcome, String> {
+    let volume_id = VolumeId::from_wire(volume_id);
     platform::open(app, path, volume_id).await
 }
 
@@ -27,6 +29,7 @@ pub async fn quick_look_open(app: AppHandle, path: String, volume_id: String) ->
 #[tauri::command]
 #[specta::specta]
 pub async fn quick_look_set_path(app: AppHandle, path: String, volume_id: String) -> Result<QuickLookOutcome, String> {
+    let volume_id = VolumeId::from_wire(volume_id);
     platform::set_path(app, path, volume_id).await
 }
 

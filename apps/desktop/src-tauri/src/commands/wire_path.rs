@@ -13,7 +13,7 @@ use std::sync::Arc;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor};
 use cmdr_fs::typed_destination::{self, TypedDestinationRefusal, resolve_destination};
 use cmdr_fs::typed_path::TypedPathRefusal;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_operations::{VolumeScanError, WriteOperationError};
 
 pub(crate) use crate::location::path_volume::routes_over_its_parent;
@@ -128,7 +128,7 @@ pub(crate) async fn destination(volume: &Arc<dyn Volume>, text: &str) -> Result<
 ///
 /// [`DestinationRefusal`], as [`destination`].
 pub(crate) async fn probed_destination(
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume: Arc<dyn Volume>,
     text: &str,
 ) -> Result<(Arc<dyn Volume>, AppPathBuf), DestinationRefusal> {
@@ -154,7 +154,7 @@ async fn destination_over(volume: &dyn Volume, text: &str, host: &AppHost) -> Re
 /// # Errors
 ///
 /// [`DestinationRefusal`].
-pub(crate) async fn box_destination(volume_id: &str, text: &str) -> Result<Option<String>, DestinationRefusal> {
+pub(crate) async fn box_destination(volume_id: &VolumeId, text: &str) -> Result<Option<String>, DestinationRefusal> {
     if !has_dot_dot_name(text) {
         return Ok(None);
     }
@@ -176,7 +176,7 @@ pub(crate) async fn box_destination(volume_id: &str, text: &str) -> Result<Optio
 /// # Errors
 ///
 /// [`DestinationRefusal::into_write_error`].
-pub(crate) async fn transfer_destination(volume_id: &str, text: String) -> Result<String, WriteOperationError> {
+pub(crate) async fn transfer_destination(volume_id: &VolumeId, text: String) -> Result<String, WriteOperationError> {
     match box_destination(volume_id, &text).await {
         Ok(resolved) => Ok(resolved.unwrap_or(text)),
         Err(refusal) => Err(refusal.into_write_error(text)),

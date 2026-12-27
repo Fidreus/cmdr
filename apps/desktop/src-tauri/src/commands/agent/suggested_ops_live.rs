@@ -3,7 +3,6 @@
 //! touches the source volume per row; the deadline and the shared stat budget live in
 //! `crates/cmdr-suggested-ops/src/facts.rs`.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::PathArithmetic;
@@ -122,7 +121,7 @@ pub async fn suggested_ops_live_facts(
     .map_err(|e| SuggestedOpsLiveFactsError::Store { detail: e.to_string() })?
     .ok_or(SuggestedOpsLiveFactsError::UnknownGroup)?;
 
-    let volume_id = group.source_volume_id.as_str();
+    let volume_id = &group.source_volume_id;
     let Some(volume) = crate::volume_registry::get_volume_manager().get(volume_id) else {
         return Err(match crate::unregistered_volumes::why_unregistered(volume_id).await {
             crate::unregistered_volumes::Unregistered::NotConnected => SuggestedOpsLiveFactsError::SourceNotConnected,
@@ -131,7 +130,7 @@ pub async fn suggested_ops_live_facts(
     };
     let deadline = stat_deadline(volume.as_ref());
     let paths = ops.iter().map(|op| op.source_path.clone()).collect();
-    let stats = stat_sources(&VolumeId::from_wire(volume_id), volume.clone(), paths, &deadline).await;
+    let stats = stat_sources(volume_id, volume.clone(), paths, &deadline).await;
     let landings = new_name_states(&group, volume, &ops, &stats, &deadline).await;
     Ok(ops
         .into_iter()
@@ -175,13 +174,10 @@ async fn new_name_states(
     if landings.iter().all(Option::is_none) {
         return vec![None; ops.len()];
     }
-    let source_volume_id = group.source_volume_id.as_str();
+    let source_volume_id = &group.source_volume_id;
     let target_id = match group.verb {
         ProposalVerb::Rename => source_volume_id,
-        _ => group
-            .destination_volume_id
-            .as_ref()
-            .map_or(source_volume_id, VolumeId::as_str),
+        _ => group.destination_volume_id.as_ref().unwrap_or(source_volume_id),
     };
     let same_volume = target_id == source_volume_id;
     let target = if same_volume {
@@ -196,9 +192,7 @@ async fn new_name_states(
             .collect();
     };
     let asked: Vec<String> = landings.iter().flatten().cloned().collect();
-    let mut answers = stat_sources(&VolumeId::from_wire(target_id), target, asked, deadline)
-        .await
-        .into_iter();
+    let mut answers = stat_sources(target_id, target, asked, deadline).await.into_iter();
     landings
         .iter()
         .zip(sources)

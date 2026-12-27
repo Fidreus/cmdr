@@ -3,6 +3,7 @@
 //! path that leads into nothing locked is a typed refusal.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -159,7 +160,7 @@ impl Volume for LockedStub {
 /// Registers `volume` under a fresh id and hands the id back. Unregister when done.
 fn register(volume: Arc<dyn Volume>) -> String {
     let id = format!("unlock-test-{}", uuid::Uuid::new_v4());
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&id), volume);
+    get_volume_manager().register(&test_volume_id(&id), volume);
     id
 }
 
@@ -240,7 +241,7 @@ async fn an_unlock_past_its_budget_times_out_and_keeps_nothing() {
     let id = register(stub.clone());
     let cancel = tokio_util::sync::CancellationToken::new();
     let answer = unlock_within(
-        &id,
+        &test_volume_id(&id),
         "/repo",
         "hunter2".to_string(),
         true,
@@ -258,7 +259,7 @@ async fn an_unlock_past_its_budget_times_out_and_keeps_nothing() {
 #[tokio::test]
 async fn a_cancelled_unlock_answers_cancelled_and_keeps_nothing() {
     let stub = Arc::new(LockedStub::new(Script::Hang));
-    let id = register(stub.clone());
+    let id = test_volume_id(&register(stub.clone()));
     let cancel = tokio_util::sync::CancellationToken::new();
 
     let unlocking = unlock_within(
@@ -290,7 +291,7 @@ async fn a_cancel_right_after_the_answer_forgets_and_files_nothing() {
     let id = register(stub.clone());
 
     let answer = unlock_within(
-        &id,
+        &test_volume_id(&id),
         "/repo",
         "hunter2".to_string(),
         true,

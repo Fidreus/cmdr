@@ -11,6 +11,7 @@ use crate::commands::sftp::{has_sftp_credentials, save_sftp_credentials};
 use crate::commands::webdav::{has_webdav_credentials, save_webdav_credentials};
 use crate::favorites::store::{self as favorites, FavoriteVolume};
 use crate::operations_host::app_engine;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::VolumeId;
 use cmdr_network::sftp_known_servers::KnownSftpServer;
 use cmdr_network::webdav_known_servers::KnownWebdavServer;
@@ -89,7 +90,7 @@ async fn moving_an_sftp_server_takes_its_entry_password_and_favorites_to_the_new
         &format!("{old_prefix}/srv/data/photos"),
         Some("Photos".to_string()),
         FavoriteVolume {
-            id: sftp_id(old_host, 22).into_unswept(),
+            id: sftp_id(old_host, 22),
             root: format!("{old_prefix}/srv/data"),
             name: "Testnas".to_string(),
         },
@@ -97,7 +98,7 @@ async fn moving_an_sftp_server_takes_its_entry_password_and_favorites_to_the_new
 
     let outcome = update_saved_server(
         sftp_target(new_host, 2200, "test_user_1"),
-        Some(sftp_id(old_host, 22).into_unswept()),
+        Some((sftp_id(old_host, 22)).to_string()),
     )
     .await;
 
@@ -121,12 +122,18 @@ async fn moving_an_sftp_server_takes_its_entry_password_and_favorites_to_the_new
         .find(|f| f.name == "Photos")
         .expect("the favorite stays");
     assert_eq!(favorite.path, format!("{new_prefix}/srv/data/photos"));
-    assert_eq!(favorite.volume.map(|v| v.id), Some(sftp_id(new_host, 2200).to_string()));
+    assert_eq!(favorite.volume.map(|v| v.id), Some(sftp_id(new_host, 2200)));
     let announced = crate::volume_broadcast::server_moves_from(&old_prefix);
     assert_eq!(announced.len(), 1, "the panes hear about it once");
     assert_eq!(announced[0].new_prefix, new_prefix);
-    assert_eq!(announced[0].places[0].old_volume_id, sftp_id(old_host, 22).as_str());
-    assert_eq!(announced[0].places[0].new_volume_id, sftp_id(new_host, 2200).as_str());
+    assert_eq!(
+        announced[0].places[0].old_volume_id,
+        test_volume_id(sftp_id(old_host, 22).as_str())
+    );
+    assert_eq!(
+        announced[0].places[0].new_volume_id,
+        test_volume_id(sftp_id(new_host, 2200).as_str())
+    );
     assert_eq!(announced[0].places[0].new_root, format!("{new_prefix}/srv/data"));
 }
 
@@ -147,7 +154,7 @@ async fn moving_onto_an_address_another_saved_server_holds_is_refused_and_moves_
 
     let outcome = update_saved_server(
         sftp_target(taken_host, 22, "test_user_1"),
-        Some(sftp_id(old_host, 22).into_unswept()),
+        Some((sftp_id(old_host, 22)).to_string()),
     )
     .await;
 
@@ -190,7 +197,7 @@ async fn moving_a_server_while_a_copy_runs_on_it_is_refused_and_moves_nothing() 
 
     let outcome = update_saved_server(
         sftp_target(new_host, 22, "test_user_1"),
-        Some(sftp_id(old_host, 22).into_unswept()),
+        Some((sftp_id(old_host, 22)).to_string()),
     )
     .await;
 
@@ -224,7 +231,7 @@ async fn moving_a_server_a_queued_copy_waits_on_is_refused() {
 
     let outcome = update_saved_server(
         sftp_target(new_host, 22, "test_user_1"),
-        Some(sftp_id(old_host, 22).into_unswept()),
+        Some((sftp_id(old_host, 22)).to_string()),
     )
     .await;
 
@@ -248,7 +255,7 @@ async fn a_dial_to_the_old_address_that_was_out_during_the_move_is_called_off_an
 
     let outcome = update_saved_server(
         sftp_target(new_host, 22, "test_user_1"),
-        Some(sftp_id(old_host, 22).into_unswept()),
+        Some((sftp_id(old_host, 22)).to_string()),
     )
     .await;
 
@@ -284,7 +291,7 @@ async fn an_in_place_edit_saves_while_a_copy_runs() {
         auto_reconnect: true,
     };
 
-    let outcome = update_saved_server(renamed, Some(sftp_id(host, 22).into_unswept())).await;
+    let outcome = update_saved_server(renamed, Some((sftp_id(host, 22)).to_string())).await;
 
     assert_eq!(outcome, SavedServerOutcome::Saved);
 }
@@ -306,7 +313,7 @@ async fn an_edit_that_keeps_the_address_saves_in_place_and_announces_no_move() {
         auto_reconnect: true,
     };
 
-    let outcome = update_saved_server(renamed, Some(sftp_id(host, 22).into_unswept())).await;
+    let outcome = update_saved_server(renamed, Some((sftp_id(host, 22)).to_string())).await;
 
     assert_eq!(outcome, SavedServerOutcome::Saved);
     assert_eq!(
@@ -326,7 +333,7 @@ async fn an_edit_naming_another_account_is_refused() {
 
     let outcome = update_saved_server(
         sftp_target(host, 22, "test_user_2"),
-        Some(sftp_id(host, 22).into_unswept()),
+        Some((sftp_id(host, 22)).to_string()),
     )
     .await;
 
@@ -343,7 +350,7 @@ async fn editing_a_server_nobody_saved_any_more_is_refused() {
 
     let outcome = update_saved_server(
         sftp_target(host, 22, "test_user_1"),
-        Some(sftp_id(host, 22).into_unswept()),
+        Some((sftp_id(host, 22)).to_string()),
     )
     .await;
 
@@ -362,9 +369,9 @@ async fn moving_a_webdav_server_to_a_new_path_keeps_its_id_and_its_password() {
     save_webdav_credentials(old_url.to_string(), "test_user_1".to_string(), "pa55".to_string())
         .await
         .expect("the test store always accepts");
-    let id = cmdr_fs::volume::webdav_volume_id("203.0.113.60", 443, "test_user_1").into_unswept();
+    let id = cmdr_fs::volume::webdav_volume_id("203.0.113.60", 443, "test_user_1");
 
-    let outcome = update_saved_server(webdav_target(new_url), Some(id.clone())).await;
+    let outcome = update_saved_server(webdav_target(new_url), Some(id.to_string())).await;
 
     assert_eq!(outcome, SavedServerOutcome::Saved);
     assert!(webdav_known_servers::find(old_url, "test_user_1").is_none());
@@ -386,9 +393,9 @@ async fn moving_a_webdav_server_to_a_new_host_takes_its_password_along() {
     save_webdav_credentials(old_url.to_string(), "test_user_1".to_string(), "pa55".to_string())
         .await
         .expect("the test store always accepts");
-    let old_id = cmdr_fs::volume::webdav_volume_id("203.0.113.70", 8080, "test_user_1").into_unswept();
+    let old_id = cmdr_fs::volume::webdav_volume_id("203.0.113.70", 8080, "test_user_1");
 
-    let outcome = update_saved_server(webdav_target(new_url), Some(old_id)).await;
+    let outcome = update_saved_server(webdav_target(new_url), Some(old_id.to_string())).await;
 
     assert_eq!(outcome, SavedServerOutcome::Saved);
     assert!(has_webdav_credentials(new_url.to_string(), "test_user_1".to_string()).await);
@@ -438,15 +445,15 @@ async fn moving_an_s3_accounts_endpoint_takes_every_bucket_and_the_shared_secret
         .expect("the test store always accepts");
     let account = s3_id(&root);
 
-    let outcome = update_saved_s3_account(account.into_unswept(), "Home MinIO".to_string(), Some(new.clone())).await;
+    let outcome = update_saved_s3_account(account.to_string(), "Home MinIO".to_string(), Some(new.clone())).await;
 
     assert_eq!(outcome, SavedServerOutcome::Saved);
     let moved_photos = s3_place_at(new.clone(), "AKIAMOVE", Some("photos"));
     assert!(
-        s3_known_places::find(s3_id(&photos).as_str()).is_none(),
+        s3_known_places::find(&s3_id(&photos)).is_none(),
         "the old endpoint is gone"
     );
-    let stored = s3_known_places::find(s3_id(&moved_photos).as_str()).expect("the bucket lives at the new endpoint");
+    let stored = s3_known_places::find(&s3_id(&moved_photos)).expect("the bucket lives at the new endpoint");
     assert_eq!(s3_known_places::account_name(&stored), "Home MinIO");
     assert!(crate::commands::s3::has_s3_credentials(new, "AKIAMOVE".to_string()).await);
     assert!(!crate::commands::s3::has_s3_credentials(old, "AKIAMOVE".to_string()).await);
@@ -467,10 +474,10 @@ async fn moving_a_preset_accounts_endpoint_is_refused() {
     s3_known_places::remember(place.clone());
     let account = s3_id(&s3_place_at(aws("eu-west-1"), "AKIAPRESET", None));
 
-    let outcome = update_saved_s3_account(account.into_unswept(), String::new(), Some(aws("us-east-2"))).await;
+    let outcome = update_saved_s3_account(account.to_string(), String::new(), Some(aws("us-east-2"))).await;
 
     assert_eq!(outcome, SavedServerOutcome::AccountChanged);
-    assert!(s3_known_places::find(s3_id(&place).as_str()).is_some(), "nothing moved");
+    assert!(s3_known_places::find(&s3_id(&place)).is_some(), "nothing moved");
 }
 
 /// Every bucket moves with the account, so a copy on any one of them holds the
@@ -488,11 +495,8 @@ async fn moving_an_s3_account_while_a_copy_runs_on_one_of_its_buckets_is_refused
     let _copy =
         QueuedOperationFixture::park_naming_on(app_engine(), "s3-move-running", vec![s3_id(&photos)], Vec::new());
 
-    let outcome = update_saved_s3_account(account.into_unswept(), String::new(), Some(new)).await;
+    let outcome = update_saved_s3_account(account.to_string(), String::new(), Some(new)).await;
 
     assert_eq!(outcome, SavedServerOutcome::OperationRunning);
-    assert!(
-        s3_known_places::find(s3_id(&photos).as_str()).is_some(),
-        "nothing moved"
-    );
+    assert!(s3_known_places::find(&s3_id(&photos)).is_some(), "nothing moved");
 }

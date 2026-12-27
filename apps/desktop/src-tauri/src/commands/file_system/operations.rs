@@ -71,7 +71,7 @@ pub fn release_transfer_tree(operation_id: String) {
 #[tauri::command]
 #[specta::specta]
 pub async fn cancel_operation(operation_id: String) {
-    cancel_off_the_main_thread(vec![operation_id]).await;
+    cancel_off_the_main_thread(vec![OperationId::from_wire(operation_id)]).await;
 }
 
 /// Cancels several operations (keep-partials each). Backs the queue window's
@@ -79,12 +79,11 @@ pub async fn cancel_operation(operation_id: String) {
 #[tauri::command]
 #[specta::specta]
 pub async fn cancel_operations(operation_ids: Vec<String>) {
-    cancel_off_the_main_thread(operation_ids).await;
+    cancel_off_the_main_thread(operation_ids.into_iter().map(OperationId::from_wire).collect()).await;
 }
 
-async fn cancel_off_the_main_thread(operation_ids: Vec<String>) {
+async fn cancel_off_the_main_thread(operation_ids: Vec<OperationId>) {
     let Ok(engine) = operations() else { return };
-    let operation_ids: Vec<OperationId> = operation_ids.into_iter().map(OperationId::from_wire).collect();
     let cancel = tauri::async_runtime::spawn_blocking(move || engine.cancel_operations(&operation_ids));
     if let Err(e) = cancel.await {
         log::warn!("cancelling operations didn't finish: {e}");

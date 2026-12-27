@@ -17,14 +17,16 @@ fn pinned(host: &str) -> bool {
 async fn a_letter_pins_a_saved_server_and_clearing_it_keeps_the_pin() {
     let host = "192.0.2.47";
     sftp_known_servers::remember(sftp_entry(host, false));
-    let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1").into_unswept();
+    let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
 
-    set_volume_shortcut(volume_id.clone(), Some("K".to_string()))
+    set_volume_shortcut(volume_id.to_string(), Some("K".to_string()))
         .await
         .expect("the letter saves");
     assert!(pinned(host), "a lettered server stays listed while disconnected");
 
-    set_volume_shortcut(volume_id, None).await.expect("the clear saves");
+    set_volume_shortcut(volume_id.to_string(), None)
+        .await
+        .expect("the clear saves");
     assert!(pinned(host), "clearing the letter doesn't unpin");
 }
 

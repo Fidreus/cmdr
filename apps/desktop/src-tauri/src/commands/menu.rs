@@ -405,6 +405,7 @@ pub async fn show_breadcrumb_context_menu<R: Runtime>(
     eject_volume_root: Option<String>,
     offer_eject_all: bool,
 ) -> Result<(), String> {
+    let eject_volume_id = eject_volume_id.map(VolumeId::from_wire);
     let handle = window.clone();
     on_main_thread(&handle, move || {
         let app = window.app_handle();
@@ -430,7 +431,7 @@ pub async fn show_breadcrumb_context_menu<R: Runtime>(
 /// target, and the rows carry no Eject item either.
 pub(super) fn breadcrumb_rows<R: Runtime>(
     state: &MenuState<R>,
-    eject_volume_id: Option<String>,
+    eject_volume_id: Option<VolumeId>,
     eject_volume_name: Option<String>,
     eject_volume_root: Option<String>,
     offer_eject_all: bool,
@@ -438,11 +439,10 @@ pub(super) fn breadcrumb_rows<R: Runtime>(
     // Disable the eject item while a write op touches this volume or its eject is
     // still running (the picker's inline eject button is disabled the same way).
     let eject_busy = eject_volume_id.as_ref().is_some_and(|id| {
-        crate::operations_host::operations().is_ok_and(|ops| ops.busy_volume_ids().contains(&VolumeId::from_wire(id)))
-            || is_ejecting(id)
+        crate::operations_host::operations().is_ok_and(|ops| ops.busy_volume_ids().contains(id)) || is_ejecting(id)
     });
     let detach_word = eject_volume_id
-        .as_deref()
+        .as_ref()
         .map_or(DetachWord::Eject, detach_word_for_volume_id);
     let volume = eject_volume_name.as_deref().map(|name| BreadcrumbVolume {
         name,
@@ -453,11 +453,11 @@ pub(super) fn breadcrumb_rows<R: Runtime>(
     let rows = breadcrumb_menu(volume);
     let mut ctx = state.volume_row_context.lock_ignore_poison();
     if let (Some(id), Some(name)) = (eject_volume_id, eject_volume_name) {
-        ctx.volume_id = id;
+        ctx.volume_id = Some(id);
         ctx.volume_name = name;
         ctx.volume_root = eject_volume_root;
     } else {
-        ctx.volume_id.clear();
+        ctx.volume_id = None;
         ctx.volume_name.clear();
         ctx.volume_root = None;
     }
@@ -466,7 +466,7 @@ pub(super) fn breadcrumb_rows<R: Runtime>(
 
 /// Whether `volume_id`'s eject is still running, so a native Eject item renders disabled
 /// the way it does for a busy volume. A second pick would only join that eject anyway.
-fn is_ejecting(volume_id: &str) -> bool {
+fn is_ejecting(volume_id: &VolumeId) -> bool {
     cmdr_drives::eject::ejecting_volume_ids()
         .iter()
         .any(|id| id == volume_id)

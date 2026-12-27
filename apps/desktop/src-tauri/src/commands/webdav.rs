@@ -12,6 +12,7 @@
 //! trusted", and recovering any of those from a message breaks the first time
 //! the copy is edited.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use cmdr_network::keychain::{self, KeychainError};
@@ -216,6 +217,7 @@ pub fn get_known_webdav_servers() -> Vec<KnownWebdavServer> {
 #[tauri::command]
 #[specta::specta]
 pub async fn get_webdav_unattended_reconnect(volume_id: String) -> Option<WebdavUnattendedReconnect> {
+    let volume_id = VolumeId::from_wire(volume_id);
     webdav_volume_wiring::unattended_reconnect(crate::network_host::network().live.registry, &volume_id)
         .await
         .map(WebdavUnattendedReconnect::from)

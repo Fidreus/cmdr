@@ -3,6 +3,7 @@
 //! One module for every OS. Everything genuinely per-platform lives a layer down in the
 //! `volumes` seam; what's left up here is the same everywhere.
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use tokio::time::Duration;
 
@@ -24,7 +25,7 @@ pub struct VolumeList {
     pub data: Vec<VolumeInfo>,
     pub timed_out: bool,
     /// The location picker's letters by row id (`favorites/letters.rs`).
-    pub shortcuts: std::collections::BTreeMap<String, String>,
+    pub shortcuts: std::collections::BTreeMap<VolumeId, String>,
 }
 
 /// Lists all mounted volumes, including connected MTP devices, each enriched
@@ -81,6 +82,7 @@ pub async fn get_volume_space(path: String) -> TimedOut<Option<SpaceInfo>> {
 #[tauri::command]
 #[specta::specta]
 pub async fn live_volume_path(volume_id: String, path: String) -> crate::location::last_roots::RestoredTabPath {
+    let volume_id = VolumeId::from_wire(volume_id);
     use crate::location::last_roots::{RestoredTabPath, restored_tab_path};
     cmdr_fs::deadline::blocking_with_timeout(RESTORED_TAB_TIMEOUT, RestoredTabPath::NotReady, move || {
         restored_tab_path(crate::volume_registry::get_volume_manager(), &volume_id, &path)

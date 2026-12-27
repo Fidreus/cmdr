@@ -16,6 +16,7 @@
 //! An admitted check's [`RunningCheck`] moves INTO the detached work and lives as long as the
 //! blocking thread does, so the slot frees only when the kernel finally answers.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -54,7 +55,7 @@ pub(super) static DESTINATION_CHECK_GATE: CheckGate = CheckGate::new(&DESTINATIO
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum CheckKey {
     /// Whether the folder is there, asked of the volume it's on.
-    Exists { volume_id: String, destination: String },
+    Exists { volume_id: VolumeId, destination: String },
     /// Where a write into it really lands (the link walk).
     Landing { destination: String },
 }
@@ -146,7 +147,7 @@ pub(super) async fn destination_state(group: &ProposalGroup) -> DestinationState
     let Some(volume) = crate::volume_registry::get_volume_manager().get(volume_id) else {
         // A `saved` share or server row is published only while its volume ISN'T registered, so
         // this is the branch every such destination lands in. Asking never dials.
-        return match crate::unregistered_volumes::why_unregistered(volume_id.as_str()).await {
+        return match crate::unregistered_volumes::why_unregistered(volume_id).await {
             crate::unregistered_volumes::Unregistered::NotConnected => {
                 log::debug!(
                     target: "agent::suggested_ops",
@@ -168,7 +169,7 @@ pub(super) async fn destination_state(group: &ProposalGroup) -> DestinationState
     // Already the app path the store typed (`typed_place`), its `..`s answered by the MCP
     // path door when the proposal was made, so it goes to the volume as is.
     let key = CheckKey::Exists {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         destination: destination.wire().into_owned(),
     };
     let running = match DESTINATION_CHECK_GATE.admit(key) {

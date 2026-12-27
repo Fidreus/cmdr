@@ -14,7 +14,7 @@ mod virtual_offer;
 
 /// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
 fn _signatures() {
-    type StartDrag = fn(tauri::AppHandle, Vec<String>, String, Option<String>) -> Result<(), String>;
+    type StartDrag = fn(tauri::AppHandle, Vec<String>, String, Option<VolumeId>) -> Result<(), String>;
 
     let _: StartDrag = start_drag;
     let _: fn(String) = prepare_self_drag_overlay;
@@ -25,6 +25,7 @@ fn _signatures() {
 
 /// Starts a native drag of `paths` with `icon_path` as its image; `source_volume_id` decides
 /// whether the session hands out file URLs or promises the bytes.
+use cmdr_fs::volume::VolumeId;
 pub(super) use imp::start_drag;
 
 /// Marks a drag of ours as active, with the rich image to show outside the window.

@@ -23,6 +23,7 @@
 //! The cores under these commands (listing, saving, editing, dialing) live in
 //! `saved_servers/` (`saved_servers/CLAUDE.md`), where Ask Cmdr reaches them too.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_network::nfs_volume_wiring;
 use cmdr_network::one_shot_credentials::SecretOffer;
 use cmdr_network::s3_volume_wiring;
@@ -71,7 +72,10 @@ pub fn list_saved_servers() -> Vec<SavedServer> {
 #[tauri::command]
 #[specta::specta]
 pub fn place_landing(volume_id: String) -> Option<String> {
-    server_places::landing_of(crate::network_host::network().live.registry, &volume_id)
+    server_places::landing_of(
+        crate::network_host::network().live.registry,
+        &VolumeId::from_wire(volume_id),
+    )
 }
 
 /// The id of the saved server whose Servers row opens the share list at `path`, or `None`:
@@ -130,6 +134,7 @@ pub async fn connect_saved_place(
     username: Option<String>,
     ssh: Option<SignInWith>,
 ) -> Result<ServerConnectOutcome, SavedPlaceRefusal> {
+    let volume_id = VolumeId::from_wire(volume_id);
     crate::saved_servers::sign_in_to_saved_place(&volume_id, &attempt_id, secret, username, ssh).await
 }
 
@@ -143,7 +148,7 @@ pub async fn connect_saved_place(
 pub async fn saved_nfs_place_for_mount(
     mounted_from: cmdr_fs::volume::friendly_error::NfsMountSource,
 ) -> Option<String> {
-    nfs_known_places::saved_place_for_mount(&mounted_from).map(|place| place.volume_id().into_unswept())
+    nfs_known_places::saved_place_for_mount(&mounted_from).map(|place| place.volume_id().to_string())
 }
 
 /// Dials a server the user just typed, in add mode.
@@ -269,7 +274,7 @@ pub fn cancel_server_connect(attempt_id: String) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub async fn disconnect_place(volume_id: String) -> bool {
-    server_places::disconnect_place_inner(&crate::network_host::network().live, &volume_id).await
+    server_places::disconnect_place_inner(&crate::network_host::network().live, &VolumeId::from_wire(volume_id)).await
 }
 
 // ============================================================================
@@ -284,11 +289,11 @@ pub async fn disconnect_place(volume_id: String) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn set_place_pinned(volume_id: String, pinned: bool) -> bool {
-    set_place_pinned_inner(&volume_id, pinned)
+    set_place_pinned_inner(&VolumeId::from_wire(volume_id), pinned)
 }
 
 /// The body of [`set_place_pinned`], so a cell can call it without a `String`.
-fn set_place_pinned_inner(volume_id: &str, pinned: bool) -> bool {
+fn set_place_pinned_inner(volume_id: &VolumeId, pinned: bool) -> bool {
     let moved = set_pinned(volume_id, pinned);
     if moved {
         crate::volume_broadcast::emit_volumes_changed();
@@ -312,11 +317,11 @@ fn set_place_pinned_inner(volume_id: &str, pinned: bool) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn set_place_auto_reconnect(volume_id: String, auto_reconnect: bool) -> bool {
-    set_place_auto_reconnect_inner(&volume_id, auto_reconnect)
+    set_place_auto_reconnect_inner(&VolumeId::from_wire(volume_id), auto_reconnect)
 }
 
 /// The body of [`set_place_auto_reconnect`], so a cell can call it without a `String`.
-fn set_place_auto_reconnect_inner(volume_id: &str, on: bool) -> bool {
+fn set_place_auto_reconnect_inner(volume_id: &VolumeId, on: bool) -> bool {
     let Some(saved) = saved_by_id(volume_id) else {
         return false;
     };
@@ -370,6 +375,7 @@ fn set_place_auto_reconnect_inner(volume_id: &str, on: bool) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub async fn forget_server(id: String) -> bool {
+    let id = VolumeId::from_wire(id);
     let network = crate::network_host::network();
     let Some(saved) = saved_by_id(&id) else {
         return false;
@@ -381,7 +387,7 @@ pub async fn forget_server(id: String) -> bool {
         SavedEntry::S3(_) => s3_known_places::forget(&id),
         SavedEntry::Nfs(_) => nfs_known_places::forget(&id),
         SavedEntry::Smb(row) => {
-            cmdr_network::smb_share_back::let_go_of(&id);
+            cmdr_network::smb_share_back::let_go_of(id.as_str());
             // ❗ The row and its pin, and nothing else: a mounted share stays
             // mounted, so there's no pane to send home and no session to drop.
             let forgotten = known_shares::forget_rows(std::slice::from_ref(&row)) > 0;
@@ -429,7 +435,7 @@ pub async fn has_server_secret(id: String) -> bool {
 
 /// [`has_server_secret`] over the manual SMB entries `manual`, so a test needs no app.
 pub(crate) async fn has_server_secret_among(id: &str, manual: Vec<manual_servers::ManualServerEntry>) -> bool {
-    let Some(saved) = saved_by_id(id) else {
+    let Some(saved) = saved_by_id(&VolumeId::from_wire(id)) else {
         // An SMB host's listing id names no place, but its shares' passwords.
         return smb_secret(id, manual, has_smb_entries).await;
     };
@@ -457,7 +463,7 @@ pub async fn forget_server_secret(id: String) -> bool {
 
 /// [`forget_server_secret`] over the manual SMB entries `manual`, so a test needs no app.
 pub(crate) async fn forget_server_secret_among(id: &str, manual: Vec<manual_servers::ManualServerEntry>) -> bool {
-    let Some(saved) = saved_by_id(id) else {
+    let Some(saved) = saved_by_id(&VolumeId::from_wire(id)) else {
         // An SMB host's listing id: every password of the host and its shares.
         return smb_secret(id, manual, forget_smb_entries).await;
     };
@@ -543,7 +549,7 @@ fn forget_smb_entries(names: &[String], shares: &[String]) -> bool {
 #[specta::specta]
 pub async fn update_saved_server(server: ServerTarget, editing: Option<String>) -> SavedServerOutcome {
     let outcome = match editing {
-        Some(id) => save_edit(&id, server).await,
+        Some(id) => save_edit(&VolumeId::from_wire(id), server).await,
         None => save_target(server).await,
     };
     if outcome == SavedServerOutcome::Saved {
@@ -563,7 +569,7 @@ pub async fn update_saved_server(server: ServerTarget, editing: Option<String>) 
 #[tauri::command]
 #[specta::specta]
 pub fn saved_server_id(server: ServerTarget) -> Option<String> {
-    cmdr_saved_servers::place_id(server).map(cmdr_fs::volume::VolumeId::into_unswept)
+    cmdr_saved_servers::place_id(server).map(|id| id.to_string())
 }
 
 /// Names the saved S3 account the listing calls `id`, and moves it to `endpoint`
@@ -603,7 +609,7 @@ pub async fn update_saved_s3_account(
 #[tauri::command]
 #[specta::specta]
 pub async fn save_s3_account_root(account_id: String) -> bool {
-    match s3_known_places::save_account_root(&account_id) {
+    match s3_known_places::save_account_root(&VolumeId::from_wire(account_id)) {
         s3_known_places::RootSave::Saved => {
             crate::volume_broadcast::emit_volumes_changed();
             true
@@ -732,14 +738,9 @@ pub fn forget_saved_smb_host(id: String) -> bool {
     if forgotten {
         // The host's and every saved share's picker letters go with them
         // (`favorites/DETAILS.md` § Picker letters).
-        let gone: Vec<String> = std::iter::once(id.clone())
-            .chain(
-                group
-                    .rows
-                    .iter()
-                    .filter(|row| row.is_share())
-                    .map(|row| known_shares::place_id(row).into_unswept()),
-            )
+        let shares = group.rows.iter().filter(|row| row.is_share());
+        let gone: Vec<VolumeId> = std::iter::once(VolumeId::from_wire(id.as_str()))
+            .chain(shares.map(known_shares::place_id))
             .collect();
         crate::favorites::store::forget_volume_letters(&gone);
         // And the folders the panes remembered on its places (`server-forget-follow.ts`).

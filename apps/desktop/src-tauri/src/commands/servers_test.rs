@@ -157,21 +157,24 @@ fn pinning_a_place_round_trips_and_republishes_the_volume_list() {
     };
 
     let before = crate::volume_broadcast::volumes_changed_requests();
-    assert!(set_place_pinned_inner(volume_id.as_str(), false));
+    assert!(set_place_pinned_inner(&volume_id, false));
     assert!(!pinned_now(), "the unpin reached the store");
     assert!(
         crate::volume_broadcast::volumes_changed_requests() > before,
         "❗ the switcher only learns a row left it from a `volumes-changed`"
     );
 
-    assert!(set_place_pinned_inner(volume_id.as_str(), true));
+    assert!(set_place_pinned_inner(&volume_id, true));
     assert!(pinned_now(), "and back");
 }
 
 /// An id nothing saved answers no, rather than pretending.
 #[test]
 fn pinning_an_unknown_place_is_a_plain_no() {
-    assert!(!set_place_pinned_inner("sftp-nothing-was-ever-saved-here", true));
+    assert!(!set_place_pinned_inner(
+        &test_volume_id("sftp-nothing-was-ever-saved-here"),
+        true
+    ));
 }
 
 // ── Reconnect automatically ──────────────────────────────────────────
@@ -190,7 +193,7 @@ fn switching_reconnect_automatically_on_an_sftp_place_round_trips_through_the_li
     assert_eq!(listed().auto_reconnect, Some(true));
 
     let before = crate::volume_broadcast::volumes_changed_requests();
-    assert!(set_place_auto_reconnect_inner(volume_id.as_str(), false));
+    assert!(set_place_auto_reconnect_inner(&volume_id, false));
     assert_eq!(listed().auto_reconnect, Some(false), "the switch reached the store");
     assert!(!listed().pinned, "and left the pin where it was");
     assert!(
@@ -198,7 +201,7 @@ fn switching_reconnect_automatically_on_an_sftp_place_round_trips_through_the_li
         "❗ the Servers list re-lists on `volumes-changed`, so an open one repaints"
     );
 
-    assert!(set_place_auto_reconnect_inner(volume_id.as_str(), true));
+    assert!(set_place_auto_reconnect_inner(&volume_id, true));
     assert_eq!(listed().auto_reconnect, Some(true), "and back");
 }
 
@@ -211,7 +214,7 @@ fn switching_reconnect_automatically_on_a_webdav_place_round_trips_through_the_l
     let volume_id = cmdr_fs::volume::webdav_volume_id(host, 8080, "test_user_1");
     let listed = || find(&saved_servers_of(Vec::new()), &format!("{host} over dav")).clone();
 
-    assert!(set_place_auto_reconnect_inner(volume_id.as_str(), false));
+    assert!(set_place_auto_reconnect_inner(&volume_id, false));
     assert_eq!(listed().auto_reconnect, Some(false));
     assert!(listed().pinned, "the pin stays put");
 }
@@ -220,7 +223,7 @@ fn switching_reconnect_automatically_on_a_webdav_place_round_trips_through_the_l
 #[test]
 fn switching_reconnect_automatically_on_an_unknown_place_is_a_plain_no() {
     assert!(!set_place_auto_reconnect_inner(
-        "sftp-nothing-was-ever-saved-here",
+        &test_volume_id("sftp-nothing-was-ever-saved-here"),
         false
     ));
 }
@@ -317,7 +320,7 @@ async fn forgetting_a_server_frees_its_picker_letter() {
     let host = "192.0.2.75";
     sftp_known_servers::remember(sftp_entry(host, true));
     let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
-    crate::favorites::store::set_volume_shortcut(volume_id.as_str(), Some("Q"));
+    crate::favorites::store::set_volume_shortcut(&volume_id, Some("Q"));
     assert_eq!(
         crate::favorites::store::row_shortcuts()
             .get(volume_id.as_str())
@@ -406,7 +409,7 @@ async fn disconnecting_a_place_that_has_no_session_announces_nothing() {
 
     let before = crate::volume_broadcast::last_volume_gone();
     assert!(
-        !disconnect_place(volume_id.into_unswept()).await,
+        !disconnect_place(volume_id.to_string()).await,
         "a saved-but-not-connected place has no session to drop"
     );
     assert_eq!(
@@ -609,7 +612,12 @@ async fn an_unsaved_id_has_no_remembered_secret() {
 async fn an_smb_shares_own_entry_is_remembered_and_forgotten_with_the_servers() {
     let _secrets = crate::test_support::isolate_secrets();
     let server = "192.0.2.75";
-    let row = share_row(server, "Ledger", Some("test_user_2"), Some("smb-ledger-530"));
+    let row = share_row(
+        server,
+        "Ledger",
+        Some("test_user_2"),
+        Some(&test_volume_id("smb-ledger-530")),
+    );
     known_shares::remember_share(row.clone());
     cmdr_network::keychain::save_credentials(
         crate::secrets::store(),
@@ -639,7 +647,7 @@ async fn an_smb_shares_own_entry_is_remembered_and_forgotten_with_the_servers() 
 fn signed_in_manual_server(
     address: &str,
     ip: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) -> (
     manual_servers::ManualServerEntry,
     known_shares::KnownNetworkShare,
@@ -714,7 +722,11 @@ fn assert_all_forgotten(keys: &[(String, Option<String>)], legacy_host: &str) {
 #[tokio::test]
 async fn forgetting_a_shares_password_takes_what_every_sign_in_filed() {
     let _secrets = crate::test_support::isolate_secrets();
-    let (entry, row, keys) = signed_in_manual_server("home-nas-915a.local.", "192.0.2.111", "smb-915-a-private");
+    let (entry, row, keys) = signed_in_manual_server(
+        "home-nas-915a.local.",
+        "192.0.2.111",
+        &test_volume_id("smb-915-a-private"),
+    );
     let manual = vec![entry];
 
     assert!(has_server_secret_among("smb-915-a-private", manual.clone()).await);
@@ -731,7 +743,11 @@ async fn forgetting_a_shares_password_takes_what_every_sign_in_filed() {
 #[tokio::test]
 async fn forgetting_a_hosts_password_by_its_listing_id_takes_every_entry() {
     let _secrets = crate::test_support::isolate_secrets();
-    let (entry, row, keys) = signed_in_manual_server("home-nas-915b.local.", "192.0.2.112", "smb-915-b-private");
+    let (entry, row, keys) = signed_in_manual_server(
+        "home-nas-915b.local.",
+        "192.0.2.112",
+        &test_volume_id("smb-915-b-private"),
+    );
     let host_id = entry.id.clone();
     let manual = vec![entry];
 

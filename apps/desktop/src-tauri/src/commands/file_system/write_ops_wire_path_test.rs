@@ -7,6 +7,7 @@ use super::*;
 use crate::commands::file_system::volume_copy::move_between_volumes_on;
 use crate::test_support::TestDir;
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_local::LocalVolume;
 use cmdr_operations::testing::CollectorEventSink;
 
@@ -112,9 +113,9 @@ async fn a_move_with_a_dot_dot_source_is_refused() {
     let refused = move_between_volumes_on(
         operations(),
         Arc::new(CollectorEventSink::new()),
-        "root".into(),
+        root_volume_id(),
         vec![wire(&dir, "x/link/../y")],
-        "root".into(),
+        root_volume_id(),
         wire(&dir, "dst"),
         None,
         Initiator::User,
@@ -155,9 +156,9 @@ async fn a_move_into_a_dot_dot_destination_lands_beside_the_link_target() {
     move_between_volumes_on(
         operations(),
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "root".into(),
+        root_volume_id(),
         vec![wire(&dir, "x/y")],
-        "root".into(),
+        root_volume_id(),
         wire(&dir, "x/link/../dst"),
         None,
         Initiator::User,
@@ -181,9 +182,9 @@ async fn a_same_root_move_lands_in_its_destination_as_before() {
     move_between_volumes_on(
         operations(),
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "root".into(),
+        root_volume_id(),
         vec![wire(&dir, "x/y")],
-        "root".into(),
+        root_volume_id(),
         wire(&dir, "dst/"),
         None,
         Initiator::User,
@@ -205,9 +206,9 @@ async fn a_move_of_a_scheme_path_from_the_boot_volume_is_refused() {
     let refused = move_between_volumes_on(
         operations(),
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "root".into(),
+        root_volume_id(),
         vec!["smb://testnas.local/share/a.txt".to_string()],
-        "root".into(),
+        root_volume_id(),
         wire(&dir, "dst"),
         None,
         Initiator::User,

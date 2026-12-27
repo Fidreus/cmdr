@@ -3,6 +3,7 @@
 //! its self-drag state would outlive the drag and a later drop from Explorer would move the old
 //! selection.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -60,7 +61,10 @@ pub(super) enum DragItems {
     Files(Vec<PathBuf>),
     /// Items with no file behind them (a phone, a server Cmdr reaches itself, inside an archive),
     /// read off `volume_id` when a target takes them.
-    Virtual { items: Vec<AppPathBuf>, volume_id: String },
+    Virtual {
+        items: Vec<AppPathBuf>,
+        volume_id: VolumeId,
+    },
 }
 
 /// A drag's data, built off the UI thread.
@@ -127,7 +131,7 @@ fn build_payload(app: &AppHandle, items: DragItems, generation: u64) -> Result<P
 
 /// Finds the volume serving a dragged path on `volume_id`, the routes inside a local archive or
 /// a repo's history included (as macOS's `fulfillment::RegistryResolver` does).
-fn registry_resolver(volume_id: String) -> std::sync::Arc<virtual_files::ResolveFn> {
+fn registry_resolver(volume_id: VolumeId) -> std::sync::Arc<virtual_files::ResolveFn> {
     std::sync::Arc::new(move |path: &AppPath| {
         let manager = crate::volume_registry::get_volume_manager();
         manager

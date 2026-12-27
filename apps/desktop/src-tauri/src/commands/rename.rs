@@ -21,7 +21,7 @@ use crate::operations_host::{operations, refuse_instant_not_installed, wire};
 use crate::s3_costs;
 use crate::settled::broadcast_settled;
 use cmdr_fs::deadline::timeout_detached_typed;
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{VolumeId, root_volume_id_ref};
 use cmdr_operations::{
     MUTATION_REPLY_DEADLINE, MayBeDeletedItems, MutationError, MutationReply, MutationSettled, RenameValidityResult,
     reply_within, trash_dir_for_path,
@@ -119,11 +119,11 @@ pub async fn is_in_trash_folder(path: String) -> bool {
 #[specta::specta]
 pub async fn check_rename_permission(path: String, volume_id: Option<String>) -> Result<(), MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
-    let volume_id_str = volume_id.map_or_else(|| crate::volumes::local_volume_id_for_path(&path), VolumeId::from_wire);
+    let volume_id = volume_id.map_or_else(|| crate::volumes::local_volume_id_for_path(&path), VolumeId::from_wire);
 
     // Non-local volume paths are volume-relative; never tilde-expand them. Read at the edge
     // as every engine start's source is: a `..` refuses, the rest goes on typed.
-    let path_buf = if volume_id_str.as_str() == "root" {
+    let path_buf = if volume_id == *root_volume_id_ref() {
         crate::commands::wire_path::start_path(&expand_tilde(&path))?
     } else {
         crate::commands::wire_path::start_path(&path)?
@@ -133,7 +133,7 @@ pub async fn check_rename_permission(path: String, volume_id: Option<String>) ->
         Duration::from_secs(2),
         || MutationError::TimedOut,
         |detail| MutationError::Unexpected { detail: detail.into() },
-        engine.check_rename_permission_for_volume(path_buf, volume_id_str),
+        engine.check_rename_permission_for_volume(path_buf, volume_id),
     )
     .await
 }
@@ -151,6 +151,7 @@ pub async fn check_rename_validity(
     new_name: String,
     volume_id: Option<String>,
 ) -> Result<RenameValidityResult, MutationError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     // Where the S3 price table is cached: a rename that copies is priced.
     let data_dir = crate::config::resolved_app_data_dir(&app).ok();
     check_rename_validity_with(dir, old_name, new_name, volume_id, data_dir).await
@@ -161,7 +162,7 @@ async fn check_rename_validity_with(
     dir: String,
     old_name: String,
     new_name: String,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     data_dir: Option<PathBuf>,
 ) -> Result<RenameValidityResult, MutationError> {
     // Before `install` nothing can be renamed, so the name is refused, with no
@@ -178,27 +179,23 @@ async fn check_rename_validity_with(
     };
     // Read at the edge as an app path, like every start's: a `..` refuses.
     let expanded_dir = crate::commands::wire_path::start_path(&expand_tilde(&dir))?;
-    let volume_id_str = volume_id.map_or_else(|| crate::volumes::local_volume_id_for_path(&dir), VolumeId::from_wire);
+    let volume_id = volume_id.unwrap_or_else(|| crate::volumes::local_volume_id_for_path(&dir));
 
     // Detached: conflict detection on a non-local volume LISTS the directory, so
     // on MTP a bare timeout would drop a listing mid-`GetObjectInfo`. A live
     // session gets the longer session budget: a busy NAS holds a single stat for
     // seconds, and the read tier turned that into a failed rename.
     timeout_detached_typed(
-        io_budget_for_volume(volume_id_str.as_str(), Duration::from_secs(2)),
+        io_budget_for_volume(&volume_id, Duration::from_secs(2)),
         || MutationError::TimedOut,
         |detail| MutationError::Unexpected { detail: detail.into() },
         async move {
             // Priced inside the budget, as before: the estimate reads the cached price table.
             let check = engine
-                .check_rename_validity_impl(expanded_dir, old_name, new_name, volume_id_str.clone())
+                .check_rename_validity_impl(expanded_dir, old_name, new_name, volume_id.clone())
                 .await;
             Ok(check.priced(|facts| {
-                !s3_costs::rounds_to_zero(&s3_costs::estimate_rename(
-                    volume_id_str.as_str(),
-                    facts,
-                    data_dir.as_deref(),
-                ))
+                !s3_costs::rounds_to_zero(&s3_costs::estimate_rename(&volume_id, facts, data_dir.as_deref()))
             }))
         },
     )
@@ -227,6 +224,7 @@ pub async fn rename_file(
     volume_id: Option<String>,
     initiator: cmdr_operation_log::types::Initiator,
 ) -> Result<MutationReply, MutationError> {
+    let volume_id = volume_id.map(VolumeId::from_wire);
     rename_file_replying(
         from,
         edited_name,
@@ -243,15 +241,15 @@ pub(crate) async fn rename_file_replying(
     from: String,
     edited_name: String,
     force: bool,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     initiator: cmdr_operation_log::types::Initiator,
     on_settled: impl FnOnce(MutationSettled) + Send + 'static,
 ) -> Result<MutationReply, MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
-    let volume_id_str = volume_id.map_or_else(|| crate::volumes::local_volume_id_for_path(&from), VolumeId::from_wire);
+    let volume_id = volume_id.unwrap_or_else(|| crate::volumes::local_volume_id_for_path(&from));
 
     // Non-local volume paths are volume-relative; never tilde-expand them.
-    let from = if volume_id_str.as_str() != "root" {
+    let from = if volume_id != *root_volume_id_ref() {
         from
     } else {
         expand_tilde(&from)
@@ -269,7 +267,7 @@ pub(crate) async fn rename_file_replying(
     reply_within(
         MUTATION_REPLY_DEADLINE,
         Some(operation_id.clone()),
-        engine.rename_managed_as(operation_id, from_path, to_path, force, volume_id_str, initiator),
+        engine.rename_managed_as(operation_id, from_path, to_path, force, volume_id, initiator),
         on_settled,
     )
     .await
@@ -280,6 +278,7 @@ mod tests {
     use super::*;
     use crate::test_support::TestDir;
     use cmdr_fs::app_path;
+    use cmdr_fs::testing::test_volume_id;
     use std::fs;
 
     /// On the system drive: a path with `volume_id = None` reads as the boot volume (`root`)
@@ -334,9 +333,9 @@ mod tests {
         use crate::volume_registry::get_volume_manager;
         use std::sync::Arc;
 
-        let volume_id = "sftp-preflight-skip-test";
+        let volume_id = "sftp-preflight-skip-test".to_string();
         get_volume_manager().register_if_absent(
-            &cmdr_fs::testing::test_volume_id(volume_id),
+            &test_volume_id(&volume_id),
             Arc::new(CapabilityStub {
                 supports_local_fs_access: false,
                 paths_are_os_visible: false,
@@ -345,7 +344,7 @@ mod tests {
 
         let result = check_rename_permission(
             "sftp://test_user_1@testnas.local:22/srv/data/nothing-here.xml".to_string(),
-            Some(volume_id.to_string()),
+            Some(volume_id.clone()),
         )
         .await;
 
@@ -433,7 +432,7 @@ mod tests {
     /// A slow-volume fixture holding `/docs/old.txt` and `/docs/taken.txt`,
     /// registered under `volume_id`, whose every read takes `delay`.
     async fn register_slow_volume(
-        volume_id: &str,
+        volume_id: &VolumeId,
         state: Option<crate::file_system::volume::ConnectionState>,
         delay: Duration,
     ) {
@@ -450,10 +449,7 @@ mod tests {
         inner.create_directory(app_path!("/docs")).await.unwrap();
         inner.create_file(app_path!("/docs/old.txt"), b"old").await.unwrap();
         inner.create_file(app_path!("/docs/taken.txt"), b"taken").await.unwrap();
-        get_volume_manager().register_if_absent(
-            &cmdr_fs::testing::test_volume_id(volume_id),
-            Arc::new(SlowVolume::new(inner, delay)),
-        );
+        get_volume_manager().register_if_absent(volume_id, Arc::new(SlowVolume::new(inner, delay)));
     }
 
     /// A busy NAS holds a single `stat` for seconds while its session stays
@@ -462,14 +458,14 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_slow_answer_from_a_live_session_still_finds_the_conflict() {
         use crate::file_system::volume::ConnectionState;
-        let volume_id = "smb-slow-validity-live-test";
+        let volume_id = &test_volume_id("smb-slow-validity-live-test");
         register_slow_volume(volume_id, Some(ConnectionState::Direct), Duration::from_secs(3)).await;
 
         let result = check_rename_validity_with(
             "/docs".to_string(),
             "old.txt".to_string(),
             "taken.txt".to_string(),
-            Some(volume_id.to_string()),
+            Some(volume_id.clone()),
             None,
         )
         .await;
@@ -490,19 +486,19 @@ mod tests {
 
         use std::sync::Arc;
 
-        let volume_id = "smb-slow-rename-live-test";
+        let volume_id = &test_volume_id("smb-slow-rename-live-test");
         let inner = InMemoryVolume::new("Slow NAS").with_connection_state(ConnectionState::Direct);
         inner.create_directory(app_path!("/docs")).await.unwrap();
         inner.create_file(app_path!("/docs/old.txt"), b"old").await.unwrap();
         let volume = Arc::new(SlowVolume::renaming_slowly(inner, Duration::from_secs(6)));
-        get_volume_manager().register_if_absent(&cmdr_fs::testing::test_volume_id(volume_id), volume.clone());
+        get_volume_manager().register_if_absent(volume_id, volume.clone());
 
         let (tx, rx) = tokio::sync::oneshot::channel();
         let reply = rename_file_replying(
             "/docs/old.txt".to_string(),
             "new.txt".to_string(),
             false,
-            Some(volume_id.to_string()),
+            Some(volume_id.clone()),
             cmdr_operation_log::types::Initiator::User,
             move |settled| {
                 let _ = tx.send(settled);
@@ -524,14 +520,14 @@ mod tests {
     /// tell a slow answer from one that's never coming.
     #[tokio::test(start_paused = true)]
     async fn a_slow_answer_without_a_session_still_times_out_on_the_read_tier() {
-        let volume_id = "mtp-slow-validity-test";
+        let volume_id = &test_volume_id("mtp-slow-validity-test");
         register_slow_volume(volume_id, None, Duration::from_secs(3)).await;
 
         let result = check_rename_validity_with(
             "/docs".to_string(),
             "old.txt".to_string(),
             "taken.txt".to_string(),
-            Some(volume_id.to_string()),
+            Some(volume_id.clone()),
             None,
         )
         .await;
