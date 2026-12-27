@@ -20,7 +20,7 @@ use tokio_util::sync::CancellationToken;
 use super::carried::carried_cautions;
 use super::gate::check_leaving_sources;
 use super::intent::{ReversibilityView, plan as plan_intent};
-use super::place::{PlacedMiss, app_path, leaf_of};
+use super::place::{PlacedMiss, app_path, leaf_of, volume_id_of};
 use super::transfer::{
     MAX_SOURCES, Planned, Seams, answers_for, fingerprint, held_to_the_yes, intent_to_run, place_the_sources, seams_for,
 };
@@ -68,7 +68,7 @@ pub(crate) async fn plan(
     let Seams { engine, gate, facts } = seams_for(host, &request.paths, MAX_SOURCES).await?;
     let (volume_id, sources, source_paths) = match place_the_sources(
         &facts,
-        request.volume_id.as_ref(),
+        volume_id_of(request.volume_id.clone()).as_ref(),
         request.paths.iter().map(|path| path.0.as_str()),
     )? {
         Ok(placed) => placed,

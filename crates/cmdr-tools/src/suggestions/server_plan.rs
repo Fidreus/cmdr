@@ -328,8 +328,8 @@ pub(super) fn plan_server(params: &Value, known: Known<'_>) -> Result<PlannedSer
     check_shape(&ask, protocol, ssh)?;
     check_values(&ask)?;
 
-    let (draft, edit, own_row) = match &ask.editing {
-        Some(editing) => plan_edit(&ask, protocol, editing, saved)?,
+    let (draft, edit, own_row) = match ask.editing.as_deref().map(VolumeId::from_wire) {
+        Some(editing) => plan_edit(&ask, protocol, &editing, saved)?,
         None => plan_add(&ask, protocol, saved, ssh)?,
     };
     // An SSH name is saved as the name too, so it meets the same rule.
@@ -612,14 +612,12 @@ fn hides_itself(ch: char) -> bool {
 fn plan_edit(
     ask: &Ask,
     protocol: DraftProtocol,
-    editing: &str,
+    editing: &VolumeId,
     saved: &SavedServers,
 ) -> Result<(ServerDraft, Option<ServerEdit>, Option<String>), ServerProblem> {
-    let (row, place) = saved
-        .place(&VolumeId::from_wire(editing))
-        .ok_or_else(|| ServerProblem::UnknownServer {
-            id: editing.to_string(),
-        })?;
+    let (row, place) = saved.place(editing).ok_or_else(|| ServerProblem::UnknownServer {
+        id: editing.to_string(),
+    })?;
     if row.protocol != protocol {
         return Err(ServerProblem::AddressChange { field: "protocol" });
     }
@@ -643,7 +641,7 @@ fn plan_edit(
     }
     check_start_folder(&draft)?;
     let edit = ServerEdit {
-        editing: editing.to_string(),
+        editing: editing.clone(),
         previous,
     };
     Ok((draft, Some(edit), Some(row.id.clone())))

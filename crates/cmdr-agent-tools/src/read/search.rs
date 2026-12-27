@@ -459,7 +459,7 @@ async fn run_live(
     host: &Host,
     seam: &Arc<dyn LiveSearch>,
     query: SearchQuery,
-    on_index: Option<String>,
+    on_index: Option<VolumeId>,
     budget: Duration,
     ground: Option<Arc<dyn GrantedGround>>,
 ) -> Result<Searched, Failure<SearchRefusal>> {
@@ -481,14 +481,14 @@ async fn run_live(
             let missed_on = |volume_id: &VolumeId| standing(volume_id)?.missed_on(asked.as_deref());
             // Before the run too: a rescan that ends during it doesn't vouch for the rows it had read.
             let before = seam
-                .volume_of(&query, on_index.as_deref())
-                .and_then(|volume_id| missed_on(&VolumeId::from_wire(&volume_id)));
+                .volume_of(&query, on_index.as_ref())
+                .and_then(|volume_id| missed_on(&volume_id));
             let (answer, not_indexed) = match ground.clone() {
                 Some(ground) => {
-                    let (answer, folders) = seam.run_within(query, on_index.as_deref(), budget, ground)?;
+                    let (answer, folders) = seam.run_within(query, on_index.as_ref(), budget, ground)?;
                     (answer, Some(folders))
                 }
-                None => (seam.run(query, on_index.as_deref(), budget)?, None),
+                None => (seam.run(query, on_index.as_ref(), budget)?, None),
             };
             let missed = if walked_whole(&answer) {
                 None

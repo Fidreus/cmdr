@@ -180,15 +180,15 @@ pub(crate) async fn execute_connect_volume<R: Runtime>(
     };
     let volume_id = asked_volume(params)?;
     let views = GrantedViews::open(app, ctx, scope).await?;
-    if !views.lists_volume(&VolumeId::from_wire(volume_id), None) {
-        return Err(outside_grant("/volumeId", volume_id));
+    if !views.lists_volume(&volume_id, None) {
+        return Err(outside_grant("/volumeId", volume_id.as_str()));
     }
     let given = Given {
         ports: AppPorts,
-        lists: &|id, root| views.lists_volume(&VolumeId::from_wire(id), root),
-        holds: &|id, place| scope.holds_on(&VolumeId::from_wire(id), place),
+        lists: &|id, root| views.lists_volume(id, root),
+        holds: &|id, place| scope.holds_on(id, place),
     };
-    answer(run(&given, &VolumeId::from_wire(volume_id), &ctx.cancel).await)
+    answer(run(&given, &volume_id, &ctx.cancel).await)
 }
 
 /// `connect_volume` under the turn's Stop.
@@ -197,13 +197,14 @@ pub(crate) async fn execute_connect_volume_cancellable<R: Runtime>(
     params: &Value,
     cancel: &CancellationToken,
 ) -> ToolResult {
-    answer(run(&AppPorts, &VolumeId::from_wire(asked_volume(params)?), cancel).await)
+    answer(run(&AppPorts, &asked_volume(params)?, cancel).await)
 }
 
-fn asked_volume(params: &Value) -> Result<&str, ToolError> {
+fn asked_volume(params: &Value) -> Result<VolumeId, ToolError> {
     params
         .get("volumeId")
         .and_then(Value::as_str)
+        .map(VolumeId::from_wire)
         .ok_or_else(|| ToolError::invalid_params("connect_volume needs volumeId."))
 }
 
@@ -222,17 +223,17 @@ pub(crate) async fn run(ports: &impl ConnectPorts, volume_id: &VolumeId, cancel:
     tokio::select! {
         biased;
         () = cancel.cancelled() => ConnectAnswer::of(ConnectOutcome::Cancelled),
-        answer = connect(ports, volume_id.as_str()) => with_landing(answer, ports),
+        answer = connect(ports, volume_id) => with_landing(answer, ports),
     }
 }
 
-async fn connect(ports: &impl ConnectPorts, asked: &str) -> ConnectAnswer {
+async fn connect(ports: &impl ConnectPorts, asked: &VolumeId) -> ConnectAnswer {
     let facts = ports.facts().await;
-    let Some(target) = facts.connect_target(asked, |id| ports.last_connected(&VolumeId::from_wire(id))) else {
+    let Some(target) = facts.connect_target(asked.as_str(), |id| ports.last_connected(id)) else {
         return ConnectAnswer::of(ConnectOutcome::NotSaved);
     };
     let target = target.id.clone();
-    let via = (target.as_str() != asked).then_some(asked);
+    let via = (target != *asked).then_some(asked);
     match ports.standing(&target) {
         Standing::Registered(None | Some(ConnectionState::Direct | ConnectionState::OsMount)) => {
             on_volume(ConnectOutcome::AlreadyConnected, &target, via, ports.root(&target))
@@ -272,9 +273,7 @@ async fn connect(ports: &impl ConnectPorts, asked: &str) -> ConnectAnswer {
         Standing::Registered(Some(ConnectionState::NeedsHostKeyApproval)) => {
             ConnectAnswer::of(ConnectOutcome::NeedsApproval)
         }
-        Standing::Absent => answer_dial(via, ports.dial(&target).await, |id| {
-            ports.root(&VolumeId::from_wire(id))
-        }),
+        Standing::Absent => answer_dial(via, ports.dial(&target).await, |id| ports.root(id)),
     }
 }
 
@@ -293,13 +292,13 @@ fn with_landing(answer: ConnectAnswer, ports: &impl ConnectPorts) -> ConnectAnsw
 /// A dial's answer, in the tool's vocabulary. `root` reads where the volume it
 /// landed on starts.
 pub(crate) fn answer_dial(
-    via: Option<&str>,
+    via: Option<&VolumeId>,
     dial: SavedPlaceDial,
-    root: impl Fn(&str) -> Option<String>,
+    root: impl Fn(&VolumeId) -> Option<String>,
 ) -> ConnectAnswer {
     match dial {
         Ok(ServerConnectOutcome::Connected { volume_id }) => {
-            on_volume(ConnectOutcome::Connected, &volume_id, via, root(volume_id.as_str()))
+            on_volume(ConnectOutcome::Connected, &volume_id, via, root(&volume_id))
         }
         Ok(outcome) => {
             let (class, reason) = classify(&outcome);
@@ -314,12 +313,9 @@ pub(crate) fn answer_dial(
             }
         }
         // A pane's dial registered it between the standing read and this one.
-        Err(SavedPlaceRefusal::AlreadyConnected { volume_id }) => on_volume(
-            ConnectOutcome::AlreadyConnected,
-            &volume_id,
-            via,
-            root(volume_id.as_str()),
-        ),
+        Err(SavedPlaceRefusal::AlreadyConnected { volume_id }) => {
+            on_volume(ConnectOutcome::AlreadyConnected, &volume_id, via, root(&volume_id))
+        }
         Err(SavedPlaceRefusal::NoSuchServer { .. }) => ConnectAnswer::of(ConnectOutcome::NotSaved),
     }
 }
@@ -367,7 +363,12 @@ pub(crate) fn classify(outcome: &ServerConnectOutcome) -> (ConnectOutcome, &'sta
 }
 
 /// An answer about a volume that is (or just became) live: its root as the location.
-fn on_volume(outcome: ConnectOutcome, volume_id: &VolumeId, via: Option<&str>, root: Option<String>) -> ConnectAnswer {
+fn on_volume(
+    outcome: ConnectOutcome,
+    volume_id: &VolumeId,
+    via: Option<&VolumeId>,
+    root: Option<String>,
+) -> ConnectAnswer {
     ConnectAnswer {
         location: root.map(|path| Location {
             volume_id: volume_id.clone(),
@@ -378,9 +379,9 @@ fn on_volume(outcome: ConnectOutcome, volume_id: &VolumeId, via: Option<&str>, r
     }
 }
 
-fn via_of(asked: &str) -> Via {
+fn via_of(asked: &VolumeId) -> Via {
     Via {
-        volume_id: VolumeId::from_wire(asked),
+        volume_id: asked.clone(),
     }
 }
 
@@ -464,7 +465,7 @@ impl ConnectPorts for AppPorts {
     }
 
     fn last_connected(&self, volume_id: &VolumeId) -> Option<i64> {
-        (from_app().servers.last_connected_at)(volume_id.as_str())?
+        (from_app().servers.last_connected_at)(volume_id)?
             .parse::<jiff::Timestamp>()
             .ok()
             .map(jiff::Timestamp::as_second)
@@ -491,7 +492,7 @@ impl ConnectPorts for AppPorts {
                 Standing::Registered(Some(ConnectionState::Disconnected | ConnectionState::Saved))
                 | Standing::Absent => None,
             };
-            (from_app().servers.ask_to_reconnect)(volume_id.as_str());
+            (from_app().servers.ask_to_reconnect)(volume_id);
             settle(news, volume_id.clone(), RECONNECT_WAIT, now).await
         }
         .boxed()
@@ -521,7 +522,7 @@ impl ConnectPorts for AppPorts {
     }
 
     fn landing(&self, volume_id: &VolumeId) -> Option<String> {
-        (from_app().servers.landing)(volume_id.as_str())
+        (from_app().servers.landing)(volume_id)
     }
 }
 
@@ -530,9 +531,9 @@ impl ConnectPorts for AppPorts {
 struct Given<'a, P> {
     ports: P,
     /// Whether the caller hears of a volume, by its id and root.
-    lists: &'a (dyn Fn(&str, Option<&str>) -> bool + Sync),
+    lists: &'a (dyn Fn(&VolumeId, Option<&str>) -> bool + Sync),
     /// Whether a place on a volume is the caller's, connected a moment ago or not.
-    holds: &'a (dyn Fn(&str, &str) -> bool + Sync),
+    holds: &'a (dyn Fn(&VolumeId, &str) -> bool + Sync),
 }
 
 impl<P: ConnectPorts> ConnectPorts for Given<'_, P> {
@@ -541,7 +542,7 @@ impl<P: ConnectPorts> ConnectPorts for Given<'_, P> {
             let mut facts = self.ports.facts().await;
             facts
                 .volumes
-                .retain(|volume| (self.lists)(volume.id.as_str(), Some(&volume.root)));
+                .retain(|volume| (self.lists)(&volume.id, Some(&volume.root)));
             facts
         }
         .boxed()
@@ -570,7 +571,7 @@ impl<P: ConnectPorts> ConnectPorts for Given<'_, P> {
     fn landing(&self, volume_id: &VolumeId) -> Option<String> {
         self.ports
             .landing(volume_id)
-            .filter(|place| (self.holds)(volume_id.as_str(), place))
+            .filter(|place| (self.holds)(volume_id, place))
     }
 }
 

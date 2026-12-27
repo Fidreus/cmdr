@@ -98,7 +98,7 @@ pub(crate) struct RankedFolder {
 /// `None`), in the store's own path space; `~` expands.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct RankedScope<'a> {
-    pub volume: Option<&'a str>,
+    pub volume: Option<&'a VolumeId>,
     pub under: Option<&'a str>,
     /// With no `volume`, read only these volume ids: the ones a caller can place
     /// (the agent's rows need a root to join onto). `None` reads every scored one.
@@ -229,17 +229,13 @@ pub fn snapshot_path_on(data_dir: &Path, volume_id: &VolumeId, path: &str, now_s
 fn ranked_volumes(data_dir: &Path, scope: RankedScope<'_>) -> Result<Vec<VolumeId>, String> {
     let all = scored_volume_ids(data_dir);
     match scope.volume {
-        Some(v) => match all.into_iter().find(|id| id.as_str() == v) {
+        Some(v) => match all.into_iter().find(|id| id == v) {
             Some(id) => Ok(vec![id]),
-            None => Err(no_data_for(&VolumeId::from_wire(v))),
+            None => Err(no_data_for(v)),
         },
         None => Ok(all
             .into_iter()
-            .filter(|id| {
-                scope
-                    .among
-                    .is_none_or(|among| among.iter().any(|a| a.as_str() == id.as_str()))
-            })
+            .filter(|id| scope.among.is_none_or(|among| among.contains(id)))
             .collect()),
     }
 }
@@ -713,8 +709,9 @@ fn build_on(boot: &BootDisk, data_dir: &Path, facts: &VolumeFacts, q: &Query, no
     }
 
     // The scope as asked, which the header repeats, and the same one as the stores spell it.
+    let volume = q.get("volume").map(|id| VolumeId::from_wire(id.as_str()));
     let asked = RankedScope {
-        volume: q.get("volume").map(String::as_str),
+        volume: volume.as_ref(),
         under: q.get("under").map(String::as_str),
         among: None,
     };
@@ -724,11 +721,11 @@ fn build_on(boot: &BootDisk, data_dir: &Path, facts: &VolumeFacts, q: &Query, no
         .filter(|_| asked.volume.is_none())
         .and_then(|under| on_another_disk(data_dir, facts, under));
     let (volume, under) = match elsewhere {
-        Some(place) => (Some(place.volume_id.into_unswept()), Some(place.in_store)),
+        Some(place) => (Some(place.volume_id), Some(place.in_store)),
         None => boot.store_scope(asked.volume, asked.under),
     };
     let in_store = RankedScope {
-        volume: volume.as_deref(),
+        volume: volume.as_ref(),
         under: under.as_deref(),
         among: None,
     };

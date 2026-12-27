@@ -98,7 +98,7 @@ pub struct FileFacts {
     pub state: FactsState,
     /// The volume whose index answered. Absent when nothing was found.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub volume: Option<String>,
+    pub volume: Option<VolumeId>,
     /// The text recognized inside the image, up to [`MAX_TEXT_CHARS`]. Absent when the
     /// image has none. This IS image-derived user content — see the module's privacy note.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -218,13 +218,13 @@ fn truncate_text(text: String, cap: usize) -> (String, bool) {
 /// empty vec (a volume whose read errored) leaves the remaining slots untouched. Only
 /// UNRESOLVED slots are filled, so the first volume that knows a path wins and a later
 /// volume can't overwrite it.
-fn merge_volume(out: &mut [FileFacts], volume: &str, facts: Vec<ImageFacts>, text_cap: usize) {
+fn merge_volume(out: &mut [FileFacts], volume: &VolumeId, facts: Vec<ImageFacts>, text_cap: usize) {
     for (slot, found) in out.iter_mut().zip(facts) {
         if slot.state != FactsState::NotIndexed || !found.indexed {
             continue;
         }
         if fill_slot(slot, found, FactsState::Indexed, text_cap) {
-            slot.volume = Some(volume.to_string());
+            slot.volume = Some(volume.clone());
         }
     }
 }
@@ -275,7 +275,7 @@ pub fn image_facts_schema() -> Value {
 
 pub async fn execute_image_facts<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
     let paths = parse_paths(params)?;
-    let volume_filter = params.get("volumeId").and_then(|v| v.as_str()).map(str::to_string);
+    let volume_filter = params.get("volumeId").and_then(|v| v.as_str()).map(VolumeId::from_wire);
 
     // Feature off ⇒ nothing is stored, so look at the first few images now through the
     // indexing engine, storing nothing. With no engine on this platform, say so honestly
@@ -298,14 +298,14 @@ pub async fn execute_image_facts<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, 
         None => None,
     };
     if let Some(views) = &views {
-        volumes.retain(|volume| views.covers_volume(&VolumeId::from_wire(volume), None));
+        volumes.retain(|volume| views.covers_volume(volume, None));
     }
 
     // Per-volume coverage from `media_index`'s own derivation (one source of truth).
     let mut coverage = Vec::new();
     // None under a grant: it counts every photo on a volume.
     for vid in volumes.iter().filter(|_| views.is_none()) {
-        if let Ok(state) = (from_app().indexing.photos)(VolumeId::from_wire(vid)).await {
+        if let Ok(state) = (from_app().indexing.photos)(vid.clone()).await {
             coverage.push(derive_coverage(vid, &state));
         }
     }
@@ -350,7 +350,7 @@ fn shape(result: &ImageFactsResult) -> ToolResult {
 /// — no live `statfs`/`readdir`, which is why the gate is `classify` alone: this promises a
 /// dead NAS can't hang it, and `facts_for_paths` matches paths exactly, so a symlink's path
 /// only finds what the index stored under that same path.
-fn run_lookup(data_dir: &Path, volumes: &[String], paths: &[String]) -> Vec<FileFacts> {
+fn run_lookup(data_dir: &Path, volumes: &[VolumeId], paths: &[String]) -> Vec<FileFacts> {
     let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
     let mut out = not_indexed_slots(paths);
     for slot in &mut out {
@@ -362,7 +362,7 @@ fn run_lookup(data_dir: &Path, volumes: &[String], paths: &[String]) -> Vec<File
         if out.iter().all(|f| f.state != FactsState::NotIndexed) {
             break;
         }
-        let facts = MediaIndex::open(data_dir, &VolumeId::from_wire(vid))
+        let facts = MediaIndex::open(data_dir, vid)
             .facts_for_paths(&refs)
             .unwrap_or_default();
         merge_volume(&mut out, vid, facts, MAX_TEXT_CHARS);
@@ -429,7 +429,7 @@ mod tests {
         let mut out = not_indexed_slots(&["/a.jpg".to_string(), "/b.jpg".to_string()]);
         merge_volume(
             &mut out,
-            "root",
+            &test_volume_id("root"),
             vec![
                 facts("/a.jpg", true, Some("alpha"), vec![("paper", 0.7)]),
                 facts("/b.jpg", false, None, vec![]),
@@ -437,7 +437,7 @@ mod tests {
             100,
         );
         assert_eq!(out[0].state, FactsState::Indexed);
-        assert_eq!(out[0].volume.as_deref(), Some("root"));
+        assert_eq!(out[0].volume, Some(test_volume_id("root")));
         assert_eq!(out[0].text.as_deref(), Some("alpha"));
         assert_eq!(out[0].tags[0].label, "paper");
         assert_eq!(out[1].state, FactsState::NotIndexed);
@@ -445,7 +445,7 @@ mod tests {
         // A second volume fills the still-unresolved slot and never overwrites a resolved one.
         merge_volume(
             &mut out,
-            "usb",
+            &test_volume_id("usb"),
             vec![
                 facts("/a.jpg", true, Some("SHOULD NOT WIN"), vec![]),
                 facts("/b.jpg", true, None, vec![("sky", 0.9)]),
@@ -453,9 +453,9 @@ mod tests {
             100,
         );
         assert_eq!(out[0].text.as_deref(), Some("alpha"), "first volume that knows wins");
-        assert_eq!(out[0].volume.as_deref(), Some("root"));
+        assert_eq!(out[0].volume, Some(test_volume_id("root")));
         assert_eq!(out[1].state, FactsState::Indexed);
-        assert_eq!(out[1].volume.as_deref(), Some("usb"));
+        assert_eq!(out[1].volume, Some(test_volume_id("usb")));
         // Indexed with no text is NOT the same as never indexed: the caller must be able
         // to say "there's nothing in it" rather than "ask me again later".
         assert_eq!(out[1].text, None);
@@ -465,7 +465,12 @@ mod tests {
     #[test]
     fn merge_volume_truncates_long_text_and_flags_it() {
         let mut out = not_indexed_slots(&["/a.jpg".to_string()]);
-        merge_volume(&mut out, "root", vec![facts("/a.jpg", true, Some("abcdef"), vec![])], 3);
+        merge_volume(
+            &mut out,
+            &test_volume_id("root"),
+            vec![facts("/a.jpg", true, Some("abcdef"), vec![])],
+            3,
+        );
         assert_eq!(out[0].text.as_deref(), Some("abc"));
         assert!(out[0].text_truncated, "a cut must be visible to the model");
     }
@@ -474,7 +479,7 @@ mod tests {
     fn merge_volume_tolerates_a_short_read() {
         // A per-volume read that errored yields an empty vec; slots must survive untouched.
         let mut out = not_indexed_slots(&["/a.jpg".to_string(), "/b.jpg".to_string()]);
-        merge_volume(&mut out, "root", vec![], 100);
+        merge_volume(&mut out, &test_volume_id("root"), vec![], 100);
         assert!(out.iter().all(|f| f.state == FactsState::NotIndexed));
     }
 
@@ -486,7 +491,7 @@ mod tests {
         let path = "/Volumes/testshare/backup/home/.ssh/key.png";
         seed_ocr_row(&dir, &test_volume_id("root"), path, "secret words");
 
-        let rows = run_lookup(&dir, &["root".to_string()], &[path.to_string()]);
+        let rows = run_lookup(&dir, &[test_volume_id("root")], &[path.to_string()]);
 
         assert_eq!(rows[0].state, FactsState::Protected);
         assert_eq!(rows[0].reason, Some(Protected::Credentials));
@@ -512,7 +517,7 @@ mod tests {
         seed_ocr_row(&dir, &test_volume_id("root"), plain, "total 42");
         seed_ocr_row(&dir, &test_volume_id("root"), keyed, &long);
 
-        let rows = run_lookup(&dir, &["root".to_string()], &[plain.to_string(), keyed.to_string()]);
+        let rows = run_lookup(&dir, &[test_volume_id("root")], &[plain.to_string(), keyed.to_string()]);
 
         assert_eq!(rows[0].state, FactsState::Indexed);
         assert_eq!(rows[0].text.as_deref(), Some("total 42"));
@@ -540,7 +545,7 @@ mod tests {
         let mut out = not_indexed_slots(&[format!("/shots/shot-{index}.png")]);
         merge_volume(
             &mut out,
-            "root",
+            &test_volume_id("root"),
             vec![facts(
                 &format!("/shots/shot-{index}.png"),
                 true,
@@ -611,7 +616,7 @@ mod tests {
         let mut out = not_indexed_slots(&["/passport.jpg".to_string()]);
         merge_volume(
             &mut out,
-            "root",
+            &test_volume_id("root"),
             vec![facts("/passport.jpg", true, Some("P<SWE"), vec![("document", 0.9)])],
             2,
         );

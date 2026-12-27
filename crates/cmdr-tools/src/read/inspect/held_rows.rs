@@ -54,7 +54,7 @@ pub(super) fn inspect(held: &Held, path: &str, native: &Path, ask: &Ask, cancel:
     };
     let volume_id = (from_app().volumes.holding)(path).unwrap_or_else(cmdr_fs::volume::root_volume_id);
     if let Some(route) = archive_route(held, path, &at, &volume_id) {
-        let extract = |_: &AppPath, _: &str, cancel: &AtomicBool| {
+        let extract = |_: &AppPath, _: &VolumeId, cancel: &AtomicBool| {
             (from_app().previews.pull_member)(Arc::clone(&route.volume), route.entry.clone(), cancel).map(Some)
         };
         return inspect_route(path, &route, &volume_id, ask, cancel, &extract).unwrap_or_else(|| missing(owned));

@@ -125,13 +125,13 @@ pub(super) fn items_inside_a_folder<R>(source_paths: &[AppPathBuf]) -> Result<()
 /// the miss the call answers (an answer, not a failure).
 pub(super) fn place_source_groups<'a>(
     facts: &VolumeFacts,
-    volume_id: Option<&String>,
+    volume_id: Option<&VolumeId>,
     paths: impl IntoIterator<Item = &'a str>,
 ) -> Result<BTreeMap<VolumeId, Vec<Location>>, Box<PlacedMiss>> {
     let mut groups: BTreeMap<VolumeId, Vec<Location>> = BTreeMap::new();
     for path in paths {
         let input = LocationInput {
-            volume_id: volume_id_of(volume_id.cloned()),
+            volume_id: volume_id.cloned(),
             path: path.to_string(),
         };
         let placed = place(facts, &input, Side::Source)?;
@@ -184,7 +184,7 @@ pub(super) type PlacedSources = (VolumeId, Vec<Location>, Vec<AppPathBuf>);
 /// refuse a volume's root. A path that can't be placed is the miss the call answers.
 pub(super) fn place_the_sources<'a>(
     facts: &VolumeFacts,
-    volume_id: Option<&String>,
+    volume_id: Option<&VolumeId>,
     paths: impl IntoIterator<Item = &'a str>,
 ) -> Result<Result<PlacedSources, Box<PlacedMiss>>, Failure<TransferRefusal>> {
     let groups = match place_source_groups(facts, volume_id, paths) {
@@ -256,7 +256,7 @@ pub(super) async fn plan_up_to(
 
     let (volume_id, sources, source_paths) = match place_the_sources(
         &facts,
-        request.volume_id.as_ref(),
+        volume_id_of(request.volume_id.clone()).as_ref(),
         request.paths.iter().map(|path| path.0.as_str()),
     )? {
         Ok(placed) => placed,

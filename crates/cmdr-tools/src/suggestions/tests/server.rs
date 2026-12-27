@@ -487,7 +487,7 @@ fn an_edit_stores_what_it_changes_and_the_saved_entry_with_its_address() {
         plan(json!({ "protocol": "sftp", "editing": SFTP_ID, "path": "/srv/builds", "rationale": "You build there." }))
             .expect("edit");
     let edit = planned.edit.expect("an edit");
-    assert_eq!(edit.editing, SFTP_ID);
+    assert_eq!(edit.editing, test_volume_id(SFTP_ID));
     assert_eq!(edit.previous, sftp_saved(), "previous holds the address too");
     assert_eq!(planned.draft.remote_root.as_deref(), Some("/srv/builds"));
     assert_eq!(planned.draft.host.as_deref(), Some("build.lan"));

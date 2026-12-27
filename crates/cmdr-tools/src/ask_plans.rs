@@ -292,7 +292,7 @@ async fn volume_name(volume_id: &VolumeId) -> String {
     let listed = snapshot_volumes()
         .await
         .into_iter()
-        .find(|volume| volume.id == volume_id.as_str())
+        .find(|volume| volume.id == *volume_id)
         .map(|volume| volume.name);
     let name = listed
         .or_else(|| (from_app().volumes.get)(volume_id).map(|volume| volume.name().to_string()))

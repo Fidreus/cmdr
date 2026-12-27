@@ -84,7 +84,7 @@ fn wire(miss: Box<LocationMissResult>) -> Value {
 fn a_volume_id_with_no_scope_covers_that_volumes_root() {
     let placed = place(&facts(), Some(&test_volume_id(LAN)), None).expect("a live share");
     assert_eq!(placed.include_paths, scope(&["/Volumes/testshare-1"]));
-    assert_eq!(placed.on_index.as_deref(), Some(LAN));
+    assert_eq!(placed.on_index.as_ref().map(VolumeId::as_str), Some(LAN));
     assert_eq!(placed.offline, None);
 }
 
@@ -94,7 +94,7 @@ fn a_volume_id_with_no_scope_covers_that_volumes_root() {
 fn the_boot_disk_by_id_with_no_scope_is_the_unscoped_search() {
     let placed = place(&facts(), Some(&root_volume_id()), None).expect("the boot disk");
     assert_eq!(placed.include_paths, None);
-    assert_eq!(placed.on_index.as_deref(), Some("root"));
+    assert_eq!(placed.on_index.as_ref().map(VolumeId::as_str), Some("root"));
 }
 
 /// A cloud drive is its own volume, but `root`'s index walks it: the run reads that
@@ -103,7 +103,7 @@ fn the_boot_disk_by_id_with_no_scope_is_the_unscoped_search() {
 fn a_cloud_drive_by_id_searches_its_root_on_the_index_that_holds_it() {
     let placed = place(&facts(), Some(&test_volume_id(DRIVE)), None).expect("a live cloud drive");
     assert_eq!(placed.include_paths, scope(&[DRIVE_ROOT]));
-    assert_eq!(placed.on_index.as_deref(), Some("root"));
+    assert_eq!(placed.on_index.as_ref().map(VolumeId::as_str), Some("root"));
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn a_share_that_isnt_connected_answers_from_its_index_on_disk() {
     )
     .expect("indexed earlier");
     assert_eq!(placed.include_paths, scope(&["/Volumes/testshare/documents"]));
-    assert_eq!(placed.on_index.as_deref(), Some(TAILSCALE));
+    assert_eq!(placed.on_index.as_ref().map(VolumeId::as_str), Some(TAILSCALE));
     let offline = placed.offline.expect("says it's offline");
     assert_eq!(offline.as_of, Some(1_790_000_000));
     let calendar = FixedZone {

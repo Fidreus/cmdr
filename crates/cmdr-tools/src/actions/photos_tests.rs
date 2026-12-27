@@ -81,7 +81,7 @@ fn resolve_effective_mode_mirrors_ui_and_is_honest_about_the_model() {
 fn merge_hits_leads_with_semantic_then_dedups_ocr_by_path() {
     // A path matched by BOTH semantic and OCR appears once, as the description hit.
     let hits = merge_hits(
-        "root",
+        &test_volume_id("root"),
         EffectiveMode::SemanticThenOcr,
         vec![semantic("/a.jpg", 0.9), semantic("/b.jpg", 0.8)],
         vec![ocr("/a.jpg", "[a]"), ocr("/c.jpg", "[c]")],
@@ -104,7 +104,7 @@ fn merge_hits_leads_with_semantic_then_dedups_ocr_by_path() {
 #[test]
 fn merge_hits_ocr_only_and_tag_only_carry_the_right_kind() {
     let ocr_hits = merge_hits(
-        "root",
+        &test_volume_id("root"),
         EffectiveMode::OcrOnly,
         vec![],
         vec![ocr("/x.jpg", "[x]")],
@@ -114,7 +114,13 @@ fn merge_hits_ocr_only_and_tag_only_carry_the_right_kind() {
     assert_eq!(ocr_hits[0].match_kind, "text");
     assert_eq!(ocr_hits[0].match_text.as_deref(), Some("[x]"));
 
-    let tag_hits = merge_hits("root", EffectiveMode::Tag, vec![], vec![], vec![tag("/dog.jpg", 0.77)]);
+    let tag_hits = merge_hits(
+        &test_volume_id("root"),
+        EffectiveMode::Tag,
+        vec![],
+        vec![],
+        vec![tag("/dog.jpg", 0.77)],
+    );
     assert_eq!(tag_hits.len(), 1);
     assert_eq!(tag_hits[0].match_kind, "tag");
     assert_eq!(tag_hits[0].score, Some(0.77));
@@ -122,7 +128,7 @@ fn merge_hits_ocr_only_and_tag_only_carry_the_right_kind() {
 
     // OcrOnly never emits semantic hits even when some are passed.
     let no_semantic = merge_hits(
-        "root",
+        &test_volume_id("root"),
         EffectiveMode::OcrOnly,
         vec![semantic("/s.jpg", 0.5)],
         vec![],
@@ -136,21 +142,21 @@ fn sort_and_cap_orders_by_score_then_caps() {
     let hits = vec![
         PhotoHit {
             path: "/low.jpg".into(),
-            volume: "root".into(),
+            volume: test_volume_id("root"),
             match_kind: "description".into(),
             score: Some(0.3),
             match_text: None,
         },
         PhotoHit {
             path: "/text.jpg".into(),
-            volume: "root".into(),
+            volume: test_volume_id("root"),
             match_kind: "text".into(),
             score: None,
             match_text: Some("[t]".into()),
         },
         PhotoHit {
             path: "/high.jpg".into(),
-            volume: "root".into(),
+            volume: test_volume_id("root"),
             match_kind: "description".into(),
             score: Some(0.95),
             match_text: None,
@@ -182,13 +188,13 @@ fn state(indexing: bool, enriched: u64, qualifying: Option<u64>) -> MediaIndexVo
 #[test]
 fn derive_coverage_flags_incomplete_when_indexing_or_short() {
     // A running pass ⇒ incomplete regardless of counts.
-    assert!(derive_coverage("root", &state(true, 10, Some(10))).incomplete);
+    assert!(derive_coverage(&test_volume_id("root"), &state(true, 10, Some(10))).incomplete);
     // Fewer enriched than qualify ⇒ incomplete.
-    assert!(derive_coverage("root", &state(false, 5, Some(20))).incomplete);
+    assert!(derive_coverage(&test_volume_id("root"), &state(false, 5, Some(20))).incomplete);
     // Done and idle ⇒ complete.
-    assert!(!derive_coverage("root", &state(false, 20, Some(20))).incomplete);
+    assert!(!derive_coverage(&test_volume_id("root"), &state(false, 20, Some(20))).incomplete);
     // Unknown denominator, idle ⇒ not flagged incomplete off a missing count.
-    assert!(!derive_coverage("root", &state(false, 20, None)).incomplete);
+    assert!(!derive_coverage(&test_volume_id("root"), &state(false, 20, None)).incomplete);
 }
 
 /// The scope-aware denominator wins over the volume total. In the "only folders I
@@ -200,7 +206,7 @@ fn derive_coverage_flags_incomplete_when_indexing_or_short() {
 fn derive_coverage_prefers_the_scope_aware_denominator() {
     let mut covered = state(false, 4, Some(229_945));
     covered.covered_qualifying_count = Some(4);
-    let coverage = derive_coverage("root", &covered);
+    let coverage = derive_coverage(&test_volume_id("root"), &covered);
     assert!(
         !coverage.incomplete,
         "4 of 4 covered images is complete, not incomplete"
@@ -210,12 +216,12 @@ fn derive_coverage_prefers_the_scope_aware_denominator() {
     // Still short within the covered set ⇒ genuinely incomplete.
     let mut partial = state(false, 3, Some(229_945));
     partial.covered_qualifying_count = Some(10);
-    assert!(derive_coverage("root", &partial).incomplete);
+    assert!(derive_coverage(&test_volume_id("root"), &partial).incomplete);
 
     // No scope-aware count ⇒ fall back to the volume total, unchanged behaviour.
     let mut fallback = state(false, 5, Some(20));
     fallback.covered_qualifying_count = None;
-    assert!(derive_coverage("root", &fallback).incomplete);
+    assert!(derive_coverage(&test_volume_id("root"), &fallback).incomplete);
 }
 
 /// Entries an earlier, broader setting left are searchable, but they aren't progress on the folders the
@@ -226,7 +232,7 @@ fn derive_coverage_leaves_out_entries_from_an_earlier_setting() {
     narrowed.covered_qualifying_count = Some(10);
     narrowed.kept_count = Some(100);
     narrowed.online_only_count = Some(6);
-    let coverage = derive_coverage("root", &narrowed);
+    let coverage = derive_coverage(&test_volume_id("root"), &narrowed);
     assert_eq!(coverage.enriched_count, 2);
     assert!(coverage.incomplete);
     assert!(
@@ -239,7 +245,7 @@ fn derive_coverage_leaves_out_entries_from_an_earlier_setting() {
 #[test]
 fn build_note_leads_with_degradation_then_indexing() {
     let complete = vec![VolumeCoverage {
-        volume: "root".into(),
+        volume: test_volume_id("root"),
         indexing: false,
         enriched_count: 10,
         qualifying_count: Some(10),
@@ -249,7 +255,7 @@ fn build_note_leads_with_degradation_then_indexing() {
     assert!(build_note(false, &complete).is_none());
 
     let incomplete = vec![VolumeCoverage {
-        volume: "root".into(),
+        volume: test_volume_id("root"),
         indexing: true,
         enriched_count: 3,
         qualifying_count: Some(10),
@@ -267,7 +273,7 @@ fn build_note_leads_with_degradation_then_indexing() {
 fn cloud_only_photos_are_named_and_arent_work_left() {
     let mut left_out = state(false, 6, Some(1_210));
     left_out.online_only_count = Some(1_204);
-    let settled = derive_coverage("root", &left_out);
+    let settled = derive_coverage(&test_volume_id("root"), &left_out);
     assert!(settled.incomplete, "an empty answer over it still proves nothing");
     assert_eq!(settled.online_only_count, Some(1_204));
     let clause = "This leaves out 1,204 photos stored only in the cloud, which Cmdr doesn't download to look inside.";
@@ -281,13 +287,13 @@ fn cloud_only_photos_are_named_and_arent_work_left() {
 
     // Two more that a pass hasn't reached: both are true.
     left_out.qualifying_count = Some(1_212);
-    let both = build_note(false, &[derive_coverage("root", &left_out)]).expect("a note");
+    let both = build_note(false, &[derive_coverage(&test_volume_id("root"), &left_out)]).expect("a note");
     assert!(both.contains("still indexing") && both.ends_with(clause));
 
     // Asked, and there are none: nothing to say.
     let mut none = state(false, 6, Some(6));
     none.online_only_count = Some(0);
-    let complete = derive_coverage("root", &none);
+    let complete = derive_coverage(&test_volume_id("root"), &none);
     assert_eq!(complete.online_only_count, None);
     assert_eq!(build_note(false, &[complete]), None);
 }
@@ -327,7 +333,7 @@ fn protected_hits_are_hidden_before_the_cap() {
         "invoice two",
     );
 
-    let (hits, hidden) = run_search(&dir, &["root".to_string()], "invoice", EffectiveMode::OcrOnly, 1);
+    let (hits, hidden) = run_search(&dir, &[test_volume_id("root")], "invoice", EffectiveMode::OcrOnly, 1);
 
     assert_eq!(hits.len(), 1, "the limit of one still finds the readable hit");
     assert_eq!(hits[0].path, "/Users/someone/Pictures/b.png");
@@ -354,7 +360,7 @@ fn a_snippet_of_a_key_s_body_is_hidden_too() {
 
     let (hits, hidden) = run_search(
         &dir,
-        &["root".to_string()],
+        &[test_volume_id("root")],
         "b3BlbnNzaC1rZXk",
         EffectiveMode::OcrOnly,
         30,
@@ -375,7 +381,7 @@ fn a_wall_of_ocr_hits_pages_instead_of_blowing_the_context() {
     let hits: Vec<PhotoHit> = (0..MAX_LIMIT)
         .map(|i| PhotoHit {
             path: format!("/photos/some/quite/deep/folder/receipt-{i}.jpg"),
-            volume: "root".into(),
+            volume: test_volume_id("root"),
             match_kind: "text".into(),
             score: None,
             match_text: Some(format!(
@@ -415,7 +421,7 @@ fn a_wall_of_ocr_hits_pages_instead_of_blowing_the_context() {
 fn photo_hit_is_text_only_no_byte_fields() {
     let hit = PhotoHit {
         path: "/passport.jpg".into(),
-        volume: "root".into(),
+        volume: test_volume_id("root"),
         match_kind: "text".into(),
         score: Some(0.5),
         match_text: Some("[passport]".into()),

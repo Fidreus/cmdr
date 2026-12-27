@@ -66,16 +66,18 @@ pub(in crate::resources) async fn build(
     if top.is_none() && threshold.is_none() {
         return Ok(ground.overview(data_dir));
     }
-    let volume = q.get("volume").filter(|volume| !volume.is_empty()).map(String::as_str);
+    let volume = q.get("volume").filter(|volume| !volume.is_empty());
+    let volume = volume.map(|volume| VolumeId::from_wire(volume.as_str()));
+    let volume = volume.as_ref();
     let under = q.get("under").filter(|under| !under.is_empty()).map(String::as_str);
     let asked = RankedScope {
         volume,
         under,
         among: None,
     };
-    if let Some(volume) = volume.filter(|volume| !views.covers_volume(&VolumeId::from_wire(*volume), None)) {
+    if let Some(volume) = volume.filter(|volume| !views.covers_volume(volume, None)) {
         // Word for word what a volume with no scores gets.
-        return Ok(super::no_data_for(&VolumeId::from_wire(volume)));
+        return Ok(super::no_data_for(volume));
     }
     let (volume, under) = ground.in_store(data_dir, volume, under).await?;
     let inside: Vec<VolumeId> = scored_volume_ids(data_dir)
@@ -83,7 +85,7 @@ pub(in crate::resources) async fn build(
         .filter(|id| views.covers_volume(id, None))
         .collect();
     let scope = RankedScope {
-        volume: volume.as_deref(),
+        volume: volume.as_ref(),
         under: under.as_deref(),
         among: Some(&inside),
     };
@@ -148,16 +150,16 @@ impl Ground<'_> {
     async fn in_store(
         &self,
         data_dir: &Path,
-        volume: Option<&str>,
+        volume: Option<&VolumeId>,
         under: Option<&str>,
-    ) -> Result<(Option<String>, Option<String>), ToolError> {
+    ) -> Result<(Option<VolumeId>, Option<String>), ToolError> {
         let Some(under) = under else {
-            return Ok((volume.map(str::to_string), None));
+            return Ok((volume.cloned(), None));
         };
-        if let Some(volume) = volume.filter(|volume| *volume != ROOT_VOLUME_ID) {
+        if let Some(volume) = volume.filter(|volume| volume.as_str() != ROOT_VOLUME_ID) {
             // That store's own path: the folder it is on the mounted volume is what's judged.
             let typed = store_path("under", under)?;
-            let place = self.facts.get(volume).and_then(|volume| {
+            let place = self.facts.get(volume.as_str()).and_then(|volume| {
                 let place = from_store_path(&typed, &volume.root)?;
                 Some((place, volume.root.as_str()))
             });
@@ -165,14 +167,16 @@ impl Ground<'_> {
                 && let Ok(place) = self.views.place("under", &place).await
                 && let Some(in_store) = to_store_path(&place, root)
             {
-                return Ok((Some(volume.to_string()), Some(in_store)));
+                return Ok((Some(volume.clone()), Some(in_store)));
             }
             return Err(outside_grant("under", under));
         }
         let place = self.views.place("under", under).await?;
         Ok(match on_another_disk(data_dir, self.facts, &place) {
-            Some(there) => (Some(there.volume_id.into_unswept()), Some(there.in_store)),
-            None => self.boot.store_scope(Some(ROOT_VOLUME_ID), Some(&place)),
+            Some(there) => (Some(there.volume_id), Some(there.in_store)),
+            None => self
+                .boot
+                .store_scope(Some(cmdr_fs::volume::root_volume_id_ref()), Some(&place)),
         })
     }
 

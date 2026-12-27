@@ -35,7 +35,7 @@ use cmdr_viewer::preview_temp::MaterializedFile;
 /// The extract step, as a value so a test can shrink the cap and point the temp at its own
 /// dir. Production passes `Previews::pull_routed`.
 pub(crate) type ExtractFn<'a> =
-    &'a (dyn Fn(&AppPath, &str, &AtomicBool) -> Result<Option<MaterializedFile>, ViewerError> + Sync);
+    &'a (dyn Fn(&AppPath, &VolumeId, &AtomicBool) -> Result<Option<MaterializedFile>, ViewerError> + Sync);
 
 // ── Result DTOs ─────────────────────────────────────────────────────────────
 
@@ -250,7 +250,7 @@ fn inspect_archive_path(
             reason: UnreadableReason::Encrypted,
         };
     }
-    let extracted = match extract(at, volume_id.as_str(), cancel) {
+    let extracted = match extract(at, volume_id, cancel) {
         Ok(Some(extracted)) => extracted,
         // The boundary confirmed a moment ago and is gone now: an unmount race.
         Ok(None) => return FileRow::Missing { path: owned },

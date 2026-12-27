@@ -26,7 +26,7 @@ pub(crate) struct Placement {
     pub include_paths: Option<Vec<String>>,
     /// The index the named volume's rows live in (`root`'s for a cloud drive), so
     /// the run doesn't route the paths again. `None` routes by the scope.
-    pub on_index: Option<String>,
+    pub on_index: Option<VolumeId>,
     /// Set when the named volume isn't connected, so the answer can say it's
     /// read off the index rather than the drive.
     pub offline: Option<Offline>,
@@ -77,7 +77,7 @@ pub(crate) fn place(
         // The boot disk whole is the unscoped search it always was.
         include_paths: (!(whole && first.root == "/"))
             .then(|| placed.iter().map(|resolved| resolved.location.path.clone()).collect()),
-        on_index: Some(first.index.volume_id.to_string()),
+        on_index: Some(first.index.volume_id.clone()),
         offline: (!first.live).then(|| Offline {
             name: first.name.clone(),
             as_of: first.index.stored_as_of,

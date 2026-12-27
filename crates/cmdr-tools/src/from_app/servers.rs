@@ -30,19 +30,19 @@ pub struct Servers {
     /// Every saved share.
     pub shares: fn() -> Vec<SavedShare>,
     /// When the saved share a volume id names was last connected, as stored.
-    pub last_connected_at: fn(&str) -> Option<String>,
+    pub last_connected_at: fn(&VolumeId) -> Option<String>,
     /// Moves a share off its OS mount onto a direct connection, unless a person switched that off.
-    pub connect_directly: fn(String) -> BoxFuture<'static, DirectConnection>,
+    pub connect_directly: fn(VolumeId) -> BoxFuture<'static, DirectConnection>,
     /// The names in the person's SSH config, resolved.
     pub ssh_hosts: fn() -> BoxFuture<'static, Vec<SshHost>>,
     /// Dials a saved place with what's stored for it.
     pub dial: fn(DialAsk) -> BoxFuture<'static, SavedPlaceDial>,
     /// Where a saved place opens when that isn't its root.
-    pub landing: fn(&str) -> Option<String>,
+    pub landing: fn(&VolumeId) -> Option<String>,
     /// Every connection transition from now on.
     pub connection_news: fn() -> broadcast::Receiver<ConnectionNews>,
     /// Asks the window's reconnect manager to take a volume whose session dropped.
-    pub ask_to_reconnect: Box<dyn Fn(&str) + Send + Sync>,
+    pub ask_to_reconnect: Box<dyn Fn(&VolumeId) + Send + Sync>,
     /// Who this computer says it is to an NFS server.
     pub nfs_identity: fn() -> NfsIdentity,
 }

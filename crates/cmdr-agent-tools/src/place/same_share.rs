@@ -125,7 +125,7 @@ impl VolumeFacts {
     /// (seconds since the epoch), `id` on a tie or when none says. Recency is the
     /// one signal for "the address that works from here"; nothing sniffs networks.
     /// `None` for an id the facts don't hold.
-    pub fn connect_target(&self, id: &str, last_connected: impl Fn(&str) -> Option<i64>) -> Option<&VolumeFact> {
+    pub fn connect_target(&self, id: &str, last_connected: impl Fn(&VolumeId) -> Option<i64>) -> Option<&VolumeFact> {
         let group = self.redirect_group(id);
         if let Some(serving) = group.iter().find(|member| serving(member)) {
             return Some(serving);
@@ -133,7 +133,7 @@ impl VolumeFacts {
         group
             .into_iter()
             .enumerate()
-            .max_by_key(|(order, member)| (last_connected(member.id.as_str()), std::cmp::Reverse(*order)))
+            .max_by_key(|(order, member)| (last_connected(&member.id), std::cmp::Reverse(*order)))
             .map(|(_, member)| member)
     }
 }

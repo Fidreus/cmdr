@@ -578,7 +578,7 @@ async fn a_granted_callers_share_is_never_reached_at_an_address_outside() {
     );
     let given = Given {
         ports: ports(),
-        lists: &|id, _| id == "ts",
+        lists: &|id, _| id.as_str() == "ts",
         holds: &|_, _| false,
     };
     let answer = run(&given, &test_volume_id("ts"), &CancellationToken::new()).await;

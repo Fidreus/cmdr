@@ -21,9 +21,10 @@ use crate::refusal_tokens::{self, RefusalToken};
 use cmdr_fs::volume::eject::{EjectError, EjectScope};
 
 pub async fn execute_eject(params: &Value) -> ToolResult {
-    let volume_id = params
+    let volume_id = &params
         .get("volumeId")
         .and_then(|v| v.as_str())
+        .map(VolumeId::from_wire)
         .ok_or_else(|| ToolError::invalid_params("Missing 'volumeId' parameter"))?;
 
     let scope = match params.get("scope").and_then(|v| v.as_str()) {
@@ -39,7 +40,7 @@ pub async fn execute_eject(params: &Value) -> ToolResult {
         Ok(outcome) => Ok(json!({
             "outcome": outcome_tag(outcome),
             "volumeId": volume_id,
-            "message": success_message(outcome, &VolumeId::from_wire(volume_id)),
+            "message": success_message(outcome, volume_id),
         })),
         Err(error) => {
             let mut refusal = ToolError::refused(refusal_tag(&error), format!("Couldn't detach {volume_id}: {error}"))

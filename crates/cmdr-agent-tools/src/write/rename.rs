@@ -37,7 +37,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::gate::{cautions_under, check_agent_name, check_leaving_sources, check_new_path};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
-use super::place::{PlacedMiss, Side, app_path, leaf_of};
+use super::place::{PlacedMiss, Side, app_path, leaf_of, volume_id_of};
 use super::start_from::require_undoable_or_agreed;
 use super::transfer::{
     Planned, Seams, answers_for, fingerprint, held_to_the_yes, hold_sources, intent_to_run, is_folder, is_taken,
@@ -230,10 +230,11 @@ pub(crate) async fn plan(
     }
     let seams = seams_over(host).await?;
     let paths = request.renames.iter().map(|row| row.path.0.as_str());
-    let (volume_id, sources, source_paths) = match place_the_sources(&seams.facts, request.volume_id.as_ref(), paths)? {
-        Ok(placed) => placed,
-        Err(miss) => return Ok(Planned::Miss(miss)),
-    };
+    let (volume_id, sources, source_paths) =
+        match place_the_sources(&seams.facts, volume_id_of(request.volume_id.clone()).as_ref(), paths)? {
+            Ok(placed) => placed,
+            Err(miss) => return Ok(Planned::Miss(miss)),
+        };
     // One entry per item, in the caller's order (one volume keeps it).
     let new_names: Vec<String> = request.renames.iter().map(|row| row.new_name.clone()).collect();
 

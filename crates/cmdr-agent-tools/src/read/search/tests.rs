@@ -23,7 +23,7 @@ struct FakeSearch {
     next: Mutex<Option<Result<LiveAnswer, LiveSearchError>>>,
     /// The folders a granted run says no index covers.
     not_indexed: Vec<String>,
-    seen: Mutex<Vec<(SearchQuery, Option<String>, Duration)>>,
+    seen: Mutex<Vec<(SearchQuery, Option<VolumeId>, Duration)>>,
 }
 
 impl FakeSearch {
@@ -45,26 +45,31 @@ impl FakeSearch {
 }
 
 impl LiveSearch for FakeSearch {
-    fn run(&self, query: SearchQuery, on_index: Option<&str>, budget: Duration) -> Result<LiveAnswer, LiveSearchError> {
+    fn run(
+        &self,
+        query: SearchQuery,
+        on_index: Option<&VolumeId>,
+        budget: Duration,
+    ) -> Result<LiveAnswer, LiveSearchError> {
         self.seen
             .lock()
             .expect("the log")
-            .push((query, on_index.map(str::to_string), budget));
+            .push((query, on_index.cloned(), budget));
         self.next.lock().expect("the answer").take().expect("one run per cell")
     }
 
     fn run_within(
         &self,
         query: SearchQuery,
-        on_index: Option<&str>,
+        on_index: Option<&VolumeId>,
         budget: Duration,
         _: Arc<dyn GrantedGround>,
     ) -> Result<(LiveAnswer, Vec<String>), LiveSearchError> {
         Ok((self.run(query, on_index, budget)?, self.not_indexed.clone()))
     }
 
-    fn volume_of(&self, _: &SearchQuery, _: Option<&str>) -> Option<String> {
-        Some("root".to_string())
+    fn volume_of(&self, _: &SearchQuery, _: Option<&VolumeId>) -> Option<VolumeId> {
+        Some(root_volume_id())
     }
 
     fn home_dir(&self) -> Option<String> {

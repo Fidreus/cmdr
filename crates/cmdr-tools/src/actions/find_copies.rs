@@ -370,7 +370,7 @@ enum Found {
 async fn search_area(size: u64, area: &Area) -> Found {
     let query = size_query(size, area);
     let volume_id = area.index_volume_id.clone();
-    let answer = tokio::task::spawn_blocking(move || (from_app().search.on_volume)(&query, volume_id.as_str())).await;
+    let answer = tokio::task::spawn_blocking(move || (from_app().search.on_volume)(&query, &volume_id)).await;
     match answer {
         Ok(None) => Found::Skipped("notIndexed"),
         Ok(Some(Err(message))) => {

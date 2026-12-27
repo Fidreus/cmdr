@@ -29,44 +29,44 @@ pub async fn execute_indexing(params: &Value) -> ToolResult {
         .get("action")
         .and_then(|v| v.as_str())
         .ok_or_else(|| ToolError::invalid_params("Missing 'action' parameter"))?;
-    let volume_id = params
+    let volume_id = &params
         .get("volumeId")
         .and_then(|v| v.as_str())
+        .map(VolumeId::from_wire)
         .ok_or_else(|| ToolError::invalid_params("Missing 'volumeId' parameter"))?;
 
     match action {
         "enable" | "rescan" => {
-            let id = VolumeId::from_wire(volume_id);
             // Capture the pre-scan freshness BEFORE the backend call, so the
             // ordering-contract wait can detect the departure.
-            let pre = (from_app().engines.index)().volume_status(&id).freshness;
+            let pre = (from_app().engines.index)().volume_status(volume_id).freshness;
             let outcome = if action == "rescan" {
-                (from_app().indexing.rescan)(volume_id.to_string()).await
+                (from_app().indexing.rescan)(volume_id.clone()).await
             } else {
-                (from_app().indexing.enable)(volume_id.to_string()).await
+                (from_app().indexing.enable)(volume_id.clone()).await
             };
 
             match outcome {
                 Ok(started) => {
-                    if let Some(reply) = reply_without_a_walk(action, &VolumeId::from_wire(volume_id), &started) {
+                    if let Some(reply) = reply_without_a_walk(action, volume_id, &started) {
                         return reply;
                     }
-                    let departed = wait_for_scan_departure(&id, pre).await;
-                    let status = freshness_token((from_app().engines.index)().volume_status(&id).freshness);
-                    walk_reply(action, &VolumeId::from_wire(volume_id), status, departed)
+                    let departed = wait_for_scan_departure(volume_id, pre).await;
+                    let status = freshness_token((from_app().engines.index)().volume_status(volume_id).freshness);
+                    walk_reply(action, volume_id, status, departed)
                 }
                 Err(e) => Err(ToolError::internal(format!(
                     "Couldn't {action} indexing for {volume_id}: {e}"
                 ))),
             }
         }
-        "disable" => match (from_app().indexing.disable)(volume_id.to_string()).await {
+        "disable" => match (from_app().indexing.disable)(volume_id.clone()).await {
             Ok(()) => Ok(json!(format!("OK: Turned off indexing for {volume_id}"))),
             Err(e) => Err(ToolError::internal(format!(
                 "Couldn't turn off indexing for {volume_id}: {e}"
             ))),
         },
-        "forget" => match (from_app().indexing.forget)(volume_id.to_string()).await {
+        "forget" => match (from_app().indexing.forget)(volume_id.clone()).await {
             Ok(()) => Ok(json!(format!("OK: Forgot the index for {volume_id}"))),
             Err(e) => Err(ToolError::internal(format!(
                 "Couldn't forget the index for {volume_id}: {e}"

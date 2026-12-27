@@ -74,7 +74,7 @@ pub struct PhotoHit {
     /// The matched image's absolute (stored) path.
     pub path: String,
     /// The volume the image lives on (its media-index id).
-    pub volume: String,
+    pub volume: VolumeId,
     /// Why it matched, typed: `description` (whole-image CLIP match), `text` (OCR keyword),
     /// or `tag` (Vision tag). Never a free-text classification the caller must parse.
     pub match_kind: String,
@@ -95,7 +95,7 @@ pub struct PhotoHit {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VolumeCoverage {
-    pub volume: String,
+    pub volume: VolumeId,
     /// Whether an enrichment pass is running for this volume right now.
     pub indexing: bool,
     /// How many of those images are already enriched (searchable).
@@ -247,7 +247,7 @@ fn resolve_effective_mode(requested: RequestedMode, model_installed: bool) -> Mo
 /// For `SemanticThenOcr`, semantic (description) hits lead, then OCR (text) hits whose path
 /// a semantic hit didn't already cover (dedup by path) — the search UI's exact composition.
 fn merge_hits(
-    volume: &str,
+    volume: &VolumeId,
     mode: EffectiveMode,
     semantic: Vec<SemanticHit>,
     ocr: Vec<OcrHit>,
@@ -260,7 +260,7 @@ fn merge_hits(
             seen.insert(h.path.clone());
             hits.push(PhotoHit {
                 path: h.path,
-                volume: volume.to_string(),
+                volume: volume.clone(),
                 match_kind: "description".to_string(),
                 score: Some(h.score),
                 match_text: None,
@@ -272,7 +272,7 @@ fn merge_hits(
             if seen.insert(h.path.clone()) {
                 hits.push(PhotoHit {
                     path: h.path,
-                    volume: volume.to_string(),
+                    volume: volume.clone(),
                     match_kind: "text".to_string(),
                     score: None,
                     match_text: Some(h.snippet),
@@ -284,7 +284,7 @@ fn merge_hits(
         for h in tags {
             hits.push(PhotoHit {
                 path: h.path,
-                volume: volume.to_string(),
+                volume: volume.clone(),
                 match_kind: "tag".to_string(),
                 score: Some(h.score),
                 match_text: None,
@@ -311,7 +311,7 @@ fn sort_and_cap(mut hits: Vec<PhotoHit>, limit: usize) -> Vec<PhotoHit> {
 /// Derive the per-volume coverage row from `media_index`'s own state. A volume is
 /// `incomplete` when a pass is running, or fewer images are enriched than qualify. Shared
 /// with the `image_facts` tool so the two can't drift apart on honesty.
-pub(super) fn derive_coverage(volume: &str, state: &MediaIndexVolumeState) -> VolumeCoverage {
+pub(super) fn derive_coverage(volume: &VolumeId, state: &MediaIndexVolumeState) -> VolumeCoverage {
     // The denominator must match what the current scope actually covers, not the whole
     // volume. In the "only folders I choose" scope a fully-indexed pair of folders is 4
     // enriched against ~230k qualifying images drive-wide, which would report incomplete
@@ -327,7 +327,7 @@ pub(super) fn derive_coverage(volume: &str, state: &MediaIndexVolumeState) -> Vo
     };
     let incomplete = state.indexing || denominator.is_some_and(|q| enriched_count < q);
     VolumeCoverage {
-        volume: volume.to_string(),
+        volume: volume.clone(),
         indexing: state.indexing,
         enriched_count,
         qualifying_count: denominator,
@@ -400,7 +400,7 @@ pub async fn execute_search_photos<R: Runtime>(app: &AppHandle<R>, params: &Valu
         .and_then(|v| v.as_u64())
         .map(|n| (n as usize).min(MAX_LIMIT))
         .unwrap_or(DEFAULT_LIMIT);
-    let volume_filter = params.get("volumeId").and_then(|v| v.as_str()).map(str::to_string);
+    let volume_filter = params.get("volumeId").and_then(|v| v.as_str()).map(VolumeId::from_wire);
 
     // Feature off ⇒ nothing is enriched. Voice it honestly rather than an empty list.
     if !cmdr_index::media_index::gate::is_enabled() {
@@ -430,7 +430,7 @@ pub async fn execute_search_photos<R: Runtime>(app: &AppHandle<R>, params: &Valu
     // Per-volume coverage from `media_index`'s own derivation (one source of truth).
     let mut coverage = Vec::new();
     for vid in &volumes {
-        if let Ok(state) = (from_app().indexing.photos)(VolumeId::from_wire(vid)).await {
+        if let Ok(state) = (from_app().indexing.photos)(vid.clone()).await {
             coverage.push(derive_coverage(vid, &state));
         }
     }
@@ -481,7 +481,7 @@ fn shape(result: &SearchPhotosResult) -> ToolResult {
 /// kinds — MTP is on-demand, Network is synthetic). An un-enriched volume searches to empty
 /// cheaply (the read API short-circuits on a missing `media.db`), so listing extra is safe.
 /// Shared with the `image_facts` tool, which resolves its volumes the same way.
-pub(super) async fn resolve_search_volumes(volume_filter: Option<String>) -> Vec<String> {
+pub(super) async fn resolve_search_volumes(volume_filter: Option<VolumeId>) -> Vec<VolumeId> {
     if let Some(id) = volume_filter {
         return vec![id];
     }
@@ -502,7 +502,7 @@ pub(super) async fn resolve_search_volumes(volume_filter: Option<String>) -> Vec
 /// limit would otherwise let a hidden hit eat the answer.
 fn run_search(
     data_dir: &Path,
-    volumes: &[String],
+    volumes: &[VolumeId],
     query: &str,
     mode: EffectiveMode,
     limit: usize,
@@ -515,7 +515,7 @@ fn run_search(
     let mut all = Vec::new();
     let mut hidden = Vec::new();
     for vid in volumes {
-        let index = MediaIndex::open(data_dir, &VolumeId::from_wire(vid));
+        let index = MediaIndex::open(data_dir, vid);
         let mut fetch = limit;
         loop {
             let semantic = match &query_vec {

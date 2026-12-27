@@ -53,15 +53,12 @@ fn facts() -> VolumeFacts {
 }
 
 /// The volume registry's answer: the LAN share's root, else the boot disk.
-fn owner(path: &str) -> Option<String> {
-    Some(
-        if path.starts_with("/Volumes/testshare-1/") {
-            LAN
-        } else {
-            "root"
-        }
-        .to_string(),
-    )
+fn owner(path: &str) -> Option<VolumeId> {
+    Some(test_volume_id(if path.starts_with("/Volumes/testshare-1/") {
+        LAN
+    } else {
+        "root"
+    }))
 }
 
 fn missing(path: &str) -> Option<FileRow> {

@@ -428,7 +428,7 @@ pub fn inspect_path_with(path: &str, ask: &Ask, cancel: &AtomicBool, extract: Ex
     if let Some(row) = inspect_routed_path(&owned, &at, &volume_id, ask, cancel, extract) {
         return row;
     }
-    match (from_app().previews.pull)(&at, volume_id.as_str(), cancel) {
+    match (from_app().previews.pull)(&at, &volume_id, cancel) {
         Ok(Some(materialized)) => return inspect_materialized(&owned, &at, ask, cancel, materialized),
         Ok(None) => {}
         Err(e) => return status_for(owned, ReadFailure::Viewer(e)),
@@ -476,7 +476,7 @@ fn inspect_routed_path(
     if !(from_app().volumes.routes_over_its_parent)(at) {
         return None;
     }
-    let materialized = match extract(at, volume_id.as_str(), cancel) {
+    let materialized = match extract(at, volume_id, cancel) {
         Ok(Some(entry)) => entry,
         Ok(None) => return None,
         Err(e) => return Some(status_for(owned.to_string(), ReadFailure::Viewer(e))),

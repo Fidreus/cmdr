@@ -29,10 +29,10 @@ pub struct Quit {
 
 /// Indexing one drive, by its volume id.
 pub struct Indexing {
-    pub enable: fn(String) -> BoxFuture<'static, Result<EnableIndexingOutcome, String>>,
-    pub rescan: fn(String) -> BoxFuture<'static, Result<EnableIndexingOutcome, String>>,
-    pub disable: fn(String) -> BoxFuture<'static, Result<(), String>>,
-    pub forget: fn(String) -> BoxFuture<'static, Result<(), String>>,
+    pub enable: fn(VolumeId) -> BoxFuture<'static, Result<EnableIndexingOutcome, String>>,
+    pub rescan: fn(VolumeId) -> BoxFuture<'static, Result<EnableIndexingOutcome, String>>,
+    pub disable: fn(VolumeId) -> BoxFuture<'static, Result<(), String>>,
+    pub forget: fn(VolumeId) -> BoxFuture<'static, Result<(), String>>,
     /// How much of a volume's images are indexed.
     pub photos: PhotoState,
 }

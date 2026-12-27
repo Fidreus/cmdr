@@ -315,8 +315,8 @@ fn the_preferred_member_is_live_then_indexed_then_freshest_on_disk() {
 }
 
 /// When each test member was last connected, in seconds: `lan` an hour after `ts`.
-fn recency(id: &str) -> Option<i64> {
-    match id {
+fn recency(id: &VolumeId) -> Option<i64> {
+    match id.as_str() {
         "ts" => Some(1_000),
         "lan" => Some(4_600),
         _ => None,
@@ -376,7 +376,7 @@ fn a_registered_member_that_dropped_is_not_serving() {
 
     assert_eq!(
         facts
-            .connect_target("ts", |id| (id == "ts").then_some(9_999))
+            .connect_target("ts", |id| (id.as_str() == "ts").then_some(9_999))
             .map(|v| v.id.as_str()),
         Some("ts")
     );

@@ -188,7 +188,7 @@ fn top_n_on_a_named_volume_scopes_to_it() {
         now,
     );
 
-    let folders = snapshot_top(dir.path(), 10, on_volume("smb-share"), now).expect("top");
+    let folders = snapshot_top(dir.path(), 10, on_volume(&test_volume_id("smb-share")), now).expect("top");
     assert_eq!(folders.len(), 1, "only the named volume's folders");
     assert_eq!(folders[0].path, "/mnt/c");
 }
@@ -197,7 +197,8 @@ fn top_n_on_a_named_volume_scopes_to_it() {
 fn top_n_on_an_unknown_volume_errors_honestly() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(dir.path(), &root_volume_id(), &[("/a", low_score_signals())], 1_000);
-    let err = snapshot_top(dir.path(), 5, on_volume("nope"), 1_000).expect_err("unknown volume errors");
+    let err =
+        snapshot_top(dir.path(), 5, on_volume(&test_volume_id("nope")), 1_000).expect_err("unknown volume errors");
     assert!(err.contains("nope"), "the error names the volume: {err}");
 }
 
@@ -245,7 +246,7 @@ fn threshold_below_cap_is_not_truncated() {
     );
 }
 
-fn on_volume(volume: &str) -> RankedScope<'_> {
+fn on_volume(volume: &VolumeId) -> RankedScope<'_> {
     RankedScope {
         volume: Some(volume),
         ..RankedScope::default()
@@ -394,7 +395,7 @@ fn under_reads_only_that_subtree_through_the_snapshot() {
         now,
     );
     let scope = RankedScope {
-        volume: Some("root"),
+        volume: Some(&test_volume_id("root")),
         under: Some("/Users/test/Documents"),
         among: None,
     };

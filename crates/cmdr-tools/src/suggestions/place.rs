@@ -29,9 +29,9 @@ use cmdr_suggested_ops::SleepingIndex;
 pub(super) struct GroupPlacer<'a> {
     facts: &'a VolumeFacts,
     /// Volumes a place landed on as named.
-    direct: Vec<String>,
+    direct: Vec<VolumeId>,
     /// Every re-address, as (volume asked, member that took it).
-    readdressed: Vec<(String, String)>,
+    readdressed: Vec<(VolumeId, VolumeId)>,
 }
 
 impl<'a> GroupPlacer<'a> {
@@ -93,7 +93,7 @@ impl<'a> GroupPlacer<'a> {
         };
         let resolved = resolve(self.facts, &input).map_err(|miss| missed(field, miss.into()))?;
         if resolved.live {
-            self.direct.push(resolved.location.volume_id.to_string());
+            self.direct.push(resolved.location.volume_id.clone());
             return Ok((resolved.clone(), resolved));
         }
         let member = self
@@ -104,10 +104,8 @@ impl<'a> GroupPlacer<'a> {
             .find(|reader| reader.live);
         match member {
             Some(member) => {
-                self.readdressed.push((
-                    resolved.location.volume_id.to_string(),
-                    member.location.volume_id.to_string(),
-                ));
+                self.readdressed
+                    .push((resolved.location.volume_id.clone(), member.location.volume_id.clone()));
                 Ok((resolved, member))
             }
             None => Err(missed(field, volume_not_connected(self.facts, &resolved))),
@@ -121,8 +119,8 @@ impl<'a> GroupPlacer<'a> {
         field: PlaceField,
         volume_id: &VolumeId,
         paths: impl IntoIterator<Item = &'p mut String>,
-    ) -> Result<String, GroupProblem> {
-        let mut on: Option<String> = None;
+    ) -> Result<VolumeId, GroupProblem> {
+        let mut on: Option<VolumeId> = None;
         for path in paths {
             let placed = self.place(
                 field,
@@ -132,11 +130,11 @@ impl<'a> GroupPlacer<'a> {
                 },
             )?;
             *path = placed.path;
-            if *on.get_or_insert_with(|| placed.volume_id.to_string()) != placed.volume_id.as_str() {
+            if *on.get_or_insert_with(|| placed.volume_id.clone()) != placed.volume_id {
                 return Err(GroupProblem::MixedReaddress);
             }
         }
-        Ok(on.unwrap_or_else(|| volume_id.to_string()))
+        Ok(on.unwrap_or_else(|| volume_id.clone()))
     }
 
     /// The group's one `via`, or `mixedReaddress` when one can't describe what was placed.
@@ -145,16 +143,13 @@ impl<'a> GroupPlacer<'a> {
             return Ok(None);
         };
         let one_move = self.readdressed.iter().all(|(a, m)| a == asked && m == member);
-        let share = self.facts.same_share_as(asked);
-        let named_a_member = self
-            .direct
-            .iter()
-            .any(|id| id == asked || share.contains(&VolumeId::from_wire(id)));
+        let share = self.facts.same_share_as(asked.as_str());
+        let named_a_member = self.direct.iter().any(|id| id == asked || share.contains(id));
         if !one_move || named_a_member {
             return Err(GroupProblem::MixedReaddress);
         }
         Ok(Some(Via {
-            volume_id: VolumeId::from_wire(asked.clone()),
+            volume_id: asked.clone(),
         }))
     }
 }

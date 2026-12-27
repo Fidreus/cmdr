@@ -15,7 +15,7 @@ fn summary(
 ) -> VolumeSummary {
     VolumeSummary {
         name: id.to_string(),
-        id: id.to_string(),
+        id: test_volume_id(id),
         kind,
         filesystem: None,
         read_only: None,
@@ -180,10 +180,10 @@ fn a_live_volume_never_borrows_an_offline_date() {
 #[test]
 fn a_server_row_has_its_scheme_root() {
     let root = cmdr_fs::volume::sftp_app_root("testnas.local", 22, "test_user_1");
-    let id = cmdr_fs::volume::sftp_volume_id("testnas.local", 22, "test_user_1").into_unswept();
-    let mut row = summary(&id, VolumeKind::Sftp, Some("off"), Some("saved"));
+    let id = cmdr_fs::volume::sftp_volume_id("testnas.local", 22, "test_user_1");
+    let mut row = summary(id.as_str(), VolumeKind::Sftp, Some("off"), Some("saved"));
     row.mount_path = None;
-    let json = wire(&map(&[row], &facts(vec![fact(&id, VolumeKind::Sftp, &root, false)])).volumes[0]);
+    let json = wire(&map(&[row], &facts(vec![fact(id.as_str(), VolumeKind::Sftp, &root, false)])).volumes[0]);
     assert_eq!(json["root"], root.as_str());
 }
 
@@ -252,12 +252,12 @@ fn rows_of_one_share_sit_together_most_recently_connected_first() {
         share(LAN, "TESTSHARE", "2026-10-25T19:00:00Z"),
         share("smb-other", "photos", "2026-10-26T07:00:00Z"),
     ];
-    let ids: Vec<String> = to_volume_map(&rows, &[], &facts(vec![]), &shares)
+    let ids: Vec<VolumeId> = to_volume_map(&rows, &[], &facts(vec![]), &shares)
         .volumes
         .into_iter()
         .map(|v| v.id)
         .collect();
-    assert_eq!(ids, [LAN, TAILSCALE, "root", "smb-other"]);
+    assert_eq!(ids, [LAN, TAILSCALE, "root", "smb-other"].map(test_volume_id));
 }
 
 #[test]

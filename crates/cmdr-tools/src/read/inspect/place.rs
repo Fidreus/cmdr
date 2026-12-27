@@ -50,7 +50,7 @@ pub(crate) fn needs_facts(rows: &[Option<FileRow>]) -> bool {
 pub(crate) fn place_rows(
     rows: Vec<Option<FileRow>>,
     facts: Option<&VolumeFacts>,
-    owner: &dyn Fn(&str) -> Option<String>,
+    owner: &dyn Fn(&str) -> Option<VolumeId>,
 ) -> PlacedRows {
     let mut nearby = None;
     let rows = rows
@@ -80,23 +80,18 @@ pub(crate) fn place_rows(
     PlacedRows { rows, nearby }
 }
 
-fn owned(row: FileRow, owner: &dyn Fn(&str) -> Option<String>) -> InspectRow {
+fn owned(row: FileRow, owner: &dyn Fn(&str) -> Option<VolumeId>) -> InspectRow {
     let volume_id = match &row {
         FileRow::UnsupportedVolume { .. } | FileRow::NoVolumeAtPath { .. } => None,
         _ => owner(row.path()),
     };
-    InspectRow {
-        volume_id: volume_id.map(VolumeId::from_wire),
-        row,
-    }
+    InspectRow { volume_id, row }
 }
 
 /// The volume registry's owner of `path`: the deepest registered root over it,
 /// else the boot disk for a plain path. In memory, no syscall.
-pub(crate) fn registry_owner(path: &str) -> Option<String> {
-    (from_app().volumes.holding)(path)
-        .map(VolumeId::into_unswept)
-        .or_else(|| (!crate::is_virtual_path(path)).then(|| cmdr_index::ROOT_VOLUME_ID.to_string()))
+pub(crate) fn registry_owner(path: &str) -> Option<VolumeId> {
+    (from_app().volumes.holding)(path).or_else(|| (!crate::is_virtual_path(path)).then(cmdr_fs::volume::root_volume_id))
 }
 
 #[cfg(test)]

@@ -144,11 +144,11 @@ async fn an_approved_add_saves_through_its_core_and_completes_with_its_line_and_
 
     let outcome = approve(&conn, group_id, &saver).await;
 
-    let id = cmdr_fs::volume::sftp_volume_id("render.lan", 22, "test_user_13").into_unswept();
+    let id = cmdr_fs::volume::sftp_volume_id("render.lan", 22, "test_user_13");
     assert_eq!(
         outcome,
         ServerApprovalOutcome::Saved {
-            volume_id: Some(test_volume_id(&id))
+            volume_id: Some(test_volume_id(id.as_str()))
         }
     );
     assert_eq!(
@@ -285,7 +285,7 @@ async fn an_add_saved_since_it_was_proposed_refuses_already_saved_without_saving
     assert_eq!(
         approve(&conn, group_id, &saver).await,
         ServerApprovalOutcome::AlreadySaved {
-            server_id: cmdr_fs::volume::sftp_volume_id("build.lan", 22, "test_user_13").into_unswept()
+            server_id: (cmdr_fs::volume::sftp_volume_id("build.lan", 22, "test_user_13")).to_string()
         }
     );
     assert!(saver.saves().is_empty());
@@ -426,7 +426,7 @@ async fn an_smb_edit_ignores_a_changed_share_count_and_saves_the_host_in_place()
         &conn,
         draft,
         Some(ServerEdit {
-            editing: SMB_SHARE.into(),
+            editing: VolumeId::from_wire(SMB_SHARE),
             previous,
         }),
     );
@@ -461,7 +461,7 @@ async fn an_edit_saves_only_its_editable_fields_by_the_place_id() {
         &conn,
         draft,
         Some(ServerEdit {
-            editing: NFS_ID.into(),
+            editing: VolumeId::from_wire(NFS_ID),
             previous: nfs_previous,
         }),
     );
@@ -472,7 +472,7 @@ async fn an_edit_saves_only_its_editable_fields_by_the_place_id() {
     assert_eq!(
         saver.saves(),
         [ServerSave::Edit {
-            id: NFS_ID.into(),
+            id: VolumeId::from_wire(NFS_ID),
             edit: PlaceEdit {
                 display_name: None,
                 remote_root: None,

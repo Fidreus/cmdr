@@ -57,7 +57,7 @@ pub enum ServerSave {
     },
     /// An edit of one saved place: `saved_servers::save_place_edit`, which keeps the address,
     /// the account, and every switch as stored.
-    Edit { id: String, edit: PlaceEdit },
+    Edit { id: VolumeId, edit: PlaceEdit },
     /// An edit of an SMB host's name and account: `smb_hosts::edit_host` with NO address, so it
     /// saves in place and never moves the host or its passwords.
     SmbHostEdit {
@@ -295,10 +295,10 @@ fn plan_save(claimed: &ClaimedServer, saved: &SavedServers) -> Result<PlannedSav
         };
         return Ok(PlannedSave {
             save,
-            volume_id: placed.place_id.map(VolumeId::from_wire),
+            volume_id: placed.place_id,
         });
     };
-    let (row, place) = saved.place(&VolumeId::from_wire(&edit.editing)).ok_or_else(gone)?;
+    let (row, place) = saved.place(&edit.editing).ok_or_else(gone)?;
     if drifted(&place.draft, &edit.previous) {
         return Err(ServerApprovalOutcome::ServerChanged);
     }
@@ -328,7 +328,7 @@ fn plan_save(claimed: &ClaimedServer, saved: &SavedServers) -> Result<PlannedSav
     };
     Ok(PlannedSave {
         save,
-        volume_id: Some(VolumeId::from_wire(edit.editing.clone())),
+        volume_id: Some(edit.editing.clone()),
     })
 }
 

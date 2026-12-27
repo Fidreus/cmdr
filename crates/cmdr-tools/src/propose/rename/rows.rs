@@ -209,15 +209,15 @@ fn by_problem(rejections: &[RowRejection]) -> BTreeMap<RowProblem, Vec<&str>> {
 
 /// The value most of `values` share, the earliest on a tie: what the plan's one volume or one
 /// folder is, so a single stray row is the one named, ❌ not the 39 that agree.
-pub(super) fn most_common<'a>(values: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
-    let mut counts: Vec<(&str, usize)> = Vec::new();
+pub(super) fn most_common<'a, T: PartialEq + ?Sized>(values: impl IntoIterator<Item = &'a T>) -> Option<&'a T> {
+    let mut counts: Vec<(&T, usize)> = Vec::new();
     for value in values {
         match counts.iter_mut().find(|(seen, _)| *seen == value) {
             Some((_, count)) => *count += 1,
             None => counts.push((value, 1)),
         }
     }
-    let mut best: Option<(&str, usize)> = None;
+    let mut best: Option<(&T, usize)> = None;
     for (value, count) in counts {
         if best.is_none_or(|(_, top)| count > top) {
             best = Some((value, count));

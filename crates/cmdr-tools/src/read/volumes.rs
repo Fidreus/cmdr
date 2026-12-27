@@ -42,7 +42,7 @@ use cmdr_search::query::format_size;
 #[serde(rename_all = "camelCase")]
 pub struct VolumeSnapshot {
     pub name: String,
-    pub id: String,
+    pub id: VolumeId,
     pub kind: String,
     /// The app-path prefix every location on this volume starts with: a mount
     /// point (`/Volumes/testshare-1`) or a scheme root (`sftp://…`, `mtp://…`). For a
@@ -156,7 +156,7 @@ pub(crate) fn to_volume_map(
 }
 
 fn to_volume_snapshot(v: &VolumeSummary, facts: &VolumeFacts) -> VolumeSnapshot {
-    let fact = facts.get(&v.id);
+    let fact = facts.get(v.id.as_str());
     // The one offline vocabulary, shared with `list_dir`'s coverage: a volume
     // that isn't connected but whose index is on disk reads `stale` plus the date
     // it's as of. A live volume's status is its index's own, untouched.
@@ -179,7 +179,7 @@ fn to_volume_snapshot(v: &VolumeSummary, facts: &VolumeFacts) -> VolumeSnapshot 
         },
         as_of: offline_as_of.map(format_local_date),
         connection_state: v.connection_state.map(str::to_string),
-        same_share_as: facts.same_share_as(&v.id),
+        same_share_as: facts.same_share_as(v.id.as_str()),
         device_readiness: v.device_readiness.map(str::to_string),
         total_bytes: v.space.and_then(|s| s.total_bytes()),
         total_human: v.space.and_then(|s| s.total_bytes()).map(format_size),
@@ -212,7 +212,7 @@ fn to_favorite_snapshot(f: &FavoriteSummary, facts: &VolumeFacts) -> FavoriteSna
 /// the first one's place, the most recently connected first: the address that
 /// worked last is the one a model should try first.
 fn order_same_share_rows(rows: Vec<VolumeSnapshot>, shares: &[ShareRecency]) -> Vec<VolumeSnapshot> {
-    let share_of = |row: &VolumeSnapshot| shares.iter().find(|share| share.volume_id.as_str() == row.id);
+    let share_of = |row: &VolumeSnapshot| shares.iter().find(|share| share.volume_id == row.id);
     let key = |row: &VolumeSnapshot| {
         (row.kind == VolumeKind::Smb.token())
             .then(|| share_of(row))
@@ -280,7 +280,7 @@ pub(crate) async fn snapshot_volume_map_inside(views: &GrantedViews<'_>) -> Volu
     }
     rows.retain(|row| views.lists_volume(&row.id, Some(&row.path)));
     let mut summaries = snapshot_volumes_from(&rows).await;
-    summaries.retain(|volume| views.lists_volume(&VolumeId::from_wire(&volume.id), volume.mount_path.as_deref()));
+    summaries.retain(|volume| views.lists_volume(&volume.id, volume.mount_path.as_deref()));
     for volume in &mut summaries {
         volume.space = None;
     }

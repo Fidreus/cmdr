@@ -110,7 +110,7 @@ pub struct ServerOut {
     pub draft: ServerDraft,
     /// The saved place an edit changes; absent for an add.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub editing: Option<String>,
+    pub editing: Option<VolumeId>,
 }
 
 /// A draft without what an SSH name stands for. The model knows the name, since it picked it; the
@@ -283,7 +283,7 @@ pub fn to_group_summary(summary: GroupSummary) -> GroupSummaryOut {
         retired_op_count,
         server,
     } = summary;
-    let runs_as = (from_app().suggestions.source_runs_as)(group.verb, group.source_volume_id.as_str());
+    let runs_as = (from_app().suggestions.source_runs_as)(group.verb, &group.source_volume_id);
     GroupSummaryOut {
         group_id: group.id,
         sweep_id: group.set_id,

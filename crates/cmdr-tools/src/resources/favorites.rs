@@ -48,11 +48,7 @@ fn from_store() -> Vec<FavoriteSummary> {
             id: favorite.id,
             name: favorite.name,
             path: favorite.path,
-            volume_id: favorite
-                .volume
-                .as_ref()
-                .map(|volume| volume.id.clone())
-                .map(VolumeId::from_wire),
+            volume_id: favorite.volume.as_ref().map(|volume| volume.id.clone()),
             volume_name: favorite.volume.map(|volume| volume.name),
             reach: None,
         })
@@ -64,10 +60,7 @@ fn summary_of_row(row_id: &str, name: &str, path: &str, target: Option<&Favorite
         id: row_id.strip_prefix("fav-").unwrap_or(row_id).to_string(),
         name: name.to_string(),
         path: path.to_string(),
-        volume_id: target
-            .and_then(|target| target.volume_id.clone())
-            .map(|id| id.to_string())
-            .map(VolumeId::from_wire),
+        volume_id: target.and_then(|target| target.volume_id.clone()),
         volume_name: target.and_then(|target| target.volume_name.clone()),
         reach: target.map(|target| reach_token(&target.reach)),
     }

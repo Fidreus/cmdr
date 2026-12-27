@@ -327,12 +327,15 @@ pub(super) async fn read<R: Runtime>(
         "cmdr://dialogs/available" => (dialogs_yaml(app), "text/yaml"),
         "cmdr://indexing" => {
             let views = GrantedViews::open(app, ctx, scope).await?;
-            let text = match super::parse_query(query).get("volume") {
-                Some(volume_id) => Some(volume_id)
-                    .filter(|volume_id| views.covers_volume(&VolumeId::from_wire(volume_id.as_str()), None))
-                    .and_then(|volume_id| indexing::snapshot_volume_indexing(&VolumeId::from_wire(volume_id.as_str())))
+            let text = match super::parse_query(query)
+                .get("volume")
+                .map(|id| VolumeId::from_wire(id.as_str()))
+            {
+                Some(volume_id) => Some(&volume_id)
+                    .filter(|volume_id| views.covers_volume(volume_id, None))
+                    .and_then(indexing::snapshot_volume_indexing)
                     .map_or_else(
-                        || indexing::no_index_text(&VolumeId::from_wire(volume_id)),
+                        || indexing::no_index_text(&volume_id),
                         |found| indexing::build_outline_text(&[found], now),
                     ),
                 None => {
@@ -396,7 +399,7 @@ async fn state_yaml<R: Runtime>(
                 .collect();
             let known = volumes::snapshot_volumes_from(&inside).await.into_iter();
             let known: Vec<VolumeSummary> = known
-                .filter(|volume| views.lists_volume(&VolumeId::from_wire(&volume.id), volume.mount_path.as_deref()))
+                .filter(|volume| views.lists_volume(&volume.id, volume.mount_path.as_deref()))
                 .map(|volume| VolumeSummary { space: None, ..volume })
                 .collect();
             yaml.push_str(&volumes::build_volumes_yaml(&known));

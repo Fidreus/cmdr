@@ -122,7 +122,7 @@ pub(super) fn select_volume_result(pane: &str, volume_name: &str, ack: NavAck) -
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct SelectableVolume {
-    pub id: String,
+    pub id: VolumeId,
     pub name: String,
     pub is_favorite: bool,
 }
@@ -136,7 +136,7 @@ pub(super) fn resolve_volume_selector(
     volume_name: Option<&str>,
 ) -> Result<SelectableVolume, ToolError> {
     let servers = SelectableVolume {
-        id: cmdr_fs::volume::network_volume_id().into_unswept(),
+        id: cmdr_fs::volume::network_volume_id(),
         name: cmdr_fs::volume::SERVERS_VOLUME_NAME.to_string(),
         is_favorite: false,
     };
@@ -151,7 +151,7 @@ pub(super) fn resolve_volume_selector(
         return rows
             .iter()
             .chain(std::iter::once(&servers))
-            .find(|row| row.id == id.as_str())
+            .find(|row| row.id == *id)
             .cloned()
             .ok_or_else(|| {
                 ToolError::refused(
@@ -205,7 +205,7 @@ pub(super) fn pane_reports_volume(
     pushed_name: Option<&str>,
     selected: &SelectableVolume,
 ) -> bool {
-    if selected.id.is_empty() {
+    if selected.id.as_str().is_empty() {
         pushed_name == Some(selected.name.as_str())
     } else {
         pushed_id == Some(selected.id.as_str())
@@ -564,7 +564,7 @@ pub async fn execute_nav_command_with_params<R: Runtime>(
                 let rows: Vec<SelectableVolume> = locations
                     .into_iter()
                     .map(|location| SelectableVolume {
-                        id: location.id.into_unswept(),
+                        id: location.id,
                         name: location.name,
                         is_favorite: location.category == cmdr_fs::volume::LocationCategory::Favorite,
                     })
@@ -573,7 +573,7 @@ pub async fn execute_nav_command_with_params<R: Runtime>(
             };
             #[cfg(not(target_os = "macos"))]
             let selected = SelectableVolume {
-                id: requested_id.unwrap_or_default().to_string(),
+                id: VolumeId::from_wire(requested_id.unwrap_or_default()),
                 name: requested_name.or(requested_id).unwrap_or_default().to_string(),
                 is_favorite: false,
             };
@@ -587,7 +587,7 @@ pub async fn execute_nav_command_with_params<R: Runtime>(
             // the switch's remembered-folder correction has landed and the listing it picked
             // has settled, with the typed outcome and the folder it opened.
             let mut select_payload = json!({"pane": pane, "name": &selected.name});
-            if !selected.id.is_empty() {
+            if !selected.id.as_str().is_empty() {
                 select_payload["volumeId"] = json!(&selected.id);
             }
             let ack = mcp_nav_round_trip(app, "mcp-volume-select", select_payload, SELECT_VOLUME_TIMEOUT_SECS).await?;

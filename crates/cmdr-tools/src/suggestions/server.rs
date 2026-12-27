@@ -160,7 +160,7 @@ pub(super) fn apply_server(
             edit: planned.edit,
         },
         // The spine stores what a server group's column holds (the edited place, or "").
-        source_volume_id: VolumeId::from_wire(String::new()),
+        source_volume_id: VolumeId::from_wire(""),
         display_name: planned.display_name,
         rationale: planned.rationale,
         selector: None,

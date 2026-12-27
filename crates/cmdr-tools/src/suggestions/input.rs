@@ -518,7 +518,7 @@ fn plan_group(
             PlannedOps::Named {
                 shape,
                 ops,
-                naming: naming.on(VolumeId::from_wire(on)),
+                naming: naming.on(on),
             }
         }
         (Some(renames), _, _) => {
@@ -542,7 +542,7 @@ fn plan_group(
             PlannedOps::Rename {
                 parent,
                 renames,
-                naming: naming.on(VolumeId::from_wire(on)),
+                naming: naming.on(on),
             }
         }
         (None, Some(paths), _) => {
@@ -563,7 +563,7 @@ fn plan_group(
                 shape,
                 sources: PlannedSources::Paths {
                     ops,
-                    naming: naming.on(VolumeId::from_wire(on)),
+                    naming: naming.on(on),
                 },
             }
         }

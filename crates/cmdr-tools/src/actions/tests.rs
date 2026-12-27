@@ -562,7 +562,7 @@ fn select_volume_result_says_the_folder_is_stalled() {
 
 fn servers_volume() -> SelectableVolume {
     SelectableVolume {
-        id: "network".to_string(),
+        id: test_volume_id("network"),
         name: cmdr_fs::volume::SERVERS_VOLUME_NAME.to_string(),
         is_favorite: false,
     }
@@ -589,7 +589,7 @@ fn another_volume_is_not_the_one_selected_even_under_the_same_name() {
 fn a_selection_without_an_id_falls_back_to_the_name() {
     // Off macOS the selector isn't resolved against the volume list, so a name-only call has no id.
     let by_name = SelectableVolume {
-        id: String::new(),
+        id: test_volume_id(""),
         name: "testshare".to_string(),
         is_favorite: false,
     };
@@ -671,12 +671,12 @@ fn select_volume_result_leaves_out_the_folder_when_the_reply_names_none() {
 fn volume_id_selects_the_adb_connection_when_mtp_has_the_same_name() {
     let rows = [
         SelectableVolume {
-            id: "mtp-pixel:1".to_string(),
+            id: test_volume_id("mtp-pixel:1"),
             name: "Pixel 9".to_string(),
             is_favorite: false,
         },
         SelectableVolume {
-            id: "adb-pixel".to_string(),
+            id: test_volume_id("adb-pixel"),
             name: "Pixel 9".to_string(),
             is_favorite: false,
         },
@@ -684,19 +684,19 @@ fn volume_id_selects_the_adb_connection_when_mtp_has_the_same_name() {
 
     let selected = resolve_volume_selector(&rows, Some(&test_volume_id("adb-pixel")), Some("stale name"))
         .expect("the stable id wins over display copy");
-    assert_eq!(selected.id, "adb-pixel");
+    assert_eq!(selected.id, test_volume_id("adb-pixel"));
 }
 
 #[test]
 fn duplicate_volume_name_is_refused_with_the_ids_that_disambiguate_it() {
     let rows = [
         SelectableVolume {
-            id: "mtp-pixel:1".to_string(),
+            id: test_volume_id("mtp-pixel:1"),
             name: "Pixel 9".to_string(),
             is_favorite: false,
         },
         SelectableVolume {
-            id: "adb-pixel".to_string(),
+            id: test_volume_id("adb-pixel"),
             name: "Pixel 9".to_string(),
             is_favorite: false,
         },
@@ -715,7 +715,7 @@ fn duplicate_volume_name_is_refused_with_the_ids_that_disambiguate_it() {
 #[test]
 fn unknown_volume_id_reports_the_available_stable_references() {
     let rows = [SelectableVolume {
-        id: "adb-pixel".to_string(),
+        id: test_volume_id("adb-pixel"),
         name: "Pixel 9".to_string(),
         is_favorite: false,
     }];

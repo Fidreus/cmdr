@@ -582,9 +582,9 @@ fn plan_rows(renames: Vec<RenameInput>) -> PlannedRows {
                 .unwrap_or_default()
         })
         .collect();
-    let volume_id = most_common(renames.iter().map(|rename| rename.volume_id.as_str()))
-        .unwrap_or_default()
-        .to_string();
+    let volume_id = most_common(renames.iter().map(|rename| &rename.volume_id))
+        .cloned()
+        .unwrap_or_else(|| VolumeId::from_wire(""));
     let parent = most_common(
         renames
             .iter()
@@ -605,7 +605,7 @@ fn plan_rows(renames: Vec<RenameInput>) -> PlannedRows {
             .and_then(|path| path.file_name().map(|name| destination_key(&name.wire())))
             .unwrap_or_default();
         let problem = own_problem(&rename.source_path, &rename.volume_id, &rename.destination_name)
-            .or_else(|| (rename.volume_id.as_str() != volume_id).then_some(RowProblem::OtherVolume))
+            .or_else(|| (rename.volume_id != volume_id).then_some(RowProblem::OtherVolume))
             .or_else(|| (row_parent != parent).then_some(RowProblem::OtherFolder))
             .or_else(|| (!source_names.insert(source_name)).then_some(RowProblem::RepeatedSource))
             .or_else(|| {
@@ -624,7 +624,7 @@ fn plan_rows(renames: Vec<RenameInput>) -> PlannedRows {
         }
     }
     PlannedRows {
-        volume_id: VolumeId::from_wire(volume_id),
+        volume_id,
         parent,
         rows,
         rejections,

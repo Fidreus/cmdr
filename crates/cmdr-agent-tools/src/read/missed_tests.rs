@@ -87,7 +87,7 @@ struct OneMatch {
 }
 
 impl LiveSearch for OneMatch {
-    fn run(&self, _: SearchQuery, _: Option<&str>, _: Duration) -> Result<LiveAnswer, LiveSearchError> {
+    fn run(&self, _: SearchQuery, _: Option<&VolumeId>, _: Duration) -> Result<LiveAnswer, LiveSearchError> {
         if let Some((standing, next)) = &self.meanwhile {
             *standing.lock().expect("the standing") = next.clone();
         }
@@ -120,15 +120,15 @@ impl LiveSearch for OneMatch {
     fn run_within(
         &self,
         query: SearchQuery,
-        on_index: Option<&str>,
+        on_index: Option<&VolumeId>,
         budget: Duration,
         _: Arc<dyn GrantedGround>,
     ) -> Result<(LiveAnswer, Vec<String>), LiveSearchError> {
         Ok((self.run(query, on_index, budget)?, Vec::new()))
     }
 
-    fn volume_of(&self, _: &SearchQuery, _: Option<&str>) -> Option<String> {
-        Some("root".to_string())
+    fn volume_of(&self, _: &SearchQuery, _: Option<&VolumeId>) -> Option<VolumeId> {
+        Some(root_volume_id())
     }
 
     fn home_dir(&self) -> Option<String> {

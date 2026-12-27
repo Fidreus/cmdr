@@ -213,7 +213,7 @@ impl PlacedScope {
 
     fn ranked(&self) -> RankedScope<'_> {
         RankedScope {
-            volume: self.volume_id.as_ref().map(VolumeId::as_str),
+            volume: self.volume_id.as_ref(),
             under: self.under_in_store.as_deref(),
             among: Some(&self.placed),
         }

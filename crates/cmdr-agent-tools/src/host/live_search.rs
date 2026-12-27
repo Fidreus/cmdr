@@ -32,7 +32,12 @@ pub trait LiveSearch: Send + Sync {
     /// already chose (`None` routes by the query's scope). Blocking: call it on the runtime's
     /// blocking pool. Returning doesn't stop the walk, and what it finds is kept for a while,
     /// so the same search run again continues from where this one left off.
-    fn run(&self, query: SearchQuery, on_index: Option<&str>, budget: Duration) -> Result<LiveAnswer, LiveSearchError>;
+    fn run(
+        &self,
+        query: SearchQuery,
+        on_index: Option<&VolumeId>,
+        budget: Duration,
+    ) -> Result<LiveAnswer, LiveSearchError>;
 
     /// [`run`](Self::run) for a caller working under a grant: the index's answer over what `ground` holds, and the
     /// folders in it the index doesn't cover, so the answer can say what it couldn't search. ❗ Nothing outside
@@ -40,7 +45,7 @@ pub trait LiveSearch: Send + Sync {
     fn run_within(
         &self,
         query: SearchQuery,
-        on_index: Option<&str>,
+        on_index: Option<&VolumeId>,
         budget: Duration,
         ground: Arc<dyn GrantedGround>,
     ) -> Result<(LiveAnswer, Vec<String>), LiveSearchError>;
@@ -48,7 +53,7 @@ pub trait LiveSearch: Send + Sync {
     /// The volume whose index a [`run`](Self::run) of `query` would answer from, `None` when that
     /// run would refuse. Asked before the run, so how the index stood when its rows were read is
     /// known.
-    fn volume_of(&self, query: &SearchQuery, on_index: Option<&str>) -> Option<String>;
+    fn volume_of(&self, query: &SearchQuery, on_index: Option<&VolumeId>) -> Option<VolumeId>;
 
     /// This machine's home folder, as an app path: what `~` in a scope means.
     fn home_dir(&self) -> Option<String>;

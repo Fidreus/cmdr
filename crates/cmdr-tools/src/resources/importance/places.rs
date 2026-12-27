@@ -60,13 +60,17 @@ impl BootDisk {
     /// The store scope of a query's `&volume=` and `&under=`. A path with this disk's drive
     /// letter names one volume, so it reads that store alone: `/Users` without its `C:` is a
     /// folder on every drive. Where the root is `/`, the query is a store scope already.
-    pub(super) fn store_scope(&self, volume: Option<&str>, under: Option<&str>) -> (Option<String>, Option<String>) {
-        let as_sent = || (volume.map(str::to_string), under.map(str::to_string));
-        if self.root == "/" || volume.is_some_and(|id| id != ROOT_VOLUME_ID) {
+    pub(super) fn store_scope(
+        &self,
+        volume: Option<&VolumeId>,
+        under: Option<&str>,
+    ) -> (Option<VolumeId>, Option<String>) {
+        let as_sent = || (volume.cloned(), under.map(str::to_string));
+        if self.root == "/" || volume.is_some_and(|id| id.as_str() != ROOT_VOLUME_ID) {
             return as_sent();
         }
         match under.and_then(|under| to_store_path(under, &self.root)) {
-            Some(in_store) => (Some(ROOT_VOLUME_ID.to_string()), Some(in_store)),
+            Some(in_store) => (Some(cmdr_fs::volume::root_volume_id()), Some(in_store)),
             None => as_sent(),
         }
     }

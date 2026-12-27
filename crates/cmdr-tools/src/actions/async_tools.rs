@@ -58,13 +58,14 @@ pub async fn execute_upgrade_smb_to_direct<R: Runtime>(
     let volume_id = params
         .get("volumeId")
         .and_then(|v| v.as_str())
+        .map(VolumeId::from_wire)
         .ok_or_else(|| ToolError::invalid_params("Missing 'volumeId' parameter"))?;
     if let Some(scope) = ctx.scope()
         && !GrantedViews::open(app, ctx, scope)
             .await?
-            .lists_volume(&VolumeId::from_wire(volume_id), None)
+            .lists_volume(&volume_id, None)
     {
-        return Err(outside_grant("/volumeId", volume_id));
+        return Err(outside_grant("/volumeId", volume_id.as_str()));
     }
 
     let switched_off = || {
@@ -76,7 +77,7 @@ pub async fn execute_upgrade_smb_to_direct<R: Runtime>(
             ),
         )
     };
-    match (from_app().servers.connect_directly)(volume_id.to_string()).await {
+    match (from_app().servers.connect_directly)(volume_id.clone()).await {
         DirectConnection::SwitchedOff => Err(switched_off()),
         DirectConnection::Direct => Ok(json!(format!("OK: Upgraded {} to direct smb2", volume_id))),
         DirectConnection::NeedsCredentials { server, share, why } => {

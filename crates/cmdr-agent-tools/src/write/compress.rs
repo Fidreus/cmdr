@@ -196,10 +196,11 @@ pub(crate) async fn plan(
     let (path, kind) = archive_path(&destination.path, request.format)?;
     destination.path = path;
     let paths = request.paths.iter().map(|path| path.0.as_str());
-    let (volume_id, sources, source_paths) = match place_the_sources(&facts, request.volume_id.as_ref(), paths)? {
-        Ok(placed) => placed,
-        Err(placed_miss) => return miss(placed_miss),
-    };
+    let (volume_id, sources, source_paths) =
+        match place_the_sources(&facts, volume_id_of(request.volume_id.clone()).as_ref(), paths)? {
+            Ok(placed) => placed,
+            Err(placed_miss) => return miss(placed_miss),
+        };
 
     // The archive's own name is chosen by the agent, so it's one plain name; it can't sit inside
     // what it compresses (it would try to hold itself).

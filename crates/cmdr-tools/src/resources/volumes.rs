@@ -31,7 +31,7 @@ pub use cmdr_agent_tools::place::{VolumeKind, connection_state_token};
 #[derive(Debug, Clone)]
 pub struct VolumeSummary {
     pub name: String,
-    pub id: String,
+    pub id: VolumeId,
     pub kind: VolumeKind,
     /// Filesystem type (`apfs`, `exfat`, `smbfs`, …). `None` for kinds that have
     /// no filesystem (MTP, virtual).
@@ -327,7 +327,7 @@ pub(crate) async fn snapshot_volumes_from(locations: &[cmdr_fs::volume::Location
         let is_mount_point = on_a_real_path(&loc.path);
         out.push(VolumeSummary {
             name: loc.name.clone(),
-            id: loc.id.to_string(),
+            id: loc.id.clone(),
             kind,
             device_readiness,
             filesystem: loc.fs_type.clone(),
@@ -346,7 +346,7 @@ pub(crate) async fn snapshot_volumes_from(locations: &[cmdr_fs::volume::Location
     // filesystem, ejectability, or index.
     out.push(VolumeSummary {
         name: cmdr_fs::volume::SERVERS_VOLUME_NAME.to_string(),
-        id: cmdr_fs::volume::network_volume_id().into_unswept(),
+        id: cmdr_fs::volume::network_volume_id(),
         kind: VolumeKind::Virtual,
         filesystem: None,
         read_only: None,

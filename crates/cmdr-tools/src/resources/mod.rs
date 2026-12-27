@@ -335,10 +335,10 @@ async fn read_resource<R: Runtime>(app: &tauri::AppHandle<R>, uri: &str) -> Resu
         "cmdr://indexing" => {
             let q = parse_query(query);
             let now = indexing::now_unix_seconds();
-            let text = match q.get("volume") {
-                Some(vid) => match indexing::snapshot_volume_indexing(&VolumeId::from_wire(vid)) {
+            let text = match q.get("volume").map(|id| VolumeId::from_wire(id.as_str())) {
+                Some(vid) => match indexing::snapshot_volume_indexing(&vid) {
                     Some(snap) => indexing::build_volume_debug_text(&snap, now),
-                    None => indexing::no_index_text(&VolumeId::from_wire(vid)),
+                    None => indexing::no_index_text(&vid),
                 },
                 None => indexing::build_indexing_text(&indexing::snapshot_indexing(), now),
             };

@@ -169,7 +169,7 @@ pub struct Volumes {
     /// The volumes as the typed-path resolver asks them, for one resolve.
     pub typed_paths: fn() -> AppHost,
     /// Detaches a volume, or its whole disk.
-    pub eject: for<'a> fn(&'a str, EjectScope) -> BoxFuture<'a, Result<EjectOutcome, EjectError>>,
+    pub eject: for<'a> fn(&'a VolumeId, EjectScope) -> BoxFuture<'a, Result<EjectOutcome, EjectError>>,
 }
 
 /// A password for the locked container a path leads into. ❌ No `Debug`: nothing may print it.
@@ -419,7 +419,7 @@ pub struct Suggestions {
     /// The drive index a selector resolves over.
     pub drive_index: fn() -> DriveIndex<'static>,
     /// What a stored group would run as, on the volume it's from.
-    pub source_runs_as: fn(ProposalVerb, &str) -> Option<RunsAs>,
+    pub source_runs_as: fn(ProposalVerb, &VolumeId) -> Option<RunsAs>,
 }
 
 /// Filename search.
@@ -428,7 +428,7 @@ pub struct Search {
     /// The live search the agents' `search` runs.
     pub live: fn() -> Option<Arc<dyn LiveSearch>>,
     /// One volume's index, asked alone. `None` when it has no index to ask.
-    pub on_volume: fn(&SearchQuery, &str) -> Option<Result<SearchResult, String>>,
+    pub on_volume: fn(&SearchQuery, &VolumeId) -> Option<Result<SearchResult, String>>,
 }
 
 /// Temp copies of files the OS can't open where they are, each at most
@@ -451,7 +451,7 @@ pub struct Previews {
 }
 
 /// Pulls a path on a volume into a temp, stopped when the flag flips.
-pub type Pull = fn(&AppPath, &str, &AtomicBool) -> Result<Option<MaterializedFile>, ViewerError>;
+pub type Pull = fn(&AppPath, &VolumeId, &AtomicBool) -> Result<Option<MaterializedFile>, ViewerError>;
 
 /// Pulls the member at a path of an archive volume into a temp, stopped when the flag flips.
 pub type PullMember = fn(Arc<dyn Volume>, AppPathBuf, &AtomicBool) -> Result<MaterializedFile, ViewerError>;
@@ -594,7 +594,7 @@ pub(crate) fn nothing() -> FromApp {
             eject: |volume_id, _| {
                 async move {
                     Err(EjectError::VolumeNotFound {
-                        volume_id: VolumeId::from_wire(volume_id),
+                        volume_id: volume_id.clone(),
                     })
                 }
                 .boxed()
