@@ -525,8 +525,11 @@ pub(super) async fn delete_volume_files_with_progress_probed(
     super::super::mount_boundary::refuse_deleting_a_volume_mount(&*volume, sources, state).await?;
 
     // As the local walker: refused whole, while everything is still there.
-    let items = entries.iter().map(|entry| &entry.path);
-    super::unwritable_folders::refuse_what_cannot_go_on(&*volume, sources, items, state).await?;
+    #[cfg(not(target_family = "wasm"))]
+    {
+        let items = entries.iter().map(|entry| &entry.path);
+        super::unwritable_folders::refuse_what_cannot_go_on(&*volume, sources, items, state).await?;
+    }
 
     state.endings.plan_removal(file_count, total_bytes);
 
