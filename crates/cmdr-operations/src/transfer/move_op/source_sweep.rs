@@ -9,7 +9,7 @@
 //! operation reports what it left.
 //!
 //! Each ledger entry also carries what its original looked like right before
-//! the copy read it ([`stamp_original`]). An original that no longer matches was
+//! the copy read it (`read_as.rs`). An original that no longer matches was
 //! saved over after the copy started, so the destination holds the old bytes
 //! and the source holds the only copy of the new ones: it stays, and the
 //! operation reports it beside what appeared.
