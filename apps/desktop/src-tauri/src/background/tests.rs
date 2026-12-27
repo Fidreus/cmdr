@@ -117,6 +117,23 @@ fn the_menu_bar_item_shows_with_the_mode_on_or_no_window() {
     assert!(shows_item(true, true));
 }
 
+/// A quit that waits for a window is taken once: by the window that came up, or by the time limit. So a
+/// window that never comes can't swallow it, and one that did come isn't asked a second time.
+#[test]
+fn a_quit_waiting_for_a_window_is_taken_once() {
+    assert!(!take_parked_quit(), "nothing waits");
+    park(WhenReady::Command("queue.show"));
+    park(WhenReady::Quit);
+    park(WhenReady::Quit);
+    assert!(take_parked_quit());
+    assert!(!take_parked_quit(), "asked once, however often ⌘Q was pressed");
+    assert_eq!(
+        *PENDING.lock_ignore_poison(),
+        [WhenReady::Command("queue.show")],
+        "the rest still waits for the window"
+    );
+}
+
 /// Every Quit background mode offers runs the gated quit it was handed, and nothing else.
 #[test]
 fn a_quit_runs_the_road_it_was_handed() {

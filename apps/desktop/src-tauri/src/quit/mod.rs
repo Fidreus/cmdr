@@ -225,6 +225,8 @@ enum Phase {
         /// When the gate quits on its own, so a second request is told what's
         /// left of the clock rather than a fresh countdown.
         deadline: Instant,
+        /// "Upload and quit" runs, so whoever sees the question again must hear that too.
+        is_uploading: bool,
         /// Kept because [`QuitGate::cancel`] has to reach the windows and
         /// `request_quit` is the only place a host is handed in.
         host: Arc<dyn QuitHost>,
@@ -303,8 +305,63 @@ impl QuitGate {
         self.session_waits.store(true, Ordering::SeqCst);
     }
 
-    pub(crate) fn session_waits(&self) -> bool {
-        self.session_waits.load(Ordering::SeqCst)
+    /// Whether the person is being asked right now, with the countdown running.
+    pub(crate) fn is_asking(&self) -> bool {
+        matches!(*self.phase.lock_ignore_poison(), Phase::Waiting { .. })
+    }
+
+    /// Whether the teardown runs (or ran): the exit is on its way.
+    pub(crate) fn is_quitting(&self) -> bool {
+        matches!(*self.phase.lock_ignore_poison(), Phase::Quitting)
+    }
+
+    /// Shows a pending question again, for a window that came up after it or is about to go. `false`:
+    /// no question is pending. ❗ The clock runs on: the windows hear what's left of it.
+    pub(crate) fn ask_again(&self) -> bool {
+        let (host, deadline) = match &*self.phase.lock_ignore_poison() {
+            Phase::Waiting { host, deadline, .. } => (Arc::clone(host), *deadline),
+            Phase::Idle | Phase::Quitting => return false,
+        };
+        self.announce_again(&*host, deadline);
+        true
+    }
+
+    /// Announces the pending question with the time left until `deadline`. ❌ Not under `phase`'s lock.
+    fn announce_again(&self, host: &dyn QuitHost, deadline: Instant) -> QuitOutcome {
+        let operations: Vec<OperationSnapshot> = host.operations().into_iter().filter(blocks_quit).collect();
+        let unsent_edits = host.unsent_edits();
+        let unsent_count = count(&unsent_edits);
+        // All of it finished meanwhile: a prompt already up still names it, and a new one would be empty.
+        if !operations.is_empty() || unsent_count > 0 {
+            host.announce(QuitRequested {
+                operations: operations.clone(),
+                unsent_edits,
+                countdown_ms: remaining_ms(deadline),
+            });
+            let (is_off, uploads_until) = match &*self.phase.lock_ignore_poison() {
+                Phase::Idle => (true, None),
+                Phase::Waiting {
+                    is_uploading: true,
+                    deadline,
+                    ..
+                } => (false, Some(*deadline)),
+                Phase::Waiting { .. } | Phase::Quitting => (false, None),
+            };
+            if is_off {
+                // Called off while we announced, so the prompt we put up counts toward nothing.
+                host.announce_called_off();
+            }
+            if let Some(until) = uploads_until {
+                host.announce_uploads(QuitWaitsForUploads {
+                    countdown_ms: remaining_ms(until),
+                });
+            }
+        }
+        QuitOutcome::Held {
+            operations,
+            unsent_edits: unsent_count,
+            countdown_ms: remaining_ms(deadline),
+        }
     }
 
     /// Whether the session's end waited until now. Whoever takes it owes the OS the answer.
@@ -327,16 +384,13 @@ impl QuitGate {
                 return Asked::Underway;
             }
             // Asking again must not restart the clock the user is watching, so
-            // this answers with what's left of the one already running.
+            // this answers with what's left of the one already running. It does show the
+            // question again: whoever asks again may not have seen it.
             Phase::Waiting { deadline, .. } => {
                 let deadline = *deadline;
                 wait_if_session_ends();
                 drop(phase);
-                return Asked::Held(QuitOutcome::Held {
-                    operations: host.operations().into_iter().filter(blocks_quit).collect(),
-                    unsent_edits: count(&host.unsent_edits()),
-                    countdown_ms: remaining_ms(deadline),
-                });
+                return Asked::Held(self.announce_again(&*host, deadline));
             }
             Phase::Idle => {}
         }
@@ -358,6 +412,7 @@ impl QuitGate {
         *phase = Phase::Waiting {
             decisions,
             deadline: Instant::now() + countdown,
+            is_uploading: false,
             host: Arc::clone(&host),
         };
         wait_if_session_ends();
@@ -435,8 +490,12 @@ impl QuitGate {
         limit: Duration,
     ) -> Result<Decision, RecvTimeoutError> {
         let until = Instant::now() + limit;
-        if let Phase::Waiting { deadline, .. } = &mut *self.phase.lock_ignore_poison() {
+        if let Phase::Waiting {
+            deadline, is_uploading, ..
+        } = &mut *self.phase.lock_ignore_poison()
+        {
             *deadline = until;
+            *is_uploading = true;
         }
         log::info!(target: "quit", "uploading the unsent edits first, for {}s at most", limit.as_secs());
         host.announce_uploads(QuitWaitsForUploads {

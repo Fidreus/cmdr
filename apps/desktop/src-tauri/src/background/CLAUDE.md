@@ -19,7 +19,7 @@ A stored `agents.enabled: true` does the same with the mode off (never the debug
 - ❌ **A background destroy never runs `stop_background_services`**: `on_main_destroyed` answers `true` and
   `app_lifecycle` skips it. Quit still stops everything through the quit gate, ❌ never a second exit path: the menu bar
   item's Quit is `app_lifecycle::quit_through_gate`, handed to `init`, and with work the gate would ask about, it opens
-  the window first.
+  the window first. ❗ While the gate asks, the window never goes: the question would go with it.
 - **A destroyed frontend's state goes with it**: every pane listing (and its FSEvents watcher), the dialog tracker, open
   questions, reveal parking. A rebuilt window opens fresh listings, so skipping this leaks two per cycle.
 - **`main_window_visibility::is_windowless()` stays true until the rebuilt window calls `background_main_ready`**. Tools

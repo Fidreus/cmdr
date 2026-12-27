@@ -6,7 +6,9 @@ recommendation comment on #1991 (David, 2026-12-19). Measured basis: `docs/notes
 ## The close, step by step
 
 1. `CloseRequested` on `main` reaches `app_lifecycle::on_window_event`, which asks `on_main_close_requested` BEFORE the
-   quit gate. Off: `false`, and the gate handles the close as it always did (quit).
+   quit gate. Off: `false`, and the gate handles the close as it always did (quit). On, while the gate asks about a quit:
+   the window stays and shows the question again. `go_windowless` checks that too, for a close already on its way (the
+   first-close sheet's answer or its timer), since the countdown would stop the work with no window to say so.
 2. On, first time: `background-close-asked` goes to the main window (`lib/background/`), and a 2 s timer closes the
    window anyway unless `background_close_sheet_shown` arrives. The answer (`background_close_sheet_answered`) either
    goes on with the close or quits through the gate.
@@ -33,7 +35,9 @@ recommendation comment on #1991 (David, 2026-12-19). Measured basis: `docs/notes
 - `when_frontend_ready` runs a row's action at once when a ready window exists, else parks it in `PENDING` and opens the
   window; `background_main_ready` (called from `window-services.ts` after the `execute-command` listener and the reveal
   drain) clears `WINDOWLESS` and runs what was parked. Actions: show, a registry command (`queue.show`, `search.open`,
-  `app.settings`, down the Dock's road), or quit.
+  `app.settings`, down the Dock's road), or quit. A parked quit waits `WINDOW_TO_ASK_IN` (5 s) at most: then the gate asks
+  without a window, or one that can't be built would swallow every quit. `background_main_ready` shows a question that's
+  already pending, with the time left.
 
 ## Decisions
 

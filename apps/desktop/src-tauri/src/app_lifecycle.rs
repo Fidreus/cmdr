@@ -63,40 +63,31 @@ pub fn quit_app(app: AppHandle) {
     let _ = quit_through_gate(&app);
 }
 
-/// How long a rebuilt window may take to ask, before the gate asks without one.
-const WINDOW_TO_ASK_IN: std::time::Duration = std::time::Duration::from_secs(5);
-
 /// macOS wants Cmdr to quit: ⌘Q, the app menu, the Dock, an Apple event, or (`ends_session`) a logout,
 /// restart, or shutdown. ❗ None of these is an `ExitRequested`; a "now" goes straight to `RunEvent::Exit`.
 fn on_os_quit(app: &AppHandle, ends_session: bool) -> quit::OsQuitAnswer {
     crash_reporter::note_app_still_running();
-    if !crate::main_window_visibility::is_windowless() || !quit::would_hold(app) {
-        return quit::gate().answer_os(quit::TauriQuitHost::new(app.clone()), ends_session);
+    let gate = quit::gate();
+    if !crate::main_window_visibility::is_windowless() || gate.is_quitting() || !quit::would_hold(app) {
+        let answer = gate.answer_os(quit::TauriQuitHost::new(app.clone()), ends_session);
+        // The question is in the main window, which may be minimized, hidden, or behind a viewer or
+        // another app. Unseen, it would count down and stop the work.
+        if gate.is_asking()
+            && let Err(e) = background::open_main_window(app)
+        {
+            log::warn!(target: "quit", "couldn't bring the question forward: {e}");
+        }
+        return answer;
     }
     // In background mode the question needs the window back first, like the menu bar item's Quit.
+    // One that never comes doesn't swallow the quit: `when_frontend_ready` asks without it then.
     if ends_session {
-        quit::gate().hold_session_end();
-        ask_without_a_window_if_need_be(app.clone());
+        gate.hold_session_end();
     }
     background::when_frontend_ready(app, background::WhenReady::Quit);
     match ends_session {
         true => quit::OsQuitAnswer::Later,
         false => quit::OsQuitAnswer::NotNow,
-    }
-}
-
-/// A logout must get its answer even when the window never comes up: the gate's countdown sees to it.
-fn ask_without_a_window_if_need_be(app: AppHandle) {
-    let spawned = std::thread::Builder::new()
-        .name("cmdr-quit-window-wait".to_string())
-        .spawn(move || {
-            std::thread::sleep(WINDOW_TO_ASK_IN);
-            if quit::gate().session_waits() {
-                let _ = quit_through_gate(&app); // asked already: the gate's countdown is running
-            }
-        });
-    if let Err(e) = spawned {
-        log::warn!(target: "quit", "couldn't wait for the window to ask in: {e}");
     }
 }
 

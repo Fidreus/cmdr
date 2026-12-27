@@ -188,7 +188,7 @@ fn the_os_hears_no_while_the_gate_asks() {
     assert_eq!(gate.answer_os(Arc::clone(&host), false), OsQuitAnswer::NotNow);
     assert_eq!(host.announcements().len(), 1);
     assert_eq!(gate.answer_os(Arc::clone(&host), false), OsQuitAnswer::NotNow);
-    assert_eq!(host.announcements().len(), 1, "a second ⌘Q asks nothing new");
+    assert_eq!(host.announcements().len(), 2, "a second ⌘Q shows the question again");
 
     gate.confirm();
     // The teardown is on its way: a third ⌘Q must not cut it short.
@@ -564,11 +564,57 @@ fn a_second_quit_request_rides_the_countdown_already_running() {
     assert!(gate.request_quit(Arc::clone(&host)).is_held());
     assert!(gate.request_quit(Arc::clone(&host)).is_held());
 
+    let announcements = host.announcements();
     assert_eq!(
-        host.announcements().len(),
-        1,
-        "pressing ⌘Q again must not restart the clock the user is watching"
+        announcements.len(),
+        2,
+        "the question shows again, where it may have been missed"
     );
+    assert!(
+        announcements[1].countdown_ms < 600_000,
+        "pressing ⌘Q again must not restart the clock the user is watching: {announcements:?}"
+    );
+    assert_eq!(gate.countdowns.load(Ordering::SeqCst), 1, "and there's one countdown");
+}
+
+/// A window that came up after the question was asked, or that the person is about to close, gets the
+/// question with the time that's left. With no quit pending there's nothing to show.
+#[test]
+fn a_pending_question_shows_again_with_the_time_left() {
+    let host = RecordingHost::with(vec![operation(WriteOperationType::Copy, LifecycleStatus::Running)]);
+    let countdown = Duration::from_millis(600);
+    let gate = gate(countdown, Duration::from_millis(50));
+    assert!(!gate.ask_again(), "no quit pending");
+    assert!(host.announcements().is_empty());
+
+    let started = Instant::now();
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+    assert!(gate.is_asking());
+    assert!(gate.ask_again());
+    let again = &host.announcements()[1];
+    assert_eq!(again.operations.len(), 1);
+    assert!(again.countdown_ms < 600, "{again:?}");
+
+    wait_until(Duration::from_secs(5), "the first countdown to end", || {
+        host.has_exited()
+    });
+    assert!(started.elapsed() >= countdown);
+    assert!(!gate.is_asking());
+    assert!(!gate.ask_again(), "the decision is made");
+    assert_eq!(host.announcements().len(), 2);
+}
+
+/// Asked again while "Upload and quit" runs, the question says that it uploads, ❌ not the first one anew.
+#[test]
+fn asking_again_during_the_uploads_says_that_they_run() {
+    let host = with_an_unsent_edit();
+    let gate = gate(Duration::from_secs(15), Duration::from_millis(50));
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+    let _ = gate.upload_and_quit();
+    wait_until(Duration::from_secs(5), "the uploads start", || host.is_uploading());
+    assert!(gate.ask_again());
+    assert_eq!(host.announcements().len(), 2);
+    assert_eq!(host.uploads_announced.load(Ordering::SeqCst), 2);
 }
 
 #[test]
@@ -698,7 +744,13 @@ fn asking_again_reports_the_time_left_not_a_fresh_countdown() {
         left() < 600_000
     });
     assert!(left() > 590_000, "it's the same countdown, not a new one");
-    assert_eq!(host.announcements().len(), 1, "and the dialog was told once");
+    let announcements = host.announcements();
+    assert!(
+        announcements
+            .windows(2)
+            .all(|pair| pair[1].countdown_ms <= pair[0].countdown_ms),
+        "and the dialog hears the same clock"
+    );
 }
 
 #[test]

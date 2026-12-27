@@ -54,6 +54,9 @@ pub(crate) const SETTING_CLOSE_SHEET_SHOWN: &str = "behavior.backgroundCloseShee
 /// than one that skips its explanation.
 const CLOSE_SHEET_ACK_WAIT: Duration = Duration::from_secs(2);
 
+/// How long a rebuilt window may take to ask about a quit, before the gate asks without one.
+const WINDOW_TO_ASK_IN: Duration = Duration::from_secs(5);
+
 /// Whether background mode is on, as `settings.json` last said (`follow_settings`).
 static ENABLED: AtomicBool = AtomicBool::new(false);
 /// Whether the person stored agents as on (`agents.enabled`, or what carries over from the older
@@ -250,6 +253,10 @@ pub(crate) fn on_main_close_requested(app: &AppHandle<Wry>) -> bool {
     if !closes_to_background(is_enabled(), AGENTS.load(Ordering::Acquire)) {
         return false;
     }
+    // A quit is being asked about in this window: it stays, and shows the question again.
+    if crate::quit::gate().ask_again() {
+        return true;
+    }
     if CLOSE_SHEET_SHOWN.load(Ordering::Acquire) {
         go_windowless(app);
     } else {
@@ -299,7 +306,13 @@ fn close_sheet_answered(app: &AppHandle<Wry>, quit: bool) {
 /// Sends the main window away and keeps the process: every child window closes the way it
 /// always does, and the main window is destroyed off this call's stack (destroying a window
 /// inside its own `CloseRequested` is the reentrancy `child_window_lifecycle` avoids).
+///
+/// ❗ Not while a quit is being asked about: the question would go with the window, and its countdown
+/// would stop the work unseen.
 fn go_windowless(app: &AppHandle<Wry>) {
+    if crate::quit::gate().ask_again() {
+        return;
+    }
     set_windowless(true);
     SENT_AWAY.fetch_add(1, Ordering::AcqRel);
     for label in app.webview_windows().into_keys() {
@@ -383,17 +396,57 @@ pub(crate) enum WhenReady {
 }
 
 /// Runs `action` in the main window, opening (or rebuilding) it first. A rebuilt window can't
-/// hear anything until its frontend is up, so the action parks until `background_main_ready`.
+/// hear anything until its frontend is up, so the action parks until `background_main_ready`. A quit
+/// waits for [`WINDOW_TO_ASK_IN`] at most, or a window that can't come up would swallow every quit.
 pub(crate) fn when_frontend_ready(app: &AppHandle<Wry>, action: WhenReady) {
     let ready = !is_windowless() && app.get_webview_window("main").is_some();
+    if !ready && action == WhenReady::Quit {
+        // Before the window, so one that can't be built leaves the quit waiting for its time.
+        park(action);
+        ask_without_a_window_if_need_be(app.clone());
+    }
     if let Err(e) = open_main_window(app) {
         log::warn!(target: LOG_TARGET, "couldn't open the main window: {e}");
         return;
     }
     if ready {
         run(app, action);
-    } else if action != WhenReady::Show {
-        PENDING.lock_ignore_poison().push(action);
+    } else if let WhenReady::Command(_) = action {
+        park(action);
+    }
+}
+
+/// Keeps `action` for the window that's coming. One quit is enough, however often it's asked.
+fn park(action: WhenReady) {
+    let mut pending = PENDING.lock_ignore_poison();
+    if action != WhenReady::Quit || !pending.contains(&action) {
+        pending.push(action);
+    }
+}
+
+/// Takes the quit that waits for a window, if one still does.
+fn take_parked_quit() -> bool {
+    let mut pending = PENDING.lock_ignore_poison();
+    let before = pending.len();
+    pending.retain(|action| *action != WhenReady::Quit);
+    pending.len() < before
+}
+
+/// Has the gate ask about a quit that still waits once [`WINDOW_TO_ASK_IN`] is over. Its countdown then
+/// ends the wait (and a logout's), and a window that comes up later shows what's left of it. On a
+/// thread of its own, like the gate's: a stuck runtime must not hold a quit.
+fn ask_without_a_window_if_need_be(app: AppHandle<Wry>) {
+    let spawned = std::thread::Builder::new()
+        .name("cmdr-quit-window-wait".to_string())
+        .spawn(move || {
+            std::thread::sleep(WINDOW_TO_ASK_IN);
+            if take_parked_quit() {
+                log::warn!(target: LOG_TARGET, "no window came up to ask about the quit in; asking without one");
+                quit_through_gate(&app);
+            }
+        });
+    if let Err(e) = spawned {
+        log::warn!(target: LOG_TARGET, "couldn't wait for the window to ask in: {e}");
     }
 }
 
@@ -407,6 +460,8 @@ fn main_ready(app: &AppHandle<Wry>) {
     // A Cmdr `cmdr` woke with the mode off drops its item once the window is back: from here on
     // it's an ordinary Cmdr, and closing the window quits.
     tray::follow(app, shows_item(is_enabled(), false));
+    // Asked while this window was still on its way: it shows the question now, with the time left.
+    let _pending_quit = crate::quit::gate().ask_again();
     let pending = std::mem::take(&mut *PENDING.lock_ignore_poison());
     for action in pending {
         run(app, action);

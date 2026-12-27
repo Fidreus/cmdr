@@ -19,7 +19,9 @@ from `Waiting` (a cancel).
 `Waiting` carries two things beyond the sender, both there for callers that aren't the dialog:
 
 - **`deadline`**, so a second `request_quit` answers with what's LEFT of the countdown the user is watching rather than a
-  fresh one. Pinned by `tests::asking_again_reports_the_time_left_not_a_fresh_countdown`.
+  fresh one. Pinned by `tests::asking_again_reports_the_time_left_not_a_fresh_countdown`. The windows hear
+  `quit-requested` again with that time, since whoever asks again may never have seen the question; background mode has it
+  shown again too (`ask_again`), for a rebuilt window and for a close while it's up.
 - **`host`**, so `cancel` can announce the call-off. `request_quit` is the only place a host is handed in, and `cancel`
   has to reach the windows (see "Answering from outside the dialog").
 
@@ -92,8 +94,12 @@ class, and `app_lifecycle::on_os_quit` answers it:
   queue, since the reply runs Tauri's handler again. Windows, clicks, and IPC work during that loop.
 - **The teardown runs already**: `TerminateCancel` too (`TerminateLater` for a logout), so an impatient second ⌘Q can't cut
   it short.
-- **Background mode, no window**: the window comes back first and then asks. A logout can't wait for one that never
-  comes, so after `WINDOW_TO_ASK_IN` the gate asks without it, and its countdown ends the wait.
+- **The question is up, or goes up** (any of the held cases): `on_os_quit` brings the main window forward
+  (`background::open_main_window`). It may be minimized, hidden, or behind a viewer or another app, and a question nobody
+  sees counts down and stops the work.
+- **Background mode, no window**: the window comes back first and then asks. One that never comes would swallow the quit
+  (macOS heard "no") or hang the logout, so after `WINDOW_TO_ASK_IN` (`../background/mod.rs`) the gate asks without it,
+  and its countdown ends the wait. A window that comes up later still shows the question (`ask_again`).
 
 The answer takes half a second at most, on the main thread: that's how long `RemoteEditing::unsent` gives the look at
 every working copy (a second with no window, which asks twice). A logout allows far more.

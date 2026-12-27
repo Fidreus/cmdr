@@ -19,11 +19,11 @@ stops everything and exits inside a hard budget.
 - **The countdown is Rust's; the dialog only displays it.** A frontend `setInterval` never fires in a wedged webview,
   and a wedged UI is a likely reason someone is quitting. ❌ Never move the authority to the frontend. Pinned by
   `tests::the_deadline_fires_when_the_frontend_never_answers`.
-- **It runs on a dedicated OS thread, not a tokio task**, so a saturated runtime can't delay the one timer whose job is
-  firing when other things are stuck.
+- **It runs on a dedicated OS thread, not a tokio task**, so a stuck runtime can't delay it.
 - ❗ **On macOS, ⌘Q, the app menu, the Dock, a quit Apple event, and a logout are no `ExitRequested`**: `terminate:`
   goes straight to `RunEvent::Exit`. AppKit asks `platform/macos.rs` first, which asks the gate
-  (`app_lifecycle::on_os_quit`). A logout told "later" is always owed a reply: `DETAILS.md` § "When macOS asks".
+  (`app_lifecycle::on_os_quit`) and brings
+  the main window forward. A logout told "later" is owed a reply: `DETAILS.md` § "When macOS asks".
 - **Every other way out routes here too**: `RunEvent::ExitRequested` (every `AppHandle::exit`) and the main window's `CloseRequested`, which must `api.prevent_close()` when the gate holds — a
   closed main window takes the dialog with it. `CloseRequested`, `quit_app`, and background mode's Quit share ONE function,
   `app_lifecycle::quit_through_gate`, ❌ never a second exit path. ❌ Don't tear down AI / MCP / mDNS before asking: a "Keep working" leaves
