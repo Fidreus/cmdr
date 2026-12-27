@@ -1,7 +1,7 @@
 /**
  * Tier 3 a11y tests for the onboarding pieces that mount on their own: the step
- * shell, the language picker, the two cloud-provider controls, the FDA badge, and the
- * local-download toast.
+ * shell, the language picker, the two cloud-provider controls, the FDA badge, the
+ * local-download toast, and the AI step's comparison table and banner.
  *
  * One file per component would cost about four times as much: `svelte-tests`
  * charges per test FILE, not per test (`docs/testing.md` § "What a test actually
@@ -54,10 +54,12 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   openExternalUrl: vi.fn(() => Promise.resolve()),
 }))
 
+import AiComparisonTable from './AiComparisonTable.svelte'
 import CloudProviderPicker from './CloudProviderPicker.svelte'
 import CloudProviderSetup from './CloudProviderSetup.svelte'
 import OnboardingLanguagePicker from './OnboardingLanguagePicker.svelte'
 import OnboardingStepShell from './OnboardingStepShell.svelte'
+import StepAiBanner from './StepAiBanner.svelte'
 import FdaBadge from './FdaBadge.svelte'
 import LocalDownloadFailedToastContent from './LocalDownloadFailedToastContent.svelte'
 import { cloudProviderPresets } from '#lib/settings/index.js'
@@ -227,6 +229,33 @@ describe('LocalDownloadFailedToastContent a11y', () => {
     document.body.appendChild(target)
     const instance = mount(LocalDownloadFailedToastContent, { target, props: { toastId: 'local-download-failed' } })
     mounted = { target, instance }
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+})
+
+/** The AI step's two static pieces; `StepAi a11y` audits them again in place. */
+describe('AI step parts a11y', () => {
+  it('AiComparisonTable has no violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(AiComparisonTable, { target })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('StepAiBanner has no violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(StepAiBanner, {
+      target,
+      props: {
+        tone: 'warn',
+        icon: 'triangle-alert',
+        titleKey: 'onboarding.stepAi.bannerTitle.stuck',
+        children: createRawSnippet(() => ({ render: () => '<span>test text</span>' })),
+      },
+    })
     await tick()
     await expectNoA11yViolations(target)
   })

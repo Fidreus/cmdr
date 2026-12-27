@@ -6,9 +6,9 @@ analytics disclosure and the terms (3) → Optional settings (4). Linux starts a
 ## Module map
 
 `OnboardingWizard` (shell) + `OnboardingStepShell` (per-step frame), `StepFda` / `StepAi` / `StepBeta` / `StepOptional`,
-`CloudProviderPicker` / `CloudProviderSetup`, `OnboardingLanguagePicker`, `onboarding-state.svelte.ts` (state machine),
-`fda-status.svelte.ts` (the reactive FDA fact) + `FdaBadge.svelte` (rendered by `#lib/status-corner/`),
-`local-download-notice.ts` (failed model download → post-wizard toast).
+`CloudProviderPicker` / `CloudProviderSetup`, `StepAiBanner`, `AiComparisonTable`, `OnboardingLanguagePicker`,
+`onboarding-state.svelte.ts` (state machine), `fda-status.svelte.ts` (the reactive FDA fact) + `FdaBadge.svelte`
+(rendered by `#lib/status-corner/`), `local-download-notice.ts` (failed model download → post-wizard toast).
 
 ## Must-knows
 

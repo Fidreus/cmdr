@@ -22,8 +22,8 @@ finishes onboarding.
   `min-width` to hug its trigger: that trigger is a borderless macOS pop-up button sized to its own text, so a fixed
   wrapper width would park the visible control short of the panel's right padding edge with dead space after it.
 - **`StepFda.svelte`**: Step 1 (macOS only): Full Disk Access. Three variants: first-ask, revoked, already-granted.
-- **`StepAi.svelte`**: Step 2: AI provider picker. FDA-outcome banner (or none), comparison table (Without AI / With
-  AI), three radio choices, single "Next" forward button.
+- **`StepAi.svelte`**: Step 2: AI provider picker. FDA-outcome banner (`StepAiBanner.svelte`, or none), comparison table
+  (`AiComparisonTable.svelte`: Without AI / With AI), three radio choices, single "Next" forward button.
 - **`CloudProviderPicker.svelte`**: Step 2 left column: scrollable listbox of all 15 cloud providers. Single tab stop
   via `aria-activedescendant` (no roving focus); Arrow / Home / End / type-to-jump move the active option.
 - **`CloudProviderSetup.svelte`**: Step 2 right column: the provider header and status line around the shared
