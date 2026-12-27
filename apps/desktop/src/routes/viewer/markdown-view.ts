@@ -1,6 +1,6 @@
 // Pure DOM helpers for the viewer's formatted Markdown view.
 //
-// The backend renders and sanitizes the document (`src-tauri/src/file_viewer/
+// The backend renders and sanitizes the document (`crates/cmdr-viewer/src/
 // markdown_render.rs`) and leaves every image without a `src`, carrying a
 // `data-md-image` marker instead: `local:<token>` (a file on the document's volume),
 // `remote:<token>` (a web image, held back until the user allows it), or `blocked`.

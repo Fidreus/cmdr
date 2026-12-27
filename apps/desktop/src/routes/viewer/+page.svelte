@@ -1,5 +1,5 @@
 <script lang="ts" module>
-    // Must match INDEXING_TIMEOUT_SECS in src-tauri/src/file_viewer/session.rs
+    // Must match INDEXING_TIMEOUT_SECS in crates/cmdr-viewer/src/session/open.rs
     const INDEXING_TIMEOUT_SECS = 5
 </script>
 
