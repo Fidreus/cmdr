@@ -61,8 +61,7 @@ use smb2::types::SessionId;
 use super::SmbConnectionParams;
 use super::SmbVolumeInner;
 use super::liveness::LiveConnection;
-use super::same_share::still_answers;
-use super::session_build::{build_session, retired_session_id};
+use super::session_build::{build_session, retired_session_id, still_answers};
 use super::sibling_trees::SiblingTrees;
 use super::state::TransferGeneration;
 
@@ -266,8 +265,8 @@ impl TransferSession {
             None => None,
         };
         let member = build_session(params, replaces).await.map_err(NoMember::Refused)?;
-        if let Some(main) = main
-            && !still_answers(main).await
+        if let Some((tree, conn)) = main
+            && !still_answers(&tree, conn).await
         {
             return Err(NoMember::MainSessionIsOut);
         }

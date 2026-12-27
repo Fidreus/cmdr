@@ -238,7 +238,7 @@ impl SmbVolumeInner {
 
     /// The main session, for a transfer session to be opened beside while an operation holds the
     /// share. ❗ The transfer session itself isn't compared: a main session that answers before it
-    /// was dialed AND after ([`still_answers`]) says the server never went away in between, for
+    /// was dialed AND after (`session_build::still_answers`) says the server never went away in between, for
     /// one round trip, and on servers that number nothing too.
     ///
     /// `Ok(None)` when nobody holds the share, `Err` when the main session is out.
@@ -248,7 +248,8 @@ impl SmbVolumeInner {
             if !self.same_share.is_held() {
                 return Ok(None);
             }
-            self.clone_session().await.map(Some).map_err(|_| MainSessionIsOut)
+            let main = self.clone_session().await.map_err(|_| MainSessionIsOut)?;
+            Ok(Some((main.tree, main.conn)))
         })
     }
 
@@ -260,17 +261,11 @@ impl SmbVolumeInner {
     }
 }
 
-pub(super) type Beside = Result<Option<SessionLease>, MainSessionIsOut>;
+/// A plain tree and connection, ❌ not a `SessionLease`: the transfer session would then import
+/// `session.rs`, which imports it.
+pub(super) type Beside = Result<Option<(Arc<Tree>, Connection)>, MainSessionIsOut>;
 
 pub(super) struct MainSessionIsOut;
-
-/// Whether the session `lease` came from is still up: one round trip, whatever the answer says.
-pub(super) async fn still_answers(mut lease: SessionLease) -> bool {
-    match lease.tree.fs_info(&mut lease.conn).await {
-        Ok(_) => true,
-        Err(refused) => refused.status().is_some(),
-    }
-}
 
 /// The start of the share's top folder. `None` when it won't list.
 async fn look(tree: &Arc<Tree>, conn: Connection) -> Option<PlaceLook> {

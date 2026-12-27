@@ -5,6 +5,7 @@
 //! for it.
 
 use super::SmbConnectionParams;
+use smb2::client::Connection;
 use smb2::client::tree::Tree;
 use smb2::types::SessionId;
 use smb2::{ClientConfig, SmbClient};
@@ -21,6 +22,14 @@ use std::time::Duration;
 /// closes itself when its last clone drops.
 pub(super) fn retired_session_id(client: &SmbClient) -> Option<SessionId> {
     client.connection().is_disconnected().then(|| client.session_id())
+}
+
+/// Whether the session `conn` belongs to is still up: one round trip, whatever the answer says.
+pub(super) async fn still_answers(tree: &Tree, mut conn: Connection) -> bool {
+    match tree.fs_info(&mut conn).await {
+        Ok(_) => true,
+        Err(refused) => refused.status().is_some(),
+    }
 }
 
 /// Builds a fresh smb2 session using the given params. Returns the connected
