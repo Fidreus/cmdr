@@ -97,6 +97,7 @@ const EVERY_PANE_FACT: PaneFacts = PaneFacts {
     can_tag: true,
     can_favorite: true,
     can_share_link: true,
+    already_in_trash: false,
     can_open_in_new_tab: true,
     can_change_attributes: true,
 };
@@ -312,6 +313,18 @@ fn get_info_greys_where_finder_cannot_see_the_row() {
     assert!(rendered.contains(&format!("{get_info} disabled\n")), "{rendered}");
     let rendered = render(&file_menu(&facts("a.txt", false, EVERY_PANE_FACT), Platform::MacOs));
     assert!(rendered.contains(&format!("{get_info}\n")), "{rendered}");
+}
+
+/// A row in the trash can only go for good, so the menu offers that in the trash's place.
+#[test]
+fn a_row_in_the_trash_offers_the_permanent_delete() {
+    let in_trash = PaneFacts {
+        already_in_trash: true,
+        ..EVERY_PANE_FACT
+    };
+    let rendered = render(&file_menu(&facts("a.txt", false, in_trash), Platform::MacOs));
+    assert!(rendered.contains("menu.file.deletePermanently"), "{rendered}");
+    assert!(!rendered.contains("menu.file.delete "), "{rendered}");
 }
 
 /// The search-results snapshot: no Rename, Duplicate, or create items, plus Show in folder keyed

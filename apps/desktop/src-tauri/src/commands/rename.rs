@@ -94,6 +94,21 @@ pub async fn get_trash_dir(path: String) -> Result<Option<String>, MutationError
     }
 }
 
+/// Whether what's in the folder at `path` is in the trash already: the folder is its drive's trash, or
+/// inside it. A pane there offers deleting for good and no move to the trash. `false` also when the
+/// answer doesn't come in time: the move itself is then refused.
+#[tauri::command]
+#[specta::specta]
+pub async fn is_in_trash_folder(path: String) -> bool {
+    let Ok(Some(folder)) = crate::commands::wire_path::local(&expand_tilde(&path)) else {
+        return false;
+    };
+    cmdr_fs::deadline::blocking_with_timeout(Duration::from_secs(2), false, move || {
+        cmdr_operations::TrashRoutingAnswer::is_in_trash_folder(&folder)
+    })
+    .await
+}
+
 /// Checks if a file/folder can be renamed (parent writable, not immutable, not SIP-protected, not
 /// locked).
 ///

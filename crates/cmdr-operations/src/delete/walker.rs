@@ -171,6 +171,12 @@ pub(crate) fn delete_files_with_progress_inner(
     // drive's files. Asked again here, right before anything is removed.
     super::super::mount_boundary::refuse_deleting_a_mount(sources)?;
 
+    // So may a folder's permissions have changed, and a delete that meets one it can't
+    // change has already removed every file before it.
+    super::unwritable_folders::refuse_unwritable_folders(sources, &scan_result.files, &scan_result.dirs, &|| {
+        state.intent().is_cancelled()
+    })?;
+
     state
         .endings
         .plan_removal(scan_result.file_count, scan_result.dedup_bytes);

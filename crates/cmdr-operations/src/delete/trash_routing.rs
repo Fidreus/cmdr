@@ -28,6 +28,9 @@ pub enum TrashRouting {
     /// rest isn't. Same permanent delete; the dialog can also suggest dropping
     /// the online-only items from the selection.
     PermanentDeleteMixedOnlineOnly,
+    /// Every selected item is in the trash already, so there's nowhere further to
+    /// move it: deleting it is what's left, and the dialog says why.
+    PermanentDeleteAlreadyInTrash,
 }
 
 /// The backend's full answer about a selection: what to run, and whether that

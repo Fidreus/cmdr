@@ -49,6 +49,10 @@ pub(crate) fn remove_leaf(_path: &Path) -> std::io::Result<()> {
     Err(no_local_disk())
 }
 
+pub(crate) fn is_ours(_path: &Path) -> Option<bool> {
+    None
+}
+
 pub(crate) fn write_probe(_path: &Path) -> WriteProbe {
     WriteProbe::Unknown
 }

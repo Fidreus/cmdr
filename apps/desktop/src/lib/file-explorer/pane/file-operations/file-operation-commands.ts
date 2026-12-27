@@ -558,8 +558,9 @@ export function createFileOperationCommands(
       items: summarizeDeleteItems(sourceItems),
       sourcePaths,
       sourceFolderPath: getCommonParentPath(sourcePaths),
-      isPermanent: permanent || cloud.onlineOnly !== null,
-      supportsTrash: cloud.onlineOnly === null ? sourceVolume.supportsTrash : false,
+      isPermanent: permanent || cloud.onlineOnly !== null || cloud.alreadyInTrash,
+      supportsTrash: cloud.onlineOnly === null && !cloud.alreadyInTrash && sourceVolume.supportsTrash,
+      alreadyInTrash: cloud.alreadyInTrash,
       cloudOnlineOnly: cloud.onlineOnly,
       cloudFolderMayHoldOnlineOnly: cloud.folderMayHoldOnlineOnly,
       isFromCursor: !hasSelection,
@@ -711,7 +712,9 @@ export function createFileOperationCommands(
     // `paneOffersTrash` answers CAN it (volume + archive); online-only is this
     // site's own reason to force a permanent delete, laid on top.
     const supportsTrash =
-      cloud.onlineOnly === null && paneOffersTrash(sourceVolId, sourceFolderPath, access.getVolumes())
+      cloud.onlineOnly === null &&
+      !cloud.alreadyInTrash &&
+      paneOffersTrash(sourceVolId, sourceFolderPath, access.getVolumes())
 
     const held = waiting.goOn()
     if (!held) return false
@@ -721,8 +724,9 @@ export function createFileOperationCommands(
       sourcePaths,
       itemSizes,
       sourceFolderPath,
-      isPermanent: permanent || sourceIsArchive || cloud.onlineOnly !== null,
+      isPermanent: permanent || sourceIsArchive || cloud.onlineOnly !== null || cloud.alreadyInTrash,
       supportsTrash,
+      alreadyInTrash: cloud.alreadyInTrash,
       isArchive: sourceIsArchive,
       cloudOnlineOnly: cloud.onlineOnly,
       cloudFolderMayHoldOnlineOnly: cloud.folderMayHoldOnlineOnly,

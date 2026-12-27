@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, one {# mapp tillhör en annan användare, så den stannade där den var.} other {# mappar tillhör en annan användare, så de stannade där de var.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# mapp är skrivskyddad, så den stannade där den var.} other {# mappar är skrivskyddade, så de stannade där de var.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# objekt är skyddat mot radering, så det stannade där det var.} other {# objekt är skyddade mot radering, så de stannade där de var.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# objekt ligger redan i papperskorgen.} other {# objekt ligger redan i papperskorgen.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Papperskorgen på den här enheten låter inte Cmdr lägga något i den, så # objekt stannade där det var.} other {Papperskorgen på den här enheten låter inte Cmdr lägga något i den, så # objekt stannade där de var.}}} other {{count, plural, one {Papperskorgen på den här enheten låter inte Cmdr lägga något i den, så # objekt stannade där det var.} other {Papperskorgen på den här enheten låter inte Cmdr lägga något i den, så # objekt stannade där de var.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder kan ändå flytta dem efter att ha bett om ett administratörslösenord.} windows {En administratör kan ändå flytta dem. Fråga den som hanterar den här datorn.} other {En administratör kan ändå flytta dem, till exempel med sudo i en terminal.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder kan ändå flytta en sådan mapp efter att ha bett om ett administratörslösenord.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Slå på skrivåtkomst i Visa info i Finder och försök igen.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "Så skyddar macOS några av sina egna mappar, till exempel Dokument och Brevlådemapp i Delad. Det är bäst att låta dem ligga där de är.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "För att bli av med dem för gott raderar du dem permanent med {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "För att bli av med dem för gott använder du kommandot Radera permanent.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny Mac. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. På din startskiva är det den dolda mappen .Trash i din hemmapp. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.} windows {Det här kan hända när behörigheterna för Papperskorgen ändras, till exempel efter ett byte till en ny dator. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.} other {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny dator. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Ge arkivet ett annat namn eller spara det i en annan mapp. Är du säker på att det är en annan fil kan du radera arkivet först och komprimera igen.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "Det går inte att radera {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "Det går inte att radera {blockedText} av {totalText} objekt",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name}, eller en mapp i det, tillhör en annan användare, så Cmdr kan inte radera allt.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name}, eller en mapp i det, är skrivskyddad, så Cmdr kan inte radera allt.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# objekt tillhör en annan användare eller innehåller en mapp som gör det.} other {# objekt tillhör en annan användare eller innehåller en mapp som gör det.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# objekt är skrivskyddat eller innehåller en mapp som är det.} other {# objekt är skrivskyddade eller innehåller en mapp som är det.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Ingenting har raderats.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder kan radera allt efter att ha bett om ett administratörslösenord.} windows {En administratör kan radera allt. Fråga den som hanterar den här datorn.} other {En administratör kan radera allt, till exempel med sudo i en terminal.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Slå på skrivåtkomst i Visa info i Finder och försök igen.} windows {Slå på skrivåtkomst i mappens Egenskaper och försök igen.} other {Slå på skrivåtkomst och försök igen.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "En monterad enhet är i vägen",
   "@errors.write.mountedVolumeInside.title": {

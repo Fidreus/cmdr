@@ -1585,6 +1585,10 @@
   "@commands.handler.getInfo.openAutomationSettings": {
     "sourceHash": "f2708a0"
   },
+  "commands.handler.getInfo.notOnThisMac": "Le Finder ne voit pas cet élément, donc il n’a pas de fenêtre Lire les informations pour lui. « Parlez-moi de ceci » montre ce que Cmdr en sait.",
+  "@commands.handler.getInfo.notOnThisMac": {
+    "sourceHash": "cc5862b"
+  },
   "commands.handler.getInfo.notReached": "Cmdr n’a pas pu joindre le Finder pour ouvrir Lire les informations. Réessayez.",
   "@commands.handler.getInfo.notReached": {
     "sourceHash": "9cbc272"

@@ -58,7 +58,7 @@ pub(crate) fn move_to_trash_with(
 }
 
 /// [`recycle`] for a caller with nobody to tell where the item is.
-pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
+fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
     recycle(path).map(|landing| landing.path().map(Path::to_path_buf))
 }
 

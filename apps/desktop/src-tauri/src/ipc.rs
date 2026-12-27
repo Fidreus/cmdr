@@ -303,6 +303,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::sync::save_sync_last_settings,
                     crate::commands::rename::move_to_trash,
                     crate::commands::rename::get_trash_dir,
+                    crate::commands::rename::is_in_trash_folder,
                     crate::commands::file_actions::open_trash_view,
                     crate::commands::restricted_paths::get_restricted_paths,
                     crate::commands::child_window_state::get_child_window_rect,

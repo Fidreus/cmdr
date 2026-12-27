@@ -967,6 +967,7 @@ export {
   checkRenamePermission,
   checkRenameValidity,
   getTrashDir,
+  isInTrashFolder,
   moveToTrash,
   openTrashView,
   renameFile,

@@ -1,9 +1,8 @@
 //! A delete the OS stops partway says how far it got: the error dialog words `progressAtStop`, and
 //! a delete can't be undone, so "how much is already gone" is the one thing the person needs.
-#![cfg(unix)] // POSIX modes make the refusing folder.
+#![cfg(target_os = "macos")] // A locked folder (`chflags uchg`) refuses; a mode would refuse the delete up front.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -16,16 +15,19 @@ use super::super::event_sinks::CollectorEventSink;
 use super::super::testing::TestOperations;
 use super::super::types::{WriteOperationConfig, WriteOperationError};
 
+/// Sets or clears Finder's Locked on a folder.
+fn set_locked(folder: &std::path::Path, locked: bool) {
+    let flag = if locked { "uchg" } else { "nouchg" };
+    let done = std::process::Command::new("chflags").arg(flag).arg(folder).status();
+    assert!(done.is_ok_and(|status| status.success()), "chflags {flag}");
+}
+
 /// ERR-RB2XQ (cmdr-reports#122): a delete of an app whose nested folder was root-owned stopped
 /// on `EACCES` 2 ms in. The walker's counts reach the status cache only on a progress frame
 /// (200 ms apart), and `progress_at_stop` reads that cache, so a refusal inside the first frame
 /// reported nothing done, however many files were already gone for good.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_refused_delete_reports_every_file_it_already_removed() {
-    // Root deletes inside a `0o555` folder, so nothing refuses (the Linux Docker lane runs as root).
-    if cmdr_fs::testing::is_root() {
-        return;
-    }
     let dir = TestDir::new("refused_delete_progress");
     let root = dir.join("Test App.app");
     let open = root.join("a-open");
@@ -36,7 +38,7 @@ async fn a_refused_delete_reports_every_file_it_already_removed() {
         fs::write(open.join(name), b"x").expect("a file it can delete");
     }
     fs::write(closed.join("kept.txt"), b"x").expect("a file it can't");
-    fs::set_permissions(&closed, fs::Permissions::from_mode(0o555)).expect("close the folder");
+    set_locked(&closed, true);
 
     let events = Arc::new(CollectorEventSink::new());
     TestOperations::new()
@@ -57,7 +59,7 @@ async fn a_refused_delete_reports_every_file_it_already_removed() {
         !events.settled.lock_ignore_poison().is_empty()
     })
     .await;
-    fs::set_permissions(&closed, fs::Permissions::from_mode(0o755)).expect("reopen the folder");
+    set_locked(&closed, false);
 
     let errors = events.errors.lock_ignore_poison();
     let [event] = errors.as_slice() else {

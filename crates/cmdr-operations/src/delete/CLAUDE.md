@@ -34,11 +34,12 @@ Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move:
   `Volume::entry_kind`), ❌ never `is_directory` or a preview's word (both follow links); ❌ nor a listing that hides
   links (`../share_links.rs`). DETAILS § "A link is a leaf".
 - **A delete reaching a mount point refuses WHOLE, up front** (`MountedVolumeInside`), in both walkers and the delete
-  preview, and again right before deleting. DETAILS § "A mount is a wall".
-- **Never the person's home folder or a folder holding it**: delete, trash, and the delete preview refuse up front
-  (`../home_folder.rs`). DETAILS § "The home folder stays".
+  preview, and right before deleting. DETAILS § "A mount is a wall".
+- **Never the person's home folder or one holding it** (`../home_folder.rs`). DETAILS § "The home folder stays".
+- **A non-empty folder we can't change refuses the local delete WHOLE** (`unwritable_folders.rs`), preview and walker.
+- **An item in the trash is never trashed** (macOS says "done"): `trash::move_to_trash_with`, ❌ not `platform`'s.
 - **❌ Never resolve a top-level source's type with `.unwrap_or(false)`.** Hand the `Option` to `scan_volume_recursive`,
-  which propagates a failed probe: a guessed "file" books zero bytes for a whole tree.
+  which propagates a failed probe.
 - **Trash has no scan phase**: it's atomic per top-level item, so progress tracks items. A PARTLY refused batch still
   COMPLETES, carrying `refused` (each reason counted), ❌ never `None`. `may_be_deleted` is gone, ❌ not refused.
 - **ONLINE-ONLY content (`SF_DATALESS` in `~/Library/CloudStorage/<domain>/`, Windows' Cloud Files recall bit) trashes
@@ -50,7 +51,7 @@ Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move:
 - **A cloud drive refuses our trash** (#164, #166): iCloud's own trash first, CarbonCore (❌ not online-only: it
   downloads), Finder ONLY with `FinderFallback::On`. ❌ No `TrashNotWritable` for a missing Trash. DETAILS.
 - **A test that really trashes holds `testing::TrashCleanup`** (`docs/testing.md`).
-- **Delete and trash don't `fsync`; ❌ never a global `sync(2)`** (it stalled every app).
+- **No `fsync` here; ❌ never a global `sync(2)`**.
 - **A scan bailing with `Err(Cancelled)` emits no `write-cancelled`; its top-level caller does**
   (`emit_cancelled_if_aborted`).
 

@@ -5,7 +5,8 @@
  * Two facts decide it, and both are per-PANE rather than per-volume: the volume's
  * own `supportsTrash` (a network mount and a phone answer no; a FAT stick has one),
  * and whether the path sits at or inside an archive, where the backend refuses to
- * trash and there is no `.Trash` to refuse into. The archive half is
+ * trash and there is no `.Trash` to refuse into. A pane in the trash itself answers no too: nothing
+ * there can be moved to it (`trash-place.svelte.ts`). The archive half is
  * `pathCrossesArchiveBoundary`, the PANE-path predicate (`pane/CLAUDE.md`).
  *
  * **Unknown means yes.** A volume missing from the list answers `true`, matching
@@ -20,9 +21,10 @@
 
 import type { VolumeInfo } from '../../types'
 import { pathCrossesArchiveBoundary } from '../volume/archive-paths'
+import { isTrashFolder } from '../volume/trash-place.svelte'
 
 /** Whether the pane at `panePath` on `volumeId` can trash rather than delete. */
 export function paneOffersTrash(volumeId: string, panePath: string, volumes: readonly VolumeInfo[]): boolean {
-  if (pathCrossesArchiveBoundary(panePath)) return false
+  if (pathCrossesArchiveBoundary(panePath) || isTrashFolder(panePath)) return false
   return volumes.find((v) => v.id === volumeId)?.supportsTrash !== false
 }

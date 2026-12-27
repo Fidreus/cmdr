@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, other {# thư mục vẫn nằm nguyên chỗ cũ vì thuộc về người dùng khác.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, other {# thư mục vẫn nằm nguyên chỗ cũ vì chỉ đọc.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, other {# mục vẫn nằm nguyên chỗ cũ vì được bảo vệ khỏi việc xóa.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, other {# mục đã ở trong thùng rác.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, other {Thùng rác trên ổ đĩa này không cho Cmdr đặt thứ gì vào, nên # mục vẫn nằm nguyên chỗ cũ.}}} other {{count, plural, other {Thùng rác trên ổ đĩa này không cho Cmdr đặt thứ gì vào, nên # mục vẫn nằm nguyên chỗ cũ.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder vẫn có thể di chuyển các mục này sau khi hỏi mật khẩu quản trị viên.} windows {Quản trị viên vẫn có thể di chuyển các mục này. Hãy hỏi người quản lý PC này.} other {Quản trị viên vẫn có thể di chuyển các mục này, ví dụ bằng sudo trong terminal.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder vẫn có thể di chuyển thư mục như vậy sau khi hỏi mật khẩu quản trị viên.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Hãy bật quyền ghi trong cửa sổ Lấy thông tin của Finder rồi thử lại.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS bảo vệ một số thư mục của chính nó theo cách này, như Tài liệu và Hộp thả trong thư mục Chung. Tốt nhất là để chúng ở nguyên chỗ.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Để bỏ hẳn các mục này, hãy xóa vĩnh viễn bằng {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Để bỏ hẳn các mục này, hãy dùng lệnh Xóa vĩnh viễn.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy Mac mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Trên ổ đĩa khởi động, đó là thư mục ẩn .Trash trong thư mục chính của bạn. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.} windows {Điều này có thể xảy ra khi quyền của Thùng rác thay đổi, ví dụ sau khi chuyển sang một PC mới. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.} other {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy tính mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Hãy đặt tên khác cho tệp nén, hoặc lưu tệp nén vào một thư mục khác. Nếu bạn chắc chắn đó là một tệp khác, hãy xóa tệp nén trước rồi nén lại.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "Không thể xóa {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "Không thể xóa {blockedText} trong số {totalText} mục",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name}, hoặc một thư mục bên trong, thuộc về người dùng khác nên Cmdr không thể xóa hết.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name}, hoặc một thư mục bên trong, chỉ đọc nên Cmdr không thể xóa hết.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, other {# mục thuộc về người dùng khác hoặc chứa thư mục của người đó.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, other {# mục chỉ đọc hoặc chứa thư mục chỉ đọc.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Chưa có gì bị xóa.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder có thể xóa tất cả sau khi hỏi mật khẩu quản trị viên.} windows {Quản trị viên có thể xóa tất cả. Hãy hỏi người quản lý PC này.} other {Quản trị viên có thể xóa tất cả, ví dụ bằng sudo trong terminal.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Hãy bật quyền ghi trong cửa sổ Lấy thông tin của Finder rồi thử lại.} windows {Hãy bật quyền ghi trong cửa sổ Thuộc tính của thư mục rồi thử lại.} other {Hãy bật quyền ghi rồi thử lại.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "Một ổ đĩa đã gắn kết đang chắn đường",
   "@errors.write.mountedVolumeInside.title": {

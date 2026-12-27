@@ -90,6 +90,12 @@ const variantDetailFormatters: VariantDetailFormatters = {
   ],
   destination_inside_source: (error) => [`Source: ${error.source}`, `Destination: ${error.destination}`],
   lands_on_its_own_archive: (error) => [`Source: ${error.source}`, `Archive: ${error.archive}`],
+  folders_not_writable: (error) => [
+    `Path: ${error.path}`,
+    `Selected items: ${String(error.itemCount)}`,
+    `Owned by another user: ${String(error.ownedByAnotherUser)}`,
+    `Read-only: ${String(error.readOnly)}`,
+  ],
   mounted_volume_inside: (error) => [`Mount point: ${error.mountPoint}`],
   folders_may_be_links: (error) => [
     `Path: ${error.path}`,

@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, one {# map is van een andere gebruiker, dus de map bleef op zijn plek.} other {# mappen zijn van een andere gebruiker, dus ze bleven op hun plek.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# map is alleen-lezen, dus de map bleef op zijn plek.} other {# mappen zijn alleen-lezen, dus ze bleven op hun plek.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# onderdeel is beveiligd tegen verwijderen, dus het bleef op zijn plek.} other {# onderdelen zijn beveiligd tegen verwijderen, dus ze bleven op hun plek.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# onderdeel staat al in de prullenmand.} other {# onderdelen staan al in de prullenmand.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr mag niets in de prullenbak op deze schijf zetten, dus er bleef # onderdeel op zijn plek.} other {Cmdr mag niets in de prullenbak op deze schijf zetten, dus er bleven # onderdelen op hun plek.}}} other {{count, plural, one {Cmdr mag niets in de prullenmand op deze schijf zetten, dus er bleef # onderdeel op zijn plek.} other {Cmdr mag niets in de prullenmand op deze schijf zetten, dus er bleven # onderdelen op hun plek.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder kan ze toch verplaatsen door eerst om een beheerderswachtwoord te vragen.} windows {Een beheerder kan ze nog wel verplaatsen. Vraag het aan wie deze pc beheert.} other {Een beheerder kan ze nog wel verplaatsen, bijvoorbeeld met sudo in een terminal.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder kan zo’n map toch verplaatsen door eerst om een beheerderswachtwoord te vragen.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Zet schrijftoegang aan in ‘Toon info’ in Finder en probeer het opnieuw.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "Zo beveiligt macOS een paar eigen mappen, zoals ‘Documenten’ en de ‘Aflevermap’ in ‘Publiek’. Je kunt ze het beste laten staan waar ze staan.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Wil je ze voorgoed kwijt, verwijder ze dan definitief met {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Wil je ze voorgoed kwijt, gebruik dan de opdracht ‘Verwijder definitief’.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Dit kan gebeuren als de bevoegdheden van de prullenmandmap veranderen, bijvoorbeeld na de overstap naar een nieuwe Mac. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenmandmap, met lees- en schrijftoegang. Op je opstartschijf is dat de verborgen map .Trash in je thuismap. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.} windows {Dit kan gebeuren als de bevoegdheden van de prullenbak veranderen, bijvoorbeeld na de overstap naar een nieuwe pc. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.} other {Dit kan gebeuren als de bevoegdheden van de prullenbakmap veranderen, bijvoorbeeld na de overstap naar een nieuwe computer. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenbakmap, met lees- en schrijftoegang. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Geef het archief een andere naam of bewaar het in een andere map. Weet je zeker dat het een ander bestand is? Verwijder het archief dan eerst en comprimeer opnieuw.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "Kan {name} niet verwijderen",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "Kan {blockedText} van {totalText} onderdelen niet verwijderen",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name}, of een map erin, is van een andere gebruiker, dus Cmdr kan niet alles verwijderen.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name}, of een map erin, is alleen-lezen, dus Cmdr kan niet alles verwijderen.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# onderdeel is van een andere gebruiker of bevat een map die dat is.} other {# onderdelen zijn van een andere gebruiker of bevatten een map die dat is.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# onderdeel is alleen-lezen of bevat een map die dat is.} other {# onderdelen zijn alleen-lezen of bevatten een map die dat is.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Er is niets verwijderd.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder kan alles verwijderen door eerst om een beheerderswachtwoord te vragen.} windows {Een beheerder kan alles verwijderen. Vraag het aan wie deze pc beheert.} other {Een beheerder kan alles verwijderen, bijvoorbeeld met sudo in een terminal.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Zet schrijftoegang aan in ‘Toon info’ in Finder en probeer het opnieuw.} windows {Zet schrijftoegang aan in ‘Eigenschappen’ van de map en probeer het opnieuw.} other {Zet schrijftoegang aan en probeer het opnieuw.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "Een gekoppelde schijf staat in de weg",
   "@errors.write.mountedVolumeInside.title": {

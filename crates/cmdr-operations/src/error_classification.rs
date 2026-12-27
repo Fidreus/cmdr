@@ -290,6 +290,7 @@ impl WriteOperationError {
             | Self::LinkOnMount { .. }
             | Self::LinkActsOnTarget { .. }
             | Self::HomeFolder { .. }
+            | Self::FoldersNotWritable { .. }
             | Self::ArchiveEntryNameRefused { .. }
             | Self::ArchiveEntryNamesCollide { .. }
             | Self::ArchiveTooBigToOpen { .. }

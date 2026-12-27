@@ -22,6 +22,8 @@ pub(crate) mod packed_trash;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod trash;
 pub(crate) mod trash_routing;
+#[cfg(not(target_family = "wasm"))]
+pub(crate) mod unwritable_folders;
 mod volume_loops;
 mod volume_scan;
 mod volume_start;

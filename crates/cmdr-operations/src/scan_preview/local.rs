@@ -253,6 +253,20 @@ pub(crate) fn run_scan_preview(
     drop(estimate_tx);
     let estimate = estimate_worker.and_then(|handle| handle.join().ok());
 
+    // Asked of the finished list, one `access` per non-empty folder, so the
+    // walk's own path costs nothing more.
+    let blocked_sources = if purpose == ScanPreviewPurpose::Delete && result.is_ok() {
+        super::super::delete::unwritable_folders::blocked_sources(
+            &sources,
+            &files,
+            &dirs,
+            &super::super::delete::unwritable_folders::write_block_at,
+            &|| pause.told_to_stop(),
+        )
+    } else {
+        Vec::new()
+    };
+
     // The cancel signal, not the shape of `result`, decides whether this was a
     // cancel: a cancelled walk unwinds through `on_cancelled` into the Err arm,
     // so reading the error would reach a waiting operation as a failure whose
@@ -337,6 +351,7 @@ pub(crate) fn run_scan_preview(
                 dedup_bytes_total: dedup_bytes,
                 estimated_compressed_bytes: estimate,
                 online_only_found: online_only_seen.load(Ordering::Relaxed),
+                blocked_sources,
                 name_portability,
                 // A local walk reads every file's size off its stat.
                 unknown_length_files: 0,

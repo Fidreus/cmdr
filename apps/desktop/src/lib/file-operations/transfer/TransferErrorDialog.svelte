@@ -18,6 +18,7 @@
     import Icon from '#lib/ui/Icon.svelte'
     import TextArea from '#lib/ui/TextArea.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
+    import { showInFileManagerOrExplain } from '#lib/file-explorer/file-manager-reveal.js'
     import ReportOffer from '#lib/error-reporter/ReportOffer.svelte'
     import { operationFailureKinds, type ReportIncident } from '#lib/error-reporter/report-incident.js'
     import { answerDecisionKey, DECISION_KEYS_ARM_MS, ERROR_KEYS, type DecisionChoice } from '../decision-keys'
@@ -67,6 +68,16 @@
     /** "Copy anyway": a space shortfall is the person's call (`SpaceShortfall` in the backend). */
     const showCopyAnyway = $derived(
         onCopyAnyway !== undefined && operationType === 'copy' && error.type === 'insufficient_space',
+    )
+
+    /** The item the file manager can do something about where Cmdr can't: another user's folder, or a
+     *  read-only one of the person's own. */
+    const showPath = $derived(
+        error.type === 'folders_not_writable'
+            ? error.path
+            : error.type === 'trash_refused'
+              ? (error.showPath ?? null)
+              : null,
     )
 
     /** What keeps the share off its direct connection, when a link there is the problem. */
@@ -225,6 +236,11 @@
         {#if onGoOnAnyway && showGoOnAnyway}
             <Button variant="secondary" onclick={onGoOnAnyway} aria-keyshortcuts={ERROR_KEYS.goOnAnyway} keyHint={ERROR_KEYS.goOnAnyway}
                 >{tString('fileOperations.errorDialog.goOnAnyway')}</Button
+            >
+        {/if}
+        {#if showPath !== null}
+            <Button variant="secondary" onclick={() => void showInFileManagerOrExplain(showPath)}
+                >{tString('commands.fileShowInFileManager.label')}</Button
             >
         {/if}
         {#if onConnectDirectly && showConnectDirectly}

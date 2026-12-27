@@ -24,12 +24,15 @@ const log = getAppLogger('fileExplorer')
 export async function cloudOnlineOnlyRouting(sourcePaths: string[]): Promise<{
   onlineOnly: CloudOnlineOnlyExtent | null
   folderMayHoldOnlineOnly: boolean
+  /** Every item is in the trash already, so only a permanent delete is left. */
+  alreadyInTrash: boolean
 }> {
   try {
     const answer = await trashRoutingForPaths(sourcePaths)
     return {
       onlineOnly: ONLINE_ONLY_EXTENT_BY_ROUTING[answer.routing],
       folderMayHoldOnlineOnly: answer.folderMayHoldOnlineOnly,
+      alreadyInTrash: answer.routing === 'permanentDeleteAlreadyInTrash',
     }
   } catch (error) {
     log.warn('trashRoutingForPaths threw, keeping the trash. error={error}', {
@@ -45,7 +48,12 @@ const ONLINE_ONLY_EXTENT_BY_ROUTING: Record<TrashRouting, CloudOnlineOnlyExtent 
   trash: null,
   permanentDeleteAllOnlineOnly: 'all',
   permanentDeleteMixedOnlineOnly: 'mixed',
+  permanentDeleteAlreadyInTrash: null,
 }
 
 /** What every "we couldn't ask" path answers: today's behavior, the OS trash. */
-export const NO_ONLINE_ONLY = { onlineOnly: null, folderMayHoldOnlineOnly: false } as const
+export const NO_ONLINE_ONLY = {
+  onlineOnly: null,
+  folderMayHoldOnlineOnly: false,
+  alreadyInTrash: false,
+} as const

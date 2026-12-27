@@ -2,7 +2,7 @@
 
 import { commands, type Initiator, type RenameByMove, type ValidationError } from '#lib/ipc/bindings.js'
 import { throwMutationError } from '#lib/file-operations/mutation-error.js'
-import { unwrapIpc } from './ipc-types'
+import { forwardIpc, unwrapIpc } from './ipc-types'
 import { awaitMutation, type MutationWaitOptions } from './mutation-reply'
 
 export interface RenameConflictFileInfo {
@@ -78,6 +78,9 @@ export const moveToTrash = unwrapIpc(() => commands.moveToTrash, throwMutationEr
  * volume, which is what makes it usable on an item that was just trashed away.
  */
 export const getTrashDir = unwrapIpc(() => commands.getTrashDir, throwMutationError)
+
+/** Whether what's in the folder at `path` is in the trash already (macOS; `false` elsewhere, or on a slow answer). */
+export const isInTrashFolder = forwardIpc(() => commands.isInTrashFolder)
 
 /**
  * Opens the trash of `path`'s volume in the OS's own file manager, where that trash is a

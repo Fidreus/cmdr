@@ -193,6 +193,21 @@
     "screenshot": "delete-confirm.png",
     "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, one {This item is already in the trash. Deleting it here can’t be undone.} other {These items are already in the trash. Deleting them here can’t be undone.}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "description": "Warning at the top of the delete dialog when the user presses the delete key while looking into the trash folder itself. There's nowhere further to move the items, so the dialog offers to delete them permanently. macOS only.",
+    "placeholders": {
+      "count": "how many items are selected, for the plural"
+    }
+  },
+  "fileOperations.delete.deleteOthers": "{count, plural, one {Delete the other item} other {Delete the other {countText}}}",
+  "@fileOperations.delete.deleteOthers": {
+    "description": "Button in the delete dialog when some of the selected items can't be deleted (errors.write.foldersNotWritable.title.some). It permanently deletes the rest and leaves those alone. Keep it short.",
+    "placeholders": {
+      "count": "how many items the button deletes, for the plural",
+      "countText": "the same number, formatted"
+    }
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Delete permanently} other {Delete}}",
   "@fileOperations.delete.confirmDelete": {
     "description": "Primary (destructive) confirm button in the delete dialog when the 'Move to trash' switch is off. Short control label. The windows branch says \"Delete permanently\", since the trash button reads \"Delete\" there. The screenshot shows the macOS wording.",

@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, one {# složka patří jinému uživateli, a proto zůstala na místě.} few {# složky patří jinému uživateli, a proto zůstaly na místě.} many {# složky patří jinému uživateli, a proto zůstaly na místě.} other {# složek patří jinému uživateli, a proto zůstaly na místě.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# složka je jen pro čtení, a proto zůstala na místě.} few {# složky jsou jen pro čtení, a proto zůstaly na místě.} many {# složky je jen pro čtení, a proto zůstaly na místě.} other {# složek je jen pro čtení, a proto zůstaly na místě.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# položka je chráněná proti smazání, a proto zůstala na místě.} few {# položky jsou chráněné proti smazání, a proto zůstaly na místě.} many {# položky je chráněno proti smazání, a proto zůstaly na místě.} other {# položek je chráněno proti smazání, a proto zůstaly na místě.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# položka už v koši je.} few {# položky už v koši jsou.} many {# položky už v koši je.} other {# položek už v koši je.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Do koše na této jednotce nemůže Cmdr nic vložit, a proto # položka zůstala na místě.} few {Do koše na této jednotce nemůže Cmdr nic vložit, a proto # položky zůstaly na místě.} many {Do koše na této jednotce nemůže Cmdr nic vložit, a proto # položky zůstalo na místě.} other {Do koše na této jednotce nemůže Cmdr nic vložit, a proto # položek zůstalo na místě.}}} other {{count, plural, one {Do koše na tomto disku nemůže Cmdr nic vložit, a proto # položka zůstala na místě.} few {Do koše na tomto disku nemůže Cmdr nic vložit, a proto # položky zůstaly na místě.} many {Do koše na tomto disku nemůže Cmdr nic vložit, a proto # položky zůstalo na místě.} other {Do koše na tomto disku nemůže Cmdr nic vložit, a proto # položek zůstalo na místě.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder je přesto dokáže přesunout, když si nejdřív vyžádá heslo správce.} windows {Správce je přesto dokáže přesunout. Obraťte se na toho, kdo tento počítač spravuje.} other {Správce je přesto dokáže přesunout, třeba příkazem sudo v terminálu.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder takovou složku přesto dokáže přesunout, když si nejdřív vyžádá heslo správce.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Ve Finderu v Informacích zapněte přístup pro zápis a zkuste to znovu.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS takhle chrání některé vlastní složky, třeba Dokumenty nebo Odkládací schránku ve složce Veřejné. Nejlepší je nechat je tam, kde jsou.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Pokud se jich chcete zbavit nadobro, smažte je trvale klávesou {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Pokud se jich chcete zbavit nadobro, použijte příkaz „Smazat trvale“.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový Mac. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Na startovacím disku je to skrytá složka .Trash ve vaší domovské složce. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.} windows {To se může stát, když se změní oprávnění koše, třeba po přechodu na nový počítač. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.} other {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový počítač. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Dejte archivu jiný název, nebo ho uložte do jiné složky. Pokud víte jistě, že jde o jiný soubor, nejdřív ho smažte a spusťte komprimování znovu.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "{name}: nelze smazat",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "Nelze smazat {blockedText} z {totalText} položek",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name} nebo některá složka uvnitř patří jinému uživateli, takže Cmdr nemůže smazat všechno.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name} nebo některá složka uvnitř je jen pro čtení, takže Cmdr nemůže smazat všechno.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# položka patří jinému uživateli nebo obsahuje složku, která mu patří.} few {# položky patří jinému uživateli nebo obsahují složku, která mu patří.} many {# položky patří jinému uživateli nebo obsahuje složku, která mu patří.} other {# položek patří jinému uživateli nebo obsahuje složku, která mu patří.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# položka je jen pro čtení nebo obsahuje složku, která je jen pro čtení.} few {# položky jsou jen pro čtení nebo obsahují složku, která je jen pro čtení.} many {# položky je jen pro čtení nebo obsahuje složku, která je jen pro čtení.} other {# položek je jen pro čtení nebo obsahuje složku, která je jen pro čtení.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Nic nebylo smazáno.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder dokáže smazat všechno, když si nejdřív vyžádá heslo správce.} windows {Správce dokáže smazat všechno. Obraťte se na toho, kdo tento počítač spravuje.} other {Správce dokáže smazat všechno, třeba příkazem sudo v terminálu.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Ve Finderu v Informacích zapněte přístup pro zápis a zkuste to znovu.} windows {Ve Vlastnostech složky zapněte přístup pro zápis a zkuste to znovu.} other {Zapněte přístup pro zápis a zkuste to znovu.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "V cestě je připojený disk",
   "@errors.write.mountedVolumeInside.title": {

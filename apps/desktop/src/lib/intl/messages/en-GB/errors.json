@@ -119,6 +119,10 @@
   "@errors.write.writeError.title.trash": {
     "sourceHash": "f9058f1"
   },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# item is already in the Bin.} other {# items are already in the Bin.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.suggestion.nameNotRecyclableWithKey": "Windows takes a name that ends in a full stop or space, or one it reserves, like “aux”, for something else. Rename the items first, or delete them permanently with {deletePermanentlyKey}.",
   "@errors.write.trashRefused.suggestion.nameNotRecyclableWithKey": {
     "sourceHash": "be993bc"

@@ -273,6 +273,8 @@ pub(crate) async fn run_volume_scan_preview(
                 // `~/Library/CloudStorage` is local; a volume scan is MTP, SMB,
                 // or an archive, where nothing is evicted to a File Provider.
                 online_only_found: false,
+                // A server's or a phone's permissions show only at the delete itself.
+                blocked_sources: Vec::new(),
                 name_portability,
                 unknown_length_files,
             });

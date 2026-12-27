@@ -1936,6 +1936,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, other {# 个文件夹属于另一个用户，所以留在了原处。}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, other {# 个文件夹是只读的，所以留在了原处。}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, other {# 个项目受保护，不能删除，所以留在了原处。}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, other {# 个项目已经在废纸篓里了。}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, other {这个驱动器上的回收站不让 Cmdr 放入任何东西，所以有 # 个项目留在了原处。}}} other {{count, plural, other {这个驱动器上的废纸篓不让 Cmdr 放入任何东西，所以有 # 个项目留在了原处。}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1979,6 +1995,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder 问你要管理员密码之后，还是可以移动它们。} windows {管理员还是可以移动它们。问问管理这台电脑的人。} other {管理员还是可以移动它们，比如在终端里用 sudo。}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder 问你要管理员密码之后，还是可以移动这样的文件夹。",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "在 Finder 的“显示简介”里打开写入权限，然后再试一次。",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS 会这样保护它自己的一些文件夹，比如“文稿”和“公共”里的“投件箱”。最好让它们留在原处。",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "要彻底清除它们，用 {deletePermanentlyKey} 彻底删除。",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "要彻底清除它们，用“彻底删除”命令。",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {如果废纸篓文件夹的权限变了，就可能出现这种情况，比如换到新的 Mac 之后。要解决这个问题，请把你的用户账户重新设为废纸篓文件夹的所有者，并给它读写权限。在你的启动磁盘上，它就是你个人文件夹里隐藏的 .Trash 文件夹。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。} windows {如果回收站的权限变了，就可能出现这种情况，比如换到新的电脑之后。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。} other {如果回收站文件夹的权限变了，就可能出现这种情况，比如换到新的电脑之后。要解决这个问题，请把你的用户账户重新设为回收站文件夹的所有者，并给它读写权限。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2427,6 +2463,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "给压缩文件换个名字，或者保存到另一个文件夹。如果你确定它是另一个文件，先把它删掉，再重新压缩。",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "无法删除 {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "{totalText} 个项目中有 {blockedText} 个无法删除",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name} 或其中的某个文件夹属于另一个用户，所以 Cmdr 没法全部删除。",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name} 或其中的某个文件夹是只读的，所以 Cmdr 没法全部删除。",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, other {# 个项目属于另一个用户，或者包含属于那个用户的文件夹。}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, other {# 个项目是只读的，或者包含只读的文件夹。}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "什么都没有删除。",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder 问你要管理员密码之后，可以全部删除。} windows {管理员可以全部删除。问问管理这台电脑的人。} other {管理员可以全部删除，比如在终端里用 sudo。}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {在 Finder 的“显示简介”里打开写入权限，然后再试一次。} windows {在文件夹的“属性”里打开写入权限，然后再试一次。} other {打开写入权限，然后再试一次。}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "有个已装载的驱动器挡着",
   "@errors.write.mountedVolumeInside.title": {

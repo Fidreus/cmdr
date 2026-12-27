@@ -423,6 +423,21 @@ describe('openDeleteDialog in a cloud-storage folder', () => {
     })
   })
 
+  /** There's no further trash to move it to, so F8 in the trash asks about deleting for good. */
+  it('asks about a permanent delete for items already in the trash', async () => {
+    trashRoutingSpy.mockResolvedValue({ routing: 'permanentDeleteAlreadyInTrash', folderMayHoldOnlineOnly: false })
+    const dialogs = buildDialogs()
+
+    await create(cloudAccess(), dialogs).openDeleteDialog({ permanent: false, initiator: 'user' })
+
+    expect(dialogs.showDeleteConfirmation.mock.calls[0][0]).toMatchObject({
+      isPermanent: true,
+      supportsTrash: false,
+      alreadyInTrash: true,
+      cloudOnlineOnly: null,
+    })
+  })
+
   /** A selected FOLDER can't carry the flag itself, so the backend says "not yet"
    *  and the dialog's own scan walk finishes the answer. The dialog needs to know
    *  to wait, so the flag has to reach it. */

@@ -8,6 +8,7 @@
         generateDeleteTitle,
         deletesAsFolder,
         abbreviatePath,
+        blockedDelete,
         getSymlinkNotice,
         MAX_VISIBLE_ITEMS,
         deleteItemCount,
@@ -40,7 +41,11 @@
     import type { QueuedConfirmKey } from '../write-operation-types'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
     import { connectingMayHelp, hiddenLinksMessage, homeFolderMessage, isSwitchedOff } from '../transfer/transfer-error-messages'
+    import { foldersNotWritableMessage } from '../transfer/folders-not-writable-message'
     import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
+
+    import { showInFileManagerOrExplain } from '#lib/file-explorer/file-manager-reveal.js'
+    import { formatInteger } from '#lib/intl/number-format.js'
 
     const log = getAppLogger('deleteDialog')
 
@@ -54,6 +59,8 @@
         supportsTrash: boolean
         /** Source is inside a zip: deletes are permanent (no Trash inside an archive). */
         isArchive?: boolean
+        /** Every item is in the trash already, so deleting them is what's left. */
+        alreadyInTrash?: boolean
         /** "Use the trash" is off in Settings: permanent, no way back to the trash, and a banner
          *  says why. Only on a volume that has a trash; `trash-preference.ts` sets it. */
         trashTurnedOff?: boolean
@@ -78,6 +85,8 @@
         /** `origin` names the MCP `dialog_confirm` that pressed it, whose round-trip
          *  the start answers with the operation's id. */
         onConfirm: (previewId: string | null, isPermanent: boolean, origin?: ConfirmOrigin) => void
+        /** "Delete the other 2": a permanent delete of `paths` alone, part of `sourcePaths`. */
+        onDeleteOthers?: (paths: string[]) => void
         /** F2 or the Background button: TRASH with no progress dialog. No mode
          *  rides along, so this can't start a permanent delete; the dialog offers
          *  it only while it would trash. Absent, the dialog offers no background
@@ -109,6 +118,7 @@
         isPermanent: initialIsPermanent,
         supportsTrash,
         isArchive = false,
+        alreadyInTrash = false,
         trashTurnedOff = false,
         cloudOnlineOnly = null,
         cloudFolderMayHoldOnlineOnly = false,
@@ -116,6 +126,7 @@
         queuedKey,
         sourceVolumeId,
         onConfirm,
+        onDeleteOthers,
         onConfirmInBackground,
         registerConfirmer,
         startedBy,
@@ -186,7 +197,16 @@
         onConnectDirectly !== undefined && hiddenLinks !== null && connectingMayHelp(hiddenLinks.why),
     )
 
-    const dialogTitle = $derived(generateDeleteTitle(items, isFromCursor, archiveName !== undefined))
+    /** Items a permanent delete would leave half gone, since folders in them take no changes from us.
+     *  The dialog then says why and offers no Delete of them, only of the others. Moot for a trash, so
+     *  the switch stays: back on, the trash is offered as ever. */
+    const blocked = $derived(isPermanent ? blockedDelete(scan.blockedSources, sourcePaths) : null)
+    const blockedText = $derived(blocked && foldersNotWritableMessage(blocked.selection))
+    const offersOthers = $derived(blocked !== null && blocked.others.length > 0 && onDeleteOthers !== undefined)
+
+    const dialogTitle = $derived(
+        blockedText?.title ?? generateDeleteTitle(items, isFromCursor, archiveName !== undefined),
+    )
     /** The selection's top-level files and real folders, the walk's denominator when no folder is in it. A link to a folder
      *  counts as a file: the walk counts the link, never descends. */
     const selectionCounts = $derived({ fileCount: items.fileCount, folderCount: items.folderCount })
@@ -202,14 +222,14 @@
             : tString('fileOperations.delete.confirmMoveToTrash'),
     )
     const confirmVariant = $derived<'primary' | 'danger'>(isPermanent ? 'danger' : 'primary')
-    const dialogRole = $derived<'dialog' | 'alertdialog'>(isPermanent && !refusalText ? 'alertdialog' : 'dialog')
+    const dialogRole = $derived<'dialog' | 'alertdialog'>(isPermanent && !refusalText && !blocked ? 'alertdialog' : 'dialog')
     const hiddenLinksWarning = $derived(refusedForHiddenLinks ? null : hiddenLinksText)
     const hasWarningBanner = $derived(isArchive || trashOffInSettings || routedForOnlineOnly || !supportsTrash)
     /** The items sit inside a signed app or code package, which any edit leaves unsigned. */
     const pathCrossesSignedPackage = $derived(isArchive && isInsideSignedPackage(sourceFolderPath))
     const describedBy = $derived(
         describedByIds({
-            refusal: refusalText !== null,
+            refusal: refusalText !== null || blocked !== null,
             inArchive: archiveName !== undefined,
             warning: hasWarningBanner,
             hiddenLinks: hiddenLinksWarning !== null,
@@ -333,8 +353,9 @@
         // Seconds on a huge selection (the IPC carries every path); Cancel stays live meanwhile.
         await scan.scanStarted
         // ❌ Never delete past here after a cancel or a close; a refusal has no Delete. An agent's
-        // press on hidden links goes through to the start, whose refusal tells it why.
-        if (backedOut() || scan.homeFolderRefusal || (refusedForHiddenLinks && mcpRequestId === undefined)) {
+        // press on hidden links or a blocked item goes through to the start, whose refusal tells it why.
+        const refusedHere = refusedForHiddenLinks || (permanently && blocked !== null)
+        if (backedOut() || scan.homeFolderRefusal || (refusedHere && mcpRequestId === undefined)) {
             confirming = false
             return false
         }
@@ -356,6 +377,15 @@
         confirmed = true
         onConfirm(scan.previewId, permanently, origin)
         return true
+    }
+
+    /** Deletes what can go whole. The walk was over everything, so the operation counts its own again. */
+    function handleDeleteOthers() {
+        if (!blocked || !offersOthers || confirmed || cancelled) return
+        confirmed = true
+        log.info('Delete confirmed without the {count} that can’t go', { count: scan.blockedSources.length })
+        scan.freePreview()
+        onDeleteOthers?.(blocked.others)
     }
 
     // An MCP `dialog_confirm` is the Confirm button: same preview, same mode.
@@ -384,7 +414,7 @@
     function handleKeydown(event: KeyboardEvent) {
         if (event.key === 'Enter') {
             // A refusal has no Delete to confirm: `ModalDialog` presses its default button.
-            if (refusalText) return
+            if (refusalText || blocked) return
             // Claimed, so `ModalDialog` doesn't press the default button too.
             event.preventDefault()
             void handleConfirm()
@@ -458,6 +488,15 @@
                     <p>{@html refusalText.suggestion}</p>
                 </div>
             </div>
+        {:else if blockedText}
+            <div class="refusal" role="alert" data-test="delete-blocked">
+                <span class="refusal-icon" aria-hidden="true"><Icon name="lock" size={18} /></span>
+                <div id="delete-refusal-text" class="refusal-text">
+                    <!-- eslint-disable-next-line svelte/no-at-html-tags -- Built by foldersNotWritableMessage from the catalog, the item's name escaped; no other input. -->
+                    <p>{@html blockedText.message}</p>
+                    <p>{blockedText.suggestion}</p>
+                </div>
+            </div>
         {:else}
         {#if archiveName !== undefined}
             <InArchiveLine {archiveName} count={deleteItemCount(items)} />
@@ -478,6 +517,8 @@
                         {#if pathCrossesSignedPackage}
                             {tString('fileOperations.archive.signedPackageWarning')}
                         {/if}
+                    {:else if alreadyInTrash}
+                        {tString('fileOperations.delete.alreadyInTrashWarning', { count: deleteItemCount(items) })}
                     {:else if trashOffInSettings}
                         <strong>{tString('fileOperations.delete.trashTurnedOffWarningStrong')}</strong>
                         {tString('fileOperations.delete.trashTurnedOffWarningRest')}
@@ -662,6 +703,22 @@
             {#if offersConnecting && hiddenLinks}
                 <Button variant="primary" isDefault onclick={() => onConnectDirectly?.(hiddenLinks)}
                     >{tString('fileOperations.errorDialog.turnOnDirectConnection')}</Button
+                >
+            {/if}
+        {:else if blocked}
+            <!-- Cancel is the default, so a Return meant for the Delete that was here deletes nothing. -->
+            <Button variant={offersOthers ? 'secondary' : 'primary'} isDefault onclick={handleCancel}
+                >{tString('fileOperations.button.cancel')}</Button
+            >
+            <Button variant="secondary" onclick={() => void showInFileManagerOrExplain(blocked.showPath)}
+                >{tString('commands.fileShowInFileManager.label')}</Button
+            >
+            {#if offersOthers}
+                <Button variant="danger" onclick={handleDeleteOthers}
+                    >{tString('fileOperations.delete.deleteOthers', {
+                        count: blocked.others.length,
+                        countText: formatInteger(blocked.others.length),
+                    })}</Button
                 >
             {/if}
         {:else}

@@ -67,6 +67,10 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "919bc7e"
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, one {Este elemento ya está en el basurero. Si lo eliminas aquí, no se puede deshacer.} many {Estos elementos ya están en el basurero. Si los eliminas aquí, no se puede deshacer.} other {Estos elementos ya están en el basurero. Si los eliminas aquí, no se puede deshacer.}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "sourceHash": "63899ab"
+  },
   "fileOperations.delete.confirmMoveToTrash": "{platform, select, windows {Eliminar} other {Mover al basurero}}",
   "@fileOperations.delete.confirmMoveToTrash": {
     "sourceHash": "b26bc7f"

@@ -147,6 +147,27 @@ frontend-only rule would let MCP through.
 - **Other users' homes stay deletable, movable, and renamable**, and a COPY of the home folder goes ahead: it leaves the
   original where macOS expects it.
 
+## A folder we can't change refuses the whole delete (`unwritable_folders.rs`)
+
+Taking an item out of a folder needs write access to that folder. The local walker removes files first, so without a
+check it met the refusal only at the folder itself, with every file before it already gone for good.
+
+- **What counts**: a NON-EMPTY folder in the selection that fails `access(W_OK)` with `EACCES` (`write_block`). Its
+  owner decides the reason: another account's (`OwnedByAnotherUser`), or ours with write access off (`ReadOnly`). An
+  empty one goes, since its parent removes it. A locked folder (`EPERM`) and a read-only disk (`EROFS`) keep their own
+  refusals.
+- **When**: the delete preview asks once its walk is done (`ScanPreviewCompleteEvent::blocked_sources`, per selected
+  item, so the dialog can offer the others), and the walker asks again right before its first removal
+  (`WriteOperationError::FoldersNotWritable`), since a preview can be minutes old. Both over the finished list: one
+  `access` per non-empty folder, ❌ no second walk.
+- **Not covered**: the folder HOLDING the selection (its items empty out and stay), an item an access control entry
+  protects inside a writable folder, sticky folders, and a volume delete, whose server answers at the delete. Windows
+  answers nothing here: an item's own permissions let it go there, whatever its folder's say.
+
+(Verified on macOS 27.2.1 (APFS), 2026-12-17: `unlink` in a `0555` folder of ours answers `EACCES`, `rmdir` of an empty
+`0555` folder works. Pinned by `unwritable_folders_tests.rs`, `chmod 555` on real folders; another owner's folder only
+through the pure rule, since making one takes root.)
+
 ## Waiting out a dropped share
 
 A volume delete on a server (SMB, SFTP, WebDAV, S3) or a phone over ADB waits for a dropped session the way a copy does
@@ -581,6 +602,9 @@ and where it sits can, asked in this order:
 - **A sticky parent (`+t`) where neither the item nor the folder is ours** → `OwnedByAnotherUser`. `access(W_OK)` passes
   there, so only the ownership rule (`sticky_rule_refuses`) sees it. Finder gets through by asking for an admin password
   (its usual prompt, not re-tested for this case).
+- **The item itself a folder failing `access(W_OK)`** → `FolderOwnedByAnotherUser` or `FolderReadOnly`, by the same
+  `write_block` a delete asks: moving a folder to another parent rewrites its `..`. Only the item: such a folder INSIDE
+  it moves along, and a read-only file moves too.
 - **A cloud-drive item** (strictly inside a known `~/Library/CloudStorage/<domain>/` or iCloud Drive,
   `cloud_trash/platform/macos.rs::cloud_drive_holding`) that every fallback route refused → `CloudDriveRefused`, from
   513 AND 3328 alike, ahead of the Trash check: the provider refuses the app, not the Trash. See "A cloud drive refuses
@@ -594,14 +618,19 @@ and where it sits can, asked in this order:
   info (`platform::trash_folder_facts`, macOS: home or volume trash, owner uid against our euid, mode, symlink,
   `st_flags`), numbers only, so a report tells the migration case from a mode or flag change (cmdr-reports#121). The
   dialog's advice says how to repair the folder, beside the permanent delete.
-- **Else** it stays `NotPermitted`.
+- **An access control entry denying us `delete`** → `ProtectedFromDeletion`, asked as `access(_DELETE_OK)`. macOS puts
+  one on its standard folders, `~/Public/Drop Box` for one, which no mode or owner shows.
+- **Else** it stays `NotPermitted`, and `refused_item_facts` logs what the item and its folder look like (numbers, and
+  whether it's an app), so a report can name the next case. An app macOS keeps other apps from changing (App Management)
+  is the likely one: unproven, so it has no kind of its own.
 
 (verified on macOS 27.0 with `trashItemAtURL`: a `chflags uchg` file and a file in a `0555` folder, 2026-10-14; a
 root-owned file hard-linked into `/private/tmp`, and a file on a disk image whose `.Trashes/501` is `0500`, both 513
 over `NSOSStatusErrorDomain -5000`, 2026-11-10.) Rank in `strongest_refusal`: `NotPermitted` (may be a grant away),
-`Locked`, `FolderNotWritable`, `OwnedByAnotherUser`, `FinderNotAllowed`, `CloudDriveRefused`, `TrashNotWritable`,
-`InUse`, `PastBinLimit`, `BinRefused` (all Windows), `NoTrashForVolume`, `NameNotRecyclable` (Windows), `Other`.
-Regression anchors: ERR-JQK62, ERR-KKQHK.
+`Locked`, `FolderNotWritable`, `OwnedByAnotherUser`, `FolderReadOnly`, `FolderOwnedByAnotherUser`,
+`ProtectedFromDeletion`, `FinderNotAllowed`, `CloudDriveRefused`, `TrashNotWritable`, `InUse`, `PastBinLimit`,
+`BinRefused` (all Windows), `NoTrashForVolume`, `NameNotRecyclable` (Windows), `AlreadyInTrash`, `Other`. Regression
+anchors: ERR-JQK62, ERR-KKQHK.
 
 **The refusal carries the `NSError` codes as their own field**, underlying chain included (`error_codes`:
 `NSCocoaErrorDomain 513 < NSOSStatusErrorDomain -5000`), in `MutationError::TrashRefused::codes`, and a batch's
@@ -753,6 +782,15 @@ puts a file.
 
 `None` stays the ordinary answer for a volume with no trash (FAT32, SMB) and on Linux, so callers say "nowhere to go"
 rather than reporting something went wrong.
+
+**An item in the trash already is refused** (`AlreadyInTrash`, `trash::move_to_trash_with`, the one door every caller
+takes). `trashItemAtURL` on one answers success with the item's own path and moves nothing, so the batch said "Trash
+complete" and the history got a row whose two places are one (undoing such an old row leaves the item where it is).
+`is_in_trash_folder` asks whether a folder is its own drive's trash or inside it, by path or identity, and only for a
+path with a `.Trash` or `.Trashes` in it. A selection all in the trash routes to the permanent delete
+(`TrashRouting::PermanentDeleteAlreadyInTrash`). Linux and Windows name no trash folder, so they answer `false`: a
+second trash there isn't looked into. (Verified on macOS 27.2.1 on a disk image's own trash, 2026-12-27,
+`real_image.rs`.)
 
 ## Linux: the XDG trash (`trash/platform/linux.rs`, `xdg.rs`)
 

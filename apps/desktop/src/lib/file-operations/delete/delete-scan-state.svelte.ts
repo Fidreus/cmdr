@@ -28,7 +28,7 @@ import { withTimeout } from '#lib/utils/timing.js'
 import { ScanThroughput } from '../scan-throughput'
 import { holdOperationStartReply } from '../transfer/transfer-dispatch'
 import type { CloudOnlineOnlyExtent } from './delete-dialog-utils'
-import type { HomeFolderRelation } from '#lib/ipc/bindings.js'
+import type { BlockedDeleteSource, HomeFolderRelation } from '#lib/ipc/bindings.js'
 import type { WriteOperationError } from '#lib/file-explorer/types.js'
 
 /** Why the backend won't delete this selection: it's the person's own home folder, or holds it. */
@@ -101,6 +101,9 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
    *  it may connect to the share first; a confirm that beats the answer meets the same refusal
    *  at the start. */
   let hiddenLinks = $state<HiddenLinksDoubt | null>(null)
+  /** Selected items a permanent delete can't remove whole, once the walk finished. A trash doesn't mind
+   *  them, so only the dialog's permanent mode acts on it. */
+  let blockedSources = $state.raw<BlockedDeleteSource[]>([])
   let scanComplete = $state(false)
   /** The walk stopped short, so the tallies aren't the selection's size (#1358): "0 bytes /
    *  0 files" from a walk that never ran read as "nothing to delete". */
@@ -173,6 +176,7 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
         dirsFound = event.dirsTotal
         bytesFound = event.bytesTotal
         if (event.onlineOnlyFound) onlineOnlyFoundByWalk = 'mixed'
+        blockedSources = event.blockedSources ?? []
         isScanning = false
         scanComplete = true
         // A finished walk is the definitive answer either way.
@@ -284,6 +288,10 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
     /** Set when the backend refused the delete for the home folder's sake, else `null`. */
     get homeFolderRefusal() {
       return homeFolderRefusal
+    },
+    /** The selected items a permanent delete can't remove whole. */
+    get blockedSources() {
+      return blockedSources
     },
     /** Why nobody can tell this selection's folders from links, else `null`. */
     get hiddenLinks() {

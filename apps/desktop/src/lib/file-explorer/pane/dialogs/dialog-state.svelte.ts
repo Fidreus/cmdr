@@ -768,9 +768,11 @@ export function createDialogState(deps: DialogStateDeps) {
     previewId: string | null,
     operationType: 'delete' | 'trash',
     origin: ConfirmOrigin | undefined,
+    onlyPaths?: string[],
   ): TransferProgressPropsData | null {
     if (!deleteDialogProps) return null
-    const { items, sourcePaths, itemSizes: sizes } = deleteDialogProps
+    const { items, itemSizes: sizes } = deleteDialogProps
+    const sourcePaths = onlyPaths ?? deleteDialogProps.sourcePaths
     // Per-item sizes for the trash's byte progress, only when they pair with every path by position.
     const itemSizes = sizes?.length === sourcePaths.length ? sizes : undefined
     // The split the queue row names ("2 folders and 1 file"), when the counts cover every path.
@@ -1087,8 +1089,8 @@ export function createDialogState(deps: DialogStateDeps) {
       deps.onRefocus()
     },
 
-    handleDeleteConfirm(previewId: string | null, isPermanent: boolean, origin?: ConfirmOrigin) {
-      const props = deleteBirthProps(previewId, isPermanent ? 'delete' : 'trash', origin)
+    handleDeleteConfirm(previewId: string | null, isPermanent: boolean, origin?: ConfirmOrigin, onlyPaths?: string[]) {
+      const props = deleteBirthProps(previewId, isPermanent ? 'delete' : 'trash', origin, onlyPaths)
       if (!props) return
       startBirthOperation(props)
       showDeleteDialog = false

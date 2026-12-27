@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, one {# Ordner gehört einem anderen Benutzer, deshalb ist er geblieben, wo er war.} other {# Ordner gehören einem anderen Benutzer, deshalb sind sie geblieben, wo sie waren.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# Ordner ist schreibgeschützt, deshalb ist er geblieben, wo er war.} other {# Ordner sind schreibgeschützt, deshalb sind sie geblieben, wo sie waren.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# Objekt ist vor dem Löschen geschützt, deshalb ist es geblieben, wo es war.} other {# Objekte sind vor dem Löschen geschützt, deshalb sind sie geblieben, wo sie waren.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# Objekt liegt schon im Papierkorb.} other {# Objekte liegen schon im Papierkorb.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr darf nichts in den Papierkorb auf diesem Laufwerk legen, deshalb ist # Objekt geblieben, wo es war.} other {Cmdr darf nichts in den Papierkorb auf diesem Laufwerk legen, deshalb sind # Objekte geblieben, wo sie waren.}}} other {{count, plural, one {Cmdr darf nichts in den Papierkorb auf diesem Laufwerk legen, deshalb ist # Objekt geblieben, wo es war.} other {Cmdr darf nichts in den Papierkorb auf diesem Laufwerk legen, deshalb sind # Objekte geblieben, wo sie waren.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Der Finder kann sie trotzdem bewegen, nachdem er nach einem Administratorpasswort gefragt hat.} windows {Ein Administratorkonto kann sie trotzdem bewegen. Frag die Person, die diesen PC verwaltet.} other {Ein Administratorkonto kann sie trotzdem bewegen, zum Beispiel mit sudo in einem Terminal.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Der Finder kann einen solchen Ordner trotzdem bewegen, nachdem er nach einem Administratorpasswort gefragt hat.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Schalte im Finder unter „Informationen“ den Schreibzugriff ein und versuche es noch einmal.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "So schützt macOS einige eigene Ordner, zum Beispiel „Dokumente“ und den „Briefkasten“ im Ordner „Öffentlich“. Am besten lässt du sie, wo sie sind.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Um sie ganz loszuwerden, lösche sie endgültig mit {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Um sie ganz loszuwerden, nimm den Befehl „Endgültig löschen“.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Das kann passieren, wenn sich die Zugriffsrechte des Papierkorbordners ändern, zum Beispiel nach dem Umstieg auf einen neuen Mac. So behebst du es: Mach dein Benutzerkonto wieder zum Eigentümer des Papierkorbordners, mit Lese- und Schreibzugriff. Auf deinem Startvolume ist das der verborgene Ordner .Trash in deinem persönlichen Ordner. Endgültig löschen kannst du die Objekte trotzdem mit {deletePermanentlyKey}.} windows {Das kann passieren, wenn sich die Zugriffsrechte des Papierkorbs ändern, zum Beispiel nach dem Umstieg auf einen neuen PC. Endgültig löschen kannst du die Objekte trotzdem mit {deletePermanentlyKey}.} other {Das kann passieren, wenn sich die Zugriffsrechte des Papierkorbordners ändern, zum Beispiel nach dem Umstieg auf einen neuen Computer. So behebst du es: Mach dein Benutzerkonto wieder zum Besitzer des Papierkorbordners, mit Lese- und Schreibzugriff. Endgültig löschen kannst du die Objekte trotzdem mit {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Gib dem Archiv einen anderen Namen oder speichere es in einem anderen Ordner. Wenn du sicher bist, dass es eine andere Datei ist, lösche das Archiv zuerst und komprimiere erneut.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "{name} kann nicht gelöscht werden",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "{blockedText} von {totalText} Objekten können nicht gelöscht werden",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name} oder ein Ordner darin gehört einem anderen Benutzer, deshalb kann Cmdr nicht alles löschen.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name} oder ein Ordner darin ist schreibgeschützt, deshalb kann Cmdr nicht alles löschen.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# Objekt gehört einem anderen Benutzer oder enthält einen Ordner, der ihm gehört.} other {# Objekte gehören einem anderen Benutzer oder enthalten einen Ordner, der ihm gehört.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# Objekt ist schreibgeschützt oder enthält einen schreibgeschützten Ordner.} other {# Objekte sind schreibgeschützt oder enthalten einen schreibgeschützten Ordner.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Es wurde nichts gelöscht.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Der Finder kann alles löschen, nachdem er nach einem Administratorpasswort gefragt hat.} windows {Ein Administratorkonto kann alles löschen. Frag die Person, die diesen PC verwaltet.} other {Ein Administratorkonto kann alles löschen, zum Beispiel mit sudo in einem Terminal.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Schalte im Finder unter „Informationen“ den Schreibzugriff ein und versuche es noch einmal.} windows {Schalte in den „Eigenschaften“ des Ordners den Schreibzugriff ein und versuche es noch einmal.} other {Schalte den Schreibzugriff ein und versuche es noch einmal.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "Ein eingebundenes Laufwerk ist im Weg",
   "@errors.write.mountedVolumeInside.title": {

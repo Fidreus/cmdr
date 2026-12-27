@@ -297,6 +297,9 @@ export type WriteOperationError =
   // drive or server is mounted on. Refused before anything is removed or
   // copied, as Finder does. `action` is what it would have done to the drive.
   | { type: 'mounted_volume_inside'; mountPoint: string; action: MountedVolumeAction }
+  // A permanent delete that would have stopped partway at a folder we can't change.
+  // Refused whole, before anything is removed. The counts are of selected items.
+  | { type: 'folders_not_writable'; path: string; itemCount: number; ownedByAnotherUser: number; readOnly: number }
   // A delete, trash, move, or rename of the person's own home folder, or a folder
   // holding it. Refused before anything happens, whoever asked.
   | { type: 'home_folder'; path: string; relation: HomeFolderRelation; action: HomeFolderAction }
@@ -464,6 +467,8 @@ export type WriteOperationError =
       itemCount: number
       reason: TrashRefusalKind
       codes?: string | null
+      /** One refused item the file manager can still act on, for "Show in Finder". */
+      showPath?: string | null
       message: string
       byReason?: TrashRefusedReason[]
       onlineOnly?: boolean

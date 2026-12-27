@@ -56,6 +56,7 @@ export type CompressedSourcesFate = { kind: 'untouched' } | { kind: 'remove' } |
 export interface CloudRouting {
   onlineOnly: CloudOnlineOnlyExtent | null
   folderMayHoldOnlineOnly: boolean
+  alreadyInTrash: boolean
 }
 
 export interface CompressMoveDeps {
@@ -132,7 +133,9 @@ export async function removeCompressedSources(
   // `paneOffersTrash` answers CAN it; online-only content is the delete flow's own
   // reason to go permanent, laid on top, exactly as F8 does it.
   const supportsTrash =
-    cloud.onlineOnly === null && paneOffersTrash(sourceVolumeId, sourceFolderPath, deps.getVolumes())
+    cloud.onlineOnly === null &&
+    !cloud.alreadyInTrash &&
+    paneOffersTrash(sourceVolumeId, sourceFolderPath, deps.getVolumes())
 
   if (supportsTrash && !cloud.folderMayHoldOnlineOnly && deps.usesTrash()) {
     deps.startTrash({
@@ -168,6 +171,7 @@ export async function removeCompressedSources(
     sourceFolderPath,
     isPermanent: !supportsTrash,
     supportsTrash,
+    alreadyInTrash: cloud.alreadyInTrash,
     isArchive,
     cloudOnlineOnly: cloud.onlineOnly,
     cloudFolderMayHoldOnlineOnly: cloud.folderMayHoldOnlineOnly,

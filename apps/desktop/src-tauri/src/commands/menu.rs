@@ -153,6 +153,9 @@ pub struct PaneContextMenuFacts {
     /// one (`Volume::supports_share_links`, S3 today), as the frontend's capability
     /// fold reads it. ❗ The command still checks; this only spares a dead item.
     pub can_share_link: bool,
+    /// Whether the row is in the trash already (`is_in_trash_folder` on the pane's folder): the menu then
+    /// offers the permanent delete in the trash's place.
+    pub already_in_trash: bool,
     /// Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
     /// folder rows a tab can show (not the Servers list, not the Search dialog).
     pub can_open_in_new_tab: bool,
@@ -673,6 +676,7 @@ pub(super) fn pane_facts(pane: &PaneContextMenuFacts) -> PaneFacts {
         can_tag: pane.can_tag,
         can_favorite: pane.can_favorite,
         can_share_link: pane.can_share_link,
+        already_in_trash: pane.already_in_trash,
         can_open_in_new_tab: pane.can_open_in_new_tab,
         can_change_attributes: pane.can_change_attributes,
     }

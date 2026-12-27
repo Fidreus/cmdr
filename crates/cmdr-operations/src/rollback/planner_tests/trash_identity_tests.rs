@@ -85,6 +85,33 @@ async fn undoing_a_trash_leaves_a_stranger_folder_that_took_the_name_in_the_tras
     assert_eq!(items[0].rollback_skip_reason, Some(SkipReason::Drift));
 }
 
+/// A row from when a move to the trash of an item already in it counted as done: the item never moved, so
+/// the row's two places are one. Undoing it leaves the item where it is, whole.
+#[tokio::test]
+async fn undoing_a_trash_that_moved_nothing_leaves_the_item_in_the_trash() {
+    const FILE_IN_TRASH: &str = "/.Trash/report.txt";
+    let rig = Rig::new();
+    let v = Arc::new(InMemoryVolume::new("V"));
+    put(&v, FILE_IN_TRASH, b"mine").await;
+    let recorded = identity_at(&v, FILE_IN_TRASH).await;
+    rig.register("v", v.clone());
+    rig.seed(
+        "op",
+        OpKind::Trash,
+        "v",
+        Some("v"),
+        RollbackState::Rollbackable,
+        vec![JournalItem {
+            dest_identity: Some(recorded),
+            ..file_unit(0, "v", FILE_IN_TRASH, "v", FILE_IN_TRASH, 4)
+        }],
+    );
+
+    rig.rollback("op").await;
+
+    assert_eq!(read(&v, FILE_IN_TRASH).await, b"mine");
+}
+
 /// Windows' shape (#1433): a trash on `D:` journals its rows under `D:`'s own volume, and
 /// the undo reads each row's volume, so it takes the file out of `D:`'s Recycle Bin and
 /// puts it back on `D:`, leaving the system drive (`root`) alone.

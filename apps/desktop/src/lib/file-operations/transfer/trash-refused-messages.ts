@@ -49,14 +49,15 @@ export function trashRefusedCountSentence(reason: TrashRefusalKind, itemCount: n
   return w(`trashRefused.message.${reason}`, { count: itemCount })
 }
 
-/** A refused trash's advice; the five reasons that offer deleting permanently name its live key. */
+/** A refused trash's advice; the six reasons that offer deleting permanently name its live key. */
 function trashRefusedSuggestion(reason: TrashRefusalKind): string {
   if (
     reason !== 'trashNotWritable' &&
     reason !== 'noTrashForVolume' &&
     reason !== 'pastBinLimit' &&
     reason !== 'nameNotRecyclable' &&
-    reason !== 'cloudDriveRefused'
+    reason !== 'cloudDriveRefused' &&
+    reason !== 'alreadyInTrash'
   ) {
     return w(`trashRefused.suggestion.${reason}`)
   }

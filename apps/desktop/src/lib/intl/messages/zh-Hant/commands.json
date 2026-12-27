@@ -1584,6 +1584,10 @@
   "@commands.handler.getInfo.openAutomationSettings": {
     "sourceHash": "f2708a0"
   },
+  "commands.handler.getInfo.notOnThisMac": "Finder 看不到這個項目，所以沒有它的「取得資訊」視窗。「告訴我這是什麼」會顯示 Cmdr 知道的資訊。",
+  "@commands.handler.getInfo.notOnThisMac": {
+    "sourceHash": "cc5862b"
+  },
   "commands.handler.getInfo.notReached": "Cmdr 連不上 Finder，無法開啟「取得資訊」。再試一次。",
   "@commands.handler.getInfo.notReached": {
     "sourceHash": "9cbc272"

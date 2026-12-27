@@ -8,6 +8,8 @@
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { formatInteger } from '#lib/intl/number-format.js'
+import type { BlockedDeleteSource } from '#lib/ipc/bindings.js'
+import type { UnwritableSelection } from '../transfer/folders-not-writable-message'
 import type { S3BucketVersioning } from '#lib/tauri-commands/index.js'
 
 /**
@@ -125,6 +127,41 @@ export function generateDeleteTitle(
   if (parts.length === 0) return tString('fileOperations.delete.titleFallback')
   const phrase = parts.length === 2 ? tString('fileOperations.shared.andJoin', { a: parts[0], b: parts[1] }) : parts[0]
   return tString('fileOperations.delete.titleSelected', { phrase })
+}
+
+/** What a permanent delete can't take, and what's left of the selection without it. */
+export interface BlockedDelete {
+  /** What the refusal says (`foldersNotWritableMessage`). */
+  selection: UnwritableSelection
+  /** The first blocked item, for the file manager: one with another user's folder if there is one. */
+  showPath: string
+  /** Every other selected path, or empty when none is left or an answer names no selected path. */
+  others: string[]
+}
+
+/** The walk's answer over the selection, or `null` when everything can go. */
+export function blockedDelete(blocked: readonly BlockedDeleteSource[], sourcePaths: string[]): BlockedDelete | null {
+  if (blocked.length === 0) return null
+  const foreign = blocked.filter(({ block }) => block === 'ownedByAnotherUser')
+  const { path } = foreign.length > 0 ? foreign[0] : blocked[0]
+  // The backend spells a path without the trailing separator a folder's can carry here.
+  const blockedPaths = new Set(blocked.map((one) => withoutTrailingSlash(one.path)))
+  const others = sourcePaths.filter((source) => !blockedPaths.has(withoutTrailingSlash(source)))
+  return {
+    selection: {
+      path,
+      itemCount: sourcePaths.length,
+      ownedByAnotherUser: foreign.length,
+      readOnly: blocked.length - foreign.length,
+    },
+    showPath: path,
+    // ❗ Every blocked item has to be found among the paths: one that isn't would be deleted as "the others".
+    others: others.length === sourcePaths.length - blocked.length ? others : [],
+  }
+}
+
+function withoutTrailingSlash(path: string): string {
+  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path
 }
 
 /** What a screen reader reads on opening: the lines the dialog shows, by element ID. Each

@@ -57,6 +57,13 @@ pub(crate) fn remove_leaf(path: &Path) -> std::io::Result<()> {
     cmdr_local::remove_leaf(path)
 }
 
+pub(crate) fn is_ours(path: &Path) -> Option<bool> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = cmdr_fs::disk::symlink_metadata(path).ok()?;
+    // SAFETY: `geteuid` takes no arguments, touches no memory of ours, and can't fail.
+    Some(meta.uid() == unsafe { libc::geteuid() })
+}
+
 /// `access(path, W_OK)`, which evaluates ACLs as well as the mode bits on macOS.
 pub(crate) fn write_probe(path: &Path) -> WriteProbe {
     use std::ffi::CString;

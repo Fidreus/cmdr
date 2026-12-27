@@ -83,7 +83,7 @@ impl CloudDrives<'_> {
     /// ❗ The exact ID is the whole safety argument, as in `mount_registration::adopt_mount_serving`:
     /// it only ever confirms what the caller already believes, so a write can't land on another drive.
     /// An ID two folders answer to is adopted by neither. Blocking.
-    pub fn adopt(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    pub(crate) fn adopt(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
         self.adopt_where(volume_id, || self.folders(), |_| true)
     }
 

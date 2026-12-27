@@ -67,6 +67,12 @@ pub(crate) fn remove_leaf(path: &Path) -> std::io::Result<()> {
     cmdr_local::remove_leaf(path)
 }
 
+/// Not asked: an item goes by its own permissions here as well as its folder's, so a folder's owner and
+/// write access don't say whether a delete in it works.
+pub(crate) fn is_ours(_path: &Path) -> Option<bool> {
+    None
+}
+
 /// `access(W_OK)`'s Windows twin: may this process write into the folder (or the file)
 /// at `path`? It asks twice, writes nothing, and answers yes or no only where the two
 /// can't be wrong; anything else is `Unknown`, and the write itself decides:

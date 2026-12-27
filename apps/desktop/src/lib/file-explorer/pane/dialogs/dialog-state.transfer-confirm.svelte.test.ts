@@ -248,6 +248,7 @@ describe('an MCP confirm on the transfer dialog', () => {
       onNewFileCancel: noop,
       onAlertClose: noop,
       onDeleteConfirm: noop,
+      onDeleteOthers: noop,
       onTrashInBackground: noop,
       onDeleteCancel: noop,
       attributesDialogProps: null,

@@ -190,6 +190,55 @@ fn an_item_whose_trash_takes_no_writes_refuses_as_trash_not_writable() {
     assert!(file.exists(), "a refused item stays where it was");
 }
 
+/// An item in the trash stays there and counts as refused, ❌ never as trashed again: macOS answers such
+/// a move as done and moves nothing, so the batch reported success and the history got a row whose undo
+/// had nowhere to go.
+#[test]
+#[ignore = "attaches a real disk image; run via `pnpm check disk-images`"]
+fn an_item_already_in_the_drives_trash_is_refused_and_leaves_no_row() {
+    use super::trash::{FinderFallback, move_to_trash_sync, trash_dir_for_path, trash_files_with_progress};
+    use crate::types::{TrashRefusalKind, WriteOperationError};
+    use cmdr_fs::ignore_poison::IgnorePoison as _;
+
+    let session = DiskImageSession::acquire();
+    let image = DiskImage::attach(&session, ImageSpec::Apfs).expect("attach the image");
+    let root = image.volumes()[0].mount_point.clone();
+    // allowed-std-join: a real disk image's native mount
+    let file = root.join("report.txt");
+    std::fs::write(&file, b"report").expect("a file on the image");
+    let in_trash = move_to_trash_sync(&file)
+        .expect("the first trash")
+        .expect("macOS says where");
+    let trash = trash_dir_for_path(&root).expect("the drive has a trash folder now");
+    assert!(crate::TrashRoutingAnswer::is_in_trash_folder(&trash), "{trash:?}");
+    assert!(!crate::TrashRoutingAnswer::is_in_trash_folder(&root));
+
+    let engine = TestOperations::new();
+    let events = CollectorEventSink::new();
+    let result = trash_files_with_progress(
+        &events,
+        &OperationId::from_wire("op-trash-in-trash"),
+        &state(&engine),
+        std::slice::from_ref(&in_trash),
+        None,
+        FinderFallback::Off,
+    );
+
+    assert!(
+        matches!(
+            result,
+            Err(WriteOperationError::TrashRefused {
+                reason: TrashRefusalKind::AlreadyInTrash,
+                item_count: 1,
+                ..
+            })
+        ),
+        "{result:?}"
+    );
+    assert!(events.complete.lock_ignore_poison().is_empty(), "no \"Trash complete\"");
+    assert_eq!(std::fs::read(&in_trash).expect("still there"), b"report");
+}
+
 /// A folder opened as its own volume (`LocalPosixVolume`) reaches the mount
 /// through the volume walker, which asks no device of its own.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

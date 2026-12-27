@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, one {# dossier appartient à un autre utilisateur, donc il est resté à sa place.} many {# dossiers appartiennent à un autre utilisateur, donc ils sont restés à leur place.} other {# dossiers appartiennent à un autre utilisateur, donc ils sont restés à leur place.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# dossier est en lecture seule, donc il est resté à sa place.} many {# dossiers sont en lecture seule, donc ils sont restés à leur place.} other {# dossiers sont en lecture seule, donc ils sont restés à leur place.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# élément est protégé contre la suppression, donc il est resté à sa place.} many {# éléments sont protégés contre la suppression, donc ils sont restés à leur place.} other {# éléments sont protégés contre la suppression, donc ils sont restés à leur place.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# élément est déjà dans la corbeille.} many {# éléments sont déjà dans la corbeille.} other {# éléments sont déjà dans la corbeille.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr ne peut rien placer dans la Corbeille de ce lecteur, donc # élément est resté à sa place.} many {Cmdr ne peut rien placer dans la Corbeille de ce lecteur, donc # éléments sont restés à leur place.} other {Cmdr ne peut rien placer dans la Corbeille de ce lecteur, donc # éléments sont restés à leur place.}}} other {{count, plural, one {Cmdr ne peut rien placer dans la corbeille de ce disque, donc # élément est resté à sa place.} many {Cmdr ne peut rien placer dans la corbeille de ce disque, donc # éléments sont restés à leur place.} other {Cmdr ne peut rien placer dans la corbeille de ce disque, donc # éléments sont restés à leur place.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Le Finder peut quand même les déplacer après avoir demandé un mot de passe d’administrateur.} windows {Un administrateur peut quand même les déplacer. Demandez à la personne qui gère ce PC.} other {Un administrateur peut quand même les déplacer, par exemple avec sudo dans un terminal.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Le Finder peut quand même déplacer un tel dossier après avoir demandé un mot de passe d’administrateur.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Activez l’accès en écriture dans la fenêtre Lire les informations du Finder, puis réessayez.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS protège ainsi certains de ses propres dossiers, comme Documents et la Boîte de dépôt du dossier Public. Mieux vaut les laisser où ils sont.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Pour vous en débarrasser pour de bon, supprimez-les définitivement avec {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Pour vous en débarrasser pour de bon, utilisez la commande « Supprimer définitivement ».",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouveau Mac. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Sur votre disque de démarrage, c’est le dossier caché .Trash de votre dossier personnel. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.} windows {Cela peut arriver quand les autorisations de la Corbeille changent, par exemple après le passage à un nouveau PC. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.} other {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouvel ordinateur. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Donnez un autre nom à l’archive ou enregistrez-la dans un autre dossier. Si vous savez qu’il s’agit d’un autre fichier, supprimez l’archive d’abord et relancez la compression.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "Impossible de supprimer {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "Impossible de supprimer {blockedText} éléments sur {totalText}",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name}, ou un dossier qui s’y trouve, appartient à un autre utilisateur, donc Cmdr ne peut pas tout supprimer.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name}, ou un dossier qui s’y trouve, est en lecture seule, donc Cmdr ne peut pas tout supprimer.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# élément appartient à un autre utilisateur ou contient un dossier qui lui appartient.} many {# éléments appartiennent à un autre utilisateur ou contiennent un dossier qui lui appartient.} other {# éléments appartiennent à un autre utilisateur ou contiennent un dossier qui lui appartient.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# élément est en lecture seule ou contient un dossier qui l’est.} many {# éléments sont en lecture seule ou contiennent un dossier qui l’est.} other {# éléments sont en lecture seule ou contiennent un dossier qui l’est.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Rien n’a été supprimé.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Le Finder peut tout supprimer après avoir demandé un mot de passe d’administrateur.} windows {Un administrateur peut tout supprimer. Demandez à la personne qui gère ce PC.} other {Un administrateur peut tout supprimer, par exemple avec sudo dans un terminal.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Activez l’accès en écriture dans la fenêtre Lire les informations du Finder, puis réessayez.} windows {Activez l’accès en écriture dans les Propriétés du dossier, puis réessayez.} other {Activez l’accès en écriture, puis réessayez.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "Un disque monté fait obstacle",
   "@errors.write.mountedVolumeInside.title": {

@@ -29,7 +29,7 @@ pub(crate) use platform::{
 #[cfg(target_os = "macos")]
 pub(crate) use platform::{BsdFlags, bsd_flags, read_xattr};
 pub(crate) use platform::{
-    WriteProbe, change_time, create_dir_with_mode, free_bytes, important_free_bytes, is_locked_item, mode_of,
+    WriteProbe, change_time, create_dir_with_mode, free_bytes, important_free_bytes, is_locked_item, is_ours, mode_of,
     remove_leaf, set_mode, with_mode, write_probe,
 };
 

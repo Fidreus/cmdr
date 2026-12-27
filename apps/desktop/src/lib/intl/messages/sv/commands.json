@@ -1584,6 +1584,10 @@
   "@commands.handler.getInfo.openAutomationSettings": {
     "sourceHash": "f2708a0"
   },
+  "commands.handler.getInfo.notOnThisMac": "Finder kan inte se det här objektet, så det finns inget Visa info-fönster för det. ”Berätta om det här” visar vad Cmdr vet.",
+  "@commands.handler.getInfo.notOnThisMac": {
+    "sourceHash": "cc5862b"
+  },
   "commands.handler.getInfo.notReached": "Cmdr kunde inte nå Finder för att öppna Visa info. Försök igen.",
   "@commands.handler.getInfo.notReached": {
     "sourceHash": "9cbc272"

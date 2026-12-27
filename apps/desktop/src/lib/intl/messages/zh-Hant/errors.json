@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, other {# 個資料夾屬於另一位使用者，所以留在原處。}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, other {# 個資料夾是唯讀的，所以留在原處。}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, other {# 個項目受到保護，不能刪除，所以留在原處。}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, other {# 個項目已經在垃圾桶裡了。}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, other {這個磁碟機上的資源回收筒不讓 Cmdr 放入任何東西，所以有 # 個項目留在原處。}}} other {{count, plural, other {這個磁碟機上的垃圾桶不讓 Cmdr 放入任何東西，所以有 # 個項目留在原處。}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder 要求輸入管理者密碼之後，還是可以移動它們。} windows {管理者還是可以移動它們。請問問管理這台電腦的人。} other {管理者還是可以移動它們，例如在終端機裡用 sudo。}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder 要求輸入管理者密碼之後，還是可以移動這樣的資料夾。",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "在 Finder 的「取得資訊」裡開啟寫入權限，然後再試一次。",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS 會這樣保護它自己的一些資料夾，像是「文件」和「公用」裡的「投遞箱」。最好讓它們留在原處。",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "要徹底清除它們，用 {deletePermanentlyKey} 永久刪除。",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "要徹底清除它們，用「永久刪除」指令。",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的 Mac 之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。在你的啟動磁碟上，它就是你個人專屬資料夾裡的隱藏 .Trash 資料夾。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。} windows {如果資源回收筒的權限變了，就可能出現這種情況，比如換到新的電腦之後。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。} other {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的電腦之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "幫封存檔換個名稱，或儲存到別的資料夾。如果你確定它是另一個檔案，先把它刪掉，再重新壓縮。",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "無法刪除 {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "{totalText} 個項目中有 {blockedText} 個無法刪除",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name} 或其中的某個資料夾屬於另一位使用者，所以 Cmdr 無法全部刪除。",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name} 或其中的某個資料夾是唯讀的，所以 Cmdr 無法全部刪除。",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, other {# 個項目屬於另一位使用者，或包含屬於那位使用者的資料夾。}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, other {# 個項目是唯讀的，或包含唯讀的資料夾。}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "沒有刪除任何項目。",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder 要求輸入管理者密碼之後，可以全部刪除。} windows {管理者可以全部刪除。請問問管理這台電腦的人。} other {管理者可以全部刪除，例如在終端機裡用 sudo。}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {在 Finder 的「取得資訊」裡開啟寫入權限，然後再試一次。} windows {在資料夾的「內容」裡開啟寫入權限，然後再試一次。} other {開啟寫入權限，然後再試一次。}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "有個已裝載的磁碟機擋著",
   "@errors.write.mountedVolumeInside.title": {

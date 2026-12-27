@@ -1584,6 +1584,10 @@
   "@commands.handler.getInfo.openAutomationSettings": {
     "sourceHash": "f2708a0"
   },
+  "commands.handler.getInfo.notOnThisMac": "O Finder não consegue ver este item, então não tem uma janela Obter Informações para ele. “Fale sobre isto” mostra o que o Cmdr sabe.",
+  "@commands.handler.getInfo.notOnThisMac": {
+    "sourceHash": "cc5862b"
+  },
   "commands.handler.getInfo.notReached": "O Cmdr não conseguiu alcançar o Finder para abrir Obter Informações. Tente de novo.",
   "@commands.handler.getInfo.notReached": {
     "sourceHash": "9cbc272"

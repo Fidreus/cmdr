@@ -27,7 +27,7 @@ pub(crate) fn move_to_trash_with(
 /// (`<trash>/files/<name>`) when the XDG layout shows it unambiguously. `None` means it's
 /// trashed but the location is unknown, which the journal turns into an honest "can't
 /// roll back" (`TrashLocationUnknown`).
-pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
+fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
     if fs::symlink_metadata(path).is_err() {
         return Err(MutationError::NotFound {
             path: crate::wire_paths::engine_text(path),

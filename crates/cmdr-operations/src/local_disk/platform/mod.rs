@@ -60,6 +60,7 @@ const _: fn(&Path, &Path) -> Result<(), LinkCopyFailure> = copy_link;
 const _: fn(&std::io::Error) -> bool = link_needs_privilege;
 const _: fn(&Path) -> std::io::Result<()> = remove_leaf;
 const _: fn(&Path) -> WriteProbe = write_probe;
+const _: fn(&Path) -> Option<bool> = is_ours;
 const _: fn(&Path) -> Option<u64> = free_bytes;
 const _: fn(&Path) -> Option<u64> = important_free_bytes;
 const _: fn(&Path) -> bool = is_locked_item;
@@ -103,6 +104,9 @@ pub(crate) use imp::important_free_bytes;
 /// Whether `path` itself carries a lock flag: a fact about the item, never a guess
 /// from a path or a message.
 pub(crate) use imp::is_locked_item;
+/// Whether this process's account owns `path` (a link itself), where that decides who may change it;
+/// `None` where it doesn't, or nothing could be read.
+pub(crate) use imp::is_ours;
 /// Whether a refused link creation means this process lacks the right to make links, which
 /// the person can grant (Windows' Developer Mode), rather than a destination that holds no
 /// links. Always `false` off Windows.

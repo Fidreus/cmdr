@@ -9,12 +9,12 @@ use super::{ContextItem, ContextLabel, ContextRow, Shortcut, Slot, command, plai
 use crate::bar::SHOW_IN_FILE_MANAGER_KEY;
 use crate::ids::{
     BROWSE_INSIDE_ID, CHANGE_ATTRIBUTES_ID, COPY_FILENAME_ID, COPY_PATH_ID, DESELECT_ALL_ID, DESELECT_FILES_ID,
-    EDIT_ID, FAVORITES_ADD_CONTEXT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID, FILE_DUPLICATE_ID,
-    FILE_EXTRACT_ID, FILE_MOVE_ID, FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, FILE_VIEW_ID, GET_INFO_ID, GO_PARENT_ID,
-    INVERT_SELECTION_ID, OPEN_ID, OPEN_IN_DEFAULT_APP_ID, OPEN_IN_NEW_TAB_ID, OPEN_TERMINAL_HERE_ID, QUICK_LOOK_ID,
-    RENAME_ID, SELECT_ALL_ID, SELECT_FILES_ID, SELECT_SAME_KIND_ID, SHARE_LINK_ONE_DAY_ID, SHARE_LINK_ONE_HOUR_ID,
-    SHARE_LINK_SEVEN_DAYS_ID, SHARE_LINK_SUBMENU_ID, SHOW_IN_FINDER_ID, SHOW_SEARCH_RESULT_IN_FOLDER_ID, TAGS_EDIT_ID,
-    TELL_ME_ABOUT_ID, TOGGLE_SELECTION_ID,
+    EDIT_ID, FAVORITES_ADD_CONTEXT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID, FILE_DELETE_PERMANENTLY_ID,
+    FILE_DUPLICATE_ID, FILE_EXTRACT_ID, FILE_MOVE_ID, FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, FILE_VIEW_ID, GET_INFO_ID,
+    GO_PARENT_ID, INVERT_SELECTION_ID, OPEN_ID, OPEN_IN_DEFAULT_APP_ID, OPEN_IN_NEW_TAB_ID, OPEN_TERMINAL_HERE_ID,
+    QUICK_LOOK_ID, RENAME_ID, SELECT_ALL_ID, SELECT_FILES_ID, SELECT_SAME_KIND_ID, SHARE_LINK_ONE_DAY_ID,
+    SHARE_LINK_ONE_HOUR_ID, SHARE_LINK_SEVEN_DAYS_ID, SHARE_LINK_SUBMENU_ID, SHOW_IN_FINDER_ID,
+    SHOW_SEARCH_RESULT_IN_FOLDER_ID, TAGS_EDIT_ID, TELL_ME_ABOUT_ID, TOGGLE_SELECTION_ID,
 };
 use crate::ids::{
     CLOUD_MAKE_OFFLINE_ID, CLOUD_REMOVE_DOWNLOAD_ID, DRIVE_ASK_GEMINI_ID, DRIVE_COPY_LINK_ID, DRIVE_OPEN_ID,
@@ -64,6 +64,8 @@ pub struct PaneFacts {
     /// Whether "Copy share link" may appear: the row is a file on a volume that can mint a link.
     /// A file-only item, so a folder row never shows it whatever this says.
     pub can_share_link: bool,
+    /// Whether the row is in the trash already, so its delete is a permanent one.
+    pub already_in_trash: bool,
     /// Whether "Open in new tab" may appear on a folder row: the pane has tabs to open into, and
     /// its folder rows are places a tab can show. Off on the Servers list (a row there dials a
     /// server or lands on another scheme) and on surfaces with no pane of their own, like the
@@ -252,7 +254,12 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
         rows.push(ContextRow::Separator);
     }
 
-    rows.push(command(FILE_DELETE_ID, "menu.file.delete"));
+    // There's no further trash to move it to, so the row says what's left to do there.
+    rows.push(if pane.already_in_trash {
+        command(FILE_DELETE_PERMANENTLY_ID, "menu.file.deletePermanently")
+    } else {
+        command(FILE_DELETE_ID, "menu.file.delete")
+    });
     rows.push(ContextRow::Separator);
 
     // The utility group: everything that hands the row to something outside Cmdr, or copies
