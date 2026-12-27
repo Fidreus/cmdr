@@ -2,6 +2,8 @@
 //! (#2594), where there's no share to wait for: they stop before anything moves, say why, and call
 //! nothing protected.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use super::*;
 use crate::types::WriteOperationError;
 
@@ -99,4 +101,42 @@ async fn a_plan_never_asks_about_what_nobody_could_look_at() {
         .await;
 
     assert!(carried.is_err(), "a question can't name what nobody knows: {carried:?}");
+}
+
+/// Gives no answer the first `asleep_for` times it's asked, like a disk that spins up.
+struct WakesUp {
+    asleep_for: usize,
+    asked: AtomicUsize,
+}
+
+impl ProtectedEntries for WakesUp {
+    fn sits_in(&self, _path: &AppPath, _is_directory: bool) -> Grounds {
+        match self.asked.fetch_add(1, Ordering::SeqCst) < self.asleep_for {
+            true => Grounds::NO_ANSWER,
+            false => Grounds::NONE,
+        }
+    }
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds::NONE
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_disk_that_wakes_up_slowly_does_not_stop_a_local_copy_or_move() {
+    for moves in [false, true] {
+        let check = WakesUp {
+            asleep_for: 4,
+            asked: AtomicUsize::new(0),
+        };
+        let engine = TestOperations::with(|builder| builder.protected_entries(Arc::new(check)));
+        engine.register_local_root();
+        let dir = local_tree();
+        std::fs::remove_dir_all(dir.path().join("code/app")).expect("a fresh landing");
+
+        let collector = local_transfer(&engine, dir.path(), agent(), moves).await;
+        let left = settled(&collector).await.expect("a skip list");
+
+        assert_eq!(left.total, 0, "moves={moves}");
+        assert!(dir.path().join("code/app/main.rs").exists(), "moves={moves}");
+    }
 }

@@ -195,14 +195,21 @@ pub(crate) fn carried_local(
                 private: true,
                 ..Grounds::NONE
             };
+            let patiently = |ask: &dyn Fn() -> Grounds| {
+                protected_check::ask_patiently(
+                    is_cancelled,
+                    |grounds: &Grounds| grounds.no_answer && !grounds.known().any(),
+                    ask,
+                )
+            };
             let sits = child_app
                 .as_deref()
-                .map_or(unjudged, |app| protected.sits_in(app, is_folder));
+                .map_or(unjudged, |app| patiently(&|| protected.sits_in(app, is_folder)));
             let lands_grounds = match &landing_app {
                 None => Grounds::NONE,
                 Some(app) => app
                     .as_deref()
-                    .map_or(unjudged, |app| protected.lands_in(app, is_folder)),
+                    .map_or(unjudged, |app| patiently(&|| protected.lands_in(app, is_folder))),
             };
             let unanswered = |path: &Path, role| {
                 let path = crate::wire_paths::engine_text(path);

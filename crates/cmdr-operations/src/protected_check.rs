@@ -13,6 +13,7 @@
 //! - What the NAME alone says is enough to keep an entry out, so a `.ssh` never waits.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::{Volume, VolumeError};
@@ -118,6 +119,31 @@ pub(crate) fn judge_where_it_sits(protected: &dyn ProtectedEntries, source: &App
     seen.verdict(source, source, |_, _| false)
 }
 
+/// How long a walk with no share to wait for keeps asking a place that gives no answer: a disk that
+/// was asleep takes about ten seconds to spin up.
+const PATIENCE: Duration = Duration::from_secs(15);
+/// The pause between two such questions.
+const ASK_AGAIN_AFTER: Duration = Duration::from_millis(200);
+
+/// Asks until there's an answer (`needs_another_ask` says which isn't one), for as long as
+/// [`PATIENCE`] or until `is_cancelled`, and hands back the last. Blocking, for a local walk.
+///
+/// ❗ Only for a place that gave no answer: one that can't be read answers the same again.
+pub(crate) fn ask_patiently<T>(
+    is_cancelled: impl Fn() -> bool,
+    needs_another_ask: impl Fn(&T) -> bool,
+    ask: impl Fn() -> T,
+) -> T {
+    let started = crate::rt::now();
+    loop {
+        let answer = ask();
+        if !needs_another_ask(&answer) || is_cancelled() || crate::rt::since(started) >= PATIENCE {
+            return answer;
+        }
+        std::thread::sleep(ASK_AGAIN_AFTER);
+    }
+}
+
 /// A check that couldn't be made at `at`, as the failed call it was: an outage wait judges it like
 /// any other, and one that isn't waited for ends the operation with it.
 pub(crate) fn no_answer(at: &AppPath, why: Unchecked) -> VolumeError {
@@ -135,16 +161,26 @@ pub(crate) fn no_answer(at: &AppPath, why: Unchecked) -> VolumeError {
 ///
 /// # Errors
 ///
-/// Nobody could look, as the failed read an outage wait judges.
-pub(crate) fn sits_out(state: &WriteOperationState, source: &AppPath, is_folder: bool) -> Result<bool, VolumeError> {
+/// Nobody could look, as the failed read an outage wait judges. ❗ As in [`stays_out`], a clean
+/// answer given while the connection of `volume`, which holds the entry, is down is none.
+pub(crate) fn sits_out(
+    state: &WriteOperationState,
+    volume: &Arc<dyn Volume>,
+    source: &AppPath,
+    is_folder: bool,
+) -> Result<bool, VolumeError> {
     let Some(protected) = &state.protected else {
         return Ok(false);
     };
     let sits = protected.sits_in(source, is_folder);
-    match Unchecked::of(sits) {
-        Some(why) if !sits.known().any() => Err(no_answer(source, why)),
-        _ => Ok(sits.any()),
+    if sits.known().any() {
+        return Ok(true);
     }
+    let why = match is_down(volume) {
+        true => Some(Unchecked::NoAnswer),
+        false => Unchecked::of(sits),
+    };
+    why.map_or(Ok(false), |why| Err(no_answer(source, why)))
 }
 
 /// Names an entry [`sits_out`] kept out in the skip list.

@@ -2070,8 +2070,9 @@ M8a.
   for an operation with answers; every copy's, compress's, and move's start chains it. A move that copies (across
   volumes or filesystems, or a volume whose renames copy) sweeps a ledger, so a left-out child stays in its source
   folder (`created.record_skip`, so nothing reads as "appeared"). On the volume engine the backend's scan ran without
-  the check, so the totals hold a left-out folder's files: `merge.rs::leave_folder_out` counts them (one
-  `scan_for_copy`, only for such a folder) and credits them as skipped, so the counts add up to the plan.
+  the check, so the totals hold a left-out folder's files: `merge.rs::leave_folder_out` counts them (one scan, only for
+  such a folder) and credits them as skipped, so the counts add up to the plan. A Cancel ends that scan at once, and
+  `COUNT_FOR` bounds it: past it the folder's count is `None`, and `not_done` still has its files, since the plan does.
 - ❗ **A check nobody can make is no answer** (`protected_check.rs`): the host looks at the entry's real place, so with
   a share gone it says `Grounds::no_answer` or `refused`, ❌ never a kind it might be. Read as "private", it once ended
   a move as done with whole folders left out (#2594). Nothing passes on it, and nothing is called protected for it:
@@ -2081,8 +2082,9 @@ M8a.
     holds a Cancel.
   - While an end's connection is down, even a clean answer counts as none: a mount that went away reads as a folder
     nobody made yet, judged by its name alone.
-  - The local engine has no share to wait for: its scan (`scan.rs`) and its rename walk (`carried_local`) fail before
-    anything moves. The plan-time looks say they couldn't tell (`CarryUnchecked`, `complete: false`).
+  - The local engine has no share to wait for: its scan (`scan.rs`) and its rename walk (`carried_local`) ask again for
+    `PATIENCE` (a sleeping disk needs about ten seconds to spin up), then fail before anything moves. The plan-time
+    looks say they couldn't tell (`CarryUnchecked`, `complete: false`).
   - What the name says is enough: a `.ssh` stays out without an answer.
 
   Pinned by `src/transfer/volume/agent_move_outage_tests.rs`, `unchecked_ground_tests.rs`, and

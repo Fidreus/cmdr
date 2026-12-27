@@ -18,7 +18,7 @@ use super::cancellable::run_cancellable_scoped;
 use super::endings::NotLanded;
 use super::event_sinks::OperationEventSink;
 use super::mount_boundary::refused_at;
-use super::protected_check::{self, Verdict};
+use super::protected_check::{self, Unchecked, Verdict};
 use super::scan_walker::{WalkContext, walk_dir_recursive};
 use super::transfer::volume::{PathRole, failed_path_text, map_volume_error};
 use cmdr_operation_log::types::SkipReason;
@@ -159,11 +159,19 @@ fn scan_sources_internal(
                 None => protected_check::judge_where_it_sits(protected, &app, is_directory),
             })
         };
-        // Asked twice: a disk that was asleep answers the second time.
-        let verdict = match ask() {
-            Some(Verdict::CantTell { .. }) if !state.intent().is_cancelled() => ask(),
-            verdict => verdict,
-        };
+        let verdict = protected_check::ask_patiently(
+            || state.intent().is_cancelled(),
+            |verdict| {
+                matches!(
+                    verdict,
+                    Some(Verdict::CantTell {
+                        why: Unchecked::NoAnswer,
+                        ..
+                    })
+                )
+            },
+            ask,
+        );
         let left_out = match verdict {
             Some(Verdict::Goes) => false,
             Some(Verdict::StaysOut) | None => true,

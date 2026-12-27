@@ -370,7 +370,7 @@ async fn plan_sources_with_context(
                     // the gate never saw inside (`host::ProtectedEntries`). A link is
                     // judged as the link. One nobody can look at waits for its share.
                     let is_folder = child.is_directory && !child.is_symlink;
-                    let asked = || async { protected_check::sits_out(state, &child_path, is_folder) };
+                    let asked = || async { protected_check::sits_out(state, source, &child_path, is_folder) };
                     if read_through_outages(state, source, &child_path, announce.as_ref(), volume_read_error, asked)
                         .await?
                     {

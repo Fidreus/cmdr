@@ -1649,7 +1649,8 @@ sentence. The fold sees through case (the long s included) and the code points H
   later, as real folders). One `lstat` per new folder (its parent's cached place plus a step; the full walk only for a
   link), the miss on a thread with a 2 s deadline. A folder that doesn't answer fails CLOSED as `Grounds::no_answer`, ❌
   never as private: the engine waits for the share and asks again, so "no answer" isn't remembered (#2594). A place
-  nobody may read is `Grounds::refused`. A missing folder right in `/Volumes` is a mount that's gone, so it's
+  nobody may read, or a path too long to ask about, is `Grounds::refused`. A missing folder where the desktop makes one
+  per mount (`platform::is_gone_mount`: `/Volumes`; on Linux GVfs's and udisks' folders) is a mount that's gone, so it's
   `no_answer` too, ❌ never a folder yet to be made. An entry that is itself a link is judged as the link.
 - `inspect_file`: `inspect_path_with` runs `path_gate` first, on the runner's blocking thread, before anything opens the
   file or materializes an archive entry. `foo.zip/.ssh/id_rsa` is caught on the virtual path. A hung mount makes the row

@@ -140,10 +140,13 @@ fn step(parent_real: &Path, name: &std::ffi::OsStr, folder: &Path) -> Place {
     }
 }
 
-/// Whether asking `error`'s place again may get an answer.
+/// Whether asking `error`'s place again may get an answer. ❗ What the text itself makes impossible
+/// (too long a path, a name the disk can't hold) never does: read as "no answer", it kept a
+/// transfer waiting its fifteen minutes for a server that was fine.
 fn why(error: &std::io::Error) -> Grounds {
+    use std::io::ErrorKind::{InvalidFilename, InvalidInput, PermissionDenied};
     match error.kind() {
-        std::io::ErrorKind::PermissionDenied => Grounds::REFUSED,
+        PermissionDenied | InvalidFilename | InvalidInput => Grounds::REFUSED,
         _ => Grounds::NO_ANSWER,
     }
 }
@@ -318,6 +321,16 @@ mod tests {
             of_entry_in(&cache, &entry, BUDGET),
             Spelling::Same,
             "it answers now, and nothing remembered that it didn't"
+        );
+    }
+
+    #[test]
+    fn a_path_too_long_to_ask_about_is_refused_and_not_waited_for() {
+        let (_dir, root) = setup();
+        let deep = (0..80).fold(root, |path, _| path.join("a-folder-with-a-name-of-some-length"));
+        assert_eq!(
+            of_entry_in(&fresh(), &text(&deep.join("x")), BUDGET),
+            Spelling::Unchecked(Grounds::REFUSED)
         );
     }
 

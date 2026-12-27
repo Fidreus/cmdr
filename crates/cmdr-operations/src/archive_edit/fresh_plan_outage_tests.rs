@@ -8,19 +8,21 @@
 
 use cmdr_fs::app_path;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use std::path::Path;
 
 use super::*;
 use crate::archive_edit::fresh_listing::PlanProgress;
 use crate::event_sinks::CollectorEventSink;
+use crate::host::{Grounds, ProtectedEntries};
 use crate::outage_slot::OutagePolicy;
 use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::OutageVolume;
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
-use crate::types::{TransferWaitReason, WriteOperationPhase};
+use crate::types::{StartAnswers, TransferWaitReason, WriteOperationPhase};
 use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::volume::{ConnectionState, InMemoryVolume};
 
 const WAIT: Duration = Duration::from_secs(10);
 const CADENCE: &[Duration] = &[Duration::from_millis(10), Duration::from_millis(20)];
@@ -207,4 +209,85 @@ async fn a_listing_the_server_refuses_fails_the_planning_walk_at_once() {
         describe(&error)
     );
     assert_eq!(nas.reconnect_attempts(), 0, "nothing waited");
+}
+
+/// The app's check, as the share drops while `c.jpg` is asked about. `while_out` is what a question
+/// gets from then on: `NONE` for a mount that went with its share, whose folder is judged by its name.
+struct NeedsTheShare {
+    share: Arc<OutageVolume>,
+    dropped: AtomicBool,
+    while_out: Grounds,
+}
+
+impl ProtectedEntries for NeedsTheShare {
+    fn sits_in(&self, path: &AppPath, _is_directory: bool) -> Grounds {
+        if path.wire() == "/photos/trip/c.jpg" && !self.dropped.swap(true, Ordering::SeqCst) {
+            self.share.go_away();
+        }
+        match self.share.connection_state().is_some_and(ConnectionState::is_live) {
+            true => Grounds::NONE,
+            false => self.while_out,
+        }
+    }
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds::NONE
+    }
+}
+
+/// An agent's compress whose share drops as an entry is checked (#2594): it waits, plans the entry
+/// only on an answer, and calls nothing private.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agents_compress_waits_for_a_check_the_share_drops_under() {
+    for while_out in [Grounds::NO_ANSWER, Grounds::REFUSED, Grounds::NONE] {
+        for comes_back in [true, false] {
+            let case = format!("{while_out:?}, comes_back={comes_back}");
+            let nas = nas(&format!("outage-plan-check-{}-{comes_back}", while_out.no_answer)).await;
+            let check = NeedsTheShare {
+                share: Arc::clone(&nas),
+                dropped: AtomicBool::new(false),
+                while_out,
+            };
+            let engine = TestOperations::with(|builder| builder.protected_entries(Arc::new(check)));
+            let budget = match comes_back {
+                true => Duration::from_secs(30),
+                false => Duration::ZERO,
+            };
+            let state = Arc::new(
+                engine
+                    .new_operation_state(Duration::ZERO)
+                    .with_outage_policy(OutagePolicy {
+                        budget,
+                        cadence: CADENCE,
+                        poll_every: Duration::from_millis(5),
+                        attempt_timeout: Duration::from_secs(1),
+                    })
+                    .answering(Some(StartAnswers::skipping_clashes()))
+                    .leaving_out_protected(),
+            );
+            if comes_back {
+                let (state, nas) = (Arc::clone(&state), Arc::clone(&nas));
+                tokio::spawn(async move {
+                    wait_until_async(WAIT, "the walk to wait for the share", || {
+                        state.outage.waiting_for().is_some()
+                    })
+                    .await;
+                    nas.become_reachable();
+                });
+            }
+            let source = Arc::clone(&nas) as Arc<dyn Volume>;
+
+            match plan(&state, &source, &CollectorEventSink::new()).await {
+                Ok(plan) => {
+                    assert!(comes_back, "{case}: nothing is packed on a check nobody could make");
+                    assert_eq!(names(&plan), PLANNED, "{case}");
+                }
+                Err(error) => assert!(
+                    !comes_back && matches!(error, EditError::Op(WriteOperationError::ServerConnectionLost { .. })),
+                    "{case}: {}",
+                    describe(&error)
+                ),
+            }
+            assert_eq!(state.skips.snapshot().total, 0, "{case}: nothing is called private");
+        }
+    }
 }
