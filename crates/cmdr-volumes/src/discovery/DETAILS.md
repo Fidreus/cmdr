@@ -412,7 +412,7 @@ at `/Volumes/testshare` and `/Volumes/testshare-1`, and both derive the same ID 
 `(server, port, share)`; a local disk on its filesystem UUID). Deduplicating on path alone let both survive under one
 ID, and everything downstream keys on the ID:
 
-- `file_system::register_discovered_volumes` registered both, so the registry ended up rooted at whichever mount
+- `cmdr_drives::startup::register_volumes` registered both, so the registry ended up rooted at whichever mount
   registered last. A pane restoring a saved `/Volumes/testshare/…` path then hit a backend rooted at
   `/Volumes/testshare-1` and the listing failed.
 - The frontend builds keyed lists from the volume list, and duplicate keys throw during render (Svelte

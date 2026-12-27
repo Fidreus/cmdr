@@ -418,8 +418,8 @@ pub enum VolumeError {
     /// so the listing pipeline's `listing_error_from_volume_error` ships the
     /// typed git kind to `ErrorPane` as the `Git` reason (category from the
     /// kind, no baked prose) without parsing strings; the FE renders the
-    /// git-specific copy. Built by the volume hooks in `file_system::git::mod`
-    /// (`try_route_listing`, `try_route_metadata`, `try_open_blob_stream`).
+    /// git-specific copy. Built by the portal's volume
+    /// (`cmdr_git::GitPortalVolume`).
     FriendlyGit(FriendlyGitError),
 }
 

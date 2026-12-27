@@ -456,7 +456,7 @@ pub fn emit_volume_gone(volume_id: &str, volume_path: &str) {
 /// The `VolumeRootChanged` events emitted so far. Test-only; a cell reads its
 /// own through [`volume_root_changes`], by a volume id no other cell uses. What the network and the
 /// drives said to be told of is their own cells' to read (`cmdr_network::testing`,
-/// `volume_lifecycle::testing`).
+/// `cmdr_drives::testing`).
 #[cfg(test)]
 static VOLUME_ROOTS_CHANGED: Mutex<Vec<VolumeRootChanged>> = Mutex::new(Vec::new());
 

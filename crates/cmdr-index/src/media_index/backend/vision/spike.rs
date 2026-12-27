@@ -7,7 +7,7 @@
 //! `#[ignore]`d — run it by hand against a real local image dir:
 //!
 //! ```sh
-//! CMDR_SPIKE_DIR="$HOME/Downloads" cargo test -p cmdr --release --lib \
+//! CMDR_SPIKE_DIR="$HOME/Downloads" cargo test -p cmdr-index --release --lib \
 //!   media_index::backend::vision::spike -- --ignored --nocapture
 //! ```
 //!

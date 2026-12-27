@@ -108,7 +108,7 @@ mod tests {
 
     /// End-to-end FFI check against a real mounted disk image. Mounts a throwaway
     /// `.dmg` via `hdiutil`, so it's `#[ignore]` (run locally, not in CI):
-    /// `cargo test -p cmdr is_disk_image_mount_detects_real_dmg -- --ignored`.
+    /// `cargo test -p cmdr-volumes is_disk_image_mount_detects_real_dmg -- --ignored`.
     #[test]
     #[ignore = "mounts a real DMG via hdiutil; run locally"]
     #[cfg(target_os = "macos")]

@@ -614,14 +614,10 @@ pub async fn smb_host_has_mounts(host: NetworkHost) -> bool {
 
 /// Disconnects a single SMB volume by tearing down its OS mount.
 ///
-/// Thin delegate to [`crate::volume_lifecycle::eject::disconnect_smb`]; the
+/// Thin delegate to [`cmdr_drives::eject::disconnect_smb`]; the
 /// typed `EjectError` IS the wire type, so it crosses unchanged. Called by the
 /// "Disconnect" button in the pane's reconnect view and the gave-up
 /// `VolumeUnreachableBanner`.
-#[allow(
-    rustdoc::broken_intra_doc_links,
-    reason = "this text is in `bindings.ts`, which a move leaves alone"
-)]
 #[tauri::command]
 #[specta::specta]
 pub async fn disconnect_smb_volume(volume_id: String) -> Result<(), cmdr_drives::eject::EjectError> {

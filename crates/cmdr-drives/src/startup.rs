@@ -5,7 +5,7 @@ use super::discovery;
 use super::mount_registration;
 use crate::drives::Drives;
 
-/// Initializes the global volume manager with all discovered volumes.
+/// Fills the volume registry with all discovered volumes.
 ///
 /// This should be called during app startup (after the write engine claimed its ledger).
 /// Registers:

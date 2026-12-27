@@ -87,7 +87,7 @@ because that would re-read `objects/` and `hooks/` panes on every commit.
 
 A virtual entry is a name with no inode. A pane renders one; anything that stats, copies, or removes one meets a path
 that isn't there. **No walker can reach one**, and that follows from the shape rather than from a guard (verified on
-macOS 26.6, `cargo test --lib cmdr_drives::git::walker_exposure_tests`, 2026-09-05):
+macOS 26.6, `cargo test -p cmdr-drives --lib git::walker_exposure_tests`, 2026-09-05):
 
 - **A walker lists through `Volume::list_directory`, and no `Volume` holds a category row.** The six reach a pane from
   the listing pipeline's overlay step; `LocalPosixVolume` answers `.git/` with what `read_dir` found. So the volume

@@ -15,7 +15,7 @@ swap. So `start_watch` watches the archive's PARENT DIRECTORY (`RecursiveMode::N
 stable across the swap, so no re-arming is needed — and filters the directory's child events down to the archive file
 (`event_path_targets_archive`), plus a multi-volume RAR's later parts by the names the cached index read
 (`event_path_targets_set`, `ArchiveIndexCache::later_part_names`). The filter compares on the firmlink-normalized forms
-(`indexing::paths::firmlinks::normalize_path`), the same rebasing `file_system::watcher` does, because FSEvents reports
+(`indexing::paths::firmlinks::normalize_path`), the same rebasing `cmdr_drives::watcher` does, because FSEvents reports
 canonical `/private/tmp/…` paths (`notify` 9 respells them as the watched folder was given, `notify` 8 didn't) while the
 archive path is the user-navigated `/tmp/…` form. This mirrors the local listing watcher's own
 parent-directory-non-recursive shape.
@@ -57,7 +57,7 @@ releases the old `Arc<ArchiveIndex>` instead of leaking one parsed index per edi
 
 The debouncer callback runs on notify-rs's own thread, which has no Tokio runtime, so it spawns through `host.runtime()`
 (never `tokio::spawn`, which INHERITS an ambient runtime and panics where there is none) — the same rule as
-`file_system::watcher`. The refresh itself goes through `host.listings().refresh_archive_listings(...)`, not a direct
+`cmdr_drives::watcher`. The refresh itself goes through `host.listings().refresh_archive_listings(...)`, not a direct
 call into the app's listing cache. Both seams come from the `VolumeHost` the `ArchiveVolume` was constructed with; see
 `crates/cmdr-fs/src/volume/host/CLAUDE.md`.
 

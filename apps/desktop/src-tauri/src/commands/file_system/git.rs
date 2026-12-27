@@ -1,6 +1,6 @@
 //! Tauri commands for the git browser.
 //!
-//! Thin pass-throughs over `file_system::git`. Every command is async and
+//! Thin pass-throughs over `cmdr_drives::git`. Every command is async and
 //! wrapped with `blocking_with_timeout` so a hung NFS / SMB / FUSE mount can
 //! never freeze the IPC thread.
 
@@ -132,7 +132,7 @@ pub async fn get_git_status_for_paths(repo_root: String, dir: String) -> TimedOu
 /// Counts the files changed by the `.git/commits/` rows a pane shows and patches
 /// them into `listing_id`'s listing; the pane asks only on a listing too long for
 /// [`count_all_git_commits`]. Fire-and-forget: the rows arrive as an ordinary
-/// `directory-diff`. `file_system/git/commit_counts.rs`.
+/// `directory-diff`. `crates/cmdr-drives/src/git/commit_counts.rs`.
 #[tauri::command]
 #[specta::specta]
 pub async fn fill_git_commit_counts(listing_id: String, paths: Vec<String>) {
@@ -141,7 +141,7 @@ pub async fn fill_git_commit_counts(listing_id: String, paths: Vec<String>) {
 
 /// Starts counting every row of a `.git/commits/` listing short enough for Size
 /// sort, and says which way it went. Answers at once; the counting runs in the
-/// background. `file_system/git/commit_counts.rs`.
+/// background. `crates/cmdr-drives/src/git/commit_counts.rs`.
 #[tauri::command]
 #[specta::specta]
 pub async fn count_all_git_commits(listing_id: String) -> CommitCountPass {

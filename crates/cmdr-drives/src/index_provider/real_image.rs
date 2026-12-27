@@ -1,7 +1,7 @@
 //! Pins of the index's presence answer on real synthetic disk images (macOS).
 //!
 //! `#[ignore]`d: each attaches a real APFS or HFS+ image. Hand-run with
-//! `cargo nextest run -p cmdr --run-ignored only -E 'test(file_system::index_provider::real_image::)'`,
+//! `cargo nextest run -p cmdr-drives --run-ignored only -E 'test(index_provider::real_image::)'`,
 //! or through `pnpm check disk-images`. Serialized in the `disk-image` nextest group,
 //! and machine-wide by the harness's session lock.
 //!

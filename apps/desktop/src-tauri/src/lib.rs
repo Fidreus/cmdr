@@ -271,10 +271,10 @@ pub fn run() {
     // `crash_reporter::init` resolves the data dir; see `crash_reporter/CLAUDE.md`.
     crash_reporter::install_panic_hook();
 
-    // Before anything can use the volume registry: a use earlier than this ends the app
-    // (`volume_registry.rs`). It keeps nothing, so it needs no running app.
     // What a path through a `.git` or a backup is read by, so before the routes that ask it.
     host_wiring::drives::install_listing_parts();
+    // Before anything can use the volume registry: a use earlier than this ends the app
+    // (`volume_registry.rs`). It keeps nothing, so it needs no running app.
     host_wiring::volume_routes::install();
     // The same for what the file tools ask of the app: it looks every answer up when it's asked.
     host_wiring::file_tools::connect();
@@ -519,7 +519,7 @@ pub fn run() {
                 // out of it ends; per instance, and swept at startup (`drop_in/folders.rs`).
                 drop_in::init_drop_folder_root(data_dir.join("drops"));
                 // An archive inside an archive unpacks here before it parses; per instance,
-                // and any copy a crash left is reaped now (`file_system::archive_scratch`).
+                // and any copy a crash left is reaped now (`cmdr_drives::archive_scratch`).
                 cmdr_drives::archive_scratch::init_archive_scratch_dir(data_dir.join("nested-archives"));
             }
 

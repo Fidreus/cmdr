@@ -17,8 +17,8 @@
 //! (`registrable_mount_roots`); adoption still nets a path `statfs` answers for.
 //!
 //! Three callers share this module: the startup sweep
-//! (`file_system::register_discovered_volumes`), the mount watcher
-//! (`volume_lifecycle::platform::lifecycle`), and the listing's last-chance adoption
+//! (`startup::register_volumes`), the mount watcher
+//! (`platform::lifecycle`), and the listing's last-chance adoption
 //! (`host_wiring::listing::volumes::AppVolumes::unregistered`).
 
 use std::path::{Path, PathBuf};

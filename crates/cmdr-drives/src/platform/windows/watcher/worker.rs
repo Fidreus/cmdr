@@ -14,7 +14,7 @@
 //! 1. Its handle closes.
 //! 2. The drive-release gate marks an unmount pending (no start lands meanwhile) and stops its
 //!    index (`Index::stop_removable_volume`), the stop macOS's unmount approver runs.
-//! 3. Every listing watch on it lets go and stays let go (`file_system::watcher::release::hold_drive`),
+//! 3. Every listing watch on it lets go and stays let go (`ListingWatches::hold_drive`),
 //!    a Cmdr write's quiet timer included.
 //!
 //! ❗ **One let-go per drive at a time.** A removal can bring a query AND a volume lock, and a

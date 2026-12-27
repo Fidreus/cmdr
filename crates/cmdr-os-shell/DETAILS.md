@@ -2,9 +2,8 @@
 
 ## Why its own crate
 
-The file tools (`cmdr-file-tools`), and later the drives' life, need the Shell without the app (#2562,
-`docs/specs/2562-volumes-out-of-the-app.md`). The app's icons, drag and drop, "Go to Recycle Bin", jump list, and eject
-use the same calls, so it sits below them all.
+The file tools (`cmdr-file-tools`) and the drives (`cmdr-drives`) need the Shell without the app (#2562). The app's
+icons, drag and drop, "Go to Recycle Bin", jump list, and eject use the same calls, so it sits below them all.
 
 **Why not in `cmdr-fs`**: everything is rebuilt when `cmdr-fs` changes, it also builds for the browser demo, and other
 apps are no part of a filesystem's vocabulary.

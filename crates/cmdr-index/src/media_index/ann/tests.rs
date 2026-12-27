@@ -774,7 +774,7 @@ fn a_schema_recreate_takes_the_index_files_with_it() {
 /// regression test — run it by hand against a COPY of a real `media.db`:
 ///
 /// ```sh
-/// CMDR_ANN_EVAL_DB=/path/to/media-root-copy.db cargo test -p cmdr --release --lib \
+/// CMDR_ANN_EVAL_DB=/path/to/media-root-copy.db cargo test -p cmdr-index --release --lib \
 ///   media_index::ann::tests::real_corpus_recall_and_latency -- --ignored --nocapture
 /// ```
 ///

@@ -57,7 +57,7 @@
 //!   context. Synchronous work (`is_eligible`, ring push, sink emit) stays
 //!   inline; if async work is ever needed here, use
 //!   `tauri::async_runtime::spawn`. Matches the listing watcher's pattern
-//!   (`file_system::watcher`).
+//!   (`cmdr_drives::watcher`).
 //! - **No `println!` / `eprintln!` / `dbg!`.** Clippy denies these
 //!   crate-wide. Use `log::debug!` / `log::info!` / `log::warn!` with
 //!   `target: "downloads::watcher"`.

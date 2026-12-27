@@ -2,9 +2,8 @@
 
 ## Why its own crate
 
-`VolumeManager` has to be a type a crate can name before drives, files, and the network can leave the app crate and be
-handed one (#2562, `docs/specs/2562-volumes-out-of-the-app.md`). It also builds and tests by itself in seconds, without
-the app's test binary.
+`VolumeManager` is a type the crates above (`cmdr-network`, `cmdr-drives`) name and are handed (#2562). It also builds
+and tests by itself in seconds, without the app's test binary.
 
 Discovery is here too because it fills the registry (`CloudDrives`) and reads it back onto its rows
 (`enrich_from_volume_registry`), and everything above asks both.

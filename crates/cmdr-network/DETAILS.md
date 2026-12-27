@@ -486,7 +486,7 @@ What changes in this module while it's on:
     nothing about encryption) keeps the share refused (verified on macOS 27.0.1 against the `auth` fixture, a copy of it
     with `smb encrypt = required`, and a QNAP, 2026-11-05; snapshots in `smb_mount_gate_test.rs`).
   - **Every SMB kernel-mount volume is built there**: `mount_registration` (sweep, mount watcher, adoption),
-    `file_system::register_discovered_volumes`, Linux's mount watcher, and
+    `cmdr_drives::startup::register_volumes`, Linux's mount watcher, and
     `smb_direct_switch::serve_without_direct_connection`.
   - **A flip applies at once** (`smb_encryption::apply` → `follow_requirement`): each SMB kernel mount swaps between the
     plain mount and the gate through `register_replacing_predecessor`, so work running on it finishes and open panes

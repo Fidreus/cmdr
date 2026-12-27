@@ -66,7 +66,7 @@ impl MountFacts {
 /// It stays the same for as long as the filesystem stays mounted, wherever its mount
 /// point moves: renaming a mounted volume moves the mount point and keeps the identity
 /// (verified on macOS 26.6.2, APFS and HFS+ disk images,
-/// `file_system::index_provider::real_image`, 2026-09-14). A filesystem that isn't
+/// `cmdr_drives::index_provider::real_image`, 2026-09-14). A filesystem that isn't
 /// mounted has an identity the table lists nowhere. Opaque: the host packs whatever its
 /// table carries (`f_fsid` on macOS, the device number on Linux), and the index only
 /// compares it.

@@ -484,8 +484,8 @@ async fn run_concurrent_write_pass(
 ///
 /// Run with `./apps/desktop/test/smb-servers/start.sh core` (CI does
 /// this) or `start.sh all`, then either `pnpm check --rust` or
-/// `cargo nextest run -p cmdr smb_integration_concurrent_streaming_writes_no_deadlock
-/// --run-ignored all`.
+/// `cargo nextest run -p cmdr-operations --test backend_suites --run-ignored all
+/// smb_integration_concurrent_streaming_writes_no_deadlock`.
 ///
 /// Originally hung at a QNAP NAS for >5 minutes before the fix in smb2
 /// 0.9.0 (`FileWriter` owns its `Connection`) and the matching

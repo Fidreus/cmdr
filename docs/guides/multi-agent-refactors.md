@@ -46,7 +46,8 @@ about 40 agents, zero regressions).
 - **About three agents at once.** Above that, disk space (each worktree's `target/` plus its Linux Docker volume) and
   tests slowed down by load cost more than another agent gains.
 - **Plant a violation to prove a check**, when you add one and again after moving code: a check that skips a missing
-  path still says OK. After one move, three had gone blind.
+  path still says OK. After one move, three had gone blind. What else a move out of the app breaks:
+  `docs/guides/adding-a-crate.md` § "Moving code out of the app".
 - **Try user-facing changes in the running app** as part of the review: some bugs show only there (#2538, on a mounted
   share).
 

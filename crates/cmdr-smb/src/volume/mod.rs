@@ -99,7 +99,7 @@ const REPRESENTATIVE_COPY_REQUEST_BYTES: u64 = 512 * 1024;
 /// This backend's settings namespace, for everything it reads through
 /// [`VolumeHost::settings`]. A namespace, not a classification: nothing branches
 /// on it, and the app resolves it through a table
-/// (`file_system::backend_settings`).
+/// (`cmdr_drives::backend_settings`).
 const BACKEND: BackendName = "smb";
 
 /// A volume backed by an SMB share, using smb2 for direct protocol access.

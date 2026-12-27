@@ -2,7 +2,7 @@
 //!
 //! What `commands/indexing.rs` answers the drive's badge menu with and the agent tools' `indexing`
 //! runs, so both go through the same drive-release gate. It sits above `index_host`, which names no
-//! other part of the app: a start waits for an unmount (`volume_lifecycle::drive_release`), and a
+//! other part of the app: a start waits for an unmount (`cmdr_drives::drive_release`), and a
 //! forgotten drive leaves the search arenas too.
 
 use cmdr_fs::volume::VolumeId;

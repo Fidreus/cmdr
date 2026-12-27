@@ -13,8 +13,7 @@ watchers". `CLAUDE.md` holds the must-knows; the seam: `../../DETAILS.md` § "Th
 
 `linux_mounts` (`/proc/mounts` parsing + fstype lookup), `dirs`, `cmdr_local::space::get_volume_space` (free space, the
 reading `volumes::get_volume_space` re-exports on every OS; `crates/cmdr-local/DETAILS.md` § "Local volume space"),
-`zbus` (GVFS's mount tracker), and `crate::volume_registry::get_volume_manager`, and
-`crate::file_system::volume::LocalPosixVolume`.
+`zbus` (GVFS's mount tracker), and `crate::volume_registry::get_volume_manager`, and `cmdr_local::LocalVolume`.
 
 ## Who may read the GVFS folder
 
@@ -140,7 +139,7 @@ collapse asks for the two fields it needs through `MountRootCandidate`, which `L
 switcher lists; the registry keeps every mount root it learns about (`crates/cmdr-volumes/src/registry/DETAILS.md` § "A
 volume ID owns a set of mount roots"), and the mount watchers' `register_if_absent` records a second mount as a fallback
 root when it arrives at runtime. The gap it leaves, same as macOS: mounts that already existed at launch are collapsed
-BEFORE `register_discovered_volumes` sees them, so only the canonical root is registered at startup.
+BEFORE `cmdr_drives::startup::register_volumes` sees them, so only the canonical root is registered at startup.
 
 **Testability seam**: `get_mounted_volumes_with` takes the ID derivation as a parameter because `volume_id_for_mount`
 reads the LIVE `/proc/mounts` and `/dev/disk/by-uuid`, which a `mounts` fixture can't stand in for. A test that needs

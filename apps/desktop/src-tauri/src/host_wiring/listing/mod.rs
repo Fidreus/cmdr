@@ -15,11 +15,11 @@
 //! - locale: [`locale::AppLocale`] over `intl::active_locale`
 //! - mounts: [`mounts::AppMountTable`] over `getfsstat` / `/proc/mounts`
 //! - runtime: the app's own tokio handle, so there's one thread pool
-//! - overlays: the git portal's `.git/` rows (`file_system::git::overlay`), then
-//!   the restic repo's `Browse snapshots` row (`file_system::restic::overlay`)
-//! - observers, in this order: the change watch (`file_system::watcher`), git
-//!   arming (`file_system::git::arming`), the restic snapshot watch
-//!   (`file_system::restic::snapshot_watch`), then index sizes
+//! - overlays: the git portal's `.git/` rows (`cmdr_drives::git::overlay`), then
+//!   the restic repo's `Browse snapshots` row (`cmdr_drives::restic::overlay`)
+//! - observers, in this order: the change watch (`cmdr_drives::watcher`), git
+//!   arming (`cmdr_drives::git::arming`), the restic snapshot watch
+//!   (`cmdr_drives::restic::snapshot_watch`), then index sizes
 //!   (`listing_index_sizes`)
 //!
 //! The other direction lives here too: [`backends::AppListings`] answers a

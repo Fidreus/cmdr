@@ -15,8 +15,8 @@
 //! - indexing — `index::VolumeIndexNotifier`
 //! - activity — `priority::host_policy::AppUserActivity`
 //! - analytics — `analytics::volume_sink::SpooledVolumeAnalytics`
-//! - settings — `file_system::backend_settings::AppBackendSettings`
-//! - scratch — `file_system::archive_scratch::AppArchiveScratch`
+//! - settings — `cmdr_drives::backend_settings::AppBackendSettings`
+//! - scratch — `cmdr_drives::archive_scratch::AppArchiveScratch`
 //! - same place — `cmdr_network::smb_same_share::AppSamePlace`
 //! - runtime — the app's own tokio handle, so there's one thread pool
 //! - state dir — `<app data dir>/backend-state/`, one subdirectory per backend

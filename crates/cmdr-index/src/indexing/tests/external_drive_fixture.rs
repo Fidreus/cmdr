@@ -378,7 +378,7 @@ mod tests {
         // `local_external_index::classify` does in production. The host reports this
         // FAT32 image as inode-untrusted; that the REAL probe says so for a real FAT
         // mount is proven app-side, in
-        // `file_system::index_provider::tests::a_real_fat32_mount_detects_as_inode_untrusted`.
+        // `cmdr_drives::index_provider::tests::a_real_fat32_mount_detects_as_inode_untrusted`.
         let provider = crate::indexing::host::volumes::FakeVolumeProvider::shared();
         provider.mark_inodes_untrusted(&mount);
         let _serialized = crate::indexing::handle::test_lock();

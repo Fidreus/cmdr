@@ -1,7 +1,7 @@
 //! Pins of what today's eject answers on real synthetic disk images (macOS).
 //!
 //! `#[ignore]`d: each attaches a real APFS or HFS+ image. Hand-run with
-//! `cargo nextest run -p cmdr --run-ignored only -E 'test(volume_lifecycle::eject::real_image::)'`.
+//! `cargo nextest run -p cmdr-drives --run-ignored only -E 'test(eject::real_image::)'`.
 //! Serialized in the `disk-image` nextest group, and machine-wide by the harness's
 //! session lock.
 //!

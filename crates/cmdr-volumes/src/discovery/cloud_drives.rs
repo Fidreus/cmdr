@@ -1,7 +1,7 @@
 //! How a cloud drive (a sync client's plain folder: `~/Library/CloudStorage/<provider>`, iCloud
 //! Drive, `~/Dropbox`) becomes a registered volume. No mount watcher ever hears of one, so every
 //! discovery registers what it found. A provider's own MOUNT is a mount like any other:
-//! `file_system::volume::mount_registration` registers it.
+//! `cmdr_drives::mount_registration` registers it.
 //!
 //! The net under that, for a drive somebody reaches before a discovery does: a listing or an
 //! operation whose cloud ID nothing serves looks the drive up and registers it ([`CloudDrives::adopt_serving`],

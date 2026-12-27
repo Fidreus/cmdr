@@ -388,7 +388,7 @@ fn decode_line_iso_8859_1_keeps_c1_control_codes() {
 /// `#[ignore]` so it doesn't run in CI. Invoke with:
 ///
 /// ```bash
-/// cargo nextest run -p cmdr --run-ignored only newline_scan_throughput_bench --nocapture
+/// cargo nextest run -p cmdr-viewer --run-ignored only newline_scan_throughput_bench --no-capture
 /// ```
 ///
 /// Pinned numbers are captured in `docs/notes/viewer-encoding-bench.md`. The

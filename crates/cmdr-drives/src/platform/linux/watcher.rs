@@ -7,7 +7,7 @@
 //!   them from GVFS's mount tracker.
 //!
 //! Both diff against known state and emit `volume-mounted` / `volume-unmounted`
-//! Tauri events. Also registers/unregisters volumes with the global `VolumeManager`.
+//! the drives' news. Also registers/unregisters volumes with the `VolumeManager` it's handed.
 
 use crate::departures;
 use crate::drives::Drives;
