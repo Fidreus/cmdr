@@ -13,7 +13,7 @@ use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, PathArithmetic as _};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::testing::{holds_within, test_volume_id};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::same_place::PlaceLook;
 use cmdr_fs::volume::{InMemoryVolume, ResolvedVolume, RoutedKind, Volume, VolumeId};
@@ -261,6 +261,19 @@ pub(super) struct Rig {
 
 /// What an app was handed, once it was.
 pub(super) type Handed = Arc<Mutex<Vec<PathBuf>>>;
+
+/// The sessions go on without the test, and would write their records into a folder that's being removed, or
+/// make it anew. ❌ No panic in here: a failing test is unwinding already.
+impl Drop for Rig {
+    fn drop(&mut self) {
+        self.stall(false);
+        self.host.close();
+        *self.kept.host.lock_ignore_poison() = None;
+        // ❗ An empty list of sessions isn't enough: one leaves it before its last effects, which hold the host.
+        // Only this and the task that opens files again (`starting::new_host`) hold it for good.
+        holds_within(WAIT, || Arc::strong_count(&self.host) <= 2);
+    }
+}
 
 impl Rig {
     pub(super) async fn new() -> Self {
