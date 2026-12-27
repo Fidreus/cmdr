@@ -591,3 +591,9 @@ export function hostWithPort(host: string, port: number | undefined, protocol: S
   if (port === undefined || DEFAULT_PORTS[protocol].includes(port)) return host
   return host.includes(':') ? `[${host}]:${String(port)}` : `${host}:${String(port)}`
 }
+
+/** An account field's value, or `null` when nothing was typed. */
+export function typedAccount(username: string): string | null {
+  const trimmed = username.trim()
+  return trimmed === '' ? null : trimmed
+}

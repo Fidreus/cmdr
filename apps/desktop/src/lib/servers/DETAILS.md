@@ -146,6 +146,10 @@ ask, puts the refusal under the field it is about, and calls a caller-supplied `
 retries. It ❌ never dials. That is what lets SMB's three sites (a share listing, a share mount, a reconnect) reuse it
 with their own commands, and what lets S3 plug in with one more renderer.
 
+The component holds the form, the fields, and the first focus. `sign-in-sheet-rounds.svelte.ts` holds what a round
+changes (busy, the refusal and its sentence, the trust step), and `sign-in-sheet-edit.svelte.ts` what an edit reads and
+writes; an edit's refused Save goes on screen through the rounds, so there's one refusal at a time.
+
 ❗ **It stays open across rounds.** A first connect to a new SFTP server is three round-trips (the host key, then the
 credentials, then connected), and a sheet that closed between them would lose what the user typed and put the refusal
 somewhere other than under the field it belongs to. `connect-flow.ts` decides WHEN a human is needed; the sheet decides
@@ -216,11 +220,11 @@ backend's too, so it's always the tuple the volume id is minted from.
 once per flip): with the box off the backend still refreshes an entry it finds, so a mend over a live entry would put
 the just-declined password straight back.
 
-In EDIT mode there is nothing typed to save, so the box only ever forgets (`SignInSheet.svelte`'s `writeRememberFlip`);
-turning it on there rides the next successful sign-in's offer.
+In EDIT mode there is nothing typed to save, so the box only ever forgets (`sign-in-sheet-edit.svelte.ts`'s
+`writeRememberFlip`); turning it on there rides the next successful sign-in's offer.
 
-**An S3 edit is the ACCOUNT's or a PLACE's** (`SignInSheet.svelte`'s `s3EditScope`). ❗ The account carries the name and
-the secret; a bucket reads as its own name and keeps only its "Reconnect automatically" switch
+**An S3 edit is the ACCOUNT's or a PLACE's** (`sign-in-sheet-edit.svelte.ts`'s `s3Scope`). ❗ The account carries the
+name and the secret; a bucket reads as its own name and keeps only its "Reconnect automatically" switch
 (`crates/cmdr-network/DETAILS.md` § "The S3 twin, a place per entry").
 
 - **The account** (Edit on the account's Servers row: `openEditServerSheet(server)`, no `placeVolumeId`): the Name
@@ -468,10 +472,11 @@ closes the sheet as `different_account`, and `open-sign-in.ts` opens the add she
   password.
 
 **Whose name a refusal says.** In sign-in mode the sentence names the account the refused ROUND sent
-(`SignInSheet.svelte`'s `roundUsername`), and only the refusal the sheet opened with names `endpoint.username`. Where
-the shape lets the username be edited, the account the sheet opened with may not be the one that was turned away, and
-"test_user_1 doesn't have access here" after `test_user_5` was refused blames an account nobody tried. Add mode has the
-same rule for the host: an edit retires the refusal, since its sentence reads the live form.
+(`sign-in-sheet-rounds.svelte.ts`'s `roundUsername`), and only the refusal the sheet opened with names
+`endpoint.username`. Where the shape lets the username be edited, the account the sheet opened with may not be the one
+that was turned away, and "test_user_1 doesn't have access here" after `test_user_5` was refused blames an account
+nobody tried. Add mode has the same rule for the host: an edit retires the refusal, since its sentence reads the live
+form.
 
 **A pane names a saved place by the name the user gave it.** `place-connect.svelte.ts` words its refusal through
 `wordPaneRefusal`, which says `unreachable` as `servers.paneState.unreachable` ("Cmdr couldn't reach Testnas."), falling

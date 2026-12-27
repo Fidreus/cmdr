@@ -11,8 +11,9 @@ the words for a connect that stopped.
   writes and reads an SMB server's share-list path (`smb://<key>[:<port>]`). `ssh-hosts.ts` + `SftpAddressField.svelte`:
   names from the SSH config.
 - `connect-flow.ts` picks the move by the volume's standing (via `server-outcomes.ts`); `open-sign-in.ts` picks the
-  command it needs and opens `SignInSheet.svelte`, over `sign-in-contract.ts` + `sign-in-sheet-state.svelte.ts`.
-  `saved-server-io.ts`: the sheets' one per-protocol switch for store reads and secret writes.
+  command it needs and opens `SignInSheet.svelte`, over `sign-in-contract.ts` + `sign-in-sheet-state.svelte.ts`. The
+  sheet's rounds: `sign-in-sheet-rounds.svelte.ts`; its edit mode: `sign-in-sheet-edit.svelte.ts`. `saved-server-io.ts`:
+  the sheets' one per-protocol switch for store reads and secret writes.
 - `connect-refusals.ts`: a sentence per reason and the field it goes under. `server-command-target.ts`: which server a
   palette command acts on. SMB's side of the sheet is `../file-explorer/network/smb-sign-in.ts`, ❌ not here.
 
