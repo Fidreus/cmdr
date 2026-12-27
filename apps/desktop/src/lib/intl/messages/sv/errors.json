@@ -2473,11 +2473,11 @@
   "@errors.write.foldersNotWritable.title.some": {
     "sourceHash": "873a783"
   },
-  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name}, eller en mapp i det, tillhör en annan användare, så Cmdr kan inte radera allt.",
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name}, eller en mapp inuti, tillhör en annan användare, så Cmdr kan inte radera allt.",
   "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
     "sourceHash": "265a17b"
   },
-  "errors.write.foldersNotWritable.message.readOnlyOne": "{name}, eller en mapp i det, är skrivskyddad, så Cmdr kan inte radera allt.",
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name}, eller en mapp inuti, är skrivskyddad, så Cmdr kan inte radera allt.",
   "@errors.write.foldersNotWritable.message.readOnlyOne": {
     "sourceHash": "4a7bdc7"
   },

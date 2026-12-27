@@ -127,7 +127,7 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "99d0f45"
   },
-  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, other {这些项目已经在废纸篓里了。在这里删除后无法撤销。}}",
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, =1 {这个项目已经在废纸篓里了。在这里删除后无法撤销。} other {这些项目已经在废纸篓里了。在这里删除后无法撤销。}}",
   "@fileOperations.delete.alreadyInTrashWarning": {
     "sourceHash": "c4999ca"
   },

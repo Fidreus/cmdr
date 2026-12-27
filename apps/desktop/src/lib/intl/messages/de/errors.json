@@ -2469,7 +2469,7 @@
   "@errors.write.foldersNotWritable.title.one": {
     "sourceHash": "814580f"
   },
-  "errors.write.foldersNotWritable.title.some": "{blockedText} von {totalText} Objekten können nicht gelöscht werden",
+  "errors.write.foldersNotWritable.title.some": "Cmdr kann {blockedText} von {totalText} Objekten nicht löschen",
   "@errors.write.foldersNotWritable.title.some": {
     "sourceHash": "873a783"
   },

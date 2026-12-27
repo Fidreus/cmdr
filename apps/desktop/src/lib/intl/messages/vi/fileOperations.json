@@ -128,7 +128,7 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "99d0f45"
   },
-  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, other {Các mục này đã ở trong thùng rác. Nếu xóa ở đây, bạn sẽ không thể hoàn tác.}}",
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, =1 {Mục này đã ở trong thùng rác. Nếu xóa ở đây, bạn sẽ không thể hoàn tác.} other {Các mục này đã ở trong thùng rác. Nếu xóa ở đây, bạn sẽ không thể hoàn tác.}}",
   "@fileOperations.delete.alreadyInTrashWarning": {
     "sourceHash": "c4999ca"
   },

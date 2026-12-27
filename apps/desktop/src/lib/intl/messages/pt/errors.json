@@ -2481,11 +2481,11 @@
   "@errors.write.foldersNotWritable.message.readOnlyOne": {
     "sourceHash": "4a7bdc7"
   },
-  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# item pertence a outro usuário ou contém uma pasta que pertence.} many {# itens pertencem a outro usuário ou contêm uma pasta que pertence.} other {# itens pertencem a outro usuário ou contêm uma pasta que pertence.}}",
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# item é de outro usuário ou contém uma pasta de outro usuário.} many {# itens são de outro usuário ou contêm uma pasta de outro usuário.} other {# itens são de outro usuário ou contêm uma pasta de outro usuário.}}",
   "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
     "sourceHash": "244fca8"
   },
-  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# item é somente leitura ou contém uma pasta que é.} many {# itens são somente leitura ou contêm uma pasta que é.} other {# itens são somente leitura ou contêm uma pasta que é.}}",
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# item é somente leitura ou contém uma pasta somente leitura.} many {# itens são somente leitura ou contêm uma pasta somente leitura.} other {# itens são somente leitura ou contêm uma pasta somente leitura.}}",
   "@errors.write.foldersNotWritable.message.readOnlySome": {
     "sourceHash": "4b8c859"
   },

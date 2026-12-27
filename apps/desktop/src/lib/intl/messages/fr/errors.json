@@ -2469,7 +2469,7 @@
   "@errors.write.foldersNotWritable.title.one": {
     "sourceHash": "814580f"
   },
-  "errors.write.foldersNotWritable.title.some": "Impossible de supprimer {blockedText} éléments sur {totalText}",
+  "errors.write.foldersNotWritable.title.some": "Impossible de supprimer {blockedText} des {totalText} éléments",
   "@errors.write.foldersNotWritable.title.some": {
     "sourceHash": "873a783"
   },

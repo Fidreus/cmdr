@@ -675,6 +675,10 @@
   "@errors.write.trashRefused.message.finderNotAllowed": {
     "sourceHash": "c988e05"
   },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS protege así algunas de sus propias carpetas, como Documentos y el Buzón de Entrega de la carpeta Público. Lo mejor es dejarlas donde están.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7950648"
+  },
   "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Algunos servicios en la nube, como OneDrive, solo dejan que la app que creó un archivo lo mueva al basurero. También puedes eliminar los elementos permanentemente con {deletePermanentlyKey}: tu servicio en la nube guarda los archivos eliminados durante un tiempo, así que aún puedes recuperarlos.",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
     "sourceHash": "bff93eb"
