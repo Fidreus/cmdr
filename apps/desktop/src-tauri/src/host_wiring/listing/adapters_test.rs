@@ -72,12 +72,12 @@ async fn a_cloud_drive_nobody_registered_is_adopted_by_the_listing_that_opens_it
 #[tokio::test]
 async fn opening_the_disk_access_gate_registers_the_cloud_drives_launch_skipped() {
     let folder = crate::test_support::TestDir::new("adapter-late-answer");
-    let id = format!("cloud-{}", unique_test_id("late-answer"));
+    let id = test_volume_id(&format!("cloud-{}", unique_test_id("late-answer")));
     let _played = crate::volumes::cloud_drives::play_folder(get_volume_manager(), &id, &folder);
     let inside = cmdr_operations::testing::app_path_of(&folder.join("Documents"));
 
     crate::fda_gate::set_fda_pending(true);
-    let answer = AppVolumes.unregistered(&test_volume_id(&id), &inside).await;
+    let answer = AppVolumes.unregistered(&id, &inside).await;
     assert!(
         matches!(answer, Unregistered::Gone),
         "nothing reads it while the question is open"
