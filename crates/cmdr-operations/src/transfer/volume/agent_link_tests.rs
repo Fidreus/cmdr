@@ -416,7 +416,9 @@ async fn a_picked_link_around_the_destination_is_refused() {
                 std::fs::create_dir_all(root.join(folder)).expect("a folder");
             }
             std::fs::write(root.join("outside/a.txt"), b"a").expect("a file");
-            cmdr_fs::testing::symlink(target, root.join("from/link")).expect("a link");
+            // Windows opens no link whose target is spelled with `/`.
+            let spelled = target.replace('/', std::path::MAIN_SEPARATOR_STR);
+            cmdr_fs::testing::symlink(spelled, root.join("from/link")).expect("a link");
             let source: Arc<dyn Volume> = match moves {
                 true => local(&dir),
                 false => Arc::new(reads_links::ReadsLinks { inner: local(&dir) }),
