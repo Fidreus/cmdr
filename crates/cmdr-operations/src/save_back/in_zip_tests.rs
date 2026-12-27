@@ -9,13 +9,14 @@ use std::time::Duration;
 use cmdr_archive::mutator::{AddEntry, AddSource, Changeset, NoHooks};
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, mutator};
 use cmdr_fs::app_path;
+use cmdr_fs::app_path::app_text::read_on_volume;
 use cmdr_fs::metadata::{AttributeState, OwnerIds};
 use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, SavedAccess, TaggedBy, Volume, VolumeId, root_volume_id};
 use cmdr_operation_log::types::{Initiator, OperationId};
 use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipArchive, ZipWriter};
+use zip::{CompressionMethod, System, ZipArchive, ZipWriter};
 
 use super::*;
 use crate::CollectorEventSink;
@@ -53,7 +54,8 @@ fn old_zip() -> Vec<u8> {
         writer.write_all(bytes).expect("write");
     };
     add("first.txt", b"first", plain);
-    add(EDITED, OLD, plain.unix_permissions(0o755));
+    // Said to be a Unix one, or a Windows host's `zip` crate says DOS and the mode is gone.
+    add(EDITED, OLD, plain.unix_permissions(0o755).system(System::Unix));
     add(
         "other.txt",
         b"other",
@@ -185,7 +187,7 @@ impl Rig {
 
     fn inside(&self, name: &str) -> AppPathBuf {
         let joined = format!("{}/{name}", self.zip.wire());
-        AppPathBuf::from_wire(&joined).expect("a path")
+        read_on_volume(&joined).expect("a path")
     }
 
     async fn look(&self, name: &str) -> OriginalLook {
@@ -616,7 +618,7 @@ async fn edits_through_a_link_and_past_it_take_turns() {
     std::os::unix::fs::symlink(rig.dir.join("place"), rig.dir.join("link")).expect("a link");
     let linked = crate::testing::app_path_of(&rig.dir.join("link").join("a.zip"));
     rig.engine.volumes().route(&linked, RoutedKind::Archive, rig.archive());
-    let through = AppPathBuf::from_wire(&format!("{}/{EDITED}", linked.wire())).expect("a path");
+    let through = read_on_volume(&format!("{}/{EDITED}", linked.wire())).expect("a path");
     let through = SaveBack {
         path: through,
         ..rig.save().await
@@ -1020,7 +1022,7 @@ async fn a_server_that_stays_away_is_left_with_a_whole_zip() {
             let names = rig.beside().await;
             let mut whole = 0;
             for name in &names {
-                let at = AppPathBuf::from_wire(&format!("/srv/{name}")).expect("a path");
+                let at = read_on_volume(&format!("/srv/{name}")).expect("a path");
                 let mut stream = rig.server.open_read_stream(&at).await.expect("opens");
                 let mut bytes = Vec::new();
                 while let Some(chunk) = stream.next_chunk().await {

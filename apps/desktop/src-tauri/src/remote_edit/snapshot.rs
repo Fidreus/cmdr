@@ -1,6 +1,7 @@
 //! What the frontend sees of the sessions: the crate's words into the wire's (`wire.rs`).
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
+use cmdr_fs::app_path::app_text::read_on_volume;
+use cmdr_fs::app_path::{AppPath, PathArithmetic as _};
 use cmdr_fs::volume::{VolumeId, VolumeScheme};
 use cmdr_operations::{LeftoversKeptEvent, OriginalLook};
 use cmdr_remote_edit::{
@@ -68,7 +69,7 @@ pub(super) fn notice(id: &SessionId, session: &Session<OriginalLook>, notice: No
 
 /// The word on a file that may be open to other people now: on the zip, for one inside a zip.
 pub(super) fn unsure(session: &Session<OriginalLook>, outside: &dyn Outside) -> LeftoversKeptEvent {
-    let path = session.file().and_then(|file| AppPathBuf::from_wire(&file.path).ok());
+    let path = session.file().and_then(|file| read_on_volume(&file.path).ok());
     let zip = path.as_deref().and_then(in_zip::archive_of);
     let volume = session.file().and_then(|file| outside.volume(&file.volume));
     LeftoversKeptEvent::attributes_unsure(
@@ -85,13 +86,13 @@ pub(super) fn shown_name(path: &AppPath) -> String {
 }
 
 pub(super) fn name_of(session: &Session<OriginalLook>) -> String {
-    let path = session.file().and_then(|file| AppPathBuf::from_wire(&file.path).ok());
+    let path = session.file().and_then(|file| read_on_volume(&file.path).ok());
     path.map(|path| shown_name(&path)).unwrap_or_default()
 }
 
 pub(super) fn place_of(session: &Session<OriginalLook>) -> RemoteEditPlace {
     let file = session.file();
-    let path = file.and_then(|file| Some((&file.volume, AppPathBuf::from_wire(&file.path).ok()?)));
+    let path = file.and_then(|file| Some((&file.volume, read_on_volume(&file.path).ok()?)));
     path.map_or(RemoteEditPlace::Server, |(volume, path)| place(volume, &path))
 }
 
@@ -126,7 +127,7 @@ pub(super) fn facts(look: &OriginalLook) -> ServerFileFacts {
 
 fn server_name(session: &Session<OriginalLook>, outside: &dyn Outside) -> Option<String> {
     let file = session.file()?;
-    let path = AppPathBuf::from_wire(&file.path).ok()?;
+    let path = read_on_volume(&file.path).ok()?;
     // What a file inside a zip goes back into is the zip, wherever that is.
     if let Some(zip) = in_zip::archive_of(&path) {
         return Some(shown_name(&zip));

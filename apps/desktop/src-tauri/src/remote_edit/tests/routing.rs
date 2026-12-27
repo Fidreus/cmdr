@@ -57,7 +57,7 @@ const ELSEWHERE: [(&str, &str); 1] = [("mtp-routing", "mtp://12345678/65537/note
 struct Door {
     asked: mpsc::UnboundedReceiver<OpenRequest>,
     editing: Arc<RemoteEditing>,
-    _rig: Rig,
+    rig: Rig,
 }
 
 impl Door {
@@ -93,11 +93,7 @@ impl Door {
             volumes,
             running: Some(running),
         });
-        Self {
-            asked,
-            editing,
-            _rig: rig,
-        }
+        Self { asked, editing, rig }
     }
 
     /// What was asked for since the last look: volume, path, and whether the list shows it right away.
@@ -266,7 +262,8 @@ async fn a_selection_of_a_servers_files_opens_each_one() {
 async fn a_mixed_selection_opens_what_it_can_and_names_the_rest_in_order() {
     let mut door = Door::new().await;
     let phone = ELSEWHERE[0].1.to_owned();
-    let gone = "/no-such-folder-12345678/gone.txt".to_owned();
+    // This OS's own kind of path: a Windows host has no `/gone.txt` to miss.
+    let gone = crate::app_text::of_native(&door.rig.dir.join("gone.txt")).expect("a path");
     let files = vec![phone.clone(), at("a.txt"), gone.clone(), at("b.txt")];
     let report = door
         .editing

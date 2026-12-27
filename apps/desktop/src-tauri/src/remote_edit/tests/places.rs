@@ -1,6 +1,6 @@
 //! Which words a file gets: read off its volume's id and path, so a phone that's unplugged is one still.
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::app_text::read_on_volume;
 use cmdr_fs::testing::test_volume_id;
 
 use super::super::snapshot::place;
@@ -26,7 +26,7 @@ fn a_file_is_on_a_server_on_a_device_or_in_a_zip() {
         ("mtp-12345678:65537", "/DCIM/site.zip/index.html", Zip),
         ("root", "/docs/site.zip/index.html", Zip),
     ] {
-        let path = AppPathBuf::from_wire(path).expect("a path");
+        let path = read_on_volume(path).expect("a path");
         assert_eq!(place(&test_volume_id(volume), &path), wanted, "{volume}");
     }
 }

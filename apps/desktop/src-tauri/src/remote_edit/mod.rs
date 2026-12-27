@@ -28,6 +28,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use cmdr_fs::app_path::app_text::read_on_volume;
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic as _};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::VolumeId;
@@ -195,7 +196,7 @@ impl RemoteEditing {
     /// file that's being edited already does even while its server is away.
     pub(crate) fn server_file(&self, volume_id: Option<&VolumeId>, path: &str) -> Option<ServerFile> {
         let (host, volume_id) = (self.host()?, volume_id?);
-        let path = AppPathBuf::from_wire(path).ok()?;
+        let path = read_on_volume(path).ok()?;
         let is_routed = app_path_routes_over_its_parent(&path);
         if is_routed && !in_zip::may_take_saves(&path) {
             return None;
@@ -234,7 +235,7 @@ impl RemoteEditing {
     /// [`Self::server_file`] for a row whose volume the caller doesn't know: the one whose root holds it, the
     /// deepest where a server is saved twice.
     pub(crate) fn server_file_at(&self, path: &str) -> Option<ServerFile> {
-        let asked = AppPathBuf::from_wire(path).ok()?;
+        let asked = read_on_volume(path).ok()?;
         let volumes = self.volumes.list_volumes_with_handles();
         let (id, _) = volumes
             .into_iter()

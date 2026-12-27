@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::app_text::read_on_volume;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::types::{Initiator, OperationId};
 use cmdr_operation_log::writer::EditOriginal;
@@ -545,7 +545,7 @@ impl Actor {
         let file = self.session.file()?;
         Some(ServerPlace {
             outside: Arc::clone(&self.host.outside),
-            path: AppPathBuf::from_wire(&file.path).ok()?,
+            path: read_on_volume(&file.path).ok()?,
             drive: self.host.outside.volume(&file.volume)?,
             volume_id: file.volume.clone(),
             known: self.session.place().cloned(),
@@ -560,7 +560,7 @@ impl Actor {
     ) -> Option<Ev> {
         let ended = |answer| Some(Event::UploadEnded { upload, answer });
         let file = self.session.file()?.clone();
-        let (Some(engine), Ok(path)) = (self.host.outside.operations(), AppPathBuf::from_wire(&file.path)) else {
+        let (Some(engine), Ok(path)) = (self.host.outside.operations(), read_on_volume(&file.path)) else {
             return ended(UploadAnswer::ServerAway);
         };
         let local = match &source {

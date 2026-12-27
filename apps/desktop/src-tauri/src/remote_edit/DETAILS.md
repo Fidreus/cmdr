@@ -206,3 +206,5 @@ through, nothing opens any more in this run, and the originals go.
   `waiting`. The copy is safe, and opening the file at its new place starts a session of its own.
 - **An app that saves elsewhere** ("Save as…" out of the folder) is out of reach.
 - **Linux** has no mark for downloaded files that anything heeds.
+- ❗ **A file's path is read back with `read_on_volume`**, ❌ never `AppPathBuf::from_wire`, which takes this computer's own
+  kind of path alone: on Windows a phone's `/DCIM/a.jpg` is none, and every file on one read as "the server is away".

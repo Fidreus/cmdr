@@ -8,6 +8,7 @@
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::app_text::read_on_volume;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::host::same_place::PlaceNow;
@@ -170,7 +171,9 @@ fn kind_of(why: &SaveRefusal) -> &'static str {
 pub(super) fn lane_of(writer: &OperationLogWriter, edit: &OperationRow) -> Option<LaneKey> {
     let conn = open_read_connection(writer.db_path()).ok()?;
     let detail = get_operation(&conn, &id_of(edit), 1, 0).ok()??;
-    let path = cmdr_fs::app_path::AppPathBuf::from_wire(&detail.items.first()?.source_path).ok()?;
+    // ❗ As any volume's path: a phone's or a server's `/x` is no path of a Windows host's own, and
+    // without its lane the undo would wait behind every transfer there.
+    let path = read_on_volume(&detail.items.first()?.source_path).ok()?;
     Some(edited_file_lane(edit.source_volume_id.as_ref()?, &path))
 }
 

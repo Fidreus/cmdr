@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::app_text::read_on_volume;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::host::same_place::PlaceLook;
@@ -184,7 +185,7 @@ impl PutBacks {
             let place = session.place().cloned();
             (file.clone(), *known, About::of(session), live.may_lack_a_save(), place)
         };
-        let path = AppPathBuf::from_wire(&file.path).map_err(|_| PutBackRefusal::NoSuchEdit)?;
+        let path = read_on_volume(&file.path).map_err(|_| PutBackRefusal::NoSuchEdit)?;
         let (now, _) = look_now(host, &file.volume, &path, known_place).await?;
         Ok(self.keep_check(Of::Session(id), about, now, now != known, None, has_unsent))
     }
@@ -305,7 +306,7 @@ fn read_entry(engine: &Operations, op_id: &OperationId) -> Result<Logged, PutBac
             .source_volume_id
             .clone()
             .ok_or(PutBackRefusal::NoSuchEdit)?,
-        path: AppPathBuf::from_wire(&item.source_path).map_err(|_| PutBackRefusal::NoSuchEdit)?,
+        path: read_on_volume(&item.source_path).map_err(|_| PutBackRefusal::NoSuchEdit)?,
         size: item.size,
         mtime: item.mtime,
     })
