@@ -201,10 +201,11 @@ fn a_locked_item_is_named_and_so_is_a_locked_folder_in_the_selection() {
         found.other.expect("the item is refused").into_error()
     };
 
-    for lock in ["/disk/picked/inner/2.txt", "/disk/picked/inner"] {
-        let error = refused_over(Some(lock));
+    for lock in [item.as_path(), item.parent().expect("it's in a folder")] {
+        let lock = lock.to_string_lossy();
+        let error = refused_over(Some(&lock));
         assert!(
-            matches!(&error, WriteOperationError::FileLocked { path } if Path::new(path) == Path::new(lock)),
+            matches!(&error, WriteOperationError::FileLocked { path } if *path == lock),
             "{lock}: {error:?}"
         );
     }
