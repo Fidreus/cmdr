@@ -495,7 +495,7 @@ mount BEFORE their parent, so a field that autofocuses in its own `onMount` (`Ne
 New file dialogs) resolves its post-`tick()` `.focus()` first, and an unconditional scrim focus would take it straight
 back — the F7 dialog opened with a dead name box that needed a click before typing (#84). A dialog that focuses a
 control from ITS own `onMount` (`GoToPathDialog`) runs AFTER the scrim and was never affected; `Button`'s `autoFocus`
-lands later still, on a `requestAnimationFrame`.
+lands later still, one task on (`setTimeout`, since a covered window gets no animation frame).
 
 **Gotcha: `.modal-overlay:focus` must keep `outline: none`.** The scrim is `inset: var(--titlebar-height) 0 0 0`, so
 three of its four edges sit outside the viewport and only the TOP ring edge is visible: the UA focus ring reads as a

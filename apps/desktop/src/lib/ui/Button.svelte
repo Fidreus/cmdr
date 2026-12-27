@@ -56,9 +56,10 @@
          */
         tabindex?: -1 | 0
         /**
-         * Focus this button after mount. Uses `requestAnimationFrame` so it lands
-         * after a parent `ModalDialog` has settled its own mount-time focus (the
-         * dialog leaves the scrim unfocused once something inside owns focus).
+         * Focus this button after mount, one task later, so it lands after a parent
+         * `ModalDialog` has settled its own mount-time focus (the dialog leaves the
+         * scrim unfocused once something inside owns focus). ❌ Not on an animation
+         * frame: a window that's covered or not in front gets none.
          */
         autoFocus?: boolean
         /**
@@ -101,7 +102,7 @@
     let buttonEl: HTMLButtonElement | undefined
     onMount(() => {
         if (!autoFocus) return
-        requestAnimationFrame(() => {
+        setTimeout(() => {
             buttonEl?.focus()
         })
     })

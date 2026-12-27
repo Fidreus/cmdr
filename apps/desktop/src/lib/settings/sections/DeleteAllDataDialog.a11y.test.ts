@@ -105,7 +105,7 @@ describe('DeleteAllDataDialog behaviour', () => {
 
   it('focuses Cancel, so Enter walks away', async () => {
     const { target } = await mountDialog(VIEWS.confirm)
-    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await new Promise((resolve) => setTimeout(resolve))
     expect(document.activeElement?.textContent.trim()).toBe('Cancel')
     target.remove()
   })

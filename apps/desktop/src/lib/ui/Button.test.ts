@@ -175,4 +175,20 @@ describe('Button', () => {
     expect(button.classList.contains('btn-keyed')).toBe(false)
     expect(button.querySelector('.btn-label, .btn-key-hint')).toBeNull()
   })
+
+  // A window that's covered or not in front gets no animation frame, and nothing had the focus there.
+  it('takes the focus when asked to, also in a window that paints no frame', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 0)
+    const target = document.createElement('div')
+    document.body.append(target)
+    try {
+      mount(Button, { target, props: { autoFocus: true, children: textSnippet('Cancel') } })
+      await vi.waitFor(() => {
+        expect(document.activeElement).toBe(getButton(target))
+      })
+    } finally {
+      target.remove()
+      vi.unstubAllGlobals()
+    }
+  })
 })

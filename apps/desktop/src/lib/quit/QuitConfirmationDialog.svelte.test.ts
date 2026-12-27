@@ -149,11 +149,10 @@ function press(el: Element, init: KeyboardEventInit): KeyboardEvent {
   return event
 }
 
-/** Two frames: `Button`'s `autoFocus` lands on the frame after mount. */
+/** One task on: `Button`'s `autoFocus` lands in the one queued at mount, so before this one's. */
 async function settle(): Promise<void> {
   await tick()
-  await new Promise((resolve) => requestAnimationFrame(resolve))
-  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await new Promise((resolve) => setTimeout(resolve))
 }
 
 describe('QuitConfirmationDialog keys: a reflex Return never quits', () => {
