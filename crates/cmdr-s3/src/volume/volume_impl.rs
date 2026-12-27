@@ -18,9 +18,9 @@ use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::http_session::HttpBackend;
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, MutationEvent,
-    RenameWork, Retirement, ScanBoundary, ScanConflict, ServerCopyProgress, ShareLink, ShareLinkExpiry, SignInShape,
-    SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress, StreamWritten, SubtreeTally, Volume, VolumeError,
-    VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
+    NotPublished, PublishOnto, PublishedFile, RenameWork, Retirement, ScanBoundary, ScanConflict, ServerCopyProgress,
+    ShareLink, ShareLinkExpiry, SignInShape, SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress,
+    StreamWritten, SubtreeTally, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
 };
 use cmdr_fs::volume::{patching, scan_walk};
 use tokio_util::sync::CancellationToken;
@@ -328,6 +328,18 @@ impl Volume for S3Volume {
         })
     }
 
+    /// An edited file's save (`publish.rs`).
+    fn publish_whole<'a>(
+        &'a self,
+        path: &'a AppPath,
+        onto: PublishOnto<'a>,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(StreamWriteProgress) -> ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<PublishedFile, NotPublished>> + Send + 'a>> {
+        Box::pin(self.publish_whole_impl(path, onto, length, stream, on_progress))
+    }
+
     /// A 200 is the store's promise that the object is kept.
     fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
         Box::pin(async { Ok(Flushed::ItsWord) })
@@ -569,6 +581,12 @@ impl Volume for S3Volume {
 
     fn paths_are_os_visible(&self) -> bool {
         false
+    }
+
+    /// A PUT replaces an object whole, and `publish_whole` holds it to the one the edit was made
+    /// from.
+    fn opens_by_working_copy(&self) -> bool {
+        true
     }
 
     fn local_path(&self) -> Option<AppPathBuf> {

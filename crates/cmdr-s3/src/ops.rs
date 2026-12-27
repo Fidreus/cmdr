@@ -45,10 +45,13 @@ impl From<LocateError> for BuildError {
 
 /// Whether a write may replace an existing object.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Overwrite {
+pub(crate) enum Overwrite<'a> {
     Replace,
     /// Refuse if the destination exists, by header when the profile has one.
     Refuse,
+    /// Replace the object with this ETag and no other. ❗ [`Built::check_first`] whatever the
+    /// provider: a header only narrows what a HEAD right before leaves open.
+    Only(Option<&'a str>),
 }
 
 /// A conditional write, and whether the caller must check for the
@@ -132,6 +135,16 @@ pub(crate) fn head_bucket(profile: &ProviderProfile, bucket: &str) -> Result<S3R
     at(profile, Method::HEAD, bucket, None)
 }
 
+/// `GetObjectTagging`: an object's tags, which no HEAD carries.
+pub(crate) fn get_object_tagging(profile: &ProviderProfile, bucket: &str, key: &str) -> Result<S3Request, BuildError> {
+    Ok(at(profile, Method::GET, bucket, Some(key))?.query("tagging", ""))
+}
+
+/// `GetObjectAcl`: who may read an object, which no HEAD says.
+pub(crate) fn get_object_acl(profile: &ProviderProfile, bucket: &str, key: &str) -> Result<S3Request, BuildError> {
+    Ok(at(profile, Method::GET, bucket, Some(key))?.query("acl", ""))
+}
+
 /// `GetBucketVersioning`: whether the bucket keeps older versions of what's
 /// deleted or replaced.
 pub(crate) fn get_bucket_versioning(profile: &ProviderProfile, bucket: &str) -> Result<S3Request, BuildError> {
@@ -189,7 +202,7 @@ pub(crate) fn put_object(
     bucket: &str,
     key: &str,
     length: u64,
-    overwrite: Overwrite,
+    overwrite: Overwrite<'_>,
     metadata: &ObjectMetadata,
 ) -> Result<Built, BuildError> {
     let mut request = with_metadata(at(profile, Method::PUT, bucket, Some(key))?, metadata);
@@ -255,7 +268,7 @@ pub(crate) fn complete_multipart_upload(
     key: &str,
     upload_id: &str,
     parts: &[CompletedPart],
-    overwrite: Overwrite,
+    overwrite: Overwrite<'_>,
 ) -> Result<Built, BuildError> {
     let mut request = at(profile, Method::POST, bucket, Some(key))?
         .query("uploadId", upload_id)
@@ -319,7 +332,7 @@ pub(crate) fn copy_object(
     source_etag: Option<&str>,
     bucket: &str,
     key: &str,
-    overwrite: Overwrite,
+    overwrite: Overwrite<'_>,
     directive: &MetadataDirective,
 ) -> Result<Built, BuildError> {
     let mut request = at(profile, Method::PUT, bucket, Some(key))?
@@ -426,11 +439,21 @@ fn part(
 
 /// Adds the no-overwrite header the profile has for `op`, or flags the
 /// request for check-then-write.
-fn guarded(profile: &ProviderProfile, op: ConditionalOp, request: S3Request, overwrite: Overwrite) -> Built {
+fn guarded(profile: &ProviderProfile, op: ConditionalOp, request: S3Request, overwrite: Overwrite<'_>) -> Built {
     if overwrite == Overwrite::Replace {
         return Built {
             request,
             check_first: false,
+        };
+    }
+    if let Overwrite::Only(etag) = overwrite {
+        let etag = etag.filter(|_| profile.honors_if_match(op));
+        return Built {
+            request: match etag.and_then(|etag| HeaderValue::from_str(etag).ok()) {
+                Some(etag) => request.header(name("if-match"), etag),
+                None => request,
+            },
+            check_first: true,
         };
     }
     let star = HeaderValue::from_static("*");

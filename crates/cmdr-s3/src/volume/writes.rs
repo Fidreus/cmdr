@@ -49,10 +49,11 @@ use super::errors::map_s3_error;
 use super::paths::{Target, target_of};
 use super::query::landed_modified;
 use super::upload::{
-    PROGRESS_TICK, PartReader, Progress, ShortStream, WriteTarget, overwrite_for, retry_after, size_mismatch,
+    IfMatch, PROGRESS_TICK, PartReader, Progress, Published, ShortStream, WriteTarget, retry_after, size_mismatch,
 };
 use super::upload_body::{BodyWatch, Halt, HaltSlot, PauseHold, buffered_body};
 use crate::error::S3Error;
+use crate::metadata::normalize_etag;
 use crate::multipart::{PartPlan, ShortTail, TooLarge, plan_parts_with_floor};
 use crate::ops::{self, ObjectMetadata, Overwrite};
 use crate::request::{Body, S3Request};
@@ -159,10 +160,6 @@ pub(super) fn refuse_unstorable(client: &S3Client, key: &str, remote: &str) -> R
     }
 }
 
-pub(super) fn normalize_etag(etag: &str) -> String {
-    etag.trim().trim_matches('"').to_ascii_lowercase()
-}
-
 /// How many just-written objects' entries to keep for the pane patch that
 /// follows each write.
 const WRITTEN_CACHE_CAP: usize = 256;
@@ -183,13 +180,6 @@ impl S3Volume {
         };
         let client = self.clone_client().await?;
         refuse_unstorable(&client, key, &remote)?;
-        let _claim = self.claim_for_write(&client, bucket, key).await;
-        let shape = shape_for(length, self.part_floor(), client.profile().short_tail).map_err(|TooLarge| {
-            VolumeError::IoError {
-                message: ErrorDetail::path_then(remote.as_str(), ": too big for one S3 object (10,000 parts of 5 GiB)"),
-                raw_os_error: None,
-            }
-        })?;
         // The source file's own date, creation date, and mode, carried in
         // rclone's keys, and this write's token, so a cut-off PUT can find its
         // own leftover. The stream answers from what its open holds.
@@ -212,40 +202,61 @@ impl S3Volume {
             remote: &remote,
             mode,
             metadata: &metadata,
+            over: None,
         };
-        debug!(target: "volume", "s3 write {remote} ({shape:?}, {mode:?})", remote = LogPrivate::file_path(&remote));
+        // The source's metadata rides the request itself, so the store takes it
+        // with the bytes or refuses the whole write: nothing refused alone.
+        let written = self.write_object(&client, &target, length, stream, &progress).await;
+        // The date it stored is the one a HEAD answers, so an undo's recheck
+        // finds what the operation log records (`query::landed_modified`).
+        let landed = landed_modified(metadata.mtime);
+        written.map(|written| StreamWritten::nothing_refused(written.bytes).landed_at(landed))
+    }
+
+    /// Sends `stream` to `target` in the shape its `length` and the provider call for.
+    pub(super) async fn write_object(
+        &self,
+        client: &Arc<S3Client>,
+        target: &WriteTarget<'_>,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        progress: &Progress<'_>,
+    ) -> Result<Published, VolumeError> {
+        let (remote, mode) = (target.remote, target.mode);
+        let _claim = self.claim_for_write(client, target.bucket, target.key).await;
+        let shape = shape_for(length, self.part_floor(), client.profile().short_tail).map_err(|TooLarge| {
+            VolumeError::IoError {
+                message: ErrorDetail::path_then(remote, ": too big for one S3 object (10,000 parts of 5 GiB)"),
+                raw_os_error: None,
+            }
+        })?;
+        debug!(target: "volume", "s3 write {remote} ({shape:?}, {mode:?})", remote = LogPrivate::file_path(remote));
         // ❗ A PUT this server might publish short must not land on the
         // original: an overwrite goes as a multipart upload, which publishes
         // nothing until its completion (`DETAILS.md` § "Overwrites in parts").
-        let short = if self.overwrites_in_parts(&client, &target, shape).await? {
+        let short = if self.overwrites_in_parts(client, target, shape).await? {
             ShortStream::OnePart
         } else {
             ShortStream::OnePut
         };
-        // The source's metadata rides the request itself, so the store takes it
-        // with the bytes or refuses the whole write: nothing refused alone.
-        let written = match (shape, short) {
+        match (shape, short) {
             (UploadShape::Single(size), ShortStream::OnePut) => {
-                let bytes = self.read_whole(&target, size, stream, &progress).await?;
-                self.put_whole(&client, &target, bytes, &progress).await
+                let bytes = self.read_whole(target, size, stream, progress).await?;
+                self.put_whole(client, target, bytes, progress).await
             }
             (UploadShape::Single(size), ShortStream::OnePart) => {
-                self.upload_in_parts(&client, &target, Some(PartPlan::whole(size)), short, stream, &progress)
+                self.upload_in_parts(client, target, Some(PartPlan::whole(size)), short, stream, progress)
                     .await
             }
             (UploadShape::Parts(plan), _) => {
-                self.upload_in_parts(&client, &target, Some(plan), short, stream, &progress)
+                self.upload_in_parts(client, target, Some(plan), short, stream, progress)
                     .await
             }
             (UploadShape::Open, _) => {
-                self.upload_in_parts(&client, &target, None, short, stream, &progress)
+                self.upload_in_parts(client, target, None, short, stream, progress)
                     .await
             }
-        };
-        // The date it stored is the one a HEAD answers, so an undo's recheck
-        // finds what the operation log records (`query::landed_modified`).
-        let landed = landed_modified(metadata.mtime);
-        written.map(|bytes| StreamWritten::nothing_refused(bytes).landed_at(landed))
+        }
     }
 
     /// Whether a write that would go as one PUT has to go as a multipart
@@ -266,6 +277,10 @@ impl S3Volume {
         };
         if target.mode != WriteMode::CreateOrReplace || !may_go_as_one_put || client.profile().refuses_short_body {
             return Ok(false);
+        }
+        // A save replaces an object it has just seen.
+        if target.over.is_some() {
+            return Ok(true);
         }
         Ok(self
             .head_object(client, target.bucket, target.key, target.remote)
@@ -311,15 +326,15 @@ impl S3Volume {
         target: &WriteTarget<'_>,
         bytes: Vec<u8>,
         progress: &Progress<'_>,
-    ) -> Result<u64, VolumeError> {
+    ) -> Result<Published, VolumeError> {
         let size = bytes.len() as u64;
         let bytes = Bytes::from(bytes);
-        let built = ops::put_object(
+        let mut built = ops::put_object(
             client.profile(),
             target.bucket,
             target.key,
             size,
-            overwrite_for(target.mode),
+            target.overwrite(),
             target.metadata,
         )
         .map_err(|_| VolumeError::NotFound(target.remote.to_string()))?;
@@ -348,7 +363,7 @@ impl S3Volume {
             // Again after a set-aside PUT: a writer may have taken the name
             // while we were paused.
             if built.check_first {
-                self.refuse_if_taken(client, target).await?;
+                self.check_the_key(client, target).await?;
             }
             // An empty body has no last piece to hold, so the request itself
             // is the point of no return: a Cancel lands only before it goes.
@@ -451,21 +466,44 @@ impl S3Volume {
                     faults += 1;
                     debug!(target: "volume", "s3: {} answered {error}; sending it again in {wait:?}", LogPrivate::file_path(&target.remote));
                     tokio::time::sleep(wait).await;
-                    if let Some(head) = self.landed_whole(client, target, size).await {
+                    if let Some(head) = self.landed_whole(client, target, size).await? {
                         settle(&mut record);
                         return Ok(self.published_after_all(target, &head, size, progress));
                     }
                     continue;
                 }
+                let sent_if_match = built.request.headers.contains_key("if-match");
+                match target.refused_by_if_match(client, sent_if_match, &error) {
+                    IfMatch::SendWithout => {
+                        built.request.headers.remove("if-match");
+                        continue;
+                    }
+                    IfMatch::NotThatObject(refused) => {
+                        settle(&mut record);
+                        // A fault that published after all makes a resend meet our own object.
+                        return match self.landed_whole(client, target, size).await? {
+                            Some(head) => Ok(self.published_after_all(target, &head, size, progress)),
+                            None => Err(refused),
+                        };
+                    }
+                    IfMatch::NotIt => {}
+                }
                 self.note_refused_condition(client, &error, crate::profile::ConditionalOp::Put, conditional);
+                // The last try's fault may have published too.
+                if error.is_retryable()
+                    && let Some(head) = self.landed_whole(client, target, size).await?
+                {
+                    settle(&mut record);
+                    return Ok(self.published_after_all(target, &head, size, progress));
+                }
                 return Err(map_s3_error(&error, target.remote));
             }
             settle(&mut record);
             // Published: a cancel this late can't take it back, and the bytes
             // are whole, so the final report's answer changes nothing.
             let _ = progress.at(size);
-            self.verify_landing(client, target, size, answer.header("etag")).await?;
-            return Ok(size);
+            let entry = self.verify_landing(client, target, size, answer.header("etag")).await?;
+            return Ok(Published { bytes: size, entry });
         }
     }
 
@@ -518,28 +556,26 @@ impl S3Volume {
     }
 
     /// The HEAD after every write: is what's at the key what we sent?
-    /// `ours` is the ETag the write answered with.
+    /// `ours` is the ETag the write answered with. One nobody answers says that the write went
+    /// unanswered ([`super::S3VolumeInner::head_after_a_write`]). Answers the object, ❗ and `None` once a newer
+    /// write replaced it.
     pub(super) async fn verify_landing(
         &self,
         client: &S3Client,
         target: &WriteTarget<'_>,
         size: u64,
         ours: Option<&str>,
-    ) -> Result<(), VolumeError> {
+    ) -> Result<Option<FileEntry>, VolumeError> {
         let head = self
-            .head_object(client, target.bucket, target.key, target.remote)
+            .inner
+            .head_after_a_write(client, target.bucket, target.key, target.remote)
             .await?;
         let landed = head.as_ref().map(|answer| Landed {
             size: answer.object_length(),
             etag: answer.header("etag").map(str::to_string),
         });
         match judge_landing(size, ours, landed.as_ref(), target.mode) {
-            Landing::Verified => {
-                if let Some(answer) = &head {
-                    self.remember_written(target, answer);
-                }
-                Ok(())
-            }
+            Landing::Verified => Ok(head.as_ref().and_then(|answer| self.remember_written(target, answer))),
             Landing::TakenAfterUs => {
                 warn!(
                     target: "volume",
@@ -550,7 +586,7 @@ impl S3Volume {
             }
             Landing::ReplacedAfterUs => {
                 warn!(target: "volume", "s3: a newer write replaced {} right after ours", LogPrivate::file_path(&target.remote));
-                Ok(())
+                Ok(None)
             }
             Landing::Vanished => Err(VolumeError::IoError {
                 message: ErrorDetail::path_then(target.remote, ": the object was gone right after it was written"),
@@ -568,15 +604,15 @@ impl S3Volume {
 
     /// Keeps the verified object's entry for the pane patch the engine asks
     /// for next (`notify_mutation`), so that patch costs no second HEAD.
-    pub(super) fn remember_written(&self, target: &WriteTarget<'_>, head: &Answer) {
+    pub(super) fn remember_written(&self, target: &WriteTarget<'_>, head: &Answer) -> Option<FileEntry> {
         let name = target.key.rsplit('/').next().unwrap_or(target.key);
-        if let Some(entry) = self.object_entry(name, target.remote, head) {
-            let mut written = self.inner.written.lock_ignore_poison();
-            if written.len() >= WRITTEN_CACHE_CAP {
-                written.clear();
-            }
-            written.insert(target.remote.to_string(), entry);
+        let entry = self.object_entry(name, target.remote, head)?;
+        let mut written = self.inner.written.lock_ignore_poison();
+        if written.len() >= WRITTEN_CACHE_CAP {
+            written.clear();
         }
+        written.insert(target.remote.to_string(), entry.clone());
+        Some(entry)
     }
 
     /// The entry a write just verified at `remote`, taken out of the cache.
@@ -605,6 +641,7 @@ impl S3Volume {
             remote: &remote,
             mode: WriteMode::CreateNew,
             metadata: &metadata,
+            over: None,
         };
         let built = ops::put_object(
             client.profile(),

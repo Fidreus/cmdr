@@ -160,6 +160,30 @@ pub async fn connect_fixture_with_host(service: FixtureService, bucket: Option<&
     }
 }
 
+/// Connects to `bucket` on a fixture through a proxy on loopback `port`, reconnecting by itself.
+pub async fn connect_fixture_through(port: u16, bucket: &str) -> S3Volume {
+    let provider = S3Provider::Other {
+        endpoint: Url::parse(&format!("http://127.0.0.1:{port}")).expect("a valid URL"),
+        region: None,
+        path_style: true,
+    };
+    let params = S3ConnectionParams::new(provider, FIXTURE_ACCESS_KEY, Some(bucket)).expect("valid");
+    let credentials = InMemoryCredentials::new().with_entry(
+        &params.credential_service(),
+        Some(FIXTURE_ACCESS_KEY),
+        FIXTURE_ACCESS_KEY,
+        &fixture_secret(),
+    );
+    let host = VolumeHost::builder()
+        .runtime(tokio::runtime::Handle::current())
+        .credentials(Arc::new(credentials))
+        .build();
+    let id = cmdr_fs::testing::test_volume_id(&format!("s3-test-through-{port}"));
+    connect_s3_volume("fixture", &id, params, host, CancellationToken::new())
+        .await
+        .unwrap_or_else(|e| panic!("the S3 fixture behind port {port} refused a connection: {e:?}"))
+}
+
 /// Waits until `volume`'s ledger holds no upload open under `prefix`. A failed
 /// write's abort is confirmed in the background (`multipart_upload.rs`,
 /// `S3Volume::abort_and_confirm_later`), so its record goes a moment after the

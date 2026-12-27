@@ -32,6 +32,7 @@ use crate::sigv4::Credentials;
 use crate::transport::S3Client;
 use upload_ledger::{UploadLedger, ledger_account};
 
+mod access;
 mod batch;
 mod cut_off;
 mod errors;
@@ -39,6 +40,7 @@ mod listing;
 mod multipart_upload;
 mod mutation;
 mod paths;
+mod publish;
 mod query;
 mod reconnect;
 mod relist;
@@ -404,6 +406,10 @@ mod live_support;
 mod long_key_test;
 #[cfg(test)]
 mod pause_test;
+#[cfg(test)]
+mod publish_access_test;
+#[cfg(test)]
+mod publish_test;
 #[cfg(test)]
 mod put_retry_test;
 #[cfg(test)]

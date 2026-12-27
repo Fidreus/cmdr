@@ -5,15 +5,18 @@
 //! ([`retry_after`], which `batch.rs` and `server_copy.rs` reuse).
 
 use std::ops::ControlFlow;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::pluralize::pluralize_grouped;
 use cmdr_fs::volume::{StreamLength, StreamWriteProgress, VolumeError, VolumeReadStream, WriteMode};
 
 use super::upload_body::PauseHold;
+use crate::error::{S3Error, S3ErrorCode};
 use crate::ops::{ObjectMetadata, Overwrite};
+use crate::transport::S3Client;
 
 /// How often an upload reports progress while its body is in flight.
 pub(super) const PROGRESS_TICK: Duration = Duration::from_millis(200);
@@ -26,6 +29,51 @@ pub(super) struct WriteTarget<'a> {
     pub remote: &'a str,
     pub mode: WriteMode,
     pub metadata: &'a ObjectMetadata,
+    /// Under [`WriteMode::CreateOrReplace`], the one object that may go.
+    pub over: Option<&'a OnlyOver<'a>>,
+}
+
+/// The one object a write may replace.
+pub(super) struct OnlyOver<'a> {
+    /// Its ETag, as its HEAD answered it.
+    pub etag: Option<String>,
+    is_still: &'a (dyn Fn(&FileEntry) -> bool + Send + Sync),
+    /// Set once the key turned out to hold something else.
+    changed: AtomicBool,
+}
+
+impl<'a> OnlyOver<'a> {
+    pub(super) fn new(etag: Option<String>, is_still: &'a (dyn Fn(&FileEntry) -> bool + Send + Sync)) -> Self {
+        Self {
+            etag,
+            is_still,
+            changed: AtomicBool::new(false),
+        }
+    }
+
+    pub(super) fn is_still(&self, now: &FileEntry) -> bool {
+        (self.is_still)(now)
+    }
+
+    /// [`Self::not_that_object`] ended the write.
+    pub(super) fn has_changed(&self) -> bool {
+        self.changed.load(Ordering::Relaxed)
+    }
+
+    /// The write stops here: the key doesn't hold the object it may replace.
+    pub(super) fn not_that_object(&self, remote: &str) -> VolumeError {
+        self.changed.store(true, Ordering::Relaxed);
+        VolumeError::AlreadyExists(remote.to_owned())
+    }
+}
+
+/// What a write put at its key.
+#[derive(Debug)]
+pub(super) struct Published {
+    pub bytes: u64,
+    /// The object, as the HEAD after the write showed it; `None` when another writer's was there
+    /// already.
+    pub entry: Option<FileEntry>,
 }
 
 /// What a write that fits one part does with it.
@@ -39,11 +87,40 @@ pub(super) enum ShortStream {
     OnePart,
 }
 
-/// The overwrite a write mode asks of a conditional builder.
-pub(super) fn overwrite_for(mode: WriteMode) -> Overwrite {
-    match mode {
-        WriteMode::CreateNew | WriteMode::CreateNewInFreshFolder => Overwrite::Refuse,
-        WriteMode::CreateOrReplace => Overwrite::Replace,
+/// What a refused write says of its `If-Match`.
+pub(super) enum IfMatch {
+    /// The server doesn't take it: the write goes again without, behind its HEAD.
+    SendWithout,
+    /// The key holds another object, or none.
+    NotThatObject(VolumeError),
+    /// The refusal is about something else.
+    NotIt,
+}
+
+impl WriteTarget<'_> {
+    /// What the write asks of a conditional builder.
+    pub(super) fn overwrite(&self) -> Overwrite<'_> {
+        match (self.over, self.mode) {
+            (Some(over), _) => Overwrite::Only(over.etag.as_deref()),
+            (None, WriteMode::CreateNew | WriteMode::CreateNewInFreshFolder) => Overwrite::Refuse,
+            (None, WriteMode::CreateOrReplace) => Overwrite::Replace,
+        }
+    }
+
+    /// What `error` says of the `If-Match` the write carried, when it did.
+    pub(super) fn refused_by_if_match(&self, client: &S3Client, sent: bool, error: &S3Error) -> IfMatch {
+        let Some(over) = self.over.filter(|_| sent) else {
+            return IfMatch::NotIt;
+        };
+        if error.is_not_implemented() {
+            client.profile().note_no_if_match();
+            return IfMatch::SendWithout;
+        }
+        let gone = error.is_not_found() && error.code != S3ErrorCode::NoSuchUpload;
+        match gone || error.is_precondition_failed() {
+            true => IfMatch::NotThatObject(over.not_that_object(self.remote)),
+            false => IfMatch::NotIt,
+        }
     }
 }
 

@@ -8,7 +8,7 @@
 use cmdr_fs::app_path::{AppPath, Namer};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use cmdr_fs::entry::FileEntry;
+use cmdr_fs::entry::{FileEntry, VersionTag};
 use cmdr_fs::metadata::CarriedMetadata;
 use cmdr_fs::volume::{LandedModified, ListingProgress, VolumeError};
 use tokio_util::sync::CancellationToken;
@@ -16,14 +16,18 @@ use tokio_util::sync::CancellationToken;
 use super::errors::map_s3_error;
 use super::listing::{Child, FILE_SUFFIX, can_hold_keys, read_page, settle};
 use super::paths::{Holder, Resolved, Target, child_of, target_of};
+use super::upload::retry_after;
 use super::{S3Volume, S3VolumeInner};
 use crate::error::S3Error;
-use crate::metadata::{BTIME_HEADER, MODE_HEADER, MTIME_HEADER, format_mtime, parse_btime, parse_mode, parse_mtime};
+use crate::metadata::{
+    BTIME_HEADER, MODE_HEADER, MTIME_HEADER, format_mtime, normalize_etag, parse_btime, parse_mode, parse_mtime,
+};
 use crate::ops::{self, ListObjectsParams};
 use crate::request::S3Request;
 use crate::transport::{Answer, QUERY_BUDGET, S3Client, map_exchange_error};
 use crate::xml::{BodyError, StorageClass, parse_list_buckets, parse_list_objects};
-use log::debug;
+use cmdr_fs::log_private::LogPrivate;
+use log::{debug, warn};
 
 impl S3VolumeInner {
     /// One request, in the `Volume` vocabulary: a transport failure by its
@@ -59,7 +63,51 @@ impl S3VolumeInner {
             Err(other) => Err(other),
         }
     }
+
+    /// [`Self::head_object`] for what a write that may have landed left at its key. One the server
+    /// faults goes again after 1 s, then 2 s.
+    ///
+    /// ❗ When the server never says, nobody knows whether the write landed, so that's a timeout
+    /// (`VolumeError::transport_fault`), ❌ never a refusal: the caller would report a write that's
+    /// there as one that never was.
+    pub(super) async fn head_after_a_write(
+        &self,
+        client: &S3Client,
+        bucket: &str,
+        key: &str,
+        remote: &str,
+    ) -> Result<Option<Answer>, VolumeError> {
+        let mut faults = 0;
+        loop {
+            let request = ops::head_object(client.profile(), bucket, key)
+                .map_err(|_| VolumeError::NotFound(remote.to_string()))?;
+            let answer = client
+                .exchange(request, QUERY_BUDGET)
+                .await
+                .map_err(|e| map_exchange_error(&e, &self.volume_id, remote))?;
+            if answer.status.is_success() {
+                return Ok(Some(answer));
+            }
+            let error = S3Error::from_response(answer.status, &answer.text());
+            if error.is_not_found() {
+                return Ok(None);
+            }
+            if !error.is_retryable() {
+                return Err(map_s3_error(&error, remote));
+            }
+            faults += 1;
+            let Some(wait) = retry_after(faults).filter(|_| faults <= MAX_LOOKS_AGAIN) else {
+                warn!(target: "volume", "s3: nobody can say whether a write of {} landed: {error}", LogPrivate::file_path(&remote));
+                return Err(VolumeError::ConnectionTimeout(error.to_string().into()));
+            };
+            debug!(target: "volume", "s3: the look at {} after a write answered {error}; asking again in {wait:?}", LogPrivate::file_path(&remote));
+            tokio::time::sleep(wait).await;
+        }
+    }
 }
+
+/// How many times [`S3VolumeInner::head_after_a_write`] asks again.
+const MAX_LOOKS_AGAIN: u32 = 2;
 
 impl S3Volume {
     /// [`S3VolumeInner::ask`].
@@ -287,9 +335,17 @@ impl S3Volume {
         let carried = carried_from_headers(head.header(BTIME_HEADER), head.header(MODE_HEADER));
         entry.created_at = carried.created.and_then(unix_secs);
         entry.permissions = carried.mode.unwrap_or(0);
+        entry.version = version_of(head.header("etag"), head.header("x-amz-version-id"));
         entry.in_cold_storage = cold_from_head(head.header("x-amz-storage-class"), head.header("x-amz-archive-status"));
         Some(entry)
     }
+}
+
+/// Which version of the object a HEAD answers for: its ETag, and its version id in a bucket that
+/// keeps versions, where a save of the very same bytes is another version too.
+pub(super) fn version_of(etag: Option<&str>, version_id: Option<&str>) -> Option<VersionTag> {
+    let etag = normalize_etag(etag?);
+    (!etag.is_empty()).then(|| VersionTag::of(&[&etag, version_id.unwrap_or_default()]))
 }
 
 /// The creation date and mode a HEAD or GET answers with, from rclone's

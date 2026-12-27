@@ -40,10 +40,10 @@ use super::errors::map_s3_error;
 use super::multipart_upload::upload_refusal;
 use super::paths::{Target, target_of};
 use super::query::{body_error, landed_modified, stored_mtime, unix_secs};
-use super::upload::{WriteTarget, overwrite_for, retry_after};
-use super::writes::{normalize_etag, refuse_unstorable};
+use super::upload::{WriteTarget, retry_after};
+use super::writes::refuse_unstorable;
 use crate::error::{S3Error, S3ErrorCode};
-use crate::metadata::{MTIME_HEADER, WRITE_TOKEN_HEADER};
+use crate::metadata::{MTIME_HEADER, WRITE_TOKEN_HEADER, normalize_etag};
 use crate::multipart::{MAX_COPY_OBJECT_SIZE, PartPlan, TooLarge, plan_parts_with_floor};
 use crate::ops::{self, BuildError, CopySource, MetadataDirective, ObjectMetadata};
 use crate::profile::ConditionalOp;
@@ -404,6 +404,7 @@ impl S3Volume {
             remote: to_remote,
             mode,
             metadata: &metadata,
+            over: None,
         };
         self.copy_in_parts(client, from, &target, plan, progress).await
     }
@@ -451,6 +452,7 @@ impl S3Volume {
             remote: to_remote,
             mode,
             metadata: &metadata,
+            over: None,
         };
         let mut retried_without_header = false;
         loop {
@@ -460,7 +462,7 @@ impl S3Volume {
                 from.object.etag.as_deref(),
                 to_bucket,
                 to_key,
-                overwrite_for(mode),
+                target.overwrite(),
                 &directive,
             ) {
                 Ok(built) => built,
@@ -481,7 +483,7 @@ impl S3Volume {
                     let failure = map_exchange_error(&e, self.volume_id(), to_remote);
                     return self
                         .landed_after_all(client, &target, size, progress)
-                        .await
+                        .await?
                         .ok_or(failure);
                 }
             };
@@ -505,7 +507,7 @@ impl S3Volume {
                 if error.is_retryable() {
                     return self
                         .landed_after_all(client, &target, size, progress)
-                        .await
+                        .await?
                         .ok_or(failure);
                 }
                 return Err(failure);
@@ -553,8 +555,10 @@ impl S3Volume {
         target: &WriteTarget<'_>,
         size: u64,
         progress: &dyn ServerCopyProgress,
-    ) -> Option<u64> {
-        let head = self.landed_whole(client, target, size).await?;
+    ) -> Result<Option<u64>, VolumeError> {
+        let Some(head) = self.landed_whole(client, target, size).await? else {
+            return Ok(None);
+        };
         warn!(
             target: "volume",
             "s3: the answer to a copy into {} never came, but the server applied it",
@@ -562,7 +566,7 @@ impl S3Volume {
         );
         self.remember_written(target, &head);
         let _ = progress.advanced(size, size);
-        Some(size)
+        Ok(Some(size))
     }
 
     /// A multipart upload of `UploadPartCopy` ranges, recorded in the ledger
@@ -605,7 +609,7 @@ impl S3Volume {
                 // ❗ The link can die after the server completed: our whole copy
                 // is at the key and the upload is gone, so the copy landed.
                 Err(e) => match self.landed_whole(client, target, plan.total).await {
-                    Some(head) => {
+                    Ok(Some(head)) => {
                         self.inner.ledger.finished(&guard.upload);
                         guard.settled = true;
                         let _ = progress.advanced(plan.total, plan.total);
@@ -617,7 +621,8 @@ impl S3Volume {
                         self.remember_written(target, &head);
                         return Ok(plan.total);
                     }
-                    None => Err(e),
+                    Ok(None) => Err(e),
+                    Err(unanswered) => Err(unanswered),
                 },
             },
             Err(e) => Err(e),

@@ -107,6 +107,22 @@ pub(crate) enum KeyChars {
     ControlChars,
 }
 
+/// What access control lists an object has on a provider, and how a write names one. From each
+/// provider's docs (`DETAILS.md` § "Who may read a saved object").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ObjectAcls {
+    /// None of its own: there are none (R2), or the bucket's holds for all of it (B2).
+    NotTheirOwn,
+    /// A write takes a canned one. Nothing is known of the grant headers, and a server that ignores
+    /// them says 200 all the same.
+    Canned,
+    /// A write takes a canned one, or single grants (`x-amz-grant-*`).
+    CannedAndGrants,
+    /// GCS: canned ones of its own, and a write that names none gets the bucket's default, which may
+    /// be a public one.
+    Google,
+}
+
 /// How a no-overwrite write is made safe right now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NoOverwrite {
@@ -261,6 +277,14 @@ pub(crate) struct ProviderProfile {
     put: ConditionalCell,
     complete: ConditionalCell,
     copy: ConditionalCell,
+    /// Whether a PUT and a multipart completion hold a write to `If-Match`'s ETag. ❗ Only ever
+    /// beside a HEAD right before the write, so an entry here rests on the provider's own docs.
+    if_match: AtomicBool,
+    /// The server answered that it has no object tags.
+    no_tags: AtomicBool,
+    object_acls: ObjectAcls,
+    /// The server answered that it has no object ACLs.
+    no_object_acls: AtomicBool,
     /// How one region's endpoint is spelled, for a provider whose account
     /// root routes each bucket to its own region. An allowlist like the
     /// others: only a provider seen answering a wrong-region request with the
@@ -284,6 +308,8 @@ impl ProviderProfile {
                 );
                 aws.regional_host = Some(AWS_HOSTS);
                 aws.refuses_short_body = true;
+                aws.if_match = AtomicBool::new(true);
+                aws.object_acls = ObjectAcls::CannedAndGrants;
                 // Documented and seen live: a part copy whose source fails
                 // the pin is 412.
                 aws.enforces_copy_source_pin = true;
@@ -298,6 +324,9 @@ impl ProviderProfile {
                     [IfNoneMatch, IfNoneMatch, CloudflareCopyHeader],
                 );
                 r2.nfc_keys = true;
+                r2.if_match = AtomicBool::new(true);
+                r2.no_tags = AtomicBool::new(true);
+                r2.object_acls = ObjectAcls::NotTheirOwn;
                 r2.refuses_short_body = true;
                 r2.enforces_copy_source_pin = true;
                 r2
@@ -311,6 +340,7 @@ impl ProviderProfile {
                     [CheckThenWrite; 3],
                 );
                 b2.refuses_short_body = true;
+                b2.object_acls = ObjectAcls::NotTheirOwn;
                 b2.enforces_copy_source_pin = true;
                 b2.refused_key_chars = KeyChars::ControlChars;
                 b2
@@ -354,6 +384,7 @@ impl ProviderProfile {
                     [GoogGenerationMatch, CheckThenWrite, GoogGenerationMatch],
                 );
                 gcs.refuses_short_body = true;
+                gcs.object_acls = ObjectAcls::Google;
                 gcs.refuses_multipart_copy_pin = true;
                 gcs.copies_in_parts = false;
                 gcs.refused_key_chars = KeyChars::LineBreaks;
@@ -369,6 +400,7 @@ impl ProviderProfile {
                     [IfNoneMatch, CheckThenWrite, CheckThenWrite],
                 );
                 spaces.refuses_short_body = true;
+                spaces.object_acls = ObjectAcls::CannedAndGrants;
                 // Spaces documents no cross-cluster copy, and two buckets of
                 // one region may sit on two clusters.
                 spaces.cross_bucket_copy = AtomicBool::new(false);
@@ -429,6 +461,10 @@ impl ProviderProfile {
             put: ConditionalCell::new(put),
             complete: ConditionalCell::new(complete),
             copy: ConditionalCell::new(copy),
+            if_match: AtomicBool::new(false),
+            no_tags: AtomicBool::new(false),
+            object_acls: ObjectAcls::Canned,
+            no_object_acls: AtomicBool::new(false),
             regional_host: None,
         }
     }
@@ -451,6 +487,39 @@ impl ProviderProfile {
             );
         }
         first
+    }
+
+    /// Whether `op` is refused when the key doesn't hold the object `If-Match` names.
+    pub(crate) fn honors_if_match(&self, op: ConditionalOp) -> bool {
+        op != ConditionalOp::Copy && self.if_match.load(Ordering::Relaxed)
+    }
+
+    /// The server turned `If-Match` down with a 501: the HEAD alone from here on.
+    pub(crate) fn note_no_if_match(&self) {
+        self.if_match.store(false, Ordering::Relaxed);
+    }
+
+    /// Whether objects may have tags here.
+    pub(crate) fn has_tags(&self) -> bool {
+        !self.no_tags.load(Ordering::Relaxed)
+    }
+
+    /// The server answered that it has no tags, so nobody pays for the question again.
+    pub(crate) fn note_no_tags(&self) {
+        self.no_tags.store(true, Ordering::Relaxed);
+    }
+
+    /// What access control lists objects have here.
+    pub(crate) fn object_acls(&self) -> ObjectAcls {
+        match self.no_object_acls.load(Ordering::Relaxed) {
+            true => ObjectAcls::NotTheirOwn,
+            false => self.object_acls,
+        }
+    }
+
+    /// The server answered that it has no object ACLs, so nobody pays for the question again.
+    pub(crate) fn note_no_object_acls(&self) {
+        self.no_object_acls.store(true, Ordering::Relaxed);
     }
 
     /// Whether a server-side copy may read from another bucket than it writes
@@ -573,6 +642,7 @@ impl ProviderProfile {
             cell.listed.store(NoOverwrite::IfNoneMatch.to_u8(), Ordering::Relaxed);
             cell.downgraded.store(false, Ordering::Relaxed);
         }
+        self.if_match.store(true, Ordering::Relaxed);
     }
 
     fn cell(&self, op: ConditionalOp) -> &ConditionalCell {

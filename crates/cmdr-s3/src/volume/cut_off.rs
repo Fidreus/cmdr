@@ -21,9 +21,10 @@ use std::time::Duration;
 
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::VolumeError;
 use log::warn;
 
-use super::upload::{Progress, WriteTarget};
+use super::upload::{Progress, Published, WriteTarget};
 use super::upload_ledger::{KeyClaim, UnsettledPut, UploadLedger};
 use super::{S3Volume, S3VolumeInner};
 use crate::transport::{Answer, S3Client};
@@ -179,15 +180,26 @@ impl S3Volume {
 
     /// After a `CompleteMultipartUpload` that failed: our whole object at the
     /// key (this write's token, `size` bytes) means the server completed and
-    /// only its answer was lost. One HEAD, ❌ never a delete.
-    pub(super) async fn landed_whole(&self, client: &S3Client, target: &WriteTarget<'_>, size: u64) -> Option<Answer> {
-        let token = target.metadata.write_token.as_deref()?;
+    /// only its answer was lost. A HEAD, ❌ never a delete.
+    ///
+    /// # Errors
+    ///
+    /// The server won't say what's at the key, so nobody knows whether the write landed: that
+    /// outranks the failure it was asked about ([`S3VolumeInner::head_after_a_write`]).
+    pub(super) async fn landed_whole(
+        &self,
+        client: &S3Client,
+        target: &WriteTarget<'_>,
+        size: u64,
+    ) -> Result<Option<Answer>, VolumeError> {
+        let Some(token) = target.metadata.write_token.as_deref() else {
+            return Ok(None);
+        };
         let head = self
-            .head_object(client, target.bucket, target.key, target.remote)
-            .await
-            .ok()
-            .flatten()?;
-        is_ours_whole(&head, token, size).then_some(head)
+            .inner
+            .head_after_a_write(client, target.bucket, target.key, target.remote)
+            .await?;
+        Ok(head.filter(|head| is_ours_whole(head, token, size)))
     }
 
     /// A write whose answer never came but whose whole object is at the key
@@ -199,15 +211,15 @@ impl S3Volume {
         head: &Answer,
         size: u64,
         progress: &Progress<'_>,
-    ) -> u64 {
+    ) -> Published {
         warn!(
             target: "volume",
             "s3: the answer to a write of {} never came, but the server published it whole",
             LogPrivate::file_path(target.remote)
         );
-        self.remember_written(target, head);
+        let entry = self.remember_written(target, head);
         let _ = progress.at(size);
-        size
+        Published { bytes: size, entry }
     }
 }
 

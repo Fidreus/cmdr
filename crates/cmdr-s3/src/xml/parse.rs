@@ -12,6 +12,7 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 use super::{Element, Malformed, parse_tree};
+use crate::acl::{Acl, Grant, Grantee, Permission};
 use crate::error::{S3Error, S3ErrorCode};
 
 /// Why a 2xx body didn't yield its result.
@@ -297,6 +298,80 @@ pub(crate) fn parse_bucket_versioning(body: &str) -> Result<BucketVersioning, Bo
         Some("Suspended") => Ok(BucketVersioning::Suspended),
         Some(_) => Err(BodyError::Malformed),
     }
+}
+
+/// `GetObjectTagging`'s `<Tagging>`: each tag's key and value, untrimmed.
+pub(crate) fn parse_tagging(body: &str) -> Result<Vec<(String, String)>, BodyError> {
+    let root = document(body, "Tagging")?;
+    let Some(set) = root.child("TagSet") else {
+        return Ok(Vec::new());
+    };
+    set.children("Tag")
+        .map(|tag| {
+            let key = tag.raw("Key").ok_or(BodyError::Malformed)?;
+            Ok((key.to_owned(), tag.raw("Value").unwrap_or_default().to_owned()))
+        })
+        .collect()
+}
+
+/// `GetObjectAcl`'s answer: S3's `<AccessControlPolicy>`, or the `<AccessControlList>` GCS writes in
+/// its own words. ❗ A grant that names nobody we know stays in, as [`Grantee::Other`]: left out, the
+/// list would read as more private than it is.
+pub(crate) fn parse_acl(body: &str) -> Result<Acl, BodyError> {
+    let root = match document(body, "AccessControlPolicy") {
+        Err(BodyError::Malformed) => document(body, "AccessControlList")?,
+        root => root?,
+    };
+    let owner = root
+        .child("Owner")
+        .and_then(|owner| owner.value("ID"))
+        .unwrap_or_default();
+    let grants = if root.name == "AccessControlList" {
+        let entries = root.child("Entries").ok_or(BodyError::Malformed)?;
+        entries.children("Entry").map(google_grant).collect::<Result<_, _>>()?
+    } else {
+        let list = root.child("AccessControlList").ok_or(BodyError::Malformed)?;
+        list.children("Grant").map(grant).collect::<Result<_, _>>()?
+    };
+    Ok(Acl {
+        owner: owner.to_owned(),
+        grants,
+    })
+}
+
+fn grant(element: &Element) -> Result<Grant, BodyError> {
+    let grantee = element.child("Grantee").ok_or(BodyError::Malformed)?;
+    let whom = match (grantee.value("ID"), grantee.value("URI"), grantee.kind.as_deref()) {
+        (Some(id), None, _) => Grantee::Account(id.to_owned()),
+        (None, Some(uri), _) => Grantee::group(uri),
+        // MinIO names its one owner by neither.
+        (None, None, Some("CanonicalUser")) => Grantee::Account(String::new()),
+        (_, _, kind) => Grantee::Other(kind.unwrap_or_default().to_owned()),
+    };
+    Ok((whom, permission(element)?))
+}
+
+fn google_grant(element: &Element) -> Result<Grant, BodyError> {
+    let scope = element.child("Scope").ok_or(BodyError::Malformed)?;
+    let id = || scope.value("ID").unwrap_or_default().to_owned();
+    let whom = match scope.kind.as_deref() {
+        Some("UserById") => Grantee::Account(id()),
+        Some("GroupById") => Grantee::GoogleGroup(id()),
+        Some("AllUsers") => Grantee::Everyone,
+        Some("AllAuthenticatedUsers") => Grantee::SignedIn,
+        kind => {
+            let who = scope.value("EmailAddress").or_else(|| scope.value("Domain"));
+            Grantee::Other(format!("{} {}", kind.unwrap_or_default(), who.unwrap_or_default()))
+        }
+    };
+    Ok((whom, permission(element)?))
+}
+
+fn permission(element: &Element) -> Result<Permission, BodyError> {
+    element
+        .value("Permission")
+        .map(Permission::of)
+        .ok_or(BodyError::Malformed)
 }
 
 /// An `<Error>` document, or `None` when `body` isn't one. The status is a

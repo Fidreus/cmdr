@@ -123,6 +123,11 @@ fn fixed_point(nanos: u128) -> String {
 
 const NANOS_PER_SEC: u128 = 1_000_000_000;
 
+/// An ETag as two answers about one object compare: servers differ on the quotes and the case.
+pub(crate) fn normalize_etag(etag: &str) -> String {
+    etag.trim().trim_matches('"').to_ascii_lowercase()
+}
+
 #[cfg(test)]
 #[path = "metadata_test.rs"]
 mod metadata_test;

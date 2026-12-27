@@ -15,7 +15,7 @@ pub(crate) use parse::*;
 pub use parse::BucketVersioning;
 
 use quick_xml::escape::resolve_predefined_entity;
-use quick_xml::events::Event;
+use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 
 /// Deeper than any S3 document goes. Refusing deeper input keeps a hostile
@@ -33,6 +33,8 @@ struct Element {
     /// Character data directly inside this element, entities resolved, ❗
     /// untrimmed: a key may begin or end with spaces.
     text: String,
+    /// Its `type` attribute, whatever the prefix: a grantee's (`xsi:type`), or a GCS scope's.
+    kind: Option<String>,
     children: Vec<Element>,
 }
 
@@ -57,6 +59,18 @@ impl Element {
     }
 }
 
+fn opened(start: &BytesStart<'_>) -> Element {
+    let kind = start
+        .attributes()
+        .flatten()
+        .find(|attribute| attribute.key.local_name().as_ref() == "type");
+    Element {
+        name: start.local_name().as_ref().to_string(),
+        kind: kind.map(|attribute| attribute.value.to_string()),
+        ..Element::default()
+    }
+}
+
 /// Reads `body` into its root element.
 fn parse_tree(body: &str) -> Result<Element, Malformed> {
     let mut reader = Reader::from_str(body);
@@ -67,16 +81,10 @@ fn parse_tree(body: &str) -> Result<Element, Malformed> {
                 if stack.len() >= MAX_DEPTH {
                     return Err(Malformed);
                 }
-                stack.push(Element {
-                    name: start.local_name().as_ref().to_string(),
-                    ..Element::default()
-                });
+                stack.push(opened(&start));
             }
             Event::Empty(start) => {
-                let element = Element {
-                    name: start.local_name().as_ref().to_string(),
-                    ..Element::default()
-                };
+                let element = opened(&start);
                 match stack.last_mut() {
                     Some(parent) => parent.children.push(element),
                     None => return Ok(element),

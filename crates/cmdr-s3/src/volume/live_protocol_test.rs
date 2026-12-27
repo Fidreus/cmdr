@@ -235,6 +235,17 @@ async fn live_conditional_writes_per_operation() {
             .put(&client, &format!("{prefix}free.txt"), b"x", &[none_match])
             .await;
         report(&live, "if-none-match on Put, free key", verdict(&free));
+        // What an edited file's save leans on beside its HEAD (`publish.rs`): an ETag that isn't
+        // the object's.
+        let wrong_etag = ("if-match", "\"00000000000000000000000000000000\"");
+        for op in [Put, CompleteMultipart] {
+            let refused = try_over(&live, &client, &prefix, op, wrong_etag, next_len()).await;
+            assert!(
+                refused || !client.profile().honors_if_match(op),
+                "[{}] `If-Match` is trusted on {op:?}, which the provider doesn't enforce",
+                live.name
+            );
+        }
         let cf = ("cf-copy-destination-if-none-match", "*");
         enforced.insert(
             (Copy, cf.0),

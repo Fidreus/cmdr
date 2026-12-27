@@ -26,6 +26,9 @@
 //!   `content-length` (the way a proxy that strips it does), optionally cut
 //!   off partway, and [`FakeS3::answer_heads_without_length`] a HEAD likewise.
 //!
+//! - ACLs and tags ([`FakeS3::give_acl`], `fake_s3/access.rs`): a write that names none lands with
+//!   none, as S3's do.
+//!
 //! It speaks path style over plain HTTP, one request per connection, and
 //! knows HEAD, PUT, DELETE, `ListObjectsV2`, and the multipart calls. A cell
 //! reaches it through a bucket place on R2 ([`FakeS3::volume`]): R2 refuses a
@@ -34,6 +37,7 @@
 //! This file holds the scripted [`World`] and the knobs a cell turns; the wire
 //! side (reading a request, answering it) is `fake_s3/wire.rs`.
 
+mod access;
 mod wire;
 
 use std::collections::BTreeMap;
@@ -50,6 +54,8 @@ use super::S3Volume;
 use crate::params::{S3ConnectionParams, S3Provider};
 use crate::sigv4::Credentials;
 use crate::transport::S3Client;
+use access::{Access, Said};
+pub(super) use access::{BUSY, DENIED, OWNER};
 use wire::{answer, read_request};
 
 const ACCOUNT: &str = "acct";
@@ -63,6 +69,8 @@ pub(super) struct Stored {
     pub len: usize,
     pub etag: String,
     pub meta: Vec<String>,
+    /// The ACL and tags it was written with.
+    pub said: Said,
 }
 
 /// A multipart upload in progress: its key, the metadata its creation named,
@@ -70,11 +78,14 @@ pub(super) struct Stored {
 struct Upload {
     key: String,
     meta: Vec<String>,
+    said: Said,
     parts: BTreeMap<u32, usize>,
 }
 
 #[derive(Default)]
 struct World {
+    /// How ACLs and tags are asked about and kept.
+    access: Access,
     /// By decoded key.
     objects: BTreeMap<String, Stored>,
     uploads: BTreeMap<String, Upload>,
@@ -90,8 +101,8 @@ struct World {
     throttle_batch_deletes: usize,
     /// Every `DeleteObjects` request that reached the store.
     batch_deletes: usize,
-    /// The next HEAD of this key is answered, then the object replaced.
-    replace_after_head: Option<String>,
+    /// This many more HEADs of this key are answered, then the object replaced.
+    replace_after_head: Option<(String, usize)>,
     /// Bytes per second each connection's body is read at; `None` is as fast
     /// as they come.
     read_rate: Option<usize>,
@@ -107,6 +118,9 @@ struct World {
     gets: Option<GetBodies>,
     /// Whether an object HEAD leaves out `content-length`.
     heads_without_length: bool,
+    /// How many HEADs answer `500` once more objects are written than this
+    /// ([`FakeS3::fault_heads_after_the_next_write`]).
+    fault_heads: Option<(usize, usize)>,
     /// The next `UploadPart` of this key finds another writer's object put
     /// there first, which ends its upload ([`FakeS3::taken_before_next_part`]).
     taken_before_next_part: Option<String>,
@@ -220,9 +234,21 @@ impl FakeS3 {
     /// The next whole `PutObject` stores the object and still answers `500
     /// InternalError`: a fault after the publish.
     pub(super) fn fault_a_put_after_commit(&self) {
+        self.fault_puts_and_store_the_last(1);
+    }
+
+    /// [`Self::fault_puts`], the last of them storing the object first.
+    pub(super) fn fault_puts_and_store_the_last(&self, count: usize) {
         let mut world = self.world.lock_ignore_poison();
-        world.fault_puts = 1;
+        world.fault_puts = count;
         world.fault_puts_after_commit = true;
+    }
+
+    /// Once the next object is written, `count` HEADs answer `500`: the server took the write and
+    /// can't say what's there.
+    pub(super) fn fault_heads_after_the_next_write(&self, count: usize) {
+        let mut world = self.world.lock_ignore_poison();
+        world.fault_heads = Some((world.writes, count));
     }
 
     /// From now on, an object GET answers its bytes (`x`s) with no
@@ -266,7 +292,12 @@ impl FakeS3 {
     /// The next HEAD of `key` answers as usual, and then another writer
     /// replaces it (a new ETag), as if between a copy's HEAD and the copy.
     pub(super) fn replace_after_head(&self, key: &str) {
-        self.world.lock_ignore_poison().replace_after_head = Some(key.to_string());
+        self.replace_after_heads(key, 1);
+    }
+
+    /// [`Self::replace_after_head`] once `count` HEADs of `key` were answered.
+    pub(super) fn replace_after_heads(&self, key: &str, count: usize) {
+        self.world.lock_ignore_poison().replace_after_head = Some((key.to_string(), count));
     }
 
     /// From now on, every request body is read at `bytes_per_second` per
@@ -303,6 +334,7 @@ impl FakeS3 {
                 len,
                 etag: "\"original\"".into(),
                 meta: meta.iter().map(|line| (*line).to_string()).collect(),
+                said: Said::default(),
             },
         );
     }
@@ -314,6 +346,7 @@ impl FakeS3 {
                 len,
                 etag: "\"original\"".into(),
                 meta: Vec::new(),
+                said: Said::default(),
             },
         );
     }
@@ -339,6 +372,7 @@ impl FakeS3 {
             Upload {
                 key: key.to_string(),
                 meta: Vec::new(),
+                said: Said::default(),
                 parts: BTreeMap::new(),
             },
         );

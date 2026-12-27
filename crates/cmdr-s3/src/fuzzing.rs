@@ -12,8 +12,8 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 
 use crate::xml::build::delete_objects_body;
 use crate::xml::{
-    parse_complete_multipart, parse_copy_result, parse_delete_result, parse_error_body, parse_initiate_multipart,
-    parse_list_buckets, parse_list_multipart_uploads, parse_list_objects,
+    parse_acl, parse_complete_multipart, parse_copy_result, parse_delete_result, parse_error_body,
+    parse_initiate_multipart, parse_list_buckets, parse_list_multipart_uploads, parse_list_objects,
 };
 
 /// What S3 percent-encodes in a listing's keys under `encoding-type=url`:
@@ -36,6 +36,7 @@ pub fn response_body(body: &[u8]) {
     let _ = parse_copy_result(&text);
     let _ = parse_list_multipart_uploads(&text);
     let _ = parse_delete_result(&text);
+    let _ = parse_acl(&text);
     let _ = parse_error_body(&text);
 
     let (size, key) = split_size_and_key(body);

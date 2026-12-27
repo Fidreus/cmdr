@@ -32,7 +32,7 @@ use tokio_util::sync::CancellationToken;
 use super::errors::map_s3_error;
 use super::query::body_error;
 use super::upload::{
-    PROGRESS_TICK, PartReader, Progress, ShortStream, WriteTarget, overwrite_for, retry_after, size_mismatch,
+    IfMatch, PROGRESS_TICK, PartReader, Progress, Published, ShortStream, WriteTarget, retry_after, size_mismatch,
 };
 use super::upload_body::{BodyWatch, Halt, HaltSlot, PauseHold, buffered_body};
 use super::upload_ledger::{UnfinishedUpload, UploadLedger, ledger_account};
@@ -260,7 +260,7 @@ impl S3Volume {
         short: ShortStream,
         stream: Box<dyn VolumeReadStream>,
         progress: &Progress<'_>,
-    ) -> Result<u64, VolumeError> {
+    ) -> Result<Published, VolumeError> {
         let sizes = match plan {
             Some(plan) => PartSizes::Planned(plan),
             None => PartSizes::Open {
@@ -313,12 +313,12 @@ impl S3Volume {
                 // whole object is at the key, the upload no longer exists, and
                 // the write landed. ❌ Never reported as a failure.
                 Err(e) => match self.landed_whole(client, target, total).await {
-                    Some(head) => {
+                    Ok(Some(head)) => {
                         self.inner.ledger.finished(&guard.upload);
                         guard.settled = true;
                         return Ok(self.published_after_all(target, &head, total, progress));
                     }
-                    None => Err(e),
+                    landed => Err(landed.err().unwrap_or(e)),
                 },
             },
             Err(e) => Err(e),
@@ -328,24 +328,19 @@ impl S3Volume {
                 self.inner.ledger.finished(&guard.upload);
                 guard.settled = true;
                 let _ = progress.at(total);
-                self.verify_landing(client, target, total, etag.as_deref()).await?;
-                Ok(total)
+                let entry = self.verify_landing(client, target, total, etag.as_deref()).await?;
+                Ok(Published { bytes: total, entry })
             }
             Err(e) => {
                 // One abort now; the rounds confirming it run afterwards, and
                 // what they can't confirm stays for the next sweep.
                 self.abort_and_confirm_later(client, guard).await;
-                // An upload the server ended under a `CreateNew` was most
-                // likely another writer taking the name: say so when the name
-                // is taken now, which is the refusal a `CreateNew` owes.
+                // Most likely another writer took the name: say so if it's taken.
                 if gone.load(Ordering::Relaxed)
-                    && target.mode.refuses_occupied()
-                    && matches!(
-                        self.head_object(client, target.bucket, target.key, target.remote).await,
-                        Ok(Some(_))
-                    )
+                    && (target.mode.refuses_occupied() || target.over.is_some())
+                    && let Err(taken @ VolumeError::AlreadyExists(_)) = self.check_the_key(client, target).await
                 {
-                    return Err(VolumeError::AlreadyExists(target.remote.to_string()));
+                    return Err(taken);
                 }
                 Err(e)
             }
@@ -538,15 +533,16 @@ impl S3Volume {
                 target.key,
                 upload_id,
                 parts,
-                overwrite_for(target.mode),
+                target.overwrite(),
             )
             .map_err(|_| VolumeError::NotFound(target.remote.to_string()))?;
             let conditional = target.mode.refuses_occupied() && !built.check_first;
             // Checked again right before the object appears: a writer that took
             // the name during a long upload is caught here, not after.
             if built.check_first {
-                self.refuse_if_taken(client, target).await?;
+                self.check_the_key(client, target).await?;
             }
+            let sent_if_match = built.request.headers.contains_key("if-match");
             let answer = client
                 .exchange(built.request, COMPLETE_BUDGET)
                 .await
@@ -563,6 +559,11 @@ impl S3Volume {
                 client.profile().downgrade(ConditionalOp::CompleteMultipart);
                 retried_without_header = true;
                 continue;
+            }
+            match target.refused_by_if_match(client, sent_if_match, &error) {
+                IfMatch::SendWithout => continue,
+                IfMatch::NotThatObject(refused) => return Err(refused),
+                IfMatch::NotIt => {}
             }
             return Err(upload_refusal(&error, target.remote, gone));
         }

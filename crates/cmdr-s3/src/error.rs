@@ -13,6 +13,8 @@ use http::StatusCode;
 /// acts on; everything else keeps its code text in `Other` for the logs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum S3ErrorCode {
+    /// The bucket has ACLs turned off.
+    AccessControlListNotSupported,
     AccessDenied,
     /// The signing region is wrong; the body's `<Region>` names the right one.
     AuthorizationHeaderMalformed,
@@ -67,6 +69,7 @@ pub(crate) enum S3ErrorCode {
 impl S3ErrorCode {
     pub(crate) fn from_code(code: &str) -> Self {
         match code {
+            "AccessControlListNotSupported" => Self::AccessControlListNotSupported,
             "AccessDenied" => Self::AccessDenied,
             "AuthorizationHeaderMalformed" => Self::AuthorizationHeaderMalformed,
             "BadDigest" => Self::BadDigest,

@@ -561,7 +561,7 @@ holds nothing until the request's last byte, yet a multipart upload spans many r
   may be a whole user file, and losing the cleanup costs far less than that delete (#522/#545). ❗ Ours at the full size
   is the write having LANDED (the server published, then the link died before the answer), so the write reports it as
   written; deleting it there lost the original and the new bytes alike on an overwrite. A failed
-  `CompleteMultipartUpload` asks `landed_whole` (one HEAD, never a delete) before calling the write failed
+  `CompleteMultipartUpload` asks `landed_whole` (a HEAD, never a delete) before calling the write failed
   (`late_cancel_test.rs`, a fake that commits and then hangs up). That covers a write to a FREE name; an overwrite of an
   existing object on a provider not trusted to refuse a short body never goes as a PUT at all (§ "Overwrites in parts").
   The token is visible as user metadata and harmless to other tools.
@@ -592,11 +592,16 @@ holds nothing until the request's last byte, yet a multipart upload spans many r
   what the write answered. It costs one cheap request per file and feeds the pane patch that follows (`take_written`),
   so `notify_mutation` doesn't pay a second one. ETags aren't compared with an MD5 of the bytes: under SSE-KMS and for
   multipart they aren't one.
+- ❗ **A look nobody answers says nothing about the write** (`head_after_a_write`, behind `verify_landing` and
+  `landed_whole`). A fault on it is asked again after 1 s, then 2 s, and then the write counts as unanswered (a timeout,
+  a transport fault), ❌ never as refused: the engine then settles it by the bytes at the name. A save that had landed
+  used to end as "couldn't be saved" when the HEAD behind its PUT met a 500 or 503. Pinned by `publish_test.rs`.
 - **A throttled or faulted single PUT goes again** after 1 s, then 2 s (`MAX_PUT_RETRIES`), its body still in memory. B2
   answered two of about 1,200 PUTs in one live run with `500 InternalError` ("internal incident"), each failing a file a
   resend would have landed (verified on B2 `eu-central-003`, `live-engine.sh b2`, 2026-10-03). A fault can still have
   published, and the resend's no-overwrite check would then refuse our own object, so before each resend `landed_whole`
-  asks whether ours is at the key whole (one HEAD, only on a fault). Pinned by `put_retry_test.rs`.
+  asks whether ours is at the key whole (a HEAD, only on a fault), and after the last try's fault too. Pinned by
+  `put_retry_test.rs`.
 
 ## Pause
 
@@ -649,6 +654,112 @@ part of any size), and a stream of unknown length that ends inside its first par
   token).
 - **Progress** stays at zero while the one part fills from the source, then moves as it goes out. A source that stalls
   mid-part or at its end still answers Cancel every progress tick (`PartReader::pull_with`).
+
+## Saving an edited file back
+
+`publish.rs`, `Volume::publish_whole`: a file edited in the person's own app goes straight over its object, or beside it
+on a free name (`crates/cmdr-operations/DETAILS.md` § "Saving an edited file back" has the save's own rules).
+
+- **No temp, no copy.** A PUT and a completion already replace an object whole. A staged write's landing here would be a
+  `CopyObject` over the original plus a delete: more requests, and a swap no provider makes conditional on every path.
+- ❗ **A HEAD right before the write asks whether it's still the object the edit was made from**, on every provider:
+  right before each PUT, and right before the completion of an upload in parts (`check_the_key`). A look compares the
+  ETag, the version id, the size, and the date (`query::version_of`).
+- **`If-Match` closes the round trip behind that HEAD** where the provider documents it for both writes: AWS
+  (https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) and R2
+  (https://developers.cloudflare.com/r2/api/s3/api/), both read 2026-12-27. ⚠️ Not yet seen live on either
+  (`live_conditional_writes_per_operation` asks at the next `live.sh`), which is why the HEAD stays there too: were the
+  header ignored, nothing gets worse than on the others. A 501 turns it off for the session. Everywhere else a writer
+  that lands between the HEAD and our write is replaced, in a window of one round trip, the same one SFTP has. The fake
+  enforces `If-Match` for the race cells (`publish_test.rs`).
+- **The new object keeps what the old one wears** (`worn_by`), since a write that names nothing drops it all: the
+  content headers and user metadata a server-side copy restates, `Expires`, the website redirect, the storage class, a
+  KMS key of its own, the tags, and who may read it (§ "Who may read a saved object").
+- **Tags** cost one `GetObjectTagging` per save, until a server answers that it has none (`note_no_tags`; R2 documents
+  none). A HEAD that counts tags this key may not read refuses the save, since it would drop them for certain. Where
+  nothing says there are any, the save lands and says so (`Unsure::tags`): AWS leaves the count out for a key that can't
+  read them.
+- **Not kept**: the date (the server dates a save), and rclone's `md5chksum`, which names the old bytes.
+- **A zip is saved the same way** by every edit inside it (`crates/cmdr-operations/src/archive_edit/place_whole.rs`).
+- **What a save costs**: the engine's stat and this one's HEAD, the ACL and the tags, a HEAD per check, the PUT (or
+  Create, parts, and Complete), the verifying HEAD, and the ACL once more where the write named one. A bucket that keeps
+  versions keeps every save. The Settings row for uploads and the cost line's ⓘ say so.
+- **Cancel, a cut-off, and a lost answer** are the other writes' (§ "Writing", § "Overwrites in parts", § "Unfinished
+  uploads"): the old object stays whole, an upload left behind is recorded and swept, and our own object at the key is
+  told by its write token.
+
+Live on both fixtures: `crates/cmdr-operations/tests/backend_suites/s3_save_back_test.rs`.
+
+### Who may read a saved object
+
+`src/acl.rs` (the pure rules) and `src/volume/access.rs` (the questions). A write that names no ACL lands with the
+provider's default, so a save over a public image would turn it private without a word.
+
+- **Read first** (`GET ?acl`, beside the tags), and restated on the PUT or `CreateMultipartUpload` (`Acl::restated`):
+  - **Only the owner's full control**: nothing is named, except on GCS. The owner is this account, since another
+    account's owner-only object answers `AccessDenied`. Naming even `private` would take a right the key may lack, and
+    an AWS bucket with ACLs off refuses it.
+  - **What a canned ACL says exactly**: `x-amz-acl` (`public-read`, `public-read-write`, `authenticated-read`).
+  - **Anything else**: `x-amz-grant-*`, where the provider's own docs list those headers (`ObjectAcls::CannedAndGrants`:
+    AWS, Spaces). Elsewhere, and for a grant no header can say (`WRITE`, a grantee known by mail), the save is refused
+    before a byte goes out: `NotPublished::AccessWouldChange`, then `SaveRefusal::AccessWouldChange`. The edit stays,
+    and "Save as a new file" is offered. ❗ An allowlist, since a server that ignores a header says 200 all the same.
+- **A write that names one and is answered 403** is `AccessWouldChange` too, ❌ never sent again without: the key lacks
+  `s3:PutObjectAcl`, or the bucket blocks public ACLs.
+- **Read back after landing** wherever the write named one, comparing the grants. Different, or unreadable:
+  `Unsure::access`. ❌ Never an error: the bytes are there.
+- **This key can't read it** (`AccessDenied`, or an answer that is no ACL): the save goes on with `Unsure::access`. ⚠️
+  An AWS policy without `s3:GetObjectAcl` gets that note on every save, in a bucket with ACLs off too: nothing tells the
+  two apart without another right.
+- **Busy or faulting** (`S3Error::is_retryable`): asked again after 1, 2, and 4 s, a Cancel answered meanwhile. Then the
+  save ends unwritten. ❌ Never taken for "it has none".
+- **No ACLs** (501): remembered for the session (`note_no_object_acls`). A 405, `AccessControlListNotSupported`, or
+  GCS's 400 is about one object or bucket, so the next save asks again.
+- **Undo** ("Put back the original", the operation log's Roll back) is a save over the last save's object, so it takes
+  the same road (`publish_access_test.rs`).
+- **"Save as a new file" gets the bucket's default**, like any upload, and the original's ACL is read once before it
+  (`worn_beside`): where that says anything but the provider's default, or can't be read, the copy lands with
+  `Unsure::access`. ❗ On GCS that's every object with ACLs, since a bucket's default there may be public.
+- **What's left open**: an ACL changed between the question and the write goes back to what it was (the ETag doesn't
+  move with it). A server-side copy and a rename don't restate ACLs.
+
+What each provider does (all read 2026-12-27, ⚠️ none seen live):
+
+- **AWS**: ACLs are off in new buckets ("Bucket owner enforced"). There a read still answers, always with the owner's
+  full control alone, and a write naming any ACL but the bucket owner's full control is
+  `400 AccessControlListNotSupported`. Otherwise both header families work on PUT and Create.
+  https://docs.aws.amazon.com/AmazonS3/latest/userguide/acl-overview.html,
+  https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-ownership-error-responses.html,
+  https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html
+- **R2**: no ACL header on any write. Never asked. https://developers.cloudflare.com/r2/api/s3/api/
+- **B2**: ACLs sit on the bucket (`private` or `public-read`), objects inherit it, and naming another on an object is
+  a 403. Never asked: a save can't change it. https://www.backblaze.com/apidocs/introduction-to-the-s3-compatible-api
+- **Spaces**: `GetObjectAcl`, and `x-amz-acl` plus the object `x-amz-grant-*` headers on PUT and Create.
+  https://docs.digitalocean.com/reference/api/spaces/
+- **Wasabi**: has ACLs (it calls them deprecated), and documents only its differences from AWS, with none about object
+  ACLs on the pages read. None of those pages lists the grant headers, so canned only.
+  https://docs.wasabi.com/docs/access-control-list-acl-define, https://docs.wasabi.com/apidocs/wasabi-api
+- **Hetzner**: a private bucket can hold public objects, and object ACLs aren't among its listed exceptions. That it
+  runs Ceph is an inference; Ceph's docs list `x-amz-acl` on PUT and Create with our three canned values, and its source
+  reads grant headers too (`rgw_acl_s3.cc`), but Hetzner doesn't document them, so canned only.
+  https://docs.hetzner.com/storage/object-storage/supported-actions/,
+  https://docs.hetzner.com/storage/object-storage/faq/buckets-objects/,
+  https://docs.ceph.com/en/latest/radosgw/s3/objectops/
+- **GCS**: canned ones only, `project-private` among them, no `public-read-write` for objects, no grant headers. ❗ A
+  write that names none gets the bucket's default object ACL, which its owner can make public, so an owner-only object
+  is saved as `private`. A new object usually wears `project-private`. We take two groups with full control and one that
+  reads, all by opaque ID, for that one (an inference from the roles the docs give it), and the read-back checks it. The
+  project's team plus everyone is a mix no header can say, so it's refused. A bucket with uniform access answers any ACL
+  question with a 400. GCS's ACL XML has its own shape; which one an HMAC-signed read gets isn't documented, so
+  `parse_acl` reads both. https://docs.cloud.google.com/storage/docs/access-control/lists,
+  https://docs.cloud.google.com/storage/docs/uniform-bucket-level-access,
+  https://docs.cloud.google.com/storage/docs/xml-api/get-object-acls,
+  https://docs.cloud.google.com/storage/docs/xml-api/reference-headers
+- **Other**: canned only. VersityGW (bucket ACLs only) and Garage (none) answer `501 NotImplemented` (verified on v1.9.0
+  and v2.4.1, curl, 2026-12-27). MinIO lists object ACLs as unsupported; `acl_test.rs` also covers an owner without an
+  ID. https://github.com/versity/versitygw/wiki/Differences-from-AWS-S3,
+  https://garagehq.deuxfleurs.fr/documentation/reference-manual/s3-compatibility/,
+  https://docs.min.io/community/minio-object-store/reference/s3-api-compatibility.html
 
 ## No-overwrite writes
 

@@ -9,18 +9,19 @@ use cmdr_fs::ignore_poison::IgnorePoison as _;
 use percent_encoding::percent_decode_str;
 use tokio::io::AsyncReadExt;
 
+use super::access::Said;
 use super::{BUCKET, GetBodies, Stored, Upload, World};
 
-const NOT_FOUND: &str = "HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n";
+pub(super) const NOT_FOUND: &str = "HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n";
 
-fn ok_xml(body: &str) -> String {
+pub(super) fn ok_xml(body: &str) -> String {
     format!(
         "HTTP/1.1 200 OK\r\ncontent-type: application/xml\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
         body.len()
     )
 }
 
-fn error(status: &str, code: &str) -> String {
+pub(super) fn error(status: &str, code: &str) -> String {
     let body = format!("<Error><Code>{code}</Code><Message>m</Message></Error>");
     format!(
         "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
@@ -37,11 +38,21 @@ fn param(query: &str, name: &str) -> Option<String> {
 }
 
 /// A request header's value, by case-insensitive name.
-fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
+pub(super) fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
     head.lines().skip(1).find_map(|line| {
         let (key, value) = line.split_once(':')?;
         key.trim().eq_ignore_ascii_case(name).then(|| value.trim())
     })
+}
+
+/// What a write whose `If-Match` doesn't name the object at `key` is answered.
+fn refused_by_if_match(world: &World, head: &str, key: &str) -> Option<String> {
+    let wanted = header(head, "if-match")?;
+    match world.objects.get(key) {
+        Some(stored) if stored.etag == wanted => None,
+        Some(_) => Some(error("412 Precondition Failed", "PreconditionFailed")),
+        None => Some(error("404 Not Found", "NoSuchKey")),
+    }
 }
 
 fn meta_lines(head: &str) -> Vec<String> {
@@ -74,6 +85,9 @@ pub(super) async fn answer(
             world.puts += 1;
         }
     }
+    if let Some(refusal) = super::access::refused_write(&world.lock_ignore_poison(), head) {
+        return Some(refusal);
+    }
     let upload_id = param(query, "uploadId");
     let response = match (method.as_str(), key, upload_id) {
         ("PUT", Some(key), Some(id)) if body_len == length => {
@@ -88,6 +102,7 @@ pub(super) async fn answer(
                         len: 6,
                         etag,
                         meta: Vec::new(),
+                        said: Said::default(),
                     },
                 );
                 let ended: Vec<String> = world
@@ -155,6 +170,7 @@ pub(super) async fn answer(
                         len: from.len,
                         etag: etag.clone(),
                         meta,
+                        said: Said::by(head),
                     },
                 );
                 (etag, world.hang_up_after_commit)
@@ -177,6 +193,7 @@ pub(super) async fn answer(
                         len: body_len,
                         etag,
                         meta: meta_lines(head),
+                        said: Said::by(head),
                     },
                 );
             }
@@ -189,10 +206,13 @@ pub(super) async fn answer(
                 if header(head, "if-none-match") == Some("*") && world.objects.contains_key(&key) {
                     return Some(error("412 Precondition Failed", "PreconditionFailed"));
                 }
+                if let Some(refusal) = refused_by_if_match(&world, head, &key) {
+                    return Some(refusal);
+                }
                 let fault = world.fault_puts > 0;
                 if fault {
                     world.fault_puts -= 1;
-                    if !world.fault_puts_after_commit {
+                    if !world.fault_puts_after_commit || world.fault_puts > 0 {
                         return Some(error("500 Internal Server Error", "InternalError"));
                     }
                     world.fault_puts_after_commit = false;
@@ -205,6 +225,7 @@ pub(super) async fn answer(
                         len: body_len,
                         etag: etag.clone(),
                         meta: meta_lines(head),
+                        said: Said::by(head),
                     },
                 );
                 if fault {
@@ -227,6 +248,7 @@ pub(super) async fn answer(
                 Upload {
                     key: key.clone(),
                     meta: meta_lines(head),
+                    said: Said::by(head),
                     parts: BTreeMap::new(),
                 },
             );
@@ -239,6 +261,9 @@ pub(super) async fn answer(
             if world.hang_up_before_completing {
                 return None;
             }
+            if let Some(refusal) = refused_by_if_match(&world, head, &key) {
+                return Some(refusal);
+            }
             let Some(upload) = world.uploads.remove(&id) else {
                 return Some(error("404 Not Found", "NoSuchUpload"));
             };
@@ -249,6 +274,7 @@ pub(super) async fn answer(
                     len: upload.parts.values().sum(),
                     etag: etag.clone(),
                     meta: upload.meta,
+                    said: upload.said,
                 },
             );
             if world.hang_up_after_commit {
@@ -269,19 +295,29 @@ pub(super) async fn answer(
             )),
             None => error("404 Not Found", "NoSuchUpload"),
         },
+        ("HEAD", Some(_), None) if head_is_faulted(world) => {
+            "HTTP/1.1 500 Internal Server Error\r\ncontent-length: 0\r\nconnection: close\r\n\r\n".into()
+        }
         ("HEAD", Some(key), None) => match head_then_maybe_replace(world, &key) {
             Some(stored) => format!(
-                "HTTP/1.1 200 OK\r\n{}etag: {}\r\nlast-modified: Fri, 02 Oct 2026 10:00:00 GMT\r\n{}connection: close\r\n\r\n",
+                "HTTP/1.1 200 OK\r\n{}etag: {}\r\nlast-modified: Fri, 02 Oct 2026 10:00:00 GMT\r\n{}{}connection: close\r\n\r\n",
                 if world.lock_ignore_poison().heads_without_length {
                     String::new()
                 } else {
                     format!("content-length: {}\r\n", stored.len)
                 },
                 stored.etag,
+                stored.said.tag_count(&world.lock_ignore_poison().access),
                 stored.meta.iter().map(|m| format!("{m}\r\n")).collect::<String>()
             ),
             None => NOT_FOUND.into(),
         },
+        ("GET", Some(key), None) if param(query, "acl").is_some() => {
+            super::access::acl_answer(&mut world.lock_ignore_poison(), &key)
+        }
+        ("GET", Some(key), None) if param(query, "tagging").is_some() => {
+            super::access::tags_answer(&mut world.lock_ignore_poison(), &key)
+        }
         ("GET", Some(key), None) => {
             let world = world.lock_ignore_poison();
             match (world.gets, world.objects.get(&key)) {
@@ -350,12 +386,32 @@ fn object_body(gets: GetBodies, len: usize, range: Option<&str>) -> String {
     )
 }
 
+/// Takes one off the HEADs that fault after a write.
+fn head_is_faulted(world: &Mutex<World>) -> bool {
+    let mut world = world.lock_ignore_poison();
+    let writes = world.writes;
+    match &mut world.fault_heads {
+        Some((before, left)) if writes > *before && *left > 0 => {
+            *left -= 1;
+            true
+        }
+        _ => false,
+    }
+}
+
 /// The object at `key` as a HEAD sees it, replacing it afterwards when a cell
 /// asked for that ([`super::FakeS3::replace_after_head`]).
 fn head_then_maybe_replace(world: &Mutex<World>, key: &str) -> Option<Stored> {
     let mut world = world.lock_ignore_poison();
     let seen = world.objects.get(key).cloned()?;
-    if world.replace_after_head.as_deref() == Some(key) {
+    let due = match &mut world.replace_after_head {
+        Some((of, left)) if of == key => {
+            *left -= 1;
+            *left == 0
+        }
+        _ => false,
+    };
+    if due {
         world.replace_after_head = None;
         world.writes += 1;
         let etag = format!("\"r{}\"", world.writes);
@@ -365,6 +421,7 @@ fn head_then_maybe_replace(world: &Mutex<World>, key: &str) -> Option<Stored> {
                 len: seen.len,
                 etag,
                 meta: Vec::new(),
+                said: Said::default(),
             },
         );
     }

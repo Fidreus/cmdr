@@ -257,6 +257,20 @@ impl S3Target {
             .flatten()
     }
 
+    /// The tags of the object at `key`, as stored; none on a server without tags.
+    pub async fn stored_tags(&self, bucket: &str, key: &str) -> Vec<(String, String)> {
+        let client = self.client();
+        let request = ops::get_object_tagging(client.profile(), bucket, key).expect("a key builds");
+        let answer = client
+            .exchange(request, QUERY_BUDGET)
+            .await
+            .unwrap_or_else(|e| panic!("asking for the tags of {key:?}: {}", chain(&e)));
+        match answer.status.is_success() {
+            true => crate::xml::parse_tagging(&answer.text()).expect("a <Tagging>"),
+            false => Vec::new(),
+        }
+    }
+
     /// The `x-amz-meta-mtime` an object carries, as stored.
     pub async fn stored_mtime_header(&self, bucket: &str, key: &str) -> Option<String> {
         self.stored_header(bucket, key, crate::metadata::MTIME_HEADER).await
