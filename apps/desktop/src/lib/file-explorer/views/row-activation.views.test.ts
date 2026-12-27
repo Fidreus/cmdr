@@ -8,6 +8,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FileEntry, SelectPayload } from '../types'
 import { TOUCH_HOLD_MS } from '../drag/touch-hold'
+import { startSelectionDragTracking } from '../drag/drag-drop'
 import { fileEntry, mountFullList } from './test-full-list'
 import { mountBriefList } from './test-brief-list'
 
@@ -29,6 +30,12 @@ vi.mock('#lib/settings/settings-store.js', async () =>
     'advanced.virtualizationBufferColumns': 2,
   }),
 )
+
+// The real one, watched: a spec below reads what a press handed it to drag.
+vi.mock('../drag/drag-drop', async () => {
+  const actual = await vi.importActual<typeof import('../drag/drag-drop')>('../drag/drag-drop')
+  return { ...actual, startSelectionDragTracking: vi.fn(actual.startSelectionDragTracking) }
+})
 
 const entries = [fileEntry({ name: 'alpha', isDirectory: true }), fileEntry({ name: 'beta.txt' })]
 
@@ -52,6 +59,7 @@ interface RowProps {
   onNavigate?: (entry: FileEntry) => void
   onMiddleClick?: (entry: FileEntry) => void
   onSelect?: (args: SelectPayload) => void
+  selectedIndices?: Set<number>
 }
 
 const views = [
@@ -149,5 +157,20 @@ describe.each(views)('$name middle click', ({ mount }) => {
     expect(selected).toEqual([])
     // No autoscroll cursor: the press is ours.
     expect(event.defaultPrevented).toBe(true)
+  })
+})
+
+describe.each(views)('$name press that adds a row to the selection', ({ mount }) => {
+  it('drags the row it added along with the rest', async () => {
+    const selectedIndices = new Set([0])
+    const list = await mount({ selectedIndices, onSelect: ({ index }) => selectedIndices.add(index) })
+    const row = list.rows().find((r) => r.dataset.filename === 'beta.txt')
+    if (!row) throw new Error('no row rendered for beta.txt')
+
+    row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, metaKey: true, ctrlKey: true }))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+
+    const context = vi.mocked(startSelectionDragTracking).mock.lastCall?.[1]
+    expect(context).toMatchObject({ type: 'selection', fileInfos: [{ name: 'alpha' }, { name: 'beta.txt' }] })
   })
 })

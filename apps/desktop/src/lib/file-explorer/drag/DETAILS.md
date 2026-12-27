@@ -585,10 +585,10 @@ The `rightDrag` convention (`platform/conventions.rs`) says whether the right bu
 it, and Cmdr drags nothing out there).
 
 - **Drag start**: where it's `asksOnDrop` (`drag-drop.ts::rightButtonDrags`), a right press on a row arms the same drag
-  tracking a left one does (`full-list-mouse.ts::planRowMouseDown`, `BriefList.svelte::handleRightPress`), but never
-  moves the cursor, selects, or starts a rename on press: the pressed row gets the cursor only once the drag starts, so
-  a right-click with no drag stays the context menu's. Crossing the threshold also arms a one-shot `contextmenu`
-  swallower until the next press, in case the release raises one after OLE's drag loop ends.
+  tracking a left one does (`full-list-mouse.ts::planRowMouseDown`, for both views), but never moves the cursor,
+  selects, or starts a rename on press: the pressed row gets the cursor only once the drag starts, so a right-click with
+  no drag stays the context menu's. Crossing the threshold also arms a one-shot `contextmenu` swallower until the next
+  press, in case the release raises one after OLE's drag loop ends.
 - **The button on drop**: OLE's key state at `Drop` no longer holds the released button, so `drop_target.rs` remembers
   `MK_RBUTTON` from `DragEnter` / `DragOver` and sends `rightButton` on `native-drag-drop`'s drop. That covers drags
   from Explorer and Cmdr's own (`SHDoDragDrop`'s default drop source runs a right-button drag as well; unverified on a

@@ -36,7 +36,11 @@ export type RowMouseDownPlan =
       startClickToRename: boolean
       /** `true` selects on press; `false` defers it to the drag start / cancel callbacks. */
       selectNow: boolean
-      context: DragContext
+      /**
+       * What the drag carries, read when asked. ❗ With `selectNow`, ask AFTER selecting: a Cmd or
+       * Shift press changes the selection, and the drag carries the new one.
+       */
+      context: () => DragContext
     }
 
 export interface RowMouseDownInput {
@@ -107,7 +111,7 @@ export function planRowMouseDown(input: RowMouseDownInput): RowMouseDownPlan {
       kind: 'drag',
       startClickToRename,
       selectNow: false,
-      context: {
+      context: () => ({
         type: 'single',
         path: entry.path,
         iconId: entry.iconId,
@@ -115,14 +119,26 @@ export function planRowMouseDown(input: RowMouseDownInput): RowMouseDownPlan {
         sourceVolumeId: volumeId,
         sourcePath: currentPath,
         fileInfo,
-      },
+      }),
     }
   }
+
+  return {
+    kind: 'drag',
+    startClickToRename,
+    selectNow: !rightPress,
+    context: () => selectionContext(input, entry),
+  }
+}
+
+/** The drag of the whole selection, as it stands now. */
+function selectionContext(input: RowMouseDownInput, pressed: FileEntry): DragContext {
+  const { selectedIndices, getEntryAt, volumeId, currentPath } = input
 
   // Find the first selected file's icon for the drag preview.
   const first = lowestIndex(selectedIndices)
   const firstSelectedEntry = first === null ? undefined : getEntryAt(first)
-  const iconId = firstSelectedEntry?.iconId ?? entry.iconId
+  const iconId = firstSelectedEntry?.iconId ?? pressed.iconId
   const fileInfos = collectFileInfos(selectedIndices, getEntryAt)
 
   // Search-results / static-entries panes have no backend listing to resolve
@@ -133,26 +149,16 @@ export function planRowMouseDown(input: RowMouseDownInput): RowMouseDownPlan {
       const selectedEntry = getEntryAt(selectedIndex)
       if (selectedEntry) paths.push(selectedEntry.path)
     }
-    return {
-      kind: 'drag',
-      startClickToRename,
-      selectNow: !rightPress,
-      context: { type: 'paths', paths, sourceVolumeId: volumeId, sourcePath: currentPath, iconId, fileInfos },
-    }
+    return { type: 'paths', paths, sourceVolumeId: volumeId, sourcePath: currentPath, iconId, fileInfos }
   }
 
   return {
-    kind: 'drag',
-    startClickToRename,
-    selectNow: !rightPress,
-    context: {
-      type: 'selection',
-      pane: input.pressedPane,
-      includeHidden: input.includeHidden,
-      sourceVolumeId: volumeId,
-      sourcePath: currentPath,
-      iconId,
-      fileInfos,
-    },
+    type: 'selection',
+    pane: input.pressedPane,
+    includeHidden: input.includeHidden,
+    sourceVolumeId: volumeId,
+    sourcePath: currentPath,
+    iconId,
+    fileInfos,
   }
 }

@@ -45,8 +45,8 @@ const PANE: PressedPane = {
   getLastSequence: () => 7,
 }
 
-function plan(overrides: Partial<RowMouseDownInput> = {}) {
-  return planRowMouseDown({
+function input(overrides: Partial<RowMouseDownInput> = {}): RowMouseDownInput {
+  return {
     event: mouseDown(),
     index: 1,
     cursorIndex: 1,
@@ -60,7 +60,13 @@ function plan(overrides: Partial<RowMouseDownInput> = {}) {
     isRenaming: false,
     canStartRename: true,
     ...overrides,
-  })
+  }
+}
+
+function plan(overrides: Partial<RowMouseDownInput> = {}) {
+  const planned = planRowMouseDown(input(overrides))
+  // Read at once: these presses change no selection.
+  return planned.kind === 'drag' ? { ...planned, context: planned.context() } : planned
 }
 
 describe('rows we do not own', () => {
@@ -199,6 +205,24 @@ describe('with a selection', () => {
           { name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' },
         ],
       },
+    })
+  })
+})
+
+// A Cmd or Shift press changes the selection before the drag starts, so the payload is read after it.
+describe('a press that changes the selection', () => {
+  it('drags search results as they stand selected after the press', () => {
+    const selectedIndices = new Set([1])
+    const planned = planRowMouseDown(
+      input({ event: mouseDown({ metaKey: true }), index: 2, selectedIndices, usingStaticEntries: true }),
+    )
+    if (planned.kind !== 'drag') throw new Error('expected a drag')
+
+    selectedIndices.add(2)
+
+    expect(planned.context()).toMatchObject({
+      paths: ['/dir/a.txt', '/dir/b.txt'],
+      fileInfos: [{ name: 'a.txt' }, { name: 'b.txt' }],
     })
   })
 })

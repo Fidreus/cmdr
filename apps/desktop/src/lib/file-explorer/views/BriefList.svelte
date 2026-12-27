@@ -557,7 +557,7 @@
         if (event.button === 2) {
             // A right press only arms a drag: the row it carries gets the cursor once the drag
             // starts, and a right-click without one stays the context menu's.
-            startSelectionDragTracking(event, plan.context, { onDragStart: selectRow, onDragInitiate })
+            startSelectionDragTracking(event, plan.context(), { onDragStart: selectRow, onDragInitiate })
             return
         }
 
@@ -568,11 +568,11 @@
             // Shift+click ranges, Cmd+click toggles; the drag then carries the whole
             // selection, whichever row was pressed.
             selectRow()
-            startSelectionDragTracking(event, plan.context, { onDragInitiate })
+            startSelectionDragTracking(event, plan.context(), { onDragInitiate })
             return
         }
         // No selection: defer selection until the drag threshold decides between a drag and a click.
-        startSelectionDragTracking(event, plan.context, {
+        startSelectionDragTracking(event, plan.context(), {
             onDragStart: selectRow,
             onDragCancel: selectRow,
             onDragInitiate,
