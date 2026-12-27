@@ -3516,9 +3516,9 @@
   "@settings.summary.smbNetworkShares": {
     "sourceHash": "47e037d"
   },
-  "settings.summary.servers": "SSH-värdnycklarna du har litat på.",
+  "settings.summary.servers": "Redigering av filer från servrar, telefoner och zip-filer, samt SSH-värdnycklarna du har litat på.",
   "@settings.summary.servers": {
-    "sourceHash": "3335380"
+    "sourceHash": "e7aa570"
   },
   "settings.summary.adb": "Bläddra i en Android-telefon som har USB-felsökning aktiverad.",
   "@settings.summary.adb": {

@@ -399,6 +399,10 @@
   "@operationLog.summary.edit": {
     "sourceHash": "977d4a3"
   },
+  "operationLog.summary.editNamed": "{fileName} bearbeitet",
+  "@operationLog.summary.editNamed": {
+    "sourceHash": "b59b3ce"
+  },
   "operationLog.summary.archiveEdit": "Archiv bearbeitet",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"

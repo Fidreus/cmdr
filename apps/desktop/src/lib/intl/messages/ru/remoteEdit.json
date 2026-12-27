@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Cmdr снова пробует связаться с сервером «{server}». Ваши изменения выгрузятся, как только сервер ответит.} other {Cmdr снова пробует связаться с сервером. Ваши изменения выгрузятся, как только сервер ответит.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {Получение файла {fileName} (источник: «{server}»)…} other {Получение файла {fileName}…}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -756,6 +760,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "Cmdr снова пробует получить доступ к архиву «{server}». Ваши изменения попадут в архив, как только это получится.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "Размер файла {fileName}: {size}, а Cmdr открывает файлы из zip-архивов размером до {limit}. Скопируйте его на компьютер, чтобы работать с ним там.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -784,7 +792,7 @@
   "@remoteEdit.zip.notify.manualTitle": {
     "sourceHash": "df21f2e"
   },
-  "remoteEdit.zip.notify.manualBody": "Вы сохраняете быстрее, чем Cmdr успевает обновлять zip-архив, поэтому он перестал делать это автоматически.",
+  "remoteEdit.zip.notify.manualBody": "Вы сохраняете быстрее, чем Cmdr успевает обновлять zip-архив, поэтому Cmdr перестал делать это автоматически.",
   "@remoteEdit.zip.notify.manualBody": {
     "sourceHash": "8636c1c"
   },
@@ -987,6 +995,10 @@
   "remoteEdit.device.toast.putBackDone": "Оригинал файла {fileName} восстановлен на устройстве.",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {Cmdr снова пробует связаться с устройством «{server}». Ваши изменения скопируются, как только устройство ответит.} other {Cmdr снова пробует связаться с устройством. Ваши изменения скопируются, как только устройство ответит.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "Размер файла {fileName}: {size}, а Cmdr открывает файлы с телефонов и камер размером до {limit}. Скопируйте его на компьютер, чтобы работать с ним там.",
   "@remoteEdit.device.notOpened.tooLarge": {

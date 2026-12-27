@@ -28,6 +28,22 @@
     "sourceHash": "7dd9907",
     "sameAsSourceJustification": "Only the two filename placeholders and the arrow, which the description says to keep; no words to translate."
   },
+  "compare.version.mine": "你的版本：{fileName}",
+  "@compare.version.mine": {
+    "sourceHash": "07e0297"
+  },
+  "compare.version.server": "服务器上的版本：{fileName}",
+  "@compare.version.server": {
+    "sourceHash": "72a37c3"
+  },
+  "compare.version.device": "设备上的版本：{fileName}",
+  "@compare.version.device": {
+    "sourceHash": "c8f5760"
+  },
+  "compare.version.zip": "zip 里的版本：{fileName}",
+  "@compare.version.zip": {
+    "sourceHash": "e22b231"
+  },
   "compare.window.heading": "按内容比较",
   "@compare.window.heading": {
     "sourceHash": "91f9b27"

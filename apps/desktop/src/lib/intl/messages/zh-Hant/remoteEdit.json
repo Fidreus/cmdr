@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {正在重新嘗試連上「{server}」。一有回應，你的改動就會上傳。} other {正在重新嘗試連上伺服器。一有回應，你的改動就會上傳。}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {正在從「{server}」取得「{fileName}」⋯} other {正在取得「{fileName}」⋯}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -755,6 +759,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "正在重新嘗試連上「{server}」。Cmdr 一連上，就會把你的改動放進去。",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "「{fileName}」的大小是 {size}，而 Cmdr 開啟 zip 裡的檔案時，上限是 {limit}。請把它複製到你的電腦上再處理。",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -986,6 +994,10 @@
   "remoteEdit.device.toast.putBackDone": "裝置上的「{fileName}」已經換回原本的版本。",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {正在重新嘗試連上「{server}」。一有回應，你的改動就會複製過去。} other {正在重新嘗試連上裝置。一有回應，你的改動就會複製過去。}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "「{fileName}」的大小是 {size}，而 Cmdr 開啟手機和相機上的檔案時，上限是 {limit}。請把它複製到你的電腦上再處理。",
   "@remoteEdit.device.notOpened.tooLarge": {

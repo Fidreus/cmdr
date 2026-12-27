@@ -395,6 +395,10 @@
   "@operationLog.summary.edit": {
     "sourceHash": "977d4a3"
   },
+  "operationLog.summary.editNamed": "已编辑“{fileName}”",
+  "@operationLog.summary.editNamed": {
+    "sourceHash": "b59b3ce"
+  },
   "operationLog.summary.archiveEdit": "已编辑压缩文件",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"

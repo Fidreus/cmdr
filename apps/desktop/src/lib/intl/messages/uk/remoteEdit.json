@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Cmdr знову намагається звʼязатися із сервером «{server}». Ваші зміни буде закачано, щойно сервер відповість.} other {Cmdr знову намагається звʼязатися із сервером. Ваші зміни буде закачано, щойно сервер відповість.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {Отримання файлу {fileName} («{server}»)…} other {Отримання файлу {fileName}…}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -756,6 +760,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "Cmdr знову намагається дістатися zip-архіву «{server}». Ваші зміни потраплять в архів, щойно це вдасться.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "Розмір файлу {fileName} — {size}, а Cmdr відкриває файли із zip-архівів розміром до {limit}. Скопіюйте його на свій компʼютер, щоб працювати з ним там.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -987,6 +995,10 @@
   "remoteEdit.device.toast.putBackDone": "Оригінал файлу {fileName} знову на пристрої.",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {Cmdr знову намагається звʼязатися з пристроєм «{server}». Ваші зміни буде скопійовано, щойно пристрій відповість.} other {Cmdr знову намагається звʼязатися з пристроєм. Ваші зміни буде скопійовано, щойно пристрій відповість.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "Розмір файлу {fileName} — {size}, а Cmdr відкриває файли з телефонів і камер розміром до {limit}. Скопіюйте його на свій компʼютер, щоб працювати з ним там.",
   "@remoteEdit.device.notOpened.tooLarge": {

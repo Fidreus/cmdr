@@ -3504,9 +3504,9 @@
   "@settings.summary.smbNetworkShares": {
     "sourceHash": "47e037d"
   },
-  "settings.summary.servers": "Ключі хостів SSH, яким ви довіряєте.",
+  "settings.summary.servers": "Редагування файлів із серверів, телефонів і zip-архівів, а також ключі хостів SSH, яким ви довіряєте.",
   "@settings.summary.servers": {
-    "sourceHash": "3335380"
+    "sourceHash": "e7aa570"
   },
   "settings.summary.adb": "Перегляд файлів на телефоні Android, де ввімкнено «Налагодження USB».",
   "@settings.summary.adb": {

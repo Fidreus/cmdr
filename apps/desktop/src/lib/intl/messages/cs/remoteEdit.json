@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Cmdr se znovu pokouší spojit se serverem „{server}“. Vaše úpravy se nahrají, jakmile server odpoví.} other {Cmdr se znovu pokouší spojit se serverem. Vaše úpravy se nahrají, jakmile server odpoví.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {Načítá se soubor {fileName} z umístění „{server}“…} other {Načítá se soubor {fileName}…}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -756,6 +760,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "Cmdr se znovu pokouší dostat k zipu „{server}“. Vaše úpravy se do něj uloží, jakmile to půjde.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "Soubor {fileName} má {size} a Cmdr otevírá soubory ze zipů jen do velikosti {limit}. Zkopírujte ho do počítače a pracujte s ním tam.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -987,6 +995,10 @@
   "remoteEdit.device.toast.putBackDone": "Původní verze souboru {fileName} je zpátky na zařízení.",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {Cmdr se znovu pokouší spojit se zařízením „{server}“. Vaše úpravy se zkopírují, jakmile zařízení odpoví.} other {Cmdr se znovu pokouší spojit se zařízením. Vaše úpravy se zkopírují, jakmile zařízení odpoví.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "Soubor {fileName} má {size} a Cmdr otevírá soubory z telefonů a fotoaparátů jen do velikosti {limit}. Zkopírujte ho do počítače a pracujte s ním tam.",
   "@remoteEdit.device.notOpened.tooLarge": {

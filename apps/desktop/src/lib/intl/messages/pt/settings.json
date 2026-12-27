@@ -3509,9 +3509,9 @@
   "@settings.summary.smbNetworkShares": {
     "sourceHash": "47e037d"
   },
-  "settings.summary.servers": "As chaves de host SSH em que você confiou.",
+  "settings.summary.servers": "Edição de arquivos de servidores, celulares e zips, e as chaves de host SSH em que você confiou.",
   "@settings.summary.servers": {
-    "sourceHash": "3335380"
+    "sourceHash": "e7aa570"
   },
   "settings.summary.adb": "Navegue por um celular Android com a depuração USB ativada.",
   "@settings.summary.adb": {

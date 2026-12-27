@@ -28,6 +28,22 @@
     "sourceHash": "7dd9907",
     "sameAsSourceJustification": "Only the two filename placeholders and the two-way arrow, which the description says to keep; no words to translate."
   },
+  "compare.version.mine": "Votre version : {fileName}",
+  "@compare.version.mine": {
+    "sourceHash": "07e0297"
+  },
+  "compare.version.server": "Sur le serveur : {fileName}",
+  "@compare.version.server": {
+    "sourceHash": "72a37c3"
+  },
+  "compare.version.device": "Sur l’appareil : {fileName}",
+  "@compare.version.device": {
+    "sourceHash": "c8f5760"
+  },
+  "compare.version.zip": "Dans le zip : {fileName}",
+  "@compare.version.zip": {
+    "sourceHash": "e22b231"
+  },
   "compare.window.heading": "Comparer par contenu",
   "@compare.window.heading": {
     "sourceHash": "91f9b27"

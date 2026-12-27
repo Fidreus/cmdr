@@ -3505,9 +3505,9 @@
   "@settings.summary.smbNetworkShares": {
     "sourceHash": "47e037d"
   },
-  "settings.summary.servers": "你已信任的 SSH 主機金鑰。",
+  "settings.summary.servers": "編輯伺服器、手機和 zip 裡的檔案，以及你已信任的 SSH 主機金鑰。",
   "@settings.summary.servers": {
-    "sourceHash": "3335380"
+    "sourceHash": "e7aa570"
   },
   "settings.summary.adb": "瀏覽已開啟「USB 偵錯」的 Android 手機。",
   "@settings.summary.adb": {

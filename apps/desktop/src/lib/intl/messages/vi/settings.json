@@ -3507,9 +3507,9 @@
   "@settings.summary.smbNetworkShares": {
     "sourceHash": "47e037d"
   },
-  "settings.summary.servers": "Các khóa máy chủ SSH mà bạn đã tin cậy.",
+  "settings.summary.servers": "Chỉnh sửa tệp trên máy chủ, trên điện thoại và trong tệp zip, cùng các khóa máy chủ SSH mà bạn đã tin cậy.",
   "@settings.summary.servers": {
-    "sourceHash": "3335380"
+    "sourceHash": "e7aa570"
   },
   "settings.summary.adb": "Duyệt điện thoại Android đang bật gỡ lỗi qua USB.",
   "@settings.summary.adb": {

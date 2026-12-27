@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Intentando conectar de nuevo con “{server}”. Tus cambios se subirán en cuanto responda.} other {Intentando conectar de nuevo con el servidor. Tus cambios se subirán en cuanto responda.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {Obteniendo {fileName} de “{server}”…} other {Obteniendo {fileName}…}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -756,6 +760,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "Intentando acceder de nuevo a “{server}”. Tus cambios se guardarán en el zip en cuanto Cmdr lo consiga.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "{fileName} ocupa {size}, y Cmdr abre archivos de zips de hasta {limit}. Copia el archivo a tu ordenador para trabajar allí con él.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -987,6 +995,10 @@
   "remoteEdit.device.toast.putBackDone": "El original de {fileName} vuelve a estar en el dispositivo.",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {Intentando conectar de nuevo con “{server}”. Tus cambios se copiarán en cuanto responda.} other {Intentando conectar de nuevo con el dispositivo. Tus cambios se copiarán en cuanto responda.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "{fileName} ocupa {size}, y Cmdr abre archivos de teléfonos y cámaras de hasta {limit}. Copia el archivo a tu ordenador para trabajar allí con él.",
   "@remoteEdit.device.notOpened.tooLarge": {

@@ -28,6 +28,22 @@
     "sourceHash": "7dd9907",
     "sameAsSourceJustification": "Bara platshållare och en pil; inget ord att översätta."
   },
+  "compare.version.mine": "Din version: {fileName}",
+  "@compare.version.mine": {
+    "sourceHash": "07e0297"
+  },
+  "compare.version.server": "På servern: {fileName}",
+  "@compare.version.server": {
+    "sourceHash": "72a37c3"
+  },
+  "compare.version.device": "På enheten: {fileName}",
+  "@compare.version.device": {
+    "sourceHash": "c8f5760"
+  },
+  "compare.version.zip": "I zip-filen: {fileName}",
+  "@compare.version.zip": {
+    "sourceHash": "e22b231"
+  },
   "compare.window.heading": "Jämför innehåll",
   "@compare.window.heading": {
     "sourceHash": "91f9b27"

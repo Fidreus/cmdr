@@ -3507,9 +3507,9 @@
   "@settings.summary.smbNetworkShares": {
     "sourceHash": "47e037d"
   },
-  "settings.summary.servers": "Klíče hostitelů SSH, kterým důvěřujete.",
+  "settings.summary.servers": "Úpravy souborů ze serverů, telefonů a zipů a také klíče hostitelů SSH, kterým důvěřujete.",
   "@settings.summary.servers": {
-    "sourceHash": "3335380"
+    "sourceHash": "e7aa570"
   },
   "settings.summary.adb": "Procházení telefonu s Androidem, který má zapnuté ladění přes USB.",
   "@settings.summary.adb": {

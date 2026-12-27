@@ -3509,9 +3509,9 @@
   "@settings.summary.smbNetworkShares": {
     "sourceHash": "47e037d"
   },
-  "settings.summary.servers": "A megbízhatónak tekintett SSH-szerverkulcsok.",
+  "settings.summary.servers": "Szerverekről, telefonokról és zipekből származó fájlok szerkesztése, valamint a megbízhatónak tekintett SSH-szerverkulcsok.",
   "@settings.summary.servers": {
-    "sourceHash": "3335380"
+    "sourceHash": "e7aa570"
   },
   "settings.summary.adb": "Böngéssz egy olyan Android-telefont, amelyen be van kapcsolva az USB-hibakeresés.",
   "@settings.summary.adb": {

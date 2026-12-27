@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Nouvelle tentative de connexion à « {server} ». Vos modifications seront envoyées dès qu’une réponse arrivera.} other {Nouvelle tentative de connexion au serveur. Vos modifications seront envoyées dès qu’une réponse arrivera.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {Cmdr récupère {fileName} depuis « {server} »…} other {Cmdr récupère {fileName}…}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -755,6 +759,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "Nouvelle tentative d’accès à « {server} ». Vos modifications entreront dans le zip dès que Cmdr pourra y accéder.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "{fileName} fait {size}, et Cmdr ouvre les fichiers depuis des zips jusqu’à {limit}. Copiez ce fichier sur votre ordinateur pour y travailler.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -986,6 +994,10 @@
   "remoteEdit.device.toast.putBackDone": "L’original {fileName} est de nouveau sur l’appareil.",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {Nouvelle tentative de connexion à « {server} ». Vos modifications seront copiées dès qu’une réponse arrivera.} other {Nouvelle tentative de connexion à l’appareil. Vos modifications seront copiées dès qu’une réponse arrivera.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "{fileName} fait {size}, et Cmdr ouvre les fichiers depuis des téléphones et des appareils photo jusqu’à {limit}. Copiez ce fichier sur votre ordinateur pour y travailler.",
   "@remoteEdit.device.notOpened.tooLarge": {

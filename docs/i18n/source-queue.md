@@ -49,6 +49,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   `operationLog.dialog.checkedCount` and `operationLog.tree.backfillProgress` are empty (de, hu, ru, es, nl, vi, zh,
   zh-Hant); `fileExplorer.functionKeyBar.hiddenToast` and `whatsNew.optOutToast` miss a space after a period (de, ru);
   `errors.write.trashRefused.suggestion.trashNotWritableWithKey` still says "the Mac's main drive" (hu).
+- Remote edits (#2577): the `placeholders` of `operationLog.summary.editNamed` say nothing about `{fileName}`, and
+  `compare.version.*` have no screenshot, so nobody can judge the width of the two headers. (all)
 - `operationLog.tree.backfillProgress`: "Read" reads as a verb or a participle, and `count` is the total, so a
   participle can't agree with the done count. "{doneText} of {totalText} items read", driven by the done count? (es, sv)
 - `errors.listing.nfsMountRefused.*`: no `windows` branch ("this PC"), unlike `servers.refusal.exportRefused`. The

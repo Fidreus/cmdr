@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Cmdr versucht es noch einmal bei „{server}“. Deine Änderungen werden hochgeladen, sobald eine Antwort kommt.} other {Cmdr versucht es noch einmal beim Server. Deine Änderungen werden hochgeladen, sobald eine Antwort kommt.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {{fileName} wird von „{server}“ geholt …} other {{fileName} wird geholt …}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -756,6 +760,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "Cmdr versucht noch einmal, „{server}“ zu erreichen. Deine Änderungen kommen ins Zip, sobald das klappt.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "{fileName} ist {size} groß, und Cmdr öffnet Dateien aus Zips nur bis {limit}. Kopiere die Datei auf deinen Computer, um dort daran zu arbeiten.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -987,6 +995,10 @@
   "remoteEdit.device.toast.putBackDone": "Das Original von {fileName} ist wieder auf dem Gerät.",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {Cmdr versucht es noch einmal bei „{server}“. Deine Änderungen werden kopiert, sobald eine Antwort kommt.} other {Cmdr versucht es noch einmal beim Gerät. Deine Änderungen werden kopiert, sobald eine Antwort kommt.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "{fileName} ist {size} groß, und Cmdr öffnet Dateien von Telefonen und Kameras nur bis {limit}. Kopiere die Datei auf deinen Computer, um dort daran zu arbeiten.",
   "@remoteEdit.device.notOpened.tooLarge": {

@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {Đang thử kết nối lại tới “{server}”. Thay đổi của bạn sẽ được tải lên ngay khi có phản hồi.} other {Đang thử kết nối lại tới máy chủ. Thay đổi của bạn sẽ được tải lên ngay khi có phản hồi.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {Đang lấy {fileName} từ “{server}”…} other {Đang lấy {fileName}…}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -756,6 +760,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "Đang thử truy cập lại “{server}”. Thay đổi của bạn sẽ được đưa vào tệp zip ngay khi Cmdr truy cập được.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "{fileName} có kích cỡ {size}, còn Cmdr mở tệp từ tệp zip tối đa {limit}. Hãy sao chép tệp về máy tính của bạn để làm việc ở đó.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -987,6 +995,10 @@
   "remoteEdit.device.toast.putBackDone": "Bản gốc của {fileName} đã trở lại trên thiết bị.",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {Đang thử truy cập lại “{server}”. Thay đổi của bạn sẽ được sao chép ngay khi có phản hồi.} other {Đang thử truy cập lại thiết bị. Thay đổi của bạn sẽ được sao chép ngay khi có phản hồi.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "{fileName} có kích cỡ {size}, còn Cmdr mở tệp từ điện thoại và máy ảnh tối đa {limit}. Hãy sao chép tệp về máy tính của bạn để làm việc ở đó.",
   "@remoteEdit.device.notOpened.tooLarge": {

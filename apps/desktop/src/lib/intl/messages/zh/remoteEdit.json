@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {正在重新尝试连接“{server}”。一有响应，你的更改就会上传。} other {正在重新尝试连接服务器。一有响应，你的更改就会上传。}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {正在从“{server}”获取“{fileName}”…} other {正在获取“{fileName}”…}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -755,6 +759,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "正在重新尝试访问“{server}”。Cmdr 一恢复访问，就会把你的更改放进去。",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "“{fileName}”的大小是 {size}，而 Cmdr 最大只能打开 zip 里 {limit} 的文件。请把它拷贝到你的电脑上再处理。",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -986,6 +994,10 @@
   "remoteEdit.device.toast.putBackDone": "设备上的“{fileName}”已恢复为原来的版本。",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {正在重新尝试连接“{server}”。一有响应，你的更改就会拷贝过去。} other {正在重新尝试连接设备。一有响应，你的更改就会拷贝过去。}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "“{fileName}”的大小是 {size}，而 Cmdr 最大只能打开手机和相机上 {limit} 的文件。请把它拷贝到你的电脑上再处理。",
   "@remoteEdit.device.notOpened.tooLarge": {

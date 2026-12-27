@@ -397,6 +397,10 @@
   "@operationLog.summary.edit": {
     "sourceHash": "977d4a3"
   },
+  "operationLog.summary.editNamed": "Redigerade {fileName}",
+  "@operationLog.summary.editNamed": {
+    "sourceHash": "b59b3ce"
+  },
   "operationLog.summary.archiveEdit": "Redigerade ett arkiv",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"

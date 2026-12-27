@@ -28,6 +28,22 @@
     "sourceHash": "7dd9907",
     "sameAsSourceJustification": "Placeholders and the ↔ arrow only; no words to translate."
   },
+  "compare.version.mine": "Tu versión: {fileName}",
+  "@compare.version.mine": {
+    "sourceHash": "07e0297"
+  },
+  "compare.version.server": "En el servidor: {fileName}",
+  "@compare.version.server": {
+    "sourceHash": "72a37c3"
+  },
+  "compare.version.device": "En el dispositivo: {fileName}",
+  "@compare.version.device": {
+    "sourceHash": "c8f5760"
+  },
+  "compare.version.zip": "En el zip: {fileName}",
+  "@compare.version.zip": {
+    "sourceHash": "e22b231"
+  },
   "compare.window.heading": "Comparar por contenido",
   "@compare.window.heading": {
     "sourceHash": "91f9b27"

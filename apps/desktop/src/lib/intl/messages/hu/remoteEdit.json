@@ -423,6 +423,10 @@
   "@remoteEdit.toast.putBackDone": {
     "sourceHash": "c2502b3"
   },
+  "remoteEdit.toast.askingAgain": "{hasServer, select, yes {A Cmdr újra megpróbálja elérni ezt: „{server}”. A módosításod feltöltődik, amint válasz érkezik.} other {A Cmdr újra megpróbálja elérni a szervert. A módosításod feltöltődik, amint válasz érkezik.}}",
+  "@remoteEdit.toast.askingAgain": {
+    "sourceHash": "7bf3d14"
+  },
   "remoteEdit.toast.opening": "{hasServer, select, yes {„{fileName}” lekérése innen: „{server}”…} other {„{fileName}” lekérése…}}",
   "@remoteEdit.toast.opening": {
     "sourceHash": "9792b1b"
@@ -755,6 +759,10 @@
   "@remoteEdit.zip.toast.putBackDone": {
     "sourceHash": "565d5e9"
   },
+  "remoteEdit.zip.toast.askingAgain": "A Cmdr újra megpróbálja elérni ezt: „{server}”. A módosításod bekerül a zipbe, amint ez sikerül.",
+  "@remoteEdit.zip.toast.askingAgain": {
+    "sourceHash": "0757fd4"
+  },
   "remoteEdit.zip.notOpened.tooLarge": "„{fileName}” mérete {size}, a Cmdr pedig zipekből legfeljebb {limit} méretű fájlokat nyit meg. Másold a számítógépedre, és dolgozz vele ott.",
   "@remoteEdit.zip.notOpened.tooLarge": {
     "sourceHash": "f3241c5"
@@ -986,6 +994,10 @@
   "remoteEdit.device.toast.putBackDone": "Az eredeti újra az eszközön van: „{fileName}”.",
   "@remoteEdit.device.toast.putBackDone": {
     "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.toast.askingAgain": "{hasServer, select, yes {A Cmdr újra megpróbálja elérni ezt: „{server}”. A módosításod átkerül az eszközre, amint válasz érkezik.} other {A Cmdr újra megpróbálja elérni az eszközt. A módosításod átkerül az eszközre, amint válasz érkezik.}}",
+  "@remoteEdit.device.toast.askingAgain": {
+    "sourceHash": "b457324"
   },
   "remoteEdit.device.notOpened.tooLarge": "„{fileName}” mérete {size}, a Cmdr pedig telefonokról és kamerákról legfeljebb {limit} méretű fájlokat nyit meg. Másold a számítógépedre, és dolgozz vele ott.",
   "@remoteEdit.device.notOpened.tooLarge": {

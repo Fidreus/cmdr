@@ -396,6 +396,10 @@
   "@operationLog.summary.edit": {
     "sourceHash": "977d4a3"
   },
+  "operationLog.summary.editNamed": "Файл {fileName} отредактирован",
+  "@operationLog.summary.editNamed": {
+    "sourceHash": "b59b3ce"
+  },
   "operationLog.summary.archiveEdit": "Изменен архив",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"

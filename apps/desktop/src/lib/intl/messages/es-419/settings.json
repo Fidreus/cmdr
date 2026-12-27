@@ -435,9 +435,9 @@
   "@settings.summary.listing": {
     "sourceHash": "f632baf"
   },
-  "settings.summary.servers": "Las claves de host SSH en las que confiaste.",
+  "settings.summary.servers": "Edición de archivos de servidores, teléfonos y zips, y las claves de host SSH en las que confiaste.",
   "@settings.summary.servers": {
-    "sourceHash": "fa43caa"
+    "sourceHash": "d67bcf5"
   },
   "settings.summary.imageIndexing": "{platform, select, macos {Busca el texto dentro de tus imágenes. Se ejecuta en tu Mac y nada sale de ahí.} windows {Busca el texto dentro de tus imágenes. Se ejecuta en tu PC y nada sale de ahí.} other {Busca el texto dentro de tus imágenes. Se ejecuta en tu computadora y nada sale de ahí.}}",
   "@settings.summary.imageIndexing": {

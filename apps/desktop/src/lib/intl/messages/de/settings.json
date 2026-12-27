@@ -3516,9 +3516,9 @@
   "@settings.summary.smbNetworkShares": {
     "sourceHash": "47e037d"
   },
-  "settings.summary.servers": "Die SSH-Hostschlüssel, denen du vertraust.",
+  "settings.summary.servers": "Dateien von Servern, von Telefonen und aus Zips bearbeiten, dazu die SSH-Hostschlüssel, denen du vertraust.",
   "@settings.summary.servers": {
-    "sourceHash": "3335380"
+    "sourceHash": "e7aa570"
   },
   "settings.summary.adb": "Ein Android-Telefon durchsehen, auf dem USB-Debugging eingeschaltet ist.",
   "@settings.summary.adb": {

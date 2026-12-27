@@ -397,6 +397,10 @@
   "@operationLog.summary.edit": {
     "sourceHash": "977d4a3"
   },
+  "operationLog.summary.editNamed": "Editou {fileName}",
+  "@operationLog.summary.editNamed": {
+    "sourceHash": "b59b3ce"
+  },
   "operationLog.summary.archiveEdit": "Editou um arquivo compactado",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
