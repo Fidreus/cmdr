@@ -50,6 +50,7 @@ import { settingsFileFixtures } from './settings-file'
 import { sourcesGoneFixtures } from './sources-gone'
 import { conflictFixtures, putBackFixtures, stopEditFixtures } from './remote-edit'
 import { lockedSourcesFixtures } from './locked-sources'
+import { undatedOriginalsFixtures } from './undated-originals'
 import { unopenableArchiveFixtures } from './unopenable-archive'
 import {
   bulkRenameFixtures,
@@ -105,6 +106,7 @@ export const fixtureRecords = {
   'sources-gone': sourcesGoneFixtures,
   'suggested-ops': suggestedOpsFixtures,
   'locked-sources': lockedSourcesFixtures,
+  'undated-originals': undatedOriginalsFixtures,
   'unopenable-archive': unopenableArchiveFixtures,
   'transfer-confirmation': transferFixtures,
   'transfer-error': transferErrorFixtures,

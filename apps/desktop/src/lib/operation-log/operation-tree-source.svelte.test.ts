@@ -68,6 +68,7 @@ function op(opId: string): OperationRow {
     itemCount: 2,
     itemsDone: 2,
     itemsSkipped: null,
+    originalsKept: 0,
     bytesTotal: 0,
     searchCoverage: 'full',
     searchCoverageReason: null,
