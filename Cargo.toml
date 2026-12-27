@@ -35,6 +35,7 @@ members = [
   "crates/cmdr-platform-cfg",
   "crates/cmdr-presets",
   "crates/cmdr-recents",
+  "crates/cmdr-remote-edit",
   "crates/cmdr-restic",
   "crates/cmdr-s3",
   "crates/cmdr-search",

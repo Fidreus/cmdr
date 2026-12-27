@@ -1,0 +1,11 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc a0972951b4d714e131eb140cb68e3835a366f3c3adc4b8a57249f1594cab5366 # shrinks to auto = false, reads_first = true, ops = [PutBack, Stop(UploadFirst)]
+cc 0ca63863ec446319b0b2b72c2fb26b6b48457d5f177537811c241dc38c922f8c # shrinks to auto = false, reads_first = false, ops = [Wait(100), PutBack, Save(1)]
+cc cfa4b13b1a76412130996457af5cc182ceae3a7ff2f91d04b159d991c0bb3a38 # shrinks to auto = false, reads_first = false, ops = [UploadNow, SaveAndNotice(1), PutBack, Save(1), Save(0), Save(0), Save(0), Save(0), Save(0), Save(0), Save(0), SaveAndNotice(2), Stop(TrashEdit), Save(1)]
+cc 06de785fb20d7467df274e69cfd91687d8c03fdf30005b8c29348ece8b92c75c # shrinks to auto = true, reads_first = false, ops = [SaveAndNotice(4), Stop(TrashEdit), Finish { n: Index(0), luck: Refused }, Stop(UploadFirst)]
+cc bab86952377c4134ca374edbc9cc2918762d321d89098e70dd6d9225af60f919 # shrinks to auto = false, reads_first = false, ops = [Save(0), Finish { n: Index(0), luck: Good }, Quit(UploadAndQuit), Save(4), Finish { n: Index(6148914691236517206), luck: Good }, Stop(UploadFirst), Wait(100), Wait(100)]

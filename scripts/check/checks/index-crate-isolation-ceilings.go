@@ -738,13 +738,19 @@ var surfaceGuardedCrates = []struct {
 		// write runs unasked only when it can be undone, so its host asks this before
 		// anything starts. `journal_open` answers it too late, and `writer` stays `Some`
 		// with recording switched off, so neither can stand in for it.
+		//
+		// Raised on 2026-12-26 by two handle methods and three `writer` items for editing a server's
+		// file in the person's own app (#2577): `record_edit_save` with `EditSave`, `EditOriginal`,
+		// and `EditRecorded`, and `note_edit_original_gone`. An editing session outlives any open
+		// journal (it lasts days, across restarts), so neither `journal_open` nor an `OpJournal` can
+		// carry it, and the recording switch each save has to read sits in the handle.
 		Name:       "cmdr-operation-log",
 		HandleType: "OperationLog",
 		Ceilings: surfaceCeilings{
 			RootPromises:   11,
-			HandleMethods:  9,
+			HandleMethods:  11,
 			PublicModules:  7,
-			SubsystemItems: 109,
+			SubsystemItems: 112,
 		},
 	},
 	{
@@ -956,6 +962,12 @@ var surfaceGuardedCrates = []struct {
 		// (#2051): `AttributeChangeRequest` with its flag, DOS attribute, and "what's inside"
 		// words. The app's command and the agents' `change_attributes` both build one, and it's
 		// the wire twin of `AttributesConfig`, so it belongs with the engine's own.
+		//
+		// Raised on 2026-12-26 for saving a server's file edited in the person's own app (#2577), by
+		// three methods (`save_back`, `save_beside`, `undo_edit`), ten root promises (what a save
+		// takes, reports, and answers, `OriginalLook`, and an undo's `EditUndo` and `EditUndone`), and
+		// `host::KeptOriginals`. No start fits: a transfer raises conflicts, toasts, and a journal
+		// row per file, and none replaces a file only while it's the one the caller last saw.
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		// Raised on 2026-12-26 (#2051): `QuitOutcome` and `QuitAnswer`, what asking to quit answers while
@@ -968,10 +980,10 @@ var surfaceGuardedCrates = []struct {
 		// with `ArchiveExamination`, what the dialog shows first, off the same naming rule. The two
 		// enums are the app's commands' own wire types.
 		Ceilings: surfaceCeilings{
-			RootPromises:   141,
-			HandleMethods:  78,
+			RootPromises:   151,
+			HandleMethods:  81,
 			PublicModules:  1,
-			SubsystemItems: 27,
+			SubsystemItems: 28,
 		},
 	},
 	{
@@ -1250,7 +1262,7 @@ var surfaceGuardedCrates = []struct {
 		Ceilings: surfaceCeilings{
 			RootPromises:   24,
 			PublicModules:  34,
-			SubsystemItems: 216,
+			SubsystemItems: 217,
 		},
 	},
 	{
@@ -1747,6 +1759,23 @@ var surfaceGuardedCrates = []struct {
 			RootPromises:   64,
 			PublicModules:  7,
 			SubsystemItems: 103,
+		},
+	},
+	{
+		// Measured 2026-12-26, when the crate was made (#2577), and set to exactly what it exposes,
+		// with no headroom.
+		//
+		// Root promises alone, no public module: the reducer (`Session`) and the plain data it
+		// speaks (events, effects, answers, status), the two stores and what a launch finds, the
+		// ids, and the names. The record stays inside. A new item is argued in
+		// `crates/cmdr-remote-edit/DETAILS.md` first.
+		Name: "cmdr-remote-edit",
+		// Raised the same day by what an expiry pass answers (`Expired`): the host has to tell a
+		// dormant session that its original went.
+		Ceilings: surfaceCeilings{
+			RootPromises:   40,
+			PublicModules:  0,
+			SubsystemItems: 0,
 		},
 	},
 }
