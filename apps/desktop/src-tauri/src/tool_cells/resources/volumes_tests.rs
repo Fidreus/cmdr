@@ -283,10 +283,7 @@ async fn a_saved_share_never_reads_roots_freshness_off_its_dead_mount_path() {
     let volumes = snapshot_volumes_from(std::slice::from_ref(&saved)).await;
     let _ = crate::index_host::index().forget_volume(&root_volume_id());
 
-    let row = volumes
-        .iter()
-        .find(|v| v.id == saved.id.clone())
-        .expect("the saved row");
+    let row = volumes.iter().find(|v| v.id == saved.id).expect("the saved row");
     assert_eq!(row.index_status, Some("off"), "its own id has no live index");
 }
 

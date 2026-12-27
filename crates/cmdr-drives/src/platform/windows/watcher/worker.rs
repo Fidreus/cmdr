@@ -312,7 +312,9 @@ impl<A: Announce> Worker<A> {
 
     fn lift_pending(&mut self, volume_id: &VolumeId) {
         if self.pending.remove(volume_id) {
-            self.drives.gate().clear_unmount_pending(&[volume_id.clone()]);
+            self.drives
+                .gate()
+                .clear_unmount_pending(std::slice::from_ref(volume_id));
         }
     }
 

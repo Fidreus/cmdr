@@ -59,7 +59,7 @@ impl Release {
     pub(crate) fn outcome(&self, volume_id: &VolumeId) -> Option<VolumeRelease> {
         self.volumes
             .iter()
-            .find(|volume| volume.volume_id == volume_id.clone())
+            .find(|volume| volume.volume_id == *volume_id)
             .map(|volume| volume.outcome)
     }
 }

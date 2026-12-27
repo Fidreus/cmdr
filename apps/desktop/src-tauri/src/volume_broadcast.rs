@@ -479,7 +479,7 @@ pub(crate) fn volume_root_changes(volume_id: &VolumeId) -> Vec<VolumeRootChanged
     VOLUME_ROOTS_CHANGED
         .lock_ignore_poison()
         .iter()
-        .filter(|change| change.volume_id == volume_id.clone())
+        .filter(|change| change.volume_id == *volume_id)
         .cloned()
         .collect()
 }

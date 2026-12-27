@@ -134,13 +134,13 @@ static GROUNDS: LazyLock<Mutex<Vec<Arc<Ground>>>> = LazyLock::new(|| Mutex::new(
 /// The reads of a volume, dropping those of a volume that has left since.
 fn grounds_of(volume_id: &VolumeId) -> Vec<Arc<Ground>> {
     let mut grounds = GROUNDS.lock_ignore_poison();
-    if grounds.iter().any(|ground| ground.volume_id == volume_id.clone()) {
+    if grounds.iter().any(|ground| ground.volume_id == *volume_id) {
         let now = registered(volume_id);
-        grounds.retain(|ground| ground.volume_id != volume_id.clone() || ground.is_of(now.as_ref()));
+        grounds.retain(|ground| ground.volume_id != *volume_id || ground.is_of(now.as_ref()));
     }
     grounds
         .iter()
-        .filter(|ground| ground.volume_id == volume_id.clone())
+        .filter(|ground| ground.volume_id == *volume_id)
         .cloned()
         .collect()
 }
@@ -153,7 +153,7 @@ pub(super) fn has_any(volume_id: &VolumeId) -> bool {
 /// Forget what was read on a volume, a read going on there included. Whoever follows that one still gets
 /// the rest of it.
 pub(super) fn forget_volume(volume_id: &VolumeId) {
-    forget(|ground| ground.volume_id == volume_id.clone());
+    forget(|ground| ground.volume_id == *volume_id);
 }
 
 /// Forget every read that's over, as the arenas are dropped. One that's going on has a pane or an agent

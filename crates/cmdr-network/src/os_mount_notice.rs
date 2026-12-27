@@ -138,7 +138,7 @@ impl OsMountNotices {
     /// Forgets the server whose notice named `volume_id`. Another of that server's
     /// shares going away changes nothing: the notice on screen is about this one.
     fn forget_volume(&mut self, volume_id: &VolumeId) {
-        self.told.retain(|told| told.volume_id != volume_id.clone());
+        self.told.retain(|told| told.volume_id != *volume_id);
     }
 }
 
