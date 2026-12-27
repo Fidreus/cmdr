@@ -25,7 +25,7 @@
 import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
 import { restoreFixtureTree } from '../e2e-shared/fixture-manifest.js'
-import { ensureMcpClient, mcpCall } from '../e2e-shared/mcp-client.js'
+import { ensureMcpClient, mcpCall, mcpReadResource } from '../e2e-shared/mcp-client.js'
 import {
   clickEntryInPane,
   dismissOverlay,
@@ -44,6 +44,7 @@ import {
   MKDIR_DIALOG,
   type PageLike,
 } from './helpers.js'
+import { navigatePaneTo } from './archive-helpers.js'
 
 const MENU = '[data-menu]'
 
@@ -114,6 +115,21 @@ test.describe('Keyboard focus: which pane the next ↓ moves', () => {
     await tauriPage.keyboard.press('Tab')
     await expect.poll(async () => focusedPane(tauriPage), { timeout: waitBudget(3000) }).toBe('left')
     await expectKeysReach(tauriPage, 'left')
+  })
+
+  // The keys were always right here. Ask Cmdr and the MCP tools go by the backend's copy, which only a click or
+  // Tab used to update.
+  test('after a navigation that takes the focus along, the backend knows the pane too', async ({ tauriPage }) => {
+    await ensureMcpClient(tauriPage)
+    const backendsPane = async (): Promise<string | undefined> =>
+      /^focused: (left|right)$/m.exec(await mcpReadResource('cmdr://state?compact=true'))?.[1]
+    await focusPane(tauriPage, 1)
+    await expect.poll(backendsPane, { timeout: waitBudget(3000) }).toBe('right')
+
+    await navigatePaneTo(tauriPage, 'left', `${getFixtureRoot()}/left`)
+
+    await expect.poll(async () => focusedPane(tauriPage), { timeout: waitBudget(3000) }).toBe('left')
+    await expect.poll(backendsPane, { timeout: waitBudget(3000) }).toBe('left')
   })
 
   test('after toggling Full view and back to Brief, the same pane', async ({ tauriPage }) => {
