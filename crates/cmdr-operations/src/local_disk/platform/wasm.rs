@@ -53,6 +53,10 @@ pub(crate) fn is_ours(_path: &Path) -> Option<bool> {
     None
 }
 
+pub(crate) fn removal_probe(_path: &Path) -> super::RemovalProbe {
+    super::RemovalProbe::Allowed
+}
+
 pub(crate) fn write_probe(_path: &Path) -> WriteProbe {
     WriteProbe::Unknown
 }
@@ -74,6 +78,8 @@ pub(crate) fn locked_against_removal(_path: &Path) -> bool {
 }
 
 pub(crate) const ASKS_ABOUT_LOCKS: bool = false;
+
+pub(crate) const ASKS_BEFORE_REMOVING: bool = false;
 
 /// No local disk here.
 pub(crate) const NTFS_KEEPS_NODE_IDENTITY: bool = false;

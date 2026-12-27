@@ -8,6 +8,11 @@ pub(crate) use super::unix::{
     write_probe,
 };
 
+/// Linux can't be asked about one item, so its folder's write access decides.
+pub(crate) fn removal_probe(_path: &Path) -> super::RemovalProbe {
+    super::RemovalProbe::AsItsFolder
+}
+
 /// Linux's immutable attribute (`chattr +i`) isn't read yet, so nothing counts as locked.
 pub(crate) fn is_locked_item(_path: &Path) -> bool {
     false
@@ -19,6 +24,8 @@ pub(crate) fn locked_against_removal(_path: &Path) -> bool {
 }
 
 pub(crate) const ASKS_ABOUT_LOCKS: bool = false;
+
+pub(crate) const ASKS_BEFORE_REMOVING: bool = true;
 
 /// NTFS reaches this OS through drivers that differ on the inode and the birth time.
 pub(crate) const NTFS_KEEPS_NODE_IDENTITY: bool = false;

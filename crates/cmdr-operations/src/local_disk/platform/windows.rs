@@ -73,6 +73,12 @@ pub(crate) fn is_ours(_path: &Path) -> Option<bool> {
     None
 }
 
+/// Not asked, so never refused up front: an item goes by its own permissions here ([`is_ours`]), and
+/// the delete itself answers.
+pub(crate) fn removal_probe(_path: &Path) -> super::RemovalProbe {
+    super::RemovalProbe::Allowed
+}
+
 /// `access(W_OK)`'s Windows twin: may this process write into the folder (or the file)
 /// at `path`? It asks twice, writes nothing, and answers yes or no only where the two
 /// can't be wrong; anything else is `Unknown`, and the write itself decides:
@@ -196,6 +202,8 @@ pub(crate) fn locked_against_removal(path: &Path) -> bool {
 }
 
 pub(crate) const ASKS_ABOUT_LOCKS: bool = true;
+
+pub(crate) const ASKS_BEFORE_REMOVING: bool = false;
 
 /// Windows' own NTFS driver keeps the file reference and the creation time for as long as
 /// the file lives.

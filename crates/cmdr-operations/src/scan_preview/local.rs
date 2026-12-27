@@ -253,16 +253,12 @@ pub(crate) fn run_scan_preview(
     drop(estimate_tx);
     let estimate = estimate_worker.and_then(|handle| handle.join().ok());
 
-    // Asked of the finished list, one `access` per non-empty folder, so the
-    // walk's own path costs nothing more.
+    // Asked of the finished list, so the walk's own path costs nothing more.
     let blocked_sources = if purpose == ScanPreviewPurpose::Delete && result.is_ok() {
-        super::super::delete::unwritable_folders::blocked_sources(
-            &sources,
-            &files,
-            &dirs,
-            &super::super::delete::unwritable_folders::write_block_at,
-            &|| pause.told_to_stop(),
-        )
+        use super::super::delete::unwritable_folders::what_the_os_refuses;
+        let items = files.iter().map(|file| file.path.as_path());
+        let items = items.chain(dirs.iter().map(PathBuf::as_path));
+        what_the_os_refuses(&sources, items, &|| pause.told_to_stop()).blocked
     } else {
         Vec::new()
     };

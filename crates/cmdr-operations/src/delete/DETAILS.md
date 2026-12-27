@@ -149,24 +149,32 @@ frontend-only rule would let MCP through.
 
 ## A folder we can't change refuses the whole delete (`unwritable_folders.rs`)
 
-Taking an item out of a folder needs write access to that folder. The local walker removes files first, so without a
-check it met the refusal only at the folder itself, with every file before it already gone for good.
+A delete removes files first, so anything it can't remove used to show only once every file before it was gone for good.
+Both walkers now ask about the finished list first, and refuse whole.
 
-- **What counts**: a NON-EMPTY folder in the selection that fails `access(W_OK)` with `EACCES` (`write_block`). Its
-  owner decides the reason: another account's (`OwnedByAnotherUser`), or ours with write access off (`ReadOnly`). An
-  empty one goes, since its parent removes it. A locked folder (`EPERM`) and a read-only disk (`EROFS`) keep their own
-  refusals.
-- **When**: the delete preview asks once its walk is done (`ScanPreviewCompleteEvent::blocked_sources`, per selected
-  item, so the dialog can offer the others), and the walker asks again right before its first removal
-  (`WriteOperationError::FoldersNotWritable`), since a preview can be minutes old. Both over the finished list: one
-  `access` per non-empty folder, ❌ no second walk.
-- **Not covered**: the folder HOLDING the selection (its items empty out and stay), an item an access control entry
-  protects inside a writable folder, sticky folders, and a volume delete, whose server answers at the delete. Windows
-  answers nothing here: an item's own permissions let it go there, whatever its folder's say.
+- **What's asked**: on this machine's own disks, macOS answers about each item (`local_disk::removal_probe`,
+  `access(_DELETE_OK)`): the rule `unlink` and `rmdir` run, so modes, access control entries that grant or deny, locks,
+  sticky folders, and read-only disks all count as they will at the delete. Linux has no such question, so each
+  non-empty folder answers for what's in it (`access(W_OK)`). A sticky folder there passes, and the delete meets it.
+  Windows isn't asked: an item's own permissions let it go there, whatever its folder's say.
+- **On a share** (or any mount that isn't our own disk) a question can be a round trip, so a folder is asked, and an
+  item in it only where the folder says no. A server can let a file go from a folder that takes no new ones, so the item
+  has the last word.
+- **What it answers**: a folder in the selection that takes no writes is `FoldersNotWritable`, by its owner (another
+  account's, or ours with write access off: `write_block`), counted per picked item. It counts for EVERY picked item
+  above it, since search results can pick a folder and something in it. Any other refusal (a lock, a protected item, the
+  folder HOLDING the selection, a read-only disk) is the error the delete would have met there, with nothing gone.
+- **When**: the delete preview, once its walk is done (`ScanPreviewCompleteEvent::blocked_sources`, so the dialog can
+  offer the others), and each walker right before its first removal, since a preview can be minutes old. ❌ No second
+  walk. The preview names only the first kind, and only on the startup disk; the rest is refused at the start.
+- **Every drive with a place on this disk**: an external drive, a cloud drive, and a mounted share go through the volume
+  walker (`refuse_what_cannot_go_on`). A server or a phone Cmdr talks to itself answers at the delete.
+- **Not covered**: a permission that changes during the delete, and a macOS rule `access` doesn't know.
 
-(Verified on macOS 27.2.1 (APFS), 2026-12-17: `unlink` in a `0555` folder of ours answers `EACCES`, `rmdir` of an empty
-`0555` folder works. Pinned by `unwritable_folders_tests.rs`, `chmod 555` on real folders; another owner's folder only
-through the pure rule, since making one takes root.)
+(Verified on macOS 27.2.1 (APFS), 2026-12-27: `access(_DELETE_OK)` against the `unlink` and `rmdir` that followed, over
+17 arrangements. `unwritable_folders_tests.rs` deletes real folders so arranged. Another owner's folder is pinned only
+through the pure rule, since making one takes root. Cost: 0.9 s for 180,000 items read a moment ago, 3 s when macOS had
+to read them again. A real share is untested.)
 
 ## Waiting out a dropped share
 
@@ -618,8 +626,9 @@ and where it sits can, asked in this order:
   info (`platform::trash_folder_facts`, macOS: home or volume trash, owner uid against our euid, mode, symlink,
   `st_flags`), numbers only, so a report tells the migration case from a mode or flag change (cmdr-reports#121). The
   dialog's advice says how to repair the folder, beside the permanent delete.
-- **An access control entry denying us `delete`** → `ProtectedFromDeletion`, asked as `access(_DELETE_OK)`. macOS puts
-  one on its standard folders, `~/Public/Drop Box` for one, which no mode or owner shows.
+- **An access control entry ON THE ITEM denying us `delete`** → `ProtectedFromDeletion`, asked as `access(_DELETE_OK)`.
+  macOS puts one on its standard folders, `~/Public/Drop Box` for one, which no mode or owner shows. An entry on the
+  FOLDER that keeps its items (`deny delete_child`) is `FolderNotWritable` (`access(_RMFILE_OK)`).
 - **Else** it stays `NotPermitted`, and `refused_item_facts` logs what the item and its folder look like (numbers, and
   whether it's an app), so a report can name the next case. An app macOS keeps other apps from changing (App Management)
   is the likely one: unproven, so it has no kind of its own.

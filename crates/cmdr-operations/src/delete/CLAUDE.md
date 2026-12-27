@@ -36,7 +36,7 @@ Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move:
 - **A delete reaching a mount point refuses WHOLE, up front** (`MountedVolumeInside`), in both walkers and the delete
   preview, and right before deleting. DETAILS § "A mount is a wall".
 - **Never the person's home folder or one holding it** (`../home_folder.rs`). DETAILS § "The home folder stays".
-- **A non-empty folder we can't change refuses the local delete WHOLE** (`unwritable_folders.rs`), preview and walker.
+- **What can't go refuses the delete WHOLE, up front** (`unwritable_folders.rs`), in both walkers.
 - **An item in the trash is never trashed** (macOS says "done"): `trash::move_to_trash_with`, ❌ not `platform`'s.
 - **❌ Never resolve a top-level source's type with `.unwrap_or(false)`.** Hand the `Option` to `scan_volume_recursive`,
   which propagates a failed probe.
