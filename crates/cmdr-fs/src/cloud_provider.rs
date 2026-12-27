@@ -495,7 +495,7 @@ mod tests {
 
             let at = |folder: &str| locate_on_disk(&home, &storage.join(folder).join("x")).expect("a drive");
             let (first, second) = (at(older).drive, at(later).drive);
-            assert_eq!(first, alone, "{older} keeps what it had");
+            assert_eq!(first, alone, "{older}: its ID stays");
             assert_ne!(second.volume_id(), first.volume_id(), "{older}, {later}");
             assert_eq!(second.name(), name);
             let mut listed = drives_in(&home);
