@@ -59,7 +59,7 @@ acquisition with a yield point between:
 
 **Batch sizing.** Worst-case foreground wait is one in-flight unit = one metadata batch. A `GetObjectInfo` is
 single-digit-to-low-tens of ms over USB, so 32 keeps a unit well under ~1 s while keeping lock-acquire overhead
-negligible against the round trips. Retune the constant in `directory_ops.rs` if the latency target changes.
+negligible against the round trips. Retune the constant in `scan_listing.rs` if the latency target changes.
 
 **Which ops are foreground.** `list_directory*` (pane nav), `delete_object*`, `create_folder`, `rename_object`,
 `move_object`, `upload_from_stream`, and `resolve_handle_to_path` (the visible-pane live update) each take a guard.
@@ -580,7 +580,7 @@ show resets hitting multi-GB copies often.
 machine directly: the backoff schedule is a pure function with its own tests, and the virtual-device tests call
 `tear_down_reset_session` / `reopen_after_session_reset` and assert the entry is dropped, the path cache cleared, the
 volume still registered, the device reopened, and `handle_device_disconnected` never reached (via a test-only call
-counter in `directory_ops.rs` — nothing else observable distinguishes the two paths in a unit test).
+counter beside it — nothing else observable distinguishes the two paths in a unit test).
 
 ## Pathful change events: handle → path resolution (`handle_resolver.rs`)
 

@@ -1,24 +1,19 @@
-//! MTP directory listing and path resolution.
+//! MTP directory listing for someone waiting on it. The background scan lists through `scan_listing.rs`.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer, PathArithmetic};
-use log::{debug, error, info};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer};
+use log::{debug, error};
 use mtp_rs::{CancelToken, ListingItem, ObjectHandle, StorageId};
 use std::sync::Arc;
 use std::time::Instant;
 
 use super::cache::{CachedListing, LISTING_CACHE_TTL_SECS};
 use super::errors::MtpConnectionError;
-use super::events::MtpDeviceEvent;
 use super::storage_path::{self, storage_path_on};
-use super::{
-    MtpConnectionManager, MtpDisconnectReason, acquire_device_lock, convert_mtp_datetime, get_mtp_icon_id, twins,
-};
+use super::{MtpConnectionManager, acquire_device_lock, convert_mtp_datetime, get_mtp_icon_id, twins};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::ScanListingClock;
-use cmdr_fs::volume::host::indexing::WatchGap;
 
 /// Global counter for generating unique request IDs for debugging.
 static REQUEST_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -39,14 +34,6 @@ const PROGRESS_INTERVAL: usize = 20;
 /// a landed file under a strict umask on nobody's authority. Say nothing
 /// instead.
 const NO_PERMISSION_CONCEPT: u32 = 0;
-
-/// How many `GetObjectInfo` round trips the background scan does per device-lock
-/// hold (one scan "unit"). Between units the scan releases the lock and yields to
-/// any pending foreground op, so the worst-case foreground wait is one unit. A
-/// single `GetObjectInfo` is single-digit-to-low-tens of ms over USB, so 32 keeps
-/// a unit well under ~1 s while keeping lock-acquire overhead negligible against
-/// the round trips. Retune here if the foreground latency target changes.
-const SCAN_METADATA_BATCH: usize = 32;
 
 impl MtpConnectionManager {
     /// Lists the contents of a directory on an MTP device.
@@ -180,167 +167,6 @@ impl MtpConnectionManager {
         );
 
         result
-    }
-
-    /// List a directory for the BACKGROUND index scan, never holding the device
-    /// across the whole folder.
-    ///
-    /// This is the foreground-priority counterpart to `list_directory*`: instead
-    /// of one lock hold spanning `GetObjectHandles` + every `GetObjectInfo`
-    /// (which on a 9,000-file folder pins the device for ~30 s and starves
-    /// foreground ops), it splits the folder into bounded UNITS and yields to any
-    /// pending foreground op between them:
-    ///
-    /// - **Unit 0**: yield → lock → `list_objects_stream_with_cancel` (one
-    ///   `GetObjectHandles`) → release. The `ObjectListing` owns its own
-    ///   `Arc<MtpDeviceInner>`, so it survives across lock release/re-acquire.
-    /// - **Units 1..n**: yield → lock → up to [`SCAN_METADATA_BATCH`]
-    ///   `listing.next()` calls (each one `GetObjectInfo`) → release.
-    ///
-    /// The yield (`background_yield_point`) parks while a foreground op is
-    /// pending, so the scan auto-pauses while the user is active and resumes when
-    /// idle. The `cancel` flag is threaded into the `mtp-rs` stream (per-handle
-    /// bail) AND checked at every unit boundary, so a scan cancel stops within one
-    /// round trip. It populates the same path/listing caches as `list_directory`
-    /// via `finalize_listing`.
-    ///
-    /// `clock` is the walk's wedge timer: it stops while this listing parks at a
-    /// yield point or waits for the device lock (held by a foreground op or by
-    /// the walk's own sibling listings), and runs during every PTP transaction,
-    /// so only a round trip the phone doesn't answer can time the listing out.
-    ///
-    /// Foreground listings deliberately do NOT use this path: the user wants the
-    /// whole listing now, and a foreground listing isn't the thing being starved.
-    pub async fn list_directory_for_scan(
-        &self,
-        device_id: &str,
-        storage_id: u32,
-        path: &str,
-        cancel: Option<&CancelToken>,
-        clock: &ScanListingClock,
-    ) -> Result<Vec<FileEntry>, MtpConnectionError> {
-        let parent_path = storage_path_on(device_id, path)?;
-
-        // The scan walks top-down, so each dir was listed via its parent first
-        // and resolves from the cache; a miss means it went away mid-walk.
-        let parent_handle = self.resolve_path_to_handle(device_id, storage_id, path).await?;
-        let device_arc = {
-            let devices = self.devices.lock().await;
-            let entry = devices.get(device_id).ok_or_else(|| MtpConnectionError::NotConnected {
-                device_id: device_id.to_string(),
-            })?;
-            Arc::clone(&entry.device)
-        };
-
-        let parent_opt = if parent_handle == ObjectHandle::ROOT {
-            None
-        } else {
-            Some(parent_handle)
-        };
-
-        // Unit 0: get the handle list (one GetObjectHandles), holding the lock
-        // only for that single transaction.
-        clock.paused(self.background_yield_point(device_id)).await;
-        if cancel.is_some_and(CancelToken::is_cancelled) {
-            return Err(scan_cancelled(device_id));
-        }
-        let mut listing = {
-            let device = clock
-                .paused(acquire_device_lock(
-                    &device_arc,
-                    device_id,
-                    "list_directory_for_scan[handles]",
-                ))
-                .await?;
-            let storage = device
-                .storage(StorageId(u64::from(storage_id)))
-                .await
-                .map_err(|e| self.map_device_read_error(e, device_id, path))?;
-
-            storage
-                .list_objects_stream_with_cancel(parent_opt, cancel)
-                .await
-                .map_err(|e| self.map_device_read_error(e, device_id, path))?
-            // `device` / `storage` drop here, releasing the lock before the
-            // metadata batches below.
-        };
-
-        let total = listing.total();
-        let mut entries = Vec::with_capacity(total);
-        let mut cache_updates: Vec<(AppPathBuf, ObjectHandle)> = Vec::new();
-        let mut skipped_objects = 0;
-
-        // Units 1..n: fetch metadata in bounded batches, releasing the lock and
-        // yielding to foreground between each.
-        loop {
-            clock.paused(self.background_yield_point(device_id)).await;
-            if cancel.is_some_and(CancelToken::is_cancelled) {
-                return Err(scan_cancelled(device_id));
-            }
-
-            let device = clock
-                .paused(acquire_device_lock(
-                    &device_arc,
-                    device_id,
-                    "list_directory_for_scan[meta]",
-                ))
-                .await?;
-            let mut done = false;
-            for _ in 0..SCAN_METADATA_BATCH {
-                match listing.next().await {
-                    Some(Ok(ListingItem::Object(mut info))) => {
-                        self.as_reported(device_id, &mut info);
-                        if let Some((entry, cache_update)) = entry_for_object(&parent_path, &info) {
-                            entries.push(entry);
-                            cache_updates.push(cache_update);
-                        }
-                    }
-                    Some(Ok(ListingItem::Skipped(skipped))) => {
-                        skipped_objects += 1;
-                        // The device listed this handle and then wouldn't describe
-                        // it. mtp-rs decides what's safe to skip (see
-                        // `Storage::collect_objects`), so we no longer guess: a
-                        // single unreadable object doesn't abort the folder.
-                        debug!(
-                            "list_directory_for_scan: {device_id}:{storage_id} handle {} unreadable: {}",
-                            skipped.handle.0,
-                            // allowed-log-private: mtp-rs's per-handle protocol error, which names no path
-                            skipped.error
-                        );
-                    }
-                    Some(Err(e)) => {
-                        // Now genuinely fatal. This arm used to swallow everything
-                        // except Cancelled and keep walking, so a transport or
-                        // session failure mid-listing quietly produced a SHORT
-                        // folder that looked complete. mtp-rs 0.30 separates the
-                        // two cases, so this can propagate again.
-                        return Err(self.map_device_read_error(e, device_id, path));
-                    }
-                    None => {
-                        done = true;
-                        break;
-                    }
-                }
-            }
-            drop(device);
-            if done {
-                break;
-            }
-        }
-
-        let entries = self
-            .finalize_listing(
-                u64::MAX, // scan path: a sentinel request id (not traced per-call)
-                device_id,
-                storage_id,
-                parent_path,
-                entries,
-                cache_updates,
-                skipped_objects,
-                Instant::now(),
-            )
-            .await;
-        Ok(entries)
     }
 
     /// Inner implementation of list_directory with detailed phase logging.
@@ -715,7 +541,7 @@ impl MtpConnectionManager {
         clippy::too_many_arguments,
         reason = "internal helper, grouping into a struct would add complexity"
     )]
-    async fn finalize_listing(
+    pub(super) async fn finalize_listing(
         &self,
         request_id: u64,
         device_id: &str,
@@ -805,157 +631,6 @@ impl MtpConnectionManager {
             short.iter().any(|(storage, _)| *storage == storage_id)
         })
     }
-
-    /// Clears all listing caches for all connected devices. Call after rescan
-    /// to ensure stale cached listings don't mask changes to the object tree.
-    pub async fn clear_all_listing_caches(&self) {
-        let devices = self.devices.lock().await;
-        for (device_id, entry) in devices.iter() {
-            if let Ok(mut cache_map) = entry.listing_cache.write() {
-                let count: usize = cache_map.values().map(|sc| sc.listings.len()).sum();
-                cache_map.clear();
-                if count > 0 {
-                    debug!("Cleared {} listing cache entries for device {}", count, device_id);
-                }
-            }
-        }
-    }
-
-    /// Drops every cached directory listing for ONE device, so the next read of
-    /// any of them goes to the wire.
-    ///
-    /// What the whole-device refresh does before it asks the host to re-read: an
-    /// event that names no directory leaves nothing to invalidate precisely, and
-    /// the 5-second TTL would answer each re-read with the entries the event
-    /// says are out of date.
-    pub(super) async fn clear_listing_caches_for_device(&self, device_id: &str) {
-        use cmdr_fs::ignore_poison::RwLockIgnorePoison;
-
-        let devices = self.devices.lock().await;
-        if let Some(entry) = devices.get(device_id) {
-            // Recover rather than skip: a poisoned cache left uncleared serves
-            // the stale listing the refresh exists to replace.
-            let mut cache_map = entry.listing_cache.write_ignore_poison();
-            let count: usize = cache_map.values().map(|sc| sc.listings.len()).sum();
-            cache_map.clear();
-            if count > 0 {
-                debug!("Cleared {count} listing cache entries for device {device_id}");
-            }
-        }
-    }
-
-    /// Invalidates the listing cache for a specific directory.
-    /// Call this after any operation that modifies the directory contents.
-    pub(super) async fn invalidate_listing_cache(&self, device_id: &str, storage_id: u32, dir_path: &AppPath) {
-        let devices = self.devices.lock().await;
-        if let Some(entry) = devices.get(device_id)
-            && let Ok(mut cache_map) = entry.listing_cache.write()
-            && let Some(storage_cache) = cache_map.get_mut(&storage_id)
-            && storage_cache.listings.remove(dir_path).is_some()
-        {
-            debug!(
-                "Invalidated listing cache for {} on device {}",
-                LogPrivate::dir_path(dir_path),
-                device_id
-            );
-        }
-    }
-
-    /// Forgets the listings of `old_path` and every folder under it, for a
-    /// folder that moved or was renamed away from there: they describe a place
-    /// that no longer holds those items, and a folder later arriving at that
-    /// path (the same one, moved back by an undo) would otherwise be answered
-    /// from them, with handles the device may no longer know.
-    pub(super) async fn invalidate_listing_subtree(&self, device_id: &str, storage_id: u32, old_path: &AppPath) {
-        let devices = self.devices.lock().await;
-        let Some(entry) = devices.get(device_id) else { return };
-        // Recover a poisoned cache rather than skip: skipping is exactly the stale
-        // answer this exists to prevent.
-        if let Some(storage_cache) = entry.listing_cache.write_ignore_poison().get_mut(&storage_id) {
-            storage_cache.listings.retain(|dir, _| !dir.starts_with(old_path));
-        }
-        let mut short = entry.short_listings.write_ignore_poison();
-        short.retain(|(storage, dir)| *storage != storage_id || !dir.starts_with(old_path));
-    }
-
-    /// Handles a device disconnection (called when we detect the device was unplugged).
-    ///
-    /// Drops the device entry, detaches its volumes, and reports the disconnect,
-    /// the same cleanup [`disconnect`](Self::disconnect) does for a user-driven
-    /// one. Called from the event loop when MTP reports a disconnect, and from
-    /// the reopen loop when the phone turns out to be gone for good; dropping the
-    /// entry is what keeps a later `connect()` from failing as "already
-    /// connected".
-    ///
-    /// ❌ NOT the path for a `SessionReset`: that device is still attached and
-    /// reopenable, so it goes through `handle_device_session_reset` instead (see
-    /// `session_reset.rs`). Emitting `Removed` for it would drop a live device
-    /// out of the sidebar.
-    pub(super) async fn handle_device_disconnected(&self, device_id: &str) {
-        #[cfg(all(test, feature = "virtual-device"))]
-        disconnect_test_hooks::bump_count();
-
-        debug!(
-            "handle_device_disconnected: cleaning up device {} from registry",
-            device_id
-        );
-
-        let removed = {
-            let mut devices = self.devices.lock().await;
-            let removed = devices.remove(device_id);
-            debug!(
-                "handle_device_disconnected: device {} was {} in registry, {} devices remaining",
-                device_id,
-                if removed.is_some() { "found" } else { "NOT found" },
-                devices.len()
-            );
-            removed
-        };
-
-        // Stop the event loop for this device
-        self.stop_event_loop(device_id);
-
-        // Freshness (D4): any disconnect breaks watch continuity, so flip every
-        // indexed storage on this device to Stale. Continuity can't be re-claimed
-        // by a reconnect (events were lost while unplugged) — only a rescan does.
-        self.host
-            .indexing()
-            .device_watch_gap(device_id, WatchGap::ConnectionReset);
-
-        if let Some(entry) = removed {
-            info!("MTP device disconnected and removed from registry: {}", device_id);
-
-            // Detach this device's volumes, exactly as `disconnect` does. The
-            // device is gone either way; which of the two paths noticed is an
-            // implementation detail, and a volume left registered would answer
-            // for hardware that isn't there and never publish the `Retirement`
-            // that tells in-flight background work it stopped being live.
-            for storage in &entry.storages {
-                self.detach_storage_volume(device_id, storage.id);
-            }
-
-            self.events.device_event(MtpDeviceEvent::Disconnected {
-                device_id: device_id.to_string(),
-                reason: MtpDisconnectReason::Removed,
-            });
-            debug!("handle_device_disconnected: reported the disconnect for {}", device_id);
-        } else {
-            debug!(
-                "handle_device_disconnected: device {} was not in registry (already cleaned up?)",
-                device_id
-            );
-        }
-    }
-}
-
-/// The `Cancelled` error a scan unit returns when its cancel flag is set at a
-/// unit boundary. Matches the wording-free typed classification the write-op
-/// layer keys on (`MtpConnectionError::Cancelled`).
-fn scan_cancelled(device_id: &str) -> MtpConnectionError {
-    MtpConnectionError::Cancelled {
-        device_id: device_id.to_string(),
-        message: "scan cancelled".to_string(),
-    }
 }
 
 /// One listed object as the pane sees it, plus the path-cache update that lets a
@@ -965,7 +640,7 @@ fn scan_cancelled(device_id: &str) -> MtpConnectionError {
 /// or a NUL): its row's path would name the folder itself, its parent, or another
 /// object, so a delete of it would act on something nobody picked. Logged, and left
 /// out.
-fn entry_for_object(
+pub(super) fn entry_for_object(
     parent_path: &AppPath,
     info: &mtp_rs::ObjectInfo,
 ) -> Option<(FileEntry, (AppPathBuf, ObjectHandle))> {
@@ -1011,29 +686,4 @@ fn convert_object_infos(
     }
 
     (entries, cache_updates)
-}
-
-/// Test-only tally of `handle_device_disconnected` calls.
-///
-/// Pins the negative half of the reset/disconnect split: a `SessionReset` must
-/// never reach the disconnect teardown, and nothing else observable tells the two
-/// apart in a unit test (both drop the entry, both flip the index Stale; the
-/// `Removed` event needs a device-events sink). Asserted by `session_reset.rs`.
-#[cfg(all(test, feature = "virtual-device"))]
-pub(super) mod disconnect_test_hooks {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    static CALLS: AtomicUsize = AtomicUsize::new(0);
-
-    pub(super) fn bump_count() {
-        CALLS.fetch_add(1, Ordering::Relaxed);
-    }
-
-    pub(in crate::connection) fn reset_count() {
-        CALLS.store(0, Ordering::Relaxed);
-    }
-
-    pub(in crate::connection) fn count() -> usize {
-        CALLS.load(Ordering::Relaxed)
-    }
 }

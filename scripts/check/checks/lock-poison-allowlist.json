@@ -5,7 +5,6 @@
     "apps/desktop/src-tauri/src/error_reporter/breadcrumbs.rs": 3,
     "apps/desktop/src-tauri/src/mcp/auth.rs": 2,
     "apps/desktop/src-tauri/src/mcp/server.rs": 4,
-    "crates/cmdr-network/src/smb_cache.rs": 3,
     "apps/desktop/src-tauri/src/quick_look/controller.rs": 3,
     "crates/cmdr-fs/src/entry.rs": 4,
     "crates/cmdr-git/src/repo.rs": 3,
@@ -13,11 +12,13 @@
     "crates/cmdr-git/src/status.rs": 4,
     "crates/cmdr-index/src/indexing/events/mod.rs": 8,
     "crates/cmdr-index/src/indexing/lifecycle/manager.rs": 3,
-    "crates/cmdr-mtp/src/connection/directory_ops.rs": 4,
+    "crates/cmdr-mtp/src/connection/cache.rs": 2,
+    "crates/cmdr-mtp/src/connection/directory_ops.rs": 2,
     "crates/cmdr-mtp/src/connection/file_ops.rs": 3,
     "crates/cmdr-mtp/src/connection/handle_resolver.rs": 2,
     "crates/cmdr-mtp/src/connection/mod.rs": 4,
     "crates/cmdr-mtp/src/connection/mutation_ops.rs": 4,
+    "crates/cmdr-network/src/smb_cache.rs": 3,
     "crates/cmdr-smb/src/volume/reconnect.rs": 2,
     "crates/cmdr-smb/src/volume/volume_impl.rs": 1
   }

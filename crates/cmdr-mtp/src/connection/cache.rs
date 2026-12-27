@@ -1,7 +1,9 @@
 //! Caching structures for MTP path resolution and directory listings,
-//! plus event debouncing for directory change notifications.
+//! what forgets a cached listing, and event debouncing for directory change notifications.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::log_private::LogPrivate;
+use log::debug;
 use mtp_rs::ObjectHandle;
 use std::collections::{HashMap, HashSet};
 use std::sync::RwLock;
@@ -10,7 +12,7 @@ use std::time::{Duration, Instant};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 
-use super::twins;
+use super::{MtpConnectionManager, twins};
 
 /// Cache mapping virtual paths to MTP object handles, and back.
 ///
@@ -349,6 +351,81 @@ impl EventDebouncer {
         self.trailing_scheduled
             .write_ignore_poison()
             .retain(|key| key != device_id && !key.starts_with(&targeted_prefix));
+    }
+}
+
+impl MtpConnectionManager {
+    /// Clears all listing caches for all connected devices. Call after rescan
+    /// to ensure stale cached listings don't mask changes to the object tree.
+    pub async fn clear_all_listing_caches(&self) {
+        let devices = self.devices.lock().await;
+        for (device_id, entry) in devices.iter() {
+            if let Ok(mut cache_map) = entry.listing_cache.write() {
+                let count: usize = cache_map.values().map(|sc| sc.listings.len()).sum();
+                cache_map.clear();
+                if count > 0 {
+                    debug!(target: "cmdr_mtp::connection::directory_ops", "Cleared {} listing cache entries for device {}", count, device_id);
+                }
+            }
+        }
+    }
+
+    /// Drops every cached directory listing for ONE device, so the next read of
+    /// any of them goes to the wire.
+    ///
+    /// What the whole-device refresh does before it asks the host to re-read: an
+    /// event that names no directory leaves nothing to invalidate precisely, and
+    /// the 5-second TTL would answer each re-read with the entries the event
+    /// says are out of date.
+    pub(super) async fn clear_listing_caches_for_device(&self, device_id: &str) {
+        use cmdr_fs::ignore_poison::RwLockIgnorePoison;
+
+        let devices = self.devices.lock().await;
+        if let Some(entry) = devices.get(device_id) {
+            // Recover rather than skip: a poisoned cache left uncleared serves
+            // the stale listing the refresh exists to replace.
+            let mut cache_map = entry.listing_cache.write_ignore_poison();
+            let count: usize = cache_map.values().map(|sc| sc.listings.len()).sum();
+            cache_map.clear();
+            if count > 0 {
+                debug!(target: "cmdr_mtp::connection::directory_ops", "Cleared {count} listing cache entries for device {device_id}");
+            }
+        }
+    }
+
+    /// Invalidates the listing cache for a specific directory.
+    /// Call this after any operation that modifies the directory contents.
+    pub(super) async fn invalidate_listing_cache(&self, device_id: &str, storage_id: u32, dir_path: &AppPath) {
+        let devices = self.devices.lock().await;
+        if let Some(entry) = devices.get(device_id)
+            && let Ok(mut cache_map) = entry.listing_cache.write()
+            && let Some(storage_cache) = cache_map.get_mut(&storage_id)
+            && storage_cache.listings.remove(dir_path).is_some()
+        {
+            debug!(
+                target: "cmdr_mtp::connection::directory_ops",
+                "Invalidated listing cache for {} on device {}",
+                LogPrivate::dir_path(dir_path),
+                device_id
+            );
+        }
+    }
+
+    /// Forgets the listings of `old_path` and every folder under it, for a
+    /// folder that moved or was renamed away from there: they describe a place
+    /// that no longer holds those items, and a folder later arriving at that
+    /// path (the same one, moved back by an undo) would otherwise be answered
+    /// from them, with handles the device may no longer know.
+    pub(super) async fn invalidate_listing_subtree(&self, device_id: &str, storage_id: u32, old_path: &AppPath) {
+        let devices = self.devices.lock().await;
+        let Some(entry) = devices.get(device_id) else { return };
+        // Recover a poisoned cache rather than skip: skipping is exactly the stale
+        // answer this exists to prevent.
+        if let Some(storage_cache) = entry.listing_cache.write_ignore_poison().get_mut(&storage_id) {
+            storage_cache.listings.retain(|dir, _| !dir.starts_with(old_path));
+        }
+        let mut short = entry.short_listings.write_ignore_poison();
+        short.retain(|(storage, dir)| *storage != storage_id || !dir.starts_with(old_path));
     }
 }
 

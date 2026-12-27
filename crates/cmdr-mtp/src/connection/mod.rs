@@ -52,6 +52,7 @@ mod resolve_test;
 /// Two siblings answering to one name.
 #[cfg(all(test, feature = "virtual-device"))]
 mod same_name_test;
+mod scan_listing;
 mod scheduler;
 mod session_reset;
 /// A cached handle that no longer names the object at its path.
@@ -1111,7 +1112,10 @@ impl MtpConnectionManager {
 }
 
 // Remaining impl blocks are in submodules:
-// - directory_ops.rs: list_directory, resolve_path_to_handle, handle_device_disconnected
+// - directory_ops.rs: list_directory; scan_listing.rs: list_directory_for_scan
+// - resolve.rs: resolve_path_to_handle
+// - session_reset.rs: handle_device_session_reset, handle_device_disconnected
+// - cache.rs: clear_all_listing_caches, invalidate_listing_cache
 // - event_loop.rs: start_event_loop, stop_event_loop, event handling
 // - file_ops.rs: open_read_session + read_next_window (streamed reads), read_range_direct, upload_from_stream
 // - mutation_ops.rs: delete_object, create_folder, rename_object, move_object

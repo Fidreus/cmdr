@@ -1,16 +1,18 @@
-//! Recovery from a PTP session reset (`MtpConnectionError::SessionReset`).
+//! How a session that broke is cleaned up: recovery from a PTP session reset
+//! (`MtpConnectionError::SessionReset`), and the teardown when the device is gone.
 //!
 //! A session reset is NOT a disconnect: the device is still plugged in, only its
-//! PTP session died, so the sibling of `handle_device_disconnected` here drops
+//! PTP session died, so `handle_device_session_reset` (❌ never `handle_device_disconnected`) drops
 //! the dead session and reopens it instead of tearing the device out of the
 //! sidebar. Hardware evidence and the reopen sequence: [DETAILS.md](DETAILS.md)
 //! § "Session reset is not a disconnect".
 
 use std::time::Duration;
 
-use log::{info, warn};
+use log::{debug, info, warn};
 
-use super::{DeviceWatch, MtpConnectionError, MtpConnectionManager};
+use super::events::MtpDeviceEvent;
+use super::{DeviceWatch, MtpConnectionError, MtpConnectionManager, MtpDisconnectReason};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::volume::host::indexing::WatchGap;
@@ -171,6 +173,103 @@ impl MtpConnectionManager {
         // allowed-pluralize-noun: MAX_REOPEN_ATTEMPTS is a compile-time constant of 10, never 1
         warn!("MTP {device_id}: couldn't reopen after {MAX_REOPEN_ATTEMPTS} attempts; unplug and replug the device");
         self.handle_device_disconnected(device_id).await;
+    }
+
+    /// Handles a device disconnection (called when we detect the device was unplugged).
+    ///
+    /// Drops the device entry, detaches its volumes, and reports the disconnect,
+    /// the same cleanup [`disconnect`](Self::disconnect) does for a user-driven
+    /// one. Called from the event loop when MTP reports a disconnect, and from
+    /// the reopen loop when the phone turns out to be gone for good; dropping the
+    /// entry is what keeps a later `connect()` from failing as "already
+    /// connected".
+    ///
+    /// ❌ NOT the path for a `SessionReset`: that device is still attached and
+    /// reopenable, so it goes through `handle_device_session_reset` instead (see
+    /// `session_reset.rs`). Emitting `Removed` for it would drop a live device
+    /// out of the sidebar.
+    pub(super) async fn handle_device_disconnected(&self, device_id: &str) {
+        #[cfg(all(test, feature = "virtual-device"))]
+        disconnect_test_hooks::bump_count();
+
+        debug!(
+            target: "cmdr_mtp::connection::directory_ops",
+            "handle_device_disconnected: cleaning up device {} from registry",
+            device_id
+        );
+
+        let removed = {
+            let mut devices = self.devices.lock().await;
+            let removed = devices.remove(device_id);
+            debug!(
+                target: "cmdr_mtp::connection::directory_ops",
+                "handle_device_disconnected: device {} was {} in registry, {} devices remaining",
+                device_id,
+                if removed.is_some() { "found" } else { "NOT found" },
+                devices.len()
+            );
+            removed
+        };
+
+        // Stop the event loop for this device
+        self.stop_event_loop(device_id);
+
+        // Freshness (D4): any disconnect breaks watch continuity, so flip every
+        // indexed storage on this device to Stale. Continuity can't be re-claimed
+        // by a reconnect (events were lost while unplugged) — only a rescan does.
+        self.host
+            .indexing()
+            .device_watch_gap(device_id, WatchGap::ConnectionReset);
+
+        if let Some(entry) = removed {
+            info!(target: "cmdr_mtp::connection::directory_ops", "MTP device disconnected and removed from registry: {}", device_id);
+
+            // Detach this device's volumes, exactly as `disconnect` does. The
+            // device is gone either way; which of the two paths noticed is an
+            // implementation detail, and a volume left registered would answer
+            // for hardware that isn't there and never publish the `Retirement`
+            // that tells in-flight background work it stopped being live.
+            for storage in &entry.storages {
+                self.detach_storage_volume(device_id, storage.id);
+            }
+
+            self.events.device_event(MtpDeviceEvent::Disconnected {
+                device_id: device_id.to_string(),
+                reason: MtpDisconnectReason::Removed,
+            });
+            debug!(target: "cmdr_mtp::connection::directory_ops", "handle_device_disconnected: reported the disconnect for {}", device_id);
+        } else {
+            debug!(
+                target: "cmdr_mtp::connection::directory_ops",
+                "handle_device_disconnected: device {} was not in registry (already cleaned up?)",
+                device_id
+            );
+        }
+    }
+}
+
+/// Test-only tally of `handle_device_disconnected` calls.
+///
+/// Pins the negative half of the reset/disconnect split: a `SessionReset` must
+/// never reach the disconnect teardown, and nothing else observable tells the two
+/// apart in a unit test (both drop the entry, both flip the index Stale; the
+/// `Removed` event needs a device-events sink). Asserted by `session_reset.rs`.
+#[cfg(all(test, feature = "virtual-device"))]
+mod disconnect_test_hooks {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+
+    pub(super) fn bump_count() {
+        CALLS.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(in crate::connection) fn reset_count() {
+        CALLS.store(0, Ordering::Relaxed);
+    }
+
+    pub(in crate::connection) fn count() -> usize {
+        CALLS.load(Ordering::Relaxed)
     }
 }
 
@@ -373,7 +472,7 @@ mod device_tests {
         let _guard = virtual_device_test_lock().lock().await;
         let device = connect_device().await;
 
-        super::super::directory_ops::disconnect_test_hooks::reset_count();
+        super::disconnect_test_hooks::reset_count();
         assert!(
             connection_manager().tear_down_reset_session(&device.id).await,
             "the reset teardown must run first",
@@ -388,7 +487,7 @@ mod device_tests {
             .await;
 
         assert_eq!(
-            super::super::directory_ops::disconnect_test_hooks::count(),
+            super::disconnect_test_hooks::count(),
             0,
             "a session reset must never run the disconnect teardown",
         );
@@ -406,7 +505,7 @@ mod device_tests {
     async fn a_wedged_listing_recovers_without_dropping_the_device() {
         let _guard = virtual_device_test_lock().lock().await;
         let device = connect_device().await;
-        super::super::directory_ops::disconnect_test_hooks::reset_count();
+        super::disconnect_test_hooks::reset_count();
 
         // Arm the one-shot, then drive a real listing. `/DCIM` (not `/`) so the
         // 5 s `ListingCache` entry the primed root left behind can't answer from
@@ -437,7 +536,7 @@ mod device_tests {
         .await;
 
         assert_eq!(
-            super::super::directory_ops::disconnect_test_hooks::count(),
+            super::disconnect_test_hooks::count(),
             0,
             "the device never left, so nothing may run the disconnect teardown",
         );
