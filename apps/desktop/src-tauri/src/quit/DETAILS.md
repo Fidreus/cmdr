@@ -95,6 +95,9 @@ class, and `app_lifecycle::on_os_quit` answers it:
 - **Background mode, no window**: the window comes back first and then asks. A logout can't wait for one that never
   comes, so after `WINDOW_TO_ASK_IN` the gate asks without it, and its countdown ends the wait.
 
+The answer takes half a second at most, on the main thread: that's how long `RemoteEditing::unsent` gives the look at
+every working copy (a second with no window, which asks twice). A logout allows far more.
+
 "Upload and quit" may outlast the time macOS gives a logout. Then macOS says that Cmdr interrupted it, and Cmdr quits once
 the uploads are done.
 
