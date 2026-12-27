@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::host::same_place::{PlaceLook, PlaceNow, SamePlace as _};
-use cmdr_fs::volume::{ConnectionState, RealPath, Volume, VolumeError, VolumeId};
+use cmdr_fs::volume::{ConnectionState, MutationEvent, RealPath, Volume, VolumeError, VolumeId};
 use cmdr_network::smb_same_share::AppSamePlace;
 use cmdr_operations::OriginalLook;
 use cmdr_remote_edit::{ContentHash, ContentHasher};
@@ -119,6 +119,23 @@ impl ServerPlace {
         }
         // Without the zip, the drive's own answer is that there's no such file.
         Ok(resolved.volume.unwrap_or_else(|| Arc::clone(&self.drive)))
+    }
+
+    /// Has the panes read the file's row again when it isn't the one a session knew: nothing watches most
+    /// servers, so a pane would go on showing its old size and date. In a zip, that's the zip's row.
+    /// Beside whoever asks, since it's a round trip that nothing waits for.
+    pub(crate) fn tell_panes_if_new(&self, now: OriginalLook, known: Option<OriginalLook>) {
+        if known == Some(now) {
+            return;
+        }
+        let shown = in_zip::archive_of(&self.path).unwrap_or_else(|| self.path.clone());
+        let (drive, volume_id) = (Arc::clone(&self.drive), self.volume_id.clone());
+        tauri::async_runtime::spawn(async move {
+            if let (Some(folder), Some(name)) = (shown.parent(), shown.file_name()) {
+                let changed = MutationEvent::Modified(name.wire().into_owned());
+                drive.notify_mutation(&volume_id, folder, changed).await;
+            }
+        });
     }
 
     /// Whether the zip it's in shows every save made to it (`OriginalLook::tells_every_save`): a save

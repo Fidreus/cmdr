@@ -624,6 +624,7 @@ impl Actor {
         self.upload.lock_ignore_poison().operation = Some((upload, started.operation_id.clone()));
         let (tx, going) = (self.tx.clone(), Arc::clone(&self.upload));
         let is_new_file = matches!(target, UploadTarget::NewFile);
+        let server_file = self.server_file();
         spawn(async move {
             // Cut off before it could say how it ended: the app is quitting, and nobody knows.
             let outcome = started.ended().await;
@@ -632,6 +633,9 @@ impl Actor {
                 && let Some(place) = &landed.place
             {
                 let _ = tx.send(Msg::LandedIn(place.clone(), landed.place_seen_at)); // the session may be over
+            }
+            if let (Some(SaveOutcome::OriginalChanged { now: Some(now) }), Some(place)) = (&outcome, &server_file) {
+                place.tell_panes_if_new(*now, None);
             }
             let answer = outcome.map_or(UploadAnswer::ServerAway, |outcome| {
                 answer_of(outcome, &file, is_new_file)
@@ -708,12 +712,16 @@ impl Actor {
     fn fetch(&self, reload: Ticket, instead_of: ContentHash) {
         let (server_file, tx, end) = (self.server_file(), self.tx.clone(), self.end.clone());
         let (store, id) = (self.host.store.clone(), self.id.clone());
+        let known = self.session.last_known().copied();
         spawn(async move {
             let read = match (&server_file, blocking(move || store.incoming(&id)).await) {
                 (Some(place), Ok(into)) => server::read(place, Some(&into), &end, Arc::new(|_, _| {})).await,
                 (None, _) => Err(Some(RemoteEditNotOpened::ServerAway)),
                 (_, Err(_)) => Err(Some(RemoteEditNotOpened::Unreadable)),
             };
+            if let (Ok(read), Some(place)) = (&read, &server_file) {
+                place.tell_panes_if_new(read.look, known);
+            }
             let fetched = Msg::Fetched {
                 reload,
                 instead_of,

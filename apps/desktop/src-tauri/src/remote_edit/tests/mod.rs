@@ -18,14 +18,15 @@ use std::time::Duration;
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::AttributeState;
-use cmdr_fs::volume::{InMemoryVolume, SavedAccess, Volume as _};
+use cmdr_fs::volume::host::listings::RecordingListings;
+use cmdr_fs::volume::{DirectoryChange, InMemoryVolume, SavedAccess, Volume as _};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{Initiator, NotRollbackableReason, OperationId, RollbackState};
 use cmdr_operations::LeftoversKeptEvent;
 use cmdr_operations::testing::CollectorEventSink;
 use cmdr_remote_edit::{Action, ConflictAnswer, Event, QuitAnswer, StopHow, Ticket};
 
-use self::rig::{ORIGINAL, Rig, file};
+use self::rig::{ORIGINAL, Rig, file, server_id};
 use super::outside::News;
 use super::wire::{
     PutBackOutcome, PutBackTarget, RemoteEditNotOpened, RemoteEditNoticeKind, RemoteEditStatus, RemoteEditUnsentReason,
@@ -240,6 +241,26 @@ async fn a_changed_server_file_is_a_question_and_the_answer_goes_through() {
     let beside = app_path!("/etc/site (my edit).conf");
     assert_eq!(rig.on_server(beside).await.as_deref(), Some(MINE));
     assert_eq!(rig.on_server(file()).await.as_deref(), Some(THEIRS));
+}
+
+/// Nothing watches most servers, so whoever finds that a file changed there tells the panes.
+#[tokio::test]
+async fn a_pane_hears_of_the_servers_version_once_the_conflict_finds_it() {
+    let panes = Arc::new(RecordingListings::default());
+    let server = InMemoryVolume::new("testnas").with_pane_patches(server_id(), Arc::clone(&panes) as _);
+    let rig = Rig::on(server).await;
+    let copy = rig.open(true).await;
+    rig.somebody_saves(THEIRS);
+    let shows_theirs = || {
+        panes.changes().iter().any(|(_, folder, change)| {
+            matches!(change, DirectoryChange::Modified(entry) if entry.size == Some(THEIRS.len() as u64))
+                && &**folder == app_path!("/etc")
+        })
+    };
+    assert!(!shows_theirs());
+    rig.save_and_wait(&copy, MINE).await;
+    rig.until("it asks", |rig| conflict(rig).is_some()).await;
+    rig.until("the pane shows theirs", |_| shows_theirs()).await;
 }
 
 #[tokio::test]

@@ -186,7 +186,8 @@ impl PutBacks {
             (file.clone(), *known, About::of(session), live.may_lack_a_save(), place)
         };
         let path = read_on_volume(&file.path).map_err(|_| PutBackRefusal::NoSuchEdit)?;
-        let (now, _) = look_now(host, &file.volume, &path, known_place).await?;
+        let (now, place) = look_now(host, &file.volume, &path, known_place).await?;
+        place.tell_panes_if_new(now, Some(known));
         Ok(self.keep_check(Of::Session(id), about, now, now != known, None, has_unsent))
     }
 
@@ -211,6 +212,9 @@ impl PutBacks {
         let (now, place) = look_now(host, &logged.volume, &logged.path, known_place).await?;
         let is_same = |now: Option<u64>, then: Option<i64>| now.and_then(|now| i64::try_from(now).ok()) == then;
         let is_changed = !is_same(now.size(), logged.size) || !is_same(now.modified_at(), logged.mtime);
+        if is_changed {
+            place.tell_panes_if_new(now, None);
+        }
         let has_unsent = {
             let sessions = host.sessions.lock_ignore_poison();
             let its = |live: &&Live| {

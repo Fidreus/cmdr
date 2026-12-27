@@ -125,6 +125,8 @@ save from this very second:
 - **A rollback from the log reaches a live session** through `KeptOriginals::went_back`, whoever started it (the log's
   dialog, MCP). The session moves to a new entry, since a rolled-back one takes no more saves; its copy follows, unless it
   holds an unsent edit.
+- **A pane hears of a version that somebody else made** (`ServerPlace::tell_panes_if_new`) when an upload, a fetch, or a
+  put-back's look meets it: nothing watches most servers, so its row would keep the old size and date.
 - **Housekeeping** (`Host::keep_house`) sleeps until the next original or dormant session is due, an hour at most: a laptop
   that slept through the date notices then. It says `OriginalNoLongerKept` on expired entries.
 
