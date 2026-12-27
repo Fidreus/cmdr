@@ -82,6 +82,7 @@ e2e-linux.sh
 │   └─ Lease + probe SFTP and WebDAV in `e2e` mode (sftp-fixture-openssh, webdav-fixture-apache)
 ├─ Launch E2E container on smb-consumer_default, sftp-fixture_default, and webdav-fixture_default
 │   ├─ entrypoint.sh: Xvfb + dbus + GVFS + optional VNC
+│   ├─ e2e-linux-in-container.sh, from here down
 │   ├─ Create fixtures, start Tauri app (with SMB_E2E_*_HOST/PORT env vars)
 │   ├─ Wait for /tmp/tauri-playwright.sock
 │   └─ Run: npx playwright test --config test/e2e-playwright/playwright.config.ts
@@ -91,6 +92,9 @@ e2e-linux.sh
 Files:
 
 - `../../scripts/e2e-linux-i18n-shots.sh`: the translator capture's container run, sourced by `e2e-linux.sh`.
+- `../../scripts/e2e-linux-in-container.sh`: the test run inside the container, started by `e2e-linux.sh` through the
+  repo's bind mount: node_modules, the app's launch and its stack dumps, and the two Playwright runs. `e2e-linux.sh`
+  sets every env var it reads.
 - `../../scripts/e2e-linux-fixtures.sh`: the fixture stacks, sourced by `e2e-linux.sh`: one lease model for SMB, SFTP,
   and WebDAV, the published-port probes, and the `--network` and env args the E2E container gets.
 - `docker/Dockerfile.base`: Ubuntu 26.04 system layer (Tauri prereqs, Xvfb, Rust, Node, patchelf).
@@ -259,7 +263,7 @@ and `curl` in the image, and `Dockerfile.base` names both (`openssh-client`, `cu
 
 ## App thread stacks on a failed or runaway run
 
-`dump_app_stacks` (inside the test container's `bash -c` in `../../scripts/e2e-linux.sh`) runs
+`dump_app_stacks` (in `../../scripts/e2e-linux-in-container.sh`) runs
 `gdb -p <app pid> -batch -ex "thread apply all bt"` into `/e2e-stacks`, a bind mount of the host's
 `CMDR_E2E_STACK_DUMP_DIR` (default `/tmp/cmdr-e2e-stacks`, emptied at the start of each run). It fires twice at most:
 
