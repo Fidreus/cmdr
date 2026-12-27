@@ -166,6 +166,10 @@ impl Op {
         self.state.in_flight_volume_temps.lock_ignore_poison().len()
     }
 
+    fn in_doubt(&self) -> bool {
+        self.state.landing_in_doubt.load(Ordering::Relaxed)
+    }
+
     fn staged(&self, staging: WriteStaging) -> StagedWrite {
         StagedWrite::begin_unannounced(&self.state, app_path!("/notes.txt"), staging)
     }
@@ -245,6 +249,37 @@ async fn a_lost_answer_is_settled_by_looking_at_both_names() {
         assert_eq!(dest.content(app_path!("/notes.txt")).await.as_deref(), Some(BYTES));
         assert_eq!(op.tracks(), 0, "renamed: {renamed}");
     }
+}
+
+/// Where the wait ends without the destination, one last look still tells a file that landed from one
+/// that didn't: that one's temp goes, so its rename can't happen later either.
+#[tokio::test]
+async fn a_lost_answer_nobody_waits_for_is_settled_by_one_last_look() {
+    for renamed in [true, false] {
+        let (dest, op) = (Plays::new(Does::LosesTheAnswer { renamed }), Op::new());
+        let Err(LandingError::CutOff(cut_off)) = write_and_arrive(&dest, &op).await else {
+            panic!("renamed: {renamed}: nobody knows yet");
+        };
+
+        let volume = Arc::clone(&dest) as Arc<dyn Volume>;
+        let ended = cut_off.give_up(&volume).await;
+
+        assert_eq!(ended.is_ok(), renamed, "{ended:?}");
+        let there: &[&str] = if renamed { &["notes.txt"] } else { &[] };
+        assert_eq!(dest.everything_there().await, there, "renamed: {renamed}");
+        assert!(!op.in_doubt(), "renamed: {renamed}: both names were looked at");
+        assert_eq!(op.tracks(), 0, "renamed: {renamed}");
+    }
+}
+
+/// Dropped with no look at all, the operation says that nobody knows.
+#[tokio::test]
+async fn a_lost_answer_nobody_looks_after_leaves_the_operation_in_doubt() {
+    let (dest, op) = (Plays::new(Does::LosesTheAnswer { renamed: true }), Op::new());
+    let landing = write_and_arrive(&dest, &op).await;
+    assert!(matches!(landing, Err(LandingError::CutOff(_))));
+    drop(landing);
+    assert!(op.in_doubt());
 }
 
 /// An answer that made no sense came over a live connection, so there's nothing to wait

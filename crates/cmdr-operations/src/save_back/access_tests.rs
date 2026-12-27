@@ -125,3 +125,58 @@ async fn a_private_file_is_private_while_it_uploads() {
         assert_eq!(wears.mode, Some(mode), "{mode:o}: exactly, once it lands");
     }
 }
+
+/// A share that takes a small file in one request and would give it its name with it
+/// (`Volume::write_and_land`).
+struct LandsSmallFiles {
+    inner: Arc<InMemoryVolume>,
+    asked: Arc<Mutex<Vec<String>>>,
+}
+
+crate::forward_volume_methods!(impl Volume for LandsSmallFiles, inner => every_other_method {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn write_is_single_shot<'a>(
+        &'a self,
+        _length: cmdr_fs::volume::StreamLength,
+    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(async { true })
+    }
+    fn write_and_land<'a>(
+        &'a self,
+        temp: &'a AppPath,
+        final_path: &'a AppPath,
+        length: cmdr_fs::volume::StreamLength,
+        stream: Box<dyn cmdr_fs::volume::VolumeReadStream>,
+        on_progress: &'a (dyn Fn(cmdr_fs::volume::StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::LandedWrite, VolumeError>> + Send + 'a>> {
+        self.asked.lock_ignore_poison().push(final_path.wire().into_owned());
+        self.inner.write_and_land(temp, final_path, length, stream, on_progress)
+    }
+});
+
+/// ❗ A save never takes the road that names a small file with its last byte: what the file wears goes
+/// on before it gets its name, and the look at the original comes right before the swap.
+#[tokio::test]
+async fn a_small_save_is_dressed_before_it_gets_its_name() {
+    let rig = Rig::new().await;
+    rig.mode(0o600).await;
+    let save = rig.save().await;
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let share = LandsSmallFiles {
+        inner: Arc::clone(&rig.server),
+        asked: Arc::clone(&asked),
+    };
+    rig.engine.volumes().register(&server_id(), Arc::new(share));
+
+    landed_as(rig.run(save, quiet).await);
+    landed_as(ended(rig.beside(NEW)).await);
+
+    assert_eq!(*asked.lock_ignore_poison(), Vec::<String>::new());
+    for path in [FILE, BESIDE] {
+        let path = AppPath::from_normalized(path).expect("a path");
+        let wears = rig.server.read_attributes(path).await.expect("there");
+        assert_eq!(wears.mode, Some(0o600), "{path:?}");
+    }
+}

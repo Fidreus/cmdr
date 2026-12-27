@@ -379,8 +379,10 @@ fn cut_off(landing: Landing, at: CutOffAt, error: VolumeError) -> LandingError {
     LandingError::CutOff(Box::new(CutOffLanding { landing, at, error }))
 }
 
-/// Nobody heard what became of the first rename, whatever `error` says about why.
-pub(super) fn cut_off_at_the_first_rename(landing: Landing, error: VolumeError) -> LandingError {
+/// Nobody heard what became of the first rename, whatever `error` says about why. The write asked for
+/// it, so [`Landing::take_the_name`] never noted that the landing is in doubt.
+pub(super) fn cut_off_at_the_first_rename(mut landing: Landing, error: VolumeError) -> LandingError {
+    landing.in_doubt = true;
     cut_off(landing, CutOffAt::FirstRename, error)
 }
 
@@ -565,6 +567,7 @@ pub(super) async fn after_the_first_rename(
     mut landing: Landing,
     first: VolumeError,
 ) -> Result<(), LandingError> {
+    landing.in_doubt = true;
     if first.transport_fault().is_some() {
         return Err(cut_off(landing, CutOffAt::FirstRename, first));
     }

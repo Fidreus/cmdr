@@ -3095,11 +3095,12 @@ need the conflict's view of the original carried down to every swap site and che
 resume alone.
 
 **A lost reply is never "nothing happened".** From the moment a rename onto the final name goes out until its answer or
-a proof, the landing is in doubt (`Landing::in_doubt`, set by `take_the_name`, the one door for those renames). A
-give-up that cleared nothing takes the temp away, and a delete that goes through is the proof that the rename didn't
-happen and can't any more. A landing that ends in doubt says so on `WriteOperationState::landing_in_doubt`, whichever
-way it ended, a dropped future included: a save that's canceled then answers `ServerAway`, ❌ never `Canceled`. The stat
-behind a refusal counts too: cut off, it cuts the landing off, ❌ never "the temp is still there".
+a proof, the landing is in doubt (`Landing::in_doubt`, set by `take_the_name` and `take_the_free_name`, the doors for
+those renames, and by the arrival of a write that asked for the rename itself, `Volume::write_and_land`). A give-up that
+cleared nothing takes the temp away, and a delete that goes through is the proof that the rename didn't happen and can't
+any more. A landing that ends in doubt says so on `WriteOperationState::landing_in_doubt`, whichever way it ended, a
+dropped future included: a save that's canceled then answers `ServerAway`, ❌ never `Canceled`. The stat behind a
+refusal counts too: cut off, it cuts the landing off, ❌ never "the temp is still there".
 
 A step of the settle that meets the transport again cuts the landing off again, a stat or a byte compare that would have
 been the proof included (`CompareEnded::CutOff`: ❌ never read as "it's not ours", or the file runs again and meets its
