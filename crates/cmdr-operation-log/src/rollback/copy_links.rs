@@ -159,8 +159,9 @@ impl LinksSinceCopy {
     /// **The original's side** (`source`): a link made since the copy, on the way or at the
     /// original's place, is [`SkipReason::OriginalGone`]. An older one is how plenty of originals are
     /// reached (a home folder on another drive, a cloud folder), but it can have been moved there
-    /// since, so the two ends then have to be two files ([`RollbackRunner::one_file`]). On this computer's disks they're held against each other
-    /// without any link too: the copy can be back in the original's folder, with its own a link there.
+    /// since, so the two ends then have to be two files ([`RollbackRunner::one_file`]). On this
+    /// computer's disks they're held against each other without any link too: the copy can be back in
+    /// the original's folder, with its own a link there.
     ///
     /// **The copy's side** (`dest`): `copy_is_known` when a node already told the copy from any other
     /// file. Without one, any link on the way may lead to a file that isn't the copy: a newer one is
