@@ -127,13 +127,7 @@
         decorateMainWindowTitle,
         type AppMode,
     } from '#lib/app-mode.js'
-    import {
-        getCachedStatus,
-        hideExpirationModal,
-        loadLicenseStatus,
-        triggerValidationIfNeeded,
-    } from '#lib/licensing/licensing-store.svelte.js'
-    import { updateLicenseCommandName } from '#lib/commands/command-registry.js'
+    import { createLicensingDialogs } from '#lib/licensing/licensing-dialogs.svelte.js'
     import type { ExplorerAPI } from './explorer-api'
     import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
 
@@ -152,12 +146,7 @@
      * cleared on every later launch.
      */
     let oldMacosNoticeVersion = $state<string | null>(null)
-    let showExpiredModal = $state(false)
-    let expiredOrgName = $state<string | null>(null)
-    let expiredAt = $state<string>('')
-    let showCommercialReminder = $state(false)
-    let showAboutWindow = $state(false)
-    let showLicenseKeyDialog = $state(false)
+    const licensing = createLicensingDialogs()
     let showCommandPalette = $state(false)
     let showSearchDialog = $state(false)
     let showGoToPathDialog = $state(false)
@@ -189,19 +178,7 @@
     async function revealInPanes(target: PathTarget): Promise<void> {
         if (explorerRef) await revealPathInBestPane(explorerRef, target)
     }
-    /**
-     * Whether the title bar says "Personal use only". Mirrors Rust's
-     * `licensing::get_window_title` (a personal or an expired licence both count
-     * as personal use; a commercial one gets the bare brand name). Starts false,
-     * so the title reads "Cmdr" for the beat before the licence status loads.
-     *
-     * A boolean rather than the finished string: the title is a catalog key, so
-     * deriving it from this makes it re-render on a language switch by
-     * construction. Fetching the finished string from Rust left it in the
-     * launch language until the next relaunch.
-     */
-    let licenseIsPersonalUse = $state(false)
-    const windowTitle = $derived(licenseIsPersonalUse ? getMessage('licensing.windowTitle.personalUse') : 'Cmdr')
+    const windowTitle = $derived(licensing.isPersonalUse ? getMessage('licensing.windowTitle.personalUse') : 'Cmdr')
     let appMode = $state<AppMode>(getAppMode())
     const showFunctionKeyBar = $derived(getShowFunctionKeyBar())
 
@@ -398,7 +375,7 @@
         showApp: () => {
             showApp = true
         },
-        isOtherStartupModalOpen: () => showExpiredModal || showCommercialReminder,
+        isOtherStartupModalOpen: () => licensing.startupModalOpen,
         showOldMacosNotice: (versionLabel: string) => {
             oldMacosNoticeVersion = versionLabel
         },
@@ -436,35 +413,7 @@
         if (mountScope.isDisposed()) return
         startEarlyWindowServices(mountScope)
 
-        // Load license status from cache (fast, no network)
-        try {
-            const licenseStatus = await loadLicenseStatus()
-
-            // Fire-and-forget: validate with server in background if needed.
-            // Updates the cache silently; next launch picks up the result.
-            void triggerValidationIfNeeded()
-
-            // Check if we need to show expiration modal
-            if (licenseStatus.type === 'expired' && licenseStatus.showModal) {
-                showExpiredModal = true
-                expiredOrgName = licenseStatus.organizationName
-                expiredAt = licenseStatus.expiredAt
-            }
-
-            // Check if we need to show commercial reminder for personal users
-            if (licenseStatus.type === 'personal' && licenseStatus.showCommercialReminder) {
-                showCommercialReminder = true
-            }
-
-            // Update command palette label to match native menu
-            updateLicenseCommandName(licenseStatus.type !== 'personal')
-
-            // Window title: personal and expired both read as "personal use".
-            licenseIsPersonalUse = licenseStatus.type !== 'commercial'
-        } catch {
-            // License check failed (expected in E2E tests without Tauri backend)
-            // App continues without license features
-        }
+        await licensing.load()
 
         // Hydrate localized macOS pane labels so the FDA onboarding modal
         // shows them in the same language the user sees in System Settings.
@@ -555,37 +504,8 @@
         void maybeOfferNudges(startupGatesCtx)
     }
 
-    function handleExpirationModalClose() {
-        showExpiredModal = false
-        hideExpirationModal()
-    }
-
-    function handleCommercialReminderClose() {
-        showCommercialReminder = false
-    }
-
     function closeOldMacosNotice() {
         oldMacosNoticeVersion = null
-    }
-
-    function handleAboutClose() {
-        showAboutWindow = false
-    }
-
-    function handleLicenseKeyDialogClose() {
-        showLicenseKeyDialog = false
-        // The dialog writes the activated licence into the store before closing,
-        // so the cached status is already the fresh one here.
-        licenseIsPersonalUse = getCachedStatus()?.type !== 'commercial'
-    }
-
-    function handleLicenseKeySuccess() {
-        showLicenseKeyDialog = false
-        // Refresh the window title and command palette label to reflect new license status
-        updateLicenseCommandName(true)
-        licenseIsPersonalUse = getCachedStatus()?.type !== 'commercial'
-        // Show the About window so user can see their license status
-        showAboutWindow = true
     }
 
     function handleCommandPaletteClose() {
@@ -759,12 +679,8 @@
                 if (show && showGoToPathDialog) return // Already open
                 showGoToPathDialog = show
             },
-            showAboutWindow: (show: boolean) => {
-                showAboutWindow = show
-            },
-            showLicenseKeyDialog: (show: boolean) => {
-                showLicenseKeyDialog = show
-            },
+            showAboutWindow: licensing.setAbout,
+            showLicenseKeyDialog: licensing.setLicenseKey,
             showSelectionDialog: (mode: 'add' | 'remove' | null) => {
                 void setSelectionDialog(mode)
             },
@@ -839,9 +755,7 @@
         dispatchers,
         getDialogsOnScreen: dialogsOnScreen,
         dialogs: {
-            setAboutWindow: (show: boolean) => {
-                showAboutWindow = show
-            },
+            setAboutWindow: licensing.setAbout,
         },
         maybeRunWhatsNew: (force: boolean) => maybeRunWhatsNew(startupGatesCtx, force),
     }
@@ -895,15 +809,15 @@
         <!-- Each dialog sits in its own `DialogBoundary`, ABOVE its `{#if}`: one that throws while
              rendering or closing closes alone, and the window stays. `onClose` takes it off screen;
              `cmdr/dialog-inside-boundary` keeps every dialog here wrapped. -->
-        <DialogBoundary name="about" onClose={handleAboutClose}>
-            {#if showAboutWindow}
-                <AboutWindow onClose={handleAboutClose} />
+        <DialogBoundary name="about" onClose={licensing.closeAbout}>
+            {#if licensing.showAbout}
+                <AboutWindow onClose={licensing.closeAbout} />
             {/if}
         </DialogBoundary>
 
-        <DialogBoundary name="licenseKey" onClose={handleLicenseKeyDialogClose}>
-            {#if showLicenseKeyDialog}
-                <LicenseKeyDialog onClose={handleLicenseKeyDialogClose} onSuccess={handleLicenseKeySuccess} />
+        <DialogBoundary name="licenseKey" onClose={licensing.closeLicenseKey}>
+            {#if licensing.showLicenseKey}
+                <LicenseKeyDialog onClose={licensing.closeLicenseKey} onSuccess={licensing.licenseKeyAccepted} />
             {/if}
         </DialogBoundary>
 
@@ -969,15 +883,15 @@
             {/if}
         </DialogBoundary>
 
-        <DialogBoundary name="expiration" onClose={handleExpirationModalClose}>
-            {#if showExpiredModal}
-                <ExpirationModal organizationName={expiredOrgName} {expiredAt} onClose={handleExpirationModalClose} />
+        <DialogBoundary name="expiration" onClose={licensing.closeExpired}>
+            {#if licensing.showExpired}
+                <ExpirationModal organizationName={licensing.expiredOrgName} expiredAt={licensing.expiredAt} onClose={licensing.closeExpired} />
             {/if}
         </DialogBoundary>
 
-        <DialogBoundary name="commercialReminder" onClose={handleCommercialReminderClose}>
-            {#if showCommercialReminder}
-                <CommercialReminderModal onClose={handleCommercialReminderClose} />
+        <DialogBoundary name="commercialReminder" onClose={licensing.closeCommercialReminder}>
+            {#if licensing.showCommercialReminder}
+                <CommercialReminderModal onClose={licensing.closeCommercialReminder} />
             {/if}
         </DialogBoundary>
 

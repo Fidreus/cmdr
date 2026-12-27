@@ -6,7 +6,7 @@ via a typed API. Up: `apps/desktop/CLAUDE.md`, sibling: `../viewer/CLAUDE.md`.
 ## Module map
 
 - `+layout.svelte` / `+page.svelte`: layout (gates children on `settingsReady`, mounts the quit prompt) and the app
-  shell (mounts `DualPaneExplorer`; owns dialog visibility, the `explorerRef` handle, keydown, licensing).
+  shell (mounts `DualPaneExplorer`; owns dialog visibility, the `explorerRef` handle, keydown).
 - `command-dispatch.ts` + `command-handlers/` are the dispatch core and its family-grouped handlers; `listener-setup.ts`
   holds the menu / MCP-dialog / window-focus listeners; `window-services.ts` starts and stops every subscription the
   window holds for its lifetime.

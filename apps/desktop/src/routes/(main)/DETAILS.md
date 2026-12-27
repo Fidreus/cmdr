@@ -15,8 +15,8 @@ here:
   a `ListenerSetupContext` of getter functions (reads) and setter callbacks (writes), which is what keeps the moved
   closures reading LIVE reactive values instead of a stale capture. Every registered unlisten goes into the page's
   `MountScope` (`ctx.scope`) so the one `onDestroy` dispose tears them all down: without that, HMR stacks duplicate
-  listeners on every reload. The keydown handler, licensing init, and onboarding gating stay in `+page.svelte` precisely
-  because they read and write `$state` directly. On the dispatch side the mirror rule is that only
+  listeners on every reload. The keydown handler, the licensing load, and onboarding gating stay in `+page.svelte`
+  precisely because they read and write `$state` directly. On the dispatch side the mirror rule is that only
   `handleTextRegionShortcut` and `blockedByCapabilities` belong in the core; everything else is a handler.
 - **`global-keydown.ts` owns the keydown DECISION, `+page.svelte` owns the side effects.**
   `resolveGlobalKeyAction(event, onScreen)` is pure (`dispatch` / `openDebugWindow` / `suppress` / `unusedEscape` /
