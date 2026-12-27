@@ -299,8 +299,8 @@ registers.
 **The answer to the Full Disk Access question registers them too** (`register_all`, from the app's
 `volume_discovery::open_disk_access_gate`). **Why**: launch never waits for macOS's answer, so one that comes late finds
 a launch that listed no cloud drive, and `cloud_watch` never hears of iCloud Drive, which isn't in
-`~/Library/CloudStorage`. The switcher hears of them only with the grant: a fresh list resolves icons, which without it
-raises macOS's prompts one after another.
+`~/Library/CloudStorage`. The switcher hears of them only with the grant, whenever macOS says so: a fresh list resolves
+icons, which without it raises macOS's prompts one after another.
 
 **❗ Nothing retires a cloud drive that a discovery doesn't list.** Discovery also comes back short or empty when a read
 fails or the Full Disk Access question is open, and retiring would take a live drive from under a running copy. A drive

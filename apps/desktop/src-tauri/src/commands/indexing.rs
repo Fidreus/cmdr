@@ -179,10 +179,9 @@ pub async fn set_indexing_enabled(enabled: bool) -> Result<(), String> {
 pub async fn start_indexing_after_fda_decision(app: AppHandle) -> Result<(), String> {
     // Its own task: an indexer start never waits for a wedged cloud folder.
     drop(crate::volume_discovery::open_disk_access_gate(|| {
-        // Only with the grant: see "No proactive `volumes-changed`" above.
-        if crate::permissions::full_disk_access_quiet() == Some(true) {
-            crate::volume_broadcast::emit_volumes_changed();
-        }
+        // Only with the grant: see "No proactive `volumes-changed`" above. macOS may still not have
+        // answered: the frontend goes on without it after a few seconds.
+        crate::permissions::once_full_disk_access_is_granted(crate::volume_broadcast::emit_volumes_changed);
     }));
     crate::volume_broadcast::keep_watching_cloud_drives();
     // Disk access is the wake loop's second gate, and it caches the answer.

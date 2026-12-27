@@ -48,6 +48,20 @@ impl Run {
         }
     }
 
+    /// The answer, however long it takes: `None` once none is coming, and a hung check never returns.
+    /// ❌ Only on a thread that may stay parked for good.
+    pub(super) fn answer_whenever(&self) -> Option<bool> {
+        let outcome = self.outcome.lock_ignore_poison();
+        let outcome = self
+            .ended
+            .wait_while(outcome, |outcome| *outcome == Outcome::Running)
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match *outcome {
+            Outcome::Answered(answer) => Some(answer),
+            Outcome::Running | Outcome::Lost => None,
+        }
+    }
+
     fn end(&self, outcome: Outcome) {
         *self.outcome.lock_ignore_poison() = outcome;
         self.ended.notify_all();
@@ -126,6 +140,30 @@ mod tests {
     fn an_answer_reaches_whoever_waits() {
         static CHECK: SharedCheck = SharedCheck::new(|| true);
         assert_eq!(CHECK.start().answer_within(PLENTY), Some(true));
+    }
+
+    /// An answer past every caller's limit still reaches the one that asked for it whenever it comes.
+    #[test]
+    fn a_late_answer_reaches_whoever_waits_for_it() {
+        static ANSWERS: Mutex<bool> = Mutex::new(false);
+        static MAY_ANSWER: Condvar = Condvar::new();
+        static CHECK: SharedCheck = SharedCheck::new(|| {
+            let waiting = ANSWERS.lock_ignore_poison();
+            drop(MAY_ANSWER.wait_while(waiting, |answers| !*answers));
+            true
+        });
+        let run = CHECK.start();
+        assert_eq!(run.answer_within(SOON), None);
+        let waits = std::thread::spawn(move || run.answer_whenever());
+        *ANSWERS.lock_ignore_poison() = true;
+        MAY_ANSWER.notify_all();
+        assert_eq!(waits.join().expect("it ends"), Some(true));
+    }
+
+    #[test]
+    fn whoever_waits_for_a_check_that_panics_hears_that_none_is_coming() {
+        static CHECK: SharedCheck = SharedCheck::new(|| panic!("the check broke"));
+        assert_eq!(CHECK.start().answer_whenever(), None);
     }
 
     /// The freeze this module is for: a check that never returns costs its callers their limit, no more.
