@@ -146,6 +146,7 @@ vi.mock('#lib/stores/volume-store.svelte.js', () => ({
   getVolumes: vi.fn(() => [place.root, place.cloud]),
   getRowShortcuts: () => ({}),
   getVolumesTimedOut: vi.fn().mockReturnValue(false),
+  isVolumeListMissing: vi.fn().mockReturnValue(false),
   isVolumesRefreshing: vi.fn().mockReturnValue(false),
   isVolumeRetryFailed: vi.fn().mockReturnValue(false),
   requestVolumeRefresh: vi.fn(),
