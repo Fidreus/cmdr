@@ -9,6 +9,7 @@
 //! bridging in `cancel`, and copy scanning in `scan`.
 
 mod cancel;
+mod listing_news;
 mod mapping;
 mod move_rename;
 mod mutations;

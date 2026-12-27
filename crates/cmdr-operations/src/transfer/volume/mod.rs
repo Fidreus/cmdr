@@ -202,6 +202,10 @@ pub use safety_oracle::{SafetySpec, assert_operation_was_safe};
 #[cfg(any(test, feature = "testing"))]
 #[path = "forward_volume_test_support.rs"]
 mod forward_volume;
+/// Its arm per `Volume` method (`forward_volume_arm!`).
+#[cfg(any(test, feature = "testing"))]
+#[path = "forward_volume_arms_test_support.rs"]
+mod forward_volume_arms;
 /// What the macro's `traced by` shape names at run time (only the fuzzing
 /// harness traces).
 #[cfg(feature = "fuzzing")]
