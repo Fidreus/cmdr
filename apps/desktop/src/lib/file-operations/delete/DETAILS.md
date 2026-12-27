@@ -13,7 +13,8 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the flow and edge-case ca
    per-item sizes, and only `MAX_VISIBLE_ITEMS` entries whole (`DeleteItems.preview`). The dialog lists 10 and counts
    the rest, so it never holds every item: F8 on 200k rows used to read and ship 200k whole entries first (#1965).
 4. **Dialog**: `DeleteDialog` opens with the preview list plus "and N more"; scan preview starts in the background via
-   `startScanPreview()`.
+   `startScanPreview()`. What it says around the list has its own files: `DeleteRefusal`, `PermanentDeleteWarning`, and
+   `HiddenLinksWarning`, the last two in a `DeleteWarningBanner`.
 5. **Confirm**: `DeleteDialog` passes back the active `isPermanent` (from the switch);
    `dialog-state.svelte.ts::handleDeleteConfirm(previewId, isPermanent)` transitions to `TransferProgressDialog` with
    `operationType: 'trash'` or `'delete'`.

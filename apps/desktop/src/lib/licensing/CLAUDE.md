@@ -7,7 +7,7 @@ via IPC.
 ## Files
 
 - `licensing-store.svelte.ts`: state, validation trigger, `pendingVerification`, `resetForTesting()`.
-- `licensing-dialogs.svelte.ts`: which license dialog is up in the main window, and the title's "Personal use only".
+- `licensing-dialogs.svelte.ts`: open dialogs.
 - `LicenseKeyDialog.svelte`: license key entry + details view, "Use a different key" reset flow.
 - `CommercialReminderModal.svelte`: 30-day reminder for personal users.
 - `ExpirationModal.svelte`: shown when a commercial license expires.

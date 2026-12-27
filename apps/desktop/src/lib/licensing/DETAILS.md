@@ -26,6 +26,9 @@ is consumed by layout-level code that reads `cachedStatus` and `shouldShowModal`
 would add reactivity overhead for state that only changes on explicit user actions (activate, dismiss). The About window
 and modals read the cached value on mount.
 
+`licensing-dialogs.svelte.ts` is the reactive half, made once by `routes/(main)/+page.svelte`: which license dialog is
+up in the main window, and whether the title says "Personal use only".
+
 ## i18n migration
 
 All licensing copy moved into `messages/en/licensing.json` (keys `licensing.about.*`, `licensing.commercialReminder.*`,
