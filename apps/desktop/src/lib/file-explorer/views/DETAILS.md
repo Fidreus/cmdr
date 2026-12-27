@@ -91,7 +91,8 @@ list is what blinked the column header out on every slow navigation (`../pane/DE
 
 - **`brief-list-cache.svelte.ts`**: Brief's twin of `full-list-cache.svelte.ts`, with the same reset / refresh /
   retained rows rules, building columns rather than rows. Kept apart for one real difference: its in-flight flag is
-  `$state`, so the refresh effect re-runs when a fetch lands and catches up on a scroll that arrived meanwhile.
+  `$state`, so the refresh effect re-runs when a fetch lands and catches up on a scroll that arrived meanwhile. What the
+  two do alike, telling a reset from a refresh and reading a window of rows, is `list-cache-steps.ts`.
 - **`brief-list-tooltips.ts`**: a row's hover text and its name's.
 - **`brief-column-widths.svelte.ts`**: the backend-measured widths (§ below).
 - The mousedown plan is Full's, `full-list-mouse.ts`.

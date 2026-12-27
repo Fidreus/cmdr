@@ -31,15 +31,14 @@ import {
   createRowKeys,
   getEntryAt as getEntryAtUtil,
   indexOfEntry as indexOfEntryUtil,
-  fetchVisibleRange as fetchVisibleRangeUtil,
   calculateFetchRange,
   isRangeCached,
-  shouldResetCache,
   refetchIconsForEntries,
   updateIndexSizesInPlace,
   applyFolderSizes,
   type DirStats,
 } from './file-list-utils'
+import { createCacheSync, readRowWindow, type CacheSync } from './list-cache-steps'
 import type { ListingIndexSizesChanged } from '#lib/tauri-commands/index.js'
 
 /** Live reads of `FullList`'s props. One getter per prop; see the ❌ note above. */
@@ -98,12 +97,6 @@ export interface VisibleWindowRange {
   startIndex: number
   endIndex: number
 }
-
-/**
- * What `syncToProps` decided this pass. `'idle'` means "nothing to do, and don't
- * fetch either" (static-entries pane, no listing, or no measured container yet).
- */
-export type CacheSync = 'reset' | 'refresh' | 'none' | 'idle'
 
 export interface FullListCache {
   /** The cached slice of the listing. Reactive. */
@@ -182,11 +175,7 @@ export function createFullListCache(deps: FullListCacheDeps): FullListCache {
     return true
   }
 
-  // Previous prop values, so `syncToProps` can tell a cold context change from a
-  // diff-driven one. Plain locals: they're bookkeeping, nothing renders them.
-  let prevCacheProps = { listingId: '', includeHidden: false, cacheGeneration: 0 }
-  let prevTotalCount = 0
-  let prevSoftTick = 0
+  const syncStep = createCacheSync(deps)
 
   async function fetch({
     startIndex,
@@ -219,18 +208,13 @@ export function createFullListCache(deps: FullListCacheDeps): FullListCache {
 
     isFetching = true
     try {
-      const result = await fetchVisibleRangeUtil({
+      const result = await readRowWindow(deps, {
         listingId,
         startItem: startIndex,
         endItem: endIndex,
         hasParent,
         totalCount,
-        includeHidden: deps.includeHidden(),
         cachedRange: range,
-        onSyncStatusRequest: deps.onSyncStatusRequest(),
-        onIndexStatusRequest: deps.onIndexStatusRequest(),
-        onFolderCoverageRequest: deps.onFolderCoverageRequest(),
-        wantsTags: deps.wantsTags(),
         force,
       })
       if (result && capturedEpoch === fetchEpoch && listingId === deps.listingId()) {
@@ -330,30 +314,9 @@ export function createFullListCache(deps: FullListCacheDeps): FullListCache {
       // Static-entries panes sync through `syncStaticEntries`; skip the cache /
       // diff machinery entirely so they never reach for a backend fetch.
       if (deps.staticEntries() !== undefined) return 'idle'
-      const currentProps = {
-        listingId: deps.listingId(),
-        includeHidden: deps.includeHidden(),
-        cacheGeneration: deps.cacheGeneration(),
-      }
-      const currentTotal = deps.totalCount()
-      const currentTick = deps.softRefreshTick()
-      if (!currentProps.listingId || !ready) return 'idle'
-
-      if (shouldResetCache(currentProps, prevCacheProps)) {
-        fetchEpoch++
-        prevCacheProps = currentProps
-        prevTotalCount = currentTotal
-        prevSoftTick = currentTick
-        return 'reset'
-      }
-
-      if (currentTotal !== prevTotalCount || currentTick !== prevSoftTick) {
-        prevTotalCount = currentTotal
-        prevSoftTick = currentTick
-        return 'refresh'
-      }
-
-      return 'none'
+      const step = syncStep(ready)
+      if (step === 'reset') fetchEpoch++
+      return step
     },
 
     syncStaticEntries: () => {

@@ -21,15 +21,14 @@ import {
   createRowKeys,
   getEntryAt as getEntryAtUtil,
   indexOfEntry as indexOfEntryUtil,
-  fetchVisibleRange as fetchVisibleRangeUtil,
   calculateFetchRange,
   isRangeCached,
-  shouldResetCache,
   refetchIconsForEntries,
   updateIndexSizesInPlace,
   applyFolderSizes,
   type DirStats,
 } from './file-list-utils'
+import { createCacheSync, readRowWindow, type CacheSync } from './list-cache-steps'
 import { trailingRowWithin } from './trailing-row'
 
 /** Live reads of `BriefList`'s props and layout. One getter each; see the ❌ note above. */
@@ -65,9 +64,6 @@ export interface BriefColumn {
   trailingAt: number | null
 }
 
-/** What `syncToProps` decided this pass; `'idle'` means "don't fetch either" (no listing, or nothing measured yet). */
-export type BriefCacheSync = 'reset' | 'refresh' | 'none' | 'idle'
-
 export interface BriefListCache {
   /** The entry at a UI index, or `undefined` when it isn't in the window. */
   getEntryAt: (globalIndex: number) => FileEntry | undefined
@@ -82,7 +78,7 @@ export interface BriefListCache {
    */
   fetch: (force?: boolean) => Promise<void>
   /** Re-runs the reset / soft-refresh decision against the current props. `ready: false` only subscribes. */
-  syncToProps: (ready: boolean) => BriefCacheSync
+  syncToProps: (ready: boolean) => CacheSync
   /** Refreshes index size fields on cached directories AND on the `..` row. */
   refreshIndexSizes: () => void
   /** Applies a pushed index-size change to the cached rows and the `..` row (no IPC, bar a `full` change). */
@@ -112,11 +108,7 @@ export function createBriefListCache(deps: BriefListCacheDeps): BriefListCache {
   let entriesListingId = ''
   let entriesParentRow = { hasParent: false, parentPath: '' }
 
-  // Previous prop values, so `syncToProps` can tell a cold context change from a
-  // diff-driven one. Plain locals: they're bookkeeping, nothing renders them.
-  let prevCacheProps = { listingId: '', includeHidden: false, cacheGeneration: 0 }
-  let prevSoftTick = 0
-  let prevTotalCount = 0
+  const syncStep = createCacheSync(deps)
 
   /** The cached rows that are safe to act on: none while retained rows await replacement. */
   function actionableEntries(): FileEntry[] {
@@ -150,18 +142,13 @@ export function createBriefListCache(deps: BriefListCacheDeps): BriefListCache {
 
     isFetching = true
     try {
-      const result = await fetchVisibleRangeUtil({
+      const result = await readRowWindow(deps, {
         listingId,
         startItem,
         endItem,
         hasParent,
         totalCount,
-        includeHidden: deps.includeHidden(),
         cachedRange: range,
-        onSyncStatusRequest: deps.onSyncStatusRequest(),
-        onIndexStatusRequest: deps.onIndexStatusRequest(),
-        onFolderCoverageRequest: deps.onFolderCoverageRequest(),
-        wantsTags: deps.wantsTags(),
         force,
       })
       if (result && capturedEpoch === fetchEpoch && listingId === deps.listingId()) {
@@ -231,31 +218,10 @@ export function createBriefListCache(deps: BriefListCacheDeps): BriefListCache {
     return columns
   }
 
-  function syncToProps(ready: boolean): BriefCacheSync {
-    const currentProps = {
-      listingId: deps.listingId(),
-      includeHidden: deps.includeHidden(),
-      cacheGeneration: deps.cacheGeneration(),
-    }
-    const currentTotal = deps.totalCount()
-    const currentTick = deps.softRefreshTick()
-    if (!currentProps.listingId || !ready) return 'idle'
-
-    if (shouldResetCache(currentProps, prevCacheProps)) {
-      fetchEpoch++
-      prevCacheProps = currentProps
-      prevTotalCount = currentTotal
-      prevSoftTick = currentTick
-      return 'reset'
-    }
-
-    if (currentTotal !== prevTotalCount || currentTick !== prevSoftTick) {
-      prevTotalCount = currentTotal
-      prevSoftTick = currentTick
-      return 'refresh'
-    }
-
-    return 'none'
+  function syncToProps(ready: boolean): CacheSync {
+    const step = syncStep(ready)
+    if (step === 'reset') fetchEpoch++
+    return step
   }
 
   function refreshIndexSizes(): void {
