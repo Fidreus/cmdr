@@ -33,6 +33,7 @@
 //! The sequence is pure over [`DriveSide`] and an injected gate and stop, so it's tested on every
 //! OS; the Windows side is `platform/windows.rs`.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -40,6 +41,7 @@ use std::time::Duration;
 use cmdr_index::RemovableStop;
 
 use super::super::holders::HolderScan;
+use super::super::index_stop::release_for_unmount;
 use super::super::{EjectError, EjectOutcome, IndexStopped};
 use crate::drive_release::{DriveRelease, ResumeBatch, ResumeCandidate, ResumeOwner, VolumeRelease};
 
@@ -77,7 +79,7 @@ pub(super) trait DriveSide: Send + Sync + 'static {
     /// Take back what [`Self::let_go`] let go of. Returns once done.
     fn take_back(&self);
     /// Whether `volume_id` is still listed: the resume's presence check.
-    fn is_listed(&self, volume_id: &str) -> bool;
+    fn is_listed(&self, volume_id: &VolumeId) -> bool;
 }
 
 /// Called at a timeout, before the answer goes out: keeps the unit in the ejecting set and hands
@@ -105,10 +107,10 @@ impl FlightEnd {
 /// `HOLDER_BUDGET` more after a veto.
 pub(super) fn eject_drive(
     gate: &DriveRelease,
-    unit: &[String],
+    unit: &[VolumeId],
     side: Arc<dyn DriveSide>,
-    is_busy: impl Fn(&str) -> bool,
-    stop: impl Fn(&str) -> RemovableStop + Send + Sync + 'static,
+    is_busy: impl Fn(&VolumeId) -> bool,
+    stop: impl Fn(&VolumeId) -> RemovableStop + Send + Sync + 'static,
     request_deadline: Duration,
     linger: Linger,
 ) -> FlightEnd {
@@ -116,7 +118,7 @@ pub(super) fn eject_drive(
         log::info!(target: "eject", "Not ejecting {unit:?}: an operation is running on {busy}");
         return FlightEnd::answer(Err(EjectError::Busy));
     }
-    let release = match super::super::release_for_unmount(gate, unit, stop, |late| {
+    let release = match release_for_unmount(gate, unit, stop, |late| {
         log::info!(
             target: "eject",
             "the index for {} answered after the eject stopped waiting: {:?}",
@@ -156,17 +158,17 @@ pub(super) fn eject_drive(
             detail: format!("couldn't start the eject request: {e}"),
         }));
     }
-    let volume_ids = unit.join(", ");
+    let unit_ids = unit.iter().map(VolumeId::as_str).collect::<Vec<_>>().join(", ");
     match answer.recv_timeout(request_deadline) {
-        Ok(answer) => settle(&volume_ids, answer, undo),
+        Ok(answer) => settle(&unit_ids, answer, undo),
         Err(mpsc::RecvTimeoutError::Disconnected) => {
-            log::warn!(target: "eject", "The eject request for {volume_ids} ended without an answer");
+            log::warn!(target: "eject", "The eject request for {unit_ids} ended without an answer");
             undo.run(Err(EjectError::Unexpected {
                 detail: "the eject request ended without an answer".to_owned(),
             }))
         }
         Err(mpsc::RecvTimeoutError::Timeout) => {
-            log::warn!(target: "eject", "Windows hadn't answered the eject of {volume_ids} in time; it may still land");
+            log::warn!(target: "eject", "Windows hadn't answered the eject of {unit_ids} in time; it may still land");
             // The request wasn't cancelled (it can't be): the unit stays ejecting, and what the
             // request ends in decides the take-back and what a joined eject hears.
             let release_hold = linger();
@@ -174,12 +176,12 @@ pub(super) fn eject_drive(
                 .name("drive-eject-end".to_owned())
                 .spawn(move || {
                     let end = match answer.recv() {
-                        Ok(late) => settle(&volume_ids, late, undo),
+                        Ok(late) => settle(&unit_ids, late, undo),
                         Err(_) => undo.run(Err(EjectError::Unexpected {
                             detail: "the eject request ended without an answer".to_owned(),
                         })),
                     };
-                    log::info!(target: "eject", "The eject of {volume_ids} that timed out ended: {:?}", end.answer);
+                    log::info!(target: "eject", "The eject of {unit_ids} that timed out ended: {:?}", end.answer);
                     release_hold();
                 });
             if let Err(e) = continued {
@@ -191,32 +193,32 @@ pub(super) fn eject_drive(
 }
 
 /// What the request's answer means, taking back on anything but an eject.
-fn settle(volume_ids: &str, answer: RequestAnswer, undo: Undo) -> FlightEnd {
+fn settle(unit_ids: &str, answer: RequestAnswer, undo: Undo) -> FlightEnd {
     match answer {
         RequestAnswer::Ejected => {
-            log::info!(target: "eject", "Windows ejected {volume_ids}");
+            log::info!(target: "eject", "Windows ejected {unit_ids}");
             FlightEnd::answer(Ok(EjectOutcome::DiskEjected))
         }
         RequestAnswer::Vetoed { detail } => {
-            log::warn!(target: "eject", "Windows refused to eject {volume_ids}, since something holds it: {detail}");
+            log::warn!(target: "eject", "Windows refused to eject {unit_ids}, since something holds it: {detail}");
             // Asked before the take-back, while the hold is fresh and Cmdr is still off the drive.
             let holders = undo.side.holders();
-            log::info!(target: "eject", "The refused eject of {volume_ids} is {holders}");
+            log::info!(target: "eject", "The refused eject of {unit_ids} is {holders}");
             undo.run(Err(EjectError::UnmountRefused { holders, detail }))
         }
         RequestAnswer::NeedsRights { detail } => {
-            log::warn!(target: "eject", "Windows wants an administrator's rights to eject {volume_ids}: {detail}");
+            log::warn!(target: "eject", "Windows wants an administrator's rights to eject {unit_ids}: {detail}");
             undo.run(Err(EjectError::NeedsAdministrator { detail }))
         }
         RequestAnswer::NotPossible { detail } => {
-            log::warn!(target: "eject", "Windows couldn't eject {volume_ids}: {detail}");
+            log::warn!(target: "eject", "Windows couldn't eject {unit_ids}: {detail}");
             undo.run(Err(EjectError::OsDeclined { detail }))
         }
     }
 }
 
 /// Every volume the release stopped that was indexing before it: what the flight owes back.
-fn owed_ids(release: &crate::drive_release::Release) -> Vec<String> {
+fn owed_ids(release: &crate::drive_release::Release) -> Vec<VolumeId> {
     release
         .volumes
         .iter()
@@ -230,7 +232,7 @@ struct Undo {
     gate: DriveRelease,
     side: Arc<dyn DriveSide>,
     /// The volumes whose index the flight stopped.
-    owed: Vec<String>,
+    owed: Vec<VolumeId>,
 }
 
 impl Undo {
@@ -255,7 +257,7 @@ impl Undo {
 /// ❗ Each epoch is read NOW, ❌ not at the stop: a removal query Windows sent the watcher
 /// during the request may have released a volume again (its sentinel missed the let-go), and a
 /// stale epoch would leave that index stopped for good.
-fn hand_back_index(gate: &DriveRelease, side: &Arc<dyn DriveSide>, owed: Vec<String>) -> Option<ResumeBatch> {
+fn hand_back_index(gate: &DriveRelease, side: &Arc<dyn DriveSide>, owed: Vec<VolumeId>) -> Option<ResumeBatch> {
     if owed.is_empty() {
         return None;
     }

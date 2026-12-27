@@ -83,13 +83,13 @@ pub(crate) fn tool_command(verb: UnmountVerb) -> &'static str {
 /// the registry's active root alone, which can be another of the share's roots (#1905). The table
 /// read is off-thread, under a deadline.
 pub(crate) async fn share_root_to_unmount(
-    volume_id: &str,
+    volume_id: &VolumeId,
     active: String,
     shown_root: Option<String>,
 ) -> Result<String, EjectError> {
     use super::super::{EjectStep, deadlines};
 
-    let id = volume_id.to_string();
+    let id = volume_id.clone();
     deadlines::within_deadline(
         EjectStep::DiskResolve,
         volume_id,
@@ -109,9 +109,8 @@ pub(crate) async fn share_root_to_unmount(
 
 /// Asks what the letter at `mount_path` maps this moment, ❗ right before it's taken away: mapped
 /// to another share since the click, it stays, and the share being ejected has left it already.
-pub(crate) fn settled_before_the_tool(volume_id: &str, mount_path: &str) -> Option<ToolOutcome> {
-    // A mount nobody registered is ejected by its path, with no id to compare.
-    if VolumeScheme::of(volume_id) != VolumeScheme::Smb {
+pub(crate) fn settled_before_the_tool(volume_id: &VolumeId, mount_path: &str) -> Option<ToolOutcome> {
+    if VolumeScheme::of(volume_id.as_str()) != VolumeScheme::Smb {
         return None;
     }
     match cmdr_volumes::discovery::check_share_letter(volume_id, mount_path)? {
@@ -190,7 +189,7 @@ pub(crate) fn is_network_mount(_mount_path: &str) -> bool {
 ///    until the request truly ends.
 pub(in crate::eject) async fn eject_ejectable(
     drives: &Drives,
-    volume_id: &str,
+    volume_id: &VolumeId,
     mount_path: &str,
 ) -> Result<EjectOutcome, EjectError> {
     use super::super::in_flight::{DiskKey, disk};
@@ -209,15 +208,15 @@ pub(in crate::eject) async fn eject_ejectable(
     })?;
     let Some(target) = target else {
         return Err(EjectError::NotEjectable {
-            volume_id: VolumeId::from_wire(volume_id),
+            volume_id: volume_id.clone(),
         });
     };
     // The registry's id leads, whatever the table spelled: it's the one in the ejecting set.
     let mut unit: Vec<(VolumeId, String)> = target.unit;
     if let Some(first) = unit.first_mut() {
-        first.0 = VolumeId::from_wire(volume_id);
+        first.0 = volume_id.clone();
     }
-    let ids: Vec<String> = unit.iter().map(|(id, _)| id.to_string()).collect();
+    let ids: Vec<VolumeId> = unit.iter().map(|(id, _)| id.clone()).collect();
     let Some(key) = target.key else {
         return Err(EjectError::Unexpected {
             detail: "no removable device above the disk".to_owned(),
@@ -238,14 +237,14 @@ pub(in crate::eject) async fn eject_ejectable(
         key,
         locks_for_writing: target.locks_for_writing,
     });
-    let (drives, asked) = (drives.clone(), volume_id.to_string());
+    let (drives, asked) = (drives.clone(), volume_id.clone());
     let ended = tokio::task::spawn_blocking(move || {
         super::drive_flight::eject_drive(
             drives.gate(),
             &ids,
             side,
             |volume_id| super::super::is_busy(&drives, volume_id),
-            super::super::stop_removable_index(drives.index),
+            super::super::index_stop::stop_removable_index(drives.index),
             super::drive_flight::REQUEST_DEADLINE,
             // The ownership lives as long as the flight, or, past a timeout, as long as the request.
             Box::new(move || {
@@ -276,7 +275,7 @@ struct WindowsDriveSide {
 impl DriveSide for WindowsDriveSide {
     fn let_go(&self) {
         for (volume_id, root) in &self.unit {
-            crate::platform::let_go_for_eject(&self.drives, volume_id.as_str(), root);
+            crate::platform::let_go_for_eject(&self.drives, volume_id, root);
         }
     }
 
@@ -320,14 +319,14 @@ impl DriveSide for WindowsDriveSide {
 
     fn take_back(&self) {
         for (volume_id, root) in &self.unit {
-            crate::platform::take_back_after_eject(&self.drives, volume_id.as_str(), root);
+            crate::platform::take_back_after_eject(&self.drives, volume_id, root);
         }
     }
 
-    fn is_listed(&self, volume_id: &str) -> bool {
+    fn is_listed(&self, volume_id: &VolumeId) -> bool {
         self.unit
             .iter()
-            .find(|(id, _)| id.as_str() == volume_id)
+            .find(|(id, _)| id == volume_id)
             .is_some_and(|(_, root)| super::super::is_still_mounted(root))
     }
 }
@@ -686,11 +685,8 @@ mod tests {
     fn a_letter_that_is_not_the_shares_is_never_taken_away() {
         let id = cmdr_fs::volume::smb_volume_id("testnas.local", 445, "public");
         let system = cmdr_fs::mount_layout::boot_volume_root();
-        assert_eq!(
-            settled_before_the_tool(id.as_str(), &system),
-            Some(ToolOutcome::Succeeded)
-        );
-        assert_eq!(settled_before_the_tool(id.as_str(), "//testnas.local/public/"), None);
+        assert_eq!(settled_before_the_tool(&id, &system), Some(ToolOutcome::Succeeded));
+        assert_eq!(settled_before_the_tool(&id, "//testnas.local/public/"), None);
     }
 
     #[test]

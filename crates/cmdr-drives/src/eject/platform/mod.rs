@@ -2,6 +2,7 @@
 //! SMB disconnect takes a share down. A platform seam (`docs/guides/platform-seams.md`); the
 //! rest of `eject/` (the kinds, the index stop, the retries, the holders) is every OS's.
 
+use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 
 use super::ServerDisconnect;
@@ -25,7 +26,7 @@ fn _signatures() {
     let _: fn(&str) -> Option<bool> = is_mounted;
     let _: fn(&str) -> bool = only_root_may_unmount;
     let _: fn(Option<&str>) -> bool = disconnect_unmounts;
-    let _: fn(&str, &str) -> Option<ToolOutcome> = settled_before_the_tool;
+    let _: fn(&VolumeId, &str) -> Option<ToolOutcome> = settled_before_the_tool;
     // An `async fn` doesn't coerce to a fn pointer, so this pins its arguments and the output its
     // future resolves to.
     let _ = |drives: &Drives| {

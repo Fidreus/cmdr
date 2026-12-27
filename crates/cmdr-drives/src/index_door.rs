@@ -24,18 +24,17 @@ pub fn connect(app: FromApp) -> Drives {
 struct AppIndexDoor(Arc<FromApp>);
 
 impl IndexDoor for AppIndexDoor {
-    fn volume_kind(&self, volume_id: &str) -> Option<IndexVolumeKind> {
-        (self.0.index)().volume_kind(&VolumeId::from_wire(volume_id))
+    fn volume_kind(&self, volume_id: &VolumeId) -> Option<IndexVolumeKind> {
+        (self.0.index)().volume_kind(volume_id)
     }
 
     fn drives_to_resume(&self) -> Vec<VolumeId> {
         (self.0.index)().drives_to_resume()
     }
 
-    fn start_resumed(&self, volume_id: String, ticket: Ticket) {
+    fn start_resumed(&self, volume_id: VolumeId, ticket: Ticket) {
         let index = self.0.index;
         self.0.network.host.runtime().spawn(async move {
-            let volume_id = VolumeId::from_wire(volume_id);
             match index().start_volume(&volume_id).await {
                 Ok(outcome) => log::info!(target: "drive_release", "Resumed the index for {volume_id}: {outcome:?}"),
                 Err(e) => {
@@ -46,15 +45,15 @@ impl IndexDoor for AppIndexDoor {
         });
     }
 
-    fn is_ejecting(&self, volume_id: &str) -> bool {
+    fn is_ejecting(&self, volume_id: &VolumeId) -> bool {
         eject::is_ejecting(volume_id)
     }
 
-    fn is_listed(&self, volume_id: &str) -> bool {
+    fn is_listed(&self, volume_id: &VolumeId) -> bool {
         let Some(volume) = self.0.network.live.registry.get(volume_id) else {
             return false;
         };
-        if !cmdr_fs::volume::VolumeScheme::of(volume_id).is_mount_backed() {
+        if !cmdr_fs::volume::VolumeScheme::of(volume_id.as_str()).is_mount_backed() {
             return true;
         }
         cmdr_volumes::discovery::mount_text_of(volume.root()).is_some_and(|mount| eject::is_still_mounted(&mount))

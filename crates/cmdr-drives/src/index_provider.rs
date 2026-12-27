@@ -107,7 +107,7 @@ impl VolumeProvider for DriveProvider {
         Box::pin(async move {
             // ❌ Never `connect_directly`: turning drive indexing back on, or a reconnect, resumes a
             // share's index with nobody asking for a direct connection.
-            let answer = match connect_directly_unless_switched_off(network(), volume_id.as_str()).await {
+            let answer = match connect_directly_unless_switched_off(network(), &volume_id).await {
                 Ok(answer) => answer,
                 Err(DirectConnectionOff) => return Err(SmbUpgradeRefusal::DirectConnectionOff),
             };

@@ -15,7 +15,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME;
-use cmdr_fs::volume::{DirectoryChange, UnlockOutcome, Volume};
+use cmdr_fs::volume::{DirectoryChange, UnlockOutcome, Volume, VolumeId};
 use cmdr_listing::ListingId;
 use cmdr_listing::testing::{read_to_end, request, unique_listing_id};
 use cmdr_local::LocalVolume;
@@ -39,7 +39,7 @@ fn at(secs: u64) -> SystemTime {
 /// A repo with one backup of a one-file folder, on a local drive registered
 /// under its own id, unlocked.
 struct Repo {
-    volume_id: String,
+    volume_id: VolumeId,
     repo: PathBuf,
     /// The backed-up file, as the view shows it under `latest`.
     latest_file: PathBuf,
@@ -66,8 +66,8 @@ impl Repo {
             .write_into(drive.as_ref(), &cmdr_fs::testing::app_path_of_native(&repo))
             .await;
 
-        let volume_id = cmdr_fs::testing::unique_test_id(tag);
-        registry().register(&test_volume_id(&volume_id), Arc::clone(&drive) as Arc<dyn Volume>);
+        let volume_id = test_volume_id(&cmdr_fs::testing::unique_test_id(tag));
+        registry().register(&volume_id, Arc::clone(&drive) as Arc<dyn Volume>);
         let latest_file = repo
             .join(VIRTUAL_ENTRY_NAME)
             .join("latest")
@@ -120,7 +120,7 @@ impl Repo {
             listings(),
             &request(
                 &listing_id,
-                &self.volume_id,
+                self.volume_id.as_str(),
                 &crate::testing::native_app_path(path).wire(),
             ),
         )
@@ -276,7 +276,7 @@ async fn a_parents_own_change_report_relists_the_pane() {
 
     repo.back_up_again().await;
     crate::testing::directory_changed(
-        &test_volume_id(&repo.volume_id),
+        &repo.volume_id,
         &crate::testing::native_app_path(repo.repo.join("snapshots")),
         DirectoryChange::FullRefresh,
     );
@@ -328,12 +328,8 @@ async fn only_a_pane_on_the_snapshots_root_arms_a_watch() {
 }
 
 /// A change reported through the composer, as a share's own watcher reports it.
-fn report(volume_id: &str, parent: &Path, change: DirectoryChange) {
-    crate::testing::directory_changed(
-        &test_volume_id(volume_id),
-        &crate::testing::native_app_path(parent),
-        change,
-    );
+fn report(volume_id: &VolumeId, parent: &Path, change: DirectoryChange) {
+    crate::testing::directory_changed(volume_id, &crate::testing::native_app_path(parent), change);
 }
 
 fn entry_in(parent: &Path, name: &str, is_dir: bool) -> FileEntry {

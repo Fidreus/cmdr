@@ -5,7 +5,7 @@ use std::time::Duration;
 use super::super::ask::{APPROVAL_STOP_BUDGET, DA_RESPONSE_WINDOW};
 use super::super::test_seams::{asked, fixture, mounted};
 use super::*;
-use cmdr_fs::testing::wait_until;
+use cmdr_fs::testing::{test_volume_id, wait_until};
 
 /// How long a test waits for a detached stop. Never a deadline under test.
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -21,8 +21,8 @@ fn path(name: &str) -> PathBuf {
 fn the_first_ask_of_a_disk_lets_go_of_every_volume_on_it_and_the_second_finds_nothing_left() {
     let fx = fixture();
     let (a, b) = (path("A"), path("B"));
-    fx.indexed_volume("vol-a", "disk7s2", &a);
-    fx.indexed_volume("vol-b", "disk7s3", &b);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-b"), "disk7s3", &b);
     let group = vec![mounted("disk7s2", UNIT, &a), mounted("disk7s3", UNIT, &b)];
 
     let first = fx
@@ -54,10 +54,13 @@ fn cmdrs_own_eject_of_one_volume_leaves_its_siblings_index_and_repos_alone() {
     // The one ask that can tell: Finder's one-volume unmount looks like a whole-disk request's.
     let fx = fixture();
     let (a, b) = (path("A"), path("B"));
-    fx.indexed_volume("vol-a", "disk7s2", &a);
-    fx.indexed_volume("vol-b", "disk7s3", &b);
-    fx.host.ejecting.lock_ignore_poison().insert("vol-a".to_string());
-    fx.host.ejecting_alone.lock_ignore_poison().insert("vol-a".to_string());
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-b"), "disk7s3", &b);
+    fx.host.ejecting.lock_ignore_poison().insert(test_volume_id("vol-a"));
+    fx.host
+        .ejecting_alone
+        .lock_ignore_poison()
+        .insert(test_volume_id("vol-a"));
     let asked_at = fx.gate.now();
 
     let answer = fx.approver.on_unmount_ask(&asked("disk7s2", UNIT, &a), |_| {
@@ -81,8 +84,8 @@ fn cmdrs_own_eject_of_one_volume_leaves_its_siblings_index_and_repos_alone() {
 fn an_ask_lets_go_of_the_repos_on_every_volume_of_its_disk_by_the_chains_deadline() {
     let fx = fixture();
     let (a, b) = (path("A"), path("B"));
-    fx.indexed_volume("vol-a", "disk7s2", &a);
-    fx.indexed_volume("vol-b", "disk7s3", &b);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-b"), "disk7s3", &b);
     let group = vec![mounted("disk7s2", UNIT, &a), mounted("disk7s3", UNIT, &b)];
     let asked_at = fx.gate.now();
 
@@ -102,7 +105,7 @@ fn an_ask_lets_go_of_the_repos_on_every_volume_of_its_disk_by_the_chains_deadlin
 fn repos_that_wont_let_go_in_time_refuse_the_unmount() {
     let fx = fixture();
     let a = path("A");
-    fx.indexed_volume("vol-a", "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
     fx.host.repos_let_go.store(false, std::sync::atomic::Ordering::SeqCst);
 
     let answer = fx.approver.on_unmount_ask(&asked("disk7s2", UNIT, &a), |_| {
@@ -131,7 +134,7 @@ fn a_disk_cmdr_has_nothing_on_is_approved_without_a_group_lookup() {
 
     // And a disk this session doesn't act on at all is approved before anything else is read.
     let elsewhere = path("AnotherMac");
-    fx.indexed_volume("vol-elsewhere", "disk9s1", &elsewhere);
+    fx.indexed_volume(&test_volume_id("vol-elsewhere"), "disk9s1", &elsewhere);
     fx.host.nodes.lock_ignore_poison().remove("disk9s1");
     let answer = fx
         .approver
@@ -144,12 +147,15 @@ fn a_disk_cmdr_has_nothing_on_is_approved_without_a_group_lookup() {
 fn a_refused_unmount_hands_the_index_back_at_the_next_idle_and_never_twice() {
     let fx = fixture();
     let a = path("A");
-    fx.indexed_volume("vol-a", "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
 
     fx.approver.on_unmount_ask(&asked("disk7s2", UNIT, &a), |_| {
         Some(vec![mounted("disk7s2", UNIT, &a)])
     });
-    assert!(!fx.index.is_indexing("vol-a"), "the ask let go of the drive");
+    assert!(
+        !fx.index.is_indexing(&test_volume_id("vol-a")),
+        "the ask let go of the drive"
+    );
 
     // The kernel refused the unmount, so DiskArbitration went quiet with the volume still there.
     fx.approver.on_idle();
@@ -157,7 +163,7 @@ fn a_refused_unmount_hands_the_index_back_at_the_next_idle_and_never_twice() {
     for batch in fx.host.take_resumes() {
         batch.wait();
     }
-    assert_eq!(fx.index.started(), ["vol-a"]);
+    assert_eq!(fx.index.started(), [test_volume_id("vol-a")]);
 
     fx.approver.on_idle();
     fx.gate.advance(SETTLED);
@@ -166,7 +172,7 @@ fn a_refused_unmount_hands_the_index_back_at_the_next_idle_and_never_twice() {
     }
     assert_eq!(
         fx.index.started(),
-        ["vol-a"],
+        [test_volume_id("vol-a")],
         "the record was spent by the first resume"
     );
 }
@@ -179,8 +185,8 @@ fn a_refused_unmount_leaves_a_later_pull_to_be_told_and_one_that_happened_stays_
 
     let fx = fixture();
     let (stays, leaves) = (path("Refused"), path("Unmounted"));
-    fx.registered_volume("approver-test-refused", "disk7s2", &stays);
-    fx.registered_volume("approver-test-unmounted", "disk9s1", &leaves);
+    fx.registered_volume(&test_volume_id("approver-test-refused"), "disk7s2", &stays);
+    fx.registered_volume(&test_volume_id("approver-test-unmounted"), "disk9s1", &leaves);
     for (node, unit, mount) in [("disk7s2", UNIT, &stays), ("disk9s1", 9, &leaves)] {
         let answer = fx
             .approver
@@ -193,9 +199,15 @@ fn a_refused_unmount_leaves_a_later_pull_to_be_told_and_one_that_happened_stays_
     fx.host.mounted.lock_ignore_poison().remove(&leaves);
     fx.approver.on_idle();
 
-    let cause = |mount: &Path, id| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id), false);
-    assert_eq!(cause(&stays, "approver-test-refused"), DepartureCause::WentAway);
-    assert_eq!(cause(&leaves, "approver-test-unmounted"), DepartureCause::OnPurpose);
+    let cause = |mount: &Path, id: &VolumeId| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id), false);
+    assert_eq!(
+        cause(&stays, &test_volume_id("approver-test-refused")),
+        DepartureCause::WentAway
+    );
+    assert_eq!(
+        cause(&leaves, &test_volume_id("approver-test-unmounted")),
+        DepartureCause::OnPurpose
+    );
 }
 
 /// A share has no BSD node, so nothing but its ask says that somebody wanted it gone (#2413).
@@ -205,24 +217,30 @@ fn a_share_somebody_unmounts_leaves_on_purpose_and_a_refused_unmount_says_nothin
 
     let fx = fixture();
     let (stays, leaves) = (path("RefusedShare"), path("UnmountedShare"));
-    fx.registered_volume("approver-test-share-stays", "", &stays);
-    fx.registered_volume("approver-test-share-leaves", "", &leaves);
+    fx.registered_volume(&test_volume_id("approver-test-share-stays"), "", &stays);
+    fx.registered_volume(&test_volume_id("approver-test-share-leaves"), "", &leaves);
     fx.approver.on_network_unmount_ask(&stays);
     fx.approver.on_network_unmount_ask(&leaves);
 
     fx.host.mounted.lock_ignore_poison().remove(&leaves);
     fx.approver.on_idle();
 
-    let cause = |mount: &Path, id| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id), false);
-    assert_eq!(cause(&stays, "approver-test-share-stays"), DepartureCause::WentAway);
-    assert_eq!(cause(&leaves, "approver-test-share-leaves"), DepartureCause::OnPurpose);
+    let cause = |mount: &Path, id: &VolumeId| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id), false);
+    assert_eq!(
+        cause(&stays, &test_volume_id("approver-test-share-stays")),
+        DepartureCause::WentAway
+    );
+    assert_eq!(
+        cause(&leaves, &test_volume_id("approver-test-share-leaves")),
+        DepartureCause::OnPurpose
+    );
 }
 
 #[test]
 fn a_raw_umount_stops_the_index_nobody_asked_the_approver_to_stop() {
     let fx = fixture();
     let a = path("A");
-    fx.indexed_volume("vol-a", "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
     // The volume was there when the session came up; no ask ever came for it.
     fx.approver.on_appeared(&asked("disk7s2", UNIT, &a), false);
 
@@ -231,7 +249,7 @@ fn a_raw_umount_stops_the_index_nobody_asked_the_approver_to_stop() {
     fx.approver.on_volume_path_cleared("disk7s2");
 
     wait_until(PATIENCE, "the vanish stop to let go of the drive", || {
-        fx.host.vanish_stops() == ["vol-a"]
+        fx.host.vanish_stops() == [test_volume_id("vol-a")]
     });
     assert!(
         fx.host.stops.asked().is_empty(),
@@ -247,8 +265,8 @@ fn a_raw_umount_stops_the_index_nobody_asked_the_approver_to_stop() {
 fn a_pulled_disk_stops_every_volume_that_was_still_mounted_on_it() {
     let fx = fixture();
     let (a, b) = (path("A"), path("B"));
-    fx.indexed_volume("vol-a", "disk7s2", &a);
-    fx.indexed_volume("vol-b", "disk7s3", &b);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-b"), "disk7s3", &b);
     fx.approver.on_appeared(&asked("disk7s2", UNIT, &a), false);
     fx.approver.on_appeared(&asked("disk7s3", UNIT, &b), false);
 
@@ -259,7 +277,7 @@ fn a_pulled_disk_stops_every_volume_that_was_still_mounted_on_it() {
     wait_until(PATIENCE, "both volumes to be stopped", || {
         let mut stopped = fx.host.vanish_stops();
         stopped.sort();
-        stopped == ["vol-a", "vol-b"]
+        stopped == ["vol-a", "vol-b"].map(test_volume_id)
     });
 }
 
@@ -267,7 +285,7 @@ fn a_pulled_disk_stops_every_volume_that_was_still_mounted_on_it() {
 fn an_ejected_disk_is_never_stopped_after_the_fact() {
     let fx = fixture();
     let a = path("A");
-    fx.indexed_volume("vol-a", "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
 
     // The whole sequence of an ordinary eject: the ask lets go of the drive, the path clears,
     // the eject is approved, the disk goes.
@@ -278,7 +296,11 @@ fn an_ejected_disk_is_never_stopped_after_the_fact() {
     fx.approver.on_eject_approved(UNIT);
     fx.approver.on_disappeared(UNIT);
 
-    assert_eq!(fx.host.stops.asked(), ["vol-a"], "the ask is what let go of the drive");
+    assert_eq!(
+        fx.host.stops.asked(),
+        [test_volume_id("vol-a")],
+        "the ask is what let go of the drive"
+    );
     assert!(
         fx.host.vanish_stops().is_empty(),
         "the ask already stopped it, so nothing is owed a second stop"
@@ -289,8 +311,8 @@ fn an_ejected_disk_is_never_stopped_after_the_fact() {
 fn an_ask_with_no_time_left_dissents_and_leaves_its_stop_to_a_thread() {
     let fx = fixture();
     let (a, b) = (path("A"), path("B"));
-    fx.indexed_volume("vol-a", "disk7s2", &a);
-    fx.indexed_volume("vol-b", "disk7s3", &b);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-b"), "disk7s3", &b);
 
     let first = fx.approver.on_unmount_ask(&asked("disk7s2", UNIT, &a), |_| {
         Some(vec![mounted("disk7s2", UNIT, &a)])
@@ -310,7 +332,7 @@ fn an_ask_with_no_time_left_dissents_and_leaves_its_stop_to_a_thread() {
         "with no time left, a drive that still has an index on it is refused, never unmounted under one"
     );
     wait_until(PATIENCE, "the detached stop to let go of B", || {
-        !fx.index.is_indexing("vol-b")
+        !fx.index.is_indexing(&test_volume_id("vol-b"))
     });
 
     // An ask after the window starts a chain of its own, so it waits for its stop again.
@@ -327,7 +349,7 @@ fn ask_whose_stop_the_deadline_cuts_short(
     fx: &super::super::test_seams::Fixture,
     bsd_name: &str,
     mount: &Path,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) -> Answer {
     fx.host.stops.hold(volume_id);
     let answer = std::thread::scope(|scope| {
@@ -353,9 +375,9 @@ fn a_volume_with_no_index_is_approved_even_when_the_deadline_cuts_its_stop_short
     // even collect its no-op stop's answer (2026-11-02).
     let fx = fixture();
     let a = path("A");
-    fx.registered_volume("vol-a", "disk7s2", &a);
+    fx.registered_volume(&test_volume_id("vol-a"), "disk7s2", &a);
 
-    let answer = ask_whose_stop_the_deadline_cuts_short(&fx, "disk7s2", &a, "vol-a");
+    let answer = ask_whose_stop_the_deadline_cuts_short(&fx, "disk7s2", &a, &test_volume_id("vol-a"));
 
     assert_eq!(
         answer,
@@ -368,9 +390,9 @@ fn a_volume_with_no_index_is_approved_even_when_the_deadline_cuts_its_stop_short
 fn an_indexed_volume_whose_stop_the_deadline_cuts_short_still_dissents() {
     let fx = fixture();
     let a = path("A");
-    fx.indexed_volume("vol-a", "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
 
-    let answer = ask_whose_stop_the_deadline_cuts_short(&fx, "disk7s2", &a, "vol-a");
+    let answer = ask_whose_stop_the_deadline_cuts_short(&fx, "disk7s2", &a, &test_volume_id("vol-a"));
 
     assert_eq!(
         answer,
@@ -383,8 +405,8 @@ fn an_indexed_volume_whose_stop_the_deadline_cuts_short_still_dissents() {
 fn an_ask_that_cannot_read_its_disk_dissents_rather_than_calling_the_disk_empty() {
     let fx = fixture();
     let (a, b) = (path("A"), path("B"));
-    fx.indexed_volume("vol-a", "disk7s2", &a);
-    fx.indexed_volume("vol-b", "disk7s3", &b);
+    fx.indexed_volume(&test_volume_id("vol-a"), "disk7s2", &a);
+    fx.indexed_volume(&test_volume_id("vol-b"), "disk7s3", &b);
 
     // The mount table wouldn't answer, so the ask can't name the sibling, can't have stopped it,
     // and must not let the unmount take the disk down under its live watcher.
@@ -396,14 +418,14 @@ fn an_ask_that_cannot_read_its_disk_dissents_rather_than_calling_the_disk_empty(
         "a disk nobody could read is refused, ❌ never approved as an empty one"
     );
     assert!(
-        fx.index.is_indexing("vol-b"),
+        fx.index.is_indexing(&test_volume_id("vol-b")),
         "the sibling was never seen, so it was never let go of — which is exactly why the ask dissents"
     );
 
     // A read that DID answer and found one volume still approves, so the fix can't be mistaken
     // for "dissent whenever a disk looks small".
     let alone = path("Alone");
-    fx.indexed_volume("vol-alone", "disk8s1", &alone);
+    fx.indexed_volume(&test_volume_id("vol-alone"), "disk8s1", &alone);
     fx.gate.advance(DA_RESPONSE_WINDOW);
     let answer = fx.approver.on_unmount_ask(&asked("disk8s1", 8, &alone), |_| {
         Some(vec![mounted("disk8s1", 8, &alone)])

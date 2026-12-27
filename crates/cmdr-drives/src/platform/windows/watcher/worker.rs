@@ -93,7 +93,7 @@ fn answers_within(root: &str, wait: Duration) -> bool {
 
 /// One drive the worker holds a handle on.
 struct Sentinel {
-    volume_id: String,
+    volume_id: VolumeId,
     /// Its app root (`E:/`).
     root: String,
     /// The open root handle; `None` while let go.
@@ -138,7 +138,7 @@ pub(super) struct Worker<A: Announce> {
     sentinels: HashMap<usize, Sentinel>,
     /// Volumes with an unmount pending at the gate, lifted when the drive leaves the table or
     /// its removal is refused.
-    pending: HashSet<String>,
+    pending: HashSet<VolumeId>,
     /// When to read an unreadable table once more.
     retry_at: Option<Instant>,
     /// Roots Cmdr's eject let go of with no handle of the worker's on them (its registration
@@ -179,7 +179,7 @@ impl<A: Announce> Worker<A> {
             .cloned()
             .collect();
         for drive in &local {
-            self.track(drive.id.as_str(), &drive.root);
+            self.track(&drive.id, &drive.root);
         }
         // Nobody waits on it but a test.
         let _ = baseline.try_send(());
@@ -236,7 +236,7 @@ impl<A: Announce> Worker<A> {
         for registration in registrations {
             self.forget(registration);
         }
-        let pending: Vec<String> = self.pending.drain().collect();
+        let pending: Vec<VolumeId> = self.pending.drain().collect();
         self.drives.gate().clear_unmount_pending(&pending);
     }
 
@@ -290,15 +290,15 @@ impl<A: Announce> Worker<A> {
             self.announce.left(drive);
             // Only now, with the root gone from the table and the registry: no index start can
             // land on the drive any more.
-            self.lift_pending(drive.id.as_str());
+            self.lift_pending(&drive.id);
         }
         cmdr_volumes::discovery::storage::probe_soon(&changes.arrived, self.tell_the_list_changed());
         for drive in &changes.arrived {
             info!(target: "volumes::windows", "Drive arrived: {}", LogPrivate::dir_path(&drive.root));
-            self.lift_pending(drive.id.as_str());
+            self.lift_pending(&drive.id);
             self.announce.arrived(&drive.root);
             if hears_removal_queries(drive) {
-                self.track(drive.id.as_str(), &drive.root);
+                self.track(&drive.id, &drive.root);
             }
         }
         true
@@ -310,9 +310,9 @@ impl<A: Announce> Worker<A> {
         move || news.volumes_changed()
     }
 
-    fn lift_pending(&mut self, volume_id: &str) {
+    fn lift_pending(&mut self, volume_id: &VolumeId) {
         if self.pending.remove(volume_id) {
-            self.drives.gate().clear_unmount_pending(&[volume_id.to_owned()]);
+            self.drives.gate().clear_unmount_pending(&[volume_id.clone()]);
         }
     }
 
@@ -326,14 +326,14 @@ impl<A: Announce> Worker<A> {
     /// Opens a handle on `root` and registers it for the drive's removal queries. `None` when
     /// either is refused (logged): the drive still works, Windows' "Safely remove" just won't
     /// get Cmdr's handles out of its way.
-    fn track(&mut self, volume_id: &str, root: &str) -> Option<usize> {
+    fn track(&mut self, volume_id: &VolumeId, root: &str) -> Option<usize> {
         let handle = open_root(root)?;
         let registration = register(self.window, &handle)?;
         debug!(target: "volumes::windows", "Listening for removal queries on {}", LogPrivate::dir_path(root));
         self.sentinels.insert(
             registration,
             Sentinel {
-                volume_id: volume_id.to_owned(),
+                volume_id: volume_id.clone(),
                 root: root.to_owned(),
                 handle: Some(handle),
                 let_go: None,
@@ -376,7 +376,7 @@ impl<A: Announce> Worker<A> {
         let release = gate.release(
             &ids,
             Instant::now() + INDEX_LET_GO,
-            move |id| index().stop_removable_volume(&VolumeId::from_wire(id), INDEX_LET_GO),
+            move |id| index().stop_removable_volume(id, INDEX_LET_GO),
             move |late: LateRelease| owner.note(&late.volume_id, late.outcome, late.epoch),
         );
         for released in release.volumes {
@@ -389,7 +389,7 @@ impl<A: Announce> Worker<A> {
     /// Cmdr's own eject is about to ask Windows: let go of everything the worker holds on the
     /// drive but the index (the eject stopped it), as the eject's. A let-go already in force (a
     /// removal query that came first) becomes the eject's.
-    fn let_go_for_eject(&mut self, volume_id: &str, root: &str) {
+    fn let_go_for_eject(&mut self, volume_id: &VolumeId, root: &str) {
         info!(target: "volumes::windows", "Letting go of {} for Cmdr's own eject", LogPrivate::dir_path(root));
         if let Some(registration) = self.registration_at(root)
             && let Some(sentinel) = self.sentinels.get_mut(&registration)
@@ -406,9 +406,9 @@ impl<A: Announce> Worker<A> {
         } else if !self.untracked_holds.insert(root.to_owned()) {
             return;
         }
-        let ids = [volume_id.to_owned()];
+        let ids = [volume_id.clone()];
         self.drives.gate().set_unmount_pending(&ids);
-        self.pending.insert(volume_id.to_owned());
+        self.pending.insert(volume_id.clone());
         if let Some(native) = native_root(root) {
             let closed = self.drives.watches.hold_drive(&native);
             debug!(target: "volumes::windows", "Let go of {closed} listing watch(es)");
@@ -416,7 +416,7 @@ impl<A: Announce> Worker<A> {
     }
 
     /// Cmdr's own eject didn't go through: take the drive back.
-    fn take_back_for_eject(&mut self, volume_id: &str, root: &str) {
+    fn take_back_for_eject(&mut self, volume_id: &VolumeId, root: &str) {
         if let Some(registration) = self.registration_at(root) {
             self.take_back(registration, Asker::Eject);
         } else if self.untracked_holds.remove(root) {
@@ -488,11 +488,11 @@ impl<A: Announce> Worker<A> {
 /// An index a lock stopped walks its drive again, through the gate like every non-root start.
 /// A person's rescan is the start this is (the lock only made the index's rows untrustworthy);
 /// the take-back has lifted the unmount-pending flag already, so it doesn't wait on one.
-fn rescan_after_a_lock(drives: Drives, volume_id: String) {
+fn rescan_after_a_lock(drives: Drives, volume_id: VolumeId) {
     let runtime = drives.network.host.runtime();
     runtime.spawn(async move {
         let index = drives.index;
-        let id = VolumeId::from_wire(volume_id.as_str());
+        let id = volume_id.clone();
         let gated = drives
             .gate()
             .start(&volume_id, StartKind::UserRescan, move || async move {
@@ -573,7 +573,7 @@ fn register(window: isize, handle: &OwnedHandle) -> Option<usize> {
 #[derive(Default)]
 struct QueryOwner {
     /// Volume id to the epoch its query's release set, for an index that was running.
-    stopped: Mutex<HashMap<String, u64>>,
+    stopped: Mutex<HashMap<VolumeId, u64>>,
     listed: Mutex<HashSet<VolumeId>>,
 }
 
@@ -583,17 +583,17 @@ impl QueryOwner {
     }
 
     /// Records a stop the query made, so a refusal resumes it. Only an index that was running.
-    fn note(&self, volume_id: &str, outcome: VolumeRelease, epoch: u64) {
+    fn note(&self, volume_id: &VolumeId, outcome: VolumeRelease, epoch: u64) {
         if outcome == (VolumeRelease::Released { was_indexing: true }) {
-            self.stopped.lock_ignore_poison().insert(volume_id.to_owned(), epoch);
+            self.stopped.lock_ignore_poison().insert(volume_id.clone(), epoch);
         }
     }
 
-    fn epoch_of(&self, volume_id: &str) -> Option<u64> {
+    fn epoch_of(&self, volume_id: &VolumeId) -> Option<u64> {
         self.stopped.lock_ignore_poison().get(volume_id).copied()
     }
 
-    fn forget(&self, volume_id: &str) {
+    fn forget(&self, volume_id: &VolumeId) {
         self.stopped.lock_ignore_poison().remove(volume_id);
     }
 }

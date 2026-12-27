@@ -5,6 +5,7 @@
 
 mod listings;
 
+use cmdr_fs::volume::VolumeId;
 use std::ops::Deref;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -94,15 +95,15 @@ pub enum Said {
     Mounted(String),
     Left {
         path: String,
-        gone_id: Option<String>,
-        served: Option<String>,
+        gone_id: Option<VolumeId>,
+        served: Option<VolumeId>,
     },
     Moved {
-        volume_id: String,
+        volume_id: VolumeId,
         old_root: String,
         new_root: String,
     },
-    Ejecting(Vec<String>),
+    Ejecting(Vec<VolumeId>),
 }
 
 /// Everything the drives said, in order.
@@ -126,23 +127,23 @@ impl DriveNews for RecordedDriveNews {
         Ok(())
     }
 
-    fn volume_left(&self, volume_path: &str, gone_id: Option<String>, served: Option<&str>) {
+    fn volume_left(&self, volume_path: &str, gone_id: Option<VolumeId>, served: Option<&VolumeId>) {
         self.note(Said::Left {
             path: volume_path.to_string(),
             gone_id,
-            served: served.map(ToString::to_string),
+            served: served.cloned(),
         });
     }
 
-    fn volume_moved(&self, volume_id: &str, old_root: &str, new_root: &str) {
+    fn volume_moved(&self, volume_id: &VolumeId, old_root: &str, new_root: &str) {
         self.note(Said::Moved {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             old_root: old_root.to_string(),
             new_root: new_root.to_string(),
         });
     }
 
-    fn ejecting_changed(&self, volume_ids: Vec<String>) {
+    fn ejecting_changed(&self, volume_ids: Vec<VolumeId>) {
         self.note(Said::Ejecting(volume_ids));
     }
 }

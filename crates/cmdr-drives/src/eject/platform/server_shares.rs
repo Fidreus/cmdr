@@ -33,7 +33,7 @@ async fn unmount_shares(drives: &Drives, mount_paths: Vec<String>) -> ServerDisc
         }
     }
     let settled = futures_util::future::join_all(shares.into_iter().map(|(volume_id, paths)| async move {
-        let answer = unmount_all_mounts_of(drives, volume_id.as_str(), paths.clone()).await;
+        let answer = unmount_all_mounts_of(drives, &volume_id, paths.clone()).await;
         settle(paths, answer).await
     }))
     .await;
@@ -49,10 +49,10 @@ async fn unmount_shares(drives: &Drives, mount_paths: Vec<String>) -> ServerDisc
 /// trying them all.
 async fn unmount_all_mounts_of(
     drives: &Drives,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: Vec<String>,
 ) -> Result<EjectOutcome, EjectError> {
-    let (drives, owned) = (drives.clone(), volume_id.to_string());
+    let (drives, owned) = (drives.clone(), volume_id.clone());
     in_flight::join_or_start(volume_id, move || async move {
         if is_busy(&drives, &owned) {
             return Err(EjectError::Busy);

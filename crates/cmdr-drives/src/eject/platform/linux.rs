@@ -7,6 +7,7 @@ mod open_files;
 mod rights;
 mod server_shares;
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 use super::super::holders::{VolumeHolder, root_device};
@@ -59,7 +60,7 @@ pub(crate) fn is_mounted(mount_path: &str) -> Option<bool> {
 /// flight on Linux).
 pub(in crate::eject) async fn eject_ejectable(
     drives: &Drives,
-    volume_id: &str,
+    volume_id: &VolumeId,
     mount_path: &str,
 ) -> Result<super::super::EjectOutcome, super::super::EjectError> {
     super::super::eject_one_volume(drives, volume_id, mount_path, UnmountVerb::Eject).await?;

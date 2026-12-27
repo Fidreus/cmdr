@@ -10,7 +10,7 @@ fn device_volume_routes_to_its_provider() {
     // `{device_id}:{storage_id}` on the LAST colon, so a serial with `:` in
     // it survives).
     let ctx = EjectContext {
-        volume_id: "mtp-AA:BB:CC:65537",
+        volume_id: &test_volume_id("mtp-AA:BB:CC:65537"),
         is_ejectable: false,
         is_network_mount: false,
         is_remote_session: false,
@@ -20,7 +20,7 @@ fn device_volume_routes_to_its_provider() {
         decide_eject_action(&ctx).unwrap(),
         EjectAction::DeviceDisconnect {
             provider: "mtp",
-            volume_id: "mtp-AA:BB:CC:65537".to_string()
+            volume_id: test_volume_id("mtp-AA:BB:CC:65537")
         }
     );
 }
@@ -28,7 +28,7 @@ fn device_volume_routes_to_its_provider() {
 #[test]
 fn device_provider_wins_over_every_other_flag() {
     let ctx = EjectContext {
-        volume_id: "adb-serial",
+        volume_id: &test_volume_id("adb-serial"),
         is_ejectable: true,
         is_network_mount: true,
         is_remote_session: false,
@@ -43,7 +43,7 @@ fn device_provider_wins_over_every_other_flag() {
 #[test]
 fn smb_volume_routes_to_unmount() {
     let ctx = EjectContext {
-        volume_id: "smb-testnas-445-public",
+        volume_id: &test_volume_id("smb-testnas-445-public"),
         is_ejectable: false,
         is_network_mount: true,
         is_remote_session: false,
@@ -63,7 +63,7 @@ fn a_share_still_on_the_os_mount_unmounts_like_finder_ejects_it() {
         on_network_fs
     ));
     let ctx = EjectContext {
-        volume_id: "smb-testnas.local-445-public",
+        volume_id: &test_volume_id("smb-testnas.local-445-public"),
         is_ejectable: false,
         is_network_mount: true,
         is_remote_session: false,
@@ -87,7 +87,7 @@ fn a_local_disk_is_no_share() {
 #[test]
 fn ejectable_disk_routes_to_eject() {
     let ctx = EjectContext {
-        volume_id: "volumes-usb-drive",
+        volume_id: &test_volume_id("volumes-usb-drive"),
         is_ejectable: true,
         is_network_mount: false,
         is_remote_session: false,
@@ -100,7 +100,7 @@ fn ejectable_disk_routes_to_eject() {
 /// server sits in the switcher. Registers nothing: that IS the state under test.
 async fn with_a_saved_server<F, Fut, T>(host: &str, body: F) -> T
 where
-    F: FnOnce(String) -> Fut,
+    F: FnOnce(VolumeId) -> Fut,
     Fut: Future<Output = T>,
 {
     use cmdr_network::sftp_known_servers::{self, KnownSftpServer};
@@ -119,7 +119,7 @@ where
         pinned: true,
         last_connected_at: "2026-09-17T00:00:00Z".to_string(),
     });
-    let answer = body(cmdr_fs::volume::sftp_volume_id(host, port, username).into_unswept()).await;
+    let answer = body(cmdr_fs::volume::sftp_volume_id(host, port, username)).await;
     // The store is process-global, so this cell cleans up after itself.
     sftp_known_servers::forget(host, port, username);
     answer
@@ -144,7 +144,11 @@ async fn a_saved_server_nobody_is_connected_to_is_told_so_in_words_about_a_serve
 async fn an_id_the_app_knows_nothing_about_is_still_a_missing_volume() {
     // The other half of the same branch: `RemoteNotConnected` is earned by being a
     // KNOWN place, ❌ never by the id's shape.
-    let result = eject(&OwnDrives::new(), "sftp-nothing-has-ever-been-saved-here").await;
+    let result = eject(
+        &OwnDrives::new(),
+        &test_volume_id("sftp-nothing-has-ever-been-saved-here"),
+    )
+    .await;
     assert!(
         matches!(result, Err(EjectError::VolumeNotFound { .. })),
         "got {result:?}"
@@ -156,7 +160,7 @@ fn remote_session_routes_to_a_disconnect() {
     // Pre-fix this answered `NotEjectable`, which is how an open SFTP place came to
     // be offered an Eject that could only turn it down (`ERR-P7F5Q`).
     let ctx = EjectContext {
-        volume_id: "sftp-testnas-22-test_user_3",
+        volume_id: &test_volume_id("sftp-testnas-22-test_user_3"),
         is_ejectable: false,
         is_network_mount: false,
         is_remote_session: true,
@@ -165,7 +169,7 @@ fn remote_session_routes_to_a_disconnect() {
     assert_eq!(
         decide_eject_action(&ctx).unwrap(),
         EjectAction::RemoteDisconnect {
-            volume_id: "sftp-testnas-22-test_user_3".to_string(),
+            volume_id: test_volume_id("sftp-testnas-22-test_user_3"),
         }
     );
 }
@@ -176,7 +180,7 @@ fn a_remote_session_that_the_os_calls_ejectable_still_disconnects() {
     // answer about a mount, and wording a session drop as an eject is the bug this
     // ordering exists to prevent.
     let ctx = EjectContext {
-        volume_id: "webdav-example-443-test_user_3",
+        volume_id: &test_volume_id("webdav-example-443-test_user_3"),
         is_ejectable: true,
         is_network_mount: true,
         is_remote_session: true,
@@ -192,7 +196,7 @@ fn a_remote_session_that_the_os_calls_ejectable_still_disconnects() {
 fn a_device_provider_still_wins_over_a_remote_session() {
     // The provider lookup is live state, so an id it claims is authoritative.
     let ctx = EjectContext {
-        volume_id: "mtp-phone",
+        volume_id: &test_volume_id("mtp-phone"),
         is_ejectable: false,
         is_network_mount: false,
         is_remote_session: true,
@@ -207,7 +211,7 @@ fn a_device_provider_still_wins_over_a_remote_session() {
 #[test]
 fn non_ejectable_local_volume_errors() {
     let ctx = EjectContext {
-        volume_id: "root",
+        volume_id: &test_volume_id("root"),
         is_ejectable: false,
         is_network_mount: false,
         is_remote_session: false,
@@ -216,7 +220,7 @@ fn non_ejectable_local_volume_errors() {
     assert_eq!(
         decide_eject_action(&ctx).unwrap_err(),
         EjectDecisionError::NotEjectable {
-            volume_id: "root".to_string(),
+            volume_id: test_volume_id("root"),
         }
     );
 }
@@ -245,8 +249,8 @@ async fn eject_stops_the_index_before_the_unmount() {
     let vid_for_unmount = vid.to_string();
 
     let result = stop_index_then_unmount(
-        vid.as_str(),
-        stop_index_blocking(own.gate().clone(), vid.to_string(), stop_removable_index(own.index)),
+        &vid,
+        stop_index_blocking(own.gate().clone(), vid.clone(), stop_removable_index(own.index)),
         || async move {
             // Record the index state at the exact moment the unmount would run.
             observed.store(is_index_active(&test_volume_id(&vid_for_unmount)), Ordering::SeqCst);
@@ -275,8 +279,8 @@ async fn an_index_still_letting_go_of_the_drive_never_meets_the_unmount() {
     let observed = Arc::clone(&unmount_ran);
 
     let result = stop_index_then_unmount(
-        vid,
-        stop_index_blocking(OwnDrives::new().gate().clone(), vid.to_string(), |_: &str| {
+        &test_volume_id(vid),
+        stop_index_blocking(OwnDrives::new().gate().clone(), test_volume_id(vid), |_: &VolumeId| {
             cmdr_index::RemovableStop::StillReleasing
         }),
         move || async move {
@@ -313,11 +317,11 @@ async fn an_index_stop_that_panicked_never_meets_the_unmount() {
     let observed = Arc::clone(&unmount_ran);
 
     let result = stop_index_then_unmount(
-        vid,
+        &test_volume_id(vid),
         stop_index_blocking(
             OwnDrives::new().gate().clone(),
-            vid.to_string(),
-            |_: &str| -> cmdr_index::RemovableStop { panic!("simulated panic inside the index stop") },
+            test_volume_id(vid),
+            |_: &VolumeId| -> cmdr_index::RemovableStop { panic!("simulated panic inside the index stop") },
         ),
         move || async move {
             observed.store(true, Ordering::SeqCst);
@@ -339,7 +343,7 @@ fn smb_wins_over_ejectable_flag() {
     // volume, the SMB branch should still win so we run `unmount` (no
     // hardware to power down) instead of `eject`.
     let ctx = EjectContext {
-        volume_id: "smb-foo",
+        volume_id: &test_volume_id("smb-foo"),
         is_ejectable: true,
         is_network_mount: true,
         is_remote_session: false,
@@ -353,17 +357,16 @@ fn a_drive_whose_root_left_the_mount_table_is_already_ejected() {
     // Its eject landed a moment ago and the row still lingers in the
     // switcher: a click there must not reach `resolve_is_ejectable`, which
     // answers "not ejectable" for a path that's gone.
-    let drive = cmdr_fs::volume::local_volume_id(Some("5C1A2D4E-0000-4000-8000-00000000BEEF"), "/Volumes/Backup")
-        .into_unswept();
+    let drive = cmdr_fs::volume::local_volume_id(Some("5C1A2D4E-0000-4000-8000-00000000BEEF"), "/Volumes/Backup");
     assert!(is_already_unmounted(&drive, || false));
 
-    let share = cmdr_fs::volume::smb_volume_id("testnas", 445, "public").into_unswept();
+    let share = cmdr_fs::volume::smb_volume_id("testnas", 445, "public");
     assert!(is_already_unmounted(&share, || false));
 }
 
 #[test]
 fn a_drive_still_in_the_mount_table_is_not_already_ejected() {
-    let drive = cmdr_fs::volume::local_volume_id(None, "/Volumes/NO NAME").into_unswept();
+    let drive = cmdr_fs::volume::local_volume_id(None, "/Volumes/NO NAME");
     assert!(!is_already_unmounted(&drive, || true));
 }
 
@@ -372,7 +375,7 @@ fn a_cloud_drive_is_never_already_unmounted_and_never_reads_the_mount_table() {
     // A cloud drive's root is a plain folder that was never in the mount
     // table, so "not listed" says nothing about it: it must keep answering
     // `NotEjectable` instead of a false success.
-    assert!(!is_already_unmounted("cloud-dropbox", || panic!(
+    assert!(!is_already_unmounted(&test_volume_id("cloud-dropbox"), || panic!(
         "a root that was never a mount must not read the mount table"
     )));
 }
@@ -446,7 +449,7 @@ fn eject_error_crosses_the_wire_as_a_tagged_value() {
 #[test]
 fn a_decision_refusal_keeps_its_variant() {
     let err: EjectError = EjectDecisionError::NotEjectable {
-        volume_id: "root".to_string(),
+        volume_id: test_volume_id("root"),
     }
     .into();
     assert!(matches!(err, EjectError::NotEjectable { ref volume_id } if volume_id.as_str() == "root"));

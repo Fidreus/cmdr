@@ -96,7 +96,7 @@ pub(super) fn handle_volume_left(drives: &Drives, volume_path: &str, share: Opti
     let mut gone_id = None;
     // The volume that was mounted here, whether or not it's gone: what an eject and an operation
     // know it by.
-    let mut served = share.map(ToString::to_string);
+    let mut served = share.cloned();
     let native = cmdr_volumes::discovery::os_mount_path(volume_path);
     let removal = match share {
         Some(share) => manager.remove_root_where(native, |id| id == share),
@@ -104,7 +104,7 @@ pub(super) fn handle_volume_left(drives: &Drives, volume_path: &str, share: Opti
     };
     match removal {
         RootRemoval::Unregistered { id, volume } => {
-            gone_id = Some(id.to_string());
+            gone_id = Some(id.clone());
             served = gone_id.clone();
             // Before `on_unmount`, which ends the session it reads.
             let asked = departures::somebody_asked(&[id.as_str(), volume_path]);
@@ -123,11 +123,11 @@ pub(super) fn handle_volume_left(drives: &Drives, volume_path: &str, share: Opti
             stop_local_external_index_off_main(drives, id.clone());
             // The frontend retires a slow-connection notice about this share now, so
             // its server's next genuine fallback has to be news again.
-            cmdr_network::os_mount_notice::forget_unmounted_volume(id.as_str());
+            cmdr_network::os_mount_notice::forget_unmounted_volume(&id);
             debug!(target: LOG_TARGET, "Unregistered volume: {} ({})", id, LogPrivate::dir_path(volume_path));
         }
         RootRemoval::Promoted { id, new_root } => {
-            served = Some(id.to_string());
+            served = Some(id.clone());
             // ❌ No `on_unmount` and no index stop here: the filesystem is still
             // reachable, just through another mount point.
             log::info!(
@@ -150,7 +150,7 @@ pub(super) fn handle_volume_left(drives: &Drives, volume_path: &str, share: Opti
             drop(id);
         }
         RootRemoval::ActiveRootStranded { id } => {
-            served = Some(id.to_string());
+            served = Some(id.clone());
             log::warn!(
                 target: "cmdr_lib::volumes",
                 "{volume_path} unmounted and volume {id} can't move to one of its other mounts, so it stays there. Its own transport decides whether it keeps working.",
@@ -158,7 +158,7 @@ pub(super) fn handle_volume_left(drives: &Drives, volume_path: &str, share: Opti
             );
         }
         RootRemoval::SiblingDropped { id } => {
-            served = Some(id.to_string());
+            served = Some(id.clone());
             debug!(
                 target: LOG_TARGET,
                 "{volume_path} unmounted; volume {id} still serves from its active root",
@@ -179,9 +179,9 @@ pub(super) fn handle_volume_left(drives: &Drives, volume_path: &str, share: Opti
     if let Some(share) = share
         && manager.find_by_root(native).is_some()
     {
-        gone_id = Some(share.to_string());
+        gone_id = Some(share.clone());
     }
-    drives.news.volume_left(volume_path, gone_id, served.as_deref());
+    drives.news.volume_left(volume_path, gone_id, served.as_ref());
 
     drives.network.live.news.volumes_changed();
 }
@@ -251,9 +251,9 @@ fn stop_local_external_index(drives: &Drives, volume_id: &VolumeId) -> cmdr_inde
 
     let index = drives.index;
     let release = drives.gate().release(
-        &[volume_id.to_string()],
+        std::slice::from_ref(volume_id),
         std::time::Instant::now() + INDEX_RELEASE_WAIT,
-        move |id| index().stop_removable_volume(&VolumeId::from_wire(id), INDEX_RELEASE_WAIT),
+        move |id| index().stop_removable_volume(id, INDEX_RELEASE_WAIT),
         |late| {
             debug!(
                 target: LOG_TARGET,
@@ -262,7 +262,7 @@ fn stop_local_external_index(drives: &Drives, volume_id: &VolumeId) -> cmdr_inde
             )
         },
     );
-    match release.outcome(volume_id.as_str()) {
+    match release.outcome(volume_id) {
         Some(VolumeRelease::Released { .. }) => RemovableStop::Released,
         Some(VolumeRelease::StillReleasing) => RemovableStop::StillReleasing,
         Some(VolumeRelease::NothingToStop) | None => RemovableStop::NothingToStop,
@@ -397,7 +397,7 @@ pub(crate) fn handle_volume_renamed(drives: &Drives, old_path: &str, new_path: &
         cmdr_volumes::discovery::os_mount_path(new_path),
     ) {
         RootMove::Moved { id } => {
-            drives.news.volume_moved(id.as_str(), old_path, new_path);
+            drives.news.volume_moved(&id, old_path, new_path);
             follow_with_the_index(drives, &id);
         }
         RootMove::SiblingMoved { id } => debug!(
@@ -423,11 +423,9 @@ pub(crate) fn handle_volume_renamed(drives: &Drives, old_path: &str, new_path: &
 fn follow_with_the_index(drives: &Drives, volume_id: &VolumeId) {
     use crate::drive_release::{Gated, StartKind};
 
-    let gated = drives
-        .gate()
-        .start_blocking(volume_id.as_str(), StartKind::DriveRenamed, || {
-            (drives.index)().follow_volume_move(volume_id)
-        });
+    let gated = drives.gate().start_blocking(volume_id, StartKind::DriveRenamed, || {
+        (drives.index)().follow_volume_move(volume_id)
+    });
     match gated {
         Gated::Ran(true) => log::info!(target: "cmdr_lib::volumes", "{volume_id}'s index follows it to its new name"),
         Gated::Ran(false) => debug!(target: LOG_TARGET, "{volume_id} was renamed with no index to follow it"),

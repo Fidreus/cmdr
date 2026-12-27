@@ -11,6 +11,8 @@
 //! which proves the mount point is this image's before it runs and SIGKILLs a stuck
 //! tool.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -21,7 +23,7 @@ use super::disk_flight::{FlightResume, Sibling, capture, captured_paths, hand_ba
 use super::disk_reach::{self, DiskReach};
 use super::fake_index::FakeIndex;
 use super::holders::{self, HolderKind, HolderScan, VolumeHolder};
-use super::unmount_tool::{self, Target, ToolOutcome, UnmountVerb};
+use super::unmount_tool::{self, Leaving, Target, ToolOutcome, UnmountVerb};
 use super::{EjectError, EjectScope, INDEX_STOP_DEADLINE, name_the_holders, pre_check};
 use crate::drive_release::{DriveRelease, IndexDoor};
 use cmdr_volumes::discovery::disk_target::{self, DiskMounts, Resolution};
@@ -59,7 +61,7 @@ async fn eject_through_the_production_retries(image: &DiskImage, mount_point: &P
     let mount_path = mount_point.to_string_lossy().to_string();
     let settled = unmount_tool::settle_with_retries(
         Target {
-            volume_id: "real-image-pin",
+            leaving: Leaving::UnregisteredMount("real-image-pin"),
             verb: UnmountVerb::Eject,
             mount_path: &mount_path,
         },
@@ -68,7 +70,7 @@ async fn eject_through_the_production_retries(image: &DiskImage, mount_point: &P
     )
     .await;
     name_the_holders(
-        "real-image-pin",
+        Leaving::UnregisteredMount("real-image-pin"),
         settled,
         &[cmdr_volumes::discovery::os_mount_path(&mount_path).to_path_buf()],
         LANE_HOLDER_BUDGET,
@@ -230,9 +232,9 @@ fn disk_under(mount_point: &Path) -> disk_target::DiskTarget {
     }
 }
 
-fn sibling(volume_id: &str, path: &Path) -> Sibling {
+fn sibling(volume_id: &VolumeId, path: &Path) -> Sibling {
     Sibling {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         path: path.to_path_buf(),
     }
 }
@@ -278,7 +280,7 @@ async fn eject_the_disk_through_the_production_retries(
     let mount_path = mount_point.to_string_lossy().to_string();
     let settled = unmount_tool::settle_with_retries(
         Target {
-            volume_id: "real-image-disk-pin",
+            leaving: Leaving::UnregisteredMount("real-image-disk-pin"),
             verb: UnmountVerb::Eject,
             mount_path: &mount_path,
         },
@@ -289,7 +291,13 @@ async fn eject_the_disk_through_the_production_retries(
         || teardown.is_still_mounted(),
     )
     .await;
-    name_the_holders("real-image-disk-pin", settled, teardown.captured(), LANE_HOLDER_BUDGET).await
+    name_the_holders(
+        Leaving::UnregisteredMount("real-image-disk-pin"),
+        settled,
+        teardown.captured(),
+        LANE_HOLDER_BUDGET,
+    )
+    .await
 }
 
 /// Ejects volume A of a two-volume `spec` while a file on its sibling B is held open.
@@ -308,7 +316,10 @@ async fn ejecting_a_while_b_is_held_is_refused_and_leaves_the_disk_up(spec: Imag
     let held = b.join("held.txt");
     std::fs::write(&held, b"held").expect("write the held file");
     let holder = FileHolder::hold(&held).expect("hold the file open");
-    let siblings = [sibling("vol-a", &a), sibling("vol-b", &b)];
+    let siblings = [
+        sibling(&test_volume_id("vol-a"), &a),
+        sibling(&test_volume_id("vol-b"), &b),
+    ];
     let teardown = disk_teardown(&disk_under(&a), &siblings);
 
     let result = eject_the_disk_through_the_production_retries(&image, &a, &teardown).await;
@@ -374,14 +385,14 @@ async fn two_volumes_of_one_container_key_the_same_physical_disk_and_name_each_o
     // one the person clicked.
     let registered = |path: &Path| {
         if path == a {
-            Some("vol-a".to_string())
+            Some(test_volume_id("vol-a"))
         } else if path == b {
-            Some("vol-b".to_string())
+            Some(test_volume_id("vol-b"))
         } else {
             None
         }
     };
-    let siblings = capture("vol-b", &b, &mounted, registered);
+    let siblings = capture(&test_volume_id("vol-b"), &b, &mounted, registered);
     assert_eq!(
         siblings.iter().map(|s| s.volume_id.as_str()).collect::<Vec<_>>(),
         ["vol-b", "vol-a"],
@@ -399,7 +410,10 @@ async fn an_idle_two_volume_disk_ejects_whole_and_its_image_detaches() {
         image.volumes()[0].mount_point.clone(),
         image.volumes()[1].mount_point.clone(),
     );
-    let siblings = [sibling("vol-a", &a), sibling("vol-b", &b)];
+    let siblings = [
+        sibling(&test_volume_id("vol-a"), &a),
+        sibling(&test_volume_id("vol-b"), &b),
+    ];
     let teardown = disk_teardown(&disk_under(&a), &siblings);
 
     let result = eject_the_disk_through_the_production_retries(&image, &a, &teardown).await;
@@ -429,7 +443,7 @@ async fn eject_alone_through_the_production_retries(image: &DiskImage, index: us
     let teardown = DiskTeardown::new(vec![mount_point], || false);
     let settled = unmount_tool::settle_with_retries(
         Target {
-            volume_id: "real-image-alone-pin",
+            leaving: Leaving::UnregisteredMount("real-image-alone-pin"),
             verb: UnmountVerb::Unmount,
             mount_path: &mount_path,
         },
@@ -446,7 +460,13 @@ async fn eject_alone_through_the_production_retries(image: &DiskImage, index: us
         || teardown.is_still_mounted(),
     )
     .await;
-    name_the_holders("real-image-alone-pin", settled, teardown.captured(), LANE_HOLDER_BUDGET).await
+    name_the_holders(
+        Leaving::UnregisteredMount("real-image-alone-pin"),
+        settled,
+        teardown.captured(),
+        LANE_HOLDER_BUDGET,
+    )
+    .await
 }
 
 /// ❗ Finder's model, end to end on one disk: Eject takes one volume, its sibling and the disk stay,
@@ -472,7 +492,7 @@ async fn one_volume_goes_alone_and_the_last_one_takes_the_disk(spec: ImageSpec) 
         DiskReach::WholeDisk,
         "B is the last one now, so its Eject takes the disk"
     );
-    let siblings = [sibling("vol-b", &b)];
+    let siblings = [sibling(&test_volume_id("vol-b"), &b)];
     let teardown = disk_teardown(&disk_under(&b), &siblings);
     let result = eject_the_disk_through_the_production_retries(&image, &b, &teardown).await;
     assert!(result.is_ok(), "got {result:?}");
@@ -566,7 +586,10 @@ async fn eject_all_with_a_held_volume_refuses_before_anything_unmounts() {
     std::fs::write(&held, b"held").expect("write the held file");
     let holder = FileHolder::hold(&held).expect("hold the file open");
     assert_eq!(reach_on_this_disk(EjectScope::Disk, &a), DiskReach::WholeDisk);
-    let siblings = [sibling("vol-a", &a), sibling("vol-b", &b)];
+    let siblings = [
+        sibling(&test_volume_id("vol-a"), &a),
+        sibling(&test_volume_id("vol-b"), &b),
+    ];
     let teardown = disk_teardown(&disk_under(&a), &siblings);
 
     let found = pre_check::held_before_eject(teardown.captured(), LANE_HOLDER_BUDGET)
@@ -618,10 +641,13 @@ async fn a_refused_disk_eject_hands_back_only_the_sibling_that_stayed_mounted() 
     let (image, a, b, holder) = two_volumes_with_b_held(&session);
 
     let index = Arc::new(FakeIndex::default());
-    index.indexes("vol-a");
-    index.indexes("vol-b");
+    index.indexes(&test_volume_id("vol-a"));
+    index.indexes(&test_volume_id("vol-b"));
     let gate = DriveRelease::with_door(Arc::clone(&index) as Arc<dyn IndexDoor>);
-    let siblings = [sibling("vol-a", &a), sibling("vol-b", &b)];
+    let siblings = [
+        sibling(&test_volume_id("vol-a"), &a),
+        sibling(&test_volume_id("vol-b"), &b),
+    ];
     let owner = Arc::new(FlightResume {
         flight_id: u64::MAX,
         paths: siblings
@@ -631,7 +657,7 @@ async fn a_refused_disk_eject_hands_back_only_the_sibling_that_stayed_mounted() 
     });
 
     // The pre-stop, then the teardown the held sibling refuses.
-    let ids: Vec<String> = siblings.iter().map(|sibling| sibling.volume_id.clone()).collect();
+    let ids: Vec<VolumeId> = siblings.iter().map(|sibling| sibling.volume_id.clone()).collect();
     let release = gate.release(
         &ids,
         std::time::Instant::now() + INDEX_STOP_DEADLINE,
@@ -651,7 +677,7 @@ async fn a_refused_disk_eject_hands_back_only_the_sibling_that_stayed_mounted() 
 
     assert_eq!(
         index.started(),
-        ["vol-b"],
+        [test_volume_id("vol-b")],
         "only the volume still in the mount table gets its index back"
     );
     drop(holder);

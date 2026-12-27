@@ -64,7 +64,7 @@ impl ListingObserver for SnapshotWatch {
     fn listing_opened(&self, opened: &OpenedListing<'_>) {
         let Some(repo_root) = self
             .0
-            .repo_a_listing_watches(opened.volume_id.as_str(), opened.volume, opened.path)
+            .repo_a_listing_watches(opened.volume_id, opened.volume, opened.path)
         else {
             return;
         };
@@ -97,18 +97,15 @@ impl ResticBrowser {
     /// isn't read as a repo of its own.
     pub(crate) fn repo_a_listing_watches(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         volume: &dyn Volume,
         path: &AppPath,
     ) -> Option<AppPathBuf> {
         if volume.backend_kind() != BackendKind::Restic {
             return None;
         }
-        let repo_root = restic_route_candidates(path).find(|candidate| {
-            self.repos()
-                .serves_confirmed_at(&VolumeId::from_wire(volume_id), candidate)
-                == Some(true)
-        })?;
+        let repo_root = restic_route_candidates(path)
+            .find(|candidate| self.repos().serves_confirmed_at(volume_id, candidate) == Some(true))?;
         let at_the_view_root =
             path.parent() == Some(repo_root) && path.file_name().is_some_and(|name| name == VIRTUAL_ENTRY_NAME);
         at_the_view_root.then(|| repo_root.to_owned())
@@ -411,7 +408,7 @@ impl ResticBrowser {
 impl ResticBrowser {
     /// Whether a pane keeps `repo_root` on `volume_id` watched.
     #[cfg(test)]
-    pub(crate) fn is_watching(&self, volume_id: &str, repo_root: &AppPath) -> bool {
+    pub(crate) fn is_watching(&self, volume_id: &VolumeId, repo_root: &AppPath) -> bool {
         self.read_watch(volume_id, repo_root, |_| ()).is_some()
     }
 }
@@ -420,7 +417,7 @@ impl ResticBrowser {
     /// Whether `repo_root`'s watch has its stream armed (the arm is detached, so it
     /// lands a moment after the watch itself).
     #[cfg(test)]
-    pub(crate) fn has_stream(&self, volume_id: &str, repo_root: &AppPath) -> bool {
+    pub(crate) fn has_stream(&self, volume_id: &VolumeId, repo_root: &AppPath) -> bool {
         self.read_watch(volume_id, repo_root, |watch| watch.stream.is_some())
             .unwrap_or(false)
     }
@@ -429,7 +426,7 @@ impl ResticBrowser {
 impl ResticBrowser {
     /// How many changes `repo_root`'s watch acted on.
     #[cfg(test)]
-    pub(crate) fn changes_heard(&self, volume_id: &str, repo_root: &AppPath) -> usize {
+    pub(crate) fn changes_heard(&self, volume_id: &VolumeId, repo_root: &AppPath) -> usize {
         self.read_watch(volume_id, repo_root, |watch| watch.heard).unwrap_or(0)
     }
 }
@@ -437,7 +434,7 @@ impl ResticBrowser {
 impl ResticBrowser {
     /// How many re-lists `repo_root`'s watch ran.
     #[cfg(test)]
-    pub(crate) fn relists(&self, volume_id: &str, repo_root: &AppPath) -> usize {
+    pub(crate) fn relists(&self, volume_id: &VolumeId, repo_root: &AppPath) -> usize {
         self.read_watch(volume_id, repo_root, |watch| watch.relists)
             .unwrap_or(0)
     }
@@ -446,7 +443,7 @@ impl ResticBrowser {
 impl ResticBrowser {
     /// Whether `repo_root`'s watch has a re-list running or waiting.
     #[cfg(test)]
-    pub(crate) fn is_relisting(&self, volume_id: &str, repo_root: &AppPath) -> bool {
+    pub(crate) fn is_relisting(&self, volume_id: &VolumeId, repo_root: &AppPath) -> bool {
         self.read_watch(volume_id, repo_root, |watch| watch.refreshing)
             .unwrap_or(false)
     }
@@ -454,9 +451,9 @@ impl ResticBrowser {
 
 impl ResticBrowser {
     #[cfg(test)]
-    fn read_watch<T>(&self, volume_id: &str, repo_root: &AppPath, read: impl FnOnce(&Watch) -> T) -> Option<T> {
+    fn read_watch<T>(&self, volume_id: &VolumeId, repo_root: &AppPath, read: impl FnOnce(&Watch) -> T) -> Option<T> {
         let key = RepoKey {
-            volume_id: cmdr_fs::testing::test_volume_id(volume_id),
+            volume_id: volume_id.clone(),
             repo_root: repo_root.to_owned(),
         };
         self.0.state.lock_ignore_poison().watches.get(&key).map(read)
@@ -467,9 +464,9 @@ impl ResticBrowser {
     /// Fires the scripted stream of `repo_root`'s watch, as a new snapshot file
     /// would. `false` when no watch of ours is armed there.
     #[cfg(test)]
-    pub(crate) fn fire(&self, volume_id: &str, repo_root: &AppPath) -> bool {
+    pub(crate) fn fire(&self, volume_id: &VolumeId, repo_root: &AppPath) -> bool {
         let key = RepoKey {
-            volume_id: cmdr_fs::testing::test_volume_id(volume_id),
+            volume_id: volume_id.clone(),
             repo_root: repo_root.to_owned(),
         };
         let armed = self

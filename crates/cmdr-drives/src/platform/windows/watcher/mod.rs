@@ -33,8 +33,8 @@ use log::{error, info, warn};
 
 use crate::drives::Drives;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::VolumeScheme;
 use cmdr_fs::volume::windows_volume_ids::WindowsDrive;
+use cmdr_fs::volume::{VolumeId, VolumeScheme};
 
 /// What the window hands the worker.
 enum Job {
@@ -54,20 +54,20 @@ enum Job {
     /// Cmdr's own eject of the drive at `root` is about to ask Windows: let go of it, then
     /// answer on `done`.
     EjectLetGo {
-        volume_id: String,
+        volume_id: VolumeId,
         root: String,
         done: SyncSender<()>,
     },
     /// Cmdr's own eject didn't go through: take the drive back, then answer on `done`.
     EjectTakeBack {
-        volume_id: String,
+        volume_id: VolumeId,
         root: String,
         done: SyncSender<()>,
     },
     /// A test's own drive root to hold a handle on, answering its registration.
     #[cfg(test)]
     Track {
-        volume_id: String,
+        volume_id: VolumeId,
         root: String,
         done: SyncSender<Option<usize>>,
     },
@@ -231,17 +231,17 @@ const EJECT_WAIT: Duration = Duration::from_secs(8);
 /// The eject's let-go and take-back on one watch, for a test that runs its own.
 #[cfg(test)]
 impl DriveWatch {
-    fn let_go_for_eject(&self, volume_id: &str, root: &str) -> bool {
+    fn let_go_for_eject(&self, volume_id: &VolumeId, root: &str) -> bool {
         ask_on(&self.jobs, |done| Job::EjectLetGo {
-            volume_id: volume_id.to_owned(),
+            volume_id: volume_id.clone(),
             root: root.to_owned(),
             done,
         })
     }
 
-    fn take_back_after_eject(&self, volume_id: &str, root: &str) -> bool {
+    fn take_back_after_eject(&self, volume_id: &VolumeId, root: &str) -> bool {
         ask_on(&self.jobs, |done| Job::EjectTakeBack {
-            volume_id: volume_id.to_owned(),
+            volume_id: volume_id.clone(),
             root: root.to_owned(),
             done,
         })
@@ -265,7 +265,7 @@ fn app_jobs() -> Option<Sender<Job>> {
 /// Lets go of the drive at `root` (an app root) for Cmdr's own eject: the worker's handle on it,
 /// every listing watch there, and an unmount pending at the gate (`worker.rs`). Blocks until done,
 /// up to [`EJECT_WAIT`]. With no watch running, the listing watches let go alone.
-pub(crate) fn let_go_for_eject(drives: &Drives, volume_id: &str, root: &str) {
+pub(crate) fn let_go_for_eject(drives: &Drives, volume_id: &VolumeId, root: &str) {
     let Some(jobs) = app_jobs() else {
         if let Some(native) = native_root(root) {
             let closed = drives.watches.hold_drive(&native);
@@ -274,7 +274,7 @@ pub(crate) fn let_go_for_eject(drives: &Drives, volume_id: &str, root: &str) {
         return;
     };
     let answered = ask_on(&jobs, |done| Job::EjectLetGo {
-        volume_id: volume_id.to_owned(),
+        volume_id: volume_id.clone(),
         root: root.to_owned(),
         done,
     });
@@ -284,7 +284,7 @@ pub(crate) fn let_go_for_eject(drives: &Drives, volume_id: &str, root: &str) {
 }
 
 /// Takes back what [`let_go_for_eject`] let go of: Cmdr's eject didn't go through.
-pub(crate) fn take_back_after_eject(drives: &Drives, volume_id: &str, root: &str) {
+pub(crate) fn take_back_after_eject(drives: &Drives, volume_id: &VolumeId, root: &str) {
     let Some(jobs) = app_jobs() else {
         if let Some(native) = native_root(root) {
             drives.watches.take_back_drive(&native);
@@ -292,7 +292,7 @@ pub(crate) fn take_back_after_eject(drives: &Drives, volume_id: &str, root: &str
         return;
     };
     let answered = ask_on(&jobs, |done| Job::EjectTakeBack {
-        volume_id: volume_id.to_owned(),
+        volume_id: volume_id.clone(),
         root: root.to_owned(),
         done,
     });

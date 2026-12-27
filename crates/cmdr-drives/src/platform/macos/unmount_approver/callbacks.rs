@@ -30,27 +30,27 @@ pub(crate) trait Host: Send + Sync + 'static {
     fn acts_on(&self, bsd_name: &str) -> bool;
     /// The registered volume whose ACTIVE root is `path`. A volume reachable through a spare mount
     /// keeps working when that mount goes, so only the active root counts.
-    fn volume_at_active_root(&self, path: &Path) -> Option<String>;
+    fn volume_at_active_root(&self, path: &Path) -> Option<VolumeId>;
     /// Whether `bsd_name` is still mounted at `path`, from the non-blocking mount table.
     fn is_mounted_at(&self, bsd_name: &str, path: &Path) -> bool;
     /// Whether anything is still mounted at `path`, from the non-blocking mount table.
     fn is_mount_point(&self, path: &Path) -> bool;
     /// Stop the volume's index and wait for it to let go of the drive.
-    fn stop(&self, volume_id: &str) -> RemovableStop;
+    fn stop(&self, volume_id: &VolumeId) -> RemovableStop;
     /// Stop the volume's index after its drive went away with nobody asking Cmdr to let go of it
     /// first. Nothing waits on the answer: the mount is already gone, so this only releases the
     /// watcher and the handles still pointed at it.
-    fn stop_after_vanish(&self, volume_id: &str) -> RemovableStop;
+    fn stop_after_vanish(&self, volume_id: &VolumeId) -> RemovableStop;
     /// Whether the volume has a local external index right now.
-    fn is_indexing(&self, volume_id: &str) -> bool;
+    fn is_indexing(&self, volume_id: &VolumeId) -> bool;
     /// The volumes a write op is busy on.
     fn busy_volume_ids(&self) -> Vec<VolumeId>;
     /// Whether Cmdr's own eject of the volume is in flight. Such a volume is the flight's to stop
     /// and to resume.
-    fn is_ejecting(&self, volume_id: &str) -> bool;
+    fn is_ejecting(&self, volume_id: &VolumeId) -> bool;
     /// Whether Cmdr's own eject is taking this volume down alone, leaving the rest of its disk up.
     /// Only then does an ask know it isn't the first of a whole-disk request's.
-    fn is_ejecting_alone(&self, volume_id: &str) -> bool;
+    fn is_ejecting_alone(&self, volume_id: &VolumeId) -> bool;
     /// Let go of every git repo on the volumes mounted at `mount_roots`, waiting until `deadline`
     /// for the reads still holding one, and answer whether all let go. A plain unmount fails while
     /// any repo there has a pack file mapped. In memory only: no filesystem.
@@ -154,7 +154,7 @@ impl Approver {
             volumes: group,
             unit_unreadable,
         } = self.group_of(disk, path, volume_id, volumes_on_unit);
-        let ids: Vec<String> = group.iter().map(|volume| volume.volume_id.clone()).collect();
+        let ids: Vec<VolumeId> = group.iter().map(|volume| volume.volume_id.clone()).collect();
         {
             // Every volume the ask can see, recorded while it's still mounted: once its disk is
             // gone, nothing can look up what was on it.
@@ -236,7 +236,7 @@ impl Approver {
             && let Some(asked) = group.first()
         {
             // It's about to unmount because somebody asked, so the panes on it go home without a word.
-            crate::departures::system_asked(&asked.volume_id);
+            crate::departures::system_asked(asked.volume_id.as_str());
         }
         // This ask's OWN runtime: past DiskArbitration's window, the approvals after it on this disk
         // may have been skipped, which is what makes a later disappearance's cause unknowable.
@@ -264,10 +264,11 @@ impl Approver {
         let key = self
             .host
             .volume_at_active_root(path)
+            .map(|volume_id| volume_id.to_string())
             .unwrap_or_else(|| path.to_string_lossy().into_owned());
-        crate::departures::system_asked(&key);
+        crate::departures::system_asked(key.as_str());
         // Whatever comes of the ask: a dead server's share can refuse it, and drop later.
-        cmdr_network::smb_share_back::let_go_of(&key);
+        cmdr_network::smb_share_back::let_go_of(key.as_str());
         self.state
             .lock_ignore_poison()
             .network_asks
@@ -309,7 +310,7 @@ impl Approver {
         let spawned = std::thread::Builder::new()
             .name("unmount-approver-vanish".to_string())
             .spawn(move || {
-                let ids: Vec<String> = owed.into_iter().map(|volume| volume.volume_id).collect();
+                let ids: Vec<VolumeId> = owed.into_iter().map(|volume| volume.volume_id).collect();
                 // ❌ No resume: a drive that vanished is owed nothing back. Its index is marked for a
                 // rebuild by the crate's own stop when deletes were in flight.
                 gate.release(
@@ -344,7 +345,7 @@ impl Approver {
         &self,
         disk: &AskedDisk,
         path: &Path,
-        volume_id: String,
+        volume_id: VolumeId,
         volumes_on_unit: impl FnOnce(u32) -> Option<Vec<MountedVolume>>,
     ) -> AskGroup {
         let mut volumes = vec![DiskVolume {
@@ -402,15 +403,15 @@ impl Approver {
     /// Let go of the whole group under one deadline. A stop the deadline cut short keeps running and
     /// records what it eventually answered, so a late release is still owed a resume.
     fn release(&self, group: &[DiskVolume], generation: u64, deadline: Instant) -> Release {
-        let ids: Vec<String> = group.iter().map(|volume| volume.volume_id.clone()).collect();
+        let ids: Vec<VolumeId> = group.iter().map(|volume| volume.volume_id.clone()).collect();
         let stop = {
             let host = Arc::clone(&self.host);
-            move |volume_id: &str| host.stop(volume_id)
+            move |volume_id: &VolumeId| host.stop(volume_id)
         };
         let record_late = {
             let host = Arc::clone(&self.host);
             let state = Arc::clone(&self.state);
-            let volumes: HashMap<String, DiskVolume> = group
+            let volumes: HashMap<VolumeId, DiskVolume> = group
                 .iter()
                 .map(|volume| (volume.volume_id.clone(), volume.clone()))
                 .collect();
@@ -430,9 +431,9 @@ impl Approver {
         self.gate.release(&ids, deadline, stop, record_late)
     }
 
-    fn is_busy(&self, ids: &[String]) -> bool {
+    fn is_busy(&self, ids: &[VolumeId]) -> bool {
         let busy = self.host.busy_volume_ids();
-        ids.iter().any(|id| busy.contains(&VolumeId::from_wire(id)))
+        ids.iter().any(|id| busy.contains(id))
     }
 
     /// DiskArbitration's queue went quiet: no unmount is pending any more, and whatever an ask
@@ -455,7 +456,7 @@ impl Approver {
         for volume in still_pending {
             // Asked about, and still mounted: another app or the kernel refused, so a later pull is one.
             if self.host.is_mounted_at(&volume.bsd_name, &volume.path) {
-                crate::departures::system_refused(&volume.volume_id);
+                crate::departures::system_refused(volume.volume_id.as_str());
             }
         }
         self.host.note_idle();

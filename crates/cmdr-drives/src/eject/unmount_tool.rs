@@ -8,6 +8,7 @@
 //! `run_teardown` calls) runs the tool again after a transient refusal and writes
 //! the tool's log lines.
 
+use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
 use cmdr_fs::log_private::LogPrivate;
@@ -111,13 +112,49 @@ impl std::fmt::Display for ToolOutcome {
     }
 }
 
+/// What an unmount takes down.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Leaving<'a> {
+    /// A registered volume, or the mount of one.
+    Volume(&'a VolumeId),
+    /// The mount at this path, which no volume is registered under (Finder or another app made
+    /// it): it has no id, and ❌ its path never stands in for one.
+    UnregisteredMount(&'a str),
+}
+
+impl<'a> Leaving<'a> {
+    pub(super) fn volume_id(self) -> Option<&'a VolumeId> {
+        match self {
+            Self::Volume(volume_id) => Some(volume_id),
+            Self::UnregisteredMount(_) => None,
+        }
+    }
+}
+
+impl std::fmt::Display for Leaving<'_> {
+    /// For the log line only.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Volume(volume_id) => write!(f, "{volume_id}"),
+            Self::UnregisteredMount(mount_path) => {
+                write!(f, "the unregistered mount {}", LogPrivate::dir_path(mount_path))
+            }
+        }
+    }
+}
+
 /// Runs the tool against `mount_path` on the blocking pool, under [`TOOL_TIMEOUT`], unless the
-/// mount there stopped being `volume_id`'s since the eject picked it (`platform::settled_before_the_tool`).
-pub(super) async fn run(drives: &Drives, volume_id: &str, verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
-    let (drives, id, path) = (drives.clone(), volume_id.to_string(), mount_path.to_string());
+/// mount there stopped being the leaving volume's since the eject picked it (`platform::settled_before_the_tool`).
+pub(super) async fn run(
+    drives: &Drives,
+    volume_id: Option<&VolumeId>,
+    verb: UnmountVerb,
+    mount_path: &str,
+) -> ToolOutcome {
+    let (drives, id, path) = (drives.clone(), volume_id.cloned(), mount_path.to_string());
     within_tool_timeout(async move {
         tokio::task::spawn_blocking(move || {
-            if let Some(settled) = super::platform::settled_before_the_tool(&id, &path) {
+            if let Some(settled) = id.and_then(|id| super::platform::settled_before_the_tool(&id, &path)) {
                 return settled;
             }
             match super::platform::run_tool_blocking(&drives, verb, &path) {
@@ -170,13 +207,13 @@ impl AbandonedRun {
 #[cfg(target_os = "macos")]
 pub(super) async fn run_keeping_abandoned(
     drives: &Drives,
-    volume_id: &str,
+    volume_id: Option<&VolumeId>,
     verb: UnmountVerb,
     mount_path: &str,
     abandoned: &AbandonedRun,
 ) -> ToolOutcome {
-    let (drives, id, path) = (drives.clone(), volume_id.to_string(), mount_path.to_string());
-    keeping_abandoned(async move { run(&drives, &id, verb, &path).await }, abandoned).await
+    let (drives, id, path) = (drives.clone(), volume_id.cloned(), mount_path.to_string());
+    keeping_abandoned(async move { run(&drives, id.as_ref(), verb, &path).await }, abandoned).await
 }
 
 /// Bounds `run` by [`TOOL_TIMEOUT`], leaving the run a timeout abandons in
@@ -286,7 +323,7 @@ pub(super) const RETRY_BUDGET: Duration = Duration::from_secs(30);
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Target<'a> {
     /// The volume being torn down.
-    pub volume_id: &'a str,
+    pub leaving: Leaving<'a>,
     /// Eject or unmount.
     pub verb: UnmountVerb,
     /// The mount root the tool runs against.
@@ -318,7 +355,7 @@ where
     M: FnMut() -> bool,
 {
     let Target {
-        volume_id,
+        leaving,
         verb,
         mount_path,
     } = target;
@@ -332,13 +369,13 @@ where
                 if attempts == 1 {
                     log::info!(
                         target: "eject",
-                        "`{verb}` succeeded for {volume_id} at {mount_path}",
+                        "`{verb}` succeeded for {leaving} at {mount_path}",
                         mount_path = LogPrivate::dir_path(mount_path),
                     );
                 } else {
                     log::info!(
                         target: "eject",
-                        "`{verb}` succeeded for {volume_id} at {mount_path} on attempt {attempts}",
+                        "`{verb}` succeeded for {leaving} at {mount_path} on attempt {attempts}",
                         mount_path = LogPrivate::dir_path(mount_path),
                     );
                 }
@@ -347,7 +384,7 @@ where
             (Settled::AlreadyGone, _) => {
                 log::info!(
                     target: "eject",
-                    "`{verb}` for {volume_id} at {mount_path} didn't go through on attempt {attempts} ({outcome}), but it's no longer mounted, so it counts as done",
+                    "`{verb}` for {leaving} at {mount_path} didn't go through on attempt {attempts} ({outcome}), but it's no longer mounted, so it counts as done",
                     mount_path = LogPrivate::dir_path(mount_path),
                 );
                 return Ok(());
@@ -357,7 +394,7 @@ where
             {
                 log::info!(
                     target: "eject",
-                    "`{verb}` for {volume_id} at {mount_path} was refused on attempt {attempts} ({outcome}); retrying in {} ms",
+                    "`{verb}` for {leaving} at {mount_path} was refused on attempt {attempts} ({outcome}); retrying in {} ms",
                     pause.as_millis(),
                     mount_path = LogPrivate::dir_path(mount_path),
                 );
@@ -367,7 +404,7 @@ where
             (Settled::Refused(error), _) => {
                 log::warn!(
                     target: "eject",
-                    "`{verb}` for {volume_id} at {mount_path} didn't go through (attempts: {attempts}, {:.1} s since the first): {outcome}",
+                    "`{verb}` for {leaving} at {mount_path} didn't go through (attempts: {attempts}, {:.1} s since the first): {outcome}",
                     first_attempt.elapsed().as_secs_f64(),
                     mount_path = LogPrivate::dir_path(mount_path),
                 );
@@ -424,7 +461,7 @@ mod tests {
     async fn a_tool_without_the_rights_says_so_and_isnt_run_again() {
         let runs = Cell::new(0);
         let target = Target {
-            volume_id: "smb-test",
+            leaving: Leaving::UnregisteredMount("/Volumes/share"),
             verb: UnmountVerb::Unmount,
             mount_path: "/mnt/test-share",
         };
@@ -509,7 +546,7 @@ mod tests {
 
     fn target() -> Target<'static> {
         Target {
-            volume_id: "vol-backup-00c0ffee00c0ffee",
+            leaving: Leaving::UnregisteredMount("/Volumes/Backup"),
             verb: UnmountVerb::Eject,
             mount_path: "/Volumes/Backup",
         }

@@ -25,7 +25,7 @@ pub(crate) const RESUME_SETTLE: Duration = Duration::from_secs(2);
 /// A volume an owner stopped and wants back, with the epoch its release set.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ResumeCandidate {
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     pub(crate) epoch: u64,
 }
 
@@ -83,8 +83,8 @@ pub(crate) enum ResumeRefusal {
     )
 )]
 pub(crate) struct ResumeBatch {
-    verdicts: Vec<(String, ResumeVerdict)>,
-    settling: Option<std::thread::JoinHandle<Vec<(String, ResumeVerdict)>>>,
+    verdicts: Vec<(VolumeId, ResumeVerdict)>,
+    settling: Option<std::thread::JoinHandle<Vec<(VolumeId, ResumeVerdict)>>>,
     report_error: ReportError,
 }
 
@@ -97,7 +97,7 @@ impl ResumeBatch {
             reason = "the app lets a batch settle on its own; only a test waits on one"
         )
     )]
-    pub(crate) fn wait(self) -> Vec<(String, ResumeVerdict)> {
+    pub(crate) fn wait(self) -> Vec<(VolumeId, ResumeVerdict)> {
         let mut verdicts = self.verdicts;
         if let Some(settling) = self.settling {
             match settling.join() {
@@ -152,7 +152,7 @@ impl DriveRelease {
 
         let settle_ends = self.shared.clock.now() + RESUME_SETTLE;
         let gate = self.clone();
-        let batch_ids: Vec<String> = batch.iter().map(|candidate| candidate.volume_id.clone()).collect();
+        let batch_ids: Vec<VolumeId> = batch.iter().map(|candidate| candidate.volume_id.clone()).collect();
         let spawned = std::thread::Builder::new()
             .name("drive-resume".to_string())
             .spawn(move || gate.settle_and_resume(batch, serial, owner.as_ref(), settle_ends));
@@ -186,7 +186,7 @@ impl DriveRelease {
         serial: u64,
         owner: &dyn ResumeOwner,
         settle_ends: Instant,
-    ) -> Vec<(String, ResumeVerdict)> {
+    ) -> Vec<(VolumeId, ResumeVerdict)> {
         {
             let mut gates = self.shared.gates.lock_ignore_poison();
             while self.shared.clock.now() < settle_ends {
@@ -237,7 +237,7 @@ impl DriveRelease {
         owner: &dyn ResumeOwner,
         intent: &HashSet<VolumeId>,
     ) -> Result<Ticket, ResumeRefusal> {
-        let volume_id = candidate.volume_id.as_str();
+        let volume_id = &candidate.volume_id;
         {
             let mut gates = self.shared.gates.lock_ignore_poison();
             let gate = gates.gate(volume_id);
@@ -276,7 +276,7 @@ impl DriveRelease {
 
     /// Mark every volume in `volume_ids` as having an unmount on its way: a person's start waits it
     /// out, and every other start and every resume skips the volume.
-    pub(crate) fn set_unmount_pending(&self, volume_ids: &[String]) {
+    pub(crate) fn set_unmount_pending(&self, volume_ids: &[VolumeId]) {
         let mut gates = self.shared.gates.lock_ignore_poison();
         for volume_id in volume_ids {
             gates.gate(volume_id).unmount_pending = true;
@@ -304,7 +304,7 @@ impl DriveRelease {
 
     /// Clear the unmount-pending flag of every volume in `volume_ids`, waking the starts waiting it
     /// out.
-    pub(crate) fn clear_unmount_pending(&self, volume_ids: &[String]) {
+    pub(crate) fn clear_unmount_pending(&self, volume_ids: &[VolumeId]) {
         {
             let mut gates = self.shared.gates.lock_ignore_poison();
             for volume_id in volume_ids {
@@ -316,7 +316,7 @@ impl DriveRelease {
 
     /// The volume's current epoch. An eject flight reads it after its own teardown settles, since
     /// the asks its unmount triggers move it.
-    pub(crate) fn epoch(&self, volume_id: &str) -> u64 {
+    pub(crate) fn epoch(&self, volume_id: &VolumeId) -> u64 {
         self.shared.gates.lock_ignore_poison().gate(volume_id).epoch
     }
 }

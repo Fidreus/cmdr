@@ -10,7 +10,7 @@
 //! frontend without a second vocabulary to keep in step.
 
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, write_plain};
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use serde::{Deserialize, Serialize};
 
 /// A typed refusal from `reconnect_volume` /
@@ -22,7 +22,9 @@ pub enum ReconnectError {
     /// was unmounted between the frontend's tick and the backend acting on it).
     VolumeNotFound {
         /// The id that no longer resolves.
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// The volume refused, and said why in its own vocabulary. A non-SMB volume
     /// answers `VolumeError::NotSupported` here (the trait default); the

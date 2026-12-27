@@ -3,10 +3,11 @@
 
 use super::super::EjectError;
 use super::super::unmount_tool::ToolOutcome;
+use cmdr_fs::volume::VolumeId;
 
 /// A share's active root: every mount here has a path of its own, so what serves is what goes.
 pub(crate) async fn share_root_to_unmount(
-    _volume_id: &str,
+    _volume_id: &VolumeId,
     active: String,
     _shown_root: Option<String>,
 ) -> Result<String, EjectError> {
@@ -14,7 +15,7 @@ pub(crate) async fn share_root_to_unmount(
 }
 
 /// Never: the tool names the mount by a path no other share takes over meanwhile.
-pub(crate) fn settled_before_the_tool(_volume_id: &str, _mount_path: &str) -> Option<ToolOutcome> {
+pub(crate) fn settled_before_the_tool(_volume_id: &VolumeId, _mount_path: &str) -> Option<ToolOutcome> {
     None
 }
 

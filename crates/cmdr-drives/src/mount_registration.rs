@@ -150,7 +150,7 @@ pub(crate) fn register_every_mount(network: &FromApp) {
 ///
 /// Blocking: reads the mount table and, for a local mount, one NSURL resource.
 /// Call it from a blocking context.
-pub fn adopt_mount_serving(network: &FromApp, volume_id: &str, path: &Path) -> Option<Arc<dyn Volume>> {
+pub fn adopt_mount_serving(network: &FromApp, volume_id: &VolumeId, path: &Path) -> Option<Arc<dyn Volume>> {
     adopt_with(network, volume_id, path, live_mount_under)
 }
 
@@ -168,12 +168,12 @@ fn live_mount_under(path: &Path) -> Option<MountIdentity> {
 /// testable without a real mount.
 fn adopt_with(
     network: &FromApp,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &Path,
     probe: impl FnOnce(&Path) -> Option<MountIdentity>,
 ) -> Option<Arc<dyn Volume>> {
     let found = probe(path)?;
-    if found.volume_id.as_str() != volume_id {
+    if found.volume_id != *volume_id {
         return None;
     }
     let root = found.root.to_string_lossy().to_string();
@@ -191,14 +191,14 @@ fn adopt_with(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cmdr_fs::testing::unique_test_id;
+    use cmdr_fs::testing::{test_volume_id, unique_test_id};
     use cmdr_network::testing::OwnNetwork;
 
-    fn identity(root: &str, volume_id: &str) -> MountIdentity {
+    fn identity(root: &str, volume_id: &VolumeId) -> MountIdentity {
         MountIdentity {
             // The probe stands in for the mount table, whose text is the native spelling.
             root: cmdr_volumes::discovery::os_mount_path(root).to_path_buf(),
-            volume_id: cmdr_fs::testing::test_volume_id(volume_id),
+            volume_id: volume_id.clone(),
         }
     }
 
@@ -207,7 +207,7 @@ mod tests {
     #[test]
     fn a_mount_whose_id_matches_is_adopted() {
         let own = OwnNetwork::new();
-        let volume_id = unique_test_id("vol-adopt-match");
+        let volume_id = test_volume_id(&unique_test_id("vol-adopt-match"));
         let root = format!("/Users/someone/{}", unique_test_id("pCloud Drive"));
         let path = cmdr_volumes::discovery::os_mount_path(&root).join("Documents/report.pdf");
         assert!(
@@ -235,8 +235,8 @@ mod tests {
     #[test]
     fn a_mount_whose_id_differs_is_left_alone() {
         let own = OwnNetwork::new();
-        let asked_for = unique_test_id("vol-adopt-asked");
-        let derived = unique_test_id("vol-adopt-derived");
+        let asked_for = test_volume_id(&unique_test_id("vol-adopt-asked"));
+        let derived = test_volume_id(&unique_test_id("vol-adopt-derived"));
         let root = format!("/Volumes/{}", unique_test_id("Other"));
 
         let adopted = adopt_with(&own, &asked_for, Path::new("/Volumes/Other/file.txt"), |_| {
@@ -258,7 +258,7 @@ mod tests {
     #[test]
     fn a_path_on_no_live_mount_is_not_adopted() {
         let own = OwnNetwork::new();
-        let volume_id = unique_test_id("vol-adopt-gone");
+        let volume_id = test_volume_id(&unique_test_id("vol-adopt-gone"));
 
         let adopted = adopt_with(&own, &volume_id, Path::new("/Volumes/Gone/file.txt"), |_| None);
 

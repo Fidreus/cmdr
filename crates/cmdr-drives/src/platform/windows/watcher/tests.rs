@@ -9,9 +9,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::WatchCoverage;
 use cmdr_fs::volume::path_grammar::{PathFlavor, app_spelling};
 use cmdr_fs::volume::windows_device_change::{self as change, DeviceChange, HandleEvent, LetGoCause, VolumeEvent};
+use cmdr_fs::volume::{VolumeId, WatchCoverage};
 use cmdr_listing::ListingId;
 use cmdr_listing::testing::unique_listing_id;
 use windows_sys::Win32::Foundation::{HWND, LPARAM};
@@ -24,7 +24,7 @@ use windows_sys::core::GUID;
 
 use super::{Announce, DriveWatch, Job, Lifecycle};
 use crate::testing::OwnDrives;
-use cmdr_fs::testing::{TestDir, wait_until};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until};
 use cmdr_fs::volume::windows_volume_ids::WindowsDrive;
 use cmdr_volumes::VolumeManager;
 use std::sync::LazyLock;
@@ -95,11 +95,11 @@ impl DriveWatch {
         watch
     }
 
-    fn track(&self, volume_id: &str, root: &str) -> Option<usize> {
+    fn track(&self, volume_id: &VolumeId, root: &str) -> Option<usize> {
         let (done, answer) = mpsc::sync_channel(1);
         self.jobs
             .send(Job::Track {
-                volume_id: volume_id.to_owned(),
+                volume_id: volume_id.clone(),
                 root: root.to_owned(),
                 done,
             })
@@ -515,7 +515,7 @@ fn a_removal_query_lets_go_of_the_drive_and_a_refusal_takes_it_back() {
     let watch = DriveWatch::started(Recorder::default());
     let listing = watch_listing(&pinned.drive, "removal-query");
     let registration = watch
-        .track("removal-query-volume", &pinned.root())
+        .track(&test_volume_id("removal-query-volume"), &pinned.root())
         .expect("a folder's handle registers for its volume's removal queries");
     assert!(pinned.is_pinned(), "the handles pin the parent");
 
@@ -543,7 +543,9 @@ fn a_query_and_a_lock_let_go_once_and_one_take_back_restores_it() {
     let pinned = Pinned::new("query-and-lock");
     let watch = DriveWatch::started(Recorder::default());
     let listing = watch_listing(&pinned.drive, "query-and-lock");
-    let registration = watch.track("query-and-lock-volume", &pinned.root()).expect("registers");
+    let registration = watch
+        .track(&test_volume_id("query-and-lock-volume"), &pinned.root())
+        .expect("registers");
 
     watch.query_remove(registration);
     watch.lock(registration);
@@ -568,11 +570,13 @@ fn an_ejects_let_go_outlasts_windows_refusal_and_its_own_take_back_restores_it()
     let watch = DriveWatch::started(Recorder::default());
     let listing = watch_listing(&pinned.drive, "eject-let-go");
     let root = pinned.root();
-    let registration = watch.track("eject-let-go-volume", &root).expect("registers");
+    let registration = watch
+        .track(&test_volume_id("eject-let-go-volume"), &root)
+        .expect("registers");
     assert!(pinned.is_pinned(), "the handles pin the parent");
 
     assert!(
-        watch.let_go_for_eject("eject-let-go-volume", &root),
+        watch.let_go_for_eject(&test_volume_id("eject-let-go-volume"), &root),
         "the worker answers"
     );
     assert!(!pinned.is_pinned(), "let go for the eject, nothing pins the parent");
@@ -591,7 +595,7 @@ fn an_ejects_let_go_outlasts_windows_refusal_and_its_own_take_back_restores_it()
     );
 
     assert!(
-        watch.take_back_after_eject("eject-let-go-volume", &root),
+        watch.take_back_after_eject(&test_volume_id("eject-let-go-volume"), &root),
         "the worker answers"
     );
     wait_until(Duration::from_secs(10), "the listing watch to re-arm", || {
@@ -609,7 +613,9 @@ fn a_second_take_back_changes_nothing_and_the_next_query_still_lets_go() {
     let pinned = Pinned::new("two-take-backs");
     let watch = DriveWatch::started(Recorder::default());
     let listing = watch_listing(&pinned.drive, "two-take-backs");
-    let registration = watch.track("two-take-backs-volume", &pinned.root()).expect("registers");
+    let registration = watch
+        .track(&test_volume_id("two-take-backs-volume"), &pinned.root())
+        .expect("registers");
 
     watch.query_remove(registration);
     watch.refuse_removal(registration);

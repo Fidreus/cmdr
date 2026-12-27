@@ -1,6 +1,6 @@
 //! A failed operation as the evidence that a mount is gone.
 
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use cmdr_network::live_volumes::LiveVolumes;
 
 /// Observe a failed volume operation and, when its errno PROVES the active mount
@@ -16,7 +16,7 @@ use cmdr_network::live_volumes::LiveVolumes;
 /// failed operation. Call this wherever one is observed with its volume ID in
 /// hand; it does no I/O, and an OS error that says something about the FILE rather
 /// than the mount changes nothing.
-pub fn note_root_failure(live: &LiveVolumes, volume_id: &str, error: &VolumeError) {
+pub fn note_root_failure(live: &LiveVolumes, volume_id: &VolumeId, error: &VolumeError) {
     let VolumeError::IoError {
         raw_os_error: Some(errno),
         ..

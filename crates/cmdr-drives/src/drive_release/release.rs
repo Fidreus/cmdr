@@ -1,6 +1,7 @@
 //! Letting go of a drive: [`DriveRelease::release`], its stop threads, and the continuations that
 //! answer after the caller stopped waiting.
 
+use cmdr_fs::volume::VolumeId;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::time::Instant;
@@ -13,7 +14,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 
 /// A stop a release runs per volume: `Index::stop_removable_volume` with the caller's own wait, or
 /// a test's.
-pub(super) type StopFn = Arc<dyn Fn(&str) -> RemovableStop + Send + Sync>;
+pub(super) type StopFn = Arc<dyn Fn(&VolumeId) -> RemovableStop + Send + Sync>;
 
 /// Where a stop that answered after its release stopped waiting reports.
 pub(super) type LateRecorder = Arc<dyn Fn(LateRelease) + Send + Sync>;
@@ -34,7 +35,7 @@ pub(crate) enum VolumeRelease {
 /// One volume's answer from a release.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ReleasedVolume {
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     pub(crate) outcome: VolumeRelease,
     /// The epoch this release moved the volume to; an owner records it for its resume.
     pub(crate) epoch: u64,
@@ -55,10 +56,10 @@ impl Release {
             reason = "the macOS unmount approver and the macOS and Windows unmount handler read a release's own answer"
         )
     )]
-    pub(crate) fn outcome(&self, volume_id: &str) -> Option<VolumeRelease> {
+    pub(crate) fn outcome(&self, volume_id: &VolumeId) -> Option<VolumeRelease> {
         self.volumes
             .iter()
-            .find(|volume| volume.volume_id == volume_id)
+            .find(|volume| volume.volume_id == volume_id.clone())
             .map(|volume| volume.outcome)
     }
 }
@@ -67,7 +68,7 @@ impl Release {
 /// deadline, or the continuation that stopped a start whose ticket was still in flight.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LateRelease {
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     pub(crate) outcome: VolumeRelease,
     /// The epoch the release that gave up on it moved the volume to.
     pub(crate) epoch: u64,
@@ -112,16 +113,16 @@ impl DriveRelease {
     /// Blocks until every volume answered or `deadline` passed: the one wait a DA queue may make.
     pub(crate) fn release(
         &self,
-        volume_ids: &[String],
+        volume_ids: &[VolumeId],
         deadline: Instant,
-        stop: impl Fn(&str) -> RemovableStop + Send + Sync + 'static,
+        stop: impl Fn(&VolumeId) -> RemovableStop + Send + Sync + 'static,
         record_late: impl Fn(LateRelease) + Send + Sync + 'static,
     ) -> Release {
         let stop: StopFn = Arc::new(stop);
         let record: LateRecorder = Arc::new(record_late);
         let shared = &self.shared;
 
-        let mut asked: Vec<String> = Vec::with_capacity(volume_ids.len());
+        let mut asked: Vec<VolumeId> = Vec::with_capacity(volume_ids.len());
         for volume_id in volume_ids {
             if !asked.contains(volume_id) {
                 asked.push(volume_id.clone());
@@ -220,9 +221,9 @@ impl DriveRelease {
 
 /// Run `stop` for `volume_id` on a thread of its own. It answers into `serial`'s slot, or, when its
 /// release gave up waiting, straight to that release's recorder.
-fn spawn_stop(shared: &Arc<Shared>, volume_id: &str, serial: u64, stop: &StopFn) -> std::io::Result<()> {
+fn spawn_stop(shared: &Arc<Shared>, volume_id: &VolumeId, serial: u64, stop: &StopFn) -> std::io::Result<()> {
     let shared = Arc::clone(shared);
-    let volume_id = volume_id.to_string();
+    let volume_id = volume_id.clone();
     let stop = Arc::clone(stop);
     std::thread::Builder::new()
         .name("drive-release-stop".to_string())
@@ -253,7 +254,7 @@ fn spawn_stop(shared: &Arc<Shared>, volume_id: &str, serial: u64, stop: &StopFn)
 
 /// One stop, with what was there before it. A stop that panicked says nothing about whether the
 /// index let go, so it reads as still releasing.
-fn run_stop(shared: &Shared, volume_id: &str, stop: &StopFn) -> VolumeRelease {
+fn run_stop(shared: &Shared, volume_id: &VolumeId, stop: &StopFn) -> VolumeRelease {
     let was_indexing = shared.door.volume_kind(volume_id) == Some(IndexVolumeKind::LocalExternal);
     match catch_unwind(AssertUnwindSafe(|| stop(volume_id))) {
         Ok(RemovableStop::NothingToStop) => VolumeRelease::NothingToStop,

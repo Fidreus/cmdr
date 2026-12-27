@@ -13,6 +13,7 @@ use crate::departures;
 use crate::drives::Drives;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::VolumeId;
 use cmdr_local::linux_mounts::{self, MountEntry};
 use cmdr_network::from_app::FromApp;
 use cmdr_volumes::{RootRemoval, VolumeManager};
@@ -319,7 +320,7 @@ pub(super) fn emit_volume_mounted(drives: &Drives, volume_path: &str) {
 pub(crate) fn emit_volume_unmounted(drives: &Drives, volume_path: &str) {
     let Unmounted { gone, served } = unregister_volume_from_manager(drives.network.live.registry, volume_path);
     let gone_id = gone.then(|| served.clone()).flatten();
-    drives.news.volume_left(volume_path, gone_id, served.as_deref());
+    drives.news.volume_left(volume_path, gone_id, served.as_ref());
 }
 
 /// What an unmount meant for the volume that was mounted there.
@@ -328,7 +329,7 @@ struct Unmounted {
     /// The volume itself is gone, ❌ not just one of its mounts.
     gone: bool,
     /// The volume that was mounted there, `None` when none was registered.
-    served: Option<String>,
+    served: Option<VolumeId>,
 }
 
 /// Register a volume with the global VolumeManager.
@@ -382,20 +383,20 @@ fn register_volume_with_manager(network: &FromApp, volume_path: &str) {
 /// `volume-unmounted` names the volume only when it's gone itself: with the path alone, only a pane
 /// under it moves (the volume may still serve from another root).
 fn unregister_volume_from_manager(manager: &VolumeManager, volume_path: &str) -> Unmounted {
-    let stays = |id: &str| Unmounted {
+    let stays = |id: VolumeId| Unmounted {
         gone: false,
-        served: Some(id.to_string()),
+        served: Some(id),
     };
     match manager.remove_root(cmdr_volumes::discovery::os_mount_path(volume_path)) {
         RootRemoval::Unregistered { id, volume } => {
             volume.on_unmount();
             // The frontend retires a slow-connection notice about this share now, so
             // its server's next genuine fallback has to be news again.
-            cmdr_network::os_mount_notice::forget_unmounted_volume(id.as_str());
+            cmdr_network::os_mount_notice::forget_unmounted_volume(&id);
             debug!(target: LOG_TARGET, "Unregistered volume: {} ({})", id, LogPrivate::dir_path(volume_path));
             Unmounted {
                 gone: true,
-                served: Some(id.into_unswept()),
+                served: Some(id),
             }
         }
         RootRemoval::Promoted { id, new_root } => {
@@ -405,7 +406,7 @@ fn unregister_volume_from_manager(manager: &VolumeManager, volume_path: &str) ->
                 LogPrivate::dir_path(&new_root),
                 volume_path = LogPrivate::dir_path(volume_path),
             );
-            stays(id.as_str())
+            stays(id)
         }
         RootRemoval::ActiveRootStranded { id } => {
             warn!(
@@ -413,7 +414,7 @@ fn unregister_volume_from_manager(manager: &VolumeManager, volume_path: &str) ->
                 "{volume_path} unmounted and volume {id} can't move to one of its other mounts, so it stays there.",
                 volume_path = LogPrivate::dir_path(volume_path),
             );
-            stays(id.as_str())
+            stays(id)
         }
         RootRemoval::SiblingDropped { id } => {
             debug!(
@@ -421,7 +422,7 @@ fn unregister_volume_from_manager(manager: &VolumeManager, volume_path: &str) ->
                 "{volume_path} unmounted; volume {id} still serves from its active root",
                 volume_path = LogPrivate::dir_path(volume_path),
             );
-            stays(id.as_str())
+            stays(id)
         }
         // ❌ Never `unregister` by the ID derived from the path: a GVFS folder's name still
         // gives the share's ID, and the share may be serving from its other mount.

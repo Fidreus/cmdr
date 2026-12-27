@@ -8,6 +8,7 @@
 //! ❌ Never decided on timing: a note stands until its volume leaves, its ask is called off, or the
 //! volume arrives again. Where nobody can tell, the volume went by itself.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
 
@@ -82,7 +83,7 @@ impl Departures {
 static DEPARTURES: LazyLock<Mutex<Departures>> = LazyLock::new(Mutex::default);
 
 /// Cmdr's eject flight `flight_id` is about to take `volume_id` down.
-pub(crate) fn eject_asked(volume_id: &str, flight_id: u64) {
+pub(crate) fn eject_asked(volume_id: &VolumeId, flight_id: u64) {
     DEPARTURES
         .lock_ignore_poison()
         .asked
@@ -117,7 +118,7 @@ pub(crate) fn withdrawn(key: &str) {
 }
 
 /// An operation stopped because `volume_id` was gone, and tells the person so.
-pub fn told_by_operation(volume_id: &str) {
+pub fn told_by_operation(volume_id: &VolumeId) {
     DEPARTURES.lock_ignore_poison().told.insert(volume_id.to_string());
 }
 
@@ -135,8 +136,8 @@ pub fn somebody_asked(keys: &[&str]) -> bool {
 
 /// Why the mount at `volume_path` left, with every note on it spent. `served` is the volume that was
 /// mounted there, `None` when none was registered, and `in_use` whether an operation runs on it now.
-pub fn cause_of_leaving(volume_path: &str, served: Option<&str>, in_use: bool) -> DepartureCause {
-    let keys: Vec<&str> = served.into_iter().chain([volume_path]).collect();
+pub fn cause_of_leaving(volume_path: &str, served: Option<&VolumeId>, in_use: bool) -> DepartureCause {
+    let keys: Vec<&str> = served.map(VolumeId::as_str).into_iter().chain([volume_path]).collect();
     DEPARTURES.lock_ignore_poison().leave(&keys, in_use)
 }
 

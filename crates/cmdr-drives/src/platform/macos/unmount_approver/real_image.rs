@@ -9,6 +9,7 @@
 //! acts only on the image's own BSD nodes and approves everything else at once. The `Approval` is
 //! declared after the image, so it unschedules the session before the image detaches.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,7 +20,7 @@ use super::test_seams::{Fixture, real_fixture};
 use super::{Approval, Host, install};
 use crate::drive_release::{Gated, SkipReason, StartKind};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until;
+use cmdr_fs::testing::{test_volume_id, wait_until};
 
 /// How long a test waits for DiskArbitration to deliver a callback, or for a resume to settle.
 /// ❗ Never a deadline under test: the chain's own 7 s budget is what the overrun test spends.
@@ -50,8 +51,8 @@ fn lane(image: &DiskImage) -> Lane {
 }
 
 /// A volume id no other run on this machine uses.
-fn volume_id(index: usize) -> String {
-    format!("vol-cmdr-approver-{}-{index}", std::process::id())
+fn volume_id(index: usize) -> VolumeId {
+    test_volume_id(&format!("vol-cmdr-approver-{}-{index}", std::process::id()))
 }
 
 fn is_mounted(path: &Path) -> bool {

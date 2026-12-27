@@ -1,3 +1,4 @@
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Mutex;
 
 use super::*;
@@ -16,7 +17,7 @@ struct ScriptedSide {
     answer: Mutex<Option<RequestAnswer>>,
     /// The index the flight stopped, read when the request runs: every stop must come first.
     index: Arc<FakeIndex>,
-    unit: Vec<String>,
+    unit: Vec<VolumeId>,
     stopped_before_request: Mutex<Option<bool>>,
     /// Who the side says holds the drive, when it's asked.
     holding: HolderScan,
@@ -32,7 +33,7 @@ impl ScriptedSide {
             steps: Mutex::new(Vec::new()),
             answer: Mutex::new(Some(answer)),
             index: Arc::clone(index),
-            unit: unit.iter().map(|id| (*id).to_string()).collect(),
+            unit: unit.iter().map(|id| test_volume_id(id)).collect(),
             stopped_before_request: Mutex::new(None),
             holding,
         })
@@ -67,7 +68,7 @@ impl DriveSide for ScriptedSide {
         self.steps.lock_ignore_poison().push("take back");
     }
 
-    fn is_listed(&self, _volume_id: &str) -> bool {
+    fn is_listed(&self, _volume_id: &VolumeId) -> bool {
         true
     }
 }
@@ -84,7 +85,7 @@ fn no_linger() -> Linger {
 }
 
 fn run(gate: &'static DriveRelease, index: &Arc<FakeIndex>, side: &Arc<ScriptedSide>, busy: &[&str]) -> FlightEnd {
-    let busy: Vec<String> = busy.iter().map(|id| (*id).to_string()).collect();
+    let busy: Vec<VolumeId> = busy.iter().map(|id| test_volume_id(id)).collect();
     eject_drive(
         gate,
         &side.unit,
@@ -99,7 +100,7 @@ fn run(gate: &'static DriveRelease, index: &Arc<FakeIndex>, side: &Arc<ScriptedS
 #[test]
 fn an_idle_stick_lets_go_then_ejects_and_keeps_nothing_back() {
     let index = Arc::new(FakeIndex::default());
-    index.indexes("vol-stick");
+    index.indexes(&test_volume_id("vol-stick"));
     let gate = gate_over(&index);
     let side = ScriptedSide::new(&index, &["vol-stick"], RequestAnswer::Ejected);
 
@@ -128,8 +129,8 @@ fn a_two_partition_stick_lets_go_of_both_partitions_before_windows_is_asked() {
     // `CM_Request_Device_EjectW` removes the whole stick, so partition 2's index must be stopped
     // too: it would meet the removal with a live watcher otherwise.
     let index = Arc::new(FakeIndex::default());
-    index.indexes("vol-part-1");
-    index.indexes("vol-part-2");
+    index.indexes(&test_volume_id("vol-part-1"));
+    index.indexes(&test_volume_id("vol-part-2"));
     let gate = gate_over(&index);
     let side = ScriptedSide::new(&index, &["vol-part-1", "vol-part-2"], RequestAnswer::Ejected);
 
@@ -152,7 +153,7 @@ fn a_copy_onto_partition_two_refuses_the_eject_of_partition_one() {
     // The copy writes between files and between a staged write's close and its rename, when no
     // handle is open for Windows to veto: only Cmdr's own refusal keeps it whole.
     let index = Arc::new(FakeIndex::default());
-    index.indexes("vol-part-1");
+    index.indexes(&test_volume_id("vol-part-1"));
     let gate = gate_over(&index);
     let side = ScriptedSide::new(&index, &["vol-part-1", "vol-part-2"], RequestAnswer::Ejected);
 
@@ -161,7 +162,7 @@ fn a_copy_onto_partition_two_refuses_the_eject_of_partition_one() {
     assert!(matches!(end.answer, Err(EjectError::Busy)), "got {:?}", end.answer);
     assert!(side.steps().is_empty(), "no let-go and no request: {:?}", side.steps());
     assert_eq!(
-        index.volume_kind("vol-part-1"),
+        index.volume_kind(&test_volume_id("vol-part-1")),
         Some(cmdr_index::IndexVolumeKind::LocalExternal),
         "the index never stopped"
     );
@@ -172,8 +173,8 @@ fn a_veto_takes_everything_back_and_refuses_honestly() {
     // A file on the stick open in another app: Windows vetoes, and the flight puts back exactly
     // what it let go of, every partition's index included, as a refused "Safely remove" does.
     let index = Arc::new(FakeIndex::default());
-    index.indexes("vol-part-1");
-    index.indexes("vol-part-2");
+    index.indexes(&test_volume_id("vol-part-1"));
+    index.indexes(&test_volume_id("vol-part-2"));
     let gate = gate_over(&index);
     let side = ScriptedSide::new(
         &index,
@@ -200,7 +201,11 @@ fn a_veto_takes_everything_back_and_refuses_honestly() {
     let batch = end.handed_back.expect("the indexes that were running are handed back");
     gate.advance(SETTLED);
     batch.wait();
-    assert_eq!(index.started(), ["vol-part-1", "vol-part-2"], "both indexes came back");
+    assert_eq!(
+        index.started(),
+        [test_volume_id("vol-part-1"), test_volume_id("vol-part-2")],
+        "both indexes came back"
+    );
 }
 
 #[test]
@@ -297,7 +302,7 @@ fn an_index_that_wont_let_go_keeps_the_drive_untouched() {
         &side.unit,
         Arc::clone(&side) as Arc<dyn DriveSide>,
         |_| false,
-        |_: &str| RemovableStop::StillReleasing,
+        |_: &VolumeId| RemovableStop::StillReleasing,
         REQUEST_DEADLINE,
         no_linger(),
     );
@@ -335,7 +340,7 @@ impl DriveSide for HeldRequest {
         let _ = self.taken_back.send(());
     }
 
-    fn is_listed(&self, _volume_id: &str) -> bool {
+    fn is_listed(&self, _volume_id: &VolumeId) -> bool {
         true
     }
 }
@@ -355,7 +360,7 @@ fn a_request_past_its_deadline_lingers_and_takes_back_only_when_it_ends_refused(
 
     let end = eject_drive(
         gate,
-        &["vol-slow".to_string()],
+        &[test_volume_id("vol-slow")],
         Arc::clone(&side) as Arc<dyn DriveSide>,
         |_| false,
         index.stop(),

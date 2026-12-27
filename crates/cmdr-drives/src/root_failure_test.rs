@@ -35,7 +35,7 @@ fn a_failed_operation_promotes_only_on_an_errno_that_proves_the_mount_is_gone() 
     // A missing file says nothing about the mount.
     note_root_failure(
         &own.live,
-        id,
+        &test_volume_id(id),
         &VolumeError::IoError {
             message: "no such file".into(),
             raw_os_error: Some(libc::ENOENT),
@@ -49,7 +49,7 @@ fn a_failed_operation_promotes_only_on_an_errno_that_proves_the_mount_is_gone() 
 
     note_root_failure(
         &own.live,
-        id,
+        &test_volume_id(id),
         &VolumeError::IoError {
             message: "socket is not connected".into(),
             raw_os_error: Some(libc::ENOTCONN),

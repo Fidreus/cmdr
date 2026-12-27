@@ -10,7 +10,6 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Instant;
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::VolumeId;
 use cmdr_index::{IndexVolumeKind, RemovableStop};
 
@@ -24,34 +23,34 @@ use cmdr_volumes::discovery::disk_units::MountedVolume;
 // DEFAULT-OK: a test's index knows no volume until the test names one.
 #[derive(Default)]
 pub(super) struct FakeIndex {
-    indexing: Mutex<HashSet<String>>,
+    indexing: Mutex<HashSet<VolumeId>>,
     intent: Mutex<HashSet<VolumeId>>,
-    started: Mutex<Vec<String>>,
+    started: Mutex<Vec<VolumeId>>,
     /// How many stops actually found an index to stop.
     stopped: AtomicUsize,
     /// Each volume's root, for the presence answer a person's start reads.
-    roots: Mutex<HashMap<String, PathBuf>>,
+    roots: Mutex<HashMap<VolumeId, PathBuf>>,
 }
 
 impl FakeIndex {
     /// The volume is indexing, and its intent says it should be.
-    pub(super) fn indexes(&self, volume_id: &str) {
-        self.indexing.lock_ignore_poison().insert(volume_id.to_string());
-        self.intent.lock_ignore_poison().insert(test_volume_id(volume_id));
+    pub(super) fn indexes(&self, volume_id: &VolumeId) {
+        self.indexing.lock_ignore_poison().insert(volume_id.clone());
+        self.intent.lock_ignore_poison().insert(volume_id.clone());
     }
 
-    pub(super) fn note_root(&self, volume_id: &str, root: &Path) {
+    pub(super) fn note_root(&self, volume_id: &VolumeId, root: &Path) {
         self.roots
             .lock_ignore_poison()
-            .insert(volume_id.to_string(), root.to_path_buf());
+            .insert(volume_id.clone(), root.to_path_buf());
     }
 
-    pub(super) fn is_indexing(&self, volume_id: &str) -> bool {
+    pub(super) fn is_indexing(&self, volume_id: &VolumeId) -> bool {
         self.indexing.lock_ignore_poison().contains(volume_id)
     }
 
     /// Every volume a resume started again, in order.
-    pub(super) fn started(&self) -> Vec<String> {
+    pub(super) fn started(&self) -> Vec<VolumeId> {
         self.started.lock_ignore_poison().clone()
     }
 
@@ -61,7 +60,7 @@ impl FakeIndex {
     }
 
     /// Stop the volume, answering what a real stop would.
-    fn stop(&self, volume_id: &str) -> RemovableStop {
+    fn stop(&self, volume_id: &VolumeId) -> RemovableStop {
         if self.indexing.lock_ignore_poison().remove(volume_id) {
             self.stopped.fetch_add(1, Ordering::SeqCst);
             RemovableStop::Released
@@ -72,7 +71,7 @@ impl FakeIndex {
 }
 
 impl IndexDoor for FakeIndex {
-    fn volume_kind(&self, volume_id: &str) -> Option<IndexVolumeKind> {
+    fn volume_kind(&self, volume_id: &VolumeId) -> Option<IndexVolumeKind> {
         self.is_indexing(volume_id).then_some(IndexVolumeKind::LocalExternal)
     }
 
@@ -80,22 +79,22 @@ impl IndexDoor for FakeIndex {
         self.intent
             .lock_ignore_poison()
             .iter()
-            .filter(|volume_id| !self.is_indexing(volume_id.as_str()))
+            .filter(|volume_id| !self.is_indexing(volume_id))
             .cloned()
             .collect()
     }
 
-    fn start_resumed(&self, volume_id: String, ticket: Ticket) {
+    fn start_resumed(&self, volume_id: VolumeId, ticket: Ticket) {
         self.indexing.lock_ignore_poison().insert(volume_id.clone());
         self.started.lock_ignore_poison().push(volume_id);
         drop(ticket);
     }
 
-    fn is_ejecting(&self, _volume_id: &str) -> bool {
+    fn is_ejecting(&self, _volume_id: &VolumeId) -> bool {
         false
     }
 
-    fn is_listed(&self, volume_id: &str) -> bool {
+    fn is_listed(&self, volume_id: &VolumeId) -> bool {
         let root = self.roots.lock_ignore_poison().get(volume_id).cloned();
         match root {
             Some(root) => cmdr_local::mount_table::is_mount_point(&root.to_string_lossy()) != Some(false),
@@ -116,24 +115,24 @@ pub(super) struct Stops {
 // DEFAULT-OK: as `Stops`.
 #[derive(Default)]
 struct StopsState {
-    asked: Vec<(String, bool)>,
-    held: HashSet<String>,
-    open: HashSet<String>,
+    asked: Vec<(VolumeId, bool)>,
+    held: HashSet<VolumeId>,
+    open: HashSet<VolumeId>,
 }
 
 impl Stops {
     /// This volume's stop blocks until [`Self::open`], so a test can act while an ask is inside it.
-    pub(super) fn hold(&self, volume_id: &str) {
-        self.state.lock_ignore_poison().held.insert(volume_id.to_string());
+    pub(super) fn hold(&self, volume_id: &VolumeId) {
+        self.state.lock_ignore_poison().held.insert(volume_id.clone());
     }
 
-    pub(super) fn open(&self, volume_id: &str) {
-        self.state.lock_ignore_poison().open.insert(volume_id.to_string());
+    pub(super) fn open(&self, volume_id: &VolumeId) {
+        self.state.lock_ignore_poison().open.insert(volume_id.clone());
         self.opened.notify_all();
     }
 
     /// Every volume a stop was asked about, in order.
-    pub(super) fn asked(&self) -> Vec<String> {
+    pub(super) fn asked(&self) -> Vec<VolumeId> {
         self.state
             .lock_ignore_poison()
             .asked
@@ -152,9 +151,9 @@ impl Stops {
             .all(|(_, was_mounted)| *was_mounted)
     }
 
-    fn run(&self, volume_id: &str, was_mounted: bool) {
+    fn run(&self, volume_id: &VolumeId, was_mounted: bool) {
         let mut state = self.state.lock_ignore_poison();
-        state.asked.push((volume_id.to_string(), was_mounted));
+        state.asked.push((volume_id.clone(), was_mounted));
         while state.held.contains(volume_id) && !state.open.contains(volume_id) {
             state = self.opened.wait(state).unwrap_or_else(|poisoned| poisoned.into_inner());
         }
@@ -176,16 +175,16 @@ pub(super) struct FakeHost {
     /// test session from answering for the rest of the Mac.
     pub(super) nodes: Mutex<HashSet<String>>,
     /// Mount point to volume id: the registry an ask reads.
-    pub(super) volumes: Mutex<HashMap<PathBuf, String>>,
+    pub(super) volumes: Mutex<HashMap<PathBuf, VolumeId>>,
     pub(super) index: Arc<FakeIndex>,
     pub(super) stops: Arc<Stops>,
     pub(super) busy: Mutex<HashSet<VolumeId>>,
-    pub(super) ejecting: Mutex<HashSet<String>>,
+    pub(super) ejecting: Mutex<HashSet<VolumeId>>,
     /// Volumes Cmdr's own eject is taking down alone, leaving the rest of the disk up.
-    pub(super) ejecting_alone: Mutex<HashSet<String>>,
+    pub(super) ejecting_alone: Mutex<HashSet<VolumeId>>,
     /// Every volume a VANISH stop was asked about, kept apart from the pre-unmount stops so a test
     /// can tell "let go of before the unmount" from "cleaned up after the drive went".
-    vanish_stops: Mutex<Vec<String>>,
+    vanish_stops: Mutex<Vec<VolumeId>>,
     presence: Presence,
     /// What's mounted, for [`Presence::AsTold`].
     pub(super) mounted: Mutex<HashSet<PathBuf>>,
@@ -217,12 +216,12 @@ impl FakeHost {
     }
 
     /// The volume mounted at `path`, however the test said so.
-    pub(super) fn volume_at(&self, path: &Path) -> Option<String> {
+    pub(super) fn volume_at(&self, path: &Path) -> Option<VolumeId> {
         self.volumes.lock_ignore_poison().get(path).cloned()
     }
 
     /// Every volume stopped because its drive went away, in order.
-    pub(super) fn vanish_stops(&self) -> Vec<String> {
+    pub(super) fn vanish_stops(&self) -> Vec<VolumeId> {
         self.vanish_stops.lock_ignore_poison().clone()
     }
 
@@ -233,7 +232,7 @@ impl FakeHost {
         }
     }
 
-    fn root_of(&self, volume_id: &str) -> Option<PathBuf> {
+    fn root_of(&self, volume_id: &VolumeId) -> Option<PathBuf> {
         self.volumes
             .lock_ignore_poison()
             .iter()
@@ -247,7 +246,7 @@ impl Host for FakeHost {
         self.nodes.lock_ignore_poison().contains(bsd_name)
     }
 
-    fn volume_at_active_root(&self, path: &Path) -> Option<String> {
+    fn volume_at_active_root(&self, path: &Path) -> Option<VolumeId> {
         self.volume_at(path)
     }
 
@@ -259,18 +258,18 @@ impl Host for FakeHost {
         self.is_mounted(path)
     }
 
-    fn stop(&self, volume_id: &str) -> RemovableStop {
+    fn stop(&self, volume_id: &VolumeId) -> RemovableStop {
         let was_mounted = self.root_of(volume_id).is_some_and(|root| self.is_mounted(&root));
         self.stops.run(volume_id, was_mounted);
         self.index.stop(volume_id)
     }
 
-    fn stop_after_vanish(&self, volume_id: &str) -> RemovableStop {
-        self.vanish_stops.lock_ignore_poison().push(volume_id.to_string());
+    fn stop_after_vanish(&self, volume_id: &VolumeId) -> RemovableStop {
+        self.vanish_stops.lock_ignore_poison().push(volume_id.clone());
         self.index.stop(volume_id)
     }
 
-    fn is_indexing(&self, volume_id: &str) -> bool {
+    fn is_indexing(&self, volume_id: &VolumeId) -> bool {
         self.index.is_indexing(volume_id)
     }
 
@@ -278,11 +277,11 @@ impl Host for FakeHost {
         self.busy.lock_ignore_poison().iter().cloned().collect()
     }
 
-    fn is_ejecting(&self, volume_id: &str) -> bool {
+    fn is_ejecting(&self, volume_id: &VolumeId) -> bool {
         self.ejecting.lock_ignore_poison().contains(volume_id)
     }
 
-    fn is_ejecting_alone(&self, volume_id: &str) -> bool {
+    fn is_ejecting_alone(&self, volume_id: &VolumeId) -> bool {
         self.ejecting_alone.lock_ignore_poison().contains(volume_id)
     }
 
@@ -320,19 +319,19 @@ pub(super) struct Fixture {
 
 impl Fixture {
     /// Register a volume mounted at `path` as `volume_id` on the BSD node `bsd_name`, indexing.
-    pub(super) fn indexed_volume(&self, volume_id: &str, bsd_name: &str, path: &Path) {
+    pub(super) fn indexed_volume(&self, volume_id: &VolumeId, bsd_name: &str, path: &Path) {
         self.registered_volume(volume_id, bsd_name, path);
         self.index.indexes(volume_id);
     }
 
     /// Register a volume mounted at `path` as `volume_id` on the BSD node `bsd_name`, with no index
     /// on it: a disk image, or a drive the person never turned indexing on for.
-    pub(super) fn registered_volume(&self, volume_id: &str, bsd_name: &str, path: &Path) {
+    pub(super) fn registered_volume(&self, volume_id: &VolumeId, bsd_name: &str, path: &Path) {
         self.host.nodes.lock_ignore_poison().insert(bsd_name.to_string());
         self.host
             .volumes
             .lock_ignore_poison()
-            .insert(path.to_path_buf(), volume_id.to_string());
+            .insert(path.to_path_buf(), volume_id.clone());
         self.host.mounted.lock_ignore_poison().insert(path.to_path_buf());
         self.index.note_root(volume_id, path);
     }

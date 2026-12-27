@@ -26,10 +26,10 @@ use super::in_flight::{
     self, DiskKey,
     disk::{DiskFlight, DiskOwnership},
 };
-use super::unmount_tool::{AbandonedRun, UnmountVerb};
+use super::index_stop::{stop_indexes_blocking, stop_removable_index};
+use super::unmount_tool::{AbandonedRun, Leaving, UnmountVerb};
 use super::{
     EjectError, EjectOutcome, EjectScope, EjectStep, IndexStopped, Teardown, deadlines, pre_check, run_teardown,
-    stop_indexes_blocking,
 };
 use crate::drive_release::{DriveRelease, LateRelease, Release, ResumeCandidate, ResumeOwner, VolumeRelease};
 use crate::drives::Drives;
@@ -39,7 +39,7 @@ use cmdr_volumes::discovery::disk_units::MountedVolume;
 /// A registered volume of the disk being ejected.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Sibling {
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
     /// Where it was mounted when the flight captured it. ❗ Captured, because once the
     /// disk is down nothing can look up where its volumes were.
     pub(super) path: PathBuf,
@@ -49,7 +49,7 @@ pub(super) struct Sibling {
 /// `scope` and what's mounted there call for (`disk_reach`).
 pub(super) async fn eject_on_disk(
     drives: &Drives,
-    volume_id: &str,
+    volume_id: &VolumeId,
     mount_path: &str,
     target: DiskTarget,
     scope: EjectScope,
@@ -88,16 +88,16 @@ pub(super) async fn eject_on_disk(
                         .root()
                         .to_native_row()
                         .is_ok_and(|root| root == path)
-                        .then(|| id.into_unswept())
+                        .then_some(id)
                 },
             ),
             // Only the volume asked about lets go: its siblings stay mounted and keep working.
             DiskReach::ThisVolume => vec![Sibling {
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
                 path: cmdr_volumes::discovery::os_mount_path(mount_path).to_path_buf(),
             }],
         };
-        let ids: Vec<String> = siblings.iter().map(|sibling| sibling.volume_id.clone()).collect();
+        let ids: Vec<VolumeId> = siblings.iter().map(|sibling| sibling.volume_id.clone()).collect();
 
         // ❗ Before the busy gate and everything after it: from here a sibling's own eject
         // joins this flight in `join_or_start` rather than running a teardown of its own.
@@ -123,14 +123,14 @@ pub(super) async fn eject_on_disk(
 /// The flight, once it holds the disk: the busy gate, then the stop, the teardown, and the resume.
 async fn run_owned_flight(
     drives: &Drives,
-    volume_id: &str,
+    volume_id: &VolumeId,
     mount_path: &str,
     target: &DiskTarget,
     reach: DiskReach,
     siblings: &[Sibling],
     ownership: DiskOwnership,
 ) -> Result<EjectOutcome, EjectError> {
-    let ids: Vec<String> = siblings.iter().map(|sibling| sibling.volume_id.clone()).collect();
+    let ids: Vec<VolumeId> = siblings.iter().map(|sibling| sibling.volume_id.clone()).collect();
     if !ownership.adopted().is_empty() {
         log::info!(
             target: "eject",
@@ -162,7 +162,7 @@ async fn run_owned_flight(
 /// Stop every sibling the eject takes down, tear them down, and hand back what stayed.
 async fn eject_stopped_disk(
     drives: &Drives,
-    volume_id: &str,
+    volume_id: &VolumeId,
     mount_path: &str,
     target: &DiskTarget,
     reach: DiskReach,
@@ -177,7 +177,7 @@ async fn eject_stopped_disk(
             .map(|sibling| (sibling.volume_id.clone(), sibling.path.clone()))
             .collect(),
     });
-    let ids: Vec<String> = siblings.iter().map(|sibling| sibling.volume_id.clone()).collect();
+    let ids: Vec<VolumeId> = siblings.iter().map(|sibling| sibling.volume_id.clone()).collect();
 
     // A sibling whose stop lands after the deadline is handed back by its own
     // continuation: nothing unmounted, so it's owed its index either way.
@@ -203,12 +203,7 @@ async fn eject_stopped_disk(
         EjectStep::IndexStop,
         volume_id,
         super::INDEX_STOP_DEADLINE,
-        stop_indexes_blocking(
-            gate.clone(),
-            ids,
-            super::stop_removable_index(drives.index),
-            record_late,
-        ),
+        stop_indexes_blocking(gate.clone(), ids, stop_removable_index(drives.index), record_late),
     )
     .await?;
     let release = match stopped {
@@ -253,8 +248,8 @@ async fn eject_stopped_disk(
 
     let result = run_teardown(
         drives,
-        volume_id,
         Teardown::Tool {
+            leaving: Leaving::Volume(volume_id),
             verb,
             mount_path,
             disk: Some(&teardown),
@@ -326,13 +321,13 @@ pub(super) fn captured_paths(mounted: &[MountedVolume], siblings: &[Sibling]) ->
 /// ❗ By ACTIVE root: a volume reachable through a spare mount keeps working when that
 /// mount goes, so a mount that isn't its current root names nobody.
 pub(super) fn capture(
-    volume_id: &str,
+    volume_id: &VolumeId,
     mount_path: &Path,
     mounted: &[MountedVolume],
-    volume_at: impl Fn(&Path) -> Option<String>,
+    volume_at: impl Fn(&Path) -> Option<VolumeId>,
 ) -> Vec<Sibling> {
     let mut siblings = vec![Sibling {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         path: mount_path.to_path_buf(),
     }];
     for volume in mounted {
@@ -430,16 +425,14 @@ fn disk_is_still_mounted(captured: &[PathBuf], listed: impl Fn(&Path) -> bool, f
 ///
 /// ❗ Every volume, not just the one clicked: the teardown takes the whole disk down,
 /// so a transfer running on a sibling would be truncated just the same.
-fn busy_sibling<'a>(ids: &'a [String], busy: &[VolumeId]) -> Option<&'a str> {
-    ids.iter()
-        .find(|id| busy.iter().any(|busy| busy.as_str() == id.as_str()))
-        .map(String::as_str)
+fn busy_sibling<'a>(ids: &'a [VolumeId], busy: &[VolumeId]) -> Option<&'a VolumeId> {
+    ids.iter().find(|id| busy.contains(id))
 }
 
 /// Every volume the release stopped that was indexing before it: what a flight owes
 /// back when the disk stays. ❌ Nothing else: a volume with no index had nothing taken
 /// from it, and one still releasing is handed back by its own continuation.
-pub(super) fn owed_ids(release: &Release) -> Vec<String> {
+pub(super) fn owed_ids(release: &Release) -> Vec<VolumeId> {
     release
         .volumes
         .iter()
@@ -450,11 +443,11 @@ pub(super) fn owed_ids(release: &Release) -> Vec<String> {
 
 /// The epoch the release itself set for `volume_id`, for a hand-back with no unmount
 /// in between.
-pub(super) fn epoch_of(release: &Release, volume_id: &str) -> u64 {
+pub(super) fn epoch_of(release: &Release, volume_id: &VolumeId) -> u64 {
     release
         .volumes
         .iter()
-        .find(|volume| volume.volume_id == volume_id)
+        .find(|volume| volume.volume_id == *volume_id)
         .map_or(0, |volume| volume.epoch)
 }
 
@@ -462,8 +455,8 @@ pub(super) fn epoch_of(release: &Release, volume_id: &str) -> u64 {
 pub(super) fn hand_back(
     gate: &DriveRelease,
     owner: &Arc<FlightResume>,
-    owed: Vec<String>,
-    epoch: impl Fn(&str) -> u64,
+    owed: Vec<VolumeId>,
+    epoch: impl Fn(&VolumeId) -> u64,
 ) {
     if owed.is_empty() {
         return;
@@ -487,9 +480,9 @@ pub(super) fn hand_back(
 fn resume_when_the_tool_ends(
     gate: &DriveRelease,
     owner: &Arc<FlightResume>,
-    owed: Vec<String>,
+    owed: Vec<VolumeId>,
     teardown: DiskTeardown,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) {
     let Some(still_running) = teardown.abandoned().take() else {
         // The timeout came from somewhere other than a run of the tool, so there's
@@ -501,7 +494,7 @@ fn resume_when_the_tool_ends(
         return;
     }
     let (gate, owner) = (gate.clone(), Arc::clone(owner));
-    let volume_id = volume_id.to_string();
+    let volume_id = volume_id.clone();
     tokio::spawn(async move {
         match still_running.await {
             Ok(outcome) => {
@@ -520,7 +513,7 @@ fn resume_when_the_tool_ends(
 pub(super) struct FlightResume {
     pub(super) flight_id: u64,
     /// Each sibling's captured mount root, which is where presence is read.
-    pub(super) paths: HashMap<String, PathBuf>,
+    pub(super) paths: HashMap<VolumeId, PathBuf>,
 }
 
 impl ResumeOwner for FlightResume {

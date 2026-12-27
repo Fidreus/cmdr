@@ -41,7 +41,7 @@ pub struct FromApp {
 }
 
 /// Finds the device backend that has a volume live.
-pub type DeviceOf = fn(String) -> BoxFuture<'static, Option<Arc<dyn DeviceEject>>>;
+pub type DeviceOf = fn(VolumeId) -> BoxFuture<'static, Option<Arc<dyn DeviceEject>>>;
 
 /// A device backend, as an eject needs it.
 pub trait DeviceEject: Send + Sync + 'static {
@@ -49,5 +49,5 @@ pub trait DeviceEject: Send + Sync + 'static {
     fn id(&self) -> &'static str;
     /// Retires the volume. The `Err` is the backend's own diagnostic: for the log and the details
     /// line, ❌ never the message.
-    fn eject<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, Result<(), String>>;
+    fn eject<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, Result<(), String>>;
 }

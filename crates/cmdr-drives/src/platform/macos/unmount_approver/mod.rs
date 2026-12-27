@@ -256,13 +256,13 @@ impl Host for AppHost {
         true
     }
 
-    fn volume_at_active_root(&self, path: &Path) -> Option<String> {
+    fn volume_at_active_root(&self, path: &Path) -> Option<VolumeId> {
         let (volume_id, volume) = self.0.network.live.registry.find_by_root(path)?;
         volume
             .root()
             .to_native_row()
             .is_ok_and(|root| root == path)
-            .then(|| volume_id.into_unswept())
+            .then_some(volume_id)
     }
 
     fn is_mounted_at(&self, bsd_name: &str, path: &Path) -> bool {
@@ -274,30 +274,29 @@ impl Host for AppHost {
         cmdr_local::mount_table::is_mount_point(&path.to_string_lossy()) == Some(true)
     }
 
-    fn stop(&self, volume_id: &str) -> RemovableStop {
+    fn stop(&self, volume_id: &VolumeId) -> RemovableStop {
         // The wait outlives the chain's budget on purpose: a stop the ask stopped waiting for still
         // answers, and its continuation records the release for the resume.
-        (self.0.index)().stop_removable_volume(&VolumeId::from_wire(volume_id), crate::eject::INDEX_STOP_DEADLINE)
+        (self.0.index)().stop_removable_volume(volume_id, crate::eject::INDEX_STOP_DEADLINE)
     }
 
-    fn stop_after_vanish(&self, volume_id: &str) -> RemovableStop {
-        (self.0.index)().stop_removable_volume(&VolumeId::from_wire(volume_id), VANISH_STOP_WAIT)
+    fn stop_after_vanish(&self, volume_id: &VolumeId) -> RemovableStop {
+        (self.0.index)().stop_removable_volume(volume_id, VANISH_STOP_WAIT)
     }
 
-    fn is_indexing(&self, volume_id: &str) -> bool {
-        (self.0.index)().volume_kind(&VolumeId::from_wire(volume_id))
-            == Some(cmdr_index::IndexVolumeKind::LocalExternal)
+    fn is_indexing(&self, volume_id: &VolumeId) -> bool {
+        (self.0.index)().volume_kind(volume_id) == Some(cmdr_index::IndexVolumeKind::LocalExternal)
     }
 
     fn busy_volume_ids(&self) -> Vec<VolumeId> {
         (self.0.busy_volume_ids)()
     }
 
-    fn is_ejecting(&self, volume_id: &str) -> bool {
+    fn is_ejecting(&self, volume_id: &VolumeId) -> bool {
         crate::eject::is_ejecting(volume_id)
     }
 
-    fn is_ejecting_alone(&self, volume_id: &str) -> bool {
+    fn is_ejecting_alone(&self, volume_id: &VolumeId) -> bool {
         crate::eject::is_ejecting_alone(volume_id)
     }
 

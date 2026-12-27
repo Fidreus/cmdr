@@ -8,6 +8,7 @@
 //! queue, in DiskArbitration's delivery order. The one duration read is an ask's OWN runtime, which
 //! the client measured itself.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
@@ -42,7 +43,7 @@ impl Cause {
 /// A Cmdr volume that left the mount table, and why.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Vanished {
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
     /// Its BSD node, for the log.
     pub(super) bsd_name: String,
     pub(super) cause: Cause,
@@ -55,7 +56,7 @@ pub(super) struct Vanished {
 struct DiskFacts {
     /// The Cmdr volumes known to be mounted on this disk, by BSD node. An entry leaves when that
     /// volume's path clears or its disk disappears, which are the only two ways a mount ends.
-    volumes: HashMap<String, String>,
+    volumes: HashMap<String, VolumeId>,
     /// The BSD nodes whose unmount this session was asked to approve.
     asked: HashSet<String>,
     /// An eject approval came for this disk.
@@ -90,12 +91,12 @@ impl Causes {
     ///
     /// ❗ This is the ONLY way a pull learns which volume to stop, since a disk that's gone can't be
     /// looked up in the mount table any more.
-    pub(super) fn saw_volume(&mut self, bsd_name: &str, whole_unit: u32, volume_id: &str) {
+    pub(super) fn saw_volume(&mut self, bsd_name: &str, whole_unit: u32, volume_id: &VolumeId) {
         self.disks
             .entry(whole_unit)
             .or_default()
             .volumes
-            .insert(bsd_name.to_string(), volume_id.to_string());
+            .insert(bsd_name.to_string(), volume_id.clone());
     }
 
     /// A whole disk appeared. DiskArbitration hands a freed BSD unit to the next disk at once, so
@@ -167,6 +168,7 @@ impl Causes {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     const UNIT: u32 = 7;
     const OTHER_UNIT: u32 = 9;
@@ -177,7 +179,7 @@ mod tests {
     fn one_volume_disk() -> Causes {
         let mut causes = Causes::default();
         causes.appeared(UNIT);
-        causes.saw_volume("disk7s2", UNIT, "vol-a");
+        causes.saw_volume("disk7s2", UNIT, &test_volume_id("vol-a"));
         causes
     }
 
@@ -189,7 +191,7 @@ mod tests {
         let vanished = causes.volume_path_cleared("disk7s2").expect("a Cmdr volume left");
 
         assert_eq!(vanished.cause, Cause::Asked);
-        assert_eq!(vanished.volume_id, "vol-a");
+        assert_eq!(vanished.volume_id, test_volume_id("vol-a"));
         assert!(
             !vanished.cause.needs_a_stop(),
             "the ask let go of the drive before the unmount, so nothing is owed"
@@ -247,7 +249,7 @@ mod tests {
         assert_eq!(
             vanished,
             [Vanished {
-                volume_id: "vol-a".to_string(),
+                volume_id: test_volume_id("vol-a"),
                 bsd_name: "disk7s2".to_string(),
                 cause: Cause::Pulled,
             }]
@@ -289,9 +291,9 @@ mod tests {
     #[test]
     fn every_volume_of_a_pulled_disk_is_reported_and_a_sibling_disk_is_left_alone() {
         let mut causes = one_volume_disk();
-        causes.saw_volume("disk7s3", UNIT, "vol-b");
+        causes.saw_volume("disk7s3", UNIT, &test_volume_id("vol-b"));
         causes.appeared(OTHER_UNIT);
-        causes.saw_volume("disk9s1", OTHER_UNIT, "vol-z");
+        causes.saw_volume("disk9s1", OTHER_UNIT, &test_volume_id("vol-z"));
 
         let vanished = causes.disappeared(UNIT);
 
@@ -316,7 +318,7 @@ mod tests {
 
         // DiskArbitration hands the freed unit straight to the next disk.
         causes.appeared(UNIT);
-        causes.saw_volume("disk7s2", UNIT, "vol-new");
+        causes.saw_volume("disk7s2", UNIT, &test_volume_id("vol-new"));
 
         assert_eq!(
             causes.disappeared(UNIT)[0].cause,
@@ -330,7 +332,7 @@ mod tests {
         // DiskArbitration's delivery order between a whole disk and its volumes isn't something
         // this may depend on: an `Appeared` voids the DECISIONS, never which volumes are mounted.
         let mut causes = Causes::default();
-        causes.saw_volume("disk7s2", UNIT, "vol-a");
+        causes.saw_volume("disk7s2", UNIT, &test_volume_id("vol-a"));
         causes.appeared(UNIT);
 
         assert_eq!(causes.disappeared(UNIT).len(), 1, "the volume is still known");

@@ -18,9 +18,9 @@ fn mounted(path: &str, whole_unit: u32) -> MountedVolume {
 
 #[test]
 fn a_disks_siblings_are_the_registered_volumes_at_its_mounts_with_the_asked_one_first() {
-    let registry: HashMap<PathBuf, String> = [
-        (PathBuf::from("/Volumes/A"), "vol-a".to_string()),
-        (PathBuf::from("/Volumes/B"), "vol-b".to_string()),
+    let registry: HashMap<PathBuf, VolumeId> = [
+        (PathBuf::from("/Volumes/A"), test_volume_id("vol-a")),
+        (PathBuf::from("/Volumes/B"), test_volume_id("vol-b")),
     ]
     .into();
     let disk = [
@@ -30,7 +30,7 @@ fn a_disks_siblings_are_the_registered_volumes_at_its_mounts_with_the_asked_one_
         mounted("/Volumes/Unknown", 7),
     ];
 
-    let siblings = capture("vol-a", Path::new("/Volumes/A"), &disk, |path| {
+    let siblings = capture(&test_volume_id("vol-a"), Path::new("/Volumes/A"), &disk, |path| {
         registry.get(path).cloned()
     });
 
@@ -38,11 +38,11 @@ fn a_disks_siblings_are_the_registered_volumes_at_its_mounts_with_the_asked_one_
         siblings,
         [
             Sibling {
-                volume_id: "vol-a".to_string(),
+                volume_id: test_volume_id("vol-a"),
                 path: PathBuf::from("/Volumes/A"),
             },
             Sibling {
-                volume_id: "vol-b".to_string(),
+                volume_id: test_volume_id("vol-b"),
                 path: PathBuf::from("/Volumes/B"),
             },
         ],
@@ -55,7 +55,9 @@ fn a_volume_reachable_through_a_spare_mount_isnt_captured_twice() {
     // `find_by_root` matches ANY known root, so the active-root check is what keeps
     // one volume from being stopped and resumed as two.
     let disk = [mounted("/Volumes/A", 7), mounted("/Volumes/A-1", 7)];
-    let siblings = capture("vol-a", Path::new("/Volumes/A"), &disk, |_| Some("vol-a".to_string()));
+    let siblings = capture(&test_volume_id("vol-a"), Path::new("/Volumes/A"), &disk, |_| {
+        Some(test_volume_id("vol-a"))
+    });
     assert_eq!(siblings.len(), 1, "got {siblings:?}");
 }
 
@@ -124,15 +126,18 @@ fn a_retry_aims_at_a_mount_thats_still_there_not_at_the_one_that_already_went() 
 fn a_write_op_on_any_volume_of_the_disk_refuses_the_eject() {
     // The teardown takes the whole disk down, so a transfer on a sibling would be
     // truncated just as surely as one on the volume clicked.
-    let ids = ["vol-a".to_string(), "vol-b".to_string()];
-    assert_eq!(busy_sibling(&ids, &[test_volume_id("vol-b")]), Some("vol-b"));
+    let ids = ["vol-a", "vol-b"].map(test_volume_id);
+    assert_eq!(
+        busy_sibling(&ids, &[test_volume_id("vol-b")]),
+        Some(&test_volume_id("vol-b"))
+    );
     assert_eq!(busy_sibling(&ids, &[test_volume_id("vol-elsewhere")]), None);
 }
 
 #[test]
 fn the_mounts_a_teardown_has_to_see_gone_cover_the_captured_roots_and_a_fresh_read() {
     let siblings = [Sibling {
-        volume_id: "vol-a".to_string(),
+        volume_id: test_volume_id("vol-a"),
         path: PathBuf::from("/Volumes/A"),
     }];
     let paths = captured_paths(&[mounted("/Volumes/A", 7), mounted("/Volumes/Unknown", 7)], &siblings);
@@ -148,11 +153,11 @@ fn the_mounts_a_teardown_has_to_see_gone_cover_the_captured_roots_and_a_fresh_re
 #[test]
 fn only_a_volume_that_was_indexing_is_owed_its_index_back() {
     let index = Arc::new(FakeIndex::default());
-    index.indexes("vol-a");
+    index.indexes(&test_volume_id("vol-a"));
     let gate = DriveRelease::with_fake_clock(Arc::clone(&index) as Arc<dyn IndexDoor>);
 
     let release = gate.release(
-        &["vol-a".to_string(), "vol-idle".to_string()],
+        &[test_volume_id("vol-a"), test_volume_id("vol-idle")],
         Instant::now(),
         index.stop(),
         |_| {},
@@ -160,7 +165,7 @@ fn only_a_volume_that_was_indexing_is_owed_its_index_back() {
 
     assert_eq!(
         owed_ids(&release),
-        ["vol-a"],
+        [test_volume_id("vol-a")],
         "a volume with no index had nothing taken from it"
     );
 }
@@ -170,42 +175,46 @@ fn a_refusal_after_the_flights_own_asks_moved_the_epochs_still_hands_the_index_b
     // `diskutil eject` triggers an unmount approval per volume, and each ask's own
     // release moves the epoch. Reading it at the pre-stop would fail every check.
     let index = Arc::new(FakeIndex::default());
-    index.indexes("vol-a");
+    index.indexes(&test_volume_id("vol-a"));
     let gate = DriveRelease::with_fake_clock(Arc::clone(&index) as Arc<dyn IndexDoor>);
     let owner = Arc::new(FlightResume {
         flight_id: u64::MAX,
-        paths: [("vol-a".to_string(), PathBuf::from("/"))].into(),
+        paths: [(test_volume_id("vol-a"), PathBuf::from("/"))].into(),
     });
 
-    let release = gate.release(&["vol-a".to_string()], Instant::now(), index.stop(), |_| {});
-    let stale = epoch_of(&release, "vol-a");
+    let release = gate.release(&[test_volume_id("vol-a")], Instant::now(), index.stop(), |_| {});
+    let stale = epoch_of(&release, &test_volume_id("vol-a"));
     // The approver's ask during the teardown, which the eject then refused.
-    gate.release(&["vol-a".to_string()], Instant::now(), index.stop(), |_| {});
-    assert_ne!(gate.epoch("vol-a"), stale, "the ask moved the epoch");
+    gate.release(&[test_volume_id("vol-a")], Instant::now(), index.stop(), |_| {});
+    assert_ne!(gate.epoch(&test_volume_id("vol-a")), stale, "the ask moved the epoch");
 
     let batch = gate.resume(
         vec![ResumeCandidate {
-            volume_id: "vol-a".to_string(),
-            epoch: gate.epoch("vol-a"),
+            volume_id: test_volume_id("vol-a"),
+            epoch: gate.epoch(&test_volume_id("vol-a")),
         }],
         Arc::clone(&owner) as Arc<dyn ResumeOwner>,
     );
     gate.advance(SETTLED);
     batch.wait();
 
-    assert_eq!(index.started(), ["vol-a"], "the index came back");
+    assert_eq!(index.started(), [test_volume_id("vol-a")], "the index came back");
 
     // And the same hand-back against the epoch the pre-stop saw resumes nothing.
-    index.indexes("vol-a");
-    gate.release(&["vol-a".to_string()], Instant::now(), index.stop(), |_| {});
+    index.indexes(&test_volume_id("vol-a"));
+    gate.release(&[test_volume_id("vol-a")], Instant::now(), index.stop(), |_| {});
     let batch = gate.resume(
         vec![ResumeCandidate {
-            volume_id: "vol-a".to_string(),
+            volume_id: test_volume_id("vol-a"),
             epoch: stale,
         }],
         owner as Arc<dyn ResumeOwner>,
     );
     gate.advance(SETTLED);
     batch.wait();
-    assert_eq!(index.started(), ["vol-a"], "the stale epoch resumed nothing");
+    assert_eq!(
+        index.started(),
+        [test_volume_id("vol-a")],
+        "the stale epoch resumed nothing"
+    );
 }

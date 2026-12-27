@@ -4,6 +4,7 @@
 //! Pure: every callback feeds it in DiskArbitration's delivery order, on the session's one queue,
 //! and the resume owner reads it from the gate's thread.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -12,7 +13,7 @@ use crate::drive_release::{ResumeCandidate, VolumeRelease};
 /// A registered volume mounted on a disk an ask is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct DiskVolume {
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
     /// Its BSD node, `diskNsM`.
     pub(super) bsd_name: String,
     pub(super) volume_uuid: Option<String>,
@@ -178,7 +179,7 @@ impl Records {
 
     /// The whole disk `whole_unit` disappeared: its records go, and the volume ids whose unmount
     /// pending flag it clears are answered.
-    pub(super) fn disappeared(&mut self, whole_unit: u32) -> Vec<String> {
+    pub(super) fn disappeared(&mut self, whole_unit: u32) -> Vec<VolumeId> {
         let cleared = self
             .pending
             .values()
@@ -191,7 +192,7 @@ impl Records {
 
     /// `bsd_name`'s volume path cleared, so its unmount happened: the volume id whose pending flag
     /// that clears.
-    pub(super) fn volume_path_cleared(&mut self, bsd_name: &str) -> Option<String> {
+    pub(super) fn volume_path_cleared(&mut self, bsd_name: &str) -> Option<VolumeId> {
         self.pending.remove(bsd_name).map(|volume| volume.volume_id)
     }
 }
@@ -204,13 +205,14 @@ fn stopped_an_index(outcome: VolumeRelease) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     const UNIT: u32 = 7;
     const OTHER_UNIT: u32 = 9;
 
-    fn volume(volume_id: &str, bsd_name: &str, whole_unit: u32) -> DiskVolume {
+    fn volume(volume_id: &VolumeId, bsd_name: &str, whole_unit: u32) -> DiskVolume {
         DiskVolume {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             bsd_name: bsd_name.to_string(),
             volume_uuid: Some(format!("uuid-of-{volume_id}")),
             whole_unit,
@@ -218,9 +220,9 @@ mod tests {
         }
     }
 
-    fn candidate(volume_id: &str, epoch: u64) -> ResumeCandidate {
+    fn candidate(volume_id: &VolumeId, epoch: u64) -> ResumeCandidate {
         ResumeCandidate {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             epoch,
         }
     }
@@ -229,14 +231,14 @@ mod tests {
 
     #[test]
     fn a_volume_stopped_while_indexing_is_offered_at_idle_and_its_record_stands_until_consumed() {
-        let a = volume("vol-a", "disk7s2", UNIT);
+        let a = volume(&test_volume_id("vol-a"), "disk7s2", UNIT);
         let mut records = Records::default();
         let generation = records.begin_ask(UNIT, std::slice::from_ref(&a));
         records.note_release(&a, STOPPED, 11, generation);
 
         // The unmount was refused, so DA went quiet with the volume still mounted.
         let offered = records.idle();
-        assert_eq!(offered, [candidate("vol-a", 11)]);
+        assert_eq!(offered, [candidate(&test_volume_id("vol-a"), 11)]);
         assert!(records.still_owns(&offered[0]));
         assert_eq!(records.volume_of(&offered[0]), Some(&a));
 
@@ -247,7 +249,7 @@ mod tests {
 
     #[test]
     fn a_volume_that_wasnt_indexing_is_never_recorded() {
-        let a = volume("vol-a", "disk7s2", UNIT);
+        let a = volume(&test_volume_id("vol-a"), "disk7s2", UNIT);
         let mut records = Records::default();
         let generation = records.begin_ask(UNIT, std::slice::from_ref(&a));
         records.note_release(&a, VolumeRelease::Released { was_indexing: false }, 11, generation);
@@ -258,8 +260,8 @@ mod tests {
 
     #[test]
     fn a_newer_ask_on_the_whole_disk_voids_the_candidate_offered_before_it() {
-        let a = volume("vol-a", "disk7s2", UNIT);
-        let elsewhere = volume("vol-z", "disk9s1", OTHER_UNIT);
+        let a = volume(&test_volume_id("vol-a"), "disk7s2", UNIT);
+        let elsewhere = volume(&test_volume_id("vol-z"), "disk9s1", OTHER_UNIT);
         let mut records = Records::default();
         let generation = records.begin_ask(UNIT, std::slice::from_ref(&a));
         records.note_release(&a, STOPPED, 11, generation);
@@ -269,9 +271,9 @@ mod tests {
 
         records.begin_ask(UNIT, &[]);
 
-        assert!(!records.still_owns(&candidate("vol-a", 11)));
+        assert!(!records.still_owns(&candidate(&test_volume_id("vol-a"), 11)));
         assert!(
-            records.still_owns(&candidate("vol-z", 12)),
+            records.still_owns(&candidate(&test_volume_id("vol-z"), 12)),
             "an ask on another disk leaves this one's records alone"
         );
         assert_eq!(offered.len(), 2);
@@ -279,8 +281,8 @@ mod tests {
 
     #[test]
     fn the_second_ask_of_a_refused_unmount_disk_carries_the_first_volumes_record_forward() {
-        let a = volume("vol-a", "disk7s2", UNIT);
-        let b = volume("vol-b", "disk7s3", UNIT);
+        let a = volume(&test_volume_id("vol-a"), "disk7s2", UNIT);
+        let b = volume(&test_volume_id("vol-b"), "disk7s3", UNIT);
         let mut records = Records::default();
 
         // Ask 1 (B's volume) stops both.
@@ -293,42 +295,42 @@ mod tests {
         // A's unmount is refused.
         let offered = records.idle();
 
-        assert!(offered.contains(&candidate("vol-a", 21)));
+        assert!(offered.contains(&candidate(&test_volume_id("vol-a"), 21)));
         assert!(
-            records.still_owns(&candidate("vol-a", 21)),
+            records.still_owns(&candidate(&test_volume_id("vol-a"), 21)),
             "carried to the new epoch and generation"
         );
-        assert!(!records.still_owns(&candidate("vol-a", 11)));
+        assert!(!records.still_owns(&candidate(&test_volume_id("vol-a"), 11)));
         assert!(
-            !records.still_owns(&candidate("vol-b", 12)),
+            !records.still_owns(&candidate(&test_volume_id("vol-b"), 12)),
             "B wasn't on the disk for ask 2, so it isn't carried"
         );
 
         // The void candidate of A's first epoch never spends the carried record.
-        records.consume(&candidate("vol-a", 11));
-        assert!(records.still_owns(&candidate("vol-a", 21)));
+        records.consume(&candidate(&test_volume_id("vol-a"), 11));
+        assert!(records.still_owns(&candidate(&test_volume_id("vol-a"), 21)));
     }
 
     #[test]
     fn a_continuations_late_release_records_unless_a_newer_ask_recorded_the_volume() {
-        let a = volume("vol-a", "disk7s2", UNIT);
+        let a = volume(&test_volume_id("vol-a"), "disk7s2", UNIT);
         let mut records = Records::default();
         let generation = records.begin_ask(UNIT, std::slice::from_ref(&a));
         records.note_release(&a, VolumeRelease::StillReleasing, 11, generation);
         records.note_late_release(&a, STOPPED, 11, generation);
-        assert_eq!(records.idle(), [candidate("vol-a", 11)]);
+        assert_eq!(records.idle(), [candidate(&test_volume_id("vol-a"), 11)]);
 
         let newer = records.begin_ask(UNIT, std::slice::from_ref(&a));
         records.note_release(&a, VolumeRelease::StillReleasing, 21, newer);
         // The first ask's continuation lands after the newer ask carried the record forward.
         records.note_late_release(&a, STOPPED, 11, generation);
-        assert_eq!(records.idle(), [candidate("vol-a", 21)]);
+        assert_eq!(records.idle(), [candidate(&test_volume_id("vol-a"), 21)]);
     }
 
     #[test]
     fn a_disk_appearing_or_disappearing_drops_its_records() {
-        let a = volume("vol-a", "disk7s2", UNIT);
-        let z = volume("vol-z", "disk9s1", OTHER_UNIT);
+        let a = volume(&test_volume_id("vol-a"), "disk7s2", UNIT);
+        let z = volume(&test_volume_id("vol-z"), "disk9s1", OTHER_UNIT);
         let mut records = Records::default();
         let generation = records.begin_ask(UNIT, std::slice::from_ref(&a));
         records.note_release(&a, STOPPED, 11, generation);
@@ -337,24 +339,27 @@ mod tests {
 
         assert_eq!(
             records.disappeared(UNIT),
-            ["vol-a"],
+            [test_volume_id("vol-a")],
             "A's pending flag clears with its disk"
         );
         records.appeared(OTHER_UNIT);
 
         assert!(records.idle().is_empty());
-        assert!(!records.still_owns(&candidate("vol-a", 11)));
-        assert!(!records.still_owns(&candidate("vol-z", 12)));
+        assert!(!records.still_owns(&candidate(&test_volume_id("vol-a"), 11)));
+        assert!(!records.still_owns(&candidate(&test_volume_id("vol-z"), 12)));
     }
 
     #[test]
     fn an_idle_or_a_cleared_volume_path_ends_a_pending_unmount() {
-        let a = volume("vol-a", "disk7s2", UNIT);
-        let b = volume("vol-b", "disk7s3", UNIT);
+        let a = volume(&test_volume_id("vol-a"), "disk7s2", UNIT);
+        let b = volume(&test_volume_id("vol-b"), "disk7s3", UNIT);
         let mut records = Records::default();
         records.begin_ask(UNIT, &[a.clone(), b.clone()]);
 
-        assert_eq!(records.volume_path_cleared("disk7s3").as_deref(), Some("vol-b"));
+        assert_eq!(
+            records.volume_path_cleared("disk7s3").as_ref(),
+            Some(&test_volume_id("vol-b"))
+        );
         assert_eq!(records.volume_path_cleared("disk7s3"), None, "only once");
 
         records.idle();

@@ -101,17 +101,17 @@ pub enum SkipReason {
 /// in its own.
 pub(crate) trait IndexDoor: Send + Sync + 'static {
     /// The kind the index classified the volume as, `None` when it isn't indexed.
-    fn volume_kind(&self, volume_id: &str) -> Option<IndexVolumeKind>;
+    fn volume_kind(&self, volume_id: &VolumeId) -> Option<IndexVolumeKind>;
     /// Every volume whose persisted intent says it should be indexing and isn't
     /// (`Index::drives_to_resume`). It opens read connections, so ❌ never on an ask.
     fn drives_to_resume(&self) -> Vec<VolumeId>;
     /// Start a resumed volume's index, holding `ticket` until the start call returns.
-    fn start_resumed(&self, volume_id: String, ticket: Ticket);
+    fn start_resumed(&self, volume_id: VolumeId, ticket: Ticket);
     /// Whether Cmdr's own eject of the volume is in flight.
-    fn is_ejecting(&self, volume_id: &str) -> bool;
+    fn is_ejecting(&self, volume_id: &VolumeId) -> bool;
     /// Whether the volume is still registered and, for a mount-backed id, its root is still in the
     /// mount table. A table that can't be read counts as listed.
-    fn is_listed(&self, volume_id: &str) -> bool;
+    fn is_listed(&self, volume_id: &VolumeId) -> bool;
 }
 
 /// What a volume's ticket is held for.
@@ -147,7 +147,7 @@ struct Gate {
 // DEFAULT-OK: an empty gate table, the state at launch before any stop or start came through.
 #[derive(Default)]
 struct Gates {
-    volumes: HashMap<String, Gate>,
+    volumes: HashMap<VolumeId, Gate>,
     last_epoch: u64,
     /// Every release's stops still in flight, by serial.
     stops: HashMap<u64, release::StopSlot>,
@@ -156,13 +156,13 @@ struct Gates {
 }
 
 impl Gates {
-    fn gate(&mut self, volume_id: &str) -> &mut Gate {
-        self.volumes.entry(volume_id.to_string()).or_default()
+    fn gate(&mut self, volume_id: &VolumeId) -> &mut Gate {
+        self.volumes.entry(volume_id.clone()).or_default()
     }
 
     /// Epochs come from one counter across volumes, so no two moves ever read equal. A move
     /// cancels the volume's pending resume, whose candidate carries the epoch it just left.
-    fn bump_epoch(&mut self, volume_id: &str) -> u64 {
+    fn bump_epoch(&mut self, volume_id: &VolumeId) -> u64 {
         self.last_epoch += 1;
         let epoch = self.last_epoch;
         let gate = self.gate(volume_id);
@@ -240,15 +240,15 @@ impl Shared {
 /// waiting to stop what the start stood up.
 pub(crate) struct Ticket {
     shared: Arc<Shared>,
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 impl Ticket {
     /// Wraps a ticket already marked taken in the volume's gate.
-    fn taken(shared: &Arc<Shared>, volume_id: &str) -> Self {
+    fn taken(shared: &Arc<Shared>, volume_id: &VolumeId) -> Self {
         Self {
             shared: Arc::clone(shared),
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         }
     }
 }
@@ -354,8 +354,8 @@ impl DriveRelease {
     ///
     /// Blocks while it waits for the ticket, so call it on a thread that may wait (a search's own
     /// thread), ❌ never a DA or GCD queue. The root volume passes straight through.
-    pub fn start_blocking<T>(&self, volume_id: &str, kind: StartKind, call: impl FnOnce() -> T) -> Gated<T> {
-        if volume_id == ROOT_VOLUME_ID {
+    pub fn start_blocking<T>(&self, volume_id: &VolumeId, kind: StartKind, call: impl FnOnce() -> T) -> Gated<T> {
+        if volume_id.as_str() == ROOT_VOLUME_ID {
             return Gated::Ran(call());
         }
         match self.take_start_ticket(volume_id, kind) {
@@ -373,15 +373,15 @@ impl DriveRelease {
     /// [`start_blocking`](Self::start_blocking) for an async start call. The wait for the ticket
     /// runs on a blocking thread; the call runs on the caller's task, holding the ticket until it
     /// returns.
-    pub async fn start<T, Fut>(&self, volume_id: &str, kind: StartKind, call: impl FnOnce() -> Fut) -> Gated<T>
+    pub async fn start<T, Fut>(&self, volume_id: &VolumeId, kind: StartKind, call: impl FnOnce() -> Fut) -> Gated<T>
     where
         Fut: Future<Output = T>,
     {
-        if volume_id == ROOT_VOLUME_ID {
+        if volume_id.as_str() == ROOT_VOLUME_ID {
             return Gated::Ran(call().await);
         }
         let gate = self.clone();
-        let id = volume_id.to_string();
+        let id = volume_id.clone();
         let taken = tokio::task::spawn_blocking(move || gate.take_start_ticket(&id, kind))
             .await
             .expect("the ticket wait holds no user code, so only a bug in the gate can panic it");
@@ -397,7 +397,7 @@ impl DriveRelease {
 
     /// Take `volume_id`'s ticket for a start of `kind`, waiting at most [`UNMOUNT_PENDING_WAIT`] for
     /// a start in flight to return and, for a person's start, for an unmount to settle.
-    fn take_start_ticket(&self, volume_id: &str, kind: StartKind) -> Result<Ticket, SkipReason> {
+    fn take_start_ticket(&self, volume_id: &VolumeId, kind: StartKind) -> Result<Ticket, SkipReason> {
         let shared = &self.shared;
         let wait_ends = shared.clock.now() + UNMOUNT_PENDING_WAIT;
         let mut waited_out_an_unmount = false;
@@ -443,15 +443,19 @@ impl DriveRelease {
 
     /// The user's per-drive disable: `call` (`Index::disable_volume`) runs after any start in
     /// flight returns, and a resume recorded before it can never bring the drive back.
-    pub async fn disable<T: Send + 'static>(&self, volume_id: &str, call: impl FnOnce() -> T + Send + 'static) -> T {
+    pub async fn disable<T: Send + 'static>(
+        &self,
+        volume_id: &VolumeId,
+        call: impl FnOnce() -> T + Send + 'static,
+    ) -> T {
         let gate = self.clone();
-        let id = volume_id.to_string();
+        let id = volume_id.clone();
         tokio::task::spawn_blocking(move || gate.disable_blocking(&id, call))
             .await
             .expect("a disable that panicked has already logged it, and the command can't answer for it")
     }
 
-    fn disable_blocking<T>(&self, volume_id: &str, call: impl FnOnce() -> T) -> T {
+    fn disable_blocking<T>(&self, volume_id: &VolumeId, call: impl FnOnce() -> T) -> T {
         let shared = &self.shared;
         let ticket = {
             let mut gates = shared.gates.lock_ignore_poison();
@@ -501,7 +505,7 @@ impl DriveRelease {
 
     /// Whether a start, a disable, or a late stop holds `volume_id`'s ticket right now. An ask with
     /// no time left counts a ticket in flight as work it can't wait for.
-    pub(crate) fn holds_ticket(&self, volume_id: &str) -> bool {
+    pub(crate) fn holds_ticket(&self, volume_id: &VolumeId) -> bool {
         self.shared.gates.lock_ignore_poison().gate(volume_id).ticket.is_some()
     }
 }

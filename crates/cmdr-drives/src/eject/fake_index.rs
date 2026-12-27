@@ -5,7 +5,6 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::VolumeId;
 use cmdr_index::{IndexVolumeKind, RemovableStop};
 
@@ -16,29 +15,29 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 // DEFAULT-OK: an index that knows nothing yet, which is what every test starts from.
 #[derive(Default)]
 pub(in crate::eject) struct FakeIndex {
-    indexing: Mutex<HashSet<String>>,
+    indexing: Mutex<HashSet<VolumeId>>,
     intent: Mutex<HashSet<VolumeId>>,
-    started: Mutex<Vec<String>>,
+    started: Mutex<Vec<VolumeId>>,
 }
 
 impl FakeIndex {
     /// The volume is indexing, and its intent says it should be.
-    pub(in crate::eject) fn indexes(&self, volume_id: &str) {
-        self.indexing.lock_ignore_poison().insert(volume_id.to_string());
-        self.intent.lock_ignore_poison().insert(test_volume_id(volume_id));
+    pub(in crate::eject) fn indexes(&self, volume_id: &VolumeId) {
+        self.indexing.lock_ignore_poison().insert(volume_id.clone());
+        self.intent.lock_ignore_poison().insert(volume_id.clone());
     }
 
     /// Every volume a resume started again, sorted.
-    pub(in crate::eject) fn started(&self) -> Vec<String> {
+    pub(in crate::eject) fn started(&self) -> Vec<VolumeId> {
         let mut started = self.started.lock_ignore_poison().clone();
         started.sort();
         started
     }
 
     /// The stop a release runs: it lets go of whatever this index has.
-    pub(in crate::eject) fn stop(self: &Arc<Self>) -> impl Fn(&str) -> RemovableStop + Send + Sync + 'static {
+    pub(in crate::eject) fn stop(self: &Arc<Self>) -> impl Fn(&VolumeId) -> RemovableStop + Send + Sync + 'static {
         let index = Arc::clone(self);
-        move |volume_id: &str| {
+        move |volume_id: &VolumeId| {
             if index.indexing.lock_ignore_poison().remove(volume_id) {
                 RemovableStop::Released
             } else {
@@ -49,7 +48,7 @@ impl FakeIndex {
 }
 
 impl IndexDoor for FakeIndex {
-    fn volume_kind(&self, volume_id: &str) -> Option<IndexVolumeKind> {
+    fn volume_kind(&self, volume_id: &VolumeId) -> Option<IndexVolumeKind> {
         self.indexing
             .lock_ignore_poison()
             .contains(volume_id)
@@ -60,16 +59,16 @@ impl IndexDoor for FakeIndex {
         self.intent.lock_ignore_poison().iter().cloned().collect()
     }
 
-    fn start_resumed(&self, volume_id: String, ticket: Ticket) {
+    fn start_resumed(&self, volume_id: VolumeId, ticket: Ticket) {
         self.started.lock_ignore_poison().push(volume_id);
         drop(ticket);
     }
 
-    fn is_ejecting(&self, _volume_id: &str) -> bool {
+    fn is_ejecting(&self, _volume_id: &VolumeId) -> bool {
         false
     }
 
-    fn is_listed(&self, _volume_id: &str) -> bool {
+    fn is_listed(&self, _volume_id: &VolumeId) -> bool {
         true
     }
 }

@@ -20,13 +20,13 @@ pub enum EjectAction {
         /// The provider's stable name.
         provider: &'static str,
         /// The volume to retire.
-        volume_id: String,
+        volume_id: VolumeId,
     },
     /// Drop a remote server's session (SFTP, WebDAV) and unregister the volume.
     /// There is no mount to unmount: the session IS the volume.
     RemoteDisconnect {
         /// The volume whose session ends.
-        volume_id: String,
+        volume_id: VolumeId,
     },
 }
 
@@ -41,7 +41,7 @@ pub enum EjectDecisionError {
     #[error("Volume {volume_id} isn't ejectable")]
     NotEjectable {
         /// The volume asked about.
-        volume_id: String,
+        volume_id: VolumeId,
     },
 }
 
@@ -50,7 +50,7 @@ pub enum EjectDecisionError {
 #[derive(Debug)]
 pub struct EjectContext<'a> {
     /// The volume asked about.
-    pub volume_id: &'a str,
+    pub volume_id: &'a VolumeId,
     /// NSURL-derived ejectability for physical/DMG volumes. Always `false` for
     /// SMB and device volumes (those route via their own branches).
     pub is_ejectable: bool,
@@ -73,7 +73,7 @@ pub fn decide_eject_action(ctx: &EjectContext) -> Result<EjectAction, EjectDecis
     if let Some(provider) = ctx.device_provider {
         return Ok(EjectAction::DeviceDisconnect {
             provider,
-            volume_id: ctx.volume_id.to_string(),
+            volume_id: ctx.volume_id.clone(),
         });
     }
     // Before the ejectability test, which is a question about a MOUNT: a server
@@ -81,7 +81,7 @@ pub fn decide_eject_action(ctx: &EjectContext) -> Result<EjectAction, EjectDecis
     // word an honest "no" as the wrong refusal (`ERR-P7F5Q`).
     if ctx.is_remote_session {
         return Ok(EjectAction::RemoteDisconnect {
-            volume_id: ctx.volume_id.to_string(),
+            volume_id: ctx.volume_id.clone(),
         });
     }
     if ctx.is_network_mount {
@@ -91,7 +91,7 @@ pub fn decide_eject_action(ctx: &EjectContext) -> Result<EjectAction, EjectDecis
         return Ok(EjectAction::DiskutilEject);
     }
     Err(EjectDecisionError::NotEjectable {
-        volume_id: ctx.volume_id.to_string(),
+        volume_id: ctx.volume_id.clone(),
     })
 }
 
@@ -120,9 +120,7 @@ pub struct KeptShare {
 impl From<EjectDecisionError> for EjectError {
     fn from(error: EjectDecisionError) -> Self {
         match error {
-            EjectDecisionError::NotEjectable { volume_id } => Self::NotEjectable {
-                volume_id: VolumeId::from_wire(volume_id),
-            },
+            EjectDecisionError::NotEjectable { volume_id } => Self::NotEjectable { volume_id },
         }
     }
 }

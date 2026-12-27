@@ -405,16 +405,17 @@ calls warns on every OS, because its pin isn't a use (`docs/guides/platform-seam
 ## Eject
 
 `eject/` owns volume teardown across every kind, on every OS: `mod.rs` holds the pipeline and `EjectError`,
-`unmount_tool.rs` the tool run and its retries, `platform/` what each OS answers (the tool, `diskutil` on macOS and
-`umount` on Linux; ejectability; whether an SMB disconnect unmounts; Windows has no tool and ejects through
-`eject/platform/drive_flight.rs`, § "Windows: the drive flight"), `disk_reach.rs` + `disk_flight.rs` + `pre_check.rs` +
-`volumes::disk_target` (macOS) the per-physical-disk eject below, `holders/` the scan that names a refusal's holders,
-and `escalate.rs` the normal-then-force takedown of an SMB mount that may be dead ("Eject and save" below). ❗
-**`crates/cmdr-volumes/src/discovery/platform/macos/disk_target.rs` asks IOKit for the default port with the literal 0,
-❌ never `kIOMainPortDefault`.** That global arrived in macOS 12, dyld binds a data symbol before `main`, and v0.46.0
-shipped it: every macOS 10.15 and 11 user got `Symbol not found: _kIOMainPortDefault` and an abort at launch, with IOKit
-itself present all along. `IOKitLib.h` calls the constant "a synonym for NULL", so 0 names the same port on every
-version. `desktop-macos-symbol-floor` fails a build that imports a symbol newer than the floor now.
+`index_stop.rs` letting the drive's index go first, `unmount_tool.rs` the tool run and its retries, `platform/` what
+each OS answers (the tool, `diskutil` on macOS and `umount` on Linux; ejectability; whether an SMB disconnect unmounts;
+Windows has no tool and ejects through `eject/platform/drive_flight.rs`, § "Windows: the drive flight"),
+`disk_reach.rs` + `disk_flight.rs` + `pre_check.rs` + `volumes::disk_target` (macOS) the per-physical-disk eject below,
+`holders/` the scan that names a refusal's holders, and `escalate.rs` the normal-then-force takedown of an SMB mount
+that may be dead ("Eject and save" below). ❗ **`crates/cmdr-volumes/src/discovery/platform/macos/disk_target.rs` asks
+IOKit for the default port with the literal 0, ❌ never `kIOMainPortDefault`.** That global arrived in macOS 12, dyld
+binds a data symbol before `main`, and v0.46.0 shipped it: every macOS 10.15 and 11 user got
+`Symbol not found: _kIOMainPortDefault` and an abort at launch, with IOKit itself present all along. `IOKitLib.h` calls
+the constant "a synonym for NULL", so 0 names the same port on every version. `desktop-macos-symbol-floor` fails a build
+that imports a symbol newer than the floor now.
 
 `commands::eject::eject_volume` is a thin delegate; the pipeline is:
 
@@ -661,7 +662,8 @@ tool that answers after a set delay through the real `within_tool_timeout`, on a
 address move (`server_move_smb.rs`, `docs/notes/server-address-move.md` § "SMB: a pending move"): a NAS that got a new
 IP leaves its old-address mounts DEAD, and a normal unmount of a dead SMB mount hangs. Each mount gets a normal unmount
 first, a registered volume through the whole `eject()` pipeline (busy gate, index stop, retries) and an unregistered
-kernel mount by path through `run_teardown`. Then:
+kernel mount by path through `run_teardown`. That second one has no volume id, so a teardown names what it takes down as
+a `Leaving` (`unmount_tool.rs`): a volume, or an unregistered mount's path. ❌ Never the path as an id. Then:
 
 - Decision: **only `TimedOut` escalates**, to `UnmountVerb::ForceUnmount` (`diskutil unmount force`; Linux `umount -f`,
   the kernel's force for an unreachable CIFS mount). Why: no answer is what a dead mount gives, and forcing a dead mount

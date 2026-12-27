@@ -52,7 +52,7 @@ fn a_renamed_volume_keeps_its_id_at_its_new_root(spec: ImageSpec) {
     );
     let said = own.news.said();
     let moved = Said::Moved {
-        volume_id: id.to_string(),
+        volume_id: id.clone(),
         old_root: before,
         new_root: after,
     };

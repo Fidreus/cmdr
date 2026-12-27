@@ -112,8 +112,8 @@ pub struct TestVolumeRegistration {
 }
 
 impl TestVolumeRegistration {
-    pub fn install(volume_id: &str, volume: Arc<dyn Volume>) -> Self {
-        let volume_id = cmdr_fs::testing::test_volume_id(volume_id);
+    pub fn install(volume_id: &VolumeId, volume: Arc<dyn Volume>) -> Self {
+        let volume_id = volume_id.clone();
         let previous = registry().get(&volume_id);
         registry().force_register(&volume_id, volume);
         Self { volume_id, previous }
@@ -197,11 +197,11 @@ impl ListingVolumes for Volumes {
         volume_id: &'a VolumeId,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ResolvedVolume> + Send + 'a>> {
-        Box::pin(registry().resolve_to_list(volume_id.as_str(), path))
+        Box::pin(registry().resolve_to_list(volume_id, path))
     }
 
     fn resolve_local_only(&self, volume_id: &VolumeId, path: &AppPath) -> ResolvedVolume {
-        registry().resolve_local_only(volume_id.as_str(), path)
+        registry().resolve_local_only(volume_id, path)
     }
 
     fn unregistered<'a>(

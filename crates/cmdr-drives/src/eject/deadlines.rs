@@ -7,6 +7,7 @@
 //! in-flight join strands every later click on a spinner (`in_flight`).
 //! `crates/cmdr-drives/DETAILS.md` § "Eject" has the deadlines and why.
 
+use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
 use super::{EjectError, EjectStep};
@@ -51,7 +52,7 @@ pub(super) const HOLDER_BUDGET: Duration = Duration::from_millis(1500);
 /// in one that never resolves and let a paused clock run out the deadline.
 pub(super) async fn within_deadline<T: Send + 'static>(
     step: EjectStep,
-    volume_id: &str,
+    volume_id: &VolumeId,
     deadline: Duration,
     work: impl Future<Output = T> + Send + 'static,
 ) -> Result<T, EjectError> {
@@ -77,6 +78,7 @@ pub(super) async fn within_deadline<T: Send + 'static>(
 mod tests {
     use super::super::{EjectError, EjectStep, ejecting_volume_ids, in_flight, stop_index_then_unmount};
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -87,7 +89,7 @@ mod tests {
         let started = tokio::time::Instant::now();
         let result = within_deadline(
             EjectStep::EjectabilityCheck,
-            "vol-cmdr-test-stuck-check",
+            &test_volume_id("vol-cmdr-test-stuck-check"),
             EJECTABILITY_CHECK_DEADLINE,
             std::future::pending::<bool>(),
         )
@@ -109,7 +111,7 @@ mod tests {
     async fn an_answer_inside_the_deadline_passes_through() {
         let result = within_deadline(
             EjectStep::EjectabilityCheck,
-            "vol-cmdr-test-quick-check",
+            &test_volume_id("vol-cmdr-test-quick-check"),
             EJECTABILITY_CHECK_DEADLINE,
             async { true },
         )
@@ -119,13 +121,14 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_stuck_index_stop_never_reaches_the_unmount_and_the_flight_lands() {
-        let vid = "vol-cmdr-test-stuck-index-stop";
+        let vid = &test_volume_id("vol-cmdr-test-stuck-index-stop");
+        let owned = vid.clone();
         let unmount_ran = Arc::new(AtomicBool::new(false));
         let observed = Arc::clone(&unmount_ran);
 
         let result = in_flight::join_or_start(vid, move || async move {
             stop_index_then_unmount(
-                vid,
+                &owned,
                 std::future::pending::<Result<(), EjectError>>(),
                 move || async move {
                     observed.store(true, Ordering::SeqCst);
@@ -151,7 +154,7 @@ mod tests {
             "an index that might still hold the volume must never meet an unmount (FSKit can wedge)"
         );
         assert!(
-            !ejecting_volume_ids().contains(&vid.to_string()),
+            !ejecting_volume_ids().contains(vid),
             "the flight lands, so later clicks aren't stranded on a spinner"
         );
     }

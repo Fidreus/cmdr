@@ -15,6 +15,7 @@
 //! `get_ejecting_volume_ids`, the same shape as the busy set's
 //! `volumes-busy-changed` (`crates/cmdr-operations/src/status_cache.rs`).
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, OnceLock};
@@ -50,7 +51,7 @@ struct InFlight {
 // DEFAULT-OK: nothing is being ejected before the first request.
 #[derive(Default)]
 struct InFlightSet {
-    volumes: HashMap<String, InFlight>,
+    volumes: HashMap<VolumeId, InFlight>,
     #[cfg_attr(
         all(not(test), target_os = "linux"),
         expect(dead_code, reason = "Linux ejects one volume at a time")
@@ -62,7 +63,7 @@ struct InFlightSet {
 struct DiskClaim {
     flight: InFlight,
     /// The one volume this flight takes down, leaving the disk up. `None` for a whole-disk flight.
-    alone: Option<String>,
+    alone: Option<VolumeId>,
 }
 
 static IN_FLIGHT: LazyLock<Mutex<InFlightSet>> = LazyLock::new(Mutex::default);
@@ -96,13 +97,13 @@ pub(crate) fn tell(news: std::sync::Arc<dyn DriveNews>, gate: DriveRelease) {
 
 /// The volumes whose eject is still running (sorted). Backs the
 /// `get_ejecting_volume_ids` bootstrap and the native menus' disabled Eject item.
-pub fn ejecting_volume_ids() -> Vec<String> {
+pub fn ejecting_volume_ids() -> Vec<VolumeId> {
     sorted_ids(&IN_FLIGHT.lock_ignore_poison())
 }
 
 /// Whether an eject of `volume_id` is in flight. The drive-release gate reads it
 /// under its own lock, so this lock is never held while taking that one.
-pub fn is_ejecting(volume_id: &str) -> bool {
+pub fn is_ejecting(volume_id: &VolumeId) -> bool {
     IN_FLIGHT.lock_ignore_poison().volumes.contains_key(volume_id)
 }
 
@@ -114,7 +115,7 @@ pub fn is_ejecting(volume_id: &str) -> bool {
 /// future runs on its own task, so it finishes even if every caller stops
 /// waiting (an unmount can't be taken back halfway), and a panic inside it
 /// answers [`EjectError::Unexpected`] instead of stranding the volume in the set.
-pub(super) fn join_or_start<F, Fut>(volume_id: &str, start: F) -> Flight
+pub(super) fn join_or_start<F, Fut>(volume_id: &VolumeId, start: F) -> Flight
 where
     F: FnOnce() -> Fut,
     Fut: Future<Output = Result<EjectOutcome, EjectError>> + Send + 'static,
@@ -127,7 +128,7 @@ where
 
     let flight_id = NEXT_FLIGHT_ID.fetch_add(1, Ordering::Relaxed);
     let landing = Landing {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         flight_id,
     };
     departures::eject_asked(volume_id, flight_id);
@@ -154,7 +155,7 @@ where
     .shared();
 
     in_flight.volumes.insert(
-        volume_id.to_string(),
+        volume_id.clone(),
         InFlight {
             flight_id,
             flight: flight.clone(),
@@ -177,6 +178,7 @@ pub(super) mod disk {
         )
     )]
 
+    use cmdr_fs::volume::VolumeId;
     use std::sync::atomic::Ordering;
 
     use super::{DiskClaim, DiskKey, Flight, IN_FLIGHT, InFlight, InFlightSet, Landing, NEXT_FLIGHT_ID, emit_changed};
@@ -188,7 +190,7 @@ pub(super) mod disk {
     /// A disk flight asks this before it hands a sibling's index back: its own adopted
     /// ids read as ejecting until it lands, so a plain [`is_ejecting`](super::is_ejecting) would have the
     /// flight refuse its own resume.
-    pub(in crate::eject) fn is_ejecting_by_another(volume_id: &str, flight_id: u64) -> bool {
+    pub(in crate::eject) fn is_ejecting_by_another(volume_id: &VolumeId, flight_id: u64) -> bool {
         IN_FLIGHT
             .lock_ignore_poison()
             .volumes
@@ -199,12 +201,12 @@ pub(super) mod disk {
     /// Whether Cmdr's own eject is taking `volume_id` down and leaving the rest of its disk up. The
     /// unmount approver reads it: such an ask is about this one volume, so its siblings keep their
     /// indexes.
-    pub(crate) fn is_ejecting_alone(volume_id: &str) -> bool {
+    pub(crate) fn is_ejecting_alone(volume_id: &VolumeId) -> bool {
         IN_FLIGHT
             .lock_ignore_poison()
             .disks
             .values()
-            .any(|claim| claim.alone.as_deref() == Some(volume_id))
+            .any(|claim| claim.alone.as_ref() == Some(volume_id))
     }
 
     /// What a flight found when it asked to own its physical disk.
@@ -238,7 +240,7 @@ pub(super) mod disk {
         }
 
         /// The siblings this ownership took into the ejecting set, for the log.
-        pub(in crate::eject) fn adopted(&self) -> Vec<String> {
+        pub(in crate::eject) fn adopted(&self) -> Vec<VolumeId> {
             self.landings.iter().map(|landing| landing.volume_id.clone()).collect()
         }
 
@@ -250,7 +252,7 @@ pub(super) mod disk {
         /// ❗ For a teardown that timed out but may still land (Windows' `CM_Request_Device_EjectW`
         /// can't be cancelled): a second eject starting under it would let go and take back under the
         /// first request, and the first one's take-back would then veto the second.
-        pub(in crate::eject) fn hold_past_landing(&mut self, volume_id: &str) {
+        pub(in crate::eject) fn hold_past_landing(&mut self, volume_id: &VolumeId) {
             let mut in_flight = IN_FLIGHT.lock_ignore_poison();
             let Some(running) = in_flight.volumes.get(volume_id).cloned() else {
                 return;
@@ -258,14 +260,14 @@ pub(super) mod disk {
             // A fresh id, so the flight's own landing no longer matches and leaves the entry alone.
             let flight_id = NEXT_FLIGHT_ID.fetch_add(1, Ordering::Relaxed);
             in_flight.volumes.insert(
-                volume_id.to_string(),
+                volume_id.clone(),
                 InFlight {
                     flight_id,
                     flight: running.flight,
                 },
             );
             self.landings.push(Landing {
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
                 flight_id,
             });
         }
@@ -293,7 +295,11 @@ pub(super) mod disk {
     /// so two volumes of one disk can't each start a teardown. A sibling that already
     /// has a flight of its own keeps it: that flight resolves to this same key and joins
     /// here in turn.
-    pub(in crate::eject) fn join_or_own_disk(key: DiskKey, volume_id: &str, sibling_ids: &[String]) -> DiskFlight {
+    pub(in crate::eject) fn join_or_own_disk(
+        key: DiskKey,
+        volume_id: &VolumeId,
+        sibling_ids: &[VolumeId],
+    ) -> DiskFlight {
         let mut in_flight = IN_FLIGHT.lock_ignore_poison();
         let Some(mine) = in_flight.volumes.get(volume_id).cloned() else {
             // Only a caller that reached the pipeline without a flight of its own, which
@@ -340,7 +346,12 @@ pub(super) mod disk {
     }
 
     /// What a flight does about another flight's claim on its disk, `None` when there's no such claim.
-    fn another_flights_claim(in_flight: &InFlightSet, key: DiskKey, mine: u64, volume_id: &str) -> Option<DiskFlight> {
+    fn another_flights_claim(
+        in_flight: &InFlightSet,
+        key: DiskKey,
+        mine: u64,
+        volume_id: &VolumeId,
+    ) -> Option<DiskFlight> {
         let owner = in_flight
             .disks
             .get(&key)
@@ -356,7 +367,7 @@ pub(super) mod disk {
 
     /// Claims `key` for the flight running for `volume_id`, which takes that one volume down and leaves
     /// the disk up. It adopts nobody, so a sibling's row stays usable.
-    pub(in crate::eject) fn own_disk_for_one_volume(key: DiskKey, volume_id: &str) -> DiskFlight {
+    pub(in crate::eject) fn own_disk_for_one_volume(key: DiskKey, volume_id: &VolumeId) -> DiskFlight {
         let mut in_flight = IN_FLIGHT.lock_ignore_poison();
         let Some(mine) = in_flight.volumes.get(volume_id).cloned() else {
             log::warn!(target: "eject", "The eject of {volume_id} isn't in the ejecting set");
@@ -374,7 +385,7 @@ pub(super) mod disk {
             key,
             DiskClaim {
                 flight: mine,
-                alone: Some(volume_id.to_string()),
+                alone: Some(volume_id.clone()),
             },
         );
         DiskFlight::Owner(DiskOwnership {
@@ -387,7 +398,7 @@ pub(super) mod disk {
 
 /// Takes its flight out of the ejecting set when the teardown ends.
 struct Landing {
-    volume_id: String,
+    volume_id: VolumeId,
     flight_id: u64,
 }
 
@@ -421,8 +432,8 @@ impl Drop for Landing {
     }
 }
 
-fn sorted_ids(in_flight: &InFlightSet) -> Vec<String> {
-    let mut ids: Vec<String> = in_flight.volumes.keys().cloned().collect();
+fn sorted_ids(in_flight: &InFlightSet) -> Vec<VolumeId> {
+    let mut ids: Vec<VolumeId> = in_flight.volumes.keys().cloned().collect();
     ids.sort();
     ids
 }

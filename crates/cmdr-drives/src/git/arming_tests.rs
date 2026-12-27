@@ -17,7 +17,7 @@ use std::time::Duration;
 use crate::testing::listings;
 use crate::testing::registry;
 use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeId};
 use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
 use cmdr_listing::ListingId;
 use cmdr_listing::testing::{read_to_end, request, unique_listing_id};
@@ -27,7 +27,7 @@ use cmdr_local::LocalVolume;
 struct Repo {
     dir: PathBuf,
     root: PathBuf,
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 impl Repo {
@@ -42,13 +42,13 @@ impl Repo {
         // Rooted at `/`, the way the boot disk is: these cells hand the listing
         // absolute paths, and a volume rooted at the repo would resolve them
         // against that root and look for the repo inside itself.
-        let volume_id = format!("arming-{name}-{}", std::process::id());
+        let volume_id = cmdr_fs::testing::test_volume_id(&format!("arming-{name}-{}", std::process::id()));
         let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
             "Disk",
             Path::new("/"),
             crate::testing::host(),
         ));
-        registry().register(&cmdr_fs::testing::test_volume_id(&volume_id), volume);
+        registry().register(&volume_id, volume);
 
         Self { dir, root, volume_id }
     }
@@ -64,7 +64,7 @@ impl Repo {
             listings(),
             &request(
                 &listing_id,
-                &self.volume_id,
+                self.volume_id.as_str(),
                 &crate::testing::native_app_path(path).wire(),
             ),
         )
