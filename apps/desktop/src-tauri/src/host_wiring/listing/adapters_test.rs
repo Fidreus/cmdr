@@ -67,6 +67,34 @@ async fn a_cloud_drive_nobody_registered_is_adopted_by_the_listing_that_opens_it
     assert_eq!(volume.name(), "OneDrive");
 }
 
+/// macOS can answer the Full Disk Access check after launch went on without it: launch registered no
+/// cloud drive, and opening the gate has to make up for it, before anybody opens the drive.
+#[tokio::test]
+async fn opening_the_disk_access_gate_registers_the_cloud_drives_launch_skipped() {
+    let folder = crate::test_support::TestDir::new("adapter-late-answer");
+    let id = format!("cloud-{}", unique_test_id("late-answer"));
+    let _played = crate::volumes::cloud_drives::play_folder(get_volume_manager(), &id, &folder);
+    let inside = cmdr_operations::testing::app_path_of(&folder.join("Documents"));
+
+    crate::fda_gate::set_fda_pending(true);
+    let answer = AppVolumes.unregistered(&test_volume_id(&id), &inside).await;
+    assert!(
+        matches!(answer, Unregistered::Gone),
+        "nothing reads it while the question is open"
+    );
+
+    let (told, hears) = std::sync::mpsc::channel();
+    let registering = crate::volume_discovery::open_disk_access_gate(move || told.send(()).expect("still listening"));
+    registering.expect("the gate was closed").await.expect("it ran");
+    assert!(get_volume_manager().get(&id).is_some());
+    assert!(hears.try_recv().is_ok(), "so the switcher hears of it");
+
+    assert!(
+        crate::volume_discovery::open_disk_access_gate(|| ()).is_none(),
+        "open already"
+    );
+}
+
 /// The index adapter reaches the app's drive index, which knows nothing about
 /// a volume it never indexed: it leaves a listing's rows as the volume read them.
 #[test]

@@ -100,6 +100,9 @@ async function probeFullDiskAccess(fallback: boolean): Promise<{ hasFda: boolean
  * most once), so the ordinary launch, whose gate was already open at boot, pays one cheap
  * round trip.
  *
+ * ❗ Started BEFORE the explorer shows, and awaited after: a restored tab lists the moment it shows, and a
+ * cloud drive's listing finds no volume while the gate is closed.
+ *
  * A refusal is logged, never thrown: whatever broke, launch carries on.
  */
 async function openFdaGateForLaunch(): Promise<void> {
@@ -146,17 +149,19 @@ export async function resolveOnboardingMount(ctx: StartupGatesContext): Promise<
       // update toast by marking them onboarded.
       await notifyOnboardingComplete()
     }
+    const gateOpening = openFdaGateForLaunch()
     ctx.showApp()
     maybeFireUpgradeNudge()
-    await openFdaGateForLaunch()
+    await gateOpening
     return
   }
 
   if (fullDiskAccessChoice === 'deny' && isOnboarded) {
     // User explicitly denied and already finished onboarding. Don't re-prompt.
+    const gateOpening = openFdaGateForLaunch()
     ctx.showApp()
     maybeFireUpgradeNudge()
-    await openFdaGateForLaunch()
+    await gateOpening
     return
   }
 

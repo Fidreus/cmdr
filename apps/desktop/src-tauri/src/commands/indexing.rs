@@ -139,7 +139,7 @@ pub async fn set_indexing_enabled(enabled: bool) -> Result<(), String> {
 /// during onboarding), and start the indexer.
 ///
 /// Four things happen at the gate boundary:
-/// 1. Clear the FDA-pending atomic (`crate::fda_gate::set_fda_pending(false)`) so subsequent code
+/// 1. Clear the FDA-pending atomic (`crate::fda_gate::open`) so subsequent code
 ///    paths can run normally. The deny path runs in the same process; the allow path restarts the
 ///    app, which re-enters `setup()` and sets the atomic via the OS probe.
 /// 2. Start watching for cloud drives (`volumes/cloud_watch.rs`). It takes note of the ones there
@@ -151,11 +151,16 @@ pub async fn set_indexing_enabled(enabled: bool) -> Result<(), String> {
 ///    one TCC popup per folder, the user grants or denies each. Folders that get denied stay
 ///    unindexed (size shows as `<dir>`); the rest get indexed normally.
 ///
-/// **No proactive `volumes-changed` re-emission.** Emitting here would
+/// A gate that was closed also skipped launch's cloud drives, so opening it registers them
+/// (`volume_discovery::open_disk_access_gate`).
+///
+/// **No proactive `volumes-changed` re-emission without the grant.** Emitting here would
 /// refire every per-folder TCC prompt at once via NSWorkspace icon
 /// resolution, on TOP of the per-folder prompts the indexer is already
 /// generating. The sidebar keeps the icon-less favorites it got during
-/// onboarding; the next listing-driven flow refreshes them naturally.
+/// onboarding; the next listing-driven flow refreshes them naturally. With the grant (macOS
+/// answered after launch had gone on without it) no prompt can come, so the list is published
+/// again, now with the cloud drives.
 ///
 /// At app launch the gate is closed whenever the OS reports FDA as not granted and the
 /// user hasn't answered Deny (`crate::fda_gate::is_fda_pending`), which skips indexing
@@ -172,7 +177,13 @@ pub async fn set_indexing_enabled(enabled: bool) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn start_indexing_after_fda_decision(app: AppHandle) -> Result<(), String> {
-    crate::fda_gate::set_fda_pending(false);
+    // Its own task: an indexer start never waits for a wedged cloud folder.
+    drop(crate::volume_discovery::open_disk_access_gate(|| {
+        // Only with the grant: see "No proactive `volumes-changed`" above.
+        if crate::permissions::full_disk_access_quiet() == Some(true) {
+            crate::volume_broadcast::emit_volumes_changed();
+        }
+    }));
     crate::volume_broadcast::keep_watching_cloud_drives();
     // Disk access is the wake loop's second gate, and it caches the answer.
     cmdr_agent::wake::refresh_readiness();

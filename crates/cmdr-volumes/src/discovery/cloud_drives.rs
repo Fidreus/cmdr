@@ -65,6 +65,18 @@ impl CloudDrives<'_> {
         }
     }
 
+    /// Registers every cloud drive this machine has, and says whether it has any: for the moment the Full
+    /// Disk Access question is answered, when launch's own discovery, made while it was open, found none.
+    /// Reads folders only, ❌ never an icon, so it raises no permission prompt of its own. Blocking.
+    pub fn register_all(&self) -> bool {
+        let folders = self.folders();
+        for drive in &folders {
+            self.register(&drive.id, &drive.name, &drive.root);
+        }
+        log::info!(target: "volumes", "Disk access is settled; {} cloud drive(s) are there", folders.len());
+        !folders.is_empty()
+    }
+
     /// Registers the cloud drive called exactly `volume_id`, and hands it back, if its folder is there.
     /// For an operation, which knows its volume by ID alone.
     ///
@@ -82,10 +94,11 @@ impl CloudDrives<'_> {
 
     /// Every cloud drive's folder, or none while the Full Disk Access question is open.
     fn folders(&self) -> Vec<CloudDriveFolder> {
-        match self.fda_pending {
-            true => Vec::new(),
-            false => folders(),
+        if self.fda_pending {
+            log::info!(target: "volumes", "Not looking for cloud drives: the disk access question is still open");
+            return Vec::new();
         }
+        folders()
     }
 
     fn adopt_where(
@@ -104,9 +117,13 @@ impl CloudDrives<'_> {
                 let volume = self.volume_on(&drive.name, &drive.root)?;
                 holds(volume.root()).then_some((drive, volume))
             });
-        let (found, volume) = matching.next()?;
+        let Some((found, volume)) = matching.next() else {
+            log::info!(target: "volumes", "No cloud drive folder to adopt for volume {volume_id}");
+            return None;
+        };
         // Two folders answering to one ID, and nothing here says which one the caller means.
         if matching.next().is_some() {
+            log::info!(target: "volumes", "Two cloud drive folders answer to volume {volume_id}; adopting neither");
             return None;
         }
         log::info!(
@@ -467,6 +484,26 @@ mod tests {
         assert!(registry.get(&id).is_none());
 
         assert!(drives(&registry).adopt(&id).is_some());
+    }
+
+    /// Launch registers none while the question is open; the answer registers them all, before anybody
+    /// opens one.
+    #[test]
+    fn the_full_disk_access_answer_registers_every_drive() {
+        let registry = own_registry();
+        let folder = TestDir::new("cloud-drive-answered");
+        let id = format!("cloud-{}", unique_test_id("answered"));
+        let _played = play_folder(&registry, &id, &folder);
+
+        let while_asked = CloudDrives {
+            fda_pending: true,
+            ..drives(&registry)
+        };
+        assert!(!while_asked.register_all());
+        assert!(registry.get(&id).is_none());
+
+        assert!(drives(&registry).register_all());
+        assert!(registry.get(&id).is_some());
     }
 
     /// A provider's own mount carries the same category, and its ID and its class are the mount
