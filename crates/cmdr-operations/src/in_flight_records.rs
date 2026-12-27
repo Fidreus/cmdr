@@ -114,6 +114,16 @@ impl Record {
         }
     }
 
+    /// Whether settling this record may give `path` on `volume_id` its file back: an original held
+    /// aside, or a new file on its way there.
+    pub(crate) fn may_fill(&self, volume_id: &VolumeId, path: &AppPath) -> bool {
+        let Self::Tracked(item) = self else {
+            return false;
+        };
+        let is_there = matches!(&item.home, ItemHome::VolumeSpace { volume_id: id } if id == volume_id);
+        is_there && item.kind.destination().is_some_and(|to| to.may_be_app(path))
+    }
+
     /// Whether this record's thing sits directly in `folder` on `volume_id`,
     /// compared in the record's own path space, as [`Self::names`] compares.
     pub(crate) fn sits_in(&self, volume_id: &VolumeId, root: &AppPath, folder: &AppPath) -> bool {
@@ -402,6 +412,10 @@ pub(crate) enum ItemKind<P = RecordPath> {
         /// The complete replacement's size in bytes, so the sweep can tell a
         /// landing that finished from one that stopped part-way.
         expected_size: u64,
+        /// The only file the replacement may take the place of, where it names one. A file at the
+        /// aside that isn't it is somebody's save that went aside with it, which nothing else has.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only: Option<FileWas>,
     },
     /// The file `overwrite::displace_with_directory` moved aside so a folder
     /// could be built at its name, leaf by leaf over the rest of the copy.
@@ -440,6 +454,15 @@ pub(crate) enum ItemKind<P = RecordPath> {
     /// ever `remove_dir`s one: a destination that left before Phase 3 leaves a
     /// whole staged tree in here, and it can be the only copy.
     StagingDir,
+}
+
+/// How a file looked, for a sweep to tell whether it's still that one. ❗ Part of a record's stored
+/// form: ❌ rename no field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub(crate) struct FileWas {
+    pub(crate) size: Option<u64>,
+    /// When it was last saved, in Unix seconds.
+    pub(crate) modified_at: Option<u64>,
 }
 
 impl<P> ItemKind<P> {
@@ -498,9 +521,11 @@ impl<P> ItemKind<P> {
             Self::FileAside {
                 destination,
                 expected_size,
+                only,
             } => ItemKind::FileAside {
                 destination: moved(destination)?,
                 expected_size,
+                only,
             },
             Self::Landing {
                 destination,

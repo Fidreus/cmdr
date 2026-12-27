@@ -15,6 +15,7 @@
 //!   set
 //! - the drive index — [`index::AppOperationIndex`], `index_host::index()` asked
 //!   per call
+//! - the original an edit's undo puts back — `../remote_edits.rs`
 //! - E2E pacing — [`pacing::AppPacing`], `test_mode`'s throttles
 //! - name order — `operations_host::name_order::AppNameOrder`, the panes' collator
 //! - one operation's events — [`sinks::TauriEventSink`], built by the engine's
@@ -122,6 +123,7 @@ fn app_answers(
     operation_log: OperationLog,
     protected: Option<Arc<dyn ProtectedEntries>>,
 ) -> OperationsBuilder {
+    let kept_originals = super::remote_edits::AppKeptOriginals::new(app.clone());
     let builder = Operations::builder(
         Arc::new(AppOperationVolumes),
         Arc::new(events::TauriEngineEvents::new(app)),
@@ -130,6 +132,7 @@ fn app_answers(
     .operation_log(operation_log)
     .own_writes(Arc::new(own_writes::AppOwnWrites))
     .index(Arc::new(index::AppOperationIndex))
+    .kept_originals(Arc::new(kept_originals))
     .pacing(Arc::new(pacing::AppPacing))
     .name_order(Arc::new(name_order::AppNameOrder));
     let builder = match protected {

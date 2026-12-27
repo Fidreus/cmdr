@@ -105,7 +105,8 @@ macro_rules! forward_volume_methods {
             name, root, rerooted, addressed_at, note_root_mount_gone, routes_over_a_parent, as_password_locked, lane_key,
             list_directory, list_directory_with_cancel, list_directory_for_pane, list_directory_for_refresh,
             list_directory_as_source, list_directory_for_scan, max_concurrent_scan_listings, find_stored_spelling,
-            index_walk, begin_scan_session, end_scan_session, get_metadata, stat_lists_the_parent, exists, presence,
+            index_walk, begin_scan_session, end_scan_session, get_metadata, fresh_metadata,
+            stat_lists_the_parent, exists, presence,
             is_directory, entry_kind, tells_links_apart, undecided_folder, listings_end_early, read_link_target, parent_for_dot_dot,
             can_hold_links, links_land_last, links_among, create_symlink,
             node_identity, reached_node, resolved_path, create_file, create_directory, create_directory_all, apply_metadata,
@@ -115,10 +116,10 @@ macro_rules! forward_volume_methods {
             connection_generation, backend_kind, namer, sign_in_prompt, retirement, on_unmount, on_superseded,
             rejoin_as_superseded,
             attempt_reconnect, reconnect_with_credentials, remember_sign_in, can_watch_listings,
-            supports_local_fs_access, paths_are_os_visible, supports_xattrs, read_xattr_many, list_xattrs_many,
-            write_xattr,
+            supports_local_fs_access, paths_are_os_visible, opens_by_working_copy, has_access_lists,
+            supports_xattrs, read_xattr_many, list_xattrs_many, write_xattr,
             remove_xattr, uniform_attribute_model, supports_attribute_changes, attribute_model_at, read_attributes,
-            write_attributes,
+            write_attributes, write_owner,
             leads_to_another_drive, has_trash, listing_watch_coverage, watch_listing, listing_path, supports_export,
             supports_share_links, share_link, metadata_caps, supported_dates, unicode_forms, is_writable, mount_class,
             capabilities, max_concurrent_ops, operations_are_local, extraction_is_sequential, unknown_length_files,
@@ -129,10 +130,10 @@ macro_rules! forward_volume_methods {
             create_directory_errors_on_existing_dir, composes_new_names, matches_names_in_any_unicode_form,
             spell_new_name, open_read_stream, open_read_stream_with_hint, open_read_stream_for_copy,
             open_read_stream_for_scan, open_read_stream_at_offset, resume_read_stream, reads_need_a_local_copy, read_range,
-            open_random_reader, pause_releases_read_stream, hold_for_transfer, hold_same_place, supports_foreground_yield,
+            open_random_reader, pause_releases_read_stream, hold_for_transfer, hold_same_place, place_now, supports_foreground_yield,
             supports_foreground_yield_as_destination, connection_liveness, connection_bytes_received,
             foreground_pending, wait_until_foreground_idle, write_is_single_shot, publishes_writes_whole,
-            cut_off_write_may_land_late, write_from_stream, continues_writes, continue_write_from_stream,
+            cut_off_write_may_land_late, write_from_stream, write_giving_access, renew_access, publish_whole, continues_writes, continue_write_from_stream,
             flush_writes, copy_within, copy_on_server, supports_copy_within, may_copy_on_server_from,
             supports_write_at_offset, write_at_offset
         ] }
@@ -265,6 +266,10 @@ macro_rules! forward_volume_methods {
     // Stats and links.
     (@one $i:ident $w:tt, get_metadata) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, get_metadata(path: &'a ::cmdr_fs::app_path::AppPath)
+            -> Result<::cmdr_fs::entry::FileEntry, ::cmdr_fs::volume::VolumeError>);
+    };
+    (@one $i:ident $w:tt, fresh_metadata) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, fresh_metadata(path: &'a ::cmdr_fs::app_path::AppPath)
             -> Result<::cmdr_fs::entry::FileEntry, ::cmdr_fs::volume::VolumeError>);
     };
     (@one $i:ident $w:tt, stat_lists_the_parent) => { $crate::forward_volume_methods!(@sync $i $w, stat_lists_the_parent() -> bool); };
@@ -428,6 +433,8 @@ macro_rules! forward_volume_methods {
     (@one $i:ident $w:tt, can_watch_listings) => { $crate::forward_volume_methods!(@sync $i $w, can_watch_listings() -> bool); };
     (@one $i:ident $w:tt, supports_local_fs_access) => { $crate::forward_volume_methods!(@sync $i $w, supports_local_fs_access() -> bool); };
     (@one $i:ident $w:tt, paths_are_os_visible) => { $crate::forward_volume_methods!(@sync $i $w, paths_are_os_visible() -> bool); };
+    (@one $i:ident $w:tt, opens_by_working_copy) => { $crate::forward_volume_methods!(@sync $i $w, opens_by_working_copy() -> bool); };
+    (@one $i:ident $w:tt, has_access_lists) => { $crate::forward_volume_methods!(@sync $i $w, has_access_lists() -> bool); };
     (@one $i:ident $w:tt, supports_xattrs) => { $crate::forward_volume_methods!(@sync $i $w, supports_xattrs() -> bool); };
     (@one $i:ident $w:tt, read_xattr_many) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, read_xattr_many(
@@ -461,6 +468,12 @@ macro_rules! forward_volume_methods {
     (@one $i:ident $w:tt, read_attributes) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, read_attributes(path: &'a ::cmdr_fs::app_path::AppPath)
             -> Result<::cmdr_fs::metadata::AttributeState, ::cmdr_fs::volume::VolumeError>);
+    };
+    (@one $i:ident $w:tt, write_owner) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, write_owner(
+            path: &'a ::cmdr_fs::app_path::AppPath,
+            owner: ::cmdr_fs::metadata::OwnerIds
+        ) -> Result<::cmdr_fs::metadata::AttributeState, ::cmdr_fs::volume::VolumeError>);
     };
     (@one $i:ident $w:tt, write_attributes) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, write_attributes(
@@ -623,12 +636,14 @@ macro_rules! forward_volume_methods {
     (@one $i:ident $w:tt, hold_same_place) => {
         $crate::forward_volume_methods!(@sync $i $w, hold_same_place() -> Option<::cmdr_fs::volume::TransferHold>);
     };
+    (@one $i:ident $w:tt, place_now) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, place_now(was: Option<&'a ::cmdr_fs::volume::host::same_place::PlaceLook>)
+            -> Result<::cmdr_fs::volume::host::same_place::PlaceNow, ::cmdr_fs::volume::VolumeError>);
+    };
 
     // Foreground yield and liveness.
     (@one $i:ident $w:tt, supports_foreground_yield) => { $crate::forward_volume_methods!(@sync $i $w, supports_foreground_yield() -> bool); };
-    (@one $i:ident $w:tt, supports_foreground_yield_as_destination) => {
-        $crate::forward_volume_methods!(@sync $i $w, supports_foreground_yield_as_destination() -> bool);
-    };
+    (@one $i:ident $w:tt, supports_foreground_yield_as_destination) => { $crate::forward_volume_methods!(@sync $i $w, supports_foreground_yield_as_destination() -> bool); };
     (@one $i:ident $w:tt, connection_liveness) => {
         $crate::forward_volume_methods!(@sync $i $w, connection_liveness() -> Option<::cmdr_fs::volume::ConnectionLiveness>);
     };
@@ -650,6 +665,28 @@ macro_rules! forward_volume_methods {
             stream: Box<dyn ::cmdr_fs::volume::VolumeReadStream>,
             on_progress: &'a (dyn Fn(::cmdr_fs::volume::StreamWriteProgress) -> ::std::ops::ControlFlow<()> + Sync)
         ) -> Result<::cmdr_fs::volume::StreamWritten, ::cmdr_fs::volume::VolumeError>);
+    };
+    (@one $i:ident $w:tt, write_giving_access) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, write_giving_access(
+            temp: &'a ::cmdr_fs::app_path::AppPath,
+            mode: ::cmdr_fs::volume::WriteMode,
+            access_of: &'a ::cmdr_fs::app_path::AppPath,
+            length: ::cmdr_fs::volume::StreamLength,
+            stream: Box<dyn ::cmdr_fs::volume::VolumeReadStream>,
+            on_progress: &'a (dyn Fn(::cmdr_fs::volume::StreamWriteProgress) -> ::std::ops::ControlFlow<()> + Sync)
+        ) -> Result<::cmdr_fs::volume::GivenAccess, ::cmdr_fs::volume::NotPublished>);
+    };
+    (@one $i:ident $w:tt, renew_access) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, renew_access(temp: &'a ::cmdr_fs::app_path::AppPath, access_of: &'a ::cmdr_fs::app_path::AppPath) -> Result<::cmdr_fs::volume::GivenAccess, ::cmdr_fs::volume::NotPublished>);
+    };
+    (@one $i:ident $w:tt, publish_whole) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, publish_whole(
+            path: &'a ::cmdr_fs::app_path::AppPath,
+            onto: ::cmdr_fs::volume::PublishOnto<'a>,
+            length: ::cmdr_fs::volume::StreamLength,
+            stream: Box<dyn ::cmdr_fs::volume::VolumeReadStream>,
+            on_progress: &'a (dyn Fn(::cmdr_fs::volume::StreamWriteProgress) -> ::std::ops::ControlFlow<()> + Sync)
+        ) -> Result<::cmdr_fs::volume::PublishedFile, ::cmdr_fs::volume::NotPublished>);
     };
     (@one $i:ident $w:tt, continues_writes) => { $crate::forward_volume_methods!(@sync $i $w, continues_writes() -> bool); };
     (@one $i:ident $w:tt, continue_write_from_stream) => {

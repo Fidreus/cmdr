@@ -4,7 +4,7 @@
 
 use std::borrow::Borrow;
 
-use super::notices::announce_original_kept;
+use super::notices::{announce_newer_version_kept, announce_original_kept};
 use super::surface::{Renaming, RescueNames, Surface};
 use super::{Outcome, Tell};
 use crate::unique_name::RESCUE_NAME_ATTEMPTS;
@@ -64,6 +64,8 @@ pub(super) async fn finish_landing<S: Surface>(
 pub(super) enum Rescued {
     /// An aside: bytes that were already the user's.
     Aside,
+    /// An aside that isn't the file that was to be replaced: somebody's save, which slipped in.
+    NewerVersion,
     /// A landing's temp: the complete new bytes a transfer was putting there.
     Landing,
     /// A landing's temp that isn't the size it was recorded at.
@@ -90,8 +92,12 @@ pub(super) async fn recover<S: Surface>(
     let Some(kept) = keep_beside(surface, aside, destination, rescued).await else {
         return Outcome::Deferred;
     };
-    if matches!(rescued, Rescued::Aside) {
-        announce_original_kept::<S>(tell.host, tell.drive_name, destination, kept.borrow());
+    match rescued {
+        Rescued::Aside => announce_original_kept::<S>(tell.host, tell.drive_name, destination, kept.borrow()),
+        Rescued::NewerVersion => {
+            announce_newer_version_kept::<S>(tell.host, tell.drive_name, destination, kept.borrow());
+        }
+        Rescued::Landing | Rescued::UnprovenLanding | Rescued::Parked => {}
     }
     Outcome::Recovered
 }
@@ -123,6 +129,12 @@ pub(super) async fn keep_beside<S: Surface>(
                          so it's kept at {}",
                         LogPrivate::new(LogKind::Path, S::log_text(destination)),
                         LogPrivate::new(LogKind::Path, S::log_text(candidate.borrow()))
+                    ),
+                    Rescued::NewerVersion => log::warn!(
+                        target: "copy",
+                        "somebody saved {} as it was replaced, so their version is kept at {}",
+                        LogPrivate::new(LogKind::FilePath, S::log_text(destination)),
+                        LogPrivate::new(LogKind::FilePath, S::log_text(candidate.borrow()))
                     ),
                     Rescued::Landing => log::warn!(
                         target: "copy",

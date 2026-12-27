@@ -96,7 +96,9 @@ impl MissingSource {
             | WriteOperationType::Compress
             | WriteOperationType::Sync
             // It changes the sources themselves, so one that's gone has nothing to change.
-            | WriteOperationType::Attributes => Self::Fails,
+            | WriteOperationType::Attributes
+            // It never has a preview.
+            | WriteOperationType::Edit => Self::Fails,
         }
     }
 }

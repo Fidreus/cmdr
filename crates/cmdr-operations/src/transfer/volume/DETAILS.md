@@ -1192,8 +1192,8 @@ breaks: the second item goes for the name the first just took.
   skips it without a prompt (`../DETAILS.md` § "An item the batch itself placed").
 - **Two same-named rows SELECTED** need nothing extra: the top-level driver probes each source's name itself.
 - Pinned by `repeated_name_tests.rs` (Rename lands both, Skip lands one, in another case too), `batch_landing_tests.rs`
-  (twins in one folder onto a composing share), and app-side by `operations_host/backend_suites/mtp_twins_test.rs` on a
-  virtual MTP device.
+  (twins in one folder onto a composing share), and app-side by
+  `operations_host/backend_suites/mtp_cells/mtp_twins_test.rs` on a virtual MTP device.
 
 ### A source is listed as a source
 

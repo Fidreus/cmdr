@@ -82,11 +82,11 @@ crate::forward_volume_methods!(impl Volume for ForwardingOutageVolume, inner => 
         open_read_stream, open_read_stream_with_hint, open_read_stream_for_copy, open_read_stream_for_scan,
         resume_read_stream,
         scan_for_copy, scan_for_copy_batch, scan_for_copy_batch_with_boundary, scan_for_conflicts,
-        write_from_stream,
+        write_from_stream, write_giving_access, publish_whole,
     ];
     gated by session_gate => [
         read_link_target, create_symlink, node_identity, find_stored_spelling, rename_work, write_xattr,
-        remove_xattr, share_link, open_sequential_extract, get_space_info_at, open_read_stream_at_offset,
+        remove_xattr, write_owner, renew_access, share_link, open_sequential_extract, get_space_info_at, open_read_stream_at_offset,
         read_range, open_random_reader, continue_write_from_stream, flush_writes, copy_within, copy_on_server,
     ]
 {

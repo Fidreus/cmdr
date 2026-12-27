@@ -826,6 +826,7 @@ fn a_build_without_kinded_records_skips_them_rather_than_acting_on_them() {
         ItemKind::FileAside {
             destination: dir.join("notes.txt"),
             expected_size: 12,
+            only: None,
         },
         &aside,
     );
@@ -964,6 +965,7 @@ fn an_aside_is_on_disk_before_track_returns_while_a_temp_only_queues() {
                 ItemKind::FileAside {
                     destination,
                     expected_size: 12,
+                    only: None,
                 },
                 &aside,
             );
@@ -1063,6 +1065,7 @@ async fn an_orphaned_aside_on_a_connected_share(
         ItemKind::FileAside {
             destination: app(Path::new("/device/bundle.zip")),
             expected_size: 4096,
+            only: None,
         },
         &app(&aside),
     )

@@ -930,7 +930,7 @@ async fn a_concurrent_task_dropped_mid_swap_keeps_the_original_for_the_sweep_to_
     );
     let aside_recorded = Ledger::replay_log(&data_dir).iter().any(|record| {
         matches!(record, Record::Tracked(TrackedItem {
-            kind: ItemKind::FileAside { destination, expected_size },
+            kind: ItemKind::FileAside { destination, expected_size, only: None },
             path,
             ..
         }) if path.to_path_buf() == crate::testing::start_native_of(aside) && destination.to_path_buf() == Path::new("/dest/notes.txt") && *expected_size == NEW.len() as u64)

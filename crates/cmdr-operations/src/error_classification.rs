@@ -295,6 +295,7 @@ impl WriteOperationError {
             | Self::ArchiveEntryNamesCollide { .. }
             | Self::ArchiveTooBigToOpen { .. }
             | Self::ArchiveDuplicateEntryName { .. }
+            | Self::ArchiveAccessWouldChange { .. }
             | Self::ArchiveEncryptedEntry { .. }
             | Self::ArchiveEntryUnderFile { .. }
             | Self::ArchiveEntryNotFound { .. }

@@ -5,19 +5,27 @@
 //! [`Landing`] and rescue rules it shares, and whose cut-off settle
 //! (`staged_write_landing_cut_off.rs`) calls its resume and give-up steps.
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::Arc;
 
-use super::super::super::super::in_flight_temps;
+use super::super::super::super::in_flight_temps::{self, FileWas};
+use super::super::super::super::types::{KeptLeftover, LeftoversKeptEvent};
+use super::super::super::interrupted_landing::{CompareEnded, holds_bytes_of};
+use super::super::super::original_look::OriginalLook;
 use super::super::super::recovered_name::{AfterARefusedDelete, FinalizeFailure};
-use super::super::super::volume::DisplacedDestination;
+use super::super::super::volume::{DisplacedDestination, label_of};
 use super::{
     CutOffAt, CutOffLanding, Landing, LandingError, Original, Patience, Resumed, cut_off, holds_our_size,
     landing_not_recorded, original_changed, rescue,
 };
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{Volume, VolumeError};
+
+/// The biggest file read back to tell whether the server or a person changed its date. It costs about what
+/// the save's own upload did; past this, the file is kept.
+const COMPARED_UP_TO: u64 = 256 * 1024 * 1024;
 
 /// A held aside's path in its volume's spelling, made once by [`DisplacedDestination`].
 fn aside_on_volume(aside: &DisplacedDestination) -> AppPathBuf {
@@ -35,11 +43,103 @@ impl Landing {
     /// One the destination won't delete keeps its record, which the volume's
     /// next sweep settles: it removes an aside once the name holds a file of
     /// exactly the replacement's size.
+    ///
+    /// ❗ A swap that may replace one file alone ([`Landing::only_over`]) looks at
+    /// it once more first: somebody's save can slip in behind the last look at the
+    /// name, or through a handle another program holds, and it's nowhere else.
     pub(super) async fn discard_aside(&mut self, dest_volume: &Arc<dyn Volume>) {
-        if let Some(aside) = self.aside.take() {
-            aside.discard(dest_volume).await;
+        let Some(aside) = self.aside.take() else { return };
+        match self.whats_aside(dest_volume, aside.aside_app()).await {
+            Aside::Original => aside.discard(dest_volume).await,
+            Aside::Gone => aside.forget(),
+            Aside::CantSay => aside.keep_record_for_arrival(),
+            Aside::NewerVersion => {
+                let Some(kept_at) = aside.keep_newer_version(dest_volume).await else {
+                    return;
+                };
+                log::warn!(
+                    target: "copy",
+                    "landing: somebody saved {} as it was replaced, so their version is kept at {}",
+                    LogPrivate::file_path(self.final_path()),
+                    LogPrivate::file_path(&kept_at),
+                );
+                let (Some(name), Some(kept_name)) = (label_of(self.final_path()), label_of(&kept_at)) else {
+                    return;
+                };
+                self.state.scope().host().events().leftovers_kept(LeftoversKeptEvent {
+                    volume_name: dest_volume.name().to_owned(),
+                    kept: KeptLeftover::NewerVersionKept { name, kept_name },
+                });
+            }
         }
     }
+
+    /// Whether the file at `aside` is the one the swap may replace.
+    async fn whats_aside(&self, dest_volume: &Arc<dyn Volume>, aside: &AppPath) -> Aside {
+        let Some(only) = &self.only_over else {
+            return Aside::Original;
+        };
+        let now = match dest_volume.fresh_metadata(aside).await {
+            Ok(now) => now,
+            Err(VolumeError::NotFound(_)) => return Aside::Gone,
+            Err(_) => return Aside::CantSay,
+        };
+        if only.is_still(&now) {
+            return Aside::Original;
+        }
+        if !only.is_still_but_for_its_version(&now) {
+            return self.whats_dated_anew(dest_volume, aside, only, &now).await;
+        }
+        // A save of the same size in the same second, or a server that makes a version from the
+        // path. The new file moved too: one that kept its version says which.
+        let Some(temp) = &self.temp_looked else {
+            return Aside::Original;
+        };
+        match dest_volume.fresh_metadata(&self.final_path).await {
+            Ok(landed) if temp.names_a_version() && temp.is_still(&landed) => Aside::NewerVersion,
+            _ => Aside::Original,
+        }
+    }
+}
+
+impl Landing {
+    /// The file at `aside` isn't dated as `only` is. Somebody's save does that, and so does the very move
+    /// aside on a server that counts a rename as a change. The version tells, else the bytes, and ❗ with
+    /// no proof it's kept: a file too many is nothing beside a save too few.
+    async fn whats_dated_anew(
+        &self,
+        dest_volume: &Arc<dyn Volume>,
+        aside: &AppPath,
+        only: &OriginalLook,
+        now: &FileEntry,
+    ) -> Aside {
+        if !only.is_still_but_for_its_date(now) {
+            return Aside::NewerVersion;
+        }
+        if only.is_the_same_version(now) {
+            return Aside::Original;
+        }
+        let is_small = only.size().is_some_and(|size| size <= COMPARED_UP_TO);
+        let Some(held) = only.held_bytes().filter(|_| is_small) else {
+            return Aside::NewerVersion;
+        };
+        match holds_bytes_of(dest_volume, aside, held, &self.state.stop_work).await {
+            Ok(true) => Aside::Original,
+            Ok(false) | Err(CompareEnded::Stopped) => Aside::NewerVersion,
+            Err(CompareEnded::CutOff(_)) => Aside::CantSay,
+        }
+    }
+}
+
+/// What [`Landing::whats_aside`] found.
+enum Aside {
+    /// The file the new one was made from, as far as the server says.
+    Original,
+    /// Somebody saved it since.
+    NewerVersion,
+    Gone,
+    /// The server didn't answer: the volume's next sweep asks again.
+    CantSay,
 }
 
 /// A swap on a destination without a one-step replace: record where the
@@ -59,7 +159,12 @@ pub(super) async fn swap_through_an_aside(
     mut landing: Landing,
 ) -> Result<(), LandingError> {
     let (state, original) = (&landing.state, &landing.final_path);
-    match DisplacedDestination::hold_for_swap(state, dest_volume, landing.home(), original, landing.size).await {
+    let only = landing.only_over.as_deref().map(|look| FileWas {
+        size: look.size(),
+        modified_at: look.modified_at(),
+    });
+    let held = DisplacedDestination::hold_for_swap(state, dest_volume, landing.home(), original, landing.size, only);
+    match held.await {
         Ok(aside) => landing.aside = Some(aside),
         Err(in_flight_temps::NotOnDisk) => {
             log::warn!(
@@ -177,7 +282,7 @@ pub(super) async fn rename_onto_aside(
     mut landing: Landing,
     patience: Patience,
 ) -> Result<(), LandingError> {
-    match dest_volume.rename(landing.temp.app(), &landing.final_path, false).await {
+    match landing.take_the_name(dest_volume, false).await {
         Ok(()) => {
             landing.original_replaced();
             landing.settled();
@@ -196,7 +301,7 @@ pub(super) async fn rename_onto_aside(
                     LogPrivate::file_path(landing.final_path()), refused = LogError(&refused),
                 );
                 landing.original_replaced();
-                landing.settled();
+                landing.landed();
                 landing.discard_aside(dest_volume).await;
                 Ok(())
             }
@@ -339,7 +444,7 @@ pub(super) async fn give_up_onto_aside(
                     Ok(true)
                 ) =>
         {
-            landing.settled();
+            landing.landed();
             landing.discard_aside(dest_volume).await;
             Ok(())
         }

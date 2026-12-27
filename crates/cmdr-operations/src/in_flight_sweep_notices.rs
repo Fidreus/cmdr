@@ -64,6 +64,22 @@ pub(super) fn announce_original_kept<S: Surface>(
     });
 }
 
+/// Tells the frontend that somebody's save of `destination`, which slipped in as it was replaced, is
+/// kept under `kept` (silent for a Mac-internal path, which names no drive).
+pub(super) fn announce_newer_version_kept<S: Surface>(
+    host: &EngineHost,
+    drive_name: Option<&str>,
+    destination: &S::Path,
+    kept: &S::Path,
+) {
+    announce_under_another_name::<S>(host, drive_name, destination, kept, |names| {
+        KeptLeftover::NewerVersionKept {
+            name: names.wanted,
+            kept_name: names.kept,
+        }
+    });
+}
+
 /// Tells the frontend a file is back at `destination`, and what had landed of the folder
 /// that was replacing it is at `kept` (silent for a Mac-internal path, which names no drive).
 pub(super) fn announce_replacement_undone<S: Surface>(

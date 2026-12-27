@@ -133,7 +133,10 @@ impl WriteStamp {
 /// never reports is `None` on both sides. What it can miss is a same-size save
 /// inside one tick of the destination's clock (whole seconds) on a backend with
 /// no node id, which needs our delete AND their save inside that one second.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///
+/// Its serialized form is part of a stored `OriginalLook` (`original_look.rs`): ❌ rename no field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct NameHeld {
     is_directory: bool,
     is_symlink: bool,
@@ -152,12 +155,44 @@ impl NameHeld {
             inode: entry.inode,
         }
     }
+
+    /// As [`Self::of`] reads the row an archive makes of `node`.
+    pub(super) fn of_zipped(node: &cmdr_archive::ArchiveNode) -> Self {
+        Self {
+            is_directory: node.is_dir,
+            is_symlink: node.is_symlink,
+            size: node.size,
+            modified_at: node.modified.and_then(|secs| u64::try_from(secs).ok()),
+            inode: None,
+        }
+    }
+
+    /// For a comparison that outlives a connection (`original_look.rs`).
+    pub(super) fn without_inode(self) -> Self {
+        Self { inode: None, ..self }
+    }
+
+    /// For a comparison across a rename that may have dated the file anew.
+    pub(super) fn undated(self) -> Self {
+        Self {
+            modified_at: None,
+            ..self
+        }
+    }
+
+    pub(super) fn size(&self) -> Option<u64> {
+        self.size
+    }
+
+    pub(super) fn modified_at(&self) -> Option<u64> {
+        self.modified_at
+    }
 }
 
 /// Why a byte compare ended without an answer. Neither proves anything, so
 /// neither is ❌ ever folded into "the bytes match" or "they differ".
 #[derive(Clone, Debug)]
-pub(super) enum CompareEnded {
+pub(crate) enum CompareEnded {
     /// The work stopped (`WriteOperationState::stop_work`: a Cancel, or a
     /// sibling's failure): the caller ends without acting on the compare.
     Stopped,
@@ -200,7 +235,7 @@ pub(super) async fn settle_unanswered_create(
 ///
 /// ❗ Races `stop`: re-reading a multi-GB file twice takes minutes, and a Cancel
 /// must not wait for it (#577).
-pub(super) async fn holds_the_source(
+pub(crate) async fn holds_the_source(
     source_volume: &Arc<dyn Volume>,
     source_path: &AppPath,
     size: u64,
@@ -213,6 +248,30 @@ pub(super) async fn holds_the_source(
             Some((ours, at_the_name)) => same_bytes(ours, at_the_name).await,
             None => Ok(false),
         }
+    })
+    .await
+}
+
+/// Whether the file at `path` holds exactly the bytes of `blake3`, read whole. A read the volume refuses
+/// is "can't prove it", so `false`; ❗ it races `stop` as [`holds_the_source`] does.
+pub(super) async fn holds_bytes_of(
+    volume: &Arc<dyn Volume>,
+    path: &AppPath,
+    blake3: [u8; 32],
+    stop: &CancellationToken,
+) -> Result<bool, CompareEnded> {
+    unless_stopped(stop, async {
+        let Some(mut stream) = unless_cut_off(open_once_let_go(volume, path).await)? else {
+            return Ok(false);
+        };
+        let mut hasher = blake3::Hasher::new();
+        while let Some(chunk) = stream.next_chunk().await {
+            match unless_cut_off(chunk)? {
+                Some(chunk) => hasher.update(&chunk),
+                None => return Ok(false),
+            };
+        }
+        Ok(*hasher.finalize().as_bytes() == blake3)
     })
     .await
 }

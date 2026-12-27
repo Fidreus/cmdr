@@ -8,11 +8,14 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::metadata::{CarriedMetadata, ClassOutcome, MetadataReport};
+use cmdr_fs::metadata::{
+    AttributeRefusal, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataReport, OwnerIds,
+};
 use cmdr_fs::volume::{
-    BackendKind, BatchScanResult, ConnectionState, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress,
-    Retirement, ScanBoundary, ScanConflict, ScanSource, SourceItemInfo, SourceVersion, SpaceInfo, StreamLength,
-    StreamWriteProgress, StreamWritten, Volume, VolumeError, VolumeReadStream, WriteMode, scan_walk,
+    BackendKind, BatchScanResult, ConnectionState, CopyScanResult, DirectoryCreation, GivenAccess, LaneKey,
+    ListingProgress, NotPublished, PublishOnto, PublishedFile, Retirement, ScanBoundary, ScanConflict, ScanSource,
+    SourceItemInfo, SourceVersion, SpaceInfo, StreamLength, StreamWriteProgress, StreamWritten, Volume, VolumeError,
+    VolumeReadStream, WriteMode, scan_walk,
 };
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -189,6 +192,9 @@ impl Volume for OutageVolume {
     fn lane_key(&self) -> LaneKey {
         LaneKey::new(self.lane.clone())
     }
+    fn is_writable(&self) -> bool {
+        self.inner.is_writable()
+    }
     fn supports_streaming(&self) -> bool {
         true
     }
@@ -304,6 +310,29 @@ impl Volume for OutageVolume {
                 });
             }
             self.inner.list_directory(path_app, on_progress).await
+        })
+    }
+    fn read_attributes<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<AttributeState, VolumeError>> {
+        Box::pin(async move {
+            self.gate()?;
+            self.inner.read_attributes(path).await
+        })
+    }
+    fn write_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+        target: &'a AttributeState,
+    ) -> Fut<'a, Result<AttributeState, AttributeWriteError>> {
+        Box::pin(async move {
+            self.gate()
+                .map_err(|e| AttributeWriteError::untouched(AttributeRefusal::Volume(e)))?;
+            self.inner.write_attributes(path, target).await
+        })
+    }
+    fn write_owner<'a>(&'a self, path: &'a AppPath, owner: OwnerIds) -> Fut<'a, Result<AttributeState, VolumeError>> {
+        Box::pin(async move {
+            self.gate()?;
+            self.inner.write_owner(path, owner).await
         })
     }
     fn get_metadata<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<FileEntry, VolumeError>> {
@@ -575,6 +604,64 @@ impl Volume for OutageVolume {
                 return Err(self.session_error());
             }
             Ok(written)
+        })
+    }
+    fn has_access_lists(&self) -> bool {
+        self.inner.has_access_lists()
+    }
+    /// Counted among the writes, so [`Self::drop_at_write`] and [`Self::drop_after_write`] cut it.
+    fn write_giving_access<'a>(
+        &'a self,
+        temp: &'a AppPath,
+        mode: WriteMode,
+        access_of: &'a AppPath,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Fut<'a, Result<GivenAccess, NotPublished>> {
+        Box::pin(async move {
+            let n = self.writes.fetch_add(1, Ordering::SeqCst);
+            self.written.lock_ignore_poison().push(crate::testing::std_view(temp));
+            if *self.drop_at_write.lock_ignore_poison() == Some(n) {
+                self.go_away();
+            }
+            self.gate()?;
+            let given = self
+                .inner
+                .write_giving_access(temp, mode, access_of, length, stream, on_progress)
+                .await?;
+            if *self.drop_after_write.lock_ignore_poison() == Some(n) {
+                self.go_away();
+                return Err(self.session_error().into());
+            }
+            Ok(given)
+        })
+    }
+    /// Counted among the writes, so [`Self::drop_at_write`] and [`Self::drop_after_write`] cut it.
+    fn publish_whole<'a>(
+        &'a self,
+        path: &'a AppPath,
+        onto: PublishOnto<'a>,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Fut<'a, Result<PublishedFile, NotPublished>> {
+        Box::pin(async move {
+            let n = self.writes.fetch_add(1, Ordering::SeqCst);
+            self.written.lock_ignore_poison().push(crate::testing::std_view(path));
+            if *self.drop_at_write.lock_ignore_poison() == Some(n) {
+                self.go_away();
+            }
+            self.gate()?;
+            let landed = self
+                .inner
+                .publish_whole(path, onto, length, stream, on_progress)
+                .await?;
+            if *self.drop_after_write.lock_ignore_poison() == Some(n) {
+                self.go_away();
+                return Err(self.session_error().into());
+            }
+            Ok(landed)
         })
     }
     fn write_is_single_shot<'a>(&'a self, _length: StreamLength) -> Fut<'a, bool> {

@@ -400,7 +400,17 @@ impl OperationVolumes for FakeVolumes {
             .find(|(_, volume)| volume.root() == root)
             .map(|(id, volume)| (id.clone(), Arc::clone(volume)))
     }
-    fn forget_archive_index(&self, _archive_path: &AppPath) {}
+    /// As the app's registry does, or a zip that kept its size and its second would be read by the
+    /// directory it had before the edit.
+    fn forget_archive_index(&self, archive_path: &AppPath) {
+        for route in self.routes.lock_ignore_poison().iter() {
+            if *route.under == *archive_path
+                && let Some(archive) = route.volume.as_any().downcast_ref::<cmdr_archive::ArchiveVolume>()
+            {
+                archive.forget_parsed_index();
+            }
+        }
+    }
     fn on_volume_arrival(&self, listener: Box<dyn Fn(&VolumeId) + Send + Sync>) {
         self.arrival_listeners.lock_ignore_poison().push(Arc::from(listener));
     }

@@ -15,7 +15,8 @@ use super::aside::{
 };
 use super::{
     CutOffAt, CutOffLanding, Landing, LandingError, LandingSource, Patience, Resumed, after_a_refused_delete,
-    clear_the_way, holds_our_size, land, rename_onto_cleared, replace_in_one_step, rescue,
+    clear_the_way, holds_our_size, land, rename_onto_cleared, replace_in_one_step, rescue, temp_is_gone,
+    took_the_free_name,
 };
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{Volume, VolumeError};
@@ -120,6 +121,7 @@ impl CutOffLanding {
                 // The temp is gone either way: nothing left to protect.
                 landing.settled();
                 if landed {
+                    landing.landed();
                     log::info!(
                         target: "copy",
                         "landing: {} landed before the drop swallowed the reply; counting it done",
@@ -142,8 +144,8 @@ impl CutOffLanding {
 
     /// The wait ended without the destination: it gave up, the person
     /// cancelled, or there was nothing to wait for. The step's error now meets
-    /// the refusal rules, as any refusal would: nothing cleared leaves the temp
-    /// to the abandoned-write cleanup; a clearing delete takes one stat (taken:
+    /// the refusal rules, as any refusal would: nothing cleared takes the temp
+    /// away, which proves that its rename never happened (`give_up_uncleared`); a clearing delete takes one stat (taken:
     /// the temp is a spare copy and goes; can't tell: it stays recorded as a
     /// landing for the next sweep that reaches the share); a rename after the
     /// delete asks the temp first (`give_up_onto_cleared`): gone with our bytes
@@ -155,7 +157,8 @@ impl CutOffLanding {
     pub(crate) async fn give_up(self, dest_volume: &Arc<dyn Volume>) -> Result<(), FinalizeFailure> {
         let Self { landing, at, error } = self;
         let ended = match at {
-            CutOffAt::FirstRename | CutOffAt::ReplacingRename => return Err(error.into()),
+            CutOffAt::FirstRename => return give_up_uncleared(dest_volume, landing, error, true).await,
+            CutOffAt::ReplacingRename => return give_up_uncleared(dest_volume, landing, error, false).await,
             CutOffAt::ClearingDelete(first) => {
                 after_a_refused_delete(dest_volume, landing, first, error, Patience::GaveUp).await
             }
@@ -169,6 +172,35 @@ impl CutOffLanding {
             LandingError::CutOff(cut_off) => cut_off.error.into(),
         })
     }
+}
+
+/// [`CutOffLanding::give_up`] of a rename that cleared nothing: onto a free name, or over the
+/// original in one step. The server may have performed it and lost the answer, or may still perform
+/// it, so the temp is taken away: once that went through, neither can be. With the temp gone
+/// already, only a file on a `free` name can be told for ours, by its size. Everything else leaves
+/// the landing [in doubt](Landing::in_doubt), ❌ never "nothing happened".
+async fn give_up_uncleared(
+    dest_volume: &Arc<dyn Volume>,
+    mut landing: Landing,
+    error: VolumeError,
+    free: bool,
+) -> Result<(), FinalizeFailure> {
+    // Nothing was asked yet: the temp waits for the abandoned-write cleanup.
+    if !landing.in_doubt {
+        return Err(error.into());
+    }
+    match temp_is_gone(dest_volume, &landing).await {
+        Ok(true) if free && matches!(took_the_free_name(dest_volume, &landing).await, Ok(true)) => {
+            landing.landed();
+            return Ok(());
+        }
+        Ok(true) => landing.settled(),
+        Ok(false) => {
+            landing.discard(dest_volume).await;
+        }
+        Err(_) => {}
+    }
+    Err(error.into())
 }
 
 /// [`CutOffLanding::give_up`] of the rename onto a cleared name: the temp says
@@ -194,8 +226,12 @@ async fn give_up_onto_cleared(
             let Ok(landed) = holds_our_size(dest_volume, &landing.final_path, landing.size).await else {
                 return Err(error.into());
             };
+            if landed {
+                landing.landed();
+                return Ok(());
+            }
             landing.settled();
-            if landed { Ok(()) } else { Err(error.into()) }
+            Err(error.into())
         }
         _ => Err(error.into()),
     }

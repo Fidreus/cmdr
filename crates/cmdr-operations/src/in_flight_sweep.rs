@@ -65,7 +65,7 @@ use std::borrow::{Borrow, Cow};
 use std::path::Path;
 use std::sync::Arc;
 
-use super::{ItemHome, ItemKind, Ledger, Record, RecordPath, RecordedTemp, SweepTally, TrackedItem, records};
+use super::{FileWas, ItemHome, ItemKind, Ledger, Record, RecordPath, RecordedTemp, SweepTally, TrackedItem, records};
 use crate::host::EngineHost;
 use crate::transfer_sides::root_is_listed;
 use cmdr_fs::app_path::{AppPath, Namer, PathArithmetic};
@@ -561,7 +561,7 @@ async fn settle_kind<S: Surface>(
             match surface.standing_at(path).await {
                 Standing::Missing => Outcome::AlreadyGone,
                 Standing::Unknown => Outcome::Deferred,
-                Standing::File { size } if size == *expected_size => match surface.standing_at(destination).await {
+                Standing::File { size, .. } if size == *expected_size => match surface.standing_at(destination).await {
                     Standing::Missing => finish_landing(surface, path, destination, tell).await,
                     // What a crash before the clearing delete leaves: the name
                     // still holds what it held, and the temp is a spare copy.
@@ -597,7 +597,9 @@ async fn settle_kind<S: Surface>(
                 Outcome::LeftAlone
             }
         },
-        ItemKind::FileAside { expected_size, .. } => {
+        ItemKind::FileAside {
+            expected_size, only, ..
+        } => {
             let Some(destination) = destination else {
                 return Outcome::LeftAlone;
             };
@@ -611,7 +613,18 @@ async fn settle_kind<S: Surface>(
                 // The one case where the aside is provably redundant: the
                 // replacement is a whole file of exactly the size it was
                 // supposed to reach.
-                Standing::File { size } if size == *expected_size => match aside {
+                Standing::File { size, .. } if size == *expected_size => match aside {
+                    // Somebody's save went aside with the file it replaced.
+                    Standing::File { size, modified_at }
+                        if only.is_some_and(|only| {
+                            only != FileWas {
+                                size: Some(size),
+                                modified_at,
+                            }
+                        }) =>
+                    {
+                        recover(surface, path, destination, Rescued::NewerVersion, tell).await
+                    }
                     Standing::File { .. } => surface.remove_file(path).await.into_outcome(),
                     // A file→folder overwrite sets a whole DIRECTORY aside. The
                     // replacement is provably complete, so the user did get what

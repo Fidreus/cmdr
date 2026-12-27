@@ -17,7 +17,7 @@
 //! move, so such a wait names the volume (and holds the clock) only while no
 //! file moves.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use super::human_wait::{HumanWaitClock, HumanWaitSource};
@@ -191,6 +191,17 @@ impl Waiting {
 pub struct OutageSlot {
     waiting: Mutex<Waiting>,
     clock: Arc<HumanWaitClock>,
+    /// Hears when a wait starts to hold the operation up, and when it's over.
+    on_change: OnceLock<OnChange>,
+}
+
+/// See [`OutageSlot::on_change`].
+struct OnChange(Box<dyn Fn(bool) + Send + Sync>);
+
+impl std::fmt::Debug for OnChange {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("OnChange")
+    }
 }
 
 impl OutageSlot {
@@ -198,16 +209,32 @@ impl OutageSlot {
         Self {
             waiting: Mutex::new(Waiting::default()),
             clock,
+            on_change: OnceLock::new(),
         }
+    }
+
+    /// Tells `listener` each time a wait starts to hold the operation up (`true`) and when nothing
+    /// does any more (`false`): for an operation no transfer probe speaks for, which reports to a
+    /// listener of its own (`save_back.rs`). One listener, wired before the work starts. Called
+    /// outside the lock, on the task that waits.
+    pub(crate) fn on_change(&self, listener: impl Fn(bool) + Send + Sync + 'static) {
+        let _ = self.on_change.set(OnChange(Box::new(listener)));
     }
 
     /// Runs `change` on the waiters and moves the clock with what it left, under
     /// one lock, so the two can't disagree.
     fn change<T>(&self, change: impl FnOnce(&mut Waiting) -> T) -> T {
         let mut waiting = self.waiting.lock_ignore_poison();
+        let held_up_before = waiting.holding_up().is_some();
         let answer = change(&mut waiting);
-        self.clock
-            .set(HumanWaitSource::VolumeOutage, waiting.holding_up().is_some());
+        let held_up = waiting.holding_up().is_some();
+        self.clock.set(HumanWaitSource::VolumeOutage, held_up);
+        drop(waiting);
+        if held_up != held_up_before
+            && let Some(OnChange(listener)) = self.on_change.get()
+        {
+            listener(held_up);
+        }
         answer
     }
 

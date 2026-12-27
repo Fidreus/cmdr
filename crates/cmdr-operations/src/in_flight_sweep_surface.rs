@@ -93,14 +93,20 @@ pub(super) struct VolumeSurface(pub(super) Arc<dyn Volume>);
 /// restore aimed at a path nobody could look at would bury whatever is there.
 pub(super) enum Standing {
     Missing,
-    /// A regular file, and how big it is.
+    /// A regular file, how big it is, and when it was last saved (Unix seconds), where that's known.
     File {
         size: u64,
+        modified_at: Option<u64>,
     },
     /// A directory, a symlink, or anything else that isn't a plain file.
     Other,
     /// The question couldn't be answered.
     Unknown,
+}
+
+fn modified_secs(meta: &std::fs::Metadata) -> Option<u64> {
+    let since = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some(since.as_secs())
 }
 
 /// How a removal ended.
@@ -138,7 +144,10 @@ impl Surface for LocalSurface {
 
     async fn standing_at(&self, path: &Path) -> Standing {
         match cmdr_fs::disk::symlink_metadata(path) {
-            Ok(meta) if meta.is_file() => Standing::File { size: meta.len() },
+            Ok(meta) if meta.is_file() => Standing::File {
+                size: meta.len(),
+                modified_at: modified_secs(&meta),
+            },
             Ok(_) => Standing::Other,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Standing::Missing,
             Err(e) => {
@@ -261,7 +270,10 @@ impl Surface for VolumeSurface {
             Ok(entry) if entry.is_directory || entry.is_symlink => Standing::Other,
             // A backend that can't say how big a file is can't prove a
             // replacement finished, so the aside is kept.
-            Ok(entry) => entry.size.map_or(Standing::Other, |size| Standing::File { size }),
+            Ok(entry) => entry.size.map_or(Standing::Other, |size| Standing::File {
+                size,
+                modified_at: entry.modified_at,
+            }),
             Err(VolumeError::NotFound(_)) => Standing::Missing,
             Err(e) => {
                 log::debug!(target: "copy", "couldn't read what's at {}: {e}", LogPrivate::path(path), e = LogError(&e));

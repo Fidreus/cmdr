@@ -288,7 +288,8 @@ The full top-level inventory is here:
   says where a trashed item is, as far as the OS told (`src/delete/DETAILS.md`). `dispatch_rollback` takes the Operation
   log tree's `RollbackSelection` (`None` = the whole operation, which MCP and undo always pass) and hands it to the
   log's gate and its executor, which normalize it and only drop rows from the stream
-  (`crates/cmdr-operation-log/DETAILS.md` § "The selection").
+  (`crates/cmdr-operation-log/DETAILS.md` § "The selection"). `save_back.rs` saves a file edited in the person's own app
+  back to its server, and `src/rollback/edited_file.rs` undoes that (§ "Saving an edited file back").
 - Vocabulary and edges: `types.rs` (+ `types/events.rs`, every event payload the app broadcasts, and `types/errors.rs`,
   `WriteOperationError` with the typed payloads its variants carry, and `types/kept_aside.rs`, `RecoveredOriginal` and
   its `KeptAsideReason`, `src/types/activity.rs`, what a running transfer waits on, `src/types/questions.rs`, what a
@@ -1880,12 +1881,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 139 root promises, 75 `Operations` methods, one public module (`host`), and
-27 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
+`index-crate-isolation` holds this crate to 149 root promises, 79 `Operations` methods, one public module (`host`), and
+28 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (139), by who needs them:
+Root promises (149), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1958,13 +1959,16 @@ Root promises (139), by who needs them:
   the tools' question names what the engine would refuse (#1993, § "An agent's write: answers at start"), and
   `LeftBehind`, `a_move_leaves_behind`' answer: what a move that copies won't take, and whether the look covered
   everything (#2276).
+- **Saving an edited file back** (10): what a save takes (`SaveBack`, with `EditEntry` for its journal entry), reports
+  (`SaveProgress`), and answers (`StartedSave`, `SaveOutcome` with `SaveLanded` and `SaveRefusal`), `OriginalLook`,
+  which the host keeps across restarts, and the undo's `EditUndo` and `EditUndone` (§ "Saving an edited file back").
 - **Renaming a Finder tag across files** (3): `TagRenameConfig`, `TagRenameReach`, and `TagRenameCount`
   (`src/tag_rename/CLAUDE.md`).
 - **Comparing a clash's files** (4): `CompareVolumes` (`WriteConflictEvent::compare_volumes`), `ConflictCompareVerdict`,
   and the two payloads `EngineEvents` takes (`WriteConflictCompareProgressEvent`, `WriteConflictComparedEvent`).
 - **`host`** (1): the public module below.
 
-`Operations` methods (72), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
+`Operations` methods (79), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
 `route_archive_copy_into`) count apart. Each IPC command, MCP tool, and quit step is a one-line pass-through, so the
 verbs read one-to-one:
 
@@ -1973,10 +1977,11 @@ verbs read one-to-one:
   `abort_all_write_operations`, and `flush_in_flight_temps`.
 - **Starting an operation**: `delete_files_start`, `trash_files_start`, `start_volume_copy`, `start_volume_move`,
   `start_volume_compress`, `start_rename_by_move`, `start_renames`, `start_sync`, `start_change_attributes`,
-  `start_tag_rename` with `tag_rename_count` (its dialog's count), `dispatch_rollback`, `undo_operations`,
-  `undo_operations_announced` (the same, telling each reversal's id as it starts), `rollback_gate` (the gate a dispatch
-  runs, asked alone so a caller refuses or asks a person before anything is set `rolling_back`: `operations_rollback`'s
-  plan), and `trash_single_journaled` (the single-item trash command in `commands/rename.rs`).
+  `start_tag_rename` with `tag_rename_count` (its dialog's count), `save_back`, `save_beside`, and `undo_edit` (§
+  "Saving an edited file back"), `dispatch_rollback`, `undo_operations`, `undo_operations_announced` (the same, telling
+  each reversal's id as it starts), `rollback_gate` (the gate a dispatch runs, asked alone so a caller refuses or asks a
+  person before anything is set `rolling_back`: `operations_rollback`'s plan), and `trash_single_journaled` (the
+  single-item trash command in `commands/rename.rs`).
 - **Instant mutations**: `create_directory_managed`, `create_file_managed`, `create_numbered_file` (macOS paste as
   file), `rename_managed`, `check_rename_validity_impl` (priced app-side into the wire answer), and
   `check_rename_permission_for_volume`.
@@ -2022,9 +2027,9 @@ cache, the probe registry, and the packed-originals store. It becomes text in th
 id read back off an event or a row re-enters through `OperationId::from_wire`. The `bare-operation-id` check fails on a
 bare one.
 
-`host` (27 items): the seam traits the app answers (`OperationVolumes`, `EngineEvents`, `OwnWrites`, `OperationIndex`,
-`Pacing`, `NameOrder`, `ProtectedEntries`, and the two event sinks, re-exported there too), their value types
-(`Grounds`, `OperationErrorReport`, `AsideAttempt`, `TreeFailure`, `InstantMutationFact` and its `InstantOp` /
+`host` (28 items): the seam traits the app answers (`OperationVolumes`, `EngineEvents`, `OwnWrites`, `OperationIndex`,
+`Pacing`, `NameOrder`, `ProtectedEntries`, `KeptOriginals`, and the two event sinks, re-exported there too), their value
+types (`Grounds`, `OperationErrorReport`, `AsideAttempt`, `TreeFailure`, `InstantMutationFact` and its `InstantOp` /
 `InstantOutcome` / `InstantTarget` tokens, `ExpectedTotals`, `BufferedLeaves`, `Leaf`, `Announced`,
 `UnregisteredVolume`, `VolumeAnswer`), `OperationSinkFactory`, and `EngineHost` with the methods a caller reads it
 through. The seam files are private; a host names a seam only as `cmdr_operations::host::X`.
@@ -2701,6 +2706,7 @@ Every construction site states its own verdict (a struct literal, so a new spawn
   `moves_by_copy`, decided only once the task runs).
 - **`ArchiveRewrite`**: a zip edit, a copy or move into one, or a compress over an existing one (all-or-nothing
   temp+rename rewrites). **`ArchiveMoveOut`**: the archive drops entries only after every one extracted.
+- **`WholeFileSave`**: an edited file saved back to its server: it lands whole or not at all.
 - **`NothingToPutBack`**: delete and trash. **`InstantChange`**: rename, bulk rename, new file/folder. **`IsReversal`**:
   the operation-log rollback's own inverse op (rolling back a rollback would re-apply what the person just undid).
   **`Settled`**: a retained failure row. **`AttributeChange`**: a change of attributes (mode, flags, DOS): a cancel
@@ -3932,6 +3938,184 @@ Editing a `.zip` (mkdir/mkfile/rename/delete inside, or copy/move INTO one) is a
 O(added) for an add) that runs as a managed op, driven by the `archive_edit/` module: `src/archive_edit/CLAUDE.md` and
 its `DETAILS.md`.
 
+## Saving an edited file back
+
+`save_back.rs`, for "edit files on servers in your own apps" (#2577). The host watches a local working copy and hands
+over an immutable snapshot of each save; the engine uploads it.
+
+- **`Operations::save_back`** replaces the file, only while it's still the one the caller describes (`OriginalLook`).
+  **`Operations::save_beside`** adds a new file next to it, `name (my edit).ext` and on, and replaces nothing.
+  **`Operations::undo_edit`** puts the kept original back.
+- **One landing for all three, and for a remote zip edit** (`archive_edit::place_local_file`). ❌ No second swap: every
+  rule about asides, records, refusals, and drops is that landing's (`src/transfer/DETAILS.md` § "File writes are
+  staged").
+- **The look is asked three times**: before a byte is uploaded, in the landing right before it touches the name, and
+  again after every wait for the server, each time with `Volume::fresh_metadata`, ❌ never `get_metadata`, which MTP
+  answers from a listing up to five seconds old. It's `src/transfer/original_look.rs`'s, serializable because the host
+  keeps it across restarts. The landed file's own look is read off the TEMP, before the rename that carries it over:
+  read afterwards, somebody else's quick save would pass for ours. What it can't tell: `src/archive_edit/DETAILS.md` §
+  "Another app saves the zip during an edit".
+- **What a look goes by**: size, date, node, and the version the server names (`FileEntry::version`: a WebDAV or S3
+  ETag, an NFS date to the nanosecond), which tells two saves of one size within one second apart. SFTP names none. A
+  record from before looks carried a version compares without one, ❗ so `version` stays optional in its stored form.
+- **A version made from the path** (some WebDAV servers' ETags) changes at the landing rename, and so does the date
+  where a server counts a rename as a change. Then only our bytes at the name prove the file is ours
+  (`place_file.rs::look_where_it_landed`), at the cost of one download; without that proof the temp's look stays, and
+  the worst is a conflict too many.
+- **A save that slips in behind the last look is kept.** One round trip lies between that look and the rename behind it,
+  and a program can hold the file open past both. Where the original goes through an aside (SFTP, WebDAV, a phone), such
+  a save went aside with it, so the aside is looked at once more before it's deleted: one that isn't the file the look
+  describes gets a ` (recovered)` name beside the new one, and the person hears (`KeptLeftover::NewerVersionKept`). The
+  rule is the landing's: `src/transfer/DETAILS.md` § "File writes are staged".
+- **What's left open**: a server that replaces in one step (SMB, NFS) has no aside to look at, so there a save in that
+  one round trip is replaced. No server offers a replace-if-unchanged for a rename, so ❌ don't look for one. And with
+  an aside, a program that goes on writing through its open handle after the aside is deleted.
+- **An object store stages nothing** (`src/archive_edit/place_whole.rs`, for a volume that `publishes_writes_whole`): a
+  landing rename there is a copy and a delete, and loses what the store keeps beside the bytes. `Volume::publish_whole`
+  judges the look as close to the write as its server allows. An upload whose answer never came may have landed, so when
+  the name then holds something else, its bytes decide; a cancel after one, or a bare "no" to a later try, is
+  `ServerAway`, ❌ never `Canceled` or a refusal. Every zip edit lands there the same way, so a zip keeps what the store
+  keeps beside it.
+- **Who may open it** is the store's to keep: it refuses a save that would change it (`SaveRefusal::AccessWouldChange`),
+  and `SaveLanded::unsure` says where nobody can tell. An undo hears the same. S3's rules: `crates/cmdr-s3/DETAILS.md` §
+  "Who may read a saved object".
+- **On a share, the staged file gets the old one's access list before its first byte** (`Volume::has_access_lists`, then
+  `write_giving_access` in place of `write_from_stream`), and the same answers come back. `Upload::access_of` names the
+  file it comes from: the one replaced, or the one a copy lands beside. ❗ A copy beside a file that would be opened up
+  lands all the same, `unsure`: it's what the refusal offers, and the session carries that over to the copy it goes on
+  with (`UploadAnswer::LandedBeside`). Right before the swap the share is asked again (`renew_access`), since somebody
+  may have changed the old file's list during the upload. The share's rules: `crates/cmdr-smb/DETAILS.md` § "Who may
+  open a saved file".
+- **Every landing that learns `unsure` tells somebody, once.** A save's answer goes to the file's row
+  (`Session::attributes_unsure`). What has no such place says it itself (`archive_edit::say_if_unsure`), as a
+  `leftovers-kept` notice of the kind `KeptLeftover::AttributesUnsure`: every other change to a remote zip
+  (`RemoteCommit::zip_landed` is `None`, so nobody else hears), however the operation then ends, and an edit's undo. The
+  app sends the same notice for the last save of an edit that's being stopped, whose row goes with it
+  (`News::LastSaveUnsure`). A zip whose attributes this account can't read is unsure too, on a server without access
+  lists: the new one wears what any new file does there. ⚠️ Not said: a save whose answer got lost and that a later look
+  finds on the server, and the last save of "Upload and quit".
+- **A link is followed first** (`Volume::resolved_path`), and the file it leads to is replaced. Where the volume can't
+  say where a link leads, the save is refused (`LinkOutOfReach`), ❌ never landed over the link.
+- **The mode is the server file's, exactly** (`src/archive_edit/place_file.rs::dress`), set on the temp before the
+  landing. A copy's fold under the person's umask (`routed_mode`) would take group write off a `0664` file at every
+  save. While the bytes go up, the temp wears less (`Wears::while_uploading`): its owner's read and write, and what
+  everybody may do. ❗ So a mode of no bits at all never reads as "none given", which servers answer with their default,
+  and this account's own group sees nothing the file's group alone may. Setuid and its like don't come along, as on
+  every copy, and `mode_changed` says so. A server that refuses the change still takes the file, ❗ unless it would then
+  show a private file to more people: that's refused.
+- **A copy beside a file that can't say what it wears any more** (gone, unreadable) goes by the look its caller last had
+  (`OriginalLook::wearing`, which carries the mode and is no part of telling versions apart), less what only its group
+  had. ❗ With no mode known, it's its owner's alone, ❌ never the server's default, which others read.
+- **On a share, the Hidden and System attributes, the creation date, and the xattrs** (Finder tags, comments) are the
+  server file's too. The first two go on in `dress`; the rest rides the upload as a copy's would
+  (`src/archive_edit/placing.rs::KEPT_CLASSES`, off one read stream opened on the original), and only where
+  `metadata_caps` says the server keeps what it reports, so SFTP and phones pay nothing for it. The Archive bit is left
+  to the server: a save is what it marks.
+- **A file marked Read-only on a share is refused** (`NoPermission`) before a byte goes up. ❗ The engine has to ask:
+  Samba lets a rename replace such a file, and the new one wouldn't be Read-only (verified on Samba 4.23.8, the guest
+  fixture, `smb_save_back_test.rs`, 2026-12-27).
+- **The owner can change**: a replaced file belongs to whoever is signed in. The temp is given back as far as the server
+  lets this account (`Volume::write_owner`: usually the group alone, on NFS and SFTP, if they're in it), and
+  `owner_changed` compares the ids (`AttributeState::owner`) for the rest. ❗ Where the group still differs, the group
+  bits everybody doesn't have go too (`open_to_no_new_group`): `0640 ann:hr` saved by Bob would else be open to all of
+  Bob's group. `mode_changed` says so. The same goes for a copy beside the file, and for every remote zip edit. A hard
+  link to the file keeps the old version, as after any rename-based save.
+- **A drop is waited for** within the usual budget, and said as `SaveProgress::WaitingForServer`
+  (`OutageSlot::on_change`: no transfer probe speaks for a save). Then `ServerAway`, and trying later is the host's.
+  That's the answer too when the drop fell in the middle of a landing and left the original aside: ❌ never a refusal,
+  which would wait for the person. The sweep after the volume's return puts the file back, and a save that comes before
+  it finds the name empty and its record in the ledger, so it answers `ServerAway` once more (`Placing::gone`).
+- **Cancel** leaves the server's file untouched and no temp behind, up to the landing. In the landing it's too late, and
+  the save lands. One case can't be told: a cancel while the server is away in the middle of the landing. That answers
+  `ServerAway`, ❌ never `Canceled`: the rename may have gone through with its answer lost
+  (`WriteOperationState::landing_in_doubt`), or the volume's next sweep may still finish the landing.
+- **A pane that stands on another name of the folder** (a phone's `/sdcard`, a folder link) is told of the new size and
+  date by the save itself, since the landing only told the folder the file really is in.
+- **Every write asks whether the volume is still the place the file was read from** (`save_back/place.rs`, and
+  `rollback/edited_file.rs` for an undo, by `KeptOriginals::place_of`), once the operation holds it there. Another place
+  is `ServerAway`. `SaveLanded::place` says what to know it by from then on, since the landing itself changes that.
+- **No events, no toast, no failed row**: `SaveOutcome` is the whole answer. The queue shows the operation like any
+  other.
+- **The new file beside it isn't journaled**: undoing it would delete what may be the only copy of the edit.
+
+Pinned by `src/save_back_tests.rs` and `src/save_back/` beside it (every outcome, a cancel and a drop at each step),
+`src/rollback/edited_file_tests.rs`, and live by `tests/backend_suites/`: every server's `*_save_back_test.rs`, and the
+scenarios every place shares, `network_save_back_test_support.rs`, which the app's phone cells run too
+(`apps/desktop/src-tauri/src/operations_host/backend_suites/`). `network_save_back_server_test_support.rs` adds the undo
+and the cut connection.
+
+### A file inside a zip
+
+A path inside a zip, on a local disk or a server, takes the zip edit engine: `src/save_back/in_zip.rs` finds the zip,
+`src/archive_edit/save_entry.rs` is the edit. The undo comes the same way (`Placing::over`). ❌ No second zip writer.
+
+- **Two questions, asked of two things.** "Did somebody change this file?" is asked of the ENTRY, in the zip as it is
+  when the save runs. "Did the zip change under the rewrite?" is the edit engine's, between its read and its swap.
+- **An entry is the same while its content is**: the size and the CRC-32 the zip records (`OriginalLook::at`). **Why not
+  its date or its place**: another tool that writes the zip anew may round the date or shift it by a time zone, and a
+  save of ANY file moves the entry. So our own save of one file, a Cmdr paste or delete, and a colleague's change to
+  another file never read as a change to this one. Two versions of one size and one checksum would pass for the same:
+  one in four billion for a change nobody crafts.
+- **Decision: a zip that changed, with this entry as it was, takes the save.** It's safe because the newer zip is what
+  the save rewrites, so the other change comes along whole. A zip that changes DURING the rewrite is refused by the
+  engine, and the save starts over from the newer one, three times at most (`TRIES`); then it's refused with
+  `ArchiveChangedMeanwhile`, and trying again later is the person's.
+- **The landed look is read from the built zip before the swap** (`MutationHooks::check_built`), as for a file on a
+  server. A built zip that doesn't show the save never lands.
+- **What the entry wears stays**: its place in the zip, its mode, its `__MACOSX` sidecar, and "stored" where it was
+  (`Changeset::edited`, `modes`). The snapshot's xattrs stay out: they're the editor's and the download mark.
+- **The zip on a server or a phone keeps what a file of its own keeps** (mode, Hidden and System, creation date, Finder
+  tags), and `owner_changed` is about the zip. Every remote zip edit does this (`archive_edit/remote.rs`, `carried_by`).
+  One marked Read-only takes no save.
+- **The zip's own guard asks `Volume::fresh_metadata`**, and so does the zip's directory when it's read again: a phone's
+  `get_metadata` can be five seconds old and would hide somebody's save. A zip its device gives no date isn't opened.
+- **No zip at its name may be one set aside** by a save that was cut off (`Placing::gone_at`): that counts as away, so
+  the next try finds it.
+- **A link to a server's zip is followed first**, as a link to a file is: the swap goes by name.
+- **Refusals of its own**: `ZipGone` (moved, renamed, deleted), `ZipCantChange` (a duplicate name, an encryption the raw
+  copy can't carry, an archive that's no zip any more, or the file itself is encrypted now, which a save would leave
+  open to read), and `NoLocalRoom` (a server's zip is worked on here, which takes twice its size).
+- **`AccessWouldChange` and `unsure` are about the zip** on an object store, `unsure` on a share too. A save beside the
+  file would meet the same refusal, so the app doesn't offer one. Any other zip edit there ends as
+  `ArchiveAccessWouldChange`.
+- **An encrypted entry can't be saved back**: nothing here writes an entry encrypted into an existing zip. The host
+  doesn't open one (`OriginalLook::has_checksum`). Other encrypted entries of the zip are carried over as they are.
+- **It costs the whole zip**: a rewrite on a local disk, a download and an upload on a server. The host's rule of two
+  interruptions is what moves a slow one to manual.
+- **`save_beside`** adds `name (my edit).ext` in the entry's folder inside the zip.
+
+Pinned by `src/save_back/in_zip_tests.rs` (each on a local disk and a server: somebody else's save at every step, two
+files at once, a cancel, a drop at each step of the landing) and `src/rollback/edited_file_tests.rs::in_a_zip`. Live, on
+every server and phone: `saves_into_a_zip_land`, and with an undo `a_save_into_a_zip_lands_and_undoes`.
+
+### A save's lane
+
+A save must not wait behind a two-hour copy to the same server, and yet quitting, an eject, Cancel, and the queue have
+to know it. So it's a `spawn_managed` operation whose one lane is the FILE's (`save_back.rs::edited_file_lane`: volume
+and path), ❌ never `Volume::lane_key()`.
+
+- **Why not `run_instant`**, which skips the lanes too: it runs inline in the caller's future, has no admission (so an
+  eject can't hold it back), and is documented as having nothing to cancel. A save uploads for minutes.
+- **Why not an empty lane list**, which admission would let through: two saves of one file, or a save and the edit's
+  undo, would then run at once. Each would still leave the other's file alone, but one of them would end as a conflict
+  nobody caused.
+- **Why it's safe beside a transfer**: lanes keep big transfers from thrashing one device; they were never what keeps
+  two writers of one file apart. That's the look, and every write here stages. An SFTP session runs many requests side
+  by side.
+
+**For a file inside a zip the lane is the ZIP's** (`archive_edit::zip_lane`), and every edit of that zip takes it beside
+its drive's: a paste, a delete, a rename, a move out. So two files of one zip, or a save and a paste, take turns.
+Without it a save would run beside a paste, and each edit's start removes the other's half-built temp. A paste that
+waits for a busy drive holds nothing, so the save still doesn't wait behind the copy that keeps the drive busy.
+
+❗ **The lane goes by the path, and a link gives one zip two.** So the edit takes a turn at the zip as it runs, by where
+the zip really is (`src/archive_edit/zip_turns.rs`, in `run_managed_edit`, the door every edit goes through). Where a
+path leads is a question for the drive, which a start mustn't wait for, so the lane can't ask it. A server isn't asked:
+there no edit clears another one's temp, and each lands only over the zip it read.
+
+The undo of an edit takes the same lane (`src/rollback/edited_file.rs::lane_of`), where any other undo takes its
+volumes'.
+
 ## Busy-volumes set
 
 Drives "disable Eject while an op reads from / writes to this device" so a disconnect can't truncate an in-flight file.
@@ -4743,7 +4927,9 @@ plugged in at launch.
   provably complete, which for `FileAside` means a regular file of exactly the recorded size; in every other case its
   bytes keep a ` (recovered)` name beside where they belong (the same convention
   `DisplacedEntry::keep_as_recovered_sibling` and the volume engine's rescue use), and the sweep says so
-  (`KeptLeftover::OriginalKept`, silent on a Mac-internal path). A cross-volume swap's aside
+  (`KeptLeftover::OriginalKept`, silent on a Mac-internal path). ❗ A replacement that's complete isn't enough for a
+  `FileAside` that names the `only` file it may be: a size or date that differs is somebody's save, which went aside
+  with the file, and it's kept and said the same way (`KeptLeftover::NewerVersionKept`). A cross-volume swap's aside
   (`transfer/staged_write_landing_aside.rs`) is a `FileAside` too, and ❗ a volume's records settle in `ItemKind`'s
   variant order, so a landing that same swap left (its new bytes rescued onto a `Landing`) finishes first and the aside
   then sees the replacement whole. The aside is read FIRST, as a landing's temp is: one that isn't there retires

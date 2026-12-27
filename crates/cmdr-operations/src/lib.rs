@@ -221,6 +221,8 @@ mod routing;
 #[cfg(test)]
 mod routing_table_tests;
 mod rt;
+mod save_back;
+mod save_landed;
 #[cfg(not(target_family = "wasm"))]
 mod scan;
 mod scan_bridge;
@@ -350,6 +352,13 @@ pub use target_binding::TargetExpectation;
 // dialog's summary of the selection before it.
 pub use attributes::{AttributesConfig, AttributesInside, AttributesSummary, BitSummary};
 pub use attributes_request::{AttributeChangeRequest, AttributeDos, AttributeFlag, AttributesInsideChoice};
+
+// Saving a file edited in the person's own app back to its server (`save_back.rs`), and undoing the
+// edit.
+pub use rollback::{EditUndo, EditUndone};
+pub use save_back::{
+    EditEntry, OriginalLook, SaveBack, SaveLanded, SaveOutcome, SaveProgress, SaveRefusal, StartedSave,
+};
 
 // Renaming a Finder tag across files (`tag_rename/`): what `start_tag_rename` takes.
 #[cfg(not(target_family = "wasm"))]
@@ -499,6 +508,8 @@ pub(crate) struct EngineStores {
     leftover_cleanups: transfer::leftover_cleanup::LeftoverCleanups,
     /// What finished compresses packed, for the delete of their originals.
     packed_originals: packed_originals::PackedOriginalsStore,
+    /// Whose turn it is to rewrite each zip.
+    zip_turns: archive_edit::ZipTurns,
 }
 
 impl EngineStores {
@@ -512,12 +523,18 @@ impl EngineStores {
             probes: Arc::new(transfer::transfer_probe::Probes::new()),
             leftover_cleanups: transfer::leftover_cleanup::LeftoverCleanups::new(),
             packed_originals: packed_originals::PackedOriginalsStore::default(),
+            zip_turns: archive_edit::ZipTurns::default(),
         }
     }
 
     /// What finished compresses packed (`packed_originals.rs`).
     pub(crate) fn packed_originals(&self) -> &packed_originals::PackedOriginalsStore {
         &self.packed_originals
+    }
+
+    /// Whose turn it is to rewrite each zip (`archive_edit/zip_turns.rs`).
+    pub(crate) fn zip_turns(&self) -> &archive_edit::ZipTurns {
+        &self.zip_turns
     }
 
     /// The background cleanup passes of stopped transfers.

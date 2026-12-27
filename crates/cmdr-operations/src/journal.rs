@@ -68,6 +68,11 @@ fn journal_finalize(scope: &OpScope, inputs: FinalizeInputs) {
     }
 }
 
+/// The folder and name an edited file's journal entry stores, split as every volume row's are.
+pub(super) fn edited_file_place(path: &AppPath) -> (String, String) {
+    journal_split_app(path)
+}
+
 /// Map the pipeline's op type to the journal taxonomy (1:1). The `archive_edit`
 /// subkind + net-new flag are supplied separately by the compress/zip driver
 /// which the journal can't derive here. `None` for a `Sync`, which journals no
@@ -85,6 +90,7 @@ pub(super) fn op_kind_of(t: WriteOperationType) -> Option<OpKind> {
         WriteOperationType::ArchiveEdit | WriteOperationType::Compress => OpKind::ArchiveEdit,
         WriteOperationType::Tag => OpKind::Tag,
         WriteOperationType::Attributes => OpKind::Attributes,
+        WriteOperationType::Edit => OpKind::Edit,
         WriteOperationType::Sync => return None,
     })
 }

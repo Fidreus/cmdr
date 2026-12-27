@@ -321,6 +321,11 @@ pub struct WriteOperationState {
     /// (`Landing::keep_landing`): complete files, ❌ never removable, that the
     /// stop's summary names.
     pub(crate) kept_landings: std::sync::Mutex<Vec<cmdr_fs::app_path::AppPathBuf>>,
+    /// A landing ended with nobody knowing whether its new file took its name: the reply to its
+    /// rename never came, and nothing could be asked after (or, on an object store, the answer to
+    /// its upload). ❗ A cancel that finds this set can't
+    /// say the file is as it was (`save_back/ending.rs`).
+    pub(crate) landing_in_doubt: AtomicBool,
     /// The ` (recovered)` names landings gave the new bytes when they couldn't
     /// take their own after the way was cleared (`staged_write_landing.rs`'s
     /// `rescue`): complete files, possibly the only copy, that the stop's
@@ -469,6 +474,7 @@ impl WriteOperationState {
             in_flight_temps: std::sync::Mutex::new(Vec::new()),
             in_flight_volume_temps: std::sync::Mutex::new(Vec::new()),
             kept_landings: std::sync::Mutex::new(Vec::new()),
+            landing_in_doubt: AtomicBool::new(false),
             rescued_landings: std::sync::Mutex::new(Vec::new()),
             kept_originals: std::sync::Mutex::new(Vec::new()),
             in_flight_ledger: None,

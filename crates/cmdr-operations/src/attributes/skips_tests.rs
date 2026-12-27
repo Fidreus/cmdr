@@ -16,6 +16,7 @@ fn state(flags: UserFlags, system_locked: bool) -> AttributeState {
         has_acl: false,
         system_locked,
         identity: None,
+        owner: None,
     }
 }
 

@@ -6,7 +6,10 @@ use serde::{Deserialize, Serialize};
 /// and Cmdr kept it rather than finish or remove it ([`KeptLeftover`] says
 /// what, and where).
 ///
-/// ❗ Belongs to NO operation, and carries no id: the transfer that left it
+/// Two kinds an operation raises itself, about what it just landed
+/// ([`KeptLeftover::NewerVersionKept`], [`KeptLeftover::AttributesUnsure`]).
+///
+/// ❗ The rest belong to NO operation, and none carries an id: the transfer that left it
 /// ended in an earlier session, or before the drive was unplugged. It's the
 /// leftover sweep speaking (`crates/cmdr-operations/src/in_flight_sweep.rs`), which is
 /// also why the drive's name rides along rather than being looked up — by the
@@ -15,13 +18,23 @@ use serde::{Deserialize, Serialize};
 /// Nothing is asked of the person and nothing of theirs is at risk; this exists
 /// so what was kept has a findable home. Fires once per thing the sweep keeps,
 /// never per launch: the record retires the moment it's settled.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LeftoversKeptEvent {
     /// The drive's or server's display name, as the registry has it right now.
     pub volume_name: String,
     /// What was kept.
     pub kept: KeptLeftover,
+}
+
+impl LeftoversKeptEvent {
+    /// The word on `name`, which landed on `volume_name` ([`KeptLeftover::AttributesUnsure`]).
+    pub fn attributes_unsure(volume_name: String, name: String) -> Self {
+        Self {
+            volume_name,
+            kept: KeptLeftover::AttributesUnsure { name },
+        }
+    }
 }
 
 /// What a [`LeftoversKeptEvent`] kept.
@@ -63,6 +76,26 @@ pub enum KeptLeftover {
         name: String,
         /// The name it's kept under now (`photos (recovered)`).
         kept_name: String,
+    },
+    /// Somebody saved a file at the very moment Cmdr replaced it with a newer one made from the
+    /// version before theirs (a save of a file edited in the person's own app, a zip edit). Theirs
+    /// went aside with it, so it's kept under a ` (recovered)` name beside the new one.
+    ///
+    /// ❗ An operation raises it itself, right as it lands. The sweep raises it too, for one a dropped
+    /// drive cut off there.
+    NewerVersionKept {
+        /// The file's name, which the new version has (`site.conf`).
+        name: String,
+        /// The name their version is kept under (`site (recovered).conf`).
+        kept_name: String,
+    },
+    /// The new version of a file landed, and what may not have been kept is who can open it, or its
+    /// tags on an object store: the server wouldn't say. Somebody should look, or a private file may
+    /// lie open. Raised by the operation that landed it where nothing else would say so: a change to
+    /// a zip, an edit's undo, the last save of an edit that ended with it.
+    AttributesUnsure {
+        /// The file, or the zip that was changed (`site.zip`).
+        name: String,
     },
 }
 

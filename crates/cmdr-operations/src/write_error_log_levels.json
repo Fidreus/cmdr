@@ -12,6 +12,13 @@
     {
       "level": "warn",
       "error": {
+        "type": "archive_access_would_change",
+        "path": "s3://storage.testnas.local/test-bucket/photos.zip"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "archive_encrypted_entry",
         "path": "/Users/test_user_11/Downloads/test-2025.zip",
         "name": "receipts/march.pdf"

@@ -86,6 +86,7 @@ async fn an_aside_whose_replacement_never_landed_goes_back_to_its_own_name() {
         ItemKind::FileAside {
             destination: fixture.destination.clone(),
             expected_size: 4096,
+            only: None,
         },
         &fixture,
     )
@@ -112,6 +113,7 @@ async fn an_aside_goes_only_when_its_replacement_is_the_exact_size_recorded() {
         ItemKind::FileAside {
             destination: fixture.destination.clone(),
             expected_size,
+            only: None,
         },
         &fixture,
     )
@@ -120,6 +122,36 @@ async fn an_aside_goes_only_when_its_replacement_is_the_exact_size_recorded() {
     assert_eq!(outcome, Outcome::Swept);
     assert!(!fixture.aside.exists());
     assert_eq!(std::fs::read(&fixture.destination).expect("read"), b"the replacement!");
+}
+
+/// ❗ A swap that could replace one file alone was cut off right after it landed, and what went aside
+/// isn't that file: somebody saved it at the last moment. Nothing else has their version.
+#[tokio::test]
+async fn an_aside_that_isnt_the_file_to_replace_is_kept() {
+    for theirs in [false, true] {
+        let fixture = displaced("sweep-aside-newer", b"the user's notes");
+        std::fs::write(&fixture.destination, b"the replacement!").expect("land the replacement");
+        let aside = std::fs::metadata(&fixture.aside).expect("stat");
+        let saved = aside.modified().expect("dated").duration_since(std::time::UNIX_EPOCH);
+        let saved = saved.expect("after 1970").as_secs();
+        let outcome = settle_aside(
+            ItemKind::FileAside {
+                destination: fixture.destination.clone(),
+                expected_size: 16,
+                only: Some(FileWas {
+                    size: Some(aside.len()),
+                    modified_at: Some(if theirs { saved - 60 } else { saved }),
+                }),
+            },
+            &fixture,
+        )
+        .await;
+        let kept = fixture.destination.with_file_name("notes (recovered).txt");
+        assert_eq!(outcome, if theirs { Outcome::Recovered } else { Outcome::Swept });
+        assert_eq!(kept.exists(), theirs);
+        assert!(!fixture.aside.exists());
+        assert_eq!(std::fs::read(&fixture.destination).expect("read"), b"the replacement!");
+    }
 }
 
 /// A replacement that stopped part-way is exactly what a pulled drive leaves,
@@ -134,6 +166,7 @@ async fn an_aside_whose_replacement_is_short_is_kept_under_a_recovered_name() {
         ItemKind::FileAside {
             destination: fixture.destination.clone(),
             expected_size: 4096,
+            only: None,
         },
         &fixture,
     )
@@ -178,6 +211,7 @@ async fn a_folder_set_aside_for_a_file_is_never_removed_recursively() {
         &ItemKind::FileAside {
             destination: RecordPath::Native(destination.clone()),
             expected_size,
+            only: None,
         },
         &aside,
         Some(&destination),
@@ -253,6 +287,7 @@ async fn an_aside_that_isnt_there_retires_whatever_its_destination_holds() {
                 ItemKind::FileAside {
                     destination: destination.clone(),
                     expected_size: 16,
+                    only: None,
                 },
                 ItemKind::DisplacedFile {
                     destination: destination.clone(),
@@ -503,6 +538,7 @@ fn a_record_whose_name_isnt_its_kinds_shape_is_refused() {
     let aside = ItemKind::FileAside {
         destination: RecordPath::Native(PathBuf::from("/dir/notes.txt")),
         expected_size: 4,
+        only: None,
     };
     let name_matches_kind = |kind: &ItemKind, path: &Path| name_matches_kind(kind, LocalSurface::name_of(path));
 
@@ -869,6 +905,7 @@ async fn an_aside_whose_name_a_case_insensitive_server_holds_in_another_case_is_
         &ItemKind::FileAside {
             destination: RecordPath::App(app_path!("/dst/notes.txt").to_owned()),
             expected_size: 4096,
+            only: None,
         },
         app_path!("/dst/notes.txt.cmdr-temp-1234"),
         Some(app_path!("/dst/notes.txt")),

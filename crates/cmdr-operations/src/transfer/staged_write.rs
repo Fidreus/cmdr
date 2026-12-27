@@ -187,6 +187,8 @@ pub(crate) struct StagedWrite {
     home_volume: Option<VolumeId>,
     /// See [`only_over`](Self::only_over).
     only_over: Option<Box<OriginalLook>>,
+    /// See [`looked_at`](Self::looked_at).
+    temp_looked: Option<Box<OriginalLook>>,
     state: Arc<WriteOperationState>,
 }
 
@@ -251,6 +253,21 @@ impl StagedWrite {
         staged
     }
 
+    /// Begins a write to `final_path`, a name on `dest_volume` expected free, for a caller that
+    /// records its temp in `dest_volume_id`'s path space as [`Self::begin_over_original`] does. A
+    /// name taken by the time it lands is refused, ❌ never cleared.
+    pub(crate) fn begin_on_a_free_name(
+        state: &Arc<WriteOperationState>,
+        dest_volume: &dyn Volume,
+        final_path: AnnouncedOnVolume<'_>,
+        dest_volume_id: &VolumeId,
+    ) -> Self {
+        let home = Some(dest_volume_id.clone());
+        let staged = Self::begin_recorded_in(state, final_path.path(), WriteStaging::Stage, home);
+        state.scope().host().announce_app_on(dest_volume, staged.target_app());
+        staged
+    }
+
     /// [`Self::begin`] with nothing announced.
     fn begin_unannounced(state: &Arc<WriteOperationState>, final_path: &AppPath, staging: WriteStaging) -> Self {
         Self::begin_recorded_in(state, final_path, staging, state.dest_volume_id().cloned())
@@ -301,6 +318,7 @@ impl StagedWrite {
             },
             home_volume,
             only_over: None,
+            temp_looked: None,
             state: Arc::clone(state),
         }
     }
@@ -312,6 +330,12 @@ impl StagedWrite {
     pub(crate) fn only_over(mut self, look: OriginalLook) -> Self {
         self.only_over = Some(Box::new(look));
         self
+    }
+
+    /// How the finished temp looks, once somebody asked. Some servers make a file's version from its
+    /// path: this tells such a one, so an original that moved aside isn't taken for a changed one.
+    pub(crate) fn looked_at(&mut self, look: OriginalLook) {
+        self.temp_looked = Some(Box::new(look));
     }
 
     /// Whether the bytes go to a `.cmdr-tmp-*` of this attempt's own, which is
@@ -399,7 +423,8 @@ impl StagedWrite {
                 self.home_volume.clone(),
             )
             .saving_an_edit(self.is_an_edit)
-            .only_over(self.only_over),
+            .only_over(self.only_over)
+            .temp_looked(self.temp_looked),
         )
         .await
     }

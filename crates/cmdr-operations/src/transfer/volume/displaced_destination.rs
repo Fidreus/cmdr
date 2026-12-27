@@ -17,7 +17,7 @@
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::{Arc, Mutex};
 
-use super::super::super::in_flight_temps::{self, ItemKind, NotOnDisk, TrackedRecord, VolumeHome};
+use super::super::super::in_flight_temps::{self, FileWas, ItemKind, NotOnDisk, TrackedRecord, VolumeHome};
 use super::super::super::journal;
 use super::super::super::put_back::put_back_on_volume;
 use super::super::super::state::WriteOperationState;
@@ -367,7 +367,8 @@ impl DisplacedDestination {
     /// bytes: on disk before this resolves (`in_flight_temps::hold_aside`), so
     /// a crash after the rename aside leaves a record the sweep settles. The
     /// caller does the rename, classifying its answer the way the rest of its
-    /// landing does (`staged_write_landing.rs`).
+    /// landing does (`staged_write_landing.rs`). `only`: the one file it may be,
+    /// for the sweep to tell somebody's save that went aside with it.
     ///
     /// `home` is the staged write's own ledger home: a remote zip edit's
     /// operation names no single destination volume, so it can't come from the
@@ -379,11 +380,12 @@ impl DisplacedDestination {
         home: Option<VolumeHome>,
         original_app: &AppPath,
         replacement_size: u64,
+        only: Option<FileWas>,
     ) -> Result<Self, NotOnDisk> {
         let (aside, aside_app) = mint_aside(original_app, state);
         let hidden_link = may_be_a_hidden_link(&**volume, original_app).await;
         let home = home.map(|home| home.of_a_hidden_link(hidden_link));
-        let record = in_flight_temps::hold_aside(state, home, &aside_app, original_app, replacement_size).await?;
+        let record = in_flight_temps::hold_aside(state, home, &aside_app, original_app, replacement_size, only).await?;
         Ok(Self::new(aside, aside_app, original_app, false, record, state))
     }
 
@@ -471,6 +473,21 @@ impl DisplacedDestination {
                 self.keep_record_for_arrival();
             }
         }
+    }
+
+    /// The replacement landed, and what's at the aside isn't the file it was made from: somebody's
+    /// save went aside with it, and this is all there is of it. So it gets a ` (recovered)` name
+    /// beside the new file, which this answers. `None` when that couldn't happen: then it stays at
+    /// the aside with its record, for the volume's next sweep to keep the same way.
+    pub(crate) async fn keep_newer_version(mut self, volume: &Arc<dyn Volume>) -> Option<AppPathBuf> {
+        self.replaced = true;
+        let kept_at = rescue_out_of_temp_space(volume.as_ref(), &self.aside_app, &self.original_app).await;
+        if kept_at == self.aside_app {
+            self.keep_record_for_arrival();
+            return None;
+        }
+        self.retire_record();
+        Some(kept_at)
     }
 
     /// The rename back to its name, tried again while something else holds the file

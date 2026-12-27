@@ -561,10 +561,44 @@ async fn a_rename_that_failed_for_another_reason_leaves_the_destination_alone() 
         "a rename that never said the destination was in the way must not have cost the user their file"
     );
     assert!(
-        inner.exists(app_path!("/temp")).await,
-        "and a transport failure leaves the temp for the caller's settle: the server may have performed the rename, \
-         and only a temp no discard of ours touched proves it was ours"
+        !inner.exists(app_path!("/temp")).await,
+        "and giving up on a transport failure takes the temp away: with it gone, the rename that was cut off \
+         can't go through any more"
     );
+}
+
+/// ❗ The rename went through and its answer was refused twice over: the server says no, and the stat
+/// that would tell drops. That's no "no": it's cut off, for the caller to settle.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refusal_that_cant_be_checked_is_cut_off() {
+    use crate::transfer::outage_volume_test_support::OutageVolume;
+    for replaces in [true, false] {
+        let refusal = VolumeError::IoError {
+            message: "failure".to_owned().into(),
+            raw_os_error: None,
+        };
+        let inner = Arc::new(
+            InMemoryVolume::new("Server")
+                .with_atomic_replace_rename()
+                .with_rename_failing(refusal),
+        );
+        inner.create_file(app_path!("/temp"), b"new").await.expect("temp");
+        let nas = OutageVolume::forwarding(Arc::clone(&inner), &format!("unchecked-{replaces}"));
+        nas.drop_at_stat_of(Path::new("/temp"));
+        let dest = nas as Arc<dyn Volume>;
+        let engine = TestOperations::new();
+        let state = state(&engine);
+        let temp = Temp::claiming(app_path!("/temp").to_owned(), state.liveness_token());
+        let (name, at) = match replaces {
+            true => (LandingName::ReplacesOriginal, app_path!("/notes.txt")),
+            false => (LandingName::ExpectedFree, app_path!("/free.txt")),
+        };
+        let landing = Landing::new(&state, temp, at.to_owned(), name, 3, None);
+        let landed = land(&dest, landing).await;
+        assert!(matches!(landed, Err(LandingError::CutOff(_))), "{replaces}: {landed:?}");
+        drop(landed);
+        assert!(state.landing_in_doubt.load(std::sync::atomic::Ordering::Relaxed));
+    }
 }
 
 /// A rename the destination REFUSED (not a dropped link) is a plain no: nothing

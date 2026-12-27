@@ -351,6 +351,15 @@ pub(super) fn is_recorded_on(
         .any(|record| record.names(volume_id, root, path))
 }
 
+/// Whether this operation's persisted ledger still has something to settle that may give `path` on
+/// `volume_id` its file back: a swap a dropped connection cut off, waiting for the sweep that
+/// follows the volume's return.
+pub(super) fn may_be_filled(state: &WriteOperationState, volume_id: &VolumeId, path: &AppPath) -> bool {
+    let ledger = Ledger::of(state);
+    let recorded = &ledger.store().recorded;
+    recorded.iter().any(|record| record.may_fill(volume_id, path))
+}
+
 /// Records something at `absolute` under the rules its `kind` earns at the next
 /// sweep, and hands back the record for whoever made it to settle.
 ///
@@ -724,10 +733,10 @@ pub(super) use parked::{Parked, ParkedItems};
 
 #[path = "in_flight_records.rs"]
 mod records;
-use records::{ItemHome, LIVE_TAG, Listed, RecordPath, home_for, unlist_volume_temp};
 pub(super) use records::{
-    ItemKind, Record, RecordHome, RecordedTemp, TrackedItem, TrackedRecord, VolumeHome, dest_home,
+    FileWas, ItemKind, Record, RecordHome, RecordedTemp, TrackedItem, TrackedRecord, VolumeHome, dest_home,
 };
+use records::{ItemHome, LIVE_TAG, Listed, RecordPath, home_for, unlist_volume_temp};
 #[cfg(test)]
 pub(super) use records::{TempHome, VolumeTemp};
 

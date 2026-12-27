@@ -279,6 +279,11 @@ pub enum WriteOperationError {
         path: String,
         name: Option<String>,
     },
+    /// The zip being edited is on an object store that can't give the edited one exactly its
+    /// access, so more or fewer people could open it. Nothing was written. `path` is the zip.
+    ArchiveAccessWouldChange {
+        path: String,
+    },
     /// The edit would have to keep a password-protected entry of the zip in a
     /// scheme the rewrite can't copy intact (ZipCrypto and WinZip AES copy fine;
     /// see `cmdr_archive`'s `MutationError::EncryptedEntryRetained`). Refused

@@ -3,11 +3,13 @@
 //! step meets, and what a landing the transport cut off is ([`CutOffLanding`]).
 //! Split out of `staged_write.rs`, which owns where a write goes; this owns how
 //! it arrives. How a cut-off landing settles (`resume`, `give_up`) lives in
-//! `staged_write_landing_cut_off.rs`, and a swap's aside steps in
-//! `staged_write_landing_aside.rs`.
+//! `staged_write_landing_cut_off.rs`, a swap's aside steps in
+//! `staged_write_landing_aside.rs`, and its one replacing rename in
+//! `staged_write_landing_one_step.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use super::super::super::in_flight_temps::{self, TrackedRecord};
 use super::super::super::journal;
@@ -15,7 +17,7 @@ use super::super::super::state::WriteOperationState;
 use super::super::interrupted_landing::{NameHeld, unless_cut_off};
 use super::super::original_look::OriginalLook;
 use super::super::recovered_name::{
-    AfterARefusedDelete, FinalizeFailure, LandingAftermath, discard_unplaced_temp, rescue_out_of_temp_space,
+    AfterARefusedDelete, Discarded, FinalizeFailure, LandingAftermath, discard_unplaced_temp, rescue_out_of_temp_space,
     what_a_refused_delete_left,
 };
 use super::super::volume::DisplacedDestination;
@@ -33,6 +35,10 @@ use aside::swap_through_an_aside;
 
 #[path = "staged_write_landing_cut_off.rs"]
 mod cut_off_landing;
+
+#[path = "staged_write_landing_one_step.rs"]
+mod one_step;
+use one_step::{replace_in_one_step, temp_is_gone, took_the_free_name};
 
 /// Why a landing didn't give the bytes their name.
 #[derive(Debug)]
@@ -84,6 +90,10 @@ pub(super) struct Landing {
     /// A cut-off landing that's being finished: an earlier rename of this temp
     /// may still be on its way through the server.
     resumed: bool,
+    /// The temp may have taken its name, and nothing says whether it did: from the moment a rename
+    /// onto it goes out until its answer, or a proof, settles it. A landing that ends like this
+    /// says so on the operation (`WriteOperationState::landing_in_doubt`).
+    in_doubt: bool,
     /// What stood at a claimed name as [`clear_the_way`] set out to delete it,
     /// from one stat right before the delete; `None` until then, or when that
     /// stat didn't answer. Only the same entry may be cleared again on a resume
@@ -92,6 +102,9 @@ pub(super) struct Landing {
     /// The original the swap may replace, and no other file
     /// ([`StagedWrite::only_over`](super::StagedWrite::only_over)).
     only_over: Option<Box<OriginalLook>>,
+    /// The temp as its last stat found it, for a landing that asks the server about its versions
+    /// ([`Landing::whats_aside`]).
+    temp_looked: Option<Box<OriginalLook>>,
 }
 
 /// Whether a swap may replace what's at its name ([`Landing::original`]).
@@ -137,9 +150,16 @@ impl Landing {
             aside: None,
             discard_asked: false,
             resumed: false,
+            in_doubt: false,
             in_the_way: None,
             only_over: None,
+            temp_looked: None,
         }
+    }
+
+    pub(super) fn temp_looked(mut self, look: Option<Box<OriginalLook>>) -> Self {
+        self.temp_looked = look;
+        self
     }
 
     pub(super) fn only_over(mut self, look: Option<Box<OriginalLook>>) -> Self {
@@ -153,7 +173,7 @@ impl Landing {
         let Some(look) = &self.only_over else {
             return Original::MayGo;
         };
-        match dest_volume.get_metadata(&self.final_path).await {
+        match dest_volume.fresh_metadata(&self.final_path).await {
             Ok(now) if look.is_still(&now) => Original::MayGo,
             Err(error) if error.transport_fault().is_some() => Original::CutOff(error),
             // Another file, none, or no answer: nothing proves it's the same one.
@@ -187,6 +207,23 @@ impl Landing {
             Recorded::Landing(Some(record)) => in_flight_temps::retire(&self.state, &record),
             Recorded::Landing(None) | Recorded::Settled => {}
         }
+    }
+
+    /// [`Self::settled`], with the new file provably at its name.
+    fn landed(&mut self) {
+        self.in_doubt = false;
+        self.settled();
+    }
+
+    /// Renames the temp onto its final name. ❗ Every landing's rename goes through here: until its
+    /// answer comes, the landing is [in doubt](Self::in_doubt).
+    async fn take_the_name(&mut self, dest_volume: &Arc<dyn Volume>, force: bool) -> Result<(), VolumeError> {
+        self.in_doubt = true;
+        let renamed = dest_volume.rename(self.temp.app(), &self.final_path, force).await;
+        if renamed.is_ok() {
+            self.in_doubt = false;
+        }
+        renamed
     }
 
     /// The way to the final name is about to be cleared: the temp becomes a
@@ -251,7 +288,11 @@ impl Landing {
     /// it. Answers whether it's gone; a temp that isn't stays as recorded.
     async fn discard(&mut self, dest_volume: &Arc<dyn Volume>) -> bool {
         self.discard_asked = true;
-        let gone = discard_unplaced_temp(dest_volume.as_ref(), &self.temp).await;
+        let discarded = discard_unplaced_temp(dest_volume.as_ref(), &self.temp).await;
+        if discarded == Discarded::Deleted {
+            self.in_doubt = false;
+        }
+        let gone = discarded != Discarded::StillThere;
         if gone {
             self.settled();
         }
@@ -271,6 +312,9 @@ impl Landing {
 
 impl Drop for Landing {
     fn drop(&mut self) {
+        if self.in_doubt {
+            self.state.landing_in_doubt.store(true, Ordering::Relaxed);
+        }
         self.keep_landing();
         if let Some(aside) = self.aside.take() {
             aside.keep_for_arrival();
@@ -491,7 +535,7 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
         }
         return swap_through_an_aside(dest_volume, landing).await;
     }
-    let Err(first) = dest_volume.rename(landing.temp.app(), &landing.final_path, false).await else {
+    let Err(first) = landing.take_the_name(dest_volume, false).await else {
         landing.settled();
         return Ok(());
     };
@@ -500,16 +544,15 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
     }
     // ❗ The rename that was cut off can go through after the settle looked (a WebDAV
     // server that takes a minute to move a big file), and this one then meets our own
-    // file. The proof is the settle's: the temp gone, the name at our size.
-    if landing.resumed
-        && temp_is_gone(dest_volume, &landing).await
-        && matches!(
-            holds_our_size(dest_volume, &landing.final_path, landing.size).await,
-            Ok(true)
-        )
-    {
-        landing.settled();
-        return Ok(());
+    // file. And a server can refuse a rename it performed: one sent twice under the hood, its
+    // first answer lost. The proof is the settle's: the temp gone, the name at our size.
+    match took_the_free_name(dest_volume, &landing).await {
+        Ok(true) => {
+            landing.landed();
+            return Ok(());
+        }
+        Ok(false) => {}
+        Err(stat) => return Err(cut_off(landing, CutOffAt::FirstRename, stat)),
     }
     if !matches!(first, VolumeError::AlreadyExists(_)) {
         landing.discard(dest_volume).await;
@@ -527,68 +570,6 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
         return Err(LandingError::Failed(first.into()));
     }
     clear_the_way(dest_volume, landing, first, Patience::Waits).await
-}
-
-/// A swap on a destination whose forced rename replaces a file in one step:
-/// the temp is renamed over the original. A refusal left the original whole
-/// (the replace happened in full or not at all), so the temp is a spare copy
-/// and goes; a transport fault cuts the landing off, since the server may have
-/// performed it.
-///
-/// ❗ A refusal is read against the temp first: a reply the server lost after
-/// it performed the replace reads as a refusal too, and then the temp is gone.
-/// Gone, with nothing of ours having discarded it, means the replace happened,
-/// and discarding (or reporting a failure) would disown the edit that's now at
-/// the name.
-async fn replace_in_one_step(dest_volume: &Arc<dyn Volume>, mut landing: Landing) -> Result<(), LandingError> {
-    match landing.original(dest_volume).await {
-        Original::MayGo => {}
-        // ❗ The replace that was cut off can go through after the settle looked, and what's at
-        // the name is then ours: the temp says so, as for a refusal below.
-        Original::Changed if landing.resumed && temp_is_gone(dest_volume, &landing).await => {
-            landing.original_replaced();
-            landing.settled();
-            return Ok(());
-        }
-        Original::Changed => return Err(original_changed(dest_volume, landing).await),
-        Original::CutOff(error) => return Err(cut_off(landing, CutOffAt::ReplacingRename, error)),
-    }
-    match dest_volume.rename(landing.temp.app(), &landing.final_path, true).await {
-        Ok(()) => {
-            landing.original_replaced();
-            landing.settled();
-            Ok(())
-        }
-        Err(error) if error.transport_fault().is_some() => {
-            landing.original_replaced();
-            Err(cut_off(landing, CutOffAt::ReplacingRename, error))
-        }
-        Err(refused) => {
-            if temp_is_gone(dest_volume, &landing).await {
-                log::info!(
-                    target: "copy",
-                    "landing: the replace onto {} answered {refused}, but its temp is gone, so it landed",
-                    LogPrivate::file_path(landing.final_path()), refused = LogError(&refused),
-                );
-                landing.original_replaced();
-                landing.settled();
-                return Ok(());
-            }
-            landing.discard(dest_volume).await;
-            Err(LandingError::Failed(refused.into()))
-        }
-    }
-}
-
-/// Whether the temp is provably gone from the destination, which, with
-/// nothing of ours having discarded it, means a rename that answered an
-/// error performed it anyway.
-async fn temp_is_gone(dest_volume: &Arc<dyn Volume>, landing: &Landing) -> bool {
-    !landing.discard_asked
-        && matches!(
-            dest_volume.get_metadata(landing.temp.app()).await,
-            Err(VolumeError::NotFound(_))
-        )
 }
 
 /// The landing's cleared-way tail for a claimed name: note what's in the way,
@@ -728,7 +709,7 @@ async fn rename_onto_cleared(
     mut landing: Landing,
     patience: Patience,
 ) -> Result<(), LandingError> {
-    match dest_volume.rename(landing.temp.app(), &landing.final_path, false).await {
+    match landing.take_the_name(dest_volume, false).await {
         Ok(()) => {
             landing.settled();
             Ok(())
@@ -757,6 +738,8 @@ async fn rescue(dest_volume: &Arc<dyn Volume>, mut landing: Landing, error: Volu
         landing.hold().await;
         landing.keep_landing();
     } else {
+        // It was there to be renamed away, so it never took its name.
+        landing.in_doubt = false;
         landing.settled();
         // Whoever ends up reporting this (the item's own failure, or a stop
         // or a failure drain that swallows it) names where the bytes went.

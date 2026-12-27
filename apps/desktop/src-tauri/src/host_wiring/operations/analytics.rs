@@ -111,5 +111,7 @@ pub(super) fn completion_category(operation_type: WriteOperationType) -> Option<
         // Only a tag write's reversal runs managed; the write reports its own facts.
         WriteOperationType::Tag => None,
         WriteOperationType::Attributes => Some(CompletionCategory::Attributes),
+        // A save of an edited file answers its caller and emits no completion.
+        WriteOperationType::Edit => None,
     }
 }

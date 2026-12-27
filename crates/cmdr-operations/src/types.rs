@@ -121,6 +121,7 @@ pub enum WriteOperationType {
     Tag,
     Sync,
     Attributes,
+    Edit,
 }
 
 /// Whether cancelling an operation can also UNDO what it wrote, and when it
@@ -155,6 +156,9 @@ pub enum RollbackSupport {
     ArchiveMoveOut,
     /// A delete or trash: what's gone has nothing for a rollback to restore.
     NothingToPutBack,
+    /// A save of an edited file back to its server: it lands whole or not at all,
+    /// so a cancel leaves the server's file as it was, with nothing to undo.
+    WholeFileSave,
     /// A rename or a new file/folder: no partial state, and no cancel path that
     /// could catch it mid-flight. Bulk rename stops before the next name.
     InstantChange,

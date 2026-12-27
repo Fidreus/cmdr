@@ -443,7 +443,7 @@ async fn an_aside_beside_a_backslash_name_is_its_sibling_on_every_host() {
     for name in [r"a\b", r"foo\..", r"..\bar"] {
         let text = format!("/dst/{name}");
         let original = AppPath::from_normalized_as(&text, PathFlavor::Posix).expect("a canonical path");
-        let aside = DisplacedDestination::hold_for_swap(&state, &volume, None, original, 1)
+        let aside = DisplacedDestination::hold_for_swap(&state, &volume, None, original, 1, None)
             .await
             .expect("no ledger home, nothing to confirm");
         let aside_app = aside.aside_app().to_owned();

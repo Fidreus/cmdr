@@ -53,6 +53,7 @@ fn a_record_line_is_byte_identical_and_decodes_to_itself() {
                 ItemKind::FileAside {
                     destination: PathBuf::from("photos/cafe\u{0301}.jpg"),
                     expected_size: 7,
+                    only: None,
                 },
                 ItemHome::Mount {
                     volume_id: test_volume_id("usb-1"),
@@ -61,6 +62,23 @@ fn a_record_line_is_byte_identical_and_decodes_to_itself() {
             ),
             "{\"kind\":\"file_aside\",\"destination\":\"photos/cafe\u{0301}.jpg\",\"expected_size\":7,\
              \"home\":{\"mount\":{\"volume_id\":\"usb-1\"}},\"path\":\"photos/.cafe\u{0301}.jpg.cmdr-aside-1\"}",
+        ),
+        (
+            item(
+                ItemKind::FileAside {
+                    destination: PathBuf::from("a.txt"),
+                    expected_size: 7,
+                    only: Some(FileWas {
+                        size: Some(5),
+                        modified_at: None,
+                    }),
+                },
+                ItemHome::Mount {
+                    volume_id: test_volume_id("usb-1"),
+                },
+                "a.txt.cmdr-temp-1",
+            ),
+            r#"{"kind":"file_aside","destination":"a.txt","expected_size":7,"only":{"size":5,"modified_at":null},"home":{"mount":{"volume_id":"usb-1"}},"path":"a.txt.cmdr-temp-1"}"#,
         ),
         (
             item(

@@ -83,7 +83,9 @@ impl SettledOp {
                 ));
             }
             // One item, which its ending alone speaks for.
-            WriteOperationType::CreateFolder | WriteOperationType::CreateFile => return None,
+            WriteOperationType::CreateFolder | WriteOperationType::CreateFile | WriteOperationType::Edit => {
+                return None;
+            }
         };
         let stopped = self.ending != SettledEnding::Completed;
         let counts = match (self.files_done, self.not_done()) {

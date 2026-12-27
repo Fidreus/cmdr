@@ -1901,7 +1901,7 @@ what's at the name right before it moves the original, on every try, and any oth
   nothing is recorded as a landing; a refusal leaves the original whole and takes the spare temp away; a transport fault
   cuts the landing off (`CutOffAt::ReplacingRename`), and the settle runs the replace again on a whole temp or counts a
   gone temp as landed only on the source's bytes (the name held the original, maybe at the same size). A wait that ends
-  without the share leaves the original whole, the temp to the abandoned-write cleanup. One round trip instead of two.
+  without the share leaves the original whole and takes the temp away. One round trip instead of two.
 - **Aside first** everywhere else (`staged_write_landing_aside.rs::swap_through_an_aside`): the original is renamed
   ASIDE (`<name>.cmdr-temp-<uuid>`, `StagingTemp::mint_aside`), the temp renamed onto the empty name, and the aside
   deleted last. ❗ The aside is recorded BEFORE the move (`DisplacedDestination::hold_for_swap` →
@@ -1924,8 +1924,19 @@ what's at the name right before it moves the original, on every try, and any oth
   as `NewDataKeptAt` (#591). Not landed puts the original back (`DisplacedDestination::put_back`) and discards the temp;
   only when the original can't go back either does the temp leave temp space (` (recovered)`, re-recorded as a landing
   first), the aside kept for the volume's next arrival. An aside the destination won't delete after a landing stays
-  beside the new file, recorded, for the sweep to remove. ❌ Never `rename(force)` there: MTP's force rename doesn't
-  delete what's there and can leave a duplicate, and SFTP's (without `posix-rename`) deletes first in a step of its own.
+  beside the new file, recorded, for the sweep to remove. ❗ A swap that may replace one file alone (`only_over`) looks
+  at the aside once more before it deletes it (`Landing::whats_aside`), on every way to a landing: somebody's save can
+  slip in behind the last look at the name, or through an open handle, and the aside is all there is of it. Then it gets
+  a ` (recovered)` name, and the engine says so (`KeptLeftover::NewerVersionKept`, the one notice an operation raises
+  itself). An aside nobody can look at keeps its record, which carries the file's size and date (`FileAside::only`), so
+  the sweep tells the same. A version that alone differs counts only where the new file kept its own through its rename:
+  some WebDAV servers make a version from the path. A date that differs (at one size and node) may be the server's doing
+  too, which can count the move aside as a change: every save would then leave a ` (recovered)` copy. So the same
+  version settles it, else the file's bytes, up to 256 MiB, against what it held (`OriginalLook::holding`, which an
+  editing session and a zip's pull know). ❗ With no proof it's kept: an undo's file, one that a question alone showed,
+  and what the sweep finds after a crash. No such server is known, and none of the live suites' leaves a copy beside a
+  save. ❌ Never `rename(force)` there: MTP's force rename doesn't delete what's there and can leave a duplicate, and
+  SFTP's (without `posix-rename`) deletes first in a step of its own.
 
 The flags that wait for the final name go on after the commit, at the original's name, as for any staged write
 (`volume/landed_flags.rs`). Pinned by
@@ -2022,15 +2033,14 @@ runs for a step that failed on the TRANSPORT (`transport_fault`), the first rena
 the rename after either alike. The server may have performed it, so the landing is cut off right there
 (`staged_write::LandingError::CutOff`) and settled after the outage wait (§ "A landing the drop cut off"); a stat, a
 discard, or a rescue then would run on whatever session answers next, a sibling's fresh one on a stale error, and act on
-a guess. The refusal rules run only for a refusal, or once the wait gave up (`CutOffLanding::give_up`), and a temp
-nothing settled with nothing cleared goes with the abandoned-write cleanup. ❗ A refused delete is checked with one stat
-before anything else (`what_a_refused_delete_left`), because over a network the server can act and the answer still be
-lost: the name still taken means discard, the name empty after all means the way IS clear and the landing goes on
-(discarding there would leave neither file), and a stat that can't answer leaves the temp alone. ❌ Never discard once
-the way was cleared: from then on the temp may be the only copy at the destination, and it is rescued instead. Short of
-the empty-after-all case, the copy fails with the typed refusal. Pinned by `volume/swap_landing_tests.rs` (the three
-delete answers, and both drivers end to end), `staged_write.rs::tests`, `volume/copy_landing_race_tests.rs` (no temp
-left on either driver), and on a live server by
+a guess. The refusal rules run only for a refusal, or once the wait gave up (`CutOffLanding::give_up`). ❗ A refused
+delete is checked with one stat before anything else (`what_a_refused_delete_left`), because over a network the server
+can act and the answer still be lost: the name still taken means discard, the name empty after all means the way IS
+clear and the landing goes on (discarding there would leave neither file), and a stat that can't answer leaves the temp
+alone. ❌ Never discard once the way was cleared: from then on the temp may be the only copy at the destination, and it
+is rescued instead. Short of the empty-after-all case, the copy fails with the typed refusal. Pinned by
+`volume/swap_landing_tests.rs` (the three delete answers, and both drivers end to end), `staged_write.rs::tests`,
+`volume/copy_landing_race_tests.rs` (no temp left on either driver), and on a live server by
 `crates/cmdr-operations/tests/backend_suites/webdav_refusal_test.rs::webdav_integration_a_refused_replace_keeps_the_users_file`.
 
 **Finding the litter.** A staged temp is listed in `state.in_flight_temps` for exactly as long as it is a removable copy
@@ -2965,12 +2975,12 @@ again:
   clearing delete, a swap's replacing rename or move aside, the rename after either) by settling it first, on the next
   pass's first checkpoint (`resume_landing`, § "A landing the drop cut off" below): what landed counts as done, a whole
   temp lands without the file streaming again, and only what nothing proves runs the file again. A wait that ends
-  without the share gives the landing up under the refusal rules (`CutOffLanding::give_up`: nothing cleared leaves the
-  temp to the abandoned-write cleanup; a cleared way rescues the bytes or keeps them recorded as a landing), a cancel
-  included, which is reported as the cancel it is. The server-side copy's landing (`server_side_copy.rs`) takes the same
-  wait. A new step gets the wait by becoming a `Fault` variant, ❌ never with a `wait_after_failure` call of its own.
-  The landed flags stay a best-effort tail after the landing, outside the runner: a flag a drop cut off reads as
-  `Refused`, the same as a server's refusal, so it's a counted, reported metadata loss, ❌ never a wait.
+  without the share gives the landing up under the refusal rules (`CutOffLanding::give_up`: nothing cleared takes the
+  temp away; a cleared way rescues the bytes or keeps them recorded as a landing), a cancel included, which is reported
+  as the cancel it is. The server-side copy's landing (`server_side_copy.rs`) takes the same wait. A new step gets the
+  wait by becoming a `Fault` variant, ❌ never with a `wait_after_failure` call of its own. The landed flags stay a
+  best-effort tail after the landing, outside the runner: a flag a drop cut off reads as `Refused`, the same as a
+  server's refusal, so it's a counted, reported metadata loss, ❌ never a wait.
 - `volume/sequential_extract.rs::land_member`, the one-pass extract's landing: the same wait and settle, outside the
   runner because a one-pass decode can't stream a member again. So whatever would run the file again fails the member
   instead, and with no source to compare against, a cleared-way landing whose temp is gone ❌ never counts as landed.
@@ -3085,6 +3095,13 @@ or a save over it during the outage. Replacing that save is the Overwrite's own 
 landing, the same one a save during the copy falls into, and the outage only lengthens it. Closing that window would
 need the conflict's view of the original carried down to every swap site and checked at every landing, ❌ not at the
 resume alone.
+
+**A lost reply is never "nothing happened".** From the moment a rename onto the final name goes out until its answer or
+a proof, the landing is in doubt (`Landing::in_doubt`, set by `take_the_name`, the one door for those renames). A
+give-up that cleared nothing takes the temp away, and a delete that goes through is the proof that the rename didn't
+happen and can't any more. A landing that ends in doubt says so on `WriteOperationState::landing_in_doubt`, whichever
+way it ended, a dropped future included: a save that's canceled then answers `ServerAway`, ❌ never `Canceled`. The stat
+behind a refusal counts too: cut off, it cuts the landing off, ❌ never "the temp is still there".
 
 A step of the settle that meets the transport again cuts the landing off again, a stat or a byte compare that would have
 been the proof included (`CompareEnded::CutOff`: ❌ never read as "it's not ours", or the file runs again and meets its

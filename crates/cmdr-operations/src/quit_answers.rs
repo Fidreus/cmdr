@@ -18,6 +18,9 @@ pub enum QuitOutcome {
         /// isn't a window (the `quit` tool) has no other way to learn what it
         /// would be interrupting.
         operations: Vec<OperationSnapshot>,
+        /// How many files on servers were edited in the person's own apps and aren't uploaded yet.
+        /// Quitting keeps them on this computer for the next launch.
+        unsent_edits: u32,
         /// Milliseconds left before the gate quits on its own. On a second
         /// request this is what's LEFT of the countdown already running, not a
         /// fresh one.

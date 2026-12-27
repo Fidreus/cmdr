@@ -161,6 +161,17 @@ pub(super) async fn what_a_refused_delete_left(dest_volume: &dyn Volume, path: &
     }
 }
 
+/// What [`discard_unplaced_temp`] came to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Discarded {
+    /// It was there and went, so no rename of it had happened, and none can any more.
+    Deleted,
+    /// Nothing was there: a rename whose reply was lost may have taken it.
+    WasGone,
+    /// It may still be there.
+    StillThere,
+}
+
 /// Takes away a complete temp whose bytes will NOT take their name, because
 /// nothing was cleared for them: the name still holds what it held, and the
 /// source still holds the new bytes.
@@ -170,21 +181,22 @@ pub(super) async fn what_a_refused_delete_left(dest_volume: &dyn Volume, path: &
 /// from then on the temp may be the only copy at the destination, and it goes
 /// through [`rescue_out_of_temp_space`] instead.
 ///
-/// Best effort, one delete, and answers whether the temp is gone. A delete that
+/// Best effort, one delete, and answers what it found. A delete that
 /// fails too (the same dead link that failed the landing) is logged and left to
 /// the sweeps: the operation's abandoned-write sweep if the temp is still
 /// registered, and `cleanup.rs::reap_stale_transfer_temps` on the next transfer
 /// into that folder once it is an hour old.
-pub(super) async fn discard_unplaced_temp(dest_volume: &dyn Volume, temp: &Temp) -> bool {
+pub(super) async fn discard_unplaced_temp(dest_volume: &dyn Volume, temp: &Temp) -> Discarded {
     match dest_volume.delete(temp.app()).await {
-        Ok(()) | Err(VolumeError::NotFound(_)) => true,
+        Ok(()) => Discarded::Deleted,
+        Err(VolumeError::NotFound(_)) => Discarded::WasGone,
         Err(e) => {
             log::warn!(
                 target: "copy",
                 "landing: couldn't remove the unplaced temp {} ({e}); the stale-temp sweep will",
                 LogPrivate::file_path(temp.app()), e = LogError(&e)
             );
-            false
+            Discarded::StillThere
         }
     }
 }

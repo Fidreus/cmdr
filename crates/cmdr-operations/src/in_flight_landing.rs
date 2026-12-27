@@ -6,7 +6,8 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::super::state::WriteOperationState;
 use super::{
-    ItemKind, Ledger, OnDisk, TrackedRecord, VolumeHome, track_in, track_temp, unlist_volume_temp, volume_record,
+    FileWas, ItemKind, Ledger, OnDisk, TrackedRecord, VolumeHome, track_in, track_temp, unlist_volume_temp,
+    volume_record,
 };
 
 /// The temp [`track_temp`] recorded holds complete bytes, and the way to
@@ -73,7 +74,8 @@ pub(crate) async fn hold_for_landing(
 /// until the replacement is whole at the name, so the sweep must know what it
 /// is: it puts it back to an empty name, removes it once the name holds a file
 /// of exactly `expected_size`, and keeps it under a ` (recovered)` name
-/// otherwise.
+/// otherwise. With `only`, the one file it may replace, the sweep keeps an aside
+/// that isn't that one too.
 ///
 /// ❗ [`NotOnDisk`] exactly as [`hold_for_landing`] answers it, and the caller
 /// must ❌ not rename the original aside: a crash after that rename would leave
@@ -85,6 +87,7 @@ pub(crate) async fn hold_aside(
     aside: &AppPath,
     destination: &AppPath,
     expected_size: u64,
+    only: Option<FileWas>,
 ) -> Result<Option<TrackedRecord<AppPathBuf>>, NotOnDisk> {
     let Some(home) = home else {
         return if Ledger::of(state).store().keeps_a_log {
@@ -96,6 +99,7 @@ pub(crate) async fn hold_aside(
     let kind = ItemKind::FileAside {
         destination: destination.to_owned(),
         expected_size,
+        only,
     };
     let (record, on_disk) = track_in(state, home, kind, aside).await;
     if on_disk == OnDisk::Missing {

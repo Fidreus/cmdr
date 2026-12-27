@@ -132,7 +132,9 @@ fn named_by_the_launch(engine: &TestOperations) -> Vec<String> {
         KeptLeftover::StagingFolder { folder_name } => folder_name,
         KeptLeftover::UnfinishedLanding { kept_name, .. }
         | KeptLeftover::ReplacementUndone { kept_name, .. }
-        | KeptLeftover::OriginalKept { kept_name, .. } => kept_name,
+        | KeptLeftover::OriginalKept { kept_name, .. }
+        | KeptLeftover::NewerVersionKept { kept_name, .. } => kept_name,
+        KeptLeftover::AttributesUnsure { name } => name,
     };
     notices.into_iter().map(|notice| name(notice.kept)).collect()
 }

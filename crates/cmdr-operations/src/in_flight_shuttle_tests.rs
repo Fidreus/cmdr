@@ -110,6 +110,7 @@ fn shuttle_racing_copies_and_a_quit_flush_leave_a_log_that_replays_to_the_ledger
                     ItemKind::FileAside {
                         destination: dir.join("report.pdf"),
                         expected_size: 4096,
+                        only: None,
                     },
                     &aside,
                 );

@@ -241,6 +241,7 @@ where
             ItemKind::FileAside {
                 destination: dest.to_path_buf(),
                 expected_size: bytes,
+                only: None,
             },
             aside.path(),
         )

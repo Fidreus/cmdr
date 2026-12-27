@@ -26,6 +26,8 @@
 //!   (`name_order.rs`).
 //! - **What an agent's copy or compress leaves out** comes from
 //!   [`ProtectedEntries`] (`protected_entries.rs`).
+//! - **The original an edit's undo puts back** comes from [`KeptOriginals`]
+//!   (`kept_originals.rs`).
 //!
 //! The volumes and the events are required; every other seam defaults to an
 //! answer that does nothing, which the host replaces with `with_*`.
@@ -36,6 +38,7 @@
 mod error_report;
 mod events;
 mod index;
+mod kept_originals;
 mod name_order;
 mod operation_sink;
 mod own_writes;
@@ -62,6 +65,8 @@ use events::NoEngineEvents;
 pub use events::{EngineEvents, InstantMutationFact, InstantOp, InstantOutcome, InstantTarget};
 use index::NoOperationIndex;
 pub use index::{BufferedLeaves, ExpectedTotals, Leaf, OperationIndex};
+pub use kept_originals::KeptOriginals;
+use kept_originals::NoKeptOriginals;
 use name_order::EnglishNameOrder;
 pub use name_order::NameOrder;
 pub use operation_sink::OperationEventSink;
@@ -92,6 +97,7 @@ pub struct EngineHost {
     name_order: Arc<dyn NameOrder>,
     /// What an agent's copy or compress leaves out. `None` protects nothing.
     protected_entries: Option<Arc<dyn ProtectedEntries>>,
+    kept_originals: Arc<dyn KeptOriginals>,
     /// The person's own home folder on the default volume, which no delete or
     /// trash may remove (`home_folder.rs`). `None` guards nothing.
     home_folder: Option<PathBuf>,
@@ -126,6 +132,7 @@ impl EngineHost {
             pacing: Arc::new(NoPacing),
             name_order: Arc::new(EnglishNameOrder::new()),
             protected_entries: None,
+            kept_originals: Arc::new(NoKeptOriginals),
             home_folder: None,
             home_on_volume: None,
             #[cfg(any(test, feature = "testing"))]
@@ -170,6 +177,17 @@ impl EngineHost {
     pub(crate) fn with_protected_entries(mut self, protected: Arc<dyn ProtectedEntries>) -> Self {
         self.protected_entries = Some(protected);
         self
+    }
+
+    /// Undoes an edit with what `originals` kept.
+    pub(crate) fn with_kept_originals(mut self, originals: Arc<dyn KeptOriginals>) -> Self {
+        self.kept_originals = originals;
+        self
+    }
+
+    /// Where originals of edited files are kept.
+    pub(crate) fn kept_originals(&self) -> &dyn KeptOriginals {
+        &*self.kept_originals
     }
 
     /// The protected-entries check, when the host gave one.

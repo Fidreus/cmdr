@@ -13,8 +13,8 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_operation_log::OperationLog;
 
 use super::host::{
-    EngineEvents, EngineHost, NameOrder, OperationIndex, OperationSinkFactory, OperationVolumes, OwnWrites, Pacing,
-    ProtectedEntries,
+    EngineEvents, EngineHost, KeptOriginals, NameOrder, OperationIndex, OperationSinkFactory, OperationVolumes,
+    OwnWrites, Pacing, ProtectedEntries,
 };
 use super::manager::OperationManager;
 use super::scope::OpScope;
@@ -37,6 +37,7 @@ pub struct OperationsBuilder {
     pacing: Option<Arc<dyn Pacing>>,
     name_order: Option<Arc<dyn NameOrder>>,
     protected_entries: Option<Arc<dyn ProtectedEntries>>,
+    kept_originals: Option<Arc<dyn KeptOriginals>>,
     home_folder: Option<PathBuf>,
     home_on_volume: Option<cmdr_fs::app_path::AppPathBuf>,
     #[cfg(any(test, feature = "testing"))]
@@ -101,6 +102,13 @@ impl OperationsBuilder {
         self
     }
 
+    /// Where originals of edited files are kept, for the undo of an edit. Without one, no edit can be
+    /// undone.
+    pub fn kept_originals(mut self, originals: Arc<dyn KeptOriginals>) -> Self {
+        self.kept_originals = Some(originals);
+        self
+    }
+
     /// The person's own home folder on the default volume: the app's real one,
     /// the browser demo's `/Users/you`. No delete or trash removes it or a
     /// folder holding it (`home_folder.rs`). Without one, nothing is guarded.
@@ -157,6 +165,9 @@ impl OperationsBuilder {
         if let Some(protected) = self.protected_entries {
             host = host.with_protected_entries(protected);
         }
+        if let Some(originals) = self.kept_originals {
+            host = host.with_kept_originals(originals);
+        }
         if let Some(home) = self.home_folder {
             host = host.with_home_folder(home);
         }
@@ -189,6 +200,7 @@ impl Operations {
             pacing: None,
             name_order: None,
             protected_entries: None,
+            kept_originals: None,
             home_folder: None,
             home_on_volume: None,
             #[cfg(any(test, feature = "testing"))]

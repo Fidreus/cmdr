@@ -785,7 +785,8 @@ impl RollbackRunner for ParkCounting {
                 InverseAct::RemoveMovedCopy { .. }
                 | InverseAct::RemoveWaitingCopy { .. }
                 | InverseAct::WriteXattr { .. }
-                | InverseAct::WriteAttributes { .. } => Err(VolumeError::NotSupported.into()),
+                | InverseAct::WriteAttributes { .. }
+                | InverseAct::RestoreOriginal { .. } => Err(VolumeError::NotSupported.into()),
             }
         })
     }
