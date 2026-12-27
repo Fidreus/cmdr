@@ -16,7 +16,7 @@
 //!
 //! ## Why bound DFA / NFA size
 //!
-//! The watchdog (`session.rs`) is the hard backstop for >1 s search cancellation,
+//! The watchdog (`session/search.rs`) is the hard backstop for >1 s search cancellation,
 //! and it assumes the per-call cost of `regex::Regex::find_iter` stays bounded by
 //! `O(haystack * pattern)` (the `regex` crate's linear-time guarantee). The
 //! guarantee holds as long as the lazy DFA stays under `dfa_size_limit`. We cap

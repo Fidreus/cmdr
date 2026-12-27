@@ -547,7 +547,7 @@ pub trait FileViewerBackend: Send + Sync {
 /// A cheap handle (`Clone` shares the same state): a background job that outlives the
 /// call that started it (an index upgrade, a watcher) holds a clone. It lives at the
 /// crate root because its session API is implemented by the feature modules beneath it
-/// (`session.rs`, `markdown_session.rs`); this block is only its state.
+/// (`session.rs` and `session/`, `markdown_session.rs`); this block is only its state.
 #[derive(Clone)]
 pub struct Viewer(Arc<ViewerState>);
 

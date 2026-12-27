@@ -4,7 +4,7 @@
 //!
 //! Both open paths build on this: text opens in [`super::session`] and media opens in
 //! [`super::media_session`]. Neither imports the other's vocabulary, so the open
-//! dispatcher in `session.rs` can call the media path without a module cycle.
+//! dispatcher in `session/open.rs` can call the media path without a module cycle.
 
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
@@ -114,7 +114,7 @@ pub(super) enum SearchHits {
 /// Constructed via [`ViewerSession::new`] from a [`ViewerSessionInit`]; the per-session
 /// runtime fields (`search`, `rebuilding`, `pending_grew`, `tail_mode`, `active_reads`)
 /// always start at their idle defaults, so callers only supply what actually varies
-/// between a text open and a media open. The text-open path lives in `session.rs` and the
+/// between a text open and a media open. The text-open path lives in `session/open.rs` and the
 /// media-open path in `media_session.rs`; both build through this constructor.
 pub(super) struct ViewerSession {
     /// `ArcSwap` so background threads (ByteSeek → LineIndex upgrade, encoding rebuild,

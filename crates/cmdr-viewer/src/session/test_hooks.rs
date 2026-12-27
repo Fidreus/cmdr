@@ -1,4 +1,4 @@
-//! Test-only scaffolding for `session.rs`: the gate that parks background
+//! Test-only scaffolding for `session.rs` and its children: the gate that parks background
 //! workers at a known point, and the hooks tests use to observe or drive
 //! session internals.
 //!
@@ -7,10 +7,20 @@
 //! The `mod` declaration is gated on `test` or the `testing` feature, so none of this reaches a shipped
 //! binary.
 
-use std::sync::atomic::AtomicUsize;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
-use super::super::BackendCapabilities;
-use super::*;
+use super::super::encoding::FileEncoding;
+use super::super::origin::SourceOrigin;
+use super::super::row_text::RowText;
+use super::super::search_matcher::Matcher;
+use super::super::session_store::{BackendType, ViewerSession, ViewerSessionInit, generate_session_id};
+use super::super::{
+    BackendCapabilities, FileViewerBackend, LineChunk, SearchMatch, SeekTarget, TotalRows, Viewer, ViewerError,
+};
+use super::watcher_thread::coalesce_pending_grew;
+use cmdr_fs::ignore_poison::IgnorePoison;
 
 /// Counts a rebuild thread's exit on every path (early return, error, or a
 /// completed store) by running on drop.

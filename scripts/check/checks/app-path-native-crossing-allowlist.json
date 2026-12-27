@@ -103,7 +103,7 @@
     "crates/cmdr-tools/src/propose/rename/preflight.rs": 2,
     "crates/cmdr-tools/src/read/inspect/archive.rs": 1,
     "crates/cmdr-viewer/src/origin.rs": 1,
-    "crates/cmdr-viewer/src/session.rs": 1,
+    "crates/cmdr-viewer/src/session/open.rs": 1,
     "crates/cmdr-viewer/src/volume_error.rs": 1,
     "crates/cmdr-volumes/src/discovery/mod.rs": 1,
     "crates/cmdr-volumes/src/discovery/platform/windows/mod.rs": 1,

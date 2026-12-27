@@ -1,5 +1,5 @@
 //! One side of a compare, opened the way a text session opens its file
-//! (`session.rs`'s `open_session_core`), minus the media and Markdown turns: a volume's
+//! (`session/open.rs`'s `open_session_core`), minus the media and Markdown turns: a volume's
 //! held reader first (SMB through smb2, no temp), else a bounded temp the host pulls
 //! (an archive entry, a phone), else the local file itself, through the same
 //! `origin::open_local_for_viewer` step a text session ends with.

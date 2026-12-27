@@ -22,11 +22,16 @@ binary-warning classifier.
   `collect_rows` and `search_rows` (what the backends call), `content_start`, and the `ViewerRow` / `ChunkEnd` /
   `TotalRows` / `CollectedRows` types a fetch hands back. The rule itself is never restated here; the file points at
   `rows.rs` for every clause. See § "Rows, not lines"
-- `session.rs`: text-session orchestration, backend switching, search state, per-read cancel registry (`active_reads`),
-  encoding-switch (`set_encoding`), drain-and-swap-under-lock protocol via `pending_grew`, the `read_range`,
-  `write_range_to_file` (with its `SaveProgress` reporter), `get_bytes` (bounded original bytes), and `cancel_read`
-  entry points, plus the window links, all as `Viewer` methods. `close_session` is the single teardown choke point
-  (drops the media token too)
+- `session.rs`: a text session's reads (`get_lines`, `read_range`, `get_bytes` for bounded original bytes), the per-read
+  cancel registry (`active_reads`, `cancel_read`), and the window links, all as `Viewer` methods. `close_session` is the
+  single teardown choke point (drops the media token too). The rest lives in its children, methods on `Viewer` too:
+  - `session/open.rs`: `open_session` and its variants, picking the backend, and the ByteSeek → LineIndex upgrade
+  - `session/search.rs`: starting, polling, and canceling a search, its worker and its watchdog
+  - `session/encoding_switch.rs`: the encodings on offer and `set_encoding`, with the index rebuild
+  - `session/watcher_thread.rs`: the watcher thread, tail mode, and `reload`. The queue both rebuilds drain under the
+    lock (`pending_grew`) is filled here
+  - `session/save.rs`: `write_range_to_file`, its `SaveProgress` reporter, and `SavedAs`
+  - `session/test_hooks.rs`: test-only gates and hooks
 - `session_store.rs`: the vocabulary both open paths build on. `ViewerSession` + its
   `ViewerSession::new(ViewerSessionInit)` constructor, the search state it holds (`SearchState`, `SearchStatus`),
   `BackendType`, `ViewerOpenResult` + `MediaDimensions`, and `generate_session_id` (the table is the `Viewer`'s). A
@@ -1133,12 +1138,12 @@ thumbnails mint into it too and the one scheme handler serves both.
 **Decision**: `Viewer` is defined at the crate root, and the session vocabulary below it never names it: `origin.rs`
 takes the `ViewerHost` and `Runtime` it opens through, and `MarkdownDocument::new` takes the tokens and host it mints
 and pulls through. So `session_store.rs` → `origin.rs` / `markdown_document.rs` is one-way, and only the feature modules
-that implement `Viewer`'s methods (`session.rs`, `markdown_session.rs`, `media_session.rs`) name it. **Why**:
-`module-cycles` (`scripts/check/checks/DETAILS.md` § "Rust module cycles") counts an `impl Viewer` block as the module
-that DEFINES `Viewer`, so with `Viewer` in a sibling `viewer.rs` the split methods read as `viewer` ↔ `session` welding,
-and the vocabulary reaching back up for `viewer.host()` closed a real loop (`viewer` → `session_store` → `origin` →
-`viewer`). At the root, the method split is the idiomatic parent ↔ child hub the check ignores. ❌ Don't pass `&Viewer`
-into `origin.rs`, `session_store.rs`, or `markdown_document.rs`; hand them the pieces.
+that implement `Viewer`'s methods (`session.rs` with its children, `markdown_session.rs`, `media_session.rs`) name it.
+**Why**: `module-cycles` (`scripts/check/checks/DETAILS.md` § "Rust module cycles") counts an `impl Viewer` block as the
+module that DEFINES `Viewer`, so with `Viewer` in a sibling `viewer.rs` the split methods read as `viewer` ↔ `session`
+welding, and the vocabulary reaching back up for `viewer.host()` closed a real loop (`viewer` → `session_store` →
+`origin` → `viewer`). At the root, the method split is the idiomatic parent ↔ child hub the check ignores. ❌ Don't pass
+`&Viewer` into `origin.rs`, `session_store.rs`, or `markdown_document.rs`; hand them the pieces.
 
 ## Gotchas
 
@@ -1156,7 +1161,7 @@ into `origin.rs`, `session_store.rs`, or `markdown_document.rs`; hand them the p
   and writes `SearchStatus::Cancelled` into the same `SearchState`. If `search_cancel` nulled `session.search` first,
   the thread's write would land in a dropped state and `search_poll` would return `Idle` instead of `Cancelled`, so the
   FE would never see the cancellation. The next `search_start` atomically replaces the `SearchState`, so `Cancelled` is
-  cleared naturally when a new search begins. See `session.rs::search_cancel` and its test
+  cleared naturally when a new search begins. See `session/search.rs::search_cancel` and its test
   `tests::test_search_cancel_surfaces_cancelled_status`.
 - **UTF-16 offsets for JS compatibility**: `SearchMatch.column` and `.length` are in UTF-16 code units, matching JS
   `String.substring()`.
