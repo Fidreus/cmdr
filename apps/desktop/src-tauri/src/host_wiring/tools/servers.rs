@@ -1,5 +1,6 @@
 //! What the tools need of the saved servers and shares, answered by `network` and `saved_servers`.
 
+use cmdr_fs::volume::VolumeId;
 use futures_util::future::FutureExt;
 use tauri::{AppHandle, Runtime};
 use tauri_specta::Event as _;
@@ -58,16 +59,14 @@ pub(super) fn answers<R: Runtime>(app: &AppHandle<R>) -> Servers {
         connect_directly: |volume_id| async move { connect_directly(&volume_id).await }.boxed(),
         ssh_hosts: || ssh_config::ssh_hosts_now(crate::network_host::network().run).boxed(),
         dial: |ask| {
-            async move {
-                crate::saved_servers::connect_saved_place(ask.volume_id.as_str(), &ask.attempt_id, None, None).await
-            }
-            .boxed()
+            async move { crate::saved_servers::connect_saved_place(&ask.volume_id, &ask.attempt_id, None, None).await }
+                .boxed()
         },
         landing: |volume_id| server_places::landing_of(crate::network_host::network().live.registry, volume_id),
         connection_news: crate::volume_registry::connection_news,
         ask_to_reconnect: Box::new(move |volume_id| {
             let event = VolumeReconnectRequested {
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
             };
             if let Err(e) = event.emit(&reconnect) {
                 log::warn!(target: "agent::tools", "connect_volume couldn't ask the frontend to reconnect {volume_id}: {e}");
@@ -79,7 +78,7 @@ pub(super) fn answers<R: Runtime>(app: &AppHandle<R>) -> Servers {
 
 /// The upgrade takes no `AppHandle`, so it can't start mDNS: a login saved under a host name needs mDNS already
 /// running, which the tool's answer says.
-async fn connect_directly(volume_id: &str) -> DirectConnection {
+async fn connect_directly(volume_id: &VolumeId) -> DirectConnection {
     let answer = match connect_directly_unless_switched_off(crate::network_host::network(), volume_id).await {
         Ok(answer) => answer,
         Err(DirectConnectionOff) => return DirectConnection::SwitchedOff,

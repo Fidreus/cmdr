@@ -3,6 +3,7 @@
 //! per side's route, the set-aside folder is never acted on, and a remote source is
 //! bound to the walked node.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operations::{
     RemoteContent, SourceFingerprint, SyncDeleteHow, SyncSide as EngineSide, SyncStep, TargetExpectation,
 };
@@ -585,7 +586,7 @@ async fn a_cancel_before_the_source_check_binds_nothing() {
         cmdr_fs::volume::host::VolumeHost::detached(),
     );
     let local = Side {
-        volume_id: "sync-steps-local".to_string(),
+        volume_id: test_volume_id("sync-steps-local"),
         root: crate::test_support::native_app_path(&dir),
         volume: std::sync::Arc::new(volume),
         route: None,
@@ -635,7 +636,7 @@ async fn a_replacement_with_a_changed_source_keeps_the_old_entry() {
         cmdr_fs::volume::host::VolumeHost::detached(),
     );
     let local = Side {
-        volume_id: "sync-steps-local".to_string(),
+        volume_id: test_volume_id("sync-steps-local"),
         root: crate::test_support::native_app_path(&dir),
         volume: std::sync::Arc::new(volume),
         route: None,

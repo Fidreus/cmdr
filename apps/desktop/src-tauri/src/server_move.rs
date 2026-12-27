@@ -403,17 +403,17 @@ async fn follow(moved: Move) {
             continue;
         };
         announced.push(MovedPlace {
-            old_volume_id: old_id.to_string(),
-            new_volume_id: new_id.to_string(),
+            old_volume_id: old_id.clone(),
+            new_volume_id: new_id.clone(),
             new_root: place.app_root.clone(),
             new_landing: place.landing_path.clone().unwrap_or_else(|| place.app_root.clone()),
             name: place.name.clone(),
             connection_state: None,
         });
         favorites.push((
-            old_id.to_string(),
+            old_id.clone(),
             FavoriteVolume {
-                id: new_id.to_string(),
+                id: new_id.clone(),
                 root: place.app_root.clone(),
                 name: place.name.clone(),
             },
@@ -431,10 +431,10 @@ async fn follow(moved: Move) {
     }
 
     for (old_id, _) in &moved.places {
-        let dropped = sftp_volume_wiring::disconnect(&crate::network_host::network().live, old_id.as_str()).await
-            || webdav_volume_wiring::disconnect(&crate::network_host::network().live, old_id.as_str()).await
-            || s3_volume_wiring::disconnect(&crate::network_host::network().live, old_id.as_str()).await
-            || nfs_volume_wiring::disconnect(&crate::network_host::network().live, old_id.as_str()).await;
+        let dropped = sftp_volume_wiring::disconnect(&crate::network_host::network().live, old_id).await
+            || webdav_volume_wiring::disconnect(&crate::network_host::network().live, old_id).await
+            || s3_volume_wiring::disconnect(&crate::network_host::network().live, old_id).await
+            || nfs_volume_wiring::disconnect(&crate::network_host::network().live, old_id).await;
         if dropped {
             log::info!(target: "volume", "dropped {old_id}'s session at its old address");
         }

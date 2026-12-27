@@ -137,7 +137,7 @@ fn collect_inputs() -> Option<RootInputs> {
 /// walker would read as a relative path. An unclaimed legacy entry counts when its path is absolute.
 fn local_favorite_path(favorite: crate::favorites::store::Favorite) -> Option<PathBuf> {
     let on_an_os_path = match &favorite.volume {
-        Some(volume) => cmdr_fs::volume::VolumeScheme::of(&volume.id).is_mount_rooted(),
+        Some(volume) => cmdr_fs::volume::VolumeScheme::of(volume.id.as_str()).is_mount_rooted(),
         None => true,
     };
     // A scheme path has no native form, so an unclaimed one on a server or phone is out too.

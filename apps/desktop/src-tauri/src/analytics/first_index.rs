@@ -122,9 +122,9 @@ mod tests {
 
     /// The clocks are process-wide, so a test picks a volume id nobody else uses
     /// rather than clearing the map out from under a neighbour.
-    fn scan_started(volume_id: &str, phased: bool) -> IndexEvent {
+    fn scan_started(volume_id: &VolumeId, phased: bool) -> IndexEvent {
         IndexEvent::ScanStarted {
-            volume_id: test_volume_id(volume_id),
+            volume_id: volume_id.clone(),
             run_kind: cmdr_index::ScanRunKind::FirstScan,
             prior_total_entries: None,
             prior_scan_duration_ms: None,
@@ -137,16 +137,16 @@ mod tests {
         }
     }
 
-    fn scan_complete(volume_id: &str) -> IndexEvent {
+    fn scan_complete(volume_id: &VolumeId) -> IndexEvent {
         IndexEvent::ScanComplete {
-            volume_id: test_volume_id(volume_id),
+            volume_id: volume_id.clone(),
             total_entries: 1,
             total_dirs: 1,
             duration_ms: 1,
         }
     }
 
-    fn is_clocked(volume_id: &str) -> bool {
+    fn is_clocked(volume_id: &VolumeId) -> bool {
         clocks().lock_ignore_poison().contains_key(volume_id)
     }
 
@@ -156,12 +156,12 @@ mod tests {
     /// must not count as a second first index.
     #[test]
     fn a_phased_run_is_clocked_from_its_start_and_ends_once() {
-        let volume = "analytics-first-index-happy";
+        let volume = &test_volume_id("analytics-first-index-happy");
         observe(&scan_started(volume, true));
         assert!(is_clocked(volume), "a phased run starts the clock");
 
         observe(&IndexEvent::HomeCovered {
-            volume_id: test_volume_id(volume),
+            volume_id: volume.clone(),
         });
         assert!(is_clocked(volume), "home coverage reports without ending the run");
 
@@ -180,7 +180,7 @@ mod tests {
     /// interruption rate is read from.
     #[test]
     fn a_run_that_is_not_phased_is_not_a_first_index() {
-        let volume = "analytics-first-index-bulk";
+        let volume = &test_volume_id("analytics-first-index-bulk");
         observe(&scan_started(volume, false));
         assert!(!is_clocked(volume), "❌ only a phased run is a first index here");
 
@@ -192,10 +192,10 @@ mod tests {
     /// counted by not appearing on the completed side.
     #[test]
     fn an_aborted_run_leaves_no_clock_running() {
-        let volume = "analytics-first-index-aborted";
+        let volume = &test_volume_id("analytics-first-index-aborted");
         observe(&scan_started(volume, true));
         observe(&IndexEvent::ScanAborted {
-            volume_id: test_volume_id(volume),
+            volume_id: volume.clone(),
         });
         assert!(!is_clocked(volume));
     }
@@ -204,7 +204,10 @@ mod tests {
     /// about the other.
     #[test]
     fn one_drive_finishing_leaves_another_drives_run_alone() {
-        let (first, second) = ("analytics-first-index-a", "analytics-first-index-b");
+        let (first, second) = (
+            &test_volume_id("analytics-first-index-a"),
+            &test_volume_id("analytics-first-index-b"),
+        );
         observe(&scan_started(first, true));
         observe(&scan_started(second, true));
 

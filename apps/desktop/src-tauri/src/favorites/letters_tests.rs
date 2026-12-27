@@ -1,5 +1,6 @@
 use super::super::model::Favorite;
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 fn favorite(id: &str, path: &str, shortcut: Option<&str>) -> Favorite {
     Favorite {
@@ -27,9 +28,9 @@ fn mac_defaults() -> DefaultLetters {
             ("/Users/test_user_1/Downloads".to_string(), 'W'),
         ],
         volumes: vec![
-            ("root".to_string(), 'C'),
-            ("network".to_string(), 'S'),
-            ("cloud-icloud".to_string(), 'I'),
+            (test_volume_id("root"), 'C'),
+            (test_volume_id("network"), 'S'),
+            (test_volume_id("cloud-icloud"), 'I'),
         ],
     }
 }
@@ -58,10 +59,10 @@ fn invalid_letter_and_unknown_id_do_not_mutate() {
     assert!(!set_favorite_letter(&mut store, "a", Some("1")));
     assert!(!set_favorite_letter(&mut store, "a", Some("AB")));
     assert!(!set_favorite_letter(&mut store, "missing", Some("A")));
-    assert!(!set_volume_letter(&mut store, "root", Some("1")));
-    assert!(!set_volume_letter(&mut store, "", Some("A")));
+    assert!(!set_volume_letter(&mut store, &test_volume_id("root"), Some("1")));
+    assert!(!set_volume_letter(&mut store, &test_volume_id(""), Some("A")));
     assert!(
-        !set_volume_letter(&mut store, "fav-a", Some("A")),
+        !set_volume_letter(&mut store, &test_volume_id("fav-a"), Some("A")),
         "a favorite's row goes through its own setter"
     );
     assert_eq!(store.favorites[0].shortcut, None);
@@ -71,7 +72,7 @@ fn invalid_letter_and_unknown_id_do_not_mutate() {
 #[test]
 fn a_volume_letter_moves_off_a_favorite_and_back() {
     let mut store = store_of(vec![favorite("a", "/a", Some("D"))]);
-    assert!(set_volume_letter(&mut store, "root", Some("d")));
+    assert!(set_volume_letter(&mut store, &test_volume_id("root"), Some("d")));
     assert_eq!(letter_of_volume(&store, "root"), Some("D"));
     assert_eq!(store.favorites[0].shortcut, None, "one owner per letter");
 
@@ -83,18 +84,18 @@ fn a_volume_letter_moves_off_a_favorite_and_back() {
 #[test]
 fn a_volume_letter_moves_off_another_volume_and_clears() {
     let mut store = FavoritesStore::default();
-    assert!(set_volume_letter(&mut store, "smb-a", Some("N")));
-    assert!(set_volume_letter(&mut store, "smb-b", Some("N")));
+    assert!(set_volume_letter(&mut store, &test_volume_id("smb-a"), Some("N")));
+    assert!(set_volume_letter(&mut store, &test_volume_id("smb-b"), Some("N")));
     assert_eq!(letter_of_volume(&store, "smb-a"), None);
     assert_eq!(letter_of_volume(&store, "smb-b"), Some("N"));
     assert!(
-        !set_volume_letter(&mut store, "smb-b", Some("n")),
+        !set_volume_letter(&mut store, &test_volume_id("smb-b"), Some("n")),
         "the same letter again is a no-op"
     );
-    assert!(set_volume_letter(&mut store, "smb-b", None));
+    assert!(set_volume_letter(&mut store, &test_volume_id("smb-b"), None));
     assert!(store.volume_shortcuts.is_empty());
     assert!(
-        !set_volume_letter(&mut store, "smb-b", None),
+        !set_volume_letter(&mut store, &test_volume_id("smb-b"), None),
         "clearing nothing changes nothing"
     );
 }
@@ -102,7 +103,7 @@ fn a_volume_letter_moves_off_another_volume_and_clears() {
 #[test]
 fn row_letters_key_favorites_by_row_id_and_volumes_by_volume_id() {
     let mut store = store_of(vec![favorite("a", "/a", Some("A")), favorite("b", "/b", None)]);
-    set_volume_letter(&mut store, "root", Some("C"));
+    set_volume_letter(&mut store, &test_volume_id("root"), Some("C"));
     let letters = row_letters(&store);
     assert_eq!(letters.len(), 2);
     assert_eq!(letters.get("fav-a").map(String::as_str), Some("A"));
@@ -112,25 +113,33 @@ fn row_letters_key_favorites_by_row_id_and_volumes_by_volume_id() {
 #[test]
 fn a_moved_place_keeps_its_letter_under_its_new_id() {
     let mut store = FavoritesStore::default();
-    set_volume_letter(&mut store, "sftp-old", Some("N"));
-    assert!(follow_volume_id(&mut store, "sftp-old", "sftp-new"));
+    set_volume_letter(&mut store, &test_volume_id("sftp-old"), Some("N"));
+    assert!(follow_volume_id(
+        &mut store,
+        &test_volume_id("sftp-old"),
+        &test_volume_id("sftp-new")
+    ));
     assert_eq!(letter_of_volume(&store, "sftp-new"), Some("N"));
     assert_eq!(letter_of_volume(&store, "sftp-old"), None);
-    assert!(!follow_volume_id(&mut store, "sftp-gone", "sftp-other"));
+    assert!(!follow_volume_id(
+        &mut store,
+        &test_volume_id("sftp-gone"),
+        &test_volume_id("sftp-other")
+    ));
 }
 
 #[test]
 fn a_forgotten_place_frees_its_letter_and_leaves_the_rest() {
     let mut store = store_of(vec![favorite("a", "/a", Some("A"))]);
-    set_volume_letter(&mut store, "sftp-gone", Some("N"));
-    set_volume_letter(&mut store, "smb-gone", Some("M"));
-    set_volume_letter(&mut store, "smb-kept", Some("K"));
+    set_volume_letter(&mut store, &test_volume_id("sftp-gone"), Some("N"));
+    set_volume_letter(&mut store, &test_volume_id("smb-gone"), Some("M"));
+    set_volume_letter(&mut store, &test_volume_id("smb-kept"), Some("K"));
     assert!(forget_volume_letters(
         &mut store,
         &[
-            "sftp-gone".to_string(),
-            "smb-gone".to_string(),
-            "never-lettered".to_string()
+            test_volume_id("sftp-gone"),
+            test_volume_id("smb-gone"),
+            test_volume_id("never-lettered")
         ]
     ));
     assert_eq!(letter_of_volume(&store, "sftp-gone"), None);
@@ -138,11 +147,11 @@ fn a_forgotten_place_frees_its_letter_and_leaves_the_rest() {
     assert_eq!(letter_of_volume(&store, "smb-kept"), Some("K"));
     assert_eq!(store.favorites[0].shortcut.as_deref(), Some("A"));
     assert!(
-        !forget_volume_letters(&mut store, &["sftp-gone".to_string()]),
+        !forget_volume_letters(&mut store, &[test_volume_id("sftp-gone")]),
         "nothing left to free"
     );
     // The freed letter is free again: a new row takes it without moving anyone's.
-    set_volume_letter(&mut store, "sftp-new", Some("N"));
+    set_volume_letter(&mut store, &test_volume_id("sftp-new"), Some("N"));
     assert_eq!(letter_of_volume(&store, "sftp-new"), Some("N"));
 }
 
@@ -175,8 +184,8 @@ fn defaults_never_take_a_users_letter_or_reletter_a_row() {
         favorite("desk", "/Users/test_user_1/Desktop", None),
         favorite("docs", "/Users/test_user_1/Documents", None),
     ]);
-    set_volume_letter(&mut store, "root", Some("M"));
-    set_volume_letter(&mut store, "smb-testshare", Some("S"));
+    set_volume_letter(&mut store, &test_volume_id("root"), Some("M"));
+    set_volume_letter(&mut store, &test_volume_id("smb-testshare"), Some("S"));
 
     assert!(apply_default_letters(&mut store, &mac_defaults()));
 
@@ -203,7 +212,7 @@ fn defaults_are_offered_once() {
     let mut store = store_of(vec![favorite("desk", "/Users/test_user_1/Desktop", None)]);
     assert!(apply_default_letters(&mut store, &mac_defaults()));
     set_favorite_letter(&mut store, "desk", None);
-    set_volume_letter(&mut store, "root", None);
+    set_volume_letter(&mut store, &test_volume_id("root"), None);
     assert!(!apply_default_letters(&mut store, &mac_defaults()));
     assert_eq!(store.favorites[0].shortcut, None);
     assert_eq!(letter_of_volume(&store, "root"), None);

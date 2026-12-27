@@ -109,5 +109,5 @@ async fn sftp_integration_the_reconnect_switch_moves_the_saved_entry_and_the_liv
         "❗ and so is the live volume"
     );
 
-    sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
 }

@@ -7,6 +7,7 @@ mod changed;
 mod saved_servers;
 
 pub use changed::SuggestionsChanged;
+use cmdr_fs::volume::VolumeId;
 #[cfg(test)]
 pub(crate) use saved_servers::from_listing;
 pub(crate) use saved_servers::saved_servers_now;
@@ -39,7 +40,7 @@ pub(crate) fn drive_index() -> DriveIndex<'static> {
 
 /// [`runs_as`](cmdr_suggested_ops::facts::runs_as) for a stored group, against the volume registered under its source id.
 /// No I/O: a registry lookup and a predicate, so every read can ask it per group.
-pub fn source_runs_as(verb: ProposalVerb, source_volume_id: &str) -> Option<RunsAs> {
+pub fn source_runs_as(verb: ProposalVerb, source_volume_id: &VolumeId) -> Option<RunsAs> {
     let source = crate::volume_registry::get_volume_manager().get(source_volume_id);
     cmdr_suggested_ops::facts::runs_as(verb, source.as_deref())
 }

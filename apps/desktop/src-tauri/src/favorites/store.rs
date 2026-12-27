@@ -32,6 +32,7 @@ use crate::config;
 use crate::ignore_poison::IgnorePoison;
 use crate::state_recovery;
 use crate::state_recovery::unsaved::SavedList;
+use cmdr_fs::volume::VolumeId;
 
 use super::letters;
 use super::model::{CURRENT_SCHEMA_VERSION, FavoritesStore};
@@ -226,7 +227,7 @@ fn follow_server_move_in_store(
     store: &mut FavoritesStore,
     old_prefix: &str,
     new_prefix: &str,
-    moved: &[(String, FavoriteVolume)],
+    moved: &[(VolumeId, FavoriteVolume)],
 ) -> bool {
     let mut changed = false;
     for (old_id, place) in moved {
@@ -255,10 +256,10 @@ fn follow_server_move_in_store(
 ///
 /// ❗ By volume id, ❌ never by path prefix: a share's paths are OS paths under its mount point, and
 /// another server's same-named share may have taken the old mount point meanwhile.
-fn follow_share_move_in_store(store: &mut FavoritesStore, old_id: &str, moved: &FavoriteVolume) -> bool {
+fn follow_share_move_in_store(store: &mut FavoritesStore, old_id: &VolumeId, moved: &FavoriteVolume) -> bool {
     let mut changed = letters::follow_volume_id(store, old_id, &moved.id);
     for favorite in &mut store.favorites {
-        let Some(volume) = favorite.volume.as_mut().filter(|volume| volume.id == old_id) else {
+        let Some(volume) = favorite.volume.as_mut().filter(|volume| volume.id == *old_id) else {
             continue;
         };
         if let Some(path) = rebase(&favorite.path, &volume.root, &moved.root) {
@@ -563,7 +564,7 @@ pub fn rename(id: &str, name: &str) {
 
 /// Sets or clears the picker letter of a row that isn't a favorite, by volume id. Reusing a letter
 /// transfers it from its previous owner, favorite or not (`letters.rs`).
-pub fn set_volume_shortcut(volume_id: &str, shortcut: Option<&str>) {
+pub fn set_volume_shortcut(volume_id: &VolumeId, shortcut: Option<&str>) {
     mutate_and_persist(StoreChange::VolumeLetter, |store| {
         letters::set_volume_letter(store, volume_id, shortcut)
     });
@@ -571,7 +572,7 @@ pub fn set_volume_shortcut(volume_id: &str, shortcut: Option<&str>) {
 
 /// Frees the picker letters of rows gone for good, by volume id: a forgotten saved server's places.
 /// ❌ Never for a place that's only disconnected; it keeps its letter (`letters.rs`).
-pub fn forget_volume_letters(volume_ids: &[String]) {
+pub fn forget_volume_letters(volume_ids: &[VolumeId]) {
     mutate_and_persist(StoreChange::VolumeLetter, |store| {
         letters::forget_volume_letters(store, volume_ids)
     });
@@ -579,7 +580,7 @@ pub fn forget_volume_letters(volume_ids: &[String]) {
 
 /// Every picker row's letter, keyed by row id: `fav-<id>` for a favorite, the volume id for the
 /// rest. What the listing publishes beside its rows.
-pub fn row_shortcuts() -> BTreeMap<String, String> {
+pub fn row_shortcuts() -> BTreeMap<VolumeId, String> {
     load_or_seed();
     cache()
         .lock_ignore_poison()
@@ -591,7 +592,7 @@ pub fn row_shortcuts() -> BTreeMap<String, String> {
 /// Every picker row's letter (`row_shortcuts`), read off the async runtime: the first read of a
 /// session may load `favorites.json`. A read that doesn't finish publishes no letters this once;
 /// the next listing carries them.
-pub(crate) async fn published_row_shortcuts() -> BTreeMap<String, String> {
+pub(crate) async fn published_row_shortcuts() -> BTreeMap<VolumeId, String> {
     tauri::async_runtime::spawn_blocking(row_shortcuts)
         .await
         .unwrap_or_else(|e| {
@@ -631,7 +632,7 @@ pub fn claim_volumes(claims: &[(String, FavoriteVolume)]) {
 /// old volume id, and the place's new volume) re-keys, and every path spelled under `old_prefix`
 /// is respelled under `new_prefix`. Reports nothing to analytics; the caller emits
 /// `volumes-changed` with the rest of the move.
-pub fn follow_server_move(old_prefix: &str, new_prefix: &str, moved: &[(String, FavoriteVolume)]) {
+pub fn follow_server_move(old_prefix: &str, new_prefix: &str, moved: &[(VolumeId, FavoriteVolume)]) {
     mutate_and_persist(StoreChange::FollowedServerMove, |store| {
         follow_server_move_in_store(store, old_prefix, new_prefix, moved)
     });
@@ -639,7 +640,7 @@ pub fn follow_server_move(old_prefix: &str, new_prefix: &str, moved: &[(String, 
 
 /// Persists [`follow_share_move_in_store`]: an SMB share whose server moved, at its first mount
 /// there. Reports nothing to analytics, like [`follow_server_move`].
-pub fn follow_share_move(old_id: &str, moved: &FavoriteVolume) {
+pub fn follow_share_move(old_id: &VolumeId, moved: &FavoriteVolume) {
     mutate_and_persist(StoreChange::FollowedServerMove, |store| {
         follow_share_move_in_store(store, old_id, moved)
     });

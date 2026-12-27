@@ -71,7 +71,7 @@ pub(crate) trait DeviceVolumeProvider: Send + Sync + 'static {
     /// Whether `volume_id` names a device this provider has live. ❌ Never an
     /// id-shape guess: an id that LOOKS like one of ours but names a device that
     /// left would otherwise route an eject at nothing.
-    fn owns_volume_id<'a>(&'a self, volume_id: &'a str) -> ProviderFuture<'a, bool>;
+    fn owns_volume_id<'a>(&'a self, volume_id: &'a VolumeId) -> ProviderFuture<'a, bool>;
 
     /// `(total, available)` bytes for the storage `path` falls under, or `None`
     /// when the path isn't one of this provider's.
@@ -80,7 +80,7 @@ pub(crate) trait DeviceVolumeProvider: Send + Sync + 'static {
     /// Retires the volume `volume_id` names. The `Err` string is the backend's
     /// own diagnostic; it reaches the log and the details line, ❌ never the
     /// message.
-    fn eject<'a>(&'a self, volume_id: &'a str) -> ProviderFuture<'a, Result<(), String>>;
+    fn eject<'a>(&'a self, volume_id: &'a VolumeId) -> ProviderFuture<'a, Result<(), String>>;
 }
 
 /// The registered providers, in registration order.
@@ -188,7 +188,7 @@ pub(crate) fn notify_devices_changed(provider_id: &str) {
 }
 
 /// The provider that has `volume_id` live, if any.
-pub(crate) async fn provider_for_volume_id(volume_id: &str) -> Option<Arc<dyn DeviceVolumeProvider>> {
+pub(crate) async fn provider_for_volume_id(volume_id: &VolumeId) -> Option<Arc<dyn DeviceVolumeProvider>> {
     for provider in device_providers() {
         if provider.owns_volume_id(volume_id).await {
             return Some(provider);

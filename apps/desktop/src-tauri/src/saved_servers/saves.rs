@@ -55,7 +55,7 @@ async fn save_entry(entry: Entry) -> SavedServerOutcome {
 /// ❗ A place nobody saved any more (a Forget in another pane) answers
 /// `Unreachable`, the save nobody could confirm, ❌ never a quiet re-save. One
 /// naming another protocol or account answers `AccountChanged`.
-pub(crate) async fn save_edit(id: &str, server: ServerTarget) -> SavedServerOutcome {
+pub(crate) async fn save_edit(id: &VolumeId, server: ServerTarget) -> SavedServerOutcome {
     let Some(saved) = saved_by_id(id) else {
         return SavedServerOutcome::Unreachable;
     };
@@ -68,14 +68,14 @@ pub(crate) async fn save_edit(id: &str, server: ServerTarget) -> SavedServerOutc
         // A place's endpoint is its ACCOUNT's, which only the account's own edit
         // moves (`update_saved_s3_account`), so a place's edit keeps its id.
         (SavedEntry::S3(_), entry @ Entry::S3 { .. })
-            if entry.s3_place_id().as_ref().map(VolumeId::as_str) == Some(id) =>
+            if entry.s3_place_id().as_ref().map(VolumeId::as_str) == Some(id.as_str()) =>
         {
             save_entry(entry).await
         }
         // ❗ The host, port, and export are the place itself; the uid, groups, name,
         // start folder, and switch are what an edit moves. A changed address is
         // another place, so it's refused rather than saved beside this one.
-        (SavedEntry::Nfs(_), entry @ Entry::Nfs { .. }) if entry.nfs_place_id().as_deref() == Some(id) => {
+        (SavedEntry::Nfs(_), entry @ Entry::Nfs { .. }) if entry.nfs_place_id().as_ref() == Some(id) => {
             save_entry(entry).await
         }
         _ => SavedServerOutcome::AccountChanged,
@@ -89,7 +89,7 @@ pub(crate) async fn save_edit(id: &str, server: ServerTarget) -> SavedServerOutc
 /// ❗ An SMB share answers `AccountChanged`: its edit is the HOST's
 /// (`smb_hosts::edit_host`). A place nobody saved any more answers
 /// `Unreachable`, as [`save_edit`] does.
-pub(crate) async fn save_place_edit(id: &str, edit: PlaceEdit) -> SavedServerOutcome {
+pub(crate) async fn save_place_edit(id: &VolumeId, edit: PlaceEdit) -> SavedServerOutcome {
     let Some(saved) = saved_by_id(id) else {
         return SavedServerOutcome::Unreachable;
     };
@@ -170,9 +170,9 @@ impl Entry {
         }
     }
 
-    fn nfs_place_id(&self) -> Option<String> {
+    fn nfs_place_id(&self) -> Option<VolumeId> {
         match self {
-            Self::Nfs { place, .. } => Some(place.volume_id().into_unswept()),
+            Self::Nfs { place, .. } => Some(place.volume_id()),
             _ => None,
         }
     }

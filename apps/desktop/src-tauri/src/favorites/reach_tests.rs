@@ -61,7 +61,7 @@ fn registered(row: LocationInfo) -> LocationInfo {
 
 fn stored(id: &str, root: &str) -> FavoriteVolume {
     FavoriteVolume {
-        id: id.to_string(),
+        id: test_volume_id(id),
         root: root.to_string(),
         name: format!("{id} stored name"),
     }
@@ -417,7 +417,7 @@ fn a_legacy_favorite_under_a_saved_share_is_claimed_by_the_share() {
         vec![(
             "f1".to_string(),
             FavoriteVolume {
-                id: "smb-n".to_string(),
+                id: test_volume_id("smb-n"),
                 root: "/Volumes/testshare".to_string(),
                 name: "smb-n name".to_string(),
             }
@@ -453,7 +453,7 @@ fn a_legacy_favorite_seen_on_the_boot_disk_is_claimed_by_it() {
     );
     assert_eq!(target(&row).reach, FavoriteReach::Ready);
     assert_eq!(claims.len(), 1);
-    assert_eq!(claims[0].1.id, "root");
+    assert_eq!(claims[0].1.id, test_volume_id("root"));
 }
 
 /// The most specific root wins, and a favorite never claims another favorite.
@@ -476,7 +476,7 @@ fn a_claim_takes_the_deepest_volume_and_never_a_favorite() {
         &ALL_ON,
     );
     assert_eq!(claims.len(), 1);
-    assert_eq!(claims[0].1.id, "vol-t7");
+    assert_eq!(claims[0].1.id, test_volume_id("vol-t7"));
 }
 
 #[test]
@@ -496,5 +496,5 @@ fn a_legacy_favorite_taken_on_trust_is_claimed_by_the_boot_volume() {
     );
     assert_eq!(target(&row).reach, FavoriteReach::Ready);
     assert_eq!(claims.len(), 1);
-    assert_eq!(claims[0].1.id, "root");
+    assert_eq!(claims[0].1.id, test_volume_id("root"));
 }

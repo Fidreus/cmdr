@@ -28,6 +28,7 @@
 //! `volume-roots` thread writes the file, debounced (the listener runs inside the
 //! registration, so it must never wait on an fsync).
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -75,14 +76,15 @@ struct SavedVolume {
 /// On-disk shape.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct SavedRoots {
-    volumes: BTreeMap<String, SavedVolume>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::map")]
+    volumes: BTreeMap<VolumeId, SavedVolume>,
 }
 
 impl SavedRoots {
     /// Note `root` as `id`'s newest, seen at `now`, keeping [`ROOTS_KEPT`]. `true` when that
     /// changed what the file should say.
-    fn note(&mut self, id: &str, root: &str, now: u64) -> bool {
-        let saved = self.volumes.entry(id.to_string()).or_default();
+    fn note(&mut self, id: &VolumeId, root: &str, now: u64) -> bool {
+        let saved = self.volumes.entry(id.clone()).or_default();
         let fresh = saved.last_seen.saturating_add(SEEN_GRANULARITY_SECS) > now;
         if saved.roots.last().map(String::as_str) == Some(root) && fresh {
             return false;
@@ -96,8 +98,8 @@ impl SavedRoots {
     }
 
     /// Mark `id` shared for good. `true` when it wasn't yet.
-    fn mark_shared(&mut self, id: &str, now: u64) -> bool {
-        let saved = self.volumes.entry(id.to_string()).or_default();
+    fn mark_shared(&mut self, id: &VolumeId, now: u64) -> bool {
+        let saved = self.volumes.entry(id.clone()).or_default();
         if saved.shared {
             return false;
         }
@@ -106,7 +108,7 @@ impl SavedRoots {
         true
     }
 
-    fn is_shared(&self, id: &str) -> bool {
+    fn is_shared(&self, id: &VolumeId) -> bool {
         self.volumes.get(id).is_some_and(|saved| saved.shared)
     }
 
@@ -119,7 +121,7 @@ impl SavedRoots {
         if excess == 0 {
             return;
         }
-        let mut by_keep_order: Vec<(bool, u64, String)> = self
+        let mut by_keep_order: Vec<(bool, u64, VolumeId)> = self
             .volumes
             .iter()
             .map(|(id, saved)| (saved.shared, saved.last_seen, id.clone()))
@@ -155,7 +157,7 @@ fn with_saved<T>(f: impl FnOnce(&mut SavedRoots) -> T) -> T {
 /// Every `(id, root)` earlier sessions saved, oldest root first per id. An absent or
 /// unreadable file reads as none. The first call reads the file; call it at startup,
 /// before any registration, so the arrival listener never does.
-pub(crate) fn saved_roots() -> Vec<(String, String)> {
+pub(crate) fn saved_roots() -> Vec<(VolumeId, String)> {
     with_saved(|roots| {
         roots
             .volumes
@@ -174,7 +176,7 @@ fn read(path: &Path) -> SavedRoots {
 
 /// Note `root` as `id`'s newest root, in memory, and ask the flush thread to write. Cheap
 /// and never waits on the disk: it runs inside a volume registration.
-pub(crate) fn note(id: &str, root: &str) {
+pub(crate) fn note(id: &VolumeId, root: &str) {
     if root.is_empty() {
         return;
     }
@@ -184,7 +186,7 @@ pub(crate) fn note(id: &str, root: &str) {
 }
 
 /// Note that `id` was seen at two roots at once, for good. Same cost rule as [`note`].
-pub(crate) fn note_shared(id: &str) {
+pub(crate) fn note_shared(id: &VolumeId) {
     if with_saved(|roots| roots.mark_shared(id, now_secs())) {
         request_flush();
     }
@@ -249,7 +251,7 @@ fn write_now() {
 /// Where volume `volume_id`'s paths move now: `Some` when it's registered, provably one tree
 /// (never seen at two roots at once, this run or any saved one), and held another root
 /// before; `None` keeps every recorded path as it is.
-pub(crate) fn root_move(volumes: &VolumeManager, volume_id: &str) -> Option<RootMove> {
+pub(crate) fn root_move(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<RootMove> {
     let live = volumes.get(volume_id)?.root().wire().into_owned();
     let earlier = super::facts::earlier_roots_of(volume_id, &live);
     if let Some(mapped) = mapped_share_move(volumes, volume_id, &live, &earlier) {
@@ -262,7 +264,7 @@ pub(crate) fn root_move(volumes: &VolumeManager, volume_id: &str) -> Option<Root
 /// [`root_move`]'s answer for a share Windows serves at a drive letter or its UNC root, `None`
 /// for any other volume: what an operation starting now takes its paths by, where the
 /// saved-roots rebase of a disk is for tabs and undos alone.
-pub(crate) fn share_root_move(volumes: &VolumeManager, volume_id: &str) -> Option<RootMove> {
+pub(crate) fn share_root_move(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<RootMove> {
     let live = volumes.get(volume_id)?.root().wire().into_owned();
     mapped_share_move(
         volumes,
@@ -276,7 +278,7 @@ pub(crate) fn share_root_move(volumes: &VolumeManager, volume_id: &str) -> Optio
 /// the volume by id and hands it a path as a pane spells it.
 pub(crate) fn at_serving_root(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: cmdr_fs::app_path::AppPathBuf,
 ) -> cmdr_fs::app_path::AppPathBuf {
     share_root_move(volumes, volume_id)
@@ -288,11 +290,16 @@ pub(crate) fn at_serving_root(
 /// The share's id names its server and share, so every letter or UNC root it has now or had
 /// before is that one tree, ❌ never a clone's, and holding two at once says nothing (#1905). A
 /// path recorded at a letter that maps another share today still means this one.
-fn mapped_share_move(volumes: &VolumeManager, volume_id: &str, live: &str, earlier: &[String]) -> Option<RootMove> {
+fn mapped_share_move(
+    volumes: &VolumeManager,
+    volume_id: &VolumeId,
+    live: &str,
+    earlier: &[String],
+) -> Option<RootMove> {
     use cmdr_fs::volume::VolumeScheme;
     use cmdr_fs::volume::windows_volume_ids::is_mapped_share_root;
 
-    if VolumeScheme::of(volume_id) != VolumeScheme::Smb || !is_mapped_share_root(live) {
+    if VolumeScheme::of(volume_id.as_str()) != VolumeScheme::Smb || !is_mapped_share_root(live) {
         return None;
     }
     let known = volumes.known_roots(volume_id);
@@ -318,7 +325,7 @@ fn eligible_move(live: String, earlier: Vec<String>, shared: bool) -> Option<Roo
 
 /// `path`, recorded on volume `volume_id`, as it reads under that volume's live root now:
 /// `Some(rebased)` when [`root_move`] has a move that holds it, `None` to keep it.
-pub(crate) fn live_path(volumes: &VolumeManager, volume_id: &str, path: &str) -> Option<String> {
+pub(crate) fn live_path(volumes: &VolumeManager, volume_id: &VolumeId, path: &str) -> Option<String> {
     root_move(volumes, volume_id)?.rebase(path)
 }
 
@@ -345,7 +352,7 @@ pub enum RestoredTabPath {
 /// Where a restored tab recorded on `volume_id` at `path` opens. An id already registered
 /// answers at once; any other waits (bounded) for the startup sweep, since the volume may
 /// be about to register at another root. Blocks: call it off the IPC thread.
-pub(crate) fn restored_tab_path(volumes: &VolumeManager, volume_id: &str, path: &str) -> RestoredTabPath {
+pub(crate) fn restored_tab_path(volumes: &VolumeManager, volume_id: &VolumeId, path: &str) -> RestoredTabPath {
     restored_tab_path_after(volumes, volume_id, path, || {
         cmdr_drives::discovery::wait_until_done(DISCOVERY_WAIT)
     })
@@ -355,7 +362,7 @@ pub(crate) fn restored_tab_path(volumes: &VolumeManager, volume_id: &str, path: 
 /// finished (`true`) or gave up (`false`).
 fn restored_tab_path_after(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &str,
     sweep_done: impl FnOnce() -> bool,
 ) -> RestoredTabPath {
@@ -373,6 +380,7 @@ fn restored_tab_path_after(
 mod tests {
     use super::*;
     use crate::volume_registry::test_support::own_registry;
+    use cmdr_fs::testing::test_volume_id;
 
     const DAY: u64 = 24 * 60 * 60;
 
@@ -399,8 +407,8 @@ mod tests {
         volumes.register(&id, RetiringVolume::at("Z:/").0);
         volumes.register_if_absent(&id, RetiringVolume::at(unc).0);
         let earlier = ["Y:/".to_string(), "/Volumes/public".to_string()];
-        let moves = mapped_share_move(&volumes, id.as_str(), "Z:/", &earlier).expect("held other roots");
-        assert!(share_root_move(&volumes, id.as_str()).is_some(), "asked by id alone");
+        let moves = mapped_share_move(&volumes, &id, "Z:/", &earlier).expect("held other roots");
+        assert!(share_root_move(&volumes, &id).is_some(), "asked by id alone");
         volumes.unregister(&id);
 
         assert_eq!(moves.rebase(&format!("{unc}a/b.txt")).as_deref(), Some("Z:/a/b.txt"));
@@ -410,7 +418,7 @@ mod tests {
             assert_eq!(moves.rebase(elsewhere), None, "{elsewhere}");
         }
         // After the letter went, its paths are the share's, whatever the letter maps now.
-        let moves = mapped_share_move(&volumes, id.as_str(), unc, &["Z:/".into()]).expect("had a letter");
+        let moves = mapped_share_move(&volumes, &id, unc, &["Z:/".into()]).expect("had a letter");
         assert_eq!(moves.rebase("Z:/a"), Some(format!("{unc}a")));
     }
 
@@ -425,7 +433,7 @@ mod tests {
             ("vol-clone", "E:/", "F:/"),
         ] {
             assert_eq!(
-                mapped_share_move(&own_registry(), id, live, &[before.to_string()]),
+                mapped_share_move(&own_registry(), &test_volume_id(id), live, &[before.to_string()]),
                 None,
                 "{id} at {live}"
             );
@@ -435,7 +443,7 @@ mod tests {
     #[test]
     fn a_tab_on_a_volume_the_sweep_hasnt_registered_waits_or_keeps_its_id() {
         let volumes = own_registry();
-        let id = "vol-last-roots-restore-probe";
+        let id = &test_volume_id("vol-last-roots-restore-probe");
         // The sweep gave up before the volume came: nothing can tell where it is.
         assert_eq!(
             restored_tab_path_after(&volumes, id, "E:/photos", || false),
@@ -445,7 +453,7 @@ mod tests {
         // The volume registers while the tab waits: the answer is about the full registry.
         let answer = restored_tab_path_after(&volumes, id, "/Volumes/Probe/photos", || {
             volumes.register(
-                &cmdr_fs::testing::test_volume_id(id),
+                id,
                 std::sync::Arc::new(cmdr_fs::volume::InMemoryVolume::new("probe").with_root("/Volumes/Probe")),
             );
             true
@@ -456,23 +464,23 @@ mod tests {
     #[test]
     fn a_volume_keeps_its_last_few_roots_newest_last() {
         let mut saved = SavedRoots::default();
-        assert!(saved.note("vol-x", "E:/", 10));
+        assert!(saved.note(&test_volume_id("vol-x"), "E:/", 10));
         assert!(
-            !saved.note("vol-x", "E:/", 20),
+            !saved.note(&test_volume_id("vol-x"), "E:/", 20),
             "an unchanged root seen again soon writes nothing"
         );
         assert!(
-            saved.note("vol-x", "E:/", 10 + 2 * DAY),
+            saved.note(&test_volume_id("vol-x"), "E:/", 10 + 2 * DAY),
             "a day later, the new last-seen is worth a write"
         );
-        assert!(saved.note("vol-x", "F:/", 10 + 2 * DAY));
+        assert!(saved.note(&test_volume_id("vol-x"), "F:/", 10 + 2 * DAY));
         assert!(
-            saved.note("vol-x", "E:/", 10 + 2 * DAY),
+            saved.note(&test_volume_id("vol-x"), "E:/", 10 + 2 * DAY),
             "back on E: moves E: to newest"
         );
         assert_eq!(saved.volumes["vol-x"].roots, ["F:/", "E:/"]);
         for root in ["G:/", "H:/", "I:/"] {
-            saved.note("vol-x", root, 10 + 2 * DAY);
+            saved.note(&test_volume_id("vol-x"), root, 10 + 2 * DAY);
         }
         assert_eq!(saved.volumes["vol-x"].roots, ["E:/", "G:/", "H:/", "I:/"]);
     }
@@ -480,13 +488,13 @@ mod tests {
     #[test]
     fn shared_is_sticky_and_survives_the_file() {
         let mut saved = SavedRoots::default();
-        saved.note("vol-clone", "/media/u/A", 10);
-        assert!(saved.mark_shared("vol-clone", 10));
-        assert!(!saved.mark_shared("vol-clone", 11));
-        saved.note("vol-clone", "/media/u/B", 12);
+        saved.note(&test_volume_id("vol-clone"), "/media/u/A", 10);
+        assert!(saved.mark_shared(&test_volume_id("vol-clone"), 10));
+        assert!(!saved.mark_shared(&test_volume_id("vol-clone"), 11));
+        saved.note(&test_volume_id("vol-clone"), "/media/u/B", 12);
         let json = serde_json::to_string(&saved).expect("serializes");
         let back: SavedRoots = serde_json::from_str(&json).expect("parses");
-        assert!(back.is_shared("vol-clone"));
+        assert!(back.is_shared(&test_volume_id("vol-clone")));
         assert_eq!(back, saved);
         assert_eq!(read(Path::new("/definitely/not/here.json")), SavedRoots::default());
     }
@@ -495,15 +503,22 @@ mod tests {
     fn pruning_forgets_old_volumes_and_caps_the_rest_shared_last() {
         let now = 1000 * DAY;
         let mut saved = SavedRoots::default();
-        saved.note("vol-ancient", "/Volumes/Old", now - 400 * DAY);
-        saved.mark_shared("vol-shared-old", now - 300 * DAY);
+        saved.note(&test_volume_id("vol-ancient"), "/Volumes/Old", now - 400 * DAY);
+        saved.mark_shared(&test_volume_id("vol-shared-old"), now - 300 * DAY);
         for n in 0..MAX_VOLUMES {
-            saved.note(&format!("vol-{n:04}"), "/Volumes/X", now - DAY + n as u64);
+            saved.note(
+                &test_volume_id(&format!("vol-{n:04}")),
+                "/Volumes/X",
+                now - DAY + n as u64,
+            );
         }
         saved.prune(now);
         assert!(!saved.volumes.contains_key("vol-ancient"), "a year unseen is forgotten");
         assert_eq!(saved.volumes.len(), MAX_VOLUMES);
-        assert!(saved.is_shared("vol-shared-old"), "a shared id outlives the cap");
+        assert!(
+            saved.is_shared(&test_volume_id("vol-shared-old")),
+            "a shared id outlives the cap"
+        );
         assert!(
             !saved.volumes.contains_key("vol-0000"),
             "the least recently seen goes first"

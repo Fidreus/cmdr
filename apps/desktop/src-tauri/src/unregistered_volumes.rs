@@ -17,6 +17,8 @@
 //! `NotFound`, which the frontend reads as "this folder was deleted" and walks the
 //! pane off the device. Each caller maps the answer into its own vocabulary.
 
+use cmdr_fs::volume::VolumeId;
+
 /// Why no volume is registered under an id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Unregistered {
@@ -28,7 +30,7 @@ pub(crate) enum Unregistered {
 
 /// Classifies an id the volume registry had nothing for. Ask it only after a
 /// lookup came back empty: it doesn't consult the registry itself.
-pub(crate) async fn why_unregistered(volume_id: &str) -> Unregistered {
+pub(crate) async fn why_unregistered(volume_id: &VolumeId) -> Unregistered {
     let listed = crate::device_volumes::provider_for_volume_id(volume_id).await.is_some()
         || cmdr_network::server_places::place_root(crate::network_host::network().live.registry, volume_id).is_some()
         || cmdr_network::known_shares::share_by_volume_id(volume_id).is_some();
@@ -42,6 +44,7 @@ pub(crate) async fn why_unregistered(volume_id: &str) -> Unregistered {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_network::known_shares::{self, AuthOptions, ConnectionMode, KnownNetworkShare};
 
     /// ❗ **A saved SMB share nobody has mounted is not connected, ❌ not gone.** As
@@ -61,13 +64,16 @@ mod tests {
             username: None,
             address: Some("198.51.100.61".to_string()),
             port: Some(11482),
-            volume_id: Some(volume_id.to_string()),
+            volume_id: Some(test_volume_id(volume_id)),
             mount_path: Some("/Volumes/public-unregistered-test".to_string()),
             pinned: true,
             server_guid: None,
             server_guid_proof: cmdr_network::server_guid::GuidProof::Unauthenticated,
         });
 
-        assert_eq!(why_unregistered(volume_id).await, Unregistered::NotConnected);
+        assert_eq!(
+            why_unregistered(&test_volume_id(volume_id)).await,
+            Unregistered::NotConnected
+        );
     }
 }

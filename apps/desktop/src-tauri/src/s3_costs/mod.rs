@@ -9,6 +9,7 @@
 mod plan;
 mod price_source;
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 use cmdr_s3::S3Volume;
@@ -28,9 +29,13 @@ pub struct CostEstimateRequest {
     pub operation: CostedOperation,
     /// The settled preview whose files the operation will touch.
     pub preview_id: String,
-    pub source_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub source_volume_id: VolumeId,
     /// `None` for a delete.
-    pub destination_volume_id: Option<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::option")]
+    #[specta(type = Option<String>)]
+    pub destination_volume_id: Option<VolumeId>,
     /// What the dialog's conflict check found at the destination, and the
     /// policy answering it, so overwrites are priced. `None` for a delete, or
     /// before the check answers. Only the clashes the check's one listing saw:
@@ -56,7 +61,7 @@ pub struct CostEstimate {
 pub fn estimate(request: &CostEstimateRequest, data_dir: Option<&Path>) -> Vec<CostEstimate> {
     let manager = get_volume_manager();
     let source = manager.get(&request.source_volume_id);
-    let destination = request.destination_volume_id.as_deref().and_then(|id| manager.get(id));
+    let destination = request.destination_volume_id.as_ref().and_then(|id| manager.get(id));
     let source_s3 = source.as_deref().and_then(|v| v.as_any().downcast_ref::<S3Volume>());
     let destination_s3 = destination
         .as_deref()
@@ -109,7 +114,7 @@ pub(crate) fn planned_workloads(
 /// What renaming an entry on `volume_id` costs when the rename runs as a move
 /// (`RenameWork::CopyThenDelete`), from the files the rename editor's bounded
 /// tally already listed. Empty off S3.
-pub fn estimate_rename(volume_id: &str, facts: &ScanCostFacts, data_dir: Option<&Path>) -> Vec<CostEstimate> {
+pub fn estimate_rename(volume_id: &VolumeId, facts: &ScanCostFacts, data_dir: Option<&Path>) -> Vec<CostEstimate> {
     let Some(volume) = get_volume_manager().get(volume_id) else {
         return Vec::new();
     };

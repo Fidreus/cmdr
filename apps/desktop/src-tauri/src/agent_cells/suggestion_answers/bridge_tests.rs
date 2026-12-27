@@ -1,7 +1,7 @@
 //! An approval through the app's own engine, volume registry, and saved shares, from the claim to the files on disk.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -212,7 +212,7 @@ async fn an_approval_is_counted_once_when_it_starts_and_not_when_the_engine_refu
 }
 
 /// A trash group on `volume_id`, the shape the source-volume check sees before any claim.
-fn trash_group_on(dir: &TestDir, volume_id: &str) -> (Connection, Connection, i64) {
+fn trash_group_on(dir: &TestDir, volume_id: &VolumeId) -> (Connection, Connection, i64) {
     let db_path = dir.join("main.db");
     let conn = open_write_connection(&db_path).expect("open");
     let set_id = create_sweep(&conn, &NewSweep::default(), 100).expect("sweep");
@@ -227,7 +227,7 @@ fn trash_group_on(dir: &TestDir, volume_id: &str) -> (Connection, Connection, i6
                     snapshot: None,
                 }],
             },
-            source_volume_id: test_volume_id(volume_id),
+            source_volume_id: volume_id.clone(),
             display_name: "one disk image".to_string(),
             rationale: None,
             selector: None,
@@ -274,9 +274,9 @@ async fn a_trash_group_approved_as_a_permanent_delete_on_a_drive_with_no_trash_d
         .create_file(app_path!("/public/old.iso"), b"an old image")
         .await
         .expect("seed file");
-    let _registration = TestVolumeRegistration::install(volume_id, volume.clone() as Arc<dyn Volume>);
+    let _registration = TestVolumeRegistration::install(&test_volume_id(volume_id), volume.clone() as Arc<dyn Volume>);
     let dir = TestDir::new("bridge_no_trash_delete");
-    let (conn, reporting, group_id) = trash_group_on(&dir, volume_id);
+    let (conn, reporting, group_id) = trash_group_on(&dir, &test_volume_id(volume_id));
 
     let outcome = approve_as(&conn, reporting, group_id, Some(RunsAs::PermanentDelete)).await;
 
@@ -357,14 +357,14 @@ async fn approving_a_group_on_a_share_nobody_connected_is_refused_as_not_connect
         username: None,
         address: Some("198.51.100.62".to_string()),
         port: Some(11483),
-        volume_id: Some(volume_id.to_string()),
+        volume_id: Some(test_volume_id(volume_id)),
         mount_path: Some("/Volumes/public-bridge-test".to_string()),
         pinned: true,
         server_guid: None,
         server_guid_proof: cmdr_network::server_guid::GuidProof::Unauthenticated,
     });
     let dir = TestDir::new("bridge_not_connected");
-    let (conn, reporting, group_id) = trash_group_on(&dir, volume_id);
+    let (conn, reporting, group_id) = trash_group_on(&dir, &test_volume_id(volume_id));
 
     let outcome = approve(&conn, reporting, group_id).await;
 
@@ -384,7 +384,7 @@ async fn approving_a_group_on_a_share_nobody_connected_is_refused_as_not_connect
 #[tokio::test]
 async fn approving_a_group_on_a_volume_that_left_is_refused_as_no_longer_connected() {
     let dir = TestDir::new("bridge_volume_left");
-    let (conn, reporting, group_id) = trash_group_on(&dir, "mtp-nothing-lists-this-bridge-test");
+    let (conn, reporting, group_id) = trash_group_on(&dir, &test_volume_id("mtp-nothing-lists-this-bridge-test"));
 
     let outcome = approve(&conn, reporting, group_id).await;
 

@@ -25,7 +25,7 @@ use crate::host_wiring::listing::events::{
 use crate::test_support::{TestDir, wait_until_async};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::unique_test_id;
+use cmdr_fs::testing::{test_volume_id, unique_test_id};
 #[cfg(unix)]
 use cmdr_fs::volume::friendly_error::Provider;
 use cmdr_fs::volume::friendly_error::{ListingError, ListingErrorReason};
@@ -228,10 +228,10 @@ impl App {
 
     /// Runs one streaming listing of `path` on `volume_id` through the spawned
     /// task's two steps, given the read's state.
-    async fn run(&self, volume_id: &str, path: &AppPath, state: Arc<StreamingListingState>) -> Ended {
+    async fn run(&self, volume_id: &VolumeId, path: &AppPath, state: Arc<StreamingListingState>) -> Ended {
         let listing = TestListingGuard::adopt(&self.engine, unique_listing_id("reaction"));
         self.engine
-            .read_as_task(&state, &request(listing.id(), volume_id, &path.wire()))
+            .read_as_task(&state, &request(listing.id(), volume_id.as_str(), &path.wire()))
             .await;
         let errors: Vec<Option<ListingError>> = self
             .wire
@@ -257,7 +257,7 @@ async fn run_listing(volume: &Registered, path: &AppPath, setup: impl FnOnce(&St
     let app = App::serving(volume);
     let state = app.state();
     setup(&state);
-    app.run(&volume.0, path, state).await
+    app.run(&test_volume_id(&volume.0), path, state).await
 }
 
 /// A read with nothing done to its state first.
@@ -353,7 +353,7 @@ fn share_with_a_folder(tag: &str) -> Registered {
 async fn a_listing_of_a_shares_top_folder_carries_where_dot_dot_leads() {
     let volume = share_with_a_folder("reaction-share-top");
     let app = App::serving_share(&volume, testnas_media());
-    let ended = app.run(&volume.0, app_path!("/"), app.state()).await;
+    let ended = app.run(&test_volume_id(&volume.0), app_path!("/"), app.state()).await;
 
     assert_eq!(ended.events, ["opening", "read_complete", "complete"]);
     let completes = app.wire.completes.lock_ignore_poison();
@@ -374,7 +374,8 @@ async fn a_listing_of_a_shares_top_folder_carries_where_dot_dot_leads() {
 async fn a_listing_below_a_shares_top_folder_carries_no_share_parent() {
     let volume = share_with_a_folder("reaction-share-sub");
     let app = App::serving_share(&volume, testnas_media());
-    app.run(&volume.0, app_path!("/photos"), app.state()).await;
+    app.run(&test_volume_id(&volume.0), app_path!("/photos"), app.state())
+        .await;
 
     let completes = app.wire.completes.lock_ignore_poison();
     assert_eq!(completes.len(), 1);
@@ -404,7 +405,7 @@ async fn an_archive_root_on_a_share_is_not_the_shares_top_folder() {
         },
         |builder| builder.routed(&volume.0, boundary, archive, RoutedKind::Archive),
     );
-    let ended = app.run(&volume.0, boundary, app.state()).await;
+    let ended = app.run(&test_volume_id(&volume.0), boundary, app.state()).await;
 
     assert_eq!(ended.events, ["opening", "read_complete", "complete"]);
     let completes = app.wire.completes.lock_ignore_poison();
@@ -423,7 +424,7 @@ async fn an_archive_root_on_a_share_is_not_the_shares_top_folder() {
 
 fn servers_list_on(row: &str) -> TopFolderParent {
     TopFolderParent {
-        volume_id: "network".to_string(),
+        volume_id: test_volume_id("network"),
         path: "smb://".to_string(),
         select_path: Some(row.to_string()),
         switch: ParentRowSwitch::Server,
@@ -442,8 +443,9 @@ async fn a_listing_says_whether_it_is_its_volumes_top_and_where_dot_dot_leads_fr
             ..RecordingEffects::default()
         },
     );
-    app.run(&volume.0, app_path!("/"), app.state()).await;
-    app.run(&volume.0, app_path!("/photos"), app.state()).await;
+    app.run(&test_volume_id(&volume.0), app_path!("/"), app.state()).await;
+    app.run(&test_volume_id(&volume.0), app_path!("/photos"), app.state())
+        .await;
 
     let completes = app.wire.completes.lock_ignore_poison();
     assert!(completes[0].at_volume_top);
@@ -480,7 +482,7 @@ async fn a_failed_listing_of_a_servers_top_folder_carries_its_way_up() {
             ..RecordingEffects::default()
         },
     );
-    let ended = app.run(&volume.0, app_path!("/"), app.state()).await;
+    let ended = app.run(&test_volume_id(&volume.0), app_path!("/"), app.state()).await;
 
     assert_eq!(ended.events, ["opening", "error"]);
     assert_eq!(
@@ -508,7 +510,8 @@ async fn a_listing_carries_the_account_its_share_list_signed_in_as() {
             ..RecordingEffects::default()
         },
     );
-    app.run(&volume.0, app_path!("/photos"), app.state()).await;
+    app.run(&test_volume_id(&volume.0), app_path!("/photos"), app.state())
+        .await;
 
     let completes = app.wire.completes.lock_ignore_poison();
     assert_eq!(completes[0].share_list_account, Some(testuser));
@@ -627,7 +630,7 @@ async fn a_cancel_during_the_read_ends_the_listing_without_waiting_for_it() {
         let app = Arc::clone(&app);
         let volume_id = volume.0.clone();
         let state = Arc::clone(&state);
-        tokio::spawn(async move { app.run(&volume_id, app_path!("/"), state).await })
+        tokio::spawn(async move { app.run(&test_volume_id(&volume_id), app_path!("/"), state).await })
     };
     wait_until_async(Duration::from_secs(10), "the read to start", || {
         started.load(Ordering::SeqCst)
@@ -690,7 +693,7 @@ async fn a_cancel_after_the_read_ends_the_listing_before_it_is_cached() {
     let state = app.state();
     let _ = cancel.set(state.cancel.clone());
 
-    let ended = app.run(&volume.0, app_path!("/"), state).await;
+    let ended = app.run(&test_volume_id(&volume.0), app_path!("/"), state).await;
     let (collector, effects, listing) = (&app.wire, &app.effects, &ended.listing);
 
     assert_eq!(collector.sequence(), ["opening", "read_complete", "cancelled"]);
@@ -744,7 +747,7 @@ async fn a_cancel_at_the_cache_insert_leaves_nothing_cached() {
     let state = app.state();
     let _ = cancel.set(state.cancel.clone());
 
-    let ended = app.run(&volume.0, app_path!("/"), state).await;
+    let ended = app.run(&test_volume_id(&volume.0), app_path!("/"), state).await;
 
     assert_cancelled(&ended, &["opening", "read_complete", "cancelled"], app_path!("/"));
 }

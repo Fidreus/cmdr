@@ -6,6 +6,7 @@
 //! versions, volume and host ids, and managed-policy key names, so a secret can't slip in by accident;
 //! `tests::no_variant_grows_a_field_unnoticed` pins each variant's field list.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 pub use cmdr_agent_tools::{ContentTool, ProtectedContent};
@@ -143,7 +144,7 @@ pub enum GrantsSetAside {
 #[serde(rename_all = "snake_case")]
 pub enum SmbScope {
     /// A share's volume id.
-    Volume(String),
+    Volume(#[serde(with = "cmdr_fs::volume::stored_volume_id")] VolumeId),
     /// A server's host id, the one its share listing is cached under.
     Host(String),
 }
@@ -249,6 +250,7 @@ impl LogLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     /// One of each variant, and the fields each may carry. The `match` has no wildcard, so a new
     /// variant doesn't compile until it's listed here with its fields.
@@ -339,14 +341,14 @@ mod tests {
             ),
             (
                 SecurityEvent::SmbSignatureRejectionsStarted {
-                    scope: SmbScope::Volume("smb-nas".into()),
+                    scope: SmbScope::Volume(test_volume_id("smb-nas")),
                     source: SmbSignatureSource::Session,
                 },
                 r#"{"kind":"smb_signature_rejections_started","scope":{"volume":"smb-nas"},"source":"session"}"#,
             ),
             (
                 SecurityEvent::SmbSignatureRejectionsStarted {
-                    scope: SmbScope::Volume("smb-nas".into()),
+                    scope: SmbScope::Volume(test_volume_id("smb-nas")),
                     source: SmbSignatureSource::DirectConnection,
                 },
                 r#"{"kind":"smb_signature_rejections_started","scope":{"volume":"smb-nas"},"source":"direct_connection"}"#,
@@ -361,7 +363,7 @@ mod tests {
             ),
             (
                 SecurityEvent::SmbNegotiationRejectionsStarted {
-                    scope: SmbScope::Volume("smb-nas".into()),
+                    scope: SmbScope::Volume(test_volume_id("smb-nas")),
                 },
                 r#"{"kind":"smb_negotiation_rejections_started","scope":{"volume":"smb-nas"}}"#,
             ),

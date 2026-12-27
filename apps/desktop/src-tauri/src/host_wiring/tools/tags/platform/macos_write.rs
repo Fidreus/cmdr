@@ -23,39 +23,12 @@ pub(crate) fn write(ask: TagWriteAsk) -> BoxFuture<'static, TagsWritten> {
         let volume_id = ask.volume_id.as_ref();
         let mut written = TagWrites::by(ask.initiator);
         let applied = match &ask.edits {
-            TagEdits::Set(colors) => {
-                apply_tag_action(
-                    volume_id.map(VolumeId::as_str),
-                    TagVerb::Set,
-                    &ask.paths,
-                    colors,
-                    &mut written,
-                )
-                .await
-            }
+            TagEdits::Set(colors) => apply_tag_action(volume_id, TagVerb::Set, &ask.paths, colors, &mut written).await,
             TagEdits::Toggle(colors) => {
-                apply_tag_action(
-                    volume_id.map(VolumeId::as_str),
-                    TagVerb::Toggle,
-                    &ask.paths,
-                    colors,
-                    &mut written,
-                )
-                .await
+                apply_tag_action(volume_id, TagVerb::Toggle, &ask.paths, colors, &mut written).await
             }
-            TagEdits::Clear => {
-                apply_tag_action(
-                    volume_id.map(VolumeId::as_str),
-                    TagVerb::Clear,
-                    &ask.paths,
-                    &[],
-                    &mut written,
-                )
-                .await
-            }
-            TagEdits::Named(edits) => {
-                edit_tags(volume_id.map(VolumeId::as_str), ask.paths.clone(), edits, &mut written).await
-            }
+            TagEdits::Clear => apply_tag_action(volume_id, TagVerb::Clear, &ask.paths, &[], &mut written).await,
+            TagEdits::Named(edits) => edit_tags(volume_id, ask.paths.clone(), edits, &mut written).await,
         };
         // What landed stays in the history, even when a later file refused: those files changed.
         let operation_id = written.finish_off_thread(applied.is_ok()).await;
@@ -99,8 +72,7 @@ pub(crate) fn rename_config(ask: TagRenameAsk) -> BoxFuture<'static, Result<TagR
         },
         folder: ask.folder,
     };
-    crate::file_system::tag_editor::rename_config(ask.volume_id.to_string(), request, RENAME_PROGRESS_INTERVAL_MS)
-        .boxed()
+    crate::file_system::tag_editor::rename_config(ask.volume_id.clone(), request, RENAME_PROGRESS_INTERVAL_MS).boxed()
 }
 
 /// Applies the tag mutation and returns the resulting per-path tag sets so the
@@ -118,7 +90,7 @@ pub(crate) fn rename_config(ask: TagRenameAsk) -> BoxFuture<'static, Result<TagR
 /// Every file it changes lands in `written`, the record the caller journals for undo. The
 /// pane tool and the agent tools' `Tags` seam (`macos.rs`) both write through this.
 pub(super) async fn apply_tag_action(
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     verb: TagVerb,
     paths: &[String],
     colors: &[u8],
@@ -160,6 +132,7 @@ fn desired_tags_for_set(current: &[TagRef], colors: &[u8]) -> Vec<TagRef> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     fn tag(name: &str, color: u8) -> TagRef {
         TagRef {
@@ -201,8 +174,7 @@ mod tests {
         const DISK: &str = "mcp-tags-test-disk";
         let disk =
             cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-        crate::volume_registry::get_volume_manager()
-            .register(&cmdr_fs::testing::test_volume_id(DISK), std::sync::Arc::new(disk));
+        crate::volume_registry::get_volume_manager().register(&test_volume_id(DISK), std::sync::Arc::new(disk));
         let dir = crate::test_support::TestDir::new(&format!("mcp_tags_skip_{}", std::process::id()));
         let bad = dir.join("bad.txt");
         let good = dir.join("good.txt");
@@ -213,7 +185,7 @@ mod tests {
 
         for action in [TagVerb::Set, TagVerb::Toggle] {
             let mut written = TagWrites::unrecorded();
-            let outcome = apply_tag_action(Some(DISK), action, &paths, &[6, 4], &mut written)
+            let outcome = apply_tag_action(Some(&test_volume_id(DISK)), action, &paths, &[6, 4], &mut written)
                 .await
                 .unwrap();
             assert_eq!(

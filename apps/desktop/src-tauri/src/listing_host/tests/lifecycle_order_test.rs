@@ -16,6 +16,7 @@
 //! arm that lands after its listing ended dropping its watch is
 //! `watcher_test::a_detached_arm_that_lost_the_race_leaves_no_watch_behind`.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -23,16 +24,16 @@ use super::support::{Heard, disarms_of, heard, record_disarms_of, record_lifecyc
 use crate::listing_host::listings;
 use crate::test_support::wait_until_async;
 use crate::volume_registry::get_volume_manager;
-use cmdr_fs::testing::unique_test_id;
+use cmdr_fs::testing::{test_volume_id, unique_test_id};
 use cmdr_listing::ListingId;
 use cmdr_listing::testing::{TestListingGuard, read_to_end, request, unique_listing_id};
 
-async fn stream(listing_id: &ListingId, volume_id: &str, path: &Path) {
+async fn stream(listing_id: &ListingId, volume_id: &VolumeId, path: &Path) {
     read_to_end(
         listings(),
         &request(
             listing_id,
-            volume_id,
+            volume_id.as_str(),
             &crate::test_support::native_app_path(path).wire(),
         ),
     )
@@ -59,7 +60,7 @@ fn local_volume(tag: &str) -> (crate::test_support::TestDir, String) {
         crate::volume_host::host(),
     ));
     assert!(volume.can_watch_listings(), "the fixture must be watchable");
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&volume_id), volume);
+    get_volume_manager().register(&test_volume_id(&volume_id), volume);
     (scratch, volume_id)
 }
 
@@ -71,7 +72,7 @@ async fn a_streamed_listing_arms_its_watch_in_the_test_binary() {
     let (scratch, volume_id) = local_volume("arming-streamed");
     let listing = TestListingGuard::adopt(listings(), unique_listing_id("arming-streamed"));
 
-    stream(listing.id(), &volume_id, &scratch).await;
+    stream(listing.id(), &test_volume_id(&volume_id), &scratch).await;
 
     wait_until_async(ARMS_WITHIN, "the streamed listing to arm its watch", || {
         is_watching(listing.id())
@@ -89,7 +90,7 @@ async fn a_streamed_listing_arms_its_watch_in_the_test_binary() {
 async fn the_watch_disarms_after_the_listing_left_the_cache() {
     let (scratch, volume_id) = local_volume("disarm-order");
     let listing = TestListingGuard::adopt(listings(), unique_listing_id("disarm-order"));
-    stream(listing.id(), &volume_id, &scratch).await;
+    stream(listing.id(), &test_volume_id(&volume_id), &scratch).await;
     wait_until_async(ARMS_WITHIN, "the streamed listing to arm its watch", || {
         is_watching(listing.id())
     })

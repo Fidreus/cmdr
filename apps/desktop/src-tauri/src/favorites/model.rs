@@ -2,6 +2,7 @@
 //! store (`store.rs`, which loads, caches, and writes it) and the letter rules (`letters.rs`),
 //! which is why it's its own module: both read the shape, and neither names the other's internals.
 
+use cmdr_fs::volume::VolumeId;
 pub use cmdr_fs::volume::{Favorite, FavoriteVolume};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -22,8 +23,12 @@ pub(super) struct FavoritesStore {
     pub(super) favorites: Vec<Favorite>,
     /// The picker letters of rows that aren't favorites, by volume id (`letters.rs`). Additive,
     /// like `shortcut`: no schema bump.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub(super) volume_shortcuts: BTreeMap<String, String>,
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        with = "cmdr_fs::volume::stored_volume_id::map"
+    )]
+    pub(super) volume_shortcuts: BTreeMap<VolumeId, String>,
     /// Which set of default letters this store was offered (`letters::CURRENT_DEFAULT_LETTERS`);
     /// `0` for none yet, which is every store written before letters had defaults.
     #[serde(default)]

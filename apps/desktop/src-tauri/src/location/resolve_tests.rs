@@ -65,8 +65,8 @@ fn named(id: &str, path: &str) -> LocationInput {
 #[test]
 fn a_named_live_volume_whose_root_moved_rebases_the_path() {
     let history = RootHistory::default();
-    history.record(LAN, "/Volumes/testshare-1");
-    history.record(LAN, "/Volumes/testshare-2");
+    history.record(&test_volume_id(LAN), "/Volumes/testshare-1");
+    history.record(&test_volume_id(LAN), "/Volumes/testshare-2");
     let mut facts = facts();
     let lan = facts
         .volumes
@@ -74,7 +74,7 @@ fn a_named_live_volume_whose_root_moved_rebases_the_path() {
         .find(|v| v.id.as_str() == LAN)
         .expect("the LAN share");
     lan.root = "/Volumes/testshare-2".to_string();
-    lan.earlier_roots = history.earlier_roots(LAN, "/Volumes/testshare-2");
+    lan.earlier_roots = history.earlier_roots(&test_volume_id(LAN), "/Volumes/testshare-2");
 
     let resolved = resolve(&facts, &named(LAN, "/Volumes/testshare-1/documents/invoices")).expect("rebased");
     assert_eq!(resolved.location.path, "/Volumes/testshare-2/documents/invoices");

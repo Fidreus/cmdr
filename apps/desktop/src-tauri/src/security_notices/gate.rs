@@ -100,6 +100,8 @@ impl NoticeGate {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
+    use cmdr_fs::volume::VolumeId;
 
     const WINDOW: Duration = Duration::from_secs(60);
 
@@ -107,9 +109,9 @@ mod tests {
         AccessNotice::McpForeignOrigin
     }
 
-    fn smb(volume_id: &str) -> AccessNotice {
+    fn smb(volume_id: &VolumeId) -> AccessNotice {
         AccessNotice::SmbSignatureRefused {
-            volume_id: volume_id.into(),
+            volume_id: volume_id.clone(),
         }
     }
 
@@ -184,9 +186,15 @@ mod tests {
     fn each_source_raises_its_own() {
         let mut gate = NoticeGate::new(WINDOW);
         let t0 = Instant::now();
-        assert_eq!(gate.note(smb("smb-nas"), t0), raise(smb("smb-nas"), 1));
-        assert_eq!(gate.note(smb("smb-other"), t0), raise(smb("smb-other"), 1));
+        assert_eq!(
+            gate.note(smb(&test_volume_id("smb-nas")), t0),
+            raise(smb(&test_volume_id("smb-nas")), 1)
+        );
+        assert_eq!(
+            gate.note(smb(&test_volume_id("smb-other")), t0),
+            raise(smb(&test_volume_id("smb-other")), 1)
+        );
         assert_eq!(gate.note(origin(), t0), raise(origin(), 1));
-        assert_eq!(gate.note(smb("smb-nas"), t0), None);
+        assert_eq!(gate.note(smb(&test_volume_id("smb-nas")), t0), None);
     }
 }

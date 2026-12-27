@@ -2,11 +2,11 @@
 //! the app's volume manager, a session store on the test's runtime, and a collecting
 //! emitter.
 
-use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::testing::{test_volume_id, unique_test_id};
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeId};
 use cmdr_sync::model::{CompareOptions, SyncMode};
 use cmdr_sync::presets::SyncLocation;
 
@@ -18,7 +18,7 @@ use crate::settings::SyncSettings;
 
 /// An in-memory disk under an id of its own, with its folders and files made by path.
 pub(crate) struct Disk {
-    pub id: String,
+    pub id: VolumeId,
     pub volume: Arc<InMemoryVolume>,
 }
 
@@ -31,10 +31,9 @@ impl Disk {
 
     /// `volume`, given room and a lane of its own, registered under a fresh id.
     pub(crate) fn of(tag: &str, volume: InMemoryVolume) -> Self {
-        let id = format!("sync-test-{tag}-{}", uuid::Uuid::new_v4());
-        let volume = Arc::new(volume.with_space_info(10_000_000, 9_000_000).with_lane_key(&id));
-        crate::volume_registry::get_volume_manager()
-            .register(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
+        let id = test_volume_id(&unique_test_id(&format!("sync-{tag}")));
+        let volume = Arc::new(volume.with_space_info(10_000_000, 9_000_000).with_lane_key(id.as_str()));
+        crate::volume_registry::get_volume_manager().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
         Self { id, volume }
     }
 
@@ -74,7 +73,7 @@ impl Disk {
     /// The folder at `path` as a sync location.
     pub(crate) fn at(&self, path: &str) -> SyncLocation {
         SyncLocation {
-            volume_id: test_volume_id(&self.id.clone()),
+            volume_id: test_volume_id(self.id.clone().as_str()),
             path: path.to_string(),
         }
     }

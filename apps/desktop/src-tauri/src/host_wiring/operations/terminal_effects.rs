@@ -16,6 +16,7 @@
 use super::analytics::emit_completion_analytics;
 use crate::grants::agent_ops::agent_ops;
 use cmdr_agent_tools::{SettledEnding, SettledOp, SkipList};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{
     Operations, SkippedItems, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationError,
@@ -137,13 +138,13 @@ impl TerminalEffects for AppTerminalEffects<'_> {
 /// The volume whose going away stopped the operation, `None` when something else did. The transfer's
 /// own record of its sides first; else the registry's, which still holds the volume here: a volume
 /// that left before its operation stopped was in use then, and its event says so.
-fn volume_it_lost(error: &WriteOperationError) -> Option<String> {
+fn volume_it_lost(error: &WriteOperationError) -> Option<VolumeId> {
     match error {
-        WriteOperationError::DeviceDisconnected { side: Some(side), .. } => Some(side.volume_id.to_string()),
+        WriteOperationError::DeviceDisconnected { side: Some(side), .. } => Some(side.volume_id.clone()),
         WriteOperationError::DeviceDisconnected { path, side: None }
-        | WriteOperationError::ServerConnectionLost { path, .. } => crate::volume_registry::get_volume_manager()
-            .mount_id_for_path(path)
-            .map(|id| id.to_string()),
+        | WriteOperationError::ServerConnectionLost { path, .. } => {
+            crate::volume_registry::get_volume_manager().mount_id_for_path(path)
+        }
         _ => None,
     }
 }

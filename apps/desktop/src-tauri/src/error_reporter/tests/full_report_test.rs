@@ -236,7 +236,7 @@ async fn assert_state(history: &Value, generation: u64) {
     let failures: Vec<Value> = (1..6)
         .map(|n| {
             json!({
-                "volumeId": redaction.redact_volume_id(VOLUME_ID),
+                "volumeId": redaction.redact_volume_id(&test_volume_id(VOLUME_ID)),
                 "backend": "smb",
                 "reason": "permissionDenied",
                 "category": "needs_action",
@@ -290,7 +290,7 @@ async fn assert_state(history: &Value, generation: u64) {
                 {
                     "side": "right",
                     "path": redaction.redact_path(FOLDER),
-                    "volumeId": redaction.redact_volume_id(VOLUME_ID),
+                    "volumeId": redaction.redact_volume_id(&test_volume_id(VOLUME_ID)),
                     "volumeName": redaction.redact_volume_name("test_share_1"),
                     "backend": "smb",
                     "connection": "needs_sign_in",

@@ -19,9 +19,9 @@ pub(super) struct RegistryVolumes {
 }
 
 impl RegistryVolumes {
-    pub(super) fn of(volume_id: &str, volume: Arc<dyn Volume>) -> Self {
+    pub(super) fn of(volume_id: &VolumeId, volume: Arc<dyn Volume>) -> Self {
         let manager = crate::volume_registry::test_support::own_registry();
-        manager.register(&cmdr_fs::testing::test_volume_id(volume_id), volume);
+        manager.register(volume_id, volume);
         Self {
             manager,
             routed: Arc::default(),
@@ -40,6 +40,6 @@ impl LiveListing for RegistryVolumes {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ResolvedVolume> + Send + 'a>> {
         self.routed.store(true, Ordering::SeqCst);
-        Box::pin(self.manager.resolve_to_list(volume_id.as_str(), path))
+        Box::pin(self.manager.resolve_to_list(volume_id, path))
     }
 }

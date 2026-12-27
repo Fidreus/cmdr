@@ -208,7 +208,8 @@ fn the_agent_hears_that_a_trash_group_on_a_volume_without_a_trash_runs_as_a_perm
     use cmdr_tools::testing::suggestions::list::to_group_summary;
 
     let volume_id = "suggestions-list-no-trash-test";
-    let _registration = TestVolumeRegistration::install(volume_id, Arc::new(InMemoryVolume::new("testshare")));
+    let _registration =
+        TestVolumeRegistration::install(&test_volume_id(volume_id), Arc::new(InMemoryVolume::new("testshare")));
     let on_share = GroupSummary {
         group: ProposalGroup {
             proposer: Initiator::Agent,

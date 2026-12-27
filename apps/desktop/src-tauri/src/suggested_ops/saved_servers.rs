@@ -6,6 +6,7 @@
 
 use crate::saved_servers::SavedEntry;
 use crate::saved_servers::smb_hosts::SmbHostGroup;
+use cmdr_fs::volume::VolumeId;
 use cmdr_main_db::proposals::ServerDraft;
 use cmdr_main_db::types::DraftProtocol;
 use cmdr_network::nfs_known_places;
@@ -27,7 +28,7 @@ pub(crate) fn saved_servers_now() -> SavedServers {
 pub(crate) fn from_listing(
     rows: Vec<SavedServer>,
     smb_hosts: Vec<SmbHostGroup>,
-    entry_of: impl Fn(&str) -> Option<SavedEntry>,
+    entry_of: impl Fn(&VolumeId) -> Option<SavedEntry>,
 ) -> SavedServers {
     let mut saved: Vec<SavedRow> = smb_hosts.into_iter().map(smb_row).collect();
     for row in rows.into_iter().filter(|row| row.protocol != ServerProtocol::Smb) {
@@ -40,7 +41,7 @@ pub(crate) fn from_listing(
             s3_account: None,
         };
         for place in row.places {
-            let Some(entry) = entry_of(place.volume_id.as_str()) else {
+            let Some(entry) = entry_of(&place.volume_id) else {
                 continue;
             };
             if let SavedEntry::S3(s3) = &entry {
@@ -127,7 +128,7 @@ fn draft_of(entry: SavedEntry) -> Option<ServerDraft> {
             account_id: place
                 .params()
                 .ok()
-                .map(|params| cmdr_saved_servers::s3_account_id(&params).into_unswept()),
+                .map(|params| cmdr_saved_servers::s3_account_id(&params).to_string()),
             bucket: place.bucket,
             ..ServerDraft::new(DraftProtocol::S3)
         },

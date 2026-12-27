@@ -100,18 +100,16 @@ fn answers<R: Runtime>(
             get: |volume_id| get_volume_manager().get(volume_id),
             holding: |path| get_volume_manager().mount_id_for_path(path),
             routes_over_its_parent: |path| crate::volume_registry::app_path_routes_over_its_parent(path),
-            resolve: |volume_id, path| get_volume_manager().resolve(volume_id.as_str(), path).boxed(),
-            resolve_to_list: |volume_id, path| get_volume_manager().resolve_to_list(volume_id.as_str(), path).boxed(),
-            cached_space: |volume_id| crate::space_poller::cached_space(volume_id.as_str()),
+            resolve: |volume_id, path| get_volume_manager().resolve(volume_id, path).boxed(),
+            resolve_to_list: |volume_id, path| get_volume_manager().resolve_to_list(volume_id, path).boxed(),
+            cached_space: |volume_id| crate::space_poller::cached_space(volume_id),
             sent_path: |text| crate::wire_path::app_path(text).ok().flatten(),
             list: || crate::volume_listing::complete(crate::volume_discovery::list_locations()).boxed(),
             list_within: |limit| crate::volume_listing::list_with_timeout(limit).boxed(),
             is_smb_fs_type: crate::volumes::is_smb_fs_type,
             is_network_fs_type: crate::volumes::is_network_fs_type,
             in_git_portal: |path| crate::drives_host::git().portal_serves(path),
-            in_restic_view: |volume_id, path| {
-                crate::drives_host::restic().memo_says_in_a_restic_view(volume_id.as_str(), path)
-            },
+            in_restic_view: |volume_id, path| crate::drives_host::restic().memo_says_in_a_restic_view(volume_id, path),
             unlock: |ask| unlock(ask).boxed(),
             typed_paths: crate::go_to_path::registry,
             eject: |volume_id, scope| {
@@ -201,7 +199,7 @@ fn automation(run: AutomatedRun) -> Automation {
 async fn unlock(ask: UnlockAsk) -> Result<UnlockOutcome, UnlockError> {
     let never_called_off = CancellationToken::new();
     unlock_within(
-        ask.volume_id.as_str(),
+        &ask.volume_id,
         &ask.path,
         ask.password,
         false,

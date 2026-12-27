@@ -5,6 +5,7 @@
 //! and the volume registry, and neither of those knows this module: the same
 //! shape `mtp::volume_wiring` and `cmdr_network::sftp_volume_wiring` take.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -187,7 +188,7 @@ pub fn cancel_connect(attempt_id: &str) -> bool {
 /// [`cancel_connect`] needs to call it off: a phone can sit on its "Allow USB
 /// debugging?" prompt for as long as nobody picks it up, so the pane has to be
 /// able to arm a cancel button before this answers.
-pub async fn connect_adb_device(serial: &str, attempt_id: &str) -> Result<String, AdbConnectError> {
+pub async fn connect_adb_device(serial: &str, attempt_id: &str) -> Result<VolumeId, AdbConnectError> {
     connect_device_at(AdbConnectionParams::new(serial), attempt_id).await
 }
 
@@ -202,9 +203,9 @@ pub async fn connect_adb_device(serial: &str, attempt_id: &str) -> Result<String
 pub(crate) async fn connect_device_at(
     params: AdbConnectionParams,
     attempt_id: &str,
-) -> Result<String, AdbConnectError> {
+) -> Result<VolumeId, AdbConnectError> {
     if let Some(volume) = device_provider::connected_volume(&params.serial) {
-        return Ok(volume.volume_id().to_string());
+        return Ok(volume.volume_id().clone());
     }
     let (cancel, _attempt) = ATTEMPTS.register(attempt_id);
     let mut claim = match join_dial(params) {
@@ -227,7 +228,7 @@ pub(crate) async fn connect_device_at(
 
 /// What a finished wire dial answers every attempt that joined it; `None` while
 /// it runs.
-type DialOutcome = Option<Result<String, AdbConnectError>>;
+type DialOutcome = Option<Result<VolumeId, AdbConnectError>>;
 
 /// The wire dial running for one serial, and how many attempts still want it.
 struct InFlightDial {
@@ -253,7 +254,7 @@ static NEXT_DIAL_GENERATION: AtomicU64 = AtomicU64::new(0);
 /// What getting in line for a phone's dial handed back.
 enum Joined {
     /// A dial finished while the caller was getting in line.
-    AlreadyOpen(String),
+    AlreadyOpen(VolumeId),
     /// Waiting on the dial running for this serial.
     Waiting(DialClaim),
 }
@@ -271,7 +272,7 @@ struct DialClaim {
 
 impl DialClaim {
     /// The dial's answer, once it has one.
-    async fn outcome(&mut self) -> Result<String, AdbConnectError> {
+    async fn outcome(&mut self) -> Result<VolumeId, AdbConnectError> {
         let published = self
             .outcome
             .wait_for(Option::is_some)
@@ -288,7 +289,7 @@ impl DialClaim {
 
     /// Stops wanting the dial, calling it off if nobody else does. Answers the
     /// dial's own outcome when it had already published one.
-    fn withdraw(&mut self) -> Option<Result<String, AdbConnectError>> {
+    fn withdraw(&mut self) -> Option<Result<VolumeId, AdbConnectError>> {
         if std::mem::replace(&mut self.withdrawn, true) {
             return None;
         }
@@ -323,7 +324,7 @@ fn join_dial(params: AdbConnectionParams) -> Joined {
     // it, so a volume that landed since the caller's first look is found here
     // rather than dialed a second time.
     if let Some(volume) = device_provider::connected_volume(&params.serial) {
-        return Joined::AlreadyOpen(volume.volume_id().to_string());
+        return Joined::AlreadyOpen(volume.volume_id().clone());
     }
     // A dial everyone already walked away from is winding down; the new caller
     // gets a fresh one rather than an answer of `Cancelled` it never asked for.
@@ -394,8 +395,8 @@ async fn run_dial(
 /// ❗ Only while the phone is still listed: a phone unplugged mid-dial answers
 /// `DeviceGone` and leaves nothing behind. The look and the install are one step
 /// against `apply_device_list` (`device_provider::install_if_listed`).
-fn install_volume(serial: &str, volume: AdbVolume) -> Result<String, AdbConnectError> {
-    let volume_id = volume.volume_id().to_string();
+fn install_volume(serial: &str, volume: AdbVolume) -> Result<VolumeId, AdbConnectError> {
+    let volume_id = volume.volume_id().clone();
     match device_provider::install_if_listed(serial, Arc::new(volume)) {
         Installed::Registered => {
             log::info!(target: "volume", "registered ADB volume {volume_id}");

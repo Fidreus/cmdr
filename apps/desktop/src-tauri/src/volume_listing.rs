@@ -171,7 +171,7 @@ mod tests {
     #[tokio::test]
     async fn every_cloud_drive_a_discovery_lists_is_registered_when_it_lands() {
         let folder = TestDir::new("listing-cloud-drive");
-        let id = cmdr_fs::testing::unique_test_id("listing-cloud");
+        let id = cmdr_fs::testing::test_volume_id(&cmdr_fs::testing::unique_test_id("listing-cloud"));
         let row = row_for_test(&id, &folder);
 
         let outcome = discover_with(Duration::from_secs(30), move || vec![row]).await;

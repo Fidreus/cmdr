@@ -62,7 +62,11 @@ pub enum CountFolderSizesError {
     /// The pane's listing is no longer cached (it moved on).
     Gone { listing_id: String },
     /// No volume answers for the listing's folder (unplugged, disconnected).
-    NotConnected { volume_id: String },
+    NotConnected {
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
+    },
 }
 
 /// How a count ended. A request that joined a running count gets that count's outcome.
@@ -189,7 +193,7 @@ pub(crate) async fn count(
         plan,
         async move {
             crate::volume_registry::get_volume_manager()
-                .resolve(volume_id.as_str(), &dir)
+                .resolve(&volume_id, &dir)
                 .await
                 .volume
         },
@@ -254,7 +258,7 @@ async fn count_resolving(
                         job.cancel();
                         finish_cancelled(listing_id, &job, sink);
                         job.finish(FolderSizeCountOutcome { cancelled: true, ..Default::default() });
-                        return Err(CountFolderSizesError::NotConnected { volume_id: requested.volume_id.to_string() });
+                        return Err(CountFolderSizesError::NotConnected { volume_id: requested.volume_id.clone() });
                     }
                 }
             }

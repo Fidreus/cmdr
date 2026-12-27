@@ -99,6 +99,7 @@ pub async fn set_adb_settings(enabled: bool, binary_path: Option<String>) {
 pub async fn connect_adb_device(serial: String, attempt_id: String) -> Result<String, AdbConnectOutcomeError> {
     super::volume_wiring::connect_adb_device(&serial, &attempt_id)
         .await
+        .map(|id| id.to_string())
         .map_err(AdbConnectOutcomeError::from)
 }
 

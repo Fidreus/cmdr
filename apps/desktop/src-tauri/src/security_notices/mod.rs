@@ -10,6 +10,7 @@
 
 mod gate;
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -39,11 +40,11 @@ pub enum AccessNotice {
     McpForeignOrigin,
     /// A server reply on a signed session carried a bad or missing signature. The session was
     /// dropped, so Reconnect builds a fresh one.
-    SmbSignatureRefused { volume_id: String },
+    SmbSignatureRefused { volume_id: VolumeId },
     /// Cmdr's direct connection to a share macOS mounted got a sign-in reply with a bad or missing
     /// signature, so it never connected. The share stays on the kernel mount, so there's no Cmdr
     /// session to reconnect (#1007).
-    SmbDirectSignatureRefused { volume_id: String },
+    SmbDirectSignatureRefused { volume_id: VolumeId },
     /// An offered update didn't carry Cmdr's signature, so nothing was installed.
     UpdateNotGenuine { version: String, check: SignatureCheck },
     /// This copy of Cmdr has no place to keep agent grants (a source build, or a headless Linux), so agents'
@@ -244,6 +245,7 @@ fn schedule_flush() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     #[test]
     fn a_web_page_a_refused_reply_and_a_fake_update_reach_the_person() {
@@ -255,11 +257,11 @@ mod tests {
         );
         assert_eq!(
             notice_for(&SecurityEvent::SmbSignatureRejectionsStarted {
-                scope: SmbScope::Volume("smb-nas".into()),
+                scope: SmbScope::Volume(test_volume_id("smb-nas")),
                 source: SmbSignatureSource::Session,
             }),
             Some(AccessNotice::SmbSignatureRefused {
-                volume_id: "smb-nas".into()
+                volume_id: test_volume_id("smb-nas")
             })
         );
         for check in [SignatureCheck::Minisign, SignatureCheck::CodeSignature] {
@@ -325,11 +327,11 @@ mod tests {
     fn a_direct_connection_refused_for_its_signature_raises_a_notice_without_a_session() {
         assert_eq!(
             notice_for(&SecurityEvent::SmbSignatureRejectionsStarted {
-                scope: SmbScope::Volume("smb-nas".into()),
+                scope: SmbScope::Volume(test_volume_id("smb-nas")),
                 source: SmbSignatureSource::DirectConnection,
             }),
             Some(AccessNotice::SmbDirectSignatureRefused {
-                volume_id: "smb-nas".into()
+                volume_id: test_volume_id("smb-nas")
             })
         );
     }
@@ -351,7 +353,7 @@ mod tests {
                 count: 3,
             },
             SecurityEvent::SmbSignatureRejectionsEnded {
-                scope: SmbScope::Volume("smb-nas".into()),
+                scope: SmbScope::Volume(test_volume_id("smb-nas")),
                 source: SmbSignatureSource::Session,
                 count: 3,
             },

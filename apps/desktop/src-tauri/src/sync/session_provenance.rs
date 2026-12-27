@@ -7,6 +7,7 @@
 //! dialog opens names the same proposal id, so a failed open, a replaced session, or two opens
 //! at once can't lose it. `DETAILS.md` § "Who a run credits".
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
@@ -38,8 +39,8 @@ pub(crate) struct NamedKeys {
 /// A plan proposed by an agent or an outside client.
 pub(crate) struct Proposal {
     proposer: Initiator,
-    left: (String, AppPathBuf),
-    right: (String, AppPathBuf),
+    left: (VolumeId, AppPathBuf),
+    right: (VolumeId, AppPathBuf),
     mode: SyncMode,
     /// The options the proposer gave, and which keys it named.
     proposed: CompareOptions,
@@ -51,8 +52,8 @@ pub(crate) struct Proposal {
 impl Proposal {
     pub(crate) fn new(
         proposer: Initiator,
-        left: (String, AppPathBuf),
-        right: (String, AppPathBuf),
+        left: (VolumeId, AppPathBuf),
+        right: (VolumeId, AppPathBuf),
         mode: SyncMode,
         proposed: CompareOptions,
         named: NamedKeys,

@@ -48,7 +48,7 @@ pub(crate) async fn dial(fake: &FakeAdbServer, serial: &str, attempt_id: &str) -
     let volume = get_volume_manager()
         .get(&volume_id)
         .unwrap_or_else(|| panic!("a dial that answered Ok must have registered {volume_id}"));
-    (volume_id, volume)
+    (volume_id.to_string(), volume)
 }
 
 /// How many dials reached `fake`: a connect opens with exactly one
@@ -62,7 +62,7 @@ pub(crate) fn dials_seen(fake: &FakeAdbServer) -> usize {
 /// `serial`: the one panes list through, and the one eject, `note_device_gone`,
 /// and `space_for_path` reach.
 pub(crate) fn registry_and_provider_agree(serial: &str) -> bool {
-    let id = cmdr_fs::volume::adb_volume_id(serial).into_unswept();
+    let id = cmdr_fs::volume::adb_volume_id(serial);
     match (get_volume_manager().get(&id), device_provider::connected_volume(serial)) {
         (Some(registered), Some(remembered)) => std::ptr::addr_eq(Arc::as_ptr(&registered), Arc::as_ptr(&remembered)),
         _ => false,
@@ -71,6 +71,6 @@ pub(crate) fn registry_and_provider_agree(serial: &str) -> bool {
 
 /// Unregisters and forgets whatever a cell dialed for `serial`.
 pub(crate) fn retire_phone(serial: &str) {
-    get_volume_manager().unregister(&cmdr_fs::volume::adb_volume_id(serial).into_unswept());
+    get_volume_manager().unregister(&cmdr_fs::volume::adb_volume_id(serial));
     device_provider::forget_volume(serial);
 }

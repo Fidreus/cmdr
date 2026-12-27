@@ -111,16 +111,8 @@ fn index_config_from(
             // installed anyway). Gates both the CLIP write path and `search_semantic`.
             semantic_search_enabled: settings.media_index_semantic_search_enabled.unwrap_or(true),
             network: NetworkEnrichConfig {
-                opted_in_volumes: settings
-                    .media_index_network_volumes
-                    .iter()
-                    .map(VolumeId::from_wire)
-                    .collect(),
-                always_index_volumes: settings
-                    .media_index_always_index_volumes
-                    .iter()
-                    .map(VolumeId::from_wire)
-                    .collect(),
+                opted_in_volumes: settings.media_index_network_volumes.iter().cloned().collect(),
+                always_index_volumes: settings.media_index_always_index_volumes.iter().cloned().collect(),
                 always_index_folders: settings.media_index_always_index_folders.iter().cloned().collect(),
                 excluded_folders: settings.media_index_excluded_folders.iter().cloned().collect(),
             },

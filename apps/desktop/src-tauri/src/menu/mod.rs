@@ -104,6 +104,7 @@ mod capability_rows_test;
 #[cfg(test)]
 mod file_context_menu_test;
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 
 // The bar as data, under the names the rest of this module has always used for it.
@@ -276,7 +277,7 @@ pub struct MenuContext {
 /// name, and the root the pane showed it at. Populated by `show_breadcrumb_context_menu`.
 #[derive(Clone, Default)]
 pub struct VolumeRowMenuContext {
-    pub volume_id: String,
+    pub volume_id: Option<VolumeId>,
     pub volume_name: String,
     pub volume_root: Option<String>,
 }

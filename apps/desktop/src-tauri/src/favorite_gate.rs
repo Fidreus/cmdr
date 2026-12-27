@@ -13,7 +13,7 @@ use std::path::Path;
 
 use cmdr_fs::deadline::{DeadlineError, blocking_typed_result_with_timeout};
 use cmdr_fs::volume::app_paths::path_is_under;
-use cmdr_fs::volume::{BackendKind, VolumeScheme};
+use cmdr_fs::volume::{BackendKind, VolumeId, VolumeScheme};
 use serde::{Deserialize, Serialize};
 use tokio::time::Duration;
 
@@ -81,7 +81,7 @@ pub async fn add_favorite(path: String, name: Option<String>) -> Result<(), AddF
         );
     })?;
     persist(move || {
-        if VolumeScheme::of(&volume.id) == VolumeScheme::Smb {
+        if VolumeScheme::of(volume.id.as_str()) == VolumeScheme::Smb {
             cmdr_network::smb_saved_shares::remember_favorited_share(
                 &volume.root,
                 &volume.id,
@@ -163,7 +163,7 @@ async fn favorite_volume_for_with<R: Future<Output = PathVolumeResolution>>(
             favorite_volume_on_network_mount(path, mount, |root| {
                 manager
                     .find_by_root(root)
-                    .map(|(id, volume)| (id.into_unswept(), volume.backend_kind()))
+                    .map(|(id, volume)| (id, volume.backend_kind()))
             })
         });
     if let Some(volume) = on_a_connected_share {
@@ -192,7 +192,7 @@ async fn favorite_volume_for_with<R: Future<Output = PathVolumeResolution>>(
 fn favorite_volume_on_network_mount(
     path: &str,
     mount: NetworkMount,
-    registered_at: impl FnOnce(&Path) -> Option<(String, BackendKind)>,
+    registered_at: impl FnOnce(&Path) -> Option<(VolumeId, BackendKind)>,
 ) -> Option<FavoriteVolume> {
     if !path_is_under(path, &mount.mount_point) {
         return None;
@@ -210,7 +210,7 @@ fn favorite_volume_on_network_mount(
 fn favorite_volume_from(
     path: &str,
     resolution: PathVolumeResolution,
-    registered_backend: impl FnOnce(&str) -> Option<BackendKind>,
+    registered_backend: impl FnOnce(&VolumeId) -> Option<BackendKind>,
 ) -> Result<FavoriteVolume, AddFavoriteError> {
     if resolution.timed_out {
         return Err(AddFavoriteError::TimedOut);
@@ -221,9 +221,9 @@ fn favorite_volume_from(
     if !path_is_under(path, &volume.path) {
         return Err(AddFavoriteError::NotAPlace);
     }
-    match registered_backend(volume.id.as_str()) {
+    match registered_backend(&volume.id) {
         Some(kind) if backend_holds_favorites(kind) => Ok(FavoriteVolume {
-            id: volume.id.into_unswept(),
+            id: volume.id,
             root: volume.path,
             name: volume.name,
         }),
@@ -322,6 +322,7 @@ pub(crate) async fn persist(
 mod add_gate_tests {
     use super::*;
     use crate::volume_registry::get_volume_manager;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_fs::volume::ConnectionState;
     use cmdr_local::LocalVolume;
     use std::sync::Arc;
@@ -335,7 +336,7 @@ mod add_gate_tests {
     /// in this binary.
     fn ensure_root_volume() {
         get_volume_manager().register_if_absent(
-            &cmdr_fs::testing::test_volume_id("root"),
+            &test_volume_id("root"),
             Arc::new(LocalVolume::local_folder("Test root", "/", crate::volume_host::host())),
         );
     }
@@ -343,7 +344,7 @@ mod add_gate_tests {
     /// A resolved row, the way the resolver hands one back.
     fn row(id: &str, path: &str, category: LocationCategory, state: Option<ConnectionState>) -> LocationInfo {
         LocationInfo {
-            id: cmdr_fs::testing::test_volume_id(id),
+            id: test_volume_id(id),
             name: format!("{id} name"),
             path: path.to_string(),
             category,
@@ -472,7 +473,7 @@ mod add_gate_tests {
     /// A share registered at the mount point the table names, the way a connected one is.
     fn register_share(id: &str, root: &str) {
         get_volume_manager().register_if_absent(
-            &cmdr_fs::testing::test_volume_id(id),
+            &test_volume_id(id),
             Arc::new(LocalVolume::local_folder("Share", root, crate::volume_host::host())),
         );
     }
@@ -511,7 +512,7 @@ mod add_gate_tests {
         assert_eq!(
             volume,
             FavoriteVolume {
-                id: "smb-gate-test-connected".to_string(),
+                id: test_volume_id("smb-gate-test-connected"),
                 root: "/Volumes/gate-test-connected".to_string(),
                 name: "share on nas".to_string(),
             }
@@ -558,7 +559,7 @@ mod add_gate_tests {
         );
         assert_eq!(
             favorite_volume_on_network_mount("/Volumes/share/docs", share(), |_| Some((
-                "routed-1".to_string(),
+                test_volume_id("routed-1"),
                 BackendKind::Archive
             ))),
             None
@@ -566,10 +567,10 @@ mod add_gate_tests {
         assert_eq!(
             favorite_volume_on_network_mount("/Volumes/share/docs", share(), |root| {
                 assert_eq!(root, Path::new("/Volumes/share"), "asked at the mount point itself");
-                Some(("smb-1".to_string(), BackendKind::Smb))
+                Some((test_volume_id("smb-1"), BackendKind::Smb))
             })
             .map(|volume| volume.id),
-            Some("smb-1".to_string())
+            Some(test_volume_id("smb-1"))
         );
     }
 
@@ -614,11 +615,11 @@ mod add_gate_tests {
             ),
         ] {
             let volume = favorite_volume_from(path, resolved(row(id, root, category, None)), |asked| {
-                assert_eq!(asked, id);
+                assert_eq!(asked.as_str(), id);
                 Some(kind)
             })
             .unwrap_or_else(|refusal| panic!("{kind:?} should be accepted, got {refusal}"));
-            assert_eq!(volume.id, id);
+            assert_eq!(volume.id.as_str(), id);
             assert_eq!(volume.root, root);
             assert_eq!(volume.name, format!("{id} name"));
         }

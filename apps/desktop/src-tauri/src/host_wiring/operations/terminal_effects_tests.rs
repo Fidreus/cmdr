@@ -295,13 +295,13 @@ fn an_operation_that_lost_its_drive_is_what_tells_and_any_other_failure_isnt() {
     );
     terminal_effects::error(&fx, event, |_| {});
     assert_eq!(
-        departures::cause_of_leaving("/Volumes/TEST-STICK", Some(pulled), false),
+        departures::cause_of_leaving("/Volumes/TEST-STICK", Some(&test_volume_id(pulled)), false),
         DepartureCause::ToldByOperation
     );
 
     terminal_effects::error(&fx, error_event("op-other"), |_| {});
     assert_eq!(
-        departures::cause_of_leaving("/Volumes/TEST-STICK", Some(pulled), false),
+        departures::cause_of_leaving("/Volumes/TEST-STICK", Some(&test_volume_id(pulled)), false),
         DepartureCause::WentAway
     );
 }

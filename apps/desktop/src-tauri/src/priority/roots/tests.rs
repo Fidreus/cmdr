@@ -546,7 +546,7 @@ fn only_favorites_on_an_os_path_become_priority_roots() {
         name: "f".to_string(),
         shortcut: None,
         volume: volume_id.map(|id| FavoriteVolume {
-            id: id.to_string(),
+            id: id.clone(),
             root: "/".to_string(),
             name: "v".to_string(),
         }),

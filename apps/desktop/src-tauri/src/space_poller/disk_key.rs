@@ -6,6 +6,7 @@
 //! that mount instead, under its own key. Everywhere else the key stays the volume id, so the
 //! common case polls, caches, and emits exactly as a per-volume poller did.
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 
 /// What a pane's space watch is keyed by, and what to ask for its first figure.
@@ -26,7 +27,7 @@ const MOUNT_KEY_PREFIX: &str = "mount:";
 /// mount in `mounts` (app paths) holding `folder` when that mount sits strictly below the
 /// volume's root, else the volume itself. `fold_case`: compare as Windows does.
 pub(crate) fn watch_for(
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume_root: &str,
     folder: &str,
     mounts: &[String],
@@ -97,6 +98,7 @@ fn same(a: &str, b: &str, fold_case: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     fn mounts(list: &[&str]) -> Vec<String> {
         list.iter().map(|m| (*m).to_string()).collect()
@@ -107,7 +109,7 @@ mod tests {
     #[test]
     fn a_folder_below_a_folder_mount_is_keyed_by_that_mount() {
         let table = mounts(&["C:/", "D:/", "C:/x/dmount"]);
-        let w = watch_for("root", "C:/", "C:/x/dmount/photos", &table, true);
+        let w = watch_for(&test_volume_id("root"), "C:/", "C:/x/dmount/photos", &table, true);
         assert_eq!(
             w,
             SpaceWatch {
@@ -116,16 +118,22 @@ mod tests {
             }
         );
         assert_eq!(
-            watch_for("root", "C:/", "c:/X/DMount", &table, true).root,
+            watch_for(&test_volume_id("root"), "C:/", "c:/X/DMount", &table, true).root,
             "C:/x/dmount"
         );
-        assert_eq!(watch_for("root", "C:/", "C:/x", &table, true).key, "root");
         assert_eq!(
-            watch_for("root", "C:/", "C:/x/dmount2", &table, true).key,
+            watch_for(&test_volume_id("root"), "C:/", "C:/x", &table, true).key,
+            "root"
+        );
+        assert_eq!(
+            watch_for(&test_volume_id("root"), "C:/", "C:/x/dmount2", &table, true).key,
             "root",
             "whole names only"
         );
-        assert_eq!(watch_for("local-d", "D:/", "D:/x/dmount", &table, true).key, "local-d");
+        assert_eq!(
+            watch_for(&test_volume_id("local-d"), "D:/", "D:/x/dmount", &table, true).key,
+            "local-d"
+        );
     }
 
     #[test]
@@ -137,13 +145,16 @@ mod tests {
             "/System/Volumes/Data",
         ]);
         assert_eq!(
-            watch_for("root", "/", "/Volumes/testshare-1/docs", &mac, false).key,
+            watch_for(&test_volume_id("root"), "/", "/Volumes/testshare-1/docs", &mac, false).key,
             "mount:/Volumes/testshare-1"
         );
-        assert_eq!(watch_for("root", "/", "/Users/me", &mac, false).key, "root");
+        assert_eq!(
+            watch_for(&test_volume_id("root"), "/", "/Users/me", &mac, false).key,
+            "root"
+        );
         assert_eq!(
             watch_for(
-                "smb-testshare",
+                &test_volume_id("smb-testshare"),
                 "/Volumes/testshare",
                 "/Volumes/testshare/docs",
                 &mac,
@@ -154,16 +165,28 @@ mod tests {
             "a volume's own mount is the volume's key"
         );
         let linux = mounts(&["/", "/home", "/mnt/data"]);
-        assert_eq!(watch_for("root", "/", "/home/me/x", &linux, false).root, "/home");
-        assert_eq!(watch_for("root", "/", "/home", &linux, false).root, "/home");
+        assert_eq!(
+            watch_for(&test_volume_id("root"), "/", "/home/me/x", &linux, false).root,
+            "/home"
+        );
+        assert_eq!(
+            watch_for(&test_volume_id("root"), "/", "/home", &linux, false).root,
+            "/home"
+        );
     }
 
     #[test]
     fn the_innermost_mount_wins_and_a_unc_path_is_no_drive_path() {
         let table = mounts(&["C:/", "C:/a", "C:/a/b"]);
-        assert_eq!(watch_for("root", "C:/", "C:/a/b/c", &table, true).root, "C:/a/b");
+        assert_eq!(
+            watch_for(&test_volume_id("root"), "C:/", "C:/a/b/c", &table, true).root,
+            "C:/a/b"
+        );
         let unc = mounts(&["C:/", "//server/share/"]);
-        assert_eq!(watch_for("root", "C:/", "//server/share/x", &unc, true).key, "root");
+        assert_eq!(
+            watch_for(&test_volume_id("root"), "C:/", "//server/share/x", &unc, true).key,
+            "root"
+        );
         assert!(is_mount_key("mount:C:/a") && !is_mount_key("root"));
     }
 }

@@ -28,22 +28,22 @@ impl VolumeLookup for AppOperationVolumes {
     /// The saved-roots rebase (`location::last_roots`): an undo follows the disk to its
     /// root now, as a restored tab does, for an id that is provably one disk.
     fn root_move(&self, volume_id: &VolumeId) -> Option<cmdr_fs::volume::app_paths::RootMove> {
-        crate::location::last_roots::root_move(get_volume_manager(), volume_id.as_str())
+        crate::location::last_roots::root_move(get_volume_manager(), volume_id)
     }
 
     /// An original inside an archive is read through the archive's volume, as the extract read it.
     fn serving<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, Option<Arc<dyn Volume>>> {
-        Box::pin(async move { get_volume_manager().resolve(volume_id.as_str(), path).await.volume })
+        Box::pin(async move { get_volume_manager().resolve(volume_id, path).await.volume })
     }
 }
 
 impl OperationVolumes for AppOperationVolumes {
     fn resolve<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
-        Box::pin(async move { get_volume_manager().resolve(volume_id.as_str(), path).await })
+        Box::pin(async move { get_volume_manager().resolve(volume_id, path).await })
     }
 
     fn resolve_folder<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
-        Box::pin(async move { get_volume_manager().resolve_to_list(volume_id.as_str(), path).await })
+        Box::pin(async move { get_volume_manager().resolve_to_list(volume_id, path).await })
     }
 
     fn routes_over_its_parent(&self, path: &AppPath) -> bool {
@@ -55,11 +55,7 @@ impl OperationVolumes for AppOperationVolumes {
     }
 
     fn path_is_inside_archive<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, bool> {
-        Box::pin(async move {
-            get_volume_manager()
-                .path_is_inside_archive(volume_id.as_str(), path)
-                .await
-        })
+        Box::pin(async move { get_volume_manager().path_is_inside_archive(volume_id, path).await })
     }
 
     fn path_crosses_archive_boundary<'a>(
@@ -69,13 +65,13 @@ impl OperationVolumes for AppOperationVolumes {
     ) -> VolumeAnswer<'a, bool> {
         Box::pin(async move {
             get_volume_manager()
-                .path_crosses_archive_boundary(volume_id.as_str(), path)
+                .path_crosses_archive_boundary(volume_id, path)
                 .await
         })
     }
 
     fn share_root_move(&self, volume_id: &VolumeId) -> Option<cmdr_fs::volume::app_paths::RootMove> {
-        crate::location::last_roots::share_root_move(get_volume_manager(), volume_id.as_str())
+        crate::location::last_roots::share_root_move(get_volume_manager(), volume_id)
     }
 
     fn find_by_root(&self, root: &AppPath) -> Option<(VolumeId, Arc<dyn Volume>)> {
@@ -96,7 +92,7 @@ impl OperationVolumes for AppOperationVolumes {
 
     fn unregistered<'a>(&'a self, volume_id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {
         Box::pin(async move {
-            match why_unregistered(volume_id.as_str()).await {
+            match why_unregistered(volume_id).await {
                 Unregistered::NotConnected => UnregisteredVolume::NotConnected,
                 Unregistered::Gone => UnregisteredVolume::Gone,
             }
@@ -105,7 +101,7 @@ impl OperationVolumes for AppOperationVolumes {
 
     /// A cloud drive's folder that appeared since launch (`crates/cmdr-volumes/src/discovery/cloud_drives.rs`).
     fn adopt_unregistered<'a>(&'a self, volume_id: &'a VolumeId) -> VolumeAnswer<'a, ()> {
-        Box::pin(crate::volume_discovery::cloud_drives().adopt_in_time(volume_id.as_str()))
+        Box::pin(crate::volume_discovery::cloud_drives().adopt_in_time(volume_id))
     }
 
     /// A share by its own id, or by the registered share whose root holds the path (a mount
@@ -133,14 +129,14 @@ impl OperationVolumes for AppOperationVolumes {
     fn connect_share<'a>(&'a self, volume_id: &'a VolumeId) -> VolumeAnswer<'a, Result<(), LinkDoubt>> {
         Box::pin(cmdr_network::smb_link_doubt::connect_to_see_links(
             crate::network_host::network(),
-            volume_id.as_str(),
+            volume_id,
         ))
     }
 
     fn connect_share_soon<'a>(&'a self, volume_id: &'a VolumeId) -> VolumeAnswer<'a, ()> {
         Box::pin(cmdr_network::smb_link_doubt::connect_soon(
             crate::network_host::network(),
-            volume_id.as_str(),
+            volume_id,
         ))
     }
 
@@ -154,7 +150,7 @@ impl OperationVolumes for AppOperationVolumes {
     /// Cmdr's own eject in flight (the ejecting set, every adopted sibling and a timeout's hold
     /// included).
     fn is_ejecting(&self, volume_id: &VolumeId) -> bool {
-        cmdr_drives::eject::is_ejecting(volume_id.as_str())
+        cmdr_drives::eject::is_ejecting(volume_id)
     }
 
     fn on_eject_ended(&self, listener: Box<dyn Fn() + Send + Sync>) {
@@ -178,17 +174,16 @@ mod tests {
     #[tokio::test]
     async fn the_adapter_answers_from_the_live_registry() {
         let volumes = AppOperationVolumes;
-        let volume_id = "test://operations-host/volumes/live";
-        assert!(VolumeLookup::get(&volumes, &test_volume_id(volume_id)).is_none());
+        let volume_id = &test_volume_id("test://operations-host/volumes/live");
+        assert!(VolumeLookup::get(&volumes, volume_id).is_none());
 
         let volume: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Live"));
         let _registration = TestVolumeRegistration::install(volume_id, Arc::clone(&volume));
 
-        let by_id =
-            VolumeLookup::get(&volumes, &test_volume_id(volume_id)).expect("registered after the adapter was built");
+        let by_id = VolumeLookup::get(&volumes, volume_id).expect("registered after the adapter was built");
         assert!(Arc::ptr_eq(&by_id, &volume));
         let path = app_path!("/a/plain/file.txt");
-        let resolved = volumes.resolve(&test_volume_id(volume_id), path).await;
+        let resolved = volumes.resolve(volume_id, path).await;
         assert!(resolved.volume.as_ref().is_some_and(|v| Arc::ptr_eq(v, &volume)));
         assert_eq!(resolved.path.wire(), "/a/plain/file.txt", "the path comes back as sent");
         assert!(!resolved.is_routed());
@@ -207,21 +202,18 @@ mod tests {
     #[tokio::test]
     async fn a_new_folder_lands_on_a_cloud_drive_nobody_registered() {
         let folder = crate::test_support::TestDir::new("operations_cloud_drive");
-        let id = format!("cloud-{}", cmdr_fs::testing::unique_test_id("operations"));
+        let id = test_volume_id(&format!("cloud-{}", cmdr_fs::testing::unique_test_id("operations")));
         let _played = crate::volumes::cloud_drives::play_folder(get_volume_manager(), &id, &folder);
         let engine = cmdr_operations::Operations::builder(
             Arc::new(AppOperationVolumes),
             Arc::new(cmdr_operations::host::testing::RecordingEngineEvents::default()),
         )
         .build();
-        assert!(
-            VolumeLookup::get(&AppOperationVolumes, &test_volume_id(&id)).is_none(),
-            "precondition"
-        );
+        assert!(VolumeLookup::get(&AppOperationVolumes, &id).is_none(), "precondition");
 
         engine
             .create_directory_managed(
-                Some(test_volume_id(&id)),
+                Some(id.clone()),
                 cmdr_operations::testing::app_path_of(&folder),
                 "Reports".to_string(),
                 cmdr_operation_log::types::Initiator::User,
@@ -242,10 +234,7 @@ mod tests {
         let share = |name: &str, root: &std::path::Path| {
             let id = cmdr_fs::volume::smb_volume_id("share-at.testnas.local", 445, name);
             let volume = cmdr_local::LocalVolume::local_folder(name, root, crate::volume_host::host());
-            (
-                id.clone(),
-                TestVolumeRegistration::install(id.as_str(), Arc::new(volume)),
-            )
+            (id.clone(), TestVolumeRegistration::install(&id, Arc::new(volume)))
         };
         let (outer_id, _outer) = share("outer", &dir.join("nas"));
         let (inner_id, _inner) = share("inner", &inner);

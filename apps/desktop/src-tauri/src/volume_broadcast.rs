@@ -16,6 +16,7 @@
 use crate::ignore_poison::IgnorePoison;
 use crate::volume_listing::{self, LocationInfo};
 use cmdr_drives::departures::{self, DepartureCause};
+use cmdr_fs::volume::VolumeId;
 use log::{debug, error};
 use serde::{Deserialize, Serialize};
 #[cfg(test)]
@@ -171,7 +172,9 @@ pub struct VolumesChanged {
     /// every other row, the Servers row's `network` included (`favorites/letters.rs`). A map
     /// beside the rows, ❌ not a field on them: the Servers row is the frontend's own, and a
     /// saved place keeps its letter while no row stands for it.
-    pub shortcuts: std::collections::BTreeMap<String, String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::map")]
+    #[specta(type = std::collections::BTreeMap<String, String>)]
+    pub shortcuts: std::collections::BTreeMap<VolumeId, String>,
 }
 
 /// Typed `volume-mounted` Tauri event (per-volume, carries the mount path).
@@ -199,7 +202,9 @@ pub struct VolumeUnmounted {
     ///
     /// ❗ The id is what the consumer acts on when set, because a "Forget server"
     /// takes the row out of the store and a path lookup would then find nothing.
-    pub volume_id: Option<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::option")]
+    #[specta(type = Option<String>)]
+    pub volume_id: Option<VolumeId>,
     /// Why it left. The panes say so only for one that went by itself.
     pub cause: DepartureCause,
 }
@@ -217,7 +222,9 @@ pub struct VolumeUnmounted {
 #[serde(rename_all = "camelCase")]
 pub struct VolumeRootChanged {
     /// The place's volume id, which an edit never changes.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The root the place had until this edit.
     pub old_root: String,
     /// The root it has now.
@@ -269,9 +276,13 @@ pub struct ServerPlaceMoved {
 pub struct MovedPlace {
     /// The id the place had. May equal `new_volume_id`: a WebDAV URL that moved
     /// only its scheme or path keeps the host, port, and account the id is minted from.
-    pub old_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub old_volume_id: VolumeId,
     /// The id it has now.
-    pub new_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub new_volume_id: VolumeId,
     /// Its root, as an app path under the new prefix.
     pub new_root: String,
     /// Where opening it lands: its start folder, else its root.
@@ -325,7 +336,9 @@ pub fn emit_server_place_moved(moved: ServerPlaceMoved) {
 #[serde(rename_all = "camelCase")]
 pub struct ServerForgotten {
     /// The server's own id and every saved share's place id.
-    pub volume_ids: Vec<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::list")]
+    #[specta(type = Vec<String>)]
+    pub volume_ids: Vec<VolumeId>,
     /// The server's share-list paths on the `network` volume (`smb://testnas`), one per
     /// name it lists under.
     pub share_list_paths: Vec<String>,
@@ -395,7 +408,9 @@ pub struct VolumeContextAction {
     /// Which item was picked.
     pub action: VolumeContextActionKind,
     /// The target volume's ID.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The target volume's display name (for confirmation copy).
     pub volume_name: String,
     /// The volume's root as the menu showed it (`eject_volume`'s `shown_root`).
@@ -405,12 +420,10 @@ pub struct VolumeContextAction {
 /// Tells the panes that a mount watcher saw `volume_path` leave, and why
 /// ([`departures`]). `gone_id` is set only when the volume itself is gone
 /// ([`VolumeUnmounted::volume_id`]); `served` names the volume that was there either way.
-pub(crate) fn emit_volume_left(volume_path: &str, gone_id: Option<String>, served: Option<&str>) {
+pub(crate) fn emit_volume_left(volume_path: &str, gone_id: Option<VolumeId>, served: Option<&VolumeId>) {
     // An operation still running on it is about to say so.
-    let in_use = served.is_some_and(|id| {
-        crate::operations_host::operations()
-            .is_ok_and(|ops| ops.busy_volume_ids().iter().any(|busy| busy.as_str() == id))
-    });
+    let in_use = served
+        .is_some_and(|id| crate::operations_host::operations().is_ok_and(|ops| ops.busy_volume_ids().contains(id)));
     let payload = VolumeUnmounted {
         volume_path: volume_path.to_string(),
         volume_id: gone_id,
@@ -432,20 +445,20 @@ pub(crate) fn emit_volume_left(volume_path: &str, gone_id: Option<String>, serve
 /// ❗ Call this BEFORE [`emit_volumes_changed`] when the same action also removes
 /// the row: `volumes-changed` is debounced and this is not, so the order only
 /// holds if it is written this way round.
-pub fn emit_volume_gone(volume_id: &str, volume_path: &str) {
+pub fn emit_volume_gone(volume_id: &VolumeId, volume_path: &str) {
     #[cfg(test)]
     VOLUMES_GONE
         .lock_ignore_poison()
         .push((volume_id.to_string(), volumes_changed_requests()));
     // Left for good: an eject's note on it is spent here, or it would speak for a later departure.
-    departures::arrived(volume_id);
+    departures::arrived(volume_id.as_str());
     let Some(app) = APP_HANDLE.get() else {
         // No app in a unit test; the recording above is what a cell reads.
         return;
     };
     let payload = VolumeUnmounted {
         volume_path: volume_path.to_string(),
-        volume_id: Some(volume_id.to_string()),
+        volume_id: Some(volume_id.clone()),
         cause: DepartureCause::OnPurpose,
     };
     if let Err(e) = payload.emit(app) {
@@ -462,11 +475,11 @@ static VOLUME_ROOTS_CHANGED: Mutex<Vec<VolumeRootChanged>> = Mutex::new(Vec::new
 
 /// Every `VolumeRootChanged` this process emitted for `volume_id`, in order.
 #[cfg(test)]
-pub(crate) fn volume_root_changes(volume_id: &str) -> Vec<VolumeRootChanged> {
+pub(crate) fn volume_root_changes(volume_id: &VolumeId) -> Vec<VolumeRootChanged> {
     VOLUME_ROOTS_CHANGED
         .lock_ignore_poison()
         .iter()
-        .filter(|change| change.volume_id == volume_id)
+        .filter(|change| change.volume_id == volume_id.clone())
         .cloned()
         .collect()
 }

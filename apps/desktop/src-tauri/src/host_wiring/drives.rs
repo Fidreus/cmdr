@@ -129,7 +129,7 @@ impl DeviceEject for AppDevice {
         self.0.id()
     }
 
-    fn eject<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, Result<(), String>> {
+    fn eject<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, Result<(), String>> {
         self.0.eject(volume_id)
     }
 }

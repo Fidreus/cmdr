@@ -1,5 +1,6 @@
 //! The saved entry a place's volume id names, across every server store.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_network::{known_shares, nfs_known_places, s3_known_places, sftp_known_servers, webdav_known_servers};
 use cmdr_saved_servers::webdav_params;
 
@@ -20,16 +21,16 @@ pub(crate) enum SavedEntry {
 /// ❗ Derived rather than stored: the id funnel (`cmdr_fs::volume::ids`) is the
 /// one place an id is minted, so looking one up means re-deriving it from the
 /// same tuple rather than keeping a second copy that can drift.
-pub(crate) fn saved_by_id(volume_id: &str) -> Option<SavedEntry> {
+pub(crate) fn saved_by_id(volume_id: &VolumeId) -> Option<SavedEntry> {
     let sftp = sftp_known_servers::all()
         .into_iter()
-        .find(|entry| cmdr_fs::volume::sftp_volume_id(&entry.host, entry.port, &entry.username).as_str() == volume_id);
+        .find(|entry| cmdr_fs::volume::sftp_volume_id(&entry.host, entry.port, &entry.username) == *volume_id);
     if let Some(entry) = sftp {
         return Some(SavedEntry::Sftp(entry));
     }
     let webdav = webdav_known_servers::all().into_iter().find(|entry| {
         webdav_params(&entry.url, &entry.username, "/").is_some_and(|params| {
-            cmdr_fs::volume::webdav_volume_id(params.host(), params.port(), &entry.username).as_str() == volume_id
+            cmdr_fs::volume::webdav_volume_id(params.host(), params.port(), &entry.username) == *volume_id
         })
     });
     if let Some(entry) = webdav {
@@ -48,7 +49,7 @@ pub(crate) fn saved_by_id(volume_id: &str) -> Option<SavedEntry> {
 
 /// Moves the pin of the saved place `volume_id` names, answering whether it moved. An id nothing
 /// saved answers `false`. Emits nothing: the caller republishes the volume list.
-pub(crate) fn set_pinned(volume_id: &str, pinned: bool) -> bool {
+pub(crate) fn set_pinned(volume_id: &VolumeId, pinned: bool) -> bool {
     let Some(saved) = saved_by_id(volume_id) else {
         return false;
     };

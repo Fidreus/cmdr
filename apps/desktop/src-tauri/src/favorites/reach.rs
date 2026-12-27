@@ -82,8 +82,8 @@ pub(crate) fn annotate(rows: &mut [LocationInfo], facts: &ReachFacts) -> Vec<(St
             },
         };
 
-        target.volume_id = Some(VolumeId::from_wire(volume.id.clone()));
-        let Some(volume_row) = volumes.iter().find(|candidate| candidate.id.as_str() == volume.id) else {
+        target.volume_id = Some(volume.id.clone());
+        let Some(volume_row) = volumes.iter().find(|candidate| candidate.id == volume.id) else {
             target.volume_name = Some(volume.name);
             target.volume_root = None;
             target.reach = reach_without_row(&volume.id, facts, &volumes);
@@ -92,7 +92,7 @@ pub(crate) fn annotate(rows: &mut [LocationInfo], facts: &ReachFacts) -> Vec<(St
         target.volume_name = Some(volume_row.name.clone());
         target.volume_root = Some(volume_row.path.clone());
 
-        let rebased = VolumeScheme::of(&volume.id)
+        let rebased = VolumeScheme::of(volume.id.as_str())
             .is_mount_rooted()
             .then(|| rebase(&row.path, &volume.root, &volume_row.path))
             .flatten();
@@ -134,7 +134,7 @@ fn claim_for(path: &str, on_disk: OnDisk, volumes: &[LocationInfo]) -> Option<Fa
         return None;
     }
     Some(FavoriteVolume {
-        id: row.id.to_string(),
+        id: row.id.clone(),
         root: row.path.clone(),
         name: row.name.clone(),
     })
@@ -186,12 +186,12 @@ fn reach_of_row(row: &LocationInfo, on_disk: OnDisk) -> FavoriteReach {
 }
 
 /// Whether a pick reaches a favorite whose volume has NO row, from its id's scheme alone.
-fn reach_without_row(volume_id: &str, facts: &ReachFacts, volumes: &[LocationInfo]) -> FavoriteReach {
+fn reach_without_row(volume_id: &VolumeId, facts: &ReachFacts, volumes: &[LocationInfo]) -> FavoriteReach {
     let phone = FavoriteReach::Unplugged {
         device: UnpluggedKind::Phone,
         reason: None,
     };
-    match VolumeScheme::of(volume_id) {
+    match VolumeScheme::of(volume_id.as_str()) {
         VolumeScheme::Mtp if !facts.mtp_enabled => FavoriteReach::AccessOff {
             backend: DeviceBackend::Mtp,
         },
@@ -221,7 +221,7 @@ fn reach_without_row(volume_id: &str, facts: &ReachFacts, volumes: &[LocationInf
 }
 
 /// Whether the MTP device behind `volume_id` is listed under another storage id.
-fn phone_has_other_storage(volume_id: &str, volumes: &[LocationInfo]) -> bool {
+fn phone_has_other_storage(volume_id: &VolumeId, volumes: &[LocationInfo]) -> bool {
     let Some(device) = mtp_ids::device_id_of_volume(volume_id) else {
         return false;
     };

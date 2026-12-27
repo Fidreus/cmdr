@@ -31,6 +31,7 @@ mod refresh;
 mod schedule;
 mod touched;
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::Duration;
@@ -85,7 +86,7 @@ pub struct ListingIndexSizesChanged {
 /// One open listing, as the index spells its folder.
 #[derive(Debug, Clone)]
 struct OpenListing {
-    volume_id: String,
+    volume_id: VolumeId,
     /// The folder in the index's path space: the volume's listing spelling, firmlink-normalized.
     index_dir: String,
 }
@@ -112,7 +113,7 @@ impl ListingObserver for IndexSizeListings {
         }
         // The stored spelling is the volume's one spelling of the folder, the one the cache keys on.
         let listing = OpenListing {
-            volume_id: opened.volume_id.to_string(),
+            volume_id: opened.volume_id.clone(),
             index_dir: cmdr_fs::firmlinks::normalize_path(&opened.stored_path.wire()),
         };
         OPEN.lock_ignore_poison().insert(opened.id.clone(), listing);

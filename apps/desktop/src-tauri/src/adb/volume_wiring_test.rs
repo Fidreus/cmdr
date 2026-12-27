@@ -6,7 +6,7 @@
 //! attempt is provably still in flight when the cancel lands: a fake that
 //! answers would race the cancel and the cell would pass for the wrong reason.
 
-use cmdr_fs::testing::{app_path_of_wire, test_volume_id};
+use cmdr_fs::testing::app_path_of_wire;
 use tokio::net::TcpListener;
 
 use cmdr_adb::AdbEndpoint;
@@ -103,7 +103,7 @@ async fn concurrent_connects_to_one_phone_share_one_dial_and_one_volume() {
 
     for dial in dials {
         let volume_id = dial.await.expect("the dial task ran").expect("the fake phone dials");
-        assert_eq!(volume_id, cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept());
+        assert_eq!(volume_id, cmdr_fs::volume::adb_volume_id(SERIAL));
     }
     assert_eq!(
         dials_seen(&fake),
@@ -150,7 +150,7 @@ async fn cancelling_one_joined_attempt_leaves_the_dial_to_the_one_still_waiting(
         .await
         .expect("the staying dial task ran")
         .expect("the attempt nobody called off still opens the phone");
-    assert_eq!(volume_id, cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept());
+    assert_eq!(volume_id, cmdr_fs::volume::adb_volume_id(SERIAL));
     assert_eq!(
         dials_seen(&fake),
         1,
@@ -208,7 +208,7 @@ async fn a_dial_every_joined_attempt_called_off_leaves_nothing_behind() {
     );
     assert!(
         get_volume_manager()
-            .get(&cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept())
+            .get(&cmdr_fs::volume::adb_volume_id(SERIAL))
             .is_none(),
         "nothing registered"
     );
@@ -252,7 +252,7 @@ async fn a_dial_whose_phone_left_before_it_installed_answers_gone_and_leaves_not
     );
     assert!(
         get_volume_manager()
-            .get(&cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept())
+            .get(&cmdr_fs::volume::adb_volume_id(SERIAL))
             .is_none(),
         "nothing registered"
     );
@@ -326,7 +326,7 @@ async fn a_pane_on_an_adb_path_lists_the_phone_through_the_listing_pipeline() {
     let engine = crate::host_wiring::listing::engine_reporting_to(Arc::clone(&sink) as Arc<dyn ListingEvents>);
     let listing = TestListingGuard::adopt(&engine, unique_listing_id("adb-pane-listing"));
     let pane_path = format!("adb://{SERIAL}/sdcard");
-    let outcome = read_to_end(&engine, &request(listing.id(), &volume_id, &pane_path)).await;
+    let outcome = read_to_end(&engine, &request(listing.id(), volume_id.as_str(), &pane_path)).await;
     assert!(outcome.is_ok(), "the listing pipeline reads the phone; got {outcome:?}");
     assert!(sink.failed.lock().unwrap().is_empty(), "no listing error was emitted");
 
@@ -366,7 +366,7 @@ async fn the_viewer_opens_a_text_file_on_a_dialed_phone() {
     // command runs it: on a blocking thread.
     let opened = tokio::task::spawn_blocking({
         let volume_id = volume_id.clone();
-        move || crate::file_viewer::app_viewer().open_session(&app_path_of_wire(&path), &test_volume_id(&volume_id))
+        move || crate::file_viewer::app_viewer().open_session(&app_path_of_wire(&path), &volume_id)
     })
     .await
     .expect("the open ran")
@@ -408,7 +408,7 @@ async fn listing_a_listed_phone_nobody_dialed_says_it_is_not_connected() {
         engine,
         &request(
             listing.id(),
-            &cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept(),
+            cmdr_fs::volume::adb_volume_id(SERIAL).as_str(),
             &pane_path,
         ),
     )
@@ -430,7 +430,7 @@ async fn path_exists_on_a_listed_phone_nobody_dialed_answers_that_it_couldnt_tel
     list_undialed_phone(SERIAL);
 
     let answer = crate::commands::file_system::path_exists(
-        Some(cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept()),
+        Some(cmdr_fs::volume::adb_volume_id(SERIAL).to_string()),
         format!("adb://{SERIAL}/sdcard"),
     )
     .await;

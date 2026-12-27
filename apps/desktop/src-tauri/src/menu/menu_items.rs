@@ -5,6 +5,7 @@
 //! Visibility stays inside the `menu` module wherever it can.
 
 use crate::intl::{menu_t, menu_t_with};
+use cmdr_fs::volume::VolumeId;
 
 pub(crate) use cmdr_menu::bar::APP_MENU_TITLE;
 pub(crate) use cmdr_menu::context::popups::DetachWord;
@@ -56,9 +57,9 @@ pub fn undo_trash_menu_label(target: Option<&TrashUndoTarget>) -> String {
 /// the device session. The menu ITEM is `EJECT_VOLUME_ID` either way (for a phone that routes to
 /// `DeviceDisconnect`); only the word differs, which is what keeps the native menus reading the
 /// same as the inline control in `VolumeBreadcrumb.svelte`.
-pub(crate) fn detach_word_for_volume_id(volume_id: &str) -> DetachWord {
+pub(crate) fn detach_word_for_volume_id(volume_id: &VolumeId) -> DetachWord {
     use cmdr_fs::volume::VolumeScheme;
-    match VolumeScheme::of(volume_id) {
+    match VolumeScheme::of(volume_id.as_str()) {
         VolumeScheme::Adb => DetachWord::Disconnect,
         // An SMB share, on its OS mount or a direct session: the id says share on every OS, where
         // `category` and `connectionState` don't (a Linux GVFS share carries no state). The

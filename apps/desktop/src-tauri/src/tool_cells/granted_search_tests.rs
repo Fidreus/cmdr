@@ -7,6 +7,7 @@
     reason = "the process-wide index and run locks span the whole cell"
 )]
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::MutexGuard;
@@ -41,7 +42,7 @@ struct Indexed {
 impl Drop for Indexed {
     fn drop(&mut self) {
         test_uninstall_root_read_pool();
-        volumes::forget_volume_for_test("root");
+        volumes::forget_volume_for_test(&test_volume_id("root"));
     }
 }
 
@@ -73,7 +74,7 @@ impl Indexed {
     /// Builds the index again from what's on the disk now.
     fn read(&self, rig: &Rig, unlisted: &[&str]) {
         test_uninstall_root_read_pool();
-        volumes::forget_volume_for_test("root");
+        volumes::forget_volume_for_test(&test_volume_id("root"));
         let path = self.data.join("index-root.db");
         for file in ["index-root.db", "index-root.db-wal", "index-root.db-shm"] {
             let _ = std::fs::remove_file(self.data.join(file));

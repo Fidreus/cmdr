@@ -1,5 +1,6 @@
 //! The server commands on a live WebDAV place: what "Forget" and the row menu's switch do to its client.
 
+use cmdr_fs::testing::test_volume_id;
 use std::time::Duration;
 
 use cmdr_webdav::{UnattendedReconnect, WebdavVolume};
@@ -80,5 +81,5 @@ async fn webdav_integration_the_reconnect_switch_moves_the_saved_entry_and_the_l
         "❗ and so is the live volume"
     );
 
-    webdav_volume_wiring::disconnect(&own.live, &volume_id).await;
+    webdav_volume_wiring::disconnect(&own.live, &test_volume_id(&volume_id)).await;
 }

@@ -12,6 +12,7 @@ use crate::ignore_poison::IgnorePoison;
 use crate::mtp::test_support::{connect_virtual_device, device_lock, teardown};
 use crate::mtp::{DeviceWatch, MtpConnectionManager, MtpDisconnectReason, MtpVolumeRegistrar};
 use crate::volume_registry::get_volume_manager;
+use cmdr_fs::volume::VolumeId;
 use cmdr_mtp::virtual_device::{setup_virtual_mtp_device, unregister_virtual_mtp_device};
 
 /// Connecting a device must leave a browsable volume behind for EVERY storage it
@@ -35,10 +36,10 @@ async fn connect_attaches_a_volume_for_every_storage_and_disconnect_detaches_the
         device.storage_ids.len() > 1,
         "the virtual device reports two storages, so this covers the per-storage loop"
     );
-    let volume_ids: Vec<String> = device
+    let volume_ids: Vec<VolumeId> = device
         .storage_ids
         .iter()
-        .map(|storage_id| cmdr_fs::volume::mtp_ids::mtp_volume_id(&device.id, *storage_id).into_unswept())
+        .map(|storage_id| cmdr_fs::volume::mtp_ids::mtp_volume_id(&device.id, *storage_id))
         .collect();
     for volume_id in &volume_ids {
         assert!(
@@ -121,7 +122,7 @@ async fn a_live_watch_never_starts_before_the_volumes_it_reports_into_exist() {
     );
 
     for storage in &info.storages {
-        let volume_id = cmdr_fs::volume::mtp_ids::mtp_volume_id(&device_id, storage.id).into_unswept();
+        let volume_id = cmdr_fs::volume::mtp_ids::mtp_volume_id(&device_id, storage.id);
         assert!(
             get_volume_manager().get(&volume_id).is_some(),
             "storage {volume_id} must be browsable the moment a WATCHED connect() returns"

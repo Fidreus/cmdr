@@ -41,7 +41,7 @@ fn seed_from(home: &Path, known: KnownFolders) -> Vec<(PathBuf, &'static str, ch
 }
 
 /// No cloud row ships a default letter here: iCloud Drive's `I` is macOS-only.
-pub(crate) fn cloud_letter() -> Option<(String, char)> {
+pub(crate) fn cloud_letter() -> Option<(cmdr_fs::volume::VolumeId, char)> {
     None
 }
 

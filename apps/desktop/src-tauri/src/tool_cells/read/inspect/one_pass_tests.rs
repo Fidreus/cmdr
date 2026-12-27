@@ -21,7 +21,7 @@ use cmdr_tools::testing::read::inspect::*;
 use crate::file_viewer::materialize::{PREVIEW_CAP_BYTES, extract_if_routed_with};
 use crate::test_support::TestDir;
 use crate::volume_registry::get_volume_manager;
-use cmdr_fs::volume::{SequentialExtract, Volume, VolumeError};
+use cmdr_fs::volume::{SequentialExtract, Volume, VolumeError, VolumeId};
 
 /// Registers a real local-FS "root" volume so `resolve("root", …)` finds a parent for the
 /// on-demand `ArchiveVolume`. Idempotent; the shape `archive_tests.rs` uses.
@@ -59,7 +59,7 @@ fn temps_in(dir: &Path) -> Vec<PathBuf> {
 /// The per-path read with its extract pointed at `dir`, counting the extracts it makes.
 fn counting_inspect(dir: PathBuf, extracts: Arc<AtomicUsize>) -> InspectFn {
     Arc::new(move |path, cancel| {
-        let extract = |requested: &AppPath, volume_id: &str, _cancel: &AtomicBool| {
+        let extract = |requested: &AppPath, volume_id: &VolumeId, _cancel: &AtomicBool| {
             let made = extract_if_routed_with(requested, volume_id, &dir, PREVIEW_CAP_BYTES)?;
             if made.is_some() {
                 extracts.fetch_add(1, Ordering::Relaxed);

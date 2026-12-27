@@ -14,6 +14,7 @@
 //!   an ancestor as "refresh everything" would refresh every pane on every write anywhere.
 //! - `["/"]` alone, or the listing's volume id: the whole-volume moments, every row.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeSet;
 
 /// The rows of one listing an index update touched.
@@ -53,14 +54,14 @@ impl Touched {
 
 /// What `paths` touched in the listing at `dir` (in the index's path space) on `volume_id`, or `None`
 /// when nothing it shows moved.
-pub(crate) fn touched(paths: &[String], volume_id: &str, dir: &str) -> Option<Touched> {
+pub(crate) fn touched(paths: &[String], volume_id: &VolumeId, dir: &str) -> Option<Touched> {
     if paths.len() == 1 && paths[0] == "/" {
         return Some(Touched::Whole);
     }
     let mut own = false;
     let mut children = BTreeSet::new();
     for path in paths {
-        if path == volume_id {
+        if path == volume_id.as_str() {
             return Some(Touched::Whole);
         }
         if path == dir {
@@ -92,6 +93,7 @@ fn child_on_the_way_to<'a>(path: &'a str, dir: &str) -> Option<&'a str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     fn paths(list: &[&str]) -> Vec<String> {
         list.iter().map(|p| p.to_string()).collect()
@@ -116,7 +118,10 @@ mod tests {
             "/Users",
             "/",
         ]);
-        assert_eq!(touched(&batch, "root", "/Users/me"), rows(true, &["Library"]));
+        assert_eq!(
+            touched(&batch, &test_volume_id("root"), "/Users/me"),
+            rows(true, &["Library"])
+        );
     }
 
     #[test]
@@ -128,13 +133,16 @@ mod tests {
             "/Users",
             "/",
         ]);
-        assert_eq!(touched(&batch, "root", "/Users/me/Downloads"), None);
+        assert_eq!(touched(&batch, &test_volume_id("root"), "/Users/me/Downloads"), None);
     }
 
     #[test]
     fn a_write_directly_in_the_folder_touches_only_its_own_size() {
         let batch = paths(&["/Users/me/Downloads", "/Users/me", "/Users", "/"]);
-        assert_eq!(touched(&batch, "root", "/Users/me/Downloads"), rows(true, &[]));
+        assert_eq!(
+            touched(&batch, &test_volume_id("root"), "/Users/me/Downloads"),
+            rows(true, &[])
+        );
     }
 
     #[test]
@@ -147,34 +155,46 @@ mod tests {
             "/Applications",
             "/",
         ]);
-        assert_eq!(touched(&batch, "root", "/"), rows(true, &["Applications", "Users"]));
+        assert_eq!(
+            touched(&batch, &test_volume_id("root"), "/"),
+            rows(true, &["Applications", "Users"])
+        );
     }
 
     #[test]
     fn a_single_parent_from_a_network_watcher_still_finds_the_child() {
         // SMB and MTP watchers report only the changed directory's parent, no ancestor chain.
         let batch = paths(&["/Volumes/share/photos/2026/summer"]);
-        assert_eq!(touched(&batch, "smb-1", "/Volumes/share"), rows(true, &["photos"]));
+        assert_eq!(
+            touched(&batch, &test_volume_id("smb-1"), "/Volumes/share"),
+            rows(true, &["photos"])
+        );
     }
 
     #[test]
     fn the_whole_volume_moments_touch_every_row() {
-        assert_eq!(touched(&paths(&["/"]), "root", "/Users/me"), Some(Touched::Whole));
         assert_eq!(
-            touched(&paths(&["smb-1"]), "smb-1", "/Volumes/share"),
+            touched(&paths(&["/"]), &test_volume_id("root"), "/Users/me"),
+            Some(Touched::Whole)
+        );
+        assert_eq!(
+            touched(&paths(&["smb-1"]), &test_volume_id("smb-1"), "/Volumes/share"),
             Some(Touched::Whole)
         );
     }
 
     #[test]
     fn another_volumes_id_touches_nothing() {
-        assert_eq!(touched(&paths(&["smb-2"]), "smb-1", "/Volumes/share"), None);
+        assert_eq!(
+            touched(&paths(&["smb-2"]), &test_volume_id("smb-1"), "/Volumes/share"),
+            None
+        );
     }
 
     #[test]
     fn matching_is_component_aware() {
         let batch = paths(&["/Users/me/Downloads-old/x", "/Users/me/Downloads-old"]);
-        assert_eq!(touched(&batch, "root", "/Users/me/Downloads"), None);
+        assert_eq!(touched(&batch, &test_volume_id("root"), "/Users/me/Downloads"), None);
     }
 
     #[test]

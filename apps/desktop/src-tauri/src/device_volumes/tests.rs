@@ -18,15 +18,15 @@ impl DeviceVolumeProvider for FakeProvider {
         Box::pin(async { self.entries.clone() })
     }
 
-    fn owns_volume_id<'a>(&'a self, volume_id: &'a str) -> ProviderFuture<'a, bool> {
-        Box::pin(async move { self.entries.iter().any(|e| e.id.as_str() == volume_id) })
+    fn owns_volume_id<'a>(&'a self, volume_id: &'a VolumeId) -> ProviderFuture<'a, bool> {
+        Box::pin(async move { self.entries.iter().any(|e| e.id == *volume_id) })
     }
 
     fn space_for_path<'a>(&'a self, _path: &'a str) -> ProviderFuture<'a, Option<(u64, u64)>> {
         Box::pin(async { None })
     }
 
-    fn eject<'a>(&'a self, _volume_id: &'a str) -> ProviderFuture<'a, Result<(), String>> {
+    fn eject<'a>(&'a self, _volume_id: &'a VolumeId) -> ProviderFuture<'a, Result<(), String>> {
         Box::pin(async { Ok(()) })
     }
 }

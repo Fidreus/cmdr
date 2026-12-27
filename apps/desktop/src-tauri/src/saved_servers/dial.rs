@@ -27,7 +27,7 @@ static SAVED_PLACE_DIALS: LazyLock<DialFlights<SavedPlaceDial>> = LazyLock::new(
 /// only this caller ([`cancel_connect`]), as does dropping the future; the dial itself
 /// stops once nobody waits on it.
 pub(crate) async fn connect_saved_place(
-    volume_id: &str,
+    volume_id: &VolumeId,
     attempt_id: &str,
     secret: Option<SecretOffer>,
     username: Option<String>,
@@ -38,7 +38,7 @@ pub(crate) async fn connect_saved_place(
 /// [`connect_saved_place`], answering a sign-in sheet. `ssh` is what the person picked on
 /// an SFTP place's sheet, which no other protocol has.
 pub(crate) async fn sign_in_to_saved_place(
-    volume_id: &str,
+    volume_id: &VolumeId,
     attempt_id: &str,
     secret: Option<SecretOffer>,
     username: Option<String>,
@@ -49,10 +49,10 @@ pub(crate) async fn sign_in_to_saved_place(
     } else {
         Share::Never
     };
-    let place = volume_id.to_string();
+    let place = volume_id.clone();
     let dial = move |call_off: CancellationToken| dial_saved_place(place, secret, username, ssh, call_off);
     SAVED_PLACE_DIALS
-        .dial(volume_id, attempt_id, share, dial)
+        .dial(volume_id.as_str(), attempt_id, share, dial)
         .await
         .unwrap_or(Ok(ServerConnectOutcome::Cancelled))
 }
@@ -85,7 +85,7 @@ fn cancel_backend_attempts(attempt_id: &str) -> bool {
 /// One dial of a saved place, under an attempt id of its own: callers come and go,
 /// and only the flight calls this off ([`DialFlights`]).
 async fn dial_saved_place(
-    volume_id: String,
+    volume_id: VolumeId,
     secret: Option<SecretOffer>,
     username: Option<String>,
     ssh: Option<SignInWith>,
@@ -113,25 +113,21 @@ async fn dial_saved_place(
 
 /// The dial itself, by the saved entry's protocol.
 async fn dial_saved_place_now(
-    volume_id: String,
+    volume_id: VolumeId,
     attempt_id: &str,
     secret: Option<SecretOffer>,
     username: Option<String>,
     ssh: Option<SignInWith>,
 ) -> SavedPlaceDial {
     if crate::volume_registry::get_volume_manager().get(&volume_id).is_some() {
-        return Err(SavedPlaceRefusal::AlreadyConnected {
-            volume_id: VolumeId::from_wire(volume_id),
-        });
+        return Err(SavedPlaceRefusal::AlreadyConnected { volume_id });
     }
     // ❗ Before the store read: a move landing between the read and the dial's
     // landing must still refuse it, or a dial to the old address (a host-key
     // approval answered after the move) saves it again (`connect_wiring::DialTicket`).
     let set_out = cmdr_network::connect_wiring::DialTicket::now();
     let Some(saved) = saved_by_id(&volume_id) else {
-        return Err(SavedPlaceRefusal::NoSuchServer {
-            volume_id: VolumeId::from_wire(volume_id),
-        });
+        return Err(SavedPlaceRefusal::NoSuchServer { volume_id });
     };
     Ok(match saved {
         SavedEntry::Sftp(entry) => {

@@ -104,14 +104,14 @@ pub(crate) fn append_server_volumes(volumes: &mut Vec<LocationInfo>) {
 fn fold_saved_smb_shares(
     volumes: &mut Vec<LocationInfo>,
     shares: Vec<cmdr_network::known_shares::KnownNetworkShare>,
-    is_registered: impl Fn(&str) -> bool,
+    is_registered: impl Fn(&VolumeId) -> bool,
 ) {
     for share in shares {
         let name = saved_share_name(&share);
         let (Some(id), Some(mount_path)) = (share.volume_id, share.mount_path) else {
             continue;
         };
-        if let Some(mounted) = volumes.iter_mut().find(|volume| volume.id.as_str() == id) {
+        if let Some(mounted) = volumes.iter_mut().find(|volume| volume.id == id) {
             if share.pinned {
                 mounted.pinned = Some(true);
             }
@@ -130,8 +130,7 @@ fn fold_saved_smb_shares(
             root_label: Some(share.share_name.clone()),
             mount_account: None,
             alias_roots: Vec::new(),
-            // Text from the saved-shares store.
-            id: VolumeId::from_wire(id),
+            id,
             path: mount_path,
             category: LocationCategory::Network,
             icon: None,

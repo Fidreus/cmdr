@@ -53,7 +53,7 @@ fn wire_state(connection: VolumeConnection) -> WireConnection {
 impl VolumeEventSink for TauriVolumeEvents {
     fn connection_changed(&self, volume_id: &VolumeId, connection: VolumeConnection) {
         if let Err(e) = (VolumeConnectionChanged {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             state: wire_state(connection),
         })
         .emit(&self.app)
@@ -63,14 +63,14 @@ impl VolumeEventSink for TauriVolumeEvents {
     }
 
     fn security_refusal(&self, volume_id: &VolumeId, refusal: SecurityRefusal) {
-        record_security_refusal(volume_id.as_str(), refusal);
+        record_security_refusal(volume_id, refusal);
     }
 }
 
 /// Where a backend's security refusal goes: the security event log, coalesced per episode.
-fn record_security_refusal(volume_id: &str, refusal: SecurityRefusal) {
+fn record_security_refusal(volume_id: &VolumeId, refusal: SecurityRefusal) {
     super::network_mapping::record_smb_refusal(
-        crate::security_log::SmbScope::Volume(volume_id.to_string()),
+        crate::security_log::SmbScope::Volume(volume_id.clone()),
         crate::security_log::SmbSignatureSource::Session,
         refusal,
     );
@@ -79,6 +79,7 @@ fn record_security_refusal(volume_id: &str, refusal: SecurityRefusal) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     /// The mapping is the whole adapter: every backend-facing transition has to
     /// reach the frontend as the matching wire variant, never a neighboring one.
@@ -87,12 +88,12 @@ mod tests {
         use crate::security_log::{SecurityEvent, SmbScope, SmbSignatureSource, testing};
         let capture = testing::capture_events();
         for _ in 0..3 {
-            record_security_refusal("smb-nas-share", SecurityRefusal::ReplySignatureInvalid);
+            record_security_refusal(&test_volume_id("smb-nas-share"), SecurityRefusal::ReplySignatureInvalid);
         }
         assert_eq!(
             capture.events(),
             vec![SecurityEvent::SmbSignatureRejectionsStarted {
-                scope: SmbScope::Volume("smb-nas-share".into()),
+                scope: SmbScope::Volume(test_volume_id("smb-nas-share")),
                 source: SmbSignatureSource::Session,
             }]
         );
@@ -135,12 +136,12 @@ mod tests {
         use crate::security_log::{SecurityEvent, SmbScope, testing};
         let capture = testing::capture_events();
         for _ in 0..3 {
-            record_security_refusal("smb-nas-share", SecurityRefusal::NegotiationInvalid);
+            record_security_refusal(&test_volume_id("smb-nas-share"), SecurityRefusal::NegotiationInvalid);
         }
         assert_eq!(
             capture.events(),
             vec![SecurityEvent::SmbNegotiationRejectionsStarted {
-                scope: SmbScope::Volume("smb-nas-share".into())
+                scope: SmbScope::Volume(test_volume_id("smb-nas-share"))
             }]
         );
     }

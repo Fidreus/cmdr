@@ -5,6 +5,7 @@
 //!
 //! Nothing here makes a grant in an app: the lookup is built, no book is written.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -279,7 +280,7 @@ fn rig_reading(
         .volume_facts(Arc::new(FixedFacts(volumes.clone())))
         .disk_access(Arc::new(touched.clone()))
         .index_reads(index)
-        .live_listing(Arc::new(RegistryVolumes::of("root", disk)))
+        .live_listing(Arc::new(RegistryVolumes::of(&test_volume_id("root"), disk)))
         .content_gate(Arc::new(AppContentGate))
         .settled_ops(Arc::new(cmdr_tools::testing::hosted::settled_ops::AppSettledOps))
         .live_search(cmdr_tools::testing::hosted::live_search_for_test());

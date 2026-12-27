@@ -60,8 +60,8 @@ pub(super) fn sync() -> Syncs {
             };
             app_sync().propose(Proposal::new(
                 proposer,
-                (left.0.to_string(), left.1),
-                (right.0.to_string(), right.1),
+                (left.0.clone(), left.1),
+                (right.0.clone(), right.1),
                 mode,
                 options,
                 named,
@@ -89,7 +89,7 @@ pub(super) fn renames() -> Renames {
     Renames {
         media_over: |volume_id, folder| app_multi_rename().media_over(volume_id, folder),
         // No one watches a tool's read: the call's answer is its end.
-        loader: |ask| loader_through(ask.disk, ask.volume_id.to_string(), Arc::new(|_| {}), &ask.runtime),
+        loader: |ask| loader_through(ask.disk, ask.volume_id.clone(), Arc::new(|_| {}), &ask.runtime),
         note_plan_from_cut_listing: |plan| {
             crate::analytics::events::capture("rename_plan_from_cut_listing", cut_plan_props(plan));
         },

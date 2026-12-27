@@ -9,6 +9,7 @@
 //! ❗ A struct name kebab-cases to its wire event name, so renaming one here
 //! silently renames the event the frontend listens for.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::host::events::SecurityRefusal;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Listener, Runtime};
@@ -75,9 +76,9 @@ impl<R: Runtime> NetworkEvents for TauriNetworkEvents<R> {
         }
     }
 
-    fn os_mount_notice_withdrawn(&self, volume_id: &str) {
+    fn os_mount_notice_withdrawn(&self, volume_id: &VolumeId) {
         if let Err(e) = (SmbOsMountNoticeWithdrawn {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         })
         .emit(&self.app)
         {
@@ -89,7 +90,7 @@ impl<R: Runtime> NetworkEvents for TauriNetworkEvents<R> {
         record_share_listing_refusal(host_id, refusal);
     }
 
-    fn direct_connection_refused(&self, volume_id: &str, refusal: SecurityRefusal) {
+    fn direct_connection_refused(&self, volume_id: &VolumeId, refusal: SecurityRefusal) {
         record_direct_connection_refusal(volume_id, refusal);
     }
 }
@@ -106,9 +107,9 @@ pub(crate) fn record_share_listing_refusal(host_id: &str, refusal: SecurityRefus
 
 /// A refused direct connection goes to the security log under its share, marked as one, so its
 /// notice offers no Reconnect: the share stays on the kernel mount (#1007).
-pub(crate) fn record_direct_connection_refusal(volume_id: &str, refusal: SecurityRefusal) {
+pub(crate) fn record_direct_connection_refusal(volume_id: &VolumeId, refusal: SecurityRefusal) {
     record_smb_refusal(
-        SmbScope::Volume(volume_id.to_string()),
+        SmbScope::Volume(volume_id.clone()),
         SmbSignatureSource::DirectConnection,
         refusal,
     );
@@ -237,7 +238,9 @@ pub enum VolumeConnection {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, Event)]
 #[serde(rename_all = "camelCase")]
 pub struct VolumeConnectionChanged {
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     pub state: VolumeConnection,
 }
 
@@ -249,7 +252,9 @@ pub struct VolumeConnectionChanged {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, Event)]
 #[serde(rename_all = "camelCase")]
 pub struct VolumeReconnectRequested {
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
 }
 
 /// Typed `smb-fell-back-to-os-mount` Tauri event: a share Cmdr tried to take over
@@ -268,7 +273,9 @@ pub struct VolumeReconnectRequested {
 pub struct SmbFellBackToOsMount {
     /// The volume that stayed on the kernel mount. This is what the notice's retry
     /// button hands to `upgrade_to_smb_volume`.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The share's name, which is what the notice names (`archive`, not `//nas/archive`).
     pub share: String,
     /// Why the direct connection didn't happen, so the notice can tell a
@@ -308,13 +315,16 @@ pub struct SmbFellBackToOsMount {
 #[serde(rename_all = "camelCase")]
 pub struct SmbOsMountNoticeWithdrawn {
     /// The volume the withdrawn notice named, matching its `SmbFellBackToOsMount::volume_id`.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::security_log::{SecurityEvent, testing};
+    use cmdr_fs::testing::test_volume_id;
 
     /// The two refusals `network` tells of, each under its own scope and source: the source decides
     /// whether the notice may offer a reconnect (#1000, #1007). Repeats are one episode.
@@ -323,7 +333,7 @@ mod tests {
         let capture = testing::capture_events();
         for _ in 0..2 {
             record_share_listing_refusal("testnas", SecurityRefusal::ReplySignatureInvalid);
-            record_direct_connection_refusal("smb-nas-share", SecurityRefusal::ReplySignatureInvalid);
+            record_direct_connection_refusal(&test_volume_id("smb-nas-share"), SecurityRefusal::ReplySignatureInvalid);
         }
         assert_eq!(
             capture.events(),
@@ -333,7 +343,7 @@ mod tests {
                     source: SmbSignatureSource::ShareListing,
                 },
                 SecurityEvent::SmbSignatureRejectionsStarted {
-                    scope: SmbScope::Volume("smb-nas-share".into()),
+                    scope: SmbScope::Volume(test_volume_id("smb-nas-share")),
                     source: SmbSignatureSource::DirectConnection,
                 },
             ]
@@ -345,7 +355,7 @@ mod tests {
     fn an_unconfirmed_negotiation_reaches_the_security_log_under_its_own_scope() {
         let capture = testing::capture_events();
         record_share_listing_refusal("testnas", SecurityRefusal::NegotiationInvalid);
-        record_direct_connection_refusal("smb-nas-share", SecurityRefusal::NegotiationInvalid);
+        record_direct_connection_refusal(&test_volume_id("smb-nas-share"), SecurityRefusal::NegotiationInvalid);
         assert_eq!(
             capture.events(),
             vec![
@@ -353,7 +363,7 @@ mod tests {
                     scope: SmbScope::Host("testnas".into())
                 },
                 SecurityEvent::SmbNegotiationRejectionsStarted {
-                    scope: SmbScope::Volume("smb-nas-share".into())
+                    scope: SmbScope::Volume(test_volume_id("smb-nas-share"))
                 },
             ]
         );

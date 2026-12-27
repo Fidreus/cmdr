@@ -32,21 +32,21 @@ use cmdr_network::smb_server_guid::LiveShare;
 /// outlives a session, and it's re-seeded at every start.
 #[derive(Default)]
 pub(crate) struct RootHistory {
-    roots: Mutex<HashMap<String, Vec<String>>>,
+    roots: Mutex<HashMap<VolumeId, Vec<String>>>,
 }
 
 impl RootHistory {
     /// Note that `id` answered at `root`. Recording a known root again is a no-op.
-    pub(crate) fn record(&self, id: &str, root: &str) {
+    pub(crate) fn record(&self, id: &VolumeId, root: &str) {
         let mut roots = self.roots.lock_ignore_poison();
-        let held = roots.entry(id.to_string()).or_default();
+        let held = roots.entry(id.clone()).or_default();
         if !held.iter().any(|known| known == root) {
             held.push(root.to_string());
         }
     }
 
     /// The roots `id` held before `current`, for [`VolumeFact::earlier_roots`].
-    pub(crate) fn earlier_roots(&self, id: &str, current: &str) -> Vec<String> {
+    pub(crate) fn earlier_roots(&self, id: &VolumeId, current: &str) -> Vec<String> {
         self.roots
             .lock_ignore_poison()
             .get(id)
@@ -59,7 +59,7 @@ static ROOT_HISTORY: LazyLock<RootHistory> = LazyLock::new(RootHistory::default)
 
 /// The roots `id` held before `current`, this session's and the one saved last session
 /// (`super::last_roots`), oldest first.
-pub(crate) fn earlier_roots_of(id: &str, current: &str) -> Vec<String> {
+pub(crate) fn earlier_roots_of(id: &VolumeId, current: &str) -> Vec<String> {
     ROOT_HISTORY.earlier_roots(id, current)
 }
 
@@ -85,23 +85,23 @@ pub(crate) fn start_root_history() {
     // Both listeners run INSIDE a registration: memory only, the file write happens on
     // `last_roots`' own thread. Subscribed before the sweep below, so an id that turns
     // shared in between is still heard.
-    manager.on_identity_conflict(|id| super::last_roots::note_shared(id.as_str()));
+    manager.on_identity_conflict(super::last_roots::note_shared);
     for (id, volume) in manager.list_volumes_with_handles() {
         if manager.has_shared_identity(&id) {
-            super::last_roots::note_shared(id.as_str());
+            super::last_roots::note_shared(&id);
         }
-        note_live_root(id.as_str(), volume.as_ref());
+        note_live_root(&id, volume.as_ref());
     }
     manager.on_volume_arrival(|id| {
         if let Some(volume) = get_volume_manager().get(id) {
-            note_live_root(id.as_str(), volume.as_ref());
+            note_live_root(id, volume.as_ref());
         }
     });
 }
 
 /// Record `volume`'s live root this session and save it as its last root. A view into
 /// another volume (an archive, a `.git` portal) has no root of its own to save.
-fn note_live_root(id: &str, volume: &dyn cmdr_fs::volume::Volume) {
+fn note_live_root(id: &VolumeId, volume: &dyn cmdr_fs::volume::Volume) {
     let root = volume.root().wire();
     ROOT_HISTORY.record(id, &root);
     if !volume.routes_over_a_parent() {
@@ -128,7 +128,7 @@ pub(crate) async fn now() -> VolumeFacts {
             continue;
         };
         let live_root = volume.root().wire().into_owned();
-        ROOT_HISTORY.record(id.as_str(), &live_root);
+        ROOT_HISTORY.record(&id, &live_root);
         let Some(root) = volume_root(RootSources {
             live: Some(&live_root),
             ..RootSources::default()
@@ -139,30 +139,21 @@ pub(crate) async fn now() -> VolumeFacts {
         // a saved row names it; the mount's own name is only the share's.
         let name = saved_shares
             .iter()
-            .find(|share| share.volume_id.as_deref() == Some(id.as_str()))
+            .find(|share| share.volume_id.as_ref() == Some(&id))
             .map(cmdr_network::smb_share_label::saved)
             .unwrap_or_else(|| volume.name().to_string());
-        let share = (kind == VolumeKind::Smb).then(|| share_identity(id.as_str())).flatten();
-        volumes.push(fact(
-            id.into_unswept(),
-            name,
-            kind,
-            root,
-            true,
-            volume.connection_state(),
-            None,
-            share,
-        ));
+        let share = (kind == VolumeKind::Smb).then(|| share_identity(&id)).flatten();
+        volumes.push(fact(id, name, kind, root, true, volume.connection_state(), None, share));
     }
 
     for place in cmdr_network::server_places::server_places(crate::network_host::network().live.registry) {
-        if known(&volumes, place.id.as_str()) {
+        if known(&volumes, &place.id) {
             continue;
         }
         let Some(kind) = kind_of_fs_type(place.fs_type) else {
             continue;
         };
-        let stored = StoredScan::read(place.id.as_str());
+        let stored = StoredScan::read(&place.id);
         let Some(root) = volume_root(RootSources {
             index_meta: stored.root.as_deref(),
             saved: Some(&place.app_root),
@@ -171,7 +162,7 @@ pub(crate) async fn now() -> VolumeFacts {
             continue;
         };
         volumes.push(fact(
-            place.id.into_unswept(),
+            place.id,
             place.name,
             kind,
             root,
@@ -197,7 +188,7 @@ pub(crate) async fn now() -> VolumeFacts {
             continue;
         };
         let name = cmdr_network::smb_share_label::saved(&share);
-        let identity = share_identity(id.as_str());
+        let identity = share_identity(&id);
         volumes.push(fact(
             id,
             name,
@@ -216,13 +207,13 @@ pub(crate) async fn now() -> VolumeFacts {
     crate::device_volumes::append_device_volumes(&mut devices).await;
     for device in devices {
         // An MTP phone still connecting has no storage a model could go to.
-        if known(&volumes, device.id.as_str()) || device.device_readiness == Some(DeviceReadiness::Connecting) {
+        if known(&volumes, &device.id) || device.device_readiness == Some(DeviceReadiness::Connecting) {
             continue;
         }
         let Some(kind) = device.fs_type.as_deref().and_then(kind_of_fs_type) else {
             continue;
         };
-        let stored = StoredScan::read(device.id.as_str());
+        let stored = StoredScan::read(&device.id);
         let Some(root) = volume_root(RootSources {
             index_meta: stored.root.as_deref(),
             saved: Some(&device.path),
@@ -231,7 +222,7 @@ pub(crate) async fn now() -> VolumeFacts {
             continue;
         };
         volumes.push(fact(
-            device.id.into_unswept(),
+            device.id,
             device.name,
             kind,
             root,
@@ -257,8 +248,8 @@ const MOUNT_AREAS: &[&str] = &["/media", "/run/media"];
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 const MOUNT_AREAS: &[&str] = &[];
 
-fn known(volumes: &[VolumeFact], id: &str) -> bool {
-    volumes.iter().any(|v| v.id.as_str() == id)
+fn known(volumes: &[VolumeFact], id: &VolumeId) -> bool {
+    volumes.iter().any(|v| v.id == *id)
 }
 
 /// What a not-live volume's index database records about its last walk, read off
@@ -272,12 +263,8 @@ struct StoredScan {
 }
 
 impl StoredScan {
-    fn read(volume_id: &str) -> Self {
-        let Some(last) = index()
-            .status(&VolumeId::from_wire(volume_id))
-            .ok()
-            .and_then(|status| status.index_status)
-        else {
+    fn read(volume_id: &VolumeId) -> Self {
+        let Some(last) = index().status(volume_id).ok().and_then(|status| status.index_status) else {
             return Self::default();
         };
         Self {
@@ -288,7 +275,7 @@ impl StoredScan {
 }
 
 /// Which server, share, and account an SMB volume is ([`identity_of`]).
-fn share_identity(volume_id: &str) -> Option<ShareIdentity> {
+fn share_identity(volume_id: &VolumeId) -> Option<ShareIdentity> {
     identity_of(
         cmdr_network::known_shares::share_by_volume_id(volume_id).as_ref(),
         cmdr_network::smb_server_guid::live_share(volume_id).as_ref(),
@@ -323,7 +310,7 @@ pub(crate) fn identity_of(row: Option<&KnownNetworkShare>, live: Option<&LiveSha
     reason = "one fact per argument, each named at the call site"
 )]
 fn fact(
-    id: String,
+    id: VolumeId,
     name: String,
     kind: VolumeKind,
     root: String,
@@ -339,17 +326,17 @@ fn fact(
     let index_id = if live {
         index().volume_id_for_path(&root)
     } else {
-        VolumeId::from_wire(id.as_str())
+        id.clone()
     };
     let index_sources = IndexSources {
         live: index().volume_status(&index_id).enabled,
-        stored: crate::search::volumes::has_searchable_index(index_id.as_str()),
+        stored: crate::search::volumes::has_searchable_index(&index_id),
         stored_as_of: stored.and_then(|stored| stored.completed_at),
         volume_id: index_id,
     };
     VolumeFact {
         earlier_roots: ROOT_HISTORY.earlier_roots(&id, &root),
-        id: VolumeId::from_wire(id),
+        id,
         name,
         kind,
         root,

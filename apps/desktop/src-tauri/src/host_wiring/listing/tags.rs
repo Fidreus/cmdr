@@ -27,7 +27,7 @@ impl TagReader for AppTags {
             if let Some(ms) = crate::test_mode::tag_read_delay::e2e_tag_read_delay_ms() {
                 tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
             }
-            crate::file_system::tags_io::read_chunk(volume_id.as_str(), paths).await
+            crate::file_system::tags_io::read_chunk(volume_id, paths).await
         })
     }
 }

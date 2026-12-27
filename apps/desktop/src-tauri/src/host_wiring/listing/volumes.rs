@@ -33,11 +33,11 @@ impl ListingVolumes for AppVolumes {
     ) -> Pin<Box<dyn Future<Output = ResolvedVolume> + Send + 'a>> {
         // Every resolve the engine makes is for a listing, which enters an archive's
         // root where a caller acting on the path would get the file.
-        Box::pin(async move { get_volume_manager().resolve_to_list(volume_id.as_str(), path).await })
+        Box::pin(async move { get_volume_manager().resolve_to_list(volume_id, path).await })
     }
 
     fn resolve_local_only(&self, volume_id: &VolumeId, path: &AppPath) -> ResolvedVolume {
-        get_volume_manager().resolve_local_only(volume_id.as_str(), path)
+        get_volume_manager().resolve_local_only(volume_id, path)
     }
 
     /// Before calling an id gone, asks whether the mount under `path` IS this
@@ -56,10 +56,10 @@ impl ListingVolumes for AppVolumes {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Unregistered> + Send + 'a>> {
         Box::pin(async move {
-            if let Some(adopted) = adopt_mount(volume_id.as_str(), path).await {
+            if let Some(adopted) = adopt_mount(volume_id, path).await {
                 return Unregistered::Adopted(adopted);
             }
-            match crate::unregistered_volumes::why_unregistered(volume_id.as_str()).await {
+            match crate::unregistered_volumes::why_unregistered(volume_id).await {
                 crate::unregistered_volumes::Unregistered::NotConnected => Unregistered::NotConnected,
                 crate::unregistered_volumes::Unregistered::Gone => Unregistered::Gone,
             }
@@ -71,8 +71,8 @@ impl ListingVolumes for AppVolumes {
 /// off the async thread and under [`ADOPT_MOUNT_TIMEOUT`]. A mount is an OS
 /// thing, so only a path with a native spelling can sit on one: a server URL
 /// (`sftp://…`) has none and adopts nothing, as it matched no mount before.
-async fn adopt_mount(volume_id: &str, path: &AppPath) -> Option<Arc<dyn Volume>> {
-    let volume_id = volume_id.to_string();
+async fn adopt_mount(volume_id: &VolumeId, path: &AppPath) -> Option<Arc<dyn Volume>> {
+    let volume_id = volume_id.clone();
     let native = path.to_native().ok()?;
     let path = path.to_owned();
     cmdr_fs::deadline::blocking_with_timeout(ADOPT_MOUNT_TIMEOUT, None, move || {

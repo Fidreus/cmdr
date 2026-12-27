@@ -298,9 +298,8 @@ fn a_connected_sftp_server_lands_in_its_home_folder() {
         };
         sftp_known_servers::remember(saved.clone());
         let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
-        let landing_now = || {
-            cmdr_network::server_places::landing_of(crate::network_host::network().live.registry, volume_id.as_str())
-        };
+        let landing_now =
+            || cmdr_network::server_places::landing_of(crate::network_host::network().live.registry, &volume_id);
         let app = |folder: &str| format!("sftp://test_user_1@{host}:2222{folder}");
         let unconnected = start.filter(|folder| *folder != root).map(app);
         assert_eq!(landing_now(), unconnected, "{host}: nobody asked the server yet");
@@ -546,7 +545,11 @@ fn a_registered_volume_nothing_saved_still_gets_a_row() {
 
 // -- Saved SMB shares --
 
-fn saved_share(share: &str, volume_id: Option<&str>, pinned: bool) -> cmdr_network::known_shares::KnownNetworkShare {
+fn saved_share(
+    share: &str,
+    volume_id: Option<&VolumeId>,
+    pinned: bool,
+) -> cmdr_network::known_shares::KnownNetworkShare {
     use cmdr_network::known_shares::{AuthOptions, ConnectionMode, KnownNetworkShare};
     KnownNetworkShare {
         server_name: "Testnas".to_string(),
@@ -558,7 +561,7 @@ fn saved_share(share: &str, volume_id: Option<&str>, pinned: bool) -> cmdr_netwo
         username: Some("test_user_6".to_string()),
         address: Some("198.51.100.90".to_string()),
         port: None,
-        volume_id: volume_id.map(str::to_string),
+        volume_id: volume_id.map(|id| test_volume_id(id.as_str())),
         mount_path: volume_id.map(|_| format!("/Volumes/{share}")),
         pinned,
         server_guid: None,
@@ -589,7 +592,7 @@ fn an_unmounted_saved_share_is_a_saved_row_carrying_its_pin() {
     let mut volumes = Vec::new();
     fold_saved_smb_shares(
         &mut volumes,
-        vec![saved_share("testshare", Some("smb-n"), true)],
+        vec![saved_share("testshare", Some(&test_volume_id("smb-n")), true)],
         |_| false,
     );
 
@@ -615,8 +618,8 @@ fn a_mounted_saved_share_keeps_its_mount_row_and_only_a_pin_is_added() {
     fold_saved_smb_shares(
         &mut volumes,
         vec![
-            saved_share("testshare", Some("smb-n"), true),
-            saved_share("media", Some("smb-m"), false),
+            saved_share("testshare", Some(&test_volume_id("smb-n")), true),
+            saved_share("media", Some(&test_volume_id("smb-m")), false),
         ],
         |_| true,
     );
@@ -633,7 +636,7 @@ fn a_registered_share_the_listing_has_not_caught_up_with_gets_no_saved_row() {
     let mut volumes = Vec::new();
     fold_saved_smb_shares(
         &mut volumes,
-        vec![saved_share("testshare", Some("smb-n"), true)],
+        vec![saved_share("testshare", Some(&test_volume_id("smb-n")), true)],
         |_| true,
     );
     assert!(volumes.is_empty());

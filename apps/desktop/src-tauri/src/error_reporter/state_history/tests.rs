@@ -25,7 +25,7 @@ fn raw(sequence: u64) -> ReportState {
         panes: vec![RawPaneSnapshot {
             side: PaneSide::Right,
             path: RAW_PATH.to_string(),
-            volume_id: Some(format!("smb-{RAW_NAME}-0123456789abcdef")),
+            volume_id: Some(test_volume_id(&format!("smb-{RAW_NAME}-0123456789abcdef"))),
             volume_name: Some(RAW_NAME.to_string()),
             backend: Some(ReportBackend::Smb),
             connection: Some(ReportConnectionState::NeedsSignIn),
@@ -61,14 +61,14 @@ fn raw(sequence: u64) -> ReportState {
         }],
         volumes: vec![
             RawVolumeSnapshot {
-                id: VOLUME_ID.to_string(),
+                id: test_volume_id(VOLUME_ID),
                 name: RAW_NAME.to_string(),
                 kind: Some(ReportVolumeKind::Smb),
                 connection: Some(ReportConnectionState::NeedsSignIn),
                 readiness: None,
             },
             RawVolumeSnapshot {
-                id: "adb-PRIVATE-SERIAL".to_string(),
+                id: test_volume_id("adb-PRIVATE-SERIAL"),
                 name: "PRIVATE-OWNER's Pixel 8".to_string(),
                 kind: Some(ReportVolumeKind::Adb),
                 connection: None,
@@ -78,7 +78,7 @@ fn raw(sequence: u64) -> ReportState {
         recent_listing_error_count: 5,
         recent_listing_failures: vec![RawListingFailure {
             at: Timestamp::from_second(1_800_000_000).ok(),
-            volume_id: VOLUME_ID.to_string(),
+            volume_id: test_volume_id(VOLUME_ID),
             backend: Some(ReportBackend::Smb),
             reason: Some("permissionDenied".to_string()),
             category: Some(ErrorCategory::NeedsAction),

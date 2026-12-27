@@ -5,6 +5,7 @@
 //! ❗ A struct name kebab-cases to its wire event name, so renaming one here
 //! silently renames the event the frontend listens for.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 use cmdr_git::{GitStateSink, RepoInfo};
@@ -23,7 +24,9 @@ use cmdr_drives::news::DriveNews;
 #[serde(rename_all = "camelCase")]
 pub struct VolumesEjectingChanged {
     /// IDs of volumes whose eject is still running (sorted).
-    pub volume_ids: Vec<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::list")]
+    #[specta(type = Vec<String>)]
+    pub volume_ids: Vec<VolumeId>,
 }
 
 /// `directory-deleted` event: the watched directory itself was deleted.
@@ -69,13 +72,13 @@ impl DriveNews for AppDriveNews {
         payload.emit(app).map_err(|e| e.to_string())
     }
 
-    fn volume_left(&self, volume_path: &str, gone_id: Option<String>, served: Option<&str>) {
+    fn volume_left(&self, volume_path: &str, gone_id: Option<VolumeId>, served: Option<&VolumeId>) {
         volume_broadcast::emit_volume_left(volume_path, gone_id, served);
     }
 
-    fn volume_moved(&self, volume_id: &str, old_root: &str, new_root: &str) {
+    fn volume_moved(&self, volume_id: &VolumeId, old_root: &str, new_root: &str) {
         volume_broadcast::emit_volume_root_changed(VolumeRootChanged {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             old_root: old_root.to_string(),
             new_root: new_root.to_string(),
             old_landing: old_root.to_string(),
@@ -84,7 +87,7 @@ impl DriveNews for AppDriveNews {
         });
     }
 
-    fn ejecting_changed(&self, volume_ids: Vec<String>) {
+    fn ejecting_changed(&self, volume_ids: Vec<VolumeId>) {
         let Some(app) = &self.app else {
             return;
         };
@@ -132,14 +135,19 @@ impl GitStateSink for TauriGitStateSink {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     /// A renamed drive moved with everything in it, so a pane deep inside keeps its place. `Edited`
     /// would send it to the drive's top folder.
     #[test]
     fn a_renamed_drive_reaches_the_panes_as_moved() {
-        AppDriveNews::new(None).volume_moved("vol-drive-mapping-renamed", "/Volumes/Old", "/Volumes/New");
+        AppDriveNews::new(None).volume_moved(
+            &test_volume_id("vol-drive-mapping-renamed"),
+            "/Volumes/Old",
+            "/Volumes/New",
+        );
 
-        let changes = volume_broadcast::volume_root_changes("vol-drive-mapping-renamed");
+        let changes = volume_broadcast::volume_root_changes(&test_volume_id("vol-drive-mapping-renamed"));
         let [change] = changes.as_slice() else {
             panic!("one rename is one event: {changes:?}");
         };

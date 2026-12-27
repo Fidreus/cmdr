@@ -4,7 +4,7 @@
 
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, as `archive_tests.rs` (windows-port plan, task 35).
 
-use cmdr_fs::volume::root_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -116,7 +116,7 @@ fn media(fields: Option<&[ExifField]>) -> MediaAsk {
 fn inspect_with(path: &Path, media: MediaAsk) -> FileRow {
     ensure_root_volume();
     let extract_dir = TestDir::new("inspect_photo_dates_extract");
-    let extract = |requested: &AppPath, volume_id: &str, _cancel: &AtomicBool| {
+    let extract = |requested: &AppPath, volume_id: &VolumeId, _cancel: &AtomicBool| {
         extract_if_routed_with(requested, volume_id, &extract_dir, PREVIEW_CAP_BYTES)
     };
     let ask = Ask {

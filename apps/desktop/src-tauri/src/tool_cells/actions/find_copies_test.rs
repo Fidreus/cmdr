@@ -42,7 +42,7 @@ fn original(disk: &Disk, path: &str, size: u64) -> Original {
 
 fn candidate(disk: &Disk, path: &str) -> Place {
     let location = Location {
-        volume_id: test_volume_id(&disk.id),
+        volume_id: disk.id.clone(),
         path: path.to_string(),
     };
     Place::new(location, Arc::clone(&disk.volume) as Arc<dyn Volume>, app(path))
@@ -103,7 +103,7 @@ async fn only_the_same_bytes_make_a_copy() {
         tally,
         Tally {
             copies: vec![copy_at(Location {
-                volume_id: test_volume_id(&nas.id),
+                volume_id: nas.id.clone(),
                 path: "/archive/invoice.pdf".to_string(),
             })],
             same_size_different: 1,
@@ -401,7 +401,7 @@ async fn an_entry_inside_an_archive_is_still_a_file_of_its_own() {
 #[tokio::test]
 async fn two_files_whose_names_differ_only_in_form_or_case_stay_two_files() {
     let disk = Disk::new("exact-names");
-    let volume = || fact_at(&disk.id, "/", IndexSources::none(&test_volume_id(&disk.id)));
+    let volume = || fact_at(disk.id.as_str(), "/", IndexSources::none(&disk.id));
     for (asked, other) in [
         ("/form/caf\u{e9}.jpg", "/form/cafe\u{301}.jpg"),
         ("/case/Photo.jpg", "/case/photo.jpg"),
@@ -443,7 +443,7 @@ async fn the_same_share_at_another_address_holds_no_copy() {
         .await
     };
     let row = |path: &str| Location {
-        volume_id: test_volume_id(&vpn.id),
+        volume_id: vpn.id.clone(),
         path: path.to_string(),
     };
 
@@ -499,7 +499,7 @@ async fn one_backup_at_two_addresses_is_one_copy() {
     vpn.file(on_vpn, INVOICE, 1).await;
     let answer = async |lan_guid, vpn_guid| {
         let facts = vec![
-            fact_at(&here.id, "/", IndexSources::none(&test_volume_id(&here.id))),
+            fact_at(here.id.as_str(), "/", IndexSources::none(&here.id)),
             share_fact(&lan, "/Volumes/testshare", lan_guid),
             share_fact(&vpn, "/Volumes/testshare-1", vpn_guid),
         ];
@@ -584,7 +584,7 @@ fn share_fact(disk: &Disk, root: &str, guid: Option<&str>) -> VolumeFact {
     VolumeFact {
         kind: VolumeKind::Smb,
         share: Some(testshare(guid)),
-        ..fact_at(&disk.id, root, IndexSources::none(&test_volume_id(&disk.id)))
+        ..fact_at(disk.id.as_str(), root, IndexSources::none(&disk.id))
     }
 }
 

@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME;
-use cmdr_fs::volume::{UnlockOutcome, Volume, VolumeError, VolumeReadStream};
+use cmdr_fs::volume::{UnlockOutcome, Volume, VolumeError, VolumeId, VolumeReadStream};
 use cmdr_local::LocalPosixVolume;
 use cmdr_operations::forward_volume_methods;
 use cmdr_restic::test_fixtures::FixtureRepo;
@@ -43,7 +43,7 @@ pub(crate) enum NoBytes {
 
 /// A drive holding a backed-up folder's repo, registered under its own id.
 pub(crate) struct BackedUpDrive {
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     /// The repo's own folder on the drive.
     pub(crate) repo: PathBuf,
     /// Where the backed-up folder's contents sit in the view: `latest`, then
@@ -98,9 +98,9 @@ pub(crate) async fn backed_up_drive(tag: &str, files: &[SourceFile], no_bytes: &
         .await;
 
     let gate = Arc::new(ReadGate::default());
-    let volume_id = cmdr_fs::testing::unique_test_id(tag);
+    let volume_id = cmdr_fs::testing::test_volume_id(&cmdr_fs::testing::unique_test_id(tag));
     get_volume_manager().register(
-        &cmdr_fs::testing::test_volume_id(&volume_id),
+        &volume_id,
         Arc::new(GatedDrive {
             inner: local,
             gate: Arc::clone(&gate),

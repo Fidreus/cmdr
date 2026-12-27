@@ -40,10 +40,10 @@ pub(crate) fn read_this_computer(
 #[cfg(all(test, unix))] // The disk is registered at `/`.
 mod tests {
     use super::*;
+    use cmdr_fs::volume::root_volume_id;
     use std::path::Path;
 
     use cmdr_agent_tools::place::{IndexSources, VolumeFact, VolumeKind};
-    use cmdr_fs::volume::root_volume_id;
 
     #[test]
     fn this_computer_has_a_ground_of_its_own() {

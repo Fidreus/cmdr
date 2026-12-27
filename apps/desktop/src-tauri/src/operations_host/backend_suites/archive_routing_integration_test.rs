@@ -12,6 +12,7 @@
 //! for all three servers, since each cell is a delegation; the lane finds them by their
 //! `smb_integration_` / `sftp_integration_` / `webdav_integration_` prefix.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -48,11 +49,15 @@ async fn a_zip_inner_path_on_the_server_routes_as_inside_the_archive(remote: Arc
         .expect("joins under the zip");
 
     assert!(
-        volumes().path_is_inside_archive(&registered.id, &inner).await,
+        volumes()
+            .path_is_inside_archive(&test_volume_id(&registered.id), &inner)
+            .await,
         "a zip-inner path on the server must route to the archive-edit driver"
     );
     assert!(
-        !volumes().path_is_inside_archive(&registered.id, &zip).await,
+        !volumes()
+            .path_is_inside_archive(&test_volume_id(&registered.id), &zip)
+            .await,
         "the `.zip` itself is a plain file, not archive-inner"
     );
 

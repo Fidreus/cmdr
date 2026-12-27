@@ -66,7 +66,7 @@ async fn list_with(
 }
 
 async fn list(dir: &TestDir, path: &str) -> Value {
-    let volumes = RegistryVolumes::of(VOLUME_ID, local_volume(dir));
+    let volumes = RegistryVolumes::of(&test_volume_id(VOLUME_ID), local_volume(dir));
     list_with(dir, path, json!({}), Disk { question_open: false }, volumes)
         .await
         .expect("answers")
@@ -244,7 +244,7 @@ async fn a_folder_inside_a_zip_lists_its_entries() {
 #[tokio::test]
 async fn the_privacy_gate_refuses_a_guarded_archive_before_anything_reads_it() {
     let dir = folder_with_release_zip("live-archive-gated");
-    let volumes = RegistryVolumes::of(VOLUME_ID, local_volume(&dir));
+    let volumes = RegistryVolumes::of(&test_volume_id(VOLUME_ID), local_volume(&dir));
     let routed = Arc::clone(&volumes.routed);
     let answer = list_with(
         &dir,

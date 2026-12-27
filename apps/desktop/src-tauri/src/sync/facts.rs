@@ -9,7 +9,7 @@ use std::time::Duration;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::deadline::{Raced, race_detached};
 use cmdr_fs::name_fold::fold_name;
-use cmdr_fs::volume::{BackendKind, RoutedKind, Volume, WriteAccess};
+use cmdr_fs::volume::{BackendKind, RoutedKind, Volume, VolumeId, WriteAccess};
 use cmdr_sync::guards::{SideFacts, SyncRoute};
 
 use super::wire::SyncDeleteVia;
@@ -25,7 +25,7 @@ const WRITE_ACCESS_WAIT: Duration = Duration::from_secs(5);
 #[derive(Clone)]
 pub(crate) struct Side {
     /// The volume id the frontend named.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The folder on it.
     pub root: AppPathBuf,
     /// The volume serving `root`: the drive, or the route's volume.

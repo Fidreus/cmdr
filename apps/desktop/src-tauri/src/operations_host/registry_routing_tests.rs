@@ -88,7 +88,7 @@ async fn resolve_source_treats_the_zip_file_itself_as_a_plain_file() {
     // app's registry, where the archive routing looks.
     let parent_id = cmdr_fs::testing::unique_test_id("routing-zip-parent");
     let _parent = TestVolumeRegistration::install(
-        &parent_id,
+        &test_volume_id(&parent_id),
         Arc::new(LocalVolume::local_folder(
             "Root",
             dir.path().to_str().unwrap(),
@@ -145,7 +145,7 @@ async fn resolve_source_routes_a_snapshot_path_to_the_git_portal() {
     // where the portal routing looks.
     let parent_id = cmdr_fs::testing::unique_test_id("routing-repo-parent");
     let _parent = TestVolumeRegistration::install(
-        &parent_id,
+        &test_volume_id(&parent_id),
         Arc::new(LocalVolume::local_folder(
             "Root",
             dir.to_str().unwrap(),
@@ -411,7 +411,7 @@ mod an_open_listing_inside_the_zip {
             get_volume_manager().register(&test_volume_id(&parent), volume);
             assert!(
                 get_volume_manager()
-                    .resolve(&parent, &crate::test_support::native_app_path(&path))
+                    .resolve(&test_volume_id(&parent), &crate::test_support::native_app_path(&path))
                     .await
                     .is_routed()
             );

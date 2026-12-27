@@ -366,14 +366,11 @@ impl ListingEndEffects for AppListingEndEffects {
     }
 
     fn note_root_failure(&self, volume_id: &VolumeId, error: &VolumeError) {
-        cmdr_drives::root_failure::note_root_failure(&crate::network_host::network().live, volume_id.as_str(), error);
+        cmdr_drives::root_failure::note_root_failure(&crate::network_host::network().live, volume_id, error);
     }
 
     fn share_parent(&self, volume_id: &VolumeId) -> Option<ShareParent> {
-        cmdr_network::smb_share_parent::share_parent_of(
-            crate::network_host::network().live.registry,
-            volume_id.as_str(),
-        )
+        cmdr_network::smb_share_parent::share_parent_of(crate::network_host::network().live.registry, volume_id)
     }
 
     fn top_folder_parent(
@@ -385,7 +382,7 @@ impl ListingEndEffects for AppListingEndEffects {
     ) -> Option<TopFolderParent> {
         cmdr_network::top_folder_parent::top_folder_parent_of(
             crate::network_host::network().live.registry,
-            volume_id.as_str(),
+            volume_id,
             &path.wire(),
             at_volume_top,
             share,
@@ -398,11 +395,7 @@ impl ListingEndEffects for AppListingEndEffects {
     }
 
     fn share_list_account(&self, volume_id: &VolumeId, path: &AppPath) -> Option<ShareListAccount> {
-        cmdr_network::share_list_volume::listed_account(
-            crate::network_host::network().live.registry,
-            volume_id.as_str(),
-            path,
-        )
+        cmdr_network::share_list_volume::listed_account(crate::network_host::network().live.registry, volume_id, path)
     }
 }
 

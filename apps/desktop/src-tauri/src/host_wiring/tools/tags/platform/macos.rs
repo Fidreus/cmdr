@@ -58,7 +58,7 @@ async fn write_colors(change: TagChange) -> TagsWritten {
     let colors: Vec<u8> = change.colors.iter().copied().map(color_index).collect();
     let mut written = TagWrites::by(change.initiator);
     let applied = apply_tag_action(
-        Some(change.volume_id.as_str()),
+        Some(&change.volume_id),
         verb_of(change.action),
         &change.paths,
         &colors,
@@ -70,10 +70,7 @@ async fn write_colors(change: TagChange) -> TagsWritten {
     let operation_id = written.finish_off_thread(applied.is_ok()).await;
     match applied {
         Ok(outcome) => {
-            refresh_open_panes(
-                change.volume_id.as_str(),
-                outcome.updates.iter().map(|(path, _)| path.as_str()),
-            );
+            refresh_open_panes(&change.volume_id, outcome.updates.iter().map(|(path, _)| path.as_str()));
             TagsWritten {
                 changed,
                 unchanged: (outcome.updates.len() as u64).saturating_sub(changed),
@@ -115,7 +112,7 @@ async fn write_colors(change: TagChange) -> TagsWritten {
 
 /// Re-reads the rows the panes show for `paths`, so the colored dots show at once. A pane
 /// showing none of them costs nothing (`tags_io::refresh_rows`).
-fn refresh_open_panes<'a>(volume_id: &str, paths: impl Iterator<Item = &'a str>) {
+fn refresh_open_panes<'a>(volume_id: &VolumeId, paths: impl Iterator<Item = &'a str>) {
     let mut by_folder: BTreeMap<String, (AppPathBuf, Vec<AppPathBuf>)> = BTreeMap::new();
     for text in paths {
         let Ok(path) = cmdr_fs::app_path::app_text::parse_on_volume(text) else {
@@ -128,7 +125,7 @@ fn refresh_open_panes<'a>(volume_id: &str, paths: impl Iterator<Item = &'a str>)
             folder.1.push(path);
         }
     }
-    let volume_id = VolumeId::from_wire(volume_id);
+    let volume_id = volume_id.clone();
     for (_, (folder, rows)) in by_folder {
         refresh_rows(&volume_id, &folder, rows);
     }

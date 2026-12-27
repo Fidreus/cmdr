@@ -34,7 +34,7 @@ use crate::volume_registry::get_volume_manager;
 /// to the container and is never copied anywhere a resource, a log line, an
 /// error, or a tool result can reach.
 pub(crate) async fn unlock_within(
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     path: &str,
     password: String,
     remember: bool,
@@ -81,7 +81,7 @@ pub(crate) async fn unlock_within(
 /// The volume serving `path`, sent text read at the command edge
 /// (`wire_path::on_volume`): a `..` or a relative path is refused, logged as the
 /// sender bug it is (the frontend and the MCP tool both send a prompt's path).
-pub(crate) async fn resolve(parent_volume_id: &str, path: &str) -> Result<Arc<dyn Volume>, UnlockError> {
+pub(crate) async fn resolve(parent_volume_id: &VolumeId, path: &str) -> Result<Arc<dyn Volume>, UnlockError> {
     let path = crate::wire_path::on_volume(path).map_err(|refused| UnlockError::Volume { error: refused.into() })?;
     let manager = get_volume_manager();
     // An archive inside an archive is unlocked through ITS volume even at its own
@@ -103,6 +103,6 @@ pub(crate) async fn resolve(parent_volume_id: &str, path: &str) -> Result<Arc<dy
         manager.resolve(parent_volume_id, &path).await
     };
     resolved.volume.ok_or_else(|| UnlockError::VolumeNotFound {
-        volume_id: VolumeId::from_wire(parent_volume_id),
+        volume_id: parent_volume_id.clone(),
     })
 }

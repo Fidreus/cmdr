@@ -288,11 +288,11 @@ async fn a_walk_past_its_budget_answers_timed_out_with_no_counts() {
     let (l, r) = two_trees().await;
     let places = (
         Location {
-            volume_id: test_volume_id(&l.id.clone()),
+            volume_id: test_volume_id(l.id.clone().as_str()),
             path: "/l".to_string(),
         },
         Location {
-            volume_id: test_volume_id(&r.id.clone()),
+            volume_id: test_volume_id(r.id.clone().as_str()),
             path: "/r".to_string(),
         },
     );
@@ -311,11 +311,11 @@ async fn a_stopped_turn_answers_cancelled() {
     let (l, r) = two_trees().await;
     let places = (
         Location {
-            volume_id: test_volume_id(&l.id.clone()),
+            volume_id: test_volume_id(l.id.clone().as_str()),
             path: "/l".to_string(),
         },
         Location {
-            volume_id: test_volume_id(&r.id.clone()),
+            volume_id: test_volume_id(r.id.clone().as_str()),
             path: "/r".to_string(),
         },
     );

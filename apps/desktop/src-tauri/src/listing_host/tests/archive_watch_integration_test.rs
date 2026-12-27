@@ -22,9 +22,9 @@ use crate::host_wiring::listing::backends::AppListings;
 use crate::volume_registry::get_volume_manager;
 use cmdr_archive::ArchiveVolume;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::InMemoryVolume;
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::WatchCoverage;
+use cmdr_fs::volume::{InMemoryVolume, VolumeId};
 use cmdr_listing::testing::{TestListing, TestListingGuard};
 
 use cmdr_archive::test_fixtures::{FixtureFile, build_zip, stored};
@@ -41,8 +41,8 @@ fn archive_volume(volume: &Arc<dyn Volume>) -> &ArchiveVolume {
 /// headless test has none, so it starts the watch directly on the registered
 /// `ArchiveVolume` (the same instance the registry and future re-resolves see).
 /// A test build arms it with no OS stream (`cmdr-archive`'s `watch/DETAILS.md`).
-fn start_watch_on(volume: &Arc<dyn Volume>, parent_volume_id: &str) {
-    archive_volume(volume).start_content_watch(&test_volume_id(parent_volume_id), WatchCoverage::EveryWriter);
+fn start_watch_on(volume: &Arc<dyn Volume>, parent_volume_id: &VolumeId) {
+    archive_volume(volume).start_content_watch(parent_volume_id, WatchCoverage::EveryWriter);
 }
 
 /// A temp directory with a `.zip` inside, cleaned up on drop. The zip lives in
@@ -76,9 +76,9 @@ fn stub_entry(archive_path: &Path, inner_name: &str) -> FileEntry {
 
 /// Seeds a cached listing at `path` on `volume_id` with `entries`. The returned
 /// guard owns the entry and tears it down on drop, unwind included.
-fn seed_listing(tag: &str, volume_id: &str, path: &Path, entries: Vec<FileEntry>) -> TestListingGuard {
+fn seed_listing(tag: &str, volume_id: &VolumeId, path: &Path, entries: Vec<FileEntry>) -> TestListingGuard {
     TestListing::new()
-        .volume(volume_id)
+        .volume(volume_id.as_str())
         .path(&*crate::test_support::native_app_path(path).wire())
         .entries(entries)
         .insert(crate::listing_host::listings(), tag)
@@ -98,7 +98,10 @@ async fn refresh_reflects_a_new_entry_and_leaves_outside_listings_alone() {
     // Resolve once so the zip is recognized as an archive (this test drives the
     // refresh directly, so it needs no live watch).
     let resolved = get_volume_manager()
-        .resolve(&volume_id, &crate::test_support::native_app_path(&fixture.zip_path))
+        .resolve(
+            &test_volume_id(&volume_id),
+            &crate::test_support::native_app_path(&fixture.zip_path),
+        )
         .await;
     assert!(resolved.is_routed(), "the zip path must resolve to an ArchiveVolume");
 
@@ -106,14 +109,14 @@ async fn refresh_reflects_a_new_entry_and_leaves_outside_listings_alone() {
     // that is NOT inside the archive — the refresh must not touch the sibling.
     let inner_listing = seed_listing(
         "archive-refresh-inner",
-        &volume_id,
+        &test_volume_id(&volume_id),
         &fixture.zip_path,
         vec![stub_entry(&fixture.zip_path, "a.txt")],
     );
     let outside_dir = fixture.zip_path.parent().expect("parent").join("elsewhere");
     let outside_listing = seed_listing(
         "archive-refresh-outside",
-        &volume_id,
+        &test_volume_id(&volume_id),
         &outside_dir,
         vec![stub_entry(&outside_dir, "keep.txt")],
     );
@@ -155,12 +158,15 @@ async fn a_truncated_midwrite_archive_keeps_the_previous_listing() {
         Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
     );
     get_volume_manager()
-        .resolve(&volume_id, &crate::test_support::native_app_path(&fixture.zip_path))
+        .resolve(
+            &test_volume_id(&volume_id),
+            &crate::test_support::native_app_path(&fixture.zip_path),
+        )
         .await;
 
     let listing = seed_listing(
         "archive-truncated",
-        &volume_id,
+        &test_volume_id(&volume_id),
         &fixture.zip_path,
         vec![
             stub_entry(&fixture.zip_path, "a.txt"),
@@ -205,7 +211,7 @@ async fn lru_eviction_releases_the_archive_and_its_watch() {
     let zip_a = base.path().join("a.zip");
     std::fs::write(&zip_a, build_zip(&[stored("x.txt", b"x".to_vec())])).expect("write a.zip");
     let a = manager
-        .resolve("root", &crate::test_support::native_app_path(&zip_a))
+        .resolve(&test_volume_id("root"), &crate::test_support::native_app_path(&zip_a))
         .await
         .volume
         .expect("archive a");
@@ -218,7 +224,7 @@ async fn lru_eviction_releases_the_archive_and_its_watch() {
         WatchCoverage::None,
         "resolve must not auto-start the watch without an app handle"
     );
-    start_watch_on(&a, "root");
+    start_watch_on(&a, &test_volume_id("root"));
     assert_eq!(
         a.listing_watch_coverage(&zip_a_app),
         WatchCoverage::EveryWriter,
@@ -235,7 +241,10 @@ async fn lru_eviction_releases_the_archive_and_its_watch() {
         let zip = base.path().join(format!("more-{i}.zip"));
         std::fs::write(&zip, build_zip(&[stored("y.txt", b"y".to_vec())])).expect("write filler zip");
         manager
-            .resolve("root", &crate::test_support::native_app_path(zip.join("inner")))
+            .resolve(
+                &test_volume_id("root"),
+                &crate::test_support::native_app_path(zip.join("inner")),
+            )
             .await;
     }
 

@@ -52,7 +52,9 @@ mod tests;
 #[serde(rename_all = "camelCase")]
 pub struct IndexScanStartedEvent {
     /// The volume being scanned.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// What kind of run this is, so the run-kind header and its per-step copy
     /// state what's happening instead of inferring it.
     pub scan_run_kind: ScanRunKind,
@@ -88,7 +90,9 @@ pub struct IndexScanStartedEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexCoveragePhaseStartedEvent {
     /// The volume being covered.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// Which phase it is. A window that joined mid-run reads the same value off
     /// `get_index_status`, so both doors answer in one vocabulary.
     pub phase: CoveragePhase,
@@ -106,7 +110,9 @@ pub struct IndexCoveragePhaseStartedEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexCoverageBranchStartedEvent {
     /// The volume being covered.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The roots under the walker, absolute in the volume's own path space.
     pub roots: Vec<String>,
 }
@@ -119,7 +125,9 @@ pub struct IndexCoverageBranchStartedEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexCoverageBranchEndedEvent {
     /// The volume being covered.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The roots that were under the walker.
     pub roots: Vec<String>,
 }
@@ -130,7 +138,9 @@ pub struct IndexCoverageBranchEndedEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexScanProgressEvent {
     /// The volume being scanned.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// Entries walked so far.
     pub entries_scanned: u64,
     /// Directories found so far.
@@ -146,7 +156,9 @@ pub struct IndexScanProgressEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexScanCompleteEvent {
     /// The volume that finished scanning.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// Entries in the finished index.
     pub total_entries: u64,
     /// Directories in the finished index.
@@ -168,7 +180,9 @@ pub struct IndexScanCompleteEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexNeedsFreshScanEvent {
     /// The volume whose index is marked for a rebuild.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
 }
 
 /// A scan ended WITHOUT completing: a network (SMB/MTP) scan that disconnected,
@@ -183,7 +197,9 @@ pub struct IndexNeedsFreshScanEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexScanAbortedEvent {
     /// The volume whose scan ended.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
 }
 
 /// Journal replay is working through the backlog.
@@ -192,7 +208,9 @@ pub struct IndexScanAbortedEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexReplayProgressEvent {
     /// The volume being replayed.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// Events applied so far.
     pub events_processed: u64,
     /// An approximate total (not every ID in the range belongs to this volume).
@@ -205,7 +223,9 @@ pub struct IndexReplayProgressEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexReplayCompleteEvent {
     /// The volume that finished replaying.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// How long replay took.
     pub duration_ms: u64,
 }
@@ -217,7 +237,9 @@ pub struct IndexReplayCompleteEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexRescanNotificationEvent {
     /// The volume being rescanned.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The typed trigger; the frontend maps it to its own copy.
     pub reason: RescanReason,
     /// Details for logs, never rendered. The frontend handler reads `reason` and
@@ -234,7 +256,9 @@ pub struct AggregationProgressEvent {
     /// The volume whose writer is aggregating. The writer is spawned per volume,
     /// so the frontend can attribute progress to the right drive even when two
     /// volumes aggregate concurrently.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// One of `aggregation_phase_name`'s outputs: `saving_entries` | `loading` |
     /// `sorting` | `computing` | `writing`.
     pub phase: String,
@@ -252,7 +276,9 @@ pub struct AggregationProgressEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexAggregationCompleteEvent {
     /// The volume that finished aggregating.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
 }
 
 /// The memory watchdog stopped indexing to avoid a system crash, or memory kept
@@ -301,7 +327,9 @@ pub struct IndexMemoryWarningEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexFreshnessChangedEvent {
     /// The volume whose badge changes.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The new freshness.
     pub freshness: Freshness,
 }
@@ -326,7 +354,9 @@ pub struct IndexFreshnessChangedEvent {
 #[serde(rename_all = "camelCase")]
 pub struct IndexPhaseChangedEvent {
     /// The volume that changed phase.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The phase it moved to.
     pub phase: ActivityPhase,
 }
@@ -343,7 +373,9 @@ pub struct IndexPhaseChangedEvent {
 #[serde(rename_all = "camelCase")]
 pub struct MediaEnrichProgressEvent {
     /// The volume being enriched.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// Subset images processed so far (enriched, already-current, or quietly
     /// skipped).
     pub done: u64,
@@ -362,7 +394,9 @@ pub struct MediaEnrichProgressEvent {
 #[serde(rename_all = "camelCase")]
 pub struct MediaEnrichTerminalEvent {
     /// The volume whose pass ended.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// Why it ended.
     pub reason: MediaEnrichTerminalReason,
 }
@@ -408,11 +442,15 @@ where
 }
 
 /// [`to_frontend`] for an event about one volume, whose payload names it as text.
-fn volume_to_frontend<E>(app: Option<&AppHandle>, volume_id: VolumeId, payload: impl FnOnce(String) -> E) -> Destination
+fn volume_to_frontend<E>(
+    app: Option<&AppHandle>,
+    volume_id: VolumeId,
+    payload: impl FnOnce(VolumeId) -> E,
+) -> Destination
 where
     E: Event + Serialize + Clone,
 {
-    to_frontend(app, payload(volume_id.into_unswept()))
+    to_frontend(app, payload(volume_id))
 }
 
 /// The wire name of an aggregation phase. Pinned strings: the frontend's

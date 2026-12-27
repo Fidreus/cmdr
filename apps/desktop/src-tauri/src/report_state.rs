@@ -88,7 +88,7 @@ pub(crate) fn capture_listing_failure(failure: &RecentListingError) -> RawListin
         at: i64::try_from(failure.at_unix_ms)
             .ok()
             .and_then(|ms| Timestamp::from_millisecond(ms).ok()),
-        volume_id: failure.volume_id.to_string(),
+        volume_id: failure.volume_id.clone(),
         backend,
         reason: failure.reason.as_ref().and_then(reason_token),
         category: failure.category,
@@ -136,7 +136,7 @@ pub(crate) fn capture_pane(side: PaneSide, pane: &PaneState) -> RawPaneSnapshot 
     RawPaneSnapshot {
         side,
         path: pane.path.clone(),
-        volume_id: pane.volume_id.as_ref().map(ToString::to_string),
+        volume_id: pane.volume_id.clone(),
         volume_name: pane.volume_name.clone(),
         backend: volume.as_ref().map(|volume| volume.backend_kind().into()),
         connection: volume.and_then(|volume| volume.connection_state()).map(Into::into),

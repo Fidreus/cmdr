@@ -3,6 +3,7 @@
 //! Split out under the directory's `*_test.rs` convention.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_menu::context::popups::detach_label;
 
 #[test]
@@ -111,22 +112,22 @@ fn the_detach_word_comes_off_the_volume_id() {
     use cmdr_fs::volume::{adb_volume_id, mtp_device_id, path_volume_id};
 
     assert_eq!(
-        detach_word_for_volume_id(&adb_volume_id("39041FDJH00A0K").into_unswept()),
+        detach_word_for_volume_id(&adb_volume_id("39041FDJH00A0K")),
         DetachWord::Disconnect
     );
     // MTP keeps Eject: it earns the promise by closing the device session.
     assert_eq!(
-        detach_word_for_volume_id(&mtp_device_id("39041FDJH00A0K")),
+        detach_word_for_volume_id(&test_volume_id(&mtp_device_id("39041FDJH00A0K"))),
         DetachWord::Eject
     );
     assert_eq!(
-        detach_word_for_volume_id(&path_volume_id("/Volumes/Backup").into_unswept()),
+        detach_word_for_volume_id(&path_volume_id("/Volumes/Backup")),
         DetachWord::Eject
     );
     // A mounted SMB share, whichever backend serves it (#1117): its id is the only fact both
     // native menus carry, and the scheme says share on every OS.
     assert_eq!(
-        detach_word_for_volume_id(&cmdr_fs::volume::smb_volume_id("testshare", 445, "media").into_unswept()),
+        detach_word_for_volume_id(&cmdr_fs::volume::smb_volume_id("testshare", 445, "media")),
         DetachWord::Share
     );
 }

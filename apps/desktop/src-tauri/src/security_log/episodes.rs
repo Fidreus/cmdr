@@ -295,6 +295,7 @@ fn captured<T>(f: impl FnOnce(&mut super::testing::Captured) -> T) -> Option<T> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     const WINDOW: Duration = Duration::from_secs(600);
 
@@ -351,13 +352,13 @@ mod tests {
         for _ in 0..3 {
             note_mcp_rejection(McpRejection::ForeignOrigin);
         }
-        note_smb_signature_rejection(SmbScope::Volume("smb-nas".into()), SmbSignatureSource::Session);
-        note_smb_signature_rejection(SmbScope::Volume("smb-nas".into()), SmbSignatureSource::Session);
+        note_smb_signature_rejection(SmbScope::Volume(test_volume_id("smb-nas")), SmbSignatureSource::Session);
+        note_smb_signature_rejection(SmbScope::Volume(test_volume_id("smb-nas")), SmbSignatureSource::Session);
         let mcp = SecurityEvent::McpRejectionsStarted {
             reason: McpRejection::ForeignOrigin,
         };
         let smb = SecurityEvent::SmbSignatureRejectionsStarted {
-            scope: SmbScope::Volume("smb-nas".into()),
+            scope: SmbScope::Volume(test_volume_id("smb-nas")),
             source: SmbSignatureSource::Session,
         };
         assert_eq!(capture.events(), vec![mcp.clone(), smb.clone()]);

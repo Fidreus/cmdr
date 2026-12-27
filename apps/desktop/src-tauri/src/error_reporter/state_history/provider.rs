@@ -2,6 +2,7 @@
 //! at launch (`crate::report_state`), so this module names no pane, volume, or operation store.
 //! ❗ These types are private input: only `super::redact_snapshots` turns them into what ships.
 
+use cmdr_fs::volume::VolumeId;
 use std::pin::Pin;
 use std::sync::OnceLock;
 
@@ -49,7 +50,7 @@ pub(crate) struct ReportState {
 
 #[derive(Debug, Clone)]
 pub(crate) struct RawVolumeSnapshot {
-    pub(crate) id: String,
+    pub(crate) id: VolumeId,
     pub(crate) name: String,
     pub(crate) kind: Option<ReportVolumeKind>,
     pub(crate) connection: Option<ReportConnectionState>,
@@ -59,7 +60,7 @@ pub(crate) struct RawVolumeSnapshot {
 #[derive(Debug, Clone)]
 pub(crate) struct RawListingFailure {
     pub(crate) at: Option<Timestamp>,
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     pub(crate) backend: Option<ReportBackend>,
     pub(crate) reason: Option<String>,
     pub(crate) category: Option<ErrorCategory>,
@@ -70,7 +71,7 @@ pub(crate) struct RawListingFailure {
 pub(crate) struct RawPaneSnapshot {
     pub(crate) side: PaneSide,
     pub(crate) path: String,
-    pub(crate) volume_id: Option<String>,
+    pub(crate) volume_id: Option<VolumeId>,
     pub(crate) volume_name: Option<String>,
     pub(crate) backend: Option<ReportBackend>,
     pub(crate) connection: Option<ReportConnectionState>,

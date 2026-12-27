@@ -9,6 +9,7 @@
 //! answer is on demand: [`index_storage_low`] reuses the poller's reading when it's
 //! fresh and takes one itself when it isn't (`boot_reading.rs`).
 
+use cmdr_fs::volume::VolumeId;
 use log::{info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -74,7 +75,9 @@ const LOW_SPACE_REARM_MARGIN_PERCENT: f64 = 1.0;
 #[tauri_specta(event_name = "low-disk-space")]
 #[serde(rename_all = "camelCase")]
 pub struct LowDiskSpacePayload {
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     pub total_bytes: u64,
     pub available_bytes: u64,
     pub free_percent: f64,
@@ -194,7 +197,7 @@ enum LowSpaceTransition {
 /// percentage to cross a threshold with, and you can't run out of storage that
 /// has no limit. It leaves the detector's armed state untouched, so a boot
 /// volume that somehow reported one can't disarm the warning for the real one.
-pub(super) fn check_low_space(volume_id: &str, space: &SpaceInfo) {
+pub(super) fn check_low_space(volume_id: &VolumeId, space: &SpaceInfo) {
     if !LOW_SPACE_ENABLED.load(Ordering::Relaxed) {
         return;
     }
@@ -248,7 +251,7 @@ fn low_space_transition(armed: bool, free_percent: f64, threshold_percent: f64) 
 }
 
 fn emit_low_disk_space(
-    volume_id: &str,
+    volume_id: &VolumeId,
     total_bytes: u64,
     available_bytes: u64,
     free_percent: f64,
@@ -257,7 +260,7 @@ fn emit_low_disk_space(
 ) {
     let Some(app) = APP_HANDLE.get() else { return };
     let payload = LowDiskSpacePayload {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         total_bytes,
         available_bytes,
         free_percent,

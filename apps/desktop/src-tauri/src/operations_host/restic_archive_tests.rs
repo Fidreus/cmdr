@@ -78,7 +78,7 @@ async fn copy_out(
     let engine = super::test_engine();
     let (source, resolved) = engine
         .resolve_source_volume(
-            &test_volume_id(&drive.volume_id),
+            &drive.volume_id,
             Some(&cmdr_operations::testing::app_path_of(&sources[0])),
         )
         .await
@@ -122,9 +122,7 @@ async fn a_pane_enters_the_zip_and_lists_its_insides() {
     let (drive, zip) = drive_with_a_zip("restic-archive-list").await;
 
     let seam = crate::host_wiring::listing::volumes::AppVolumes;
-    let entered = seam
-        .resolve(&test_volume_id(&drive.volume_id), &native_app_path(&zip))
-        .await;
+    let entered = seam.resolve(&drive.volume_id, &native_app_path(&zip)).await;
     assert_eq!(entered.routed, Some(RoutedKind::ArchiveInSnapshot));
     let archive = entered.volume.expect("the archive");
     let mut names: Vec<String> = archive
@@ -137,9 +135,7 @@ async fn a_pane_enters_the_zip_and_lists_its_insides() {
     names.sort();
     assert_eq!(names, ["docs", "readme.txt"]);
 
-    let inside = seam
-        .resolve(&test_volume_id(&drive.volume_id), &native_app_path(zip.join("docs")))
-        .await;
+    let inside = seam.resolve(&drive.volume_id, &native_app_path(zip.join("docs"))).await;
     let docs = inside
         .volume
         .expect("the archive")
@@ -168,7 +164,7 @@ async fn a_locked_7z_in_a_snapshot_asks_for_the_archive_password() {
     let sevenz = drive.backed_up.join("locked.7z");
 
     let entered = crate::host_wiring::listing::volumes::AppVolumes
-        .resolve(&test_volume_id(&drive.volume_id), &native_app_path(&sevenz))
+        .resolve(&drive.volume_id, &native_app_path(&sevenz))
         .await;
     assert_eq!(entered.routed, Some(RoutedKind::ArchiveInSnapshot));
     let listed = entered
@@ -236,7 +232,7 @@ async fn a_locked_archive_in_a_snapshot_unlocks_and_extracts() {
         let started = super::test_engine()
             .start_extract(
                 Arc::clone(&events) as _,
-                test_volume_id(&drive.volume_id),
+                drive.volume_id.clone(),
                 native_app_path(&sevenz),
                 test_volume_id(&dest_id),
                 dest_root.display().to_string(),
@@ -311,7 +307,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
             Arc::new(CollectorEventSink::new()),
             test_volume_id(&dest_id),
             vec![cmdr_operations::testing::app_path_of(&dest_root.join("new.txt"))],
-            test_volume_id(&drive.volume_id),
+            drive.volume_id.clone(),
             zip.join("docs").to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -323,7 +319,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
     let move_out = engine
         .start_volume_move(
             Arc::new(CollectorEventSink::new()),
-            test_volume_id(&drive.volume_id),
+            drive.volume_id.clone(),
             vec![cmdr_operations::testing::app_path_of(&zip.join("readme.txt"))],
             test_volume_id(&dest_id),
             dest_root.to_string_lossy().into_owned(),
@@ -340,7 +336,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
             Arc::new(CollectorEventSink::new()),
             vec![cmdr_operations::testing::app_path_of(&zip.join("readme.txt"))],
             WriteOperationConfig::default(),
-            Some(test_volume_id(&drive.volume_id)),
+            Some(drive.volume_id.clone()),
             Initiator::User,
             None,
         )
@@ -352,7 +348,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
             cmdr_operations::testing::app_path_of(&zip.join("readme.txt")),
             cmdr_operations::testing::rename_target(&cmdr_operations::testing::app_path_of(&zip.join("renamed.txt"))),
             false,
-            test_volume_id(&drive.volume_id),
+            drive.volume_id.clone(),
             Initiator::User,
         )
         .await;
@@ -360,7 +356,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
 
     let folder = engine
         .create_directory_managed(
-            Some(test_volume_id(&drive.volume_id)),
+            Some(drive.volume_id.clone()),
             cmdr_operations::testing::app_path_of(&zip.join("docs")),
             "new".to_string(),
             Initiator::User,

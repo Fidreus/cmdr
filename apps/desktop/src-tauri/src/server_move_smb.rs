@@ -173,7 +173,7 @@ fn same_share_name(a: &str, b: &str) -> bool {
 /// the old address (the move called that off) or reading "unreachable" there redials.
 fn announce_redial(places: &[VolumeId]) {
     for place in places {
-        let Some(row) = known_shares::share_by_volume_id(place.as_str()) else {
+        let Some(row) = known_shares::share_by_volume_id(place) else {
             continue;
         };
         let Some(mount_path) = row.mount_path.clone() else {
@@ -183,8 +183,8 @@ fn announce_redial(places: &[VolumeId]) {
             old_prefix: mount_path.clone(),
             new_prefix: mount_path.clone(),
             places: vec![MovedPlace {
-                old_volume_id: place.to_string(),
-                new_volume_id: place.to_string(),
+                old_volume_id: place.clone(),
+                new_volume_id: place.clone(),
                 new_root: mount_path.clone(),
                 new_landing: mount_path,
                 name: share_label(&row.share_name, &row.server_name),
@@ -355,7 +355,7 @@ fn old_mounts(server: &SmbServer, shares: &[&KnownNetworkShare], places: &[Volum
 async fn take_down(mount: OldMount) -> Result<TakenDown, EjectError> {
     match mount {
         OldMount::Volume { volume_id, .. } => {
-            eject::take_down_smb_volume(crate::drives_host::drives(), volume_id.as_str()).await
+            eject::take_down_smb_volume(crate::drives_host::drives(), &volume_id).await
         }
         OldMount::Path { mount_path, .. } => {
             eject::take_down_smb_mount(crate::drives_host::drives(), &mount_path).await

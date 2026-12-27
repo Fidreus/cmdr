@@ -17,8 +17,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::volume_registry::get_volume_manager;
-use cmdr_fs::testing::unique_test_id;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::testing::{test_volume_id, unique_test_id};
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_listing::testing::{TestListing, decorate, full_refresh};
 use cmdr_local::LocalVolume;
 
@@ -51,7 +51,7 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
 
     let volume_id = unique_test_id("overlay-refresh-vol");
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Repo", &dir, crate::volume_host::host()));
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&volume_id), Arc::clone(&volume));
+    get_volume_manager().register(&test_volume_id(&volume_id), Arc::clone(&volume));
 
     // A pane's listing as the first read left it: real entries plus the six.
     let mut entries = volume.list_directory(&dot_git_app, None).await.expect("listing .git");
@@ -65,7 +65,7 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
         .insert(listings(), "overlay-refresh");
 
     // What the FSEvents watch on `.git/` drives after any `.git/*` write.
-    refresh(&volume_id, &dot_git_app, listing.id()).await;
+    refresh(&test_volume_id(&volume_id), &dot_git_app, listing.id()).await;
 
     let names = listing.entry_names();
     assert!(names.iter().any(|n| n == "HEAD"), "real entries survive: {names:?}");
@@ -83,7 +83,7 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
     // Portal off: the same refresh leaves the directory and nothing else, and
     // clears the flag so a delete walker may reuse the listing again.
     crate::drives_host::git().set_virtual_portal_enabled(false);
-    refresh(&volume_id, &dot_git_app, listing.id()).await;
+    refresh(&test_volume_id(&volume_id), &dot_git_app, listing.id()).await;
     crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let names = listing.entry_names();
@@ -100,8 +100,8 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
 }
 
 /// One watcher-driven `FullRefresh` of `path`, landing on `listing_id`.
-async fn refresh(volume_id: &str, path: &cmdr_fs::app_path::AppPath, listing_id: &ListingId) {
-    full_refresh(listings(), volume_id, path, listing_id).await;
+async fn refresh(volume_id: &VolumeId, path: &cmdr_fs::app_path::AppPath, listing_id: &ListingId) {
+    full_refresh(listings(), volume_id.as_str(), path, listing_id).await;
 }
 
 /// The OTHER refresh path: `refresh_listing` (⌘R, and the top-up every copy,
@@ -118,7 +118,7 @@ async fn a_listing_refresh_of_dot_git_keeps_the_portal_rows() {
 
     let volume_id = unique_test_id("overlay-listing-refresh-vol");
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Repo", &dir, crate::volume_host::host()));
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&volume_id), Arc::clone(&volume));
+    get_volume_manager().register(&test_volume_id(&volume_id), Arc::clone(&volume));
 
     let mut entries = volume.list_directory(&dot_git_app, None).await.expect("listing .git");
     let added = decorate(listings(), "root", &volume, &dot_git_app, &mut entries).await;

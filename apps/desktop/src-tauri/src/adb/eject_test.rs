@@ -2,6 +2,8 @@
 //! provider retires the volume, the row stays listed with nothing registered
 //! behind it, and the next dial opens the phone as a NEW volume.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_adb::testing::FakeTree;
@@ -16,11 +18,11 @@ use cmdr_drives::eject::{EjectAction, EjectContext, decide_eject_action, eject};
 /// Whether the volume list has a row for `volume_id` (`None` when it doesn't),
 /// and whether that row carries `capabilities`, which enrichment fills only for
 /// a registered volume.
-async fn row_has_capabilities(volume_id: &str) -> Option<bool> {
+async fn row_has_capabilities(volume_id: &VolumeId) -> Option<bool> {
     crate::volume_listing::complete(Vec::new())
         .await
         .into_iter()
-        .find(|row| row.id.as_str() == volume_id)
+        .find(|row| row.id == *volume_id)
         .map(|row| row.capabilities.is_some())
 }
 
@@ -37,16 +39,16 @@ async fn ejecting_a_phone_retires_its_volume_keeps_its_row_and_the_next_dial_ope
     let fake = a_listed_phone(SERIAL, FakeTree::new()).await;
     let (volume_id, ejected) = dial(&fake, SERIAL, "adb-eject-first-dial").await;
     assert_eq!(
-        row_has_capabilities(&volume_id).await,
+        row_has_capabilities(&test_volume_id(&volume_id)).await,
         Some(true),
         "precondition: a dialed phone's row carries its capabilities"
     );
 
-    let provider = provider_for_volume_id(&volume_id)
+    let provider = provider_for_volume_id(&test_volume_id(&volume_id))
         .await
         .expect("the ADB provider owns a listed phone's id");
     let action = decide_eject_action(&EjectContext {
-        volume_id: &volume_id,
+        volume_id: &test_volume_id(&volume_id),
         is_ejectable: false,
         is_network_mount: false,
         is_remote_session: false,
@@ -57,11 +59,11 @@ async fn ejecting_a_phone_retires_its_volume_keeps_its_row_and_the_next_dial_ope
         action,
         EjectAction::DeviceDisconnect {
             provider: "adb",
-            volume_id: volume_id.clone()
+            volume_id: test_volume_id(&volume_id)
         }
     );
 
-    eject(crate::drives_host::drives(), &volume_id)
+    eject(crate::drives_host::drives(), &test_volume_id(&volume_id))
         .await
         .expect("the phone ejects");
 
@@ -74,7 +76,7 @@ async fn ejecting_a_phone_retires_its_volume_keeps_its_row_and_the_next_dial_ope
         "the provider forgets it"
     );
     assert_eq!(
-        row_has_capabilities(&volume_id).await,
+        row_has_capabilities(&test_volume_id(&volume_id)).await,
         Some(false),
         "the phone stays listed, now without capabilities"
     );

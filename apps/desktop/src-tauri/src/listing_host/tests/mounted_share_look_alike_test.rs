@@ -24,7 +24,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::unique_test_id;
-use cmdr_fs::volume::{MutationEvent, UnicodeForms, Volume};
+use cmdr_fs::volume::{MutationEvent, UnicodeForms, Volume, VolumeId};
 use cmdr_listing::testing::{TestListingGuard, request, unique_listing_id};
 use cmdr_local::LocalVolume;
 
@@ -38,7 +38,7 @@ const NFD: &str = "file 1 \u{2013} a\u{301}rvi\u{301}z.txt";
 /// A folder of the mounted share, open in a pane the way the app opens it.
 struct Pane {
     volume: Arc<LocalVolume>,
-    volume_id: String,
+    volume_id: VolumeId,
     dir: PathBuf,
     app: AppPathBuf,
     listing: TestListingGuard,
@@ -48,9 +48,9 @@ impl Pane {
     async fn open(folder: &str) -> Self {
         let share = std::env::var("CMDR_MOUNTED_SHARE").expect("CMDR_MOUNTED_SHARE names the mounted share");
         let dir = PathBuf::from(share).join(folder);
-        let volume_id = unique_test_id("mounted-share");
+        let volume_id = test_volume_id(&unique_test_id("mounted-share"));
         let volume = Arc::new(LocalVolume::local_folder("Share", &*dir, crate::volume_host::host()));
-        get_volume_manager().register(&test_volume_id(&volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
+        get_volume_manager().register(&volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
         let app = crate::test_support::native_app_path(&dir);
         assert_eq!(
             volume.unicode_forms(&app).await,
@@ -61,7 +61,7 @@ impl Pane {
         listings()
             .read_with(
                 &listings().streaming_state(),
-                &request(listing.id(), &volume_id, &app.wire()),
+                &request(listing.id(), volume_id.as_str(), &app.wire()),
             )
             .await
             .expect("the folder lists");
@@ -76,9 +76,7 @@ impl Pane {
 
     /// What the copy engine does once a file landed: tells the volume, by the name it wrote.
     async fn report(&self, event: MutationEvent) {
-        self.volume
-            .notify_mutation(&test_volume_id(&self.volume_id), &self.app, event)
-            .await;
+        self.volume.notify_mutation(&self.volume_id, &self.app, event).await;
     }
 
     /// The ⌘R every copy, move, and delete ends with.

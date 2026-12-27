@@ -4,6 +4,7 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, modes, inodes, `libc`, or `std::os::unix` (windows-port plan, task 35).
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -27,14 +28,14 @@ use cmdr_archive::test_fixtures::{
     build_encrypted_7z, build_zip, build_zipcrypto_zip, dir as zip_dir, encrypted_entry, plain_entry, stored,
 };
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
+use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError, VolumeId};
 use cmdr_local::LocalPosixVolume;
 
 /// Registers a real local-FS "root" volume so `resolve("root", …)` finds a parent for the
 /// on-demand `ArchiveVolume`. Idempotent; the shape `materialize_test.rs` uses.
 fn ensure_root_volume() {
     get_volume_manager().register_if_absent(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(LocalPosixVolume::local_folder(
             "Test root",
             "/",
@@ -98,7 +99,7 @@ fn inspect(path: &Path) -> FileRow {
 /// the temp and shrink the cap.
 fn inspect_extracting_to(path: &Path, extract_dir: &Path, cap: u64) -> FileRow {
     ensure_root_volume();
-    let extract = |requested: &AppPath, volume_id: &str, _cancel: &AtomicBool| {
+    let extract = |requested: &AppPath, volume_id: &VolumeId, _cancel: &AtomicBool| {
         extract_if_routed_with(requested, volume_id, extract_dir, cap)
     };
     inspect_path_with(
@@ -471,7 +472,7 @@ fn a_file_on_a_connected_remote_volume_is_inspected_through_its_stream() {
         b"from the phone\nsecond line\n",
     ))
     .expect("seed remote file");
-    let _registration = TestVolumeRegistration::install("inspect-file-remote", Arc::new(volume));
+    let _registration = TestVolumeRegistration::install(&test_volume_id("inspect-file-remote"), Arc::new(volume));
 
     ensure_root_volume();
     let row = inspect_path(&path, &TextAsk::Window(WindowOpts::default()), &AtomicBool::new(false));
@@ -539,7 +540,7 @@ fn an_os_visible_remote_path_reads_directly_even_without_local_fs_access() {
     let volume = OsVisibleRemote {
         root: cmdr_fs::testing::app_path_of_native(&dir),
     };
-    let _registration = TestVolumeRegistration::install("inspect-mounted-smb", Arc::new(volume));
+    let _registration = TestVolumeRegistration::install(&test_volume_id("inspect-mounted-smb"), Arc::new(volume));
 
     let row = inspect(&path);
 

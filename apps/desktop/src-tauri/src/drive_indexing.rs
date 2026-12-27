@@ -14,8 +14,8 @@ use cmdr_drives::drive_release::{Gated, SkipReason, StartKind};
 
 /// Turns on indexing for a drive, as the person asking (`StartKind::UserEnable`).
 /// `commands::indexing::enable_drive_index` says what the caller sees.
-pub async fn enable_drive_index(volume_id: String) -> Result<EnableIndexingOutcome, String> {
-    start_drive_index_as(VolumeId::from_wire(volume_id), StartKind::UserEnable).await
+pub async fn enable_drive_index(volume_id: VolumeId) -> Result<EnableIndexingOutcome, String> {
+    start_drive_index_as(volume_id, StartKind::UserEnable).await
 }
 
 /// Start a drive's index as `kind`, holding the drive-release ticket for the whole
@@ -26,7 +26,7 @@ pub(crate) async fn start_drive_index_as(
 ) -> Result<EnableIndexingOutcome, String> {
     let gated = drives()
         .gate()
-        .start(volume_id.as_str(), kind, || index().start_volume(&volume_id))
+        .start(&volume_id, kind, || index().start_volume(&volume_id))
         .await;
     gated_outcome(&volume_id, gated)
 }
@@ -47,8 +47,8 @@ fn gated_outcome(
 
 /// Turns off indexing for a drive, keeping its database.
 /// `commands::indexing::disable_drive_index` says what the caller sees.
-pub async fn disable_drive_index(volume_id: String) -> Result<(), String> {
-    let id = VolumeId::from_wire(volume_id.as_str());
+pub async fn disable_drive_index(volume_id: VolumeId) -> Result<(), String> {
+    let id = volume_id.clone();
     drives()
         .gate()
         .disable(&volume_id, move || index().disable_volume(&id))
@@ -64,12 +64,11 @@ pub async fn disable_drive_index(volume_id: String) -> Result<(), String> {
 ///
 /// The visits go last: an index that couldn't be let go of comes back as an error with
 /// everything still in place, so asking again does the whole job.
-pub async fn forget_drive(volume_id: String) -> Result<(), String> {
+pub async fn forget_drive(volume_id: VolumeId) -> Result<(), String> {
     forget_drive_index(volume_id.clone()).await?;
     let Some(visits) = crate::visits_host::visits() else {
         return Ok(());
     };
-    let volume_id = VolumeId::from_wire(volume_id);
     // Off the async worker: it may wait for an older build's visits to finish moving.
     tauri::async_runtime::spawn_blocking(move || visits.forget_drive(&volume_id))
         .await
@@ -78,23 +77,18 @@ pub async fn forget_drive(volume_id: String) -> Result<(), String> {
 }
 
 /// Deletes a drive's index and drops its search arena, keeping the person's visits.
-pub async fn forget_drive_index(volume_id: String) -> Result<(), String> {
-    index()
-        .forget_volume(&VolumeId::from_wire(volume_id.as_str()))
-        .map_err(|e| e.to_string())?;
+pub async fn forget_drive_index(volume_id: VolumeId) -> Result<(), String> {
+    index().forget_volume(&volume_id).map_err(|e| e.to_string())?;
     crate::search::forget_volume(&volume_id);
     Ok(())
 }
 
 /// Walks a drive again from scratch, starting its index first when it isn't running.
 /// `commands::indexing::rescan_drive_index` says what the caller sees.
-pub async fn rescan_drive_index(volume_id: String) -> Result<EnableIndexingOutcome, String> {
-    let volume_id = VolumeId::from_wire(volume_id);
+pub async fn rescan_drive_index(volume_id: VolumeId) -> Result<EnableIndexingOutcome, String> {
     let gated = drives()
         .gate()
-        .start(volume_id.as_str(), StartKind::UserRescan, || {
-            index().rescan_volume(&volume_id)
-        })
+        .start(&volume_id, StartKind::UserRescan, || index().rescan_volume(&volume_id))
         .await;
     gated_outcome(&volume_id, gated)
 }
@@ -131,7 +125,7 @@ mod tests {
         let write_index = || std::fs::write(&index_db, [0u8; 16]).expect("an index to forget");
 
         write_index();
-        tauri::async_runtime::block_on(forget_drive_index(id.to_string())).expect("an agent's forget");
+        tauri::async_runtime::block_on(forget_drive_index(volume_id.clone())).expect("an agent's forget");
         assert!(!index_db.exists(), "the index went");
         assert_eq!(visits.counts(&volume_id)["/photos"], 1);
 

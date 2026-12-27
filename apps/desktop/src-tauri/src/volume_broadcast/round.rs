@@ -6,6 +6,7 @@
 use super::{LIST_TIMEOUT, PROVISIONAL_AFTER, VolumesChanged};
 use crate::ignore_poison::IgnorePoison;
 use crate::volume_listing::{ListingOutcome, LocationInfo};
+use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::sync::Mutex;
 
@@ -121,7 +122,7 @@ impl Drop for RoundGuard<'_> {
 /// (`favorites/letters.rs`), the two halves of a `volumes-changed`.
 pub(super) struct Completed {
     pub(super) data: Vec<LocationInfo>,
-    pub(super) shortcuts: std::collections::BTreeMap<String, String>,
+    pub(super) shortcuts: std::collections::BTreeMap<VolumeId, String>,
 }
 
 /// The snapshot, plus the lock that keeps events in the order the snapshot moved.

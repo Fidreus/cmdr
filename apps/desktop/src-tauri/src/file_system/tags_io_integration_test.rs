@@ -97,14 +97,9 @@ async fn smb_integration_finder_tags_work_with_no_mount() {
     };
 
     // Toggling a color lands, and the sweep's read path shows it in the listing.
-    let outcome = toggle_colors(
-        Some(id.as_str()),
-        vec![path_of("red.txt")],
-        &[6],
-        &mut TagWrites::unrecorded(),
-    )
-    .await
-    .unwrap();
+    let outcome = toggle_colors(Some(&id), vec![path_of("red.txt")], &[6], &mut TagWrites::unrecorded())
+        .await
+        .unwrap();
     assert_eq!(outcome.updates, vec![(path_of("red.txt"), vec![tag("Red", 6)])]);
     let answer =
         super::tags_io::enrich_listing(listing.id().clone(), vec![path_of("red.txt"), path_of("plain.txt")]).await;
@@ -114,21 +109,12 @@ async fn smb_integration_finder_tags_work_with_no_mount() {
 
     // Toggling it off, and clearing, leave macOS's empty array where a tag was, and no
     // attribute where none was.
-    toggle_colors(
-        Some(id.as_str()),
-        vec![path_of("red.txt")],
-        &[6],
-        &mut TagWrites::unrecorded(),
-    )
-    .await
-    .unwrap();
-    clear_tags(
-        Some(id.as_str()),
-        vec![path_of("plain.txt")],
-        &mut TagWrites::unrecorded(),
-    )
-    .await
-    .unwrap();
+    toggle_colors(Some(&id), vec![path_of("red.txt")], &[6], &mut TagWrites::unrecorded())
+        .await
+        .unwrap();
+    clear_tags(Some(&id), vec![path_of("plain.txt")], &mut TagWrites::unrecorded())
+        .await
+        .unwrap();
     let paths = [child(&folder, "red.txt"), child(&folder, "plain.txt")];
     let raw = volume
         .read_xattr_many(&paths, TAGS, cmdr_fs::volume::XattrReadMode::Verified)
@@ -178,7 +164,7 @@ async fn nas_a_seeded_folder_sweeps_and_toggles_with_no_mount() {
 
     let path_of = |name: &str| child(&folder, name).wire().into_owned();
     toggle_colors(
-        Some(id.as_str()),
+        Some(&id),
         vec![path_of("file-00101.txt")],
         &[4],
         &mut TagWrites::unrecorded(),
@@ -186,7 +172,7 @@ async fn nas_a_seeded_folder_sweeps_and_toggles_with_no_mount() {
     .await
     .unwrap();
     toggle_colors(
-        Some(id.as_str()),
+        Some(&id),
         vec![path_of("file-00120.txt")],
         &[6],
         &mut TagWrites::unrecorded(),

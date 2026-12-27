@@ -68,7 +68,6 @@ pub(crate) fn app_path_routes_in_folder(folder: &AppPath) -> FolderRoutes {
 pub(crate) mod test_support {
     use std::sync::Arc;
 
-    use cmdr_fs::testing::test_volume_id;
     use cmdr_fs::volume::{Volume, VolumeId};
 
     use super::{VolumeManager, get_volume_manager, sources};
@@ -108,9 +107,9 @@ pub(crate) mod test_support {
         ///
         /// `force_register`, because swapping in a volume with a DIFFERENT root is
         /// the whole point of the guard, and `register` keeps the incumbent there.
-        pub(crate) fn install(volume_id: &str, volume: Arc<dyn Volume>) -> Self {
+        pub(crate) fn install(volume_id: &VolumeId, volume: Arc<dyn Volume>) -> Self {
             let manager = get_volume_manager();
-            let volume_id = test_volume_id(volume_id);
+            let volume_id = volume_id.clone();
             let previous = manager.get(&volume_id);
             manager.force_register(&volume_id, volume);
             Self { volume_id, previous }

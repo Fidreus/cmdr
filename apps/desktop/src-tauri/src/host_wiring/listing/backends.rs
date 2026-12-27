@@ -246,11 +246,11 @@ mod tests {
     /// and nothing once the last pane closes.
     #[test]
     fn open_listing_paths_answer_each_shown_directory_once_from_the_real_cache() {
-        let volume_id = unique_test_id("listing-host-paths");
-        let other = unique_test_id("listing-host-paths-other");
-        let shown = |vid: &str, path: &str, tag: &str| {
+        let volume_id = test_volume_id(&unique_test_id("listing-host-paths"));
+        let other = test_volume_id(&unique_test_id("listing-host-paths-other"));
+        let shown = |vid: &VolumeId, path: &str, tag: &str| {
             TestListing::new()
-                .volume(vid)
+                .volume(vid.as_str())
                 .path(path)
                 .entries(Vec::new())
                 .insert(crate::listing_host::listings(), tag)
@@ -260,7 +260,7 @@ mod tests {
         let third = shown(&volume_id, "/host/paths/b", "listing-host-paths-3");
         let elsewhere = shown(&other, "/host/paths/c", "listing-host-paths-4");
 
-        let mut open = AppListings.open_listing_paths(&test_volume_id(&volume_id));
+        let mut open = AppListings.open_listing_paths(&volume_id);
         open.sort();
         assert_eq!(
             open,
@@ -270,7 +270,7 @@ mod tests {
 
         drop((first, second, third));
         assert!(
-            AppListings.open_listing_paths(&test_volume_id(&volume_id)).is_empty(),
+            AppListings.open_listing_paths(&volume_id).is_empty(),
             "a closed pane leaves nothing to poll"
         );
         drop(elsewhere);
@@ -283,16 +283,16 @@ mod tests {
     /// what's pinned here is that the seam reaches the real refresh, not a stub.
     #[test]
     fn the_archive_refresh_re_reads_the_listings_under_its_path() {
-        let volume_id = unique_test_id("listing-host-archive");
+        let volume_id = test_volume_id(&unique_test_id("listing-host-archive"));
         let root = "/host/archive/bundle";
         let fresh = vec![entry_at(root, "added-since.txt")];
         get_volume_manager().register(
-            &test_volume_id(&volume_id),
+            &volume_id,
             Arc::new(InMemoryVolume::with_entries("archive-vol", fresh)) as Arc<dyn Volume>,
         );
 
         let listing = TestListing::new()
-            .volume(&volume_id)
+            .volume(volume_id.as_str())
             .path(root)
             .entries(vec![entry_at(root, "stale.txt")])
             .insert(crate::listing_host::listings(), "listing-host-archive");
@@ -300,7 +300,7 @@ mod tests {
         // The shared fallback runtime, the one the test binary's engine spawns on.
         cmdr_fs::volume::host::VolumeHost::detached()
             .runtime()
-            .block_on(AppListings.refresh_archive_listings(&test_volume_id(&volume_id), &app_text(root)));
+            .block_on(AppListings.refresh_archive_listings(&volume_id, &app_text(root)));
 
         assert_eq!(
             listing.entry_names(),

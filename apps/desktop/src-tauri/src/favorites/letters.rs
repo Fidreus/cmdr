@@ -12,6 +12,7 @@
 //! The listing publishes every row's letter as one map ([`row_letters`]), keyed the way the
 //! picker keys its rows: `fav-<id>` for a favorite, the volume id for the rest.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 
 use super::model::FavoritesStore;
@@ -24,7 +25,7 @@ pub(super) const CURRENT_DEFAULT_LETTERS: u32 = 1;
 #[derive(Debug, Clone, Default)]
 pub(super) struct DefaultLetters {
     pub favorites: Vec<(String, char)>,
-    pub volumes: Vec<(String, char)>,
+    pub volumes: Vec<(VolumeId, char)>,
 }
 
 /// One ASCII letter, uppercased; `None` clears. `Err` for anything else.
@@ -77,8 +78,8 @@ pub(super) fn set_favorite_letter(store: &mut FavoritesStore, id: &str, letter: 
 /// clears it. Any id is accepted, a row that isn't listed right now included: that's what lets a
 /// saved share keep its letter while it's away. A favorite's row id (`fav-…`) and an empty id
 /// change nothing. Returns whether anything changed.
-pub(super) fn set_volume_letter(store: &mut FavoritesStore, volume_id: &str, letter: Option<&str>) -> bool {
-    if volume_id.is_empty() || volume_id.starts_with(super::FAVORITE_ROW_PREFIX) {
+pub(super) fn set_volume_letter(store: &mut FavoritesStore, volume_id: &VolumeId, letter: Option<&str>) -> bool {
+    if volume_id.as_str().is_empty() || volume_id.as_str().starts_with(super::FAVORITE_ROW_PREFIX) {
         return false;
     }
     let Ok(letter) = normalize_letter(letter) else {
@@ -90,7 +91,7 @@ pub(super) fn set_volume_letter(store: &mut FavoritesStore, volume_id: &str, let
     match letter {
         Some(letter) => {
             release(store, &letter);
-            store.volume_shortcuts.insert(volume_id.to_string(), letter);
+            store.volume_shortcuts.insert(volume_id.clone(), letter);
         }
         None => {
             store.volume_shortcuts.remove(volume_id);
@@ -146,21 +147,21 @@ fn same_path(a: &str, b: &str) -> bool {
 
 /// Moves a volume row's letter to the id the same place has now (a saved server or share that
 /// moved to a new address). Returns whether anything changed.
-pub(super) fn follow_volume_id(store: &mut FavoritesStore, old_id: &str, new_id: &str) -> bool {
+pub(super) fn follow_volume_id(store: &mut FavoritesStore, old_id: &VolumeId, new_id: &VolumeId) -> bool {
     if old_id == new_id {
         return false;
     }
     let Some(letter) = store.volume_shortcuts.remove(old_id) else {
         return false;
     };
-    store.volume_shortcuts.insert(new_id.to_string(), letter);
+    store.volume_shortcuts.insert(new_id.clone(), letter);
     true
 }
 
 /// Frees the letters of rows gone for good (a forgotten saved server's places), so no letter stays
 /// reserved for a row that can't come back. ❌ Not for a row that's merely away: a disconnected
 /// place keeps its letter. Returns whether anything changed.
-pub(super) fn forget_volume_letters(store: &mut FavoritesStore, volume_ids: &[String]) -> bool {
+pub(super) fn forget_volume_letters(store: &mut FavoritesStore, volume_ids: &[VolumeId]) -> bool {
     let before = store.volume_shortcuts.len();
     store.volume_shortcuts.retain(|id, _| !volume_ids.contains(id));
     store.volume_shortcuts.len() != before
@@ -168,14 +169,11 @@ pub(super) fn forget_volume_letters(store: &mut FavoritesStore, volume_ids: &[St
 
 /// Every row's letter, keyed by the picker's row id: `fav-<id>` for a favorite, the volume id for
 /// the rest.
-pub(super) fn row_letters(store: &FavoritesStore) -> BTreeMap<String, String> {
+pub(super) fn row_letters(store: &FavoritesStore) -> BTreeMap<VolumeId, String> {
     let favorites = store.favorites.iter().filter_map(|f| {
-        f.shortcut.as_ref().map(|letter| {
-            (
-                cmdr_fs::volume::favorite_volume_id(&f.id).into_unswept(),
-                letter.clone(),
-            )
-        })
+        f.shortcut
+            .as_ref()
+            .map(|letter| (cmdr_fs::volume::favorite_volume_id(&f.id), letter.clone()))
     });
     favorites
         .chain(

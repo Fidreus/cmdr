@@ -5,10 +5,11 @@
 //! registry.
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
+use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError, VolumeId};
 use cmdr_listing::testing::SpelledVolume;
 
 /// `fotók` composed (how the server stores it) and decomposed (how the macOS
@@ -38,7 +39,7 @@ async fn album() -> InMemoryVolume {
 /// (`cmdr_network::smb_pane_upgrade`).
 struct SwappedMidListing {
     kernel: InMemoryVolume,
-    volume_id: String,
+    volume_id: VolumeId,
     successor: std::sync::Mutex<Option<std::sync::Arc<dyn Volume>>>,
 }
 
@@ -70,7 +71,7 @@ impl Volume for SwappedMidListing {
             if let Some(successor) = successor {
                 cmdr_network::smb_upgrade::register_replacing_predecessor(
                     &crate::network_host::network().live,
-                    &cmdr_fs::testing::test_volume_id(&self.volume_id),
+                    &self.volume_id,
                     successor,
                 )
                 .await;
@@ -108,7 +109,7 @@ async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelli
     use crate::volume_registry::get_volume_manager;
     use cmdr_listing::testing::{TestListingGuard, read_to_end, request, unique_listing_id};
 
-    let volume_id = format!("respell-mid-listing-{}", uuid::Uuid::new_v4());
+    let volume_id = test_volume_id(&cmdr_fs::testing::unique_test_id("respell-mid-listing"));
     let kernel = InMemoryVolume::new("Share");
     kernel
         .create_directory(AppPath::from_normalized(FOREIGN).expect("canonical"))
@@ -127,13 +128,10 @@ async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelli
         volume_id: volume_id.clone(),
         successor: std::sync::Mutex::new(Some(std::sync::Arc::new(direct))),
     };
-    get_volume_manager().register(
-        &cmdr_fs::testing::test_volume_id(&volume_id),
-        std::sync::Arc::new(swapped),
-    );
+    get_volume_manager().register(&volume_id, std::sync::Arc::new(swapped));
     let listing = TestListingGuard::adopt(listings(), unique_listing_id("respell-mid-listing"));
 
-    read_to_end(listings(), &request(listing.id(), &volume_id, FOREIGN))
+    read_to_end(listings(), &request(listing.id(), volume_id.as_str(), FOREIGN))
         .await
         .expect("the kernel mount lists the folder");
     let respelled = || {

@@ -5,6 +5,7 @@
 //! (MCP server, hidden files, indexing, crash reporter) before the frontend loads.
 //! The frontend owns all writes via tauri-plugin-store; this module is read-only.
 
+use cmdr_fs::volume::VolumeId;
 use serde::Deserialize;
 use std::fs;
 use std::path::PathBuf;
@@ -171,7 +172,8 @@ pub struct Settings {
     /// `media_index::network::config` at startup; live changes flow through
     /// `set_media_index_network_volume_enabled`.
     #[serde(alias = "mediaIndex.networkVolumes", default)]
-    pub media_index_network_volumes: Vec<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::list")]
+    pub media_index_network_volumes: Vec<VolumeId>,
     /// The three Settings › Opening files rows (`behavior.archiveExtensions.*`), folded
     /// into which names the backend browses as archives (`archive_extensions.rs`).
     /// Seeded into `cmdr_fs::archive_format` at startup, before any listing; live
@@ -180,13 +182,12 @@ pub struct Settings {
     pub archive_extensions: cmdr_fs::archive_format::ArchiveExtensionOverrides,
     /// Volume ids marked "always index": enrich regardless of the importance
     /// threshold (a rarely-browsed NAS scores low on navigation-based importance, so
-    /// its photos would otherwise defer forever). Seeded + live-applied like the
-    /// opt-in.
+    /// its photos would otherwise defer forever). Seeded + live-applied like the opt-in.
     #[serde(alias = "mediaIndex.alwaysIndexVolumes", default)]
-    pub media_index_always_index_volumes: Vec<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::list")]
+    pub media_index_always_index_volumes: Vec<VolumeId>,
     /// Absolute folder paths (OS-mount form) marked "always index": every image at or
-    /// under one enriches regardless of importance. Seeded + live-applied like the
-    /// opt-in.
+    /// under one enriches regardless of importance. Seeded + live-applied like the opt-in.
     #[serde(alias = "mediaIndex.alwaysIndexFolders", default)]
     pub media_index_always_index_folders: Vec<String>,
     /// The lowest folder-importance level (`0.0..=1.0`) to image-index — the importance
@@ -427,9 +428,9 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
     let image_index_enabled = json.get("mediaIndex.enabled").and_then(|v| v.as_bool());
-    let media_index_network_volumes = parse_string_array(&json, "mediaIndex.networkVolumes");
+    let media_index_network_volumes = parse_volume_ids(&json, "mediaIndex.networkVolumes");
     let archive_extensions = parse_archive_extensions(&json);
-    let media_index_always_index_volumes = parse_string_array(&json, "mediaIndex.alwaysIndexVolumes");
+    let media_index_always_index_volumes = parse_volume_ids(&json, "mediaIndex.alwaysIndexVolumes");
     let media_index_always_index_folders = parse_string_array(&json, "mediaIndex.alwaysIndexFolders");
     let media_index_importance_threshold = json.get("mediaIndex.importanceThreshold").and_then(|v| v.as_f64());
     let media_index_parallelism = json
@@ -514,6 +515,12 @@ fn parse_string_array(json: &serde_json::Value, key: &str) -> Vec<String> {
         .and_then(|v| v.as_array())
         .map(|arr| arr.iter().filter_map(|v| v.as_str().map(String::from)).collect())
         .unwrap_or_default()
+}
+
+/// [`parse_string_array`] for a setting that lists volume ids.
+fn parse_volume_ids(json: &serde_json::Value, key: &str) -> Vec<VolumeId> {
+    let ids = parse_string_array(json, key);
+    ids.into_iter().map(VolumeId::from_wire).collect()
 }
 
 /// The settings a restricted-capability window (the viewer, the compare window) reads

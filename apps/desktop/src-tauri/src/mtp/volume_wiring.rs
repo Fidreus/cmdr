@@ -12,7 +12,7 @@ use std::sync::Arc;
 use log::debug;
 
 use crate::device_volumes::{DeviceVolumeEntry, DeviceVolumeProvider, ProviderFuture, register_device_provider};
-use cmdr_fs::volume::DeviceReadiness;
+use cmdr_fs::volume::{DeviceReadiness, VolumeId};
 use cmdr_mtp::MtpVolume;
 
 use crate::mtp::{MtpDeviceInfo, MtpVolumeRegistrar};
@@ -150,7 +150,7 @@ impl DeviceVolumeProvider for MtpDeviceProvider {
     /// MTP volume ids are shaped `{device_id}:{storage_id}`. Confirmed against
     /// the live device list so a future id containing a colon can't
     /// false-positive.
-    fn owns_volume_id<'a>(&'a self, volume_id: &'a str) -> ProviderFuture<'a, bool> {
+    fn owns_volume_id<'a>(&'a self, volume_id: &'a VolumeId) -> ProviderFuture<'a, bool> {
         Box::pin(async move {
             let Some(device_id) = cmdr_fs::volume::mtp_ids::device_id_of_volume(volume_id) else {
                 return false;
@@ -177,7 +177,7 @@ impl DeviceVolumeProvider for MtpDeviceProvider {
 
     /// Closes the device's MTP session. The `mtp-device-disconnected` event
     /// then removes every one of its storages from the picker.
-    fn eject<'a>(&'a self, volume_id: &'a str) -> ProviderFuture<'a, Result<(), String>> {
+    fn eject<'a>(&'a self, volume_id: &'a VolumeId) -> ProviderFuture<'a, Result<(), String>> {
         Box::pin(async move {
             // rsplit-based parse (identity) so a `:` inside a serial-based device
             // id doesn't truncate it: the storage id is the trailing numeric part.

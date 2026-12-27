@@ -16,6 +16,7 @@ use super::round::{Broadcaster, Completed, LocalSnapshot};
 use super::{LIST_TIMEOUT, PROVISIONAL_AFTER, VolumesChanged};
 use crate::ignore_poison::IgnorePoison;
 use crate::volume_listing::{ListingOutcome, LocationCategory, LocationInfo};
+use cmdr_fs::volume::root_volume_id;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::time::Instant;
@@ -367,7 +368,7 @@ fn volumes_changed_round_trips_through_json() {
         ],
         timed_out: true,
         discovery_pending: true,
-        shortcuts: [("root".to_string(), "C".to_string())].into_iter().collect(),
+        shortcuts: [(root_volume_id(), "C".to_string())].into_iter().collect(),
     };
     let sent = serde_json::to_value(&event).expect("the event serializes");
     let read: VolumesChanged = serde_json::from_value(sent.clone()).expect("what we send reads back");

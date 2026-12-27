@@ -801,13 +801,13 @@ fn dispatch_context_click(app: &AppHandle<tauri::Wry>, click: ContextClick, sour
         // through here: they're the in-app `Menu`'s, picked in the frontend.)
         ContextClick::Volume(action) => {
             let ctx = menu_state.volume_row_context.lock_ignore_poison();
-            if ctx.volume_id.is_empty() {
+            let Some(volume_id) = ctx.volume_id.clone() else {
                 log::warn!(target: "menu", "Volume row menu item {action:?} clicked with no volume_id stashed");
                 return;
-            }
+            };
             let _ = crate::volume_broadcast::VolumeContextAction {
                 action: volume_action_kind(action),
-                volume_id: ctx.volume_id.clone(),
+                volume_id,
                 volume_name: ctx.volume_name.clone(),
                 volume_root: ctx.volume_root.clone(),
             }

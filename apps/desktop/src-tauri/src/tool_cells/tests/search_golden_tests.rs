@@ -23,7 +23,7 @@ use std::sync::Arc;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{BackendKind, InMemoryVolume, sftp_app_root, sftp_volume_id};
+use cmdr_fs::volume::{BackendKind, InMemoryVolume, VolumeId, sftp_app_root, sftp_volume_id};
 use cmdr_index::testing::host::{FakeVolumeProvider, test_lock};
 use cmdr_index::{Index, NoopEventSink};
 use serde_json::{Value, json};
@@ -142,7 +142,7 @@ const MOUNT_PREFIX: &str = "/media";
 
 /// An SFTP account registered the way a connected server is. Unregistered on drop.
 struct Server {
-    volume_id: String,
+    volume_id: VolumeId,
     root: String,
 }
 
@@ -169,10 +169,7 @@ fn a_connected_sftp_server(username: &str) -> Server {
                 .with_backend_kind(BackendKind::Sftp),
         ),
     );
-    Server {
-        volume_id: volume_id.into_unswept(),
-        root,
-    }
+    Server { volume_id, root }
 }
 
 impl Fixture {
@@ -249,7 +246,7 @@ async fn a_server_scope_is_not_covered_and_the_answer_says_so() {
         "server",
         &text
             .replace(&server.root, "<root>")
-            .replace(&server.volume_id, "<volume>"),
+            .replace(server.volume_id.as_str(), "<volume>"),
         r##"{"ok":{"targetVolumeId":"<volume>","matchCount":0,"matchCountHuman":"≥ 0 matches","returned":0,"truncated":false,"entries":[],"coverage":{"complete":false,"stillWalking":false,"foldersFound":0,"capped":false,"hiddenByExcludes":0,"permissionDenied":[],"offLimits":[],"declined":[],"stillCovering":[],"unresolvedScopes":[],"uncoveredScopes":["<root>"],"abandonedGround":false,"abandonedLocations":0,"failedRoots":[]},"notes":["Note: Cmdr can't search <root> yet: search reads a drive index, and nothing indexes or walks a server over SFTP or WebDAV. Browse it with list_dir instead."]}}"##,
     );
 }
@@ -308,7 +305,7 @@ async fn a_scope_across_two_volumes_is_refused_and_so_is_a_pattern_that_is_no_re
     let spanning = call(json!({ "pattern": "a", "scope": format!("{}, {}", server.root, fixture.root) })).await;
     pin(
         "spans_volumes",
-        &spanning.replace(&server.volume_id, "<volume>"),
+        &spanning.replace(server.volume_id.as_str(), "<volume>"),
         r##"{"code":-32602,"message":"A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.","data":{"refusal":"scopeSpansVolumes","volumeIds":["<volume>","search-golden-drive"]}}"##,
     );
     let regex =

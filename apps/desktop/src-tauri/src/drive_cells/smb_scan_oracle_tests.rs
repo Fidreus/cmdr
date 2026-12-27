@@ -19,6 +19,8 @@
 //! runs in CI. `fixture-lane-coverage` fails on one that lacks it.
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use crate::file_system::volume::Volume;
@@ -41,9 +43,9 @@ fn make_file_entry(name: &str, parent: &str, size: u64) -> FileEntry {
 
 /// Seeds a cached listing owned by this test; the guard tears it down on drop,
 /// unwind included.
-fn insert_listing(tag: &str, volume_id: &str, path: &str, entries: Vec<FileEntry>) -> TestListingGuard {
+fn insert_listing(tag: &str, volume_id: &VolumeId, path: &str, entries: Vec<FileEntry>) -> TestListingGuard {
     TestListing::new()
-        .volume(volume_id)
+        .volume(volume_id.as_str())
         .path(path)
         .entries(entries)
         .sequence(1)
@@ -74,7 +76,7 @@ async fn smb_integration_scan_uses_oracle_on_hit_skips_stat_pipeline() {
     let vol = Arc::new(make_docker_volume().await);
     let vid = vol.volume_id().to_string();
 
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
+    get_volume_manager().register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Cache a listing for a synthetic parent path. The actual share doesn't
     // need to host these files: the oracle short-circuit reads from cache,
@@ -84,7 +86,7 @@ async fn smb_integration_scan_uses_oracle_on_hit_skips_stat_pipeline() {
         make_file_entry("a.bin", parent, 4096),
         make_file_entry("b.bin", parent, 8192),
     ];
-    let _listing = insert_listing("smb-oracle-hit", &vid, parent, cached);
+    let _listing = insert_listing("smb-oracle-hit", &test_volume_id(&vid), parent, cached);
 
     // Now break the session. With no client, any pipelined stat fails with
     // DeviceDisconnected. The oracle path doesn't acquire the client lock at

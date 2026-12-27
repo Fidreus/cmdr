@@ -32,6 +32,7 @@
 //! See `CLAUDE.md` in this directory for the pattern table and the runbook for adding
 //! a new pattern.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id_ref};
 use regex::{Captures, Regex};
 use std::borrow::Cow;
 use std::sync::OnceLock;
@@ -139,11 +140,16 @@ impl RedactionContext {
     }
 
     /// Redact a name-derived volume ID. The synthetic local-root ID carries no identity.
-    pub fn redact_volume_id(&self, id: &str) -> String {
-        if id == "root" {
+    pub fn redact_volume_id(&self, id: &VolumeId) -> String {
+        if id == root_volume_id_ref() {
             id.to_string()
         } else {
-            identity_token("volume-id", TokenDomain::VolumeId, &without_reserved(id), Some(self))
+            identity_token(
+                "volume-id",
+                TokenDomain::VolumeId,
+                &without_reserved(id.as_str()),
+                Some(self),
+            )
         }
     }
 }

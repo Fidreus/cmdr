@@ -55,7 +55,7 @@ impl VolumeNews for AppVolumeNews {
         volume_broadcast::emit_volumes_changed();
     }
 
-    fn volume_gone(&self, volume_id: &str, volume_path: &str) {
+    fn volume_gone(&self, volume_id: &VolumeId, volume_path: &str) {
         volume_broadcast::emit_volume_gone(volume_id, volume_path);
     }
 
@@ -132,11 +132,11 @@ impl NetworkEvents for Unheard {
     fn host_lost(&self, _id: String) {}
     fn discovery_state_changed(&self, _state: cmdr_network::DiscoveryState) {}
     fn fell_back_to_os_mount(&self, _fallback: cmdr_network::events::OsMountFallback) {}
-    fn os_mount_notice_withdrawn(&self, _volume_id: &str) {}
+    fn os_mount_notice_withdrawn(&self, _volume_id: &VolumeId) {}
     fn share_listing_refused(&self, host_id: &str, refusal: SecurityRefusal) {
         record_share_listing_refusal(host_id, refusal);
     }
-    fn direct_connection_refused(&self, volume_id: &str, refusal: SecurityRefusal) {
+    fn direct_connection_refused(&self, volume_id: &VolumeId, refusal: SecurityRefusal) {
         record_direct_connection_refusal(volume_id, refusal);
     }
 }

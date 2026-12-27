@@ -26,7 +26,7 @@ fn the_saved_facts_draft_each_place_and_its_smb_host() {
         "192.0.2.77",
         "media",
         Some("test_user_3"),
-        Some("smb-attic-media"),
+        Some(&test_volume_id("smb-attic-media")),
     )];
     let smb_hosts = crate::saved_servers::smb_hosts::smb_host_groups(
         crate::network_host::network().live.registry,
@@ -35,9 +35,9 @@ fn the_saved_facts_draft_each_place_and_its_smb_host() {
         &[],
     );
     let sftp = sftp_entry("192.0.2.78", true);
-    let sftp_id = cmdr_fs::volume::sftp_volume_id(&sftp.host, sftp.port, &sftp.username).into_unswept();
+    let sftp_id = cmdr_fs::volume::sftp_volume_id(&sftp.host, sftp.port, &sftp.username);
     let listing = vec![SavedServer {
-        id: sftp_id.clone(),
+        id: sftp_id.to_string(),
         protocol: ServerProtocol::Sftp,
         display_name: sftp.display_name.clone(),
         name_source: ServerNameSource::User,
@@ -47,7 +47,7 @@ fn the_saved_facts_draft_each_place_and_its_smb_host() {
         last_connected_at: None,
         auto_reconnect: None,
         places: vec![SavedPlace {
-            volume_id: test_volume_id(&sftp_id.clone()),
+            volume_id: test_volume_id(sftp_id.clone().as_str()),
             name: String::new(),
             pinned: true,
             connected: false,
@@ -60,7 +60,7 @@ fn the_saved_facts_draft_each_place_and_its_smb_host() {
     }];
     let entry = sftp.clone();
     let saved = from_listing(listing, smb_hosts, move |id| {
-        (id == sftp_id).then(|| SavedEntry::Sftp(entry.clone()))
+        (*id == sftp_id).then(|| SavedEntry::Sftp(entry.clone()))
     });
 
     let (_, place) = saved

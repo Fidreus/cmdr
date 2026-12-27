@@ -16,25 +16,29 @@ use crate::search::{self, CollectedSearchError, ScopeError};
 pub(super) struct AppLiveSearch;
 
 impl LiveSearch for AppLiveSearch {
-    fn run(&self, query: SearchQuery, on_index: Option<&str>, budget: Duration) -> Result<LiveAnswer, LiveSearchError> {
+    fn run(
+        &self,
+        query: SearchQuery,
+        on_index: Option<&VolumeId>,
+        budget: Duration,
+    ) -> Result<LiveAnswer, LiveSearchError> {
         search::run_live_collected(query, on_index, budget).map_err(refused)
     }
 
     fn run_within(
         &self,
         query: SearchQuery,
-        on_index: Option<&str>,
+        on_index: Option<&VolumeId>,
         budget: Duration,
         ground: Arc<dyn GrantedGround>,
     ) -> Result<(LiveAnswer, Vec<String>), LiveSearchError> {
         let holding = Arc::clone(&ground);
         let inside = Arc::new(move |path: &str| ground.holds(path));
-        let holding_outside =
-            Arc::new(move |volume_id: &str| holding.holding_ground_outside(&VolumeId::from_wire(volume_id)));
+        let holding_outside = Arc::new(move |volume_id: &VolumeId| holding.holding_ground_outside(volume_id));
         search::run_granted_collected(query, on_index, budget, inside, holding_outside).map_err(refused)
     }
 
-    fn volume_of(&self, query: &SearchQuery, on_index: Option<&str>) -> Option<String> {
+    fn volume_of(&self, query: &SearchQuery, on_index: Option<&VolumeId>) -> Option<VolumeId> {
         search::volume_searched(query, on_index)
     }
 
@@ -47,7 +51,7 @@ fn refused(error: CollectedSearchError) -> LiveSearchError {
     match error {
         CollectedSearchError::ScopeSpansVolumes(ScopeError::SpansMultipleVolumes { volume_ids }) => {
             LiveSearchError::ScopeSpansVolumes {
-                volume_ids: volume_ids.into_iter().map(VolumeId::from_wire).collect(),
+                volume_ids: volume_ids.into_iter().collect(),
             }
         }
         CollectedSearchError::CouldntStart(message) => LiveSearchError::CouldntStart(message),

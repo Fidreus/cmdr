@@ -2,6 +2,7 @@
 //! the floor between the subsystems and the host.
 
 use crate::error_reporter::auto_dispatcher::{TEST_LOCK, note_for_test, reset_for_test, set_enabled};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_index::ActivityPhase;
 use cmdr_index::testing::events::one_of_every_kind;
 use cmdr_index::{Diagnostic, IndexErrorReport, IndexEvent, IndexEventKind};
@@ -116,7 +117,7 @@ fn the_phase_payload_serializes_volume_id_as_camel_case() {
     // `index-state` read exactly those keys.
     use serde_json::json;
     let ev = super::IndexPhaseChangedEvent {
-        volume_id: "smb-nas".to_string(),
+        volume_id: test_volume_id("smb-nas"),
         phase: ActivityPhase::Reconciling,
     };
     assert_eq!(

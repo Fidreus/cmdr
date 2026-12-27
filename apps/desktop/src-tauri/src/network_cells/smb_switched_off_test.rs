@@ -95,7 +95,7 @@ impl Share {
             .registry
             .get(&id)
             .expect("it's registered");
-        drop(lock_volume_upgrade(&id).await);
+        drop(lock_volume_upgrade(&test_volume_id(&id)).await);
         Self {
             own,
             server,
@@ -154,7 +154,7 @@ impl Share {
 
     /// Opens the saved share the way its row does.
     async fn opened_again(&self, attempt: &str) -> ServerConnectOutcome {
-        let row = known_shares::share_by_volume_id(&self.id).expect("it's saved");
+        let row = known_shares::share_by_volume_id(&test_volume_id(&self.id)).expect("it's saved");
         let set_out = cmdr_network::connect_wiring::DialTicket::now();
         cmdr_network::smb_saved_shares::connect_saved_share(&self.own, row, set_out, attempt, None, None).await
     }
@@ -171,7 +171,8 @@ impl Share {
                 self.nothing_direct_serves_it().await;
             }
             Switch::ThisShare => {
-                let answer = set_direct_connection_within(&self.own, &self.id, false, WAIT, on_docs).await;
+                let answer =
+                    set_direct_connection_within(&self.own, &test_volume_id(&self.id), false, WAIT, on_docs).await;
                 assert!(
                     matches!(
                         answer,
@@ -234,7 +235,7 @@ impl Drop for Share {
         crate::network_host::network().live.registry.unregister(&self.id);
         // ❗ Two saved rows for one share name make Cmdr ask both servers who they are
         // (`smb_server_guid::rows_to_probe`), which the next case would count as a dial.
-        if let Some(row) = known_shares::share_by_volume_id(&self.id) {
+        if let Some(row) = known_shares::share_by_volume_id(&test_volume_id(&self.id)) {
             // allowed-discarded-outcome: a test's own row, gone or already gone
             known_shares::forget_rows(&[row]);
         }
@@ -520,11 +521,11 @@ async fn a_mount_that_hangs_keeps_no_direct_connection_open() {
     };
     let limit = Duration::from_millis(50);
     assert_eq!(
-        direct_connection_enabled_within(share.own.live.registry, &share.id, limit, hung()).await,
+        direct_connection_enabled_within(share.own.live.registry, &test_volume_id(&share.id), limit, hung()).await,
         Some(true),
         "there's a switch to flip"
     );
-    let answer = set_direct_connection_within(&share.own, &share.id, false, limit, hung()).await;
+    let answer = set_direct_connection_within(&share.own, &test_volume_id(&share.id), false, limit, hung()).await;
     assert_eq!(answer, DirectConnectionSwitch::ReturnedToOsMount);
     assert!(!known_shares::direct_connection_enabled(&[HOST], DOCS), "saved");
     share.assert_over(opened).await;
@@ -744,9 +745,9 @@ async fn a_share_kept_in_app_is_disconnected_and_says_why_it_will_not_open() {
             crate::network_host::network().live.registry.get(&share.id).is_none(),
             "{switch:?}: disconnected"
         );
-        let row = known_shares::share_by_volume_id(&share.id).expect("still in the Servers list");
+        let row = known_shares::share_by_volume_id(&test_volume_id(&share.id)).expect("still in the Servers list");
         assert_eq!(
-            direct_connection_enabled_for(share.own.live.registry, &share.id).await,
+            direct_connection_enabled_for(share.own.live.registry, &test_volume_id(&share.id)).await,
             Some(switch == Switch::EveryShare)
         );
 
@@ -827,7 +828,7 @@ async fn nothing_reconnects_afterwards() {
             cmdr_network::os_mount_notice::FallbackNotice::Announce,
         )
         .await;
-        cmdr_network::smb_pane_upgrade::upgrade_on_pane_open(&share.own, &share.id, |_| {});
+        cmdr_network::smb_pane_upgrade::upgrade_on_pane_open(&share.own, &test_volume_id(&share.id), |_| {});
         if switch == Switch::EveryShare {
             set_direct_connections_enabled(&share.own, false);
         }

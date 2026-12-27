@@ -2,6 +2,7 @@
 //! writes, and that it contacts nothing.
 
 use super::save_target;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_network::{nfs_known_places, s3_known_places, sftp_known_servers, webdav_known_servers};
 use cmdr_saved_servers::server_fields::SavedServerOutcome;
 use cmdr_saved_servers::{ServerTarget, place_id};
@@ -17,7 +18,7 @@ async fn saved_without_contact(target: ServerTarget) -> String {
     assert_eq!(cmdr_network::connect_wiring::dials_filed(), dials, "no dial was filed");
     let manager = crate::volume_registry::get_volume_manager();
     assert!(manager.get(&id).is_none(), "nothing was registered");
-    id.into_unswept()
+    id.to_string()
 }
 
 /// ❗ **Every protocol's add without a dial is a store write and nothing else.** The
@@ -66,7 +67,7 @@ async fn an_add_without_a_dial_writes_the_store_and_contacts_nothing() {
         auto_reconnect: false,
     })
     .await;
-    let s3 = s3_known_places::find(&s3).expect("saved");
+    let s3 = s3_known_places::find(&test_volume_id(&s3)).expect("saved");
     assert_eq!(s3.last_connected_at, "", "a save claims no connection");
 
     let nfs = saved_without_contact(ServerTarget::Nfs {
@@ -81,7 +82,7 @@ async fn an_add_without_a_dial_writes_the_store_and_contacts_nothing() {
         auto_reconnect: false,
     })
     .await;
-    let nfs = nfs_known_places::find(&nfs).expect("saved");
+    let nfs = nfs_known_places::find(&test_volume_id(&nfs)).expect("saved");
     assert_eq!(nfs.last_connected_at, "", "a save claims no connection");
 }
 
@@ -110,8 +111,11 @@ async fn a_place_edit_keeps_the_other_groups_and_adding_them_keeps_the_id() {
         start_folder: Some("/Photos".to_string()),
         ..PlaceEdit::default()
     };
-    assert_eq!(save_place_edit(&id, edit).await, SavedServerOutcome::Saved);
-    let saved = nfs_known_places::find(&id).expect("saved");
+    assert_eq!(
+        save_place_edit(&test_volume_id(&id), edit).await,
+        SavedServerOutcome::Saved
+    );
+    let saved = nfs_known_places::find(&test_volume_id(&id)).expect("saved");
     assert_eq!(saved.start_folder.as_deref(), Some("/Photos"));
     assert_eq!(saved.other_gids, vec![2001, 2002]);
 }
@@ -126,7 +130,7 @@ async fn an_edit_without_a_dial_keeps_the_last_connected_time() {
 
     let sftp = sftp_entry("192.0.2.85", true);
     sftp_known_servers::remember(sftp.clone());
-    let id = cmdr_fs::volume::sftp_volume_id(&sftp.host, sftp.port, &sftp.username).into_unswept();
+    let id = cmdr_fs::volume::sftp_volume_id(&sftp.host, sftp.port, &sftp.username);
     let renamed = ServerTarget::Sftp {
         display_name: "Renamed box".to_string(),
         host: sftp.host.clone(),
@@ -154,7 +158,7 @@ async fn an_edit_without_a_dial_keeps_the_last_connected_time() {
         auto_reconnect: true,
     };
     let id = place_id(target.clone()).expect("an id");
-    assert_eq!(save_edit(id.as_str(), target).await, SavedServerOutcome::Saved);
+    assert_eq!(save_edit(&id, target).await, SavedServerOutcome::Saved);
     let saved = webdav_known_servers::find(&webdav.url, &webdav.username).expect("saved");
     assert_eq!(saved.display_name, "Renamed dav");
     assert_eq!(saved.last_connected_at, webdav.last_connected_at);

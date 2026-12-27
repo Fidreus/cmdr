@@ -17,7 +17,7 @@ use cmdr_network::smb_move_landing::complete;
 use cmdr_operations::testing::QueuedOperationFixture;
 
 /// A share Cmdr mounted from `address:port`, filed under its discovery name.
-fn mounted_row(address: &str, port: u16, share: &str, volume_id: &str) -> KnownNetworkShare {
+fn mounted_row(address: &str, port: u16, share: &str, volume_id: &VolumeId) -> KnownNetworkShare {
     KnownNetworkShare {
         server_name: cmdr_network::manual_servers::discovery_name(address, port),
         share_name: share.to_string(),
@@ -28,7 +28,7 @@ fn mounted_row(address: &str, port: u16, share: &str, volume_id: &str) -> KnownN
         username: Some("test_user_1".to_string()),
         address: Some(address.to_string()),
         port: (port != 445).then_some(port),
-        volume_id: Some(volume_id.to_string()),
+        volume_id: Some(volume_id.clone()),
         mount_path: Some(format!("/Volumes/{share}")),
         pinned: true,
         server_guid: None,
@@ -62,7 +62,7 @@ async fn moving_an_smb_host_takes_its_shares_and_passwords_and_keeps_their_ids()
     let _secrets = crate::test_support::isolate_secrets();
     let (old, new) = ("198.18.0.10", "198.18.0.11");
     let id = "smb-198-18-0-10-move-test";
-    let host = saved_host(mounted_row(old, 11480, "move-test", id));
+    let host = saved_host(mounted_row(old, 11480, "move-test", &test_volume_id(id)));
     let (from_name, to_name) = (smb_server(old, 11480), smb_server(new, 11480));
     keychain::save_credentials(crate::secrets::store(), &from_name, None, "test_user_1", "pa55")
         .expect("the test store accepts");
@@ -78,7 +78,7 @@ async fn moving_an_smb_host_takes_its_shares_and_passwords_and_keeps_their_ids()
     let outcome = move_host(host, SmbServer::new(new, 11480), &[], no_manual_entry).await;
 
     assert_eq!(outcome, SavedServerOutcome::Saved);
-    let row = known_shares::share_by_volume_id(id).expect("the share keeps its id until a mount");
+    let row = known_shares::share_by_volume_id(&test_volume_id(id)).expect("the share keeps its id until a mount");
     assert_eq!(row.address.as_deref(), Some(new));
     assert_eq!(row.server_name, to_name);
     assert_eq!(
@@ -104,8 +104,12 @@ async fn moving_an_smb_host_takes_its_shares_and_passwords_and_keeps_their_ids()
     );
     let announced = volume_broadcast::server_moves_from("/Volumes/move-test");
     let redial = announced.last().expect("a pane on the share hears to dial it again");
-    assert_eq!(redial.places[0].old_volume_id, id);
-    assert_eq!(redial.places[0].new_volume_id, id, "nothing re-keys before the mount");
+    assert_eq!(redial.places[0].old_volume_id, test_volume_id(id));
+    assert_eq!(
+        redial.places[0].new_volume_id,
+        test_volume_id(id),
+        "nothing re-keys before the mount"
+    );
     assert_eq!(redial.places[0].connection_state, None);
 }
 
@@ -118,7 +122,7 @@ async fn the_first_mount_at_the_new_address_re_keys_favorites_and_panes() {
         "/Volumes/complete-test/docs",
         Some("Docs".to_string()),
         FavoriteVolume {
-            id: old_id.to_string(),
+            id: test_volume_id(old_id),
             root: "/Volumes/complete-test".to_string(),
             name: "complete-test on 198.18.0.20".to_string(),
         },
@@ -126,9 +130,9 @@ async fn the_first_mount_at_the_new_address_re_keys_favorites_and_panes() {
 
     complete(
         CompletedMove {
-            old_volume_id: old_id.to_string(),
+            old_volume_id: test_volume_id(old_id),
             old_mount_path: Some("/Volumes/complete-test".to_string()),
-            new_volume_id: new_id.to_string(),
+            new_volume_id: test_volume_id(new_id),
             new_mount_path: "/Volumes/complete-test-1".to_string(),
             share_name: "complete-test".to_string(),
             server_name: "198.18.0.21".to_string(),
@@ -143,7 +147,10 @@ async fn the_first_mount_at_the_new_address_re_keys_favorites_and_panes() {
         .find(|f| f.name == "Docs" && f.path.starts_with("/Volumes/complete-test"))
         .expect("the favorite stays");
     assert_eq!(favorite.path, "/Volumes/complete-test-1/docs");
-    assert_eq!(favorite.volume.map(|v| v.id).as_deref(), Some(new_id));
+    assert_eq!(
+        favorite.volume.map(|v| v.id).as_ref().map(VolumeId::as_str),
+        Some(new_id)
+    );
     let announced = volume_broadcast::server_moves_from("/Volumes/complete-test");
     let moved = &announced.last().expect("the panes hear about it").places[0];
     assert_eq!(
@@ -162,7 +169,7 @@ async fn the_first_mount_at_the_new_address_re_keys_favorites_and_panes() {
 #[tokio::test]
 async fn an_address_another_host_holds_is_refused() {
     let id = "smb-198-18-0-30-taken";
-    let host = saved_host(mounted_row("198.18.0.30", 445, "taken-test", id));
+    let host = saved_host(mounted_row("198.18.0.30", 445, "taken-test", &test_volume_id(id)));
     let others = [(SmbServer::new("198.18.0.31", 445), "Office NAS".to_string())];
 
     let outcome = move_host(host, SmbServer::new("198.18.0.31", 445), &others, no_manual_entry).await;
@@ -173,7 +180,7 @@ async fn an_address_another_host_holds_is_refused() {
             name: "Office NAS".to_string()
         }
     );
-    let row = known_shares::share_by_volume_id(id).expect("still saved");
+    let row = known_shares::share_by_volume_id(&test_volume_id(id)).expect("still saved");
     assert_eq!(row.address.as_deref(), Some("198.18.0.30"), "untouched");
 }
 
@@ -182,7 +189,7 @@ async fn an_address_another_host_holds_is_refused() {
 #[tokio::test]
 async fn a_share_still_mounted_from_the_old_address_refuses_the_move() {
     let id = "smb-198-18-0-40-mounted";
-    let host = saved_host(mounted_row("198.18.0.40", 445, "mounted-test", id));
+    let host = saved_host(mounted_row("198.18.0.40", 445, "mounted-test", &test_volume_id(id)));
     let manager = crate::volume_registry::get_volume_manager();
     manager.register(
         &test_volume_id(id),
@@ -199,7 +206,7 @@ async fn a_share_still_mounted_from_the_old_address_refuses_the_move() {
         }
     );
     assert_eq!(
-        known_shares::share_by_volume_id(id)
+        known_shares::share_by_volume_id(&test_volume_id(id))
             .and_then(|row| row.address)
             .as_deref(),
         Some("198.18.0.40")
@@ -210,7 +217,7 @@ async fn a_share_still_mounted_from_the_old_address_refuses_the_move() {
 #[tokio::test]
 async fn an_operation_on_a_share_refuses_the_move() {
     let id = "smb-198-18-0-50-busy";
-    let host = saved_host(mounted_row("198.18.0.50", 445, "busy-test", id));
+    let host = saved_host(mounted_row("198.18.0.50", 445, "busy-test", &test_volume_id(id)));
     let _copy =
         QueuedOperationFixture::park_naming_on(app_engine(), "smb-move-running", vec![test_volume_id(id)], Vec::new());
 
@@ -228,7 +235,12 @@ async fn a_share_list_mount_of_the_old_address_that_lands_after_the_move_is_not_
     use cmdr_network::smb_saved_shares::{MountedShare, remember_mount_since};
 
     let _secrets = crate::test_support::isolate_secrets();
-    let host = saved_host(mounted_row("198.18.0.60", 445, "listed-test", "smb-198-18-0-60-listed"));
+    let host = saved_host(mounted_row(
+        "198.18.0.60",
+        445,
+        "listed-test",
+        &test_volume_id("smb-198-18-0-60-listed"),
+    ));
     let set_out = DialTicket::now();
     let outcome = move_host(host, SmbServer::new("198.18.0.61", 445), &[], no_manual_entry).await;
     assert_eq!(outcome, SavedServerOutcome::Saved);
@@ -268,7 +280,7 @@ async fn a_move_between_two_spellings_of_one_key_keeps_the_password() {
         "respell-test.local",
         445,
         "respell-test",
-        "smb-respell-test",
+        &test_volume_id("smb-respell-test"),
     ));
     keychain::save_credentials(
         crate::secrets::store(),
@@ -294,8 +306,8 @@ async fn a_move_between_two_spellings_of_one_key_keeps_the_password() {
 
 /// A host with two saved shares mounted from `address`, both registered as volumes.
 fn host_with_two_mounted_shares(address: &str, ids: [&str; 2]) -> SmbHost {
-    assert!(known_shares::remember_share(mounted_row(address, 445, "first", ids[0])).is_none());
-    let host = saved_host(mounted_row(address, 445, "second", ids[1]));
+    assert!(known_shares::remember_share(mounted_row(address, 445, "first", &test_volume_id(ids[0]))).is_none());
+    let host = saved_host(mounted_row(address, 445, "second", &test_volume_id(ids[1])));
     let manager = crate::volume_registry::get_volume_manager();
     for id in ids {
         manager.register(&test_volume_id(id), Arc::new(cmdr_fs::volume::InMemoryVolume::new(id)));
@@ -438,7 +450,7 @@ async fn eject_and_save_takes_down_every_old_address_mount_then_moves() {
         ),
         "got {outcome:?}"
     );
-    let row = known_shares::share_by_volume_id(ids[1]).expect("still saved");
+    let row = known_shares::share_by_volume_id(&test_volume_id(ids[1])).expect("still saved");
     assert_eq!(row.address.as_deref(), Some("198.18.0.75"), "moved");
 }
 
@@ -468,7 +480,7 @@ async fn eject_and_save_answers_a_refused_eject_and_saves_nothing() {
         matches!(outcome, EjectAndSaveOutcome::EjectRefused { ref name, error: EjectError::UnmountRefused { .. } } if name == "first"),
         "got {outcome:?}"
     );
-    let row = known_shares::share_by_volume_id(ids[0]).expect("still saved");
+    let row = known_shares::share_by_volume_id(&test_volume_id(ids[0])).expect("still saved");
     assert_eq!(row.address.as_deref(), Some("198.18.0.76"), "untouched");
 }
 
@@ -489,6 +501,6 @@ async fn eject_and_save_called_off_mid_way_saves_nothing() {
 
     assert_eq!(asked.len(), 1, "got {asked:?}");
     assert!(matches!(outcome, EjectAndSaveOutcome::Cancelled), "got {outcome:?}");
-    let row = known_shares::share_by_volume_id(ids[0]).expect("still saved");
+    let row = known_shares::share_by_volume_id(&test_volume_id(ids[0])).expect("still saved");
     assert_eq!(row.address.as_deref(), Some("198.18.0.78"), "untouched");
 }

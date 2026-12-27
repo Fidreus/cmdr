@@ -1,4 +1,5 @@
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 fn store_with(paths: &[(&str, &str)]) -> FavoritesStore {
     FavoritesStore {
@@ -220,7 +221,11 @@ fn persistence_round_trip_after_mutations() {
     let shortcut_id = add_to_store(&mut store, "/Users/x/c", Some("See".to_string()), None);
     remove_from_store(&mut store, &removed_id);
     assert!(letters::set_favorite_letter(&mut store, &shortcut_id, Some("p")));
-    assert!(letters::set_volume_letter(&mut store, "smb-testshare", Some("t")));
+    assert!(letters::set_volume_letter(
+        &mut store,
+        &test_volume_id("smb-testshare"),
+        Some("t")
+    ));
     write_store_to_path(&path, &store).expect("write");
 
     let loaded = read_store_from_path(&path).expect("present");
@@ -332,7 +337,7 @@ fn stale_tmp_file_is_cleaned_up_on_read() {
 
 fn share(root: &str) -> FavoriteVolume {
     FavoriteVolume {
-        id: "smb-testshare-0123".to_string(),
+        id: test_volume_id("smb-testshare-0123"),
         root: root.to_string(),
         name: "testshare on testnas.local".to_string(),
     }
@@ -428,7 +433,7 @@ fn different_folders_or_volumes_stay_separate_favorites() {
         Some(share("/Volumes/testshare")),
     );
     let other = FavoriteVolume {
-        id: "smb-other-4567".to_string(),
+        id: test_volume_id("smb-other-4567"),
         ..share("/Volumes/testshare")
     };
     add_to_store(&mut store, "/Volumes/testshare/docs", None, Some(other));
@@ -457,7 +462,7 @@ fn a_re_add_of_a_legacy_path_fills_its_volume_in() {
 #[test]
 fn scheme_paths_collapse_a_trailing_slash_and_nothing_else() {
     let server = FavoriteVolume {
-        id: "sftp-nas-89ab".to_string(),
+        id: test_volume_id("sftp-nas-89ab"),
         root: "sftp://u@h:22/".to_string(),
         name: "u@h".to_string(),
     };
@@ -493,7 +498,7 @@ fn a_claim_never_overwrites_a_known_volume_and_reports_no_change() {
         Some(share("/Volumes/testshare")),
     );
     let boot = FavoriteVolume {
-        id: "root".to_string(),
+        id: test_volume_id("root"),
         root: "/".to_string(),
         name: "Macintosh HD".to_string(),
     };
@@ -508,7 +513,7 @@ fn a_claim_never_overwrites_a_known_volume_and_reports_no_change() {
 
 fn sftp_place(prefix: &str, id: &str) -> FavoriteVolume {
     FavoriteVolume {
-        id: id.to_string(),
+        id: test_volume_id(id),
         root: format!("{prefix}/srv/data"),
         name: "Testnas".to_string(),
     }
@@ -529,7 +534,7 @@ fn a_server_move_rekeys_its_favorites_and_respells_their_paths() {
     );
     add_to_store(&mut store, "/Users/x/Documents", None, None);
     let moved = FavoriteVolume {
-        id: "sftp-new".to_string(),
+        id: test_volume_id("sftp-new"),
         root: format!("{new}/srv/data"),
         name: "Testnas at home".to_string(),
     };
@@ -538,7 +543,7 @@ fn a_server_move_rekeys_its_favorites_and_respells_their_paths() {
         &mut store,
         old,
         new,
-        &[("sftp-old".to_string(), moved.clone())]
+        &[(test_volume_id("sftp-old"), moved.clone())]
     ));
 
     let favorite = &store.favorites[0];
@@ -599,7 +604,7 @@ fn a_server_move_leaves_a_lookalike_address_alone_and_reports_no_change() {
 fn a_share_move_re_keys_its_favorites_and_rebases_them_onto_the_new_mount() {
     let mut store = FavoritesStore::default();
     let share = |id: &str, root: &str| FavoriteVolume {
-        id: id.to_string(),
+        id: test_volume_id(id),
         root: root.to_string(),
         name: "public on localhost:11480".to_string(),
     };
@@ -618,7 +623,11 @@ fn a_share_move_re_keys_its_favorites_and_rebases_them_onto_the_new_mount() {
     );
     let moved = share("smb-new", "/Volumes/public-1");
 
-    assert!(follow_share_move_in_store(&mut store, "smb-old", &moved));
+    assert!(follow_share_move_in_store(
+        &mut store,
+        &test_volume_id("smb-old"),
+        &moved
+    ));
 
     let favorite = &store.favorites[0];
     assert_eq!(favorite.id, id, "the same favorite");
@@ -633,7 +642,11 @@ fn a_share_move_re_keys_its_favorites_and_rebases_them_onto_the_new_mount() {
         Some("smb-elsewhere")
     );
     assert!(
-        !follow_share_move_in_store(&mut store, "smb-old", &share("smb-new", "/Volumes/public-1")),
+        !follow_share_move_in_store(
+            &mut store,
+            &test_volume_id("smb-old"),
+            &share("smb-new", "/Volumes/public-1")
+        ),
         "a second follow finds nothing left on the old id"
     );
 }
@@ -758,9 +771,9 @@ fn a_local_favorite_crosses_to_its_plain_native_folder() {
 #[test]
 fn a_server_move_carries_the_places_letter() {
     let mut store = FavoritesStore::default();
-    letters::set_volume_letter(&mut store, "sftp-old", Some("N"));
+    letters::set_volume_letter(&mut store, &test_volume_id("sftp-old"), Some("N"));
     let moved = FavoriteVolume {
-        id: "sftp-new".to_string(),
+        id: test_volume_id("sftp-new"),
         root: "sftp://test_user_1@10.0.0.5:22/srv".to_string(),
         name: "testnas".to_string(),
     };
@@ -768,7 +781,7 @@ fn a_server_move_carries_the_places_letter() {
         &mut store,
         "sftp://test_user_1@testnas.local:22",
         "sftp://test_user_1@10.0.0.5:22",
-        &[("sftp-old".to_string(), moved)],
+        &[(test_volume_id("sftp-old"), moved)],
     ));
     assert_eq!(store.volume_shortcuts.get("sftp-new").map(String::as_str), Some("N"));
 }

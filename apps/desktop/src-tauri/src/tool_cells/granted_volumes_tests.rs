@@ -2,6 +2,7 @@
 //! can connect, and everything else reads like something nobody has.
 
 use cmdr_agent_tools::place::VolumeKind;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_grants::{BroadPlaces, GrantPlaces};
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
@@ -31,7 +32,7 @@ const SERVER_ROOT: &str = "sftp://test_user_1@192.0.2.81:22/srv";
 /// Saves [`a_server`] and answers its volume id.
 async fn save_a_server() -> String {
     crate::saved_servers::save_target(a_server()).await;
-    cmdr_saved_servers::place_id(a_server()).expect("an id").into_unswept()
+    (cmdr_saved_servers::place_id(a_server()).expect("an id")).to_string()
 }
 
 /// The saved servers' row, and nothing else.
@@ -75,7 +76,7 @@ fn about_no_one(refused: ToolError, id: &str) -> String {
 
 fn favorite(path: &str) -> String {
     let on_the_boot_disk = FavoriteVolume {
-        id: "root".into(),
+        id: root_volume_id(),
         name: "Test root".into(),
         root: "/".into(),
     };

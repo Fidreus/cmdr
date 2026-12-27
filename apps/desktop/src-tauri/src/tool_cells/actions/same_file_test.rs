@@ -112,7 +112,7 @@ async fn one_listed_name_is_one_file_and_two_are_two() {
     let volume = Arc::clone(&disk.volume) as Arc<dyn Volume>;
     let at = |path: &str| {
         let location = Location {
-            volume_id: test_volume_id(&disk.id.clone()),
+            volume_id: test_volume_id(disk.id.clone().as_str()),
             path: path.to_string(),
         };
         Place::new(location, Arc::clone(&volume), app(path))

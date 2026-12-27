@@ -11,6 +11,7 @@
 //! process-wide registry is `crate::volume_registry`; registering a mount and taking
 //! one away are `cmdr_drives`.
 
+use cmdr_fs::volume::VolumeId;
 pub use cmdr_fs::volume::*;
 
 // The backends are crates, imported by crate name; `backends/` keeps what a
@@ -20,7 +21,7 @@ pub mod unlock;
 
 /// [`cmdr_fs::deadline::io_budget`] for the volume registered as `volume_id`,
 /// read at call time. An id nothing serves keeps `local`.
-pub fn io_budget_for_volume(volume_id: &str, local: std::time::Duration) -> std::time::Duration {
+pub fn io_budget_for_volume(volume_id: &VolumeId, local: std::time::Duration) -> std::time::Duration {
     let state = crate::volume_registry::get_volume_manager()
         .get(volume_id)
         .and_then(|volume| volume.connection_state());

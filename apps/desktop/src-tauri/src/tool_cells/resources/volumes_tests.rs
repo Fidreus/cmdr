@@ -1,5 +1,6 @@
 use crate::volume_listing::SERVERS_VOLUME_NAME;
 use cmdr_agent_tools::place::VolumeKind;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::SpaceInfo;
 use cmdr_search::query::format_size;
 use cmdr_tools::testing::resources::volumes::*;
@@ -7,7 +8,7 @@ use cmdr_tools::testing::resources::volumes::*;
 fn local(name: &str, id: &str) -> VolumeSummary {
     VolumeSummary {
         name: name.to_string(),
-        id: id.to_string(),
+        id: test_volume_id(id),
         kind: VolumeKind::Local,
         filesystem: Some("apfs".to_string()),
         read_only: Some(false),
@@ -65,14 +66,14 @@ async fn every_drive_the_switcher_lists_is_a_volume_the_agent_sees() {
     for drive in &drives {
         let row = volumes
             .iter()
-            .find(|v| v.id == drive.id.as_str())
+            .find(|v| v.id == test_volume_id(drive.id.as_str()))
             .unwrap_or_else(|| panic!("{} ({}) is missing from the snapshot", drive.name, drive.id));
         assert_eq!(row.name, drive.name);
         assert_eq!(row.mount_path.as_deref(), Some(drive.path.as_str()), "{}", drive.id);
     }
     let root = volumes
         .iter()
-        .find(|v| v.id == cmdr_index::ROOT_VOLUME_ID)
+        .find(|v| v.id == test_volume_id(cmdr_index::ROOT_VOLUME_ID))
         .expect("the system drive is listed");
     assert_eq!(root.kind, VolumeKind::Local);
     assert_eq!(root.mount_path, Some(cmdr_fs::mount_layout::boot_volume_root()));
@@ -112,20 +113,20 @@ async fn every_volume_the_linux_switcher_lists_is_a_volume_the_agent_sees() {
     for loc in &listed {
         let row = volumes
             .iter()
-            .find(|v| v.id == loc.id.as_str())
+            .find(|v| v.id == test_volume_id(loc.id.as_str()))
             .unwrap_or_else(|| panic!("{} ({}) is missing from the snapshot", loc.name, loc.id));
         assert_eq!(row.name, loc.name);
     }
     let root = volumes
         .iter()
-        .find(|v| v.id == cmdr_index::ROOT_VOLUME_ID)
+        .find(|v| v.id == test_volume_id(cmdr_index::ROOT_VOLUME_ID))
         .expect("the root volume is listed");
     assert_eq!(root.kind, VolumeKind::Local);
     assert_eq!(root.mount_path, Some(cmdr_fs::mount_layout::boot_volume_root()));
     assert!(
         volumes
             .iter()
-            .any(|v| v.id == "network" && v.kind == VolumeKind::Virtual),
+            .any(|v| v.id == test_volume_id("network") && v.kind == VolumeKind::Virtual),
         "the Servers row is listed"
     );
 }
@@ -161,7 +162,10 @@ async fn a_linux_cifs_mount_reads_as_smb() {
         alias_roots: Vec::new(),
     };
     let volumes = snapshot_volumes_from(std::slice::from_ref(&row)).await;
-    let summary = volumes.iter().find(|v| v.id == row.id.as_str()).expect("the CIFS row");
+    let summary = volumes
+        .iter()
+        .find(|v| v.id == test_volume_id(row.id.as_str()))
+        .expect("the CIFS row");
     assert_eq!(summary.kind, VolumeKind::Smb);
     assert_eq!(summary.mount_path.as_deref(), Some(row.path.as_str()));
 }
@@ -227,7 +231,7 @@ async fn a_mapped_drive_reads_its_own_index_status_and_not_the_system_drives() {
 
     let summary = volumes
         .iter()
-        .find(|v| v.id == mapped.id.as_str())
+        .find(|v| v.id == test_volume_id(mapped.id.as_str()))
         .expect("the mapped drive's row");
     assert_eq!(summary.kind, VolumeKind::Smb);
     assert_eq!(summary.index_status, Some("off"), "nothing indexes a mapped share");
@@ -252,7 +256,7 @@ async fn a_saved_share_never_reads_roots_freshness_off_its_dead_mount_path() {
     );
 
     let saved = cmdr_fs::volume::LocationInfo {
-        id: cmdr_fs::testing::test_volume_id("smb-192-0-2-52-445-share-test_user_1"),
+        id: test_volume_id("smb-192-0-2-52-445-share-test_user_1"),
         name: "share on nas".to_string(),
         path: "/Volumes/cmdr-test-never-mounted-share".to_string(),
         category: cmdr_fs::volume::LocationCategory::Network,
@@ -281,7 +285,7 @@ async fn a_saved_share_never_reads_roots_freshness_off_its_dead_mount_path() {
 
     let row = volumes
         .iter()
-        .find(|v| v.id == saved.id.as_str())
+        .find(|v| v.id == saved.id.clone())
         .expect("the saved row");
     assert_eq!(row.index_status, Some("off"), "its own id has no live index");
 }
@@ -294,7 +298,7 @@ async fn a_saved_share_never_reads_roots_freshness_off_its_dead_mount_path() {
 #[tokio::test]
 async fn a_favorite_never_appears_in_volumes_and_every_other_row_renders_as_before() {
     let row = |id: &str, name: &str, path: &str, category| cmdr_fs::volume::LocationInfo {
-        id: cmdr_fs::testing::test_volume_id(id),
+        id: test_volume_id(id),
         name: name.to_string(),
         path: path.to_string(),
         category,
@@ -337,7 +341,9 @@ async fn a_favorite_never_appears_in_volumes_and_every_other_row_renders_as_befo
     let without = snapshot_volumes_from(&[share]).await;
 
     assert!(
-        with_favorite.iter().all(|v| v.id != "fav-internal-storage"),
+        with_favorite
+            .iter()
+            .all(|v| v.id != test_volume_id("fav-internal-storage")),
         "the favorite isn't a volume"
     );
     assert_eq!(build_volumes_yaml(&with_favorite), build_volumes_yaml(&without));
@@ -383,7 +389,7 @@ async fn a_saved_server_reaches_the_state_resource() {
     let id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
     let row = volumes
         .iter()
-        .find(|v| v.id == id.as_str())
+        .find(|v| v.id == test_volume_id(id.as_str()))
         .expect("a saved server is a volume the agent can see");
 
     assert_eq!(row.kind, VolumeKind::Sftp, "❌ never `local`: the fs_type names it");
@@ -447,7 +453,7 @@ fn an_unwatched_volume_omits_space_rather_than_reporting_zero() {
 fn smb_volume_carries_connection_state_and_kind() {
     let smb = VolumeSummary {
         name: "testshare".to_string(),
-        id: "smb-192-168-50-10-445-testshare".to_string(),
+        id: test_volume_id("smb-192-168-50-10-445-testshare"),
         kind: VolumeKind::Smb,
         filesystem: Some("smbfs".to_string()),
         read_only: Some(false),
@@ -469,7 +475,7 @@ fn smb_volume_carries_connection_state_and_kind() {
 fn mtp_volume_omits_filesystem_and_smb_state() {
     let mtp = VolumeSummary {
         name: "Pixel 8".to_string(),
-        id: "mtp-336592896:65537".to_string(),
+        id: test_volume_id("mtp-336592896:65537"),
         kind: VolumeKind::Mtp,
         filesystem: None,
         read_only: Some(true),
@@ -497,7 +503,7 @@ fn mtp_volume_omits_filesystem_and_smb_state() {
 fn an_adb_row_says_what_the_device_is_waiting_for_without_claiming_a_session() {
     let waiting = VolumeSummary {
         name: "Pixel 8".to_string(),
-        id: "adb-R58M12345".to_string(),
+        id: test_volume_id("adb-R58M12345"),
         kind: VolumeKind::Adb,
         filesystem: None,
         read_only: Some(false),
@@ -543,7 +549,7 @@ fn every_readiness_has_its_own_wire_word() {
 fn virtual_volume_is_name_id_kind_only() {
     let network = VolumeSummary {
         name: SERVERS_VOLUME_NAME.to_string(),
-        id: "network".to_string(),
+        id: test_volume_id("network"),
         kind: VolumeKind::Virtual,
         filesystem: None,
         read_only: None,
@@ -565,7 +571,7 @@ fn virtual_volume_is_name_id_kind_only() {
 fn mixed_fixture_keeps_every_entry_uniform_head() {
     let network = VolumeSummary {
         name: SERVERS_VOLUME_NAME.to_string(),
-        id: "network".to_string(),
+        id: test_volume_id("network"),
         kind: VolumeKind::Virtual,
         filesystem: None,
         read_only: None,
