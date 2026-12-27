@@ -295,8 +295,8 @@ fn a_leftover_temp_is_reaped_on_the_next_edit_and_the_original_survives() {
     assert!(back.contains_key("keep.txt") && back.contains_key("added.txt"));
 }
 
-/// ❗ Two edits of one zip can run at once (the queue's "Start now"), so a temp somebody still
-/// writes isn't a leftover: the second edit deleted the first one's half-built zip.
+/// ❗ Edits of one zip take turns, but a copy or a compress that replaces it has a temp of the same shape,
+/// and a temp somebody still writes isn't a leftover: an edit deleted the other's half-built zip.
 #[test]
 fn an_edit_leaves_the_temp_another_edit_is_still_writing() {
     let tmp = tempfile::tempdir().expect("tempdir");

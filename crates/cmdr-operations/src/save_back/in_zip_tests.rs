@@ -610,8 +610,8 @@ async fn a_save_and_a_delete_in_its_zip_take_turns() {
     }
 }
 
-/// ❗ One zip under two names, through a link to its folder, is still one zip: an edit's start takes
-/// another one's half-built zip for a leftover.
+/// ❗ One zip under two names, through a link to its folder, is still one zip: two edits at once
+/// would end with one refused, or doing its work twice.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn edits_through_a_link_and_past_it_take_turns() {
@@ -695,6 +695,7 @@ async fn a_save_never_waits_behind_a_transfer_to_the_zips_drive() {
             lanes: vec![rig.parent.lane_key()],
             volume_ids: vec![id_of(on)],
             summary: OperationSummaryText::default(),
+            footprint: crate::manager::Footprint::nothing(),
             rollback_support: RollbackSupport::Supported,
             preview_id: None,
             reverses: None,

@@ -20,7 +20,7 @@ use tokio::sync::oneshot;
 use super::operation_lookup::OperationLookup;
 use super::{EditedFile, ReversalRunner, edited_file, write_op_type};
 use crate::event_sinks::OperationEventSink;
-use crate::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
+use crate::manager::{Footprint, ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
 use crate::transfer::original_look::OriginalLook;
 use crate::types::DEFAULT_PROGRESS_INTERVAL_MS;
 
@@ -203,12 +203,15 @@ impl crate::Operations {
                 }
             }
         }
+        // Only the journal rows know which files it takes back.
+        let mut footprint = Footprint::unknown();
         if original.kind == OpKind::Edit
-            && let Some(lane) = edited_file::lane_of(writer, &original)
+            && let Some((lane, one_file)) = edited_file::turn_of(vm, writer, &original)
         {
             // One small file, like the saves it undoes: it takes turns with those, and waits
             // behind no transfer (`../save_back.rs`).
             lanes = vec![lane];
+            footprint = one_file;
         }
         if lanes.is_empty() {
             lanes.push(cmdr_fs::volume::LaneKey::new(DEFAULT_VOLUME_ID));
@@ -229,7 +232,7 @@ impl crate::Operations {
                 destination: plan.summary.to.clone(),
                 items: None,
             },
-            footprint: crate::manager::Footprint::unknown(),
+            footprint,
             // This IS the reversal. Offering to roll back a rollback would ask the
             // engine to re-apply what the person just chose to undo.
             rollback_support: crate::types::RollbackSupport::IsReversal,

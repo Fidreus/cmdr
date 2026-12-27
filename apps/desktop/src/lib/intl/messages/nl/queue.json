@@ -181,9 +181,9 @@
   "@queue.startNow.driveEjecting": {
     "sourceHash": "60fa3b8"
   },
-  "queue.startNow.sameArchive": "Wacht nog steeds: deze bewerking wijzigt hetzelfde archief als de bewerking die eerder aan de beurt is.",
-  "@queue.startNow.sameArchive": {
-    "sourceHash": "9686b30"
+  "queue.startNow.sameFile": "Wacht nog steeds: deze bewerking wijzigt hetzelfde bestand als de bewerking die eerder aan de beurt is.",
+  "@queue.startNow.sameFile": {
+    "sourceHash": "5a9c665"
   },
   "queue.toolbar.pauseAll": "Pauzeer alles",
   "@queue.toolbar.pauseAll": {

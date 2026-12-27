@@ -3264,8 +3264,8 @@ export const commands = {
    *
    *  Without `confirmed`, one that works with the same files as an unfinished
    *  operation ahead of it stays put and answers `shares_files` (`may_share_files` when
-   *  that can't be told): ask, then send it again confirmed. One that rewrites an archive
-   *  another operation is at work on answers `same_archive`, confirmed or not.
+   *  that can't be told): ask, then send it again confirmed. One that rewrites a file
+   *  another operation is at work on answers `rewrites_same_file`, confirmed or not.
    */
   startQueuedOperationNow: (operationId: string, confirmed: boolean) =>
     __TAURI_INVOKE<StartNowOutcome>('start_queued_operation_now', { operationId, confirmed }),
@@ -30081,10 +30081,10 @@ export type StartNowOutcome =
    */
   | 'may_share_files'
   /**
-   *  Nothing changed, confirmed or not: it rewrites the same archive as an operation
-   *  that already runs or is paused. It starts once that one ends.
+   *  Nothing changed, confirmed or not: it rewrites the same file (an archive, or one edited in
+   *  the person's own app) as an operation that already runs or is paused. It starts once that one ends.
    */
-  | 'same_archive'
+  | 'rewrites_same_file'
   // Nothing changed: one of its drives is being ejected.
   | 'drive_ejecting'
   /**

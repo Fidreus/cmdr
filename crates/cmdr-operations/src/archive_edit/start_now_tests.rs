@@ -10,8 +10,11 @@ use cmdr_fs::volume::{InMemoryVolume, LaneKey, VolumeId};
 use cmdr_operation_log::types::{Initiator, OperationId};
 use tokio::sync::oneshot;
 
+use super::routing::zip_lane;
 use super::test_support::*;
 use crate::manager::{Footprint, OperationDescriptor, StartNowOutcome, place_on};
+use crate::save_back::SaveBack;
+use crate::transfer::original_look::OriginalLook;
 use crate::types::{LifecycleStatus, RollbackSupport, WriteOperationStartResult};
 use crate::{Operations, VolumeCopyConfig};
 
@@ -44,7 +47,7 @@ impl Scene {
                 footprint: Footprint::editing(place_on(&*drive, &app("/z/a.zip"))),
                 operation_id: running.clone(),
                 operation_type: WriteOperationType::ArchiveEdit,
-                lanes: vec![LaneKey::new(id.clone())],
+                lanes: vec![LaneKey::new(id.clone()), zip_lane(&app("/z/a.zip"))],
                 volume_ids: vec![test_volume_id(&id)],
                 summary: OperationSummaryText::default(),
                 rollback_support: RollbackSupport::ArchiveRewrite,
@@ -173,6 +176,20 @@ impl Scene {
         )
     }
 
+    /// A file in it that was edited in the person's own app, saved back.
+    async fn save_into(&self, archive: &str) -> OperationId {
+        let look = self.drive.get_metadata(&app(archive)).await.expect("the archive");
+        let save = SaveBack {
+            volume_id: self.drive_id.clone(),
+            path: app(&format!("{archive}/x.txt")),
+            snapshot: PathBuf::from("/never-read"),
+            over: OriginalLook::of(&look),
+            place: None,
+            entry: None,
+        };
+        self.engine.save_back(save, Arc::new(|_| {})).operation_id
+    }
+
     /// "Start now" with a person's yes.
     fn confirm(&self, waiting: &OperationId) -> StartNowOutcome {
         assert_eq!(
@@ -205,8 +222,9 @@ async fn whatever_rewrites_the_archive_of_a_running_edit_waits_even_on_a_yes() {
         ("a move into it", scene.put_into("/z/a.zip", true).await),
         ("a move out of it", scene.move_out_of("/z/a.zip").await),
         ("a compress over it", scene.pack_over("/z/a.zip").await),
+        ("a save of a file in it", scene.save_into("/z/a.zip").await),
     ] {
-        assert_eq!(scene.confirm(&waiting), StartNowOutcome::SameArchive, "{what}");
+        assert_eq!(scene.confirm(&waiting), StartNowOutcome::RewritesSameFile, "{what}");
         assert_eq!(
             scene.engine.manager().lifecycle_status(&waiting),
             Some(LifecycleStatus::Queued),

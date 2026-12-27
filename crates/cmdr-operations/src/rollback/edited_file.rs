@@ -20,8 +20,10 @@ use cmdr_operation_log::types::{OpKind, OperationId, SkipReason};
 use cmdr_operation_log::writer::OperationLogWriter;
 
 use crate::archive_edit::say_if_unsure;
+use crate::host::OperationVolumes;
+use crate::manager::Footprint;
 use crate::save_back::place::knowing_the_place;
-use crate::save_back::{Placing, SaveLanded, SaveOutcome, SaveRefusal, edited_file_lane};
+use crate::save_back::{Placing, SaveLanded, SaveOutcome, SaveRefusal, turn_at_edited_file};
 use crate::state::WriteOperationState;
 use crate::transfer::original_look::OriginalLook;
 
@@ -166,15 +168,19 @@ fn kind_of(why: &SaveRefusal) -> &'static str {
     }
 }
 
-/// The lane an undo of `edit` shares with its file's saves. `None` when its row can't be read, and
+/// The turn an undo of `edit` takes with its file's saves. `None` when its row can't be read, and
 /// then it queues like any other reversal.
-pub(super) fn lane_of(writer: &OperationLogWriter, edit: &OperationRow) -> Option<LaneKey> {
+pub(super) fn turn_of(
+    volumes: &dyn OperationVolumes,
+    writer: &OperationLogWriter,
+    edit: &OperationRow,
+) -> Option<(LaneKey, Footprint)> {
     let conn = open_read_connection(writer.db_path()).ok()?;
     let detail = get_operation(&conn, &id_of(edit), 1, 0).ok()??;
     // ❗ As any volume's path: a phone's or a server's `/x` is no path of a Windows host's own, and
     // without its lane the undo would wait behind every transfer there.
     let path = read_on_volume(&detail.items.first()?.source_path).ok()?;
-    Some(edited_file_lane(edit.source_volume_id.as_ref()?, &path))
+    Some(turn_at_edited_file(volumes, edit.source_volume_id.as_ref()?, &path))
 }
 
 /// An undo that found no original says so on the edit's entry, so nothing offers it again.

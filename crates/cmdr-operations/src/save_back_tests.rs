@@ -655,6 +655,7 @@ async fn a_save_never_waits_behind_a_transfer_to_the_same_server() {
         lanes: vec![rig.server.lane_key()],
         volume_ids: vec![server_id()],
         summary: OperationSummaryText::default(),
+        footprint: Footprint::nothing(),
         rollback_support: RollbackSupport::Supported,
         preview_id: None,
         reverses: None,
@@ -697,6 +698,40 @@ async fn two_saves_of_one_file_take_turns() {
         let running = rows.iter().filter(|row| row.status == LifecycleStatus::Running).count();
         assert_eq!(running, 1, "never both at once");
     }
+}
+
+/// ❗ "Start now" skips the lane that keeps two saves of one file apart, so it's refused here,
+/// whatever a person says, and the second save still gets its turn.
+#[tokio::test]
+async fn a_second_save_of_one_file_never_starts_beside_the_first() {
+    use crate::manager::StartNowOutcome;
+    let rig = Rig::new().await;
+    let answers = Arc::new(Mutex::new(Vec::new()));
+    let (said, engine): (_, crate::Operations) = (Arc::clone(&answers), rig.engine.clone());
+    let first = rig.save().await;
+    let second = first.clone();
+    let first = rig.engine.save_back(
+        first,
+        Arc::new(move |_| {
+            let rows = engine.list_operations();
+            for row in rows.iter().filter(|row| row.status == LifecycleStatus::Queued) {
+                let id = OperationId::from_wire(&row.operation_id);
+                for confirmed in [false, true] {
+                    let answer = engine.start_queued_operation_now(&id, confirmed);
+                    said.lock_ignore_poison().push(answer);
+                }
+            }
+        }),
+    );
+    let second = rig.engine.save_back(second, Arc::new(quiet));
+    landed_as(ended(first).await);
+    assert!(matches!(ended(second).await, SaveOutcome::OriginalChanged { .. }));
+    let answers = answers.lock_ignore_poison();
+    assert!(!answers.is_empty(), "the second one waited while the first ran");
+    assert!(
+        answers.iter().all(|said| *said == StartNowOutcome::RewritesSameFile),
+        "{answers:?}"
+    );
 }
 
 /// The file's volume counts as busy while it's written to, so nobody ejects it.

@@ -334,11 +334,14 @@ async fn two_that_rewrite_one_archive_never_run_side_by_side() {
     for confirmed in [false, true] {
         assert_eq!(
             mgr.start_queued_now(&second.id, confirmed),
-            StartNowOutcome::SameArchive
+            StartNowOutcome::RewritesSameFile
         );
     }
     mgr.set_paused(&running.id, true);
-    assert_eq!(mgr.start_queued_now(&second.id, true), StartNowOutcome::SameArchive);
+    assert_eq!(
+        mgr.start_queued_now(&second.id, true),
+        StartNowOutcome::RewritesSameFile
+    );
     assert_eq!(status(&engine, &second), Some(LifecycleStatus::Queued));
     assert_eq!(start(&engine, &other), StartNowOutcome::Started, "another archive");
     runs(&mut other).await;
@@ -362,7 +365,10 @@ async fn one_archive_with_an_op_that_still_waits_is_a_question_of_order() {
     assert_eq!(start(&engine, &queued[1]), StartNowOutcome::SharesFiles);
     assert_eq!(mgr.start_queued_now(&queued[1].id, true), StartNowOutcome::Started);
     runs(&mut queued[1]).await;
-    assert_eq!(mgr.start_queued_now(&queued[0].id, true), StartNowOutcome::SameArchive);
+    assert_eq!(
+        mgr.start_queued_now(&queued[0].id, true),
+        StartNowOutcome::RewritesSameFile
+    );
     finish(&engine, running, queued);
 }
 
@@ -382,7 +388,7 @@ async fn one_that_starts_on_the_archive_during_the_comparison_keeps_it_waiting()
         mgr.start_queued_now(&queued[1].id, true);
     });
 
-    assert_eq!(outcome, StartNowOutcome::SameArchive);
+    assert_eq!(outcome, StartNowOutcome::RewritesSameFile);
     runs(&mut queued[1]).await;
     finish(&engine, running, queued);
 }
@@ -401,7 +407,7 @@ async fn two_edits_of_one_archive_confirmed_at_once_start_one() {
             both.map(|press| press.join().expect("no panic"))
         });
         assert!(
-            outcomes.contains(&StartNowOutcome::Started) && outcomes.contains(&StartNowOutcome::SameArchive),
+            outcomes.contains(&StartNowOutcome::Started) && outcomes.contains(&StartNowOutcome::RewritesSameFile),
             "{outcomes:?}"
         );
         finish(&engine, running, queued);

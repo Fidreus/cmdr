@@ -179,9 +179,9 @@
   "@queue.startNow.driveEjecting": {
     "sourceHash": "60fa3b8"
   },
-  "queue.startNow.sameArchive": "Sigue esperando: modifica el mismo archivo comprimido que la operación que va antes.",
-  "@queue.startNow.sameArchive": {
-    "sourceHash": "9686b30"
+  "queue.startNow.sameFile": "Sigue esperando: modifica el mismo archivo que la operación que va antes.",
+  "@queue.startNow.sameFile": {
+    "sourceHash": "5a9c665"
   },
   "queue.toolbar.pauseAll": "Pausar todo",
   "@queue.toolbar.pauseAll": {

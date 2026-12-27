@@ -23,22 +23,17 @@
 /// }
 /// ```
 ///
-/// **The full forward** (`impl Volume for T, inner => every_other_method …`):
-/// writes the whole `impl` block, so no method can fall through to a trait
-/// default unseen. The `fn`s written inside the braces are the wrapper's own;
-/// each `field => [..]` routes the named methods to another field; the optional
-/// `gated by check => [..]` runs `self.check()?` before forwarding each named
-/// method to the rest field (async methods answering a `Result` only); every
-/// other method forwards to the rest field. The optional `traced by hook` calls
-/// `self.hook(method_name, paths, fallible)` as each ASYNC method that reaches
-/// the rest field ungated is called, with every `&AppPath` and `&[AppPathBuf]`
-/// argument in order and whether the answer is a `Result` that can carry a
-/// `VolumeError` (a sync capability getter carries no I/O and isn't traced).
-/// The hook answers a `Firing`: an error to answer with instead of calling
-/// the inner volume (taken only when `fallible`), and work to run once the
-/// inner call returns. One
-/// full forward per module (it defines a helper `macro_rules!`, and a second
-/// one in the same module would shadow it).
+/// **The full forward** (`impl Volume for T, inner => every_other_method …`): writes the whole `impl` block, so
+/// no method can fall through to a trait default unseen. The `fn`s written inside the braces are the wrapper's
+/// own; each `field => [..]` routes the named methods to another field; the optional `gated by check => [..]`
+/// runs `self.check()?` before forwarding each named method to the rest field (async methods answering a
+/// `Result` only); every other method forwards to the rest field. The optional `traced by hook` calls
+/// `self.hook(method_name, paths, fallible)` as each ASYNC method that reaches the rest field ungated is
+/// called, with every `&AppPath` and `&[AppPathBuf]` argument in order and whether the answer is a `Result`
+/// that can carry a `VolumeError` (a sync capability getter carries no I/O and isn't traced). The hook answers
+/// a `Firing`: an error to answer with instead of calling the inner volume (taken only when `fallible`), and
+/// work to run once the inner call returns. One full forward per module (it defines a helper `macro_rules!`,
+/// and a second one in the same module would shadow it).
 ///
 /// ```text
 /// forward_volume_methods!(impl Volume for Wrapper, inner => every_other_method,
@@ -102,40 +97,37 @@ macro_rules! forward_volume_methods {
     // forward and the coverage test read.
     (@every [$($then:tt)*]) => {
         $crate::forward_volume_methods! { $($then)* [
-            name, root, rerooted, addressed_at, note_root_mount_gone, routes_over_a_parent, as_password_locked, lane_key,
-            list_directory, list_directory_with_cancel, list_directory_for_pane, list_directory_for_refresh,
+            name, root, rerooted, addressed_at, note_root_mount_gone, routes_over_a_parent, as_password_locked,
+            lane_key, list_directory, list_directory_with_cancel, list_directory_for_pane, list_directory_for_refresh,
             list_directory_as_source, list_directory_for_scan, max_concurrent_scan_listings, find_stored_spelling,
-            index_walk, begin_scan_session, end_scan_session, get_metadata, fresh_metadata,
-            stat_lists_the_parent, exists, presence,
-            is_directory, entry_kind, tells_links_apart, undecided_folder, listings_end_early, read_link_target, parent_for_dot_dot,
-            can_hold_links, links_land_last, links_among, create_symlink,
-            node_identity, reached_node, resolved_path, create_file, create_directory, create_directory_all, apply_metadata,
-            folder_metadata, clear_blockers, delete, delete_with_cancel, delete_directory, rename, rename_work,
-            renames_can_copy, tally_subtree, delete_files, delete_batch_size, list_files_again,
-            notify_mutation, connection_state, off_switch,
-            connection_generation, backend_kind, namer, sign_in_prompt, retirement, on_unmount, on_superseded,
-            rejoin_as_superseded,
-            attempt_reconnect, reconnect_with_credentials, remember_sign_in, can_watch_listings,
-            supports_local_fs_access, paths_are_os_visible, opens_by_working_copy, has_access_lists,
-            supports_xattrs, read_xattr_many, list_xattrs_many, write_xattr,
-            remove_xattr, uniform_attribute_model, supports_attribute_changes, attribute_model_at, read_attributes,
-            write_attributes, write_owner,
-            leads_to_another_drive, has_trash, listing_watch_coverage, watch_listing, listing_path, supports_export,
-            supports_share_links, share_link, metadata_caps, supported_dates, unicode_forms, is_writable, mount_class,
-            capabilities, max_concurrent_ops, operations_are_local, extraction_is_sequential, unknown_length_files,
-            unlisted_files, open_sequential_extract, sequential_extract_order, scan_for_copy, scan_for_copy_batch,
-            scan_for_copy_batch_with_boundary, scan_for_conflicts, get_space_info, get_live_space_info,
-            get_space_info_at, write_access_at, space_poll_interval, local_path, stands_in_for_own_disk,
-            local_backing_file, supports_streaming, supports_unknown_length_writes, supports_atomic_replace_rename,
-            create_directory_errors_on_existing_dir, composes_new_names, matches_names_in_any_unicode_form,
-            spell_new_name, open_read_stream, open_read_stream_with_hint, open_read_stream_for_copy,
-            open_read_stream_for_scan, open_read_stream_at_offset, resume_read_stream, reads_need_a_local_copy, read_range,
-            open_random_reader, pause_releases_read_stream, hold_for_transfer, hold_same_place, place_now, supports_foreground_yield,
-            supports_foreground_yield_as_destination, connection_liveness, connection_bytes_received,
-            foreground_pending, wait_until_foreground_idle, write_is_single_shot, publishes_writes_whole,
-            cut_off_write_may_land_late, write_from_stream, write_and_land, write_giving_access, renew_access, publish_whole, continues_writes, continue_write_from_stream,
-            flush_writes, copy_within, copy_on_server, supports_copy_within, may_copy_on_server_from,
-            supports_write_at_offset, write_at_offset
+            index_walk, begin_scan_session, end_scan_session, get_metadata, fresh_metadata, stat_lists_the_parent,
+            exists, presence, is_directory, entry_kind, tells_links_apart, undecided_folder, listings_end_early,
+            read_link_target, parent_for_dot_dot, can_hold_links, links_land_last, links_among, create_symlink,
+            node_identity, reached_node, resolved_path, create_file, create_directory, create_directory_all,
+            apply_metadata, folder_metadata, clear_blockers, delete, delete_with_cancel, delete_directory, rename,
+            rename_work, renames_can_copy, tally_subtree, delete_files, delete_batch_size, list_files_again,
+            notify_mutation, connection_state, off_switch, connection_generation, backend_kind, namer, sign_in_prompt,
+            retirement, on_unmount, on_superseded, rejoin_as_superseded, attempt_reconnect, reconnect_with_credentials,
+            remember_sign_in, can_watch_listings, supports_local_fs_access, paths_are_os_visible, opens_by_working_copy,
+            has_access_lists, supports_xattrs, read_xattr_many, list_xattrs_many, write_xattr, remove_xattr,
+            uniform_attribute_model, supports_attribute_changes, attribute_model_at, read_attributes, write_attributes,
+            write_owner, leads_to_another_drive, has_trash, listing_watch_coverage, watch_listing, listing_path,
+            supports_export, supports_share_links, share_link, metadata_caps, supported_dates, unicode_forms,
+            is_writable, mount_class, capabilities, max_concurrent_ops, operations_are_local, extraction_is_sequential,
+            unknown_length_files, unlisted_files, open_sequential_extract, sequential_extract_order, scan_for_copy,
+            scan_for_copy_batch, scan_for_copy_batch_with_boundary, scan_for_conflicts, get_space_info,
+            get_live_space_info, get_space_info_at, write_access_at, space_poll_interval, local_path,
+            stands_in_for_own_disk, local_backing_file, supports_streaming, supports_unknown_length_writes,
+            supports_atomic_replace_rename, create_directory_errors_on_existing_dir, composes_new_names,
+            matches_names_in_any_unicode_form, spell_new_name, open_read_stream, open_read_stream_with_hint,
+            open_read_stream_for_copy, open_read_stream_for_scan, open_read_stream_at_offset, resume_read_stream,
+            reads_need_a_local_copy, read_range, open_random_reader, pause_releases_read_stream, hold_for_transfer,
+            hold_same_place, place_now, supports_foreground_yield, supports_foreground_yield_as_destination,
+            connection_liveness, connection_bytes_received, foreground_pending, wait_until_foreground_idle,
+            write_is_single_shot, publishes_writes_whole, cut_off_write_may_land_late, write_from_stream,
+            write_and_land, write_giving_access, renew_access, publish_whole, continues_writes,
+            continue_write_from_stream, flush_writes, copy_within, copy_on_server, supports_copy_within,
+            may_copy_on_server_from, supports_write_at_offset, write_at_offset
         ] }
     };
 

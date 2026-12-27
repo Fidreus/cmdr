@@ -1,10 +1,11 @@
-//! Whose turn it is to rewrite a zip ([`ZipTurns`]). Two edits of one zip mustn't overlap: each one's
-//! start takes the other's half-built zip for a leftover.
+//! Whose turn it is to rewrite a zip ([`ZipTurns`]). Two edits of one zip mustn't overlap: each lands only
+//! over the zip it read, so the second to land would be refused or start over, its rewrite for nothing.
 //!
 //! **Beside the lane** (`routing.rs::zip_lane`), which goes by the path an edit was given. One zip can
 //! be reached under several, through a link to it or to a folder above it, and only the drive knows.
 //! Asking takes a round trip, so it's no question for a start, which picks the lanes. The lane keeps
-//! the usual case in the queue; the turn, taken as the edit runs, covers the rest.
+//! the usual case in the queue, and the footprint keeps "Start now" from skipping it
+//! (`manager/footprint.rs`); the turn, taken as the edit runs, covers the rest.
 //!
 //! **On the local disk alone.** On a server, each edit builds in a temp of its own that no other edit
 //! clears, and lands only over the zip it read, so two at once end in one that starts over or says

@@ -299,9 +299,9 @@
     "description": "Spoken by a screen reader (never shown) when the user pressed \"Start now\" on a waiting operation, but one of the drives it copies from or to is being ejected right now, so it keeps waiting. \"Its\" is the operation’s.",
     "visibility": "screenReader"
   },
-  "queue.startNow.sameArchive": "Still waiting: it changes the same archive as the operation ahead of it.",
-  "@queue.startNow.sameArchive": {
-    "description": "Short notification in the operation queue window, shown when the user pressed \"Start now\" (queue.row.startNow) on a waiting operation, but another operation, running or paused, is already changing the same archive (a zip file). Two can’t change one archive at once, so it keeps waiting. \"It\" is the waiting operation, which deletes, renames, or adds something in the archive, or moves something out of it. Starts like queue.startNow.driveEjecting."
+  "queue.startNow.sameFile": "Still waiting: it changes the same file as the operation ahead of it.",
+  "@queue.startNow.sameFile": {
+    "description": "Short notification in the operation queue window, shown when the user pressed \"Start now\" (queue.row.startNow) on a waiting operation, but another operation, running or paused, is already changing the same file: a zip file, or a file from a server the user edited in another app and Cmdr is saving back. Two can’t change one file at once, so it keeps waiting. \"It\" is the waiting operation, which saves that file, puts its original back, or changes something in the zip file. Starts like queue.startNow.driveEjecting."
   },
   "queue.toolbar.pauseAll": "Pause all",
   "@queue.toolbar.pauseAll": {

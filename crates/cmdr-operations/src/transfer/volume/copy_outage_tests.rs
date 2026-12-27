@@ -748,7 +748,7 @@ async fn copy_through_a_swallowed_whole_publish(
 ) -> (Arc<InMemoryVolume>, Result<(), WriteOperationError>) {
     let source = source_with(4).await;
     let (inner, nas, dest) = nas(lane);
-    nas.publish_whole();
+    nas.publish_writes_whole();
     match swallowed {
         SwallowedWrite::Whole => nas.drop_after_write(1),
         SwallowedWrite::WithoutItsStamp => nas.drop_after_write_before_its_stamp(1),

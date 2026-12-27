@@ -7,11 +7,11 @@ Copy, move, delete, trash, rename, create, and zip edits as managed ops behind `
 
 `lib.rs` (handle, public list), `handle.rs` (builder), `src/host/` (seams), `manager.rs` (lanes), `state.rs`, `scope.rs`
 (`OpScope`), `ledger.rs` + `reversal.rs`, `types.rs`, `testing/`, `tests/backend_suites/` (server cells). Rest: DETAILS
-§ "Files (top level)".
+§ "Files".
 
 ## Must-knows
 
-Full: DETAILS § "Must-knows, in full".
+Full: `DETAILS.md` § "Must-knows, in full".
 
 - **The host is a value**: seams and the `VolumeHost` come through `Operations::builder`, an op reaches its engine
   through its `OpScope`, and nothing here names the app. ❌ No `static` engine state; a test owns its engine
@@ -55,5 +55,3 @@ Full: DETAILS § "Must-knows, in full".
 - **A local start reads each source ONCE** (`preflight.rs`: cancellable, reporting `Preparing`); ❌ no second pass.
 - **Every preview runs under a `ScanWatchdog`**; its settler CLAIMS the outcome.
 - **A FAILED op is retained out-of-band**; `retain_failure` emits once the record is GONE.
-
-Depth: `DETAILS.md`

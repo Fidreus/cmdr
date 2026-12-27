@@ -1935,7 +1935,7 @@ Root promises (152), by who needs them:
   by the agent's proposal so a bad name refuses while the model can still fix the call. The alternative was a second
   copy of the rules app-side, which is how a proposal and the start would come to disagree; the function itself is an
   associated fn on the already-public `TransferLeaves`, so it costs no promise.
-- **The wire vocabulary** (51): the payloads, configs, and typed outcomes from `types` that cross IPC unchanged
+- **The wire vocabulary** (52): the payloads, configs, and typed outcomes from `types` that cross IPC unchanged
   (`WriteOperationConfig`, `VolumeCopyConfig`, `WriteOperationError`, the `Write*Event` and `ScanPreview*Event`
   payloads, `ConflictResolution`, `LifecycleStatus`, `OperationStatus`, …). The Locked-items question added three (its
   event, `LockedSourcesAnswer`, and `LockedSourcesAnswerOutcome`), the same shape as the sources-gone question's, and
@@ -1961,6 +1961,8 @@ Root promises (152), by who needs them:
   the tools' question names what the engine would refuse (#1993, § "An agent's write: answers at start"), and
   `LeftBehind`, `a_move_leaves_behind`' answer: what a move that copies won't take, and whether the look covered
   everything (#2276).
+- **Extracting a whole archive** (2): `ExtractLanding`, where `start_extract` puts it, and `ArchiveExamination`,
+  `examine_archive`'s answer (§ "Extracting a whole archive").
 - **Saving an edited file back** (10): what a save takes (`SaveBack`, with `EditEntry` for its journal entry), reports
   (`SaveProgress`), and answers (`StartedSave`, `SaveOutcome` with `SaveLanded` and `SaveRefusal`), `OriginalLook`,
   which the host keeps across restarts, and the undo's `EditUndo` and `EditUndone` (§ "Saving an edited file back").
@@ -1978,31 +1980,32 @@ verbs read one-to-one:
   pin proves the engine journals into the app's log), `claim_ledger`, and the quit gate's `cancel_all_write_operations`,
   `abort_all_write_operations`, and `flush_in_flight_temps`.
 - **Starting an operation**: `delete_files_start`, `trash_files_start`, `start_volume_copy`, `start_volume_move`,
-  `start_volume_compress`, `start_rename_by_move`, `start_renames`, `start_sync`, `start_change_attributes`,
-  `start_tag_rename` with `tag_rename_count` (its dialog's count), `save_back`, `save_beside`, and `undo_edit` (§
-  "Saving an edited file back"), `dispatch_rollback`, `undo_operations`, `undo_operations_announced` (the same, telling
-  each reversal's id as it starts), `rollback_gate` (the gate a dispatch runs, asked alone so a caller refuses or asks a
-  person before anything is set `rolling_back`: `operations_rollback`'s plan), and `trash_single_journaled` (the
-  single-item trash command in `commands/rename.rs`).
+  `start_volume_compress`, `start_extract`, `start_rename_by_move`, `start_renames`, `start_sync`,
+  `start_change_attributes`, `start_tag_rename` with `tag_rename_count` (its dialog's count), `save_back`,
+  `save_beside`, and `undo_edit` (§ "Saving an edited file back"), `dispatch_rollback`, `undo_operations`,
+  `undo_operations_announced` (the same, telling each reversal's id as it starts), `rollback_gate` (the gate a dispatch
+  runs, asked alone so a caller refuses or asks a person before anything is set `rolling_back`: `operations_rollback`'s
+  plan), and `trash_single_journaled` (the single-item trash command in `commands/rename.rs`).
 - **Instant mutations**: `create_directory_managed`, `create_file_managed`, `create_numbered_file` (macOS paste as
   file), `rename_managed`, `check_rename_validity_impl` (priced app-side into the wire answer), and
   `check_rename_permission_for_volume`.
-- **Previews and pre-flight**: `start_scan_preview`, `cancel_scan_preview`, `get_scan_preview_totals`,
-  `cached_cost_facts`, `find_stream_left_behind` (the transfer dialog's word about extra data a FAT stick can't hold:
-  only the engine holds a finished preview's paths, and the look ends when an operation takes them),
-  `scan_volume_for_conflicts_within`, the agent bridge's `resolve_source_volume` and `unregistered_source_error`,
-  `attributes_summary` (the Change attributes dialog's read of the selection: the volumes, routes, and home-folder rule
-  it needs are engine-side; `src/attributes/DETAILS.md`), and `home_folder_guard`: whether a delete, move, or rename
-  would be refused for the person's own home folder, asked BEFORE its confirm dialog or the rename editor renders
-  (`home_folder.rs`), and `hidden_links_guard`, the same for folders that may be links (§ "Links a share hides"). No
-  verb answers that without starting something, and a frontend copy of the rule would drift from what MCP meets. And
-  `name_rules_at`: which names a folder's filesystem takes (`name_rules.rs`), the one resolver behind the engine's own
-  create and rename refusals, which the rename editor's and New folder's keystroke hints (`get_name_rules`),
-  Multi-Rename's preview, and the MCP `multi_rename` tool ask too, so a share's `CON` can't read fine in the field and
-  then be refused on Enter. And `plan_reversibility`: whether a write would be fully rollbackable, asked before it
-  starts, with `protected_a_move_carries` (what an agent's renaming move would carry whole), `a_move_leaves_behind`
-  (what one that copies would leave, information a yes changes nothing about, so it's ❌ not an answer of the first),
-  and `move_merges_folders` (whether its folders merge at all) (§ "An agent's write: answers at start").
+- **Previews and pre-flight**: `examine_archive` (the extract dialog's look), `start_scan_preview`,
+  `cancel_scan_preview`, `get_scan_preview_totals`, `cached_cost_facts`, `find_stream_left_behind` (the transfer
+  dialog's word about extra data a FAT stick can't hold: only the engine holds a finished preview's paths, and the look
+  ends when an operation takes them), `scan_volume_for_conflicts_within`, the agent bridge's `resolve_source_volume` and
+  `unregistered_source_error`, `attributes_summary` (the Change attributes dialog's read of the selection: the volumes,
+  routes, and home-folder rule it needs are engine-side; `src/attributes/DETAILS.md`), and `home_folder_guard`: whether
+  a delete, move, or rename would be refused for the person's own home folder, asked BEFORE its confirm dialog or the
+  rename editor renders (`home_folder.rs`), and `hidden_links_guard`, the same for folders that may be links (§ "Links a
+  share hides"). No verb answers that without starting something, and a frontend copy of the rule would drift from what
+  MCP meets. And `name_rules_at`: which names a folder's filesystem takes (`name_rules.rs`), the one resolver behind the
+  engine's own create and rename refusals, which the rename editor's and New folder's keystroke hints
+  (`get_name_rules`), Multi-Rename's preview, and the MCP `multi_rename` tool ask too, so a share's `CON` can't read
+  fine in the field and then be refused on Enter. And `plan_reversibility`: whether a write would be fully rollbackable,
+  asked before it starts, with `protected_a_move_carries` (what an agent's renaming move would carry whole),
+  `a_move_leaves_behind` (what one that copies would leave, information a yes changes nothing about, so it's ❌ not an
+  answer of the first), and `move_merges_folders` (whether its folders merge at all) (§ "An agent's write: answers at
+  start").
 - **The queue and one operation's controls**: `list_operations`, `operation_left_the_list` (an ended operation leaves
   the list a moment after its end is announced: `operations_rollback` waits for it), `latest_operation_progress`,
   `get_operation_status`, `operations_need_volume`, `cancel_operation`, `cancel_operations`, `cancel_write_operation`,
@@ -2459,21 +2462,30 @@ confirms.
 - **A move out of a zip changes the whole zip**, ❌ not the entries it takes: it rewrites the archive, and two rewrites
   of one zip end with the later one refused (`ArchiveChangedMeanwhile`).
 - **An undo can't tell** (`Footprint::unknown`: its places are in its journal rows), so it answers `MayShareFiles`, and
-  so does anything that would start beside one. Same question, other words. A drive whose root changed between the two
-  (a share opened directly, then mounted) can't tell either: one place has two spellings.
-- ❗ **Two that rewrite one archive never run side by side**, ❌ not even `confirmed`: both landing at the same instant
-  could lose one's change, and the second gains nothing. `SameArchive`, before any question, while the other runs or is
-  paused. It counts whatever puts a new version of the archive in place (`Footprint::rewriting`): an edit in it (delete,
-  rename, new folder or file), a copy or move into it, a move out of it, and a compress over it. A copy out only reads,
-  so it asks like anything else. One that still waits ahead rewrites nothing yet, so that's the question about order. No
-  undo counts: none of these can be undone (`ZipEditUnsupported`, `ArchiveOverwrite`), and undoing a compress deletes
-  the archive it made. It's asked under the lock that admits, since it's two short texts per op. A share spelled by its
-  mount in one and by its address in the other is one archive here; one reached through a link, or by two servers'
-  names, isn't seen.
+  so does anything that would start beside one. Same question, other words. Not an edit's undo, which knows its one
+  file. A drive whose root changed between the two (a share opened directly, then mounted) can't tell either: one place
+  has two spellings.
+- ❗ **Two that rewrite one file never run side by side**, ❌ not even `confirmed`: both landing at the same instant
+  could lose one's change, and the second gains nothing. `RewritesSameFile`, before any question, while the other runs
+  or is paused. It counts whatever puts a new version of a file in place, made from the one there
+  (`Footprint::rewriting`):
+  - for an archive, an edit in it (delete, rename, new folder or file), a copy or move into it, a move out of it, a
+    compress over it, and a save of a file in it (with that edit's undo);
+  - for a file edited in the person's own app, a save back, a copy saved beside it, and the edit's undo. One lane keeps
+    these apart in line, and "Start now" skips lanes, so `save_back.rs::turn_at_edited_file` hands out the lane and the
+    footprint together (§ "A save's lane").
+
+  A copy out only reads, so it asks like anything else, and so does a copy over the file or a delete of it. One that
+  still waits ahead rewrites nothing yet, so that's the question about order. No other undo counts: none of these can be
+  undone (`ZipEditUnsupported`, `ArchiveOverwrite`), and undoing a compress deletes the archive it made. It's asked
+  under the lock that admits, since it's two short texts per op. A share spelled by its mount in one and by its address
+  in the other is one archive here; one reached through a link, or by two servers' names, isn't seen.
+
 - **In line, only the lanes keep two such ops apart**: every road into an archive reserves its drive's `lane_key()`, and
-  a lane holds one op. An archive two registered volumes reach (a cloud drive's folder, also reached through the boot
-  disk; a share mounted and opened directly; one server over two protocols) has two lanes, so there both can start by
-  themselves. The landing's look at the archive (`ArchiveChangedMeanwhile`) is what guards that case.
+  an edit in it the `zip_lane` too (a save reserves that one alone), and a lane holds one op. An archive two registered
+  volumes reach (a cloud drive's folder, also reached through the boot disk; a share mounted and opened directly; one
+  server over two protocols) has two lanes, so there both can start by themselves. The landing's look at the archive
+  (`ArchiveChangedMeanwhile`) is what guards that case.
 - ❗ **Every op ahead is compared before the lock that admits**: the comparison runs outside it, and meanwhile one can
   move ahead, start from behind, or settle for another file (`now_goes_to`). What wasn't compared goes round again, or
   an agent would start what a person has to decide.
@@ -4167,8 +4179,8 @@ every server and phone: `saves_into_a_zip_land`, and with an undo `a_save_into_a
 ### A save's lane
 
 A save must not wait behind a two-hour copy to the same server, and yet quitting, an eject, Cancel, and the queue have
-to know it. So it's a `spawn_managed` operation whose one lane is the FILE's (`save_back.rs::edited_file_lane`: volume
-and path), ❌ never `Volume::lane_key()`.
+to know it. So it's a `spawn_managed` operation whose one lane is the FILE's (`save_back.rs::turn_at_edited_file`:
+volume and path), ❌ never `Volume::lane_key()`.
 
 - **Why not `run_instant`**, which skips the lanes too: it runs inline in the caller's future, has no admission (so an
   eject can't hold it back), and is documented as having nothing to cancel. A save uploads for minutes.
@@ -4181,7 +4193,7 @@ and path), ❌ never `Volume::lane_key()`.
 
 **For a file inside a zip the lane is the ZIP's** (`archive_edit::zip_lane`), and every edit of that zip takes it beside
 its drive's: a paste, a delete, a rename, a move out. So two files of one zip, or a save and a paste, take turns.
-Without it a save would run beside a paste, and each edit's start removes the other's half-built temp. A paste that
+Without it a save would run beside a paste, and whichever lands second finds another zip than it read. A paste that
 waits for a busy drive holds nothing, so the save still doesn't wait behind the copy that keeps the drive busy.
 
 ❗ **The lane goes by the path, and a link gives one zip two.** So the edit takes a turn at the zip as it runs, by where
@@ -4189,8 +4201,11 @@ the zip really is (`src/archive_edit/zip_turns.rs`, in `run_managed_edit`, the d
 path leads is a question for the drive, which a start mustn't wait for, so the lane can't ask it. A server isn't asked:
 there no edit clears another one's temp, and each lands only over the zip it read.
 
-The undo of an edit takes the same lane (`src/rollback/edited_file.rs::lane_of`), where any other undo takes its
+The undo of an edit takes the same lane (`src/rollback/edited_file.rs::turn_of`), where any other undo takes its
 volumes'.
+
+❗ **"Start now" skips lanes**, so the same turn is a footprint too, and nobody starts a second save, or the undo,
+beside a running one, whatever a person says (§ "Starting one now").
 
 ## Busy-volumes set
 

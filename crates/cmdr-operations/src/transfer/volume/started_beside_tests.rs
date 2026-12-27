@@ -10,15 +10,18 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{test_volume_id, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, StreamLength, Volume, VolumeError, VolumeReadStream};
+use cmdr_fs::volume::{InMemoryVolume, LaneKey, StreamLength, Volume, VolumeError, VolumeReadStream};
 use cmdr_operation_log::types::{Initiator, OperationId};
 use tokio::sync::Semaphore;
 
 use crate::event_sinks::{CollectorEventSink, OperationEventSink};
-use crate::manager::{PauseOutcome, StartNowOutcome};
+use crate::manager::{Footprint, OperationDescriptor, OperationSummaryText, PauseOutcome, StartNowOutcome};
 use crate::testing::TestOperations;
 use crate::transfer::volume::{SourcesAtTurn, forward_volume_methods};
-use crate::types::{ConflictResolution, LifecycleStatus, TransferLeaves, VolumeCopyConfig};
+use crate::types::{
+    ConflictResolution, LifecycleStatus, RollbackSupport, TransferLeaves, VolumeCopyConfig, WriteOperationType,
+};
+use crate::undo_test_support::Journaled;
 
 const WITHIN: Duration = Duration::from_secs(10);
 const LANE: &str = "shared-drive";
@@ -288,4 +291,89 @@ async fn a_chosen_name_is_what_a_waiting_copy_is_compared_by() {
     for id in &ids {
         engine.cancel_operation(id);
     }
+}
+
+/// A move that skipped the line is journaled like any other, so its undo puts the file back, and that
+/// undo can skip the line too: once a person said so, since only the journal knows what it touches.
+#[tokio::test(flavor = "multi_thread", worker_threads = 3)]
+async fn a_move_started_now_goes_back_with_an_undo_started_now() {
+    let rig = Journaled::new();
+    let (source_id, dest_id) = (test_volume_id("source"), test_volume_id("dest"));
+    let volume = |name: &str| {
+        let volume = InMemoryVolume::new(name).with_lane_key(LANE);
+        Arc::new(volume.with_space_info(1_000_000, 900_000))
+    };
+    let (source, dest) = (volume("Source"), volume("Dest"));
+    source
+        .create_file(app_path!("/a.txt"), b"moved")
+        .await
+        .expect("the file to move");
+    dest.create_directory(app_path!("/in")).await.expect("where it goes");
+    for (id, volume) in [(&source_id, &source), (&dest_id, &dest)] {
+        rig.engine.volumes().register(id, Arc::clone(volume) as Arc<dyn Volume>);
+    }
+    let holds_the_drive = cmdr_operation_log::new_operation_id();
+    rig.engine.manager().spawn_managed(
+        OperationDescriptor {
+            operation_id: holds_the_drive.clone(),
+            operation_type: WriteOperationType::Copy,
+            lanes: vec![LaneKey::new(LANE)],
+            volume_ids: vec![dest_id.clone()],
+            summary: OperationSummaryText::default(),
+            footprint: Footprint::transfer(vec!["/big".into()], false, "/elsewhere".into()),
+            rollback_support: RollbackSupport::Supported,
+            preview_id: None,
+            reverses: None,
+        },
+        rig.engine.new_state(),
+        Box::new(|_| Box::pin(std::future::pending())),
+    );
+
+    let started = rig
+        .engine
+        .start_volume_move(
+            Arc::clone(&rig.events) as Arc<dyn OperationEventSink>,
+            source_id,
+            vec![app_path!("/a.txt").to_owned()],
+            dest_id,
+            "/in".to_owned(),
+            VolumeCopyConfig::default(),
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("the move joins the line");
+    let moved = OperationId::from_wire(started.operation_id);
+    assert_eq!(
+        rig.engine.start_queued_operation_now(&moved, false),
+        StartNowOutcome::Started
+    );
+    wait_until_async(WITHIN, "the move settles", || {
+        !rig.events.settled.lock_ignore_poison().is_empty()
+    })
+    .await;
+    rig.log.writer().flush_blocking().expect("the journal drains");
+    assert_eq!(bytes_at(&dest, "/in/a.txt").await, b"moved");
+    assert!(!source.exists(app_path!("/a.txt")).await);
+
+    let undoing = rig.undo(&moved);
+    let pressing = async {
+        let undo_in_line = || {
+            let rows = rig.engine.list_operations();
+            let undo = rows
+                .into_iter()
+                .find(|row| row.reverses.is_some() && row.status == LifecycleStatus::Queued);
+            undo.map(|row| OperationId::from_wire(row.operation_id))
+        };
+        wait_until_async(WITHIN, "the undo waits in line", || undo_in_line().is_some()).await;
+        let undo = undo_in_line().expect("in line");
+        [false, true].map(|confirmed| rig.engine.start_queued_operation_now(&undo, confirmed))
+    };
+    let (report, answers) = tokio::join!(undoing, pressing);
+
+    assert_eq!(answers, [StartNowOutcome::MayShareFiles, StartNowOutcome::Started]);
+    assert_eq!((report.restored, report.skipped), (1, 0));
+    assert_eq!(bytes_at(&source, "/a.txt").await, b"moved");
+    assert!(!dest.exists(app_path!("/in/a.txt")).await);
+    rig.engine.manager().on_settled(&holds_the_drive);
 }

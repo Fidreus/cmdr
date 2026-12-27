@@ -386,6 +386,7 @@ async fn an_undo_never_waits_behind_a_transfer() {
         lanes: vec![edited.server.lane_key()],
         volume_ids: vec![server_id()],
         summary: OperationSummaryText::default(),
+        footprint: Footprint::nothing(),
         rollback_support: RollbackSupport::Supported,
         preview_id: None,
         reverses: None,
@@ -399,6 +400,72 @@ async fn an_undo_never_waits_behind_a_transfer() {
 
     assert_eq!(edited.undo(None).await.report.reversed, 1);
     assert_eq!(edited.content().await, ORIGINAL);
+}
+
+/// ❗ Nor does "Start now" put it beside a save of the same file, whatever a person says: the two take
+/// turns. Beside anything else nobody has to be asked, since an edit's undo knows its one file.
+#[tokio::test]
+async fn an_undo_never_starts_beside_a_save_of_the_same_file() {
+    use crate::manager::StartNowOutcome;
+    use crate::save_back::turn_at_edited_file;
+    let edited = Edited::new(EditOriginal::Kept).await;
+    let manager = edited.engine.manager();
+    let hold = |footprint: Footprint, lane| {
+        let id = cmdr_operation_log::new_operation_id();
+        let descriptor = OperationDescriptor {
+            operation_id: id.clone(),
+            operation_type: WriteOperationType::Edit,
+            lanes: vec![lane],
+            volume_ids: vec![server_id()],
+            summary: OperationSummaryText::default(),
+            footprint,
+            rollback_support: RollbackSupport::WholeFileSave,
+            preview_id: None,
+            reverses: None,
+        };
+        let forever =
+            |_: crate::Operations| -> Pin<Box<dyn Future<Output = ()> + Send>> { Box::pin(std::future::pending()) };
+        manager.spawn_managed(descriptor, edited.engine.new_state(), Box::new(forever));
+        id
+    };
+    let turn = || turn_at_edited_file(edited.engine.volumes().as_ref(), &server_id(), file());
+    let undo = || {
+        edited
+            .engine
+            .undo_edit(
+                &edited.op_id,
+                Initiator::User,
+                None,
+                Arc::new(CollectorEventSink::new()),
+            )
+            .expect("it can be undone")
+    };
+    let start = |undo: &crate::rollback::EditUndo, confirmed| {
+        edited.engine.start_queued_operation_now(&undo.inverse_op_id, confirmed)
+    };
+
+    let (lane, footprint) = turn();
+    let save = hold(footprint, lane);
+    let waiting = undo();
+    for confirmed in [false, true] {
+        assert_eq!(start(&waiting, confirmed), StartNowOutcome::RewritesSameFile);
+    }
+    assert_eq!(edited.content().await, EDITED);
+    edited.engine.cancel_operation(&waiting.inverse_op_id);
+    let _ = tokio::time::timeout(WAIT, waiting.ended()).await.expect("it ends");
+    manager.on_settled(&save);
+
+    let elsewhere = Footprint::changing(vec!["/etc/hosts".to_owned()]);
+    let other = hold(elsewhere, turn().0);
+    let waiting = undo();
+    assert_eq!(start(&waiting, false), StartNowOutcome::Started);
+    let undone = tokio::time::timeout(WAIT, waiting.ended())
+        .await
+        .expect("it ends")
+        .expect("and says how");
+    assert_eq!(undone.report.reversed, 1);
+    assert_eq!(edited.content().await, ORIGINAL);
+    manager.on_settled(&other);
 }
 
 // ── A file inside a zip ──────────────────────────────────────────────────────

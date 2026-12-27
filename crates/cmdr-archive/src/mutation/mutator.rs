@@ -187,9 +187,8 @@ struct Built {
 fn build(original: &HeldZip, changeset: &Changeset, hooks: &dyn MutationHooks) -> Result<Built, MutationError> {
     let archive_path = original.path();
 
-    // Reap any abandoned build from a prior crashed edit of THIS archive before
-    // we start (there is no startup reaper). A leftover nobody writes any more is
-    // always an abandoned build — the original is intact — so reaping here is safe.
+    // Reap what a crashed edit of THIS archive left (there is no startup reaper). A temp nobody writes
+    // any more is always an abandoned build, the original intact, so reaping here is safe.
     reap_sibling_temps(archive_path);
 
     let src_file = original.reader().map_err(MutationError::OpenOriginal)?;
@@ -666,8 +665,7 @@ fn copy_prefix(original: &HeldZip, len: u64, temp: &mut File) -> Result<(), Muta
 }
 
 /// Removes any `foo.zip.cmdr-tmp-*` sibling of the archive (an abandoned build
-/// from a crashed edit), ❌ never one still being written: a second edit of the same
-/// zip can run beside this one (the queue's "Start now"), and so can a copy that
+/// from a crashed edit), ❌ never one still being written, by a copy or a compress that
 /// replaces the zip. Best-effort — a failure here never blocks the edit.
 fn reap_sibling_temps(archive_path: &Path) {
     let (Some(parent), Some(file_name)) = (archive_path.parent(), archive_path.file_name()) else {

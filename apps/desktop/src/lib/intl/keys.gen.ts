@@ -5460,7 +5460,7 @@ export type MessageKey =
   | 'queue.startNow.cannotTellBody'
   | 'queue.startNow.driveEjecting'
   | 'queue.startNow.keepWaiting'
-  | 'queue.startNow.sameArchive'
+  | 'queue.startNow.sameFile'
   | 'queue.startNow.started'
   | 'queue.startNow.title'
   | 'queue.toolbar.cancelSelected'

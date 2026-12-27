@@ -23,7 +23,7 @@ pub(crate) struct Footprint {
     /// The names a transfer lands in its folder, in its sources' order. Empty when `writes`
     /// are the very files.
     lands: Arc<[String]>,
-    /// The archive it rewrites whole, whatever it does to it ([`Self::rewriting`]).
+    /// The file it puts a new version of in place ([`Self::rewriting`]).
     rewrites: Option<String>,
     /// It touches files, and only its journal rows know which.
     unknown: bool,
@@ -72,15 +72,15 @@ impl Footprint {
         }
     }
 
-    /// Something inside the archive at `archive` changes: an entry goes, comes, or gets
-    /// another name.
-    pub(crate) fn editing(archive: String) -> Self {
-        Self::changing(vec![archive.clone()]).rewriting(archive)
+    /// The file at `file` gets new content. For an archive: an entry goes, comes, or gets another
+    /// name or content.
+    pub(crate) fn editing(file: String) -> Self {
+        Self::changing(vec![file.clone()]).rewriting(file)
     }
 
-    /// It puts a new version of the whole archive at `archive` in place of the one there.
-    pub(crate) fn rewriting(mut self, archive: String) -> Self {
-        self.rewrites = Some(archive);
+    /// It puts a new version of the whole file at `file` in place of the one there, made from that one.
+    pub(crate) fn rewriting(mut self, file: String) -> Self {
+        self.rewrites = Some(file);
         self
     }
 
@@ -179,10 +179,10 @@ impl Footprint {
         OrderMatters::No
     }
 
-    /// Whether both rewrite one archive. Run side by side, one's change could be lost, so
+    /// Whether both rewrite one file. Run side by side, one's change could be lost, so
     /// nobody may start them that way, whatever a person says. A share spelled by its mount
     /// in one and by its address in the other is seen through: both know its root.
-    pub(super) fn rewrites_the_same_archive_as(&self, other: &Self) -> bool {
+    pub(super) fn rewrites_the_same_file_as(&self, other: &Self) -> bool {
         let (Some(own), Some(theirs)) = (&self.rewrites, &other.rewrites) else {
             return false;
         };
@@ -379,10 +379,10 @@ mod tests {
     /// Both answers, which have to be the same.
     #[track_caller]
     fn one_archive(a: &Footprint, b: &Footprint) -> bool {
-        let answer = a.rewrites_the_same_archive_as(b);
+        let answer = a.rewrites_the_same_file_as(b);
         assert_eq!(
             answer,
-            b.rewrites_the_same_archive_as(a),
+            b.rewrites_the_same_file_as(a),
             "order doesn't change the answer"
         );
         answer

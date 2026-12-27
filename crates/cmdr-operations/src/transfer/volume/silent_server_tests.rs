@@ -297,7 +297,7 @@ async fn a_file_that_gains_bytes_each_time_outlasts_any_number_of_silences() {
 async fn a_published_file_whose_answer_was_lost_counts_once_and_never_clashes_with_itself() {
     for silence in [SECOND, MINUTE, 10 * MINUTE] {
         let nas = nas(BackendKind::Smb);
-        nas.publish_whole();
+        nas.publish_writes_whole();
         nas.fall_silent_at_write(1, silence, Falls::AfterTheCall);
         let t = Transfer::new();
 
@@ -317,7 +317,7 @@ async fn a_published_file_whose_answer_was_lost_counts_once_and_never_clashes_wi
 async fn a_published_file_the_server_gets_to_late_never_clashes_with_itself() {
     for silence in [MINUTE, 10 * MINUTE] {
         let nas = nas(BackendKind::Smb);
-        nas.publish_whole();
+        nas.publish_writes_whole();
         nas.finish_a_write_late(1, silence);
         let t = Transfer::new();
 
@@ -334,7 +334,7 @@ async fn a_published_file_the_server_gets_to_late_never_clashes_with_itself() {
 #[tokio::test(start_paused = true)]
 async fn a_published_file_its_old_session_still_holds_is_asked_about_again() {
     let nas = nas(BackendKind::Smb);
-    nas.publish_whole();
+    nas.publish_writes_whole();
     nas.fall_silent_at_write(1, MINUTE, Falls::AfterTheCall);
     nas.hold_open_for(4);
     let t = Transfer::new();
@@ -352,7 +352,7 @@ async fn a_published_file_its_old_session_still_holds_is_asked_about_again() {
 #[tokio::test(start_paused = true)]
 async fn a_published_file_held_for_good_ends_as_the_clash_it_may_be() {
     let nas = nas(BackendKind::Smb);
-    nas.publish_whole();
+    nas.publish_writes_whole();
     nas.fall_silent_at_write(1, MINUTE, Falls::AfterTheCall);
     nas.hold_open_for(usize::MAX);
     let t = Transfer::new();
@@ -380,7 +380,7 @@ async fn a_published_file_held_for_good_ends_as_the_clash_it_may_be() {
 #[tokio::test(start_paused = true)]
 async fn a_file_somebody_saved_where_a_published_one_was_late_stays() {
     let nas = nas(BackendKind::Smb);
-    nas.publish_whole();
+    nas.publish_writes_whole();
     nas.finish_a_write_late(1, MINUTE);
     let t = Transfer::new();
     let theirs = vec![7; FILE_BYTES];

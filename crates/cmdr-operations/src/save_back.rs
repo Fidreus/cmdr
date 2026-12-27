@@ -48,9 +48,10 @@ use crate::archive_edit::{
     Lands, PlaceError, Placed, RemoteCommitProgress, RemoteProgressObserver, StagedFile, StepError, Upload, Wears,
     archive_and_inner, carried_by, open_to_no_new_group, place_local_file, rerun_through_outages, zip_lane,
 };
+use crate::host::OperationVolumes;
 use crate::in_flight_temps::may_be_filled;
 use crate::journal;
-use crate::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
+use crate::manager::{Footprint, ManagedTaskGuard, OperationDescriptor, OperationSummaryText, place_of};
 pub use crate::save_landed::SaveLanded;
 use crate::state::WriteOperationState;
 pub use crate::transfer::original_look::OriginalLook;
@@ -244,16 +245,18 @@ impl crate::Operations {
             running: false,
         };
         let state = Arc::new(self.new_operation_state(Duration::from_millis(DEFAULT_PROGRESS_INTERVAL_MS)));
+        let (lane, footprint) = turn_at_edited_file(self.host().volumes(), volume_id, place);
         let descriptor = OperationDescriptor {
             operation_id: operation_id.clone(),
             operation_type: WriteOperationType::Edit,
-            lanes: vec![edited_file_lane(volume_id, place)],
+            lanes: vec![lane],
             volume_ids: vec![volume_id.clone()],
             summary: OperationSummaryText {
                 source: label_of(place),
                 destination: place.parent().map(|folder| folder.wire().into_owned()),
                 items: None,
             },
+            footprint,
             rollback_support: RollbackSupport::WholeFileSave,
             preview_id: None,
             reverses: None,
@@ -293,16 +296,24 @@ impl crate::Operations {
     }
 }
 
-/// The lane of one edited file: two saves of it, or a save and the edit's undo, take turns, and
-/// nothing else waits for either. For a file inside a zip it's the ZIP's, which every edit of that
-/// zip takes. `DETAILS.md` § "A save's lane".
-pub(crate) fn edited_file_lane(volume_id: &VolumeId, path: &AppPath) -> LaneKey {
+/// What keeps two saves of one edited file, or a save and the edit's undo, taking turns, while nothing
+/// else waits for either: the lane in line, and the footprint past it, since "Start now" skips lanes.
+/// For a file inside a zip both are the ZIP's, which every edit of that zip has. `DETAILS.md` §
+/// "A save's lane".
+pub(crate) fn turn_at_edited_file(
+    volumes: &dyn OperationVolumes,
+    volume_id: &VolumeId,
+    path: &AppPath,
+) -> (LaneKey, Footprint) {
+    let volume = volumes.get(volume_id);
+    let rewriting = |file: &AppPath| Footprint::editing(place_of(volume.as_deref(), file));
     if let Some((archive, inner)) = archive_and_inner(path)
         && !inner.is_empty()
     {
-        return zip_lane(&archive);
+        return (zip_lane(&archive), rewriting(&archive));
     }
-    LaneKey::new(format!("edited-file:{}:{}", volume_id.as_str(), path.wire()))
+    let lane = LaneKey::new(format!("edited-file:{}:{}", volume_id.as_str(), path.wire()));
+    (lane, rewriting(path))
 }
 
 /// Whoever waits for the save's outcome. One that's dropped before the save ever ran (cancelled

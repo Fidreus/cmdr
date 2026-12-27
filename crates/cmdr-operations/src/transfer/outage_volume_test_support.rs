@@ -380,8 +380,8 @@ impl OutageVolume {
 
     /// Publishes every write whole or not at all, as an object store does, so the
     /// transfer writes straight to the final name.
-    pub(crate) fn publish_whole(&self) {
-        self.arms_its_own_shape("publish_whole");
+    pub(crate) fn publish_writes_whole(&self) {
+        self.arms_its_own_shape("publish_writes_whole");
         self.whole_publish.store(true, Ordering::SeqCst);
     }
 

@@ -179,9 +179,9 @@
   "@queue.startNow.driveEjecting": {
     "sourceHash": "60fa3b8"
   },
-  "queue.startNow.sameArchive": "Досі очікує: змінює той самий архів, що й операція перед нею.",
-  "@queue.startNow.sameArchive": {
-    "sourceHash": "9686b30"
+  "queue.startNow.sameFile": "Досі очікує: змінює той самий файл, що й операція перед нею.",
+  "@queue.startNow.sameFile": {
+    "sourceHash": "5a9c665"
   },
   "queue.toolbar.pauseAll": "Призупинити всі",
   "@queue.toolbar.pauseAll": {

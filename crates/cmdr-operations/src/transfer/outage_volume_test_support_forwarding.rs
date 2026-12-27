@@ -30,7 +30,7 @@ use std::sync::Arc;
 
 /// What [`OutageVolume::forwarding`] builds: the outage's arming API (through
 /// `Deref`) over the inner volume's answers. The SMB arming calls
-/// (`replace_atomically`, `publish_whole`, `copy_on_the_server`, `serve_as`)
+/// (`replace_atomically`, `publish_writes_whole`, `copy_on_the_server`, `serve_as`)
 /// panic here: set the inner volume's knob instead.
 pub(crate) struct ForwardingOutageVolume {
     outage: OutageVolume,

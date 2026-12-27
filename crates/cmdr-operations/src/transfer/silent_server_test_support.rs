@@ -190,7 +190,7 @@ impl SilentServer {
     }
 
     /// Every write is published whole at its final name, as an object store does.
-    pub(crate) fn publish_whole(&self) {
+    pub(crate) fn publish_writes_whole(&self) {
         self.whole_publish.store(true, Ordering::SeqCst);
     }
 

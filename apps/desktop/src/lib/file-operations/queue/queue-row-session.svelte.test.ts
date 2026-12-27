@@ -619,20 +619,20 @@ describe('Start now', () => {
     expect(said).toHaveBeenCalledWith('Still waiting: its drive is being ejected.')
   })
 
-  const STILL_WAITING = 'Still waiting: it changes the same archive as the operation ahead of it.'
+  const STILL_WAITING = 'Still waiting: it changes the same file as the operation ahead of it.'
   const shownToasts = () => getToasts().map((toast) => toast.content)
 
-  it('shows everyone why it keeps waiting for the archive, and asks nothing', async () => {
+  it('shows everyone why it keeps waiting for the file, and asks nothing', async () => {
     const said = vi.fn()
-    await press('same_archive', said)
+    await press('rewrites_same_file', said)
     expect(question()).toBeNull()
     expect(shownToasts()).toEqual([STILL_WAITING])
     expect(said, 'the toast speaks for itself').not.toHaveBeenCalled()
   })
 
-  it('shows it too when the archive got busy while the question was up', async () => {
+  it('shows it too when the file got busy while the question was up', async () => {
     await press('shares_files')
-    commandMocks.startQueuedOperationNow.mockResolvedValueOnce('same_archive')
+    commandMocks.startQueuedOperationNow.mockResolvedValueOnce('rewrites_same_file')
     answer('Start now')?.click()
     await vi.waitFor(() => {
       expect(shownToasts()).toEqual([STILL_WAITING])

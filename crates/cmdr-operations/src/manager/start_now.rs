@@ -21,8 +21,8 @@ impl OperationManager {
     /// admitted from it.
     ///
     /// Without `confirmed`, an op that works, or may work, with the same files as an
-    /// unfinished one ahead of it says so and stays put. One that rewrites an archive another
-    /// op is at work on stays put even confirmed ([`StartNowOutcome::SameArchive`]).
+    /// unfinished one ahead of it says so and stays put. One that rewrites a file another
+    /// op is at work on stays put even confirmed ([`StartNowOutcome::RewritesSameFile`]).
     pub(crate) fn start_queued_now(self: &Arc<Self>, operation_id: &OperationId, confirmed: bool) -> StartNowOutcome {
         self.start_queued_now_between(operation_id, confirmed, || {})
     }
@@ -50,8 +50,8 @@ impl OperationManager {
                     return StartNowOutcome::NotQueued;
                 };
                 // Before any question: a yes couldn't start it either.
-                if inner.archive_in_use(operation_id, &rec.descriptor.footprint) {
-                    return StartNowOutcome::SameArchive;
+                if inner.file_in_rewrite(operation_id, &rec.descriptor.footprint) {
+                    return StartNowOutcome::RewritesSameFile;
                 }
                 let unseen = if confirmed {
                     Vec::new()
@@ -98,13 +98,13 @@ impl ManagerInner {
             .filter(|rec| rec.status == LifecycleStatus::Queued)
     }
 
-    /// Whether an op that runs or is paused rewrites the archive `footprint`, the one of
+    /// Whether an op that runs or is paused rewrites the file `footprint`, the one of
     /// `operation_id`, rewrites too. Two short texts per op, so it's asked under the lock.
-    fn archive_in_use(&self, operation_id: &OperationId, footprint: &Footprint) -> bool {
+    fn file_in_rewrite(&self, operation_id: &OperationId, footprint: &Footprint) -> bool {
         self.records.iter().any(|(id, other)| {
             id != operation_id
                 && other.status != LifecycleStatus::Queued
-                && footprint.rewrites_the_same_archive_as(&other.descriptor.footprint)
+                && footprint.rewrites_the_same_file_as(&other.descriptor.footprint)
         })
     }
 

@@ -5,7 +5,7 @@ keychain, mounts, and human-facing words are `crates/cmdr-network`'s.
 
 ## Module map
 
-- `src/volume/`: the backend: `volume_impl.rs` (the whole `impl Volume`), and one module per concern.
+- `src/volume/`: the backend: `volume_impl.rs` (the whole `impl Volume`), one module per concern.
 - `src/{types,errors,connection}.rs`: share-listing vocabulary, `smb2::Error` classification, the address builder.
 
 ## Backend must-knows
@@ -26,7 +26,7 @@ keychain, mounts, and human-facing words are `crates/cmdr-network`'s.
   mutex: the QNAP deadlock); dates on the writer's own handle before `finish()`, ❌ never by path; a carry-on point is a
   FLUSH checkpoint, ❌ never `bytes_written`; a refused one-frame write to a real name ❌ never streams, a failed one
   goes by name only on `Leftover::Kept`; a forced rename is one `ReplaceIfExists` swap.
-- ❌ **Never turn on `one_frame_small_writes`**: older Samba (NAS firmware) drops the connection, Windows refuses.
+- ❌ **Never turn on `one_frame_small_writes`**: older Samba drops the connection, Windows refuses.
 - **Cross-share copychunk rides the DESTINATION's session** (`copy.rs`).
 - **A streamed read ends at its last byte**: ❌ don't wait for `None` to drop `chunk_tx`.
 - **`scan_recursive` asks its `ScanBoundary` per entry, `dir()` BEFORE the listing** (`DETAILS.md` § "Scanning").
