@@ -44,9 +44,6 @@
     "file-operations/mkfile/NewFileDialog.svelte": {
       "reason": "UI modal, logic tested in new-file-operations.test.ts and filename-validation.test.ts"
     },
-    "file-viewer/open-viewer.ts": {
-      "reason": "Depends on Tauri WebviewWindow API"
-    },
     "hmr-recovery.ts": {
       "reason": "Dev-only HMR crash handler, runs inside import.meta.hot, depends on window/sessionStorage/location.reload"
     },
