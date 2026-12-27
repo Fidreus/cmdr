@@ -9,7 +9,7 @@ use std::time::Duration;
 use cmdr_listing::ListingId;
 
 use crate::drives_host::git;
-use cmdr_drives::git::commit_counts::CommitCountPass;
+use cmdr_drives::git::commit_counts::{self, CommitCountPass};
 use cmdr_drives::git::{EntryStatus, FriendlyGitError, RepoInfo, list_status, repo_info};
 use cmdr_fs::deadline::{TimedOut, blocking_typed_result_with_timeout, blocking_with_timeout_flag};
 
@@ -136,7 +136,7 @@ pub async fn get_git_status_for_paths(repo_root: String, dir: String) -> TimedOu
 #[tauri::command]
 #[specta::specta]
 pub async fn fill_git_commit_counts(listing_id: String, paths: Vec<String>) {
-    git().fill_commit_counts(ListingId::from_wire(listing_id), paths).await;
+    commit_counts::fill(git(), ListingId::from_wire(listing_id), paths).await;
 }
 
 /// Starts counting every row of a `.git/commits/` listing short enough for Size
@@ -145,7 +145,7 @@ pub async fn fill_git_commit_counts(listing_id: String, paths: Vec<String>) {
 #[tauri::command]
 #[specta::specta]
 pub async fn count_all_git_commits(listing_id: String) -> CommitCountPass {
-    git().count_all_commits(ListingId::from_wire(listing_id))
+    commit_counts::count_all(git(), ListingId::from_wire(listing_id))
 }
 
 #[cfg(test)]

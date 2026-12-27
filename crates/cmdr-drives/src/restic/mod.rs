@@ -13,6 +13,7 @@
 
 pub mod overlay;
 pub mod snapshot_watch;
+mod watched_repos;
 pub mod wiring;
 
 #[cfg(test)]

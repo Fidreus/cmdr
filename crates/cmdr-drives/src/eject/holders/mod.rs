@@ -7,7 +7,7 @@
 //! **The scan is bounded and abandonable.** `proc_listpidspath` `stat`s its path before
 //! it walks the process list, and that `stat` took 142 ms to 9.4 s under load and can
 //! hang for good on a wedged mount, so the walk runs on ONE plain std thread nobody
-//! joins: past `HOLDER_BUDGET`(super::deadlines::HOLDER_BUDGET) the answer is
+//! joins: past `HOLDER_BUDGET` the answer is
 //! "couldn't tell" and the thread is left to end on its own. ❌ Never the blocking pool:
 //! a wedged scan would hold one of its threads for as long as the mount stays wedged.
 //!

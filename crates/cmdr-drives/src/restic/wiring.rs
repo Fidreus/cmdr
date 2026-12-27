@@ -9,7 +9,7 @@ use cmdr_fs::restic_view::restic_route_candidates;
 use cmdr_restic::ResticRepos;
 use cmdr_volumes::VolumeManager;
 
-use super::snapshot_watch::State;
+use super::watched_repos::State;
 use crate::listing_side::ListingSide;
 
 /// The one restic browser of an app: its hub and the repos open panes keep watched. Cheap to clone;

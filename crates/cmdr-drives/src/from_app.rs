@@ -27,7 +27,7 @@ pub struct FromApp {
     /// The volumes an operation reads or writes right now. Empty when the write engine isn't up.
     pub busy_volume_ids: fn() -> Vec<VolumeId>,
     /// The device backend (MTP, ADB) that has this volume live, if one does.
-    pub device_of: fn(String) -> BoxFuture<'static, Option<Arc<dyn DeviceEject>>>,
+    pub device_of: DeviceOf,
     /// What a volume list's row is built from, as of now.
     pub row_sources: fn() -> RowSources,
     /// The volume list's local rows. Blocking.
@@ -39,6 +39,9 @@ pub struct FromApp {
     /// Logs an error the way the app's own `log_error!` does, so it can raise an error report.
     pub report_error: ReportError,
 }
+
+/// Finds the device backend that has a volume live.
+pub type DeviceOf = fn(String) -> BoxFuture<'static, Option<Arc<dyn DeviceEject>>>;
 
 /// A device backend, as an eject needs it.
 pub trait DeviceEject: Send + Sync + 'static {

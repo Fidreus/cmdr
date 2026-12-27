@@ -4,9 +4,9 @@
 //! is the other half), so the list and its total show at once. Then:
 //!
 //! - **A listing of at most `GitPortal::COUNT_ALL_LIMIT` commits is counted in full**
-//!   ([`GitBrowser::count_all_commits`]), in the background, a batch at a time, so the cells fill and a
+//!   ([`count_all`]), in the background, a batch at a time, so the cells fill and a
 //!   Size sort settles as it goes. That's what makes Size sort work there.
-//! - **A longer one is counted only where a pane looks** ([`GitBrowser::fill_commit_counts`]), and Size sort
+//! - **A longer one is counted only where a pane looks** ([`fill`]), and Size sort
 //!   isn't offered: the pane learns that from [`CommitCountPass::TooMany`].
 //!
 //! Counted rows are patched into the listing as `DirectoryChange::Modified`, so they
@@ -40,7 +40,7 @@ const COUNT_ALL_BATCH: usize = 200;
 /// than a batch of diffs finishes.
 static COUNTING: BlockingBudget = BlockingBudget::new(2);
 
-/// What [`GitBrowser::count_all_commits`] decided for a listing.
+/// What [`count_all`] decided for a listing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum CommitCountPass {
@@ -57,36 +57,35 @@ pub enum CommitCountPass {
     NothingToCount,
 }
 
-impl GitBrowser {
-    /// Starts counting every uncounted row of `id` when the listing is short enough,
-    /// and says which way it went. Answers at once; the counting stops by itself when
-    /// the listing closes.
-    pub fn count_all_commits(&self, id: ListingId) -> CommitCountPass {
-        let Ok(entries) = self.0.side.listings().entries(&id) else {
-            return CommitCountPass::NothingToCount;
-        };
-        let pending = match plan_count_all(&entries) {
-            CountAllPlan::Count(pending) => pending,
-            CountAllPlan::TooMany => {
-                return CommitCountPass::TooMany {
-                    limit: GitPortal::COUNT_ALL_LIMIT as u32,
-                };
+/// Starts counting every uncounted row of `id` when the listing is short enough,
+/// and says which way it went. Answers at once; the counting stops by itself when
+/// the listing closes.
+pub fn count_all(browser: &GitBrowser, id: ListingId) -> CommitCountPass {
+    let Ok(entries) = browser.0.side.listings().entries(&id) else {
+        return CommitCountPass::NothingToCount;
+    };
+    let pending = match plan_count_all(&entries) {
+        CountAllPlan::Count(pending) => pending,
+        CountAllPlan::TooMany => {
+            return CommitCountPass::TooMany {
+                limit: GitPortal::COUNT_ALL_LIMIT as u32,
+            };
+        }
+        CountAllPlan::NothingToCount => return CommitCountPass::NothingToCount,
+    };
+    let runtime = browser.0.side.host().runtime();
+    let browser = browser.clone();
+    runtime.spawn(async move {
+        for batch in pending.chunks(COUNT_ALL_BATCH) {
+            if !count_and_patch(&browser, &id, batch.to_vec()).await {
+                break;
             }
-            CountAllPlan::NothingToCount => return CommitCountPass::NothingToCount,
-        };
-        let browser = self.clone();
-        self.0.side.host().runtime().spawn(async move {
-            for batch in pending.chunks(COUNT_ALL_BATCH) {
-                if !browser.count_and_patch(&id, batch.to_vec()).await {
-                    break;
-                }
-            }
-        });
-        CommitCountPass::Counting
-    }
+        }
+    });
+    CommitCountPass::Counting
 }
 
-/// What [`GitBrowser::count_all_commits`] would do with a listing's rows. Pure, so the limit is testable
+/// What [`count_all`] would do with a listing's rows. Pure, so the limit is testable
 /// without a listing engine.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum CountAllPlan {
@@ -114,16 +113,14 @@ pub(super) fn plan_count_all(entries: &[FileEntry]) -> CountAllPlan {
     }
 }
 
-impl GitBrowser {
-    /// Counts the rows at `paths` (the ones a pane shows) and patches them into `id`.
-    pub async fn fill_commit_counts(&self, id: ListingId, paths: Vec<String>) {
-        let paths: Vec<AppPathBuf> = paths
-            .iter()
-            .take(MAX_FILL_ROWS)
-            .filter_map(|row| portal_row(row))
-            .collect();
-        let _ = self.count_and_patch(&id, paths).await;
-    }
+/// Counts the rows at `paths` (the ones a pane shows) and patches them into `id`.
+pub async fn fill(browser: &GitBrowser, id: ListingId, paths: Vec<String>) {
+    let paths: Vec<AppPathBuf> = paths
+        .iter()
+        .take(MAX_FILL_ROWS)
+        .filter_map(|row| portal_row(row))
+        .collect();
+    let _ = count_and_patch(browser, &id, paths).await;
 }
 
 /// A commit row's path as the portal's count takes it: read as the listed row it is, so the
@@ -133,29 +130,27 @@ fn portal_row(text: &str) -> Option<AppPathBuf> {
     AppPath::from_listed_row(text).ok().map(std::borrow::Cow::into_owned)
 }
 
-impl GitBrowser {
-    /// Counts `paths` under the shared budget and patches the counted rows into `id`'s
-    /// listing. Answers `false` when there's no point going on: the listing is gone, or
-    /// the batch overran its deadline.
-    async fn count_and_patch(&self, id: &ListingId, paths: Vec<AppPathBuf>) -> bool {
-        let listings = self.0.side.listings();
-        let Some((volume_id, parent)) = listings.location(id) else {
-            return false;
-        };
-        let portal = Arc::clone(self.portal());
-        // Under the budget, so a fast scroll queues cheap futures instead of pool threads.
-        let counting = async move {
-            COUNTING
-                .run(move || portal.commit_rows_with_counts(&paths))
-                .await
-                .map_err(|_| ())
-        };
-        let Ok(rows) = timeout_detached_typed(BATCH_TIMEOUT, || (), |_| (), counting).await else {
-            return false;
-        };
-        for row in rows {
-            listings.directory_changed(&volume_id, &parent, DirectoryChange::Modified(row));
-        }
-        true
+/// Counts `paths` under the shared budget and patches the counted rows into `id`'s
+/// listing. Answers `false` when there's no point going on: the listing is gone, or
+/// the batch overran its deadline.
+async fn count_and_patch(browser: &GitBrowser, id: &ListingId, paths: Vec<AppPathBuf>) -> bool {
+    let listings = browser.0.side.listings();
+    let Some((volume_id, parent)) = listings.location(id) else {
+        return false;
+    };
+    let portal = Arc::clone(browser.portal());
+    // Under the budget, so a fast scroll queues cheap futures instead of pool threads.
+    let counting = async move {
+        COUNTING
+            .run(move || portal.commit_rows_with_counts(&paths))
+            .await
+            .map_err(|_| ())
+    };
+    let Ok(rows) = timeout_detached_typed(BATCH_TIMEOUT, || (), |_| (), counting).await else {
+        return false;
+    };
+    for row in rows {
+        listings.directory_changed(&volume_id, &parent, DirectoryChange::Modified(row));
     }
+    true
 }
