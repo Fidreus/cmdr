@@ -90,12 +90,15 @@ missing `Origin` stays allowed (curl, scripts); `DELETE` skips the content-type 
 DNS rebinding needs no handling of ours: Vite's `allowedHosts` check rejects a foreign `Host` before this middleware
 runs (verified on vite 8.2.0 with `Host: attacker.example`, 2026-08-12).
 
-| File                                 | Purpose                                                               |
-| ------------------------------------ | --------------------------------------------------------------------- |
-| `src/dev/blog-editor/dev-server.mjs` | Dev-only Vite middleware for draft/post file operations               |
-| `src/dev/blog-editor/index.html`     | Editor shell                                                          |
-| `src/dev/blog-editor/entry.ts`       | Autosave, image upload, preview, publish, delete, and backup behavior |
-| `src/dev/blog-editor/styles.css`     | Editor-specific CSS                                                   |
+| File                                        | Purpose                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `src/dev/blog-editor/dev-server.mjs`        | Dev-only Vite middleware for draft/post file operations                             |
+| `src/dev/blog-editor/index.html`            | Editor shell                                                                        |
+| `src/dev/blog-editor/entry.ts`              | Autosave, image upload, publish, delete, and backup behavior                        |
+| `src/dev/blog-editor/preview.ts`            | The preview's post body, in sync with `blog-media.ts` and `BlogCompareSlider.astro` |
+| `src/dev/blog-editor/markdown-shortcuts.ts` | ⌘B, ⌘I, and ⌘K in the textareas                                                     |
+| `src/dev/blog-editor/utils.ts`              | Pure helpers: slugs, dates, files, `fetch`, DOM lookup                              |
+| `src/dev/blog-editor/styles.css`            | Editor-specific CSS                                                                 |
 
 ### OG images
 

@@ -6,7 +6,7 @@
  * palette stays consistent. Add an entry here to add an icon; the colors live in global.css
  * (`.md-icon--<name>`).
  *
- * Shared by the rehype plugin (blog-media.ts, builds hast) and the dev-editor preview (entry.ts,
+ * Shared by the rehype plugin (blog-media.ts, builds hast) and the dev-editor preview (preview.ts,
  * builds DOM) so both render identically. Each icon is one or more Lucide `<path d>` strings. Icons
  * are decorative (`aria-hidden`); keep the cell's text so screen readers still get the meaning.
  *

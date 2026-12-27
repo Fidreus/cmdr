@@ -27,7 +27,7 @@
  *      [slider]
  *
  * The dev editor's `marked` preview can't run this plugin, so it mirrors these transforms in JS (see
- * entry.ts `expandBlogMedia` / `activateCompareSliders`). Keep the two in sync.
+ * preview.ts `expandBlogMedia` / `activateCompareSliders`). Keep the two in sync.
  */
 
 import type { Root, Element, Text, ElementContent, Properties } from 'hast'
