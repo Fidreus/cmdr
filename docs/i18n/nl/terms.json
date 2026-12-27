@@ -1200,12 +1200,13 @@
     "sources": "macOS Finder nl menu Archief > Dupliceer (N154), verified on macOS 26.6.1, 2026-08-19"
   },
   "edit": {
-    "accept": ["bewerken", "bewerkt", "bewerking", "Wijzig"],
+    "accept": ["bewerken", "bewerkt", "bewerking", "Wijzig", "wijzigingen"],
     "chosen": "Bewerk",
     "confidence": "high",
     "decision": "Servers",
     "forms": "F4, a file in an editor → Bewerk (Bewerk in standaardeditor); a zip's entries → bewerken (Bezig met archief bewerken); a form to change a saved item → Wijzig… (Wijzig server…); the menu bar's Edit menu → Wijzig (Apple's title)",
-    "sources": "macOS Network.appex and AppKit (Edit… → Wijzig…), Double Commander (Bewerken)"
+    "sources": "macOS Network.appex and AppKit (Edit… → Wijzig…), Double Commander (Bewerken)",
+    "note": "Files edited in the person's own app (remoteEdit.*): the edit as content → wijzigingen (plural), the act → bewerken, being edited → in bewerking, one save as a noun → bewaarde versie. Stop editing → Stop met bewerken; for Cmdr's part ending say stopt het bewerken, since Cmdr stopt means quitting. The server's version → de versie op de server (in de zip, op het apparaat)."
   },
   "eject": {
     "accept": ["werp", "uitgeworpen"],
@@ -1936,7 +1937,7 @@
     "sources": "catalog (queryUi.age.justNow, queryUi.dialog.aiTranslateFailedToast, onboarding.stepBeta.signup.unreachable, settings.mediaIndex.clip.deleteFailed); macOS nl has no hit"
   },
   "keep": {
-    "accept": ["behouden", "behoudt", "houdt", "gehouden"],
+    "accept": ["behouden", "behoudt", "houdt", "gehouden", "bewaren", "bewaart", "bewaar"],
     "chosen": "Behoud",
     "confidence": "high",
     "decision": "Terugdraaien",
@@ -4894,5 +4895,32 @@
     "confidence": "high",
     "sources": "Microsoft terminology and GNOME: configuration → configuratie; macOS System Settings: Configuratieprofiel",
     "forms": "de namen in je SSH-configuratie; proxy command → proxyopdracht (no pile hit; proxy plus the opdracht ruling)"
+  },
+  "save-back": {
+    "chosen": "terugsturen",
+    "accept": ["teruggestuurd", "stuur", "Stuur terug"],
+    "avoid": [
+      {
+        "form": "terugzetten",
+        "why": "the put-back word: it says the original is restored"
+      },
+      {
+        "form": "terugschrijven",
+        "why": "Microsoft's write back for databases; to most people it means answering a letter"
+      },
+      {
+        "form": "terug bewaren",
+        "why": "calque; no hits in the pile"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "coined from the English Settings label (Send changes back when I save); no pile hit for save back",
+    "note": "The changes (de wijzigingen) are what gets sent back. Buttons: Stuur terug en stop. With a named place: naar de server, naar het apparaat; for a zip say what happens to it (de zip bijwerken, terug de zip in)."
+  },
+  "speed": {
+    "chosen": "snelheid",
+    "accept": ["sneller", "snel"],
+    "confidence": "high",
+    "sources": "GNOME Settings (Speed → Snelheid), Double Commander (Snelheid %s/s), Microsoft compounds (kloksnelheid); no macOS hit"
   }
 }

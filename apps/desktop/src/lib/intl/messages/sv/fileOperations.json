@@ -454,9 +454,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "Uppskattningen bygger på leverantörens offentliga listpriser. Gratisnivåer, rabatter, inkluderade kvoter och minimiavgifter kan göra din faktura lägre eller högre.",
+  "fileOperations.s3Cost.infoText": "Uppskattningen bygger på leverantörens offentliga listpriser. Gratisnivåer, rabatter, inkluderade kvoter och minimiavgifter kan göra din faktura lägre eller högre. En fil som du redigerar i din egen app räknas också: den laddas upp varje gång du sparar, och en bucket som sparar versioner sparar varenda en.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "Källan svarar inte, så mer än så här kunde vi inte räkna.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -741,6 +741,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Återställer de gamla attributen} one {Återställer de gamla attributen på {countText} objekt} other {Återställer de gamla attributen på {countText} objekt}}…",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Lägger tillbaka originalet…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Ger tillbaka de gamla namnen} one {Ger tillbaka det gamla namnet} other {Ger tillbaka {countText} gamla namn}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1419,6 +1423,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Det här lägger tillbaka versionen från före dina ändringar, i stället för den som finns där nu. Om filen har ändrats sedan du senast sparade låter Cmdr den vara.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Låt det vara",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1622,6 +1630,10 @@
   "fileOperations.leftovers.originalKept": "Något annat har namnet {name} på {volumeName} nu, så Cmdr behöll det som låg där förut som {keptName}.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Någon annan sparade {name} på {volumeName} medan Cmdr höll på att ersätta filen, så Cmdr behöll den andra versionen som {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} är tillbaka som {nameNow}, efter att ett namnbyte stoppades halvvägs och lämnade objektet dolt.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

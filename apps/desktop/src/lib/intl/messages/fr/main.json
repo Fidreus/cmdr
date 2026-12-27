@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, one {{fileName} a des modifications pas encore renvoyées} many {{countText} fichiers ont des modifications pas encore renvoyées} other {{countText} fichiers ont des modifications pas encore renvoyées}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr peut renvoyer vos modifications maintenant, ou les garder sur ce Mac jusqu’à ce que vous rouvriez Cmdr.} windows {Cmdr peut renvoyer vos modifications maintenant, ou les garder sur ce PC jusqu’à ce que vous rouvriez Cmdr.} other {Cmdr peut renvoyer vos modifications maintenant, ou les garder sur cet ordinateur jusqu’à ce que vous rouvriez Cmdr.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Vos modifications ci-dessous n’ont pas encore été renvoyées. Elles restent en sécurité sur ce Mac, ou Cmdr peut les renvoyer avant de quitter.} windows {Vos modifications ci-dessous n’ont pas encore été renvoyées. Elles restent en sécurité sur ce PC, ou Cmdr peut les renvoyer avant de se fermer.} other {Vos modifications ci-dessous n’ont pas encore été renvoyées. Elles restent en sécurité sur cet ordinateur, ou Cmdr peut les renvoyer avant de quitter.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Pas encore renvoyé",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "sur « {server} »",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "dans « {server} »",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Renvoyé",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {Cmdr se ferme dans {secondsText} seconde et garde vos modifications pour plus tard, pour ne jamais retarder un redémarrage ou une déconnexion.} many {Cmdr se ferme dans {secondsText} secondes et garde vos modifications pour plus tard, pour ne jamais retarder un redémarrage ou une déconnexion.} other {Cmdr se ferme dans {secondsText} secondes et garde vos modifications pour plus tard, pour ne jamais retarder un redémarrage ou une déconnexion.}}} other {{seconds, plural, one {Cmdr quitte dans {secondsText} seconde et garde vos modifications pour plus tard, pour ne jamais retarder un redémarrage ou une fermeture de session.} many {Cmdr quitte dans {secondsText} secondes et garde vos modifications pour plus tard, pour ne jamais retarder un redémarrage ou une fermeture de session.} other {Cmdr quitte dans {secondsText} secondes et garde vos modifications pour plus tard, pour ne jamais retarder un redémarrage ou une fermeture de session.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {Renvoi de vos modifications. Cmdr se ferme dès que c’est fait, ou dans {secondsText} seconde en gardant le reste pour plus tard.} many {Renvoi de vos modifications. Cmdr se ferme dès que c’est fait, ou dans {secondsText} secondes en gardant le reste pour plus tard.} other {Renvoi de vos modifications. Cmdr se ferme dès que c’est fait, ou dans {secondsText} secondes en gardant le reste pour plus tard.}}} other {{seconds, plural, one {Renvoi de vos modifications. Cmdr quitte dès que c’est fait, ou dans {secondsText} seconde en gardant le reste pour plus tard.} many {Renvoi de vos modifications. Cmdr quitte dès que c’est fait, ou dans {secondsText} secondes en gardant le reste pour plus tard.} other {Renvoi de vos modifications. Cmdr quitte dès que c’est fait, ou dans {secondsText} secondes en gardant le reste pour plus tard.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Annuler",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Quitter et garder pour plus tard} other {Quitter et garder pour plus tard}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Envoyer et quitter} other {Envoyer et quitter}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Renvoyer et quitter} other {Renvoyer et quitter}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr a besoin d’une version plus récente de Safari} other {Cmdr a besoin d’une version plus récente de WebKitGTK}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

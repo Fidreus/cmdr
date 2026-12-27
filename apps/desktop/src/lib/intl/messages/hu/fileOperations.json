@@ -453,9 +453,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "A becslés a szolgáltató nyilvános listaárain alapul. Az ingyenes szintek, a kedvezmények, a díjban foglalt keretek és a minimális díjak miatt a számlád alacsonyabb vagy magasabb is lehet.",
+  "fileOperations.s3Cost.infoText": "A becslés a szolgáltató nyilvános listaárain alapul. Az ingyenes szintek, a kedvezmények, a díjban foglalt keretek és a minimális díjak miatt a számlád alacsonyabb vagy magasabb is lehet. A saját appodban szerkesztett fájl is számít: minden mentés egy feltöltés, és ha egy bucket megőrzi a verziókat, akkor mindegyiket megőrzi.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "A forrás nem válaszol, ennél többet nem tudtunk megszámolni.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -740,6 +740,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Régi attribútumok visszaállítása} one {{countText} elem régi attribútumainak visszaállítása} other {{countText} elem régi attribútumainak visszaállítása}}…",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Az eredeti visszaállítása…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Régi nevek visszaadása} one {A régi név visszaadása} other {{countText} régi név visszaadása}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1418,6 +1422,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Ez visszaállítja a módosításaid előtti változatot a mostani helyére. Ha a fájl a legutóbbi mentésed óta megváltozott, a Cmdr nem nyúl hozzá.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Maradjon így",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1621,6 +1629,10 @@
   "fileOperations.leftovers.originalKept": "Ezt a nevet most más viseli ezen a meghajtón ({volumeName}): {name}. Ami korábban ott volt, azt a Cmdr megtartotta ezen a néven: {keptName}.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Valaki más is elmentette ezt a fájlt itt: {volumeName}, miközben a Cmdr éppen lecserélte: {name}. A másik változatot a Cmdr ezen a néven tartotta meg: {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "„{nameBefore}” egy félbeszakadt átnevezés miatt rejtve maradt, de most már megvan ezen a néven: „{nameNow}”.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

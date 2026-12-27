@@ -452,9 +452,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "Ước tính này dùng bảng giá niêm yết công khai của nhà cung cấp. Gói miễn phí, chiết khấu, hạn mức đi kèm và phí tối thiểu có thể khiến hóa đơn của bạn thấp hơn hoặc cao hơn.",
+  "fileOperations.s3Cost.infoText": "Ước tính này dùng bảng giá niêm yết công khai của nhà cung cấp. Gói miễn phí, chiết khấu, hạn mức đi kèm và phí tối thiểu có thể khiến hóa đơn của bạn thấp hơn hoặc cao hơn. Tệp bạn chỉnh sửa bằng ứng dụng của mình cũng được tính: mỗi lần lưu là một lần tải lên, và bộ chứa có giữ lại các phiên bản sẽ giữ mọi phiên bản.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "Nguồn không phản hồi, nên đây là tất cả những gì chúng tôi đếm được.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -739,6 +739,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Đang đặt lại thuộc tính cũ} other {Đang đặt lại thuộc tính cũ cho {countText} mục}}…",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Đang đưa trở lại bản gốc…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Đang trả lại tên cũ} other {Đang trả lại {countText} tên cũ}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1417,6 +1421,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Việc này sẽ đưa trở lại phiên bản trước khi bạn chỉnh sửa, thay cho phiên bản đang có ở đó. Nếu tệp đã thay đổi kể từ lần lưu gần nhất của bạn, Cmdr sẽ giữ nguyên tệp.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Cứ để nguyên",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1620,6 +1628,10 @@
   "fileOperations.leftovers.originalKept": "Một mục khác giờ mang tên {name} trên {volumeName}, nên Cmdr giữ mục có trước đó với tên {keptName}.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Có người khác đã lưu {name} trên {volumeName} trong lúc Cmdr đang thay thế tệp này, nên Cmdr giữ phiên bản của họ với tên {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} đã trở lại với tên {nameNow}, sau khi một lần đổi tên dừng giữa chừng khiến mục này bị ẩn.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

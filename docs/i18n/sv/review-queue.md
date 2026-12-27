@@ -145,6 +145,10 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   command; confirm it over `Filöppning` or `Så öppnas filer`.
 - **Coined chflags names** (`fileExplorer.attributes.appendOnly`, `.noDump`): `Får bara utökas` and
   `Ingen säkerhetskopiering`, coined from the meaning since no pile source names them; confirm both.
+- **Saving back an edited file** (`remoteEdit.*`, `main.quit.*Edits*`, `settings.remoteEdits.*`): `spara tillbaka` has
+  no pile source; confirm it reads as "saved where the file came from" and stays apart from `lägga tillbaka` (the
+  original). Also confirm `sparad version` for a counted save, `i tryggt förvar` for "safe", and the clipped buttons
+  `Ladda upp och sluta` / `Kopiera och sluta` / `Uppdatera zip-filen och sluta`.
 
 ## Layout (overflow-check against the pseudolocale)
 
@@ -152,6 +156,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **`Lägg till i rapporten`** (21 against 13) beside `Stäng` in the amend dialog.
 - **`Visa rapporten eller lägg till en notering`** (42 against 31) in the auto-sent toast.
 - **`Lossa från volymväljaren`** (24 characters against 19) in the narrow volume dropdown (`menu.network.unpin`).
+- **`Väntar på att spara tillbaka`** (28 against 20) in the main window's corner button (`remoteEdit.chip.waiting`), and
+  **`Uppdatera zip-filen och sluta`** (29 against 19) in a three-button dialog (`remoteEdit.zip.stop.upload`).
 - **The online-only warning box**, which sits in a narrow strip above the file list.
 - **Change attributes grid** (`fileOperations.attributes.read`/`.write`/`.execute`, `.octal`, `.smartExecute`):
   infinitive `Läsa` / `Skriva` / `Köra` as column heads and quoted mid-sentence; `Sätt Köra bara på …` may read stiff.

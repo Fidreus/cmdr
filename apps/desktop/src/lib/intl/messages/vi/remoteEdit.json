@@ -1,0 +1,983 @@
+{
+  "remoteEdit.chip.editing": "{count, plural, other {Đang chỉnh sửa {countText} tệp}}",
+  "@remoteEdit.chip.editing": {
+    "sourceHash": "fc77495"
+  },
+  "remoteEdit.chip.uploading": "Đang lưu về nguồn…",
+  "@remoteEdit.chip.uploading": {
+    "sourceHash": "d58fa0d"
+  },
+  "remoteEdit.chip.unsent": "Có thay đổi chưa lưu về nguồn",
+  "@remoteEdit.chip.unsent": {
+    "sourceHash": "f24d133"
+  },
+  "remoteEdit.chip.waiting": "Đang chờ lưu về nguồn",
+  "@remoteEdit.chip.waiting": {
+    "sourceHash": "0c02caf"
+  },
+  "remoteEdit.chip.conflict": "Đã thay đổi ở nơi khác",
+  "@remoteEdit.chip.conflict": {
+    "sourceHash": "719c3d4"
+  },
+  "remoteEdit.chip.aria": "{label}. Hiển thị các tệp đang chỉnh sửa.",
+  "@remoteEdit.chip.aria": {
+    "sourceHash": "66f030d"
+  },
+  "remoteEdit.list.title": "Đang chỉnh sửa",
+  "@remoteEdit.list.title": {
+    "sourceHash": "fab4539"
+  },
+  "remoteEdit.list.aria": "Các tệp đang chỉnh sửa",
+  "@remoteEdit.list.aria": {
+    "sourceHash": "da28f92"
+  },
+  "remoteEdit.state.downloading": "Đang tải về…",
+  "@remoteEdit.state.downloading": {
+    "sourceHash": "a778d34"
+  },
+  "remoteEdit.state.downloadingAmount": "Đang tải về {doneText} trên {totalText}",
+  "@remoteEdit.state.downloadingAmount": {
+    "sourceHash": "b9e145c"
+  },
+  "remoteEdit.state.clean": "Đang mở, chưa có thay đổi",
+  "@remoteEdit.state.clean": {
+    "sourceHash": "50fadeb"
+  },
+  "remoteEdit.state.settling": "Đã lưu, sẽ tải lên sau giây lát",
+  "@remoteEdit.state.settling": {
+    "sourceHash": "3708685"
+  },
+  "remoteEdit.state.uploading": "Đang tải lên máy chủ…",
+  "@remoteEdit.state.uploading": {
+    "sourceHash": "3bca464"
+  },
+  "remoteEdit.state.uploadingAmount": "Đang tải lên {doneText} trên {totalText}",
+  "@remoteEdit.state.uploadingAmount": {
+    "sourceHash": "ad169ba"
+  },
+  "remoteEdit.state.saved": "Đã có trên máy chủ từ {time}",
+  "@remoteEdit.state.saved": {
+    "sourceHash": "36914f2"
+  },
+  "remoteEdit.state.unsentManual": "{count, plural, other {{countText} lần lưu chưa được tải lên}}",
+  "@remoteEdit.state.unsentManual": {
+    "sourceHash": "b206414"
+  },
+  "remoteEdit.state.unsentLastRun": "Chưa tải lên, được giữ lại từ lần trước",
+  "@remoteEdit.state.unsentLastRun": {
+    "sourceHash": "09077e5"
+  },
+  "remoteEdit.state.unsentForLater": "Chưa tải lên, được giữ lại để sau",
+  "@remoteEdit.state.unsentForLater": {
+    "sourceHash": "c3ec975"
+  },
+  "remoteEdit.state.unsentEmptied": "Tệp được lưu mà không có nội dung, nên Cmdr chưa tải lên. Hãy tải lên nếu đó là điều bạn muốn.",
+  "@remoteEdit.state.unsentEmptied": {
+    "sourceHash": "b7a0adc"
+  },
+  "remoteEdit.state.waiting": "{hasServer, select, yes {Đang chờ “{server}”.} other {Đang chờ máy chủ.}}",
+  "@remoteEdit.state.waiting": {
+    "sourceHash": "364225f"
+  },
+  "remoteEdit.state.conflict": "Đã thay đổi trên máy chủ. Chưa có gì bị ghi đè.",
+  "@remoteEdit.state.conflict": {
+    "sourceHash": "92898d8"
+  },
+  "remoteEdit.state.conflictPutBack": "Đã thay đổi trên máy chủ, nên bản gốc chưa được đưa trở lại.",
+  "@remoteEdit.state.conflictPutBack": {
+    "sourceHash": "e2f6555"
+  },
+  "remoteEdit.refused.noPermission": "Máy chủ không cho bạn thay đổi tệp này.",
+  "@remoteEdit.refused.noPermission": {
+    "sourceHash": "4351aa5"
+  },
+  "remoteEdit.refused.noRoom": "Máy chủ đã hết dung lượng.",
+  "@remoteEdit.refused.noRoom": {
+    "sourceHash": "b3646c1"
+  },
+  "remoteEdit.refused.gone": "Tệp này không còn trên máy chủ nữa.",
+  "@remoteEdit.refused.gone": {
+    "sourceHash": "df05d11"
+  },
+  "remoteEdit.refused.accessWouldChange": "Lưu ở đây sẽ thay đổi những ai mở được tệp này.",
+  "@remoteEdit.refused.accessWouldChange": {
+    "sourceHash": "fa0bdef"
+  },
+  "remoteEdit.refused.other": "Máy chủ không nhận bản lưu của bạn.",
+  "@remoteEdit.refused.other": {
+    "sourceHash": "f44ac7b"
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {Bản sao bạn đang chỉnh sửa không còn trên máy Mac này nữa.} windows {Bản sao bạn đang chỉnh sửa không còn trên PC này nữa.} other {Bản sao bạn đang chỉnh sửa không còn trên máy tính này nữa.}}",
+  "@remoteEdit.refused.copyMissing": {
+    "sourceHash": "79c7d1f"
+  },
+  "remoteEdit.refused.copyUnreadable": "Cmdr không đọc được bản sao bạn đang chỉnh sửa.",
+  "@remoteEdit.refused.copyUnreadable": {
+    "sourceHash": "248a52f"
+  },
+  "remoteEdit.refused.noLocalRoom": "{platform, select, macos {Máy Mac này đã quá đầy để chuẩn bị bản lưu của bạn.} windows {PC này đã quá đầy để chuẩn bị bản lưu của bạn.} other {Máy tính này đã quá đầy để chuẩn bị bản lưu của bạn.}}",
+  "@remoteEdit.refused.noLocalRoom": {
+    "sourceHash": "7a18b78"
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {Không chuyển được thay đổi của bạn vào Thùng rác, nên thay đổi vẫn còn ở đây.} other {Không chuyển được thay đổi của bạn vào thùng rác, nên thay đổi vẫn còn ở đây.}}",
+  "@remoteEdit.refused.trash": {
+    "sourceHash": "eb83474"
+  },
+  "remoteEdit.state.editSafe": "{platform, select, macos {Thay đổi của bạn vẫn an toàn trên máy Mac này.} windows {Thay đổi của bạn vẫn an toàn trên PC này.} other {Thay đổi của bạn vẫn an toàn trên máy tính này.}}",
+  "@remoteEdit.state.editSafe": {
+    "sourceHash": "13aab79"
+  },
+  "remoteEdit.state.reloading": "Đang cập nhật bản sao của bạn…",
+  "@remoteEdit.state.reloading": {
+    "sourceHash": "8eaa8b4"
+  },
+  "remoteEdit.state.ending": "Đang dừng…",
+  "@remoteEdit.state.ending": {
+    "sourceHash": "bbe8574"
+  },
+  "remoteEdit.row.autoUpload": "Tải lên khi tôi lưu",
+  "@remoteEdit.row.autoUpload": {
+    "sourceHash": "bfe10a8"
+  },
+  "remoteEdit.row.tooBig": "Tệp này quá lớn để Cmdr giữ bản gốc, nên bạn không thể đưa trở lại bản gốc.",
+  "@remoteEdit.row.tooBig": {
+    "sourceHash": "6b25274"
+  },
+  "remoteEdit.row.ownerChanged": "Lần tải lên của bạn đã thay đổi chủ sở hữu hoặc nhóm của tệp trên máy chủ.",
+  "@remoteEdit.row.ownerChanged": {
+    "sourceHash": "fd92ad4"
+  },
+  "remoteEdit.row.attributesUnsure": "Hãy kiểm tra những ai mở được tệp này và các thẻ của tệp. Lần lưu của bạn có thể đã thay đổi những điều đó.",
+  "@remoteEdit.row.attributesUnsure": {
+    "sourceHash": "813ef61"
+  },
+  "remoteEdit.row.downloadAria": "Đang tải về {fileName}",
+  "@remoteEdit.row.downloadAria": {
+    "sourceHash": "0d3e540"
+  },
+  "remoteEdit.row.uploadAria": "Đang tải lên {fileName}",
+  "@remoteEdit.row.uploadAria": {
+    "sourceHash": "83f6ba7"
+  },
+  "remoteEdit.action.resolve": "Chọn cách xử lý",
+  "@remoteEdit.action.resolve": {
+    "sourceHash": "73e856d"
+  },
+  "remoteEdit.action.uploadNow": "Tải lên ngay",
+  "@remoteEdit.action.uploadNow": {
+    "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.tryAgain": "Thử lại",
+  "@remoteEdit.action.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "remoteEdit.action.saveAsNew": "Lưu thành tệp mới",
+  "@remoteEdit.action.saveAsNew": {
+    "sourceHash": "ee4a337"
+  },
+  "remoteEdit.action.putBack": "Đưa trở lại bản gốc",
+  "@remoteEdit.action.putBack": {
+    "sourceHash": "62b16d5"
+  },
+  "remoteEdit.action.show": "Hiển thị trong khung",
+  "@remoteEdit.action.show": {
+    "sourceHash": "6a4fb68"
+  },
+  "remoteEdit.action.stop": "Dừng chỉnh sửa",
+  "@remoteEdit.action.stop": {
+    "sourceHash": "ec84040"
+  },
+  "remoteEdit.action.cancelOpening": "Hủy",
+  "@remoteEdit.action.cancelOpening": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.action.cancelOpenings": "Hủy tất cả",
+  "@remoteEdit.action.cancelOpenings": {
+    "sourceHash": "b3fe805"
+  },
+  "remoteEdit.conflict.title": "{fileName} đã thay đổi trên máy chủ",
+  "@remoteEdit.conflict.title": {
+    "sourceHash": "762027f"
+  },
+  "remoteEdit.conflict.body": "Tệp ở đó đã thay đổi trong lúc bạn đang chỉnh sửa. Cả hai phiên bản đều an toàn.",
+  "@remoteEdit.conflict.body": {
+    "sourceHash": "683d135"
+  },
+  "remoteEdit.conflict.bodyPutBack": "Tệp ở đó đã thay đổi trước khi bản gốc được đưa trở lại, nên Cmdr giữ nguyên tệp.",
+  "@remoteEdit.conflict.bodyPutBack": {
+    "sourceHash": "900db54"
+  },
+  "remoteEdit.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Hiện trên máy chủ: {size}, thay đổi {date}} other {Hiện trên máy chủ: {size}}}} other {Hiện trên máy chủ: thay đổi {date}}}",
+  "@remoteEdit.conflict.serverFacts": {
+    "sourceHash": "7208d57"
+  },
+  "remoteEdit.conflict.saveCopy": "Lưu bản của tôi thành bản sao",
+  "@remoteEdit.conflict.saveCopy": {
+    "sourceHash": "9eacdcf"
+  },
+  "remoteEdit.conflict.saveCopyDetail": "Giữ cả hai trên máy chủ, cạnh nhau. Bạn tiếp tục chỉnh sửa bản sao.",
+  "@remoteEdit.conflict.saveCopyDetail": {
+    "sourceHash": "d1ceb1f"
+  },
+  "remoteEdit.conflict.replace": "Thay thế phiên bản trên máy chủ",
+  "@remoteEdit.conflict.replace": {
+    "sourceHash": "4b911e1"
+  },
+  "remoteEdit.conflict.replaceDetail": "Phiên bản của bạn sẽ thay vào đó.",
+  "@remoteEdit.conflict.replaceDetail": {
+    "sourceHash": "2d478f2"
+  },
+  "remoteEdit.conflict.useServers": "Dùng phiên bản trên máy chủ",
+  "@remoteEdit.conflict.useServers": {
+    "sourceHash": "e5e2162"
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {Thay đổi của bạn sẽ được chuyển vào Thùng rác.} other {Thay đổi của bạn sẽ được chuyển vào thùng rác.}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "sourceHash": "95a5c4d"
+  },
+  "remoteEdit.conflict.dropPutBack": "Giữ nguyên mọi thứ",
+  "@remoteEdit.conflict.dropPutBack": {
+    "sourceHash": "52b32b4"
+  },
+  "remoteEdit.conflict.dropPutBackDetail": "Máy chủ giữ phiên bản đang có, còn bản sao của bạn vẫn như lúc bạn để lại.",
+  "@remoteEdit.conflict.dropPutBackDetail": {
+    "sourceHash": "dd7c4e2"
+  },
+  "remoteEdit.conflict.putBackAnyway": "Vẫn đưa trở lại bản gốc",
+  "@remoteEdit.conflict.putBackAnyway": {
+    "sourceHash": "bbdc2c7"
+  },
+  "remoteEdit.conflict.putBackAnywayDetail": "Bản gốc sẽ thay thế phiên bản đang có ở đó.",
+  "@remoteEdit.conflict.putBackAnywayDetail": {
+    "sourceHash": "8760811"
+  },
+  "remoteEdit.conflict.compare": "So sánh",
+  "@remoteEdit.conflict.compare": {
+    "sourceHash": "e888155"
+  },
+  "remoteEdit.conflict.later": "Quyết định sau",
+  "@remoteEdit.conflict.later": {
+    "sourceHash": "892c45a"
+  },
+  "remoteEdit.stop.title": "Tải lên các thay đổi của {fileName} trước?",
+  "@remoteEdit.stop.title": {
+    "sourceHash": "a44a66f"
+  },
+  "remoteEdit.stop.titleConflict": "Dừng chỉnh sửa {fileName}?",
+  "@remoteEdit.stop.titleConflict": {
+    "sourceHash": "18877c5"
+  },
+  "remoteEdit.stop.body": "Máy chủ chưa có bản lưu mới nhất của bạn.",
+  "@remoteEdit.stop.body": {
+    "sourceHash": "d066779"
+  },
+  "remoteEdit.stop.bodyWaiting": "Lúc này Cmdr không kết nối được tới máy chủ. Nếu chọn “Tải lên và dừng”, các thay đổi của bạn sẽ được tải lên khi máy chủ hoạt động trở lại, rồi việc chỉnh sửa sẽ dừng.",
+  "@remoteEdit.stop.bodyWaiting": {
+    "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyRefused": "Máy chủ không nhận bản lưu mới nhất của bạn. Cmdr có thể thử thêm một lần nữa trước khi việc chỉnh sửa dừng.",
+  "@remoteEdit.stop.bodyRefused": {
+    "sourceHash": "d068ee7"
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {Tệp trên máy chủ cũng đã thay đổi, nên thay đổi của bạn chưa có ở đó. Hãy chọn cách xử lý thay đổi của bạn trước, hoặc chuyển vào Thùng rác.} other {Tệp trên máy chủ cũng đã thay đổi, nên thay đổi của bạn chưa có ở đó. Hãy chọn cách xử lý thay đổi của bạn trước, hoặc chuyển vào thùng rác.}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "sourceHash": "01ffe6b"
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {Chuyển thay đổi của tôi vào Thùng rác} other {Chuyển thay đổi của tôi vào thùng rác}}",
+  "@remoteEdit.stop.trash": {
+    "sourceHash": "6af4806"
+  },
+  "remoteEdit.stop.keep": "Tiếp tục chỉnh sửa",
+  "@remoteEdit.stop.keep": {
+    "sourceHash": "e76fd2a"
+  },
+  "remoteEdit.stop.upload": "Tải lên và dừng",
+  "@remoteEdit.stop.upload": {
+    "sourceHash": "21a9e92"
+  },
+  "remoteEdit.putBack.title": "Đưa trở lại bản gốc của {fileName}?",
+  "@remoteEdit.putBack.title": {
+    "sourceHash": "8e14d58"
+  },
+  "remoteEdit.putBack.titleUnnamed": "Đưa trở lại bản gốc?",
+  "@remoteEdit.putBack.titleUnnamed": {
+    "sourceHash": "0bc70d8"
+  },
+  "remoteEdit.putBack.body": "Máy chủ sẽ nhận phiên bản trước khi bạn chỉnh sửa. Phiên bản này thay thế mọi thứ bạn đã lưu kể từ đó.",
+  "@remoteEdit.putBack.body": {
+    "sourceHash": "93fd85e"
+  },
+  "remoteEdit.putBack.bodyChanged": "Tệp trên máy chủ đã thay đổi kể từ lần tải lên gần nhất của bạn. Đưa trở lại bản gốc sẽ thay thế cả thay đổi đó.",
+  "@remoteEdit.putBack.bodyChanged": {
+    "sourceHash": "5bac43a"
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {Các thay đổi bạn chưa tải lên sẽ được chuyển vào Thùng rác.} other {Các thay đổi bạn chưa tải lên sẽ được chuyển vào thùng rác.}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "sourceHash": "86246ed"
+  },
+  "remoteEdit.putBack.unsentKept": "Các thay đổi bạn chưa tải lên vẫn nằm trong bản sao của bạn.",
+  "@remoteEdit.putBack.unsentKept": {
+    "sourceHash": "bcffc8b"
+  },
+  "remoteEdit.putBack.checking": "Đang xem qua tệp…",
+  "@remoteEdit.putBack.checking": {
+    "sourceHash": "ec421b9"
+  },
+  "remoteEdit.putBack.working": "Đang đưa trở lại bản gốc…",
+  "@remoteEdit.putBack.working": {
+    "sourceHash": "89476a7"
+  },
+  "remoteEdit.putBack.confirmChanged": "Vẫn thay thế",
+  "@remoteEdit.putBack.confirmChanged": {
+    "sourceHash": "42c9f11"
+  },
+  "remoteEdit.putBack.cancel": "Hủy",
+  "@remoteEdit.putBack.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.putBack.close": "Đóng",
+  "@remoteEdit.putBack.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "remoteEdit.putBack.refusedTitle": "Bản gốc chưa được đưa trở lại",
+  "@remoteEdit.putBack.refusedTitle": {
+    "sourceHash": "2f90a7d"
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "Lần chỉnh sửa này không còn trong bản ghi của Cmdr nữa.",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "sourceHash": "575a142"
+  },
+  "remoteEdit.putBackRefused.alreadyUndone": "Bản gốc đã được đưa trở lại, hoặc đang trên đường trở lại.",
+  "@remoteEdit.putBackRefused.alreadyUndone": {
+    "sourceHash": "9728abb"
+  },
+  "remoteEdit.putBackRefused.originalGone": "Cmdr không còn giữ phiên bản trước khi bạn chỉnh sửa, nên không có gì để đưa trở lại.",
+  "@remoteEdit.putBackRefused.originalGone": {
+    "sourceHash": "ca8455b"
+  },
+  "remoteEdit.putBackRefused.fileGone": "Tệp không còn ở đó nữa, nên không có gì để bản gốc thay thế.",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "sourceHash": "d65ae19"
+  },
+  "remoteEdit.putBackRefused.serverAway": "Lúc này Cmdr không thể truy cập nơi chứa tệp này. Hãy kết nối tới đó, rồi thử lại.",
+  "@remoteEdit.putBackRefused.serverAway": {
+    "sourceHash": "520b2ee"
+  },
+  "remoteEdit.putBackRefused.refused": "Tệp vẫn giữ nguyên như cũ. Hãy thử lại sau giây lát.",
+  "@remoteEdit.putBackRefused.refused": {
+    "sourceHash": "09454b9"
+  },
+  "remoteEdit.putBackRefused.checkOver": "Đã quá lâu kể từ lúc Cmdr xem tệp. Hãy thử lại, và Cmdr sẽ xem lại từ đầu.",
+  "@remoteEdit.putBackRefused.checkOver": {
+    "sourceHash": "2033d99"
+  },
+  "remoteEdit.toast.started": "{hasServer, select, yes {Đang chỉnh sửa {fileName} từ “{server}”. Mỗi lần lưu đều được đưa về máy chủ.} other {Đang chỉnh sửa {fileName}. Mỗi lần lưu đều được đưa về máy chủ.}}",
+  "@remoteEdit.toast.started": {
+    "sourceHash": "a5c042b"
+  },
+  "remoteEdit.toast.startedManual": "{hasServer, select, yes {Đang chỉnh sửa {fileName} từ “{server}”. Các bản lưu sẽ chờ đến khi bạn tải lên.} other {Đang chỉnh sửa {fileName}. Các bản lưu sẽ chờ đến khi bạn tải lên.}}",
+  "@remoteEdit.toast.startedManual": {
+    "sourceHash": "66dbd80"
+  },
+  "remoteEdit.toast.firstSave": "{hasServer, select, yes {Đang lưu {fileName} về “{server}”.} other {Đang lưu {fileName} về máy chủ.}}",
+  "@remoteEdit.toast.firstSave": {
+    "sourceHash": "cd0f744"
+  },
+  "remoteEdit.toast.firstSaveManual": "{hasServer, select, yes {Bản lưu {fileName} của bạn chưa có trên “{server}”. Hãy tải lên khi bạn sẵn sàng.} other {Bản lưu {fileName} của bạn chưa có trên máy chủ. Hãy tải lên khi bạn sẵn sàng.}}",
+  "@remoteEdit.toast.firstSaveManual": {
+    "sourceHash": "129abf5"
+  },
+  "remoteEdit.toast.stopped": "Đã dừng chỉnh sửa {fileName}.",
+  "@remoteEdit.toast.stopped": {
+    "sourceHash": "55e68de"
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {Đã dừng chỉnh sửa {fileName}. Thay đổi bạn chưa tải lên đang ở trong Thùng rác.} other {Đã dừng chỉnh sửa {fileName}. Thay đổi bạn chưa tải lên đang ở trong Thùng rác.}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "sourceHash": "e541ee3"
+  },
+  "remoteEdit.toast.copySaved": "Đã lưu thay đổi của bạn thành {copyName}. {fileName} giữ phiên bản trên máy chủ.",
+  "@remoteEdit.toast.copySaved": {
+    "sourceHash": "b8e0026"
+  },
+  "remoteEdit.toast.newFileSaved": "Thay đổi của bạn đã có lại trên máy chủ với tên {copyName}.",
+  "@remoteEdit.toast.newFileSaved": {
+    "sourceHash": "501146a"
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {Giờ bạn có phiên bản {fileName} trên máy chủ. Thay đổi của bạn đang ở trong Thùng rác.} other {Giờ bạn có phiên bản {fileName} trên máy chủ. Thay đổi của bạn đang ở trong Thùng rác.}}",
+  "@remoteEdit.toast.usingServers": {
+    "sourceHash": "8199276"
+  },
+  "remoteEdit.toast.putBackDone": "Bản gốc của {fileName} đã trở lại trên máy chủ.",
+  "@remoteEdit.toast.putBackDone": {
+    "sourceHash": "c2502b3"
+  },
+  "remoteEdit.toast.opening": "{hasServer, select, yes {Đang lấy {fileName} từ “{server}”…} other {Đang lấy {fileName}…}}",
+  "@remoteEdit.toast.opening": {
+    "sourceHash": "9792b1b"
+  },
+  "remoteEdit.toast.openingMany": "{count, plural, other {Đang lấy {countText} tệp…}}",
+  "@remoteEdit.toast.openingMany": {
+    "sourceHash": "2aca052"
+  },
+  "remoteEdit.toast.keptOne": "{platform, select, macos {{hasServer, select, yes {Thay đổi của bạn trong {fileName} chưa tới “{server}”. Thay đổi đó vẫn an toàn trên máy Mac này.} other {Thay đổi của bạn trong {fileName} chưa được lưu về nguồn. Thay đổi đó vẫn an toàn trên máy Mac này.}}} windows {{hasServer, select, yes {Thay đổi của bạn trong {fileName} chưa tới “{server}”. Thay đổi đó vẫn an toàn trên PC này.} other {Thay đổi của bạn trong {fileName} chưa được lưu về nguồn. Thay đổi đó vẫn an toàn trên PC này.}}} other {{hasServer, select, yes {Thay đổi của bạn trong {fileName} chưa tới “{server}”. Thay đổi đó vẫn an toàn trên máy tính này.} other {Thay đổi của bạn trong {fileName} chưa được lưu về nguồn. Thay đổi đó vẫn an toàn trên máy tính này.}}}}",
+  "@remoteEdit.toast.keptOne": {
+    "sourceHash": "cbdd955"
+  },
+  "remoteEdit.toast.keptMany": "{platform, select, macos {{count, plural, other {{countText} tệp có thay đổi từ lần trước chưa được lưu về nguồn. Mọi thay đổi vẫn an toàn trên máy Mac này.}}} windows {{count, plural, other {{countText} tệp có thay đổi từ lần trước chưa được lưu về nguồn. Mọi thay đổi vẫn an toàn trên PC này.}}} other {{count, plural, other {{countText} tệp có thay đổi từ lần trước chưa được lưu về nguồn. Mọi thay đổi vẫn an toàn trên máy tính này.}}}}",
+  "@remoteEdit.toast.keptMany": {
+    "sourceHash": "5a14a5e"
+  },
+  "remoteEdit.toast.show": "Hiển thị",
+  "@remoteEdit.toast.show": {
+    "sourceHash": "0df6f1c"
+  },
+  "remoteEdit.toast.nothing": "Lúc này bạn không chỉnh sửa tệp nào trên máy chủ, trên điện thoại hay trong tệp zip.",
+  "@remoteEdit.toast.nothing": {
+    "sourceHash": "53244f1"
+  },
+  "remoteEdit.toast.sessionOver": "Cmdr không còn theo dõi việc chỉnh sửa tệp đó nữa.",
+  "@remoteEdit.toast.sessionOver": {
+    "sourceHash": "7fe216b"
+  },
+  "remoteEdit.toast.filesStayed": "Các tệp vẫn ở nguyên chỗ cũ. Hãy thử lại, hoặc tự chuyển chúng đi.",
+  "@remoteEdit.toast.filesStayed": {
+    "sourceHash": "df4fdb3"
+  },
+  "remoteEdit.orphan.message": "{count, plural, =1 {Cmdr đã giữ {fileName} từ một lần chỉnh sửa trước, nhưng không xác định được tệp này thuộc về đâu. Tệp có thể chứa thay đổi chưa bao giờ về được nguồn.} other {Cmdr đã giữ {countText} tệp từ một lần chỉnh sửa trước, trong đó có {fileName}, nhưng không xác định được các tệp này thuộc về đâu. Các tệp có thể chứa thay đổi chưa bao giờ về được nguồn.}}",
+  "@remoteEdit.orphan.message": {
+    "sourceHash": "54382a8"
+  },
+  "remoteEdit.orphan.show": "{platform, select, macos {Hiển thị trong Finder} windows {Hiển thị trong File Explorer} other {Hiển thị trong trình quản lý tệp}}",
+  "@remoteEdit.orphan.show": {
+    "sourceHash": "21f1ff1"
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {Xóa} other {Chuyển vào thùng rác}}",
+  "@remoteEdit.orphan.trash": {
+    "sourceHash": "362a813"
+  },
+  "remoteEdit.notOpened.tooLarge": "{fileName} có kích cỡ {size}, còn Cmdr mở tệp từ máy chủ tối đa {limit}. Hãy sao chép tệp về máy tính của bạn để làm việc ở đó.",
+  "@remoteEdit.notOpened.tooLarge": {
+    "sourceHash": "0a3d68d"
+  },
+  "remoteEdit.notOpened.noLocalRoom": "{platform, select, macos {Máy Mac này không đủ dung lượng trống để mở {fileName}. Hãy giải phóng bớt dung lượng, rồi thử lại.} windows {PC này không đủ dung lượng trống để mở {fileName}. Hãy giải phóng bớt dung lượng, rồi thử lại.} other {Máy tính này không đủ dung lượng trống để mở {fileName}. Hãy giải phóng bớt dung lượng, rồi thử lại.}}",
+  "@remoteEdit.notOpened.noLocalRoom": {
+    "sourceHash": "b99d8ff"
+  },
+  "remoteEdit.notOpened.gone": "{fileName} không còn trên máy chủ nữa.",
+  "@remoteEdit.notOpened.gone": {
+    "sourceHash": "0869bd6"
+  },
+  "remoteEdit.notOpened.notAFile": "{fileName} không phải là tệp mà ứng dụng khác mở được.",
+  "@remoteEdit.notOpened.notAFile": {
+    "sourceHash": "2b94600"
+  },
+  "remoteEdit.notOpened.noPermission": "Máy chủ không cho bạn đọc {fileName}.",
+  "@remoteEdit.notOpened.noPermission": {
+    "sourceHash": "7a692d8"
+  },
+  "remoteEdit.notOpened.serverAway": "{fileName} chưa mở được vì Cmdr không kết nối được tới máy chủ chứa tệp. Hãy thử lại khi máy chủ hoạt động trở lại.",
+  "@remoteEdit.notOpened.serverAway": {
+    "sourceHash": "47b4b3d"
+  },
+  "remoteEdit.notOpened.unreadable": "Cmdr không lấy được {fileName} từ máy chủ. Hãy thử lại sau giây lát.",
+  "@remoteEdit.notOpened.unreadable": {
+    "sourceHash": "45c3da1"
+  },
+  "remoteEdit.notOpened.runsWhenOpened": "{fileName} là chương trình hoặc tập lệnh, nên Cmdr không khởi động cùng lúc với các tệp khác. Để chạy, hãy mở riêng tệp này.",
+  "@remoteEdit.notOpened.runsWhenOpened": {
+    "sourceHash": "5a87387"
+  },
+  "remoteEdit.notify.manualTitle": "{fileName} đang chờ bạn tải lên",
+  "@remoteEdit.notify.manualTitle": {
+    "sourceHash": "f3ab9db"
+  },
+  "remoteEdit.notify.manualBody": "Bạn lưu nhanh hơn tốc độ tải lên, nên Cmdr đã ngừng tự động gửi các bản lưu.",
+  "@remoteEdit.notify.manualBody": {
+    "sourceHash": "dd102ae"
+  },
+  "remoteEdit.notify.emptiedTitle": "{fileName} hiện không có nội dung",
+  "@remoteEdit.notify.emptiedTitle": {
+    "sourceHash": "a0ea311"
+  },
+  "remoteEdit.notify.emptiedBody": "Bản lưu mới nhất của bạn không có nội dung nào, nên Cmdr chưa tải lên. Nếu đó là điều bạn muốn, hãy tải lên trong Cmdr.",
+  "@remoteEdit.notify.emptiedBody": {
+    "sourceHash": "5a34f3f"
+  },
+  "remoteEdit.notify.conflictBody": "Thay đổi của bạn vẫn an toàn, và chưa có gì bị ghi đè. Hãy chọn cách xử lý trong Cmdr.",
+  "@remoteEdit.notify.conflictBody": {
+    "sourceHash": "88e77fb"
+  },
+  "remoteEdit.notify.refusedTitle": "{fileName} cần bạn xem qua",
+  "@remoteEdit.notify.refusedTitle": {
+    "sourceHash": "5e68bcd"
+  },
+  "remoteEdit.announce.problem": "{fileName}: {state}",
+  "@remoteEdit.announce.problem": {
+    "sourceHash": "bc2b525",
+    "sameAsSourceJustification": "Placeholders and a colon only; Vietnamese writes the colon the same way."
+  },
+  "remoteEdit.zip.state.downloading": "Đang lấy tệp…",
+  "@remoteEdit.zip.state.downloading": {
+    "sourceHash": "6988c7f"
+  },
+  "remoteEdit.zip.state.downloadingAmount": "Đang lấy {doneText} trên {totalText}",
+  "@remoteEdit.zip.state.downloadingAmount": {
+    "sourceHash": "41374dc"
+  },
+  "remoteEdit.zip.state.settling": "Đã lưu, sẽ đưa vào tệp zip sau giây lát",
+  "@remoteEdit.zip.state.settling": {
+    "sourceHash": "dd73b98"
+  },
+  "remoteEdit.zip.state.uploading": "Đang cập nhật tệp zip…",
+  "@remoteEdit.zip.state.uploading": {
+    "sourceHash": "04a2b9e"
+  },
+  "remoteEdit.zip.state.uploadingAmount": "Đang cập nhật tệp zip, {doneText} trên {totalText}",
+  "@remoteEdit.zip.state.uploadingAmount": {
+    "sourceHash": "dc4f156"
+  },
+  "remoteEdit.zip.state.saved": "Đã có trong tệp zip từ {time}",
+  "@remoteEdit.zip.state.saved": {
+    "sourceHash": "458be1e"
+  },
+  "remoteEdit.zip.state.unsentManual": "{count, plural, other {{countText} lần lưu chưa có trong tệp zip}}",
+  "@remoteEdit.zip.state.unsentManual": {
+    "sourceHash": "6c35f35"
+  },
+  "remoteEdit.zip.state.unsentLastRun": "Chưa có trong tệp zip, được giữ lại từ lần trước",
+  "@remoteEdit.zip.state.unsentLastRun": {
+    "sourceHash": "925d567"
+  },
+  "remoteEdit.zip.state.unsentForLater": "Chưa có trong tệp zip, được giữ lại để sau",
+  "@remoteEdit.zip.state.unsentForLater": {
+    "sourceHash": "e4d0729"
+  },
+  "remoteEdit.zip.state.unsentEmptied": "Tệp được lưu mà không có nội dung, nên Cmdr chưa đưa vào tệp zip. Hãy cập nhật tệp zip nếu đó là điều bạn muốn.",
+  "@remoteEdit.zip.state.unsentEmptied": {
+    "sourceHash": "1772df7"
+  },
+  "remoteEdit.zip.state.waiting": "Đang chờ đến khi Cmdr truy cập lại được “{server}”.",
+  "@remoteEdit.zip.state.waiting": {
+    "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.conflict": "Đã thay đổi trong tệp zip. Chưa có gì bị ghi đè.",
+  "@remoteEdit.zip.state.conflict": {
+    "sourceHash": "45b56de"
+  },
+  "remoteEdit.zip.state.conflictPutBack": "Đã thay đổi trong tệp zip, nên bản gốc chưa được đưa trở lại.",
+  "@remoteEdit.zip.state.conflictPutBack": {
+    "sourceHash": "9e65ed0"
+  },
+  "remoteEdit.zip.refused.noPermission": "Bạn không thể thay đổi gì trong thư mục chứa tệp zip này.",
+  "@remoteEdit.zip.refused.noPermission": {
+    "sourceHash": "ea6e14d"
+  },
+  "remoteEdit.zip.refused.noRoom": "Không đủ dung lượng trống để cập nhật tệp zip.",
+  "@remoteEdit.zip.refused.noRoom": {
+    "sourceHash": "08d84cb"
+  },
+  "remoteEdit.zip.refused.gone": "Tệp này không còn trong tệp zip nữa.",
+  "@remoteEdit.zip.refused.gone": {
+    "sourceHash": "f1203aa"
+  },
+  "remoteEdit.zip.refused.accessWouldChange": "Lưu ở đây sẽ thay đổi những ai mở được tệp zip.",
+  "@remoteEdit.zip.refused.accessWouldChange": {
+    "sourceHash": "1c47612"
+  },
+  "remoteEdit.zip.refused.zipGone": "Tệp zip không còn ở chỗ cũ. Hãy đưa tệp zip về lại đó, rồi thử lại.",
+  "@remoteEdit.zip.refused.zipGone": {
+    "sourceHash": "3445e4f"
+  },
+  "remoteEdit.zip.refused.zipCantChange": "Cmdr không thể đưa bản lưu này vào tệp zip mà không làm hỏng thứ gì đó bên trong.",
+  "@remoteEdit.zip.refused.zipCantChange": {
+    "sourceHash": "b1cfdf2"
+  },
+  "remoteEdit.zip.refused.other": "Tệp zip không nhận bản lưu của bạn.",
+  "@remoteEdit.zip.refused.other": {
+    "sourceHash": "f205899"
+  },
+  "remoteEdit.zip.refused.noLocalRoom": "{platform, select, macos {Máy Mac này đã quá đầy để chuẩn bị tệp zip.} windows {PC này đã quá đầy để chuẩn bị tệp zip.} other {Máy tính này đã quá đầy để chuẩn bị tệp zip.}}",
+  "@remoteEdit.zip.refused.noLocalRoom": {
+    "sourceHash": "00ab275"
+  },
+  "remoteEdit.zip.row.autoUpload": "Cập nhật tệp zip khi tôi lưu",
+  "@remoteEdit.zip.row.autoUpload": {
+    "sourceHash": "73fe234"
+  },
+  "remoteEdit.zip.row.ownerChanged": "Lần lưu của bạn đã thay đổi chủ sở hữu hoặc nhóm của tệp zip.",
+  "@remoteEdit.zip.row.ownerChanged": {
+    "sourceHash": "f32269b"
+  },
+  "remoteEdit.zip.row.attributesUnsure": "Hãy kiểm tra những ai mở được tệp zip và các thẻ của tệp zip. Lần lưu của bạn có thể đã thay đổi những điều đó.",
+  "@remoteEdit.zip.row.attributesUnsure": {
+    "sourceHash": "7429f6c"
+  },
+  "remoteEdit.zip.row.downloadAria": "Đang lấy {fileName}",
+  "@remoteEdit.zip.row.downloadAria": {
+    "sourceHash": "a475d05"
+  },
+  "remoteEdit.zip.row.uploadAria": "Đang đưa {fileName} vào tệp zip",
+  "@remoteEdit.zip.row.uploadAria": {
+    "sourceHash": "bc7790b"
+  },
+  "remoteEdit.zip.action.uploadNow": "Cập nhật tệp zip ngay",
+  "@remoteEdit.zip.action.uploadNow": {
+    "sourceHash": "85bc65e"
+  },
+  "remoteEdit.zip.conflict.title": "{fileName} đã thay đổi trong tệp zip",
+  "@remoteEdit.zip.conflict.title": {
+    "sourceHash": "b4a504e"
+  },
+  "remoteEdit.zip.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Hiện trong tệp zip: {size}, thay đổi {date}} other {Hiện trong tệp zip: {size}}}} other {Hiện trong tệp zip: thay đổi {date}}}",
+  "@remoteEdit.zip.conflict.serverFacts": {
+    "sourceHash": "d91c89e"
+  },
+  "remoteEdit.zip.conflict.saveCopyDetail": "Giữ cả hai trong tệp zip, cạnh nhau. Bạn tiếp tục chỉnh sửa bản sao.",
+  "@remoteEdit.zip.conflict.saveCopyDetail": {
+    "sourceHash": "d4a50b6"
+  },
+  "remoteEdit.zip.conflict.replace": "Thay thế phiên bản trong tệp zip",
+  "@remoteEdit.zip.conflict.replace": {
+    "sourceHash": "87a65b6"
+  },
+  "remoteEdit.zip.conflict.useServers": "Dùng phiên bản trong tệp zip",
+  "@remoteEdit.zip.conflict.useServers": {
+    "sourceHash": "fd95040"
+  },
+  "remoteEdit.zip.conflict.dropPutBackDetail": "Tệp zip giữ phiên bản đang có, còn bản sao của bạn vẫn như lúc bạn để lại.",
+  "@remoteEdit.zip.conflict.dropPutBackDetail": {
+    "sourceHash": "ba753a8"
+  },
+  "remoteEdit.zip.stop.title": "Đưa các thay đổi của {fileName} vào tệp zip trước?",
+  "@remoteEdit.zip.stop.title": {
+    "sourceHash": "7abd018"
+  },
+  "remoteEdit.zip.stop.body": "Tệp zip chưa có bản lưu mới nhất của bạn.",
+  "@remoteEdit.zip.stop.body": {
+    "sourceHash": "6e64dd1"
+  },
+  "remoteEdit.zip.stop.bodyWaiting": "Lúc này Cmdr không thể truy cập tệp zip. Nếu chọn “Cập nhật tệp zip và dừng”, các thay đổi của bạn sẽ được đưa vào khi truy cập lại được tệp zip, rồi việc chỉnh sửa sẽ dừng.",
+  "@remoteEdit.zip.stop.bodyWaiting": {
+    "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyRefused": "Tệp zip không nhận bản lưu mới nhất của bạn. Cmdr có thể thử thêm một lần nữa trước khi việc chỉnh sửa dừng.",
+  "@remoteEdit.zip.stop.bodyRefused": {
+    "sourceHash": "74e980c"
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {Tệp trong tệp zip cũng đã thay đổi, nên thay đổi của bạn chưa có ở đó. Hãy chọn cách xử lý thay đổi của bạn trước, hoặc chuyển vào Thùng rác.} other {Tệp trong tệp zip cũng đã thay đổi, nên thay đổi của bạn chưa có ở đó. Hãy chọn cách xử lý thay đổi của bạn trước, hoặc chuyển vào thùng rác.}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "sourceHash": "c1cf03a"
+  },
+  "remoteEdit.zip.stop.upload": "Cập nhật tệp zip và dừng",
+  "@remoteEdit.zip.stop.upload": {
+    "sourceHash": "9ea646d"
+  },
+  "remoteEdit.zip.putBack.body": "Tệp zip sẽ nhận phiên bản trước khi bạn chỉnh sửa. Phiên bản này thay thế mọi thứ bạn đã lưu kể từ đó.",
+  "@remoteEdit.zip.putBack.body": {
+    "sourceHash": "a58a501"
+  },
+  "remoteEdit.zip.putBack.bodyChanged": "Tệp trong tệp zip đã thay đổi kể từ lần lưu gần nhất của bạn. Đưa trở lại bản gốc sẽ thay thế cả thay đổi đó.",
+  "@remoteEdit.zip.putBack.bodyChanged": {
+    "sourceHash": "fd60247"
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {Các thay đổi chưa có trong tệp zip sẽ được chuyển vào Thùng rác.} other {Các thay đổi chưa có trong tệp zip sẽ được chuyển vào thùng rác.}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "sourceHash": "fda3d57"
+  },
+  "remoteEdit.zip.putBack.unsentKept": "Các thay đổi chưa có trong tệp zip vẫn nằm trong bản sao của bạn.",
+  "@remoteEdit.zip.putBack.unsentKept": {
+    "sourceHash": "98ca44b"
+  },
+  "remoteEdit.zip.toast.started": "{hasServer, select, yes {Đang chỉnh sửa {fileName} từ “{server}”. Mỗi lần lưu đều được đưa về tệp zip.} other {Đang chỉnh sửa {fileName}. Mỗi lần lưu đều được đưa về tệp zip.}}",
+  "@remoteEdit.zip.toast.started": {
+    "sourceHash": "913592f"
+  },
+  "remoteEdit.zip.toast.startedManual": "{hasServer, select, yes {Đang chỉnh sửa {fileName} từ “{server}”. Các bản lưu sẽ chờ đến khi bạn cập nhật tệp zip.} other {Đang chỉnh sửa {fileName}. Các bản lưu sẽ chờ đến khi bạn cập nhật tệp zip.}}",
+  "@remoteEdit.zip.toast.startedManual": {
+    "sourceHash": "f7d8f65"
+  },
+  "remoteEdit.zip.toast.firstSave": "{hasServer, select, yes {Đang lưu {fileName} về nguồn: “{server}”.} other {Đang lưu {fileName} về nguồn trong tệp zip.}}",
+  "@remoteEdit.zip.toast.firstSave": {
+    "sourceHash": "693f5d2"
+  },
+  "remoteEdit.zip.toast.firstSaveManual": "{hasServer, select, yes {Bản lưu {fileName} của bạn chưa có trong “{server}”. Hãy cập nhật tệp zip khi bạn sẵn sàng.} other {Bản lưu {fileName} của bạn chưa có trong tệp zip. Hãy cập nhật tệp zip khi bạn sẵn sàng.}}",
+  "@remoteEdit.zip.toast.firstSaveManual": {
+    "sourceHash": "baaf405"
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {Đã dừng chỉnh sửa {fileName}. Thay đổi chưa có trong tệp zip đang ở trong Thùng rác.} other {Đã dừng chỉnh sửa {fileName}. Thay đổi chưa có trong tệp zip đang ở trong Thùng rác.}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "sourceHash": "19176c0"
+  },
+  "remoteEdit.zip.toast.copySaved": "Đã lưu thay đổi của bạn thành {copyName}. {fileName} giữ phiên bản trong tệp zip.",
+  "@remoteEdit.zip.toast.copySaved": {
+    "sourceHash": "bcd2088"
+  },
+  "remoteEdit.zip.toast.newFileSaved": "Thay đổi của bạn đã có lại trong tệp zip với tên {copyName}.",
+  "@remoteEdit.zip.toast.newFileSaved": {
+    "sourceHash": "436f9bb"
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {Giờ bạn có phiên bản {fileName} trong tệp zip. Thay đổi của bạn đang ở trong Thùng rác.} other {Giờ bạn có phiên bản {fileName} trong tệp zip. Thay đổi của bạn đang ở trong Thùng rác.}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "sourceHash": "a8d5b4f"
+  },
+  "remoteEdit.zip.toast.putBackDone": "Bản gốc của {fileName} đã trở lại trong tệp zip.",
+  "@remoteEdit.zip.toast.putBackDone": {
+    "sourceHash": "565d5e9"
+  },
+  "remoteEdit.zip.notOpened.tooLarge": "{fileName} có kích cỡ {size}, còn Cmdr mở tệp từ tệp zip tối đa {limit}. Hãy sao chép tệp về máy tính của bạn để làm việc ở đó.",
+  "@remoteEdit.zip.notOpened.tooLarge": {
+    "sourceHash": "f3241c5"
+  },
+  "remoteEdit.zip.notOpened.gone": "{fileName} không còn trong tệp zip nữa.",
+  "@remoteEdit.zip.notOpened.gone": {
+    "sourceHash": "bf17d9e"
+  },
+  "remoteEdit.zip.notOpened.noPermission": "Bạn không có quyền đọc {fileName}.",
+  "@remoteEdit.zip.notOpened.noPermission": {
+    "sourceHash": "6f0935f"
+  },
+  "remoteEdit.zip.notOpened.passwordProtected": "{hasViewKey, select, yes {{fileName} có mật khẩu, và Cmdr chưa thể lưu thay đổi về nguồn với một tệp như vậy. Hãy nhấn {viewKey} để xem tệp.} other {{fileName} có mật khẩu, và Cmdr chưa thể lưu thay đổi về nguồn với một tệp như vậy. Thay vào đó, hãy dùng lệnh Xem để xem tệp.}}",
+  "@remoteEdit.zip.notOpened.passwordProtected": {
+    "sourceHash": "761483d"
+  },
+  "remoteEdit.zip.notOpened.serverAway": "{fileName} chưa mở được vì lúc này Cmdr không thể truy cập tệp zip chứa tệp. Hãy thử lại khi truy cập lại được tệp zip.",
+  "@remoteEdit.zip.notOpened.serverAway": {
+    "sourceHash": "d4c4590"
+  },
+  "remoteEdit.zip.notOpened.unreadable": "Cmdr không lấy được {fileName} từ tệp zip. Hãy thử lại sau giây lát.",
+  "@remoteEdit.zip.notOpened.unreadable": {
+    "sourceHash": "d70500f"
+  },
+  "remoteEdit.zip.notify.manualTitle": "{fileName} đang chờ bạn cập nhật tệp zip",
+  "@remoteEdit.zip.notify.manualTitle": {
+    "sourceHash": "df21f2e"
+  },
+  "remoteEdit.zip.notify.manualBody": "Bạn lưu nhanh hơn tốc độ Cmdr cập nhật tệp zip, nên Cmdr đã ngừng tự động cập nhật.",
+  "@remoteEdit.zip.notify.manualBody": {
+    "sourceHash": "8636c1c"
+  },
+  "remoteEdit.device.state.downloading": "Đang sao chép từ thiết bị…",
+  "@remoteEdit.device.state.downloading": {
+    "sourceHash": "e6e1b33"
+  },
+  "remoteEdit.device.state.downloadingAmount": "Đang sao chép từ thiết bị, {doneText} trên {totalText}",
+  "@remoteEdit.device.state.downloadingAmount": {
+    "sourceHash": "622df0c"
+  },
+  "remoteEdit.device.state.settling": "Đã lưu, sẽ đưa vào thiết bị sau giây lát",
+  "@remoteEdit.device.state.settling": {
+    "sourceHash": "51f60be"
+  },
+  "remoteEdit.device.state.uploading": "Đang sao chép vào thiết bị…",
+  "@remoteEdit.device.state.uploading": {
+    "sourceHash": "d86ef6c"
+  },
+  "remoteEdit.device.state.uploadingAmount": "Đang sao chép vào thiết bị, {doneText} trên {totalText}",
+  "@remoteEdit.device.state.uploadingAmount": {
+    "sourceHash": "9976510"
+  },
+  "remoteEdit.device.state.saved": "Đã có trên thiết bị từ {time}",
+  "@remoteEdit.device.state.saved": {
+    "sourceHash": "68b8be2"
+  },
+  "remoteEdit.device.state.unsentManual": "{count, plural, other {{countText} lần lưu chưa có trên thiết bị}}",
+  "@remoteEdit.device.state.unsentManual": {
+    "sourceHash": "7d3ebc6"
+  },
+  "remoteEdit.device.state.unsentLastRun": "Chưa có trên thiết bị, được giữ lại từ lần trước",
+  "@remoteEdit.device.state.unsentLastRun": {
+    "sourceHash": "f418d1d"
+  },
+  "remoteEdit.device.state.unsentForLater": "Chưa có trên thiết bị, được giữ lại để sau",
+  "@remoteEdit.device.state.unsentForLater": {
+    "sourceHash": "0f1c875"
+  },
+  "remoteEdit.device.state.unsentEmptied": "Tệp được lưu mà không có nội dung, nên Cmdr chưa sao chép vào thiết bị. Hãy sao chép nếu đó là điều bạn muốn.",
+  "@remoteEdit.device.state.unsentEmptied": {
+    "sourceHash": "c3fd358"
+  },
+  "remoteEdit.device.state.waiting": "{hasServer, select, yes {Đang chờ “{server}”.} other {Đang chờ thiết bị.}}",
+  "@remoteEdit.device.state.waiting": {
+    "sourceHash": "b8f36bc"
+  },
+  "remoteEdit.device.state.conflict": "Đã thay đổi trên thiết bị. Chưa có gì bị ghi đè.",
+  "@remoteEdit.device.state.conflict": {
+    "sourceHash": "a149bf5"
+  },
+  "remoteEdit.device.state.conflictPutBack": "Đã thay đổi trên thiết bị, nên bản gốc chưa được đưa trở lại.",
+  "@remoteEdit.device.state.conflictPutBack": {
+    "sourceHash": "1fc7502"
+  },
+  "remoteEdit.device.refused.noPermission": "Thiết bị không cho bạn thay đổi tệp này.",
+  "@remoteEdit.device.refused.noPermission": {
+    "sourceHash": "794e180"
+  },
+  "remoteEdit.device.refused.noRoom": "Thiết bị đã hết dung lượng.",
+  "@remoteEdit.device.refused.noRoom": {
+    "sourceHash": "fe3e18a"
+  },
+  "remoteEdit.device.refused.gone": "Tệp này không còn trên thiết bị nữa.",
+  "@remoteEdit.device.refused.gone": {
+    "sourceHash": "3ee12a6"
+  },
+  "remoteEdit.device.refused.other": "Thiết bị không nhận bản lưu của bạn.",
+  "@remoteEdit.device.refused.other": {
+    "sourceHash": "7b50e13"
+  },
+  "remoteEdit.device.row.autoUpload": "Sao chép vào thiết bị khi tôi lưu",
+  "@remoteEdit.device.row.autoUpload": {
+    "sourceHash": "ac24333"
+  },
+  "remoteEdit.device.row.ownerChanged": "Lần lưu của bạn đã thay đổi chủ sở hữu hoặc nhóm của tệp trên thiết bị.",
+  "@remoteEdit.device.row.ownerChanged": {
+    "sourceHash": "8c0ad7e"
+  },
+  "remoteEdit.device.row.downloadAria": "Đang sao chép {fileName} từ thiết bị",
+  "@remoteEdit.device.row.downloadAria": {
+    "sourceHash": "2b346c8"
+  },
+  "remoteEdit.device.row.uploadAria": "Đang sao chép {fileName} vào thiết bị",
+  "@remoteEdit.device.row.uploadAria": {
+    "sourceHash": "d592f08"
+  },
+  "remoteEdit.device.action.uploadNow": "Sao chép vào thiết bị ngay",
+  "@remoteEdit.device.action.uploadNow": {
+    "sourceHash": "eaa9a8a"
+  },
+  "remoteEdit.device.conflict.title": "{fileName} đã thay đổi trên thiết bị",
+  "@remoteEdit.device.conflict.title": {
+    "sourceHash": "ea2a021"
+  },
+  "remoteEdit.device.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Hiện trên thiết bị: {size}, thay đổi {date}} other {Hiện trên thiết bị: {size}}}} other {Hiện trên thiết bị: thay đổi {date}}}",
+  "@remoteEdit.device.conflict.serverFacts": {
+    "sourceHash": "1179f1d"
+  },
+  "remoteEdit.device.conflict.saveCopyDetail": "Giữ cả hai trên thiết bị, cạnh nhau. Bạn tiếp tục chỉnh sửa bản sao.",
+  "@remoteEdit.device.conflict.saveCopyDetail": {
+    "sourceHash": "a6fada1"
+  },
+  "remoteEdit.device.conflict.replace": "Thay thế phiên bản trên thiết bị",
+  "@remoteEdit.device.conflict.replace": {
+    "sourceHash": "8afafb4"
+  },
+  "remoteEdit.device.conflict.useServers": "Dùng phiên bản trên thiết bị",
+  "@remoteEdit.device.conflict.useServers": {
+    "sourceHash": "e408379"
+  },
+  "remoteEdit.device.conflict.dropPutBackDetail": "Thiết bị giữ phiên bản đang có, còn bản sao của bạn vẫn như lúc bạn để lại.",
+  "@remoteEdit.device.conflict.dropPutBackDetail": {
+    "sourceHash": "e48a73f"
+  },
+  "remoteEdit.device.stop.title": "Đưa các thay đổi của {fileName} vào thiết bị trước?",
+  "@remoteEdit.device.stop.title": {
+    "sourceHash": "3ed4ade"
+  },
+  "remoteEdit.device.stop.body": "Thiết bị chưa có bản lưu mới nhất của bạn.",
+  "@remoteEdit.device.stop.body": {
+    "sourceHash": "289e17a"
+  },
+  "remoteEdit.device.stop.bodyWaiting": "Lúc này Cmdr không thể truy cập thiết bị. Nếu chọn “Sao chép và dừng”, các thay đổi của bạn sẽ được sao chép khi truy cập lại được thiết bị, rồi việc chỉnh sửa sẽ dừng.",
+  "@remoteEdit.device.stop.bodyWaiting": {
+    "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyRefused": "Thiết bị không nhận bản lưu mới nhất của bạn. Cmdr có thể thử thêm một lần nữa trước khi việc chỉnh sửa dừng.",
+  "@remoteEdit.device.stop.bodyRefused": {
+    "sourceHash": "f29bb36"
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {Tệp trên thiết bị cũng đã thay đổi, nên thay đổi của bạn chưa có ở đó. Hãy chọn cách xử lý thay đổi của bạn trước, hoặc chuyển vào Thùng rác.} other {Tệp trên thiết bị cũng đã thay đổi, nên thay đổi của bạn chưa có ở đó. Hãy chọn cách xử lý thay đổi của bạn trước, hoặc chuyển vào thùng rác.}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "sourceHash": "d32417e"
+  },
+  "remoteEdit.device.stop.upload": "Sao chép và dừng",
+  "@remoteEdit.device.stop.upload": {
+    "sourceHash": "8f757cb"
+  },
+  "remoteEdit.device.putBack.body": "Thiết bị sẽ nhận phiên bản trước khi bạn chỉnh sửa. Phiên bản này thay thế mọi thứ bạn đã lưu kể từ đó.",
+  "@remoteEdit.device.putBack.body": {
+    "sourceHash": "5757884"
+  },
+  "remoteEdit.device.putBack.bodyChanged": "Tệp trên thiết bị đã thay đổi kể từ lần lưu gần nhất của bạn. Đưa trở lại bản gốc sẽ thay thế cả thay đổi đó.",
+  "@remoteEdit.device.putBack.bodyChanged": {
+    "sourceHash": "9564646"
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {Các thay đổi chưa có trên thiết bị sẽ được chuyển vào Thùng rác.} other {Các thay đổi chưa có trên thiết bị sẽ được chuyển vào thùng rác.}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "sourceHash": "93a832a"
+  },
+  "remoteEdit.device.putBack.unsentKept": "Các thay đổi chưa có trên thiết bị vẫn nằm trong bản sao của bạn.",
+  "@remoteEdit.device.putBack.unsentKept": {
+    "sourceHash": "89cbc85"
+  },
+  "remoteEdit.device.toast.started": "{hasServer, select, yes {Đang chỉnh sửa {fileName} từ “{server}”. Mỗi lần lưu đều được đưa về thiết bị.} other {Đang chỉnh sửa {fileName}. Mỗi lần lưu đều được đưa về thiết bị.}}",
+  "@remoteEdit.device.toast.started": {
+    "sourceHash": "ae4d31b"
+  },
+  "remoteEdit.device.toast.startedManual": "{hasServer, select, yes {Đang chỉnh sửa {fileName} từ “{server}”. Các bản lưu sẽ chờ đến khi bạn sao chép về thiết bị.} other {Đang chỉnh sửa {fileName}. Các bản lưu sẽ chờ đến khi bạn sao chép về thiết bị.}}",
+  "@remoteEdit.device.toast.startedManual": {
+    "sourceHash": "07804f4"
+  },
+  "remoteEdit.device.toast.firstSave": "{hasServer, select, yes {Đang lưu {fileName} về “{server}”.} other {Đang lưu {fileName} về thiết bị.}}",
+  "@remoteEdit.device.toast.firstSave": {
+    "sourceHash": "90ec863"
+  },
+  "remoteEdit.device.toast.firstSaveManual": "{hasServer, select, yes {Bản lưu {fileName} của bạn chưa có trên “{server}”. Hãy sao chép về thiết bị khi bạn sẵn sàng.} other {Bản lưu {fileName} của bạn chưa có trên thiết bị. Hãy sao chép về thiết bị khi bạn sẵn sàng.}}",
+  "@remoteEdit.device.toast.firstSaveManual": {
+    "sourceHash": "7d6fe8c"
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {Đã dừng chỉnh sửa {fileName}. Thay đổi chưa có trên thiết bị đang ở trong Thùng rác.} other {Đã dừng chỉnh sửa {fileName}. Thay đổi chưa có trên thiết bị đang ở trong Thùng rác.}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "sourceHash": "326cb3b"
+  },
+  "remoteEdit.device.toast.copySaved": "Đã lưu thay đổi của bạn thành {copyName}. {fileName} giữ phiên bản trên thiết bị.",
+  "@remoteEdit.device.toast.copySaved": {
+    "sourceHash": "5233ec5"
+  },
+  "remoteEdit.device.toast.newFileSaved": "Thay đổi của bạn đã có lại trên thiết bị với tên {copyName}.",
+  "@remoteEdit.device.toast.newFileSaved": {
+    "sourceHash": "e9233b5"
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {Giờ bạn có phiên bản {fileName} trên thiết bị. Thay đổi của bạn đang ở trong Thùng rác.} other {Giờ bạn có phiên bản {fileName} trên thiết bị. Thay đổi của bạn đang ở trong Thùng rác.}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "sourceHash": "12cafda"
+  },
+  "remoteEdit.device.toast.putBackDone": "Bản gốc của {fileName} đã trở lại trên thiết bị.",
+  "@remoteEdit.device.toast.putBackDone": {
+    "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.notOpened.tooLarge": "{fileName} có kích cỡ {size}, còn Cmdr mở tệp từ điện thoại và máy ảnh tối đa {limit}. Hãy sao chép tệp về máy tính của bạn để làm việc ở đó.",
+  "@remoteEdit.device.notOpened.tooLarge": {
+    "sourceHash": "98141b8"
+  },
+  "remoteEdit.device.notOpened.gone": "{fileName} không còn trên thiết bị nữa.",
+  "@remoteEdit.device.notOpened.gone": {
+    "sourceHash": "b76fb16"
+  },
+  "remoteEdit.device.notOpened.noPermission": "Thiết bị không cho bạn đọc {fileName}.",
+  "@remoteEdit.device.notOpened.noPermission": {
+    "sourceHash": "b3fb7d3"
+  },
+  "remoteEdit.device.notOpened.serverAway": "{fileName} chưa mở được vì Cmdr không thể truy cập thiết bị chứa tệp. Hãy thử lại khi truy cập lại được thiết bị.",
+  "@remoteEdit.device.notOpened.serverAway": {
+    "sourceHash": "99e026b"
+  },
+  "remoteEdit.device.notOpened.unreadable": "Cmdr không lấy được {fileName} từ thiết bị. Hãy thử lại sau giây lát.",
+  "@remoteEdit.device.notOpened.unreadable": {
+    "sourceHash": "def7bcc"
+  },
+  "remoteEdit.device.notify.manualTitle": "{fileName} đang chờ bạn sao chép về thiết bị",
+  "@remoteEdit.device.notify.manualTitle": {
+    "sourceHash": "517854b"
+  },
+  "remoteEdit.device.notify.manualBody": "Bạn lưu nhanh hơn tốc độ thiết bị nhận, nên Cmdr đã ngừng tự động gửi các bản lưu.",
+  "@remoteEdit.device.notify.manualBody": {
+    "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.emptiedBody": "Bản lưu mới nhất của bạn không có nội dung nào, nên Cmdr chưa sao chép vào thiết bị. Nếu đó là điều bạn muốn, hãy sao chép trong Cmdr.",
+  "@remoteEdit.device.notify.emptiedBody": {
+    "sourceHash": "36ea673"
+  },
+  "remoteEdit.zip.notify.emptiedBody": "Bản lưu mới nhất của bạn không có nội dung nào, nên Cmdr chưa đưa vào tệp zip. Nếu đó là điều bạn muốn, hãy cập nhật tệp zip trong Cmdr.",
+  "@remoteEdit.zip.notify.emptiedBody": {
+    "sourceHash": "82d7e3d"
+  }
+}

@@ -104,6 +104,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "Origineel hersteld",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "Overgeslagen",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -290,6 +294,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "Cmdr heeft de versie van vóór je wijzigingen niet meer, dus Cmdr heeft dit bestand gelaten zoals het is.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "{path} is weg of is gewijzigd sinds Cmdr dit archief heeft gemaakt. Misschien bevat dit archief de enige kopie, dus Cmdr heeft het behouden.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -385,6 +393,10 @@
   "operationLog.summary.attributes": "{count, plural, one {Kenmerken van {countText} onderdeel gewijzigd} other {Kenmerken van {countText} onderdelen gewijzigd}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "Een bestand in een andere app bewerkt",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "Een archief bewerkt",
   "@operationLog.summary.archiveEdit": {
@@ -511,6 +523,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "Terugdraaien herstelt de versie van vóór je wijzigingen.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "Deze wordt al teruggedraaid. Volg het in de wachtrij.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -566,6 +582,18 @@
   "operationLog.rollback.refusalNothingToUndo": "Deze bewerking heeft niets veranderd, dus er valt niets terug te draaien.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "Dit bestand was te groot voor Cmdr om de versie van vóór je wijzigingen te bewaren, dus er is niets terug te zetten.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "Het bewaren van originelen stond uit toen je dit bestand bewerkte, dus er is niets terug te zetten.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "Cmdr heeft de versie van vóór je wijzigingen niet meer, dus er is niets terug te zetten.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Sluit de schijf aan die deze bewerking gebruikte en probeer het opnieuw.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

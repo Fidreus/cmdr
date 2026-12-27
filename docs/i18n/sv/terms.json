@@ -1197,13 +1197,14 @@
     "sources": "macOS Finder (Arkiv > Duplicera, macOS 26.6.1, 2026-08-19)"
   },
   "edit": {
-    "accept": ["redigering"],
+    "accept": ["redigering", "ändringar", "ändring", "redigeras", "redigerad"],
     "chosen": "redigera",
     "confidence": "high",
     "exceptions": {
-      "operationLog.initiator.agentEdited": "Your edits to a proposal are dina ändringar; redigeringar reads as text editing."
+      "operationLog.initiator.agentEdited": "Your edits to a proposal are dina ändringar; redigeringar reads as text editing.",
+      "remoteEdit.chip.unsent": "The corner button must stay very short, so it says Inte sparat tillbaka and leaves the edits unnamed."
     },
-    "forms": "the Edit menu Redigera; F4 Redigera i standardredigeraren; menu Öppna i redigeraren; Redigera server…",
+    "forms": "the Edit menu Redigera; F4 Redigera i standardredigeraren; menu Öppna i redigeraren; Redigera server…; an edit as the changed content (Your edit is safe) → dina ändringar (macOS AppKit: spara dina ändringar); one editing session → redigeringen; files being edited → filer som redigeras; Stop editing → Sluta redigera",
     "sources": "macOS Finder (Redigera)"
   },
   "eject": {
@@ -1795,7 +1796,10 @@
     "chosen": "timme",
     "confidence": "high",
     "forms": "sekund / sekunder, minut / minuter; readout s, min",
-    "sources": "Nautilus (%d sekund / %d sekunder)"
+    "sources": "Nautilus (%d sekund / %d sekunder)",
+    "exceptions": {
+      "settings.remoteEdits.keepOriginalsForHours.unit": "Stands after a freely typed number, so the uninflected tim fits 1 as well as 24, like sek in settings.network.timeoutUnit."
+    }
   },
   "icon": {
     "chosen": "symbol",
@@ -2454,7 +2458,8 @@
       "skrivas över",
       "överskrivning",
       "skrev över",
-      "skrev inte över"
+      "skrev inte över",
+      "skrivits över"
     ],
     "chosen": "skriv över",
     "confidence": "high",
@@ -2642,7 +2647,7 @@
     "sources": "macOS AddPrinter IP.loctable (Protokoll)"
   },
   "put-back": {
-    "accept": ["lade tillbaka", "lägga tillbaka", "lägger tillbaka", "återställ", "läggas tillbaka"],
+    "accept": ["lade tillbaka", "lägga tillbaka", "lägger tillbaka", "återställ", "läggas tillbaka", "lades tillbaka"],
     "avoid": [
       {
         "form": "flytta tillbaka",
@@ -4407,7 +4412,17 @@
   "upload": {
     "chosen": "ladda upp",
     "confidence": "tentative",
-    "accept": ["laddades upp", "laddas upp", "uppladdning", "skickar"],
+    "accept": [
+      "laddades upp",
+      "laddas upp",
+      "uppladdning",
+      "skickar",
+      "laddar upp",
+      "laddade upp",
+      "laddat upp",
+      "uppladdad",
+      "uppladdat"
+    ],
     "forms": "upload times → när filerna laddades upp; Finder's sync-status badge Uploading → Skickar (sync ruling)",
     "note": "Microsoft's upload → ladda upp / uppladdning (sv TBX). macOS has no plain verb: its Finder badges say Skickar (NE88.6) and Överför (AXBADGE7), and Överför would clash with the transfer ruling. Unlike download (hämta, never ladda ner), Swedish has no everyday alternative to ladda upp.",
     "sources": "MS terminology sv TBX (upload → ladda upp, uppladdning); macOS Finder LocalizableMerged NE88.6 Skickar, AXBADGE7 Överför"
@@ -4596,5 +4611,25 @@
     "confidence": "high",
     "sources": "Microsoft terminology and GNOME: configuration → konfiguration; the catalog's konfigurationsprofil",
     "forms": "namnen i din SSH-konfiguration; a proxy command → proxykommando (Microsoft and GNOME keep proxy)"
+  },
+  "save-back": {
+    "chosen": "spara tillbaka",
+    "accept": [
+      "sparar tillbaka",
+      "sparats tillbaka",
+      "sparat tillbaka",
+      "sparad tillbaka",
+      "sparades tillbaka",
+      "sparas tillbaka"
+    ],
+    "forms": "has not been saved back yet → har inte sparats tillbaka än; to a server or phone → spara tillbaka till; into a zip → spara tillbaka i; each save goes back → Varje gång du sparar skickas filen tillbaka till servern (zip: uppdateras zip-filen); a save as a noun → det du sparade, or sparad version when counted",
+    "avoid": [
+      {
+        "form": "lägga tillbaka",
+        "why": "that is put back, the return of the original"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "no pile source has the phrase; built on macOS spara (AppKit Document.json) plus the direction adverb tillbaka"
   }
 }

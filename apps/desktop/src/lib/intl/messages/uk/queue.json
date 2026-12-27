@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Копіювання} move {Переміщення} delete {Видалення} trash {Переміщення в Кошик} rename {Перейменування} create_folder {Створення папки} create_file {Створення файлу} archive_edit {Редагування архіву} compress {Архівування} sync {Синхронізація} tag {Зміна тегів} attributes {Зміна атрибутів} other {Виконання операції}}} other {{type, select, copy {Копіювання} move {Переміщення} delete {Видалення} trash {Переміщення в Смітник} rename {Перейменування} create_folder {Створення папки} create_file {Створення файлу} archive_edit {Редагування архіву} compress {Архівування} sync {Синхронізація} tag {Зміна тегів} attributes {Зміна атрибутів} other {Виконання операції}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Копіювання} move {Переміщення} delete {Видалення} trash {Переміщення в Кошик} rename {Перейменування} create_folder {Створення папки} create_file {Створення файлу} archive_edit {Редагування архіву} compress {Архівування} sync {Синхронізація} tag {Зміна тегів} attributes {Зміна атрибутів} edit {Збереження зміненого файлу} other {Виконання операції}}} other {{type, select, copy {Копіювання} move {Переміщення} delete {Видалення} trash {Переміщення в Смітник} rename {Перейменування} create_folder {Створення папки} create_file {Створення файлу} archive_edit {Редагування архіву} compress {Архівування} sync {Синхронізація} tag {Зміна тегів} attributes {Зміна атрибутів} edit {Збереження зміненого файлу} other {Виконання операції}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "Повернення файлів на місце",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "Повернення старих атрибутів",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "Повернення оригіналу",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "Перевірка оригіналів",
   "@queue.row.reversalCheckingOriginals": {

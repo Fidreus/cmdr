@@ -453,9 +453,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "A estimativa usa os preços de tabela públicos do provedor. Níveis gratuitos, descontos, cotas incluídas e cobranças mínimas podem deixar sua fatura mais baixa ou mais alta.",
+  "fileOperations.s3Cost.infoText": "A estimativa usa os preços de tabela públicos do provedor. Níveis gratuitos, descontos, cotas incluídas e cobranças mínimas podem deixar sua fatura mais baixa ou mais alta. Um arquivo que você edita no seu próprio app também conta: cada vez que você salva é um envio, e um bucket que mantém versões mantém todas.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "A origem não está respondendo, então este tamanho é tudo o que conseguimos contar.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -740,6 +740,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Devolvendo os atributos antigos} one {Devolvendo os atributos antigos a {countText} item} many {Devolvendo os atributos antigos a {countText} itens} other {Devolvendo os atributos antigos a {countText} itens}}…",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Restaurando o original…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Devolvendo os nomes antigos} one {Devolvendo o nome antigo} many {Devolvendo {countText} nomes antigos} other {Devolvendo {countText} nomes antigos}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1419,6 +1423,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Isso restaura a versão anterior às suas alterações, no lugar da que está lá agora. Se o arquivo mudou desde a última vez que você salvou, o Cmdr não mexe nele.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Deixar como está",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1622,6 +1630,10 @@
   "fileOperations.leftovers.originalKept": "Outro item tem agora o nome {name} em {volumeName}, então o Cmdr manteve o que estava lá antes como {keptName}.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Outra pessoa salvou {name} em {volumeName} enquanto o Cmdr substituía o arquivo, então o Cmdr manteve essa outra versão como {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} está de volta como {nameNow}, depois que uma renomeação que parou no meio do caminho deixou o item oculto.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

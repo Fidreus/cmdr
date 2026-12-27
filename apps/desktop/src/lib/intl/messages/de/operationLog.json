@@ -105,6 +105,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "Original wiederhergestellt",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "Übersprungen",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -291,6 +295,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "Cmdr hat die Version von vor deinen Änderungen nicht mehr und hat diese Datei deshalb unverändert gelassen.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "Seit dem Packen ist {path} verschwunden oder hat sich geändert. Dieses Archiv enthält vielleicht die einzige Kopie, deshalb hat Cmdr es behalten.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -386,6 +394,10 @@
   "operationLog.summary.attributes": "{count, plural, one {Attribute von {countText} Objekt geändert} other {Attribute von {countText} Objekten geändert}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "Datei in einer anderen App bearbeitet",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "Archiv bearbeitet",
   "@operationLog.summary.archiveEdit": {
@@ -512,6 +524,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "Ein Rollback stellt die Version von vor deinen Änderungen wieder her.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "Dafür läuft schon ein Rollback. Du siehst es in der Warteschlange.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -567,6 +583,18 @@
   "operationLog.rollback.refusalNothingToUndo": "Dieser Vorgang hat nichts verändert, deshalb gibt es nichts rückgängig zu machen.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "Diese Datei war zu groß, deshalb hat Cmdr die Version von vor deinen Änderungen nicht aufbewahrt. Es gibt also nichts wiederherzustellen.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "Als du diese Datei bearbeitet hast, war das Aufbewahren von Originalen ausgeschaltet. Deshalb gibt es nichts wiederherzustellen.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "Cmdr hat die Version von vor deinen Änderungen nicht mehr, deshalb gibt es nichts wiederherzustellen.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Schließ das Laufwerk an, das dieser Vorgang benutzt hat, und versuche es dann noch einmal.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

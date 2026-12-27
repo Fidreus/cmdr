@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, =1 {У файлі {fileName} є ще не передані зміни} one {Ще не передано зміни у {countText} файлі} few {Ще не передано зміни у {countText} файлах} many {Ще не передано зміни у {countText} файлах} other {Ще не передано зміни у {countText} файлу}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr може зараз передати ваші зміни туди, звідки ці файли, або залишити їх на цьому Mac, доки ви знову не відкриєте Cmdr.} windows {Cmdr може зараз передати ваші зміни туди, звідки ці файли, або залишити їх на цьому ПК, доки ви знову не відкриєте Cmdr.} other {Cmdr може зараз передати ваші зміни туди, звідки ці файли, або залишити їх на цьому компʼютері, доки ви знову не відкриєте Cmdr.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Ваші зміни в цих файлах ще не передано туди, звідки файли. Вони залишаться в безпеці на цьому Mac, або Cmdr може передати їх, перш ніж завершить роботу.} windows {Ваші зміни в цих файлах ще не передано туди, звідки файли. Вони залишаться в безпеці на цьому ПК, або Cmdr може передати їх, перш ніж закриється.} other {Ваші зміни в цих файлах ще не передано туди, звідки файли. Вони залишаться в безпеці на цьому компʼютері, або Cmdr може передати їх, перш ніж завершить роботу.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Ще не передано",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "місце: «{server}»",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "у zip-архіві «{server}»",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Передано",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {Закриття через {secondsText} секунду. Ваші зміни залишаться на потім, щоб перезапуск або вихід із системи ніколи не чекали на Cmdr.} few {Закриття через {secondsText} секунди. Ваші зміни залишаться на потім, щоб перезапуск або вихід із системи ніколи не чекали на Cmdr.} many {Закриття через {secondsText} секунд. Ваші зміни залишаться на потім, щоб перезапуск або вихід із системи ніколи не чекали на Cmdr.} other {Закриття через {secondsText} секунди. Ваші зміни залишаться на потім, щоб перезапуск або вихід із системи ніколи не чекали на Cmdr.}}} other {{seconds, plural, one {Завершення через {secondsText} секунду. Ваші зміни залишаться на потім, щоб перезапуск або вихід із системи ніколи не чекали на Cmdr.} few {Завершення через {secondsText} секунди. Ваші зміни залишаться на потім, щоб перезапуск або вихід із системи ніколи не чекали на Cmdr.} many {Завершення через {secondsText} секунд. Ваші зміни залишаться на потім, щоб перезапуск або вихід із системи ніколи не чекали на Cmdr.} other {Завершення через {secondsText} секунди. Ваші зміни залишаться на потім, щоб перезапуск або вихід із системи ніколи не чекали на Cmdr.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {Передача ваших змін. Cmdr закриється, щойно все буде готово, або через {secondsText} секунду, а решта залишиться на потім.} few {Передача ваших змін. Cmdr закриється, щойно все буде готово, або через {secondsText} секунди, а решта залишиться на потім.} many {Передача ваших змін. Cmdr закриється, щойно все буде готово, або через {secondsText} секунд, а решта залишиться на потім.} other {Передача ваших змін. Cmdr закриється, щойно все буде готово, або через {secondsText} секунди, а решта залишиться на потім.}}} other {{seconds, plural, one {Передача ваших змін. Cmdr завершить роботу, щойно все буде готово, або через {secondsText} секунду, а решта залишиться на потім.} few {Передача ваших змін. Cmdr завершить роботу, щойно все буде готово, або через {secondsText} секунди, а решта залишиться на потім.} many {Передача ваших змін. Cmdr завершить роботу, щойно все буде готово, або через {secondsText} секунд, а решта залишиться на потім.} other {Передача ваших змін. Cmdr завершить роботу, щойно все буде готово, або через {secondsText} секунди, а решта залишиться на потім.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Скасувати",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Вийти й залишити на потім} other {Завершити й залишити на потім}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Закачати й вийти} other {Закачати й завершити}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Передати й вийти} other {Передати й завершити}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr потрібна новіша версія Safari} other {Cmdr потрібна новіша версія WebKitGTK}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

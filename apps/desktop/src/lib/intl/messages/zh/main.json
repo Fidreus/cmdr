@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, =1 {“{fileName}”有更改还没保存回去} other {有 {countText} 个文件的更改还没保存回去}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr 可以现在就把你的更改保存回去，也可以把更改保留在这台 Mac 上，等你下次打开 Cmdr 再说。} windows {Cmdr 可以现在就把你的更改保存回去，也可以把更改保留在这台电脑上，等你下次打开 Cmdr 再说。} other {Cmdr 可以现在就把你的更改保存回去，也可以把更改保留在这台电脑上，等你下次打开 Cmdr 再说。}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {你的以下更改还没保存回去。这些更改会完好地留在这台 Mac 上，Cmdr 也可以在退出前把它们保存回去。} windows {你的以下更改还没保存回去。这些更改会完好地留在这台电脑上，Cmdr 也可以在关闭前把它们保存回去。} other {你的以下更改还没保存回去。这些更改会完好地留在这台电脑上，Cmdr 也可以在退出前把它们保存回去。}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "还没保存回去",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "在“{server}”上",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "在“{server}”里",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "已保存回去",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, other {将在 {secondsText} 秒后自动关闭，你的更改会保留到以后，这样系统重新启动或退出登录时就不用等 Cmdr。}}} other {{seconds, plural, other {将在 {secondsText} 秒后自动退出，你的更改会保留到以后，这样系统重新启动或退出登录时就不用等 Cmdr。}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, other {正在把你的更改保存回去。完成后 Cmdr 就会关闭，最多再等 {secondsText} 秒，剩下的更改会保留到以后。}}} other {{seconds, plural, other {正在把你的更改保存回去。完成后 Cmdr 就会退出，最多再等 {secondsText} 秒，剩下的更改会保留到以后。}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "取消",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {退出并保留到以后} other {退出并保留到以后}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {上传并退出} other {上传并退出}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {保存回去并退出} other {保存回去并退出}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr 需要更新版本的 Safari} other {Cmdr 需要更新版本的 WebKitGTK}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

@@ -1359,7 +1359,8 @@
     "accept": ["редаг", "змінити", "змін"],
     "confidence": "high",
     "sources": "macOS live ScriptManager and Photos (Edit → Редагувати, Edit… → Редагувати…), Finder MenuBar 163 (the Edit menu → Редагування), Automator (Edit… → Змінити…); MS (edit → редагувати); DC (Edit → Редагувати)",
-    "forms": "Edit a file or an archive: Редагувати; edit a saved server's settings: Змінити… (macOS form buttons); the menu-bar menu is Редагування."
+    "forms": "Edit a file or an archive: Редагувати; edit a saved server's settings: Змінити… (macOS form buttons); the menu-bar menu is Редагування.",
+    "note": "«Edit» as changed content (remoteEdit.*) is «зміни»; when it goes to the trash, «файл із вашими змінами»."
   },
   "eject": {
     "chosen": "Вийняти",
@@ -2320,7 +2321,10 @@
       }
     ],
     "confidence": "tentative",
-    "sources": "macOS live QuickTime Player (Keep → Залишити), Font Book (Keep Both → Залишити обидва); macOS Document (Keep → Зберегти, outvoted: save collision)"
+    "sources": "macOS live QuickTime Player (Keep → Залишити), Font Book (Keep Both → Залишити обидва); macOS Document (Keep → Зберегти, outvoted: save collision)",
+    "exceptions": {
+      "settings.remoteEdits.keepOriginalsForHours.label": "Cmdr stores the originals for a set time («зберігати»), as the label above it does; nothing is left in place"
+    }
   },
   "key-combination": {
     "chosen": "комбінація клавіш",
@@ -2374,7 +2378,7 @@
   },
   "later": {
     "chosen": "Пізніше",
-    "accept": ["пізніше", "не зараз"],
+    "accept": ["пізніше", "не зараз", "на потім"],
     "confidence": "high",
     "sources": "macOS live Books (Later → Пізніше); AppKit Document (Not Now → Не зараз)"
   },
@@ -3775,7 +3779,10 @@
     "accept": ["зберег", "збереж", "зберіг"],
     "forms": "result «Збережено»; progress «Збереження…»; past «Cmdr зберіг»",
     "confidence": "high",
-    "sources": "macOS AppKit Save As: → «Зберегти як:»; live MakePDF Save → «Зберегти», PhotosUI Saving → «Збереження»"
+    "sources": "macOS AppKit Save As: → «Зберегти як:»; live MakePDF Save → «Зберегти», PhotosUI Saving → «Збереження»",
+    "exceptions": {
+      "main.quit.uploading": "\"save back\" is its own concept («передати зміни»); «зберегти» would deny the save made in the person's app"
+    }
   },
   "save-panel": {
     "chosen": "вікно збереження",
@@ -4314,7 +4321,7 @@
   },
   "stop": {
     "chosen": "Зупинити",
-    "accept": ["зупин"],
+    "accept": ["зупин", "припин"],
     "forms": "result «Зупинено»",
     "confidence": "high",
     "sources": "macOS Finder Stop → «Зупинити»; AppKit stop → «зупинити»; live PrintKit Stopped → «Зупинено»",
@@ -4322,7 +4329,8 @@
       "multiRename.error.timedOut": "\"stopped waiting\" is giving up a wait («перестав чекати»), not the Stop command",
       "ui.startedElsewhere.keysWait": "\"stop typing\" is the person pausing («припините вводити»), not the Stop command",
       "settings.fileOperations.showAlreadyGoneToast.description": "“Stop these notices” means not seeing them any more, not halting an operation: «щоб більше не бачити таких сповіщень»."
-    }
+    },
+    "note": "«Stop editing» is «Припинити редагування» (remoteEdit.*): «Завершити» is Quit, and the quit dialog has «Закачати й завершити» beside it; «зупинити» fits a running process, not the person's own activity."
   },
   "storage": {
     "chosen": "сховище",
@@ -4807,7 +4815,7 @@
   },
   "unreachable": {
     "chosen": "не вдається звʼязатися",
-    "accept": ["звʼяза", "недоступн", "недосяжн"],
+    "accept": ["звʼяза", "недоступн", "недосяжн", "дістатися"],
     "forms": "«Не вдається звʼязатися із сервером»; «Cmdr не вдалося звʼязатися з «{server}»»",
     "confidence": "high",
     "sources": "macOS live AppleAccountUI Can’t Reach Them → «Не вдається звʼязатися», Wireless Diagnostics Unreachable → «Недосяжний»; NotificationCenter Temporarily Unavailable → «Тимчасово недоступно»"
@@ -4907,7 +4915,8 @@
     "chosen": "версія",
     "accept": ["версі"],
     "confidence": "high",
-    "sources": "macOS Finder Version → «Версія»; live DVD Player Version → «Версія»"
+    "sources": "macOS Finder Version → «Версія»; live DVD Player Version → «Версія»",
+    "note": "The server's version (remoteEdit.*): «версія на сервері» to replace it, «версія із сервера» to take it; same for zip-архів and пристрій."
   },
   "video": {
     "chosen": "відео",
@@ -5382,5 +5391,23 @@
     "confidence": "high",
     "sources": "Microsoft terminology: configuration file → файл конфігурації; the catalog's профіль конфігурації",
     "forms": "у вашій конфігурації SSH; one name in it, as a subject → запис «{alias}»; proxy command → проксі-команда"
+  },
+  "save-back": {
+    "chosen": "передати зміни",
+    "accept": ["переда", "зберіга", "потрап", "запис", "скопію", "додат"],
+    "avoid": [
+      {
+        "form": "зберегти назад",
+        "why": "a calque that reads as restoring an earlier state, which is put-back"
+      },
+      {
+        "form": "повернути",
+        "why": "put-back's word: it would say that the original returned"
+      }
+    ],
+    "sources": "catalog: «передача» already names a transfer (menu.tray.noTransfers); no pile source has the concept",
+    "confidence": "tentative",
+    "forms": "progress «Передача змін…»; done «Передано»; with room: «передати зміни туди, звідки файл»; a named place takes its own verb: закачати на сервер, оновити zip-архів, скопіювати на пристрій",
+    "note": "Bare «зберегти» would deny the save the person already made in their app; «передати» says it hasn't arrived yet."
   }
 }

@@ -33,7 +33,7 @@ that would fork a term.
 
 - A drive holding files → `chứa` over `lưu trữ` (reads as archiving); too large for X → `quá lớn đối với X` (GNOME).
 
-## Hộp thoại sao chép (`fileOperations.transferDialog.*`, `fileOperations.delete.trashSwitch`, `fileOperations.delete.confirmDelete`, `queue.row.label`)
+## Hộp thoại sao chép (`fileOperations.transferDialog.*`, `fileOperations.delete.trashSwitch`, `.confirmDelete`, `queue.row.label`)
 
 - `transferDialog.policy*` keep an `=1` arm because the WORDING changes ("Skip" vs "Skip all").
 - `delete.trashSwitch` reads exactly like `titleVerbOnly`'s trash arm. From / To → `Từ` / `Đến` (TC).
@@ -43,7 +43,7 @@ that would fork a term.
 - zip / tar / 7z → `tệp nén` over GNOME `kho lưu trữ` and macOS `Bộ lưu trữ` (both read as backup storage).
   `settings.archives.*.description` share one frame.
 
-## Nén (`commands.fileCompress.*`, `fileOperations.transferDialog.toggleCompress`, `fileOperations.transferDialog.confirmCompress`, `fileOperations.transferDialog.pathErrorNotArchive`, `settings.archives.compressionLevel.*`)
+## Nén (`commands.fileCompress.*`, `fileOperations.transferDialog.toggleCompress`, `.confirmCompress`, `.pathErrorNotArchive`, `settings.archives.compressionLevel.*`)
 
 - The NEW archive Compress writes is `tệp lưu trữ` (Finder `Tệp lưu trữ Zip`); a browsed archive stays `tệp nén`: two
   objects.
@@ -495,3 +495,7 @@ Evidence: macOS 26.6.2 live bundles, 2026-09-06/07; richest is `NetAuthAgent.app
   (= Copy).
 - side → `bên`, direction → `chiều`, set aside → `để riêng`. A row's action → `tác vụ`, apart from `operationAria`'s
   `Thao tác` (operation kind).
+
+## Chỉnh sửa tệp từ xa (`remoteEdit.*`)
+
+- a save → `lần lưu` (counted) or `bản lưu` (content), over `thay đổi` (an edit).

@@ -1346,9 +1346,12 @@
   "edit": {
     "chosen": "szerkesztés",
     "accept": ["szerkeszt", "szerkeszd", "módosít"],
-    "forms": "the menu bar Edit → Szerkesztés; F4 Edit in editor → Megnyitás szerkesztésre (tentative); editing an archive → Archívum szerkesztése; editing a saved server → Szerver szerkesztése…; to change them (a form) → a módosításukhoz",
+    "forms": "the menu bar Edit → Szerkesztés; F4 Edit in editor → Megnyitás szerkesztésre (tentative); editing an archive → Archívum szerkesztése; editing a saved server → Szerver szerkesztése…; to change them (a form) → a módosításukhoz; an edit as the changed content (Your edit is safe) → a módosításod; files being edited → szerkesztés alatt álló fájlok",
     "confidence": "high",
-    "sources": "macOS (Szerkesztés); catalog (commands.fileEdit.label)"
+    "sources": "macOS (Szerkesztés); catalog (commands.fileEdit.label)",
+    "exceptions": {
+      "remoteEdit.chip.unsent": "The corner button must stay very short, so it says Nincs visszamentve and leaves the edits unnamed."
+    }
   },
   "eject": {
     "chosen": "kiadás",
@@ -2805,7 +2808,7 @@
   },
   "overwrite": {
     "chosen": "felülírás",
-    "accept": ["felülír", "írta felül"],
+    "accept": ["felülír", "írta felül", "írt felül"],
     "forms": "the conflict button → Felülírás, quoted in prose: A „Felülírás” gomb",
     "confidence": "high",
     "sources": "macOS (Felülír, Felülírás a célhelyen); ms; Xfce (Felülírja?)"
@@ -3061,7 +3064,7 @@
       "helyezd vissza",
       "tehető vissza"
     ],
-    "forms": "items back out of the trash, or a rollback's result → visszahelyezés / visszahelyezve; an old NAME put back → visszaállítva (a régi nevek visszaállítása); a rollback's move while it runs → visszavitel",
+    "forms": "items back out of the trash, or a rollback's result → visszahelyezés / visszahelyezve; an old NAME put back → visszaállítva (a régi nevek visszaállítása); the original version of an edited file → visszaállítás (Eredeti visszaállítása); a rollback's move while it runs → visszavitel",
     "avoid": [
       {
         "form": "visszaállítás (for trashed items)",
@@ -3506,9 +3509,12 @@
       "megmarad",
       "menti el",
       "menthető",
-      "mented"
+      "mented",
+      "mentheti",
+      "mentene",
+      "mentesz"
     ],
-    "forms": "button Mentés, quoted in prose as a Mentés gombot; state Saved → Mentve; attributive Mentett",
+    "forms": "button Mentés, quoted in prose as a Mentés gombot; state Saved → Mentve; attributive Mentett; save back (to a server, device, or zip) → visszamentés / visszamentve; a save (noun) → mentés (a legutóbbi mentésed)",
     "confidence": "high",
     "sources": "macOS Finder (AL2 Mentés, 171×); Preview (SignatureSaved Mentve)",
     "exceptions": {
@@ -3516,7 +3522,13 @@
       "errors.write.moveNotConfirmed.message.unnamed": "English-sense: were saved at the destination means written (kiíródtak), see decisions.",
       "sync.ignoreHourShift.tooltip": "English “store local time” is the store concept (tárol), not saving.",
       "activity.empty.body": "jegyzetet ment: the conjugated verb ment (saves) is the save concept, but the bare stem is too short to add to accept."
-    }
+    },
+    "avoid": [
+      {
+        "form": "visszament (bare, for save back)",
+        "why": "reads as went back; use visszamentés, visszamentve, or visszamentheti"
+      }
+    ]
   },
   "save-panel": {
     "chosen": "mentési panel",
@@ -3827,8 +3839,21 @@
   },
   "stop": {
     "chosen": "Leállítás",
-    "accept": ["leállít", "leáll", "megáll", "állítsd le", "abbahagy", "véget ér", "áll meg", "félbe", "állítja le"],
-    "forms": "stopping a search, a local server, or the assistant → Leállítás; Stop, and delete … → Leállítás, és …; You stopped this search → Leállítottad ezt a keresést; Cmdr stopped this at your request → A Cmdr a kérésedre leállította ezt a műveletet; a stalled transfer → megállt",
+    "accept": [
+      "leállít",
+      "leáll",
+      "megáll",
+      "állítsd le",
+      "abbahagy",
+      "véget ér",
+      "áll meg",
+      "félbe",
+      "állítja le",
+      "befejez",
+      "fejezi be",
+      "fejezd be"
+    ],
+    "forms": "stopping a search, a local server, or the assistant → Leállítás; Stop, and delete … → Leállítás, és …; You stopped this search → Leállítottad ezt a keresést; Cmdr stopped this at your request → A Cmdr a kérésedre leállította ezt a műveletet; a stalled transfer → megállt; the person stops editing a file → Szerkesztés befejezése (Feltöltés és befejezés, Befejezted … szerkesztését)",
     "avoid": [
       {
         "form": "Megszakítás (in the rollback tooltip)",
@@ -4263,7 +4288,7 @@
   "version": {
     "chosen": "verzió",
     "accept": ["változat"],
-    "forms": "Safari 15.4 or later → Safari 15.4-es vagy újabb verzió; macOS 12 and up → macOS 12 és az annál újabb; released copy → kiadott verzió; a file's new version → változat",
+    "forms": "Safari 15.4 or later → Safari 15.4-es vagy újabb verzió; macOS 12 and up → macOS 12 és az annál újabb; released copy → kiadott verzió; a file's new version, or the server's / device's / zip's version → változat (a szerveren lévő változat); versions an S3 bucket keeps → verzió",
     "confidence": "high",
     "sources": "ms; catalog"
   },
@@ -4861,7 +4886,7 @@
   },
   "upload": {
     "chosen": "feltöltés",
-    "accept": ["feltölt", "feltöltés"],
+    "accept": ["feltölt", "feltöltés", "fel nem tölt", "töltsd fel"],
     "confidence": "high",
     "sources": "macOS Finder LocalizableMerged AXBADGE7 / NE88.6 (Uploading → Feltöltés), AXBADGE4 (Waiting to upload → Várakozás a feltöltésre); Microsoft terminology (upload → feltölt)",
     "note": "upload times → a feltöltés időpontjai (sync.warning.s3DatesAreUploadTimes)."

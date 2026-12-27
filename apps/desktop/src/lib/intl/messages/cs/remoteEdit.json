@@ -1,0 +1,983 @@
+{
+  "remoteEdit.chip.editing": "{count, plural, one {Upravuje se {countText} soubor} few {Upravují se {countText} soubory} many {Upravuje se {countText} souboru} other {Upravuje se {countText} souborů}}",
+  "@remoteEdit.chip.editing": {
+    "sourceHash": "fc77495"
+  },
+  "remoteEdit.chip.uploading": "Ukládání zpět…",
+  "@remoteEdit.chip.uploading": {
+    "sourceHash": "d58fa0d"
+  },
+  "remoteEdit.chip.unsent": "Úpravy neuložené zpět",
+  "@remoteEdit.chip.unsent": {
+    "sourceHash": "f24d133"
+  },
+  "remoteEdit.chip.waiting": "Čeká na uložení zpět",
+  "@remoteEdit.chip.waiting": {
+    "sourceHash": "0c02caf"
+  },
+  "remoteEdit.chip.conflict": "Změněno jinde",
+  "@remoteEdit.chip.conflict": {
+    "sourceHash": "719c3d4"
+  },
+  "remoteEdit.chip.aria": "{label}. Zobrazí upravované soubory.",
+  "@remoteEdit.chip.aria": {
+    "sourceHash": "66f030d"
+  },
+  "remoteEdit.list.title": "Upravované soubory",
+  "@remoteEdit.list.title": {
+    "sourceHash": "fab4539"
+  },
+  "remoteEdit.list.aria": "Upravované soubory",
+  "@remoteEdit.list.aria": {
+    "sourceHash": "da28f92"
+  },
+  "remoteEdit.state.downloading": "Stahování…",
+  "@remoteEdit.state.downloading": {
+    "sourceHash": "a778d34"
+  },
+  "remoteEdit.state.downloadingAmount": "Stahování: {doneText} z {totalText}",
+  "@remoteEdit.state.downloadingAmount": {
+    "sourceHash": "b9e145c"
+  },
+  "remoteEdit.state.clean": "Otevřeno, zatím beze změn",
+  "@remoteEdit.state.clean": {
+    "sourceHash": "50fadeb"
+  },
+  "remoteEdit.state.settling": "Uloženo, za chvíli se nahraje",
+  "@remoteEdit.state.settling": {
+    "sourceHash": "3708685"
+  },
+  "remoteEdit.state.uploading": "Nahrává se na server…",
+  "@remoteEdit.state.uploading": {
+    "sourceHash": "3bca464"
+  },
+  "remoteEdit.state.uploadingAmount": "Nahrává se: {doneText} z {totalText}",
+  "@remoteEdit.state.uploadingAmount": {
+    "sourceHash": "ad169ba"
+  },
+  "remoteEdit.state.saved": "Na serveru od {time}",
+  "@remoteEdit.state.saved": {
+    "sourceHash": "36914f2"
+  },
+  "remoteEdit.state.unsentManual": "{count, plural, one {{countText} uložená verze zatím není nahraná} few {{countText} uložené verze zatím nejsou nahrané} many {{countText} uložené verze zatím není nahráno} other {{countText} uložených verzí zatím není nahráno}}",
+  "@remoteEdit.state.unsentManual": {
+    "sourceHash": "b206414"
+  },
+  "remoteEdit.state.unsentLastRun": "Zatím nenahráno, ponecháno z minula",
+  "@remoteEdit.state.unsentLastRun": {
+    "sourceHash": "09077e5"
+  },
+  "remoteEdit.state.unsentForLater": "Zatím nenahráno, ponecháno na později",
+  "@remoteEdit.state.unsentForLater": {
+    "sourceHash": "c3ec975"
+  },
+  "remoteEdit.state.unsentEmptied": "Soubor se uložil prázdný, takže ho Cmdr nenahrál. Pokud to tak má být, nahrajte ho.",
+  "@remoteEdit.state.unsentEmptied": {
+    "sourceHash": "b7a0adc"
+  },
+  "remoteEdit.state.waiting": "{hasServer, select, yes {Čeká se na server „{server}“.} other {Čeká se na server.}}",
+  "@remoteEdit.state.waiting": {
+    "sourceHash": "364225f"
+  },
+  "remoteEdit.state.conflict": "Změněno na serveru. Nic nebylo přepsáno.",
+  "@remoteEdit.state.conflict": {
+    "sourceHash": "92898d8"
+  },
+  "remoteEdit.state.conflictPutBack": "Změněno na serveru, takže se původní verze nevrátila.",
+  "@remoteEdit.state.conflictPutBack": {
+    "sourceHash": "e2f6555"
+  },
+  "remoteEdit.refused.noPermission": "Server vám nedovolí tento soubor změnit.",
+  "@remoteEdit.refused.noPermission": {
+    "sourceHash": "4351aa5"
+  },
+  "remoteEdit.refused.noRoom": "Na serveru došlo místo.",
+  "@remoteEdit.refused.noRoom": {
+    "sourceHash": "b3646c1"
+  },
+  "remoteEdit.refused.gone": "Tento soubor už na serveru není.",
+  "@remoteEdit.refused.gone": {
+    "sourceHash": "df05d11"
+  },
+  "remoteEdit.refused.accessWouldChange": "Uložením sem by se změnilo, kdo může tento soubor otevřít.",
+  "@remoteEdit.refused.accessWouldChange": {
+    "sourceHash": "fa0bdef"
+  },
+  "remoteEdit.refused.other": "Server vaši uloženou verzi nepřijal.",
+  "@remoteEdit.refused.other": {
+    "sourceHash": "f44ac7b"
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {Kopie, kterou jste upravovali, už na tomto Macu není.} windows {Kopie, kterou jste upravovali, už na tomto počítači není.} other {Kopie, kterou jste upravovali, už na tomto počítači není.}}",
+  "@remoteEdit.refused.copyMissing": {
+    "sourceHash": "79c7d1f"
+  },
+  "remoteEdit.refused.copyUnreadable": "Cmdr nedokáže přečíst kopii, kterou jste upravovali.",
+  "@remoteEdit.refused.copyUnreadable": {
+    "sourceHash": "248a52f"
+  },
+  "remoteEdit.refused.noLocalRoom": "{platform, select, macos {Na tomto Macu není dost místa na přípravu vaší uložené verze.} windows {Na tomto počítači není dost místa na přípravu vaší uložené verze.} other {Na tomto počítači není dost místa na přípravu vaší uložené verze.}}",
+  "@remoteEdit.refused.noLocalRoom": {
+    "sourceHash": "7a18b78"
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {Vaše úpravy se nepodařilo přesunout do koše, takže jsou pořád tady.} other {Vaše úpravy se nepodařilo přesunout do koše, takže jsou pořád tady.}}",
+  "@remoteEdit.refused.trash": {
+    "sourceHash": "eb83474"
+  },
+  "remoteEdit.state.editSafe": "{platform, select, macos {Vaše úpravy jsou na tomto Macu v bezpečí.} windows {Vaše úpravy jsou na tomto počítači v bezpečí.} other {Vaše úpravy jsou na tomto počítači v bezpečí.}}",
+  "@remoteEdit.state.editSafe": {
+    "sourceHash": "13aab79"
+  },
+  "remoteEdit.state.reloading": "Aktualizace vaší kopie…",
+  "@remoteEdit.state.reloading": {
+    "sourceHash": "8eaa8b4"
+  },
+  "remoteEdit.state.ending": "Ukončování úprav…",
+  "@remoteEdit.state.ending": {
+    "sourceHash": "bbe8574"
+  },
+  "remoteEdit.row.autoUpload": "Nahrát při každém uložení",
+  "@remoteEdit.row.autoUpload": {
+    "sourceHash": "bfe10a8"
+  },
+  "remoteEdit.row.tooBig": "Tento soubor je příliš velký na to, aby Cmdr uchoval původní verzi, takže ji nepůjde vrátit zpět.",
+  "@remoteEdit.row.tooBig": {
+    "sourceHash": "6b25274"
+  },
+  "remoteEdit.row.ownerChanged": "Vaším nahráním se na serveru změnil vlastník nebo skupina souboru.",
+  "@remoteEdit.row.ownerChanged": {
+    "sourceHash": "fd92ad4"
+  },
+  "remoteEdit.row.attributesUnsure": "Zkontrolujte, kdo může tento soubor otevřít a jaké má značky. Vaším uložením se to mohlo změnit.",
+  "@remoteEdit.row.attributesUnsure": {
+    "sourceHash": "813ef61"
+  },
+  "remoteEdit.row.downloadAria": "Stahování souboru {fileName}",
+  "@remoteEdit.row.downloadAria": {
+    "sourceHash": "0d3e540"
+  },
+  "remoteEdit.row.uploadAria": "Nahrávání souboru {fileName}",
+  "@remoteEdit.row.uploadAria": {
+    "sourceHash": "83f6ba7"
+  },
+  "remoteEdit.action.resolve": "Vybrat, co dál",
+  "@remoteEdit.action.resolve": {
+    "sourceHash": "73e856d"
+  },
+  "remoteEdit.action.uploadNow": "Nahrát hned",
+  "@remoteEdit.action.uploadNow": {
+    "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.tryAgain": "Zkusit znovu",
+  "@remoteEdit.action.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "remoteEdit.action.saveAsNew": "Uložit jako nový soubor",
+  "@remoteEdit.action.saveAsNew": {
+    "sourceHash": "ee4a337"
+  },
+  "remoteEdit.action.putBack": "Vrátit původní verzi",
+  "@remoteEdit.action.putBack": {
+    "sourceHash": "62b16d5"
+  },
+  "remoteEdit.action.show": "Zobrazit v panelu",
+  "@remoteEdit.action.show": {
+    "sourceHash": "6a4fb68"
+  },
+  "remoteEdit.action.stop": "Ukončit úpravy",
+  "@remoteEdit.action.stop": {
+    "sourceHash": "ec84040"
+  },
+  "remoteEdit.action.cancelOpening": "Zrušit",
+  "@remoteEdit.action.cancelOpening": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.action.cancelOpenings": "Zrušit vše",
+  "@remoteEdit.action.cancelOpenings": {
+    "sourceHash": "b3fe805"
+  },
+  "remoteEdit.conflict.title": "Soubor {fileName} se na serveru změnil",
+  "@remoteEdit.conflict.title": {
+    "sourceHash": "762027f"
+  },
+  "remoteEdit.conflict.body": "Soubor se tam změnil, zatímco jste ho upravovali. Obě verze jsou v bezpečí.",
+  "@remoteEdit.conflict.body": {
+    "sourceHash": "683d135"
+  },
+  "remoteEdit.conflict.bodyPutBack": "Soubor se tam změnil dřív, než se mohla vrátit původní verze, takže ho Cmdr nechal beze změny.",
+  "@remoteEdit.conflict.bodyPutBack": {
+    "sourceHash": "900db54"
+  },
+  "remoteEdit.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Teď na serveru: {size}, změněno {date}} other {Teď na serveru: {size}}}} other {Teď na serveru: změněno {date}}}",
+  "@remoteEdit.conflict.serverFacts": {
+    "sourceHash": "7208d57"
+  },
+  "remoteEdit.conflict.saveCopy": "Uložit moji verzi jako kopii",
+  "@remoteEdit.conflict.saveCopy": {
+    "sourceHash": "9eacdcf"
+  },
+  "remoteEdit.conflict.saveCopyDetail": "Obě verze zůstanou na serveru vedle sebe. Dál budete upravovat kopii.",
+  "@remoteEdit.conflict.saveCopyDetail": {
+    "sourceHash": "d1ceb1f"
+  },
+  "remoteEdit.conflict.replace": "Nahradit verzi na serveru",
+  "@remoteEdit.conflict.replace": {
+    "sourceHash": "4b911e1"
+  },
+  "remoteEdit.conflict.replaceDetail": "Na její místo přijde vaše verze.",
+  "@remoteEdit.conflict.replaceDetail": {
+    "sourceHash": "2d478f2"
+  },
+  "remoteEdit.conflict.useServers": "Použít verzi ze serveru",
+  "@remoteEdit.conflict.useServers": {
+    "sourceHash": "e5e2162"
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {Vaše úpravy se přesunou do koše.} other {Vaše úpravy se přesunou do koše.}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "sourceHash": "95a5c4d"
+  },
+  "remoteEdit.conflict.dropPutBack": "Nechat všechno tak, jak je",
+  "@remoteEdit.conflict.dropPutBack": {
+    "sourceHash": "52b32b4"
+  },
+  "remoteEdit.conflict.dropPutBackDetail": "Server si ponechá svou verzi a vaše kopie zůstane tak, jak jste ji nechali.",
+  "@remoteEdit.conflict.dropPutBackDetail": {
+    "sourceHash": "dd7c4e2"
+  },
+  "remoteEdit.conflict.putBackAnyway": "Přesto vrátit původní verzi",
+  "@remoteEdit.conflict.putBackAnyway": {
+    "sourceHash": "bbdc2c7"
+  },
+  "remoteEdit.conflict.putBackAnywayDetail": "Nahradí verzi, která tam je teď.",
+  "@remoteEdit.conflict.putBackAnywayDetail": {
+    "sourceHash": "8760811"
+  },
+  "remoteEdit.conflict.compare": "Porovnat",
+  "@remoteEdit.conflict.compare": {
+    "sourceHash": "e888155"
+  },
+  "remoteEdit.conflict.later": "Rozhodnout později",
+  "@remoteEdit.conflict.later": {
+    "sourceHash": "892c45a"
+  },
+  "remoteEdit.stop.title": "Nahrát nejdřív změny souboru {fileName}?",
+  "@remoteEdit.stop.title": {
+    "sourceHash": "a44a66f"
+  },
+  "remoteEdit.stop.titleConflict": "Ukončit úpravy souboru {fileName}?",
+  "@remoteEdit.stop.titleConflict": {
+    "sourceHash": "18877c5"
+  },
+  "remoteEdit.stop.body": "Vaše poslední uložená verze zatím na serveru není.",
+  "@remoteEdit.stop.body": {
+    "sourceHash": "d066779"
+  },
+  "remoteEdit.stop.bodyWaiting": "Server je teď pro Cmdr nedostupný. Když zvolíte „Nahrát a ukončit úpravy“, vaše změny se nahrají, jakmile bude server zase dostupný, a pak se úpravy ukončí.",
+  "@remoteEdit.stop.bodyWaiting": {
+    "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyRefused": "Server vaši poslední uloženou verzi nepřijal. Než se úpravy ukončí, Cmdr to může zkusit ještě jednou.",
+  "@remoteEdit.stop.bodyRefused": {
+    "sourceHash": "d068ee7"
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {Soubor se změnil i na serveru, takže tam vaše úpravy zatím nejsou. Nejdřív vyberte, co s nimi, nebo je přesuňte do koše.} other {Soubor se změnil i na serveru, takže tam vaše úpravy zatím nejsou. Nejdřív vyberte, co s nimi, nebo je přesuňte do koše.}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "sourceHash": "01ffe6b"
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {Přesunout moje úpravy do koše} other {Přesunout moje úpravy do koše}}",
+  "@remoteEdit.stop.trash": {
+    "sourceHash": "6af4806"
+  },
+  "remoteEdit.stop.keep": "Pokračovat v úpravách",
+  "@remoteEdit.stop.keep": {
+    "sourceHash": "e76fd2a"
+  },
+  "remoteEdit.stop.upload": "Nahrát a ukončit úpravy",
+  "@remoteEdit.stop.upload": {
+    "sourceHash": "21a9e92"
+  },
+  "remoteEdit.putBack.title": "Vrátit původní verzi souboru {fileName}?",
+  "@remoteEdit.putBack.title": {
+    "sourceHash": "8e14d58"
+  },
+  "remoteEdit.putBack.titleUnnamed": "Vrátit původní verzi?",
+  "@remoteEdit.putBack.titleUnnamed": {
+    "sourceHash": "0bc70d8"
+  },
+  "remoteEdit.putBack.body": "Na server se vrátí verze z doby před vašimi úpravami. Nahradí všechno, co jste od té doby uložili.",
+  "@remoteEdit.putBack.body": {
+    "sourceHash": "93fd85e"
+  },
+  "remoteEdit.putBack.bodyChanged": "Soubor se na serveru od vašeho posledního nahrání změnil. Vrácením původní verze se nahradí i tato změna.",
+  "@remoteEdit.putBack.bodyChanged": {
+    "sourceHash": "5bac43a"
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {Změny, které jste nenahráli, se přesunou do koše.} other {Změny, které jste nenahráli, se přesunou do koše.}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "sourceHash": "86246ed"
+  },
+  "remoteEdit.putBack.unsentKept": "Změny, které jste nenahráli, zůstanou ve vaší kopii.",
+  "@remoteEdit.putBack.unsentKept": {
+    "sourceHash": "bcffc8b"
+  },
+  "remoteEdit.putBack.checking": "Kontrola souboru…",
+  "@remoteEdit.putBack.checking": {
+    "sourceHash": "ec421b9"
+  },
+  "remoteEdit.putBack.working": "Vracení původní verze…",
+  "@remoteEdit.putBack.working": {
+    "sourceHash": "89476a7"
+  },
+  "remoteEdit.putBack.confirmChanged": "Přesto nahradit",
+  "@remoteEdit.putBack.confirmChanged": {
+    "sourceHash": "42c9f11"
+  },
+  "remoteEdit.putBack.cancel": "Zrušit",
+  "@remoteEdit.putBack.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.putBack.close": "Zavřít",
+  "@remoteEdit.putBack.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "remoteEdit.putBack.refusedTitle": "Původní verze se nevrátila",
+  "@remoteEdit.putBack.refusedTitle": {
+    "sourceHash": "2f90a7d"
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "Cmdr už o těchto úpravách nemá záznam.",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "sourceHash": "575a142"
+  },
+  "remoteEdit.putBackRefused.alreadyUndone": "Původní verze už je zpátky, nebo je na cestě.",
+  "@remoteEdit.putBackRefused.alreadyUndone": {
+    "sourceHash": "9728abb"
+  },
+  "remoteEdit.putBackRefused.originalGone": "Cmdr už nemá verzi z doby před vašimi úpravami, takže není co vrátit zpět.",
+  "@remoteEdit.putBackRefused.originalGone": {
+    "sourceHash": "ca8455b"
+  },
+  "remoteEdit.putBackRefused.fileGone": "Soubor už tam není, takže původní verze nemá co nahradit.",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "sourceHash": "d65ae19"
+  },
+  "remoteEdit.putBackRefused.serverAway": "Místo, kde soubor je, je teď pro Cmdr nedostupné. Připojte se k němu a zkuste to znovu.",
+  "@remoteEdit.putBackRefused.serverAway": {
+    "sourceHash": "520b2ee"
+  },
+  "remoteEdit.putBackRefused.refused": "Soubor zůstal tak, jak byl. Zkuste to za chvíli znovu.",
+  "@remoteEdit.putBackRefused.refused": {
+    "sourceHash": "09454b9"
+  },
+  "remoteEdit.putBackRefused.checkOver": "Od chvíle, kdy se Cmdr na soubor podíval, uplynulo moc času. Zkuste to znovu a Cmdr se na něj podívá ještě jednou.",
+  "@remoteEdit.putBackRefused.checkOver": {
+    "sourceHash": "2033d99"
+  },
+  "remoteEdit.toast.started": "{hasServer, select, yes {Upravujete soubor {fileName} ze serveru „{server}“. Každá uložená verze se nahraje zpět na server.} other {Upravujete soubor {fileName}. Každá uložená verze se nahraje zpět na server.}}",
+  "@remoteEdit.toast.started": {
+    "sourceHash": "a5c042b"
+  },
+  "remoteEdit.toast.startedManual": "{hasServer, select, yes {Upravujete soubor {fileName} ze serveru „{server}“. Uložené změny počkají, dokud je nenahrajete.} other {Upravujete soubor {fileName}. Uložené změny počkají, dokud je nenahrajete.}}",
+  "@remoteEdit.toast.startedManual": {
+    "sourceHash": "66dbd80"
+  },
+  "remoteEdit.toast.firstSave": "{hasServer, select, yes {Soubor {fileName} se ukládá zpět na server „{server}“.} other {Soubor {fileName} se ukládá zpět na server.}}",
+  "@remoteEdit.toast.firstSave": {
+    "sourceHash": "cd0f744"
+  },
+  "remoteEdit.toast.firstSaveManual": "{hasServer, select, yes {Uložená verze souboru {fileName} zatím není na serveru „{server}“. Až budete chtít, nahrajte ji.} other {Uložená verze souboru {fileName} zatím není na serveru. Až budete chtít, nahrajte ji.}}",
+  "@remoteEdit.toast.firstSaveManual": {
+    "sourceHash": "129abf5"
+  },
+  "remoteEdit.toast.stopped": "Úpravy souboru {fileName} jste ukončili.",
+  "@remoteEdit.toast.stopped": {
+    "sourceHash": "55e68de"
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {Úpravy souboru {fileName} jste ukončili. Úpravy, které jste nenahráli, jsou v koši.} other {Úpravy souboru {fileName} jste ukončili. Úpravy, které jste nenahráli, jsou v koši.}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "sourceHash": "e541ee3"
+  },
+  "remoteEdit.toast.copySaved": "Vaše úpravy jsou uložené jako {copyName}. V souboru {fileName} zůstala verze ze serveru.",
+  "@remoteEdit.toast.copySaved": {
+    "sourceHash": "b8e0026"
+  },
+  "remoteEdit.toast.newFileSaved": "Vaše úpravy jsou zase na serveru jako {copyName}.",
+  "@remoteEdit.toast.newFileSaved": {
+    "sourceHash": "501146a"
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {Teď máte verzi souboru {fileName} ze serveru. Vaše úpravy jsou v koši.} other {Teď máte verzi souboru {fileName} ze serveru. Vaše úpravy jsou v koši.}}",
+  "@remoteEdit.toast.usingServers": {
+    "sourceHash": "8199276"
+  },
+  "remoteEdit.toast.putBackDone": "Původní verze souboru {fileName} je zpátky na serveru.",
+  "@remoteEdit.toast.putBackDone": {
+    "sourceHash": "c2502b3"
+  },
+  "remoteEdit.toast.opening": "{hasServer, select, yes {Načítá se soubor {fileName} z umístění „{server}“…} other {Načítá se soubor {fileName}…}}",
+  "@remoteEdit.toast.opening": {
+    "sourceHash": "9792b1b"
+  },
+  "remoteEdit.toast.openingMany": "{count, plural, one {Načítá se {countText} soubor…} few {Načítají se {countText} soubory…} many {Načítá se {countText} souboru…} other {Načítá se {countText} souborů…}}",
+  "@remoteEdit.toast.openingMany": {
+    "sourceHash": "2aca052"
+  },
+  "remoteEdit.toast.keptOne": "{platform, select, macos {{hasServer, select, yes {Úpravy souboru {fileName} se zatím nedostaly do umístění „{server}“. Na tomto Macu jsou v bezpečí.} other {Úpravy souboru {fileName} zatím nejsou uložené zpět. Na tomto Macu jsou v bezpečí.}}} windows {{hasServer, select, yes {Úpravy souboru {fileName} se zatím nedostaly do umístění „{server}“. Na tomto počítači jsou v bezpečí.} other {Úpravy souboru {fileName} zatím nejsou uložené zpět. Na tomto počítači jsou v bezpečí.}}} other {{hasServer, select, yes {Úpravy souboru {fileName} se zatím nedostaly do umístění „{server}“. Na tomto počítači jsou v bezpečí.} other {Úpravy souboru {fileName} zatím nejsou uložené zpět. Na tomto počítači jsou v bezpečí.}}}}",
+  "@remoteEdit.toast.keptOne": {
+    "sourceHash": "cbdd955"
+  },
+  "remoteEdit.toast.keptMany": "{platform, select, macos {{count, plural, one {{countText} úprava z minula zatím není uložená zpět. Na tomto Macu je v bezpečí.} few {{countText} úpravy z minula zatím nejsou uložené zpět. Na tomto Macu jsou v bezpečí.} many {{countText} úpravy z minula zatím není uloženo zpět. Na tomto Macu je v bezpečí.} other {{countText} úprav z minula zatím není uloženo zpět. Na tomto Macu jsou v bezpečí.}}} windows {{count, plural, one {{countText} úprava z minula zatím není uložená zpět. Na tomto počítači je v bezpečí.} few {{countText} úpravy z minula zatím nejsou uložené zpět. Na tomto počítači jsou v bezpečí.} many {{countText} úpravy z minula zatím není uloženo zpět. Na tomto počítači je v bezpečí.} other {{countText} úprav z minula zatím není uloženo zpět. Na tomto počítači jsou v bezpečí.}}} other {{count, plural, one {{countText} úprava z minula zatím není uložená zpět. Na tomto počítači je v bezpečí.} few {{countText} úpravy z minula zatím nejsou uložené zpět. Na tomto počítači jsou v bezpečí.} many {{countText} úpravy z minula zatím není uloženo zpět. Na tomto počítači je v bezpečí.} other {{countText} úprav z minula zatím není uloženo zpět. Na tomto počítači jsou v bezpečí.}}}}",
+  "@remoteEdit.toast.keptMany": {
+    "sourceHash": "5a14a5e"
+  },
+  "remoteEdit.toast.show": "Zobrazit",
+  "@remoteEdit.toast.show": {
+    "sourceHash": "0df6f1c"
+  },
+  "remoteEdit.toast.nothing": "Teď neupravujete žádné soubory ze serverů, telefonů ani zipů.",
+  "@remoteEdit.toast.nothing": {
+    "sourceHash": "53244f1"
+  },
+  "remoteEdit.toast.sessionOver": "Úpravy tohoto souboru už v Cmdru neprobíhají.",
+  "@remoteEdit.toast.sessionOver": {
+    "sourceHash": "7fe216b"
+  },
+  "remoteEdit.toast.filesStayed": "Soubory jsou pořád tam, kde byly. Zkuste to znovu, nebo je přesuňte ručně.",
+  "@remoteEdit.toast.filesStayed": {
+    "sourceHash": "df4fdb3"
+  },
+  "remoteEdit.orphan.message": "{count, plural, one {Cmdr si z dřívějších úprav ponechal soubor {fileName}, ale neví, kam patří. Můžou v něm být změny, které se nikdy neuložily zpět.} few {Cmdr si z dřívějších úprav ponechal {countText} soubory (mimo jiné {fileName}), ale neví, kam patří. Můžou v nich být změny, které se nikdy neuložily zpět.} many {Cmdr si z dřívějších úprav ponechal {countText} souboru (mimo jiné {fileName}), ale neví, kam patří. Můžou v nich být změny, které se nikdy neuložily zpět.} other {Cmdr si z dřívějších úprav ponechal {countText} souborů (mimo jiné {fileName}), ale neví, kam patří. Můžou v nich být změny, které se nikdy neuložily zpět.}}",
+  "@remoteEdit.orphan.message": {
+    "sourceHash": "54382a8"
+  },
+  "remoteEdit.orphan.show": "{platform, select, macos {Zobrazit ve Finderu} windows {Zobrazit v Průzkumníku souborů} other {Zobrazit ve správci souborů}}",
+  "@remoteEdit.orphan.show": {
+    "sourceHash": "21f1ff1"
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {Smazat} other {Přesunout do koše}}",
+  "@remoteEdit.orphan.trash": {
+    "sourceHash": "362a813"
+  },
+  "remoteEdit.notOpened.tooLarge": "Soubor {fileName} má {size} a Cmdr otevírá soubory ze serverů jen do velikosti {limit}. Zkopírujte ho do počítače a pracujte s ním tam.",
+  "@remoteEdit.notOpened.tooLarge": {
+    "sourceHash": "0a3d68d"
+  },
+  "remoteEdit.notOpened.noLocalRoom": "{platform, select, macos {Na tomto Macu není dost místa na otevření souboru {fileName}. Uvolněte místo a zkuste to znovu.} windows {Na tomto počítači není dost místa na otevření souboru {fileName}. Uvolněte místo a zkuste to znovu.} other {Na tomto počítači není dost místa na otevření souboru {fileName}. Uvolněte místo a zkuste to znovu.}}",
+  "@remoteEdit.notOpened.noLocalRoom": {
+    "sourceHash": "b99d8ff"
+  },
+  "remoteEdit.notOpened.gone": "Soubor {fileName} už na serveru není.",
+  "@remoteEdit.notOpened.gone": {
+    "sourceHash": "0869bd6"
+  },
+  "remoteEdit.notOpened.notAFile": "Položka {fileName} není soubor, který by jiné aplikace mohly otevřít.",
+  "@remoteEdit.notOpened.notAFile": {
+    "sourceHash": "2b94600"
+  },
+  "remoteEdit.notOpened.noPermission": "Server vám nedovolí číst soubor {fileName}.",
+  "@remoteEdit.notOpened.noPermission": {
+    "sourceHash": "7a692d8"
+  },
+  "remoteEdit.notOpened.serverAway": "Soubor {fileName} se neotevřel, protože jeho server je teď pro Cmdr nedostupný. Zkuste to znovu, až bude zase dostupný.",
+  "@remoteEdit.notOpened.serverAway": {
+    "sourceHash": "47b4b3d"
+  },
+  "remoteEdit.notOpened.unreadable": "Cmdru se nepodařilo načíst soubor {fileName} ze serveru. Zkuste to za chvíli znovu.",
+  "@remoteEdit.notOpened.unreadable": {
+    "sourceHash": "45c3da1"
+  },
+  "remoteEdit.notOpened.runsWhenOpened": "Soubor {fileName} je program nebo skript, takže ho Cmdr nespouští spolu s jinými soubory. Pokud ho chcete spustit, otevřete ho samostatně.",
+  "@remoteEdit.notOpened.runsWhenOpened": {
+    "sourceHash": "5a87387"
+  },
+  "remoteEdit.notify.manualTitle": "Soubor {fileName} čeká, až ho nahrajete",
+  "@remoteEdit.notify.manualTitle": {
+    "sourceHash": "f3ab9db"
+  },
+  "remoteEdit.notify.manualBody": "Ukládáte rychleji, než se to stíhá nahrávat, takže Cmdr přestal změny odesílat automaticky.",
+  "@remoteEdit.notify.manualBody": {
+    "sourceHash": "dd102ae"
+  },
+  "remoteEdit.notify.emptiedTitle": "Soubor {fileName} je teď prázdný",
+  "@remoteEdit.notify.emptiedTitle": {
+    "sourceHash": "a0ea311"
+  },
+  "remoteEdit.notify.emptiedBody": "Po posledním uložení v něm nic nezůstalo, takže ho Cmdr nenahrál. Pokud to tak má být, nahrajte ho v Cmdru.",
+  "@remoteEdit.notify.emptiedBody": {
+    "sourceHash": "5a34f3f"
+  },
+  "remoteEdit.notify.conflictBody": "Vaše úpravy jsou v bezpečí a nic nebylo přepsáno. V Cmdru vyberte, co dál.",
+  "@remoteEdit.notify.conflictBody": {
+    "sourceHash": "88e77fb"
+  },
+  "remoteEdit.notify.refusedTitle": "Soubor {fileName} potřebuje vaši pozornost",
+  "@remoteEdit.notify.refusedTitle": {
+    "sourceHash": "5e68bcd"
+  },
+  "remoteEdit.announce.problem": "{fileName}: {state}",
+  "@remoteEdit.announce.problem": {
+    "sourceHash": "bc2b525",
+    "sameAsSourceJustification": "Only placeholders and a colon; Czech punctuates it the same way."
+  },
+  "remoteEdit.zip.state.downloading": "Načítání souboru…",
+  "@remoteEdit.zip.state.downloading": {
+    "sourceHash": "6988c7f"
+  },
+  "remoteEdit.zip.state.downloadingAmount": "Načítání: {doneText} z {totalText}",
+  "@remoteEdit.zip.state.downloadingAmount": {
+    "sourceHash": "41374dc"
+  },
+  "remoteEdit.zip.state.settling": "Uloženo, za chvíli se zapíše do zipu",
+  "@remoteEdit.zip.state.settling": {
+    "sourceHash": "dd73b98"
+  },
+  "remoteEdit.zip.state.uploading": "Aktualizace zipu…",
+  "@remoteEdit.zip.state.uploading": {
+    "sourceHash": "04a2b9e"
+  },
+  "remoteEdit.zip.state.uploadingAmount": "Aktualizace zipu: {doneText} z {totalText}",
+  "@remoteEdit.zip.state.uploadingAmount": {
+    "sourceHash": "dc4f156"
+  },
+  "remoteEdit.zip.state.saved": "V zipu od {time}",
+  "@remoteEdit.zip.state.saved": {
+    "sourceHash": "458be1e"
+  },
+  "remoteEdit.zip.state.unsentManual": "{count, plural, one {{countText} uložená verze zatím není v zipu} few {{countText} uložené verze zatím nejsou v zipu} many {{countText} uložené verze zatím není v zipu} other {{countText} uložených verzí zatím není v zipu}}",
+  "@remoteEdit.zip.state.unsentManual": {
+    "sourceHash": "6c35f35"
+  },
+  "remoteEdit.zip.state.unsentLastRun": "Zatím není v zipu, ponecháno z minula",
+  "@remoteEdit.zip.state.unsentLastRun": {
+    "sourceHash": "925d567"
+  },
+  "remoteEdit.zip.state.unsentForLater": "Zatím není v zipu, ponecháno na později",
+  "@remoteEdit.zip.state.unsentForLater": {
+    "sourceHash": "e4d0729"
+  },
+  "remoteEdit.zip.state.unsentEmptied": "Soubor se uložil prázdný, takže ho Cmdr neuložil do zipu. Pokud to tak má být, aktualizujte zip.",
+  "@remoteEdit.zip.state.unsentEmptied": {
+    "sourceHash": "1772df7"
+  },
+  "remoteEdit.zip.state.waiting": "Čeká se, až bude mít Cmdr zase přístup k zipu „{server}“.",
+  "@remoteEdit.zip.state.waiting": {
+    "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.conflict": "Změněno v zipu. Nic nebylo přepsáno.",
+  "@remoteEdit.zip.state.conflict": {
+    "sourceHash": "45b56de"
+  },
+  "remoteEdit.zip.state.conflictPutBack": "Změněno v zipu, takže se původní verze nevrátila.",
+  "@remoteEdit.zip.state.conflictPutBack": {
+    "sourceHash": "9e65ed0"
+  },
+  "remoteEdit.zip.refused.noPermission": "Ve složce, kde je tento zip, nemůžete nic měnit.",
+  "@remoteEdit.zip.refused.noPermission": {
+    "sourceHash": "ea6e14d"
+  },
+  "remoteEdit.zip.refused.noRoom": "Na aktualizaci zipu není dost místa.",
+  "@remoteEdit.zip.refused.noRoom": {
+    "sourceHash": "08d84cb"
+  },
+  "remoteEdit.zip.refused.gone": "Tento soubor už v zipu není.",
+  "@remoteEdit.zip.refused.gone": {
+    "sourceHash": "f1203aa"
+  },
+  "remoteEdit.zip.refused.accessWouldChange": "Uložením sem by se změnilo, kdo může zip otevřít.",
+  "@remoteEdit.zip.refused.accessWouldChange": {
+    "sourceHash": "1c47612"
+  },
+  "remoteEdit.zip.refused.zipGone": "Zip není tam, kde byl. Vraťte ho tam a zkuste to znovu.",
+  "@remoteEdit.zip.refused.zipGone": {
+    "sourceHash": "3445e4f"
+  },
+  "remoteEdit.zip.refused.zipCantChange": "Cmdr nedokáže uložit tuto verzi do zipu, aniž by v něm něco poškodil.",
+  "@remoteEdit.zip.refused.zipCantChange": {
+    "sourceHash": "b1cfdf2"
+  },
+  "remoteEdit.zip.refused.other": "Zip vaši uloženou verzi nepřijal.",
+  "@remoteEdit.zip.refused.other": {
+    "sourceHash": "f205899"
+  },
+  "remoteEdit.zip.refused.noLocalRoom": "{platform, select, macos {Na tomto Macu není dost místa na přípravu zipu.} windows {Na tomto počítači není dost místa na přípravu zipu.} other {Na tomto počítači není dost místa na přípravu zipu.}}",
+  "@remoteEdit.zip.refused.noLocalRoom": {
+    "sourceHash": "00ab275"
+  },
+  "remoteEdit.zip.row.autoUpload": "Aktualizovat zip při každém uložení",
+  "@remoteEdit.zip.row.autoUpload": {
+    "sourceHash": "73fe234"
+  },
+  "remoteEdit.zip.row.ownerChanged": "Vaším uložením se změnil vlastník nebo skupina zipu.",
+  "@remoteEdit.zip.row.ownerChanged": {
+    "sourceHash": "f32269b"
+  },
+  "remoteEdit.zip.row.attributesUnsure": "Zkontrolujte, kdo může zip otevřít a jaké má značky. Vaším uložením se to mohlo změnit.",
+  "@remoteEdit.zip.row.attributesUnsure": {
+    "sourceHash": "7429f6c"
+  },
+  "remoteEdit.zip.row.downloadAria": "Načítání souboru {fileName}",
+  "@remoteEdit.zip.row.downloadAria": {
+    "sourceHash": "a475d05"
+  },
+  "remoteEdit.zip.row.uploadAria": "Ukládání souboru {fileName} do zipu",
+  "@remoteEdit.zip.row.uploadAria": {
+    "sourceHash": "bc7790b"
+  },
+  "remoteEdit.zip.action.uploadNow": "Aktualizovat zip hned",
+  "@remoteEdit.zip.action.uploadNow": {
+    "sourceHash": "85bc65e"
+  },
+  "remoteEdit.zip.conflict.title": "Soubor {fileName} se v zipu změnil",
+  "@remoteEdit.zip.conflict.title": {
+    "sourceHash": "b4a504e"
+  },
+  "remoteEdit.zip.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Teď v zipu: {size}, změněno {date}} other {Teď v zipu: {size}}}} other {Teď v zipu: změněno {date}}}",
+  "@remoteEdit.zip.conflict.serverFacts": {
+    "sourceHash": "d91c89e"
+  },
+  "remoteEdit.zip.conflict.saveCopyDetail": "Obě verze zůstanou v zipu vedle sebe. Dál budete upravovat kopii.",
+  "@remoteEdit.zip.conflict.saveCopyDetail": {
+    "sourceHash": "d4a50b6"
+  },
+  "remoteEdit.zip.conflict.replace": "Nahradit verzi v zipu",
+  "@remoteEdit.zip.conflict.replace": {
+    "sourceHash": "87a65b6"
+  },
+  "remoteEdit.zip.conflict.useServers": "Použít verzi ze zipu",
+  "@remoteEdit.zip.conflict.useServers": {
+    "sourceHash": "fd95040"
+  },
+  "remoteEdit.zip.conflict.dropPutBackDetail": "Zip si ponechá svou verzi a vaše kopie zůstane tak, jak jste ji nechali.",
+  "@remoteEdit.zip.conflict.dropPutBackDetail": {
+    "sourceHash": "ba753a8"
+  },
+  "remoteEdit.zip.stop.title": "Uložit nejdřív změny souboru {fileName} do zipu?",
+  "@remoteEdit.zip.stop.title": {
+    "sourceHash": "7abd018"
+  },
+  "remoteEdit.zip.stop.body": "Vaše poslední uložená verze zatím v zipu není.",
+  "@remoteEdit.zip.stop.body": {
+    "sourceHash": "6e64dd1"
+  },
+  "remoteEdit.zip.stop.bodyWaiting": "Zip je teď pro Cmdr nedostupný. Když zvolíte „Aktualizovat zip a ukončit úpravy“, vaše změny se do něj uloží, jakmile bude zip zase dostupný, a pak se úpravy ukončí.",
+  "@remoteEdit.zip.stop.bodyWaiting": {
+    "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyRefused": "Zip vaši poslední uloženou verzi nepřijal. Než se úpravy ukončí, Cmdr to může zkusit ještě jednou.",
+  "@remoteEdit.zip.stop.bodyRefused": {
+    "sourceHash": "74e980c"
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {Soubor se změnil i v zipu, takže tam vaše úpravy zatím nejsou. Nejdřív vyberte, co s nimi, nebo je přesuňte do koše.} other {Soubor se změnil i v zipu, takže tam vaše úpravy zatím nejsou. Nejdřív vyberte, co s nimi, nebo je přesuňte do koše.}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "sourceHash": "c1cf03a"
+  },
+  "remoteEdit.zip.stop.upload": "Aktualizovat zip a ukončit úpravy",
+  "@remoteEdit.zip.stop.upload": {
+    "sourceHash": "9ea646d"
+  },
+  "remoteEdit.zip.putBack.body": "Do zipu se vrátí verze z doby před vašimi úpravami. Nahradí všechno, co jste od té doby uložili.",
+  "@remoteEdit.zip.putBack.body": {
+    "sourceHash": "a58a501"
+  },
+  "remoteEdit.zip.putBack.bodyChanged": "Soubor se v zipu od vašeho posledního uložení změnil. Vrácením původní verze se nahradí i tato změna.",
+  "@remoteEdit.zip.putBack.bodyChanged": {
+    "sourceHash": "fd60247"
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {Změny, které zatím nejsou v zipu, se přesunou do koše.} other {Změny, které zatím nejsou v zipu, se přesunou do koše.}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "sourceHash": "fda3d57"
+  },
+  "remoteEdit.zip.putBack.unsentKept": "Změny, které zatím nejsou v zipu, zůstanou ve vaší kopii.",
+  "@remoteEdit.zip.putBack.unsentKept": {
+    "sourceHash": "98ca44b"
+  },
+  "remoteEdit.zip.toast.started": "{hasServer, select, yes {Upravujete soubor {fileName} ze zipu „{server}“. Každá uložená verze se uloží zpět do zipu.} other {Upravujete soubor {fileName}. Každá uložená verze se uloží zpět do zipu.}}",
+  "@remoteEdit.zip.toast.started": {
+    "sourceHash": "913592f"
+  },
+  "remoteEdit.zip.toast.startedManual": "{hasServer, select, yes {Upravujete soubor {fileName} ze zipu „{server}“. Uložené změny počkají, dokud neaktualizujete zip.} other {Upravujete soubor {fileName}. Uložené změny počkají, dokud neaktualizujete zip.}}",
+  "@remoteEdit.zip.toast.startedManual": {
+    "sourceHash": "f7d8f65"
+  },
+  "remoteEdit.zip.toast.firstSave": "{hasServer, select, yes {Soubor {fileName} se ukládá zpět do zipu „{server}“.} other {Soubor {fileName} se ukládá zpět do zipu.}}",
+  "@remoteEdit.zip.toast.firstSave": {
+    "sourceHash": "693f5d2"
+  },
+  "remoteEdit.zip.toast.firstSaveManual": "{hasServer, select, yes {Uložená verze souboru {fileName} zatím není v zipu „{server}“. Až budete chtít, aktualizujte zip.} other {Uložená verze souboru {fileName} zatím není v zipu. Až budete chtít, aktualizujte ho.}}",
+  "@remoteEdit.zip.toast.firstSaveManual": {
+    "sourceHash": "baaf405"
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {Úpravy souboru {fileName} jste ukončili. Úpravy, které nejsou v zipu, jsou v koši.} other {Úpravy souboru {fileName} jste ukončili. Úpravy, které nejsou v zipu, jsou v koši.}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "sourceHash": "19176c0"
+  },
+  "remoteEdit.zip.toast.copySaved": "Vaše úpravy jsou uložené jako {copyName}. V souboru {fileName} zůstala verze ze zipu.",
+  "@remoteEdit.zip.toast.copySaved": {
+    "sourceHash": "bcd2088"
+  },
+  "remoteEdit.zip.toast.newFileSaved": "Vaše úpravy jsou zase v zipu jako {copyName}.",
+  "@remoteEdit.zip.toast.newFileSaved": {
+    "sourceHash": "436f9bb"
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {Teď máte verzi souboru {fileName} ze zipu. Vaše úpravy jsou v koši.} other {Teď máte verzi souboru {fileName} ze zipu. Vaše úpravy jsou v koši.}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "sourceHash": "a8d5b4f"
+  },
+  "remoteEdit.zip.toast.putBackDone": "Původní verze souboru {fileName} je zpátky v zipu.",
+  "@remoteEdit.zip.toast.putBackDone": {
+    "sourceHash": "565d5e9"
+  },
+  "remoteEdit.zip.notOpened.tooLarge": "Soubor {fileName} má {size} a Cmdr otevírá soubory ze zipů jen do velikosti {limit}. Zkopírujte ho do počítače a pracujte s ním tam.",
+  "@remoteEdit.zip.notOpened.tooLarge": {
+    "sourceHash": "f3241c5"
+  },
+  "remoteEdit.zip.notOpened.gone": "Soubor {fileName} už v zipu není.",
+  "@remoteEdit.zip.notOpened.gone": {
+    "sourceHash": "bf17d9e"
+  },
+  "remoteEdit.zip.notOpened.noPermission": "Nemáte oprávnění číst soubor {fileName}.",
+  "@remoteEdit.zip.notOpened.noPermission": {
+    "sourceHash": "6f0935f"
+  },
+  "remoteEdit.zip.notOpened.passwordProtected": "{hasViewKey, select, yes {Soubor {fileName} má heslo a do takového souboru Cmdr zatím neumí změny uložit zpět. Zobrazíte ho klávesou {viewKey}.} other {Soubor {fileName} má heslo a do takového souboru Cmdr zatím neumí změny uložit zpět. Zobrazte ho místo toho příkazem „Zobrazit“.}}",
+  "@remoteEdit.zip.notOpened.passwordProtected": {
+    "sourceHash": "761483d"
+  },
+  "remoteEdit.zip.notOpened.serverAway": "Soubor {fileName} se neotevřel, protože jeho zip je teď pro Cmdr nedostupný. Zkuste to znovu, až bude zase dostupný.",
+  "@remoteEdit.zip.notOpened.serverAway": {
+    "sourceHash": "d4c4590"
+  },
+  "remoteEdit.zip.notOpened.unreadable": "Cmdru se nepodařilo načíst soubor {fileName} ze zipu. Zkuste to za chvíli znovu.",
+  "@remoteEdit.zip.notOpened.unreadable": {
+    "sourceHash": "d70500f"
+  },
+  "remoteEdit.zip.notify.manualTitle": "Soubor {fileName} čeká, až aktualizujete zip",
+  "@remoteEdit.zip.notify.manualTitle": {
+    "sourceHash": "df21f2e"
+  },
+  "remoteEdit.zip.notify.manualBody": "Ukládáte rychleji, než Cmdr stíhá zip aktualizovat, takže to přestal dělat automaticky.",
+  "@remoteEdit.zip.notify.manualBody": {
+    "sourceHash": "8636c1c"
+  },
+  "remoteEdit.device.state.downloading": "Kopírování ze zařízení…",
+  "@remoteEdit.device.state.downloading": {
+    "sourceHash": "e6e1b33"
+  },
+  "remoteEdit.device.state.downloadingAmount": "Kopírování ze zařízení: {doneText} z {totalText}",
+  "@remoteEdit.device.state.downloadingAmount": {
+    "sourceHash": "622df0c"
+  },
+  "remoteEdit.device.state.settling": "Uloženo, za chvíli se zkopíruje do zařízení",
+  "@remoteEdit.device.state.settling": {
+    "sourceHash": "51f60be"
+  },
+  "remoteEdit.device.state.uploading": "Kopírování do zařízení…",
+  "@remoteEdit.device.state.uploading": {
+    "sourceHash": "d86ef6c"
+  },
+  "remoteEdit.device.state.uploadingAmount": "Kopírování do zařízení: {doneText} z {totalText}",
+  "@remoteEdit.device.state.uploadingAmount": {
+    "sourceHash": "9976510"
+  },
+  "remoteEdit.device.state.saved": "Na zařízení od {time}",
+  "@remoteEdit.device.state.saved": {
+    "sourceHash": "68b8be2"
+  },
+  "remoteEdit.device.state.unsentManual": "{count, plural, one {{countText} uložená verze zatím není na zařízení} few {{countText} uložené verze zatím nejsou na zařízení} many {{countText} uložené verze zatím není na zařízení} other {{countText} uložených verzí zatím není na zařízení}}",
+  "@remoteEdit.device.state.unsentManual": {
+    "sourceHash": "7d3ebc6"
+  },
+  "remoteEdit.device.state.unsentLastRun": "Zatím není na zařízení, ponecháno z minula",
+  "@remoteEdit.device.state.unsentLastRun": {
+    "sourceHash": "f418d1d"
+  },
+  "remoteEdit.device.state.unsentForLater": "Zatím není na zařízení, ponecháno na později",
+  "@remoteEdit.device.state.unsentForLater": {
+    "sourceHash": "0f1c875"
+  },
+  "remoteEdit.device.state.unsentEmptied": "Soubor se uložil prázdný, takže ho Cmdr nezkopíroval do zařízení. Pokud to tak má být, zkopírujte ho.",
+  "@remoteEdit.device.state.unsentEmptied": {
+    "sourceHash": "c3fd358"
+  },
+  "remoteEdit.device.state.waiting": "{hasServer, select, yes {Čeká se na zařízení „{server}“.} other {Čeká se na zařízení.}}",
+  "@remoteEdit.device.state.waiting": {
+    "sourceHash": "b8f36bc"
+  },
+  "remoteEdit.device.state.conflict": "Změněno na zařízení. Nic nebylo přepsáno.",
+  "@remoteEdit.device.state.conflict": {
+    "sourceHash": "a149bf5"
+  },
+  "remoteEdit.device.state.conflictPutBack": "Změněno na zařízení, takže se původní verze nevrátila.",
+  "@remoteEdit.device.state.conflictPutBack": {
+    "sourceHash": "1fc7502"
+  },
+  "remoteEdit.device.refused.noPermission": "Zařízení vám nedovolí tento soubor změnit.",
+  "@remoteEdit.device.refused.noPermission": {
+    "sourceHash": "794e180"
+  },
+  "remoteEdit.device.refused.noRoom": "Na zařízení došlo místo.",
+  "@remoteEdit.device.refused.noRoom": {
+    "sourceHash": "fe3e18a"
+  },
+  "remoteEdit.device.refused.gone": "Tento soubor už na zařízení není.",
+  "@remoteEdit.device.refused.gone": {
+    "sourceHash": "3ee12a6"
+  },
+  "remoteEdit.device.refused.other": "Zařízení vaši uloženou verzi nepřijalo.",
+  "@remoteEdit.device.refused.other": {
+    "sourceHash": "7b50e13"
+  },
+  "remoteEdit.device.row.autoUpload": "Kopírovat do zařízení při každém uložení",
+  "@remoteEdit.device.row.autoUpload": {
+    "sourceHash": "ac24333"
+  },
+  "remoteEdit.device.row.ownerChanged": "Vaším uložením se na zařízení změnil vlastník nebo skupina souboru.",
+  "@remoteEdit.device.row.ownerChanged": {
+    "sourceHash": "8c0ad7e"
+  },
+  "remoteEdit.device.row.downloadAria": "Kopírování souboru {fileName} ze zařízení",
+  "@remoteEdit.device.row.downloadAria": {
+    "sourceHash": "2b346c8"
+  },
+  "remoteEdit.device.row.uploadAria": "Kopírování souboru {fileName} do zařízení",
+  "@remoteEdit.device.row.uploadAria": {
+    "sourceHash": "d592f08"
+  },
+  "remoteEdit.device.action.uploadNow": "Zkopírovat do zařízení hned",
+  "@remoteEdit.device.action.uploadNow": {
+    "sourceHash": "eaa9a8a"
+  },
+  "remoteEdit.device.conflict.title": "Soubor {fileName} se na zařízení změnil",
+  "@remoteEdit.device.conflict.title": {
+    "sourceHash": "ea2a021"
+  },
+  "remoteEdit.device.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Teď na zařízení: {size}, změněno {date}} other {Teď na zařízení: {size}}}} other {Teď na zařízení: změněno {date}}}",
+  "@remoteEdit.device.conflict.serverFacts": {
+    "sourceHash": "1179f1d"
+  },
+  "remoteEdit.device.conflict.saveCopyDetail": "Obě verze zůstanou na zařízení vedle sebe. Dál budete upravovat kopii.",
+  "@remoteEdit.device.conflict.saveCopyDetail": {
+    "sourceHash": "a6fada1"
+  },
+  "remoteEdit.device.conflict.replace": "Nahradit verzi na zařízení",
+  "@remoteEdit.device.conflict.replace": {
+    "sourceHash": "8afafb4"
+  },
+  "remoteEdit.device.conflict.useServers": "Použít verzi ze zařízení",
+  "@remoteEdit.device.conflict.useServers": {
+    "sourceHash": "e408379"
+  },
+  "remoteEdit.device.conflict.dropPutBackDetail": "Zařízení si ponechá svou verzi a vaše kopie zůstane tak, jak jste ji nechali.",
+  "@remoteEdit.device.conflict.dropPutBackDetail": {
+    "sourceHash": "e48a73f"
+  },
+  "remoteEdit.device.stop.title": "Zkopírovat nejdřív změny souboru {fileName} do zařízení?",
+  "@remoteEdit.device.stop.title": {
+    "sourceHash": "3ed4ade"
+  },
+  "remoteEdit.device.stop.body": "Vaše poslední uložená verze zatím na zařízení není.",
+  "@remoteEdit.device.stop.body": {
+    "sourceHash": "289e17a"
+  },
+  "remoteEdit.device.stop.bodyWaiting": "Zařízení je teď pro Cmdr nedostupné. Když zvolíte „Zkopírovat a ukončit úpravy“, vaše změny se zkopírují, jakmile bude zařízení zase dostupné, a pak se úpravy ukončí.",
+  "@remoteEdit.device.stop.bodyWaiting": {
+    "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyRefused": "Zařízení vaši poslední uloženou verzi nepřijalo. Než se úpravy ukončí, Cmdr to může zkusit ještě jednou.",
+  "@remoteEdit.device.stop.bodyRefused": {
+    "sourceHash": "f29bb36"
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {Soubor se změnil i na zařízení, takže tam vaše úpravy zatím nejsou. Nejdřív vyberte, co s nimi, nebo je přesuňte do koše.} other {Soubor se změnil i na zařízení, takže tam vaše úpravy zatím nejsou. Nejdřív vyberte, co s nimi, nebo je přesuňte do koše.}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "sourceHash": "d32417e"
+  },
+  "remoteEdit.device.stop.upload": "Zkopírovat a ukončit úpravy",
+  "@remoteEdit.device.stop.upload": {
+    "sourceHash": "8f757cb"
+  },
+  "remoteEdit.device.putBack.body": "Do zařízení se vrátí verze z doby před vašimi úpravami. Nahradí všechno, co jste od té doby uložili.",
+  "@remoteEdit.device.putBack.body": {
+    "sourceHash": "5757884"
+  },
+  "remoteEdit.device.putBack.bodyChanged": "Soubor se na zařízení od vašeho posledního uložení změnil. Vrácením původní verze se nahradí i tato změna.",
+  "@remoteEdit.device.putBack.bodyChanged": {
+    "sourceHash": "9564646"
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {Změny, které zatím nejsou na zařízení, se přesunou do koše.} other {Změny, které zatím nejsou na zařízení, se přesunou do koše.}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "sourceHash": "93a832a"
+  },
+  "remoteEdit.device.putBack.unsentKept": "Změny, které zatím nejsou na zařízení, zůstanou ve vaší kopii.",
+  "@remoteEdit.device.putBack.unsentKept": {
+    "sourceHash": "89cbc85"
+  },
+  "remoteEdit.device.toast.started": "{hasServer, select, yes {Upravujete soubor {fileName} ze zařízení „{server}“. Každá uložená verze se zkopíruje zpět do zařízení.} other {Upravujete soubor {fileName}. Každá uložená verze se zkopíruje zpět do zařízení.}}",
+  "@remoteEdit.device.toast.started": {
+    "sourceHash": "ae4d31b"
+  },
+  "remoteEdit.device.toast.startedManual": "{hasServer, select, yes {Upravujete soubor {fileName} ze zařízení „{server}“. Uložené změny počkají, dokud je nezkopírujete zpět.} other {Upravujete soubor {fileName}. Uložené změny počkají, dokud je nezkopírujete zpět.}}",
+  "@remoteEdit.device.toast.startedManual": {
+    "sourceHash": "07804f4"
+  },
+  "remoteEdit.device.toast.firstSave": "{hasServer, select, yes {Soubor {fileName} se ukládá zpět do zařízení „{server}“.} other {Soubor {fileName} se ukládá zpět do zařízení.}}",
+  "@remoteEdit.device.toast.firstSave": {
+    "sourceHash": "90ec863"
+  },
+  "remoteEdit.device.toast.firstSaveManual": "{hasServer, select, yes {Uložená verze souboru {fileName} zatím není na zařízení „{server}“. Až budete chtít, zkopírujte ji zpět.} other {Uložená verze souboru {fileName} zatím není na zařízení. Až budete chtít, zkopírujte ji zpět.}}",
+  "@remoteEdit.device.toast.firstSaveManual": {
+    "sourceHash": "7d6fe8c"
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {Úpravy souboru {fileName} jste ukončili. Úpravy, které nejsou na zařízení, jsou v koši.} other {Úpravy souboru {fileName} jste ukončili. Úpravy, které nejsou na zařízení, jsou v koši.}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "sourceHash": "326cb3b"
+  },
+  "remoteEdit.device.toast.copySaved": "Vaše úpravy jsou uložené jako {copyName}. V souboru {fileName} zůstala verze ze zařízení.",
+  "@remoteEdit.device.toast.copySaved": {
+    "sourceHash": "5233ec5"
+  },
+  "remoteEdit.device.toast.newFileSaved": "Vaše úpravy jsou zase na zařízení jako {copyName}.",
+  "@remoteEdit.device.toast.newFileSaved": {
+    "sourceHash": "e9233b5"
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {Teď máte verzi souboru {fileName} ze zařízení. Vaše úpravy jsou v koši.} other {Teď máte verzi souboru {fileName} ze zařízení. Vaše úpravy jsou v koši.}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "sourceHash": "12cafda"
+  },
+  "remoteEdit.device.toast.putBackDone": "Původní verze souboru {fileName} je zpátky na zařízení.",
+  "@remoteEdit.device.toast.putBackDone": {
+    "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.notOpened.tooLarge": "Soubor {fileName} má {size} a Cmdr otevírá soubory z telefonů a fotoaparátů jen do velikosti {limit}. Zkopírujte ho do počítače a pracujte s ním tam.",
+  "@remoteEdit.device.notOpened.tooLarge": {
+    "sourceHash": "98141b8"
+  },
+  "remoteEdit.device.notOpened.gone": "Soubor {fileName} už na zařízení není.",
+  "@remoteEdit.device.notOpened.gone": {
+    "sourceHash": "b76fb16"
+  },
+  "remoteEdit.device.notOpened.noPermission": "Zařízení vám nedovolí číst soubor {fileName}.",
+  "@remoteEdit.device.notOpened.noPermission": {
+    "sourceHash": "b3fb7d3"
+  },
+  "remoteEdit.device.notOpened.serverAway": "Soubor {fileName} se neotevřel, protože jeho zařízení je teď pro Cmdr nedostupné. Zkuste to znovu, až bude zase dostupné.",
+  "@remoteEdit.device.notOpened.serverAway": {
+    "sourceHash": "99e026b"
+  },
+  "remoteEdit.device.notOpened.unreadable": "Cmdru se nepodařilo načíst soubor {fileName} ze zařízení. Zkuste to za chvíli znovu.",
+  "@remoteEdit.device.notOpened.unreadable": {
+    "sourceHash": "def7bcc"
+  },
+  "remoteEdit.device.notify.manualTitle": "Soubor {fileName} čeká, až ho zkopírujete zpět",
+  "@remoteEdit.device.notify.manualTitle": {
+    "sourceHash": "517854b"
+  },
+  "remoteEdit.device.notify.manualBody": "Ukládáte rychleji, než zařízení stíhá změny přijímat, takže je Cmdr přestal odesílat automaticky.",
+  "@remoteEdit.device.notify.manualBody": {
+    "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.emptiedBody": "Po posledním uložení v něm nic nezůstalo, takže ho Cmdr nezkopíroval do zařízení. Pokud to tak má být, zkopírujte ho v Cmdru.",
+  "@remoteEdit.device.notify.emptiedBody": {
+    "sourceHash": "36ea673"
+  },
+  "remoteEdit.zip.notify.emptiedBody": "Po posledním uložení v něm nic nezůstalo, takže ho Cmdr neuložil do zipu. Pokud to tak má být, aktualizujte zip v Cmdru.",
+  "@remoteEdit.zip.notify.emptiedBody": {
+    "sourceHash": "82d7e3d"
+  }
+}

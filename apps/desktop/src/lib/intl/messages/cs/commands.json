@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Zobrazit upravované soubory",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Zobrazí seznam souborů ze serverů, telefonů a zipů, které upravujete v jiných aplikacích, a ukáže, co už je uložené zpět a co ne",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Zobrazit ladicí protokol",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

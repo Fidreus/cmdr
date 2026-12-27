@@ -1054,10 +1054,10 @@
     "sources": "macOS Finder N154 (Tệp > Nhân bản)"
   },
   "edit": {
-    "accept": ["sửa", "chỉnh"],
+    "accept": ["sửa", "chỉnh", "thay đổi"],
     "chosen": "chỉnh sửa",
     "confidence": "high",
-    "forms": "editing a file or a zip's contents → chỉnh sửa; a form or command label → Sửa (Sửa máy chủ…, the Edit menu Sửa); modified-date sense → sửa đổi",
+    "forms": "editing a file or a zip's contents → chỉnh sửa; a form or command label → Sửa (Sửa máy chủ…, the Edit menu Sửa); modified-date sense → sửa đổi; the noun for changed content (your edit is safe) → thay đổi; the version from before your edits → phiên bản trước khi bạn chỉnh sửa; stop editing → dừng chỉnh sửa",
     "sources": "macOS MainMenu (Edit → Sửa); catalog"
   },
   "eject": {
@@ -4416,5 +4416,27 @@
     "confidence": "high",
     "sources": "Microsoft terminology: configuration file → tệp cấu hình; GNOME cấu hình VPN",
     "forms": "trong cấu hình SSH của bạn; a proxy command → lệnh proxy (Microsoft keeps proxy)"
+  },
+  "save-back": {
+    "chosen": "lưu về nguồn",
+    "accept": ["về nguồn"],
+    "confidence": "tentative",
+    "sources": "coined from lưu (macOS Save) + nguồn (catalog: source); no pile string says save back",
+    "forms": "saved back → đã lưu về nguồn; isn’t saved back yet → chưa được lưu về nguồn; with the place named → lưu … về máy chủ / tệp zip / thiết bị",
+    "avoid": [
+      {
+        "form": "lưu trở lại",
+        "why": "reads as saving again, and trở lại belongs to put-back (đưa trở lại bản gốc)"
+      },
+      {
+        "form": "lưu về nơi gốc",
+        "why": "gốc is the kept original (bản gốc), so it reads as restoring it"
+      }
+    ],
+    "exceptions": {
+      "remoteEdit.toast.firstSave": "Names the place: Đang lưu {fileName} về máy chủ, so nguồn would be vaguer than the English.",
+      "remoteEdit.device.toast.firstSave": "Names the place: Đang lưu {fileName} về thiết bị, so nguồn would be vaguer than the English."
+    },
+    "decision": "Chỉnh sửa tệp từ xa"
   }
 }

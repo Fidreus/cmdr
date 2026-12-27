@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "显示正在编辑的文件",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "列出你正在用其他 App 编辑的服务器、手机和 zip 中的文件，以及哪些已经保存回去、哪些还没有",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "查看调试日志",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

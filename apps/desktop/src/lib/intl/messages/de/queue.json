@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Wird kopiert} move {Wird bewegt} delete {Wird gelöscht} trash {Wird in den Papierkorb bewegt} rename {Wird umbenannt} create_folder {Ordner wird erstellt} create_file {Datei wird erstellt} archive_edit {Archiv wird bearbeitet} compress {Wird komprimiert} sync {Wird synchronisiert} tag {Tags werden geändert} attributes {Attribute werden geändert} other {In Arbeit}}} other {{type, select, copy {Wird kopiert} move {Wird bewegt} delete {Wird gelöscht} trash {Wird in den Papierkorb bewegt} rename {Wird umbenannt} create_folder {Ordner wird erstellt} create_file {Datei wird erstellt} archive_edit {Archiv wird bearbeitet} compress {Wird komprimiert} sync {Wird synchronisiert} tag {Tags werden geändert} attributes {Attribute werden geändert} other {In Arbeit}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Wird kopiert} move {Wird bewegt} delete {Wird gelöscht} trash {Wird in den Papierkorb bewegt} rename {Wird umbenannt} create_folder {Ordner wird erstellt} create_file {Datei wird erstellt} archive_edit {Archiv wird bearbeitet} compress {Wird komprimiert} sync {Wird synchronisiert} tag {Tags werden geändert} attributes {Attribute werden geändert} edit {Bearbeitete Datei wird gesichert} other {In Arbeit}}} other {{type, select, copy {Wird kopiert} move {Wird bewegt} delete {Wird gelöscht} trash {Wird in den Papierkorb bewegt} rename {Wird umbenannt} create_folder {Ordner wird erstellt} create_file {Datei wird erstellt} archive_edit {Archiv wird bearbeitet} compress {Wird komprimiert} sync {Wird synchronisiert} tag {Tags werden geändert} attributes {Attribute werden geändert} edit {Bearbeitete Datei wird gesichert} other {In Arbeit}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "Dateien werden zurückgelegt",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "Alte Attribute werden zurückgesetzt",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "Original wird wiederhergestellt",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "Originale werden geprüft",
   "@queue.row.reversalCheckingOriginals": {

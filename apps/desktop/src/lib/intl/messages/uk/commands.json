@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Показати файли, які ви редагуєте",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Показує список файлів із серверів, телефонів і zip-архівів, які ви редагуєте в інших програмах, і те, які зміни вже передано, а які ще ні",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Переглянути журнал налагодження",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

@@ -579,6 +579,14 @@
   "@errors.write.writeError.title.compress": {
     "sourceHash": "016474b"
   },
+  "errors.write.archiveAccessWouldChange.message": "{path} se comparte con otras personas de una forma que Cmdr no puede aplicar al zip modificado en este servidor, así que dejó el zip como estaba.",
+  "@errors.write.archiveAccessWouldChange.message": {
+    "sourceHash": "7e5b6cf"
+  },
+  "errors.write.archiveAccessWouldChange.suggestion": "Copia el zip a tu computadora y modifícalo allí, o cambia en el servidor quién puede abrirlo, y luego inténtalo de nuevo.",
+  "@errors.write.archiveAccessWouldChange.suggestion": {
+    "sourceHash": "6883228"
+  },
   "errors.write.archiveEntryNotFound.title": "No se pudo encontrar el elemento en este zip",
   "@errors.write.archiveEntryNotFound.title": {
     "sourceHash": "72d2970"

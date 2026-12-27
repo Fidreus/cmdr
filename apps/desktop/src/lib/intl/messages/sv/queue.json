@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Kopierar} move {Flyttar} delete {Raderar} trash {Flyttar till Papperskorgen} rename {Byter namn} create_folder {Skapar mapp} create_file {Skapar fil} archive_edit {Redigerar arkiv} compress {Komprimerar} sync {Synkroniserar} tag {Ändrar taggar} attributes {Ändrar attribut} other {Arbetar}}} other {{type, select, copy {Kopierar} move {Flyttar} delete {Raderar} trash {Flyttar till papperskorgen} rename {Byter namn} create_folder {Skapar mapp} create_file {Skapar fil} archive_edit {Redigerar arkiv} compress {Komprimerar} sync {Synkroniserar} tag {Ändrar taggar} attributes {Ändrar attribut} other {Arbetar}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Kopierar} move {Flyttar} delete {Raderar} trash {Flyttar till Papperskorgen} rename {Byter namn} create_folder {Skapar mapp} create_file {Skapar fil} archive_edit {Redigerar arkiv} compress {Komprimerar} sync {Synkroniserar} tag {Ändrar taggar} attributes {Ändrar attribut} edit {Sparar en redigerad fil} other {Arbetar}}} other {{type, select, copy {Kopierar} move {Flyttar} delete {Raderar} trash {Flyttar till papperskorgen} rename {Byter namn} create_folder {Skapar mapp} create_file {Skapar fil} archive_edit {Redigerar arkiv} compress {Komprimerar} sync {Synkroniserar} tag {Ändrar taggar} attributes {Ändrar attribut} edit {Sparar en redigerad fil} other {Arbetar}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "Flyttar tillbaka filerna",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "Återställer de gamla attributen",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "Lägger tillbaka originalet",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "Kontrollerar originalen",
   "@queue.row.reversalCheckingOriginals": {

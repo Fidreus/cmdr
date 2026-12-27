@@ -103,6 +103,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "Đã khôi phục bản gốc",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "Đã bỏ qua",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -288,6 +292,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "Cmdr không còn giữ phiên bản trước khi bạn chỉnh sửa, nên giữ nguyên tệp này.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "{path} không còn nữa hoặc đã thay đổi kể từ khi Cmdr tạo tệp nén này. Tệp nén này có thể chứa bản sao duy nhất, nên Cmdr giữ lại nó.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -383,6 +391,10 @@
   "operationLog.summary.attributes": "{count, plural, other {Đã thay đổi thuộc tính của {countText} mục}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "Đã chỉnh sửa một tệp trong ứng dụng khác",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "Đã chỉnh sửa một tệp nén",
   "@operationLog.summary.archiveEdit": {
@@ -508,6 +520,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "Việc hoàn tác sẽ khôi phục phiên bản trước khi bạn chỉnh sửa.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "Thao tác này đang được hoàn tác rồi. Hãy theo dõi trong hàng đợi.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -563,6 +579,18 @@
   "operationLog.rollback.refusalNothingToUndo": "Thao tác này không thay đổi gì, nên không có gì để hoàn tác.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "Tệp này quá lớn để Cmdr giữ phiên bản trước khi bạn chỉnh sửa, nên không có gì để đưa trở lại.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "Tính năng giữ bản gốc đang tắt khi bạn chỉnh sửa tệp này, nên không có gì để đưa trở lại.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "Cmdr không còn giữ phiên bản trước khi bạn chỉnh sửa, nên không có gì để đưa trở lại.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Hãy kết nối ổ đĩa mà thao tác này đã dùng, rồi thử lại.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

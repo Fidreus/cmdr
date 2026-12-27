@@ -103,6 +103,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "已恢复原来的版本",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "已跳过",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -287,6 +291,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "Cmdr 已经没有你编辑之前的版本了，所以让这个文件保持原样。",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "Cmdr 打包之后，{path} 已经不在了，或者有了改动。这个压缩文件里可能有唯一的副本，所以 Cmdr 保留了它。",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -382,6 +390,10 @@
   "operationLog.summary.attributes": "{count, plural, other {已更改 {countText} 个项目的属性}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "已在其他 App 中编辑一个文件",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "已编辑压缩文件",
   "@operationLog.summary.archiveEdit": {
@@ -507,6 +519,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "回滚会恢复你编辑之前的版本。",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "这项已经在回滚了。可以在队列里查看。",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -562,6 +578,18 @@
   "operationLog.rollback.refusalNothingToUndo": "这项操作没有改动任何内容，所以没有可回滚的。",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "这个文件太大，Cmdr 没有保留你编辑之前的版本，所以没有可恢复的内容。",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "你编辑这个文件时，保留原来版本的功能是关闭的，所以没有可恢复的内容。",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "Cmdr 已经没有你编辑之前的版本了，所以没有可恢复的内容。",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "请连接这项操作用过的驱动器，然后重试。",
   "@operationLog.rollback.refusalVolumeUnavailable": {

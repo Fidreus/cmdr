@@ -223,6 +223,14 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "ef99308"
   },
+  "settings.remoteEdits.keepOriginalsUpToMb.keywords": "deshacer, respaldo, copia de seguridad, recuperar, revertir, versión anterior, límite de tamaño, previo",
+  "@settings.remoteEdits.keepOriginalsUpToMb.keywords": {
+    "sourceHash": "fdf055e"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.keywords": "deshacer, respaldo, copia de seguridad, recuperar, límite de tiempo, limpiar, vencer, caducar, temporal",
+  "@settings.remoteEdits.keepOriginalsForHours.keywords": {
+    "sourceHash": "c24ff0b"
+  },
   "settings.network.smbConcurrency.description": "Cuántas transferencias de archivos ejecuta Cmdr en paralelo en una sola conexión SMB. Los valores más altos aceleran las copias por lotes de muchos archivos (sobre todo de muchos archivos pequeños), pero usan más recursos del servidor. El valor predeterminado de 10 es seguro para la mayoría de los NAS domésticos. Los cambios se aplican en la siguiente copia por lotes.",
   "@settings.network.smbConcurrency.description": {
     "sourceHash": "048a82b"

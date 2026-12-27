@@ -454,9 +454,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "Grundlage sind die öffentlichen Listenpreise des Anbieters. Kostenlose Kontingente, Rabatte, Inklusivvolumen und Mindestgebühren können deine Rechnung niedriger oder höher ausfallen lassen.",
+  "fileOperations.s3Cost.infoText": "Grundlage sind die öffentlichen Listenpreise des Anbieters. Kostenlose Kontingente, Rabatte, Inklusivvolumen und Mindestgebühren können deine Rechnung niedriger oder höher ausfallen lassen. Auch eine Datei, die du in deiner eigenen App bearbeitest, zählt mit: Jedes Sichern ist ein Upload, und ein Bucket, der Versionen aufbewahrt, bewahrt jede einzelne auf.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "Die Quelle antwortet nicht, mehr konnten wir nicht zählen.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -741,6 +741,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Alte Attribute werden zurückgesetzt} one {Alte Attribute werden für {countText} Objekt zurückgesetzt} other {Alte Attribute werden für {countText} Objekte zurückgesetzt}} …",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Original wird wiederhergestellt …",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Alte Namen werden zurückgegeben} one {Alter Name wird zurückgegeben} other {{countText} alte Namen werden zurückgegeben}} …",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1422,6 +1426,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Das stellt die Version von vor deinen Änderungen wieder her und ersetzt damit die jetzige. Wenn sich die Datei seit deinem letzten Sichern geändert hat, lässt Cmdr sie unverändert.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "So lassen",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1625,6 +1633,10 @@
   "fileOperations.leftovers.originalKept": "Den Namen {name} auf {volumeName} hat jetzt etwas anderes, deshalb hat Cmdr das bisherige Objekt als {keptName} behalten.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Jemand anderes hat {name} auf {volumeName} gesichert, während Cmdr die Datei ersetzt hat. Deshalb hat Cmdr die andere Version als {keptName} behalten.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} ist als {nameNow} wieder da, nachdem eine mittendrin gestoppte Umbenennung das Objekt verborgen zurückgelassen hatte.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, one {{fileName} tiene cambios que aún no se han guardado en su origen} many {{countText} archivos tienen cambios que aún no se han guardado en su origen} other {{countText} archivos tienen cambios que aún no se han guardado en su origen}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr puede guardar ahora tus cambios en su origen o conservarlos en este Mac hasta que vuelvas a abrir Cmdr.} windows {Cmdr puede guardar ahora tus cambios en su origen o conservarlos en este PC hasta que vuelvas a abrir Cmdr.} other {Cmdr puede guardar ahora tus cambios en su origen o conservarlos en este ordenador hasta que vuelvas a abrir Cmdr.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Los cambios de abajo aún no se han guardado en su origen. Están a salvo en este Mac, o Cmdr puede guardarlos en su origen antes de cerrarse.} windows {Los cambios de abajo aún no se han guardado en su origen. Están a salvo en este PC, o Cmdr puede guardarlos en su origen antes de cerrarse.} other {Los cambios de abajo aún no se han guardado en su origen. Están a salvo en este ordenador, o Cmdr puede guardarlos en su origen antes de cerrarse.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Aún sin guardar en su origen",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "en “{server}”",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "en “{server}”",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Guardado en su origen",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {Cmdr se cerrará en {secondsText} segundo y conservará tus cambios para más tarde, para no hacerte esperar al reiniciar el PC o cerrar sesión.} many {Cmdr se cerrará en {secondsText} segundos y conservará tus cambios para más tarde, para no hacerte esperar al reiniciar el PC o cerrar sesión.} other {Cmdr se cerrará en {secondsText} segundos y conservará tus cambios para más tarde, para no hacerte esperar al reiniciar el PC o cerrar sesión.}}} other {{seconds, plural, one {Cmdr se cerrará en {secondsText} segundo y conservará tus cambios para más tarde, para no hacerte esperar al reiniciar o cerrar sesión.} many {Cmdr se cerrará en {secondsText} segundos y conservará tus cambios para más tarde, para no hacerte esperar al reiniciar o cerrar sesión.} other {Cmdr se cerrará en {secondsText} segundos y conservará tus cambios para más tarde, para no hacerte esperar al reiniciar o cerrar sesión.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {Guardando tus cambios en su origen. Cmdr se cerrará cuando termine, o en {secondsText} segundo, y conservará el resto para más tarde.} many {Guardando tus cambios en su origen. Cmdr se cerrará cuando termine, o en {secondsText} segundos, y conservará el resto para más tarde.} other {Guardando tus cambios en su origen. Cmdr se cerrará cuando termine, o en {secondsText} segundos, y conservará el resto para más tarde.}}} other {{seconds, plural, one {Guardando tus cambios en su origen. Cmdr se cerrará cuando termine, o en {secondsText} segundo, y conservará el resto para más tarde.} many {Guardando tus cambios en su origen. Cmdr se cerrará cuando termine, o en {secondsText} segundos, y conservará el resto para más tarde.} other {Guardando tus cambios en su origen. Cmdr se cerrará cuando termine, o en {secondsText} segundos, y conservará el resto para más tarde.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Cancelar",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Salir y conservar para más tarde} other {Salir y conservar para más tarde}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Subir y salir} other {Subir y salir}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Guardar en su origen y salir} other {Guardar en su origen y salir}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr necesita una versión más reciente de Safari} other {Cmdr necesita una versión más reciente de WebKitGTK}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

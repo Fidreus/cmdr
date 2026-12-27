@@ -1,0 +1,982 @@
+{
+  "remoteEdit.chip.editing": "{count, plural, other {正在編輯 {countText} 個檔案}}",
+  "@remoteEdit.chip.editing": {
+    "sourceHash": "fc77495"
+  },
+  "remoteEdit.chip.uploading": "正在存回⋯",
+  "@remoteEdit.chip.uploading": {
+    "sourceHash": "d58fa0d"
+  },
+  "remoteEdit.chip.unsent": "有改動尚未存回",
+  "@remoteEdit.chip.unsent": {
+    "sourceHash": "f24d133"
+  },
+  "remoteEdit.chip.waiting": "等待存回",
+  "@remoteEdit.chip.waiting": {
+    "sourceHash": "0c02caf"
+  },
+  "remoteEdit.chip.conflict": "檔案在別處有更動",
+  "@remoteEdit.chip.conflict": {
+    "sourceHash": "719c3d4"
+  },
+  "remoteEdit.chip.aria": "{label}。顯示正在編輯的檔案。",
+  "@remoteEdit.chip.aria": {
+    "sourceHash": "66f030d"
+  },
+  "remoteEdit.list.title": "正在編輯",
+  "@remoteEdit.list.title": {
+    "sourceHash": "fab4539"
+  },
+  "remoteEdit.list.aria": "正在編輯的檔案",
+  "@remoteEdit.list.aria": {
+    "sourceHash": "da28f92"
+  },
+  "remoteEdit.state.downloading": "正在下載⋯",
+  "@remoteEdit.state.downloading": {
+    "sourceHash": "a778d34"
+  },
+  "remoteEdit.state.downloadingAmount": "正在下載，{doneText}/{totalText}",
+  "@remoteEdit.state.downloadingAmount": {
+    "sourceHash": "b9e145c"
+  },
+  "remoteEdit.state.clean": "已開啟，還沒有更動",
+  "@remoteEdit.state.clean": {
+    "sourceHash": "50fadeb"
+  },
+  "remoteEdit.state.settling": "已儲存，馬上就會上傳",
+  "@remoteEdit.state.settling": {
+    "sourceHash": "3708685"
+  },
+  "remoteEdit.state.uploading": "正在上傳到伺服器⋯",
+  "@remoteEdit.state.uploading": {
+    "sourceHash": "3bca464"
+  },
+  "remoteEdit.state.uploadingAmount": "正在上傳，{doneText}/{totalText}",
+  "@remoteEdit.state.uploadingAmount": {
+    "sourceHash": "ad169ba"
+  },
+  "remoteEdit.state.saved": "自 {time} 起已在伺服器上",
+  "@remoteEdit.state.saved": {
+    "sourceHash": "36914f2"
+  },
+  "remoteEdit.state.unsentManual": "{count, plural, other {有 {countText} 次儲存尚未上傳}}",
+  "@remoteEdit.state.unsentManual": {
+    "sourceHash": "b206414"
+  },
+  "remoteEdit.state.unsentLastRun": "尚未上傳，從上次保留到現在",
+  "@remoteEdit.state.unsentLastRun": {
+    "sourceHash": "09077e5"
+  },
+  "remoteEdit.state.unsentForLater": "尚未上傳，留到之後再處理",
+  "@remoteEdit.state.unsentForLater": {
+    "sourceHash": "c3ec975"
+  },
+  "remoteEdit.state.unsentEmptied": "儲存後的檔案是空的，所以 Cmdr 沒有上傳。如果這是你要的，請上傳它。",
+  "@remoteEdit.state.unsentEmptied": {
+    "sourceHash": "b7a0adc"
+  },
+  "remoteEdit.state.waiting": "{hasServer, select, yes {正在等待「{server}」。} other {正在等待伺服器。}}",
+  "@remoteEdit.state.waiting": {
+    "sourceHash": "364225f"
+  },
+  "remoteEdit.state.conflict": "伺服器上的檔案有了更動。沒有覆寫任何內容。",
+  "@remoteEdit.state.conflict": {
+    "sourceHash": "92898d8"
+  },
+  "remoteEdit.state.conflictPutBack": "伺服器上的檔案有了更動，所以沒有換回原本的版本。",
+  "@remoteEdit.state.conflictPutBack": {
+    "sourceHash": "e2f6555"
+  },
+  "remoteEdit.refused.noPermission": "伺服器不讓你更改這個檔案。",
+  "@remoteEdit.refused.noPermission": {
+    "sourceHash": "4351aa5"
+  },
+  "remoteEdit.refused.noRoom": "伺服器的空間已經用完了。",
+  "@remoteEdit.refused.noRoom": {
+    "sourceHash": "b3646c1"
+  },
+  "remoteEdit.refused.gone": "這個檔案已經不在伺服器上了。",
+  "@remoteEdit.refused.gone": {
+    "sourceHash": "df05d11"
+  },
+  "remoteEdit.refused.accessWouldChange": "存到這裡會改變誰能開啟這個檔案。",
+  "@remoteEdit.refused.accessWouldChange": {
+    "sourceHash": "fa0bdef"
+  },
+  "remoteEdit.refused.other": "伺服器沒有接受你儲存的內容。",
+  "@remoteEdit.refused.other": {
+    "sourceHash": "f44ac7b"
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {你在編輯的副本已經不在這部 Mac 上了。} windows {你在編輯的副本已經不在這台電腦上了。} other {你在編輯的副本已經不在這台電腦上了。}}",
+  "@remoteEdit.refused.copyMissing": {
+    "sourceHash": "79c7d1f"
+  },
+  "remoteEdit.refused.copyUnreadable": "Cmdr 無法讀取你在編輯的副本。",
+  "@remoteEdit.refused.copyUnreadable": {
+    "sourceHash": "248a52f"
+  },
+  "remoteEdit.refused.noLocalRoom": "{platform, select, macos {這部 Mac 的空間不足，無法準備你儲存的內容。} windows {這台電腦的空間不足，無法準備你儲存的內容。} other {這台電腦的空間不足，無法準備你儲存的內容。}}",
+  "@remoteEdit.refused.noLocalRoom": {
+    "sourceHash": "7a18b78"
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {你的改動無法移到資源回收筒，所以還留在這裡。} other {你的改動無法移到垃圾桶，所以還留在這裡。}}",
+  "@remoteEdit.refused.trash": {
+    "sourceHash": "eb83474"
+  },
+  "remoteEdit.state.editSafe": "{platform, select, macos {你的改動安全地留在這部 Mac 上。} windows {你的改動安全地留在這台電腦上。} other {你的改動安全地留在這台電腦上。}}",
+  "@remoteEdit.state.editSafe": {
+    "sourceHash": "13aab79"
+  },
+  "remoteEdit.state.reloading": "正在更新你的副本⋯",
+  "@remoteEdit.state.reloading": {
+    "sourceHash": "8eaa8b4"
+  },
+  "remoteEdit.state.ending": "正在停止⋯",
+  "@remoteEdit.state.ending": {
+    "sourceHash": "bbe8574"
+  },
+  "remoteEdit.row.autoUpload": "儲存時自動上傳",
+  "@remoteEdit.row.autoUpload": {
+    "sourceHash": "bfe10a8"
+  },
+  "remoteEdit.row.tooBig": "這個檔案太大，Cmdr 沒有保留原本的版本，所以你無法換回。",
+  "@remoteEdit.row.tooBig": {
+    "sourceHash": "6b25274"
+  },
+  "remoteEdit.row.ownerChanged": "你上傳之後，檔案在伺服器上的擁有者或群組變了。",
+  "@remoteEdit.row.ownerChanged": {
+    "sourceHash": "fd92ad4"
+  },
+  "remoteEdit.row.attributesUnsure": "請查看誰能開啟這個檔案，以及它的標籤。你這次儲存可能更改了這些設定。",
+  "@remoteEdit.row.attributesUnsure": {
+    "sourceHash": "813ef61"
+  },
+  "remoteEdit.row.downloadAria": "正在下載「{fileName}」",
+  "@remoteEdit.row.downloadAria": {
+    "sourceHash": "0d3e540"
+  },
+  "remoteEdit.row.uploadAria": "正在上傳「{fileName}」",
+  "@remoteEdit.row.uploadAria": {
+    "sourceHash": "83f6ba7"
+  },
+  "remoteEdit.action.resolve": "選擇處理方式",
+  "@remoteEdit.action.resolve": {
+    "sourceHash": "73e856d"
+  },
+  "remoteEdit.action.uploadNow": "立即上傳",
+  "@remoteEdit.action.uploadNow": {
+    "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.tryAgain": "再試一次",
+  "@remoteEdit.action.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "remoteEdit.action.saveAsNew": "存成新檔案",
+  "@remoteEdit.action.saveAsNew": {
+    "sourceHash": "ee4a337"
+  },
+  "remoteEdit.action.putBack": "換回原本的版本",
+  "@remoteEdit.action.putBack": {
+    "sourceHash": "62b16d5"
+  },
+  "remoteEdit.action.show": "在窗格中顯示",
+  "@remoteEdit.action.show": {
+    "sourceHash": "6a4fb68"
+  },
+  "remoteEdit.action.stop": "停止編輯",
+  "@remoteEdit.action.stop": {
+    "sourceHash": "ec84040"
+  },
+  "remoteEdit.action.cancelOpening": "取消",
+  "@remoteEdit.action.cancelOpening": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.action.cancelOpenings": "全部取消",
+  "@remoteEdit.action.cancelOpenings": {
+    "sourceHash": "b3fe805"
+  },
+  "remoteEdit.conflict.title": "「{fileName}」在伺服器上有了更動",
+  "@remoteEdit.conflict.title": {
+    "sourceHash": "762027f"
+  },
+  "remoteEdit.conflict.body": "你編輯時，那裡的檔案有了更動。兩個版本都很安全。",
+  "@remoteEdit.conflict.body": {
+    "sourceHash": "683d135"
+  },
+  "remoteEdit.conflict.bodyPutBack": "還沒換回原本的版本，那裡的檔案就有了更動，所以 Cmdr 沒有動它。",
+  "@remoteEdit.conflict.bodyPutBack": {
+    "sourceHash": "900db54"
+  },
+  "remoteEdit.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {目前在伺服器上：{size}，更改於 {date}} other {目前在伺服器上：{size}}}} other {目前在伺服器上：更改於 {date}}}",
+  "@remoteEdit.conflict.serverFacts": {
+    "sourceHash": "7208d57"
+  },
+  "remoteEdit.conflict.saveCopy": "把我的版本存成副本",
+  "@remoteEdit.conflict.saveCopy": {
+    "sourceHash": "9eacdcf"
+  },
+  "remoteEdit.conflict.saveCopyDetail": "兩個版本都會留在伺服器上，放在一起。你接著編輯的是副本。",
+  "@remoteEdit.conflict.saveCopyDetail": {
+    "sourceHash": "d1ceb1f"
+  },
+  "remoteEdit.conflict.replace": "取代伺服器上的版本",
+  "@remoteEdit.conflict.replace": {
+    "sourceHash": "4b911e1"
+  },
+  "remoteEdit.conflict.replaceDetail": "由你的版本取而代之。",
+  "@remoteEdit.conflict.replaceDetail": {
+    "sourceHash": "2d478f2"
+  },
+  "remoteEdit.conflict.useServers": "使用伺服器上的版本",
+  "@remoteEdit.conflict.useServers": {
+    "sourceHash": "e5e2162"
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {你的改動會移到資源回收筒。} other {你的改動會移到垃圾桶。}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "sourceHash": "95a5c4d"
+  },
+  "remoteEdit.conflict.dropPutBack": "全部維持原樣",
+  "@remoteEdit.conflict.dropPutBack": {
+    "sourceHash": "52b32b4"
+  },
+  "remoteEdit.conflict.dropPutBackDetail": "伺服器上的版本不變，你的副本也保持現狀。",
+  "@remoteEdit.conflict.dropPutBackDetail": {
+    "sourceHash": "dd7c4e2"
+  },
+  "remoteEdit.conflict.putBackAnyway": "仍要換回原本的版本",
+  "@remoteEdit.conflict.putBackAnyway": {
+    "sourceHash": "bbdc2c7"
+  },
+  "remoteEdit.conflict.putBackAnywayDetail": "這會取代那裡現在的版本。",
+  "@remoteEdit.conflict.putBackAnywayDetail": {
+    "sourceHash": "8760811"
+  },
+  "remoteEdit.conflict.compare": "比對",
+  "@remoteEdit.conflict.compare": {
+    "sourceHash": "e888155"
+  },
+  "remoteEdit.conflict.later": "稍後再決定",
+  "@remoteEdit.conflict.later": {
+    "sourceHash": "892c45a"
+  },
+  "remoteEdit.stop.title": "要先上傳你對「{fileName}」的改動嗎？",
+  "@remoteEdit.stop.title": {
+    "sourceHash": "a44a66f"
+  },
+  "remoteEdit.stop.titleConflict": "要停止編輯「{fileName}」嗎？",
+  "@remoteEdit.stop.titleConflict": {
+    "sourceHash": "18877c5"
+  },
+  "remoteEdit.stop.body": "伺服器上還沒有你最新儲存的內容。",
+  "@remoteEdit.stop.body": {
+    "sourceHash": "d066779"
+  },
+  "remoteEdit.stop.bodyWaiting": "Cmdr 現在連不上伺服器。選擇「上傳並停止」的話，你的改動會在恢復連線後上傳，接著 Cmdr 就會停止編輯。",
+  "@remoteEdit.stop.bodyWaiting": {
+    "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyRefused": "伺服器沒有接受你最新儲存的內容。Cmdr 可以在停止編輯前再試一次。",
+  "@remoteEdit.stop.bodyRefused": {
+    "sourceHash": "d068ee7"
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {伺服器上的檔案也有了更動，所以你的改動還不在那裡。請先選擇要怎麼處理你的改動，或是把它移到資源回收筒。} other {伺服器上的檔案也有了更動，所以你的改動還不在那裡。請先選擇要怎麼處理你的改動，或是把它移到垃圾桶。}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "sourceHash": "01ffe6b"
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {把我的改動移到資源回收筒} other {把我的改動移到垃圾桶}}",
+  "@remoteEdit.stop.trash": {
+    "sourceHash": "6af4806"
+  },
+  "remoteEdit.stop.keep": "繼續編輯",
+  "@remoteEdit.stop.keep": {
+    "sourceHash": "e76fd2a"
+  },
+  "remoteEdit.stop.upload": "上傳並停止",
+  "@remoteEdit.stop.upload": {
+    "sourceHash": "21a9e92"
+  },
+  "remoteEdit.putBack.title": "要把「{fileName}」換回原本的版本嗎？",
+  "@remoteEdit.putBack.title": {
+    "sourceHash": "8e14d58"
+  },
+  "remoteEdit.putBack.titleUnnamed": "要換回原本的版本嗎？",
+  "@remoteEdit.putBack.titleUnnamed": {
+    "sourceHash": "0bc70d8"
+  },
+  "remoteEdit.putBack.body": "伺服器上的檔案會換成你編輯之前的版本，取代你之後儲存的所有內容。",
+  "@remoteEdit.putBack.body": {
+    "sourceHash": "93fd85e"
+  },
+  "remoteEdit.putBack.bodyChanged": "伺服器上的檔案在你上次上傳之後有了更動。換回原本的版本也會取代那些更動。",
+  "@remoteEdit.putBack.bodyChanged": {
+    "sourceHash": "5bac43a"
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {尚未上傳的改動會移到資源回收筒。} other {尚未上傳的改動會移到垃圾桶。}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "sourceHash": "86246ed"
+  },
+  "remoteEdit.putBack.unsentKept": "尚未上傳的改動會留在你的副本裡。",
+  "@remoteEdit.putBack.unsentKept": {
+    "sourceHash": "bcffc8b"
+  },
+  "remoteEdit.putBack.checking": "正在查看檔案⋯",
+  "@remoteEdit.putBack.checking": {
+    "sourceHash": "ec421b9"
+  },
+  "remoteEdit.putBack.working": "正在換回原本的版本⋯",
+  "@remoteEdit.putBack.working": {
+    "sourceHash": "89476a7"
+  },
+  "remoteEdit.putBack.confirmChanged": "仍要取代",
+  "@remoteEdit.putBack.confirmChanged": {
+    "sourceHash": "42c9f11"
+  },
+  "remoteEdit.putBack.cancel": "取消",
+  "@remoteEdit.putBack.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.putBack.close": "關閉",
+  "@remoteEdit.putBack.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "remoteEdit.putBack.refusedTitle": "沒有換回原本的版本",
+  "@remoteEdit.putBack.refusedTitle": {
+    "sourceHash": "2f90a7d"
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "Cmdr 的記錄裡已經沒有這次編輯了。",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "sourceHash": "575a142"
+  },
+  "remoteEdit.putBackRefused.alreadyUndone": "原本的版本已經換回來了，或是正在換回。",
+  "@remoteEdit.putBackRefused.alreadyUndone": {
+    "sourceHash": "9728abb"
+  },
+  "remoteEdit.putBackRefused.originalGone": "Cmdr 已經沒有你編輯之前的版本了，所以沒有東西可以換回。",
+  "@remoteEdit.putBackRefused.originalGone": {
+    "sourceHash": "ca8455b"
+  },
+  "remoteEdit.putBackRefused.fileGone": "檔案已經不在那裡了，所以無法換回原本的版本。",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "sourceHash": "d65ae19"
+  },
+  "remoteEdit.putBackRefused.serverAway": "Cmdr 現在連不上這個檔案所在的位置。請先連線，然後再試一次。",
+  "@remoteEdit.putBackRefused.serverAway": {
+    "sourceHash": "520b2ee"
+  },
+  "remoteEdit.putBackRefused.refused": "檔案維持原樣。請稍後再試一次。",
+  "@remoteEdit.putBackRefused.refused": {
+    "sourceHash": "09454b9"
+  },
+  "remoteEdit.putBackRefused.checkOver": "距離 Cmdr 上次查看這個檔案已經太久了。請再試一次，Cmdr 會重新查看。",
+  "@remoteEdit.putBackRefused.checkOver": {
+    "sourceHash": "2033d99"
+  },
+  "remoteEdit.toast.started": "{hasServer, select, yes {正在編輯「{server}」上的「{fileName}」。每次儲存都會存回伺服器。} other {正在編輯「{fileName}」。每次儲存都會存回伺服器。}}",
+  "@remoteEdit.toast.started": {
+    "sourceHash": "a5c042b"
+  },
+  "remoteEdit.toast.startedManual": "{hasServer, select, yes {正在編輯「{server}」上的「{fileName}」。你儲存的內容會等你上傳。} other {正在編輯「{fileName}」。你儲存的內容會等你上傳。}}",
+  "@remoteEdit.toast.startedManual": {
+    "sourceHash": "66dbd80"
+  },
+  "remoteEdit.toast.firstSave": "{hasServer, select, yes {正在把「{fileName}」存回「{server}」。} other {正在把「{fileName}」存回伺服器。}}",
+  "@remoteEdit.toast.firstSave": {
+    "sourceHash": "cd0f744"
+  },
+  "remoteEdit.toast.firstSaveManual": "{hasServer, select, yes {你儲存的「{fileName}」還沒傳到「{server}」。準備好時再上傳。} other {你儲存的「{fileName}」還沒傳到伺服器。準備好時再上傳。}}",
+  "@remoteEdit.toast.firstSaveManual": {
+    "sourceHash": "129abf5"
+  },
+  "remoteEdit.toast.stopped": "已停止編輯「{fileName}」。",
+  "@remoteEdit.toast.stopped": {
+    "sourceHash": "55e68de"
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {已停止編輯「{fileName}」。尚未上傳的改動在資源回收筒裡。} other {已停止編輯「{fileName}」。尚未上傳的改動在垃圾桶裡。}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "sourceHash": "e541ee3"
+  },
+  "remoteEdit.toast.copySaved": "已把你的改動存成「{copyName}」。「{fileName}」保留伺服器上的版本。",
+  "@remoteEdit.toast.copySaved": {
+    "sourceHash": "b8e0026"
+  },
+  "remoteEdit.toast.newFileSaved": "你的改動已經以「{copyName}」的名稱回到伺服器上。",
+  "@remoteEdit.toast.newFileSaved": {
+    "sourceHash": "501146a"
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {你的「{fileName}」現在是伺服器上的版本。你的改動在資源回收筒裡。} other {你的「{fileName}」現在是伺服器上的版本。你的改動在垃圾桶裡。}}",
+  "@remoteEdit.toast.usingServers": {
+    "sourceHash": "8199276"
+  },
+  "remoteEdit.toast.putBackDone": "伺服器上的「{fileName}」已經換回原本的版本。",
+  "@remoteEdit.toast.putBackDone": {
+    "sourceHash": "c2502b3"
+  },
+  "remoteEdit.toast.opening": "{hasServer, select, yes {正在從「{server}」取得「{fileName}」⋯} other {正在取得「{fileName}」⋯}}",
+  "@remoteEdit.toast.opening": {
+    "sourceHash": "9792b1b"
+  },
+  "remoteEdit.toast.openingMany": "{count, plural, other {正在取得 {countText} 個檔案⋯}}",
+  "@remoteEdit.toast.openingMany": {
+    "sourceHash": "2aca052"
+  },
+  "remoteEdit.toast.keptOne": "{platform, select, macos {{hasServer, select, yes {你對「{fileName}」的改動還沒存回「{server}」。這些改動安全地留在這部 Mac 上。} other {你對「{fileName}」的改動尚未存回。這些改動安全地留在這部 Mac 上。}}} windows {{hasServer, select, yes {你對「{fileName}」的改動還沒存回「{server}」。這些改動安全地留在這台電腦上。} other {你對「{fileName}」的改動尚未存回。這些改動安全地留在這台電腦上。}}} other {{hasServer, select, yes {你對「{fileName}」的改動還沒存回「{server}」。這些改動安全地留在這台電腦上。} other {你對「{fileName}」的改動尚未存回。這些改動安全地留在這台電腦上。}}}}",
+  "@remoteEdit.toast.keptOne": {
+    "sourceHash": "cbdd955"
+  },
+  "remoteEdit.toast.keptMany": "{platform, select, macos {{count, plural, other {上次有 {countText} 項改動尚未存回，都安全地留在這部 Mac 上。}}} windows {{count, plural, other {上次有 {countText} 項改動尚未存回，都安全地留在這台電腦上。}}} other {{count, plural, other {上次有 {countText} 項改動尚未存回，都安全地留在這台電腦上。}}}}",
+  "@remoteEdit.toast.keptMany": {
+    "sourceHash": "5a14a5e"
+  },
+  "remoteEdit.toast.show": "顯示",
+  "@remoteEdit.toast.show": {
+    "sourceHash": "0df6f1c"
+  },
+  "remoteEdit.toast.nothing": "你現在沒有在編輯伺服器、手機或 zip 裡的檔案。",
+  "@remoteEdit.toast.nothing": {
+    "sourceHash": "53244f1"
+  },
+  "remoteEdit.toast.sessionOver": "Cmdr 已經不在編輯那個檔案了。",
+  "@remoteEdit.toast.sessionOver": {
+    "sourceHash": "7fe216b"
+  },
+  "remoteEdit.toast.filesStayed": "檔案還在原來的地方。請再試一次，或是自己移動它們。",
+  "@remoteEdit.toast.filesStayed": {
+    "sourceHash": "df4fdb3"
+  },
+  "remoteEdit.orphan.message": "{count, plural, =1 {Cmdr 留著先前編輯時的檔案「{fileName}」，但無法判斷它屬於哪裡。裡面可能有從未存回的改動。} other {Cmdr 留著先前編輯時的 {countText} 個檔案，包括「{fileName}」，但無法判斷它們屬於哪裡。裡面可能有從未存回的改動。}}",
+  "@remoteEdit.orphan.message": {
+    "sourceHash": "54382a8"
+  },
+  "remoteEdit.orphan.show": "{platform, select, macos {在 Finder 中顯示} windows {在檔案總管中顯示} other {在檔案管理程式中顯示}}",
+  "@remoteEdit.orphan.show": {
+    "sourceHash": "21f1ff1"
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {刪除} other {移至垃圾桶}}",
+  "@remoteEdit.orphan.trash": {
+    "sourceHash": "362a813"
+  },
+  "remoteEdit.notOpened.tooLarge": "「{fileName}」的大小是 {size}，而 Cmdr 開啟伺服器上的檔案時，上限是 {limit}。請把它複製到你的電腦上再處理。",
+  "@remoteEdit.notOpened.tooLarge": {
+    "sourceHash": "0a3d68d"
+  },
+  "remoteEdit.notOpened.noLocalRoom": "{platform, select, macos {這部 Mac 沒有足夠空間開啟「{fileName}」。請騰出一些空間，然後再試一次。} windows {這台電腦沒有足夠空間開啟「{fileName}」。請騰出一些空間，然後再試一次。} other {這台電腦沒有足夠空間開啟「{fileName}」。請騰出一些空間，然後再試一次。}}",
+  "@remoteEdit.notOpened.noLocalRoom": {
+    "sourceHash": "b99d8ff"
+  },
+  "remoteEdit.notOpened.gone": "「{fileName}」已經不在伺服器上了。",
+  "@remoteEdit.notOpened.gone": {
+    "sourceHash": "0869bd6"
+  },
+  "remoteEdit.notOpened.notAFile": "「{fileName}」不是其他 App 能開啟的檔案。",
+  "@remoteEdit.notOpened.notAFile": {
+    "sourceHash": "2b94600"
+  },
+  "remoteEdit.notOpened.noPermission": "伺服器不讓你讀取「{fileName}」。",
+  "@remoteEdit.notOpened.noPermission": {
+    "sourceHash": "7a692d8"
+  },
+  "remoteEdit.notOpened.serverAway": "「{fileName}」沒有開啟，因為 Cmdr 連不上它所在的伺服器。等伺服器恢復連線後再試一次。",
+  "@remoteEdit.notOpened.serverAway": {
+    "sourceHash": "47b4b3d"
+  },
+  "remoteEdit.notOpened.unreadable": "Cmdr 無法從伺服器上取得「{fileName}」。請稍後再試一次。",
+  "@remoteEdit.notOpened.unreadable": {
+    "sourceHash": "45c3da1"
+  },
+  "remoteEdit.notOpened.runsWhenOpened": "「{fileName}」是程式或指令碼，所以 Cmdr 不會把它和其他檔案一起啟動。要執行的話，請單獨開啟它。",
+  "@remoteEdit.notOpened.runsWhenOpened": {
+    "sourceHash": "5a87387"
+  },
+  "remoteEdit.notify.manualTitle": "「{fileName}」正在等你上傳",
+  "@remoteEdit.notify.manualTitle": {
+    "sourceHash": "f3ab9db"
+  },
+  "remoteEdit.notify.manualBody": "你儲存的速度比上傳還快，所以 Cmdr 已停止自動傳送。",
+  "@remoteEdit.notify.manualBody": {
+    "sourceHash": "dd102ae"
+  },
+  "remoteEdit.notify.emptiedTitle": "「{fileName}」現在是空的",
+  "@remoteEdit.notify.emptiedTitle": {
+    "sourceHash": "a0ea311"
+  },
+  "remoteEdit.notify.emptiedBody": "你最近一次儲存後，檔案裡什麼都沒有了，所以 Cmdr 沒有上傳。如果這是你要的，請在 Cmdr 中上傳它。",
+  "@remoteEdit.notify.emptiedBody": {
+    "sourceHash": "5a34f3f"
+  },
+  "remoteEdit.notify.conflictBody": "你的改動很安全，沒有任何內容被覆寫。請在 Cmdr 中選擇處理方式。",
+  "@remoteEdit.notify.conflictBody": {
+    "sourceHash": "88e77fb"
+  },
+  "remoteEdit.notify.refusedTitle": "「{fileName}」需要你看一下",
+  "@remoteEdit.notify.refusedTitle": {
+    "sourceHash": "5e68bcd"
+  },
+  "remoteEdit.announce.problem": "{fileName}：{state}",
+  "@remoteEdit.announce.problem": {
+    "sourceHash": "bc2b525"
+  },
+  "remoteEdit.zip.state.downloading": "正在取得檔案⋯",
+  "@remoteEdit.zip.state.downloading": {
+    "sourceHash": "6988c7f"
+  },
+  "remoteEdit.zip.state.downloadingAmount": "正在取得檔案，{doneText}/{totalText}",
+  "@remoteEdit.zip.state.downloadingAmount": {
+    "sourceHash": "41374dc"
+  },
+  "remoteEdit.zip.state.settling": "已儲存，馬上就會放進 zip",
+  "@remoteEdit.zip.state.settling": {
+    "sourceHash": "dd73b98"
+  },
+  "remoteEdit.zip.state.uploading": "正在更新 zip⋯",
+  "@remoteEdit.zip.state.uploading": {
+    "sourceHash": "04a2b9e"
+  },
+  "remoteEdit.zip.state.uploadingAmount": "正在更新 zip，{doneText}/{totalText}",
+  "@remoteEdit.zip.state.uploadingAmount": {
+    "sourceHash": "dc4f156"
+  },
+  "remoteEdit.zip.state.saved": "自 {time} 起已在 zip 裡",
+  "@remoteEdit.zip.state.saved": {
+    "sourceHash": "458be1e"
+  },
+  "remoteEdit.zip.state.unsentManual": "{count, plural, other {有 {countText} 次儲存尚未放進 zip}}",
+  "@remoteEdit.zip.state.unsentManual": {
+    "sourceHash": "6c35f35"
+  },
+  "remoteEdit.zip.state.unsentLastRun": "尚未放進 zip，從上次保留到現在",
+  "@remoteEdit.zip.state.unsentLastRun": {
+    "sourceHash": "925d567"
+  },
+  "remoteEdit.zip.state.unsentForLater": "尚未放進 zip，留到之後再處理",
+  "@remoteEdit.zip.state.unsentForLater": {
+    "sourceHash": "e4d0729"
+  },
+  "remoteEdit.zip.state.unsentEmptied": "儲存後的檔案是空的，所以 Cmdr 沒有把它放進 zip。如果這是你要的，請更新 zip。",
+  "@remoteEdit.zip.state.unsentEmptied": {
+    "sourceHash": "1772df7"
+  },
+  "remoteEdit.zip.state.waiting": "正在等待 Cmdr 重新連上「{server}」。",
+  "@remoteEdit.zip.state.waiting": {
+    "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.conflict": "zip 裡的檔案有了更動。沒有覆寫任何內容。",
+  "@remoteEdit.zip.state.conflict": {
+    "sourceHash": "45b56de"
+  },
+  "remoteEdit.zip.state.conflictPutBack": "zip 裡的檔案有了更動，所以沒有換回原本的版本。",
+  "@remoteEdit.zip.state.conflictPutBack": {
+    "sourceHash": "9e65ed0"
+  },
+  "remoteEdit.zip.refused.noPermission": "你無法在這個 zip 所在的資料夾裡進行更改。",
+  "@remoteEdit.zip.refused.noPermission": {
+    "sourceHash": "ea6e14d"
+  },
+  "remoteEdit.zip.refused.noRoom": "沒有足夠空間更新這個 zip。",
+  "@remoteEdit.zip.refused.noRoom": {
+    "sourceHash": "08d84cb"
+  },
+  "remoteEdit.zip.refused.gone": "這個檔案已經不在 zip 裡了。",
+  "@remoteEdit.zip.refused.gone": {
+    "sourceHash": "f1203aa"
+  },
+  "remoteEdit.zip.refused.accessWouldChange": "存到這裡會改變誰能開啟這個 zip。",
+  "@remoteEdit.zip.refused.accessWouldChange": {
+    "sourceHash": "1c47612"
+  },
+  "remoteEdit.zip.refused.zipGone": "這個 zip 已經不在原來的地方了。請把它放回原處，然後再試一次。",
+  "@remoteEdit.zip.refused.zipGone": {
+    "sourceHash": "3445e4f"
+  },
+  "remoteEdit.zip.refused.zipCantChange": "Cmdr 無法把你儲存的內容放進 zip，因為這樣會損壞裡面的東西。",
+  "@remoteEdit.zip.refused.zipCantChange": {
+    "sourceHash": "b1cfdf2"
+  },
+  "remoteEdit.zip.refused.other": "zip 沒有接受你儲存的內容。",
+  "@remoteEdit.zip.refused.other": {
+    "sourceHash": "f205899"
+  },
+  "remoteEdit.zip.refused.noLocalRoom": "{platform, select, macos {這部 Mac 的空間不足，無法準備這個 zip。} windows {這台電腦的空間不足，無法準備這個 zip。} other {這台電腦的空間不足，無法準備這個 zip。}}",
+  "@remoteEdit.zip.refused.noLocalRoom": {
+    "sourceHash": "00ab275"
+  },
+  "remoteEdit.zip.row.autoUpload": "儲存時自動更新 zip",
+  "@remoteEdit.zip.row.autoUpload": {
+    "sourceHash": "73fe234"
+  },
+  "remoteEdit.zip.row.ownerChanged": "你儲存之後，zip 的擁有者或群組變了。",
+  "@remoteEdit.zip.row.ownerChanged": {
+    "sourceHash": "f32269b"
+  },
+  "remoteEdit.zip.row.attributesUnsure": "請查看誰能開啟這個 zip，以及它的標籤。你這次儲存可能更改了這些設定。",
+  "@remoteEdit.zip.row.attributesUnsure": {
+    "sourceHash": "7429f6c"
+  },
+  "remoteEdit.zip.row.downloadAria": "正在取得「{fileName}」",
+  "@remoteEdit.zip.row.downloadAria": {
+    "sourceHash": "a475d05"
+  },
+  "remoteEdit.zip.row.uploadAria": "正在把「{fileName}」放進 zip",
+  "@remoteEdit.zip.row.uploadAria": {
+    "sourceHash": "bc7790b"
+  },
+  "remoteEdit.zip.action.uploadNow": "立即更新 zip",
+  "@remoteEdit.zip.action.uploadNow": {
+    "sourceHash": "85bc65e"
+  },
+  "remoteEdit.zip.conflict.title": "「{fileName}」在 zip 裡有了更動",
+  "@remoteEdit.zip.conflict.title": {
+    "sourceHash": "b4a504e"
+  },
+  "remoteEdit.zip.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {目前在 zip 裡：{size}，更改於 {date}} other {目前在 zip 裡：{size}}}} other {目前在 zip 裡：更改於 {date}}}",
+  "@remoteEdit.zip.conflict.serverFacts": {
+    "sourceHash": "d91c89e"
+  },
+  "remoteEdit.zip.conflict.saveCopyDetail": "兩個版本都會留在 zip 裡，放在一起。你接著編輯的是副本。",
+  "@remoteEdit.zip.conflict.saveCopyDetail": {
+    "sourceHash": "d4a50b6"
+  },
+  "remoteEdit.zip.conflict.replace": "取代 zip 裡的版本",
+  "@remoteEdit.zip.conflict.replace": {
+    "sourceHash": "87a65b6"
+  },
+  "remoteEdit.zip.conflict.useServers": "使用 zip 裡的版本",
+  "@remoteEdit.zip.conflict.useServers": {
+    "sourceHash": "fd95040"
+  },
+  "remoteEdit.zip.conflict.dropPutBackDetail": "zip 裡的版本不變，你的副本也保持現狀。",
+  "@remoteEdit.zip.conflict.dropPutBackDetail": {
+    "sourceHash": "ba753a8"
+  },
+  "remoteEdit.zip.stop.title": "要先把你對「{fileName}」的改動放進 zip 嗎？",
+  "@remoteEdit.zip.stop.title": {
+    "sourceHash": "7abd018"
+  },
+  "remoteEdit.zip.stop.body": "zip 裡還沒有你最新儲存的內容。",
+  "@remoteEdit.zip.stop.body": {
+    "sourceHash": "6e64dd1"
+  },
+  "remoteEdit.zip.stop.bodyWaiting": "Cmdr 現在連不上 zip。選擇「更新 zip 並停止」的話，你的改動會在連得上時放進去，接著 Cmdr 就會停止編輯。",
+  "@remoteEdit.zip.stop.bodyWaiting": {
+    "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyRefused": "zip 沒有接受你最新儲存的內容。Cmdr 可以在停止編輯前再試一次。",
+  "@remoteEdit.zip.stop.bodyRefused": {
+    "sourceHash": "74e980c"
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {zip 裡的檔案也有了更動，所以你的改動還不在那裡。請先選擇要怎麼處理你的改動，或是把它移到資源回收筒。} other {zip 裡的檔案也有了更動，所以你的改動還不在那裡。請先選擇要怎麼處理你的改動，或是把它移到垃圾桶。}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "sourceHash": "c1cf03a"
+  },
+  "remoteEdit.zip.stop.upload": "更新 zip 並停止",
+  "@remoteEdit.zip.stop.upload": {
+    "sourceHash": "9ea646d"
+  },
+  "remoteEdit.zip.putBack.body": "zip 裡的檔案會換成你編輯之前的版本，取代你之後儲存的所有內容。",
+  "@remoteEdit.zip.putBack.body": {
+    "sourceHash": "a58a501"
+  },
+  "remoteEdit.zip.putBack.bodyChanged": "zip 裡的檔案在你上次儲存之後有了更動。換回原本的版本也會取代那些更動。",
+  "@remoteEdit.zip.putBack.bodyChanged": {
+    "sourceHash": "fd60247"
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {尚未放進 zip 的改動會移到資源回收筒。} other {尚未放進 zip 的改動會移到垃圾桶。}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "sourceHash": "fda3d57"
+  },
+  "remoteEdit.zip.putBack.unsentKept": "尚未放進 zip 的改動會留在你的副本裡。",
+  "@remoteEdit.zip.putBack.unsentKept": {
+    "sourceHash": "98ca44b"
+  },
+  "remoteEdit.zip.toast.started": "{hasServer, select, yes {正在編輯「{server}」裡的「{fileName}」。每次儲存都會存回 zip。} other {正在編輯「{fileName}」。每次儲存都會存回 zip。}}",
+  "@remoteEdit.zip.toast.started": {
+    "sourceHash": "913592f"
+  },
+  "remoteEdit.zip.toast.startedManual": "{hasServer, select, yes {正在編輯「{server}」裡的「{fileName}」。你儲存的內容會等你更新 zip。} other {正在編輯「{fileName}」。你儲存的內容會等你更新 zip。}}",
+  "@remoteEdit.zip.toast.startedManual": {
+    "sourceHash": "f7d8f65"
+  },
+  "remoteEdit.zip.toast.firstSave": "{hasServer, select, yes {正在把「{fileName}」存回「{server}」。} other {正在把「{fileName}」存回 zip。}}",
+  "@remoteEdit.zip.toast.firstSave": {
+    "sourceHash": "693f5d2"
+  },
+  "remoteEdit.zip.toast.firstSaveManual": "{hasServer, select, yes {你儲存的「{fileName}」還沒放進「{server}」。準備好時再更新 zip。} other {你儲存的「{fileName}」還沒放進 zip。準備好時再更新 zip。}}",
+  "@remoteEdit.zip.toast.firstSaveManual": {
+    "sourceHash": "baaf405"
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {已停止編輯「{fileName}」。尚未放進 zip 的改動在資源回收筒裡。} other {已停止編輯「{fileName}」。尚未放進 zip 的改動在垃圾桶裡。}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "sourceHash": "19176c0"
+  },
+  "remoteEdit.zip.toast.copySaved": "已把你的改動存成「{copyName}」。「{fileName}」保留 zip 裡的版本。",
+  "@remoteEdit.zip.toast.copySaved": {
+    "sourceHash": "bcd2088"
+  },
+  "remoteEdit.zip.toast.newFileSaved": "你的改動已經以「{copyName}」的名稱回到 zip 裡。",
+  "@remoteEdit.zip.toast.newFileSaved": {
+    "sourceHash": "436f9bb"
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {你的「{fileName}」現在是 zip 裡的版本。你的改動在資源回收筒裡。} other {你的「{fileName}」現在是 zip 裡的版本。你的改動在垃圾桶裡。}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "sourceHash": "a8d5b4f"
+  },
+  "remoteEdit.zip.toast.putBackDone": "zip 裡的「{fileName}」已經換回原本的版本。",
+  "@remoteEdit.zip.toast.putBackDone": {
+    "sourceHash": "565d5e9"
+  },
+  "remoteEdit.zip.notOpened.tooLarge": "「{fileName}」的大小是 {size}，而 Cmdr 開啟 zip 裡的檔案時，上限是 {limit}。請把它複製到你的電腦上再處理。",
+  "@remoteEdit.zip.notOpened.tooLarge": {
+    "sourceHash": "f3241c5"
+  },
+  "remoteEdit.zip.notOpened.gone": "「{fileName}」已經不在 zip 裡了。",
+  "@remoteEdit.zip.notOpened.gone": {
+    "sourceHash": "bf17d9e"
+  },
+  "remoteEdit.zip.notOpened.noPermission": "你沒有權限讀取「{fileName}」。",
+  "@remoteEdit.zip.notOpened.noPermission": {
+    "sourceHash": "6f0935f"
+  },
+  "remoteEdit.zip.notOpened.passwordProtected": "{hasViewKey, select, yes {「{fileName}」有密碼，而 Cmdr 還無法把改動存回這樣的檔案。請按 {viewKey} 檢視它。} other {「{fileName}」有密碼，而 Cmdr 還無法把改動存回這樣的檔案。請改用「檢視」指令來查看它。}}",
+  "@remoteEdit.zip.notOpened.passwordProtected": {
+    "sourceHash": "761483d"
+  },
+  "remoteEdit.zip.notOpened.serverAway": "「{fileName}」沒有開啟，因為 Cmdr 現在連不上它所在的 zip。等連得上後再試一次。",
+  "@remoteEdit.zip.notOpened.serverAway": {
+    "sourceHash": "d4c4590"
+  },
+  "remoteEdit.zip.notOpened.unreadable": "Cmdr 無法從 zip 裡取得「{fileName}」。請稍後再試一次。",
+  "@remoteEdit.zip.notOpened.unreadable": {
+    "sourceHash": "d70500f"
+  },
+  "remoteEdit.zip.notify.manualTitle": "「{fileName}」正在等你更新 zip",
+  "@remoteEdit.zip.notify.manualTitle": {
+    "sourceHash": "df21f2e"
+  },
+  "remoteEdit.zip.notify.manualBody": "你儲存的速度比 Cmdr 更新 zip 還快，所以 Cmdr 已停止自動更新。",
+  "@remoteEdit.zip.notify.manualBody": {
+    "sourceHash": "8636c1c"
+  },
+  "remoteEdit.device.state.downloading": "正在從裝置複製⋯",
+  "@remoteEdit.device.state.downloading": {
+    "sourceHash": "e6e1b33"
+  },
+  "remoteEdit.device.state.downloadingAmount": "正在從裝置複製，{doneText}/{totalText}",
+  "@remoteEdit.device.state.downloadingAmount": {
+    "sourceHash": "622df0c"
+  },
+  "remoteEdit.device.state.settling": "已儲存，馬上就會複製到裝置",
+  "@remoteEdit.device.state.settling": {
+    "sourceHash": "51f60be"
+  },
+  "remoteEdit.device.state.uploading": "正在複製到裝置⋯",
+  "@remoteEdit.device.state.uploading": {
+    "sourceHash": "d86ef6c"
+  },
+  "remoteEdit.device.state.uploadingAmount": "正在複製到裝置，{doneText}/{totalText}",
+  "@remoteEdit.device.state.uploadingAmount": {
+    "sourceHash": "9976510"
+  },
+  "remoteEdit.device.state.saved": "自 {time} 起已在裝置上",
+  "@remoteEdit.device.state.saved": {
+    "sourceHash": "68b8be2"
+  },
+  "remoteEdit.device.state.unsentManual": "{count, plural, other {有 {countText} 次儲存尚未複製到裝置}}",
+  "@remoteEdit.device.state.unsentManual": {
+    "sourceHash": "7d3ebc6"
+  },
+  "remoteEdit.device.state.unsentLastRun": "尚未複製到裝置，從上次保留到現在",
+  "@remoteEdit.device.state.unsentLastRun": {
+    "sourceHash": "f418d1d"
+  },
+  "remoteEdit.device.state.unsentForLater": "尚未複製到裝置，留到之後再處理",
+  "@remoteEdit.device.state.unsentForLater": {
+    "sourceHash": "0f1c875"
+  },
+  "remoteEdit.device.state.unsentEmptied": "儲存後的檔案是空的，所以 Cmdr 沒有把它複製到裝置。如果這是你要的，請複製它。",
+  "@remoteEdit.device.state.unsentEmptied": {
+    "sourceHash": "c3fd358"
+  },
+  "remoteEdit.device.state.waiting": "{hasServer, select, yes {正在等待「{server}」。} other {正在等待裝置。}}",
+  "@remoteEdit.device.state.waiting": {
+    "sourceHash": "b8f36bc"
+  },
+  "remoteEdit.device.state.conflict": "裝置上的檔案有了更動。沒有覆寫任何內容。",
+  "@remoteEdit.device.state.conflict": {
+    "sourceHash": "a149bf5"
+  },
+  "remoteEdit.device.state.conflictPutBack": "裝置上的檔案有了更動，所以沒有換回原本的版本。",
+  "@remoteEdit.device.state.conflictPutBack": {
+    "sourceHash": "1fc7502"
+  },
+  "remoteEdit.device.refused.noPermission": "裝置不讓你更改這個檔案。",
+  "@remoteEdit.device.refused.noPermission": {
+    "sourceHash": "794e180"
+  },
+  "remoteEdit.device.refused.noRoom": "裝置的空間已經用完了。",
+  "@remoteEdit.device.refused.noRoom": {
+    "sourceHash": "fe3e18a"
+  },
+  "remoteEdit.device.refused.gone": "這個檔案已經不在裝置上了。",
+  "@remoteEdit.device.refused.gone": {
+    "sourceHash": "3ee12a6"
+  },
+  "remoteEdit.device.refused.other": "裝置沒有接受你儲存的內容。",
+  "@remoteEdit.device.refused.other": {
+    "sourceHash": "7b50e13"
+  },
+  "remoteEdit.device.row.autoUpload": "儲存時自動複製到裝置",
+  "@remoteEdit.device.row.autoUpload": {
+    "sourceHash": "ac24333"
+  },
+  "remoteEdit.device.row.ownerChanged": "你儲存之後，檔案在裝置上的擁有者或群組變了。",
+  "@remoteEdit.device.row.ownerChanged": {
+    "sourceHash": "8c0ad7e"
+  },
+  "remoteEdit.device.row.downloadAria": "正在從裝置複製「{fileName}」",
+  "@remoteEdit.device.row.downloadAria": {
+    "sourceHash": "2b346c8"
+  },
+  "remoteEdit.device.row.uploadAria": "正在把「{fileName}」複製到裝置",
+  "@remoteEdit.device.row.uploadAria": {
+    "sourceHash": "d592f08"
+  },
+  "remoteEdit.device.action.uploadNow": "立即複製到裝置",
+  "@remoteEdit.device.action.uploadNow": {
+    "sourceHash": "eaa9a8a"
+  },
+  "remoteEdit.device.conflict.title": "「{fileName}」在裝置上有了更動",
+  "@remoteEdit.device.conflict.title": {
+    "sourceHash": "ea2a021"
+  },
+  "remoteEdit.device.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {目前在裝置上：{size}，更改於 {date}} other {目前在裝置上：{size}}}} other {目前在裝置上：更改於 {date}}}",
+  "@remoteEdit.device.conflict.serverFacts": {
+    "sourceHash": "1179f1d"
+  },
+  "remoteEdit.device.conflict.saveCopyDetail": "兩個版本都會留在裝置上，放在一起。你接著編輯的是副本。",
+  "@remoteEdit.device.conflict.saveCopyDetail": {
+    "sourceHash": "a6fada1"
+  },
+  "remoteEdit.device.conflict.replace": "取代裝置上的版本",
+  "@remoteEdit.device.conflict.replace": {
+    "sourceHash": "8afafb4"
+  },
+  "remoteEdit.device.conflict.useServers": "使用裝置上的版本",
+  "@remoteEdit.device.conflict.useServers": {
+    "sourceHash": "e408379"
+  },
+  "remoteEdit.device.conflict.dropPutBackDetail": "裝置上的版本不變，你的副本也保持現狀。",
+  "@remoteEdit.device.conflict.dropPutBackDetail": {
+    "sourceHash": "e48a73f"
+  },
+  "remoteEdit.device.stop.title": "要先把你對「{fileName}」的改動複製到裝置嗎？",
+  "@remoteEdit.device.stop.title": {
+    "sourceHash": "3ed4ade"
+  },
+  "remoteEdit.device.stop.body": "裝置上還沒有你最新儲存的內容。",
+  "@remoteEdit.device.stop.body": {
+    "sourceHash": "289e17a"
+  },
+  "remoteEdit.device.stop.bodyWaiting": "Cmdr 現在連不上裝置。選擇「複製並停止」的話，你的改動會在恢復連線後複製過去，接著 Cmdr 就會停止編輯。",
+  "@remoteEdit.device.stop.bodyWaiting": {
+    "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyRefused": "裝置沒有接受你最新儲存的內容。Cmdr 可以在停止編輯前再試一次。",
+  "@remoteEdit.device.stop.bodyRefused": {
+    "sourceHash": "f29bb36"
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {裝置上的檔案也有了更動，所以你的改動還不在那裡。請先選擇要怎麼處理你的改動，或是把它移到資源回收筒。} other {裝置上的檔案也有了更動，所以你的改動還不在那裡。請先選擇要怎麼處理你的改動，或是把它移到垃圾桶。}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "sourceHash": "d32417e"
+  },
+  "remoteEdit.device.stop.upload": "複製並停止",
+  "@remoteEdit.device.stop.upload": {
+    "sourceHash": "8f757cb"
+  },
+  "remoteEdit.device.putBack.body": "裝置上的檔案會換成你編輯之前的版本，取代你之後儲存的所有內容。",
+  "@remoteEdit.device.putBack.body": {
+    "sourceHash": "5757884"
+  },
+  "remoteEdit.device.putBack.bodyChanged": "裝置上的檔案在你上次儲存之後有了更動。換回原本的版本也會取代那些更動。",
+  "@remoteEdit.device.putBack.bodyChanged": {
+    "sourceHash": "9564646"
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {尚未複製到裝置的改動會移到資源回收筒。} other {尚未複製到裝置的改動會移到垃圾桶。}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "sourceHash": "93a832a"
+  },
+  "remoteEdit.device.putBack.unsentKept": "尚未複製到裝置的改動會留在你的副本裡。",
+  "@remoteEdit.device.putBack.unsentKept": {
+    "sourceHash": "89cbc85"
+  },
+  "remoteEdit.device.toast.started": "{hasServer, select, yes {正在編輯「{server}」上的「{fileName}」。每次儲存都會存回裝置。} other {正在編輯「{fileName}」。每次儲存都會存回裝置。}}",
+  "@remoteEdit.device.toast.started": {
+    "sourceHash": "ae4d31b"
+  },
+  "remoteEdit.device.toast.startedManual": "{hasServer, select, yes {正在編輯「{server}」上的「{fileName}」。你儲存的內容會等你複製回去。} other {正在編輯「{fileName}」。你儲存的內容會等你複製回去。}}",
+  "@remoteEdit.device.toast.startedManual": {
+    "sourceHash": "07804f4"
+  },
+  "remoteEdit.device.toast.firstSave": "{hasServer, select, yes {正在把「{fileName}」存回「{server}」。} other {正在把「{fileName}」存回裝置。}}",
+  "@remoteEdit.device.toast.firstSave": {
+    "sourceHash": "90ec863"
+  },
+  "remoteEdit.device.toast.firstSaveManual": "{hasServer, select, yes {你儲存的「{fileName}」還沒傳到「{server}」。準備好時再複製回去。} other {你儲存的「{fileName}」還沒傳到裝置。準備好時再複製回去。}}",
+  "@remoteEdit.device.toast.firstSaveManual": {
+    "sourceHash": "7d6fe8c"
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {已停止編輯「{fileName}」。尚未複製到裝置的改動在資源回收筒裡。} other {已停止編輯「{fileName}」。尚未複製到裝置的改動在垃圾桶裡。}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "sourceHash": "326cb3b"
+  },
+  "remoteEdit.device.toast.copySaved": "已把你的改動存成「{copyName}」。「{fileName}」保留裝置上的版本。",
+  "@remoteEdit.device.toast.copySaved": {
+    "sourceHash": "5233ec5"
+  },
+  "remoteEdit.device.toast.newFileSaved": "你的改動已經以「{copyName}」的名稱回到裝置上。",
+  "@remoteEdit.device.toast.newFileSaved": {
+    "sourceHash": "e9233b5"
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {你的「{fileName}」現在是裝置上的版本。你的改動在資源回收筒裡。} other {你的「{fileName}」現在是裝置上的版本。你的改動在垃圾桶裡。}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "sourceHash": "12cafda"
+  },
+  "remoteEdit.device.toast.putBackDone": "裝置上的「{fileName}」已經換回原本的版本。",
+  "@remoteEdit.device.toast.putBackDone": {
+    "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.notOpened.tooLarge": "「{fileName}」的大小是 {size}，而 Cmdr 開啟手機和相機上的檔案時，上限是 {limit}。請把它複製到你的電腦上再處理。",
+  "@remoteEdit.device.notOpened.tooLarge": {
+    "sourceHash": "98141b8"
+  },
+  "remoteEdit.device.notOpened.gone": "「{fileName}」已經不在裝置上了。",
+  "@remoteEdit.device.notOpened.gone": {
+    "sourceHash": "b76fb16"
+  },
+  "remoteEdit.device.notOpened.noPermission": "裝置不讓你讀取「{fileName}」。",
+  "@remoteEdit.device.notOpened.noPermission": {
+    "sourceHash": "b3fb7d3"
+  },
+  "remoteEdit.device.notOpened.serverAway": "「{fileName}」沒有開啟，因為 Cmdr 連不上它所在的裝置。等裝置恢復連線後再試一次。",
+  "@remoteEdit.device.notOpened.serverAway": {
+    "sourceHash": "99e026b"
+  },
+  "remoteEdit.device.notOpened.unreadable": "Cmdr 無法從裝置上取得「{fileName}」。請稍後再試一次。",
+  "@remoteEdit.device.notOpened.unreadable": {
+    "sourceHash": "def7bcc"
+  },
+  "remoteEdit.device.notify.manualTitle": "「{fileName}」正在等你複製回去",
+  "@remoteEdit.device.notify.manualTitle": {
+    "sourceHash": "517854b"
+  },
+  "remoteEdit.device.notify.manualBody": "你儲存的速度比裝置接收還快，所以 Cmdr 已停止自動傳送。",
+  "@remoteEdit.device.notify.manualBody": {
+    "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.emptiedBody": "你最近一次儲存後，檔案裡什麼都沒有了，所以 Cmdr 沒有把它複製到裝置。如果這是你要的，請在 Cmdr 中複製它。",
+  "@remoteEdit.device.notify.emptiedBody": {
+    "sourceHash": "36ea673"
+  },
+  "remoteEdit.zip.notify.emptiedBody": "你最近一次儲存後，檔案裡什麼都沒有了，所以 Cmdr 沒有把它放進 zip。如果這是你要的，請在 Cmdr 中更新 zip。",
+  "@remoteEdit.zip.notify.emptiedBody": {
+    "sourceHash": "82d7e3d"
+  }
+}

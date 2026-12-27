@@ -103,6 +103,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "已回復原本的版本",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "已略過",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -287,6 +291,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "Cmdr 已經沒有你編輯之前的版本了，所以讓這個檔案維持原樣。",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "Cmdr 打包之後，{path} 已經不在了，或是有了變動。這個封存檔裡可能有僅存的副本，所以 Cmdr 保留了它。",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -382,6 +390,10 @@
   "operationLog.summary.attributes": "{count, plural, other {已更改 {countText} 個項目的屬性}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "已在其他 App 中編輯一個檔案",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "已編輯一個封存檔",
   "@operationLog.summary.archiveEdit": {
@@ -507,6 +519,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "復原會把檔案回復成你編輯之前的版本。",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "這一項已經在復原了。可以在「操作佇列」裡看它的進度。",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -562,6 +578,18 @@
   "operationLog.rollback.refusalNothingToUndo": "這項操作沒有更動任何內容，所以沒有可復原的。",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "這個檔案太大，Cmdr 沒有保留你編輯之前的版本，所以沒有東西可以換回。",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "你編輯這個檔案時，沒有開啟保留原本版本的設定，所以沒有東西可以換回。",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "Cmdr 已經沒有你編輯之前的版本了，所以沒有東西可以換回。",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "請連接這項操作用過的磁碟機，然後再試一次。",
   "@operationLog.rollback.refusalVolumeUnavailable": {

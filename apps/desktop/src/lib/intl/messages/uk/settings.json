@@ -1723,6 +1723,54 @@
   "@settings.network.showServerParentRow.keywords": {
     "sourceHash": "0a7bade"
   },
+  "settings.remoteEdits.card": "Редагування файлів із серверів, телефонів і zip-архівів",
+  "@settings.remoteEdits.card": {
+    "sourceHash": "89ea48c"
+  },
+  "settings.remoteEdits.uploadOnSave.label": "Надсилати зміни, коли я зберігаю файл",
+  "@settings.remoteEdits.uploadOnSave.label": {
+    "sourceHash": "7e0f6df"
+  },
+  "settings.remoteEdits.uploadOnSave.description": "На сервер, на телефон або в zip-архів, звідки цей файл. Вимкніть, щоб робити це самостійно для кожного файлу. Для окремого файлу це також можна перемкнути у списку файлів, які ви редагуєте. На S3 кожне збереження — це закачування, яке може бути платним, а бакет, що зберігає версії, зберігає їх усі.",
+  "@settings.remoteEdits.uploadOnSave.description": {
+    "sourceHash": "6a1d7c1"
+  },
+  "settings.remoteEdits.uploadOnSave.keywords": "синхронізація, закачати, завантажити, надіслати, автоматично, вручну, редактор, віддалений, пристрій, камера, архів, записати назад",
+  "@settings.remoteEdits.uploadOnSave.keywords": {
+    "sourceHash": "adc51c3"
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.label": "Зберігати оригінали розміром до",
+  "@settings.remoteEdits.keepOriginalsUpToMb.label": {
+    "sourceHash": "f109863"
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.description": "Дає змогу повернути версію, яка була до ваших змін. Якщо вказати 0, оригінали не зберігатимуться.",
+  "@settings.remoteEdits.keepOriginalsUpToMb.description": {
+    "sourceHash": "ff0edf7"
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.unit": "МБ",
+  "@settings.remoteEdits.keepOriginalsUpToMb.unit": {
+    "sourceHash": "1d09f6f"
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.keywords": "відмінити, скасувати, резервна копія, відновити, відкотити, попередня версія, обмеження розміру, ліміт, мегабайти",
+  "@settings.remoteEdits.keepOriginalsUpToMb.keywords": {
+    "sourceHash": "9071086"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.label": "Зберігати їх після припинення редагування",
+  "@settings.remoteEdits.keepOriginalsForHours.label": {
+    "sourceHash": "95ee8d4"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.description": "Як довго можна буде скористатися кнопкою «Повернути оригінал». Перезапуск компʼютера може очистити їх раніше.",
+  "@settings.remoteEdits.keepOriginalsForHours.description": {
+    "sourceHash": "1c105fc"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.unit": "год",
+  "@settings.remoteEdits.keepOriginalsForHours.unit": {
+    "sourceHash": "404314b"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.keywords": "відмінити, скасувати, резервна копія, відновити, термін, строк, години, очистити, тимчасові файли, попередня версія",
+  "@settings.remoteEdits.keepOriginalsForHours.keywords": {
+    "sourceHash": "eaeab2a"
+  },
   "settings.network.shareCacheDuration.label": "Тривалість кешу спільних папок",
   "@settings.network.shareCacheDuration.label": {
     "sourceHash": "ff627cd"
@@ -4366,6 +4414,14 @@
   "settings.dataWipe.refused.operationsRunning": "{count, plural, =1 {Одна операція з файлами ще виконується. Дочекайтеся її завершення або скасуйте її, а тоді спробуйте ще раз.} one {{countText} операція з файлами ще виконується. Дочекайтеся завершення або скасуйте операції, а тоді спробуйте ще раз.} few {{countText} операції з файлами ще виконуються. Дочекайтеся їх завершення або скасуйте їх, а тоді спробуйте ще раз.} many {{countText} операцій з файлами ще виконуються. Дочекайтеся їх завершення або скасуйте їх, а тоді спробуйте ще раз.} other {{countText} операції з файлами ще виконуються. Дочекайтеся їх завершення або скасуйте їх, а тоді спробуйте ще раз.}}",
   "@settings.dataWipe.refused.operationsRunning": {
     "sourceHash": "00207ae"
+  },
+  "settings.dataWipe.refused.editsNotUploaded": "{count, plural, =1 {У файлі, який ви редагуєте, є ще не передані зміни. Передайте їх або припиніть редагування, а тоді спробуйте ще раз.} one {Ще не передано зміни у {countText} файлі, який ви редагуєте. Передайте їх або припиніть редагування, а тоді спробуйте ще раз.} few {Ще не передано зміни у {countText} файлах, які ви редагуєте. Передайте їх або припиніть редагування, а тоді спробуйте ще раз.} many {Ще не передано зміни у {countText} файлах, які ви редагуєте. Передайте їх або припиніть редагування, а тоді спробуйте ще раз.} other {Ще не передано зміни у {countText} файлу, який ви редагуєте. Передайте їх або припиніть редагування, а тоді спробуйте ще раз.}}",
+  "@settings.dataWipe.refused.editsNotUploaded": {
+    "sourceHash": "0631569"
+  },
+  "settings.dataWipe.refused.editsLeft": "У папці «{folder}» можуть бути зміни, яких більше ніде немає, і Cmdr не може це визначити. Збережіть із неї все потрібне, видаліть папку, а тоді спробуйте ще раз.",
+  "@settings.dataWipe.refused.editsLeft": {
+    "sourceHash": "607d4c7"
   },
   "settings.dataWipe.refused.alreadyRunning": "Cmdr уже видаляє свої дані. Зачекайте трохи.",
   "@settings.dataWipe.refused.alreadyRunning": {

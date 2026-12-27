@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, one {Soubor {fileName} má změny, které zatím nejsou uložené zpět} few {{countText} soubory mají změny, které zatím nejsou uložené zpět} many {{countText} souboru má změny, které zatím nejsou uložené zpět} other {{countText} souborů má změny, které zatím nejsou uložené zpět}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr může vaše změny uložit zpět hned, nebo je ponechat na tomto Macu, dokud Cmdr znovu neotevřete.} windows {Cmdr může vaše změny uložit zpět hned, nebo je ponechat na tomto počítači, dokud Cmdr znovu neotevřete.} other {Cmdr může vaše změny uložit zpět hned, nebo je ponechat na tomto počítači, dokud Cmdr znovu neotevřete.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Úpravy uvedené níže zatím nejsou uložené zpět. Na tomto Macu zůstanou v bezpečí, nebo je Cmdr může uložit zpět, než se ukončí.} windows {Úpravy uvedené níže zatím nejsou uložené zpět. Na tomto počítači zůstanou v bezpečí, nebo je Cmdr může uložit zpět, než se zavře.} other {Úpravy uvedené níže zatím nejsou uložené zpět. Na tomto počítači zůstanou v bezpečí, nebo je Cmdr může uložit zpět, než se ukončí.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Zatím neuloženo zpět",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "v umístění „{server}“",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "v zipu „{server}“",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Uloženo zpět",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {Cmdr se zavře za {secondsText} sekundu a vaše úpravy si ponechá na později, aby restart nebo odhlášení nikdy nečekaly na Cmdr.} few {Cmdr se zavře za {secondsText} sekundy a vaše úpravy si ponechá na později, aby restart nebo odhlášení nikdy nečekaly na Cmdr.} many {Cmdr se zavře za {secondsText} sekundy a vaše úpravy si ponechá na později, aby restart nebo odhlášení nikdy nečekaly na Cmdr.} other {Cmdr se zavře za {secondsText} sekund a vaše úpravy si ponechá na později, aby restart nebo odhlášení nikdy nečekaly na Cmdr.}}} other {{seconds, plural, one {Cmdr se ukončí za {secondsText} sekundu a vaše úpravy si ponechá na později, aby restart nebo odhlášení nikdy nečekaly na Cmdr.} few {Cmdr se ukončí za {secondsText} sekundy a vaše úpravy si ponechá na později, aby restart nebo odhlášení nikdy nečekaly na Cmdr.} many {Cmdr se ukončí za {secondsText} sekundy a vaše úpravy si ponechá na později, aby restart nebo odhlášení nikdy nečekaly na Cmdr.} other {Cmdr se ukončí za {secondsText} sekund a vaše úpravy si ponechá na později, aby restart nebo odhlášení nikdy nečekaly na Cmdr.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {Vaše úpravy se ukládají zpět. Cmdr se zavře, jakmile to bude hotové, nebo za {secondsText} sekundu a zbytek si ponechá na později.} few {Vaše úpravy se ukládají zpět. Cmdr se zavře, jakmile to bude hotové, nebo za {secondsText} sekundy a zbytek si ponechá na později.} many {Vaše úpravy se ukládají zpět. Cmdr se zavře, jakmile to bude hotové, nebo za {secondsText} sekundy a zbytek si ponechá na později.} other {Vaše úpravy se ukládají zpět. Cmdr se zavře, jakmile to bude hotové, nebo za {secondsText} sekund a zbytek si ponechá na později.}}} other {{seconds, plural, one {Vaše úpravy se ukládají zpět. Cmdr se ukončí, jakmile to bude hotové, nebo za {secondsText} sekundu a zbytek si ponechá na později.} few {Vaše úpravy se ukládají zpět. Cmdr se ukončí, jakmile to bude hotové, nebo za {secondsText} sekundy a zbytek si ponechá na později.} many {Vaše úpravy se ukládají zpět. Cmdr se ukončí, jakmile to bude hotové, nebo za {secondsText} sekundy a zbytek si ponechá na později.} other {Vaše úpravy se ukládají zpět. Cmdr se ukončí, jakmile to bude hotové, nebo za {secondsText} sekund a zbytek si ponechá na později.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Zrušit",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Ukončit a ponechat na později} other {Ukončit a ponechat na později}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Nahrát a ukončit} other {Nahrát a ukončit}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Uložit zpět a ukončit} other {Uložit zpět a ukončit}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr potřebuje novější Safari} other {Cmdr potřebuje novější WebKitGTK}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

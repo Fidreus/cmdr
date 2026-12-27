@@ -150,3 +150,10 @@ item once settled, and record the outcome in `terms.json` or `decisions.md`.
   better? Tentative, settled without the reference pile.
 - **Rule list verbs** (`settings.openRules.role.view`): `Просмотр` sits between `Открыть` and `Редактировать` on one
   line. Does the mix of noun and verbs read fine?
+- **save back → `сохранить обратно`** (`main.quit.*`, `remoteEdit.chip.*`): coined on `сохранить`, no pile source. Does
+  `Изменения не сохранены обратно` read at once as "not back on the server yet"? The chip `Ждет сохранения обратно` is
+  the stiffest one.
+- **Stop editing → `Закончить редактирование`** (`remoteEdit.action.stop`, `remoteEdit.stop.upload`): could
+  `Выгрузить и закончить` read as closing the editor app?
+- **A place of unknown kind** (`main.quit.editPlace`, `remoteEdit.toast.opening`, `remoteEdit.toast.keptOne`):
+  `(где: «…»)`, `(источник: «…»)`, and `(место: «…»)` stand in for "on", "from", and "to". Natural enough?

@@ -1276,14 +1276,15 @@
     "sources": "macOS Finder (Ablage > Duplizieren N154, Dupliziert Objekte an ihrem aktuellen Ort), verified 2026-08-19"
   },
   "edit": {
-    "accept": ["bearbeitet", "Bearbeitung", "bearbeite"],
+    "accept": ["bearbeitet", "Bearbeitung", "bearbeite", "Änderung", "Änderungen"],
     "chosen": "bearbeiten",
     "confidence": "high",
     "exceptions": {
       "operationLog.initiator.agentEdited": "your edits → deine Änderungen"
     },
     "forms": "Edit server … → Server bearbeiten … (menu and palette byte-identical); editing arm → Archiv wird bearbeitet; archive edit → Archivbearbeitung",
-    "sources": "standard German + MS terminology"
+    "sources": "standard German + MS terminology",
+    "note": "The noun for changed content (your edit is safe) → deine Änderungen; one editing session → Bearbeitung; being edited → in Bearbeitung; stop editing → Bearbeitung stoppen, never beenden, since Hochladen und beenden is the button that quits Cmdr. A save as a noun → gesicherte Version, never Sicherung (a backup)."
   },
   "eject": {
     "accept": ["Auswerfen", "ausgeworfen", "Wirf", "wirft", "Wechselmedi", "werf"],
@@ -2056,7 +2057,7 @@
     "sources": "catalog (queryUi.age.justNow, fileExplorer.errorPane.aMomentAgo)"
   },
   "keep": {
-    "accept": ["behält", "gelassen", "bleib"],
+    "accept": ["behält", "gelassen", "bleib", "aufbewahr", "bewahrt"],
     "chosen": "behalten",
     "confidence": "high",
     "forms": "Keep them (safe answer) → Dateien behalten (with the noun, standalone Behalten would be ambiguous); kept its name → behält den bisherigen Namen (never seinen: the insert has no known gender)",
@@ -2855,12 +2856,23 @@
     "sources": "AddPrinter.app (Protocol: → Protokoll:)"
   },
   "put-back": {
-    "accept": ["zurückgelegt", "zurückzulegen", "Zurücklegen", "zurücksetzen", "zurückgesetzt", "zurück"],
+    "accept": [
+      "zurückgelegt",
+      "zurückzulegen",
+      "Zurücklegen",
+      "zurücksetzen",
+      "zurückgesetzt",
+      "zurück",
+      "wiederherstell",
+      "wiederherzustellen",
+      "wiederhergestellt",
+      "wieder her"
+    ],
     "chosen": "zurücklegen",
     "confidence": "high",
     "decision": "Papierkorb-Toast: Widerrufen und Zurücklegen",
     "forms": "trashed items to their old place → zurücklegen (ORTE); old filenames back → zurücksetzen (NAMEN), the rename-undo verb",
-    "note": "The English shares one phrase for two reversals; German keeps them apart.",
+    "note": "The English shares one phrase for three reversals; German keeps them apart: trashed items → zurücklegen, old names → zurücksetzen, a file's version from before the person's edits → Original wiederherstellen (AppKit Revisions: Wiederherstellen).",
     "sources": "macOS Finder (N153.1 Put Back → Zurücklegen)"
   },
   "query": {
@@ -3208,7 +3220,17 @@
     "sources": "catalog (queue.row.status); macOS Finder (A17 … da noch Vorgänge aktiv sind.)"
   },
   "save": {
-    "accept": ["gesichert", "Sichern", "gespeichert", "speicher", "sicher"],
+    "accept": [
+      "gesichert",
+      "Sichern",
+      "gespeichert",
+      "speicher",
+      "sicher",
+      "zurückübertrag",
+      "zurückübertragen",
+      "überträgt",
+      "Übertrage"
+    ],
     "avoid": [
       {
         "form": "Speichern (as the button)",
@@ -3313,7 +3335,10 @@
     "chosen": "senden",
     "confidence": "high",
     "forms": "progress Wird gesendet …; What was sent → Was gesendet wurde",
-    "sources": "macOS Mail (Senden)"
+    "sources": "macOS Mail (Senden)",
+    "exceptions": {
+      "settings.remoteEdits.uploadOnSave.label": "Sends the person's changes back to where the file came from, which is the save-back sense: zurückübertragen."
+    }
   },
   "server": {
     "chosen": "Server",
@@ -3519,7 +3544,8 @@
       "settings.mediaIndex.chosenFolders.help": "Removing a folder stops new indexing → wird nichts Neues mehr indiziert",
       "main.backgroundClose.body": "To stop it means quitting the app, named by the menu item „Cmdr beenden“ → Zum Beenden",
       "settings.behavior.keepRunningInBackground.description": "To stop it means quitting the app, named by the menu item „Cmdr beenden“ → Zum Beenden",
-      "main.backgroundClose.bodyAgents": "To stop it means quitting the app, named by the menu item „Cmdr beenden“ → Zum Beenden"
+      "main.backgroundClose.bodyAgents": "To stop it means quitting the app, named by the menu item „Cmdr beenden“ → Zum Beenden",
+      "settings.remoteEdits.keepOriginalsForHours.label": "A narrow field label: Nach dem Bearbeiten carries 'after I stop editing' without the verb."
     },
     "forms": "Stop, and … (rollback tooltip) → Stoppen und …; You stopped this search → Du hast diese Suche gestoppt",
     "sources": "macOS Finder (CP5 Kopieren stoppen, NE111.1 den Vorgang stoppen)"
@@ -3952,7 +3978,8 @@
       "onboarding.stepOptional.updates.summary": "stay on the latest version → damit du aktuell bleibst"
     },
     "forms": "SMB version → SMB-Version; a release → veröffentlichte Version",
-    "sources": "macOS"
+    "sources": "macOS",
+    "note": "The server's / device's / zip's version → Version auf dem Server / auf dem Gerät / im Zip, so the three families stay parallel without a genitive."
   },
   "video": {
     "accept": ["Videos", "Video-"],
@@ -5050,5 +5077,29 @@
     "confidence": "high",
     "forms": "in deiner SSH-Konfiguration; proxy command → Proxy-Befehl (no pile hit; Proxy plus the Befehl ruling)",
     "sources": "Microsoft terminology: configuration file → Konfigurationsdatei, SSH key → SSH-Schlüssel (same compound)"
+  },
+  "upload": {
+    "chosen": "hochladen",
+    "accept": ["hochgeladen", "Upload", "Uploads", "lädt", "lade", "lädst"],
+    "forms": "progress → Wird hochgeladen …; the noun → Upload (Jedes Sichern ist ein Upload); Upload when I save → Beim Sichern hochladen",
+    "confidence": "high",
+    "sources": "macOS Finder NE88.6 (Hochladen …), AXBADGE7 (Upload …); Microsoft TBX (hochladen / Upload); catalog fileExplorer.fileIcon.sync.uploading"
+  },
+  "save-back": {
+    "chosen": "zurückübertragen",
+    "accept": ["zurück übertragen", "überträgt", "Übertrage", "gesichert"],
+    "avoid": [
+      {
+        "form": "zurücksichern",
+        "why": "reads as restoring a backup, the opposite direction"
+      },
+      {
+        "form": "zurückspeichern",
+        "why": "not idiomatic, and speichern is Microsoft's save verb"
+      }
+    ],
+    "forms": "no place named → zurückübertragen (Noch nicht zurückübertragen); a named place → auf dem Server / auf dem Gerät sichern; a zip → ins Zip kommen, das Zip aktualisieren",
+    "confidence": "tentative",
+    "sources": "no hit in the reference pile; composed from the catalog's Übertragung"
   }
 }

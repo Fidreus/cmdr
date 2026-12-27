@@ -1633,6 +1633,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Toon bestanden in bewerking",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Toont de lijst met bestanden van servers, van telefoons en uit zips die je in andere apps bewerkt, met wat al is teruggestuurd en wat nog niet",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Bekijk foutopsporingslogbestand",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

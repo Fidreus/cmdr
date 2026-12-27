@@ -292,3 +292,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   removing tags from files), `Minstens één van {countText} tags` for "Any of N tags", and the terse
   `Spatie kiest, Esc sluit` / `Enter kiest de gevonden tag`, shorter than the tag editor's `Enter om … te kiezen`
   because the hint shares its row with the clear button. Confirm.
+
+## Bestanden op afstand bewerken (`remoteEdit.*`, `main.quit.*`, `settings.remoteEdits.*`)
+
+- Coined, no source: `terugsturen` for "save back" (also for files inside a zip), `bewaarde versie` for "a save", and
+  the short chip `Terugsturen wacht` for "Waiting to save back". Confirm.

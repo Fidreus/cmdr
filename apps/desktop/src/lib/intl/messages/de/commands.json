@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Dateien in Bearbeitung anzeigen",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Listet die Dateien von Servern, von Telefonen und aus Zips auf, die du in anderen Apps bearbeitest, und zeigt, welche Änderungen zurückübertragen sind und welche nicht",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Debug-Protokoll ansehen",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

@@ -1,0 +1,106 @@
+{
+  "remoteEdit.refused.gone": "This file isn’t on the server any more.",
+  "@remoteEdit.refused.gone": {
+    "sourceHash": "df05d11"
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {The copy you were editing isn’t on this Mac any more.} windows {The copy you were editing isn’t on this PC any more.} other {The copy you were editing isn’t on this computer any more.}}",
+  "@remoteEdit.refused.copyMissing": {
+    "sourceHash": "79c7d1f"
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {Your edit couldn’t go to the Recycle Bin, so it’s still here.} other {Your edit couldn’t go to the Bin, so it’s still here.}}",
+  "@remoteEdit.refused.trash": {
+    "sourceHash": "eb83474"
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {Your edit goes to the Recycle Bin.} other {Your edit goes to the Bin.}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "sourceHash": "95a5c4d"
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {The file changed on the server too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Recycle Bin.} other {The file changed on the server too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Bin.}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "sourceHash": "01ffe6b"
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {Move my edit to the Recycle Bin} other {Move my edit to the Bin}}",
+  "@remoteEdit.stop.trash": {
+    "sourceHash": "6af4806"
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {Changes you haven’t uploaded go to the Recycle Bin.} other {Changes you haven’t uploaded go to the Bin.}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "sourceHash": "86246ed"
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "This edit isn’t in Cmdr’s records any more.",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "sourceHash": "575a142"
+  },
+  "remoteEdit.putBackRefused.fileGone": "The file isn’t there any more, so there’s nothing to put the original over.",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "sourceHash": "d65ae19"
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {Stopped editing {fileName}. The edit you didn’t upload is in the Recycle Bin.} other {Stopped editing {fileName}. The edit you didn’t upload is in the Bin.}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "sourceHash": "e541ee3"
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {You have the server’s version of {fileName} now. Your edit is in the Recycle Bin.} other {You have the server’s version of {fileName} now. Your edit is in the Bin.}}",
+  "@remoteEdit.toast.usingServers": {
+    "sourceHash": "8199276"
+  },
+  "remoteEdit.toast.sessionOver": "Cmdr isn’t editing that file any more.",
+  "@remoteEdit.toast.sessionOver": {
+    "sourceHash": "7fe216b"
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {Delete} other {Move to Bin}}",
+  "@remoteEdit.orphan.trash": {
+    "sourceHash": "362a813"
+  },
+  "remoteEdit.notOpened.gone": "{fileName} isn’t on the server any more.",
+  "@remoteEdit.notOpened.gone": {
+    "sourceHash": "0869bd6"
+  },
+  "remoteEdit.zip.refused.gone": "This file isn’t in the zip any more.",
+  "@remoteEdit.zip.refused.gone": {
+    "sourceHash": "f1203aa"
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {The file changed in the zip too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Recycle Bin.} other {The file changed in the zip too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Bin.}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "sourceHash": "c1cf03a"
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {Changes that aren’t in the zip yet go to the Recycle Bin.} other {Changes that aren’t in the zip yet go to the Bin.}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "sourceHash": "fda3d57"
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {Stopped editing {fileName}. The edit that isn’t in the zip is in the Recycle Bin.} other {Stopped editing {fileName}. The edit that isn’t in the zip is in the Bin.}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "sourceHash": "19176c0"
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {You have the zip’s version of {fileName} now. Your edit is in the Recycle Bin.} other {You have the zip’s version of {fileName} now. Your edit is in the Bin.}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "sourceHash": "a8d5b4f"
+  },
+  "remoteEdit.zip.notOpened.gone": "{fileName} isn’t in the zip any more.",
+  "@remoteEdit.zip.notOpened.gone": {
+    "sourceHash": "bf17d9e"
+  },
+  "remoteEdit.device.refused.gone": "This file isn’t on the device any more.",
+  "@remoteEdit.device.refused.gone": {
+    "sourceHash": "3ee12a6"
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {The file changed on the device too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Recycle Bin.} other {The file changed on the device too, so your edit isn’t there yet. Choose what to do with it first, or move it to the Bin.}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "sourceHash": "d32417e"
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {Changes that aren’t on the device yet go to the Recycle Bin.} other {Changes that aren’t on the device yet go to the Bin.}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "sourceHash": "93a832a"
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {Stopped editing {fileName}. The edit that isn’t on the device is in the Recycle Bin.} other {Stopped editing {fileName}. The edit that isn’t on the device is in the Bin.}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "sourceHash": "326cb3b"
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {You have the device’s version of {fileName} now. Your edit is in the Recycle Bin.} other {You have the device’s version of {fileName} now. Your edit is in the Bin.}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "sourceHash": "12cafda"
+  },
+  "remoteEdit.device.notOpened.gone": "{fileName} isn’t on the device any more.",
+  "@remoteEdit.device.notOpened.gone": {
+    "sourceHash": "b76fb16"
+  }
+}

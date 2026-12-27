@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "顯示正在編輯的檔案",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "列出你正在其他 App 中編輯的檔案（來自伺服器、手機和 zip），以及哪些已存回、哪些還沒有",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "檢視除錯記錄檔",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

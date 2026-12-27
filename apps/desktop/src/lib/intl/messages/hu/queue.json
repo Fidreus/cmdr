@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Másolás} move {Áthelyezés} delete {Törlés} trash {Áthelyezés a Lomtárba} rename {Átnevezés} create_folder {Mappa létrehozása} create_file {Fájl létrehozása} archive_edit {Archívum szerkesztése} compress {Tömörítés} sync {Szinkronizálás} tag {Címkék módosítása} attributes {Attribútumok módosítása} other {Folyamatban}}} other {{type, select, copy {Másolás} move {Áthelyezés} delete {Törlés} trash {Áthelyezés a Kukába} rename {Átnevezés} create_folder {Mappa létrehozása} create_file {Fájl létrehozása} archive_edit {Archívum szerkesztése} compress {Tömörítés} sync {Szinkronizálás} tag {Címkék módosítása} attributes {Attribútumok módosítása} other {Folyamatban}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Másolás} move {Áthelyezés} delete {Törlés} trash {Áthelyezés a Lomtárba} rename {Átnevezés} create_folder {Mappa létrehozása} create_file {Fájl létrehozása} archive_edit {Archívum szerkesztése} compress {Tömörítés} sync {Szinkronizálás} tag {Címkék módosítása} attributes {Attribútumok módosítása} edit {Szerkesztett fájl mentése} other {Folyamatban}}} other {{type, select, copy {Másolás} move {Áthelyezés} delete {Törlés} trash {Áthelyezés a Kukába} rename {Átnevezés} create_folder {Mappa létrehozása} create_file {Fájl létrehozása} archive_edit {Archívum szerkesztése} compress {Tömörítés} sync {Szinkronizálás} tag {Címkék módosítása} attributes {Attribútumok módosítása} edit {Szerkesztett fájl mentése} other {Folyamatban}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "Fájlok visszavitele",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "A régi attribútumok visszaállítása",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "Az eredeti visszaállítása",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "Az eredetiek ellenőrzése",
   "@queue.row.reversalCheckingOriginals": {

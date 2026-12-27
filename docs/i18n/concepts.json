@@ -437,7 +437,13 @@
       "go back to",
       "back to its old name",
       "back to their old names",
-      "scroll back"
+      "scroll back",
+      "goes back",
+      "save back",
+      "saved back",
+      "saving back",
+      "go back",
+      "save changes back"
     ],
     "sense": "Returning to the previous step, screen, or location."
   },
@@ -1351,7 +1357,7 @@
     "en": "edit",
     "match": ["edit", "edits", "editing", "edited"],
     "notMatch": ["(⌫) edits it", "backspace edits it"],
-    "note": "Three senses share this English word: edit a file in an editor, edit an archive, and edit a saved server's settings (a form). Many locales split them, and the menu bar's Edit menu is Apple's own word.",
+    "note": "Three senses share this English word: edit a file in an editor, edit an archive, and edit a saved server's settings (a form). Many locales split them, and the menu bar's Edit menu is Apple's own word. As a noun (\"Your edit is safe\", \"Edits not saved back\") it means the changed content, not the act: pick a word for changes there.",
     "sense": "Opening a file in a text editor (F4), changing a zip's entries, or opening a form to change a saved item."
   },
   "eject": {
@@ -1835,7 +1841,10 @@
         "key": "aboutThis.removal.toolSettings",
         "why": "settings returning to their defaults, not pane-history navigation"
       },
-      "keys go back"
+      "keys go back",
+      "original didn't go back",
+      "original could go back",
+      "original didn’t go back"
     ],
     "sense": "Navigating backward or forward in a pane's history."
   },
@@ -1849,7 +1858,26 @@
     "distinct": ["move-to-trash", "recycle-bin"],
     "en": "Go to trash",
     "match": ["go to trash", "go to the trash"],
-    "notMatch": ["you can undo this", "originals go to the trash"],
+    "notMatch": [
+      "you can undo this",
+      "originals go to the trash",
+      {
+        "key": "remoteEdit.refused.trash",
+        "why": "An edit moves to the trash here; nobody opens the trash."
+      },
+      {
+        "key": "remoteEdit.putBack.unsentTrashed",
+        "why": "An edit moves to the trash here; nobody opens the trash."
+      },
+      {
+        "key": "remoteEdit.device.putBack.unsentTrashed",
+        "why": "An edit moves to the trash here; nobody opens the trash."
+      },
+      {
+        "key": "remoteEdit.zip.putBack.unsentTrashed",
+        "why": "An edit moves to the trash here; nobody opens the trash."
+      }
+    ],
     "sense": "Opening the trash of the drive the pane is on."
   },
   "got-it": {
@@ -1884,6 +1912,18 @@
       {
         "key": "fileOperations.attributes.ownerAndGroup",
         "why": "The POSIX group that owns the items (the unix-group sense), beside their owner."
+      },
+      {
+        "key": "remoteEdit.row.ownerChanged",
+        "why": "The file’s Unix owner and group (unix-group), not a group of items."
+      },
+      {
+        "key": "remoteEdit.device.row.ownerChanged",
+        "why": "The file’s Unix owner and group (unix-group), not a group of items."
+      },
+      {
+        "key": "remoteEdit.zip.row.ownerChanged",
+        "why": "The file’s Unix owner and group (unix-group), not a group of items."
       }
     ],
     "sense": "A labelled group of rows or items (the volume switcher's Network group, a tool group in an Ask Cmdr answer)."
@@ -2774,6 +2814,10 @@
       {
         "key": "errors.write.noOverwriteGuard.message",
         "why": "any file that arrives by a copy, not the command"
+      },
+      {
+        "key": "remoteEdit.action.saveAsNew",
+        "why": "Saves the person’s edit beside the file, not the New file command."
       }
     ],
     "sense": "The command that creates an empty file."
@@ -2927,7 +2971,7 @@
     "en": "original",
     "match": ["original", "originals"],
     "notMatch": ["original name", "original mount command", "original spot"],
-    "sense": "The source files of a copy or move, which Cmdr keeps where they were until the destination copy is safe."
+    "sense": "The source files of a copy or move, which Cmdr keeps where they were until the destination copy is safe. Also a file as it was before the person edited it in their own app, which Cmdr keeps for a while so they can put it back."
   },
   "outdated": {
     "distinct": ["index"],
@@ -3213,7 +3257,7 @@
     "distinct": ["undo", "rollback"],
     "en": "Put back",
     "match": ["put back", "puts back", "putting back", "put them back"],
-    "sense": "Returning trashed items, or old filenames, to where they were.",
+    "sense": "Returning trashed items, old filenames, or a file's version from before the person's edits to where they were.",
     "notMatch": [
       {
         "key": "fileOperations.attributes.undone",
@@ -3222,6 +3266,10 @@
       {
         "key": "fileOperations.attributes.undoUnavailable",
         "why": "Old attributes restored in place on the same items (the tags-rollback sense), nothing returns from the Trash or to an old name."
+      },
+      {
+        "key": "remoteEdit.putBack.titleUnnamed",
+        "why": "The dialog question for the button \"Put back the original\"; many languages word a question and a button differently."
       }
     ]
   },
@@ -3708,7 +3756,14 @@
       {
         "key": "ai.local.statusUnloaded",
         "why": "to save memory means to conserve RAM by unloading the model, not to store something so it persists"
-      }
+      },
+      "save back",
+      "saved back",
+      "saving back",
+      "save them back",
+      "save it back",
+      "save your changes back",
+      "save changes back"
     ]
   },
   "save-panel": {
@@ -4669,7 +4724,7 @@
     "en": "version",
     "match": ["version", "versions"],
     "notMatch": ["api-version", "show the new version"],
-    "sense": "An app or OS version."
+    "sense": "An app or OS version, or one state of a file's contents (the server's version, the version from before your edits)."
   },
   "video": {
     "distinct": ["image", "photo"],
@@ -5089,5 +5144,20 @@
     "match": ["ssh config"],
     "sense": "The person's own SSH settings file (~/.ssh/config), which gives servers short names and says how to reach them.",
     "distinct": ["host-key", "key-file"]
+  },
+  "save-back": {
+    "distinct": ["put-back"],
+    "en": "save back",
+    "match": [
+      "save back",
+      "saved back",
+      "saving back",
+      "save them back",
+      "save it back",
+      "save your changes back",
+      "save changes back"
+    ],
+    "note": "A literal rendering can read as \"went back\" or \"restored\", which is what put-back means. Say that the changes get saved where the file came from.",
+    "sense": "Writing the person's changes to the file on the server or phone, or in the zip, that they opened in their own app."
   }
 }

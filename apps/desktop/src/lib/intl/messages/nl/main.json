@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, one {{fileName} heeft wijzigingen die nog niet zijn teruggestuurd} other {{countText} bestanden hebben wijzigingen die nog niet zijn teruggestuurd}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr kan je wijzigingen nu terugsturen, of ze op deze Mac bewaren tot je Cmdr weer opent.} windows {Cmdr kan je wijzigingen nu terugsturen, of ze op deze pc bewaren tot je Cmdr weer opent.} other {Cmdr kan je wijzigingen nu terugsturen, of ze op deze computer bewaren tot je Cmdr weer opent.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {De wijzigingen hieronder zijn nog niet teruggestuurd. Ze blijven veilig op deze Mac staan, of Cmdr kan ze terugsturen voordat het stopt.} windows {De wijzigingen hieronder zijn nog niet teruggestuurd. Ze blijven veilig op deze pc staan, of Cmdr kan ze terugsturen voordat het afsluit.} other {De wijzigingen hieronder zijn nog niet teruggestuurd. Ze blijven veilig op deze computer staan, of Cmdr kan ze terugsturen voordat het stopt.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Nog niet teruggestuurd",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "op ‘{server}’",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "in ‘{server}’",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Teruggestuurd",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {Over {seconds, plural, one {{secondsText} seconde} other {{secondsText} seconden}} sluit Cmdr vanzelf af en bewaart het je wijzigingen voor later, zodat opnieuw opstarten of afmelden nooit hoeft te wachten.} other {Over {seconds, plural, one {{secondsText} seconde} other {{secondsText} seconden}} stopt Cmdr vanzelf en bewaart het je wijzigingen voor later, zodat herstarten of uitloggen nooit hoeft te wachten.}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {Je wijzigingen worden teruggestuurd. Cmdr sluit af zodra dat klaar is, of over {seconds, plural, one {{secondsText} seconde} other {{secondsText} seconden}}, en bewaart de rest dan voor later.} other {Je wijzigingen worden teruggestuurd. Cmdr stopt zodra dat klaar is, of over {seconds, plural, one {{secondsText} seconde} other {{secondsText} seconden}}, en bewaart de rest dan voor later.}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Annuleer",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Sluit af en bewaar voor later} other {Stop en bewaar voor later}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Upload en sluit af} other {Upload en stop}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Stuur terug en sluit af} other {Stuur terug en stop}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr heeft een nieuwere Safari nodig} other {Cmdr heeft een nieuwere WebKitGTK nodig}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

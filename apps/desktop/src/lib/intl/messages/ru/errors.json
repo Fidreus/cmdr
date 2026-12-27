@@ -1857,6 +1857,18 @@
   "@errors.write.archiveDuplicateEntryName.suggestion": {
     "sourceHash": "f34b1f1"
   },
+  "errors.write.archiveAccessWouldChange.title": "Из-за этого изменится круг тех, кто может открыть zip-архив",
+  "@errors.write.archiveAccessWouldChange.title": {
+    "sourceHash": "c2231e9"
+  },
+  "errors.write.archiveAccessWouldChange.message": "Доступ к архиву {path} настроен так, что Cmdr не может передать эти настройки измененному zip на этом сервере, поэтому Cmdr оставил архив как есть.",
+  "@errors.write.archiveAccessWouldChange.message": {
+    "sourceHash": "c916480"
+  },
+  "errors.write.archiveAccessWouldChange.suggestion": "Скопируйте zip-архив на свой компьютер и измените его там или измените на сервере, кто может его открыть, а затем попробуйте еще раз.",
+  "@errors.write.archiveAccessWouldChange.suggestion": {
+    "sourceHash": "55d9260"
+  },
   "errors.write.archiveEncryptedEntry.title": "В этом zip есть объект, защищенный паролем",
   "@errors.write.archiveEncryptedEntry.title": {
     "sourceHash": "32bf063"

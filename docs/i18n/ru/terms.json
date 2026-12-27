@@ -1552,7 +1552,7 @@
   "edit": {
     "chosen": "Редактировать",
     "accept": ["редакт", "измен", "правк"],
-    "forms": "the menu bar Edit menu → Правка; F4, edit a file in an editor → Редактировать (Редактировать файл); edit a saved server or shortcuts (a form) → Изменить (Изменить сервер…); an edited archive → Изменен архив",
+    "forms": "the menu bar Edit menu → Правка; F4, edit a file in an editor → Редактировать (Редактировать файл); edit a saved server or shortcuts (a form) → Изменить (Изменить сервер…); an edited archive → Изменен архив; an edit as the changed content (Your edit is safe) → изменения (always plural); files being edited → редактируемые файлы",
     "confidence": "high",
     "sources": "macOS AppKit (Edit → Изменить; InputManager Edit → Правка); Finder InfoWindowPermissionsView (Edit… → Изменить…); Photos (Edit → Редактировать); Double Commander (Edit with… → Редактировать с помощью…)"
   },
@@ -2428,7 +2428,10 @@
     "accept": ["час", "мин", "сек"],
     "forms": "all four plural branches: час / часа / часов, минута / минуты / минут, секунда / секунды / секунд",
     "confidence": "high",
-    "sources": "macOS live (Hour → Час); Finder (U25 About an hour → около часа); Double Commander (Hour, Minute, Second → Час, Минута, Секунда); Nautilus (0 seconds → 0 секунд)"
+    "sources": "macOS live (Hour → Час); Finder (U25 About an hour → около часа); Double Commander (Hour, Minute, Second → Час, Минута, Секунда); Nautilus (0 seconds → 0 секунд)",
+    "exceptions": {
+      "settings.remoteEdits.keepOriginalsForHours.unit": "The unit follows a typed number with no plural to select on, so the abbreviation «ч» fits every count."
+    }
   },
   "icloud-drive": {
     "chosen": "iCloud Drive",
@@ -2699,7 +2702,7 @@
   },
   "later": {
     "chosen": "Позже",
-    "accept": ["позже"],
+    "accept": ["позже", "на потом"],
     "exceptions": {
       "settings.mediaIndex.reclaim.confirmBody": "Index these again later → «проиндексировать снова»: the time is implied."
     },
@@ -5199,8 +5202,8 @@
   },
   "stop": {
     "chosen": "Остановить",
-    "accept": ["останов", "прекрат"],
-    "forms": "button «Остановить», «Остановить сервер»; status «Остановлен(о)»; «Остановить поиск»",
+    "accept": ["останов", "прекрат", "законч", "заканч", "оконч"],
+    "forms": "button «Остановить», «Остановить сервер»; status «Остановлен(о)»; «Остановить поиск»; Stop editing (a file open in the person's own app) → Закончить редактирование; Upload and stop → Выгрузить и закончить",
     "avoid": [
       {
         "form": "Стоп",
@@ -6681,7 +6684,7 @@
   },
   "upload": {
     "chosen": "выгрузка",
-    "accept": ["выгруз"],
+    "accept": ["выгруз", "выгруж", "невыгруж"],
     "forms": "Uploading → Выгрузка; Waiting to upload → Ожидание выгрузки; upload times (an S3 object’s date) → время выгрузки",
     "avoid": [
       {
@@ -6815,5 +6818,18 @@
     "confidence": "high",
     "sources": "Microsoft terminology and GNOME: configuration → конфигурация; macOS System Settings: Профиль конфигурации",
     "forms": "в вашей конфигурации SSH; one name in it, as a subject → запись {alias}; proxy command → прокси-команда (no pile hit; proxy plus the команда ruling)"
+  },
+  "save-back": {
+    "chosen": "сохранить обратно",
+    "accept": ["обратно"],
+    "forms": "saving back → Сохранение обратно…; not saved back yet → еще не сохранено обратно / изменения еще не сохранены обратно; Save back and quit → Сохранить обратно и завершить; with a known place, name it: сохраняется обратно на сервер, в zip-архив, на устройство",
+    "avoid": [
+      {
+        "form": "вернуть / восстановить",
+        "why": "that is put-back: the version from before the edits returns"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "no pile entry (macOS, MS, Nautilus, Dolphin, DC searched); built on the save ruling (сохранить)"
   }
 }

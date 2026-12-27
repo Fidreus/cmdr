@@ -556,7 +556,7 @@
   "edit": {
     "chosen": "upravit",
     "accept": ["uprav", "úprav"],
-    "forms": "command → Upravit; Edit in editor (menu.file.edit) → Upravit v editoru; the Edit menu (menu.bar.edit) → Úpravy",
+    "forms": "command → Upravit; Edit in editor (menu.file.edit) → Upravit v editoru; the Edit menu (menu.bar.edit) → Úpravy; an edit as the changed content (Your edit is safe) → plural vaše úpravy; files being edited → upravované soubory",
     "confidence": "high",
     "sources": "macOS SystemSettings (Upravit…); Double Commander; MC; MS (upravit); TC (Upravit soubor pod kurzorem)"
   },
@@ -1240,7 +1240,7 @@
   "original": {
     "chosen": "původní",
     "accept": ["původn", "originál"],
-    "forms": "adj.: the originals → původní soubory; untouched originals → původní soubory zůstaly beze změny",
+    "forms": "adj.: the originals → původní soubory; untouched originals → původní soubory zůstaly beze změny; a file from before the person's edits → původní verze",
     "confidence": "high",
     "sources": "macOS Finder (Zobrazit původní položku, Vybrat nový originál…)"
   },
@@ -1378,8 +1378,8 @@
   },
   "put-back": {
     "chosen": "vrátit zpět",
-    "accept": ["vrátit zpět", "vráceno zpět", "vrácen", "vrať", "vrátil", "vrátí", "vrací"],
-    "forms": "command → Vrátit zpět; result → Vráceno zpět; Nothing to put back → Není co vrátit",
+    "accept": ["vrátit", "vráceno zpět", "vrácen", "vrať", "vrátil", "vrátí", "vrac", "nevrátila"],
+    "forms": "command → Vrátit zpět; result → Vráceno zpět; Nothing to put back → Není co vrátit; the original of an edited file → Vrátit původní verzi, progress Vracení původní verze…",
     "confidence": "high",
     "sources": "macOS Finder (Put Back → Vrátit zpět)",
     "decision": "Undo, put back, roll back",
@@ -1588,7 +1588,7 @@
   "save": {
     "chosen": "uložit",
     "accept": ["ulož", "uklád"],
-    "forms": "button → Uložit; saved → uloženo",
+    "forms": "button → Uložit; saved → uloženo; a save (noun, what the person saved in their own app) → uložená verze; the act → uložení",
     "confidence": "high",
     "sources": "macOS AppKit/SystemSettings (Uložit); DC; MS (uložit)"
   },
@@ -1782,8 +1782,8 @@
   },
   "stop": {
     "chosen": "zastavit",
-    "accept": ["zastav"],
-    "forms": "button → Zastavit; stopped → zastaveno",
+    "accept": ["zastav", "ukonč", "přest"],
+    "forms": "button → Zastavit; stopped → zastaveno; Stop editing → Ukončit úpravy, always with úpravy (Nahrát a ukončit úpravy), as bare Nahrát a ukončit is Upload and quit; stopped doing by itself → přestal",
     "confidence": "high",
     "sources": "macOS Finder (Stop → Zastavit, Zastavit komprimování); Nautilus; MS; TC (Zastavit načítání)",
     "exceptions": {
@@ -1991,7 +1991,7 @@
   "version": {
     "chosen": "verze",
     "accept": ["verz"],
-    "forms": "f.: gen. pl. verzí",
+    "forms": "f.: gen. pl. verzí; the server’s / device’s / zip’s version → verze ze serveru, ze zařízení, ze zipu, or na serveru, na zařízení, v zipu where it sits; the version from before your edits → verze z doby před vašimi úpravami",
     "confidence": "high",
     "sources": "macOS Finder/SystemSettings (Verze); DC; Dolphin; MS (verze)"
   },
@@ -3392,9 +3392,9 @@
   },
   "keep": {
     "chosen": "ponechat",
-    "accept": ["ponech"],
+    "accept": ["ponech", "uchov"],
     "proseAccept": ["zachov", "beze změny"],
-    "forms": "Keep → Ponechat; kept the original name → Původní název byl ponechán; kept its name → Název „{name}“ byl ponechán",
+    "forms": "Keep → Ponechat; kept the original name → Původní název byl ponechán; kept its name → Název „{name}“ byl ponechán; Cmdr storing originals for a while → uchovávat",
     "confidence": "high",
     "sources": "macOS AppKit Document/Revisions (Ponechat, Ponechat vybrané); macOS Finder (Ponecháno ve stažených)",
     "note": "Phrase the result about the name (Název byl ponechán), never the user or the file as subject of a past participle."
@@ -4992,12 +4992,12 @@
     "sources": "MS terminology (line break → konec řádku); macOS TextFinder Line Break → Zalomení řádku is the break itself"
   },
   "upload": {
-    "chosen": "odeslat",
-    "accept": ["odesl", "odesíl", "nahr"],
-    "forms": "upload times → časy odeslání; uploading status → Odesílání",
+    "chosen": "nahrát",
+    "accept": ["nahr", "odesl", "odesíl"],
+    "forms": "button → Nahrát hned; progress and status → Nahrává se…; upload times → časy odeslání",
     "confidence": "tentative",
-    "sources": "macOS Finder LocalizableMerged AXBADGE4 / NE88.4 Waiting to upload → Čekání na odeslání; Microsoft TBX upload → odeslání / nahrání",
-    "note": "macOS outranks Microsoft's nahrání; nahrání stays accepted for prose."
+    "sources": "Microsoft TBX upload → nahrání / odeslání; catalog (fileExplorer.fileIcon.sync.uploading → Nahrává se); macOS Finder LocalizableMerged AXBADGE4 / NE88.4 Waiting to upload → Čekání na odeslání",
+    "note": "nahrát over Finder's odeslat: odeslat is the send ruling, and the remote-edit strings use upload and send side by side. odeslat stays accepted."
   },
   "developer-mode": {
     "chosen": "režim vývojáře",
@@ -5137,5 +5137,30 @@
     "forms": "f.: ve vaší konfiguraci SSH, z vaší konfigurace SSH; one entry in it → položka {alias}; proxy command → příkaz proxy (no pile hit; proxy plus the příkaz ruling)",
     "sources": "Microsoft terminology: configuration → konfigurace, SSH key → klíč SSH (same word order); macOS System Settings: Konfigurační profil",
     "accept": ["konfiguraci SSH"]
+  },
+  "save-back": {
+    "chosen": "uložit zpět",
+    "accept": [
+      "uložit zpět",
+      "uložené zpět",
+      "uložená zpět",
+      "uloženo zpět",
+      "ukládání zpět",
+      "uložení zpět",
+      "ukládají zpět",
+      "uložte je zpět",
+      "neuložené zpět",
+      "neuloženo zpět",
+      "ukládá zpět"
+    ],
+    "forms": "button → Uložit zpět a ukončit; state → Uloženo zpět / Zatím neuloženo zpět; progress → Ukládání zpět…; with the place → uložit zpět na server, do zipu, na zařízení",
+    "avoid": [
+      {
+        "form": "vrátit zpět",
+        "why": "that is put back: it reads as restoring the original"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "Coined on uložit (macOS AppKit Save → Uložit); the pile has no save back"
   }
 }

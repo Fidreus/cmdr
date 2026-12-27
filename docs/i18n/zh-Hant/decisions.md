@@ -277,3 +277,10 @@ Notarization ticket `公證票證` (tentative).
 
 A folder of its own is `解壓縮到…資料夾`, never `把封存檔放進…` (reads as moving the archive). “Next free name” names
 the result, `名稱加了編號的新資料夾`.
+
+### Editing remote files (`remoteEdit.*`, `main.quit.*Edits*`, `settings.remoteEdits.*`)
+
+- Save back `存回`, putting back the original `換回原本的版本`: `放回原處` would say that the file moved.
+- The person's edit is `改動`, the act `編輯`, somebody else's change `有了更動`, so the two sides never blur.
+- "The server's version" is `伺服器上的版本` (`zip 裡的`, `裝置上的`): a bare `的` reads as the server software's
+  version.

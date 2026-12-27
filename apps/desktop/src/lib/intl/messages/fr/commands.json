@@ -1629,6 +1629,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Afficher les fichiers en cours de modification",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Affiche la liste des fichiers de serveurs, de téléphones et de zips que vous modifiez dans d’autres apps, avec ce qui a été renvoyé et ce qui ne l’a pas été",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Visualiser le journal de débogage",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

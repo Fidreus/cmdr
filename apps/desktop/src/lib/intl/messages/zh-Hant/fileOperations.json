@@ -451,9 +451,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "這個估算使用提供者公開的定價。免費額度、折扣、內含用量和最低收費，都可能讓你的實際帳單更低或更高。",
+  "fileOperations.s3Cost.infoText": "這個估算使用提供者公開的定價。免費額度、折扣、內含用量和最低收費，都可能讓你的實際帳單更低或更高。你在自己的 App 中編輯的檔案也算在內：每次儲存都是一次上傳，而會保留版本的儲存貯體會把每一個版本都留著。",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "來源沒有回應，所以只統計到這些。",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -738,6 +738,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {正在把原本的屬性改回去} other {正在把 {countText} 個項目的屬性改回去}}⋯",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "正在換回原本的版本⋯",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {正在把原本的名稱改回去} other {正在把 {countText} 個原本的名稱改回去}}⋯",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1415,6 +1419,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "這會換回你編輯之前的版本，取代那裡現在的版本。如果檔案在你上次儲存之後又有更動，Cmdr 就不會動它。",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "維持原樣",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1618,6 +1626,10 @@
   "fileOperations.leftovers.originalKept": "{volumeName} 上的 {name} 這個名字現在屬於別的項目，所以 Cmdr 把原本的項目保留成 {keptName}。",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Cmdr 取代 {volumeName} 上的 {name} 時，有別人也儲存了這個檔案，所以 Cmdr 把對方的版本保留成 {keptName}。",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} 已經找回來了，現在的名稱是 {nameNow}。之前重新命名時中途停了下來，它就一直是隱藏的。",
   "@fileOperations.leftovers.renamedItemHasNewName": {

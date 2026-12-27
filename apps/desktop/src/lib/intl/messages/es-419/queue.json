@@ -1,7 +1,7 @@
 {
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Copiando} move {Moviendo} delete {Eliminando} trash {Moviendo a la Papelera de reciclaje} rename {Renombrando} create_folder {Creando carpeta} create_file {Creando archivo} archive_edit {Editando archivo comprimido} compress {Comprimiendo} sync {Sincronizando} tag {Cambiando etiquetas} attributes {Cambiando atributos} other {Trabajando}}} other {{type, select, copy {Copiando} move {Moviendo} delete {Eliminando} trash {Moviendo al basurero} rename {Renombrando} create_folder {Creando carpeta} create_file {Creando archivo} archive_edit {Editando archivo comprimido} compress {Comprimiendo} sync {Sincronizando} tag {Cambiando etiquetas} attributes {Cambiando atributos} other {Trabajando}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Copiando} move {Moviendo} delete {Eliminando} trash {Moviendo a la Papelera de reciclaje} rename {Renombrando} create_folder {Creando carpeta} create_file {Creando archivo} archive_edit {Editando archivo comprimido} compress {Comprimiendo} sync {Sincronizando} tag {Cambiando etiquetas} attributes {Cambiando atributos} edit {Guardando un archivo editado} other {Trabajando}}} other {{type, select, copy {Copiando} move {Moviendo} delete {Eliminando} trash {Moviendo al basurero} rename {Renombrando} create_folder {Creando carpeta} create_file {Creando archivo} archive_edit {Editando archivo comprimido} compress {Comprimiendo} sync {Sincronizando} tag {Cambiando etiquetas} attributes {Cambiando atributos} edit {Guardando un archivo editado} other {Trabajando}}}}",
   "@queue.row.label": {
-    "sourceHash": "e7373e4"
+    "sourceHash": "8a6950c"
   },
   "queue.row.status": "{status, select, queued {Esperando} running {En ejecución} paused {En pausa} done {Hecho} cancelled {Cancelado} failed {No se pudo completar} other {En ejecución}}",
   "@queue.row.status": {

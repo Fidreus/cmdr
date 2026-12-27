@@ -103,6 +103,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "Оригінал відновлено",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "Пропущено",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -288,6 +292,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "У Cmdr більше немає версії, яка була до ваших змін, тож Cmdr залишив цей файл як є.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "Цей елемент зник або змінився, відколи Cmdr його запакував: {path}. Можливо, єдина копія лишилася в цьому архіві, тож Cmdr залишив архів.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -383,6 +391,10 @@
   "operationLog.summary.attributes": "{count, plural, one {Змінено атрибути {countText} елемента} few {Змінено атрибути {countText} елементів} many {Змінено атрибути {countText} елементів} other {Змінено атрибути {countText} елемента}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "Відредаговано файл в іншій програмі",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "Відредаговано архів",
   "@operationLog.summary.archiveEdit": {
@@ -508,6 +520,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "Відкат відновить версію, яка була до ваших змін.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "Цю операцію вже відкочують. Стежте за нею у вікні «Черга операцій».",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -563,6 +579,18 @@
   "operationLog.rollback.refusalNothingToUndo": "Ця операція нічого не змінила, тож відкочувати нічого.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "Цей файл був завеликий, щоб Cmdr зберіг версію, яка була до ваших змін, тож повертати нічого.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "Коли ви редагували цей файл, зберігання оригіналів було вимкнено, тож повертати нічого.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "У Cmdr більше немає версії, яка була до ваших змін, тож повертати нічого.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Підʼєднайте диск, який використовувала ця операція, а потім спробуйте ще раз.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

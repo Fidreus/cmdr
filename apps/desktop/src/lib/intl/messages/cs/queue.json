@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Kopírování} move {Přesouvání} delete {Mazání} trash {Přesouvání do koše} rename {Přejmenovávání} create_folder {Vytváření složky} create_file {Vytváření souboru} archive_edit {Úprava archivu} compress {Komprimování} sync {Synchronizace} tag {Změna značek} attributes {Změna atributů} other {Probíhá operace}}} other {{type, select, copy {Kopírování} move {Přesouvání} delete {Mazání} trash {Přesouvání do koše} rename {Přejmenovávání} create_folder {Vytváření složky} create_file {Vytváření souboru} archive_edit {Úprava archivu} compress {Komprimování} sync {Synchronizace} tag {Změna značek} attributes {Změna atributů} other {Probíhá operace}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Kopírování} move {Přesouvání} delete {Mazání} trash {Přesouvání do koše} rename {Přejmenovávání} create_folder {Vytváření složky} create_file {Vytváření souboru} archive_edit {Úprava archivu} compress {Komprimování} sync {Synchronizace} tag {Změna značek} attributes {Změna atributů} edit {Ukládání upraveného souboru} other {Probíhá operace}}} other {{type, select, copy {Kopírování} move {Přesouvání} delete {Mazání} trash {Přesouvání do koše} rename {Přejmenovávání} create_folder {Vytváření složky} create_file {Vytváření souboru} archive_edit {Úprava archivu} compress {Komprimování} sync {Synchronizace} tag {Změna značek} attributes {Změna atributů} edit {Ukládání upraveného souboru} other {Probíhá operace}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "Vracení souborů zpět",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "Vracení původních atributů",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "Vracení původní verze",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "Kontrola původních souborů",
   "@queue.row.reversalCheckingOriginals": {

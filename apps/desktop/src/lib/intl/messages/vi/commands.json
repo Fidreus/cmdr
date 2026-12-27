@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Hiển thị các tệp đang chỉnh sửa",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Liệt kê các tệp trên máy chủ, trên điện thoại và trong tệp zip mà bạn đang chỉnh sửa bằng ứng dụng khác, kèm những gì đã và chưa được lưu về nguồn",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Xem nhật ký gỡ lỗi",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

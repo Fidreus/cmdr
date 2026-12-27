@@ -1725,6 +1725,55 @@
   "@settings.network.showServerParentRow.keywords": {
     "sourceHash": "0a7bade"
   },
+  "settings.remoteEdits.card": "Szerverekről, telefonokról és zipekből származó fájlok szerkesztése",
+  "@settings.remoteEdits.card": {
+    "sourceHash": "89ea48c"
+  },
+  "settings.remoteEdits.uploadOnSave.label": "Módosítások visszaküldése mentéskor",
+  "@settings.remoteEdits.uploadOnSave.label": {
+    "sourceHash": "7e0f6df"
+  },
+  "settings.remoteEdits.uploadOnSave.description": "A szerverre vagy a telefonra, illetve a zipbe. Kapcsold ki, ha fájlonként te magad küldenéd vissza őket. Egy-egy fájlnál külön is átállíthatod a szerkesztés alatt álló fájlok listájában. S3-on minden mentés egy feltöltés, amelyért lehet, hogy fizetned kell, és ha egy bucket megőrzi a verziókat, akkor mindegyiket megőrzi.",
+  "@settings.remoteEdits.uploadOnSave.description": {
+    "sourceHash": "6a1d7c1"
+  },
+  "settings.remoteEdits.uploadOnSave.keywords": "szinkronizálás, feltöltés, automatikus, kézi, szerkesztő, távoli, telefon, eszköz, archívum, tömörített, visszaírás, visszamentés",
+  "@settings.remoteEdits.uploadOnSave.keywords": {
+    "sourceHash": "adc51c3"
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.label": "Eredetiek megtartása eddig a méretig",
+  "@settings.remoteEdits.keepOriginalsUpToMb.label": {
+    "sourceHash": "f109863"
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.description": "Így visszaállíthatod a módosításaid előtti változatot. 0 esetén a Cmdr egyet sem tart meg.",
+  "@settings.remoteEdits.keepOriginalsUpToMb.description": {
+    "sourceHash": "ff0edf7"
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.unit": "MB",
+  "@settings.remoteEdits.keepOriginalsUpToMb.unit": {
+    "sourceHash": "1d09f6f",
+    "sameAsSourceJustification": "The megabyte symbol is MB in Hungarian too (macOS Finder shows sizes in MB)."
+  },
+  "settings.remoteEdits.keepOriginalsUpToMb.keywords": "visszavonás, biztonsági mentés, helyreállítás, visszatérés, verzió, mérethatár, méretkorlát, előző, korábbi",
+  "@settings.remoteEdits.keepOriginalsUpToMb.keywords": {
+    "sourceHash": "9071086"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.label": "Megtartásuk a szerkesztés befejezése után",
+  "@settings.remoteEdits.keepOriginalsForHours.label": {
+    "sourceHash": "95ee8d4"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.description": "Ennyi ideig használható az „Eredeti visszaállítása” gomb. Egy újraindítás hamarabb is törölheti az eredetieket.",
+  "@settings.remoteEdits.keepOriginalsForHours.description": {
+    "sourceHash": "1c105fc"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.unit": "óra",
+  "@settings.remoteEdits.keepOriginalsForHours.unit": {
+    "sourceHash": "404314b"
+  },
+  "settings.remoteEdits.keepOriginalsForHours.keywords": "visszavonás, biztonsági mentés, helyreállítás, időkorlát, takarítás, lejárat, ideiglenes, átmeneti, meddig",
+  "@settings.remoteEdits.keepOriginalsForHours.keywords": {
+    "sourceHash": "eaeab2a"
+  },
   "settings.network.shareCacheDuration.label": "Megosztásgyorsítótár élettartama",
   "@settings.network.shareCacheDuration.label": {
     "sourceHash": "ff627cd"
@@ -4371,6 +4420,14 @@
   "settings.dataWipe.refused.operationsRunning": "{count, plural, one {Egy fájlművelet még folyamatban van. Várd meg, amíg befejeződik, vagy szakítsd meg, aztán próbáld újra.} other {{countText} fájlművelet még folyamatban van. Várd meg, amíg befejeződnek, vagy szakítsd meg őket, aztán próbáld újra.}}",
   "@settings.dataWipe.refused.operationsRunning": {
     "sourceHash": "00207ae"
+  },
+  "settings.dataWipe.refused.editsNotUploaded": "{count, plural, one {Egy fájlnak, amelyet szerkesztesz, még vannak vissza nem mentett módosításai. Mentsd vissza, vagy fejezd be a szerkesztését, aztán próbáld újra.} other {{countText} fájlnak, amelyet szerkesztesz, még vannak vissza nem mentett módosításai. Mentsd vissza őket, vagy fejezd be a szerkesztésüket, aztán próbáld újra.}}",
+  "@settings.dataWipe.refused.editsNotUploaded": {
+    "sourceHash": "0631569"
+  },
+  "settings.dataWipe.refused.editsLeft": "Ebben a mappában olyan módosítások lehetnek, amelyek sehol máshol nincsenek meg, és a Cmdr ezt nem tudja eldönteni: „{folder}”. Tedd el belőle, amire szükséged van, töröld a mappát, aztán próbáld újra.",
+  "@settings.dataWipe.refused.editsLeft": {
+    "sourceHash": "607d4c7"
   },
   "settings.dataWipe.refused.alreadyRunning": "A Cmdr már törli az adatait. Adj neki egy kis időt.",
   "@settings.dataWipe.refused.alreadyRunning": {

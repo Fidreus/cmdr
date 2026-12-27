@@ -109,3 +109,5 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
   `办公文稿` and `文稿` read clearly on Windows and Linux too.
 - **Tag filter popover** (`fileExplorer.tagFilter.clear`, `fileExplorer.tagFilter.anyOf`): confirm `取消选中标签` reads
   as unticking the picks, not removing tags from files, and that `3 个标签中的任意一个` reads as "at least one".
+- **Editing remote files** (`remoteEdit.chip.*`, `main.quit.saveBackAndQuit`): confirm `保存回去` (a file returning to
+  its server, phone, or zip) reads naturally on its own, as in `更改还没保存回去` and the button `保存回去并退出`.

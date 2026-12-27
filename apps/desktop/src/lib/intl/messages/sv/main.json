@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, one {{fileName} har ändringar som inte har sparats tillbaka än} other {{countText} filer har ändringar som inte har sparats tillbaka än}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr kan spara tillbaka dina ändringar nu, eller behålla dem på den här Macen tills du öppnar Cmdr igen.} windows {Cmdr kan spara tillbaka dina ändringar nu, eller behålla dem på den här datorn tills du öppnar Cmdr igen.} other {Cmdr kan spara tillbaka dina ändringar nu, eller behålla dem på den här datorn tills du öppnar Cmdr igen.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Dina ändringar nedan har inte sparats tillbaka än. De är i tryggt förvar på den här Macen, men Cmdr kan också spara tillbaka dem innan Cmdr avslutas.} windows {Dina ändringar nedan har inte sparats tillbaka än. De är i tryggt förvar på den här datorn, men Cmdr kan också spara tillbaka dem innan Cmdr stängs.} other {Dina ändringar nedan har inte sparats tillbaka än. De är i tryggt förvar på den här datorn, men Cmdr kan också spara tillbaka dem innan Cmdr avslutas.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Har inte sparats tillbaka än",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "på ”{server}”",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "i ”{server}”",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Sparad tillbaka",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {Cmdr stängs om {secondsText} sekund och behåller dina ändringar till senare, så att en omstart eller utloggning aldrig behöver vänta på Cmdr.} other {Cmdr stängs om {secondsText} sekunder och behåller dina ändringar till senare, så att en omstart eller utloggning aldrig behöver vänta på Cmdr.}}} other {{seconds, plural, one {Cmdr avslutas om {secondsText} sekund och behåller dina ändringar till senare, så att en omstart eller utloggning aldrig behöver vänta på Cmdr.} other {Cmdr avslutas om {secondsText} sekunder och behåller dina ändringar till senare, så att en omstart eller utloggning aldrig behöver vänta på Cmdr.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {Sparar tillbaka dina ändringar. Cmdr stängs när det är klart, eller om {secondsText} sekund och behåller då resten till senare.} other {Sparar tillbaka dina ändringar. Cmdr stängs när det är klart, eller om {secondsText} sekunder och behåller då resten till senare.}}} other {{seconds, plural, one {Sparar tillbaka dina ändringar. Cmdr avslutas när det är klart, eller om {secondsText} sekund och behåller då resten till senare.} other {Sparar tillbaka dina ändringar. Cmdr avslutas när det är klart, eller om {secondsText} sekunder och behåller då resten till senare.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Avbryt",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Avsluta och behåll till senare} other {Avsluta och behåll till senare}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Ladda upp och avsluta} other {Ladda upp och avsluta}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Spara tillbaka och avsluta} other {Spara tillbaka och avsluta}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr behöver en nyare Safari} other {Cmdr behöver en nyare WebKitGTK}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

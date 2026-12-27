@@ -453,9 +453,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "Odhad vychází z veřejného ceníku poskytovatele. Bezplatné tarify, slevy, objemy zahrnuté v ceně a minimální poplatky můžou vaše vyúčtování snížit i zvýšit.",
+  "fileOperations.s3Cost.infoText": "Odhad vychází z veřejného ceníku poskytovatele. Bezplatné tarify, slevy, objemy zahrnuté v ceně a minimální poplatky můžou vaše vyúčtování snížit i zvýšit. Počítá se i soubor, který upravujete ve vlastní aplikaci: každé uložení je nahrání a bucket, který uchovává verze, si ponechá každou z nich.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "Zdroj neodpovídá, takže tato velikost zahrnuje jen to, co se podařilo spočítat.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -740,6 +740,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Vracení původních atributů} one {Vracení původních atributů u {countText} položky} few {Vracení původních atributů u {countText} položek} many {Vracení původních atributů u {countText} položky} other {Vracení původních atributů u {countText} položek}}…",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Vracení původní verze…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Vracení původních názvů} one {Vracení původního názvu} few {Vracení {countText} původních názvů} many {Vracení {countText} původního názvu} other {Vracení {countText} původních názvů}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1418,6 +1422,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Tímto se vrátí verze z doby před vašimi úpravami místo té, která tam je teď. Pokud se soubor od vašeho posledního uložení změnil, Cmdr ho nechá beze změny.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Nechat beze změny",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1621,6 +1629,10 @@
   "fileOperations.leftovers.originalKept": "Název {name} v umístění {volumeName} teď patří něčemu jinému, takže Cmdr původní položku ponechal jako {keptName}.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Někdo jiný uložil soubor {name} v umístění {volumeName} ve chvíli, kdy ho Cmdr nahrazoval, takže Cmdr jeho verzi ponechal jako {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "Položka „{nameBefore}“ je zpátky jako „{nameNow}“: přejmenování se předtím zastavilo v půlce a nechalo ji skrytou.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

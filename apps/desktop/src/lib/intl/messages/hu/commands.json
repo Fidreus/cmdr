@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Szerkesztés alatt álló fájlok megjelenítése",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Felsorolja a szerverekről, telefonokról és zipekből származó fájlokat, amelyeket más appokban szerkesztesz, és azt, hogy mi van már visszamentve és mi nincs",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Hibakeresési napló megtekintése",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

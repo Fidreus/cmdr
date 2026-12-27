@@ -103,6 +103,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "Оригинал восстановлен",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "Пропущено",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -288,6 +292,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "У Cmdr больше нет версии, которая была до ваших изменений, поэтому он оставил этот файл как есть.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "Этот объект исчез или изменился после упаковки: {path}. Возможно, единственная копия осталась в этом архиве, поэтому Cmdr его сохранил.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -383,6 +391,10 @@
   "operationLog.summary.attributes": "{count, plural, one {Изменены атрибуты у {countText} объекта} few {Изменены атрибуты у {countText} объектов} many {Изменены атрибуты у {countText} объектов} other {Изменены атрибуты у {countText} объекта}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "Файл отредактирован в другом приложении",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "Изменен архив",
   "@operationLog.summary.archiveEdit": {
@@ -508,6 +520,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "При откате будет восстановлена версия, которая была до ваших изменений.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "Эта операция уже откатывается. Следите за ней в очереди операций.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -563,6 +579,18 @@
   "operationLog.rollback.refusalNothingToUndo": "Эта операция ничего не изменила, поэтому откатывать нечего.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "Этот файл слишком большой, поэтому Cmdr не сохранил версию, которая была до ваших изменений, и восстанавливать нечего.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "Когда вы редактировали этот файл, сохранение оригиналов было выключено, поэтому восстанавливать нечего.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "У Cmdr больше нет версии, которая была до ваших изменений, поэтому восстанавливать нечего.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Подключите диск, с которым работала эта операция, и попробуйте еще раз.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

@@ -1,0 +1,982 @@
+{
+  "remoteEdit.chip.editing": "{count, plural, one {{countText} fájl szerkesztése} other {{countText} fájl szerkesztése}}",
+  "@remoteEdit.chip.editing": {
+    "sourceHash": "fc77495"
+  },
+  "remoteEdit.chip.uploading": "Visszamentés…",
+  "@remoteEdit.chip.uploading": {
+    "sourceHash": "d58fa0d"
+  },
+  "remoteEdit.chip.unsent": "Nincs visszamentve",
+  "@remoteEdit.chip.unsent": {
+    "sourceHash": "f24d133"
+  },
+  "remoteEdit.chip.waiting": "Várakozás a visszamentésre",
+  "@remoteEdit.chip.waiting": {
+    "sourceHash": "0c02caf"
+  },
+  "remoteEdit.chip.conflict": "Máshol módosult",
+  "@remoteEdit.chip.conflict": {
+    "sourceHash": "719c3d4"
+  },
+  "remoteEdit.chip.aria": "{label}. Megjeleníti a szerkesztés alatt álló fájlokat.",
+  "@remoteEdit.chip.aria": {
+    "sourceHash": "66f030d"
+  },
+  "remoteEdit.list.title": "Szerkesztés alatt",
+  "@remoteEdit.list.title": {
+    "sourceHash": "fab4539"
+  },
+  "remoteEdit.list.aria": "Szerkesztés alatt álló fájlok",
+  "@remoteEdit.list.aria": {
+    "sourceHash": "da28f92"
+  },
+  "remoteEdit.state.downloading": "Letöltés…",
+  "@remoteEdit.state.downloading": {
+    "sourceHash": "a778d34"
+  },
+  "remoteEdit.state.downloadingAmount": "Letöltés: {doneText} / {totalText}",
+  "@remoteEdit.state.downloadingAmount": {
+    "sourceHash": "b9e145c"
+  },
+  "remoteEdit.state.clean": "Megnyitva, még nincs módosítás",
+  "@remoteEdit.state.clean": {
+    "sourceHash": "50fadeb"
+  },
+  "remoteEdit.state.settling": "Mentve, mindjárt indul a feltöltés",
+  "@remoteEdit.state.settling": {
+    "sourceHash": "3708685"
+  },
+  "remoteEdit.state.uploading": "Feltöltés a szerverre…",
+  "@remoteEdit.state.uploading": {
+    "sourceHash": "3bca464"
+  },
+  "remoteEdit.state.uploadingAmount": "Feltöltés: {doneText} / {totalText}",
+  "@remoteEdit.state.uploadingAmount": {
+    "sourceHash": "ad169ba"
+  },
+  "remoteEdit.state.saved": "{time} óta a szerveren van",
+  "@remoteEdit.state.saved": {
+    "sourceHash": "36914f2"
+  },
+  "remoteEdit.state.unsentManual": "{count, plural, one {{countText} mentés még nincs feltöltve} other {{countText} mentés még nincs feltöltve}}",
+  "@remoteEdit.state.unsentManual": {
+    "sourceHash": "b206414"
+  },
+  "remoteEdit.state.unsentLastRun": "Még nincs feltöltve, a múltkorról maradt meg",
+  "@remoteEdit.state.unsentLastRun": {
+    "sourceHash": "09077e5"
+  },
+  "remoteEdit.state.unsentForLater": "Még nincs feltöltve, későbbre megtartva",
+  "@remoteEdit.state.unsentForLater": {
+    "sourceHash": "c3ec975"
+  },
+  "remoteEdit.state.unsentEmptied": "A fájl üresen lett elmentve, ezért a Cmdr nem töltötte fel. Ha ezt szeretted volna, töltsd fel.",
+  "@remoteEdit.state.unsentEmptied": {
+    "sourceHash": "b7a0adc"
+  },
+  "remoteEdit.state.waiting": "{hasServer, select, yes {Várakozás erre: „{server}”.} other {Várakozás a szerverre.}}",
+  "@remoteEdit.state.waiting": {
+    "sourceHash": "364225f"
+  },
+  "remoteEdit.state.conflict": "Megváltozott a szerveren. A Cmdr semmit nem írt felül.",
+  "@remoteEdit.state.conflict": {
+    "sourceHash": "92898d8"
+  },
+  "remoteEdit.state.conflictPutBack": "Megváltozott a szerveren, ezért az eredeti nem került vissza.",
+  "@remoteEdit.state.conflictPutBack": {
+    "sourceHash": "e2f6555"
+  },
+  "remoteEdit.refused.noPermission": "A szerver nem engedi, hogy módosítsd ezt a fájlt.",
+  "@remoteEdit.refused.noPermission": {
+    "sourceHash": "4351aa5"
+  },
+  "remoteEdit.refused.noRoom": "Elfogyott a hely a szerveren.",
+  "@remoteEdit.refused.noRoom": {
+    "sourceHash": "b3646c1"
+  },
+  "remoteEdit.refused.gone": "Ez a fájl már nincs a szerveren.",
+  "@remoteEdit.refused.gone": {
+    "sourceHash": "df05d11"
+  },
+  "remoteEdit.refused.accessWouldChange": "Ha a Cmdr ide mentene, megváltozna, hogy ki nyithatja meg ezt a fájlt.",
+  "@remoteEdit.refused.accessWouldChange": {
+    "sourceHash": "fa0bdef"
+  },
+  "remoteEdit.refused.other": "A szerver nem fogadta el a mentésedet.",
+  "@remoteEdit.refused.other": {
+    "sourceHash": "f44ac7b"
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {A másolat, amelyet szerkesztettél, már nincs ezen a Macen.} windows {A másolat, amelyet szerkesztettél, már nincs ezen a gépen.} other {A másolat, amelyet szerkesztettél, már nincs ezen a számítógépen.}}",
+  "@remoteEdit.refused.copyMissing": {
+    "sourceHash": "79c7d1f"
+  },
+  "remoteEdit.refused.copyUnreadable": "A Cmdr nem tudja beolvasni a másolatot, amelyet szerkesztettél.",
+  "@remoteEdit.refused.copyUnreadable": {
+    "sourceHash": "248a52f"
+  },
+  "remoteEdit.refused.noLocalRoom": "{platform, select, macos {Ezen a Macen nincs elég hely a mentésed előkészítéséhez.} windows {Ezen a gépen nincs elég hely a mentésed előkészítéséhez.} other {Ezen a számítógépen nincs elég hely a mentésed előkészítéséhez.}}",
+  "@remoteEdit.refused.noLocalRoom": {
+    "sourceHash": "7a18b78"
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {A módosításod nem került át a Lomtárba, ezért még mindig itt van.} other {A módosításod nem került át a Kukába, ezért még mindig itt van.}}",
+  "@remoteEdit.refused.trash": {
+    "sourceHash": "eb83474"
+  },
+  "remoteEdit.state.editSafe": "{platform, select, macos {A módosításod biztonságban van ezen a Macen.} windows {A módosításod biztonságban van ezen a gépen.} other {A módosításod biztonságban van ezen a számítógépen.}}",
+  "@remoteEdit.state.editSafe": {
+    "sourceHash": "13aab79"
+  },
+  "remoteEdit.state.reloading": "A másolatod frissítése…",
+  "@remoteEdit.state.reloading": {
+    "sourceHash": "8eaa8b4"
+  },
+  "remoteEdit.state.ending": "Befejezés…",
+  "@remoteEdit.state.ending": {
+    "sourceHash": "bbe8574"
+  },
+  "remoteEdit.row.autoUpload": "Feltöltés mentéskor",
+  "@remoteEdit.row.autoUpload": {
+    "sourceHash": "bfe10a8"
+  },
+  "remoteEdit.row.tooBig": "Ez a fájl túl nagy ahhoz, hogy a Cmdr megtartsa az eredetit, ezért nem tudod majd visszaállítani.",
+  "@remoteEdit.row.tooBig": {
+    "sourceHash": "6b25274"
+  },
+  "remoteEdit.row.ownerChanged": "A feltöltésed megváltoztatta a fájl tulajdonosát vagy csoportját a szerveren.",
+  "@remoteEdit.row.ownerChanged": {
+    "sourceHash": "fd92ad4"
+  },
+  "remoteEdit.row.attributesUnsure": "Nézd meg, hogy ki nyithatja meg ezt a fájlt, és milyen címkéi vannak. Lehet, hogy a mentésed megváltoztatta ezeket.",
+  "@remoteEdit.row.attributesUnsure": {
+    "sourceHash": "813ef61"
+  },
+  "remoteEdit.row.downloadAria": "„{fileName}” letöltése",
+  "@remoteEdit.row.downloadAria": {
+    "sourceHash": "0d3e540"
+  },
+  "remoteEdit.row.uploadAria": "„{fileName}” feltöltése",
+  "@remoteEdit.row.uploadAria": {
+    "sourceHash": "83f6ba7"
+  },
+  "remoteEdit.action.resolve": "Teendő kiválasztása",
+  "@remoteEdit.action.resolve": {
+    "sourceHash": "73e856d"
+  },
+  "remoteEdit.action.uploadNow": "Feltöltés most",
+  "@remoteEdit.action.uploadNow": {
+    "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.tryAgain": "Próbáld újra",
+  "@remoteEdit.action.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "remoteEdit.action.saveAsNew": "Mentés új fájlként",
+  "@remoteEdit.action.saveAsNew": {
+    "sourceHash": "ee4a337"
+  },
+  "remoteEdit.action.putBack": "Eredeti visszaállítása",
+  "@remoteEdit.action.putBack": {
+    "sourceHash": "62b16d5"
+  },
+  "remoteEdit.action.show": "Megjelenítés a panelen",
+  "@remoteEdit.action.show": {
+    "sourceHash": "6a4fb68"
+  },
+  "remoteEdit.action.stop": "Szerkesztés befejezése",
+  "@remoteEdit.action.stop": {
+    "sourceHash": "ec84040"
+  },
+  "remoteEdit.action.cancelOpening": "Megszakítás",
+  "@remoteEdit.action.cancelOpening": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.action.cancelOpenings": "Összes megszakítása",
+  "@remoteEdit.action.cancelOpenings": {
+    "sourceHash": "b3fe805"
+  },
+  "remoteEdit.conflict.title": "„{fileName}” megváltozott a szerveren",
+  "@remoteEdit.conflict.title": {
+    "sourceHash": "762027f"
+  },
+  "remoteEdit.conflict.body": "A fájl megváltozott ott, miközben szerkesztetted. Mindkét változat biztonságban van.",
+  "@remoteEdit.conflict.body": {
+    "sourceHash": "683d135"
+  },
+  "remoteEdit.conflict.bodyPutBack": "A fájl megváltozott ott, mielőtt az eredeti visszakerülhetett volna, ezért a Cmdr nem nyúlt hozzá.",
+  "@remoteEdit.conflict.bodyPutBack": {
+    "sourceHash": "900db54"
+  },
+  "remoteEdit.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Most a szerveren: {size}, módosítva: {date}} other {Most a szerveren: {size}}}} other {Most a szerveren, módosítva: {date}}}",
+  "@remoteEdit.conflict.serverFacts": {
+    "sourceHash": "7208d57"
+  },
+  "remoteEdit.conflict.saveCopy": "A saját változatom mentése másolatként",
+  "@remoteEdit.conflict.saveCopy": {
+    "sourceHash": "9eacdcf"
+  },
+  "remoteEdit.conflict.saveCopyDetail": "Mindkettő megmarad a szerveren, egymás mellett. Te a másolatot szerkeszted tovább.",
+  "@remoteEdit.conflict.saveCopyDetail": {
+    "sourceHash": "d1ceb1f"
+  },
+  "remoteEdit.conflict.replace": "A szerveren lévő változat lecserélése",
+  "@remoteEdit.conflict.replace": {
+    "sourceHash": "4b911e1"
+  },
+  "remoteEdit.conflict.replaceDetail": "A te változatod kerül a helyére.",
+  "@remoteEdit.conflict.replaceDetail": {
+    "sourceHash": "2d478f2"
+  },
+  "remoteEdit.conflict.useServers": "A szerveren lévő változat használata",
+  "@remoteEdit.conflict.useServers": {
+    "sourceHash": "e5e2162"
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {A módosításod a Lomtárba kerül.} other {A módosításod a Kukába kerül.}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "sourceHash": "95a5c4d"
+  },
+  "remoteEdit.conflict.dropPutBack": "Maradjon minden úgy, ahogy van",
+  "@remoteEdit.conflict.dropPutBack": {
+    "sourceHash": "52b32b4"
+  },
+  "remoteEdit.conflict.dropPutBackDetail": "A szerveren megmarad az ottani változat, és a másolatod is úgy marad, ahogy hagytad.",
+  "@remoteEdit.conflict.dropPutBackDetail": {
+    "sourceHash": "dd7c4e2"
+  },
+  "remoteEdit.conflict.putBackAnyway": "Eredeti visszaállítása mindenképp",
+  "@remoteEdit.conflict.putBackAnyway": {
+    "sourceHash": "bbdc2c7"
+  },
+  "remoteEdit.conflict.putBackAnywayDetail": "Lecseréli azt a változatot, amelyik most ott van.",
+  "@remoteEdit.conflict.putBackAnywayDetail": {
+    "sourceHash": "8760811"
+  },
+  "remoteEdit.conflict.compare": "Összehasonlítás",
+  "@remoteEdit.conflict.compare": {
+    "sourceHash": "e888155"
+  },
+  "remoteEdit.conflict.later": "Döntés később",
+  "@remoteEdit.conflict.later": {
+    "sourceHash": "892c45a"
+  },
+  "remoteEdit.stop.title": "Előbb feltöltöd „{fileName}” módosításait?",
+  "@remoteEdit.stop.title": {
+    "sourceHash": "a44a66f"
+  },
+  "remoteEdit.stop.titleConflict": "Befejezed „{fileName}” szerkesztését?",
+  "@remoteEdit.stop.titleConflict": {
+    "sourceHash": "18877c5"
+  },
+  "remoteEdit.stop.body": "A legutóbbi mentésed még nincs a szerveren.",
+  "@remoteEdit.stop.body": {
+    "sourceHash": "d066779"
+  },
+  "remoteEdit.stop.bodyWaiting": "A Cmdr most nem éri el a szervert. A „Feltöltés és befejezés” gombbal a módosításaid feltöltődnek, amint a szerver újra elérhető, és a Cmdr csak utána fejezi be a szerkesztést.",
+  "@remoteEdit.stop.bodyWaiting": {
+    "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyRefused": "A szerver nem fogadta el a legutóbbi mentésedet. A Cmdr még egyszer megpróbálhatja, mielőtt befejezi a szerkesztést.",
+  "@remoteEdit.stop.bodyRefused": {
+    "sourceHash": "d068ee7"
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {A fájl a szerveren is megváltozott, ezért a módosításod még nincs ott. Előbb válaszd ki, mi legyen vele, vagy helyezd át a Lomtárba.} other {A fájl a szerveren is megváltozott, ezért a módosításod még nincs ott. Előbb válaszd ki, mi legyen vele, vagy helyezd át a Kukába.}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "sourceHash": "01ffe6b"
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {A módosításom áthelyezése a Lomtárba} other {A módosításom áthelyezése a Kukába}}",
+  "@remoteEdit.stop.trash": {
+    "sourceHash": "6af4806"
+  },
+  "remoteEdit.stop.keep": "Szerkesztés folytatása",
+  "@remoteEdit.stop.keep": {
+    "sourceHash": "e76fd2a"
+  },
+  "remoteEdit.stop.upload": "Feltöltés és befejezés",
+  "@remoteEdit.stop.upload": {
+    "sourceHash": "21a9e92"
+  },
+  "remoteEdit.putBack.title": "Visszaállítod az eredetit: „{fileName}”?",
+  "@remoteEdit.putBack.title": {
+    "sourceHash": "8e14d58"
+  },
+  "remoteEdit.putBack.titleUnnamed": "Visszaállítod az eredetit?",
+  "@remoteEdit.putBack.titleUnnamed": {
+    "sourceHash": "0bc70d8"
+  },
+  "remoteEdit.putBack.body": "A szerverre a módosításaid előtti változat kerül. Ez mindent lecserél, amit azóta mentettél.",
+  "@remoteEdit.putBack.body": {
+    "sourceHash": "93fd85e"
+  },
+  "remoteEdit.putBack.bodyChanged": "A fájl a legutóbbi feltöltésed óta megváltozott a szerveren. Az eredeti visszaállítása ezt a változást is felülírja.",
+  "@remoteEdit.putBack.bodyChanged": {
+    "sourceHash": "5bac43a"
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {A még fel nem töltött módosításaid a Lomtárba kerülnek.} other {A még fel nem töltött módosításaid a Kukába kerülnek.}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "sourceHash": "86246ed"
+  },
+  "remoteEdit.putBack.unsentKept": "A még fel nem töltött módosításaid a másolatodban maradnak.",
+  "@remoteEdit.putBack.unsentKept": {
+    "sourceHash": "bcffc8b"
+  },
+  "remoteEdit.putBack.checking": "A Cmdr megnézi a fájlt…",
+  "@remoteEdit.putBack.checking": {
+    "sourceHash": "ec421b9"
+  },
+  "remoteEdit.putBack.working": "Az eredeti visszaállítása…",
+  "@remoteEdit.putBack.working": {
+    "sourceHash": "89476a7"
+  },
+  "remoteEdit.putBack.confirmChanged": "Lecserélés mindenképp",
+  "@remoteEdit.putBack.confirmChanged": {
+    "sourceHash": "42c9f11"
+  },
+  "remoteEdit.putBack.cancel": "Mégsem",
+  "@remoteEdit.putBack.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.putBack.close": "Bezárás",
+  "@remoteEdit.putBack.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "remoteEdit.putBack.refusedTitle": "Az eredeti nem került vissza",
+  "@remoteEdit.putBack.refusedTitle": {
+    "sourceHash": "2f90a7d"
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "Ez a szerkesztés már nem szerepel a Cmdr nyilvántartásában.",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "sourceHash": "575a142"
+  },
+  "remoteEdit.putBackRefused.alreadyUndone": "Az eredeti már visszakerült, vagy épp úton van.",
+  "@remoteEdit.putBackRefused.alreadyUndone": {
+    "sourceHash": "9728abb"
+  },
+  "remoteEdit.putBackRefused.originalGone": "A Cmdr már nem őrzi a módosításaid előtti változatot, így nincs mit visszaállítani.",
+  "@remoteEdit.putBackRefused.originalGone": {
+    "sourceHash": "ca8455b"
+  },
+  "remoteEdit.putBackRefused.fileGone": "A fájl már nincs ott, így nincs minek a helyére visszaállítani az eredetit.",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "sourceHash": "d65ae19"
+  },
+  "remoteEdit.putBackRefused.serverAway": "A Cmdr most nem éri el azt a helyet, ahol ez a fájl van. Csatlakozz hozzá, aztán próbáld újra.",
+  "@remoteEdit.putBackRefused.serverAway": {
+    "sourceHash": "520b2ee"
+  },
+  "remoteEdit.putBackRefused.refused": "A fájl úgy maradt, ahogy volt. Próbáld újra egy pillanat múlva.",
+  "@remoteEdit.putBackRefused.refused": {
+    "sourceHash": "09454b9"
+  },
+  "remoteEdit.putBackRefused.checkOver": "Túl sok idő telt el azóta, hogy a Cmdr megnézte a fájlt. Próbáld újra, és a Cmdr megint megnézi.",
+  "@remoteEdit.putBackRefused.checkOver": {
+    "sourceHash": "2033d99"
+  },
+  "remoteEdit.toast.started": "{hasServer, select, yes {„{fileName}” szerkesztése innen: „{server}”. Minden mentés visszakerül a szerverre.} other {„{fileName}” szerkesztése. Minden mentés visszakerül a szerverre.}}",
+  "@remoteEdit.toast.started": {
+    "sourceHash": "a5c042b"
+  },
+  "remoteEdit.toast.startedManual": "{hasServer, select, yes {„{fileName}” szerkesztése innen: „{server}”. A mentéseid várnak, amíg fel nem töltöd őket.} other {„{fileName}” szerkesztése. A mentéseid várnak, amíg fel nem töltöd őket.}}",
+  "@remoteEdit.toast.startedManual": {
+    "sourceHash": "66dbd80"
+  },
+  "remoteEdit.toast.firstSave": "{hasServer, select, yes {„{fileName}” visszamentése ide: „{server}”.} other {„{fileName}” visszamentése a szerverre.}}",
+  "@remoteEdit.toast.firstSave": {
+    "sourceHash": "cd0f744"
+  },
+  "remoteEdit.toast.firstSaveManual": "{hasServer, select, yes {„{fileName}” mentett változata még nincs itt: „{server}”. Töltsd fel, amikor készen állsz.} other {„{fileName}” mentett változata még nincs a szerveren. Töltsd fel, amikor készen állsz.}}",
+  "@remoteEdit.toast.firstSaveManual": {
+    "sourceHash": "129abf5"
+  },
+  "remoteEdit.toast.stopped": "Befejezted „{fileName}” szerkesztését.",
+  "@remoteEdit.toast.stopped": {
+    "sourceHash": "55e68de"
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {Befejezted „{fileName}” szerkesztését. A fel nem töltött módosításod a Lomtárban van.} other {Befejezted „{fileName}” szerkesztését. A fel nem töltött módosításod a Kukában van.}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "sourceHash": "e541ee3"
+  },
+  "remoteEdit.toast.copySaved": "A módosításod mentve ezen a néven: „{copyName}”. A szerveren lévő változat neve továbbra is „{fileName}”.",
+  "@remoteEdit.toast.copySaved": {
+    "sourceHash": "b8e0026"
+  },
+  "remoteEdit.toast.newFileSaved": "A módosításod újra a szerveren van, ezen a néven: „{copyName}”.",
+  "@remoteEdit.toast.newFileSaved": {
+    "sourceHash": "501146a"
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {Most már nálad is a szerveren lévő változat van meg ebből a fájlból: „{fileName}”. A módosításod a Lomtárban van.} other {Most már nálad is a szerveren lévő változat van meg ebből a fájlból: „{fileName}”. A módosításod a Kukában van.}}",
+  "@remoteEdit.toast.usingServers": {
+    "sourceHash": "8199276"
+  },
+  "remoteEdit.toast.putBackDone": "Az eredeti újra a szerveren van: „{fileName}”.",
+  "@remoteEdit.toast.putBackDone": {
+    "sourceHash": "c2502b3"
+  },
+  "remoteEdit.toast.opening": "{hasServer, select, yes {„{fileName}” lekérése innen: „{server}”…} other {„{fileName}” lekérése…}}",
+  "@remoteEdit.toast.opening": {
+    "sourceHash": "9792b1b"
+  },
+  "remoteEdit.toast.openingMany": "{count, plural, one {{countText} fájl lekérése…} other {{countText} fájl lekérése…}}",
+  "@remoteEdit.toast.openingMany": {
+    "sourceHash": "2aca052"
+  },
+  "remoteEdit.toast.keptOne": "{platform, select, macos {{hasServer, select, yes {„{fileName}” módosítása még nem ért ide: „{server}”. Biztonságban van ezen a Macen.} other {„{fileName}” módosítása még nincs visszamentve. Biztonságban van ezen a Macen.}}} windows {{hasServer, select, yes {„{fileName}” módosítása még nem ért ide: „{server}”. Biztonságban van ezen a gépen.} other {„{fileName}” módosítása még nincs visszamentve. Biztonságban van ezen a gépen.}}} other {{hasServer, select, yes {„{fileName}” módosítása még nem ért ide: „{server}”. Biztonságban van ezen a számítógépen.} other {„{fileName}” módosítása még nincs visszamentve. Biztonságban van ezen a számítógépen.}}}}",
+  "@remoteEdit.toast.keptOne": {
+    "sourceHash": "cbdd955"
+  },
+  "remoteEdit.toast.keptMany": "{platform, select, macos {{count, plural, one {{countText} múltkori módosítás még nincs visszamentve. Biztonságban van ezen a Macen.} other {{countText} múltkori módosítás még nincs visszamentve. Biztonságban vannak ezen a Macen.}}} windows {{count, plural, one {{countText} múltkori módosítás még nincs visszamentve. Biztonságban van ezen a gépen.} other {{countText} múltkori módosítás még nincs visszamentve. Biztonságban vannak ezen a gépen.}}} other {{count, plural, one {{countText} múltkori módosítás még nincs visszamentve. Biztonságban van ezen a számítógépen.} other {{countText} múltkori módosítás még nincs visszamentve. Biztonságban vannak ezen a számítógépen.}}}}",
+  "@remoteEdit.toast.keptMany": {
+    "sourceHash": "5a14a5e"
+  },
+  "remoteEdit.toast.show": "Megjelenítés",
+  "@remoteEdit.toast.show": {
+    "sourceHash": "0df6f1c"
+  },
+  "remoteEdit.toast.nothing": "Most egyetlen fájlt sem szerkesztesz szerverről, telefonról vagy zipből.",
+  "@remoteEdit.toast.nothing": {
+    "sourceHash": "53244f1"
+  },
+  "remoteEdit.toast.sessionOver": "Ennek a fájlnak a szerkesztése a Cmdrben már befejeződött.",
+  "@remoteEdit.toast.sessionOver": {
+    "sourceHash": "7fe216b"
+  },
+  "remoteEdit.toast.filesStayed": "A fájlok még ott vannak, ahol voltak. Próbáld újra, vagy helyezd át őket te magad.",
+  "@remoteEdit.toast.filesStayed": {
+    "sourceHash": "df4fdb3"
+  },
+  "remoteEdit.orphan.message": "{count, plural, one {A Cmdr megtartotta ezt a fájlt egy korábbi szerkesztésből: „{fileName}”, de nem tudja megállapítani, hová tartozik. Lehetnek benne olyan módosítások, amelyek soha nem kerültek vissza.} other {A Cmdr {countText} fájlt megtartott egy korábbi szerkesztésből (köztük: „{fileName}”), de nem tudja megállapítani, hová tartoznak. Lehetnek bennük olyan módosítások, amelyek soha nem kerültek vissza.}}",
+  "@remoteEdit.orphan.message": {
+    "sourceHash": "54382a8"
+  },
+  "remoteEdit.orphan.show": "{platform, select, macos {Megjelenítés a Finderben} windows {Megjelenítés a Fájlkezelőben} other {Megjelenítés a fájlkezelőben}}",
+  "@remoteEdit.orphan.show": {
+    "sourceHash": "21f1ff1"
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {Törlés} other {Áthelyezés a Kukába}}",
+  "@remoteEdit.orphan.trash": {
+    "sourceHash": "362a813"
+  },
+  "remoteEdit.notOpened.tooLarge": "„{fileName}” mérete {size}, a Cmdr pedig szerverekről legfeljebb {limit} méretű fájlokat nyit meg. Másold a számítógépedre, és dolgozz vele ott.",
+  "@remoteEdit.notOpened.tooLarge": {
+    "sourceHash": "0a3d68d"
+  },
+  "remoteEdit.notOpened.noLocalRoom": "{platform, select, macos {Ezen a Macen nincs elég hely „{fileName}” megnyitásához. Szabadíts fel egy kis helyet, aztán próbáld újra.} windows {Ezen a gépen nincs elég hely „{fileName}” megnyitásához. Szabadíts fel egy kis helyet, aztán próbáld újra.} other {Ezen a számítógépen nincs elég hely „{fileName}” megnyitásához. Szabadíts fel egy kis helyet, aztán próbáld újra.}}",
+  "@remoteEdit.notOpened.noLocalRoom": {
+    "sourceHash": "b99d8ff"
+  },
+  "remoteEdit.notOpened.gone": "„{fileName}” már nincs a szerveren.",
+  "@remoteEdit.notOpened.gone": {
+    "sourceHash": "0869bd6"
+  },
+  "remoteEdit.notOpened.notAFile": "„{fileName}” nem olyan fájl, amelyet más appok meg tudnak nyitni.",
+  "@remoteEdit.notOpened.notAFile": {
+    "sourceHash": "2b94600"
+  },
+  "remoteEdit.notOpened.noPermission": "A szerver nem engedi, hogy megnyisd ezt a fájlt: „{fileName}”.",
+  "@remoteEdit.notOpened.noPermission": {
+    "sourceHash": "7a692d8"
+  },
+  "remoteEdit.notOpened.serverAway": "„{fileName}” nem nyílt meg, mert a Cmdr nem éri el a szervert, amelyen van. Próbáld újra, amint a szerver újra elérhető.",
+  "@remoteEdit.notOpened.serverAway": {
+    "sourceHash": "47b4b3d"
+  },
+  "remoteEdit.notOpened.unreadable": "A Cmdr nem tudta lekérni ezt a fájlt a szerverről: „{fileName}”. Próbáld újra egy pillanat múlva.",
+  "@remoteEdit.notOpened.unreadable": {
+    "sourceHash": "45c3da1"
+  },
+  "remoteEdit.notOpened.runsWhenOpened": "„{fileName}” egy program vagy szkript, ezért a Cmdr nem indítja el más fájlokkal együtt. Ha futtatni szeretnéd, nyisd meg külön.",
+  "@remoteEdit.notOpened.runsWhenOpened": {
+    "sourceHash": "5a87387"
+  },
+  "remoteEdit.notify.manualTitle": "„{fileName}” arra vár, hogy feltöltsd",
+  "@remoteEdit.notify.manualTitle": {
+    "sourceHash": "f3ab9db"
+  },
+  "remoteEdit.notify.manualBody": "Gyorsabban mentesz, mint ahogy a mentéseid feltöltődnek, ezért a Cmdr leállította az automatikus küldésüket.",
+  "@remoteEdit.notify.manualBody": {
+    "sourceHash": "dd102ae"
+  },
+  "remoteEdit.notify.emptiedTitle": "„{fileName}” most üres",
+  "@remoteEdit.notify.emptiedTitle": {
+    "sourceHash": "a0ea311"
+  },
+  "remoteEdit.notify.emptiedBody": "A legutóbbi mentésed után semmi sem maradt a fájlban, ezért a Cmdr nem töltötte fel. Ha ezt szeretted volna, töltsd fel a Cmdrben.",
+  "@remoteEdit.notify.emptiedBody": {
+    "sourceHash": "5a34f3f"
+  },
+  "remoteEdit.notify.conflictBody": "A módosításod biztonságban van, és a Cmdr semmit nem írt felül. Válaszd ki a Cmdrben, mi legyen vele.",
+  "@remoteEdit.notify.conflictBody": {
+    "sourceHash": "88e77fb"
+  },
+  "remoteEdit.notify.refusedTitle": "Nézz rá erre a fájlra: „{fileName}”",
+  "@remoteEdit.notify.refusedTitle": {
+    "sourceHash": "5e68bcd"
+  },
+  "remoteEdit.announce.problem": "„{fileName}”: {state}",
+  "@remoteEdit.announce.problem": {
+    "sourceHash": "bc2b525"
+  },
+  "remoteEdit.zip.state.downloading": "A fájl lekérése…",
+  "@remoteEdit.zip.state.downloading": {
+    "sourceHash": "6988c7f"
+  },
+  "remoteEdit.zip.state.downloadingAmount": "A fájl lekérése: {doneText} / {totalText}",
+  "@remoteEdit.zip.state.downloadingAmount": {
+    "sourceHash": "41374dc"
+  },
+  "remoteEdit.zip.state.settling": "Mentve, mindjárt a zipbe kerül",
+  "@remoteEdit.zip.state.settling": {
+    "sourceHash": "dd73b98"
+  },
+  "remoteEdit.zip.state.uploading": "A zip frissítése…",
+  "@remoteEdit.zip.state.uploading": {
+    "sourceHash": "04a2b9e"
+  },
+  "remoteEdit.zip.state.uploadingAmount": "A zip frissítése: {doneText} / {totalText}",
+  "@remoteEdit.zip.state.uploadingAmount": {
+    "sourceHash": "dc4f156"
+  },
+  "remoteEdit.zip.state.saved": "{time} óta a zipben van",
+  "@remoteEdit.zip.state.saved": {
+    "sourceHash": "458be1e"
+  },
+  "remoteEdit.zip.state.unsentManual": "{count, plural, one {{countText} mentés még nincs a zipben} other {{countText} mentés még nincs a zipben}}",
+  "@remoteEdit.zip.state.unsentManual": {
+    "sourceHash": "6c35f35"
+  },
+  "remoteEdit.zip.state.unsentLastRun": "Még nincs a zipben, a múltkorról maradt meg",
+  "@remoteEdit.zip.state.unsentLastRun": {
+    "sourceHash": "925d567"
+  },
+  "remoteEdit.zip.state.unsentForLater": "Még nincs a zipben, későbbre megtartva",
+  "@remoteEdit.zip.state.unsentForLater": {
+    "sourceHash": "e4d0729"
+  },
+  "remoteEdit.zip.state.unsentEmptied": "A fájl üresen lett elmentve, ezért a Cmdr nem tette be a zipbe. Ha ezt szeretted volna, frissítsd a zipet.",
+  "@remoteEdit.zip.state.unsentEmptied": {
+    "sourceHash": "1772df7"
+  },
+  "remoteEdit.zip.state.waiting": "Várakozás, amíg a Cmdr újra el nem éri ezt: „{server}”.",
+  "@remoteEdit.zip.state.waiting": {
+    "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.conflict": "Megváltozott a zipben. A Cmdr semmit nem írt felül.",
+  "@remoteEdit.zip.state.conflict": {
+    "sourceHash": "45b56de"
+  },
+  "remoteEdit.zip.state.conflictPutBack": "Megváltozott a zipben, ezért az eredeti nem került vissza.",
+  "@remoteEdit.zip.state.conflictPutBack": {
+    "sourceHash": "9e65ed0"
+  },
+  "remoteEdit.zip.refused.noPermission": "Nem módosíthatsz semmit abban a mappában, amelyben ez a zip van.",
+  "@remoteEdit.zip.refused.noPermission": {
+    "sourceHash": "ea6e14d"
+  },
+  "remoteEdit.zip.refused.noRoom": "Nincs elég hely a zip frissítéséhez.",
+  "@remoteEdit.zip.refused.noRoom": {
+    "sourceHash": "08d84cb"
+  },
+  "remoteEdit.zip.refused.gone": "Ez a fájl már nincs a zipben.",
+  "@remoteEdit.zip.refused.gone": {
+    "sourceHash": "f1203aa"
+  },
+  "remoteEdit.zip.refused.accessWouldChange": "Ha a Cmdr ide mentene, megváltozna, hogy ki nyithatja meg a zipet.",
+  "@remoteEdit.zip.refused.accessWouldChange": {
+    "sourceHash": "1c47612"
+  },
+  "remoteEdit.zip.refused.zipGone": "A zip nincs ott, ahol volt. Helyezd vissza oda, aztán próbáld újra.",
+  "@remoteEdit.zip.refused.zipGone": {
+    "sourceHash": "3445e4f"
+  },
+  "remoteEdit.zip.refused.zipCantChange": "A Cmdr nem tudja úgy a zipbe tenni ezt a mentést, hogy közben ne tegyen kárt valamiben, ami benne van.",
+  "@remoteEdit.zip.refused.zipCantChange": {
+    "sourceHash": "b1cfdf2"
+  },
+  "remoteEdit.zip.refused.other": "A mentésed nem került be a zipbe.",
+  "@remoteEdit.zip.refused.other": {
+    "sourceHash": "f205899"
+  },
+  "remoteEdit.zip.refused.noLocalRoom": "{platform, select, macos {Ezen a Macen nincs elég hely a zip előkészítéséhez.} windows {Ezen a gépen nincs elég hely a zip előkészítéséhez.} other {Ezen a számítógépen nincs elég hely a zip előkészítéséhez.}}",
+  "@remoteEdit.zip.refused.noLocalRoom": {
+    "sourceHash": "00ab275"
+  },
+  "remoteEdit.zip.row.autoUpload": "A zip frissítése mentéskor",
+  "@remoteEdit.zip.row.autoUpload": {
+    "sourceHash": "73fe234"
+  },
+  "remoteEdit.zip.row.ownerChanged": "A mentésed megváltoztatta a zip tulajdonosát vagy csoportját.",
+  "@remoteEdit.zip.row.ownerChanged": {
+    "sourceHash": "f32269b"
+  },
+  "remoteEdit.zip.row.attributesUnsure": "Nézd meg, hogy ki nyithatja meg a zipet, és milyen címkéi vannak. Lehet, hogy a mentésed megváltoztatta ezeket.",
+  "@remoteEdit.zip.row.attributesUnsure": {
+    "sourceHash": "7429f6c"
+  },
+  "remoteEdit.zip.row.downloadAria": "„{fileName}” lekérése",
+  "@remoteEdit.zip.row.downloadAria": {
+    "sourceHash": "a475d05"
+  },
+  "remoteEdit.zip.row.uploadAria": "„{fileName}” betétele a zipbe",
+  "@remoteEdit.zip.row.uploadAria": {
+    "sourceHash": "bc7790b"
+  },
+  "remoteEdit.zip.action.uploadNow": "A zip frissítése most",
+  "@remoteEdit.zip.action.uploadNow": {
+    "sourceHash": "85bc65e"
+  },
+  "remoteEdit.zip.conflict.title": "„{fileName}” megváltozott a zipben",
+  "@remoteEdit.zip.conflict.title": {
+    "sourceHash": "b4a504e"
+  },
+  "remoteEdit.zip.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Most a zipben: {size}, módosítva: {date}} other {Most a zipben: {size}}}} other {Most a zipben, módosítva: {date}}}",
+  "@remoteEdit.zip.conflict.serverFacts": {
+    "sourceHash": "d91c89e"
+  },
+  "remoteEdit.zip.conflict.saveCopyDetail": "Mindkettő megmarad a zipben, egymás mellett. Te a másolatot szerkeszted tovább.",
+  "@remoteEdit.zip.conflict.saveCopyDetail": {
+    "sourceHash": "d4a50b6"
+  },
+  "remoteEdit.zip.conflict.replace": "A zipben lévő változat lecserélése",
+  "@remoteEdit.zip.conflict.replace": {
+    "sourceHash": "87a65b6"
+  },
+  "remoteEdit.zip.conflict.useServers": "A zipben lévő változat használata",
+  "@remoteEdit.zip.conflict.useServers": {
+    "sourceHash": "fd95040"
+  },
+  "remoteEdit.zip.conflict.dropPutBackDetail": "A zipben megmarad az ottani változat, és a másolatod is úgy marad, ahogy hagytad.",
+  "@remoteEdit.zip.conflict.dropPutBackDetail": {
+    "sourceHash": "ba753a8"
+  },
+  "remoteEdit.zip.stop.title": "Előbb beteszed „{fileName}” módosításait a zipbe?",
+  "@remoteEdit.zip.stop.title": {
+    "sourceHash": "7abd018"
+  },
+  "remoteEdit.zip.stop.body": "A legutóbbi mentésed még nincs a zipben.",
+  "@remoteEdit.zip.stop.body": {
+    "sourceHash": "6e64dd1"
+  },
+  "remoteEdit.zip.stop.bodyWaiting": "A Cmdr most nem éri el a zipet. A „Zip frissítése és befejezés” gombbal a módosításaid bekerülnek, amint a zip újra elérhető, és a Cmdr csak utána fejezi be a szerkesztést.",
+  "@remoteEdit.zip.stop.bodyWaiting": {
+    "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyRefused": "A legutóbbi mentésed nem került be a zipbe. A Cmdr még egyszer megpróbálhatja, mielőtt befejezi a szerkesztést.",
+  "@remoteEdit.zip.stop.bodyRefused": {
+    "sourceHash": "74e980c"
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {A fájl a zipben is megváltozott, ezért a módosításod még nincs ott. Előbb válaszd ki, mi legyen vele, vagy helyezd át a Lomtárba.} other {A fájl a zipben is megváltozott, ezért a módosításod még nincs ott. Előbb válaszd ki, mi legyen vele, vagy helyezd át a Kukába.}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "sourceHash": "c1cf03a"
+  },
+  "remoteEdit.zip.stop.upload": "Zip frissítése és befejezés",
+  "@remoteEdit.zip.stop.upload": {
+    "sourceHash": "9ea646d"
+  },
+  "remoteEdit.zip.putBack.body": "A zipbe a módosításaid előtti változat kerül. Ez mindent lecserél, amit azóta mentettél.",
+  "@remoteEdit.zip.putBack.body": {
+    "sourceHash": "a58a501"
+  },
+  "remoteEdit.zip.putBack.bodyChanged": "A fájl a legutóbbi mentésed óta megváltozott a zipben. Az eredeti visszaállítása ezt a változást is felülírja.",
+  "@remoteEdit.zip.putBack.bodyChanged": {
+    "sourceHash": "fd60247"
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {Azok a módosítások, amelyek még nincsenek a zipben, a Lomtárba kerülnek.} other {Azok a módosítások, amelyek még nincsenek a zipben, a Kukába kerülnek.}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "sourceHash": "fda3d57"
+  },
+  "remoteEdit.zip.putBack.unsentKept": "Azok a módosítások, amelyek még nincsenek a zipben, a másolatodban maradnak.",
+  "@remoteEdit.zip.putBack.unsentKept": {
+    "sourceHash": "98ca44b"
+  },
+  "remoteEdit.zip.toast.started": "{hasServer, select, yes {„{fileName}” szerkesztése innen: „{server}”. Minden mentés visszakerül a zipbe.} other {„{fileName}” szerkesztése. Minden mentés visszakerül a zipbe.}}",
+  "@remoteEdit.zip.toast.started": {
+    "sourceHash": "913592f"
+  },
+  "remoteEdit.zip.toast.startedManual": "{hasServer, select, yes {„{fileName}” szerkesztése innen: „{server}”. A mentéseid várnak, amíg nem frissíted a zipet.} other {„{fileName}” szerkesztése. A mentéseid várnak, amíg nem frissíted a zipet.}}",
+  "@remoteEdit.zip.toast.startedManual": {
+    "sourceHash": "f7d8f65"
+  },
+  "remoteEdit.zip.toast.firstSave": "{hasServer, select, yes {„{fileName}” visszamentése ide: „{server}”.} other {„{fileName}” visszamentése a zipbe.}}",
+  "@remoteEdit.zip.toast.firstSave": {
+    "sourceHash": "693f5d2"
+  },
+  "remoteEdit.zip.toast.firstSaveManual": "{hasServer, select, yes {„{fileName}” mentett változata még nincs ebben: „{server}”. Frissítsd a zipet, amikor készen állsz.} other {„{fileName}” mentett változata még nincs a zipben. Frissítsd a zipet, amikor készen állsz.}}",
+  "@remoteEdit.zip.toast.firstSaveManual": {
+    "sourceHash": "baaf405"
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {Befejezted „{fileName}” szerkesztését. A módosításod, amely nem került be a zipbe, a Lomtárban van.} other {Befejezted „{fileName}” szerkesztését. A módosításod, amely nem került be a zipbe, a Kukában van.}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "sourceHash": "19176c0"
+  },
+  "remoteEdit.zip.toast.copySaved": "A módosításod mentve ezen a néven: „{copyName}”. A zipben lévő változat neve továbbra is „{fileName}”.",
+  "@remoteEdit.zip.toast.copySaved": {
+    "sourceHash": "bcd2088"
+  },
+  "remoteEdit.zip.toast.newFileSaved": "A módosításod újra a zipben van, ezen a néven: „{copyName}”.",
+  "@remoteEdit.zip.toast.newFileSaved": {
+    "sourceHash": "436f9bb"
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {Most már nálad is a zipben lévő változat van meg ebből a fájlból: „{fileName}”. A módosításod a Lomtárban van.} other {Most már nálad is a zipben lévő változat van meg ebből a fájlból: „{fileName}”. A módosításod a Kukában van.}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "sourceHash": "a8d5b4f"
+  },
+  "remoteEdit.zip.toast.putBackDone": "Az eredeti újra a zipben van: „{fileName}”.",
+  "@remoteEdit.zip.toast.putBackDone": {
+    "sourceHash": "565d5e9"
+  },
+  "remoteEdit.zip.notOpened.tooLarge": "„{fileName}” mérete {size}, a Cmdr pedig zipekből legfeljebb {limit} méretű fájlokat nyit meg. Másold a számítógépedre, és dolgozz vele ott.",
+  "@remoteEdit.zip.notOpened.tooLarge": {
+    "sourceHash": "f3241c5"
+  },
+  "remoteEdit.zip.notOpened.gone": "„{fileName}” már nincs a zipben.",
+  "@remoteEdit.zip.notOpened.gone": {
+    "sourceHash": "bf17d9e"
+  },
+  "remoteEdit.zip.notOpened.noPermission": "Nincs engedélyed megnyitni ezt a fájlt: „{fileName}”.",
+  "@remoteEdit.zip.notOpened.noPermission": {
+    "sourceHash": "6f0935f"
+  },
+  "remoteEdit.zip.notOpened.passwordProtected": "{hasViewKey, select, yes {„{fileName}” jelszóval védett, és a Cmdr az ilyen fájlokba még nem tud módosításokat visszamenteni. A megtekintéséhez nyomd meg ezt: {viewKey}.} other {„{fileName}” jelszóval védett, és a Cmdr az ilyen fájlokba még nem tud módosításokat visszamenteni. Nézd meg inkább a Megtekintés paranccsal.}}",
+  "@remoteEdit.zip.notOpened.passwordProtected": {
+    "sourceHash": "761483d"
+  },
+  "remoteEdit.zip.notOpened.serverAway": "„{fileName}” nem nyílt meg, mert a Cmdr most nem éri el a zipet, amelyben van. Próbáld újra, amint a zip újra elérhető.",
+  "@remoteEdit.zip.notOpened.serverAway": {
+    "sourceHash": "d4c4590"
+  },
+  "remoteEdit.zip.notOpened.unreadable": "A Cmdr nem tudta lekérni ezt a fájlt a zipből: „{fileName}”. Próbáld újra egy pillanat múlva.",
+  "@remoteEdit.zip.notOpened.unreadable": {
+    "sourceHash": "d70500f"
+  },
+  "remoteEdit.zip.notify.manualTitle": "„{fileName}” arra vár, hogy frissítsd a zipet",
+  "@remoteEdit.zip.notify.manualTitle": {
+    "sourceHash": "df21f2e"
+  },
+  "remoteEdit.zip.notify.manualBody": "Gyorsabban mentesz, mint ahogy a Cmdr frissíteni tudja a zipet, ezért leállította az automatikus frissítést.",
+  "@remoteEdit.zip.notify.manualBody": {
+    "sourceHash": "8636c1c"
+  },
+  "remoteEdit.device.state.downloading": "Másolás az eszközről…",
+  "@remoteEdit.device.state.downloading": {
+    "sourceHash": "e6e1b33"
+  },
+  "remoteEdit.device.state.downloadingAmount": "Másolás az eszközről: {doneText} / {totalText}",
+  "@remoteEdit.device.state.downloadingAmount": {
+    "sourceHash": "622df0c"
+  },
+  "remoteEdit.device.state.settling": "Mentve, mindjárt az eszközre kerül",
+  "@remoteEdit.device.state.settling": {
+    "sourceHash": "51f60be"
+  },
+  "remoteEdit.device.state.uploading": "Másolás az eszközre…",
+  "@remoteEdit.device.state.uploading": {
+    "sourceHash": "d86ef6c"
+  },
+  "remoteEdit.device.state.uploadingAmount": "Másolás az eszközre: {doneText} / {totalText}",
+  "@remoteEdit.device.state.uploadingAmount": {
+    "sourceHash": "9976510"
+  },
+  "remoteEdit.device.state.saved": "{time} óta az eszközön van",
+  "@remoteEdit.device.state.saved": {
+    "sourceHash": "68b8be2"
+  },
+  "remoteEdit.device.state.unsentManual": "{count, plural, one {{countText} mentés még nincs az eszközön} other {{countText} mentés még nincs az eszközön}}",
+  "@remoteEdit.device.state.unsentManual": {
+    "sourceHash": "7d3ebc6"
+  },
+  "remoteEdit.device.state.unsentLastRun": "Még nincs az eszközön, a múltkorról maradt meg",
+  "@remoteEdit.device.state.unsentLastRun": {
+    "sourceHash": "f418d1d"
+  },
+  "remoteEdit.device.state.unsentForLater": "Még nincs az eszközön, későbbre megtartva",
+  "@remoteEdit.device.state.unsentForLater": {
+    "sourceHash": "0f1c875"
+  },
+  "remoteEdit.device.state.unsentEmptied": "A fájl üresen lett elmentve, ezért a Cmdr nem másolta az eszközre. Ha ezt szeretted volna, másold át.",
+  "@remoteEdit.device.state.unsentEmptied": {
+    "sourceHash": "c3fd358"
+  },
+  "remoteEdit.device.state.waiting": "{hasServer, select, yes {Várakozás erre: „{server}”.} other {Várakozás az eszközre.}}",
+  "@remoteEdit.device.state.waiting": {
+    "sourceHash": "b8f36bc"
+  },
+  "remoteEdit.device.state.conflict": "Megváltozott az eszközön. A Cmdr semmit nem írt felül.",
+  "@remoteEdit.device.state.conflict": {
+    "sourceHash": "a149bf5"
+  },
+  "remoteEdit.device.state.conflictPutBack": "Megváltozott az eszközön, ezért az eredeti nem került vissza.",
+  "@remoteEdit.device.state.conflictPutBack": {
+    "sourceHash": "1fc7502"
+  },
+  "remoteEdit.device.refused.noPermission": "Az eszköz nem engedi, hogy módosítsd ezt a fájlt.",
+  "@remoteEdit.device.refused.noPermission": {
+    "sourceHash": "794e180"
+  },
+  "remoteEdit.device.refused.noRoom": "Elfogyott a hely az eszközön.",
+  "@remoteEdit.device.refused.noRoom": {
+    "sourceHash": "fe3e18a"
+  },
+  "remoteEdit.device.refused.gone": "Ez a fájl már nincs az eszközön.",
+  "@remoteEdit.device.refused.gone": {
+    "sourceHash": "3ee12a6"
+  },
+  "remoteEdit.device.refused.other": "Az eszköz nem fogadta el a mentésedet.",
+  "@remoteEdit.device.refused.other": {
+    "sourceHash": "7b50e13"
+  },
+  "remoteEdit.device.row.autoUpload": "Másolás az eszközre mentéskor",
+  "@remoteEdit.device.row.autoUpload": {
+    "sourceHash": "ac24333"
+  },
+  "remoteEdit.device.row.ownerChanged": "A mentésed megváltoztatta a fájl tulajdonosát vagy csoportját az eszközön.",
+  "@remoteEdit.device.row.ownerChanged": {
+    "sourceHash": "8c0ad7e"
+  },
+  "remoteEdit.device.row.downloadAria": "„{fileName}” másolása az eszközről",
+  "@remoteEdit.device.row.downloadAria": {
+    "sourceHash": "2b346c8"
+  },
+  "remoteEdit.device.row.uploadAria": "„{fileName}” másolása az eszközre",
+  "@remoteEdit.device.row.uploadAria": {
+    "sourceHash": "d592f08"
+  },
+  "remoteEdit.device.action.uploadNow": "Másolás az eszközre most",
+  "@remoteEdit.device.action.uploadNow": {
+    "sourceHash": "eaa9a8a"
+  },
+  "remoteEdit.device.conflict.title": "„{fileName}” megváltozott az eszközön",
+  "@remoteEdit.device.conflict.title": {
+    "sourceHash": "ea2a021"
+  },
+  "remoteEdit.device.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Most az eszközön: {size}, módosítva: {date}} other {Most az eszközön: {size}}}} other {Most az eszközön, módosítva: {date}}}",
+  "@remoteEdit.device.conflict.serverFacts": {
+    "sourceHash": "1179f1d"
+  },
+  "remoteEdit.device.conflict.saveCopyDetail": "Mindkettő megmarad az eszközön, egymás mellett. Te a másolatot szerkeszted tovább.",
+  "@remoteEdit.device.conflict.saveCopyDetail": {
+    "sourceHash": "a6fada1"
+  },
+  "remoteEdit.device.conflict.replace": "Az eszközön lévő változat lecserélése",
+  "@remoteEdit.device.conflict.replace": {
+    "sourceHash": "8afafb4"
+  },
+  "remoteEdit.device.conflict.useServers": "Az eszközön lévő változat használata",
+  "@remoteEdit.device.conflict.useServers": {
+    "sourceHash": "e408379"
+  },
+  "remoteEdit.device.conflict.dropPutBackDetail": "Az eszközön megmarad az ottani változat, és a másolatod is úgy marad, ahogy hagytad.",
+  "@remoteEdit.device.conflict.dropPutBackDetail": {
+    "sourceHash": "e48a73f"
+  },
+  "remoteEdit.device.stop.title": "Előbb átmásolod „{fileName}” módosításait az eszközre?",
+  "@remoteEdit.device.stop.title": {
+    "sourceHash": "3ed4ade"
+  },
+  "remoteEdit.device.stop.body": "A legutóbbi mentésed még nincs az eszközön.",
+  "@remoteEdit.device.stop.body": {
+    "sourceHash": "289e17a"
+  },
+  "remoteEdit.device.stop.bodyWaiting": "A Cmdr most nem éri el az eszközt. A „Másolás és befejezés” gombbal a módosításaid átkerülnek, amint az eszköz újra elérhető, és a Cmdr csak utána fejezi be a szerkesztést.",
+  "@remoteEdit.device.stop.bodyWaiting": {
+    "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyRefused": "Az eszköz nem fogadta el a legutóbbi mentésedet. A Cmdr még egyszer megpróbálhatja, mielőtt befejezi a szerkesztést.",
+  "@remoteEdit.device.stop.bodyRefused": {
+    "sourceHash": "f29bb36"
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {A fájl az eszközön is megváltozott, ezért a módosításod még nincs ott. Előbb válaszd ki, mi legyen vele, vagy helyezd át a Lomtárba.} other {A fájl az eszközön is megváltozott, ezért a módosításod még nincs ott. Előbb válaszd ki, mi legyen vele, vagy helyezd át a Kukába.}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "sourceHash": "d32417e"
+  },
+  "remoteEdit.device.stop.upload": "Másolás és befejezés",
+  "@remoteEdit.device.stop.upload": {
+    "sourceHash": "8f757cb"
+  },
+  "remoteEdit.device.putBack.body": "Az eszközre a módosításaid előtti változat kerül. Ez mindent lecserél, amit azóta mentettél.",
+  "@remoteEdit.device.putBack.body": {
+    "sourceHash": "5757884"
+  },
+  "remoteEdit.device.putBack.bodyChanged": "A fájl a legutóbbi mentésed óta megváltozott az eszközön. Az eredeti visszaállítása ezt a változást is felülírja.",
+  "@remoteEdit.device.putBack.bodyChanged": {
+    "sourceHash": "9564646"
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {Azok a módosítások, amelyek még nincsenek az eszközön, a Lomtárba kerülnek.} other {Azok a módosítások, amelyek még nincsenek az eszközön, a Kukába kerülnek.}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "sourceHash": "93a832a"
+  },
+  "remoteEdit.device.putBack.unsentKept": "Azok a módosítások, amelyek még nincsenek az eszközön, a másolatodban maradnak.",
+  "@remoteEdit.device.putBack.unsentKept": {
+    "sourceHash": "89cbc85"
+  },
+  "remoteEdit.device.toast.started": "{hasServer, select, yes {„{fileName}” szerkesztése innen: „{server}”. Minden mentés visszakerül az eszközre.} other {„{fileName}” szerkesztése. Minden mentés visszakerül az eszközre.}}",
+  "@remoteEdit.device.toast.started": {
+    "sourceHash": "ae4d31b"
+  },
+  "remoteEdit.device.toast.startedManual": "{hasServer, select, yes {„{fileName}” szerkesztése innen: „{server}”. A mentéseid várnak, amíg vissza nem másolod őket.} other {„{fileName}” szerkesztése. A mentéseid várnak, amíg vissza nem másolod őket.}}",
+  "@remoteEdit.device.toast.startedManual": {
+    "sourceHash": "07804f4"
+  },
+  "remoteEdit.device.toast.firstSave": "{hasServer, select, yes {„{fileName}” visszamentése ide: „{server}”.} other {„{fileName}” visszamentése az eszközre.}}",
+  "@remoteEdit.device.toast.firstSave": {
+    "sourceHash": "90ec863"
+  },
+  "remoteEdit.device.toast.firstSaveManual": "{hasServer, select, yes {„{fileName}” mentett változata még nincs itt: „{server}”. Másold vissza, amikor készen állsz.} other {„{fileName}” mentett változata még nincs az eszközön. Másold vissza, amikor készen állsz.}}",
+  "@remoteEdit.device.toast.firstSaveManual": {
+    "sourceHash": "7d6fe8c"
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {Befejezted „{fileName}” szerkesztését. A módosításod, amely nem került át az eszközre, a Lomtárban van.} other {Befejezted „{fileName}” szerkesztését. A módosításod, amely nem került át az eszközre, a Kukában van.}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "sourceHash": "326cb3b"
+  },
+  "remoteEdit.device.toast.copySaved": "A módosításod mentve ezen a néven: „{copyName}”. Az eszközön lévő változat neve továbbra is „{fileName}”.",
+  "@remoteEdit.device.toast.copySaved": {
+    "sourceHash": "5233ec5"
+  },
+  "remoteEdit.device.toast.newFileSaved": "A módosításod újra az eszközön van, ezen a néven: „{copyName}”.",
+  "@remoteEdit.device.toast.newFileSaved": {
+    "sourceHash": "e9233b5"
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {Most már nálad is az eszközön lévő változat van meg ebből a fájlból: „{fileName}”. A módosításod a Lomtárban van.} other {Most már nálad is az eszközön lévő változat van meg ebből a fájlból: „{fileName}”. A módosításod a Kukában van.}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "sourceHash": "12cafda"
+  },
+  "remoteEdit.device.toast.putBackDone": "Az eredeti újra az eszközön van: „{fileName}”.",
+  "@remoteEdit.device.toast.putBackDone": {
+    "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.notOpened.tooLarge": "„{fileName}” mérete {size}, a Cmdr pedig telefonokról és kamerákról legfeljebb {limit} méretű fájlokat nyit meg. Másold a számítógépedre, és dolgozz vele ott.",
+  "@remoteEdit.device.notOpened.tooLarge": {
+    "sourceHash": "98141b8"
+  },
+  "remoteEdit.device.notOpened.gone": "„{fileName}” már nincs az eszközön.",
+  "@remoteEdit.device.notOpened.gone": {
+    "sourceHash": "b76fb16"
+  },
+  "remoteEdit.device.notOpened.noPermission": "Az eszköz nem engedi, hogy megnyisd ezt a fájlt: „{fileName}”.",
+  "@remoteEdit.device.notOpened.noPermission": {
+    "sourceHash": "b3fb7d3"
+  },
+  "remoteEdit.device.notOpened.serverAway": "„{fileName}” nem nyílt meg, mert a Cmdr nem éri el az eszközt, amelyen van. Próbáld újra, amint az eszköz újra elérhető.",
+  "@remoteEdit.device.notOpened.serverAway": {
+    "sourceHash": "99e026b"
+  },
+  "remoteEdit.device.notOpened.unreadable": "A Cmdr nem tudta lekérni ezt a fájlt az eszközről: „{fileName}”. Próbáld újra egy pillanat múlva.",
+  "@remoteEdit.device.notOpened.unreadable": {
+    "sourceHash": "def7bcc"
+  },
+  "remoteEdit.device.notify.manualTitle": "„{fileName}” arra vár, hogy visszamásold",
+  "@remoteEdit.device.notify.manualTitle": {
+    "sourceHash": "517854b"
+  },
+  "remoteEdit.device.notify.manualBody": "Gyorsabban mentesz, mint ahogy az eszköz fogadni tudja a mentéseidet, ezért a Cmdr leállította az automatikus küldésüket.",
+  "@remoteEdit.device.notify.manualBody": {
+    "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.emptiedBody": "A legutóbbi mentésed után semmi sem maradt a fájlban, ezért a Cmdr nem másolta az eszközre. Ha ezt szeretted volna, másold át a Cmdrben.",
+  "@remoteEdit.device.notify.emptiedBody": {
+    "sourceHash": "36ea673"
+  },
+  "remoteEdit.zip.notify.emptiedBody": "A legutóbbi mentésed után semmi sem maradt a fájlban, ezért a Cmdr nem tette be a zipbe. Ha ezt szeretted volna, frissítsd a zipet a Cmdrben.",
+  "@remoteEdit.zip.notify.emptiedBody": {
+    "sourceHash": "82d7e3d"
+  }
+}

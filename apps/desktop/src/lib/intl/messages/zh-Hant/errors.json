@@ -1857,6 +1857,18 @@
   "@errors.write.archiveDuplicateEntryName.suggestion": {
     "sourceHash": "f34b1f1"
   },
+  "errors.write.archiveAccessWouldChange.title": "這會改變誰能開啟這個 zip",
+  "@errors.write.archiveAccessWouldChange.title": {
+    "sourceHash": "c2231e9"
+  },
+  "errors.write.archiveAccessWouldChange.message": "{path} 的共享對象設定，Cmdr 無法在這個伺服器上原樣套用到更改後的 zip，所以讓這個 zip 維持原樣。",
+  "@errors.write.archiveAccessWouldChange.message": {
+    "sourceHash": "c916480"
+  },
+  "errors.write.archiveAccessWouldChange.suggestion": "請把這個 zip 複製到你的電腦上再更改，或是在伺服器上更改誰能開啟它，然後再試一次。",
+  "@errors.write.archiveAccessWouldChange.suggestion": {
+    "sourceHash": "55d9260"
+  },
   "errors.write.archiveEncryptedEntry.title": "這個 zip 裡有一個有密碼保護的項目",
   "@errors.write.archiveEncryptedEntry.title": {
     "sourceHash": "32bf063"

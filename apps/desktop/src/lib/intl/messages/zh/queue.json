@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {正在拷贝} move {正在移动} delete {正在删除} trash {正在移到回收站} rename {正在重命名} create_folder {正在创建文件夹} create_file {正在创建文件} archive_edit {正在编辑压缩文件} compress {正在压缩} sync {正在同步} tag {正在更改标签} attributes {正在更改属性} other {正在处理}}} other {{type, select, copy {正在拷贝} move {正在移动} delete {正在删除} trash {正在移到废纸篓} rename {正在重命名} create_folder {正在创建文件夹} create_file {正在创建文件} archive_edit {正在编辑压缩文件} compress {正在压缩} sync {正在同步} tag {正在更改标签} attributes {正在更改属性} other {正在处理}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {正在拷贝} move {正在移动} delete {正在删除} trash {正在移到回收站} rename {正在重命名} create_folder {正在创建文件夹} create_file {正在创建文件} archive_edit {正在编辑压缩文件} compress {正在压缩} sync {正在同步} tag {正在更改标签} attributes {正在更改属性} edit {正在保存编辑过的文件} other {正在处理}}} other {{type, select, copy {正在拷贝} move {正在移动} delete {正在删除} trash {正在移到废纸篓} rename {正在重命名} create_folder {正在创建文件夹} create_file {正在创建文件} archive_edit {正在编辑压缩文件} compress {正在压缩} sync {正在同步} tag {正在更改标签} attributes {正在更改属性} edit {正在保存编辑过的文件} other {正在处理}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "正在把文件放回原处",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "正在恢复原来的属性",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "正在恢复原来的版本",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "正在检查原文件",
   "@queue.row.reversalCheckingOriginals": {

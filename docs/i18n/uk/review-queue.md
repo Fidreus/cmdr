@@ -224,3 +224,10 @@ record the outcome in `terms.json` or `decisions.md`).
   `fileExplorer.openSelection.reason.noPlainPath`, `fileExplorer.openSelection.reason.timedOut`): a collective «це»
   stands for the listed files, so the heading fits one or many («Інші програми не можуть це відкрити…»). Confirm it
   reads naturally.
+- **Saving back** (`remoteEdit.chip.*`, `main.quit.editsHeading`, `main.quit.saveBackAndQuit`): «передати зміни» names
+  no recipient, so a short chip («Зміни не передано») could read as sending them to a person. Confirm it's clear next to
+  the list of files, or suggest a better verb.
+- **Stop editing** (`remoteEdit.action.stop`, `remoteEdit.stop.upload`): confirm that «Закачати й припинити» reads
+  naturally with «редагування» left out.
+- **Place after a filename** (`main.quit.editPlace`): «місце: «{server}»» stands for "on “{server}”", since the name can
+  be a server or a phone; confirm it reads naturally in the list.

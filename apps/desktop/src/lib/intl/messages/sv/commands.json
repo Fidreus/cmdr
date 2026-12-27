@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Visa filer som redigeras",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Visar en lista över filerna från servrar, telefoner och zip-filer som du redigerar i andra appar, med vad som har sparats tillbaka och vad som inte har det",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Visa felsökningslogg",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, =1 {{fileName} có thay đổi chưa được lưu về nguồn} other {{countText} tệp có thay đổi chưa được lưu về nguồn}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr có thể lưu các thay đổi của bạn về nguồn ngay bây giờ, hoặc giữ chúng trên máy Mac này cho đến khi bạn mở lại Cmdr.} windows {Cmdr có thể lưu các thay đổi của bạn về nguồn ngay bây giờ, hoặc giữ chúng trên PC này cho đến khi bạn mở lại Cmdr.} other {Cmdr có thể lưu các thay đổi của bạn về nguồn ngay bây giờ, hoặc giữ chúng trên máy tính này cho đến khi bạn mở lại Cmdr.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Các thay đổi dưới đây của bạn chưa được lưu về nguồn. Chúng vẫn an toàn trên máy Mac này, hoặc Cmdr có thể lưu chúng về nguồn trước khi thoát.} windows {Các thay đổi dưới đây của bạn chưa được lưu về nguồn. Chúng vẫn an toàn trên PC này, hoặc Cmdr có thể lưu chúng về nguồn trước khi đóng.} other {Các thay đổi dưới đây của bạn chưa được lưu về nguồn. Chúng vẫn an toàn trên máy tính này, hoặc Cmdr có thể lưu chúng về nguồn trước khi thoát.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Chưa lưu về nguồn",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "trên “{server}”",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "trong “{server}”",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Đã lưu về nguồn",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, other {Sẽ đóng sau {secondsText} giây và giữ lại các thay đổi của bạn để sau, nên việc khởi động lại máy hoặc đăng xuất không bao giờ phải chờ Cmdr.}}} other {{seconds, plural, other {Sẽ thoát sau {secondsText} giây và giữ lại các thay đổi của bạn để sau, nên việc khởi động lại máy hoặc đăng xuất không bao giờ phải chờ Cmdr.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, other {Đang lưu các thay đổi của bạn về nguồn. Cmdr sẽ đóng khi xong, hoặc sau {secondsText} giây và giữ lại phần còn lại để sau.}}} other {{seconds, plural, other {Đang lưu các thay đổi của bạn về nguồn. Cmdr sẽ thoát khi xong, hoặc sau {secondsText} giây và giữ lại phần còn lại để sau.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Hủy",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Thoát và giữ lại để sau} other {Thoát và giữ lại để sau}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Tải lên và thoát} other {Tải lên và thoát}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Lưu về nguồn và thoát} other {Lưu về nguồn và thoát}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr cần phiên bản Safari mới hơn} other {Cmdr cần phiên bản WebKitGTK mới hơn}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

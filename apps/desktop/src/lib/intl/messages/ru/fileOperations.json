@@ -452,9 +452,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "Оценка основана на публичных ценах поставщика. Из-за бесплатных лимитов, скидок, включенных объемов и минимальных платежей итоговый счет может оказаться меньше или больше.",
+  "fileOperations.s3Cost.infoText": "Оценка основана на публичных ценах поставщика. Из-за бесплатных лимитов, скидок, включенных объемов и минимальных платежей итоговый счет может оказаться меньше или больше. Файл, который вы редактируете в своем приложении, тоже учитывается: каждое сохранение — это выгрузка, а бакет, который сохраняет версии, хранит их все.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "Источник не отвечает. Указан только размер, который удалось подсчитать.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -739,6 +739,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Возврат прежних атрибутов} one {Возврат прежних атрибутов для {countText} объекта} few {Возврат прежних атрибутов для {countText} объектов} many {Возврат прежних атрибутов для {countText} объектов} other {Возврат прежних атрибутов для {countText} объекта}}…",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Восстановление оригинала…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Возврат прежних имен} =1 {Возврат прежнего имени} one {Возврат {countText} прежнего имени} few {Возврат {countText} прежних имен} many {Возврат {countText} прежних имен} other {Возврат {countText} прежнего имени}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1417,6 +1421,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Вместо нынешней версии файла будет восстановлена та, что была до ваших изменений. Если файл изменился после вашего последнего сохранения, Cmdr оставит его как есть.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Оставить как есть",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1620,6 +1628,10 @@
   "fileOperations.leftovers.originalKept": "Имя {name} на томе {volumeName} теперь занимает другой объект, поэтому Cmdr сохранил прежний под именем {keptName}.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Кто-то еще сохранил файл {name} на томе {volumeName}, пока Cmdr его заменял, поэтому Cmdr оставил ту версию под именем {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "Объект «{nameBefore}» снова доступен, теперь под именем «{nameNow}»: до этого переименование остановилось на полпути, и он остался скрытым.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

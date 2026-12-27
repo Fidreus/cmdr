@@ -1323,7 +1323,8 @@
     "chosen": "編輯",
     "confidence": "high",
     "forms": "one word for the verb and the menu title",
-    "sources": "AP-TW = AP-HK (Document.json Edit, MenuBar 163.title), MS, TC, DC"
+    "sources": "AP-TW = AP-HK (Document.json Edit, MenuBar 163.title), MS, TC, DC",
+    "note": "The act is 編輯 (停止編輯 ends Cmdr's part). The changed content (your edit, your edits, your changes) is 改動: 你的改動, 有改動尚未存回. A file somebody else changed is 有了更動, so the two sides stay apart."
   },
   "eject": {
     "avoid": [
@@ -2874,7 +2875,7 @@
     "sources": "AP-TW live SoftwareUpdateSettings/SecurityImprovements/WritingTools (This setting is currently managed by your organization → 此設定目前由你的組織管理; HK 機構), macOS 27, 2026-10-05; catalog licensing.* 組織"
   },
   "original": {
-    "accept": ["原本", "原始", "原項目", "原檔案"],
+    "accept": ["原本", "原始", "原項目", "原檔案", "原本的版本"],
     "chosen": "原本的檔案",
     "confidence": "high",
     "forms": "the originals → 原本的檔案; Finder’s own item wording → 原項目",
@@ -3126,12 +3127,13 @@
     "sources": "AP-TW = AP-HK (IP.loctable 100268.title; SSH通訊協定2)"
   },
   "put-back": {
-    "accept": ["改回", "放回"],
+    "accept": ["改回", "放回", "換回"],
     "chosen": "放回原處",
     "confidence": "high",
     "decision": "The get-it-back words",
     "forms": "trashed files → 已把 … 放回原處; old names → 把原本的名稱改回去",
-    "sources": "catalog fileOperations.trash.undone, queue.row.reversalMovingBack"
+    "sources": "catalog fileOperations.trash.undone, queue.row.reversalMovingBack",
+    "note": "A file's version from before the edits is 換回原本的版本 (the button remoteEdit.action.putBack, quoted in settings): the file stays where it is and only its content changes, so 放回原處 (trashed files) would mislead."
   },
   "quick-filter": {
     "chosen": "快速篩選",
@@ -5289,5 +5291,22 @@
         "why": "the Simplified word"
       }
     ]
+  },
+  "save-back": {
+    "chosen": "存回",
+    "accept": ["存回去", "儲存編輯過"],
+    "confidence": "tentative",
+    "sources": "Composed; Microsoft zh-Hant TBX has 存回 (HKG, TWN) for check in, saving changes back to their source",
+    "avoid": [
+      {
+        "form": "放回原處",
+        "why": "put-back's word; would read as the original returning"
+      },
+      {
+        "form": "回存",
+        "why": "banking jargon"
+      }
+    ],
+    "note": "Status: 尚未存回 / 已存回; with a target: 存回伺服器, 存回 zip, 存回裝置. Never 換回, which is putting back the original version."
   }
 }

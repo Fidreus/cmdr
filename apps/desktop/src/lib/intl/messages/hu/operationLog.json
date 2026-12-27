@@ -103,6 +103,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "Eredeti visszaállítva",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "Kihagyva",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -288,6 +292,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "A Cmdr már nem őrzi a módosításaid előtti változatot, ezért úgy hagyta ezt a fájlt, ahogy van.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "Ez az elem már nincs meg, vagy megváltozott, mióta a Cmdr ebbe az archívumba tömörítette: {path}. Lehet, hogy ebben az archívumban van az egyetlen másolat, ezért a Cmdr megtartotta.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -383,6 +391,10 @@
   "operationLog.summary.attributes": "{count, plural, one {{countText} elem attribútumainak módosítása} other {{countText} elem attribútumainak módosítása}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "Fájl szerkesztése egy másik appban",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "Archívum szerkesztése",
   "@operationLog.summary.archiveEdit": {
@@ -508,6 +520,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "A visszagörgetés visszaállítja a módosításaid előtti változatot.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "Ennek a visszagörgetése már fut. A műveleti sorban látod.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -563,6 +579,18 @@
   "operationLog.rollback.refusalNothingToUndo": "Ez a művelet semmin sem változtatott, így nincs mit visszagörgetni.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "Ez a fájl túl nagy volt ahhoz, hogy a Cmdr megőrizze a módosításaid előtti változatot, így nincs mit visszaállítani.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "Az eredetiek megtartása ki volt kapcsolva, amikor ezt a fájlt szerkesztetted, így nincs mit visszaállítani.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "A Cmdr már nem őrzi a módosításaid előtti változatot, így nincs mit visszaállítani.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Csatlakoztasd a meghajtót, amit ez a művelet használt, aztán próbáld újra.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

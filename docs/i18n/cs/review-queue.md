@@ -73,3 +73,9 @@ Awaiting a native read, from the keymap batch:
   pile; confirm both read clearly in the popover.
 - `commands.fileViewInApp.label`, `menu.file.viewInApp`: `Zobrazit v přiřazené aplikaci` is tentative, built on
   `commands.navOpenInDefaultApp.label` without the reference pile; confirm it reads apart from Cmdr's own `Zobrazit`.
+- `main.quit.*`, `remoteEdit.chip.*`: save back is `uložit zpět` (coined, tentative); does `Zatím neuloženo zpět` read
+  at once as "not on the server yet"?
+- `remoteEdit.action.stop`: could `Ukončit úpravy` read as closing the editor app? The alternative is
+  `Přestat upravovat`.
+- `remoteEdit.state.uploading`: `Nahrává se…` follows the shipped cloud badge, while its sibling is `Stahování…`; align
+  the two once a reviewer picks a form. `nahrát` over Finder's `odeslat` for upload is tentative.

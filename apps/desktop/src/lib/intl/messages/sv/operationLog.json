@@ -104,6 +104,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "Originalet återställt",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "Överhoppad",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -289,6 +293,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "Cmdr har inte kvar versionen från före dina ändringar, så Cmdr lät filen vara som den är.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "{path} är borta eller har ändrats sedan Cmdr skapade arkivet. Det här arkivet kan innehålla den enda kopian, så Cmdr behöll det.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -384,6 +392,10 @@
   "operationLog.summary.attributes": "{count, plural, one {Ändrade attributen på {countText} objekt} other {Ändrade attributen på {countText} objekt}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "Redigerade en fil i en annan app",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "Redigerade ett arkiv",
   "@operationLog.summary.archiveEdit": {
@@ -510,6 +522,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "En ångring återställer versionen från före dina ändringar.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "Den här ångras redan. Följ den i kön.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -565,6 +581,18 @@
   "operationLog.rollback.refusalNothingToUndo": "Den här åtgärden ändrade ingenting, så det finns inget att ångra.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "Filen var för stor för att Cmdr skulle behålla versionen från före dina ändringar, så det finns inget att lägga tillbaka.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "Cmdr var inställt på att inte behålla original när du redigerade filen, så det finns inget att lägga tillbaka.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "Cmdr har inte kvar versionen från före dina ändringar, så det finns inget att lägga tillbaka.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Anslut enheten som åtgärden använde och försök igen.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

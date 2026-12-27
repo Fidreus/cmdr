@@ -157,6 +157,11 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   right under a plain `Visualiser`; and that `se visualisent avec` / `se modifient avec`
   (`fileExplorer.open.ruleAppMissing.viewMessage`, `.editMessage`) read as naturally as `s’ouvrent avec`.
 
+- **Editing files elsewhere** (`remoteEdit.*`, `main.quit.*Edits*`, `settings.remoteEdits.*`): save back → `renvoyer`,
+  coined with no OS source. Confirm it doesn’t read as "send again" in `Modifications non renvoyées` and
+  `Renvoyer et quitter`, and that `Arrêter de modifier` doesn’t sound like it closes the person’s app.
+- `remoteEdit.state.saved` (`Sur le serveur depuis {time}`): fits a time, slightly bare before a date.
+
 ## Overflow (check against the `en-XA` pseudolocale)
 
 - `Initiale De Chaque Mot En Majuscule` in the letter-case menu (35 characters against 22).

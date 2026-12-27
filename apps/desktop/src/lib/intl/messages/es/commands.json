@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Mostrar los archivos que estás editando",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Muestra una lista de los archivos de servidores, teléfonos y zips que estás editando en otras apps, con lo que ya se ha guardado en su origen y lo que no",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Ver registro de depuración",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

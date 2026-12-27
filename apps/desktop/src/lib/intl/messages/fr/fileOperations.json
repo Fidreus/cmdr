@@ -456,9 +456,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "Cette estimation utilise les prix catalogue publics du fournisseur. Les offres gratuites, les remises, les quotas inclus et les frais minimums peuvent faire baisser ou augmenter votre facture.",
+  "fileOperations.s3Cost.infoText": "Cette estimation utilise les prix catalogue publics du fournisseur. Les offres gratuites, les remises, les quotas inclus et les frais minimums peuvent faire baisser ou augmenter votre facture. Un fichier que vous modifiez dans votre propre app compte aussi : chaque enregistrement est un envoi, et un compartiment qui conserve les versions les garde toutes.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "La source ne répond pas, cette taille est donc tout ce que nous avons pu compter.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -743,6 +743,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Restauration des anciens attributs} one {Restauration des anciens attributs de {countText} élément} many {Restauration des anciens attributs de {countText} éléments} other {Restauration des anciens attributs de {countText} éléments}}…",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Remise en place de l’original…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Restauration des anciens noms} one {Restauration de l’ancien nom} many {Restauration de {countText} anciens noms} other {Restauration de {countText} anciens noms}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1422,6 +1426,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Cela remet en place la version d’avant vos modifications, qui remplace celle qui s’y trouve maintenant. Si le fichier a changé depuis votre dernier enregistrement, Cmdr n’y touche pas.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Laisser tel quel",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1625,6 +1633,10 @@
   "fileOperations.leftovers.originalKept": "Un autre élément porte désormais le nom {name} sur {volumeName}, Cmdr a donc conservé celui d’avant sous le nom {keptName}.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Quelqu’un d’autre a enregistré {name} sur {volumeName} pendant que Cmdr remplaçait ce fichier, Cmdr a donc conservé cette autre version sous le nom {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} est de retour sous le nom {nameNow}, après un renommage qui s’était arrêté en cours de route et avait laissé l’élément caché.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

@@ -87,6 +87,14 @@
   "@main.revealActivation.openSettings": {
     "sourceHash": "84f0924"
   },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr puede guardar ahora tus cambios en su origen o conservarlos en este Mac hasta que vuelvas a abrir Cmdr.} windows {Cmdr puede guardar ahora tus cambios en su origen o conservarlos en este PC hasta que vuelvas a abrir Cmdr.} other {Cmdr puede guardar ahora tus cambios en su origen o conservarlos en esta computadora hasta que vuelvas a abrir Cmdr.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "afc5df2"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Los cambios de abajo aún no se han guardado en su origen. Están a salvo en este Mac, o Cmdr puede guardarlos en su origen antes de cerrarse.} windows {Los cambios de abajo aún no se han guardado en su origen. Están a salvo en este PC, o Cmdr puede guardarlos en su origen antes de cerrarse.} other {Los cambios de abajo aún no se han guardado en su origen. Están a salvo en esta computadora, o Cmdr puede guardarlos en su origen antes de cerrarse.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "bef0936"
+  },
   "main.oldWebkit.body": "{platform, select, macos {La interfaz de Cmdr necesita Safari 15.4 o posterior, y este Mac tiene una versión anterior. Abre Actualización de software e instala todo lo que esté pendiente. Con eso debería bastar.} other {La interfaz de Cmdr necesita una versión de WebKitGTK más reciente que la que tiene esta computadora. Instala las actualizaciones pendientes de tu sistema. Con eso debería bastar.}}",
   "@main.oldWebkit.body": {
     "sourceHash": "70dee46"

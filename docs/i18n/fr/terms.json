@@ -1194,7 +1194,8 @@
     "sources": "catalog (queue.row.status)",
     "exceptions": {
       "errors.write.directConnectionOff.message": "Prose, not a status: “What was already done stays done” → “Ce qui était déjà fait reste fait”.",
-      "errors.write.sourceNotRemoved.directConnectionOff": "Prose, not a status: “before the move was done” → “avant la fin du déplacement”."
+      "errors.write.sourceNotRemoved.directConnectionOff": "Prose, not a status: “before the move was done” → “avant la fin du déplacement”.",
+      "main.quit.uploading": "Prose, not a status: “once that’s done” → “dès que c’est fait”."
     }
   },
   "double-click": {
@@ -1209,7 +1210,7 @@
     "accept": ["télécharge", "téléchargé"],
     "chosen": "téléchargement",
     "confidence": "high",
-    "forms": "verb télécharger; Downloads folder → dossier Téléchargements; latest download → dernier téléchargement; téléchargement is Internet-only (fetching a file from a phone or server is récupération)",
+    "forms": "verb télécharger; Downloads folder → dossier Téléchargements; latest download → dernier téléchargement; Downloading a server's file to edit it → Téléchargement…; getting a file from a phone or a zip is copie or récupération",
     "sources": "macOS (Téléchargements)"
   },
   "drag": {
@@ -1258,7 +1259,7 @@
     "exceptions": {
       "errors.mutation.archiveNotEditable": "Opening an archive for editing is opening it for writing (en écriture), the precise French."
     },
-    "forms": "verb Modifier (Modifier le serveur…, Modifier dans l’éditeur par défaut); archive edit → Modification de l’archive; editable → modifiable; the Edit MENU is Édition",
+    "forms": "verb Modifier (Modifier le serveur…, Modifier dans l’éditeur par défaut); archive edit → Modification de l’archive; editable → modifiable; the Edit MENU is Édition; stop editing a file → Arrêter de modifier (the app stays open), keep editing → Continuer à modifier; your edit (the changed content) → vos modifications, plural",
     "sources": "macOS Finder (Édition); catalog"
   },
   "eject": {
@@ -2207,7 +2208,11 @@
       "menu.tray.transfer.trash": "The macOS/Linux branch is the move-to-trash progress noun « Placement dans la corbeille », byte-identical to fileOperations.transferProgress.titleActive's trash branch.",
       "ui.toolAsk.pathWrite.trash.title": "English-sense: moving to the trash is placer dans la corbeille.",
       "ui.toolAsk.pathWrite.trash.body": "English-sense: moving to the trash is placer dans la corbeille.",
-      "settings.fileOperations.useTrash.description": "The other branch moves items to the corbeille with Finder's placer (the move-to-trash ruling), as skipConfirmation.explanation does; the windows branch keeps déplacer."
+      "settings.fileOperations.useTrash.description": "The other branch moves items to the corbeille with Finder's placer (the move-to-trash ruling), as skipConfirmation.explanation does; the windows branch keeps déplacer.",
+      "remoteEdit.stop.trash": "English-sense: moving to the trash is placer dans la corbeille.",
+      "remoteEdit.stop.bodyConflict": "English-sense: moving to the trash is placer dans la corbeille.",
+      "remoteEdit.zip.stop.bodyConflict": "English-sense: moving to the trash is placer dans la corbeille.",
+      "remoteEdit.device.stop.bodyConflict": "English-sense: moving to the trash is placer dans la corbeille."
     },
     "forms": "progress noun Déplacement (Déplacement vers {destination}); participles déplacé/déplacés",
     "sources": "macOS Finder (Déplacer les éléments ici)"
@@ -2407,7 +2412,7 @@
     "sources": "macOS Finder's wording for an evicted cloud file"
   },
   "open": {
-    "accept": ["ouvre", "ouvrez", "ouvert", "ouverture"],
+    "accept": ["ouvre", "ouvrez", "ouvert", "ouverture", "rouvr"],
     "chosen": "Ouvrir",
     "confidence": "high",
     "forms": "one verb for opening a file and entering a folder or server, like Finder; Open with default app → ouvrir avec l’application par défaut; Open in app (the command) → Ouvrir dans l’app; Open in {appName} → Ouvrir dans {appName} (Finder: s’ouvre toujours dans l’application, LA21); Dock menu Open Cmdr → Ouvrir Cmdr (app name bare, no guillemets)",
@@ -2712,7 +2717,7 @@
     "exceptions": {
       "askCmdr.renameUndo.unavailable": "Undoing a rename puts old NAMES back, which the catalog says with restaurer."
     },
-    "forms": "trash items back to where they were → remettre en place; old NAMES back (AI rename undo) → restaurer",
+    "forms": "trash items back to where they were → remettre en place; old NAMES back (AI rename undo) → restaurer; the version from before the edits → remettre en place l’original (Remettre en place l’original, Remise en place de l’original…)",
     "sources": "macOS Finder N153.1 (Put Back → Remettre)"
   },
   "query": {
@@ -2976,7 +2981,7 @@
     "sources": "macOS Menus (Restart → Redémarrer)"
   },
   "restore": {
-    "accept": ["restauré", "restauration", "restaurez"],
+    "accept": ["restauré", "restauration", "restaurez", "restaure"],
     "chosen": "restaurer",
     "confidence": "high",
     "forms": "a file in cloud cold storage → le fichier est archivé … tant qu’il n’a pas été restauré; noun → une restauration",
@@ -3076,10 +3081,10 @@
     "sources": "MS terminology FRA"
   },
   "save": {
-    "accept": ["enregistre", "enregistré"],
+    "accept": ["enregistre", "enregistré", "renvoi", "renvoie", "renvoy"],
     "chosen": "Enregistrer",
     "confidence": "high",
-    "forms": "saved as {name} → enregistré sous {name}; Saved (server state) → Enregistré",
+    "forms": "saved as {name} → enregistré sous {name}; Saved (server state) → Enregistré; a save (noun) → un enregistrement (votre dernier enregistrement); save back → renvoyer (the save-back ruling)",
     "sources": "macOS AppKit, pervasive (SavePanel, Document.json)"
   },
   "scan": {
@@ -3452,7 +3457,7 @@
     "sources": "MS terminology (step → étape); shipped catalog (onboarding.wizard.stepProgress, ai.local.installStepExtracting)"
   },
   "stop": {
-    "accept": ["arrêt", "cesse"],
+    "accept": ["arrêt", "cesse", "arrêté"],
     "avoid": [
       {
         "form": "annuler",
@@ -3988,7 +3993,11 @@
     "confidence": "high",
     "decision": "Transferts à l'arrêt et déplacements incomplets",
     "exceptions": {
-      "main.quit.countdown": "Never waits on Cmdr → ne jamais retarder, with Cmdr as the implied subject."
+      "main.quit.countdown": "Never waits on Cmdr → ne jamais retarder, with Cmdr as the implied subject.",
+      "main.quit.countdownEdits": "Never waits on Cmdr → ne jamais retarder, like main.quit.countdown.",
+      "remoteEdit.notify.manualTitle": "“Waits for you to …” is worded as the person's turn (À vous de …), which avoids a pronoun for {fileName}.",
+      "remoteEdit.zip.notify.manualTitle": "“Waits for you to …” is worded as the person's turn (À vous de …), which avoids a pronoun for {fileName}.",
+      "remoteEdit.device.notify.manualTitle": "“Waits for you to …” is worded as the person's turn (À vous de …), which avoids a pronoun for {fileName}."
     },
     "forms": "queued → En attente; waiting for X → En attente de …; wait a moment → Patientez un instant; wait a minute → Patientez une minute",
     "sources": "macOS (En attente…); Double Commander"
@@ -4655,10 +4664,10 @@
   },
   "upload": {
     "chosen": "chargement",
-    "accept": ["charger", "chargé"],
+    "accept": ["charger", "chargé", "envoi", "envoy"],
     "confidence": "tentative",
     "sources": "macOS Finder fr/macOS/Finder/LocalizableMerged.json AXBADGE4 Waiting to upload → En attente du chargement, NE88.4 → Attente du chargement",
-    "forms": "upload times (S3 dates) → les dates sont celles du chargement",
+    "forms": "upload times (S3 dates) → les dates sont celles du chargement; sending an edited file to its server → envoyer / Envoi… (Envoyer maintenant, Envoyer et arrêter), since Chargement reads as loading there",
     "avoid": [
       {
         "form": "téléverser",
@@ -4836,5 +4845,23 @@
     "confidence": "high",
     "forms": "dans votre configuration SSH; proxy command → commande proxy (no pile hit; proxy plus the commande ruling)",
     "sources": "Microsoft terminology: configuration file → fichier de configuration, SSH key → clé SSH"
+  },
+  "save-back": {
+    "chosen": "renvoyer",
+    "accept": ["renvoi", "renvoie", "renvoyé"],
+    "confidence": "tentative",
+    "sources": "No OS source has the concept (pile searched, no hits); coined beside the send ruling (Envoyer) and the catalog's place prepositions",
+    "forms": "verb renvoyer vers le serveur / vers l’appareil / dans le zip; status Renvoyé, Pas encore renvoyé; progress Renvoi des modifications…; the object is les modifications or the file",
+    "avoid": [
+      {
+        "form": "remettre en place",
+        "why": "put-back: it promises the version from before the edits"
+      },
+      {
+        "form": "reporter",
+        "why": "also means postpone"
+      }
+    ],
+    "note": "A server's own upload is envoyer, a device's copy is copier, a zip's update is mettre à jour; renvoyer is the word that covers all three."
   }
 }

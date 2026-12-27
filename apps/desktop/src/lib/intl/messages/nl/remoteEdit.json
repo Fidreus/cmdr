@@ -1,0 +1,983 @@
+{
+  "remoteEdit.chip.editing": "{count, plural, one {{countText} bestand in bewerking} other {{countText} bestanden in bewerking}}",
+  "@remoteEdit.chip.editing": {
+    "sourceHash": "fc77495"
+  },
+  "remoteEdit.chip.uploading": "Terugsturen…",
+  "@remoteEdit.chip.uploading": {
+    "sourceHash": "d58fa0d"
+  },
+  "remoteEdit.chip.unsent": "Wijzigingen niet teruggestuurd",
+  "@remoteEdit.chip.unsent": {
+    "sourceHash": "f24d133"
+  },
+  "remoteEdit.chip.waiting": "Terugsturen wacht",
+  "@remoteEdit.chip.waiting": {
+    "sourceHash": "0c02caf"
+  },
+  "remoteEdit.chip.conflict": "Elders gewijzigd",
+  "@remoteEdit.chip.conflict": {
+    "sourceHash": "719c3d4"
+  },
+  "remoteEdit.chip.aria": "{label}. Toont de bestanden in bewerking.",
+  "@remoteEdit.chip.aria": {
+    "sourceHash": "66f030d"
+  },
+  "remoteEdit.list.title": "In bewerking",
+  "@remoteEdit.list.title": {
+    "sourceHash": "fab4539"
+  },
+  "remoteEdit.list.aria": "Bestanden in bewerking",
+  "@remoteEdit.list.aria": {
+    "sourceHash": "da28f92"
+  },
+  "remoteEdit.state.downloading": "Bezig met downloaden…",
+  "@remoteEdit.state.downloading": {
+    "sourceHash": "a778d34"
+  },
+  "remoteEdit.state.downloadingAmount": "Bezig met downloaden: {doneText} van {totalText}",
+  "@remoteEdit.state.downloadingAmount": {
+    "sourceHash": "b9e145c"
+  },
+  "remoteEdit.state.clean": "Geopend, nog geen wijzigingen",
+  "@remoteEdit.state.clean": {
+    "sourceHash": "50fadeb"
+  },
+  "remoteEdit.state.settling": "Bewaard, wordt zo geüpload",
+  "@remoteEdit.state.settling": {
+    "sourceHash": "3708685"
+  },
+  "remoteEdit.state.uploading": "Bezig met uploaden naar de server…",
+  "@remoteEdit.state.uploading": {
+    "sourceHash": "3bca464"
+  },
+  "remoteEdit.state.uploadingAmount": "Bezig met uploaden: {doneText} van {totalText}",
+  "@remoteEdit.state.uploadingAmount": {
+    "sourceHash": "ad169ba"
+  },
+  "remoteEdit.state.saved": "Op de server sinds {time}",
+  "@remoteEdit.state.saved": {
+    "sourceHash": "36914f2"
+  },
+  "remoteEdit.state.unsentManual": "{count, plural, one {{countText} bewaarde versie nog niet geüpload} other {{countText} bewaarde versies nog niet geüpload}}",
+  "@remoteEdit.state.unsentManual": {
+    "sourceHash": "b206414"
+  },
+  "remoteEdit.state.unsentLastRun": "Nog niet geüpload, bewaard van de vorige keer",
+  "@remoteEdit.state.unsentLastRun": {
+    "sourceHash": "09077e5"
+  },
+  "remoteEdit.state.unsentForLater": "Nog niet geüpload, bewaard voor later",
+  "@remoteEdit.state.unsentForLater": {
+    "sourceHash": "c3ec975"
+  },
+  "remoteEdit.state.unsentEmptied": "Leeg bewaard, dus Cmdr heeft het bestand niet geüpload. Upload het als dat de bedoeling was.",
+  "@remoteEdit.state.unsentEmptied": {
+    "sourceHash": "b7a0adc"
+  },
+  "remoteEdit.state.waiting": "{hasServer, select, yes {Wachten op ‘{server}’.} other {Wachten op de server.}}",
+  "@remoteEdit.state.waiting": {
+    "sourceHash": "364225f"
+  },
+  "remoteEdit.state.conflict": "Gewijzigd op de server. Er is niets overschreven.",
+  "@remoteEdit.state.conflict": {
+    "sourceHash": "92898d8"
+  },
+  "remoteEdit.state.conflictPutBack": "Gewijzigd op de server, dus het origineel is niet teruggezet.",
+  "@remoteEdit.state.conflictPutBack": {
+    "sourceHash": "e2f6555"
+  },
+  "remoteEdit.refused.noPermission": "Van de server mag je dit bestand niet wijzigen.",
+  "@remoteEdit.refused.noPermission": {
+    "sourceHash": "4351aa5"
+  },
+  "remoteEdit.refused.noRoom": "De server heeft geen ruimte meer.",
+  "@remoteEdit.refused.noRoom": {
+    "sourceHash": "b3646c1"
+  },
+  "remoteEdit.refused.gone": "Dit bestand staat niet meer op de server.",
+  "@remoteEdit.refused.gone": {
+    "sourceHash": "df05d11"
+  },
+  "remoteEdit.refused.accessWouldChange": "Hier bewaren zou veranderen wie dit bestand kan openen.",
+  "@remoteEdit.refused.accessWouldChange": {
+    "sourceHash": "fa0bdef"
+  },
+  "remoteEdit.refused.other": "De server nam je bewaarde versie niet aan.",
+  "@remoteEdit.refused.other": {
+    "sourceHash": "f44ac7b"
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {De kopie die je aan het bewerken was, staat niet meer op deze Mac.} windows {De kopie die je aan het bewerken was, staat niet meer op deze pc.} other {De kopie die je aan het bewerken was, staat niet meer op deze computer.}}",
+  "@remoteEdit.refused.copyMissing": {
+    "sourceHash": "79c7d1f"
+  },
+  "remoteEdit.refused.copyUnreadable": "Cmdr kan de kopie die je aan het bewerken was niet lezen.",
+  "@remoteEdit.refused.copyUnreadable": {
+    "sourceHash": "248a52f"
+  },
+  "remoteEdit.refused.noLocalRoom": "{platform, select, macos {Deze Mac is te vol om je bewaarde versie klaar te zetten.} windows {Deze pc is te vol om je bewaarde versie klaar te zetten.} other {Deze computer is te vol om je bewaarde versie klaar te zetten.}}",
+  "@remoteEdit.refused.noLocalRoom": {
+    "sourceHash": "7a18b78"
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {Je wijzigingen konden niet naar de prullenbak, dus ze staan nog hier.} other {Je wijzigingen konden niet naar de prullenmand, dus ze staan nog hier.}}",
+  "@remoteEdit.refused.trash": {
+    "sourceHash": "eb83474"
+  },
+  "remoteEdit.state.editSafe": "{platform, select, macos {Je wijzigingen staan veilig op deze Mac.} windows {Je wijzigingen staan veilig op deze pc.} other {Je wijzigingen staan veilig op deze computer.}}",
+  "@remoteEdit.state.editSafe": {
+    "sourceHash": "13aab79"
+  },
+  "remoteEdit.state.reloading": "Je kopie bijwerken…",
+  "@remoteEdit.state.reloading": {
+    "sourceHash": "8eaa8b4"
+  },
+  "remoteEdit.state.ending": "Stoppen…",
+  "@remoteEdit.state.ending": {
+    "sourceHash": "bbe8574"
+  },
+  "remoteEdit.row.autoUpload": "Uploaden als ik bewaar",
+  "@remoteEdit.row.autoUpload": {
+    "sourceHash": "bfe10a8"
+  },
+  "remoteEdit.row.tooBig": "Dit bestand is te groot voor Cmdr om het origineel te bewaren, dus je kunt het niet terugzetten.",
+  "@remoteEdit.row.tooBig": {
+    "sourceHash": "6b25274"
+  },
+  "remoteEdit.row.ownerChanged": "Door je upload is de eigenaar of groep van het bestand op de server gewijzigd.",
+  "@remoteEdit.row.ownerChanged": {
+    "sourceHash": "fd92ad4"
+  },
+  "remoteEdit.row.attributesUnsure": "Controleer wie dit bestand kan openen en welke tags het heeft. Dat is misschien gewijzigd toen je bewaarde.",
+  "@remoteEdit.row.attributesUnsure": {
+    "sourceHash": "813ef61"
+  },
+  "remoteEdit.row.downloadAria": "{fileName} downloaden",
+  "@remoteEdit.row.downloadAria": {
+    "sourceHash": "0d3e540"
+  },
+  "remoteEdit.row.uploadAria": "{fileName} uploaden",
+  "@remoteEdit.row.uploadAria": {
+    "sourceHash": "83f6ba7"
+  },
+  "remoteEdit.action.resolve": "Kies wat je wilt doen",
+  "@remoteEdit.action.resolve": {
+    "sourceHash": "73e856d"
+  },
+  "remoteEdit.action.uploadNow": "Upload nu",
+  "@remoteEdit.action.uploadNow": {
+    "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.tryAgain": "Probeer opnieuw",
+  "@remoteEdit.action.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "remoteEdit.action.saveAsNew": "Bewaar als nieuw bestand",
+  "@remoteEdit.action.saveAsNew": {
+    "sourceHash": "ee4a337"
+  },
+  "remoteEdit.action.putBack": "Zet het origineel terug",
+  "@remoteEdit.action.putBack": {
+    "sourceHash": "62b16d5"
+  },
+  "remoteEdit.action.show": "Toon in paneel",
+  "@remoteEdit.action.show": {
+    "sourceHash": "6a4fb68"
+  },
+  "remoteEdit.action.stop": "Stop met bewerken",
+  "@remoteEdit.action.stop": {
+    "sourceHash": "ec84040"
+  },
+  "remoteEdit.action.cancelOpening": "Annuleer",
+  "@remoteEdit.action.cancelOpening": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.action.cancelOpenings": "Annuleer alles",
+  "@remoteEdit.action.cancelOpenings": {
+    "sourceHash": "b3fe805"
+  },
+  "remoteEdit.conflict.title": "{fileName} is gewijzigd op de server",
+  "@remoteEdit.conflict.title": {
+    "sourceHash": "762027f"
+  },
+  "remoteEdit.conflict.body": "Het bestand is daar gewijzigd terwijl je aan het bewerken was. Beide versies zijn veilig.",
+  "@remoteEdit.conflict.body": {
+    "sourceHash": "683d135"
+  },
+  "remoteEdit.conflict.bodyPutBack": "Het bestand is daar gewijzigd voordat het origineel kon worden teruggezet, dus Cmdr heeft het ongemoeid gelaten.",
+  "@remoteEdit.conflict.bodyPutBack": {
+    "sourceHash": "900db54"
+  },
+  "remoteEdit.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Nu op de server: {size}, gewijzigd op {date}} other {Nu op de server: {size}}}} other {Nu op de server: gewijzigd op {date}}}",
+  "@remoteEdit.conflict.serverFacts": {
+    "sourceHash": "7208d57"
+  },
+  "remoteEdit.conflict.saveCopy": "Bewaar mijn versie als kopie",
+  "@remoteEdit.conflict.saveCopy": {
+    "sourceHash": "9eacdcf"
+  },
+  "remoteEdit.conflict.saveCopyDetail": "Bewaart beide op de server, naast elkaar. Je gaat verder met het bewerken van de kopie.",
+  "@remoteEdit.conflict.saveCopyDetail": {
+    "sourceHash": "d1ceb1f"
+  },
+  "remoteEdit.conflict.replace": "Vervang de versie op de server",
+  "@remoteEdit.conflict.replace": {
+    "sourceHash": "4b911e1"
+  },
+  "remoteEdit.conflict.replaceDetail": "Jouw versie komt ervoor in de plaats.",
+  "@remoteEdit.conflict.replaceDetail": {
+    "sourceHash": "2d478f2"
+  },
+  "remoteEdit.conflict.useServers": "Gebruik de versie op de server",
+  "@remoteEdit.conflict.useServers": {
+    "sourceHash": "e5e2162"
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {Je wijzigingen gaan naar de prullenbak.} other {Je wijzigingen gaan naar de prullenmand.}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "sourceHash": "95a5c4d"
+  },
+  "remoteEdit.conflict.dropPutBack": "Laat alles zoals het is",
+  "@remoteEdit.conflict.dropPutBack": {
+    "sourceHash": "52b32b4"
+  },
+  "remoteEdit.conflict.dropPutBackDetail": "De versie op de server blijft staan, en je kopie blijft zoals je die hebt achtergelaten.",
+  "@remoteEdit.conflict.dropPutBackDetail": {
+    "sourceHash": "dd7c4e2"
+  },
+  "remoteEdit.conflict.putBackAnyway": "Zet het origineel toch terug",
+  "@remoteEdit.conflict.putBackAnyway": {
+    "sourceHash": "bbdc2c7"
+  },
+  "remoteEdit.conflict.putBackAnywayDetail": "Het vervangt de versie die er nu staat.",
+  "@remoteEdit.conflict.putBackAnywayDetail": {
+    "sourceHash": "8760811"
+  },
+  "remoteEdit.conflict.compare": "Vergelijk",
+  "@remoteEdit.conflict.compare": {
+    "sourceHash": "e888155"
+  },
+  "remoteEdit.conflict.later": "Beslis later",
+  "@remoteEdit.conflict.later": {
+    "sourceHash": "892c45a"
+  },
+  "remoteEdit.stop.title": "Je wijzigingen in {fileName} eerst uploaden?",
+  "@remoteEdit.stop.title": {
+    "sourceHash": "a44a66f"
+  },
+  "remoteEdit.stop.titleConflict": "Stoppen met bewerken van {fileName}?",
+  "@remoteEdit.stop.titleConflict": {
+    "sourceHash": "18877c5"
+  },
+  "remoteEdit.stop.body": "De server heeft je laatst bewaarde versie nog niet.",
+  "@remoteEdit.stop.body": {
+    "sourceHash": "d066779"
+  },
+  "remoteEdit.stop.bodyWaiting": "Cmdr kan de server nu niet bereiken. Met ‘Upload en stop’ worden je wijzigingen geüpload zodra de server er weer is, en daarna stopt het bewerken.",
+  "@remoteEdit.stop.bodyWaiting": {
+    "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyRefused": "De server nam je laatst bewaarde versie niet aan. Cmdr kan het nog één keer proberen voordat het bewerken stopt.",
+  "@remoteEdit.stop.bodyRefused": {
+    "sourceHash": "d068ee7"
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {Het bestand is ook op de server gewijzigd, dus jouw wijzigingen staan daar nog niet. Kies eerst wat je ermee wilt doen, of verplaats ze naar de prullenbak.} other {Het bestand is ook op de server gewijzigd, dus jouw wijzigingen staan daar nog niet. Kies eerst wat je ermee wilt doen, of verplaats ze naar de prullenmand.}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "sourceHash": "01ffe6b"
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {Verplaats mijn wijzigingen naar de prullenbak} other {Verplaats mijn wijzigingen naar de prullenmand}}",
+  "@remoteEdit.stop.trash": {
+    "sourceHash": "6af4806"
+  },
+  "remoteEdit.stop.keep": "Blijf bewerken",
+  "@remoteEdit.stop.keep": {
+    "sourceHash": "e76fd2a"
+  },
+  "remoteEdit.stop.upload": "Upload en stop",
+  "@remoteEdit.stop.upload": {
+    "sourceHash": "21a9e92"
+  },
+  "remoteEdit.putBack.title": "Het origineel van {fileName} terugzetten?",
+  "@remoteEdit.putBack.title": {
+    "sourceHash": "8e14d58"
+  },
+  "remoteEdit.putBack.titleUnnamed": "Het origineel terugzetten?",
+  "@remoteEdit.putBack.titleUnnamed": {
+    "sourceHash": "0bc70d8"
+  },
+  "remoteEdit.putBack.body": "De server krijgt de versie van vóór je wijzigingen. Die vervangt alles wat je sindsdien hebt bewaard.",
+  "@remoteEdit.putBack.body": {
+    "sourceHash": "93fd85e"
+  },
+  "remoteEdit.putBack.bodyChanged": "Het bestand is op de server gewijzigd sinds je laatste upload. Als je het origineel terugzet, wordt die wijziging ook vervangen.",
+  "@remoteEdit.putBack.bodyChanged": {
+    "sourceHash": "5bac43a"
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {Wijzigingen die je niet hebt geüpload, gaan naar de prullenbak.} other {Wijzigingen die je niet hebt geüpload, gaan naar de prullenmand.}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "sourceHash": "86246ed"
+  },
+  "remoteEdit.putBack.unsentKept": "Wijzigingen die je niet hebt geüpload, blijven in je kopie staan.",
+  "@remoteEdit.putBack.unsentKept": {
+    "sourceHash": "bcffc8b"
+  },
+  "remoteEdit.putBack.checking": "Het bestand bekijken…",
+  "@remoteEdit.putBack.checking": {
+    "sourceHash": "ec421b9"
+  },
+  "remoteEdit.putBack.working": "Bezig met het origineel terugzetten…",
+  "@remoteEdit.putBack.working": {
+    "sourceHash": "89476a7"
+  },
+  "remoteEdit.putBack.confirmChanged": "Vervang het toch",
+  "@remoteEdit.putBack.confirmChanged": {
+    "sourceHash": "42c9f11"
+  },
+  "remoteEdit.putBack.cancel": "Annuleer",
+  "@remoteEdit.putBack.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.putBack.close": "Sluit",
+  "@remoteEdit.putBack.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "remoteEdit.putBack.refusedTitle": "Het origineel is niet teruggezet",
+  "@remoteEdit.putBack.refusedTitle": {
+    "sourceHash": "2f90a7d"
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "Cmdr heeft geen gegevens meer over deze bewerking.",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "sourceHash": "575a142"
+  },
+  "remoteEdit.putBackRefused.alreadyUndone": "Het origineel is al teruggezet, of dat gebeurt op dit moment.",
+  "@remoteEdit.putBackRefused.alreadyUndone": {
+    "sourceHash": "9728abb"
+  },
+  "remoteEdit.putBackRefused.originalGone": "Cmdr heeft de versie van vóór je wijzigingen niet meer, dus er is niets terug te zetten.",
+  "@remoteEdit.putBackRefused.originalGone": {
+    "sourceHash": "ca8455b"
+  },
+  "remoteEdit.putBackRefused.fileGone": "Het bestand staat er niet meer, dus het origineel kan nergens overheen worden gezet.",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "sourceHash": "d65ae19"
+  },
+  "remoteEdit.putBackRefused.serverAway": "Cmdr kan de plek van dit bestand nu niet bereiken. Maak er verbinding mee en probeer het dan opnieuw.",
+  "@remoteEdit.putBackRefused.serverAway": {
+    "sourceHash": "520b2ee"
+  },
+  "remoteEdit.putBackRefused.refused": "Het bestand is gebleven zoals het was. Probeer het zo meteen opnieuw.",
+  "@remoteEdit.putBackRefused.refused": {
+    "sourceHash": "09454b9"
+  },
+  "remoteEdit.putBackRefused.checkOver": "Het is te lang geleden dat Cmdr het bestand heeft bekeken. Probeer het opnieuw, dan kijkt Cmdr nog een keer.",
+  "@remoteEdit.putBackRefused.checkOver": {
+    "sourceHash": "2033d99"
+  },
+  "remoteEdit.toast.started": "{hasServer, select, yes {Je bewerkt {fileName} van ‘{server}’. Elke keer dat je bewaart, gaan je wijzigingen terug naar de server.} other {Je bewerkt {fileName}. Elke keer dat je bewaart, gaan je wijzigingen terug naar de server.}}",
+  "@remoteEdit.toast.started": {
+    "sourceHash": "a5c042b"
+  },
+  "remoteEdit.toast.startedManual": "{hasServer, select, yes {Je bewerkt {fileName} van ‘{server}’. Wat je bewaart, wacht tot je het uploadt.} other {Je bewerkt {fileName}. Wat je bewaart, wacht tot je het uploadt.}}",
+  "@remoteEdit.toast.startedManual": {
+    "sourceHash": "66dbd80"
+  },
+  "remoteEdit.toast.firstSave": "{hasServer, select, yes {{fileName} wordt teruggestuurd naar ‘{server}’.} other {{fileName} wordt teruggestuurd naar de server.}}",
+  "@remoteEdit.toast.firstSave": {
+    "sourceHash": "cd0f744"
+  },
+  "remoteEdit.toast.firstSaveManual": "{hasServer, select, yes {Je bewaarde versie van {fileName} staat nog niet op ‘{server}’. Upload die wanneer je er klaar voor bent.} other {Je bewaarde versie van {fileName} staat nog niet op de server. Upload die wanneer je er klaar voor bent.}}",
+  "@remoteEdit.toast.firstSaveManual": {
+    "sourceHash": "129abf5"
+  },
+  "remoteEdit.toast.stopped": "Gestopt met bewerken van {fileName}.",
+  "@remoteEdit.toast.stopped": {
+    "sourceHash": "55e68de"
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {Gestopt met bewerken van {fileName}. De wijzigingen die je niet hebt geüpload, liggen in de prullenbak.} other {Gestopt met bewerken van {fileName}. De wijzigingen die je niet hebt geüpload, liggen in de prullenmand.}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "sourceHash": "e541ee3"
+  },
+  "remoteEdit.toast.copySaved": "Je wijzigingen zijn bewaard als {copyName}. In {fileName} blijft de versie van de server staan.",
+  "@remoteEdit.toast.copySaved": {
+    "sourceHash": "b8e0026"
+  },
+  "remoteEdit.toast.newFileSaved": "Je wijzigingen staan weer op de server, als {copyName}.",
+  "@remoteEdit.toast.newFileSaved": {
+    "sourceHash": "501146a"
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {Je hebt nu de versie van {fileName} die op de server staat. Je wijzigingen liggen in de prullenbak.} other {Je hebt nu de versie van {fileName} die op de server staat. Je wijzigingen liggen in de prullenmand.}}",
+  "@remoteEdit.toast.usingServers": {
+    "sourceHash": "8199276"
+  },
+  "remoteEdit.toast.putBackDone": "Het origineel van {fileName} staat weer op de server.",
+  "@remoteEdit.toast.putBackDone": {
+    "sourceHash": "c2502b3"
+  },
+  "remoteEdit.toast.opening": "{hasServer, select, yes {{fileName} ophalen uit ‘{server}’…} other {{fileName} ophalen…}}",
+  "@remoteEdit.toast.opening": {
+    "sourceHash": "9792b1b"
+  },
+  "remoteEdit.toast.openingMany": "{count, plural, one {{countText} bestand ophalen…} other {{countText} bestanden ophalen…}}",
+  "@remoteEdit.toast.openingMany": {
+    "sourceHash": "2aca052"
+  },
+  "remoteEdit.toast.keptOne": "{platform, select, macos {{hasServer, select, yes {Je wijzigingen in {fileName} hebben ‘{server}’ nog niet bereikt. Ze staan veilig op deze Mac.} other {Je wijzigingen in {fileName} zijn nog niet teruggestuurd. Ze staan veilig op deze Mac.}}} windows {{hasServer, select, yes {Je wijzigingen in {fileName} hebben ‘{server}’ nog niet bereikt. Ze staan veilig op deze pc.} other {Je wijzigingen in {fileName} zijn nog niet teruggestuurd. Ze staan veilig op deze pc.}}} other {{hasServer, select, yes {Je wijzigingen in {fileName} hebben ‘{server}’ nog niet bereikt. Ze staan veilig op deze computer.} other {Je wijzigingen in {fileName} zijn nog niet teruggestuurd. Ze staan veilig op deze computer.}}}}",
+  "@remoteEdit.toast.keptOne": {
+    "sourceHash": "cbdd955"
+  },
+  "remoteEdit.toast.keptMany": "{platform, select, macos {{count, plural, one {{countText} bestand heeft wijzigingen van de vorige keer} other {{countText} bestanden hebben wijzigingen van de vorige keer}} die nog niet zijn teruggestuurd. Ze staan veilig op deze Mac.} windows {{count, plural, one {{countText} bestand heeft wijzigingen van de vorige keer} other {{countText} bestanden hebben wijzigingen van de vorige keer}} die nog niet zijn teruggestuurd. Ze staan veilig op deze pc.} other {{count, plural, one {{countText} bestand heeft wijzigingen van de vorige keer} other {{countText} bestanden hebben wijzigingen van de vorige keer}} die nog niet zijn teruggestuurd. Ze staan veilig op deze computer.}}",
+  "@remoteEdit.toast.keptMany": {
+    "sourceHash": "5a14a5e"
+  },
+  "remoteEdit.toast.show": "Toon",
+  "@remoteEdit.toast.show": {
+    "sourceHash": "0df6f1c"
+  },
+  "remoteEdit.toast.nothing": "Je bewerkt nu geen bestanden van servers, van telefoons of uit zips.",
+  "@remoteEdit.toast.nothing": {
+    "sourceHash": "53244f1"
+  },
+  "remoteEdit.toast.sessionOver": "Cmdr is niet meer bezig met het bewerken van dat bestand.",
+  "@remoteEdit.toast.sessionOver": {
+    "sourceHash": "7fe216b"
+  },
+  "remoteEdit.toast.filesStayed": "De bestanden staan nog waar ze stonden. Probeer het opnieuw, of verplaats ze zelf.",
+  "@remoteEdit.toast.filesStayed": {
+    "sourceHash": "df4fdb3"
+  },
+  "remoteEdit.orphan.message": "{count, plural, one {Cmdr heeft {fileName} bewaard van een eerdere bewerking, maar weet niet waar het bestand hoort. Er kunnen wijzigingen in staan die nooit zijn teruggestuurd.} other {Cmdr heeft {countText} bestanden bewaard van een eerdere bewerking, waaronder {fileName}, maar weet niet waar ze horen. Er kunnen wijzigingen in staan die nooit zijn teruggestuurd.}}",
+  "@remoteEdit.orphan.message": {
+    "sourceHash": "54382a8"
+  },
+  "remoteEdit.orphan.show": "{platform, select, macos {Toon in Finder} windows {Toon in Verkenner} other {Toon in bestandsbeheer}}",
+  "@remoteEdit.orphan.show": {
+    "sourceHash": "21f1ff1"
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {Verwijder} other {Naar prullenmand}}",
+  "@remoteEdit.orphan.trash": {
+    "sourceHash": "362a813"
+  },
+  "remoteEdit.notOpened.tooLarge": "{fileName} is {size}, en Cmdr opent bestanden van servers tot {limit}. Kopieer het bestand naar je computer om er daar aan te werken.",
+  "@remoteEdit.notOpened.tooLarge": {
+    "sourceHash": "0a3d68d"
+  },
+  "remoteEdit.notOpened.noLocalRoom": "{platform, select, macos {Er is niet genoeg ruimte op deze Mac om {fileName} te openen. Maak wat ruimte vrij en probeer het dan opnieuw.} windows {Er is niet genoeg ruimte op deze pc om {fileName} te openen. Maak wat ruimte vrij en probeer het dan opnieuw.} other {Er is niet genoeg ruimte op deze computer om {fileName} te openen. Maak wat ruimte vrij en probeer het dan opnieuw.}}",
+  "@remoteEdit.notOpened.noLocalRoom": {
+    "sourceHash": "b99d8ff"
+  },
+  "remoteEdit.notOpened.gone": "{fileName} staat niet meer op de server.",
+  "@remoteEdit.notOpened.gone": {
+    "sourceHash": "0869bd6"
+  },
+  "remoteEdit.notOpened.notAFile": "{fileName} is geen bestand dat andere apps kunnen openen.",
+  "@remoteEdit.notOpened.notAFile": {
+    "sourceHash": "2b94600"
+  },
+  "remoteEdit.notOpened.noPermission": "Van de server mag je {fileName} niet lezen.",
+  "@remoteEdit.notOpened.noPermission": {
+    "sourceHash": "7a692d8"
+  },
+  "remoteEdit.notOpened.serverAway": "{fileName} ging niet open, omdat Cmdr de server niet kan bereiken. Probeer het opnieuw zodra de server er weer is.",
+  "@remoteEdit.notOpened.serverAway": {
+    "sourceHash": "47b4b3d"
+  },
+  "remoteEdit.notOpened.unreadable": "Cmdr kon {fileName} niet van de server ophalen. Probeer het zo meteen opnieuw.",
+  "@remoteEdit.notOpened.unreadable": {
+    "sourceHash": "45c3da1"
+  },
+  "remoteEdit.notOpened.runsWhenOpened": "{fileName} is een programma of een script, en dat start Cmdr niet samen met andere bestanden. Open het bestand apart om het uit te voeren.",
+  "@remoteEdit.notOpened.runsWhenOpened": {
+    "sourceHash": "5a87387"
+  },
+  "remoteEdit.notify.manualTitle": "{fileName} wacht tot je uploadt",
+  "@remoteEdit.notify.manualTitle": {
+    "sourceHash": "f3ab9db"
+  },
+  "remoteEdit.notify.manualBody": "Je bewaart sneller dan Cmdr kan uploaden, dus Cmdr is gestopt met automatisch versturen.",
+  "@remoteEdit.notify.manualBody": {
+    "sourceHash": "dd102ae"
+  },
+  "remoteEdit.notify.emptiedTitle": "{fileName} is nu leeg",
+  "@remoteEdit.notify.emptiedTitle": {
+    "sourceHash": "a0ea311"
+  },
+  "remoteEdit.notify.emptiedBody": "Na de laatste keer bewaren stond er niets meer in, dus Cmdr heeft het bestand niet geüpload. Was dat de bedoeling, upload het dan vanuit Cmdr.",
+  "@remoteEdit.notify.emptiedBody": {
+    "sourceHash": "5a34f3f"
+  },
+  "remoteEdit.notify.conflictBody": "Je wijzigingen zijn veilig, en er is niets overschreven. Kies in Cmdr wat je wilt doen.",
+  "@remoteEdit.notify.conflictBody": {
+    "sourceHash": "88e77fb"
+  },
+  "remoteEdit.notify.refusedTitle": "{fileName} heeft je aandacht nodig",
+  "@remoteEdit.notify.refusedTitle": {
+    "sourceHash": "5e68bcd"
+  },
+  "remoteEdit.announce.problem": "{fileName}: {state}",
+  "@remoteEdit.announce.problem": {
+    "sourceHash": "bc2b525",
+    "sameAsSourceJustification": "Only placeholders and a colon; Dutch punctuates it the same way."
+  },
+  "remoteEdit.zip.state.downloading": "Het bestand ophalen…",
+  "@remoteEdit.zip.state.downloading": {
+    "sourceHash": "6988c7f"
+  },
+  "remoteEdit.zip.state.downloadingAmount": "Ophalen: {doneText} van {totalText}",
+  "@remoteEdit.zip.state.downloadingAmount": {
+    "sourceHash": "41374dc"
+  },
+  "remoteEdit.zip.state.settling": "Bewaard, gaat zo de zip in",
+  "@remoteEdit.zip.state.settling": {
+    "sourceHash": "dd73b98"
+  },
+  "remoteEdit.zip.state.uploading": "De zip bijwerken…",
+  "@remoteEdit.zip.state.uploading": {
+    "sourceHash": "04a2b9e"
+  },
+  "remoteEdit.zip.state.uploadingAmount": "De zip bijwerken: {doneText} van {totalText}",
+  "@remoteEdit.zip.state.uploadingAmount": {
+    "sourceHash": "dc4f156"
+  },
+  "remoteEdit.zip.state.saved": "In de zip sinds {time}",
+  "@remoteEdit.zip.state.saved": {
+    "sourceHash": "458be1e"
+  },
+  "remoteEdit.zip.state.unsentManual": "{count, plural, one {{countText} bewaarde versie nog niet in de zip} other {{countText} bewaarde versies nog niet in de zip}}",
+  "@remoteEdit.zip.state.unsentManual": {
+    "sourceHash": "6c35f35"
+  },
+  "remoteEdit.zip.state.unsentLastRun": "Nog niet in de zip, bewaard van de vorige keer",
+  "@remoteEdit.zip.state.unsentLastRun": {
+    "sourceHash": "925d567"
+  },
+  "remoteEdit.zip.state.unsentForLater": "Nog niet in de zip, bewaard voor later",
+  "@remoteEdit.zip.state.unsentForLater": {
+    "sourceHash": "e4d0729"
+  },
+  "remoteEdit.zip.state.unsentEmptied": "Leeg bewaard, dus Cmdr heeft het bestand niet in de zip gezet. Werk de zip bij als dat de bedoeling was.",
+  "@remoteEdit.zip.state.unsentEmptied": {
+    "sourceHash": "1772df7"
+  },
+  "remoteEdit.zip.state.waiting": "Wachten tot Cmdr ‘{server}’ weer kan bereiken.",
+  "@remoteEdit.zip.state.waiting": {
+    "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.conflict": "Gewijzigd in de zip. Er is niets overschreven.",
+  "@remoteEdit.zip.state.conflict": {
+    "sourceHash": "45b56de"
+  },
+  "remoteEdit.zip.state.conflictPutBack": "Gewijzigd in de zip, dus het origineel is niet teruggezet.",
+  "@remoteEdit.zip.state.conflictPutBack": {
+    "sourceHash": "9e65ed0"
+  },
+  "remoteEdit.zip.refused.noPermission": "Je kunt niets wijzigen in de map waarin deze zip staat.",
+  "@remoteEdit.zip.refused.noPermission": {
+    "sourceHash": "ea6e14d"
+  },
+  "remoteEdit.zip.refused.noRoom": "Er is niet genoeg ruimte om de zip bij te werken.",
+  "@remoteEdit.zip.refused.noRoom": {
+    "sourceHash": "08d84cb"
+  },
+  "remoteEdit.zip.refused.gone": "Dit bestand staat niet meer in de zip.",
+  "@remoteEdit.zip.refused.gone": {
+    "sourceHash": "f1203aa"
+  },
+  "remoteEdit.zip.refused.accessWouldChange": "Hier bewaren zou veranderen wie de zip kan openen.",
+  "@remoteEdit.zip.refused.accessWouldChange": {
+    "sourceHash": "1c47612"
+  },
+  "remoteEdit.zip.refused.zipGone": "De zip staat niet meer waar die stond. Zet de zip daar terug en probeer het dan opnieuw.",
+  "@remoteEdit.zip.refused.zipGone": {
+    "sourceHash": "3445e4f"
+  },
+  "remoteEdit.zip.refused.zipCantChange": "Cmdr kan je bewaarde versie niet in de zip zetten zonder iets in de zip te beschadigen.",
+  "@remoteEdit.zip.refused.zipCantChange": {
+    "sourceHash": "b1cfdf2"
+  },
+  "remoteEdit.zip.refused.other": "Je bewaarde versie kon niet in de zip worden gezet.",
+  "@remoteEdit.zip.refused.other": {
+    "sourceHash": "f205899"
+  },
+  "remoteEdit.zip.refused.noLocalRoom": "{platform, select, macos {Deze Mac is te vol om de zip klaar te zetten.} windows {Deze pc is te vol om de zip klaar te zetten.} other {Deze computer is te vol om de zip klaar te zetten.}}",
+  "@remoteEdit.zip.refused.noLocalRoom": {
+    "sourceHash": "00ab275"
+  },
+  "remoteEdit.zip.row.autoUpload": "De zip bijwerken als ik bewaar",
+  "@remoteEdit.zip.row.autoUpload": {
+    "sourceHash": "73fe234"
+  },
+  "remoteEdit.zip.row.ownerChanged": "Toen je bewaarde, is de eigenaar of groep van de zip gewijzigd.",
+  "@remoteEdit.zip.row.ownerChanged": {
+    "sourceHash": "f32269b"
+  },
+  "remoteEdit.zip.row.attributesUnsure": "Controleer wie de zip kan openen en welke tags de zip heeft. Dat is misschien gewijzigd toen je bewaarde.",
+  "@remoteEdit.zip.row.attributesUnsure": {
+    "sourceHash": "7429f6c"
+  },
+  "remoteEdit.zip.row.downloadAria": "{fileName} ophalen",
+  "@remoteEdit.zip.row.downloadAria": {
+    "sourceHash": "a475d05"
+  },
+  "remoteEdit.zip.row.uploadAria": "{fileName} in de zip zetten",
+  "@remoteEdit.zip.row.uploadAria": {
+    "sourceHash": "bc7790b"
+  },
+  "remoteEdit.zip.action.uploadNow": "Werk de zip nu bij",
+  "@remoteEdit.zip.action.uploadNow": {
+    "sourceHash": "85bc65e"
+  },
+  "remoteEdit.zip.conflict.title": "{fileName} is gewijzigd in de zip",
+  "@remoteEdit.zip.conflict.title": {
+    "sourceHash": "b4a504e"
+  },
+  "remoteEdit.zip.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Nu in de zip: {size}, gewijzigd op {date}} other {Nu in de zip: {size}}}} other {Nu in de zip: gewijzigd op {date}}}",
+  "@remoteEdit.zip.conflict.serverFacts": {
+    "sourceHash": "d91c89e"
+  },
+  "remoteEdit.zip.conflict.saveCopyDetail": "Bewaart beide in de zip, naast elkaar. Je gaat verder met het bewerken van de kopie.",
+  "@remoteEdit.zip.conflict.saveCopyDetail": {
+    "sourceHash": "d4a50b6"
+  },
+  "remoteEdit.zip.conflict.replace": "Vervang de versie in de zip",
+  "@remoteEdit.zip.conflict.replace": {
+    "sourceHash": "87a65b6"
+  },
+  "remoteEdit.zip.conflict.useServers": "Gebruik de versie in de zip",
+  "@remoteEdit.zip.conflict.useServers": {
+    "sourceHash": "fd95040"
+  },
+  "remoteEdit.zip.conflict.dropPutBackDetail": "De versie in de zip blijft staan, en je kopie blijft zoals je die hebt achtergelaten.",
+  "@remoteEdit.zip.conflict.dropPutBackDetail": {
+    "sourceHash": "ba753a8"
+  },
+  "remoteEdit.zip.stop.title": "Je wijzigingen in {fileName} eerst in de zip zetten?",
+  "@remoteEdit.zip.stop.title": {
+    "sourceHash": "7abd018"
+  },
+  "remoteEdit.zip.stop.body": "In de zip staat je laatst bewaarde versie nog niet.",
+  "@remoteEdit.zip.stop.body": {
+    "sourceHash": "6e64dd1"
+  },
+  "remoteEdit.zip.stop.bodyWaiting": "Cmdr kan de zip nu niet bereiken. Met ‘Werk zip bij en stop’ gaan je wijzigingen erin zodra de zip er weer is, en daarna stopt het bewerken.",
+  "@remoteEdit.zip.stop.bodyWaiting": {
+    "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyRefused": "Je laatst bewaarde versie kon niet in de zip worden gezet. Cmdr kan het nog één keer proberen voordat het bewerken stopt.",
+  "@remoteEdit.zip.stop.bodyRefused": {
+    "sourceHash": "74e980c"
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {Het bestand is ook in de zip gewijzigd, dus jouw wijzigingen staan daar nog niet. Kies eerst wat je ermee wilt doen, of verplaats ze naar de prullenbak.} other {Het bestand is ook in de zip gewijzigd, dus jouw wijzigingen staan daar nog niet. Kies eerst wat je ermee wilt doen, of verplaats ze naar de prullenmand.}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "sourceHash": "c1cf03a"
+  },
+  "remoteEdit.zip.stop.upload": "Werk zip bij en stop",
+  "@remoteEdit.zip.stop.upload": {
+    "sourceHash": "9ea646d"
+  },
+  "remoteEdit.zip.putBack.body": "De zip krijgt de versie van vóór je wijzigingen. Die vervangt alles wat je sindsdien hebt bewaard.",
+  "@remoteEdit.zip.putBack.body": {
+    "sourceHash": "a58a501"
+  },
+  "remoteEdit.zip.putBack.bodyChanged": "Het bestand is in de zip gewijzigd sinds je het voor het laatst hebt bewaard. Als je het origineel terugzet, wordt die wijziging ook vervangen.",
+  "@remoteEdit.zip.putBack.bodyChanged": {
+    "sourceHash": "fd60247"
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {Wijzigingen die nog niet in de zip staan, gaan naar de prullenbak.} other {Wijzigingen die nog niet in de zip staan, gaan naar de prullenmand.}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "sourceHash": "fda3d57"
+  },
+  "remoteEdit.zip.putBack.unsentKept": "Wijzigingen die nog niet in de zip staan, blijven in je kopie staan.",
+  "@remoteEdit.zip.putBack.unsentKept": {
+    "sourceHash": "98ca44b"
+  },
+  "remoteEdit.zip.toast.started": "{hasServer, select, yes {Je bewerkt {fileName} uit ‘{server}’. Elke keer dat je bewaart, gaan je wijzigingen terug de zip in.} other {Je bewerkt {fileName}. Elke keer dat je bewaart, gaan je wijzigingen terug de zip in.}}",
+  "@remoteEdit.zip.toast.started": {
+    "sourceHash": "913592f"
+  },
+  "remoteEdit.zip.toast.startedManual": "{hasServer, select, yes {Je bewerkt {fileName} uit ‘{server}’. Wat je bewaart, wacht tot je de zip bijwerkt.} other {Je bewerkt {fileName}. Wat je bewaart, wacht tot je de zip bijwerkt.}}",
+  "@remoteEdit.zip.toast.startedManual": {
+    "sourceHash": "f7d8f65"
+  },
+  "remoteEdit.zip.toast.firstSave": "{hasServer, select, yes {Cmdr stuurt {fileName} terug naar ‘{server}’.} other {Cmdr stuurt {fileName} terug naar de zip.}}",
+  "@remoteEdit.zip.toast.firstSave": {
+    "sourceHash": "693f5d2"
+  },
+  "remoteEdit.zip.toast.firstSaveManual": "{hasServer, select, yes {Je bewaarde versie van {fileName} staat nog niet in ‘{server}’. Werk de zip bij wanneer je er klaar voor bent.} other {Je bewaarde versie van {fileName} staat nog niet in de zip. Werk de zip bij wanneer je er klaar voor bent.}}",
+  "@remoteEdit.zip.toast.firstSaveManual": {
+    "sourceHash": "baaf405"
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {Gestopt met bewerken van {fileName}. De wijzigingen die niet in de zip staan, liggen in de prullenbak.} other {Gestopt met bewerken van {fileName}. De wijzigingen die niet in de zip staan, liggen in de prullenmand.}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "sourceHash": "19176c0"
+  },
+  "remoteEdit.zip.toast.copySaved": "Je wijzigingen zijn bewaard als {copyName}. In {fileName} blijft de versie uit de zip staan.",
+  "@remoteEdit.zip.toast.copySaved": {
+    "sourceHash": "bcd2088"
+  },
+  "remoteEdit.zip.toast.newFileSaved": "Je wijzigingen staan weer in de zip, als {copyName}.",
+  "@remoteEdit.zip.toast.newFileSaved": {
+    "sourceHash": "436f9bb"
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {Je hebt nu de versie van {fileName} die in de zip staat. Je wijzigingen liggen in de prullenbak.} other {Je hebt nu de versie van {fileName} die in de zip staat. Je wijzigingen liggen in de prullenmand.}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "sourceHash": "a8d5b4f"
+  },
+  "remoteEdit.zip.toast.putBackDone": "Het origineel van {fileName} staat weer in de zip.",
+  "@remoteEdit.zip.toast.putBackDone": {
+    "sourceHash": "565d5e9"
+  },
+  "remoteEdit.zip.notOpened.tooLarge": "{fileName} is {size}, en Cmdr opent bestanden uit zips tot {limit}. Kopieer het bestand naar je computer om er daar aan te werken.",
+  "@remoteEdit.zip.notOpened.tooLarge": {
+    "sourceHash": "f3241c5"
+  },
+  "remoteEdit.zip.notOpened.gone": "{fileName} staat niet meer in de zip.",
+  "@remoteEdit.zip.notOpened.gone": {
+    "sourceHash": "bf17d9e"
+  },
+  "remoteEdit.zip.notOpened.noPermission": "Je hebt geen bevoegdheid om {fileName} te lezen.",
+  "@remoteEdit.zip.notOpened.noPermission": {
+    "sourceHash": "6f0935f"
+  },
+  "remoteEdit.zip.notOpened.passwordProtected": "{hasViewKey, select, yes {{fileName} heeft een wachtwoord, en naar zo’n bestand kan Cmdr nog geen wijzigingen terugsturen. Druk op {viewKey} om het bestand te bekijken.} other {{fileName} heeft een wachtwoord, en naar zo’n bestand kan Cmdr nog geen wijzigingen terugsturen. Toon het bestand in plaats daarvan met de opdracht ‘Toon’.}}",
+  "@remoteEdit.zip.notOpened.passwordProtected": {
+    "sourceHash": "761483d"
+  },
+  "remoteEdit.zip.notOpened.serverAway": "{fileName} ging niet open, omdat Cmdr de zip nu niet kan bereiken. Probeer het opnieuw zodra dat weer lukt.",
+  "@remoteEdit.zip.notOpened.serverAway": {
+    "sourceHash": "d4c4590"
+  },
+  "remoteEdit.zip.notOpened.unreadable": "Cmdr kon {fileName} niet uit de zip halen. Probeer het zo meteen opnieuw.",
+  "@remoteEdit.zip.notOpened.unreadable": {
+    "sourceHash": "d70500f"
+  },
+  "remoteEdit.zip.notify.manualTitle": "{fileName} wacht tot je de zip bijwerkt",
+  "@remoteEdit.zip.notify.manualTitle": {
+    "sourceHash": "df21f2e"
+  },
+  "remoteEdit.zip.notify.manualBody": "Je bewaart sneller dan Cmdr de zip kan bijwerken, dus Cmdr is gestopt met automatisch bijwerken.",
+  "@remoteEdit.zip.notify.manualBody": {
+    "sourceHash": "8636c1c"
+  },
+  "remoteEdit.device.state.downloading": "Van het apparaat kopiëren…",
+  "@remoteEdit.device.state.downloading": {
+    "sourceHash": "e6e1b33"
+  },
+  "remoteEdit.device.state.downloadingAmount": "Van het apparaat kopiëren: {doneText} van {totalText}",
+  "@remoteEdit.device.state.downloadingAmount": {
+    "sourceHash": "622df0c"
+  },
+  "remoteEdit.device.state.settling": "Bewaard, gaat zo naar het apparaat",
+  "@remoteEdit.device.state.settling": {
+    "sourceHash": "51f60be"
+  },
+  "remoteEdit.device.state.uploading": "Naar het apparaat kopiëren…",
+  "@remoteEdit.device.state.uploading": {
+    "sourceHash": "d86ef6c"
+  },
+  "remoteEdit.device.state.uploadingAmount": "Naar het apparaat kopiëren: {doneText} van {totalText}",
+  "@remoteEdit.device.state.uploadingAmount": {
+    "sourceHash": "9976510"
+  },
+  "remoteEdit.device.state.saved": "Op het apparaat sinds {time}",
+  "@remoteEdit.device.state.saved": {
+    "sourceHash": "68b8be2"
+  },
+  "remoteEdit.device.state.unsentManual": "{count, plural, one {{countText} bewaarde versie nog niet op het apparaat} other {{countText} bewaarde versies nog niet op het apparaat}}",
+  "@remoteEdit.device.state.unsentManual": {
+    "sourceHash": "7d3ebc6"
+  },
+  "remoteEdit.device.state.unsentLastRun": "Nog niet op het apparaat, bewaard van de vorige keer",
+  "@remoteEdit.device.state.unsentLastRun": {
+    "sourceHash": "f418d1d"
+  },
+  "remoteEdit.device.state.unsentForLater": "Nog niet op het apparaat, bewaard voor later",
+  "@remoteEdit.device.state.unsentForLater": {
+    "sourceHash": "0f1c875"
+  },
+  "remoteEdit.device.state.unsentEmptied": "Leeg bewaard, dus Cmdr heeft het bestand niet naar het apparaat gekopieerd. Kopieer het als dat de bedoeling was.",
+  "@remoteEdit.device.state.unsentEmptied": {
+    "sourceHash": "c3fd358"
+  },
+  "remoteEdit.device.state.waiting": "{hasServer, select, yes {Wachten op ‘{server}’.} other {Wachten op het apparaat.}}",
+  "@remoteEdit.device.state.waiting": {
+    "sourceHash": "b8f36bc"
+  },
+  "remoteEdit.device.state.conflict": "Gewijzigd op het apparaat. Er is niets overschreven.",
+  "@remoteEdit.device.state.conflict": {
+    "sourceHash": "a149bf5"
+  },
+  "remoteEdit.device.state.conflictPutBack": "Gewijzigd op het apparaat, dus het origineel is niet teruggezet.",
+  "@remoteEdit.device.state.conflictPutBack": {
+    "sourceHash": "1fc7502"
+  },
+  "remoteEdit.device.refused.noPermission": "Van het apparaat mag je dit bestand niet wijzigen.",
+  "@remoteEdit.device.refused.noPermission": {
+    "sourceHash": "794e180"
+  },
+  "remoteEdit.device.refused.noRoom": "Het apparaat heeft geen ruimte meer.",
+  "@remoteEdit.device.refused.noRoom": {
+    "sourceHash": "fe3e18a"
+  },
+  "remoteEdit.device.refused.gone": "Dit bestand staat niet meer op het apparaat.",
+  "@remoteEdit.device.refused.gone": {
+    "sourceHash": "3ee12a6"
+  },
+  "remoteEdit.device.refused.other": "Het apparaat nam je bewaarde versie niet aan.",
+  "@remoteEdit.device.refused.other": {
+    "sourceHash": "7b50e13"
+  },
+  "remoteEdit.device.row.autoUpload": "Naar het apparaat kopiëren als ik bewaar",
+  "@remoteEdit.device.row.autoUpload": {
+    "sourceHash": "ac24333"
+  },
+  "remoteEdit.device.row.ownerChanged": "Toen je bewaarde, is de eigenaar of groep van het bestand op het apparaat gewijzigd.",
+  "@remoteEdit.device.row.ownerChanged": {
+    "sourceHash": "8c0ad7e"
+  },
+  "remoteEdit.device.row.downloadAria": "{fileName} van het apparaat kopiëren",
+  "@remoteEdit.device.row.downloadAria": {
+    "sourceHash": "2b346c8"
+  },
+  "remoteEdit.device.row.uploadAria": "{fileName} naar het apparaat kopiëren",
+  "@remoteEdit.device.row.uploadAria": {
+    "sourceHash": "d592f08"
+  },
+  "remoteEdit.device.action.uploadNow": "Kopieer nu naar het apparaat",
+  "@remoteEdit.device.action.uploadNow": {
+    "sourceHash": "eaa9a8a"
+  },
+  "remoteEdit.device.conflict.title": "{fileName} is gewijzigd op het apparaat",
+  "@remoteEdit.device.conflict.title": {
+    "sourceHash": "ea2a021"
+  },
+  "remoteEdit.device.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Nu op het apparaat: {size}, gewijzigd op {date}} other {Nu op het apparaat: {size}}}} other {Nu op het apparaat: gewijzigd op {date}}}",
+  "@remoteEdit.device.conflict.serverFacts": {
+    "sourceHash": "1179f1d"
+  },
+  "remoteEdit.device.conflict.saveCopyDetail": "Bewaart beide op het apparaat, naast elkaar. Je gaat verder met het bewerken van de kopie.",
+  "@remoteEdit.device.conflict.saveCopyDetail": {
+    "sourceHash": "a6fada1"
+  },
+  "remoteEdit.device.conflict.replace": "Vervang de versie op het apparaat",
+  "@remoteEdit.device.conflict.replace": {
+    "sourceHash": "8afafb4"
+  },
+  "remoteEdit.device.conflict.useServers": "Gebruik de versie op het apparaat",
+  "@remoteEdit.device.conflict.useServers": {
+    "sourceHash": "e408379"
+  },
+  "remoteEdit.device.conflict.dropPutBackDetail": "De versie op het apparaat blijft staan, en je kopie blijft zoals je die hebt achtergelaten.",
+  "@remoteEdit.device.conflict.dropPutBackDetail": {
+    "sourceHash": "e48a73f"
+  },
+  "remoteEdit.device.stop.title": "Je wijzigingen in {fileName} eerst op het apparaat zetten?",
+  "@remoteEdit.device.stop.title": {
+    "sourceHash": "3ed4ade"
+  },
+  "remoteEdit.device.stop.body": "Het apparaat heeft je laatst bewaarde versie nog niet.",
+  "@remoteEdit.device.stop.body": {
+    "sourceHash": "289e17a"
+  },
+  "remoteEdit.device.stop.bodyWaiting": "Cmdr kan het apparaat nu niet bereiken. Met ‘Kopieer en stop’ worden je wijzigingen gekopieerd zodra het apparaat er weer is, en daarna stopt het bewerken.",
+  "@remoteEdit.device.stop.bodyWaiting": {
+    "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyRefused": "Het apparaat nam je laatst bewaarde versie niet aan. Cmdr kan het nog één keer proberen voordat het bewerken stopt.",
+  "@remoteEdit.device.stop.bodyRefused": {
+    "sourceHash": "f29bb36"
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {Het bestand is ook op het apparaat gewijzigd, dus jouw wijzigingen staan daar nog niet. Kies eerst wat je ermee wilt doen, of verplaats ze naar de prullenbak.} other {Het bestand is ook op het apparaat gewijzigd, dus jouw wijzigingen staan daar nog niet. Kies eerst wat je ermee wilt doen, of verplaats ze naar de prullenmand.}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "sourceHash": "d32417e"
+  },
+  "remoteEdit.device.stop.upload": "Kopieer en stop",
+  "@remoteEdit.device.stop.upload": {
+    "sourceHash": "8f757cb"
+  },
+  "remoteEdit.device.putBack.body": "Het apparaat krijgt de versie van vóór je wijzigingen. Die vervangt alles wat je sindsdien hebt bewaard.",
+  "@remoteEdit.device.putBack.body": {
+    "sourceHash": "5757884"
+  },
+  "remoteEdit.device.putBack.bodyChanged": "Het bestand is op het apparaat gewijzigd sinds je het voor het laatst hebt bewaard. Als je het origineel terugzet, wordt die wijziging ook vervangen.",
+  "@remoteEdit.device.putBack.bodyChanged": {
+    "sourceHash": "9564646"
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {Wijzigingen die nog niet op het apparaat staan, gaan naar de prullenbak.} other {Wijzigingen die nog niet op het apparaat staan, gaan naar de prullenmand.}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "sourceHash": "93a832a"
+  },
+  "remoteEdit.device.putBack.unsentKept": "Wijzigingen die nog niet op het apparaat staan, blijven in je kopie staan.",
+  "@remoteEdit.device.putBack.unsentKept": {
+    "sourceHash": "89cbc85"
+  },
+  "remoteEdit.device.toast.started": "{hasServer, select, yes {Je bewerkt {fileName} van ‘{server}’. Elke keer dat je bewaart, gaan je wijzigingen terug naar het apparaat.} other {Je bewerkt {fileName}. Elke keer dat je bewaart, gaan je wijzigingen terug naar het apparaat.}}",
+  "@remoteEdit.device.toast.started": {
+    "sourceHash": "ae4d31b"
+  },
+  "remoteEdit.device.toast.startedManual": "{hasServer, select, yes {Je bewerkt {fileName} van ‘{server}’. Wat je bewaart, wacht tot je het terugkopieert.} other {Je bewerkt {fileName}. Wat je bewaart, wacht tot je het terugkopieert.}}",
+  "@remoteEdit.device.toast.startedManual": {
+    "sourceHash": "07804f4"
+  },
+  "remoteEdit.device.toast.firstSave": "{hasServer, select, yes {{fileName} wordt teruggestuurd naar ‘{server}’.} other {{fileName} wordt teruggestuurd naar het apparaat.}}",
+  "@remoteEdit.device.toast.firstSave": {
+    "sourceHash": "90ec863"
+  },
+  "remoteEdit.device.toast.firstSaveManual": "{hasServer, select, yes {Je bewaarde versie van {fileName} staat nog niet op ‘{server}’. Kopieer die terug wanneer je er klaar voor bent.} other {Je bewaarde versie van {fileName} staat nog niet op het apparaat. Kopieer die terug wanneer je er klaar voor bent.}}",
+  "@remoteEdit.device.toast.firstSaveManual": {
+    "sourceHash": "7d6fe8c"
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {Gestopt met bewerken van {fileName}. De wijzigingen die niet op het apparaat staan, liggen in de prullenbak.} other {Gestopt met bewerken van {fileName}. De wijzigingen die niet op het apparaat staan, liggen in de prullenmand.}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "sourceHash": "326cb3b"
+  },
+  "remoteEdit.device.toast.copySaved": "Je wijzigingen zijn bewaard als {copyName}. In {fileName} blijft de versie van het apparaat staan.",
+  "@remoteEdit.device.toast.copySaved": {
+    "sourceHash": "5233ec5"
+  },
+  "remoteEdit.device.toast.newFileSaved": "Je wijzigingen staan weer op het apparaat, als {copyName}.",
+  "@remoteEdit.device.toast.newFileSaved": {
+    "sourceHash": "e9233b5"
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {Je hebt nu de versie van {fileName} die op het apparaat staat. Je wijzigingen liggen in de prullenbak.} other {Je hebt nu de versie van {fileName} die op het apparaat staat. Je wijzigingen liggen in de prullenmand.}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "sourceHash": "12cafda"
+  },
+  "remoteEdit.device.toast.putBackDone": "Het origineel van {fileName} staat weer op het apparaat.",
+  "@remoteEdit.device.toast.putBackDone": {
+    "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.notOpened.tooLarge": "{fileName} is {size}, en Cmdr opent bestanden van telefoons en camera’s tot {limit}. Kopieer het bestand naar je computer om er daar aan te werken.",
+  "@remoteEdit.device.notOpened.tooLarge": {
+    "sourceHash": "98141b8"
+  },
+  "remoteEdit.device.notOpened.gone": "{fileName} staat niet meer op het apparaat.",
+  "@remoteEdit.device.notOpened.gone": {
+    "sourceHash": "b76fb16"
+  },
+  "remoteEdit.device.notOpened.noPermission": "Van het apparaat mag je {fileName} niet lezen.",
+  "@remoteEdit.device.notOpened.noPermission": {
+    "sourceHash": "b3fb7d3"
+  },
+  "remoteEdit.device.notOpened.serverAway": "{fileName} ging niet open, omdat Cmdr het apparaat niet kan bereiken. Probeer het opnieuw zodra het apparaat er weer is.",
+  "@remoteEdit.device.notOpened.serverAway": {
+    "sourceHash": "99e026b"
+  },
+  "remoteEdit.device.notOpened.unreadable": "Cmdr kon {fileName} niet van het apparaat halen. Probeer het zo meteen opnieuw.",
+  "@remoteEdit.device.notOpened.unreadable": {
+    "sourceHash": "def7bcc"
+  },
+  "remoteEdit.device.notify.manualTitle": "{fileName} wacht tot je terugkopieert",
+  "@remoteEdit.device.notify.manualTitle": {
+    "sourceHash": "517854b"
+  },
+  "remoteEdit.device.notify.manualBody": "Je bewaart sneller dan het apparaat aankan, dus Cmdr is gestopt met automatisch versturen.",
+  "@remoteEdit.device.notify.manualBody": {
+    "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.emptiedBody": "Na de laatste keer bewaren stond er niets meer in, dus Cmdr heeft het bestand niet naar het apparaat gekopieerd. Was dat de bedoeling, kopieer het dan vanuit Cmdr.",
+  "@remoteEdit.device.notify.emptiedBody": {
+    "sourceHash": "36ea673"
+  },
+  "remoteEdit.zip.notify.emptiedBody": "Na de laatste keer bewaren stond er niets meer in, dus Cmdr heeft het bestand niet in de zip gezet. Was dat de bedoeling, werk de zip dan bij vanuit Cmdr.",
+  "@remoteEdit.zip.notify.emptiedBody": {
+    "sourceHash": "82d7e3d"
+  }
+}

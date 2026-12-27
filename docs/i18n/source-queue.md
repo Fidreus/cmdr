@@ -665,3 +665,19 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   rests on the shipped `extract` rulings. `i18n-check-coverage` warns on de `fileOperations.extract.listLabel`, whose
   plural "Archive" is the English singular: its plural-branch signal ignores `sameAsSourceJustification`. Two wishes:
   `i18n:apply` filling `many` from `other`, and `i18n:values --grep <English regex>`. (all, de)
+- Editing files in your own apps batch (#2577, 13 parallel translators):
+  - `main.quit.editPlace`, `remoteEdit.toast.opening`, and `remoteEdit.toast.keptOne` put a server, a phone, or a zip
+    into one `{server}`. Case and preposition languages work around it with "place: X"; pass the kind of place. (cs, de,
+    es, fr, ru, uk)
+  - `settings.remoteEdits.keepOriginalsForHours.unit` follows a typed number with no plural, so English says "1 hours"
+    too; pass the count. (cs, ru, sv)
+  - `remoteEdit.state.saved` and its zip and device siblings: `{time}` is a time or a date, and some languages need a
+    different word before each; an `{isToday}` select would do. (fr, pt)
+  - Values that need a branch per OS: `*.row.ownerChanged` (de), `remoteEdit.state.downloading` and its kin (uk).
+  - "Edit" is both the act and the changed content; the descriptions should say which. S3 tags match the Finder `tag`
+    concept. "Save back" had no source in the pile, so every locale coined its word: first in line for a native reader.
+    (all)
+  - Process: the brief repeats a feature's intro in every note (341 KB for 284 keys, over `Read`'s limit); print it once
+    per family. Eight translators scripted `values.json` for keys that come in server, device, and zip versions: a
+    template form in `i18n:apply` would replace that. A guide line should send working files to the run directory, since
+    the shared scratchpad got overwritten again. (all)

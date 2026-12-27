@@ -1857,6 +1857,18 @@
   "@errors.write.archiveDuplicateEntryName.suggestion": {
     "sourceHash": "f34b1f1"
   },
+  "errors.write.archiveAccessWouldChange.title": "Це змінило б, хто може відкривати zip-архів",
+  "@errors.write.archiveAccessWouldChange.title": {
+    "sourceHash": "c2231e9"
+  },
+  "errors.write.archiveAccessWouldChange.message": "Доступ до zip-архіву {path} мають певні люди, а Cmdr не може надати їм такий самий доступ до зміненого архіву на цьому сервері, тож залишив архів без змін.",
+  "@errors.write.archiveAccessWouldChange.message": {
+    "sourceHash": "c916480"
+  },
+  "errors.write.archiveAccessWouldChange.suggestion": "Скопіюйте zip-архів на свій компʼютер і змініть його там або змініть на сервері, хто може його відкривати, а тоді спробуйте ще раз.",
+  "@errors.write.archiveAccessWouldChange.suggestion": {
+    "sourceHash": "55d9260"
+  },
   "errors.write.archiveEncryptedEntry.title": "У цьому zip-архіві є елемент, захищений паролем",
   "@errors.write.archiveEncryptedEntry.title": {
     "sourceHash": "32bf063"

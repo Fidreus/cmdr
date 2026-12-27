@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, one {„{fileName}” módosításai még nincsenek visszamentve} other {{countText} fájl módosításai még nincsenek visszamentve}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {A Cmdr most visszamentheti a módosításaidat, vagy megtarthatja őket ezen a Macen, amíg újra meg nem nyitod a Cmdrt.} windows {A Cmdr most visszamentheti a módosításaidat, vagy megtarthatja őket ezen a gépen, amíg újra meg nem nyitod a Cmdrt.} other {A Cmdr most visszamentheti a módosításaidat, vagy megtarthatja őket ezen a számítógépen, amíg újra meg nem nyitod a Cmdrt.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Az alábbi módosításaid még nincsenek visszamentve. Biztonságban maradnak ezen a Macen, de a Cmdr kilépés előtt vissza is mentheti őket.} windows {Az alábbi módosításaid még nincsenek visszamentve. Biztonságban maradnak ezen a gépen, de a Cmdr vissza is mentheti őket, mielőtt bezárul.} other {Az alábbi módosításaid még nincsenek visszamentve. Biztonságban maradnak ezen a számítógépen, de a Cmdr kilépés előtt vissza is mentheti őket.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Még nincs visszamentve",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "itt: „{server}”",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "ebben: „{server}”",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Visszamentve",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {A Cmdr {secondsText} másodperc múlva bezárul, és megtartja a módosításaidat későbbre, így egy újraindítás vagy kijelentkezés soha nem vár rá.} other {A Cmdr {secondsText} másodperc múlva bezárul, és megtartja a módosításaidat későbbre, így egy újraindítás vagy kijelentkezés soha nem vár rá.}}} other {{seconds, plural, one {Kilépés {secondsText} másodperc múlva. A Cmdr megtartja a módosításaidat későbbre, így egy újraindítás vagy kijelentkezés soha nem vár rá.} other {Kilépés {secondsText} másodperc múlva. A Cmdr megtartja a módosításaidat későbbre, így egy újraindítás vagy kijelentkezés soha nem vár rá.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {A módosításaid visszamentése folyamatban van. A Cmdr bezárul, amint ez befejeződik, vagy {secondsText} másodperc múlva, és a többit megtartja későbbre.} other {A módosításaid visszamentése folyamatban van. A Cmdr bezárul, amint ez befejeződik, vagy {secondsText} másodperc múlva, és a többit megtartja későbbre.}}} other {{seconds, plural, one {A módosításaid visszamentése folyamatban van. A Cmdr kilép, amint ez befejeződik, vagy {secondsText} másodperc múlva, és a többit megtartja későbbre.} other {A módosításaid visszamentése folyamatban van. A Cmdr kilép, amint ez befejeződik, vagy {secondsText} másodperc múlva, és a többit megtartja későbbre.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Mégsem",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Kilépés és megtartás későbbre} other {Kilépés és megtartás későbbre}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Feltöltés és kilépés} other {Feltöltés és kilépés}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Visszamentés és kilépés} other {Visszamentés és kilépés}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {A Cmdrnek újabb Safari kell} other {A Cmdrnek újabb WebKitGTK kell}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

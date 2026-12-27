@@ -1,0 +1,983 @@
+{
+  "remoteEdit.chip.editing": "{count, plural, one {Redigerar {countText} fil} other {Redigerar {countText} filer}}",
+  "@remoteEdit.chip.editing": {
+    "sourceHash": "fc77495"
+  },
+  "remoteEdit.chip.uploading": "Sparar tillbaka…",
+  "@remoteEdit.chip.uploading": {
+    "sourceHash": "d58fa0d"
+  },
+  "remoteEdit.chip.unsent": "Inte sparat tillbaka",
+  "@remoteEdit.chip.unsent": {
+    "sourceHash": "f24d133"
+  },
+  "remoteEdit.chip.waiting": "Väntar på att spara tillbaka",
+  "@remoteEdit.chip.waiting": {
+    "sourceHash": "0c02caf"
+  },
+  "remoteEdit.chip.conflict": "Ändrad på annat håll",
+  "@remoteEdit.chip.conflict": {
+    "sourceHash": "719c3d4"
+  },
+  "remoteEdit.chip.aria": "{label}. Visar filerna som redigeras.",
+  "@remoteEdit.chip.aria": {
+    "sourceHash": "66f030d"
+  },
+  "remoteEdit.list.title": "Redigeras",
+  "@remoteEdit.list.title": {
+    "sourceHash": "fab4539"
+  },
+  "remoteEdit.list.aria": "Filer som redigeras",
+  "@remoteEdit.list.aria": {
+    "sourceHash": "da28f92"
+  },
+  "remoteEdit.state.downloading": "Hämtar…",
+  "@remoteEdit.state.downloading": {
+    "sourceHash": "a778d34"
+  },
+  "remoteEdit.state.downloadingAmount": "Hämtar {doneText} av {totalText}",
+  "@remoteEdit.state.downloadingAmount": {
+    "sourceHash": "b9e145c"
+  },
+  "remoteEdit.state.clean": "Öppen, inga ändringar än",
+  "@remoteEdit.state.clean": {
+    "sourceHash": "50fadeb"
+  },
+  "remoteEdit.state.settling": "Sparad, laddas upp strax",
+  "@remoteEdit.state.settling": {
+    "sourceHash": "3708685"
+  },
+  "remoteEdit.state.uploading": "Laddar upp till servern…",
+  "@remoteEdit.state.uploading": {
+    "sourceHash": "3bca464"
+  },
+  "remoteEdit.state.uploadingAmount": "Laddar upp {doneText} av {totalText}",
+  "@remoteEdit.state.uploadingAmount": {
+    "sourceHash": "ad169ba"
+  },
+  "remoteEdit.state.saved": "På servern sedan {time}",
+  "@remoteEdit.state.saved": {
+    "sourceHash": "36914f2"
+  },
+  "remoteEdit.state.unsentManual": "{count, plural, one {{countText} sparad version är inte uppladdad än} other {{countText} sparade versioner är inte uppladdade än}}",
+  "@remoteEdit.state.unsentManual": {
+    "sourceHash": "b206414"
+  },
+  "remoteEdit.state.unsentLastRun": "Inte uppladdat än, kvar sedan förra gången",
+  "@remoteEdit.state.unsentLastRun": {
+    "sourceHash": "09077e5"
+  },
+  "remoteEdit.state.unsentForLater": "Inte uppladdat än, väntar till senare",
+  "@remoteEdit.state.unsentForLater": {
+    "sourceHash": "c3ec975"
+  },
+  "remoteEdit.state.unsentEmptied": "Filen sparades tom, så Cmdr laddade inte upp den. Ladda upp den om det var meningen.",
+  "@remoteEdit.state.unsentEmptied": {
+    "sourceHash": "b7a0adc"
+  },
+  "remoteEdit.state.waiting": "{hasServer, select, yes {Väntar på ”{server}”.} other {Väntar på servern.}}",
+  "@remoteEdit.state.waiting": {
+    "sourceHash": "364225f"
+  },
+  "remoteEdit.state.conflict": "Ändrad på servern. Inget har skrivits över.",
+  "@remoteEdit.state.conflict": {
+    "sourceHash": "92898d8"
+  },
+  "remoteEdit.state.conflictPutBack": "Ändrad på servern, så originalet lades inte tillbaka.",
+  "@remoteEdit.state.conflictPutBack": {
+    "sourceHash": "e2f6555"
+  },
+  "remoteEdit.refused.noPermission": "Servern låter dig inte ändra den här filen.",
+  "@remoteEdit.refused.noPermission": {
+    "sourceHash": "4351aa5"
+  },
+  "remoteEdit.refused.noRoom": "Utrymmet på servern är slut.",
+  "@remoteEdit.refused.noRoom": {
+    "sourceHash": "b3646c1"
+  },
+  "remoteEdit.refused.gone": "Den här filen finns inte längre på servern.",
+  "@remoteEdit.refused.gone": {
+    "sourceHash": "df05d11"
+  },
+  "remoteEdit.refused.accessWouldChange": "Om du sparar här ändras vem som kan öppna den här filen.",
+  "@remoteEdit.refused.accessWouldChange": {
+    "sourceHash": "fa0bdef"
+  },
+  "remoteEdit.refused.other": "Servern tog inte emot det du sparade.",
+  "@remoteEdit.refused.other": {
+    "sourceHash": "f44ac7b"
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {Kopian du redigerade finns inte längre på den här Macen.} windows {Kopian du redigerade finns inte längre på den här datorn.} other {Kopian du redigerade finns inte längre på den här datorn.}}",
+  "@remoteEdit.refused.copyMissing": {
+    "sourceHash": "79c7d1f"
+  },
+  "remoteEdit.refused.copyUnreadable": "Cmdr kan inte läsa kopian du redigerade.",
+  "@remoteEdit.refused.copyUnreadable": {
+    "sourceHash": "248a52f"
+  },
+  "remoteEdit.refused.noLocalRoom": "{platform, select, macos {Den här Macen är för full för att göra i ordning det du sparade.} windows {Den här datorn är för full för att göra i ordning det du sparade.} other {Den här datorn är för full för att göra i ordning det du sparade.}}",
+  "@remoteEdit.refused.noLocalRoom": {
+    "sourceHash": "7a18b78"
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {Dina ändringar kunde inte flyttas till Papperskorgen, så de finns kvar här.} other {Dina ändringar kunde inte flyttas till papperskorgen, så de finns kvar här.}}",
+  "@remoteEdit.refused.trash": {
+    "sourceHash": "eb83474"
+  },
+  "remoteEdit.state.editSafe": "{platform, select, macos {Dina ändringar är i tryggt förvar på den här Macen.} windows {Dina ändringar är i tryggt förvar på den här datorn.} other {Dina ändringar är i tryggt förvar på den här datorn.}}",
+  "@remoteEdit.state.editSafe": {
+    "sourceHash": "13aab79"
+  },
+  "remoteEdit.state.reloading": "Uppdaterar din kopia…",
+  "@remoteEdit.state.reloading": {
+    "sourceHash": "8eaa8b4"
+  },
+  "remoteEdit.state.ending": "Avslutar redigeringen…",
+  "@remoteEdit.state.ending": {
+    "sourceHash": "bbe8574"
+  },
+  "remoteEdit.row.autoUpload": "Ladda upp när jag sparar",
+  "@remoteEdit.row.autoUpload": {
+    "sourceHash": "bfe10a8"
+  },
+  "remoteEdit.row.tooBig": "Filen är för stor för att Cmdr ska behålla originalet, så du kan inte lägga tillbaka det.",
+  "@remoteEdit.row.tooBig": {
+    "sourceHash": "6b25274"
+  },
+  "remoteEdit.row.ownerChanged": "Din uppladdning ändrade filens ägare eller grupp på servern.",
+  "@remoteEdit.row.ownerChanged": {
+    "sourceHash": "fd92ad4"
+  },
+  "remoteEdit.row.attributesUnsure": "Kontrollera vem som kan öppna filen och vilka taggar den har. Det kan ha ändrats när du sparade.",
+  "@remoteEdit.row.attributesUnsure": {
+    "sourceHash": "813ef61"
+  },
+  "remoteEdit.row.downloadAria": "Hämtar {fileName}",
+  "@remoteEdit.row.downloadAria": {
+    "sourceHash": "0d3e540"
+  },
+  "remoteEdit.row.uploadAria": "Laddar upp {fileName}",
+  "@remoteEdit.row.uploadAria": {
+    "sourceHash": "83f6ba7"
+  },
+  "remoteEdit.action.resolve": "Välj vad du vill göra",
+  "@remoteEdit.action.resolve": {
+    "sourceHash": "73e856d"
+  },
+  "remoteEdit.action.uploadNow": "Ladda upp nu",
+  "@remoteEdit.action.uploadNow": {
+    "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.tryAgain": "Försök igen",
+  "@remoteEdit.action.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "remoteEdit.action.saveAsNew": "Spara som en ny fil",
+  "@remoteEdit.action.saveAsNew": {
+    "sourceHash": "ee4a337"
+  },
+  "remoteEdit.action.putBack": "Lägg tillbaka originalet",
+  "@remoteEdit.action.putBack": {
+    "sourceHash": "62b16d5"
+  },
+  "remoteEdit.action.show": "Visa i panelen",
+  "@remoteEdit.action.show": {
+    "sourceHash": "6a4fb68"
+  },
+  "remoteEdit.action.stop": "Sluta redigera",
+  "@remoteEdit.action.stop": {
+    "sourceHash": "ec84040"
+  },
+  "remoteEdit.action.cancelOpening": "Avbryt",
+  "@remoteEdit.action.cancelOpening": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.action.cancelOpenings": "Avbryt alla",
+  "@remoteEdit.action.cancelOpenings": {
+    "sourceHash": "b3fe805"
+  },
+  "remoteEdit.conflict.title": "{fileName} har ändrats på servern",
+  "@remoteEdit.conflict.title": {
+    "sourceHash": "762027f"
+  },
+  "remoteEdit.conflict.body": "Filen ändrades där medan du redigerade. Båda versionerna är i tryggt förvar.",
+  "@remoteEdit.conflict.body": {
+    "sourceHash": "683d135"
+  },
+  "remoteEdit.conflict.bodyPutBack": "Filen ändrades där innan originalet hann läggas tillbaka, så Cmdr lät den vara.",
+  "@remoteEdit.conflict.bodyPutBack": {
+    "sourceHash": "900db54"
+  },
+  "remoteEdit.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {På servern nu: {size}, ändrad {date}} other {På servern nu: {size}}}} other {På servern nu: ändrad {date}}}",
+  "@remoteEdit.conflict.serverFacts": {
+    "sourceHash": "7208d57"
+  },
+  "remoteEdit.conflict.saveCopy": "Spara min version som en kopia",
+  "@remoteEdit.conflict.saveCopy": {
+    "sourceHash": "9eacdcf"
+  },
+  "remoteEdit.conflict.saveCopyDetail": "Behåller båda på servern, bredvid varandra. Du fortsätter att redigera kopian.",
+  "@remoteEdit.conflict.saveCopyDetail": {
+    "sourceHash": "d1ceb1f"
+  },
+  "remoteEdit.conflict.replace": "Ersätt serverns version",
+  "@remoteEdit.conflict.replace": {
+    "sourceHash": "4b911e1"
+  },
+  "remoteEdit.conflict.replaceDetail": "Din version tar dess plats.",
+  "@remoteEdit.conflict.replaceDetail": {
+    "sourceHash": "2d478f2"
+  },
+  "remoteEdit.conflict.useServers": "Använd serverns version",
+  "@remoteEdit.conflict.useServers": {
+    "sourceHash": "e5e2162"
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {Dina ändringar flyttas till Papperskorgen.} other {Dina ändringar flyttas till papperskorgen.}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "sourceHash": "95a5c4d"
+  },
+  "remoteEdit.conflict.dropPutBack": "Låt allt vara som det är",
+  "@remoteEdit.conflict.dropPutBack": {
+    "sourceHash": "52b32b4"
+  },
+  "remoteEdit.conflict.dropPutBackDetail": "Servern behåller sin version, och din kopia förblir som du lämnade den.",
+  "@remoteEdit.conflict.dropPutBackDetail": {
+    "sourceHash": "dd7c4e2"
+  },
+  "remoteEdit.conflict.putBackAnyway": "Lägg tillbaka originalet ändå",
+  "@remoteEdit.conflict.putBackAnyway": {
+    "sourceHash": "bbdc2c7"
+  },
+  "remoteEdit.conflict.putBackAnywayDetail": "Det ersätter versionen som finns där nu.",
+  "@remoteEdit.conflict.putBackAnywayDetail": {
+    "sourceHash": "8760811"
+  },
+  "remoteEdit.conflict.compare": "Jämför",
+  "@remoteEdit.conflict.compare": {
+    "sourceHash": "e888155"
+  },
+  "remoteEdit.conflict.later": "Bestäm senare",
+  "@remoteEdit.conflict.later": {
+    "sourceHash": "892c45a"
+  },
+  "remoteEdit.stop.title": "Ladda upp dina ändringar i {fileName} först?",
+  "@remoteEdit.stop.title": {
+    "sourceHash": "a44a66f"
+  },
+  "remoteEdit.stop.titleConflict": "Sluta redigera {fileName}?",
+  "@remoteEdit.stop.titleConflict": {
+    "sourceHash": "18877c5"
+  },
+  "remoteEdit.stop.body": "Det du sparade senast finns inte på servern än.",
+  "@remoteEdit.stop.body": {
+    "sourceHash": "d066779"
+  },
+  "remoteEdit.stop.bodyWaiting": "Cmdr kan inte nå servern just nu. Med ”Ladda upp och sluta” laddas dina ändringar upp när det går att nå servern igen, och sedan avslutar Cmdr redigeringen.",
+  "@remoteEdit.stop.bodyWaiting": {
+    "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyRefused": "Servern tog inte emot det du sparade senast. Cmdr kan försöka en gång till innan Cmdr avslutar redigeringen.",
+  "@remoteEdit.stop.bodyRefused": {
+    "sourceHash": "d068ee7"
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {Filen har ändrats på servern också, så dina ändringar finns inte där än. Välj först vad du vill göra med dem, eller flytta dem till Papperskorgen.} other {Filen har ändrats på servern också, så dina ändringar finns inte där än. Välj först vad du vill göra med dem, eller flytta dem till papperskorgen.}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "sourceHash": "01ffe6b"
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {Flytta mina ändringar till Papperskorgen} other {Flytta mina ändringar till papperskorgen}}",
+  "@remoteEdit.stop.trash": {
+    "sourceHash": "6af4806"
+  },
+  "remoteEdit.stop.keep": "Fortsätt redigera",
+  "@remoteEdit.stop.keep": {
+    "sourceHash": "e76fd2a"
+  },
+  "remoteEdit.stop.upload": "Ladda upp och sluta",
+  "@remoteEdit.stop.upload": {
+    "sourceHash": "21a9e92"
+  },
+  "remoteEdit.putBack.title": "Lägg tillbaka originalet av {fileName}?",
+  "@remoteEdit.putBack.title": {
+    "sourceHash": "8e14d58"
+  },
+  "remoteEdit.putBack.titleUnnamed": "Lägg tillbaka originalet?",
+  "@remoteEdit.putBack.titleUnnamed": {
+    "sourceHash": "0bc70d8"
+  },
+  "remoteEdit.putBack.body": "Servern får versionen från före dina ändringar. Den ersätter allt du har sparat sedan dess.",
+  "@remoteEdit.putBack.body": {
+    "sourceHash": "93fd85e"
+  },
+  "remoteEdit.putBack.bodyChanged": "Filen har ändrats på servern sedan din senaste uppladdning. Om du lägger tillbaka originalet ersätts den ändringen också.",
+  "@remoteEdit.putBack.bodyChanged": {
+    "sourceHash": "5bac43a"
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {Ändringar som du inte har laddat upp flyttas till Papperskorgen.} other {Ändringar som du inte har laddat upp flyttas till papperskorgen.}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "sourceHash": "86246ed"
+  },
+  "remoteEdit.putBack.unsentKept": "Ändringar som du inte har laddat upp blir kvar i din kopia.",
+  "@remoteEdit.putBack.unsentKept": {
+    "sourceHash": "bcffc8b"
+  },
+  "remoteEdit.putBack.checking": "Tar en titt på filen…",
+  "@remoteEdit.putBack.checking": {
+    "sourceHash": "ec421b9"
+  },
+  "remoteEdit.putBack.working": "Lägger tillbaka originalet…",
+  "@remoteEdit.putBack.working": {
+    "sourceHash": "89476a7"
+  },
+  "remoteEdit.putBack.confirmChanged": "Ersätt den ändå",
+  "@remoteEdit.putBack.confirmChanged": {
+    "sourceHash": "42c9f11"
+  },
+  "remoteEdit.putBack.cancel": "Avbryt",
+  "@remoteEdit.putBack.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.putBack.close": "Stäng",
+  "@remoteEdit.putBack.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "remoteEdit.putBack.refusedTitle": "Originalet lades inte tillbaka",
+  "@remoteEdit.putBack.refusedTitle": {
+    "sourceHash": "2f90a7d"
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "Den här redigeringen finns inte kvar i Cmdrs historik.",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "sourceHash": "575a142"
+  },
+  "remoteEdit.putBackRefused.alreadyUndone": "Originalet är redan tillbaka, eller på väg.",
+  "@remoteEdit.putBackRefused.alreadyUndone": {
+    "sourceHash": "9728abb"
+  },
+  "remoteEdit.putBackRefused.originalGone": "Cmdr har inte kvar versionen från före dina ändringar, så det finns inget att lägga tillbaka.",
+  "@remoteEdit.putBackRefused.originalGone": {
+    "sourceHash": "ca8455b"
+  },
+  "remoteEdit.putBackRefused.fileGone": "Filen finns inte kvar där, så det finns inget för originalet att ersätta.",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "sourceHash": "d65ae19"
+  },
+  "remoteEdit.putBackRefused.serverAway": "Cmdr kan inte nå platsen där filen finns just nu. Anslut till den och försök igen.",
+  "@remoteEdit.putBackRefused.serverAway": {
+    "sourceHash": "520b2ee"
+  },
+  "remoteEdit.putBackRefused.refused": "Filen är kvar som den var. Försök igen om en stund.",
+  "@remoteEdit.putBackRefused.refused": {
+    "sourceHash": "09454b9"
+  },
+  "remoteEdit.putBackRefused.checkOver": "Det har gått för lång tid sedan Cmdr tittade på filen. Försök igen, så tar Cmdr en ny titt.",
+  "@remoteEdit.putBackRefused.checkOver": {
+    "sourceHash": "2033d99"
+  },
+  "remoteEdit.toast.started": "{hasServer, select, yes {Du redigerar {fileName} från ”{server}”. Varje gång du sparar skickas filen tillbaka till servern.} other {Du redigerar {fileName}. Varje gång du sparar skickas filen tillbaka till servern.}}",
+  "@remoteEdit.toast.started": {
+    "sourceHash": "a5c042b"
+  },
+  "remoteEdit.toast.startedManual": "{hasServer, select, yes {Du redigerar {fileName} från ”{server}”. Det du sparar väntar tills du laddar upp det.} other {Du redigerar {fileName}. Det du sparar väntar tills du laddar upp det.}}",
+  "@remoteEdit.toast.startedManual": {
+    "sourceHash": "66dbd80"
+  },
+  "remoteEdit.toast.firstSave": "{hasServer, select, yes {Sparar tillbaka {fileName} till ”{server}”.} other {Sparar tillbaka {fileName} till servern.}}",
+  "@remoteEdit.toast.firstSave": {
+    "sourceHash": "cd0f744"
+  },
+  "remoteEdit.toast.firstSaveManual": "{hasServer, select, yes {Det du sparade i {fileName} finns inte på ”{server}” än. Ladda upp det när du är redo.} other {Det du sparade i {fileName} finns inte på servern än. Ladda upp det när du är redo.}}",
+  "@remoteEdit.toast.firstSaveManual": {
+    "sourceHash": "129abf5"
+  },
+  "remoteEdit.toast.stopped": "Du har slutat redigera {fileName}.",
+  "@remoteEdit.toast.stopped": {
+    "sourceHash": "55e68de"
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {Du har slutat redigera {fileName}. Ändringarna som du inte laddade upp ligger i Papperskorgen.} other {Du har slutat redigera {fileName}. Ändringarna som du inte laddade upp ligger i papperskorgen.}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "sourceHash": "e541ee3"
+  },
+  "remoteEdit.toast.copySaved": "Cmdr sparade dina ändringar som {copyName}. {fileName} behåller serverns version.",
+  "@remoteEdit.toast.copySaved": {
+    "sourceHash": "b8e0026"
+  },
+  "remoteEdit.toast.newFileSaved": "Dina ändringar finns på servern igen, som {copyName}.",
+  "@remoteEdit.toast.newFileSaved": {
+    "sourceHash": "501146a"
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {Du har serverns version av {fileName} nu. Dina ändringar ligger i Papperskorgen.} other {Du har serverns version av {fileName} nu. Dina ändringar ligger i papperskorgen.}}",
+  "@remoteEdit.toast.usingServers": {
+    "sourceHash": "8199276"
+  },
+  "remoteEdit.toast.putBackDone": "Originalet av {fileName} är tillbaka på servern.",
+  "@remoteEdit.toast.putBackDone": {
+    "sourceHash": "c2502b3"
+  },
+  "remoteEdit.toast.opening": "{hasServer, select, yes {Hämtar {fileName} från ”{server}”…} other {Hämtar {fileName}…}}",
+  "@remoteEdit.toast.opening": {
+    "sourceHash": "9792b1b"
+  },
+  "remoteEdit.toast.openingMany": "{count, plural, one {Hämtar {countText} fil…} other {Hämtar {countText} filer…}}",
+  "@remoteEdit.toast.openingMany": {
+    "sourceHash": "2aca052"
+  },
+  "remoteEdit.toast.keptOne": "{platform, select, macos {{hasServer, select, yes {Dina ändringar i {fileName} har inte nått ”{server}” än. De är i tryggt förvar på den här Macen.} other {Dina ändringar i {fileName} har inte sparats tillbaka än. De är i tryggt förvar på den här Macen.}}} windows {{hasServer, select, yes {Dina ändringar i {fileName} har inte nått ”{server}” än. De är i tryggt förvar på den här datorn.} other {Dina ändringar i {fileName} har inte sparats tillbaka än. De är i tryggt förvar på den här datorn.}}} other {{hasServer, select, yes {Dina ändringar i {fileName} har inte nått ”{server}” än. De är i tryggt förvar på den här datorn.} other {Dina ändringar i {fileName} har inte sparats tillbaka än. De är i tryggt förvar på den här datorn.}}}}",
+  "@remoteEdit.toast.keptOne": {
+    "sourceHash": "cbdd955"
+  },
+  "remoteEdit.toast.keptMany": "{platform, select, macos {{count, plural, one {{countText} ändring från förra gången har inte sparats tillbaka än. Den är i tryggt förvar på den här Macen.} other {{countText} ändringar från förra gången har inte sparats tillbaka än. De är i tryggt förvar på den här Macen.}}} windows {{count, plural, one {{countText} ändring från förra gången har inte sparats tillbaka än. Den är i tryggt förvar på den här datorn.} other {{countText} ändringar från förra gången har inte sparats tillbaka än. De är i tryggt förvar på den här datorn.}}} other {{count, plural, one {{countText} ändring från förra gången har inte sparats tillbaka än. Den är i tryggt förvar på den här datorn.} other {{countText} ändringar från förra gången har inte sparats tillbaka än. De är i tryggt förvar på den här datorn.}}}}",
+  "@remoteEdit.toast.keptMany": {
+    "sourceHash": "5a14a5e"
+  },
+  "remoteEdit.toast.show": "Visa",
+  "@remoteEdit.toast.show": {
+    "sourceHash": "0df6f1c"
+  },
+  "remoteEdit.toast.nothing": "Du redigerar inga filer från servrar, telefoner eller zip-filer just nu.",
+  "@remoteEdit.toast.nothing": {
+    "sourceHash": "53244f1"
+  },
+  "remoteEdit.toast.sessionOver": "Cmdr har redan avslutat redigeringen av den filen.",
+  "@remoteEdit.toast.sessionOver": {
+    "sourceHash": "7fe216b"
+  },
+  "remoteEdit.toast.filesStayed": "Filerna ligger kvar där de var. Försök igen, eller flytta dem själv.",
+  "@remoteEdit.toast.filesStayed": {
+    "sourceHash": "df4fdb3"
+  },
+  "remoteEdit.orphan.message": "{count, plural, one {Cmdr har kvar {fileName} från en tidigare redigering, men vet inte var filen hör hemma. Den kan innehålla ändringar som aldrig sparades tillbaka.} other {Cmdr har kvar {countText} filer från en tidigare redigering, bland annat {fileName}, men vet inte var de hör hemma. De kan innehålla ändringar som aldrig sparades tillbaka.}}",
+  "@remoteEdit.orphan.message": {
+    "sourceHash": "54382a8"
+  },
+  "remoteEdit.orphan.show": "{platform, select, macos {Visa i Finder} windows {Visa i Utforskaren} other {Visa i filhanteraren}}",
+  "@remoteEdit.orphan.show": {
+    "sourceHash": "21f1ff1"
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {Radera} other {Flytta till papperskorgen}}",
+  "@remoteEdit.orphan.trash": {
+    "sourceHash": "362a813"
+  },
+  "remoteEdit.notOpened.tooLarge": "{fileName} är {size}, och Cmdr öppnar filer från servrar upp till {limit}. Kopiera filen till din dator om du vill arbeta med den där.",
+  "@remoteEdit.notOpened.tooLarge": {
+    "sourceHash": "0a3d68d"
+  },
+  "remoteEdit.notOpened.noLocalRoom": "{platform, select, macos {Det finns inte tillräckligt med utrymme på den här Macen för att öppna {fileName}. Frigör lite utrymme och försök igen.} windows {Det finns inte tillräckligt med utrymme på den här datorn för att öppna {fileName}. Frigör lite utrymme och försök igen.} other {Det finns inte tillräckligt med utrymme på den här datorn för att öppna {fileName}. Frigör lite utrymme och försök igen.}}",
+  "@remoteEdit.notOpened.noLocalRoom": {
+    "sourceHash": "b99d8ff"
+  },
+  "remoteEdit.notOpened.gone": "{fileName} finns inte längre på servern.",
+  "@remoteEdit.notOpened.gone": {
+    "sourceHash": "0869bd6"
+  },
+  "remoteEdit.notOpened.notAFile": "{fileName} är inte en fil som andra appar kan öppna.",
+  "@remoteEdit.notOpened.notAFile": {
+    "sourceHash": "2b94600"
+  },
+  "remoteEdit.notOpened.noPermission": "Servern låter dig inte läsa {fileName}.",
+  "@remoteEdit.notOpened.noPermission": {
+    "sourceHash": "7a692d8"
+  },
+  "remoteEdit.notOpened.serverAway": "{fileName} öppnades inte, eftersom Cmdr inte kan nå servern som filen finns på. Försök igen när det går att nå servern.",
+  "@remoteEdit.notOpened.serverAway": {
+    "sourceHash": "47b4b3d"
+  },
+  "remoteEdit.notOpened.unreadable": "Cmdr kunde inte hämta {fileName} från servern. Försök igen om en stund.",
+  "@remoteEdit.notOpened.unreadable": {
+    "sourceHash": "45c3da1"
+  },
+  "remoteEdit.notOpened.runsWhenOpened": "{fileName} är ett program eller ett skript, så Cmdr startar det inte tillsammans med andra filer. Öppna det för sig om du vill köra det.",
+  "@remoteEdit.notOpened.runsWhenOpened": {
+    "sourceHash": "5a87387"
+  },
+  "remoteEdit.notify.manualTitle": "{fileName} väntar på att du laddar upp filen",
+  "@remoteEdit.notify.manualTitle": {
+    "sourceHash": "f3ab9db"
+  },
+  "remoteEdit.notify.manualBody": "Du sparar snabbare än det går att ladda upp, så Cmdr har slutat skicka ändringarna av sig själv.",
+  "@remoteEdit.notify.manualBody": {
+    "sourceHash": "dd102ae"
+  },
+  "remoteEdit.notify.emptiedTitle": "{fileName} är tom nu",
+  "@remoteEdit.notify.emptiedTitle": {
+    "sourceHash": "a0ea311"
+  },
+  "remoteEdit.notify.emptiedBody": "När du sparade senast blev det inget kvar i filen, så Cmdr laddade inte upp den. Om det var meningen kan du ladda upp den i Cmdr.",
+  "@remoteEdit.notify.emptiedBody": {
+    "sourceHash": "5a34f3f"
+  },
+  "remoteEdit.notify.conflictBody": "Dina ändringar är i tryggt förvar och inget har skrivits över. Välj vad du vill göra i Cmdr.",
+  "@remoteEdit.notify.conflictBody": {
+    "sourceHash": "88e77fb"
+  },
+  "remoteEdit.notify.refusedTitle": "Ta en titt på {fileName}",
+  "@remoteEdit.notify.refusedTitle": {
+    "sourceHash": "5e68bcd"
+  },
+  "remoteEdit.announce.problem": "{fileName}: {state}",
+  "@remoteEdit.announce.problem": {
+    "sourceHash": "bc2b525",
+    "sameAsSourceJustification": "Bara platshållare och ett kolon; inget ord att översätta."
+  },
+  "remoteEdit.zip.state.downloading": "Hämtar filen…",
+  "@remoteEdit.zip.state.downloading": {
+    "sourceHash": "6988c7f"
+  },
+  "remoteEdit.zip.state.downloadingAmount": "Hämtar {doneText} av {totalText}",
+  "@remoteEdit.zip.state.downloadingAmount": {
+    "sourceHash": "41374dc"
+  },
+  "remoteEdit.zip.state.settling": "Sparad, läggs strax in i zip-filen",
+  "@remoteEdit.zip.state.settling": {
+    "sourceHash": "dd73b98"
+  },
+  "remoteEdit.zip.state.uploading": "Uppdaterar zip-filen…",
+  "@remoteEdit.zip.state.uploading": {
+    "sourceHash": "04a2b9e"
+  },
+  "remoteEdit.zip.state.uploadingAmount": "Uppdaterar zip-filen, {doneText} av {totalText}",
+  "@remoteEdit.zip.state.uploadingAmount": {
+    "sourceHash": "dc4f156"
+  },
+  "remoteEdit.zip.state.saved": "I zip-filen sedan {time}",
+  "@remoteEdit.zip.state.saved": {
+    "sourceHash": "458be1e"
+  },
+  "remoteEdit.zip.state.unsentManual": "{count, plural, one {{countText} sparad version finns inte i zip-filen än} other {{countText} sparade versioner finns inte i zip-filen än}}",
+  "@remoteEdit.zip.state.unsentManual": {
+    "sourceHash": "6c35f35"
+  },
+  "remoteEdit.zip.state.unsentLastRun": "Finns inte i zip-filen än, kvar sedan förra gången",
+  "@remoteEdit.zip.state.unsentLastRun": {
+    "sourceHash": "925d567"
+  },
+  "remoteEdit.zip.state.unsentForLater": "Finns inte i zip-filen än, väntar till senare",
+  "@remoteEdit.zip.state.unsentForLater": {
+    "sourceHash": "e4d0729"
+  },
+  "remoteEdit.zip.state.unsentEmptied": "Filen sparades tom, så Cmdr lade inte in den i zip-filen. Uppdatera zip-filen om det var meningen.",
+  "@remoteEdit.zip.state.unsentEmptied": {
+    "sourceHash": "1772df7"
+  },
+  "remoteEdit.zip.state.waiting": "Väntar tills Cmdr kan nå ”{server}” igen.",
+  "@remoteEdit.zip.state.waiting": {
+    "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.conflict": "Ändrad i zip-filen. Inget har skrivits över.",
+  "@remoteEdit.zip.state.conflict": {
+    "sourceHash": "45b56de"
+  },
+  "remoteEdit.zip.state.conflictPutBack": "Ändrad i zip-filen, så originalet lades inte tillbaka.",
+  "@remoteEdit.zip.state.conflictPutBack": {
+    "sourceHash": "9e65ed0"
+  },
+  "remoteEdit.zip.refused.noPermission": "Du kan inte göra ändringar i mappen där zip-filen ligger.",
+  "@remoteEdit.zip.refused.noPermission": {
+    "sourceHash": "ea6e14d"
+  },
+  "remoteEdit.zip.refused.noRoom": "Det finns inte tillräckligt med utrymme för att uppdatera zip-filen.",
+  "@remoteEdit.zip.refused.noRoom": {
+    "sourceHash": "08d84cb"
+  },
+  "remoteEdit.zip.refused.gone": "Den här filen finns inte längre i zip-filen.",
+  "@remoteEdit.zip.refused.gone": {
+    "sourceHash": "f1203aa"
+  },
+  "remoteEdit.zip.refused.accessWouldChange": "Om du sparar här ändras vem som kan öppna zip-filen.",
+  "@remoteEdit.zip.refused.accessWouldChange": {
+    "sourceHash": "1c47612"
+  },
+  "remoteEdit.zip.refused.zipGone": "Zip-filen ligger inte kvar där den var. Lägg tillbaka den där och försök igen.",
+  "@remoteEdit.zip.refused.zipGone": {
+    "sourceHash": "3445e4f"
+  },
+  "remoteEdit.zip.refused.zipCantChange": "Cmdr kan inte lägga in det du sparade i zip-filen utan att skada något i den.",
+  "@remoteEdit.zip.refused.zipCantChange": {
+    "sourceHash": "b1cfdf2"
+  },
+  "remoteEdit.zip.refused.other": "Det du sparade gick inte att lägga in i zip-filen.",
+  "@remoteEdit.zip.refused.other": {
+    "sourceHash": "f205899"
+  },
+  "remoteEdit.zip.refused.noLocalRoom": "{platform, select, macos {Den här Macen är för full för att göra i ordning zip-filen.} windows {Den här datorn är för full för att göra i ordning zip-filen.} other {Den här datorn är för full för att göra i ordning zip-filen.}}",
+  "@remoteEdit.zip.refused.noLocalRoom": {
+    "sourceHash": "00ab275"
+  },
+  "remoteEdit.zip.row.autoUpload": "Uppdatera zip-filen när jag sparar",
+  "@remoteEdit.zip.row.autoUpload": {
+    "sourceHash": "73fe234"
+  },
+  "remoteEdit.zip.row.ownerChanged": "När du sparade ändrades zip-filens ägare eller grupp.",
+  "@remoteEdit.zip.row.ownerChanged": {
+    "sourceHash": "f32269b"
+  },
+  "remoteEdit.zip.row.attributesUnsure": "Kontrollera vem som kan öppna zip-filen och vilka taggar den har. Det kan ha ändrats när du sparade.",
+  "@remoteEdit.zip.row.attributesUnsure": {
+    "sourceHash": "7429f6c"
+  },
+  "remoteEdit.zip.row.downloadAria": "Hämtar {fileName}",
+  "@remoteEdit.zip.row.downloadAria": {
+    "sourceHash": "a475d05"
+  },
+  "remoteEdit.zip.row.uploadAria": "Lägger in {fileName} i zip-filen",
+  "@remoteEdit.zip.row.uploadAria": {
+    "sourceHash": "bc7790b"
+  },
+  "remoteEdit.zip.action.uploadNow": "Uppdatera zip-filen nu",
+  "@remoteEdit.zip.action.uploadNow": {
+    "sourceHash": "85bc65e"
+  },
+  "remoteEdit.zip.conflict.title": "{fileName} har ändrats i zip-filen",
+  "@remoteEdit.zip.conflict.title": {
+    "sourceHash": "b4a504e"
+  },
+  "remoteEdit.zip.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {I zip-filen nu: {size}, ändrad {date}} other {I zip-filen nu: {size}}}} other {I zip-filen nu: ändrad {date}}}",
+  "@remoteEdit.zip.conflict.serverFacts": {
+    "sourceHash": "d91c89e"
+  },
+  "remoteEdit.zip.conflict.saveCopyDetail": "Behåller båda i zip-filen, bredvid varandra. Du fortsätter att redigera kopian.",
+  "@remoteEdit.zip.conflict.saveCopyDetail": {
+    "sourceHash": "d4a50b6"
+  },
+  "remoteEdit.zip.conflict.replace": "Ersätt zip-filens version",
+  "@remoteEdit.zip.conflict.replace": {
+    "sourceHash": "87a65b6"
+  },
+  "remoteEdit.zip.conflict.useServers": "Använd zip-filens version",
+  "@remoteEdit.zip.conflict.useServers": {
+    "sourceHash": "fd95040"
+  },
+  "remoteEdit.zip.conflict.dropPutBackDetail": "Zip-filen behåller sin version, och din kopia förblir som du lämnade den.",
+  "@remoteEdit.zip.conflict.dropPutBackDetail": {
+    "sourceHash": "ba753a8"
+  },
+  "remoteEdit.zip.stop.title": "Uppdatera zip-filen med dina ändringar i {fileName} först?",
+  "@remoteEdit.zip.stop.title": {
+    "sourceHash": "7abd018"
+  },
+  "remoteEdit.zip.stop.body": "Det du sparade senast finns inte i zip-filen än.",
+  "@remoteEdit.zip.stop.body": {
+    "sourceHash": "6e64dd1"
+  },
+  "remoteEdit.zip.stop.bodyWaiting": "Cmdr kan inte nå zip-filen just nu. Med ”Uppdatera zip-filen och sluta” läggs dina ändringar in när det går att nå zip-filen igen, och sedan avslutar Cmdr redigeringen.",
+  "@remoteEdit.zip.stop.bodyWaiting": {
+    "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyRefused": "Det du sparade senast gick inte att lägga in i zip-filen. Cmdr kan försöka en gång till innan Cmdr avslutar redigeringen.",
+  "@remoteEdit.zip.stop.bodyRefused": {
+    "sourceHash": "74e980c"
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {Filen har ändrats i zip-filen också, så dina ändringar finns inte där än. Välj först vad du vill göra med dem, eller flytta dem till Papperskorgen.} other {Filen har ändrats i zip-filen också, så dina ändringar finns inte där än. Välj först vad du vill göra med dem, eller flytta dem till papperskorgen.}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "sourceHash": "c1cf03a"
+  },
+  "remoteEdit.zip.stop.upload": "Uppdatera zip-filen och sluta",
+  "@remoteEdit.zip.stop.upload": {
+    "sourceHash": "9ea646d"
+  },
+  "remoteEdit.zip.putBack.body": "Zip-filen får versionen från före dina ändringar. Den ersätter allt du har sparat sedan dess.",
+  "@remoteEdit.zip.putBack.body": {
+    "sourceHash": "a58a501"
+  },
+  "remoteEdit.zip.putBack.bodyChanged": "Filen har ändrats i zip-filen sedan du senast sparade. Om du lägger tillbaka originalet ersätts den ändringen också.",
+  "@remoteEdit.zip.putBack.bodyChanged": {
+    "sourceHash": "fd60247"
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {Ändringar som inte finns i zip-filen än flyttas till Papperskorgen.} other {Ändringar som inte finns i zip-filen än flyttas till papperskorgen.}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "sourceHash": "fda3d57"
+  },
+  "remoteEdit.zip.putBack.unsentKept": "Ändringar som inte finns i zip-filen än blir kvar i din kopia.",
+  "@remoteEdit.zip.putBack.unsentKept": {
+    "sourceHash": "98ca44b"
+  },
+  "remoteEdit.zip.toast.started": "{hasServer, select, yes {Du redigerar {fileName} från ”{server}”. Varje gång du sparar uppdateras zip-filen.} other {Du redigerar {fileName}. Varje gång du sparar uppdateras zip-filen.}}",
+  "@remoteEdit.zip.toast.started": {
+    "sourceHash": "913592f"
+  },
+  "remoteEdit.zip.toast.startedManual": "{hasServer, select, yes {Du redigerar {fileName} från ”{server}”. Det du sparar väntar tills du uppdaterar zip-filen.} other {Du redigerar {fileName}. Det du sparar väntar tills du uppdaterar zip-filen.}}",
+  "@remoteEdit.zip.toast.startedManual": {
+    "sourceHash": "f7d8f65"
+  },
+  "remoteEdit.zip.toast.firstSave": "{hasServer, select, yes {Sparar tillbaka {fileName} i ”{server}”.} other {Sparar tillbaka {fileName} i zip-filen.}}",
+  "@remoteEdit.zip.toast.firstSave": {
+    "sourceHash": "693f5d2"
+  },
+  "remoteEdit.zip.toast.firstSaveManual": "{hasServer, select, yes {Det du sparade i {fileName} finns inte i ”{server}” än. Uppdatera zip-filen när du är redo.} other {Det du sparade i {fileName} finns inte i zip-filen än. Uppdatera zip-filen när du är redo.}}",
+  "@remoteEdit.zip.toast.firstSaveManual": {
+    "sourceHash": "baaf405"
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {Du har slutat redigera {fileName}. Ändringarna som inte finns i zip-filen ligger i Papperskorgen.} other {Du har slutat redigera {fileName}. Ändringarna som inte finns i zip-filen ligger i papperskorgen.}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "sourceHash": "19176c0"
+  },
+  "remoteEdit.zip.toast.copySaved": "Cmdr sparade dina ändringar som {copyName}. {fileName} behåller zip-filens version.",
+  "@remoteEdit.zip.toast.copySaved": {
+    "sourceHash": "bcd2088"
+  },
+  "remoteEdit.zip.toast.newFileSaved": "Dina ändringar finns i zip-filen igen, som {copyName}.",
+  "@remoteEdit.zip.toast.newFileSaved": {
+    "sourceHash": "436f9bb"
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {Du har zip-filens version av {fileName} nu. Dina ändringar ligger i Papperskorgen.} other {Du har zip-filens version av {fileName} nu. Dina ändringar ligger i papperskorgen.}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "sourceHash": "a8d5b4f"
+  },
+  "remoteEdit.zip.toast.putBackDone": "Originalet av {fileName} är tillbaka i zip-filen.",
+  "@remoteEdit.zip.toast.putBackDone": {
+    "sourceHash": "565d5e9"
+  },
+  "remoteEdit.zip.notOpened.tooLarge": "{fileName} är {size}, och Cmdr öppnar filer från zip-filer upp till {limit}. Kopiera filen till din dator om du vill arbeta med den där.",
+  "@remoteEdit.zip.notOpened.tooLarge": {
+    "sourceHash": "f3241c5"
+  },
+  "remoteEdit.zip.notOpened.gone": "{fileName} finns inte längre i zip-filen.",
+  "@remoteEdit.zip.notOpened.gone": {
+    "sourceHash": "bf17d9e"
+  },
+  "remoteEdit.zip.notOpened.noPermission": "Du har inte behörighet att läsa {fileName}.",
+  "@remoteEdit.zip.notOpened.noPermission": {
+    "sourceHash": "6f0935f"
+  },
+  "remoteEdit.zip.notOpened.passwordProtected": "{hasViewKey, select, yes {{fileName} har ett lösenord, och Cmdr kan inte spara tillbaka ändringar i en sådan fil än. Tryck på {viewKey} för att visa filen.} other {{fileName} har ett lösenord, och Cmdr kan inte spara tillbaka ändringar i en sådan fil än. Visa filen med kommandot Visa i stället.}}",
+  "@remoteEdit.zip.notOpened.passwordProtected": {
+    "sourceHash": "761483d"
+  },
+  "remoteEdit.zip.notOpened.serverAway": "{fileName} öppnades inte, eftersom Cmdr inte kan nå zip-filen just nu. Försök igen när det går att nå zip-filen.",
+  "@remoteEdit.zip.notOpened.serverAway": {
+    "sourceHash": "d4c4590"
+  },
+  "remoteEdit.zip.notOpened.unreadable": "Cmdr kunde inte hämta {fileName} från zip-filen. Försök igen om en stund.",
+  "@remoteEdit.zip.notOpened.unreadable": {
+    "sourceHash": "d70500f"
+  },
+  "remoteEdit.zip.notify.manualTitle": "{fileName} väntar på att du uppdaterar zip-filen",
+  "@remoteEdit.zip.notify.manualTitle": {
+    "sourceHash": "df21f2e"
+  },
+  "remoteEdit.zip.notify.manualBody": "Du sparar snabbare än Cmdr hinner uppdatera zip-filen, så Cmdr har slutat göra det av sig själv.",
+  "@remoteEdit.zip.notify.manualBody": {
+    "sourceHash": "8636c1c"
+  },
+  "remoteEdit.device.state.downloading": "Kopierar från enheten…",
+  "@remoteEdit.device.state.downloading": {
+    "sourceHash": "e6e1b33"
+  },
+  "remoteEdit.device.state.downloadingAmount": "Kopierar från enheten, {doneText} av {totalText}",
+  "@remoteEdit.device.state.downloadingAmount": {
+    "sourceHash": "622df0c"
+  },
+  "remoteEdit.device.state.settling": "Sparad, kopieras strax till enheten",
+  "@remoteEdit.device.state.settling": {
+    "sourceHash": "51f60be"
+  },
+  "remoteEdit.device.state.uploading": "Kopierar till enheten…",
+  "@remoteEdit.device.state.uploading": {
+    "sourceHash": "d86ef6c"
+  },
+  "remoteEdit.device.state.uploadingAmount": "Kopierar till enheten, {doneText} av {totalText}",
+  "@remoteEdit.device.state.uploadingAmount": {
+    "sourceHash": "9976510"
+  },
+  "remoteEdit.device.state.saved": "På enheten sedan {time}",
+  "@remoteEdit.device.state.saved": {
+    "sourceHash": "68b8be2"
+  },
+  "remoteEdit.device.state.unsentManual": "{count, plural, one {{countText} sparad version finns inte på enheten än} other {{countText} sparade versioner finns inte på enheten än}}",
+  "@remoteEdit.device.state.unsentManual": {
+    "sourceHash": "7d3ebc6"
+  },
+  "remoteEdit.device.state.unsentLastRun": "Finns inte på enheten än, kvar sedan förra gången",
+  "@remoteEdit.device.state.unsentLastRun": {
+    "sourceHash": "f418d1d"
+  },
+  "remoteEdit.device.state.unsentForLater": "Finns inte på enheten än, väntar till senare",
+  "@remoteEdit.device.state.unsentForLater": {
+    "sourceHash": "0f1c875"
+  },
+  "remoteEdit.device.state.unsentEmptied": "Filen sparades tom, så Cmdr kopierade den inte till enheten. Kopiera den om det var meningen.",
+  "@remoteEdit.device.state.unsentEmptied": {
+    "sourceHash": "c3fd358"
+  },
+  "remoteEdit.device.state.waiting": "{hasServer, select, yes {Väntar på ”{server}”.} other {Väntar på enheten.}}",
+  "@remoteEdit.device.state.waiting": {
+    "sourceHash": "b8f36bc"
+  },
+  "remoteEdit.device.state.conflict": "Ändrad på enheten. Inget har skrivits över.",
+  "@remoteEdit.device.state.conflict": {
+    "sourceHash": "a149bf5"
+  },
+  "remoteEdit.device.state.conflictPutBack": "Ändrad på enheten, så originalet lades inte tillbaka.",
+  "@remoteEdit.device.state.conflictPutBack": {
+    "sourceHash": "1fc7502"
+  },
+  "remoteEdit.device.refused.noPermission": "Enheten låter dig inte ändra den här filen.",
+  "@remoteEdit.device.refused.noPermission": {
+    "sourceHash": "794e180"
+  },
+  "remoteEdit.device.refused.noRoom": "Utrymmet på enheten är slut.",
+  "@remoteEdit.device.refused.noRoom": {
+    "sourceHash": "fe3e18a"
+  },
+  "remoteEdit.device.refused.gone": "Den här filen finns inte längre på enheten.",
+  "@remoteEdit.device.refused.gone": {
+    "sourceHash": "3ee12a6"
+  },
+  "remoteEdit.device.refused.other": "Enheten tog inte emot det du sparade.",
+  "@remoteEdit.device.refused.other": {
+    "sourceHash": "7b50e13"
+  },
+  "remoteEdit.device.row.autoUpload": "Kopiera till enheten när jag sparar",
+  "@remoteEdit.device.row.autoUpload": {
+    "sourceHash": "ac24333"
+  },
+  "remoteEdit.device.row.ownerChanged": "När du sparade ändrades filens ägare eller grupp på enheten.",
+  "@remoteEdit.device.row.ownerChanged": {
+    "sourceHash": "8c0ad7e"
+  },
+  "remoteEdit.device.row.downloadAria": "Kopierar {fileName} från enheten",
+  "@remoteEdit.device.row.downloadAria": {
+    "sourceHash": "2b346c8"
+  },
+  "remoteEdit.device.row.uploadAria": "Kopierar {fileName} till enheten",
+  "@remoteEdit.device.row.uploadAria": {
+    "sourceHash": "d592f08"
+  },
+  "remoteEdit.device.action.uploadNow": "Kopiera till enheten nu",
+  "@remoteEdit.device.action.uploadNow": {
+    "sourceHash": "eaa9a8a"
+  },
+  "remoteEdit.device.conflict.title": "{fileName} har ändrats på enheten",
+  "@remoteEdit.device.conflict.title": {
+    "sourceHash": "ea2a021"
+  },
+  "remoteEdit.device.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {På enheten nu: {size}, ändrad {date}} other {På enheten nu: {size}}}} other {På enheten nu: ändrad {date}}}",
+  "@remoteEdit.device.conflict.serverFacts": {
+    "sourceHash": "1179f1d"
+  },
+  "remoteEdit.device.conflict.saveCopyDetail": "Behåller båda på enheten, bredvid varandra. Du fortsätter att redigera kopian.",
+  "@remoteEdit.device.conflict.saveCopyDetail": {
+    "sourceHash": "a6fada1"
+  },
+  "remoteEdit.device.conflict.replace": "Ersätt enhetens version",
+  "@remoteEdit.device.conflict.replace": {
+    "sourceHash": "8afafb4"
+  },
+  "remoteEdit.device.conflict.useServers": "Använd enhetens version",
+  "@remoteEdit.device.conflict.useServers": {
+    "sourceHash": "e408379"
+  },
+  "remoteEdit.device.conflict.dropPutBackDetail": "Enheten behåller sin version, och din kopia förblir som du lämnade den.",
+  "@remoteEdit.device.conflict.dropPutBackDetail": {
+    "sourceHash": "e48a73f"
+  },
+  "remoteEdit.device.stop.title": "Kopiera dina ändringar i {fileName} till enheten först?",
+  "@remoteEdit.device.stop.title": {
+    "sourceHash": "3ed4ade"
+  },
+  "remoteEdit.device.stop.body": "Det du sparade senast finns inte på enheten än.",
+  "@remoteEdit.device.stop.body": {
+    "sourceHash": "289e17a"
+  },
+  "remoteEdit.device.stop.bodyWaiting": "Cmdr kan inte nå enheten just nu. Med ”Kopiera och sluta” kopieras dina ändringar över när det går att nå enheten igen, och sedan avslutar Cmdr redigeringen.",
+  "@remoteEdit.device.stop.bodyWaiting": {
+    "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyRefused": "Enheten tog inte emot det du sparade senast. Cmdr kan försöka en gång till innan Cmdr avslutar redigeringen.",
+  "@remoteEdit.device.stop.bodyRefused": {
+    "sourceHash": "f29bb36"
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {Filen har ändrats på enheten också, så dina ändringar finns inte där än. Välj först vad du vill göra med dem, eller flytta dem till Papperskorgen.} other {Filen har ändrats på enheten också, så dina ändringar finns inte där än. Välj först vad du vill göra med dem, eller flytta dem till papperskorgen.}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "sourceHash": "d32417e"
+  },
+  "remoteEdit.device.stop.upload": "Kopiera och sluta",
+  "@remoteEdit.device.stop.upload": {
+    "sourceHash": "8f757cb"
+  },
+  "remoteEdit.device.putBack.body": "Enheten får versionen från före dina ändringar. Den ersätter allt du har sparat sedan dess.",
+  "@remoteEdit.device.putBack.body": {
+    "sourceHash": "5757884"
+  },
+  "remoteEdit.device.putBack.bodyChanged": "Filen har ändrats på enheten sedan du senast sparade. Om du lägger tillbaka originalet ersätts den ändringen också.",
+  "@remoteEdit.device.putBack.bodyChanged": {
+    "sourceHash": "9564646"
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {Ändringar som inte finns på enheten än flyttas till Papperskorgen.} other {Ändringar som inte finns på enheten än flyttas till papperskorgen.}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "sourceHash": "93a832a"
+  },
+  "remoteEdit.device.putBack.unsentKept": "Ändringar som inte finns på enheten än blir kvar i din kopia.",
+  "@remoteEdit.device.putBack.unsentKept": {
+    "sourceHash": "89cbc85"
+  },
+  "remoteEdit.device.toast.started": "{hasServer, select, yes {Du redigerar {fileName} från ”{server}”. Varje gång du sparar skickas filen tillbaka till enheten.} other {Du redigerar {fileName}. Varje gång du sparar skickas filen tillbaka till enheten.}}",
+  "@remoteEdit.device.toast.started": {
+    "sourceHash": "ae4d31b"
+  },
+  "remoteEdit.device.toast.startedManual": "{hasServer, select, yes {Du redigerar {fileName} från ”{server}”. Det du sparar väntar tills du kopierar tillbaka det.} other {Du redigerar {fileName}. Det du sparar väntar tills du kopierar tillbaka det.}}",
+  "@remoteEdit.device.toast.startedManual": {
+    "sourceHash": "07804f4"
+  },
+  "remoteEdit.device.toast.firstSave": "{hasServer, select, yes {Sparar tillbaka {fileName} till ”{server}”.} other {Sparar tillbaka {fileName} till enheten.}}",
+  "@remoteEdit.device.toast.firstSave": {
+    "sourceHash": "90ec863"
+  },
+  "remoteEdit.device.toast.firstSaveManual": "{hasServer, select, yes {Det du sparade i {fileName} finns inte på ”{server}” än. Kopiera tillbaka det när du är redo.} other {Det du sparade i {fileName} finns inte på enheten än. Kopiera tillbaka det när du är redo.}}",
+  "@remoteEdit.device.toast.firstSaveManual": {
+    "sourceHash": "7d6fe8c"
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {Du har slutat redigera {fileName}. Ändringarna som inte finns på enheten ligger i Papperskorgen.} other {Du har slutat redigera {fileName}. Ändringarna som inte finns på enheten ligger i papperskorgen.}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "sourceHash": "326cb3b"
+  },
+  "remoteEdit.device.toast.copySaved": "Cmdr sparade dina ändringar som {copyName}. {fileName} behåller enhetens version.",
+  "@remoteEdit.device.toast.copySaved": {
+    "sourceHash": "5233ec5"
+  },
+  "remoteEdit.device.toast.newFileSaved": "Dina ändringar finns på enheten igen, som {copyName}.",
+  "@remoteEdit.device.toast.newFileSaved": {
+    "sourceHash": "e9233b5"
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {Du har enhetens version av {fileName} nu. Dina ändringar ligger i Papperskorgen.} other {Du har enhetens version av {fileName} nu. Dina ändringar ligger i papperskorgen.}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "sourceHash": "12cafda"
+  },
+  "remoteEdit.device.toast.putBackDone": "Originalet av {fileName} är tillbaka på enheten.",
+  "@remoteEdit.device.toast.putBackDone": {
+    "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.notOpened.tooLarge": "{fileName} är {size}, och Cmdr öppnar filer från telefoner och kameror upp till {limit}. Kopiera filen till din dator om du vill arbeta med den där.",
+  "@remoteEdit.device.notOpened.tooLarge": {
+    "sourceHash": "98141b8"
+  },
+  "remoteEdit.device.notOpened.gone": "{fileName} finns inte längre på enheten.",
+  "@remoteEdit.device.notOpened.gone": {
+    "sourceHash": "b76fb16"
+  },
+  "remoteEdit.device.notOpened.noPermission": "Enheten låter dig inte läsa {fileName}.",
+  "@remoteEdit.device.notOpened.noPermission": {
+    "sourceHash": "b3fb7d3"
+  },
+  "remoteEdit.device.notOpened.serverAway": "{fileName} öppnades inte, eftersom Cmdr inte kan nå enheten som filen finns på. Försök igen när det går att nå enheten.",
+  "@remoteEdit.device.notOpened.serverAway": {
+    "sourceHash": "99e026b"
+  },
+  "remoteEdit.device.notOpened.unreadable": "Cmdr kunde inte hämta {fileName} från enheten. Försök igen om en stund.",
+  "@remoteEdit.device.notOpened.unreadable": {
+    "sourceHash": "def7bcc"
+  },
+  "remoteEdit.device.notify.manualTitle": "{fileName} väntar på att du kopierar tillbaka filen",
+  "@remoteEdit.device.notify.manualTitle": {
+    "sourceHash": "517854b"
+  },
+  "remoteEdit.device.notify.manualBody": "Du sparar snabbare än enheten hinner ta emot, så Cmdr har slutat skicka ändringarna av sig själv.",
+  "@remoteEdit.device.notify.manualBody": {
+    "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.emptiedBody": "När du sparade senast blev det inget kvar i filen, så Cmdr kopierade den inte till enheten. Om det var meningen kan du kopiera den i Cmdr.",
+  "@remoteEdit.device.notify.emptiedBody": {
+    "sourceHash": "36ea673"
+  },
+  "remoteEdit.zip.notify.emptiedBody": "När du sparade senast blev det inget kvar i filen, så Cmdr lade inte in den i zip-filen. Om det var meningen kan du uppdatera zip-filen i Cmdr.",
+  "@remoteEdit.zip.notify.emptiedBody": {
+    "sourceHash": "82d7e3d"
+  }
+}

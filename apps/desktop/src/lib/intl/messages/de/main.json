@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, one {{fileName} hat Änderungen, die noch nicht zurückübertragen sind} other {{countText} Dateien haben Änderungen, die noch nicht zurückübertragen sind}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr kann deine Änderungen jetzt zurückübertragen oder sie auf diesem Mac behalten, bis du Cmdr wieder öffnest.} windows {Cmdr kann deine Änderungen jetzt zurückübertragen oder sie auf diesem PC behalten, bis du Cmdr wieder öffnest.} other {Cmdr kann deine Änderungen jetzt zurückübertragen oder sie auf diesem Computer behalten, bis du Cmdr wieder öffnest.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Deine Änderungen unten sind noch nicht zurückübertragen. Sie bleiben sicher auf diesem Mac, oder Cmdr überträgt sie noch zurück, bevor es beendet wird.} windows {Deine Änderungen unten sind noch nicht zurückübertragen. Sie bleiben sicher auf diesem PC, oder Cmdr überträgt sie noch zurück, bevor es geschlossen wird.} other {Deine Änderungen unten sind noch nicht zurückübertragen. Sie bleiben sicher auf diesem Computer, oder Cmdr überträgt sie noch zurück, bevor es beendet wird.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Noch nicht zurückübertragen",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "auf „{server}“",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "in „{server}“",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Zurückübertragen",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {Cmdr wird in {secondsText} Sekunde geschlossen und behält deine Änderungen für später, damit ein Neustart oder eine Abmeldung nie auf Cmdr warten muss.} other {Cmdr wird in {secondsText} Sekunden geschlossen und behält deine Änderungen für später, damit ein Neustart oder eine Abmeldung nie auf Cmdr warten muss.}}} other {{seconds, plural, one {Cmdr beendet sich in {secondsText} Sekunde und behält deine Änderungen für später, damit ein Neustart oder eine Abmeldung nie auf Cmdr warten muss.} other {Cmdr beendet sich in {secondsText} Sekunden und behält deine Änderungen für später, damit ein Neustart oder eine Abmeldung nie auf Cmdr warten muss.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {Deine Änderungen werden zurückübertragen. Cmdr wird geschlossen, sobald das fertig ist, oder in {secondsText} Sekunde, und behält den Rest für später.} other {Deine Änderungen werden zurückübertragen. Cmdr wird geschlossen, sobald das fertig ist, oder in {secondsText} Sekunden, und behält den Rest für später.}}} other {{seconds, plural, one {Deine Änderungen werden zurückübertragen. Cmdr beendet sich, sobald das fertig ist, oder in {secondsText} Sekunde, und behält den Rest für später.} other {Deine Änderungen werden zurückübertragen. Cmdr beendet sich, sobald das fertig ist, oder in {secondsText} Sekunden, und behält den Rest für später.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Abbrechen",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Beenden und für später behalten} other {Beenden und für später behalten}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Hochladen und beenden} other {Hochladen und beenden}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Zurückübertragen und beenden} other {Zurückübertragen und beenden}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr braucht eine neuere Safari-Version} other {Cmdr braucht eine neuere WebKitGTK-Version}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

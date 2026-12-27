@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Copiando} move {Movendo} delete {Apagando} trash {Movendo para a Lixeira} rename {Renomeando} create_folder {Criando pasta} create_file {Criando arquivo} archive_edit {Editando arquivo compactado} compress {Comprimindo} sync {Sincronizando} tag {Mudando etiquetas} attributes {Alterando atributos} other {Em andamento}}} other {{type, select, copy {Copiando} move {Movendo} delete {Apagando} trash {Movendo para o Lixo} rename {Renomeando} create_folder {Criando pasta} create_file {Criando arquivo} archive_edit {Editando arquivo compactado} compress {Comprimindo} sync {Sincronizando} tag {Mudando etiquetas} attributes {Alterando atributos} other {Em andamento}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Copiando} move {Movendo} delete {Apagando} trash {Movendo para a Lixeira} rename {Renomeando} create_folder {Criando pasta} create_file {Criando arquivo} archive_edit {Editando arquivo compactado} compress {Comprimindo} sync {Sincronizando} tag {Mudando etiquetas} attributes {Alterando atributos} edit {Salvando um arquivo editado} other {Em andamento}}} other {{type, select, copy {Copiando} move {Movendo} delete {Apagando} trash {Movendo para o Lixo} rename {Renomeando} create_folder {Criando pasta} create_file {Criando arquivo} archive_edit {Editando arquivo compactado} compress {Comprimindo} sync {Sincronizando} tag {Mudando etiquetas} attributes {Alterando atributos} edit {Salvando um arquivo editado} other {Em andamento}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "Levando os arquivos de volta",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "Devolvendo os atributos antigos",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "Restaurando o original",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "Verificando os originais",
   "@queue.row.reversalCheckingOriginals": {

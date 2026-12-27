@@ -104,6 +104,10 @@
   "@operationLog.tree.statusAttributesRestored": {
     "sourceHash": "4eaabad"
   },
+  "operationLog.tree.statusOriginalRestored": "Original restaurado",
+  "@operationLog.tree.statusOriginalRestored": {
+    "sourceHash": "afab6ea"
+  },
   "operationLog.tree.statusSkipped": "Ignorado",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -289,6 +293,10 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "998d671"
   },
+  "operationLog.skipReason.keptOriginalGone": "O Cmdr não tem mais a versão anterior às suas alterações, então deixou este arquivo como está.",
+  "@operationLog.skipReason.keptOriginalGone": {
+    "sourceHash": "05a56a8"
+  },
   "operationLog.skipReason.archiveOriginalGone": "{path} não existe mais ou mudou depois que o Cmdr criou este arquivo compactado. Talvez a única cópia esteja aqui, então o Cmdr manteve o arquivo compactado.",
   "@operationLog.skipReason.archiveOriginalGone": {
     "sourceHash": "545145f"
@@ -384,6 +392,10 @@
   "operationLog.summary.attributes": "{count, plural, one {Alterou os atributos de {countText} item} many {Alterou os atributos de {countText} itens} other {Alterou os atributos de {countText} itens}}",
   "@operationLog.summary.attributes": {
     "sourceHash": "51fcd4f"
+  },
+  "operationLog.summary.edit": "Editou um arquivo em outro app",
+  "@operationLog.summary.edit": {
+    "sourceHash": "977d4a3"
   },
   "operationLog.summary.archiveEdit": "Editou um arquivo compactado",
   "@operationLog.summary.archiveEdit": {
@@ -509,6 +521,10 @@
   "@operationLog.rollback.rollbackableNoticeAttributesBack": {
     "sourceHash": "33292dc"
   },
+  "operationLog.rollback.rollbackableNoticeOriginalBack": "A reversão restaura a versão anterior às suas alterações.",
+  "@operationLog.rollback.rollbackableNoticeOriginalBack": {
+    "sourceHash": "c9378c4"
+  },
   "operationLog.rollback.refusalAlreadyRollingBack": "Esta já está sendo revertida. Acompanhe na fila.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {
     "sourceHash": "282a49a"
@@ -564,6 +580,18 @@
   "operationLog.rollback.refusalNothingToUndo": "Esta operação não mudou nada, então não há nada para reverter.",
   "@operationLog.rollback.refusalNothingToUndo": {
     "sourceHash": "109bad2"
+  },
+  "operationLog.rollback.refusalOriginalTooBig": "Este arquivo era grande demais para o Cmdr manter a versão anterior às suas alterações, então não há nada para restaurar.",
+  "@operationLog.rollback.refusalOriginalTooBig": {
+    "sourceHash": "269d955"
+  },
+  "operationLog.rollback.refusalOriginalsOff": "A opção de manter os originais estava desativada quando você editou este arquivo, então não há nada para restaurar.",
+  "@operationLog.rollback.refusalOriginalsOff": {
+    "sourceHash": "9013d9b"
+  },
+  "operationLog.rollback.refusalOriginalNoLongerKept": "O Cmdr não tem mais a versão anterior às suas alterações, então não há nada para restaurar.",
+  "@operationLog.rollback.refusalOriginalNoLongerKept": {
+    "sourceHash": "ca8455b"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Conecte o disco que esta operação usou e tente novamente.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

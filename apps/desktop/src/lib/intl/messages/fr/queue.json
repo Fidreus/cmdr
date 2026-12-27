@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Copie} move {Déplacement} delete {Suppression} trash {Déplacement vers la Corbeille} rename {Renommage} create_folder {Création du dossier} create_file {Création du fichier} archive_edit {Modification de l’archive} compress {Compression} sync {Synchronisation} tag {Modification des tags} attributes {Modification des attributs} other {En cours}}} other {{type, select, copy {Copie} move {Déplacement} delete {Suppression} trash {Placement dans la corbeille} rename {Renommage} create_folder {Création du dossier} create_file {Création du fichier} archive_edit {Modification de l’archive} compress {Compression} sync {Synchronisation} tag {Modification des tags} attributes {Modification des attributs} other {En cours}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Copie} move {Déplacement} delete {Suppression} trash {Déplacement vers la Corbeille} rename {Renommage} create_folder {Création du dossier} create_file {Création du fichier} archive_edit {Modification de l’archive} compress {Compression} sync {Synchronisation} tag {Modification des tags} attributes {Modification des attributs} edit {Enregistrement d’un fichier modifié} other {En cours}}} other {{type, select, copy {Copie} move {Déplacement} delete {Suppression} trash {Placement dans la corbeille} rename {Renommage} create_folder {Création du dossier} create_file {Création du fichier} archive_edit {Modification de l’archive} compress {Compression} sync {Synchronisation} tag {Modification des tags} attributes {Modification des attributs} edit {Enregistrement d’un fichier modifié} other {En cours}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "Remise en place des fichiers",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "Restauration des anciens attributs",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "Remise en place de l’original",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "Vérification des originaux",
   "@queue.row.reversalCheckingOriginals": {

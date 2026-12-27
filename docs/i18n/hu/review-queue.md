@@ -103,6 +103,10 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   **`A „Szerkesztésre használt app” szerinti`** (`settings.openRules.editor.noRule.edit`): tentative, settled without
   the pile, on the models of `Megnyitás appban` and `Rendszer szerinti`. Confirm the second reads as "the app that
   setting names" in a dropdown.
+- **save back → `visszamentés` / `visszamentve`** (`main.quit.*`, `remoteEdit.chip.*`): coined on `mentés`, since the
+  pile has no "save back". Does `Nincs visszamentve` read at once as "not back on the server yet"?
+- **Stop editing → `Szerkesztés befejezése`** (`remoteEdit.action.stop`): could `Feltöltés és befejezés` read as closing
+  the editor app?
 
 ## Length
 

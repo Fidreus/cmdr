@@ -1628,6 +1628,14 @@
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
+  "commands.remoteEditsShow.label": "Показать редактируемые файлы",
+  "@commands.remoteEditsShow.label": {
+    "sourceHash": "db01593"
+  },
+  "commands.remoteEditsShow.description": "Показать список файлов с серверов, телефонов и из zip-архивов, которые вы редактируете в других приложениях, и увидеть, что сохранено обратно, а что нет",
+  "@commands.remoteEditsShow.description": {
+    "sourceHash": "974474d"
+  },
   "commands.helpViewDebugLog.label": "Просмотреть журнал отладки",
   "@commands.helpViewDebugLog.label": {
     "sourceHash": "007c98d"

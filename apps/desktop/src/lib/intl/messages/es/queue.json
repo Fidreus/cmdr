@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Copiando} move {Moviendo} delete {Eliminando} trash {Moviendo a la Papelera de reciclaje} rename {Renombrando} create_folder {Creando carpeta} create_file {Creando archivo} archive_edit {Editando archivo comprimido} compress {Comprimiendo} sync {Sincronizando} tag {Cambiando etiquetas} attributes {Cambiando atributos} other {Trabajando}}} other {{type, select, copy {Copiando} move {Moviendo} delete {Eliminando} trash {Moviendo a la papelera} rename {Renombrando} create_folder {Creando carpeta} create_file {Creando archivo} archive_edit {Editando archivo comprimido} compress {Comprimiendo} sync {Sincronizando} tag {Cambiando etiquetas} attributes {Cambiando atributos} other {Trabajando}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Copiando} move {Moviendo} delete {Eliminando} trash {Moviendo a la Papelera de reciclaje} rename {Renombrando} create_folder {Creando carpeta} create_file {Creando archivo} archive_edit {Editando archivo comprimido} compress {Comprimiendo} sync {Sincronizando} tag {Cambiando etiquetas} attributes {Cambiando atributos} edit {Guardando un archivo editado} other {Trabajando}}} other {{type, select, copy {Copiando} move {Moviendo} delete {Eliminando} trash {Moviendo a la papelera} rename {Renombrando} create_folder {Creando carpeta} create_file {Creando archivo} archive_edit {Editando archivo comprimido} compress {Comprimiendo} sync {Sincronizando} tag {Cambiando etiquetas} attributes {Cambiando atributos} edit {Guardando un archivo editado} other {Trabajando}}}}",
   "@queue.row.label": {
-    "sourceHash": "60bc6c4"
+    "sourceHash": "9ce2800"
   },
   "queue.row.reversalMovingBack": "Devolviendo los archivos",
   "@queue.row.reversalMovingBack": {
@@ -38,6 +38,10 @@
   "queue.row.reversalRestoringAttributes": "Restaurando los atributos anteriores",
   "@queue.row.reversalRestoringAttributes": {
     "sourceHash": "7dcf677"
+  },
+  "queue.row.reversalRestoringOriginal": "Restaurando el original",
+  "@queue.row.reversalRestoringOriginal": {
+    "sourceHash": "8eeed18"
   },
   "queue.row.reversalCheckingOriginals": "Comprobando los originales",
   "@queue.row.reversalCheckingOriginals": {

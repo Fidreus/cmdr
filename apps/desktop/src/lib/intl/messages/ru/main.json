@@ -199,6 +199,58 @@
   "@main.quit.operationsHeading": {
     "sourceHash": "89acce5"
   },
+  "main.quit.titleEdits": "{count, plural, =1 {Изменения в файле {fileName} еще не сохранены обратно} one {Изменения в {countText} файле еще не сохранены обратно} few {Изменения в {countText} файлах еще не сохранены обратно} many {Изменения в {countText} файлах еще не сохранены обратно} other {Изменения в {countText} файла еще не сохранены обратно}}",
+  "@main.quit.titleEdits": {
+    "sourceHash": "50c6e13"
+  },
+  "main.quit.bodyEdits": "{platform, select, macos {Cmdr может сохранить ваши изменения обратно сейчас или оставить их на этом Mac, пока вы снова не откроете Cmdr.} windows {Cmdr может сохранить ваши изменения обратно сейчас или оставить их на этом компьютере, пока вы снова не откроете Cmdr.} other {Cmdr может сохранить ваши изменения обратно сейчас или оставить их на этом компьютере, пока вы снова не откроете Cmdr.}}",
+  "@main.quit.bodyEdits": {
+    "sourceHash": "67af743"
+  },
+  "main.quit.bodyEditsToo": "{platform, select, macos {Ваши изменения в файлах ниже еще не сохранены обратно. Они надежно хранятся на этом Mac, но Cmdr может сохранить их обратно перед завершением работы.} windows {Ваши изменения в файлах ниже еще не сохранены обратно. Они надежно хранятся на этом компьютере, но Cmdr может сохранить их обратно, прежде чем закроется.} other {Ваши изменения в файлах ниже еще не сохранены обратно. Они надежно хранятся на этом компьютере, но Cmdr может сохранить их обратно перед завершением работы.}}",
+  "@main.quit.bodyEditsToo": {
+    "sourceHash": "5fb0c55"
+  },
+  "main.quit.editsHeading": "Еще не сохранено обратно",
+  "@main.quit.editsHeading": {
+    "sourceHash": "f7fceae"
+  },
+  "main.quit.editPlace": "(где: «{server}»)",
+  "@main.quit.editPlace": {
+    "sourceHash": "33f1598"
+  },
+  "main.quit.editPlaceZip": "в архиве «{server}»",
+  "@main.quit.editPlaceZip": {
+    "sourceHash": "05f190f"
+  },
+  "main.quit.editUploaded": "Сохранено обратно",
+  "@main.quit.editUploaded": {
+    "sourceHash": "9885e54"
+  },
+  "main.quit.countdownEdits": "{platform, select, windows {{seconds, plural, one {Cmdr закроется через {secondsText} секунду и оставит ваши изменения на потом, чтобы не задерживать перезагрузку или выход из системы.} few {Cmdr закроется через {secondsText} секунды и оставит ваши изменения на потом, чтобы не задерживать перезагрузку или выход из системы.} many {Cmdr закроется через {secondsText} секунд и оставит ваши изменения на потом, чтобы не задерживать перезагрузку или выход из системы.} other {Cmdr закроется через {secondsText} секунды и оставит ваши изменения на потом, чтобы не задерживать перезагрузку или выход из системы.}}} other {{seconds, plural, one {Cmdr завершит работу через {secondsText} секунду и оставит ваши изменения на потом, чтобы не задерживать перезагрузку или выход из системы.} few {Cmdr завершит работу через {secondsText} секунды и оставит ваши изменения на потом, чтобы не задерживать перезагрузку или выход из системы.} many {Cmdr завершит работу через {secondsText} секунд и оставит ваши изменения на потом, чтобы не задерживать перезагрузку или выход из системы.} other {Cmdr завершит работу через {secondsText} секунды и оставит ваши изменения на потом, чтобы не задерживать перезагрузку или выход из системы.}}}}",
+  "@main.quit.countdownEdits": {
+    "sourceHash": "1a3e405"
+  },
+  "main.quit.uploading": "{platform, select, windows {{seconds, plural, one {Cmdr сохраняет ваши изменения обратно. Он закроется, когда закончит, или через {secondsText} секунду, а остальное оставит на потом.} few {Cmdr сохраняет ваши изменения обратно. Он закроется, когда закончит, или через {secondsText} секунды, а остальное оставит на потом.} many {Cmdr сохраняет ваши изменения обратно. Он закроется, когда закончит, или через {secondsText} секунд, а остальное оставит на потом.} other {Cmdr сохраняет ваши изменения обратно. Он закроется, когда закончит, или через {secondsText} секунды, а остальное оставит на потом.}}} other {{seconds, plural, one {Cmdr сохраняет ваши изменения обратно. Он завершит работу, когда закончит, или через {secondsText} секунду, а остальное оставит на потом.} few {Cmdr сохраняет ваши изменения обратно. Он завершит работу, когда закончит, или через {secondsText} секунды, а остальное оставит на потом.} many {Cmdr сохраняет ваши изменения обратно. Он завершит работу, когда закончит, или через {secondsText} секунд, а остальное оставит на потом.} other {Cmdr сохраняет ваши изменения обратно. Он завершит работу, когда закончит, или через {secondsText} секунды, а остальное оставит на потом.}}}}",
+  "@main.quit.uploading": {
+    "sourceHash": "1cfb619"
+  },
+  "main.quit.cancel": "Отменить",
+  "@main.quit.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "main.quit.keepForLater": "{platform, select, windows {Выйти и оставить на потом} other {Завершить и оставить на потом}}",
+  "@main.quit.keepForLater": {
+    "sourceHash": "3af91ae"
+  },
+  "main.quit.uploadAndQuit": "{platform, select, windows {Выгрузить и выйти} other {Выгрузить и завершить}}",
+  "@main.quit.uploadAndQuit": {
+    "sourceHash": "6894dff"
+  },
+  "main.quit.saveBackAndQuit": "{platform, select, windows {Сохранить обратно и выйти} other {Сохранить обратно и завершить}}",
+  "@main.quit.saveBackAndQuit": {
+    "sourceHash": "89e9755"
+  },
   "main.oldWebkit.title": "{platform, select, macos {Cmdr нужна более новая версия Safari} other {Cmdr нужна более новая версия WebKitGTK}}",
   "@main.oldWebkit.title": {
     "sourceHash": "760c868"

@@ -453,9 +453,9 @@
   "@fileOperations.s3Cost.infoLabel": {
     "sourceHash": "19637c5"
   },
-  "fileOperations.s3Cost.infoText": "Dit gebruikt de openbare catalogusprijzen van de aanbieder. Gratis gebruik, kortingen, inbegrepen tegoeden en minimumtarieven kunnen je rekening lager of hoger maken.",
+  "fileOperations.s3Cost.infoText": "Dit gebruikt de openbare catalogusprijzen van de aanbieder. Gratis gebruik, kortingen, inbegrepen tegoeden en minimumtarieven kunnen je rekening lager of hoger maken. Een bestand dat je in je eigen app bewerkt, telt ook mee: elke keer dat je bewaart, is een upload, en een bucket die versies bewaart, houdt ze allemaal.",
   "@fileOperations.s3Cost.infoText": {
-    "sourceHash": "379665c"
+    "sourceHash": "4d87899"
   },
   "fileOperations.transferDialog.scanUnresponsive": "De bron reageert niet, dus meer konden we niet tellen.",
   "@fileOperations.transferDialog.scanUnresponsive": {
@@ -740,6 +740,10 @@
   "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Bezig met oude kenmerken terugzetten} one {Bezig met oude kenmerken terugzetten op {countText} onderdeel} other {Bezig met oude kenmerken terugzetten op {countText} onderdelen}}…",
   "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
     "sourceHash": "0205277"
+  },
+  "fileOperations.transferProgress.titleReversalRestoringOriginal": "Bezig met het origineel terugzetten…",
+  "@fileOperations.transferProgress.titleReversalRestoringOriginal": {
+    "sourceHash": "89476a7"
   },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Bezig met oude namen terugzetten} one {Bezig met de oude naam terugzetten} other {Bezig met {countText} oude namen terugzetten}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
@@ -1419,6 +1423,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
     "sourceHash": "85f3a7c"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": "Dit zet de versie van vóór je wijzigingen terug, in plaats van de versie die er nu staat. Als het bestand is gewijzigd sinds je het voor het laatst hebt bewaard, laat Cmdr het ongemoeid.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringOriginal": {
+    "sourceHash": "c416613"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Laat het zo",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1622,6 +1630,10 @@
   "fileOperations.leftovers.originalKept": "Iets anders heeft nu de naam {name} op {volumeName}, dus heeft Cmdr wat er eerst stond bewaard als {keptName}.",
   "@fileOperations.leftovers.originalKept": {
     "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.newerVersionKept": "Iemand anders heeft {name} op {volumeName} bewaard terwijl Cmdr dat bestand aan het vervangen was, dus heeft Cmdr die andere versie behouden als {keptName}.",
+  "@fileOperations.leftovers.newerVersionKept": {
+    "sourceHash": "99ca84b"
   },
   "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} is terug als {nameNow}, nadat een naamwijziging die halverwege stopte, het onderdeel verborgen had achtergelaten.",
   "@fileOperations.leftovers.renamedItemHasNewName": {

@@ -1166,8 +1166,8 @@
   },
   "edit": {
     "chosen": "Editar",
-    "accept": ["edit", "edición"],
-    "forms": "the verb Editar; the menu-bar menu Edición; the noun la edición del archivo comprimido",
+    "accept": ["edit", "edición", "cambios"],
+    "forms": "the verb Editar; the menu-bar menu Edición; the noun la edición del archivo comprimido; the changed content (your edit is safe) → tus cambios; the act or session → la edición (esta edición, una edición anterior); Stop editing → Dejar de editar (never Detener or Cerrar, the app stays open)",
     "confidence": "high",
     "sources": "macOS Finder (Edición menu)",
     "exceptions": {
@@ -2554,8 +2554,8 @@
   },
   "put-back": {
     "chosen": "devolver … a su sitio",
-    "accept": ["devol", "devuel", "restaur"],
-    "forms": "put back from the trash → devolver … a su sitio; put back old names → restaurar (Se restauraron los nombres anteriores)",
+    "accept": ["devol", "devuel", "restaur", "vuelve a estar"],
+    "forms": "put back from the trash → devolver … a su sitio; put back old names → restaurar (Se restauraron los nombres anteriores); put back the original (the version from before the person's edits) → Restaurar el original, everywhere: Restaurando el original…, No se ha restaurado el original",
     "avoid": [
       {
         "form": "Sacar de la papelera",
@@ -2903,7 +2903,12 @@
     "chosen": "Guardar",
     "accept": ["guard", "guárd"],
     "confidence": "high",
-    "sources": "macOS AppKit SavePanel (Save → Guardar)"
+    "sources": "macOS AppKit SavePanel (Save → Guardar)",
+    "exceptions": {
+      "remoteEdit.toast.firstSaveManual": "“Your save of {fileName}” is the saved changes: tus cambios de {fileName}.",
+      "remoteEdit.zip.toast.firstSaveManual": "“Your save of {fileName}” is the saved changes: tus cambios de {fileName}.",
+      "remoteEdit.device.toast.firstSaveManual": "“Your save of {fileName}” is the saved changes: tus cambios de {fileName}."
+    }
   },
   "scan": {
     "chosen": "análisis",
@@ -3269,7 +3274,14 @@
       "search.coverage.walk.interrupted": "The search ended early on its own: terminó antes de tiempo.",
       "main.backgroundClose.body": "“To stop it” here means quitting the app from its menu bar or tray menu, so it takes the quit ruling’s salir (Para salir, elige Salir de Cmdr), the item it points at.",
       "settings.behavior.keepRunningInBackground.description": "“To stop it” here means quitting the app from its menu bar or tray menu, so it takes the quit ruling’s salir (Para salir, elige Salir de Cmdr), the item it points at.",
-      "main.backgroundClose.bodyAgents": "“To stop it” means quitting the app via the tray menu’s Quit item: Para salir, elige Salir de Cmdr, byte-identical to the shipped sibling main.backgroundClose.body."
+      "main.backgroundClose.bodyAgents": "“To stop it” means quitting the app via the tray menu’s Quit item: Para salir, elige Salir de Cmdr, byte-identical to the shipped sibling main.backgroundClose.body.",
+      "remoteEdit.stop.upload": "Terminar, short enough for a three-button dialog, for ending the edit; the body spells it out as dejar de editar. Detener would read as stopping an operation.",
+      "remoteEdit.stop.bodyWaiting": "Terminar, short enough for a three-button dialog, for ending the edit; the body spells it out as dejar de editar. Detener would read as stopping an operation.",
+      "remoteEdit.zip.stop.upload": "Terminar, short enough for a three-button dialog, for ending the edit; the body spells it out as dejar de editar. Detener would read as stopping an operation.",
+      "remoteEdit.zip.stop.bodyWaiting": "Terminar, short enough for a three-button dialog, for ending the edit; the body spells it out as dejar de editar. Detener would read as stopping an operation.",
+      "remoteEdit.device.stop.upload": "Terminar, short enough for a three-button dialog, for ending the edit; the body spells it out as dejar de editar. Detener would read as stopping an operation.",
+      "remoteEdit.device.stop.bodyWaiting": "Terminar, short enough for a three-button dialog, for ending the edit; the body spells it out as dejar de editar. Detener would read as stopping an operation.",
+      "remoteEdit.state.ending": "Terminar, short enough for a three-button dialog, for ending the edit; the body spells it out as dejar de editar. Detener would read as stopping an operation."
     },
     "decision": "El teléfono Android por ADB"
   },
@@ -4511,13 +4523,18 @@
     "decision": "Comparar por contenido"
   },
   "upload": {
-    "chosen": "cargar",
-    "accept": ["carg"],
-    "proseAccept": ["subid", "subir"],
-    "forms": "the cloud badge Uploading → Cargando (Finder); upload times in prose → horas de subida, where cargar would read as loading",
-    "confidence": "tentative",
-    "sources": "macOS Finder es AXBADGE4 / NE88.4 Esperando para cargar; MS terminology upload → cargar / subir (ESP)",
-    "note": "Finder's badge wins for a label. In running prose about a cloud object's dates, subir is the everyday Spain word and doesn't collide with loading."
+    "chosen": "subir",
+    "accept": ["sub", "súb", "carg"],
+    "forms": "sending a file to a server → Subir ahora, Subiendo…, Subiendo {fileName}, sin subir; the cloud badge Uploading alone → Cargando (Finder); upload times → horas de subida",
+    "confidence": "high",
+    "sources": "MS terminology upload (copy a file from a local to a remote computer) → subir (ESP, 419); macOS Finder es AXBADGE4 Esperando para cargar for the cloud badge",
+    "note": "Only the cloud badge follows Finder's cargar.",
+    "avoid": [
+      {
+        "form": "Cargando / Cargar (outside the cloud badge)",
+        "why": "Cmdr says Cargando for loading everywhere else, so a file being edited would read as loading"
+      }
+    ]
   },
   "developer-mode": {
     "chosen": "modo para desarrolladores",
@@ -4680,5 +4697,36 @@
     "confidence": "high",
     "forms": "en tu configuración de SSH, the same in es-419; proxy command → comando proxy (no pile hit; proxy plus the comando ruling)",
     "sources": "Microsoft terminology: configuration file → archivo de configuración; catalog (servers.refusal.hostKeyRevoked: ajustes de SSH, the same de)"
+  },
+  "save-back": {
+    "chosen": "guardar en su origen",
+    "accept": [
+      "en su origen",
+      "guardar cambios",
+      "guardar tus cambios",
+      "guardando",
+      "cambios irán",
+      "enviar los cambios",
+      "llegado a",
+      "llegaron a su origen"
+    ],
+    "forms": "where the text can't name the place → en su origen (Guardando en su origen…, Cambios sin guardar en su origen, Guardar en su origen y salir); where it can, name it → guardar en el servidor / en el zip / en “{server}”; Each save goes back to the server → Cada vez que guardes, los cambios irán al servidor",
+    "avoid": [
+      {
+        "form": "guardar de vuelta",
+        "why": "calque of the English"
+      },
+      {
+        "form": "devolver",
+        "why": "it's the put-back verb and would read as undoing the changes"
+      },
+      {
+        "form": "guardar en su sitio",
+        "why": "too close to devolver a su sitio (put back), and sitio is Spain's word"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "built on guardar los cambios (macOS AppKit Document “Guardar cambios”); no pile hit for save back",
+    "note": "Never restaurar or devolver here: those undo the person's changes."
   }
 }

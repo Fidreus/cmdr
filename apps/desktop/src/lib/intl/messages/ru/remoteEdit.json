@@ -1,0 +1,983 @@
+{
+  "remoteEdit.chip.editing": "{count, plural, one {Редактируется {countText} файл} few {Редактируются {countText} файла} many {Редактируется {countText} файлов} other {Редактируется {countText} файла}}",
+  "@remoteEdit.chip.editing": {
+    "sourceHash": "fc77495"
+  },
+  "remoteEdit.chip.uploading": "Сохранение обратно…",
+  "@remoteEdit.chip.uploading": {
+    "sourceHash": "d58fa0d"
+  },
+  "remoteEdit.chip.unsent": "Изменения не сохранены обратно",
+  "@remoteEdit.chip.unsent": {
+    "sourceHash": "f24d133"
+  },
+  "remoteEdit.chip.waiting": "Ждет сохранения обратно",
+  "@remoteEdit.chip.waiting": {
+    "sourceHash": "0c02caf"
+  },
+  "remoteEdit.chip.conflict": "Изменено в другом месте",
+  "@remoteEdit.chip.conflict": {
+    "sourceHash": "719c3d4"
+  },
+  "remoteEdit.chip.aria": "{label}. Показать редактируемые файлы.",
+  "@remoteEdit.chip.aria": {
+    "sourceHash": "66f030d"
+  },
+  "remoteEdit.list.title": "Редактирование",
+  "@remoteEdit.list.title": {
+    "sourceHash": "fab4539"
+  },
+  "remoteEdit.list.aria": "Редактируемые файлы",
+  "@remoteEdit.list.aria": {
+    "sourceHash": "da28f92"
+  },
+  "remoteEdit.state.downloading": "Загрузка…",
+  "@remoteEdit.state.downloading": {
+    "sourceHash": "a778d34"
+  },
+  "remoteEdit.state.downloadingAmount": "Загрузка: {doneText} из {totalText}",
+  "@remoteEdit.state.downloadingAmount": {
+    "sourceHash": "b9e145c"
+  },
+  "remoteEdit.state.clean": "Открыт, изменений пока нет",
+  "@remoteEdit.state.clean": {
+    "sourceHash": "50fadeb"
+  },
+  "remoteEdit.state.settling": "Сохранено, выгрузка вот-вот начнется",
+  "@remoteEdit.state.settling": {
+    "sourceHash": "3708685"
+  },
+  "remoteEdit.state.uploading": "Выгрузка на сервер…",
+  "@remoteEdit.state.uploading": {
+    "sourceHash": "3bca464"
+  },
+  "remoteEdit.state.uploadingAmount": "Выгрузка: {doneText} из {totalText}",
+  "@remoteEdit.state.uploadingAmount": {
+    "sourceHash": "ad169ba"
+  },
+  "remoteEdit.state.saved": "Сохранено на сервере: {time}",
+  "@remoteEdit.state.saved": {
+    "sourceHash": "36914f2"
+  },
+  "remoteEdit.state.unsentManual": "{count, plural, one {{countText} сохранение еще не выгружено} few {{countText} сохранения еще не выгружены} many {{countText} сохранений еще не выгружено} other {{countText} сохранения еще не выгружено}}",
+  "@remoteEdit.state.unsentManual": {
+    "sourceHash": "b206414"
+  },
+  "remoteEdit.state.unsentLastRun": "Еще не выгружено, осталось с прошлого раза",
+  "@remoteEdit.state.unsentLastRun": {
+    "sourceHash": "09077e5"
+  },
+  "remoteEdit.state.unsentForLater": "Еще не выгружено, оставлено на потом",
+  "@remoteEdit.state.unsentForLater": {
+    "sourceHash": "c3ec975"
+  },
+  "remoteEdit.state.unsentEmptied": "Файл сохранен пустым, поэтому Cmdr не стал его выгружать. Если так и задумано, выгрузите его.",
+  "@remoteEdit.state.unsentEmptied": {
+    "sourceHash": "b7a0adc"
+  },
+  "remoteEdit.state.waiting": "{hasServer, select, yes {Cmdr ждет сервер «{server}».} other {Cmdr ждет сервер.}}",
+  "@remoteEdit.state.waiting": {
+    "sourceHash": "364225f"
+  },
+  "remoteEdit.state.conflict": "Файл изменился на сервере. Ничего не перезаписано.",
+  "@remoteEdit.state.conflict": {
+    "sourceHash": "92898d8"
+  },
+  "remoteEdit.state.conflictPutBack": "Файл изменился на сервере, поэтому оригинал не восстановлен.",
+  "@remoteEdit.state.conflictPutBack": {
+    "sourceHash": "e2f6555"
+  },
+  "remoteEdit.refused.noPermission": "Сервер не разрешает вам изменять этот файл.",
+  "@remoteEdit.refused.noPermission": {
+    "sourceHash": "4351aa5"
+  },
+  "remoteEdit.refused.noRoom": "На сервере закончилось место.",
+  "@remoteEdit.refused.noRoom": {
+    "sourceHash": "b3646c1"
+  },
+  "remoteEdit.refused.gone": "Этого файла больше нет на сервере.",
+  "@remoteEdit.refused.gone": {
+    "sourceHash": "df05d11"
+  },
+  "remoteEdit.refused.accessWouldChange": "Если сохранить здесь, изменится круг тех, кто может открыть этот файл.",
+  "@remoteEdit.refused.accessWouldChange": {
+    "sourceHash": "fa0bdef"
+  },
+  "remoteEdit.refused.other": "Сервер не принял ваше сохранение.",
+  "@remoteEdit.refused.other": {
+    "sourceHash": "f44ac7b"
+  },
+  "remoteEdit.refused.copyMissing": "{platform, select, macos {Копии, которую вы редактировали, больше нет на этом Mac.} windows {Копии, которую вы редактировали, больше нет на этом компьютере.} other {Копии, которую вы редактировали, больше нет на этом компьютере.}}",
+  "@remoteEdit.refused.copyMissing": {
+    "sourceHash": "79c7d1f"
+  },
+  "remoteEdit.refused.copyUnreadable": "Cmdr не удается прочитать копию, которую вы редактировали.",
+  "@remoteEdit.refused.copyUnreadable": {
+    "sourceHash": "248a52f"
+  },
+  "remoteEdit.refused.noLocalRoom": "{platform, select, macos {На этом Mac не хватает места, чтобы подготовить ваше сохранение.} windows {На этом компьютере не хватает места, чтобы подготовить ваше сохранение.} other {На этом компьютере не хватает места, чтобы подготовить ваше сохранение.}}",
+  "@remoteEdit.refused.noLocalRoom": {
+    "sourceHash": "7a18b78"
+  },
+  "remoteEdit.refused.trash": "{platform, select, windows {Не удалось переместить ваши изменения в Корзину, поэтому они все еще здесь.} other {Не удалось переместить ваши изменения в Корзину, поэтому они все еще здесь.}}",
+  "@remoteEdit.refused.trash": {
+    "sourceHash": "eb83474"
+  },
+  "remoteEdit.state.editSafe": "{platform, select, macos {Ваши изменения надежно хранятся на этом Mac.} windows {Ваши изменения надежно хранятся на этом компьютере.} other {Ваши изменения надежно хранятся на этом компьютере.}}",
+  "@remoteEdit.state.editSafe": {
+    "sourceHash": "13aab79"
+  },
+  "remoteEdit.state.reloading": "Обновление вашей копии…",
+  "@remoteEdit.state.reloading": {
+    "sourceHash": "8eaa8b4"
+  },
+  "remoteEdit.state.ending": "Cmdr заканчивает…",
+  "@remoteEdit.state.ending": {
+    "sourceHash": "bbe8574"
+  },
+  "remoteEdit.row.autoUpload": "Выгружать при сохранении",
+  "@remoteEdit.row.autoUpload": {
+    "sourceHash": "bfe10a8"
+  },
+  "remoteEdit.row.tooBig": "Этот файл слишком большой, поэтому Cmdr не хранит оригинал и восстановить его нельзя.",
+  "@remoteEdit.row.tooBig": {
+    "sourceHash": "6b25274"
+  },
+  "remoteEdit.row.ownerChanged": "После вашей выгрузки у файла на сервере изменились владелец или группа.",
+  "@remoteEdit.row.ownerChanged": {
+    "sourceHash": "fd92ad4"
+  },
+  "remoteEdit.row.attributesUnsure": "Проверьте, кто может открыть этот файл и какие у него теги. Ваше сохранение могло это изменить.",
+  "@remoteEdit.row.attributesUnsure": {
+    "sourceHash": "813ef61"
+  },
+  "remoteEdit.row.downloadAria": "Загрузка файла {fileName}",
+  "@remoteEdit.row.downloadAria": {
+    "sourceHash": "0d3e540"
+  },
+  "remoteEdit.row.uploadAria": "Выгрузка файла {fileName}",
+  "@remoteEdit.row.uploadAria": {
+    "sourceHash": "83f6ba7"
+  },
+  "remoteEdit.action.resolve": "Выбрать, что делать",
+  "@remoteEdit.action.resolve": {
+    "sourceHash": "73e856d"
+  },
+  "remoteEdit.action.uploadNow": "Выгрузить сейчас",
+  "@remoteEdit.action.uploadNow": {
+    "sourceHash": "ef618da"
+  },
+  "remoteEdit.action.tryAgain": "Повторить попытку",
+  "@remoteEdit.action.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "remoteEdit.action.saveAsNew": "Сохранить как новый файл",
+  "@remoteEdit.action.saveAsNew": {
+    "sourceHash": "ee4a337"
+  },
+  "remoteEdit.action.putBack": "Восстановить оригинал",
+  "@remoteEdit.action.putBack": {
+    "sourceHash": "62b16d5"
+  },
+  "remoteEdit.action.show": "Показать в панели",
+  "@remoteEdit.action.show": {
+    "sourceHash": "6a4fb68"
+  },
+  "remoteEdit.action.stop": "Закончить редактирование",
+  "@remoteEdit.action.stop": {
+    "sourceHash": "ec84040"
+  },
+  "remoteEdit.action.cancelOpening": "Отменить",
+  "@remoteEdit.action.cancelOpening": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.action.cancelOpenings": "Отменить все",
+  "@remoteEdit.action.cancelOpenings": {
+    "sourceHash": "b3fe805"
+  },
+  "remoteEdit.conflict.title": "Файл {fileName} изменился на сервере",
+  "@remoteEdit.conflict.title": {
+    "sourceHash": "762027f"
+  },
+  "remoteEdit.conflict.body": "Файл изменился там, пока вы его редактировали. Обе версии в целости.",
+  "@remoteEdit.conflict.body": {
+    "sourceHash": "683d135"
+  },
+  "remoteEdit.conflict.bodyPutBack": "Файл изменился там раньше, чем удалось восстановить оригинал, поэтому Cmdr оставил его как есть.",
+  "@remoteEdit.conflict.bodyPutBack": {
+    "sourceHash": "900db54"
+  },
+  "remoteEdit.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Сейчас на сервере: {size}, изменен {date}} other {Сейчас на сервере: {size}}}} other {Сейчас на сервере: изменен {date}}}",
+  "@remoteEdit.conflict.serverFacts": {
+    "sourceHash": "7208d57"
+  },
+  "remoteEdit.conflict.saveCopy": "Сохранить мою версию как копию",
+  "@remoteEdit.conflict.saveCopy": {
+    "sourceHash": "9eacdcf"
+  },
+  "remoteEdit.conflict.saveCopyDetail": "Обе версии останутся на сервере рядом друг с другом. Вы продолжите редактировать копию.",
+  "@remoteEdit.conflict.saveCopyDetail": {
+    "sourceHash": "d1ceb1f"
+  },
+  "remoteEdit.conflict.replace": "Заменить версию на сервере",
+  "@remoteEdit.conflict.replace": {
+    "sourceHash": "4b911e1"
+  },
+  "remoteEdit.conflict.replaceDetail": "Ее место займет ваша версия.",
+  "@remoteEdit.conflict.replaceDetail": {
+    "sourceHash": "2d478f2"
+  },
+  "remoteEdit.conflict.useServers": "Использовать версию с сервера",
+  "@remoteEdit.conflict.useServers": {
+    "sourceHash": "e5e2162"
+  },
+  "remoteEdit.conflict.useServersDetail": "{platform, select, windows {Ваши изменения переместятся в Корзину.} other {Ваши изменения переместятся в Корзину.}}",
+  "@remoteEdit.conflict.useServersDetail": {
+    "sourceHash": "95a5c4d"
+  },
+  "remoteEdit.conflict.dropPutBack": "Оставить все как есть",
+  "@remoteEdit.conflict.dropPutBack": {
+    "sourceHash": "52b32b4"
+  },
+  "remoteEdit.conflict.dropPutBackDetail": "На сервере останется нынешняя версия, а ваша копия не изменится.",
+  "@remoteEdit.conflict.dropPutBackDetail": {
+    "sourceHash": "dd7c4e2"
+  },
+  "remoteEdit.conflict.putBackAnyway": "Все равно восстановить оригинал",
+  "@remoteEdit.conflict.putBackAnyway": {
+    "sourceHash": "bbdc2c7"
+  },
+  "remoteEdit.conflict.putBackAnywayDetail": "Он заменит версию, которая там сейчас.",
+  "@remoteEdit.conflict.putBackAnywayDetail": {
+    "sourceHash": "8760811"
+  },
+  "remoteEdit.conflict.compare": "Сравнить",
+  "@remoteEdit.conflict.compare": {
+    "sourceHash": "e888155"
+  },
+  "remoteEdit.conflict.later": "Решить позже",
+  "@remoteEdit.conflict.later": {
+    "sourceHash": "892c45a"
+  },
+  "remoteEdit.stop.title": "Сначала выгрузить изменения в файле {fileName}?",
+  "@remoteEdit.stop.title": {
+    "sourceHash": "a44a66f"
+  },
+  "remoteEdit.stop.titleConflict": "Закончить редактирование файла {fileName}?",
+  "@remoteEdit.stop.titleConflict": {
+    "sourceHash": "18877c5"
+  },
+  "remoteEdit.stop.body": "Ваше последнее сохранение еще не попало на сервер.",
+  "@remoteEdit.stop.body": {
+    "sourceHash": "d066779"
+  },
+  "remoteEdit.stop.bodyWaiting": "Сервер сейчас недоступен для Cmdr. Если нажать «Выгрузить и закончить», изменения выгрузятся, когда он снова появится, и после этого редактирование закончится.",
+  "@remoteEdit.stop.bodyWaiting": {
+    "sourceHash": "8c055f8"
+  },
+  "remoteEdit.stop.bodyRefused": "Сервер не принял ваше последнее сохранение. Cmdr может попробовать еще раз, прежде чем редактирование закончится.",
+  "@remoteEdit.stop.bodyRefused": {
+    "sourceHash": "d068ee7"
+  },
+  "remoteEdit.stop.bodyConflict": "{platform, select, windows {Файл изменился и на сервере, поэтому ваших изменений там еще нет. Сначала выберите, что с ними делать, или переместите их в Корзину.} other {Файл изменился и на сервере, поэтому ваших изменений там еще нет. Сначала выберите, что с ними делать, или переместите их в Корзину.}}",
+  "@remoteEdit.stop.bodyConflict": {
+    "sourceHash": "01ffe6b"
+  },
+  "remoteEdit.stop.trash": "{platform, select, windows {Переместить мои изменения в Корзину} other {Переместить мои изменения в Корзину}}",
+  "@remoteEdit.stop.trash": {
+    "sourceHash": "6af4806"
+  },
+  "remoteEdit.stop.keep": "Продолжить редактирование",
+  "@remoteEdit.stop.keep": {
+    "sourceHash": "e76fd2a"
+  },
+  "remoteEdit.stop.upload": "Выгрузить и закончить",
+  "@remoteEdit.stop.upload": {
+    "sourceHash": "21a9e92"
+  },
+  "remoteEdit.putBack.title": "Восстановить оригинал файла {fileName}?",
+  "@remoteEdit.putBack.title": {
+    "sourceHash": "8e14d58"
+  },
+  "remoteEdit.putBack.titleUnnamed": "Восстановить оригинал?",
+  "@remoteEdit.putBack.titleUnnamed": {
+    "sourceHash": "0bc70d8"
+  },
+  "remoteEdit.putBack.body": "На сервере будет восстановлена версия, которая была до ваших изменений. Она заменит все, что вы сохранили с тех пор.",
+  "@remoteEdit.putBack.body": {
+    "sourceHash": "93fd85e"
+  },
+  "remoteEdit.putBack.bodyChanged": "Файл изменился на сервере после вашей последней выгрузки. Если восстановить оригинал, он заменит и это изменение.",
+  "@remoteEdit.putBack.bodyChanged": {
+    "sourceHash": "5bac43a"
+  },
+  "remoteEdit.putBack.unsentTrashed": "{platform, select, windows {Невыгруженные изменения переместятся в Корзину.} other {Невыгруженные изменения переместятся в Корзину.}}",
+  "@remoteEdit.putBack.unsentTrashed": {
+    "sourceHash": "86246ed"
+  },
+  "remoteEdit.putBack.unsentKept": "Невыгруженные изменения останутся в вашей копии.",
+  "@remoteEdit.putBack.unsentKept": {
+    "sourceHash": "bcffc8b"
+  },
+  "remoteEdit.putBack.checking": "Cmdr смотрит, что с файлом…",
+  "@remoteEdit.putBack.checking": {
+    "sourceHash": "ec421b9"
+  },
+  "remoteEdit.putBack.working": "Восстановление оригинала…",
+  "@remoteEdit.putBack.working": {
+    "sourceHash": "89476a7"
+  },
+  "remoteEdit.putBack.confirmChanged": "Все равно заменить",
+  "@remoteEdit.putBack.confirmChanged": {
+    "sourceHash": "42c9f11"
+  },
+  "remoteEdit.putBack.cancel": "Отменить",
+  "@remoteEdit.putBack.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "remoteEdit.putBack.close": "Закрыть",
+  "@remoteEdit.putBack.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "remoteEdit.putBack.refusedTitle": "Оригинал не восстановлен",
+  "@remoteEdit.putBack.refusedTitle": {
+    "sourceHash": "2f90a7d"
+  },
+  "remoteEdit.putBackRefused.noSuchEdit": "В журнале Cmdr больше нет записи об этих изменениях.",
+  "@remoteEdit.putBackRefused.noSuchEdit": {
+    "sourceHash": "575a142"
+  },
+  "remoteEdit.putBackRefused.alreadyUndone": "Оригинал уже восстановлен или вот-вот будет.",
+  "@remoteEdit.putBackRefused.alreadyUndone": {
+    "sourceHash": "9728abb"
+  },
+  "remoteEdit.putBackRefused.originalGone": "У Cmdr больше нет версии, которая была до ваших изменений, поэтому восстанавливать нечего.",
+  "@remoteEdit.putBackRefused.originalGone": {
+    "sourceHash": "ca8455b"
+  },
+  "remoteEdit.putBackRefused.fileGone": "Файла там больше нет, поэтому оригиналу нечего заменять.",
+  "@remoteEdit.putBackRefused.fileGone": {
+    "sourceHash": "d65ae19"
+  },
+  "remoteEdit.putBackRefused.serverAway": "Cmdr сейчас не может получить доступ к месту, где лежит этот файл. Подключитесь к нему и попробуйте еще раз.",
+  "@remoteEdit.putBackRefused.serverAway": {
+    "sourceHash": "520b2ee"
+  },
+  "remoteEdit.putBackRefused.refused": "Файл остался как был. Попробуйте еще раз чуть позже.",
+  "@remoteEdit.putBackRefused.refused": {
+    "sourceHash": "09454b9"
+  },
+  "remoteEdit.putBackRefused.checkOver": "С тех пор как Cmdr проверил файл, прошло слишком много времени. Попробуйте еще раз, и Cmdr проверит его заново.",
+  "@remoteEdit.putBackRefused.checkOver": {
+    "sourceHash": "2033d99"
+  },
+  "remoteEdit.toast.started": "{hasServer, select, yes {Вы редактируете файл {fileName} с сервера «{server}». Каждое сохранение попадает обратно на сервер.} other {Вы редактируете файл {fileName}. Каждое сохранение попадает обратно на сервер.}}",
+  "@remoteEdit.toast.started": {
+    "sourceHash": "a5c042b"
+  },
+  "remoteEdit.toast.startedManual": "{hasServer, select, yes {Вы редактируете файл {fileName} с сервера «{server}». Сохранения ждут, пока вы их выгрузите.} other {Вы редактируете файл {fileName}. Сохранения ждут, пока вы их выгрузите.}}",
+  "@remoteEdit.toast.startedManual": {
+    "sourceHash": "66dbd80"
+  },
+  "remoteEdit.toast.firstSave": "{hasServer, select, yes {Файл {fileName} сохраняется обратно на сервер «{server}».} other {Файл {fileName} сохраняется обратно на сервер.}}",
+  "@remoteEdit.toast.firstSave": {
+    "sourceHash": "cd0f744"
+  },
+  "remoteEdit.toast.firstSaveManual": "{hasServer, select, yes {Сохранение файла {fileName} еще не попало на сервер «{server}». Выгрузите его, когда будет удобно.} other {Сохранение файла {fileName} еще не попало на сервер. Выгрузите его, когда будет удобно.}}",
+  "@remoteEdit.toast.firstSaveManual": {
+    "sourceHash": "129abf5"
+  },
+  "remoteEdit.toast.stopped": "Редактирование файла {fileName} закончено.",
+  "@remoteEdit.toast.stopped": {
+    "sourceHash": "55e68de"
+  },
+  "remoteEdit.toast.stoppedTrashed": "{platform, select, windows {Редактирование файла {fileName} закончено. Невыгруженные изменения в Корзине.} other {Редактирование файла {fileName} закончено. Невыгруженные изменения в Корзине.}}",
+  "@remoteEdit.toast.stoppedTrashed": {
+    "sourceHash": "e541ee3"
+  },
+  "remoteEdit.toast.copySaved": "Ваши изменения сохранены в файле {copyName}. В файле {fileName} осталась версия с сервера.",
+  "@remoteEdit.toast.copySaved": {
+    "sourceHash": "b8e0026"
+  },
+  "remoteEdit.toast.newFileSaved": "Ваши изменения снова на сервере, в файле {copyName}.",
+  "@remoteEdit.toast.newFileSaved": {
+    "sourceHash": "501146a"
+  },
+  "remoteEdit.toast.usingServers": "{platform, select, windows {Теперь у вас версия файла {fileName} с сервера. Ваши изменения в Корзине.} other {Теперь у вас версия файла {fileName} с сервера. Ваши изменения в Корзине.}}",
+  "@remoteEdit.toast.usingServers": {
+    "sourceHash": "8199276"
+  },
+  "remoteEdit.toast.putBackDone": "Оригинал файла {fileName} восстановлен на сервере.",
+  "@remoteEdit.toast.putBackDone": {
+    "sourceHash": "c2502b3"
+  },
+  "remoteEdit.toast.opening": "{hasServer, select, yes {Получение файла {fileName} (источник: «{server}»)…} other {Получение файла {fileName}…}}",
+  "@remoteEdit.toast.opening": {
+    "sourceHash": "9792b1b"
+  },
+  "remoteEdit.toast.openingMany": "{count, plural, one {Получение {countText} файла…} few {Получение {countText} файлов…} many {Получение {countText} файлов…} other {Получение {countText} файла…}}",
+  "@remoteEdit.toast.openingMany": {
+    "sourceHash": "2aca052"
+  },
+  "remoteEdit.toast.keptOne": "{platform, select, macos {{hasServer, select, yes {Ваши изменения в файле {fileName} еще не сохранены обратно (место: «{server}»). Они надежно хранятся на этом Mac.} other {Ваши изменения в файле {fileName} еще не сохранены обратно. Они надежно хранятся на этом Mac.}}} windows {{hasServer, select, yes {Ваши изменения в файле {fileName} еще не сохранены обратно (место: «{server}»). Они надежно хранятся на этом компьютере.} other {Ваши изменения в файле {fileName} еще не сохранены обратно. Они надежно хранятся на этом компьютере.}}} other {{hasServer, select, yes {Ваши изменения в файле {fileName} еще не сохранены обратно (место: «{server}»). Они надежно хранятся на этом компьютере.} other {Ваши изменения в файле {fileName} еще не сохранены обратно. Они надежно хранятся на этом компьютере.}}}}",
+  "@remoteEdit.toast.keptOne": {
+    "sourceHash": "cbdd955"
+  },
+  "remoteEdit.toast.keptMany": "{platform, select, macos {{count, plural, one {С прошлого раза остались изменения в {countText} файле, которые еще не сохранены обратно. Они надежно хранятся на этом Mac.} few {С прошлого раза остались изменения в {countText} файлах, которые еще не сохранены обратно. Они надежно хранятся на этом Mac.} many {С прошлого раза остались изменения в {countText} файлах, которые еще не сохранены обратно. Они надежно хранятся на этом Mac.} other {С прошлого раза остались изменения в {countText} файла, которые еще не сохранены обратно. Они надежно хранятся на этом Mac.}}} windows {{count, plural, one {С прошлого раза остались изменения в {countText} файле, которые еще не сохранены обратно. Они надежно хранятся на этом компьютере.} few {С прошлого раза остались изменения в {countText} файлах, которые еще не сохранены обратно. Они надежно хранятся на этом компьютере.} many {С прошлого раза остались изменения в {countText} файлах, которые еще не сохранены обратно. Они надежно хранятся на этом компьютере.} other {С прошлого раза остались изменения в {countText} файла, которые еще не сохранены обратно. Они надежно хранятся на этом компьютере.}}} other {{count, plural, one {С прошлого раза остались изменения в {countText} файле, которые еще не сохранены обратно. Они надежно хранятся на этом компьютере.} few {С прошлого раза остались изменения в {countText} файлах, которые еще не сохранены обратно. Они надежно хранятся на этом компьютере.} many {С прошлого раза остались изменения в {countText} файлах, которые еще не сохранены обратно. Они надежно хранятся на этом компьютере.} other {С прошлого раза остались изменения в {countText} файла, которые еще не сохранены обратно. Они надежно хранятся на этом компьютере.}}}}",
+  "@remoteEdit.toast.keptMany": {
+    "sourceHash": "5a14a5e"
+  },
+  "remoteEdit.toast.show": "Показать",
+  "@remoteEdit.toast.show": {
+    "sourceHash": "0df6f1c"
+  },
+  "remoteEdit.toast.nothing": "Сейчас вы не редактируете файлы с серверов, телефонов или из zip-архивов.",
+  "@remoteEdit.toast.nothing": {
+    "sourceHash": "53244f1"
+  },
+  "remoteEdit.toast.sessionOver": "Этот файл в Cmdr больше не редактируется.",
+  "@remoteEdit.toast.sessionOver": {
+    "sourceHash": "7fe216b"
+  },
+  "remoteEdit.toast.filesStayed": "Файлы остались там же, где были. Попробуйте еще раз или переместите их сами.",
+  "@remoteEdit.toast.filesStayed": {
+    "sourceHash": "df4fdb3"
+  },
+  "remoteEdit.orphan.message": "{count, plural, =1 {Cmdr сохранил файл {fileName} от прошлого редактирования, но не может определить, откуда он. В нем могут быть изменения, которые так и не попали обратно.} one {Cmdr сохранил {countText} файл от прошлого редактирования, в том числе {fileName}, но не может определить, откуда они. В них могут быть изменения, которые так и не попали обратно.} few {Cmdr сохранил {countText} файла от прошлого редактирования, в том числе {fileName}, но не может определить, откуда они. В них могут быть изменения, которые так и не попали обратно.} many {Cmdr сохранил {countText} файлов от прошлого редактирования, в том числе {fileName}, но не может определить, откуда они. В них могут быть изменения, которые так и не попали обратно.} other {Cmdr сохранил {countText} файла от прошлого редактирования, в том числе {fileName}, но не может определить, откуда они. В них могут быть изменения, которые так и не попали обратно.}}",
+  "@remoteEdit.orphan.message": {
+    "sourceHash": "54382a8"
+  },
+  "remoteEdit.orphan.show": "{platform, select, macos {Показать в Finder} windows {Показать в Проводнике} other {Показать в файловом менеджере}}",
+  "@remoteEdit.orphan.show": {
+    "sourceHash": "21f1ff1"
+  },
+  "remoteEdit.orphan.trash": "{platform, select, windows {Удалить} other {Переместить в Корзину}}",
+  "@remoteEdit.orphan.trash": {
+    "sourceHash": "362a813"
+  },
+  "remoteEdit.notOpened.tooLarge": "Размер файла {fileName}: {size}, а Cmdr открывает файлы с серверов размером до {limit}. Скопируйте его на компьютер, чтобы работать с ним там.",
+  "@remoteEdit.notOpened.tooLarge": {
+    "sourceHash": "0a3d68d"
+  },
+  "remoteEdit.notOpened.noLocalRoom": "{platform, select, macos {На этом Mac не хватает места, чтобы открыть файл {fileName}. Освободите немного места и попробуйте еще раз.} windows {На этом компьютере не хватает места, чтобы открыть файл {fileName}. Освободите немного места и попробуйте еще раз.} other {На этом компьютере не хватает места, чтобы открыть файл {fileName}. Освободите немного места и попробуйте еще раз.}}",
+  "@remoteEdit.notOpened.noLocalRoom": {
+    "sourceHash": "b99d8ff"
+  },
+  "remoteEdit.notOpened.gone": "Файла {fileName} больше нет на сервере.",
+  "@remoteEdit.notOpened.gone": {
+    "sourceHash": "0869bd6"
+  },
+  "remoteEdit.notOpened.notAFile": "{fileName} — не файл, который могут открыть другие приложения.",
+  "@remoteEdit.notOpened.notAFile": {
+    "sourceHash": "2b94600"
+  },
+  "remoteEdit.notOpened.noPermission": "Сервер не разрешает вам читать файл {fileName}.",
+  "@remoteEdit.notOpened.noPermission": {
+    "sourceHash": "7a692d8"
+  },
+  "remoteEdit.notOpened.serverAway": "Файл {fileName} не открылся, потому что его сервер недоступен для Cmdr. Попробуйте еще раз, когда сервер снова появится.",
+  "@remoteEdit.notOpened.serverAway": {
+    "sourceHash": "47b4b3d"
+  },
+  "remoteEdit.notOpened.unreadable": "Cmdr не удалось получить файл {fileName} с сервера. Попробуйте еще раз чуть позже.",
+  "@remoteEdit.notOpened.unreadable": {
+    "sourceHash": "45c3da1"
+  },
+  "remoteEdit.notOpened.runsWhenOpened": "Файл {fileName} — программа или скрипт, поэтому Cmdr не запускает его вместе с другими файлами. Чтобы запустить его, откройте его отдельно.",
+  "@remoteEdit.notOpened.runsWhenOpened": {
+    "sourceHash": "5a87387"
+  },
+  "remoteEdit.notify.manualTitle": "Файл {fileName} ждет, пока вы его выгрузите",
+  "@remoteEdit.notify.manualTitle": {
+    "sourceHash": "f3ab9db"
+  },
+  "remoteEdit.notify.manualBody": "Вы сохраняете быстрее, чем файл успевает выгружаться, поэтому Cmdr перестал отправлять сохранения автоматически.",
+  "@remoteEdit.notify.manualBody": {
+    "sourceHash": "dd102ae"
+  },
+  "remoteEdit.notify.emptiedTitle": "Файл {fileName} теперь пуст",
+  "@remoteEdit.notify.emptiedTitle": {
+    "sourceHash": "a0ea311"
+  },
+  "remoteEdit.notify.emptiedBody": "После вашего последнего сохранения в нем ничего не осталось, поэтому Cmdr не стал его выгружать. Если так и задумано, откройте Cmdr и выгрузите файл.",
+  "@remoteEdit.notify.emptiedBody": {
+    "sourceHash": "5a34f3f"
+  },
+  "remoteEdit.notify.conflictBody": "Ваши изменения в целости, и ничего не перезаписано. Выберите в Cmdr, что делать.",
+  "@remoteEdit.notify.conflictBody": {
+    "sourceHash": "88e77fb"
+  },
+  "remoteEdit.notify.refusedTitle": "Взгляните на файл {fileName}",
+  "@remoteEdit.notify.refusedTitle": {
+    "sourceHash": "5e68bcd"
+  },
+  "remoteEdit.announce.problem": "{fileName}: {state}",
+  "@remoteEdit.announce.problem": {
+    "sourceHash": "bc2b525",
+    "sameAsSourceJustification": "Only two placeholders and a colon, which Russian punctuates the same way."
+  },
+  "remoteEdit.zip.state.downloading": "Получение файла…",
+  "@remoteEdit.zip.state.downloading": {
+    "sourceHash": "6988c7f"
+  },
+  "remoteEdit.zip.state.downloadingAmount": "Получение: {doneText} из {totalText}",
+  "@remoteEdit.zip.state.downloadingAmount": {
+    "sourceHash": "41374dc"
+  },
+  "remoteEdit.zip.state.settling": "Сохранено, вот-вот попадет в zip-архив",
+  "@remoteEdit.zip.state.settling": {
+    "sourceHash": "dd73b98"
+  },
+  "remoteEdit.zip.state.uploading": "Обновление zip-архива…",
+  "@remoteEdit.zip.state.uploading": {
+    "sourceHash": "04a2b9e"
+  },
+  "remoteEdit.zip.state.uploadingAmount": "Обновление zip-архива: {doneText} из {totalText}",
+  "@remoteEdit.zip.state.uploadingAmount": {
+    "sourceHash": "dc4f156"
+  },
+  "remoteEdit.zip.state.saved": "Сохранено в zip-архиве: {time}",
+  "@remoteEdit.zip.state.saved": {
+    "sourceHash": "458be1e"
+  },
+  "remoteEdit.zip.state.unsentManual": "{count, plural, one {{countText} сохранение еще не в zip-архиве} few {{countText} сохранения еще не в zip-архиве} many {{countText} сохранений еще не в zip-архиве} other {{countText} сохранения еще не в zip-архиве}}",
+  "@remoteEdit.zip.state.unsentManual": {
+    "sourceHash": "6c35f35"
+  },
+  "remoteEdit.zip.state.unsentLastRun": "Еще не в zip-архиве, осталось с прошлого раза",
+  "@remoteEdit.zip.state.unsentLastRun": {
+    "sourceHash": "925d567"
+  },
+  "remoteEdit.zip.state.unsentForLater": "Еще не в zip-архиве, оставлено на потом",
+  "@remoteEdit.zip.state.unsentForLater": {
+    "sourceHash": "e4d0729"
+  },
+  "remoteEdit.zip.state.unsentEmptied": "Файл сохранен пустым, поэтому Cmdr не стал добавлять его в zip-архив. Если так и задумано, обновите zip-архив.",
+  "@remoteEdit.zip.state.unsentEmptied": {
+    "sourceHash": "1772df7"
+  },
+  "remoteEdit.zip.state.waiting": "Cmdr ждет, пока архив «{server}» снова станет доступен.",
+  "@remoteEdit.zip.state.waiting": {
+    "sourceHash": "9f543b8"
+  },
+  "remoteEdit.zip.state.conflict": "Файл изменился в zip-архиве. Ничего не перезаписано.",
+  "@remoteEdit.zip.state.conflict": {
+    "sourceHash": "45b56de"
+  },
+  "remoteEdit.zip.state.conflictPutBack": "Файл изменился в zip-архиве, поэтому оригинал не восстановлен.",
+  "@remoteEdit.zip.state.conflictPutBack": {
+    "sourceHash": "9e65ed0"
+  },
+  "remoteEdit.zip.refused.noPermission": "Вам нельзя вносить изменения в папке, где лежит этот zip-архив.",
+  "@remoteEdit.zip.refused.noPermission": {
+    "sourceHash": "ea6e14d"
+  },
+  "remoteEdit.zip.refused.noRoom": "Не хватает места, чтобы обновить zip-архив.",
+  "@remoteEdit.zip.refused.noRoom": {
+    "sourceHash": "08d84cb"
+  },
+  "remoteEdit.zip.refused.gone": "Этого файла больше нет в zip-архиве.",
+  "@remoteEdit.zip.refused.gone": {
+    "sourceHash": "f1203aa"
+  },
+  "remoteEdit.zip.refused.accessWouldChange": "Если сохранить здесь, изменится круг тех, кто может открыть zip-архив.",
+  "@remoteEdit.zip.refused.accessWouldChange": {
+    "sourceHash": "1c47612"
+  },
+  "remoteEdit.zip.refused.zipGone": "Zip-архива нет на прежнем месте. Верните его туда и попробуйте еще раз.",
+  "@remoteEdit.zip.refused.zipGone": {
+    "sourceHash": "3445e4f"
+  },
+  "remoteEdit.zip.refused.zipCantChange": "Cmdr не может добавить это сохранение в zip-архив, не повредив что-нибудь внутри.",
+  "@remoteEdit.zip.refused.zipCantChange": {
+    "sourceHash": "b1cfdf2"
+  },
+  "remoteEdit.zip.refused.other": "Zip-архив не принял ваше сохранение.",
+  "@remoteEdit.zip.refused.other": {
+    "sourceHash": "f205899"
+  },
+  "remoteEdit.zip.refused.noLocalRoom": "{platform, select, macos {На этом Mac не хватает места, чтобы подготовить zip-архив.} windows {На этом компьютере не хватает места, чтобы подготовить zip-архив.} other {На этом компьютере не хватает места, чтобы подготовить zip-архив.}}",
+  "@remoteEdit.zip.refused.noLocalRoom": {
+    "sourceHash": "00ab275"
+  },
+  "remoteEdit.zip.row.autoUpload": "Обновлять zip-архив при сохранении",
+  "@remoteEdit.zip.row.autoUpload": {
+    "sourceHash": "73fe234"
+  },
+  "remoteEdit.zip.row.ownerChanged": "После вашего сохранения у zip-архива изменились владелец или группа.",
+  "@remoteEdit.zip.row.ownerChanged": {
+    "sourceHash": "f32269b"
+  },
+  "remoteEdit.zip.row.attributesUnsure": "Проверьте, кто может открыть zip-архив и какие у него теги. Ваше сохранение могло это изменить.",
+  "@remoteEdit.zip.row.attributesUnsure": {
+    "sourceHash": "7429f6c"
+  },
+  "remoteEdit.zip.row.downloadAria": "Получение файла {fileName}",
+  "@remoteEdit.zip.row.downloadAria": {
+    "sourceHash": "a475d05"
+  },
+  "remoteEdit.zip.row.uploadAria": "Добавление файла {fileName} в zip-архив",
+  "@remoteEdit.zip.row.uploadAria": {
+    "sourceHash": "bc7790b"
+  },
+  "remoteEdit.zip.action.uploadNow": "Обновить zip-архив сейчас",
+  "@remoteEdit.zip.action.uploadNow": {
+    "sourceHash": "85bc65e"
+  },
+  "remoteEdit.zip.conflict.title": "Файл {fileName} изменился в zip-архиве",
+  "@remoteEdit.zip.conflict.title": {
+    "sourceHash": "b4a504e"
+  },
+  "remoteEdit.zip.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Сейчас в zip-архиве: {size}, изменен {date}} other {Сейчас в zip-архиве: {size}}}} other {Сейчас в zip-архиве: изменен {date}}}",
+  "@remoteEdit.zip.conflict.serverFacts": {
+    "sourceHash": "d91c89e"
+  },
+  "remoteEdit.zip.conflict.saveCopyDetail": "Обе версии останутся в zip-архиве рядом друг с другом. Вы продолжите редактировать копию.",
+  "@remoteEdit.zip.conflict.saveCopyDetail": {
+    "sourceHash": "d4a50b6"
+  },
+  "remoteEdit.zip.conflict.replace": "Заменить версию в zip-архиве",
+  "@remoteEdit.zip.conflict.replace": {
+    "sourceHash": "87a65b6"
+  },
+  "remoteEdit.zip.conflict.useServers": "Использовать версию из zip-архива",
+  "@remoteEdit.zip.conflict.useServers": {
+    "sourceHash": "fd95040"
+  },
+  "remoteEdit.zip.conflict.dropPutBackDetail": "В zip-архиве останется нынешняя версия, а ваша копия не изменится.",
+  "@remoteEdit.zip.conflict.dropPutBackDetail": {
+    "sourceHash": "ba753a8"
+  },
+  "remoteEdit.zip.stop.title": "Сначала сохранить изменения в файле {fileName} в zip-архив?",
+  "@remoteEdit.zip.stop.title": {
+    "sourceHash": "7abd018"
+  },
+  "remoteEdit.zip.stop.body": "Ваше последнее сохранение еще не попало в zip-архив.",
+  "@remoteEdit.zip.stop.body": {
+    "sourceHash": "6e64dd1"
+  },
+  "remoteEdit.zip.stop.bodyWaiting": "Zip-архив сейчас недоступен для Cmdr. Если нажать «Обновить zip и закончить», изменения попадут в него, когда он снова появится, и после этого редактирование закончится.",
+  "@remoteEdit.zip.stop.bodyWaiting": {
+    "sourceHash": "3998ad7"
+  },
+  "remoteEdit.zip.stop.bodyRefused": "Zip-архив не принял ваше последнее сохранение. Cmdr может попробовать еще раз, прежде чем редактирование закончится.",
+  "@remoteEdit.zip.stop.bodyRefused": {
+    "sourceHash": "74e980c"
+  },
+  "remoteEdit.zip.stop.bodyConflict": "{platform, select, windows {Файл изменился и в zip-архиве, поэтому ваших изменений там еще нет. Сначала выберите, что с ними делать, или переместите их в Корзину.} other {Файл изменился и в zip-архиве, поэтому ваших изменений там еще нет. Сначала выберите, что с ними делать, или переместите их в Корзину.}}",
+  "@remoteEdit.zip.stop.bodyConflict": {
+    "sourceHash": "c1cf03a"
+  },
+  "remoteEdit.zip.stop.upload": "Обновить zip и закончить",
+  "@remoteEdit.zip.stop.upload": {
+    "sourceHash": "9ea646d"
+  },
+  "remoteEdit.zip.putBack.body": "В zip-архиве будет восстановлена версия, которая была до ваших изменений. Она заменит все, что вы сохранили с тех пор.",
+  "@remoteEdit.zip.putBack.body": {
+    "sourceHash": "a58a501"
+  },
+  "remoteEdit.zip.putBack.bodyChanged": "Файл изменился в zip-архиве после вашего последнего сохранения. Если восстановить оригинал, он заменит и это изменение.",
+  "@remoteEdit.zip.putBack.bodyChanged": {
+    "sourceHash": "fd60247"
+  },
+  "remoteEdit.zip.putBack.unsentTrashed": "{platform, select, windows {Изменения, которых еще нет в zip-архиве, переместятся в Корзину.} other {Изменения, которых еще нет в zip-архиве, переместятся в Корзину.}}",
+  "@remoteEdit.zip.putBack.unsentTrashed": {
+    "sourceHash": "fda3d57"
+  },
+  "remoteEdit.zip.putBack.unsentKept": "Изменения, которых еще нет в zip-архиве, останутся в вашей копии.",
+  "@remoteEdit.zip.putBack.unsentKept": {
+    "sourceHash": "98ca44b"
+  },
+  "remoteEdit.zip.toast.started": "{hasServer, select, yes {Вы редактируете файл {fileName} из архива «{server}». Каждое сохранение попадает обратно в zip-архив.} other {Вы редактируете файл {fileName}. Каждое сохранение попадает обратно в zip-архив.}}",
+  "@remoteEdit.zip.toast.started": {
+    "sourceHash": "913592f"
+  },
+  "remoteEdit.zip.toast.startedManual": "{hasServer, select, yes {Вы редактируете файл {fileName} из архива «{server}». Сохранения ждут, пока вы обновите zip-архив.} other {Вы редактируете файл {fileName}. Сохранения ждут, пока вы обновите zip-архив.}}",
+  "@remoteEdit.zip.toast.startedManual": {
+    "sourceHash": "f7d8f65"
+  },
+  "remoteEdit.zip.toast.firstSave": "{hasServer, select, yes {Изменения в файле {fileName} сохраняются обратно в архив «{server}».} other {Изменения в файле {fileName} сохраняются обратно в zip-архив.}}",
+  "@remoteEdit.zip.toast.firstSave": {
+    "sourceHash": "693f5d2"
+  },
+  "remoteEdit.zip.toast.firstSaveManual": "{hasServer, select, yes {Сохранение файла {fileName} еще не попало в архив «{server}». Обновите zip-архив, когда будет удобно.} other {Сохранение файла {fileName} еще не попало в zip-архив. Обновите zip-архив, когда будет удобно.}}",
+  "@remoteEdit.zip.toast.firstSaveManual": {
+    "sourceHash": "baaf405"
+  },
+  "remoteEdit.zip.toast.stoppedTrashed": "{platform, select, windows {Редактирование файла {fileName} закончено. Изменения, которые не попали в zip-архив, в Корзине.} other {Редактирование файла {fileName} закончено. Изменения, которые не попали в zip-архив, в Корзине.}}",
+  "@remoteEdit.zip.toast.stoppedTrashed": {
+    "sourceHash": "19176c0"
+  },
+  "remoteEdit.zip.toast.copySaved": "Ваши изменения сохранены в файле {copyName}. В файле {fileName} осталась версия из zip-архива.",
+  "@remoteEdit.zip.toast.copySaved": {
+    "sourceHash": "bcd2088"
+  },
+  "remoteEdit.zip.toast.newFileSaved": "Ваши изменения снова в zip-архиве, в файле {copyName}.",
+  "@remoteEdit.zip.toast.newFileSaved": {
+    "sourceHash": "436f9bb"
+  },
+  "remoteEdit.zip.toast.usingServers": "{platform, select, windows {Теперь у вас версия файла {fileName} из zip-архива. Ваши изменения в Корзине.} other {Теперь у вас версия файла {fileName} из zip-архива. Ваши изменения в Корзине.}}",
+  "@remoteEdit.zip.toast.usingServers": {
+    "sourceHash": "a8d5b4f"
+  },
+  "remoteEdit.zip.toast.putBackDone": "Оригинал файла {fileName} восстановлен в zip-архиве.",
+  "@remoteEdit.zip.toast.putBackDone": {
+    "sourceHash": "565d5e9"
+  },
+  "remoteEdit.zip.notOpened.tooLarge": "Размер файла {fileName}: {size}, а Cmdr открывает файлы из zip-архивов размером до {limit}. Скопируйте его на компьютер, чтобы работать с ним там.",
+  "@remoteEdit.zip.notOpened.tooLarge": {
+    "sourceHash": "f3241c5"
+  },
+  "remoteEdit.zip.notOpened.gone": "Файла {fileName} больше нет в zip-архиве.",
+  "@remoteEdit.zip.notOpened.gone": {
+    "sourceHash": "bf17d9e"
+  },
+  "remoteEdit.zip.notOpened.noPermission": "У вас нет права читать файл {fileName}.",
+  "@remoteEdit.zip.notOpened.noPermission": {
+    "sourceHash": "6f0935f"
+  },
+  "remoteEdit.zip.notOpened.passwordProtected": "{hasViewKey, select, yes {Файл {fileName} защищен паролем, а сохранять изменения обратно в такие файлы Cmdr пока не может. Нажмите {viewKey}, чтобы его просмотреть.} other {Файл {fileName} защищен паролем, а сохранять изменения обратно в такие файлы Cmdr пока не может. Чтобы его просмотреть, используйте команду «Просмотр».}}",
+  "@remoteEdit.zip.notOpened.passwordProtected": {
+    "sourceHash": "761483d"
+  },
+  "remoteEdit.zip.notOpened.serverAway": "Файл {fileName} не открылся, потому что его zip-архив сейчас недоступен для Cmdr. Попробуйте еще раз, когда доступ появится.",
+  "@remoteEdit.zip.notOpened.serverAway": {
+    "sourceHash": "d4c4590"
+  },
+  "remoteEdit.zip.notOpened.unreadable": "Cmdr не удалось получить файл {fileName} из zip-архива. Попробуйте еще раз чуть позже.",
+  "@remoteEdit.zip.notOpened.unreadable": {
+    "sourceHash": "d70500f"
+  },
+  "remoteEdit.zip.notify.manualTitle": "Файл {fileName} ждет, пока вы обновите zip-архив",
+  "@remoteEdit.zip.notify.manualTitle": {
+    "sourceHash": "df21f2e"
+  },
+  "remoteEdit.zip.notify.manualBody": "Вы сохраняете быстрее, чем Cmdr успевает обновлять zip-архив, поэтому он перестал делать это автоматически.",
+  "@remoteEdit.zip.notify.manualBody": {
+    "sourceHash": "8636c1c"
+  },
+  "remoteEdit.device.state.downloading": "Копирование с устройства…",
+  "@remoteEdit.device.state.downloading": {
+    "sourceHash": "e6e1b33"
+  },
+  "remoteEdit.device.state.downloadingAmount": "Копирование с устройства: {doneText} из {totalText}",
+  "@remoteEdit.device.state.downloadingAmount": {
+    "sourceHash": "622df0c"
+  },
+  "remoteEdit.device.state.settling": "Сохранено, вот-вот попадет на устройство",
+  "@remoteEdit.device.state.settling": {
+    "sourceHash": "51f60be"
+  },
+  "remoteEdit.device.state.uploading": "Копирование на устройство…",
+  "@remoteEdit.device.state.uploading": {
+    "sourceHash": "d86ef6c"
+  },
+  "remoteEdit.device.state.uploadingAmount": "Копирование на устройство: {doneText} из {totalText}",
+  "@remoteEdit.device.state.uploadingAmount": {
+    "sourceHash": "9976510"
+  },
+  "remoteEdit.device.state.saved": "Сохранено на устройстве: {time}",
+  "@remoteEdit.device.state.saved": {
+    "sourceHash": "68b8be2"
+  },
+  "remoteEdit.device.state.unsentManual": "{count, plural, one {{countText} сохранение еще не на устройстве} few {{countText} сохранения еще не на устройстве} many {{countText} сохранений еще не на устройстве} other {{countText} сохранения еще не на устройстве}}",
+  "@remoteEdit.device.state.unsentManual": {
+    "sourceHash": "7d3ebc6"
+  },
+  "remoteEdit.device.state.unsentLastRun": "Еще не на устройстве, осталось с прошлого раза",
+  "@remoteEdit.device.state.unsentLastRun": {
+    "sourceHash": "f418d1d"
+  },
+  "remoteEdit.device.state.unsentForLater": "Еще не на устройстве, оставлено на потом",
+  "@remoteEdit.device.state.unsentForLater": {
+    "sourceHash": "0f1c875"
+  },
+  "remoteEdit.device.state.unsentEmptied": "Файл сохранен пустым, поэтому Cmdr не стал копировать его на устройство. Если так и задумано, скопируйте его.",
+  "@remoteEdit.device.state.unsentEmptied": {
+    "sourceHash": "c3fd358"
+  },
+  "remoteEdit.device.state.waiting": "{hasServer, select, yes {Cmdr ждет устройство «{server}».} other {Cmdr ждет устройство.}}",
+  "@remoteEdit.device.state.waiting": {
+    "sourceHash": "b8f36bc"
+  },
+  "remoteEdit.device.state.conflict": "Файл изменился на устройстве. Ничего не перезаписано.",
+  "@remoteEdit.device.state.conflict": {
+    "sourceHash": "a149bf5"
+  },
+  "remoteEdit.device.state.conflictPutBack": "Файл изменился на устройстве, поэтому оригинал не восстановлен.",
+  "@remoteEdit.device.state.conflictPutBack": {
+    "sourceHash": "1fc7502"
+  },
+  "remoteEdit.device.refused.noPermission": "Устройство не разрешает вам изменять этот файл.",
+  "@remoteEdit.device.refused.noPermission": {
+    "sourceHash": "794e180"
+  },
+  "remoteEdit.device.refused.noRoom": "На устройстве закончилось место.",
+  "@remoteEdit.device.refused.noRoom": {
+    "sourceHash": "fe3e18a"
+  },
+  "remoteEdit.device.refused.gone": "Этого файла больше нет на устройстве.",
+  "@remoteEdit.device.refused.gone": {
+    "sourceHash": "3ee12a6"
+  },
+  "remoteEdit.device.refused.other": "Устройство не приняло ваше сохранение.",
+  "@remoteEdit.device.refused.other": {
+    "sourceHash": "7b50e13"
+  },
+  "remoteEdit.device.row.autoUpload": "Копировать на устройство при сохранении",
+  "@remoteEdit.device.row.autoUpload": {
+    "sourceHash": "ac24333"
+  },
+  "remoteEdit.device.row.ownerChanged": "После вашего сохранения у файла на устройстве изменились владелец или группа.",
+  "@remoteEdit.device.row.ownerChanged": {
+    "sourceHash": "8c0ad7e"
+  },
+  "remoteEdit.device.row.downloadAria": "Копирование файла {fileName} с устройства",
+  "@remoteEdit.device.row.downloadAria": {
+    "sourceHash": "2b346c8"
+  },
+  "remoteEdit.device.row.uploadAria": "Копирование файла {fileName} на устройство",
+  "@remoteEdit.device.row.uploadAria": {
+    "sourceHash": "d592f08"
+  },
+  "remoteEdit.device.action.uploadNow": "Скопировать на устройство сейчас",
+  "@remoteEdit.device.action.uploadNow": {
+    "sourceHash": "eaa9a8a"
+  },
+  "remoteEdit.device.conflict.title": "Файл {fileName} изменился на устройстве",
+  "@remoteEdit.device.conflict.title": {
+    "sourceHash": "ea2a021"
+  },
+  "remoteEdit.device.conflict.serverFacts": "{hasSize, select, yes {{hasDate, select, yes {Сейчас на устройстве: {size}, изменен {date}} other {Сейчас на устройстве: {size}}}} other {Сейчас на устройстве: изменен {date}}}",
+  "@remoteEdit.device.conflict.serverFacts": {
+    "sourceHash": "1179f1d"
+  },
+  "remoteEdit.device.conflict.saveCopyDetail": "Обе версии останутся на устройстве рядом друг с другом. Вы продолжите редактировать копию.",
+  "@remoteEdit.device.conflict.saveCopyDetail": {
+    "sourceHash": "a6fada1"
+  },
+  "remoteEdit.device.conflict.replace": "Заменить версию на устройстве",
+  "@remoteEdit.device.conflict.replace": {
+    "sourceHash": "8afafb4"
+  },
+  "remoteEdit.device.conflict.useServers": "Использовать версию с устройства",
+  "@remoteEdit.device.conflict.useServers": {
+    "sourceHash": "e408379"
+  },
+  "remoteEdit.device.conflict.dropPutBackDetail": "На устройстве останется нынешняя версия, а ваша копия не изменится.",
+  "@remoteEdit.device.conflict.dropPutBackDetail": {
+    "sourceHash": "e48a73f"
+  },
+  "remoteEdit.device.stop.title": "Сначала скопировать изменения в файле {fileName} на устройство?",
+  "@remoteEdit.device.stop.title": {
+    "sourceHash": "3ed4ade"
+  },
+  "remoteEdit.device.stop.body": "Ваше последнее сохранение еще не попало на устройство.",
+  "@remoteEdit.device.stop.body": {
+    "sourceHash": "289e17a"
+  },
+  "remoteEdit.device.stop.bodyWaiting": "Устройство сейчас недоступно для Cmdr. Если нажать «Скопировать и закончить», изменения попадут на него, когда оно снова появится, и после этого редактирование закончится.",
+  "@remoteEdit.device.stop.bodyWaiting": {
+    "sourceHash": "757ec53"
+  },
+  "remoteEdit.device.stop.bodyRefused": "Устройство не приняло ваше последнее сохранение. Cmdr может попробовать еще раз, прежде чем редактирование закончится.",
+  "@remoteEdit.device.stop.bodyRefused": {
+    "sourceHash": "f29bb36"
+  },
+  "remoteEdit.device.stop.bodyConflict": "{platform, select, windows {Файл изменился и на устройстве, поэтому ваших изменений там еще нет. Сначала выберите, что с ними делать, или переместите их в Корзину.} other {Файл изменился и на устройстве, поэтому ваших изменений там еще нет. Сначала выберите, что с ними делать, или переместите их в Корзину.}}",
+  "@remoteEdit.device.stop.bodyConflict": {
+    "sourceHash": "d32417e"
+  },
+  "remoteEdit.device.stop.upload": "Скопировать и закончить",
+  "@remoteEdit.device.stop.upload": {
+    "sourceHash": "8f757cb"
+  },
+  "remoteEdit.device.putBack.body": "На устройстве будет восстановлена версия, которая была до ваших изменений. Она заменит все, что вы сохранили с тех пор.",
+  "@remoteEdit.device.putBack.body": {
+    "sourceHash": "5757884"
+  },
+  "remoteEdit.device.putBack.bodyChanged": "Файл изменился на устройстве после вашего последнего сохранения. Если восстановить оригинал, он заменит и это изменение.",
+  "@remoteEdit.device.putBack.bodyChanged": {
+    "sourceHash": "9564646"
+  },
+  "remoteEdit.device.putBack.unsentTrashed": "{platform, select, windows {Изменения, которых еще нет на устройстве, переместятся в Корзину.} other {Изменения, которых еще нет на устройстве, переместятся в Корзину.}}",
+  "@remoteEdit.device.putBack.unsentTrashed": {
+    "sourceHash": "93a832a"
+  },
+  "remoteEdit.device.putBack.unsentKept": "Изменения, которых еще нет на устройстве, останутся в вашей копии.",
+  "@remoteEdit.device.putBack.unsentKept": {
+    "sourceHash": "89cbc85"
+  },
+  "remoteEdit.device.toast.started": "{hasServer, select, yes {Вы редактируете файл {fileName} с устройства «{server}». Каждое сохранение попадает обратно на устройство.} other {Вы редактируете файл {fileName}. Каждое сохранение попадает обратно на устройство.}}",
+  "@remoteEdit.device.toast.started": {
+    "sourceHash": "ae4d31b"
+  },
+  "remoteEdit.device.toast.startedManual": "{hasServer, select, yes {Вы редактируете файл {fileName} с устройства «{server}». Сохранения ждут, пока вы скопируете их обратно.} other {Вы редактируете файл {fileName}. Сохранения ждут, пока вы скопируете их обратно.}}",
+  "@remoteEdit.device.toast.startedManual": {
+    "sourceHash": "07804f4"
+  },
+  "remoteEdit.device.toast.firstSave": "{hasServer, select, yes {Файл {fileName} сохраняется обратно на устройство «{server}».} other {Файл {fileName} сохраняется обратно на устройство.}}",
+  "@remoteEdit.device.toast.firstSave": {
+    "sourceHash": "90ec863"
+  },
+  "remoteEdit.device.toast.firstSaveManual": "{hasServer, select, yes {Сохранение файла {fileName} еще не попало на устройство «{server}». Скопируйте его обратно, когда будет удобно.} other {Сохранение файла {fileName} еще не попало на устройство. Скопируйте его обратно, когда будет удобно.}}",
+  "@remoteEdit.device.toast.firstSaveManual": {
+    "sourceHash": "7d6fe8c"
+  },
+  "remoteEdit.device.toast.stoppedTrashed": "{platform, select, windows {Редактирование файла {fileName} закончено. Изменения, которые не попали на устройство, в Корзине.} other {Редактирование файла {fileName} закончено. Изменения, которые не попали на устройство, в Корзине.}}",
+  "@remoteEdit.device.toast.stoppedTrashed": {
+    "sourceHash": "326cb3b"
+  },
+  "remoteEdit.device.toast.copySaved": "Ваши изменения сохранены в файле {copyName}. В файле {fileName} осталась версия с устройства.",
+  "@remoteEdit.device.toast.copySaved": {
+    "sourceHash": "5233ec5"
+  },
+  "remoteEdit.device.toast.newFileSaved": "Ваши изменения снова на устройстве, в файле {copyName}.",
+  "@remoteEdit.device.toast.newFileSaved": {
+    "sourceHash": "e9233b5"
+  },
+  "remoteEdit.device.toast.usingServers": "{platform, select, windows {Теперь у вас версия файла {fileName} с устройства. Ваши изменения в Корзине.} other {Теперь у вас версия файла {fileName} с устройства. Ваши изменения в Корзине.}}",
+  "@remoteEdit.device.toast.usingServers": {
+    "sourceHash": "12cafda"
+  },
+  "remoteEdit.device.toast.putBackDone": "Оригинал файла {fileName} восстановлен на устройстве.",
+  "@remoteEdit.device.toast.putBackDone": {
+    "sourceHash": "0346a58"
+  },
+  "remoteEdit.device.notOpened.tooLarge": "Размер файла {fileName}: {size}, а Cmdr открывает файлы с телефонов и камер размером до {limit}. Скопируйте его на компьютер, чтобы работать с ним там.",
+  "@remoteEdit.device.notOpened.tooLarge": {
+    "sourceHash": "98141b8"
+  },
+  "remoteEdit.device.notOpened.gone": "Файла {fileName} больше нет на устройстве.",
+  "@remoteEdit.device.notOpened.gone": {
+    "sourceHash": "b76fb16"
+  },
+  "remoteEdit.device.notOpened.noPermission": "Устройство не разрешает вам читать файл {fileName}.",
+  "@remoteEdit.device.notOpened.noPermission": {
+    "sourceHash": "b3fb7d3"
+  },
+  "remoteEdit.device.notOpened.serverAway": "Файл {fileName} не открылся, потому что его устройство недоступно для Cmdr. Попробуйте еще раз, когда оно снова появится.",
+  "@remoteEdit.device.notOpened.serverAway": {
+    "sourceHash": "99e026b"
+  },
+  "remoteEdit.device.notOpened.unreadable": "Cmdr не удалось получить файл {fileName} с устройства. Попробуйте еще раз чуть позже.",
+  "@remoteEdit.device.notOpened.unreadable": {
+    "sourceHash": "def7bcc"
+  },
+  "remoteEdit.device.notify.manualTitle": "Файл {fileName} ждет, пока вы скопируете его обратно",
+  "@remoteEdit.device.notify.manualTitle": {
+    "sourceHash": "517854b"
+  },
+  "remoteEdit.device.notify.manualBody": "Вы сохраняете быстрее, чем устройство успевает принимать файл, поэтому Cmdr перестал отправлять сохранения автоматически.",
+  "@remoteEdit.device.notify.manualBody": {
+    "sourceHash": "05f0068"
+  },
+  "remoteEdit.device.notify.emptiedBody": "После вашего последнего сохранения в нем ничего не осталось, поэтому Cmdr не стал копировать его на устройство. Если так и задумано, откройте Cmdr и скопируйте файл.",
+  "@remoteEdit.device.notify.emptiedBody": {
+    "sourceHash": "36ea673"
+  },
+  "remoteEdit.zip.notify.emptiedBody": "После вашего последнего сохранения в нем ничего не осталось, поэтому Cmdr не стал добавлять его в zip-архив. Если так и задумано, откройте Cmdr и обновите zip-архив.",
+  "@remoteEdit.zip.notify.emptiedBody": {
+    "sourceHash": "82d7e3d"
+  }
+}

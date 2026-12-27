@@ -201,3 +201,8 @@ German runs 20–35% longer than English. Look at these against the pseudolocale
   natural for a duration. Confirm.
 - **`mit deinem eigenen API-Schlüssel`** (`licensing.section.includedAi`): English says only "your own key"; `API-`
   added so it doesn't read as the license key on the License page. Confirm.
+- **`zurückübertragen`** (`remoteEdit.chip.*`, `main.quit.*Edits*`, `settings.remoteEdits.uploadOnSave.label`): coined
+  for "save back" where no place is named; confirm it reads everyday enough, and that
+  `Änderungen nicht zurückübertragen` fits the corner button.
+- **`Bearbeitung stoppen` / `Hochladen und stoppen`** (`remoteEdit.action.stop`, `remoteEdit.stop.upload`): `beenden` is
+  more idiomatic, but `Hochladen und beenden` already means quitting Cmdr. Confirm.

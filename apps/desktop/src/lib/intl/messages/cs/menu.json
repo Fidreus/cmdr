@@ -965,6 +965,10 @@
   "@menu.tray.transfer.attributes": {
     "sourceHash": "8625d67"
   },
+  "menu.tray.transfer.edit": "Ukládání upraveného souboru",
+  "@menu.tray.transfer.edit": {
+    "sourceHash": "162ec84"
+  },
   "menu.tray.transferProgress": "{label} · {percent} %",
   "@menu.tray.transferProgress": {
     "sourceHash": "5e73dc0"

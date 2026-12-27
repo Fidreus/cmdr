@@ -1857,6 +1857,18 @@
   "@errors.write.archiveDuplicateEntryName.suggestion": {
     "sourceHash": "f34b1f1"
   },
+  "errors.write.archiveAccessWouldChange.title": "Isso mudaria quem pode abrir o zip",
+  "@errors.write.archiveAccessWouldChange.title": {
+    "sourceHash": "c2231e9"
+  },
+  "errors.write.archiveAccessWouldChange.message": "{path} está compartilhado com pessoas de um jeito que o Cmdr não consegue repetir no zip alterado neste servidor, então o Cmdr deixou o zip como estava.",
+  "@errors.write.archiveAccessWouldChange.message": {
+    "sourceHash": "c916480"
+  },
+  "errors.write.archiveAccessWouldChange.suggestion": "Copie o zip para o seu computador e altere-o lá, ou mude no servidor quem pode abri-lo, e depois tente de novo.",
+  "@errors.write.archiveAccessWouldChange.suggestion": {
+    "sourceHash": "55d9260"
+  },
   "errors.write.archiveEncryptedEntry.title": "Este zip tem um item protegido por senha",
   "@errors.write.archiveEncryptedEntry.title": {
     "sourceHash": "32bf063"

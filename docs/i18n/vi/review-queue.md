@@ -159,3 +159,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **`Bỏ chọn thẻ` / `Ít nhất một trong {countText} thẻ`** (`fileExplorer.tagFilter.clear`, `.anyOf`): tentative, settled
   from the catalog without the reference pile. "Clear tags" only unchecks picks, so `xóa` would mislead; "Any of 3 tags"
   spells out "at least one". Confirm both read naturally in a small popover.
+- **`lưu về nguồn`** (`remoteEdit.chip.uploading`, `main.quit.editsHeading`, `settings.remoteEdits.uploadOnSave.label`):
+  coined for "save back" (to the server, phone, or zip a file came from), with no pile source; confirm `nguồn` reads as
+  the place the file came from.
