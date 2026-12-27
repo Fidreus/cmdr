@@ -2253,7 +2253,8 @@ takes 4 GB, the others 0.8–1.3).
   (`membersWithoutBuildScriptRun`, read from cargo's JSON messages).
 - **Machine-wide, not per worktree**: the key is content only, and the main clone never runs checks, so a cache in
   `node_modules/.cache` would start every worktree stale. An unused graph goes after 14 days.
-- **CI reads it too**, but only gains if the workflow restores and saves the dir. `--fresh` measures everything.
+- **CI keeps it too**: the Rust lane's `module-cycles` job restores the dir before the check and saves it after a green
+  one (`docs/tooling/ci.md` § "Build caching"). `--fresh` measures everything.
 - **Decision: the check still holds the cargo build dir throughout.** Why: the hold is now 2 s for most runs. A private
   target dir would free it, at the cost of a cold proc-macro build in every worktree.
 
@@ -2276,12 +2277,12 @@ installs the pin on purpose, so a skip there means the install broke, and a skip
 editing the constant, installing it, running `pnpm check module-cycles`, and re-seeding the allowlist from what the new
 version reports.
 
-CI runs it on `ci.yml`'s `desktop-rust-macos` job only, last, after the Rust tests. The baseline is a **macOS** module
-graph, and an ubuntu runner analyzes a different set of cfg-gated modules (`drag_image_detection` and `drag_image_swap`
-are macOS-only and don't exist there), so its numbers would disagree for reasons that have nothing to do with coupling.
-The job installs the pin it reads from `--print-cargo-modules-version`, and both runners keep `~/.cargo/bin` (the M1's
-slots on disk, hosted through rust-cache), so the multi-minute install runs only on a cold cache or a bump. That job
-gates `ci-ok` and both release gates, so a tangle blocks a release until it's cut or David accepts it.
+CI runs it in the Rust lane's `module-cycles` job, on ubuntu, on every run of that lane. The baseline is the **macOS**
+module graph, so the check analyzes for `aarch64-apple-darwin` on every host (`moduleCyclesTarget`). The macOS lane
+measures it again on hosted runners only, outside the release gate, to catch the two hosts drifting apart. Both jobs
+install the pin they read from `--print-cargo-modules-version`, and rust-cache keeps `~/.cargo/bin`, so the multi-minute
+install runs only on a cold cache or a bump. The Rust lane gates `ci-ok` and both release gates, so a tangle blocks a
+release until it's cut or David accepts it.
 
 ### The six traps
 

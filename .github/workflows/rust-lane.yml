@@ -352,6 +352,17 @@ jobs:
             cargo install cargo-modules --version "$version" --locked
           fi
 
+      # One small file per crate, named by a hash of all that can reach it, so an old entry can only
+      # miss. A cache entry never changes once saved: the run id gives each run its own, and the prefix
+      # restores the newest. A red check saves nothing. Why and what it costs: `docs/tooling/ci.md`
+      # § "Build caching".
+      - name: Cache the crates' module graphs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/cmdr-check/module-graphs
+          key: module-graphs-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: module-graphs-${{ runner.os }}-
+
       - name: Check Rust module cycles
         run: ./scripts/check/check --check desktop-rust-module-cycles --ci
 

@@ -446,6 +446,13 @@ silent** (a warning, not a red job):
     again, check the save for "Permission denied".
   - **Drops our own crates' artifacts** (1.29 GB -> 0.92, run 51027457750, 2026-12-22). A checkout's sources are always
     newer than the entry, so cargo compiles them again whatever it holds.
+- **`module-graphs`** (the Rust lane's `module-cycles` job): the crates' module graphs, so the job measures only the
+  crates a change reaches. Each file is named by a hash of all its crate depends on, so an older entry can miss and
+  never mislead. This one is saved by every green run, PRs included, under a key of its own: a whole set of graphs is
+  ~0.1 MB compressed (1.7 MB unpacked, measured on a Mac's graphs, 2026-12-27), so the one-writer rule for big entries
+  has nothing to protect here. A PR's first run starts from `main`'s newest entry, which mostly comes from the nightly,
+  since a verified push skips the lane. How the graphs are keyed: `scripts/check/checks/DETAILS.md` § "The per-crate
+  graph cache".
 - **The E2E base image is not an Actions cache.** It lives in GitHub's container registry, tagged by the hash of
   `Dockerfile.base`: the `e2e-base-image` job builds and pushes it only when the tag is missing, and `desktop-e2e-linux`
   (which needs that job) pulls it. As a cache entry it was the LRU victim whenever the repo went over budget, and the
@@ -508,9 +515,9 @@ mid-run (#1368). On 2026-12-22 the repo sat at 10.8 GB (`gh api repos/getcmdr/cm
 `desktop-rust` 1.2, the Windows tests, the macOS lane, and the Windows smoke 1.1 each, six mise variants 1.3, `light-*`
 and the two pnpm stores 1.3, `website-demo` 0.7, `wasm-toolchain` 0.5, and the nightly's leftovers 1.1. Without the
 leftovers and with the slimmer E2E entry that's ~9.3 GB (estimated), so one new generation of a big entry still passes
-the ceiling until its prune runs. Every PR saves only its markers and the lane-markers tool (~2 MB). Before the Rust
-caches went main-only, every PR also saved ~1.7 GB of Rust and ~1.2 GB of E2E target, the repo sat at ~12 GB, and LRU
-evicted entries within minutes.
+the ceiling until its prune runs. Every PR saves only its markers, the lane-markers tool, and its module graphs (~2 MB).
+Before the Rust caches went main-only, every PR also saved ~1.7 GB of Rust and ~1.2 GB of E2E target, the repo sat at
+~12 GB, and LRU evicted entries within minutes.
 
 **Load-bearing companion: upkeep's cache prune** (`lane-markers prune`, the `prune-after-*` jobs). A new `Cargo.lock`
 gives each big entry a new key, and the old one lingers until 7 unused days pass, so two generations put the repo past
