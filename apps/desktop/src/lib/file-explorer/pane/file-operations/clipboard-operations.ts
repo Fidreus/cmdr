@@ -62,7 +62,7 @@ type ClipboardRefusalFamily = 'device' | 'server'
  * string compare. On the live clipboard-time pane id set the MTP half is
  * byte-equivalent to the old `volumeId.startsWith('mtp-')` gate — live MTP panes
  * carry `mtp-{…}` ids, which classify to `kind === 'mtp'`; nothing else does
- * (pinned by the equivalence test in `clipboard-operations.test.ts`).
+ * (pinned by the equivalence test in `clipboard-operations.copy-cut.test.ts`).
  */
 function schemePathClipboardFamily(volumeId: string): ClipboardRefusalFamily | null {
   const kind = capabilitiesFor(volumeId).kind
