@@ -894,15 +894,15 @@ fn a_drive_or_unc_path_keeps_the_posix_root_on_macos_and_linux() {
     assert_eq!(reconstruct_dir_path(&conn, unc).expect("path"), "/srv/share/x");
 }
 
-/// 0.66.0 is on schema v12 and refuses anything newer, so counting what was skipped must not take a
+/// 0.66.0 is on schema v12 and refuses anything newer, so what's kept beside the ladder must not take a
 /// number of its own: going back to 0.66 keeps the history (#2549, #2528).
 #[test]
-fn the_skipped_count_takes_no_schema_version_so_an_older_version_still_opens_the_log() {
+fn the_columns_outside_the_ladder_take_no_schema_version_so_an_older_version_still_opens_the_log() {
     let conn = cmdr_fs::sqlite_util::open_in_memory().expect("in-memory db");
     migrate_to_current(&conn).expect("migrate to current");
 
-    conn.prepare("SELECT items_skipped FROM operations")
-        .expect("the column is there");
+    conn.prepare("SELECT items_skipped, ways FROM operations")
+        .expect("the columns are there");
     let version = read_schema_version(&conn).expect("version");
     assert_eq!(version, MIGRATIONS.last().expect("ladder non-empty").version);
     run_migrations(&conn, &MIGRATIONS[..12]).expect("0.66.0's own ladder accepts the file");

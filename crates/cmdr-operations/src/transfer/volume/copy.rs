@@ -677,6 +677,7 @@ pub async fn copy_volumes_with_progress(
         &[&source_volume, &dest_volume],
     )
     .await?;
+    journal::record_ways(state, (&*source_volume, source_paths), (&*dest_volume, dest_path)).await;
 
     // On one volume, none of them may be replaced by another (`picked_items.rs`).
     let on_this_volume = if Arc::ptr_eq(&source_volume, &dest_volume) {

@@ -213,28 +213,35 @@ fn server_over(inner: &Arc<InMemoryVolume>, says_where: bool) -> Arc<dyn Volume>
 /// Copy a file within a server, then link its old place to the copy, by the folder or by the
 /// file itself. The server's stat follows either link, so what it answers for the original is
 /// the copy: deleting that would delete the only bytes there are, whatever the link's date says.
-/// A link that leads to another file is an ordinary way to one, so it still undoes where the
-/// server says so.
+/// A link that leads to another file is an ordinary way to one, but this row says nothing of where it
+/// led when the copy ran, and a server can hold one folder at two places, so it stays too.
+/// `linked_way_undo_tests.rs` has the copies that wrote it down.
 #[tokio::test]
 async fn undoing_a_copy_within_a_server_keeps_it_when_the_original_is_now_a_link_to_it() {
     use SkipReason::{OriginalGone, UnverifiablePrecondition};
-    for (link, target, dated, says_where, kept) in [
-        ("/old", "/new", Some(SINCE), false, Some(OriginalGone)),
-        ("/old/a.jpg", "/new/a.jpg", Some(SINCE), false, Some(OriginalGone)),
-        ("/old", "/new", None, false, Some(UnverifiablePrecondition)),
-        ("/old", "/new", Some(BEFORE), true, Some(OriginalGone)),
-        ("/old/a.jpg", "/new/a.jpg", Some(BEFORE), true, Some(OriginalGone)),
-        ("/old", "/new", Some(BEFORE), false, Some(UnverifiablePrecondition)),
+    for (link, target, dated, says_where, reason) in [
+        ("/old", "/new", Some(SINCE), false, OriginalGone),
+        ("/old/a.jpg", "/new/a.jpg", Some(SINCE), false, OriginalGone),
+        ("/old", "/new", None, false, UnverifiablePrecondition),
+        ("/old", "/new", Some(BEFORE), true, OriginalGone),
+        ("/old/a.jpg", "/new/a.jpg", Some(BEFORE), true, OriginalGone),
+        ("/old", "/new", Some(BEFORE), false, UnverifiablePrecondition),
         (
             "/old/a.jpg",
             "/new/a.jpg",
             Some(BEFORE),
             false,
-            Some(UnverifiablePrecondition),
+            UnverifiablePrecondition,
         ),
-        ("/old", "/real", Some(BEFORE), false, Some(UnverifiablePrecondition)),
-        ("/old", "/real", Some(BEFORE), true, None),
-        ("/old/a.jpg", "/real/a.jpg", Some(BEFORE), true, None),
+        ("/old", "/real", Some(BEFORE), false, UnverifiablePrecondition),
+        ("/old", "/real", Some(BEFORE), true, UnverifiablePrecondition),
+        (
+            "/old/a.jpg",
+            "/real/a.jpg",
+            Some(BEFORE),
+            true,
+            UnverifiablePrecondition,
+        ),
     ] {
         let what = format!("{link} -> {target}, {dated:?}, says where: {says_where}");
         let rig = Rig::new();
@@ -255,11 +262,8 @@ async fn undoing_a_copy_within_a_server_keeps_it_when_the_original_is_now_a_link
 
         let report = rig.rollback("op").await;
 
-        match kept {
-            Some(reason) => assert!(only_skip_is(&report, reason), "{what}: {report:?}"),
-            None => assert_eq!(report.skipped, 0, "{what}: {report:?}"),
-        }
-        assert_eq!(exists(&server, "/new/a.jpg").await, kept.is_some(), "{what}");
+        assert!(only_skip_is(&report, reason), "{what}: {report:?}");
+        assert!(exists(&server, "/new/a.jpg").await, "{what}");
     }
 }
 

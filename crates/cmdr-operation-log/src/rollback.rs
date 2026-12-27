@@ -458,7 +458,10 @@ pub async fn execute_rollback_with_selection(
             writer,
             op_id: &original_op_id,
         },
-        links: LinksSinceCopy::new(original.started_at),
+        links: LinksSinceCopy::new(
+            original.started_at,
+            WaysThen::read(&conn, &original_op_id, &reader, &mut live_roots),
+        ),
     };
     let mut waits = InUseWaits::telling(|in_use| runner.report_waiting(in_use));
     let mut held_back = HeldBack::default();
@@ -752,6 +755,7 @@ mod skips;
 mod tags;
 mod target;
 mod wait_notice;
+mod ways;
 #[cfg(test)]
 use action_table::inverse_action;
 use action_table::{InverseAction, item_action, sweeps_folders_last};
@@ -783,6 +787,7 @@ pub use skips::{SkipBreakdown, SkipTally};
 use tags::restore_tags;
 use target::{removal_target, vanished_item};
 pub use wait_notice::ItemsInUse;
+use ways::WaysThen;
 
 // The end-to-end cells drive the write engine's real executor, so they live
 // beside it: `crates/cmdr-operations/src/rollback/planner_tests/`.

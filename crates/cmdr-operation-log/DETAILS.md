@@ -110,12 +110,13 @@ backfilling is the decision, not a shortcut: a v1 row's skip has no recorded rea
 a fabricated fact in the user's own history. NULL reads as "reason not recorded" everywhere (`Option<SkipReason>` on the
 read side), which is what actually happened.
 
-**One column is outside the ladder**: `operations.items_skipped` (`migrations.rs::add_items_skipped`, Decision/Why).
-0.66.0 is on v12 and refuses a newer number, so a v13 for it would hide the whole history after going back. It's added
-at open where it's missing, with no version: 0.66.0 names its columns, so it skips this one, and leaves it NULL ("not
-known") on rows it writes. The number can't come from the rows instead: an item the operation left out has none.
-(Verified on a log this build wrote, read and written by the code at tag `v0.66.0`, 2026-12-26.) ❗ Only a nullable
-column that no earlier version has to understand may go this way.
+**Two columns are outside the ladder**: `operations.items_skipped` and `operations.ways`
+(`migrations.rs::BESIDE_THE_LADDER`, Decision/Why). 0.66.0 is on v12 and refuses a newer number, so a v13 for them would
+hide the whole history after going back. Each is added at open where it's missing, with no version: 0.66.0 names its
+columns, so it skips these, and leaves them NULL ("not known") on rows it writes. How many items were skipped can't come
+from the rows instead: an item the operation left out has none. (Verified on a log this build wrote, read and written by
+the code at tag `v0.66.0`, 2026-12-26.) ❗ Only a nullable column that no earlier version has to understand may go this
+way.
 
 **Why no delete-and-recreate here** (the whole point): the index/importance caches wipe on a `SCHEMA_VERSION` mismatch
 because their data is regenerable derived state. The operation log's data is the user's history — wiping it loses
@@ -240,11 +241,11 @@ fifth, `operation_originals`, § "A compress's originals must still be there", a
 - **`operations` — one row per batch.** `op_id` (the pipeline UUID), typed `kind` + nullable `archive_subkind`,
   `initiator`, the two-axis status (`execution_status` + `rollback_state` + nullable `not_rollbackable_reason`),
   `rolls_back_op_id` (the rollback linkage), source/dest volume ids, timestamps, `item_count` (the **planned** total, or
-  what it did once finished; informational — NOT the completeness yardstick), `items_done`, `items_skipped` (outside the
-  ladder), `bytes_total`, `search_coverage` + `search_coverage_reason`, and an optional dev-only `dev_summary`. **No
-  stored rendered summary**: the UI label is formatted client-side from the typed fields so it localizes per viewer;
-  `dev_summary` is dev-only and never shown in the alpha dialog. Two v6 columns serve the item tree (§ "Tree summary"):
-  the nullable `tree_summary` (`TreeSummaryState`, `built` or NULL) and `outcome_generation`.
+  what it did once finished; informational — NOT the completeness yardstick), `items_done`, `items_skipped` and `ways`
+  (outside the ladder), `bytes_total`, `search_coverage` + `search_coverage_reason`, and an optional dev-only
+  `dev_summary`. **No stored rendered summary**: the UI label is formatted client-side from the typed fields so it
+  localizes per viewer; `dev_summary` is dev-only and never shown in the alpha dialog. Two v6 columns serve the item
+  tree (§ "Tree summary"): the nullable `tree_summary` (`TreeSummaryState`, `built` or NULL) and `outcome_generation`.
 - **`OperationRow.inverse_op_id` is read-side only, and every reader fills it.** It's the mirror of the stored
   `rolls_back_op_id` (the newest operation reversing THIS one), resolved through the partial `operations_rolls_back`
   index by `store::fill_beside_the_row` right after the mapper runs, because the mapper holds a `Row` and not the
@@ -1372,36 +1373,61 @@ place.
   (`OriginalGone` for the original's side, `Drift` for the copy's), and one with no date is `UnverifiablePrecondition`.
   One that looks older proves nothing: a link moved into place keeps its date, and a server's clock can be behind
   (#2596).
-- **On the original's side, an older link takes proof** that the two ends are two files (`RollbackRunner::one_file`, run
-  by `crates/cmdr-operations/src/rollback/one_file.rs`): two node ids on this computer's own disks, a file on one of
-  those disks beside a server's, or one server's word on where both really are (its `resolved_path`, else the nodes it
-  names). One file is `OriginalGone`. A home folder on another drive or `~/Library/CloudStorage` is how plenty of
-  originals are reached, and their copies still go.
+- **The folders that lead where they led are no question**, links and all (§ "Where a transfer's folders led"). A home
+  folder on another drive, `~/Library/CloudStorage`, or a server's `current` is how plenty of files are reached, and
+  their copies still go.
+- **On the original's side, any other older link takes proof** that the two ends are two files
+  (`RollbackRunner::one_file`, run by `crates/cmdr-operations/src/rollback/one_file.rs`): two node ids, on this
+  computer's own disks or within one connection to a server. One file is `OriginalGone`.
 - **What `one_file` can't tell keeps the copy** (`UnverifiablePrecondition`): a mounted share or a FUSE drive can show
-  one file under two ids, two connections can lead to one server, and some servers won't say where a path leads.
+  one file under two ids, two connections can lead to one server, and a server can share this very computer's disk. ❌
+  Nor do two real places on a server tell: a NAS shows one folder as `/home` and as `/homes/<name>`, with no link.
+- **Two paths on this computer's disks are held against each other without any link too**: put the copy back into the
+  original's folder and make its own folder a link there, and the row's node is the copy's, the original's way has no
+  link, and both paths lead to the one file. Two hard links are two names, so the copy's still goes.
 - **On the copy's side only a recorded node tells the copy from another file.** A row without one (a server, FAT, or
-  from before nodes were recorded) is kept behind any link on the way, wherever the original is: the folder may be a
-  link to the next release by now, with a file of the same size and date in it. The cost, on purpose: an undo of a copy
-  into a linked folder on a server never finishes by itself.
+  from before nodes were recorded) is kept behind any other link on the way, wherever the original is: the folder may be
+  a link to the next release by now, with a file of the same size and date in it.
 - **A copied link** is compared as the link itself: both may well lead to one place.
 - **An empty folder has no bytes to lose**, so on this computer's disks a link above it passes by its date and its
   change time (`RollbackRunner::link_placed_at`), which moving it into place sets and `touch` can't fake. ❌ On a server
-  any link keeps the folder.
-- **Only where a link could lead to the other end** (`can_lead_to`): a server's link never reaches this computer's disk,
-  so undoing a copy from a server to the disk asks nothing about the original's way.
+  any other link keeps the folder.
+- **Only where a link could lead to the other end** (`can_lead_to`): a server's link reaches this computer's disk only
+  where the server shares it, so undoing a copy from a server to the disk asks about the original's folders, ❌ not
+  about each original, which would double its requests.
 - **Cost**: a link check per folder on the way, remembered for five seconds, plus one per original (an `lstat` on a
   disk, one more request within a server, whose stat follows links), and `one_file` for each file behind a link. ❌
   Don't remember it for the whole run: what was seen before a long pause authorizes no delete.
-- **Residual**: a link the SERVER follows without saying so (Samba's default) can't be seen; nor can a folder swapped
-  for a link within those five seconds; and a server that shares this very computer's disk shows one file as two.
+- **Residual**: a link the SERVER follows without saying so (Samba's default) can't be seen, and neither can a folder
+  swapped for a link within those five seconds, unless both ends are on this computer's disks.
 
-Pinned by `crates/cmdr-operations/src/copy_original_undo_tests.rs` (real copies on a disk) and `copy_original_tests.rs`
-(within and onto a server whose stat follows links, both directions).
+Pinned by `crates/cmdr-operations/src/copy_original_undo_tests.rs` (real copies on a disk),
+`crates/cmdr-operations/src/linked_way_undo_tests.rs` (every route through a link that stays or moves on, and a server
+that shares this disk), and `copy_original_tests.rs` (within and onto a server whose stat follows links, both
+directions, with nothing written down).
+
+### Where a transfer's folders led
+
+A copy or a move writes down, before it writes anything, where its destination and the folders its items came out of
+really are (`operations.ways`, `src/store/ways.rs`; the engine's half is `crates/cmdr-operations/src/journal_ways.rs`):
+the resolved place, or the node on a server that names no place (SMB, NFS). A folder with no link on its way isn't
+written down on a volume that names places. An undo asks the volume again (`src/rollback/ways.rs`), and while the answer
+is the same, the links above that folder are no question at all, whatever their dates say.
+
+- **Why**: without it nothing tells a link that was there all along from one put there since, on a server or for a file
+  that names no node. Then either such an undo deletes on a date's word (#2596), or it never finishes.
+- **A folder that isn't there yet** is written down by the nearest one above it that is. ❌ A link below the folder that
+  was written down wasn't on the way, so it's judged like any other.
+- **At most 64 source folders** (`MOST_FOLDERS`), each one request to a server. Files picked from more, in search
+  results, undo as strictly as an operation from before the ways were kept.
+- **Outside the ladder** (§ "Migrations"), like `items_skipped`: 0.66 ignores the column, and reads its own rows as
+  before.
 
 **An item put back goes home through no newer link either** (`LinksSinceCopy::lead_home`): one on the way has a folder's
 name now, so the item stays where it is as `RestoreTargetOccupied`. Going through it would land the item wherever the
 link leads. The folders tell first:
 
+- **One that leads where it led is no question** (§ "Where a transfer's folders led").
 - **A folder the item still lies in is no question**: it was found through that one.
 - **Below a synchronize's `.cmdr-sync` folder, any link on the rest of the way is newer.** A set-aside item keeps the
   folders it had, and the walk that found them goes through no link. No clock is asked, so an old link moved there and a

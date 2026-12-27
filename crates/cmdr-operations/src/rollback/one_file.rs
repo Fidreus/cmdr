@@ -10,14 +10,14 @@ use cmdr_fs::rt::Runtime as Handle;
 use cmdr_fs::volume::Volume;
 
 use crate::local_disk::{compare_metadata, is_on_own_disk};
-use crate::removal::one_holds_the_other;
 
 type Place<'a> = (&'a dyn Volume, &'a AppPath);
 
-/// ❗ `Different` takes two files on this computer's own disks with two ids, a file on one of those
-/// disks beside a server's, or one server's own word on where both really are. A mounted share or a
-/// FUSE drive can show one file under two ids, and two connections can lead to one server, so those
-/// stay `Unknown`.
+/// ❗ `Different` takes two node ids, on this computer's own disks or within one connection to a server.
+/// Everything else can be one file under two names, so it stays `Unknown`: a mounted share or a FUSE
+/// drive shows one under two ids, two connections can lead to one server, a server can share this very
+/// computer's disk, and it can hold one folder at two places (a NAS's `/home` beside `/homes/<name>`),
+/// so that two places prove nothing either.
 pub(super) async fn one_file(runtime: Handle, a: Place<'_>, b: Place<'_>, follow: Follow) -> Sameness {
     let native = |(volume, path): Place<'_>| crate::wire_paths::os_key_under(&volume.local_path()?, path);
     match (a.0.local_path().is_some(), b.0.local_path().is_some()) {
@@ -29,17 +29,7 @@ pub(super) async fn one_file(runtime: Handle, a: Place<'_>, b: Place<'_>, follow
             asked.await.unwrap_or(Sameness::Unknown)
         }
         (false, false) => on_a_server(a, b, follow).await,
-        (a_is_local, _) => {
-            let Some(local) = native(if a_is_local { a } else { b }) else {
-                return Sameness::Unknown;
-            };
-            // A server's own files are on none of this computer's disks.
-            let on_own_disk = runtime.spawn_blocking(move || is_on_own_disk(&where_it_is(&local, follow)));
-            match on_own_disk.await {
-                Ok(true) => Sameness::Different,
-                _ => Sameness::Unknown,
-            }
-        }
+        _ => Sameness::Unknown,
     }
 }
 
@@ -47,7 +37,7 @@ fn on_this_computer(a: &Path, b: &Path, follow: Follow) -> Sameness {
     let (Some(a_id), Some(b_id)) = (FileId::at(a, follow), FileId::at(b, follow)) else {
         return Sameness::Unknown;
     };
-    if a_id == b_id {
+    if a_id == b_id && !are_two_names(a, b) {
         return Sameness::Same;
     }
     if [a, b].iter().all(|path| is_on_own_disk(&where_it_is(path, follow))) {
@@ -55,6 +45,16 @@ fn on_this_computer(a: &Path, b: &Path, follow: Follow) -> Sameness {
     } else {
         Sameness::Unknown
     }
+}
+
+/// Whether the one node at `a` and `b` has a name of its own at each (hard links), so that taking one
+/// leaves the other: two folders, and no link at either path itself.
+fn are_two_names(a: &Path, b: &Path) -> bool {
+    let folder_of = |path: &Path| {
+        let is_link = cmdr_fs::disk::symlink_metadata(path).ok()?.file_type().is_symlink();
+        FileId::at(path.parent()?, Follow::Links).filter(|_| !is_link)
+    };
+    matches!((folder_of(a), folder_of(b)), (Some(a), Some(b)) if a != b)
 }
 
 /// The path whose disk holds the entry asked about: a link that isn't followed is on its folder's.
@@ -70,15 +70,10 @@ async fn on_a_server(a: Place<'_>, b: Place<'_>, follow: Follow) -> Sameness {
     if !std::ptr::addr_eq(a.0, b.0) {
         return Sameness::Unknown;
     }
-    if let (Some(real_a), Some(real_b)) = (real_place(a, follow).await, real_place(b, follow).await) {
-        return if real_a == real_b {
-            Sameness::Same
-        } else if one_holds_the_other(&real_a, &real_b) {
-            // Told apart by case alone, which many servers don't.
-            Sameness::Unknown
-        } else {
-            Sameness::Different
-        };
+    if let (Some(real_a), Some(real_b)) = (real_place(a, follow).await, real_place(b, follow).await)
+        && real_a == real_b
+    {
+        return Sameness::Same;
     }
     // ❌ Not where a stat describes the link itself (SMB), whose node is never the file's.
     if follow == Follow::NotLinks || !a.0.backend_kind().listings_mark_links() {

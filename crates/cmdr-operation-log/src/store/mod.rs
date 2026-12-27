@@ -26,6 +26,7 @@ pub(crate) mod originals;
 mod rename_names;
 mod rollback_unit;
 mod tree_indexes;
+pub(crate) mod ways;
 
 use std::path::{Path, PathBuf};
 
@@ -51,6 +52,7 @@ pub(crate) use rename_names::{
 pub use rollback_unit::RollbackUnit;
 pub(crate) use rollback_unit::{UnitReader, UnitReading};
 pub(crate) use tree_indexes::{build_tree_item_indexes, tree_item_indexes_exist};
+pub use ways::{LedTo, Way};
 
 use super::types::{
     ArchiveSubkind, EntryType, ExecutionStatus, Initiator, ItemOutcome, NotRollbackableReason, OpKind, OperationAgent,

@@ -34,7 +34,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 
 use open_ops::{IssuedCounts, OpAccum, OpenOps};
 
-use super::store::FileLook;
+use super::store::{FileLook, Way};
 use super::types::{
     ArchiveSubkind, ExecutionStatus, NotRollbackableReason, OpKind, OperationId, RollbackState, RowRole,
     SearchCoverage, SearchCoverageReason,
@@ -136,6 +136,10 @@ pub trait OperationJournal: Send + Sync {
     /// Hear that a move left the original at `source` (volume, folder, and name, as its row spells it)
     /// standing though its copy landed, and how the move read it (`rollback/came_home.rs`).
     fn record_original_left(&self, _op_id: &OperationId, _source: (&VolumeId, String, String), _read_as: FileLook) {}
+
+    /// Hear where the folders a transfer runs between really are, before it writes anything
+    /// (`store/ways.rs`): an undo trusts a link on the way to either end only while it leads there.
+    fn record_ways(&self, _op_id: &OperationId, _ways: Vec<Way>) {}
 
     /// From here on this op's rows say where files WILL be: a staged write records them while the
     /// files still sit in its staging folder. So they stay in memory until [`Self::release_rows`]
@@ -580,6 +584,10 @@ impl OperationJournal for WriterJournal {
 
     fn record_original_left(&self, op_id: &OperationId, source: (&VolumeId, String, String), read_as: FileLook) {
         self.open.note_original_left(op_id, source, read_as);
+    }
+
+    fn record_ways(&self, op_id: &OperationId, ways: Vec<Way>) {
+        self.open.writer.record_ways(op_id, ways);
     }
 
     fn hold_rows(&self, op_id: &OperationId) {

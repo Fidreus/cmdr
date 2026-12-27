@@ -115,6 +115,11 @@ pub(crate) fn move_gathered(
         });
     }
     let already_in_place = already_in_place.len();
+    crate::journal::record_local_ways(
+        state.scope(),
+        sources.iter().map(|source| source.entry.path.as_path()),
+        destination,
+    );
 
     // Every source on the destination's filesystem renames; the destination is read
     // once, each source's device comes off its pre-flight read.

@@ -378,6 +378,7 @@ pub async fn move_within_same_volume_with_progress(
     super::preflight::wait_for_gone_volumes(&*events, operation_id, WriteOperationType::Move, state, &[&volume])
         .await
         .map_err(|failure| failure.error)?;
+    journal::record_ways(state, (&*volume, source_paths), (&*volume, dest_path)).await;
 
     // None of them may be replaced by another (`picked_items.rs`).
     state.picked.start_on_volume(source_paths);

@@ -248,7 +248,7 @@ impl<'a> UnitReader<'a> {
     /// One stored path as the app path it names, or the skip its refusal records: text that
     /// is no app path is [`SkipReason::UnreadablePath`]; a volume the host can't name is the
     /// planner's "can't tell" for a volume it can't reach, [`SkipReason::Failed`].
-    fn path_of(&self, volume_id: &VolumeId, text: &str) -> Result<AppPathBuf, SkipReason> {
+    pub(crate) fn path_of(&self, volume_id: &VolumeId, text: &str) -> Result<AppPathBuf, SkipReason> {
         self.reading
             .app_path(text, || (self.namer_of)(volume_id))
             .map_err(|refusal| {

@@ -193,6 +193,9 @@ mod cloud_twin_folders_tests;
 mod create_numbered;
 #[cfg(test)]
 mod golden_trace_tests;
+/// A transfer through a link, undone (#2596).
+#[cfg(all(test, unix))]
+mod linked_way_undo_tests;
 mod locked_sources;
 mod locked_sources_slot;
 mod put_back;

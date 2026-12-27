@@ -135,6 +135,7 @@ pub(crate) fn copy_files_with_progress_inner(
     {
         return Ok(());
     }
+    crate::journal::record_local_ways(state.scope(), sources.iter().map(PathBuf::as_path), destination);
 
     // Phase 1: Scan (or reuse cached preview results)
     let fresh_scan = || {

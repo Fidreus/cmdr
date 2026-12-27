@@ -35,6 +35,10 @@ pub(super) use volume_transfer::{record_moved_empty_folder, record_volume_transf
 #[path = "journal_own_rollback.rs"]
 mod own_rollback;
 pub(super) use own_rollback::{record_originals_left, record_own_rollback, record_own_rollback_on};
+/// Where a transfer's folders really are.
+#[path = "journal_ways.rs"]
+mod ways;
+pub(super) use ways::{record_local_ways, record_ways};
 /// Which original each landed file came from.
 #[path = "journal_landed_from.rs"]
 mod landed_from;

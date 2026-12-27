@@ -18,7 +18,7 @@ use super::super::store::{CameHome, FileLook, RollbackUnit};
 use super::super::types::SkipReason;
 use super::copy_links::{LinksSinceCopy, can_lead_to};
 use super::last_try::LastTry;
-use super::target::missing_item;
+use super::target::{missing_item, removal_target};
 use super::{ActRefusal, HalfMoved, InverseAct, ItemResult, RollbackRunner};
 
 /// One end of a move back.
@@ -51,6 +51,7 @@ pub(super) async fn remove_moved_copy(
     record: &CameHome,
     moved: End<'_>,
     home: End<'_>,
+    links: &mut LinksSinceCopy,
     on_the_spot: bool,
 ) -> ItemResult {
     const KEEP: ItemResult = ItemResult::Skipped(SkipReason::BothKept);
@@ -60,7 +61,7 @@ pub(super) async fn remove_moved_copy(
         }
         return delete_moved_copy(runner, moved).await;
     }
-    if let Err(reason) = still_the_two(runner, unit, record, moved, home).await {
+    if let Err(reason) = still_the_two(runner, unit, record, moved, home, links).await {
         return ItemResult::Skipped(reason);
     }
     let Some(size) = record.moved.size else { return KEEP };
@@ -77,7 +78,7 @@ pub(super) async fn remove_moved_copy(
         }
         // Reading them can take minutes, so everything else is looked at again, right before
         // the act.
-        if let Err(reason) = still_the_two(runner, unit, record, moved, home).await {
+        if let Err(reason) = still_the_two(runner, unit, record, moved, home, links).await {
             return ItemResult::Skipped(reason);
         }
     }
@@ -140,29 +141,16 @@ async fn still_the_two(
     record: &CameHome,
     moved: End<'_>,
     home: End<'_>,
+    links: &mut LinksSinceCopy,
 ) -> Result<(), SkipReason> {
     const KEEP: Result<(), SkipReason> = Err(SkipReason::BothKept);
     // A link made since could show one file at both places. One made in the very second the
     // file came home can't be told from an older one, so it counts as newer.
-    let mut links = LinksSinceCopy::new(record.at - 1);
-    let copy_is_known = unit.dest_identity.is_some() || record.moved.identity.is_some();
-    if links
-        .keep_the_ends_apart(runner, home.volume.as_ref(), moved.volume.as_ref(), unit, copy_is_known)
-        .await
-        .is_err()
-    {
+    let mut since = links.lent_since(record.at.saturating_sub(1));
+    let apart = lead_to_two_files(runner, unit, record, moved, home, &mut since).await;
+    links.take_back(since);
+    if !apart {
         return KEEP;
-    }
-    // ❗ Where a file has no node to know it by, its path may lead to the other one by now.
-    for (end, look, other) in [(home, &record.home, moved), (moved, &record.moved, home)] {
-        if look.identity.is_none()
-            && can_lead_to(end.volume.as_ref(), other.volume.as_ref())
-            && LinksSinceCopy::none_leads_to(end.volume.as_ref(), end.path)
-                .await
-                .is_err()
-        {
-            return KEEP;
-        }
     }
     // The looks come last, right before the act.
     let live_moved = moved.look().await;
@@ -186,6 +174,43 @@ async fn still_the_two(
         (_, Still::Changed) => Err(SkipReason::MovedCopyChanged),
         _ => KEEP,
     }
+}
+
+/// Whether no link says the two ends could be one file, or another one than `record` knows.
+async fn lead_to_two_files(
+    runner: &dyn RollbackRunner,
+    unit: &RollbackUnit,
+    record: &CameHome,
+    moved: End<'_>,
+    home: End<'_>,
+    links: &mut LinksSinceCopy,
+) -> bool {
+    // Nothing seen before the bytes were read counts after it.
+    links.forget();
+    let copy_is_known = unit.dest_identity.is_some() || record.moved.identity.is_some();
+    let apart = links
+        .keep_the_ends_apart(runner, home.volume.as_ref(), moved.volume.as_ref(), unit, copy_is_known)
+        .await;
+    if apart.is_err() {
+        return false;
+    }
+    // ❗ Where a file has no node to know it by, its path may lead to the other one by now.
+    let ends = [
+        (&unit.source_volume_id, home, &record.home, moved),
+        (removal_target(unit).0, moved, &record.moved, home),
+    ];
+    for (volume_id, end, look, other) in ends {
+        if look.identity.is_none()
+            && can_lead_to(end.volume.as_ref(), other.volume.as_ref())
+            && links
+                .none_leads_elsewhere((volume_id, end.volume.as_ref()), end.path)
+                .await
+                .is_err()
+        {
+            return false;
+        }
+    }
+    true
 }
 
 /// Why the moved copy is still there though the file is home: held by something else, or

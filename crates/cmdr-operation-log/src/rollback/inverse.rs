@@ -172,7 +172,7 @@ async fn remove_dir_if_empty(
     if let Err(skip) = landed_node_holds(&*volume, app, unit).await {
         return ItemResult::Skipped(skip);
     }
-    if let Err(skip) = links.reach_the_folder_made(runner, &*volume, app).await {
+    if let Err(skip) = links.reach_the_folder_made(runner, (vol_id, &*volume), app).await {
         return ItemResult::Skipped(skip);
     }
     // Only remove a directory the undo created if it's still empty — a file added
@@ -298,7 +298,7 @@ async fn restore_move(
         }
         // A record of this very try's own round: the retry comes right behind the copy home.
         let on_the_spot = last_try.came_home.is_some();
-        return remove_moved_copy(runner, unit, &record, moved, home, on_the_spot).await;
+        return remove_moved_copy(runner, unit, &record, moved, home, links, on_the_spot).await;
     }
     // It must be the very node the op left there, when the op recorded which: the
     // Trash gives a freed name to the next item trashed under it, and a folder's
@@ -341,7 +341,7 @@ async fn restore_move(
     }
     // A link in the place of a folder on the way home would take the item to wherever it leads.
     let beside = same_volume.then_some(from_app);
-    if let Err(reason) = links.lead_home(runner, &*to_volume, to_app, beside).await {
+    if let Err(reason) = links.lead_home(runner, (to_vol_id, &*to_volume), to_app, beside).await {
         return ItemResult::Skipped(reason);
     }
 
@@ -400,7 +400,8 @@ async fn still_the_empty_folder(
 ) -> Result<(), SkipReason> {
     // A row that names its node was checked against it already.
     if unit.dest_identity.is_none() {
-        links.reach_the_folder_made(runner, volume, path).await?;
+        let volume_id = removal_target(unit).0;
+        links.reach_the_folder_made(runner, (volume_id, volume), path).await?;
     }
     match volume.list_directory(path, None).await {
         Ok(entries) if entries.is_empty() => Ok(()),

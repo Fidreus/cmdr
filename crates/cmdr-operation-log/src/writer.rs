@@ -45,7 +45,7 @@ use std::thread;
 
 use rusqlite::Connection;
 
-use super::store::{CameHome, came_home};
+use super::store::{CameHome, Way, came_home};
 use super::store::{OperationLogStoreError, build_tree_item_indexes, open_write_connection};
 use super::tree::status::BackfillRegistry;
 use super::tree::summary::{RowFacts, TreeDirRow};
@@ -244,6 +244,7 @@ enum WriteMessage {
     SettleItems(SettledRows),
     RecordOriginals(OriginalsBatch),
     NoteOriginalHeldBy(OriginalHeldBy),
+    RecordWays(OperationId, Vec<Way>),
     FinalizeOperation {
         finalize: Box<FinalizeOperation>,
         reply: mpsc::Sender<FinalizeOutcome>,
@@ -552,6 +553,7 @@ fn apply_message(state: &mut WriterState, msg: WriteMessage) -> std::ops::Contro
         WriteMessage::SettleItems(rows) => settle_or_keep(conn, refused, rows),
         WriteMessage::RecordOriginals(batch) => apply_record_originals(conn, &batch),
         WriteMessage::NoteOriginalHeldBy(note) => apply_note_original_held_by(conn, &note),
+        WriteMessage::RecordWays(op_id, noted) => ways::apply(conn, &op_id, &noted),
         WriteMessage::FinalizeOperation { finalize, reply } => {
             settle_again(conn, refused);
             let outcome = apply_finalize(conn, &finalize).unwrap_or_else(|e| {
@@ -730,6 +732,9 @@ mod originals_left;
 mod own_rollback;
 pub(crate) use originals_left::OriginalsLeft;
 pub(crate) use own_rollback::DecidedItems;
+
+/// Where a transfer's folders really were.
+mod ways;
 
 /// Where an item is that was stuck under a batch rename's private name.
 mod private_names;

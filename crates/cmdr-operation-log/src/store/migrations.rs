@@ -110,38 +110,46 @@ pub const MIGRATIONS: &[Migration] = &[
     },
 ];
 
-/// Bring a journal up to what this build reads and writes: the ladder, then the column outside it.
+/// The columns of `operations` outside the ladder, each with its type.
+///
+/// ❗ Outside it on purpose: a step's number makes every earlier version refuse the whole log after a
+/// downgrade, and none has to refuse these. 0.66.0 names the columns it reads and writes, so it skips
+/// them, and a row it writes leaves them NULL, which reads as "not known". Only a nullable column that
+/// no earlier version has to understand may go this way; ❌ never one that changes what another column
+/// means. A later step must not add one again.
+///
+/// **No backfill**: nothing in an older row says either.
+/// - `items_skipped`: how many items the operation left out (#2549).
+/// - `ways`: where the folders a transfer ran between really were (`ways.rs`, #2596).
+const BESIDE_THE_LADDER: [(&str, &str); 2] = [("items_skipped", "INTEGER"), ("ways", "TEXT")];
+
+/// Bring a journal up to what this build reads and writes: the ladder, then the columns outside it.
 pub(crate) fn migrate_to_current(conn: &Connection) -> Result<(), OperationLogStoreError> {
     run_migrations(conn, MIGRATIONS)?;
-    add_items_skipped(conn)
+    for (name, kind) in BESIDE_THE_LADDER {
+        add_beside_the_ladder(conn, name, kind)?;
+    }
+    Ok(())
 }
 
-/// Add `operations.items_skipped`, how many items an operation left out (#2549), where it's missing.
-///
-/// ❗ Outside the ladder on purpose: a step's number makes every earlier version refuse the whole log
-/// after a downgrade, and none has to refuse this. 0.66.0 names the columns it reads and writes, so it
-/// skips this one, and a row it writes leaves it NULL, which reads as "not known". Only a nullable
-/// column that no earlier version has to understand may go this way; ❌ never one that changes what
-/// another column means. A later step must not add it again.
-///
-/// **No backfill**: nothing in an older row says how many of its items were skipped. Constant-time.
-fn add_items_skipped(conn: &Connection) -> Result<(), OperationLogStoreError> {
-    if has_items_skipped(conn)? {
+/// Add the column where it's missing. Constant-time.
+fn add_beside_the_ladder(conn: &Connection, name: &str, kind: &str) -> Result<(), OperationLogStoreError> {
+    if has_column(conn, name)? {
         return Ok(());
     }
     // The write lock first, then the look again: another process may have added it since.
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
-    if !has_items_skipped(&tx)? {
-        tx.execute_batch("ALTER TABLE operations ADD COLUMN items_skipped INTEGER;")?;
+    if !has_column(&tx, name)? {
+        tx.execute_batch(&format!("ALTER TABLE operations ADD COLUMN {name} {kind};"))?;
     }
     tx.commit()?;
     Ok(())
 }
 
-fn has_items_skipped(conn: &Connection) -> rusqlite::Result<bool> {
+fn has_column(conn: &Connection, name: &str) -> rusqlite::Result<bool> {
     conn.query_row(
-        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('operations') WHERE name = 'items_skipped')",
-        [],
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('operations') WHERE name = ?1)",
+        [name],
         |row| row.get(0),
     )
 }

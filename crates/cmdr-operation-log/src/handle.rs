@@ -20,8 +20,7 @@ use super::interrupted::end_interrupted_on_open;
 use super::recording::Recording;
 use super::retention::{self, RetentionLimitsSource};
 use super::rollback::reconcile_rolling_back_on_open;
-use super::store::FileLook;
-use super::store::{OperationLogStore, OperationLogStoreError};
+use super::store::{FileLook, OperationLogStore, OperationLogStoreError, Way};
 use super::tree::status::BackfillRegistry;
 use super::types::{NotRollbackableReason, OperationId, SearchCoverage, SearchCoverageReason};
 use super::writer::{BackFromPrivateName, FinalizeOutcome, JournalItem, OpenOperation, OperationLogWriter};
@@ -312,6 +311,19 @@ impl OpJournal {
     pub fn record_original_left(&self, source: (&VolumeId, String, String), read_as: FileLook) {
         if let Some(journal) = &self.journal {
             journal.record_original_left(&self.op_id, source, read_as);
+        }
+    }
+
+    /// Whether anything told here is kept: not with recording off, or no history to write to.
+    #[must_use]
+    pub fn is_recording(&self) -> bool {
+        self.journal.is_some()
+    }
+
+    /// Hear where the folders a transfer runs between really are ([`OperationJournal::record_ways`]).
+    pub fn record_ways(&self, ways: Vec<Way>) {
+        if let Some(journal) = self.journal.as_ref().filter(|_| !ways.is_empty()) {
+            journal.record_ways(&self.op_id, ways);
         }
     }
 

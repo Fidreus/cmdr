@@ -91,6 +91,7 @@ pub async fn move_volumes_with_progress(
         &[&source_volume, &dest_volume],
     )
     .await?;
+    crate::journal::record_ways(state, (&*source_volume, source_paths), (&*dest_volume, dest_path)).await;
     // A source that is or holds a mount point (on a `LocalVolume`) would
     // have the drive's files copied off it and then deleted there: refused
     // before the destination is touched.
