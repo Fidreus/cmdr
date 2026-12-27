@@ -4,7 +4,7 @@
 use super::errors::MtpConnectionError;
 use super::events::MtpDeviceEvent;
 use super::scheduler::DevicePriorityGate;
-use super::{ConnectedDeviceInfo, DeviceEntry, DeviceWatch, MtpConnectionManager, usb_owner};
+use super::{ConnectedDeviceInfo, DeviceEntry, DeviceWatch, MtpConnectionManager};
 use crate::types::{MtpDeviceInfo, MtpStorageInfo};
 use cmdr_fs::log_private::LogPrivate;
 use log::{debug, error, info, warn};
@@ -218,7 +218,7 @@ impl MtpConnectionManager {
                 // Check for exclusive access error
                 if e.is_exclusive_access() {
                     #[cfg(target_os = "macos")]
-                    let blocking_process = usb_owner::get_usb_exclusive_owner();
+                    let blocking_process = super::usb_owner::get_usb_exclusive_owner();
                     #[cfg(any(target_os = "linux", target_os = "windows"))]
                     let blocking_process: Option<String> = None;
 
