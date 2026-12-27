@@ -321,7 +321,7 @@ data lives and how much of the disk a copy may take.
 ⇐ nothing: new with a share that answers again as an empty folder (getcmdr/cmdr#2582). A backend takes two `PlaceLook`s
 (the server's GUID, the root's own file number, the numbers behind its first names) and asks whether they're one place.
 What counts as proof is the app's, because it judges the same way before it opens a dropped share again
-(`apps/desktop/src-tauri/src/network/DETAILS.md` § "Opening a dropped share again").
+(`crates/cmdr-network/DETAILS.md` § "Opening a dropped share again").
 
 - **It degrades to "not proven"**, ❌ never to "the same": an operation that waits loses nothing.
 - **Asked per reconnect, and only while an operation holds the volume** (`Volume::hold_same_place`). SMB is the one
@@ -469,7 +469,7 @@ answer is a small adapter next to the subsystem that can actually give it.
 - `BackendSettings` ⇒ `file_system::backend_settings::AppBackendSettings`
 - `ScratchSpace` ⇒ `file_system::archive_scratch::AppArchiveScratch` (`<app data dir>/nested-archives/`, the viewer's
   kept-copies budget, `.cmdr-nested-*` reaped at startup)
-- `SamePlace` ⇒ `network::smb_same_share::AppSamePlace`
+- `SamePlace` ⇒ `cmdr_network::smb_same_share::AppSamePlace`
 - the runtime ⇒ the app's own `tauri::async_runtime` handle, so there's one thread pool
 - the state directory ⇒ `<app data dir>/backend-state/`, set only by `install()`
 
