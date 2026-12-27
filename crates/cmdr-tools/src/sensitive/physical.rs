@@ -327,7 +327,8 @@ mod tests {
     #[test]
     fn a_path_too_long_to_ask_about_is_refused_and_not_waited_for() {
         let (_dir, root) = setup();
-        let deep = (0..80).fold(root, |path, _| path.join("a-folder-with-a-name-of-some-length"));
+        // Past Linux's 4,096 bytes for a path, not only macOS's 1,024.
+        let deep = (0..200).fold(root, |path, _| path.join("a-folder-with-a-name-of-some-length"));
         assert_eq!(
             of_entry_in(&fresh(), &text(&deep.join("x")), BUDGET),
             Spelling::Unchecked(Grounds::REFUSED)
