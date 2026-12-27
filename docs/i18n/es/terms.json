@@ -4734,5 +4734,10 @@
     "accept": ["reabr", "volver a abrir", "vuelve a abrir"],
     "confidence": "high",
     "sources": "macOS AppKit \"Don’t Reopen\" → \"No volver a abrir\"; GNOME; catalog search.walkHandoff.reopen"
+  },
+  "start-now": {
+    "chosen": "Iniciar ahora",
+    "confidence": "high",
+    "sources": "macOS Iniciar dictado; Nautilus Iniciar"
   }
 }

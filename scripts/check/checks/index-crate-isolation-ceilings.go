@@ -759,6 +759,12 @@ var surfaceGuardedCrates = []struct {
 		// to exactly what the crate exposes, with no headroom (David approved the
 		// rule in the #415 plan).
 		//
+		// Raised to 152 root promises and 82 handle methods on 2026-12-27 for "Start now" (#2555):
+		// `start_queued_operation_now` runs a waiting operation beside the ones on its drives, and
+		// `StartNowOutcome` says whether it did, or whether a person has to be asked about the order
+		// first. The queue window, the browser demo, and the `queue` tool all call it, and no
+		// reorder gets there: the first in line still waits for the drive.
+		//
 		// Raised by one handle method on 2026-12-23 for `undo_operations_announced` (#1994, G5a1):
 		// `undo_operations` telling each reversal's own operation id as it starts. A reversal can
 		// wait in the queue past its caller's own wait, and until it runs nothing else names it, so
@@ -980,8 +986,8 @@ var surfaceGuardedCrates = []struct {
 		// with `ArchiveExamination`, what the dialog shows first, off the same naming rule. The two
 		// enums are the app's commands' own wire types.
 		Ceilings: surfaceCeilings{
-			RootPromises:   151,
-			HandleMethods:  81,
+			RootPromises:   152,
+			HandleMethods:  82,
 			PublicModules:  1,
 			SubsystemItems: 28,
 		},

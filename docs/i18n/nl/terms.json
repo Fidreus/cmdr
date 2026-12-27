@@ -4928,5 +4928,10 @@
     "accept": ["opnieuw", "heropen"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"Open opnieuw\"; catalog search.walkHandoff.reopen"
+  },
+  "start-now": {
+    "chosen": "Start nu",
+    "confidence": "high",
+    "sources": "macOS Start dicteerfunctie (bare stem)"
   }
 }

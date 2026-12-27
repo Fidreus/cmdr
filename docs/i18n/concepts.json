@@ -5171,5 +5171,12 @@
         "why": "Quotes macOS's own \"Quit & Reopen\" button, so each locale copies Apple's label."
       }
     ]
+  },
+  "start-now": {
+    "en": "Start now",
+    "match": ["start now"],
+    "sense": "Starting an operation that waits in the queue right away, beside the one it waited for. Distinct from resuming a paused one.",
+    "distinct": ["waiting", "operation-queue"],
+    "notMatch": ["you can start now"]
   }
 }

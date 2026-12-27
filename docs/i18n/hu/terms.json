@@ -5096,5 +5096,10 @@
     "accept": ["újra", "újból"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"Újbóli megnyitás\"; Dolphin \"nyissa meg újra\"; catalog commands.tabReopen.label (újranyitása)"
+  },
+  "start-now": {
+    "chosen": "Indítás most",
+    "confidence": "high",
+    "sources": "macOS felvétel indítása; Nautilus, Double Commander Indítás"
   }
 }

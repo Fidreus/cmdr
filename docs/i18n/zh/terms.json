@@ -4730,5 +4730,10 @@
     "accept": ["重新打开"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"重新打开\"; Dolphin; GNOME"
+  },
+  "start-now": {
+    "chosen": "立即开始",
+    "confidence": "tentative",
+    "sources": "the catalog says 未开始 for not started"
   }
 }

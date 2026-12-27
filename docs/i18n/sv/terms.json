@@ -4637,5 +4637,10 @@
     "accept": ["igen"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"Öppna igen\"; Dolphin; GNOME"
+  },
+  "start-now": {
+    "chosen": "Starta nu",
+    "confidence": "tentative",
+    "sources": "the catalog says Startad av for an operation"
   }
 }

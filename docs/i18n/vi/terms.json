@@ -4444,5 +4444,10 @@
     "accept": ["mở lại"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"Mở lại\"; Dolphin"
+  },
+  "start-now": {
+    "chosen": "Bắt đầu ngay",
+    "confidence": "tentative",
+    "sources": "the catalog says Bắt đầu bởi for an operation"
   }
 }

@@ -5107,5 +5107,10 @@
     "accept": ["erneut", "wieder"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"Erneut öffnen\"; catalog commands.tabReopen.label (wieder öffnen)"
+  },
+  "start-now": {
+    "chosen": "Jetzt starten",
+    "confidence": "high",
+    "sources": "macOS Diktat starten; Nautilus, Double Commander Starten"
   }
 }

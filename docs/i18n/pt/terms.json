@@ -4516,5 +4516,10 @@
     "accept": ["reabr"],
     "confidence": "high",
     "sources": "macOS System Settings \"quit and reopen\" → \"encerrar e reabrir\"; Dolphin; GNOME"
+  },
+  "start-now": {
+    "chosen": "Iniciar agora",
+    "confidence": "high",
+    "sources": "Microsoft, Nautilus, Double Commander Iniciar"
   }
 }

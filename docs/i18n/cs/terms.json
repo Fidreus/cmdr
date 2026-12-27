@@ -5168,5 +5168,10 @@
     "accept": ["znovu"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"Otevřít znovu\"; catalog commands.tabReopen.label"
+  },
+  "start-now": {
+    "chosen": "Spustit hned",
+    "confidence": "high",
+    "sources": "Double Commander Start → Spustit"
   }
 }

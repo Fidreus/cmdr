@@ -5314,5 +5314,10 @@
     "accept": ["重新開啟"],
     "confidence": "high",
     "sources": "Dolphin and GNOME zh-TW → \"重新開啟\"; macOS zh-TW \"重新打開\" is the outlier the open ruling already overrides"
+  },
+  "start-now": {
+    "chosen": "立即開始",
+    "confidence": "tentative",
+    "sources": "the catalog says 尚未開始 for not started"
   }
 }

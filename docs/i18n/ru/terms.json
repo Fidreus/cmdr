@@ -6843,5 +6843,10 @@
       "settings.fileExplorer.tabs.closedTabHistorySize.descriptionWithKey": "quotes the commands.tabReopen.label command",
       "settings.fileExplorer.tabs.closedTabHistorySize.descriptionWithoutKey": "quotes the commands.tabReopen.label command"
     }
+  },
+  "start-now": {
+    "chosen": "Запустить сейчас",
+    "confidence": "tentative",
+    "sources": "Nautilus Запустить; the catalog says Кто запустил for an operation"
   }
 }

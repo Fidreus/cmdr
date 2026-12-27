@@ -5415,5 +5415,10 @@
     "accept": ["знову"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"Відкрити знову\"; catalog commands.tabReopen.label"
+  },
+  "start-now": {
+    "chosen": "Запустити зараз",
+    "confidence": "tentative",
+    "sources": "the catalog says Хто запустив for an operation"
   }
 }

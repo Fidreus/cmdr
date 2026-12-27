@@ -4869,5 +4869,10 @@
     "accept": ["rouvr"],
     "confidence": "high",
     "sources": "macOS AppKit \"Reopen\" → \"Rouvrir\"; Dolphin; GNOME"
+  },
+  "start-now": {
+    "chosen": "Démarrer maintenant",
+    "confidence": "high",
+    "sources": "macOS Démarrer Dictée; Nautilus, Double Commander Démarrer"
   }
 }
