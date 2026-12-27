@@ -413,7 +413,7 @@ impl crate::Operations {
         let descriptor = OperationDescriptor {
             operation_id: operation_id.clone(),
             operation_type,
-            lanes: vec![lane],
+            lanes: vec![lane, super::routing::zip_lane(&archive_path)],
             volume_ids: vec![parent_volume_id.clone()],
             summary: OperationSummaryText {
                 source: summary_source,

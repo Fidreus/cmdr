@@ -11,7 +11,8 @@ use std::time::Duration;
 use super::super::super::testing::TestOperations;
 use super::pull_apply_upload_swap;
 use super::remote_test_support::{
-    NoHooks, add_entry, build_zip, read_remote_zip, remote_parent_with_zip, running_state, sibling_names,
+    NoHooks, add_entry, build_zip, read_remote_zip, remote_parent_with_zip, run_add_edit_on, running_state,
+    sibling_names,
 };
 use crate::in_flight_temps::{VolumeHome, track_temp};
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
@@ -39,27 +40,9 @@ async fn seed_temp(parent: &InMemoryVolume, temp_path: &Path, modified_at_secs: 
     parent.set_modified_at(temp_path, Some(modified_at_secs));
 }
 
-/// A plain add edit, driven against `parent` through the remote orchestration.
-/// Returns whether the edit committed (the error type isn't `Debug`, so callers
-/// assert on the boolean rather than `.expect()`ing).
+/// [`run_add_edit_on`] with a state of its own.
 async fn run_add_edit(parent: Arc<dyn Volume>, archive_path: PathBuf) -> bool {
-    pull_apply_upload_swap(
-        parent,
-        &test_volume_id("remote"),
-        crate::testing::app_path_of(&archive_path),
-        running_state(),
-        Default::default(),
-        move |working: &Path| -> Result<(), super::EditError> {
-            let changeset = Changeset {
-                adds: vec![add_entry("added.txt", b"fresh bytes")],
-                ..Default::default()
-            };
-            mutator::apply(working, &changeset, &NoHooks).expect("local mutator apply");
-            Ok(())
-        },
-    )
-    .await
-    .is_ok()
+    run_add_edit_on(parent, archive_path, running_state()).await
 }
 
 #[tokio::test]

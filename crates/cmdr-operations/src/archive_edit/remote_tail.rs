@@ -15,25 +15,16 @@
 use cmdr_archive::mutator::TailRewrite;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{GivenAccess, NotPublished, StreamLength, Unsure, Volume, VolumeError, VolumeReadStream};
 use std::ops::ControlFlow;
 use std::path::Path;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use super::super::state::WriteOperationState;
 use super::super::transfer::StagedWrite;
 use super::super::transfer::original_look::OriginalLook;
-
-/// What a remote commit reports while it uploads: bytes as they cross the
-/// network, then the final swap. Lives with [`RemoteCommit`], which carries
-/// the observer, so the commit vocabulary has one home.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum RemoteCommitProgress {
-    Transferring { bytes_done: u64, bytes_total: u64 },
-    Finishing,
-}
-
-pub(crate) type RemoteProgressObserver = Arc<dyn Fn(RemoteCommitProgress) + Send + Sync>;
+use super::placing::{Access, RemoteCommitProgress, RemoteProgressObserver};
 
 /// How a remote edit commits, from the op's [`MutatorHooks`](super::engine::MutatorHooks):
 /// where the upload reports its progress, and the note the mutator leaves
@@ -48,6 +39,18 @@ pub struct RemoteCommit {
     /// How the zip looked to a step before the edit that the edit relies on (a move
     /// out's extract): one that changed since is refused before it's edited.
     pub(crate) since: Option<OriginalLook>,
+    /// Where what became of the zip is noted once it landed, for a caller that tells the person.
+    /// `None`: the edit says by itself what nobody can tell of it (`placing::say_if_unsure`).
+    pub(crate) zip_landed: Option<Arc<Mutex<ZipLanded>>>,
+}
+
+/// What a server's zip may not have kept of the one it replaced.
+// DEFAULT-OK: a zip that hasn't landed, or that's on a local disk, lost nothing.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct ZipLanded {
+    /// It belongs to another owner or group than it did.
+    pub(crate) changed_hands: bool,
+    pub(crate) unsure: Unsure,
 }
 
 impl RemoteCommit {
@@ -124,8 +127,8 @@ impl LandedNote {
 
 /// How the lean commit ended.
 pub(super) enum TailUpload {
-    /// The temp holds the whole edited archive, ready to swap.
-    Uploaded,
+    /// The temp holds the whole edited archive, ready to swap, with this access.
+    Uploaded(GivenAccess),
     /// The user cancelled; the caller abandons the temp.
     Cancelled,
     /// Not possible here or now; the caller abandons the temp and uploads the
@@ -141,6 +144,7 @@ pub(super) struct TailJob<'a> {
     /// The edited local copy.
     pub(super) working: &'a Path,
     pub(super) rewrite: TailRewrite,
+    pub(super) access: Access<'a>,
     pub(super) state: &'a WriteOperationState,
     pub(super) progress: Option<&'a RemoteProgressObserver>,
 }
@@ -177,6 +181,26 @@ pub(super) async fn upload_tail(job: &TailJob<'_>) -> TailUpload {
         false => ControlFlow::Continue(()),
     };
 
+    // ❗ Before the server copies a byte of a private zip into it. Any refusal declines, and the
+    // whole upload meets it again and answers it.
+    let given = match job.access {
+        Access::Of(other) => {
+            let empty = Box::new(NoBytes);
+            let (mode, length) = (job.staged.write_mode(), StreamLength::Known(0));
+            let gave = job
+                .parent
+                .write_giving_access(temp, mode, other, length, empty, &|_| carry_on())
+                .await;
+            match gave {
+                Ok(given) => given,
+                Err(NotPublished::Volume(error)) => {
+                    return settle("access list", Err::<(), _>(error), job.state).unwrap_or(TailUpload::Declined);
+                }
+                Err(NotPublished::AccessWouldChange | NotPublished::NotThatFile) => return TailUpload::Declined,
+            }
+        }
+        Access::OfItsPlace | Access::GivenUp => job.access.without_asking(),
+    };
     let copied = job
         .parent
         .copy_within(job.archive_path, temp, &|done, _| {
@@ -220,7 +244,7 @@ pub(super) async fn upload_tail(job: &TailJob<'_>) -> TailUpload {
     if let Some(observer) = job.progress {
         observer(RemoteCommitProgress::Finishing);
     }
-    TailUpload::Uploaded
+    TailUpload::Uploaded(given)
 }
 
 /// `None` to go on after a step that worked; else how the lean commit ends:
@@ -301,11 +325,7 @@ async fn read_local(_path: &Path, _at: u64, _len: usize) -> std::io::Result<Vec<
 
 /// The edited local copy from `at` to its end, `len` bytes, as a stream.
 #[cfg(not(target_family = "wasm"))]
-async fn open_local_tail(
-    path: &Path,
-    at: u64,
-    len: u64,
-) -> std::io::Result<Box<dyn cmdr_fs::volume::VolumeReadStream>> {
+async fn open_local_tail(path: &Path, at: u64, len: u64) -> std::io::Result<Box<dyn VolumeReadStream>> {
     use tokio::io::AsyncSeekExt as _;
     let mut file = tokio::fs::File::open(path).await?;
     file.seek(std::io::SeekFrom::Start(at)).await?;
@@ -313,12 +333,29 @@ async fn open_local_tail(
 }
 
 #[cfg(target_family = "wasm")]
-async fn open_local_tail(
-    _path: &Path,
-    _at: u64,
-    _len: u64,
-) -> std::io::Result<Box<dyn cmdr_fs::volume::VolumeReadStream>> {
+async fn open_local_tail(_path: &Path, _at: u64, _len: u64) -> std::io::Result<Box<dyn VolumeReadStream>> {
     Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
+}
+
+/// An empty file's bytes.
+struct NoBytes;
+
+impl VolumeReadStream for NoBytes {
+    fn next_chunk(&mut self) -> Pin<Box<dyn Future<Output = Option<Result<Vec<u8>, VolumeError>>> + Send + '_>> {
+        Box::pin(async { None })
+    }
+
+    fn total_size(&self) -> StreamLength {
+        StreamLength::Known(0)
+    }
+
+    fn bytes_read(&self) -> u64 {
+        0
+    }
+
+    fn modified_at(&self) -> Option<std::time::SystemTime> {
+        None
+    }
 }
 
 /// The edited archive's tail, read off the local working copy in chunks.
@@ -334,10 +371,8 @@ struct LocalTail {
 const TAIL_CHUNK: u64 = 1024 * 1024;
 
 #[cfg(not(target_family = "wasm"))]
-impl cmdr_fs::volume::VolumeReadStream for LocalTail {
-    fn next_chunk(
-        &mut self,
-    ) -> std::pin::Pin<Box<dyn Future<Output = Option<Result<Vec<u8>, VolumeError>>> + Send + '_>> {
+impl VolumeReadStream for LocalTail {
+    fn next_chunk(&mut self) -> Pin<Box<dyn Future<Output = Option<Result<Vec<u8>, VolumeError>>> + Send + '_>> {
         Box::pin(async move {
             use tokio::io::AsyncReadExt as _;
             let want = (self.len - self.read).min(TAIL_CHUNK);
@@ -358,8 +393,8 @@ impl cmdr_fs::volume::VolumeReadStream for LocalTail {
         })
     }
 
-    fn total_size(&self) -> cmdr_fs::volume::StreamLength {
-        cmdr_fs::volume::StreamLength::Known(self.len)
+    fn total_size(&self) -> StreamLength {
+        StreamLength::Known(self.len)
     }
 
     fn bytes_read(&self) -> u64 {

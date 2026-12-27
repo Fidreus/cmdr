@@ -29,8 +29,10 @@ use super::super::types::{
 };
 use super::edit_error::EditError;
 use super::left_out::LeftOut;
+use super::placing::{RemoteCommitProgress, RemoteProgressObserver};
 use super::remote::pull_apply_upload_swap;
-use super::remote_tail::{LandedNote, RemoteCommit, RemoteCommitProgress, RemoteProgressObserver};
+use super::remote_tail::{LandedNote, RemoteCommit};
+use super::zip_turns;
 use cmdr_archive::mutator::{
     AddSource, AttributesPrint, Changeset, MutationHooks, MutationProgress, TailRewrite, sidecar_holds,
 };
@@ -72,6 +74,8 @@ where
         let links = crate::share_links::refuse_picked_links(&state, parent_volume_id, &*parent, saved);
         links.await.map_err(EditError::Op)?;
     }
+    // ❗ Held until the edit is over: its lane goes by the path it was given, and a link gives one zip two.
+    let _turn = zip_turns::take(&state, parent_volume_id, &archive_path).await?;
     let result = apply_local_or_remote(parent_volume_id, archive_path.clone(), state, commit, plan_and_apply).await;
     let list_is_stale = matches!(
         result,
@@ -95,7 +99,7 @@ where
 /// app's own swap many seconds late or not at all (a pane stayed stale until
 /// re-entered, getcmdr/cmdr-reports#55), and a remote parent has no watch at all.
 /// The parsed index goes first, since the cache key can miss the change.
-async fn show_the_edit(host: &EngineHost, parent_volume_id: &VolumeId, archive: &AppPath) {
+pub(crate) async fn show_the_edit(host: &EngineHost, parent_volume_id: &VolumeId, archive: &AppPath) {
     host.volumes().forget_archive_index(archive);
     host.listings()
         .refresh_archive_listings(parent_volume_id, archive)
@@ -143,7 +147,7 @@ where
 }
 
 /// What an archive edit left behind, which its terminal event names beside its outcome.
-pub(super) struct EditLeftovers {
+pub(crate) struct EditLeftovers {
     /// What a move INTO an archive left in its source (`copy_into.rs`), `None` otherwise.
     appeared_during_move: Option<AppearedDuringMove>,
     /// The originals a move INTO an archive hadn't removed when it was
@@ -222,7 +226,7 @@ impl EditLeftovers {
     /// archives the stop kept (`WriteOperationError::NewFilesKept`), all but
     /// one it names itself.
     /// Scratch it couldn't delete is the background cleanup's, as a copy's is.
-    pub(super) fn beside(self, failure: WriteOperationError) -> WriteOperationError {
+    pub(crate) fn beside(self, failure: WriteOperationError) -> WriteOperationError {
         let kept: Vec<StagedLeftovers> = self.kept.beside(&failure).groups(&self.volume_name).collect();
         with_originals_kept(failure, self.originals).with_new_files_kept(&kept)
     }
@@ -231,7 +235,7 @@ impl EditLeftovers {
     /// `parent_volume_id` names, beside what a move into an archive left in
     /// its source, and hands the temps it couldn't delete to the background
     /// cleanup on that drive ([`hand_off_temps`]).
-    pub(super) fn of(
+    pub(crate) fn of(
         state: &Arc<WriteOperationState>,
         parent_volume_id: &VolumeId,
         appeared_during_move: Option<AppearedDuringMove>,
@@ -647,6 +651,7 @@ impl MutatorHooks {
             progress: Some(self.remote_progress_observer()),
             landed: self.landed.clone(),
             since: None,
+            zip_landed: None,
         }
     }
 

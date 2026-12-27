@@ -705,15 +705,15 @@ async fn upload_spool(
     });
     let cancellation = runs.cancellation();
     let transfer_observer = hooks.remote_progress_observer();
-    transfer_observer(super::remote_tail::RemoteCommitProgress::Transferring {
+    transfer_observer(super::placing::RemoteCommitProgress::Transferring {
         bytes_done: 0,
         bytes_total: produced,
     });
     let callback = |tick: StreamWriteProgress| {
         if tick.bytes_written >= produced {
-            transfer_observer(super::remote_tail::RemoteCommitProgress::Finishing);
+            transfer_observer(super::placing::RemoteCommitProgress::Finishing);
         } else {
-            transfer_observer(super::remote_tail::RemoteCommitProgress::Transferring {
+            transfer_observer(super::placing::RemoteCommitProgress::Transferring {
                 bytes_done: tick.bytes_written,
                 bytes_total: produced,
             });
@@ -738,7 +738,7 @@ async fn upload_spool(
     };
     match written {
         Ok(written) => {
-            transfer_observer(super::remote_tail::RemoteCommitProgress::Finishing);
+            transfer_observer(super::placing::RemoteCommitProgress::Finishing);
             Ok(written.bytes)
         }
         // Classify without parking: a paused op whose upload failed reports

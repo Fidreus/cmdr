@@ -6,20 +6,21 @@ are temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cmdr-archive/
 ## Module map
 
 - `routing.rs`: inner-path helpers, the write guard, and duplicate pre-check.
-- `driver.rs`: managed lifecycle and delete routing. `engine.rs`: dispatch; `remote.rs`: pull, apply, upload, swap;
-  `remote_tail.rs`: an add's tail-only upload; `outage_wait.rs`: their outage wait. `edit_error.rs`: shared error leaf;
-  `opened_zip.rs`: the zip an edit lands on. `conflicts.rs`: archive-index resolution.
+- `driver.rs`: managed lifecycle and delete routing. `engine.rs`: dispatch; `remote.rs`: pull, apply; `place_file.rs`:
+  upload, swap; `place_whole.rs`: S3's; `remote_tail.rs`: an add's tail-only upload; `outage_wait.rs`: their outage
+  wait. `edit_error.rs`: shared error leaf; `opened_zip.rs`: the zip edited. `conflicts.rs`: archive-index resolution.
+  `save_entry.rs`.
 - Per-shape routes: `sources_left.rs`, `copy_into.rs` (routing, remote-source pull) + `copy_into_originals.rs`,
   `move_out.rs`, `own_archive.rs` (out onto its own archive: refused), and `compress.rs`. Fresh creation:
   `fresh_plan.rs` (sources/identity, `left_out.rs`, `fresh_listing.rs`), `fresh_compress.rs` (driver), `fresh_zip.rs` /
   `fresh_7z.rs` (producers), `fresh_pipeline.rs` (run, join), `fresh_publish.rs` (publish, settle), `fresh_rows.rs`
-  (tree rows), `fresh_validate.rs` (checks), `fresh_openable.rs` (too big), `fresh_growth.rs`, `fresh_sidecar*.rs`,
+  (tree rows), `fresh_validate.rs`, `fresh_openable.rs` (too big), `fresh_growth.rs`, `fresh_sidecar*.rs`,
   `off_thread.rs`, `fresh_spool.rs`. Create, rename: `../create.rs`, `../rename.rs`.
 
 ## Must-knows
 
-- **An archive edit is MANAGED, never instant**: it goes through `spawn_managed`, takes the PARENT drive's lane, and
-  marks that drive busy. A `create` / `rename` returns an operation id, ❌ not a path.
+- **An archive edit is MANAGED, never instant**: it goes through `spawn_managed`, takes the PARENT drive's lane and
+  `zip_lane` (then `zip_turns.rs`), and marks that drive busy. A `create` / `rename` returns an operation id.
 - **Every existing-archive apply site runs through `engine::run_managed_edit`**, ❌ never a bare
   `spawn_blocking(mutator::apply(...))`. Fresh compression never enters the mutator.
 - **❌ No in-place remote edit.** A remote parent goes pull → apply locally → upload to a temp name (an add: only its
@@ -50,4 +51,4 @@ are temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cmdr-archive/
 - **The level rides `CompressSettings` (fresh) or the `Changeset` (existing)**; `None` is six. **So does a compress
   password, ❌ never `VolumeCopyConfig`** (retry recipes clone it), ❌ nor a `{:?}` of `zip`'s `FileOptions`.
 
-Read `DETAILS.md` before any real work.
+`DETAILS.md` before real work.

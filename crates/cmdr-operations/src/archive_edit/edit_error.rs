@@ -44,6 +44,14 @@ pub(super) fn changed_meanwhile(archive_path: &AppPath) -> EditError {
     })
 }
 
+/// The store the zip at `archive_path` is on can't give the edited one the same access, so the edit
+/// leaves it as it is.
+pub(super) fn access_would_change(archive_path: &AppPath) -> EditError {
+    EditError::Op(WriteOperationError::ArchiveAccessWouldChange {
+        path: failed_path_text(archive_path),
+    })
+}
+
 /// A mutator failure on the zip at `archive_path`, as the typed `WriteOperationError` the
 /// FE renders, or as the cancel it is.
 pub(super) fn of_mutation(archive_path: &Path, err: MutationError) -> EditError {

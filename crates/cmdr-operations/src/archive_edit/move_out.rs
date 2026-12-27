@@ -55,7 +55,7 @@ impl ExtractedFrom {
         if let Some(parent) = parent {
             let volumes = [&parent];
             let look = rerun_through_outages(state, &volumes, archive, || async {
-                let stat = parent.get_metadata(archive).await;
+                let stat = parent.fresh_metadata(archive).await;
                 stat.map_err(|e| StepError::at(archive, PathRole::Source, e))
             });
             return look
@@ -169,7 +169,11 @@ impl crate::Operations {
         // The op holds BOTH lanes (the archive's parent drive AND the destination),
         // so it serializes against other work on either device. The archive delete
         // runs on the parent drive's lane, which this op already owns.
-        let lanes = vec![source_volume.lane_key(), dest_volume.lane_key()];
+        let lanes = vec![
+            source_volume.lane_key(),
+            dest_volume.lane_key(),
+            super::routing::zip_lane(&archive_path),
+        ];
         let journal_source_volume_id = source_volume_id.clone();
         let journal_dest_volume_id = dest_volume_id.clone();
         let journal_item_count = source_paths.len() as u64;

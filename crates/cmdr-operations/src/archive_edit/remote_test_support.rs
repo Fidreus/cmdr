@@ -3,13 +3,15 @@
 
 use std::collections::HashMap;
 use std::io::{Cursor, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use super::super::super::state::WriteOperationState;
 use super::super::super::testing::TestOperations;
-use cmdr_archive::mutator::{AddEntry, AddSource, MutationHooks};
+use super::pull_apply_upload_swap;
+use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset, MutationHooks};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 
 /// A no-op `MutationHooks`: the mutator never pauses/cancels in these tests, so
@@ -98,4 +100,31 @@ pub(super) async fn remote_parent_with_zip(archive_path: &Path, zip_bytes: &[u8]
 /// A running state on an engine of its own.
 pub(super) fn running_state() -> Arc<WriteOperationState> {
     Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50)))
+}
+
+/// A plain add edit under `state`, driven against `parent` through the remote orchestration.
+/// Returns whether the edit committed (the error type isn't `Debug`, so callers
+/// assert on the boolean rather than `.expect()`ing).
+pub(super) async fn run_add_edit_on(
+    parent: Arc<dyn Volume>,
+    archive_path: PathBuf,
+    state: Arc<WriteOperationState>,
+) -> bool {
+    pull_apply_upload_swap(
+        parent,
+        &test_volume_id("remote"),
+        crate::testing::app_path_of(&archive_path),
+        state,
+        Default::default(),
+        move |working: &Path| -> Result<(), super::EditError> {
+            let changeset = Changeset {
+                adds: vec![add_entry("added.txt", b"fresh bytes")],
+                ..Default::default()
+            };
+            mutator::apply(working, &changeset, &NoHooks).expect("local mutator apply");
+            Ok(())
+        },
+    )
+    .await
+    .is_ok()
 }

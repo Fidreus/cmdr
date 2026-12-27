@@ -22,7 +22,7 @@ use super::edit_error::EditError;
 use cmdr_fs::volume::{Volume, VolumeError};
 
 /// Why one step stopped short.
-pub(super) enum StepError {
+pub(crate) enum StepError {
     /// A volume's own error, which an outage wait judges. Boxed: only a
     /// failure pays for it.
     Fault(Box<Fault>),
@@ -33,7 +33,7 @@ pub(super) enum StepError {
 
 /// A volume's error, and what to report when the wait doesn't ride it out and
 /// no lost server connection explains it.
-pub(super) struct Fault {
+pub(crate) struct Fault {
     pub(super) error: VolumeError,
     pub(super) otherwise: EditError,
 }
@@ -46,7 +46,7 @@ impl StepError {
 
     /// `error` from `role`'s volume at `path`, reported as itself when the wait
     /// doesn't ride it out.
-    pub(super) fn at(path: &AppPath, role: PathRole, error: VolumeError) -> Self {
+    pub(crate) fn at(path: &AppPath, role: PathRole, error: VolumeError) -> Self {
         let otherwise = EditError::Op(map_failure_after_wait(path, role, error.clone(), None));
         Self::fault(error, otherwise)
     }
@@ -178,7 +178,7 @@ where
 /// Runs `step`, which must be safe to run twice (a read, or a write that
 /// starts over from its first byte), and when it fails on the transport while
 /// one of `volumes` is out, waits for it and runs it again ([`wait_out`]).
-pub(super) async fn rerun_through_outages<T, F, Fut>(
+pub(crate) async fn rerun_through_outages<T, F, Fut>(
     state: &Arc<WriteOperationState>,
     volumes: &[&Arc<dyn Volume>],
     path: &AppPath,

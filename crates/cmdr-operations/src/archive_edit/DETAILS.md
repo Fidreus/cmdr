@@ -88,7 +88,11 @@ The remote ORIGINAL is byte-for-byte untouched until the very last swap:
    abandons it, which removes the partial. Every edit route hands `run_managed_edit` its
    `MutatorHooks::remote_progress_observer`, so the upload reports its own `Transferring` axis over the rewritten
    archive's bytes, then indeterminate `FinishingTransfer` through close and swap, under the op's own type (the pull
-   stays silent).
+   stays silent). The upload and the swap are `place_file.rs`'s, which a save of an edited file lands through too
+   (`../save_back.rs`), except on an object store, where the edited zip goes straight over the old one
+   (`place_whole.rs`) and keeps its metadata, storage class, tags, and access. What both take is in `placing.rs`. The
+   zip keeps its own mode (`Wears`, set on the temp): the server's default showed a private zip to everyone there. On a
+   share it keeps its access list, which the temp gets while it's empty (`Upload::access_of`), a lean commit's too.
 4. **Swap** is the ONLY step that changes the original: a staged write's swap landing
    (`StagedWrite::begin_over_original`, the copy engine's file→file Overwrite, `WriteStaging::StageOverOriginal`). On a
    backend whose forced rename replaces a file in one step (SMB's `ReplaceIfExists`, a local disk) that one rename is
@@ -98,7 +102,9 @@ The remote ORIGINAL is byte-for-byte untouched until the very last swap:
    would DUPLICATE, and SFTP's forced rename may delete first). A complete archive is at one of the two names at every
    moment: a refused landing puts the original back, a crash leaves the aside record, whose sweep puts the original back
    to an empty name or removes it once the edit is whole at the name, and an aside that won't delete stays beside the
-   edit. The rules are `../transfer/DETAILS.md` § "File writes are staged"; ❌ no copy of them here.
+   edit. The rules are `../transfer/DETAILS.md` § "File writes are staged"; ❌ no copy of them here. An object store has
+   no swap: `Volume::publish_whole` replaces the zip in one write, judged against the pulled look (`place_whole.rs`). It
+   refuses one whose access it can't keep (`ArchiveAccessWouldChange`), and nothing was written.
 
 - **Decision: the swap is the copy engine's landing, not a swap of its own.** One landing function owns every swap (the
   copy engine's file Overwrite lands the same way), so the remote edit inherits its one-step replace, its recorded
@@ -145,9 +151,8 @@ which `smb_archive_integration_test.rs`, `sftp_archive_integration_test.rs`, and
 drive, and `mtp_archive_test` under the `virtual-mtp` feature
 (`virtual_mtp_archive_browses_and_extracts_via_read_range` +
 `virtual_mtp_remote_zip_edit_deletes_an_entry_through_the_device`, exercising the MTP aside swap). Cost: O(archive)
-network per edit for the pull, documented and accepted, and for the upload unless the lean commit below takes it. Remote
-backends don't carry the archive file's mode/mtime/xattr across the rewrite the way local `copyfile` does; the upload
-mints a fresh remote object.
+network per edit for the pull, documented and accepted, and for the upload unless the lean commit below takes it. What
+the zip wears comes along where the server keeps it (`placing.rs::Wears`).
 
 ## Another app saves the zip during an edit
 
@@ -181,7 +186,9 @@ date, and one that gives neither can't tell, which counts as a change. A phone (
 lists the folder, and a listing up to five seconds old may answer; the upload into that folder drops it, so the look
 before the swap is fresh.
 
-**What's left**: a save between the last look and the rename behind it, one round trip.
+**A save between the last look and the rename behind it**, one round trip, is kept beside the edited zip where the
+server replaces through an aside, and the person hears (`../transfer/DETAILS.md` § "File writes are staged"). **What's
+left**: a server that replaces in one step (SMB, NFS), where that save is replaced.
 
 Pinned by `remote_changed_meanwhile_tests.rs` (a save at each step, both kinds of swap, a server without dates or
 sizes), `staged_write_cut_off_tests::a_swaps_own_late_rename_is_not_mistaken_for_another_apps_save`,

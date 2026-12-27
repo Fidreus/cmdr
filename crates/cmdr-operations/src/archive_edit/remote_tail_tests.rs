@@ -16,11 +16,11 @@ use std::time::Duration;
 
 use super::super::super::state::{OperationIntent, WriteOperationState};
 use super::super::super::testing::TestOperations;
+use super::super::placing::RemoteCommitProgress;
 use super::super::remote::pull_apply_upload_swap;
-use super::RemoteCommitProgress;
 use super::{LandedNote, RemoteCommit};
 use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset, MutationHooks, TailRewrite};
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, SavedAccess, Volume};
 
 const ARCHIVE: &str = "/share/big.zip";
 
@@ -177,6 +177,36 @@ async fn an_add_on_a_share_that_copies_moves_only_the_tail() {
     assert!(leftover_temps(&volume).await.is_empty(), "no temp is left behind");
 }
 
+/// ❗ The server copies a private zip into a file that already has the zip's access.
+#[tokio::test]
+async fn on_a_share_with_access_lists_the_copy_goes_into_a_file_that_has_the_zips() {
+    let original = original_zip();
+    for (access, copies) in [(SavedAccess::Kept, 1), (SavedAccess::WouldChange, 0)] {
+        let volume = Arc::try_unwrap(share(true, true, &original).await)
+            .ok()
+            .expect("nobody else's");
+        let volume = Arc::new(volume.with_access(access));
+
+        let committed = edit(
+            &volume,
+            running_state(),
+            RemoteCommit::default(),
+            adding("new.txt", b"new"),
+            || {},
+        )
+        .await;
+
+        assert_eq!(committed, copies == 1, "{access:?}");
+        assert_eq!(volume.server_copies(), copies, "{access:?}");
+        assert!(leftover_temps(&volume).await.is_empty(), "{access:?}");
+        let gave: Vec<_> = volume.gave_access().into_iter().map(|(_, of)| of).collect();
+        assert_eq!(gave, vec![crate::testing::app_path_buf(ARCHIVE); copies], "{access:?}");
+        if !committed {
+            assert_eq!(remote_bytes(&volume).await, original);
+        }
+    }
+}
+
 /// Without copychunk, or without a writer at an offset, nothing is copied on
 /// the server and the whole archive uploads as before.
 #[tokio::test]
@@ -274,6 +304,7 @@ async fn a_cancel_during_the_lean_commit_leaves_the_original() {
             }
         })),
         landed: LandedNote::default(),
+        zip_landed: None,
         since: None,
     };
 

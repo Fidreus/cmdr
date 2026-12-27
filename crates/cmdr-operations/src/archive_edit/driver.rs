@@ -25,7 +25,7 @@ use super::super::types::{WriteOperationError, WriteOperationStartResult, WriteO
 use super::edit_error::{EditError, terminal_status};
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal, run_managed_edit};
 use super::opened_zip::{apply_edit, open_for_edit};
-use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
+use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error, zip_lane};
 use crate::transfer::volume::{failed_path_text, leftover_folder_name};
 use cmdr_archive::mutator::Changeset;
 use cmdr_fs::volume::{LaneKey, RoutedKind, VolumeId};
@@ -310,7 +310,7 @@ impl crate::Operations {
         let descriptor = OperationDescriptor {
             operation_id: operation_id.clone(),
             operation_type: WriteOperationType::ArchiveEdit,
-            lanes: vec![lane],
+            lanes: vec![lane, zip_lane(&request.archive_path)],
             // Mark the parent drive busy while editing (the manager drops `root`).
             volume_ids: vec![request.parent_volume_id.clone()],
             summary: request.summary,

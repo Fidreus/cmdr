@@ -72,15 +72,32 @@ mod off_thread;
 mod opened_zip;
 mod outage_wait;
 mod own_archive;
+mod place_file;
+mod place_whole;
+mod placing;
 mod remote;
 mod remote_tail;
 mod routing;
+mod save_entry;
 mod sources_left;
+mod zip_turns;
 
 pub use driver::ArchiveEditRequest;
+pub(crate) use edit_error::EditError as PlaceError;
+pub(crate) use engine::{EditLeftovers, show_the_edit};
+pub(crate) use outage_wait::{StepError, rerun_through_outages};
 pub(crate) use own_archive::refuse_landing_on_its_own_archive;
+pub(crate) use place_file::place_local_file;
+pub(crate) use placing::{
+    Lands, Placed, RemoteCommitProgress, RemoteProgressObserver, StagedFile, Upload, Wears, carried_by,
+    open_to_no_new_group, say_if_unsure,
+};
 pub use routing::archive_inner_exists;
-pub(crate) use routing::{archive_and_inner, ensure_archive_writable, join_inner_path, normalize_inner_path};
+pub(crate) use routing::{
+    archive_and_inner, ensure_archive_writable, inner_path_of, join_inner_path, normalize_inner_path, zip_lane,
+};
+pub(crate) use save_entry::{EntryPlace, EntrySave, EntrySaved, save_entry};
+pub(crate) use zip_turns::ZipTurns;
 // The remote edit, exposed for the live-SMB / MTP integration suites one level up.
 #[cfg(any(test, feature = "testing"))]
 pub use {edit_error::EditError, remote::pull_apply_upload_swap};

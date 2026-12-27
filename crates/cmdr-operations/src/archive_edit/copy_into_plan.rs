@@ -294,6 +294,9 @@ fn build_copy_into_changeset_inner(
             compression_level: None,
             // Set there too, from the archive's name.
             document: false,
+            // The person's own files going in, each with all it wears.
+            edited: false,
+            modes: Default::default(),
         },
         left_out: plan.left_out,
         unreached: plan.unreached,

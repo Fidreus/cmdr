@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use super::super::remote_tail::RemoteCommitProgress;
+use super::super::placing::RemoteCommitProgress;
 use super::{EditError, OriginalLook, RemoteCommit, pull_apply_upload_swap};
 use crate::testing::{TestOperations, app_path_buf};
 use crate::types::WriteOperationError;
@@ -343,4 +343,24 @@ async fn a_zip_saved_since_an_earlier_step_stays() {
 
     assert_changed(&result, "since");
     assert_eq!(read(&volume).await, after);
+}
+
+/// A server that counts a rename as a change dates the old archive anew as it goes aside. The pull knows
+/// what it held, so it goes.
+#[tokio::test]
+async fn an_edit_leaves_no_old_archive_behind_on_a_server_that_dates_a_renamed_file_anew() {
+    let share = Arc::new(InMemoryVolume::new("Remote").with_renames_that_redate());
+    let folder = app_path_buf("/device");
+    share.create_directory(&folder).await.expect("the folder");
+    let first = zip_holding(b"the first version");
+    share
+        .create_file(&app_path_buf(ARCHIVE), &first)
+        .await
+        .expect("the archive");
+
+    assert!(edit(&share, None, None, || {}).await.is_ok());
+
+    let listed = share.list_directory(&folder, None).await.expect("lists");
+    let names: Vec<String> = listed.iter().map(|entry| entry.name.wire().into_owned()).collect();
+    assert_eq!(names, ["bundle.zip"]);
 }

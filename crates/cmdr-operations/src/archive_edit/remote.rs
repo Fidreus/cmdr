@@ -20,7 +20,7 @@
 //! - **Apply** rewrites only the LOCAL temp (the mutator's own temp+rename).
 //! - **Upload** streams the edited temp to a NEW remote name
 //!   (`foo.zip.cmdr-tmp-<uuid>`); the original keeps its name and bytes.
-//! - **Swap** is the only step that changes the original. It's a staged
+//! - **Swap** (`place_file.rs`, with the upload) is the only step that changes the original. It's a staged
 //!   write's swap landing (`StagedWrite::begin_over_original`, the copy
 //!   engine's file→file Overwrite): delete the original, then rename the temp
 //!   into place, ❌ never a rename onto a live name (MTP would DUPLICATE). From
@@ -44,7 +44,6 @@
 //! `remote_tests` and `remote_outage_tests`.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
@@ -53,30 +52,21 @@ use std::time::{Duration, UNIX_EPOCH};
 use tokio::io::AsyncWriteExt;
 
 use super::super::in_flight_temps;
-use super::super::journal;
 use super::super::scratch_dir::ScratchDir;
 use super::super::state::WriteOperationState;
-use super::super::transfer::StagedWrite;
 use super::super::transfer::original_look::OriginalLook;
-use super::super::transfer::retry::WaitBudget;
-use super::super::transfer::staged_write::announce_app_on;
-use super::super::transfer::staged_write::{LandingError, LandingSource, Resumed};
 use super::super::transfer::volume::{ListedName, PathRole, label_of};
-use super::super::transfer::volume_outage::{
-    OutageEnd, StartedOn, last_look, lost_connection, run_again, wait_to_run_again,
-};
 use super::super::types::WriteOperationError;
-use super::edit_error::{EditError, changed_meanwhile};
-use super::outage_wait::{
-    Next, StepError, clear_stage, first_or_again, landing_failure, rerun_through_outages, wait_out,
-};
-use super::remote_tail::{
-    RemoteCommit, RemoteCommitProgress, RemoteProgressObserver, TailJob, TailUpload, can_commit_lean, upload_tail,
-};
-use cmdr_archive::mutator::TailRewrite;
+use super::edit_error::{EditError, access_would_change, changed_meanwhile};
+use super::outage_wait::{StepError, rerun_through_outages};
+use super::place_file::place_local_file;
+use super::placing::{Lands, Placed, Upload, Wears, carried_by, io_op, say_if_unsure};
+use super::remote_tail::{RemoteCommit, ZipLanded};
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
+use cmdr_fs::metadata::{AttributeState, CarriedMetadata};
+use cmdr_fs::volume::{Unsure, Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 /// `foo.zip` uploads as the same-directory sibling `foo.zip.cmdr-tmp-<uuid>`, the
@@ -188,6 +178,43 @@ where
         return Ok(value);
     }
 
+    // The new zip is as open to others as the old one was. Without this it took the
+    // server's default, which showed a private zip to everyone on the server.
+    // A share's hidden mark, creation date, and Finder tags come along too.
+    let (wore, carried, unread) = rerun_through_outages(&state, &[&parent], &archive_path, || async {
+        let fault = |e| StepError::at(&archive_path, PathRole::Source, e);
+        let wore = match parent.read_attributes(&archive_path).await {
+            Ok(wore) => wore,
+            Err(e) if e.transport_fault().is_some() => return Err(fault(e)),
+            // The new one wears what any new file does there, and where it has an access list too,
+            // that's what says who may open it.
+            Err(error) => {
+                let is_unsure = !matches!(error, VolumeError::NotSupported) && !parent.has_access_lists();
+                return Ok((
+                    None,
+                    CarriedMetadata::default(),
+                    Unsure {
+                        access: is_unsure,
+                        tags: false,
+                    },
+                ));
+            }
+        };
+        match carried_by(parent.as_ref(), &archive_path, pulled.size()).await {
+            Ok(carried) => Ok((Some(wore), carried, Unsure::default())),
+            Err(e) if e.transport_fault().is_some() => Err(fault(e)),
+            Err(_) => Ok((
+                Some(wore),
+                CarriedMetadata::default(),
+                Unsure {
+                    access: false,
+                    tags: true,
+                },
+            )),
+        }
+    })
+    .await?;
+
     // 3+4) Upload the edited local copy under a remote TEMP name, then swap it into
     //       place — the only step that touches the original. See `place_local_file`.
     //       An edit that only added uploads just its tail over a server-side copy
@@ -195,9 +222,20 @@ where
     let upload = Upload {
         local_file: &working,
         lean: commit.landed.lean_append(),
-        over: pulled,
+        lands: Lands::OverOriginal(pulled),
+        // An archive edit is never rollbackable, for its own reason. Noted
+        // first, it's the one the journal keeps: the swap's delete of the
+        // original notes `Overwrote`, which would word the refusal as a copy's.
+        note: Some(NotRollbackableReason::ZipEditUnsupported),
+        wears: wore.map(|wore| Wears {
+            mode: wore.mode.map(|mode| mode & 0o777),
+            owner: wore.owner,
+            dos: wore.dos,
+            carried,
+        }),
+        access_of: &archive_path,
     };
-    place_local_file(
+    let placed = place_local_file(
         &parent,
         parent_volume_id,
         upload,
@@ -206,144 +244,33 @@ where
         commit.progress.as_ref(),
     )
     .await?;
-
-    Ok(value)
-}
-
-/// Durably places a LOCAL file at a REMOTE path via the SAME upload-to-temp + swap
-/// discipline a remote edit commits with: stream the local file to a
-/// `.cmdr-tmp-<uuid>` sibling, then swap it into place. The remote target keeps its
-/// old bytes until the swap, so a cancel/fault before the swap leaves it untouched
-/// with no torn file. This is `pull_apply_upload_swap`'s commit.
-///
-/// A dropped share is waited for: an upload it cut off runs again from the local
-/// file, and a swap step it cut off is settled against the local file once the
-/// share is back ([`swap_into_place`]). One outage cap covers both, as for one
-/// file of a copy.
-async fn place_local_file(
-    parent: &Arc<dyn Volume>,
-    parent_volume_id: &VolumeId,
-    upload: Upload<'_>,
-    remote_path: &AppPath,
-    state: &Arc<WriteOperationState>,
-    progress: Option<&RemoteProgressObserver>,
-) -> Result<(), EditError> {
-    let local_file = upload.local_file;
-    // Tried once, on the first attempt: a decline, a cut-off swap, or an
-    // outage uploads the whole archive, with its outage waits.
-    let mut lean = upload.lean.filter(|_| can_commit_lean(parent.as_ref()));
-    let size = cmdr_fs::disk::metadata(local_file)
-        .map_err(|e| io_op(&crate::wire_paths::engine_text(local_file), &e.to_string()))?
-        .len();
-    // The working copy as the local volume below addresses it: its native path, read at
-    // the native row door (the OS spelled it, so its text is kept as given).
-    let local_app = crate::wire_paths::os_reported(local_file).ok_or_else(|| {
-        io_op(
-            &crate::wire_paths::engine_text(local_file),
-            "the working copy has no path the local disk reads",
-        )
-    })?;
-    // A `LocalVolume` gives us a streaming reader over the local working file
-    // (the same primitive the cross-volume copy engine uses for a local source),
-    // and is what a settled swap compares the remote archive against.
-    let local: Arc<dyn Volume> =
-        crate::local_disk::folder_volume("archive-upload", "/", state.scope().host().volume_host().clone());
-    let volumes = [parent];
-    let budget = WaitBudget::new();
-    loop {
-        if state.intent().is_cancelled() {
-            return Err(EditError::Cancelled);
-        }
-        // A fresh uuid each attempt, so a leftover from a crashed prior edit (an
-        // abandoned upload; the original is intact) is never mistaken for this one.
-        let target = announce_app_on(state.scope().host(), parent.as_ref(), remote_path);
-        let staged =
-            StagedWrite::begin_over_original(state, parent.as_ref(), target, parent_volume_id).only_over(upload.over);
-        let started_on = StartedOn::now(&volumes);
-        if let Some(rewrite) = lean.take() {
-            let job = TailJob {
-                parent,
-                staged: &staged,
-                archive_path: remote_path,
-                working: local_file,
-                rewrite,
-                state,
-                progress,
+    let (attributes, changed_hands, unsure) = match placed {
+        Placed::AsAsked(staged) => (staged.attributes, staged.changed_hands, staged.unsure),
+        Placed::Unasked(given) => {
+            let unsure = Unsure {
+                access: given.unsure,
+                tags: false,
             };
-            match upload_tail(&job).await {
-                TailUpload::Uploaded => {}
-                TailUpload::Cancelled => {
-                    staged.abandon(parent).await;
-                    return Err(EditError::Cancelled);
-                }
-                TailUpload::Declined => {
-                    staged.abandon(parent).await;
-                    // Asked before a whole archive uploads for nothing. A stat that fails
-                    // says nothing yet: the swap asks again.
-                    let now = parent.get_metadata(remote_path).await;
-                    if now.is_ok_and(|now| !upload.over.is_still(&now)) {
-                        return Err(changed_meanwhile(remote_path));
-                    }
-                    continue;
-                }
-            }
-        } else if let Err(failed) = first_or_again(
-            state,
-            &budget,
-            upload_archive(
-                parent,
-                &local,
-                (local_file, &local_app),
-                size,
-                &staged,
-                remote_path,
-                state,
-                progress,
-            ),
-        )
-        .await?
-        {
-            let next = wait_out(state, failed, &volumes, &started_on, &budget, remote_path).await;
-            // The partial upload goes once the share can take the delete, so
-            // after the wait; one it can't take stays recorded for the sweep.
-            clear_stage(state, staged, parent, &next).await;
-            match next {
-                Next::Again => continue,
-                Next::Stop(ended) => return Err(ended),
-            }
+            (None, given.changed_hands, unsure)
         }
-        // A user can cancel while the backend closes the completed upload, after
-        // its final progress callback but before publication. The temp is ours;
-        // remove it and leave the target untouched instead of turning that cancel
-        // into a successful swap.
-        if state.intent().is_cancelled() {
-            staged.abandon(parent).await;
-            return Err(EditError::Cancelled);
+        Placed::AccessWouldChange => return Err(access_would_change(&archive_path)),
+    };
+    let unsure = Unsure {
+        access: unsure.access || unread.access,
+        tags: unsure.tags || unread.tags,
+    };
+    let owner = |state: Option<AttributeState>| state.and_then(|state| state.owner);
+    let (had, has) = (owner(wore), owner(attributes));
+    match &commit.zip_landed {
+        Some(landed) => {
+            *landed.lock_ignore_poison() = ZipLanded {
+                changed_hands: changed_hands || (had.is_some() && has.is_some() && had != has),
+                unsure,
+            };
         }
-        // An archive edit is never rollbackable, for its own reason. Noted
-        // first, it's the one the journal keeps: the swap's delete of the
-        // original notes `Overwrote`, which would word the refusal as a copy's.
-        journal::note_not_rollbackable(state.scope(), NotRollbackableReason::ZipEditUnsupported);
-        let source = LandingSource {
-            volume: &local,
-            path: &local_app,
-        };
-        match swap_into_place(parent, staged, size, source, remote_path, state, &budget).await {
-            Swapped::Landed => return Ok(()),
-            Swapped::UploadAgain => continue,
-            Swapped::Ended(ended) => return Err(ended),
-        }
+        None => say_if_unsure(&state, parent.as_ref(), &archive_path, unsure),
     }
-}
-
-/// What [`place_local_file`] uploads: the edited local copy, and, when the
-/// edit was a lean append, what it kept of the original, so only the tail
-/// crosses the network.
-struct Upload<'a> {
-    local_file: &'a Path,
-    lean: Option<TailRewrite>,
-    /// The archive it was made from, the only one it may replace.
-    over: OriginalLook,
+    Ok(value)
 }
 
 /// Pulls the archive, with how it looked: before the first byte and after the
@@ -356,20 +283,21 @@ async fn pull_the_zip_as_it_is(
     since: Option<OriginalLook>,
     state: &WriteOperationState,
 ) -> Result<OriginalLook, StepError> {
-    let before = parent.get_metadata(remote_path).await;
+    // ❗ Fresh: a phone's `get_metadata` can be five seconds old, and would hide somebody's save.
+    let before = parent.fresh_metadata(remote_path).await;
     let before = before.map_err(|e| StepError::at(remote_path, PathRole::Source, e))?;
     let look = OriginalLook::of(&before);
     if since.is_some_and(|since| !since.is_still(&before)) {
         return Err(StepError::Ended(changed_meanwhile(remote_path)));
     }
-    pull_archive(parent, remote_path, local_working, state).await?;
+    let holds = pull_archive(parent, remote_path, local_working, state).await?;
     refuse_unless_still(parent, remote_path, look).await?;
-    Ok(look)
+    Ok(look.holding(holds))
 }
 
 /// One stat of the archive: refuses when it isn't provably the one `look` describes.
 async fn refuse_unless_still(parent: &dyn Volume, remote_path: &AppPath, look: OriginalLook) -> Result<(), StepError> {
-    match parent.get_metadata(remote_path).await {
+    match parent.fresh_metadata(remote_path).await {
         Ok(now) if look.is_still(&now) => Ok(()),
         Ok(_) | Err(VolumeError::NotFound(_)) => Err(StepError::Ended(changed_meanwhile(remote_path))),
         Err(e) => Err(StepError::at(remote_path, PathRole::Source, e)),
@@ -379,30 +307,32 @@ async fn refuse_unless_still(parent: &dyn Volume, remote_path: &AppPath, look: O
 /// Streams the remote `.zip` to a local file, checking cancel between chunks.
 /// Nothing remote is written. `fsync`s the local copy so the subsequent parse
 /// sees complete bytes even under memory pressure. Truncates the local file
-/// first, so a pull that runs again after an outage starts clean.
+/// first, so a pull that runs again after an outage starts clean. Answers the BLAKE3 hash of what it pulled.
 #[cfg(not(target_family = "wasm"))]
 async fn pull_archive(
     parent: &dyn Volume,
     remote_path: &AppPath,
     local_working: &Path,
     state: &WriteOperationState,
-) -> Result<(), StepError> {
+) -> Result<[u8; 32], StepError> {
     let local_error =
         |e: std::io::Error| StepError::Ended(io_op(&crate::wire_paths::engine_text(local_working), &e.to_string()));
     let remote_error = |e: VolumeError| StepError::at(remote_path, PathRole::Source, e);
     let mut stream = parent.open_read_stream(remote_path).await.map_err(remote_error)?;
     let mut file = tokio::fs::File::create(local_working).await.map_err(local_error)?;
 
+    let mut hasher = blake3::Hasher::new();
     while let Some(chunk) = stream.next_chunk().await {
         if state.intent().is_cancelled() {
             return Err(StepError::Ended(EditError::Cancelled));
         }
         let chunk = chunk.map_err(remote_error)?;
+        hasher.update(&chunk);
         file.write_all(&chunk).await.map_err(local_error)?;
     }
     file.flush().await.map_err(local_error)?;
     file.sync_all().await.map_err(local_error)?;
-    Ok(())
+    Ok(*hasher.finalize().as_bytes())
 }
 
 /// The browser build has no local disk to pull a working copy onto (and archive
@@ -413,147 +343,11 @@ async fn pull_archive(
     _remote_path: &AppPath,
     local_working: &Path,
     _state: &WriteOperationState,
-) -> Result<(), StepError> {
+) -> Result<[u8; 32], StepError> {
     Err(StepError::Ended(io_op(
         &crate::wire_paths::engine_text(&local_working),
         "no local disk",
     )))
-}
-
-/// Uploads the edited local copy to the staged write's temp via
-/// `write_from_stream` (streamed, never whole-buffered). The caller abandons
-/// the staged write on any failure, which removes the partial.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one upload: both ends, the staged write, its size, the path it reports, and its progress"
-)]
-async fn upload_archive(
-    parent: &Arc<dyn Volume>,
-    local: &Arc<dyn Volume>,
-    (local_working, local_app): (&Path, &AppPath),
-    size: u64,
-    staged: &StagedWrite,
-    remote_path: &AppPath,
-    state: &WriteOperationState,
-    progress_observer: Option<&RemoteProgressObserver>,
-) -> Result<(), StepError> {
-    let stream = local
-        .open_read_stream(local_app)
-        .await
-        .map_err(|e| StepError::Ended(io_op(&crate::wire_paths::engine_text(local_working), &e.to_string())))?;
-
-    if let Some(observer) = progress_observer {
-        observer(RemoteCommitProgress::Transferring {
-            bytes_done: 0,
-            bytes_total: size,
-        });
-    }
-    let progress = |progress: cmdr_fs::volume::StreamWriteProgress| {
-        let written = progress.bytes_written;
-        let total = size;
-        if let Some(observer) = progress_observer {
-            if written >= total {
-                observer(RemoteCommitProgress::Finishing);
-            } else {
-                observer(RemoteCommitProgress::Transferring {
-                    bytes_done: written,
-                    bytes_total: total,
-                });
-            }
-        }
-        if state.intent().is_cancelled() {
-            ControlFlow::Break(())
-        } else {
-            ControlFlow::Continue(())
-        }
-    };
-
-    let written = match parent
-        .write_from_stream(
-            staged.target_app(),
-            staged.write_mode(),
-            cmdr_fs::volume::StreamLength::Known(size),
-            stream,
-            &progress,
-        )
-        .await
-    {
-        // The upload's device barrier before the swap trusts it
-        // (`Volume::flush_writes`; nothing on a remote backend).
-        Ok(written) => parent.flush_writes().await.map(|_| written),
-        Err(err) => Err(err),
-    };
-    match written {
-        Ok(_) => {
-            if let Some(observer) = progress_observer {
-                observer(RemoteCommitProgress::Finishing);
-            }
-            Ok(())
-        }
-        Err(_) if state.intent().is_cancelled() => Err(StepError::Ended(EditError::Cancelled)),
-        Err(err) => Err(StepError::at(remote_path, PathRole::Destination, err)),
-    }
-}
-
-/// What the swap came to.
-enum Swapped {
-    /// The edited archive is at its name.
-    Landed,
-    /// Nothing proves the swap landed and no whole temp is left to land: upload
-    /// the local copy again.
-    UploadAgain,
-    Ended(EditError),
-}
-
-/// Swaps the uploaded temp into the original's place, the ONLY step that
-/// changes the remote original: the staged write's swap landing (delete the
-/// original, then rename the temp onto its name; see the module docs).
-///
-/// A step the transport cut off waits for the share, then settles what the
-/// server did (`CutOffLanding::resume`, the bytes compared against the local
-/// copy, `source`) and lands what's left. A wait that ends without the share
-/// gives the landing up under the refusal rules: from the delete on, the temp
-/// is rescued out of temp space or kept recorded as a landing, ❌ never thrown
-/// away.
-async fn swap_into_place(
-    parent: &Arc<dyn Volume>,
-    staged: StagedWrite,
-    size: u64,
-    source: LandingSource<'_>,
-    archive_path: &AppPath,
-    state: &Arc<WriteOperationState>,
-    budget: &WaitBudget,
-) -> Swapped {
-    let volumes = [parent];
-    let mut started_on = StartedOn::now(&volumes);
-    let mut cut_off = match staged.commit(parent, size).await {
-        Ok(()) => return Swapped::Landed,
-        Err(LandingError::Failed(failure)) => return Swapped::Ended(landing_failure(archive_path, failure, None)),
-        Err(LandingError::CutOff(cut_off)) => cut_off,
-    };
-    loop {
-        let ended = wait_to_run_again(state, &volumes, cut_off.error(), &volumes, &started_on, budget).await;
-        if ended != OutageEnd::Back {
-            let lost = lost_connection(ended, cut_off.error(), &volumes);
-            // Dropped, what's in the balance stays recorded for the share's next arrival.
-            let unanswered = cut_off.error().clone();
-            let given_up = last_look(state, ended, cut_off.give_up(parent)).await;
-            return match given_up.unwrap_or_else(|| Err(unanswered.into())) {
-                Ok(()) => Swapped::Landed,
-                Err(_) if ended == OutageEnd::Cancelled => Swapped::Ended(EditError::Cancelled),
-                Err(failure) => Swapped::Ended(landing_failure(archive_path, failure, lost)),
-            };
-        }
-        started_on = StartedOn::now(&volumes);
-        let resumed = run_again(state, cut_off.resume(parent, Some(source))).await;
-        match resumed.unwrap_or(Resumed::Stopped) {
-            Resumed::Landed => return Swapped::Landed,
-            Resumed::RunAgain(_) => return Swapped::UploadAgain,
-            Resumed::Failed(failure) => return Swapped::Ended(landing_failure(archive_path, failure, None)),
-            Resumed::Stopped => return Swapped::Ended(EditError::Cancelled),
-            Resumed::CutOff(again) => cut_off = again,
-        }
-    }
 }
 
 /// Reaps stale upload temps left on the remote by a crash between a prior upload
@@ -638,13 +432,6 @@ async fn reap_remote_temps(
     }
 }
 
-fn io_op(path: &str, message: &str) -> EditError {
-    EditError::Op(WriteOperationError::IoError {
-        path: path.to_string(),
-        message: message.to_string().into(),
-    })
-}
-
 #[cfg(test)]
 #[path = "remote_changed_meanwhile_tests.rs"]
 mod remote_changed_meanwhile_tests;
@@ -660,3 +447,6 @@ mod remote_test_support;
 #[cfg(test)]
 #[path = "remote_tests.rs"]
 mod remote_tests;
+#[cfg(test)]
+#[path = "remote_unsure_tests.rs"]
+mod remote_unsure_tests;
