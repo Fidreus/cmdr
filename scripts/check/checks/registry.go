@@ -611,7 +611,6 @@ var AllChecks = []CheckDefinition{
 		App:         AppDesktop,
 		Tech:        "🦀 Rust",
 		IsFast:      true,
-		NotInCI:     "not a step of rust-lane.yml yet; every local `--fast` and plain `pnpm check` runs it",
 		Inputs:      inputs(rustAppTreeInputs, runnerDataInputs("app-globals-allowlist.json")),
 		Run:         RunAppGlobals,
 	},

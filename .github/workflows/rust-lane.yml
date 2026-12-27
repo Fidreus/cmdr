@@ -156,6 +156,9 @@ jobs:
       - name: Check bare-operation-id
         run: ./scripts/check/check --check desktop-rust-bare-operation-id --ci
 
+      - name: Check app-globals
+        run: ./scripts/check/check --check desktop-rust-app-globals --ci
+
       - name: Check fixture-lane-coverage
         run: ./scripts/check/check --check desktop-fixture-lane-coverage --ci
 
