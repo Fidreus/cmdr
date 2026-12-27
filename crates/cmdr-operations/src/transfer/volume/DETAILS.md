@@ -47,11 +47,12 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   (`copy_directory_streaming`, `resolve_merge_child`): a directory child is a level the walk descends into (§ "The walk
   keeps its depth on the heap"), a file child goes to `stream_pipe.rs` through `merge_leaves.rs` (the walker's
   `LeafPool`, its one-file leaves `copy_leaf` and `copy_link_leaf`, and the refused-name half: a name the destination
-  won't take is asked about on the walker, ❌ never in a leaf). `sequential_extract.rs` reuses the same walk in plan
-  mode, which is why the merge/conflict/rollback code is not reimplemented for one-pass archives; `sequential_batch.rs`
-  gives several selected top-level files of one such archive one decode pass (§ "One-pass sequential extract").
-  `folder_metadata.rs` holds what the walk notes about the folders it created, stamped once the subtree landed, and
-  `landed_flags.rs` the flags a FILE waits to wear until its landing (both § "Copies keep the source's metadata").
+  won't take is asked about on the walker, ❌ never in a leaf). What an agent's walk leaves where it is, and how that's
+  counted, is `merge_left_by_agent.rs`. `sequential_extract.rs` reuses the same walk in plan mode, which is why the
+  merge/conflict/rollback code is not reimplemented for one-pass archives; `sequential_batch.rs` gives several selected
+  top-level files of one such archive one decode pass (§ "One-pass sequential extract"). `folder_metadata.rs` holds what
+  the walk notes about the folders it created, stamped once the subtree landed, and `landed_flags.rs` the flags a FILE
+  waits to wear until its landing (both § "Copies keep the source's metadata").
 - **The move is three files, and the dependency runs ONE way.** `r#move` is the DISPATCHER and nothing else: it picks
   both-local with no new names (`local_move_start`, one level up) FIRST, then same-volume (`move_same`), then
   cross-volume (`move_cross`), and owns the managed-op lifecycle around whichever it picked. Local goes first because

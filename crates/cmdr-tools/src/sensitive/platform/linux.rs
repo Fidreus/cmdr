@@ -55,6 +55,7 @@ mod tests {
 
     #[test]
     fn only_the_folders_a_desktop_makes_per_mount_count() {
+        // allowed-native-text: fixed Linux folders, native by definition
         let holds = |path: &str| holds_a_folder_per_mount(Path::new(path), Some("test_user_1"));
         assert!(holds("/run/user/1000/gvfs"));
         assert!(holds("/run/media/test_user_1"));
