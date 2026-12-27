@@ -1,9 +1,9 @@
 # Linux E2E Docker infrastructure
 
 Docker setup for the Playwright E2E tests on Linux. The specs live in `../e2e-playwright/` (shared with macOS); this
-directory holds only the Docker infra. `e2e-linux.sh` builds the Tauri binary in Docker, leases the SMB, SFTP, and
-WebDAV fixture stacks, launches the E2E container on all three networks, and runs `npx playwright test`. Architecture,
-build caching, and the why behind each gotcha: `DETAILS.md`.
+directory holds only the Docker infra. `e2e-linux.sh` builds the Tauri binary in Docker, leases the SMB, SFTP, WebDAV,
+NFS, and S3 fixture stacks, launches the E2E container on all their networks, and runs `npx playwright test`.
+Architecture, build caching, and the why behind each gotcha: `DETAILS.md`.
 
 ## Running
 

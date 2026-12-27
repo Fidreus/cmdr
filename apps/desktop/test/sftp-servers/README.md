@@ -58,9 +58,9 @@ what caught it and what keeps it caught.
 crate's, one SSH session each, and at half a CPU two concurrent lanes pinned it and pushed old and new cells alike past
 the 8 s nextest cap. The measurement is in the compose file's comment on the service.
 
-Every server runs as `test_user_1` / `openthedoor` and exports `/srv/data`. Every export carries the same landmarks
-(`hello.txt`, `photos/`, `ten-bytes.txt`, `five-bytes.txt`, `empty-dir/`, `full-dir/child.txt`, `large.bin`), so a cell
-can assert on them whichever server it's pointed at.
+Every server runs as `test_user_1` / `openthedoor`, who's also in a second group (`second_team`, 2001), and exports
+`/srv/data`. Every export carries the same landmarks (`hello.txt`, `photos/`, `ten-bytes.txt`, `five-bytes.txt`,
+`empty-dir/`, `full-dir/child.txt`, `large.bin`), so a cell can assert on them whichever server it's pointed at.
 
 `large.bin` is the byte path's file: 4 MiB by default (`LARGE_MB`), and every 16-byte line in it holds its own line
 number, so each position says where it belongs. That's what lets a cell assert byte-exactness without shipping a copy of

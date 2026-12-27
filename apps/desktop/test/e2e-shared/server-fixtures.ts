@@ -61,7 +61,7 @@ export interface ServerFixture {
  * fixture server, and a Docker lane's pids start small, so the pid alone is not
  * unique. Never assume the export root is empty.
  */
-export function uniqueScratchDir(protocol: ServerProtocol): string {
+export function uniqueScratchDir(protocol: string): string {
   return `cmdr-e2e-${protocol}-${crypto.randomBytes(6).toString('hex')}`
 }
 
@@ -74,10 +74,24 @@ export interface SftpFixture extends ServerFixture {
 }
 
 export function sftpFixture(): SftpFixture {
-  const host = process.env.SFTP_E2E_HOST ?? '127.0.0.1'
-  const port = Number(process.env.SFTP_E2E_PORT ?? process.env.SFTP_FIXTURE_OPENSSH_PORT ?? '12480')
-  // The fixture exports this directory (`sftp-servers/image/entrypoint.sh`).
-  const exportRoot = '/srv/data'
+  return shellFixture({
+    host: process.env.SFTP_E2E_HOST ?? '127.0.0.1',
+    port: Number(process.env.SFTP_E2E_PORT ?? process.env.SFTP_FIXTURE_OPENSSH_PORT ?? '12480'),
+    // The fixture exports this directory (`sftp-servers/image/entrypoint.sh`).
+    exportRoot: '/srv/data',
+  })
+}
+
+/** A server whose files `SERVER_USERNAME` reaches in a shell, under `exportRoot`. */
+export function shellFixture({
+  host,
+  port,
+  exportRoot,
+}: {
+  host: string
+  port: number
+  exportRoot: string
+}): SftpFixture {
   const abs = (rel: string): string => path.posix.join(exportRoot, rel)
 
   function ssh(command: string, input?: Buffer | string): Buffer {

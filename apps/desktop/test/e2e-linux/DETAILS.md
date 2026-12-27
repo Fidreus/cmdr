@@ -79,8 +79,9 @@ e2e-linux.sh
 ├─ Build Tauri binary in Docker (--profile e2e-light --features playwright-e2e,virtual-mtp,smb-e2e)
 ├─ start_fixture_stacks (e2e-linux-fixtures.sh, sourced)
 │   ├─ Lease + probe SMB (smb-consumer-guest, -auth, -50shares, -unicode)
-│   └─ Lease + probe SFTP and WebDAV in `e2e` mode (sftp-fixture-openssh, webdav-fixture-apache)
-├─ Launch E2E container on smb-consumer_default, sftp-fixture_default, and webdav-fixture_default
+│   └─ Lease + probe one server each of SFTP, WebDAV, NFS, and S3 (sftp-fixture-openssh, webdav-fixture-apache,
+│      nfs-fixture-knfsd, s3-fixture-versitygw)
+├─ Launch E2E container on all five stacks' `_default` networks
 │   ├─ entrypoint.sh: Xvfb + dbus + GVFS + optional VNC
 │   ├─ e2e-linux-in-container.sh, from here down
 │   ├─ Create fixtures, start Tauri app (with SMB_E2E_*_HOST/PORT env vars)
@@ -96,7 +97,7 @@ Files:
   repo's bind mount: node_modules, the app's launch and its stack dumps, and the two Playwright runs. `e2e-linux.sh`
   sets every env var it reads.
 - `../../scripts/e2e-linux-fixtures.sh`: the fixture stacks, sourced by `e2e-linux.sh`: one lease model for SMB, SFTP,
-  and WebDAV, the published-port probes, and the `--network` and env args the E2E container gets.
+  WebDAV, NFS, and S3, the published-port probes, and the `--network` and env args the E2E container gets.
 - `docker/Dockerfile.base`: Ubuntu 26.04 system layer (Tauri prereqs, Xvfb, Rust, Node, patchelf).
 - `docker/Dockerfile`: thin final layers over `cmdr-e2e-base:<hash>`: `test` (the entrypoint) and, over that,
   `i18n-shots` (the translator capture's fonts and OCR).
@@ -250,16 +251,19 @@ both OK to Cmdr-side SMB code, both FAIL to infra / Docker networking.
 ## Server E2E networking
 
 The server specs (`../e2e-playwright/DETAILS.md` § "Real SFTP and WebDAV servers") dial the stock SFTP server and the
-Basic-auth WebDAV server, the only service in each stack's `e2e` mode. `e2e-linux-fixtures.sh::start_server_stacks`
-leases each stack with holder `$$` (the fixture's `start.sh e2e` is the fallback when the Go helper can't run), probes
-the published port on the host, and checks the stack's network exists. `e2e-linux.sh`'s `cleanup()` releases every lease
-through `release_fixture_leases`; a stack downs only at its last holder.
+Basic-auth WebDAV server, the only service in each stack's `e2e` mode, and `remote-edit-places.spec.ts` also dials the
+NFS and VersityGW ones of their `minimal` modes. `e2e-linux-fixtures.sh::start_server_stacks` leases each stack with
+holder `$$` (the fixture's own `start.sh` is the fallback when the Go helper can't run), probes the published port on
+the host, and checks the stack's network exists. `e2e-linux.sh`'s `cleanup()` releases every lease through
+`release_fixture_leases`; a stack downs only at its last holder.
 
-The container joins `sftp-fixture_default` and `webdav-fixture_default` next to SMB's network, with one `--network` flag
-per network on the same `docker run` (Docker 25+, API 1.44). Inside, compose's service name is the host:
-`SFTP_E2E_HOST=sftp-fixture-openssh`, `SFTP_E2E_PORT=22`, `WEBDAV_E2E_HOST=webdav-fixture-apache`, `WEBDAV_E2E_PORT=80`,
-read by `../e2e-shared/server-fixtures.ts` for both what the sheet is told and the side door. The side door needs `ssh`
-and `curl` in the image, and `Dockerfile.base` names both (`openssh-client`, `curl`).
+The container joins every stack's `_default` network next to SMB's, with one `--network` flag per network on the same
+`docker run` (Docker 25+, API 1.44). Inside, compose's service name is the host: `SFTP_E2E_HOST=sftp-fixture-openssh`,
+`SFTP_E2E_PORT=22`, `WEBDAV_E2E_HOST=webdav-fixture-apache`, `WEBDAV_E2E_PORT=80`, read by
+`../e2e-shared/server-fixtures.ts` for both what the sheet is told and the side door. The side door needs `ssh` and
+`curl` in the image, and `Dockerfile.base` names both (`openssh-client`, `curl`). NFS and S3 have their own pair
+(`NFS_E2E_*`, `S3_E2E_*`, `../e2e-shared/place-fixtures.ts`). ❗ The NFS server is the Docker host's kernel module, so a
+Linux host runs `sudo modprobe nfsd` first (the CI lane does).
 
 ## App thread stacks on a failed or runaway run
 

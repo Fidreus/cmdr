@@ -154,17 +154,20 @@ test.describe('Archive browsing', () => {
     }
   })
 
-  test('pressing Enter on a text file inside the archive opens the viewer (not a dead-end)', async ({ tauriPage }) => {
+  test('pressing Enter on a text file inside a read-only archive opens the viewer (not a dead-end)', async ({
+    tauriPage,
+  }) => {
     await ensureAppReady(tauriPage)
     await ensureMcpClient(tauriPage)
     const main = tauriPage as TauriPage
 
-    await enterEntry(tauriPage, 'sample.zip')
+    await enterEntry(tauriPage, 'sample.tar.gz')
     await expect
       .poll(async () => fileExistsInFocusedPane(tauriPage, 'inner.txt'), { timeout: waitBudget(5000) })
       .toBeTruthy()
 
-    // Enter on a non-archive file inside the zip routes to the VIEWER (temp-extract).
+    // Nothing could go back into a tar, so Enter on a file inside one routes to the VIEWER (temp-extract);
+    // in a zip it opens the file's app (`edit-in-zip.spec.ts`).
     // The OS default-app open would be a silent no-op on the inner path, so a new
     // viewer window opening is the proof the dead-end is gone.
     const before = new Set((await main.listWindows()).map((w) => w.label).filter((l) => l.startsWith('viewer-')))

@@ -150,6 +150,11 @@ jobs:
           TOKEN: ${{ github.token }}
         run: docker login ghcr.io --username "$ACTOR" --password-stdin <<<"$TOKEN"
 
+      # The NFS fixture is the host kernel's own server, a module here that a container can't load
+      # (`apps/desktop/test/nfs-servers/README.md`).
+      - name: Prepare the host for the NFS fixture
+        run: sudo modprobe nfsd
+
       - name: Run this slice of the E2E tests in Docker
         run: ./scripts/e2e-linux.sh --test-only --shard "${{ matrix.shard }}/${{ strategy.job-total }}"
         working-directory: ./apps/desktop

@@ -668,6 +668,9 @@ the switcher row's → submenu "Reconnect automatically" checkbox, and Disconnec
 - **Each lane leases the stacks in their `e2e` mode**, one server each: the macOS lane through `NeedsContainers`
   (`SftpE2E`, `WebdavE2E`) on host ports 12480 / 13480, the Linux lane through `e2e-linux.sh`, which also joins the E2E
   container to both stacks' Docker networks (`../e2e-linux/DETAILS.md` § "Server E2E networking").
+- **NFS and S3 are on the Linux lane alone** (`remote-edit-places.spec.ts`, `../e2e-shared/place-fixtures.ts`), and
+  their stories are skipped on macOS: their side doors, a shell in the NFS container and `curl`'s signing for S3, are
+  reached over the stacks' Docker networks.
 - **The scratch directory is random, and kept in the app's data dir** (`scratchDirForThisApp`). Random, because every
   lane and worktree shares one fixture server. Kept, because a retry runs in a new worker while the app still holds the
   server the failed worker saved: a fresh name would mean forgetting and re-adding the account under a new root, and the

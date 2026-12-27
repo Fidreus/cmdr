@@ -1,7 +1,7 @@
 # E2E shared helpers
 
-Modules used by both the macOS Playwright suite and the Linux Docker E2E suite. Anything that must run BEFORE the Tauri
-binary launches (fixture creation, port-file reads, MCP client setup) lives here.
+Used by both the macOS Playwright and the Linux Docker E2E suite. What must run BEFORE the app launches lives here:
+fixtures, port-file reads, the MCP client.
 
 ## Files
 
@@ -12,7 +12,7 @@ binary launches (fixture creation, port-file reads, MCP client setup) lives here
   declared layout, `restoreFixtureTree` repairs what drifted; the Playwright `afterEach` runs both.
 - **`port-file.ts`**: reads `<data_dir>/mcp.port` and `<data_dir>/tauri-mcp.port`. `resolveMcpPort(dataDir)` follows the
   canonical precedence, never a legacy port.
-- **`mcp-client.ts`**: a `fetch` client for the Cmdr MCP server (tool calls, resource reads).
+- **`mcp-client.ts`**: a `fetch` client for the Cmdr MCP server (tools, resources).
 - **`mtp-fixtures.ts`**: virtual MTP backing-dir composition, at the run's `MTP_FIXTURE_ROOT` (`CMDR_MTP_FIXTURE_ROOT`,
   matching the app's `CMDR_VIRTUAL_MTP`). One root per run, shared by its shards, so the MTP shard is serialized.
 - **`smb-fixtures.ts`**: SMB virtual-host fixtures, injected into the running Tauri process via the `smb-e2e` feature.
@@ -20,6 +20,7 @@ binary launches (fixture creation, port-file reads, MCP client setup) lives here
   `guestMountPoint()`. `DETAILS.md` § "Finding the SMB fixture's mount".
 - **`server-fixtures.ts`**: where the app dials the SFTP / WebDAV fixtures, plus an `ssh` / `curl` side door to their
   exports. `../e2e-playwright/DETAILS.md` § "Real SFTP and WebDAV servers".
+- **`cuttable-proxy.ts`**: cuts the app off from one, whose container ❌ never stops.
 - **`about-fixtures.ts`**: the "Tell me about this" QA tree (header).
 - **`pin-locale.ts`**: `pinUiLanguage(dataDir)` pins the language in `settings.json`; `EN_US_LOCALE_ARGS` and
   `OVERLAY_SCROLLBAR_ARGS` are macOS launch args. `../e2e-playwright/DETAILS.md` § "The locale pin", § "The scrollbar

@@ -123,6 +123,9 @@ All under `apps/desktop/src/lib/`.
 - `open-rules/`: Cmdr's own rules for which apps open, view, and edit a file type, frontend half: the Settings card's
   helpers and the toast for a rule whose app is gone. The card is
   `apps/desktop/src/lib/settings/sections/OpenRulesCard.svelte`. See `apps/desktop/src/lib/open-rules/CLAUDE.md`
+- `remote-edit/`: files on servers (SFTP) edited in the person's own apps: the corner item and its list, the conflict,
+  stop, and put-back dialogs, and their toasts. Rust's half is `apps/desktop/src-tauri/src/remote_edit/`. See
+  `apps/desktop/src/lib/remote-edit/CLAUDE.md`
 - `text-editor/`: which app F4 opens files in: reads the stored choice, launches through `openInEditor`, falls back to
   the system default with a toast when that app is gone, and points at the setting once with a hint. The Settings row is
   `apps/desktop/src/lib/settings/sections/TextEditorSelect.svelte`. See `apps/desktop/src/lib/text-editor/CLAUDE.md`
@@ -241,6 +244,9 @@ All under `apps/desktop/src-tauri/src/`.
   promises received into a per-drop folder, and that folder's lifetime. See
   `apps/desktop/src-tauri/src/drop_in/CLAUDE.md`
 - `secrets.rs`: the one secret store (`store()`), which `crates/cmdr-secrets` opens, and the one every test gets instead
+- `remote_edit/`: editing a server's or a phone's file in the person's own app: working copies, uploads after each save,
+  conflicts, undo, and what's left at the next launch, run for `crates/cmdr-remote-edit/`. See
+  `apps/desktop/src-tauri/src/remote_edit/CLAUDE.md`
 - `data_wipe/`: "Delete all Cmdr data" (Settings › Updates & privacy): every folder, file, and secret-store item this
   instance keeps, removed crash-safely before the app quits. See `apps/desktop/src-tauri/src/data_wipe/CLAUDE.md`
 - `mtp/`: the app-side half of the MTP backend (`crates/cmdr-mtp/`): the USB hotplug task with its enabled gate and
@@ -512,18 +518,18 @@ All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-arc
 `cmdr-http`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`,
 `cmdr-media-meta`, `cmdr-menu`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`,
 `cmdr-scope`, `cmdr-viewer`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`,
-`cmdr-agent-tools`, `cmdr-grants`, `cmdr-main-db`, `cmdr-visits`, `cmdr-volumes`, `cmdr-state-recovery`, `cmdr-secrets`,
-`cmdr-os-shell`, `cmdr-file-tools`, `cmdr-cli`, `cmdr-explorer-command`, `cmdr-update-trust`, and `cmdr-update-manifest`
-carry no `tauri` dependency and no reach into the app, and neither do `cmdr-demo` and the two dev CLIs;
-`index-crate-isolation` enforces that against the `cargo metadata` graph, and caps the public surface of `cmdr-index`,
-`cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-network`, `cmdr-drives`,
-`cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`,
-`cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`,
-`cmdr-search`, `cmdr-scope`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`,
-`cmdr-agent-tools`, `cmdr-grants`, `cmdr-agent-memory`, `cmdr-main-db`, `cmdr-suggested-ops`, `cmdr-saved-servers`,
-`cmdr-ui-state`, `cmdr-visits`, `cmdr-volumes`, `cmdr-state-recovery`, `cmdr-secrets`, `cmdr-os-shell`,
-`cmdr-file-tools`, `cmdr-tools`, `cmdr-agent`, `cmdr-cli`, `cmdr-explorer-command`, and `cmdr-update-manifest` at the
-numbers their audits landed on. The vendored fork is an ordinary member.
+`cmdr-agent-tools`, `cmdr-grants`, `cmdr-main-db`, `cmdr-remote-edit`, `cmdr-visits`, `cmdr-volumes`,
+`cmdr-state-recovery`, `cmdr-secrets`, `cmdr-os-shell`, `cmdr-file-tools`, `cmdr-cli`, `cmdr-explorer-command`,
+`cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and neither do
+`cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph, and caps the
+public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`,
+`cmdr-network`, `cmdr-drives`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`,
+`cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`,
+`cmdr-presets`, `cmdr-search`, `cmdr-scope`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`,
+`cmdr-theme`, `cmdr-agent-tools`, `cmdr-grants`, `cmdr-agent-memory`, `cmdr-main-db`, `cmdr-suggested-ops`,
+`cmdr-saved-servers`, `cmdr-ui-state`, `cmdr-remote-edit`, `cmdr-visits`, `cmdr-volumes`, `cmdr-state-recovery`,
+`cmdr-secrets`, `cmdr-os-shell`, `cmdr-file-tools`, `cmdr-tools`, `cmdr-agent`, `cmdr-cli`, `cmdr-explorer-command`, and
+`cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
 
 - `crates/cmdr-cli/`: the `cmdr` command (shipped as `Cmdr.app/Contents/Helpers/cmdr`): `cmdr mcp` forwards an agent's
   stdio to the agent socket, starting Cmdr with no window when nothing listens; everything else goes to the bundled
@@ -613,6 +619,9 @@ numbers their audits landed on. The vendored fork is an ordinary member.
   handlers and schemas, the `Host` a host answers them through, the call types, the place vocabulary and location
   resolver (`place/`), and the one result fitter and size estimate. The app's table entries, `admit`, and the gates stay
   in `cmdr-tools`, whose `hosted/` builds the `Host`. See `crates/cmdr-agent-tools/CLAUDE.md`
+- `crates/cmdr-remote-edit/`: editing a server's file in the person's own app: the pure session reducer (events in,
+  effects out), the session store with its launch reconcile, and the kept originals. The host watches, uploads, and
+  launches. See `crates/cmdr-remote-edit/CLAUDE.md`
 - `crates/cmdr-saved-servers/`: the vocabulary of the servers a person saved: which server to dial, a Servers list row,
   an S3 place's provider and ids, and the name and start-folder rules. Types and pure functions; the stores and the
   dials are the app's. See `crates/cmdr-saved-servers/CLAUDE.md`

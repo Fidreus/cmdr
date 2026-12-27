@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# The Docker fixture stacks the Linux E2E container talks to: SMB, SFTP, and
-# WebDAV. Sourced by `e2e-linux.sh`, never run on its own. It expects the
+# The Docker fixture stacks the Linux E2E container talks to: SMB, SFTP, WebDAV,
+# NFS, and S3. Sourced by `e2e-linux.sh`, never run on its own. It expects the
 # caller's REPO_ROOT, DESKTOP_DIR, and log_info / log_warn / log_error.
 #
 # Every stack follows one lease model: take the machine-wide lease with holder
@@ -189,23 +189,27 @@ report_smb_post_flight() {
     return 0
 }
 
-# ── SFTP and WebDAV ─────────────────────────────────────────────────────────
+# ── SFTP, WebDAV, NFS, and S3 ───────────────────────────────────────────────
 # The server specs (`server-ops-sftp.spec.ts`, `server-ops-webdav.spec.ts`) add a
-# real server through the sheet and move bytes to and from it. Each stack is
-# leased in its `e2e` mode (one server each).
+# real server through the sheet and move bytes to and from it, and
+# `remote-edit-*.spec.ts` edit files on all four. Each stack is leased in the mode
+# that starts one server.
+NFS_PORT="${NFS_FIXTURE_NFS_PORT:-15481}"
 SERVER_STACKS=(
-    # stack   compose project   service                 container port   fixture dir
-    "sftp     sftp-fixture      sftp-fixture-openssh    22               sftp-servers"
-    "webdav   webdav-fixture    webdav-fixture-apache   80               webdav-servers"
+    # stack   mode      compose project   service                  container port   fixture dir
+    "sftp     e2e       sftp-fixture      sftp-fixture-openssh     22               sftp-servers"
+    "webdav   e2e       webdav-fixture    webdav-fixture-apache    80               webdav-servers"
+    "nfs      minimal   nfs-fixture       nfs-fixture-knfsd        $NFS_PORT        nfs-servers"
+    "s3       minimal   s3-fixture        s3-fixture-versitygw     7070             s3-servers"
 )
 
 start_server_stacks() {
-    local entry stack project service port fixture_dir
+    local entry stack mode project service port fixture_dir
     for entry in "${SERVER_STACKS[@]}"; do
-        read -r stack project service port fixture_dir <<< "$entry"
-        if ! acquire_fixture_lease "$stack" e2e; then
-            log_warn "Starting $stack through $fixture_dir/start.sh e2e"
-            "$DESKTOP_DIR/test/$fixture_dir/start.sh" e2e
+        read -r stack mode project service port fixture_dir <<< "$entry"
+        if ! acquire_fixture_lease "$stack" "$mode"; then
+            log_warn "Starting $stack through $fixture_dir/start.sh $mode"
+            "$DESKTOP_DIR/test/$fixture_dir/start.sh" "$mode"
         fi
         if wait_for_published_port "$project" "$service" "$port" $((SECONDS + 60)); then
             log_info "$stack e2e stack ready: $service accepting TCP"
@@ -241,11 +245,12 @@ start_fixture_stacks() {
     local entry project
     FIXTURE_DOCKER_ARGS="--network $SMB_NETWORK"
     for entry in "${SERVER_STACKS[@]}"; do
-        read -r _ project _ _ _ <<< "$entry"
+        read -r _ _ project _ _ _ <<< "$entry"
         FIXTURE_DOCKER_ARGS="$FIXTURE_DOCKER_ARGS --network ${project}_default"
     done
     FIXTURE_DOCKER_ARGS="$FIXTURE_DOCKER_ARGS --privileged"
 
     FIXTURE_ENV_ARGS="-e SMB_E2E_GUEST_HOST=smb-consumer-guest -e SMB_E2E_GUEST_PORT=445 -e SMB_E2E_AUTH_HOST=smb-consumer-auth -e SMB_E2E_AUTH_PORT=445 -e SMB_E2E_50SHARES_HOST=smb-consumer-50shares -e SMB_E2E_50SHARES_PORT=445 -e SMB_CONSUMER_50SHARES_PORT=445 -e SMB_E2E_UNICODE_HOST=smb-consumer-unicode -e SMB_E2E_UNICODE_PORT=445 -e SMB_CONSUMER_UNICODE_PORT=445"
     FIXTURE_ENV_ARGS="$FIXTURE_ENV_ARGS -e SFTP_E2E_HOST=sftp-fixture-openssh -e SFTP_E2E_PORT=22 -e WEBDAV_E2E_HOST=webdav-fixture-apache -e WEBDAV_E2E_PORT=80"
+    FIXTURE_ENV_ARGS="$FIXTURE_ENV_ARGS -e NFS_E2E_HOST=nfs-fixture-knfsd -e NFS_E2E_PORT=$NFS_PORT -e S3_E2E_HOST=s3-fixture-versitygw -e S3_E2E_PORT=7070"
 }

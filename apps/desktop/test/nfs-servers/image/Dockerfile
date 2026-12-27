@@ -8,8 +8,13 @@
 # is a fixture change to review, not to inherit.
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
-# `python3` writes `large.bin` and the one name that isn't UTF-8.
-RUN apk add --no-cache nfs-utils rpcbind python3
+# `python3` writes `large.bin` and the one name that isn't UTF-8. `openssh` is the
+# side door the Playwright specs read and write the export through without the
+# app: as the export's owner, on the fixtures' public password (the README, § "The
+# side door").
+RUN apk add --no-cache nfs-utils rpcbind python3 openssh-server \
+    && adduser -D -u 1000 -s /bin/sh test_user_1 \
+    && echo 'test_user_1:openthedoor' | chpasswd
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY seed.sh /usr/local/bin/seed.sh

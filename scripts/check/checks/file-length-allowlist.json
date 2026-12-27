@@ -22,8 +22,8 @@
       "reason": "One `CommandSource` literal per file-list command, each a data row with its comment, no logic. Just over since Synchronize folders' opener (`file.synchronizeFolders`, ⌥⇧F5) joined Multi-rename's (⌃M) here: both are File-list scoped, so they belong in this list, not in their dialogs' key sources. View in app (`file.viewInApp`, ⌥F3) sits beside View for the same reason. TODO: split by family (selection, operations, openers); it has grown again. Extract (`file.extract`, ⌥F9) sits under Compress, its counterpart."
     },
     "apps/desktop/src/lib/dialog-gallery/gallery-registry.ts": {
-      "lines": 989,
-      "reason": "a flat registry: one row per soft dialog and its states, so its length tracks the dialog count rather than logic worth splitting. Grew past 890 with Change attributes' states and the delete dialog's trash-turned-off state."
+      "lines": 1119,
+      "reason": "a flat registry: one row per soft dialog and its states, so its length tracks the dialog count rather than logic worth splitting. Grew past 890 with Change attributes' states and the delete dialog's trash-turned-off state, and past 1,100 with the three dialogs about files edited on servers."
     },
     "apps/desktop/src/lib/file-explorer/drag/drag-drop-controller.svelte.ts": {
       "lines": 811,
@@ -36,6 +36,10 @@
     "apps/desktop/src/lib/file-explorer/pane/FilePane.svelte": {
       "lines": 2667,
       "reason": "Split where the seam was real (`pane/DETAILS.md` § Gotchas): about 20 `create*` factories (`createSelectionState`, `createListingLoader`, `createTypeToJumpController`, `createRenameFlow`, `createPaneMcpSync`, `createPaneKeyRouter`, and the rest), pure `.ts` helpers, and the two visual parts that own their DOM and write no pane state (`chrome/LocationBar.svelte`, `chrome/DiskUsageBar.svelte`). What is left is the imports, the 64 `export`s that make up `FilePaneAPI`, the lifecycle `$state` every factory reads, and the alt-view markup chain plus the two list views, which read and write the listing, cursor, selection, and rename state on nearly every prop, so a component boundary there would only forward state it cannot own."
+    },
+    "apps/desktop/src/lib/file-explorer/pane/volume/volume-capabilities.ts": {
+      "lines": 812,
+      "reason": "one table, a row per volume kind and a cell per capability with why each is what it is, plus the pure functions that read it. It passed 800 with `opensByWorkingCopy`, one line per kind; the per-row gates already live in `row-capabilities.ts`, and splitting the table from its two readers would only separate the cells from what they mean."
     },
     "apps/desktop/src/lib/file-explorer/views/BriefList.svelte": {
       "lines": 1291,
@@ -78,7 +82,7 @@
       "reason": "One cohesive job: the session behind the Synchronize dialog, a single closure over about twenty pieces of state (rows, filters, review, notice, hidden links) that its methods share. The start's answers are its newest part; a file of their own would take the whole closure as parameters."
     },
     "apps/desktop/src/lib/tauri-commands/index.ts": {
-      "lines": 1393,
+      "lines": 1540,
       "reason": "A pure barrel: nothing but `export { … } from './x'` and `export type { … }` across about 40 domain sub-files, one line per re-exported symbol, with zero declarations, imports, or logic anywhere in it. `tauri-commands/CLAUDE.md` makes it the single stable import path precisely so sub-file layout can shift behind it, so its length tracks the IPC surface and cutting it would mean either fewer commands or breaking that contract."
     },
     "apps/desktop/src/lib/ui/Menu.svelte": {
@@ -122,7 +126,7 @@
       "reason": "the archive's one `Volume` impl, one short method per trait call over the cached index; the stream adapters already live in `volume_streams.rs` and the AppleDouble pairing in `read/sidecars.rs`, so a further split would only scatter the trait impl The trait's flip to app paths added a two-line bridge prelude to most methods, which go once this crate speaks app paths internally. The links of an archive added three short trait methods (#2314)."
     },
     "crates/cmdr-fs/src/volume/in_memory/volume_impl.rs": {
-      "lines": 1065,
+      "lines": 1182,
       "reason": "The contract oracle's `Volume` impl: one short method per trait method (every backend contract `conformance.rs` asserts has its in-memory answer here), so it grows by a few lines with each trait method, plus the device model's `breathe` at each call boundary (the model itself lives in `in_memory/device.rs`). Its test knobs and behaviors already live apart (`in_memory.rs` builders, `in_memory/transfer_holds.rs`); what's left is the impl block Rust needs in one place, and the store's key arithmetic already lives in `in_memory/keys.rs`."
     },
     "crates/cmdr-fs/src/volume/mod.rs": {
@@ -152,6 +156,10 @@
     "crates/cmdr-local/src/platform/local_windows.rs": {
       "lines": 885,
       "reason": "The Windows disk's one `impl Volume` block, which Rust needs in one place, plus the constructors and the one crossing (`locate`) every method starts with. The bodies that change the disk are in `local_windows/mutations.rs`, and links, paths, renames, conflict scans, and write access have files of their own; what's left are reads of a few lines each and the docs saying what each method promises on Windows."
+    },
+    "crates/cmdr-remote-edit/src/session/safety_proptest.rs": {
+      "lines": 860,
+      "reason": "One model: the server, the disk, and the network the session's promises are checked against, with the operations that move them. Every promise reads most of the model's fields, so a second file would only re-export them."
     },
     "crates/cmdr-operations/src/conflict.rs": {
       "lines": 990,
@@ -194,8 +202,8 @@
       "reason": "The crate's headline invariant is that `russh` is named in exactly one module so a breaking minor stays one file's problem (eight breaking minors in eight months), stated in the module doc and again in `crates/cmdr-sftp/CLAUDE.md`; everything russh-free has already been pushed out to `auth.rs`, `trust.rs`, `known_hosts.rs`, `extensions.rs`, and `errors.rs`, so what remains is one dial conversation (`open_session` to `authenticate` to `hello`) plus the `PendingEngine` teardown guard and the two `Handler` impls, under a 57-line module doc for the three abort hazards the shape defends against. The per-OS agent connect sits in its `transport/platform/` seam, still inside this module."
     },
     "crates/cmdr-smb/src/volume/volume_impl.rs": {
-      "lines": 1010,
-      "reason": "The one `impl Volume for SmbVolume`, which Rust needs in one block: one-line delegators plus the capability answers, whose doc comments are their whole content (Change attributes added five more, bodies in `change_attributes.rs`). Every body already lives in its concern module (`DETAILS.md` § Layout), so a split could only move delegators. The trait's flip to app paths added a two-line bridge prelude to most methods, and moved each lazy delegator into an `async move` block, which go once this crate speaks app paths internally."
+      "lines": 1112,
+      "reason": "The one `impl Volume for SmbVolume`, which Rust needs in one block: one-line delegators plus the capability answers, whose doc comments are their whole content (Change attributes added five more, bodies in `change_attributes.rs`). Every body already lives in its concern module (`DETAILS.md` § Layout), so a split could only move delegators. The trait's flip to app paths added a two-line bridge prelude to most methods, and moved each lazy delegator into an `async move` block, which go once this crate speaks app paths internally. Bumped 2026-12-27 for the answers a save back asks for (#2577)."
     },
     "crates/cmdr-tools/src/table.rs": {
       "lines": 1090,
@@ -206,7 +214,7 @@
       "reason": "It is the proof corpus for ONE rule, and splitting it would separate the properties from the fixtures they run over. The file is a reference implementation of the row boundary set brute-forced over a whole file, a corpus of ~40 crafted cases across four encodings, and the property battery that probes every one of them at EVERY offset against that reference, including the cross-check that binds `rows.rs`'s backward reading to `row_walk.rs`'s forward walk. Every property reads most of the corpus and the corpus exists only for the properties, so any cut either duplicates the fixtures or puts them behind a `_test_support.rs` import that hides which case a red assertion came from. The rule itself did split (`rows.rs` / `row_walk.rs`); this file deliberately did not follow, because it is what proves the two halves still agree."
     },
     "scripts/check/checks/index-crate-isolation-ceilings.go": {
-      "lines": 1749,
+      "lines": 1781,
       "reason": "data, one entry per isolated crate with its ceilings and the dated reason behind each raise (the audit trail the check asks for); length tracks how often a surface grew, not logic. Splitting by crate would only scatter one table. Bumped 2026-12-05 for the compare-by-content raises to `cmdr-viewer`'s ceilings, each with its dated reason line. Bumped 2026-12-09 for `cmdr-theme`'s entry. Bumped 2026-12-19 for `cmdr-agent-tools`' entry (#1993) and `cmdr-operation-log`'s raise for the activity view (#198). Bumped 2026-12-20 for `cmdr-agent-tools`' M8b2 entry (#1993: `copy_items`, `Consent`, `SkipList`). Bumped 2026-12-20 for `cmdr-grants`' entry (#1994). Bumped 2026-12-24 for `cmdr-operations`' raises: the unopenable archive (#2306), items Windows may have deleted (#2301), hidden links (#2298), an undo's waits (#2349), agent credit (#1994), an item a batch rename left hidden (#2377), and the raises on `cmdr-index`, `cmdr-search`, and `cmdr-scope` when a search stopped writing to the index (#2150); and for `would_journal` and the agent path door (#1994). Bumped 2026-12-26 for `cmdr-tools`' entry and the raises for the types that came down below it (#2051) Bumped 2026-12-27 for `cmdr-drives`' entry (#2562)."
     }
   }

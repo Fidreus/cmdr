@@ -77,13 +77,18 @@ exportfs -ra
 rpc.mountd --port "$MOUNT_PORT" --no-nfs-version 4 --no-udp
 rpc.nfsd --port "$NFS_PORT" --no-nfs-version 4 --nfs-version 3 --tcp --no-udp "$NFSD_THREADS"
 
+# The side door. ❗ Never published on the host: only what joins this stack's
+# Docker network reaches it.
+ssh-keygen -A > /dev/null
+/usr/sbin/sshd -o PasswordAuthentication=yes -o PermitRootLogin=no
+
 stop() {
     # ❗ Stop the kernel threads before the container goes: knfsd lives in the
     # host kernel, so a container that exits with them running leaves them to
     # the namespace teardown rather than to us.
     rpc.nfsd 0 || true
     exportfs -au || true
-    killall rpc.mountd rpcbind 2>/dev/null || true
+    killall sshd rpc.mountd rpcbind 2>/dev/null || true
     exit 0
 }
 trap stop TERM INT

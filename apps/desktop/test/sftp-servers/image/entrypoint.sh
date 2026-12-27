@@ -93,6 +93,9 @@ fi
 
 adduser -D -h /home/"$USER_NAME" "$USER_NAME"
 echo "$USER_NAME:$USER_PASSWORD" | chpasswd
+# A second group of theirs, which a file of a colleague's can be in (`sftp_save_back_test.rs`).
+addgroup -g 2001 second_team
+addgroup "$USER_NAME" second_team
 
 mkdir -p /etc/ssh /var/empty /home/"$USER_NAME"/.ssh
 chmod 700 /home/"$USER_NAME"/.ssh

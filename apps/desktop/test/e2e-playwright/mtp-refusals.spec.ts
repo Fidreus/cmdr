@@ -1,7 +1,6 @@
 /**
  * E2E tests for what an MTP device refuses: the clipboard (⌘C / ⌘X / ⌘V), which
- * can't carry files off a device, opening a file in another app, which has no path
- * to hand over, and a read-only storage, which turns every write away.
+ * can't carry files off a device, opening a read-only card's file in another app, and a read-only storage, which turns every write away.
  *
  * Requires the app to be built with `--features playwright-e2e,virtual-mtp`.
  * Shared setup and vocabulary: `mtp-helpers.ts`.
@@ -130,21 +129,22 @@ test.describe('MTP clipboard rejection', () => {
 })
 
 test.describe('MTP open in another app', () => {
-  // A phone's file has no path another app can open. Enter used to hand its `mtp://` path
-  // to the OS opener, which did nothing and said nothing (ERR-NHM5T's shape).
-  test('Enter on an MTP file says why it can’t open, and launches nothing', async ({ tauriPage }) => {
+  // A file here opens in another app as a working copy whose saves go back (`mtp-remote-edit.spec.ts`), and a
+  // read-only card takes none. Enter used to hand its `mtp://` path to the OS opener, which did nothing and said
+  // nothing (ERR-NHM5T's shape).
+  test('Enter on a read-only card’s file says why it can’t open, and launches nothing', async ({ tauriPage }) => {
     await ensureAppReady(tauriPage)
-    const mtpPath = await getMtpVolumePath(INTERNAL_STORAGE)
-    await mcpOpenMtpStorageRoot('left', INTERNAL_STORAGE)
-    await mcpAwaitItem('left', 'Documents')
-    await mcpNavToPath('left', `${mtpPath}/Documents`)
-    await mcpAwaitItem('left', 'report.txt')
-    await mcpCall('move_cursor', { pane: 'left', filename: 'report.txt' })
+    const mtpPath = await getMtpVolumePath(SD_CARD)
+    await mcpOpenMtpStorageRoot('left', SD_CARD)
+    await mcpAwaitItem('left', 'photos')
+    await mcpNavToPath('left', `${mtpPath}/photos`)
+    await mcpAwaitItem('left', 'sunset.jpg')
+    await mcpCall('move_cursor', { pane: 'left', filename: 'sunset.jpg' })
     await expect
       .poll(
         async () =>
           tauriPage.evaluate<boolean>(
-            `document.querySelector('.file-pane.is-focused .file-entry.is-under-cursor')?.getAttribute('data-filename') === 'report.txt'`,
+            `document.querySelector('.file-pane.is-focused .file-entry.is-under-cursor')?.getAttribute('data-filename') === 'sunset.jpg'`,
           ),
         { timeout: waitBudget(2000) },
       )
