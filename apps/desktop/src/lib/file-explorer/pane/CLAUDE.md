@@ -17,8 +17,8 @@ wiring; each other concern has a feature folder (`listing/`, `navigate/`, …): 
   `.focus()`. `DETAILS.md` § Focus model. Screen-reader messages go through `FilePaneAPI.announce` (the pane's one live
   region), ❌ never a second region. Pane chrome (`pane-chrome.ts`) keeps focus and its keys; ❌ no roving `tabindex`
   there (WebKit makes the buttons mouse-focusable). `DETAILS.md` § Pane chrome.
-- **Only `setFocusedPane` mutates the focused pane**, and `focused-pane-mirror.svelte.ts` alone tells Rust, off the
-  store: ❌ no `updateFocusedPane` beside it. A stale copy misdirects Ask Cmdr and MCP.
+- **Only `setFocusedPane` mutates the focused pane**, and only `focused-pane-mirror.svelte.ts` tells Rust, whose copy
+  aims Ask Cmdr and MCP.
 - **Guard on `capabilitiesForPane(volumeId, path)`, ❌ never a volume-id string or a backend-sourced KIND**: an
   un-upgraded SMB share is served by a local one, and the two ROUTED panes (archive, `.git` portal) keep the parent
   DRIVE's `volumeId`. Its archive predicates are ❌ not swappable: `pathCrossesArchiveBoundary` (at-or-inside) asks

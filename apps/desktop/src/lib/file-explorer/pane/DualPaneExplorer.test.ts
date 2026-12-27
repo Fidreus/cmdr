@@ -272,7 +272,10 @@ describe('DualPaneExplorer', () => {
   // MCP navigation, an agent asked about "this folder" was answered about the pane the person had left.
   it('tells the backend whichever way the focus moves', async () => {
     const { updateFocusedPane } = await import('#lib/tauri-commands/index.js')
-    const explorer = mount(DualPaneExplorer, { target: document.createElement('div') })
+    const explorer = mount(DualPaneExplorer, { target: document.createElement('div') }) as {
+      getFocusedPane: () => 'left' | 'right'
+      setFocusedPane: (pane: 'left' | 'right') => void
+    }
     await new Promise((resolve) => setTimeout(resolve, 10)) // the startup's own push
     const other = explorer.getFocusedPane() === 'left' ? 'right' : 'left'
     vi.mocked(updateFocusedPane).mockClear()
