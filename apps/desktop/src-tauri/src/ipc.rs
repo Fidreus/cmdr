@@ -783,7 +783,7 @@ macro_rules! ipc_command_manifest {
                 ]
                 dispatch_only: []
             }
-            // Eject, on every OS (`volume_lifecycle/eject/platform/` holds what differs). Between
+            // Eject, on every OS (`crates/cmdr-drives/src/eject/platform/` holds what differs). Between
             // the network halves only so `bindings.ts` keeps its order.
             cfg(all()) {
                 typed: [
@@ -1362,7 +1362,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             VolumeMounted,
             VolumeUnmounted,
             // A volume's root or landing moved: an edit to a connected SFTP or WebDAV
-            // place (crates/cmdr-network/src/live_server_edit.rs), or a renamed drive (volume_lifecycle/platform/lifecycle.rs).
+            // place (crates/cmdr-network/src/live_server_edit.rs), or a renamed drive (crates/cmdr-drives/src/platform/lifecycle.rs).
             VolumeRootChanged,
             // A saved server moved to a new address, so its places have new ids
             // (server_move.rs).
@@ -1370,7 +1370,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             // A saved SMB server was forgotten, so its places leave the panes' memory (commands/servers.rs).
             ServerForgotten,
             VolumesBusyChanged,
-            // The volumes with an eject still running (volume_lifecycle/eject/in_flight.rs).
+            // The volumes with an eject still running (crates/cmdr-drives/src/eject/in_flight.rs).
             VolumesEjectingChanged,
             VolumeContextAction,
             LowDiskSpacePayload, // event_name = "low-disk-space"
@@ -1434,7 +1434,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             MtpPermissionError,
             MtpPtpcameradSuppressed,
             MtpPtpcameradRestored,
-            // Network + git (network/, file_system/git/, menu/menu_handlers.rs).
+            // Network + git (network/, crates/cmdr-drives/src/git/, menu/menu_handlers.rs).
             // Host-found / host-resolved flatten the bare
             // `NetworkHost`; `git-state-changed` pins its wire name via `event_name`
             // (the `…Payload` suffix wouldn't kebab-case to it).
@@ -1480,7 +1480,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             DragOutEnded,      // emit_to("main"), Windows only
             QuickLookKeyEvent, // event_name = "quick-look-key"
             QuickLookClosed,   // payloadless
-            // Directory watcher (file_system/watcher.rs, listing/diff_emitter.rs).
+            // Directory watcher (crates/cmdr-drives/src/watcher.rs, listing/diff_emitter.rs).
             DirectoryDiff,
             DirectoryDeletedEvent, // event_name = "directory-deleted"
             ListingRespelledEvent, // event_name = "listing-respelled"

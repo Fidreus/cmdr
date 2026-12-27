@@ -133,6 +133,18 @@ windows-sys = { version = "0.61", features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# The drive menu's own Eject, through the Shell (`src/eject/platform/windows_shell_eject.rs`). The
+# version the app links, so nothing new enters the lockfile.
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+proptest = "1.12.0"
 
 [dev-dependencies]
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }

@@ -5,13 +5,9 @@ use super::discovery;
 use super::mount_registration;
 use crate::drives::Drives;
 
-/// The target these lines have always had: filters and past reports know it.
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-const LOG_TARGET: &str = "cmdr_lib::file_system";
-
 /// Initializes the global volume manager with all discovered volumes.
 ///
-/// This should be called during app startup (after init_watcher_manager).
+/// This should be called during app startup (after the write engine claimed its ledger).
 /// Registers:
 /// - "root": the host's local volume (`volumes::root_volume`: the entire filesystem at "/", or
 ///   the system drive on Windows)
@@ -66,7 +62,7 @@ fn register_discovered_volumes(drives: &Drives) {
         // discovery-derived IDs, over the sweep's path-derived names. Same IDs
         // (one funnel), so this replaces nothing: it renames.
         let attached = cmdr_volumes::discovery::get_attached_volumes((drives.row_sources)());
-        log::debug!(target: LOG_TARGET, "Registering {} attached volume(s)", attached.len());
+        log::debug!(target: "cmdr_lib::file_system", "Registering {} attached volume(s)", attached.len());
         for location in attached {
             let Some(volume) = mount_registration::volume_on_mount(&drives.network, &location.name, &location.path)
             else {
@@ -74,7 +70,7 @@ fn register_discovered_volumes(drives: &Drives) {
             };
             drives.network.live.registry.register(&location.id, volume);
             log::debug!(
-                target: LOG_TARGET, "  Registered attached volume: {} -> {}",
+                target: "cmdr_lib::file_system", "  Registered attached volume: {} -> {}",
                 location.id,
                 LogPrivate::dir_path(&location.path)
             );
@@ -98,7 +94,7 @@ fn register_discovered_volumes(drives: &Drives) {
             .iter()
             .filter(|l| l.category != cmdr_volumes::discovery::LocationCategory::Favorite)
             .collect();
-        log::debug!(target: LOG_TARGET, "Registering {} volume(s)", non_fav.len());
+        log::debug!(target: "cmdr_lib::file_system", "Registering {} volume(s)", non_fav.len());
         for location in non_fav {
             let Some(volume) = mount_registration::volume_on_mount(&drives.network, &location.name, &location.path)
             else {
@@ -112,7 +108,7 @@ fn register_discovered_volumes(drives: &Drives) {
                 drives.network.live.registry.register(&location.id, volume);
             }
             log::debug!(
-                target: LOG_TARGET, "  Registered volume: {} -> {}",
+                target: "cmdr_lib::file_system", "  Registered volume: {} -> {}",
                 location.id,
                 LogPrivate::dir_path(&location.path)
             );

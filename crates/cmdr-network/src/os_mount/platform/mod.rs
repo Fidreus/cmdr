@@ -56,7 +56,7 @@ fn _signatures() {
 pub use imp::mount_share_sync;
 
 /// Unmounts every SMB share the OS has mounted from `targets` in one go, answering the roots that
-/// went. A server's Disconnect bounds it (`volume_lifecycle/eject/platform/mod.rs`), and Linux's
+/// went. A server's Disconnect bounds it (`crates/cmdr-drives/src/eject/platform/mod.rs`), and Linux's
 /// takes its shares one by one.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub use imp::unmount_smb_shares_from_host;
@@ -67,7 +67,7 @@ pub use imp::unmount_smb_shares_from_host;
 pub use imp::smb_mounts_from_host;
 
 /// Takes away the mapped drive whose root is `root`, answering the Win32 code, or `None` for a
-/// root no letter maps: a mapped share's eject (`volume_lifecycle/eject/platform/windows.rs`).
+/// root no letter maps: a mapped share's eject (`crates/cmdr-drives/src/eject/platform/windows.rs`).
 #[cfg(target_os = "windows")]
 pub use imp::unmap_drive;
 

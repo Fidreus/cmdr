@@ -2,7 +2,7 @@
 //! ignore set, so a file Cmdr lands in `~/Downloads` never reads as a new
 //! download, and by the listing watches at or below the path whose OS handle
 //! pins the folders above it (Windows'), which let go first, since NTFS refuses
-//! to rename a folder above an open one (#1340, `file_system/watcher/release.rs`).
+//! to rename a folder above an open one (#1340, `crates/cmdr-drives/src/watcher/release.rs`).
 
 use std::path::Path;
 

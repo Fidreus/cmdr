@@ -9,7 +9,7 @@
 //! This file is only the observer plumbing: each block hands the volume path to its handler in
 //! `lifecycle.rs`, which decides what the event means.
 //!
-//! `volume_lifecycle/DETAILS.md` § "Key decisions" has why NSWorkspace over FSEvents and
+//! `crates/cmdr-drives/DETAILS.md` § "Key decisions" has why NSWorkspace over FSEvents and
 //! DiskArbitration.
 
 use block2::RcBlock;

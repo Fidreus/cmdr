@@ -1,7 +1,7 @@
 //! An error the app should hear of: it goes through the app's own error log, which can raise an error
 //! report, where a plain `log::error!` can't.
 
-/// Where a [`report_error!`] was written.
+/// Where a `report_error!` was written.
 #[derive(Debug, Clone, Copy)]
 pub struct ErrorSite {
     /// The log target.

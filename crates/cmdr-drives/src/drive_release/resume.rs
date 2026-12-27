@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use cmdr_fs::volume::VolumeId;
 
 use super::{DriveRelease, Ticket, TicketFor};
-use crate::report::report_error;
+use crate::report::{ReportError, report_error};
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 /// The quiet period before a resume starts anything. Any release of a volume in the meantime moves
@@ -85,6 +85,7 @@ pub(crate) enum ResumeRefusal {
 pub(crate) struct ResumeBatch {
     verdicts: Vec<(String, ResumeVerdict)>,
     settling: Option<std::thread::JoinHandle<Vec<(String, ResumeVerdict)>>>,
+    report_error: ReportError,
 }
 
 impl ResumeBatch {
@@ -102,7 +103,7 @@ impl ResumeBatch {
             match settling.join() {
                 Ok(more) => verdicts.extend(more),
                 Err(_) => {
-                    log::error!(target: "drive_release", "A resume batch panicked; its volumes stay stopped")
+                    report_error!(self.report_error, target: "drive_release", "A resume batch panicked; its volumes stay stopped")
                 }
             }
         }
@@ -145,6 +146,7 @@ impl DriveRelease {
             return ResumeBatch {
                 verdicts,
                 settling: None,
+                report_error: self.shared.report_error,
             };
         }
 
@@ -158,6 +160,7 @@ impl DriveRelease {
             Ok(settling) => ResumeBatch {
                 verdicts,
                 settling: Some(settling),
+                report_error: self.shared.report_error,
             },
             Err(e) => {
                 report_error!(self.shared.report_error, target: "drive_release", "Couldn't start a resume batch for {batch_ids:?}: {e}");
@@ -171,6 +174,7 @@ impl DriveRelease {
                 ResumeBatch {
                     verdicts,
                     settling: None,
+                    report_error: self.shared.report_error,
                 }
             }
         }

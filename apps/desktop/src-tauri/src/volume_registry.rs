@@ -22,7 +22,7 @@ static VOLUME_MANAGER: LazyLock<VolumeManager> = LazyLock::new(|| VolumeManager:
 /// Returns a reference to the global volume manager.
 ///
 /// Which volumes get registered at startup is `file_system`'s job
-/// (`init_volume_manager`).
+/// (`register_volumes`).
 pub(crate) fn get_volume_manager() -> &'static VolumeManager {
     &VOLUME_MANAGER
 }

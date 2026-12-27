@@ -6,7 +6,7 @@
 //! anchored at an ANCESTOR (as high as `/`) never reached us, and the pane never
 //! learned it had lost history. Here every event reaches [`classify`], which keeps
 //! what `notify`'s non-recursive filter kept (the root and its direct children)
-//! plus any rescan anchored at or above the root. `file_system/DETAILS.md` § "Lost history".
+//! plus any rescan anchored at or above the root. `crates/cmdr-drives/src/watcher/DETAILS.md` § "Lost history".
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

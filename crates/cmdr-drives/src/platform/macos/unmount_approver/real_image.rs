@@ -37,8 +37,12 @@ fn lane(image: &DiskImage) -> Lane {
     for (index, volume) in image.volumes().iter().enumerate() {
         fixture.indexed_volume(&volume_id(index), &volume.node, &volume.mount_point);
     }
-    let approval =
-        install(fixture.gate.clone(), Arc::clone(&fixture.host) as Arc<dyn Host>).expect("install an approval session");
+    let approval = install(
+        fixture.gate.clone(),
+        Arc::clone(&fixture.host) as Arc<dyn Host>,
+        |_, _| {},
+    )
+    .expect("install an approval session");
     Lane {
         fixture,
         _approval: approval,

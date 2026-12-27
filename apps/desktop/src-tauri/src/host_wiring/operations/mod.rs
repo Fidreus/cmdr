@@ -53,7 +53,7 @@ pub(crate) use volumes::AppOperationVolumes;
 ///
 /// Call once, in `setup()`, unconditionally: after `host_wiring::volumes::install` (the
 /// engine's runtime is the volume host's) and `operation_log_host::install`, and
-/// before the leftover sweep, `init_volume_manager`, or anything that can start
+/// before the leftover sweep, `register_volumes`, or anything that can start
 /// an operation. A second call keeps the first engine.
 ///
 /// `protected` is what an agent's copy or compress leaves out of a folder

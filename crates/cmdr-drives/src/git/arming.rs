@@ -99,7 +99,7 @@ impl GitBrowser {
     /// which has no Tokio runtime context.
     ///
     /// **The reconcile half is not optional.** `list_directory_end` runs
-    /// [`disarm`] against a map this arm may not have written yet, so without it the
+    /// [`Self::disarm`] against a map this arm may not have written yet, so without it the
     /// arm lands on a listing nobody will ever close again and the repo keeps a
     /// watcher, an open `gix` handle, and a status snapshot for the life of the
     /// process. Listing-cache membership is the liveness signal, exactly as it is

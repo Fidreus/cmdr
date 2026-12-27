@@ -1,5 +1,5 @@
 //! Which switcher rows share a physical disk, so a row can offer "Eject all". How far one eject
-//! reaches is the eject's own question (`volume_lifecycle/eject/disk_reach.rs`).
+//! reaches is the eject's own question (`crates/cmdr-drives/src/eject/disk_reach.rs`).
 
 use super::disk_target::{self, Resolution};
 use crate::discovery::LocationInfo;

@@ -25,12 +25,12 @@
 //!   model (`disk_reach`), and [`eject_all`] takes them all.
 //! - **Windows drive** (a stick, a hot-plug disk, a disc, a mounted VHD or ISO): no tool,
 //!   so `drive_flight` lets go, asks Windows by the drive's route, and takes back on a
-//!   refusal (`volume_lifecycle/DETAILS.md` § "Windows: the drive flight").
+//!   refusal (`crates/cmdr-drives/DETAILS.md` § "Windows: the drive flight").
 //!
 //! Volumes that can't be detached at all return an error.
 //!
 //! Every teardown that reaches a device provider, a remote session, or the
-//! unmount tool (`unmount_tool`) runs through [`run_teardown`], the one place a
+//! unmount tool (`unmount_tool`) runs through `run_teardown`, the one place a
 //! refusal is logged.
 //!
 //! Both answers are typed, because an agent reaches this through the MCP `eject`

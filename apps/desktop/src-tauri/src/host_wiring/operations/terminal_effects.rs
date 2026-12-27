@@ -38,7 +38,7 @@ pub(crate) trait TerminalEffects {
     /// The manager's out-of-band failure list.
     fn retain_failure(&self, event: &WriteErrorEvent);
     /// An operation that stopped because its volume was gone says so itself, so the panes that
-    /// leave the volume needn't (`volume_broadcast/departures.rs`).
+    /// leave the volume needn't (`crates/cmdr-drives/src/departures.rs`).
     fn note_volume_gone(&self, event: &WriteErrorEvent);
     /// The pane's free-space readout re-reads purgeable space on its next poll.
     fn expect_space_change(&self);

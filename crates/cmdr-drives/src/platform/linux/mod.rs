@@ -2,6 +2,6 @@
 //! it.
 
 mod gvfs_watcher;
-pub mod watcher;
+pub(crate) mod watcher;
 
 pub use gvfs_watcher::{let_go_if_unmounted, once_late_shares_are_known};

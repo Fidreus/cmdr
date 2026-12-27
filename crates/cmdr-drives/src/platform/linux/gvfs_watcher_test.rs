@@ -1,6 +1,9 @@
 use super::*;
+use crate::testing::OwnDrives;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_volumes::testing::{RetiringVolume, TestVolumeRegistration};
+use cmdr_fs::volume::Volume;
+use cmdr_volumes::testing::RetiringVolume;
 use std::cell::RefCell;
 use std::fs;
 use std::io;
@@ -10,10 +13,28 @@ use tokio::time::Instant;
 const SHARE: &str = "smb-share:server=testnas.local,share=public";
 const OTHER_SHARE: &str = "smb-share:server=testnas.local,share=private,user=test_user_1";
 
+/// Drives with a registry no other test has. A look never reaches their network's folder.
+fn own_drives() -> Drives {
+    OwnDrives::new().clone()
+}
+
+/// Has `folder`'s registry hold `volume` as `id`.
+fn install(folder: &ShareFolder, id: &str, volume: Arc<dyn Volume>) {
+    folder
+        .drives
+        .network
+        .live
+        .registry
+        .force_register(&test_volume_id(id), volume);
+}
+
 /// A stand-in for `/run/user/<uid>/gvfs`, and the path of a share in it.
 fn gvfs_dir(label: &str) -> (TestDir, ShareFolder) {
     let dir = TestDir::new(label);
-    let folder = ShareFolder::new(dir.to_str().expect("a scratch path is Unicode").to_string());
+    let folder = ShareFolder::new(
+        own_drives(),
+        dir.to_str().expect("a scratch path is Unicode").to_string(),
+    );
     (dir, folder)
 }
 
@@ -31,16 +52,32 @@ fn a_share_whose_folder_went_leaves_the_registry() {
     let (gone_path, stays_path) = (share_path(&folder, SHARE), share_path(&folder, OTHER_SHARE));
     let (gone, gone_is_retired) = RetiringVolume::at(&gone_path);
     let (stays, stays_is_retired) = RetiringVolume::at(&stays_path);
-    let _gone = TestVolumeRegistration::install("test-gvfs-unmount-gone", gone);
-    let _stays = TestVolumeRegistration::install("test-gvfs-unmount-stays", stays);
+    install(&folder, "test-gvfs-unmount-gone", gone);
+    install(&folder, "test-gvfs-unmount-stays", stays);
     folder.take_stock();
 
     fs::remove_dir(dir.join(SHARE)).unwrap();
     folder.look();
 
-    assert!(registry().get("test-gvfs-unmount-gone").is_none());
+    assert!(
+        folder
+            .drives
+            .network
+            .live
+            .registry
+            .get("test-gvfs-unmount-gone")
+            .is_none()
+    );
     assert!(gone_is_retired());
-    assert!(registry().get("test-gvfs-unmount-stays").is_some());
+    assert!(
+        folder
+            .drives
+            .network
+            .live
+            .registry
+            .get("test-gvfs-unmount-stays")
+            .is_some()
+    );
     assert!(!stays_is_retired());
 }
 
@@ -54,11 +91,17 @@ fn a_share_mounted_later_is_registered_and_its_unmount_noticed() {
 
     fs::create_dir(dir.join(SHARE)).unwrap();
     folder.look();
-    assert!(registry().get(&id).is_some(), "the new share is registered");
+    assert!(
+        folder.drives.network.live.registry.get(&id).is_some(),
+        "the new share is registered"
+    );
 
     fs::remove_dir(dir.join(SHARE)).unwrap();
     folder.look();
-    assert!(registry().get(&id).is_none(), "and gone with its folder");
+    assert!(
+        folder.drives.network.live.registry.get(&id).is_none(),
+        "and gone with its folder"
+    );
 }
 
 /// Only a share that came gets a direct connection, one that comes back included: a copy
@@ -91,15 +134,23 @@ fn a_connection_that_lands_after_the_unmount_is_let_go() {
     let (gone_path, stays_path) = (share_path(&folder, SHARE), share_path(&folder, OTHER_SHARE));
     let (late, late_is_retired) = RetiringVolume::at(&gone_path);
     let (stays, stays_is_retired) = RetiringVolume::at(&stays_path);
-    let _late = TestVolumeRegistration::install("test-gvfs-late-gone", late);
-    let _stays = TestVolumeRegistration::install("test-gvfs-late-stays", stays);
+    install(&folder, "test-gvfs-late-gone", late);
+    install(&folder, "test-gvfs-late-stays", stays);
 
     folder.drop_if_gone(&gone_path);
     folder.drop_if_gone(&stays_path);
 
-    assert!(registry().get("test-gvfs-late-gone").is_none());
+    assert!(folder.drives.network.live.registry.get("test-gvfs-late-gone").is_none());
     assert!(late_is_retired());
-    assert!(registry().get("test-gvfs-late-stays").is_some());
+    assert!(
+        folder
+            .drives
+            .network
+            .live
+            .registry
+            .get("test-gvfs-late-stays")
+            .is_some()
+    );
     assert!(!stays_is_retired());
 }
 
@@ -114,7 +165,7 @@ fn only_smb_share_folders_count() {
 #[test]
 fn a_gvfs_that_never_started_has_no_shares() {
     let (dir, _) = gvfs_dir("gvfs-absent");
-    let folder = ShareFolder::new(dir.join("gvfs").to_str().unwrap().to_string());
+    let folder = ShareFolder::new(own_drives(), dir.join("gvfs").to_str().unwrap().to_string());
     assert_eq!(folder.read(), Some(BTreeSet::new()));
 }
 
@@ -123,11 +174,11 @@ fn an_unreadable_folder_unmounts_nothing() {
     let dir = TestDir::new("gvfs-unreadable");
     let gvfs = dir.join("gvfs");
     fs::create_dir_all(gvfs.join(SHARE)).unwrap();
-    let folder = ShareFolder::new(gvfs.to_str().unwrap().to_string());
+    let folder = ShareFolder::new(own_drives(), gvfs.to_str().unwrap().to_string());
     folder.take_stock();
     let path = share_path(&folder, SHARE);
     let (volume, is_retired) = RetiringVolume::at(&path);
-    let _registered = TestVolumeRegistration::install("test-gvfs-unreadable", volume);
+    install(&folder, "test-gvfs-unreadable", volume);
 
     // Not a folder any more, so listing it is refused with something other than "not found".
     fs::remove_dir(gvfs.join(SHARE)).unwrap();
@@ -135,7 +186,15 @@ fn an_unreadable_folder_unmounts_nothing() {
     fs::write(&gvfs, b"").unwrap();
     folder.look();
 
-    assert!(registry().get("test-gvfs-unreadable").is_some());
+    assert!(
+        folder
+            .drives
+            .network
+            .live
+            .registry
+            .get("test-gvfs-unreadable")
+            .is_some()
+    );
     assert!(!is_retired());
     assert_eq!(folder.known.lock_ignore_poison().len(), 1, "the share is still known");
 }
@@ -332,6 +391,7 @@ fn a_look_that_never_answers_holds_up_no_other_thread() {
     *READING.lock_ignore_poison() = Some(reading);
     *THAW.lock_ignore_poison() = Some(frozen);
     let folder = Arc::new(ShareFolder {
+        drives: own_drives(),
         dir: "/run/user/1000/gvfs".to_string(),
         read: |_| {
             let frozen = THAW.lock_ignore_poison().take().expect("read once");
@@ -399,6 +459,7 @@ fn a_gvfs_folder_that_never_answers_holds_up_nobody() {
     let (thaw, frozen) = mpsc::channel();
     *THAW.lock_ignore_poison() = Some(frozen);
     let folder = Arc::new(ShareFolder {
+        drives: own_drives(),
         dir: "/run/user/1000/gvfs".to_string(),
         read: |dir| {
             let frozen = THAW.lock_ignore_poison().take().expect("read once");

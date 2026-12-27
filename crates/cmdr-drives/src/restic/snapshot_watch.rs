@@ -15,7 +15,7 @@
 //!   OS-mounted share FSEvents sees only this Mac's writes, so a backup another
 //!   machine makes shows on the next refresh.
 //! - **A parent with its own watcher** reports the change through the host's
-//!   composer, which calls [`directory_changed`]: a direct SMB share's
+//!   composer, which calls [`ResticBrowser::directory_changed`]: a direct SMB share's
 //!   CHANGE_NOTIFY covers the whole share. Nothing of ours to arm.
 //!
 //! Every other parent (SFTP, WebDAV, S3, a phone) reports nothing, so its pane
@@ -99,7 +99,7 @@ enum Stream {
         Box<Debouncer<RecommendedWatcher, NoCache>>,
     ),
     /// A test build's stream: no `fseventsd`, and a cell fires it by hand
-    /// ([`fire`]). Same split as the listing watcher's.
+    /// (`ResticBrowser::fire`). Same split as the listing watcher's.
     #[cfg(any(test, feature = "testing"))]
     Scripted,
 }

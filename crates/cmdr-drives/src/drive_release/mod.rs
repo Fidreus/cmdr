@@ -13,7 +13,7 @@
 //! - a **pending resume** and an **unmount-pending** flag.
 //!
 //! `release.rs` lets go, `resume.rs` hands back what a stop's owner stopped.
-//! `volume_lifecycle/DETAILS.md` § "One release, one start" has the model and the why.
+//! `crates/cmdr-drives/DETAILS.md` § "One release, one start" has the model and the why.
 //!
 //! ❌ The root volume's launch and FDA starts don't come through here: the boot disk never
 //! unmounts.
@@ -49,7 +49,7 @@ pub(crate) use resume::{ResumeBatch, ResumeCandidate, ResumeOwner};
 
 /// How long a person's enable or rescan waits out an unmount in progress before it gives up on the
 /// start. The slowest refused unmount measured took 27.8 s to answer (`diskarbitrationd` scans for
-/// holders first, `volume_lifecycle/DETAILS.md` § "Eject"), so a refusal settles inside it.
+/// holders first, `crates/cmdr-drives/DETAILS.md` § "Eject"), so a refusal settles inside it.
 pub(crate) const UNMOUNT_PENDING_WAIT: Duration = Duration::from_secs(30);
 
 /// Which app-side start is asking. It decides what the start does about a drive that's leaving.
@@ -300,15 +300,6 @@ impl DriveRelease {
                 parked: std::sync::atomic::AtomicUsize::new(0),
             }),
         }
-    }
-
-    /// Where an error of whoever works through this gate goes.
-    #[cfg_attr(
-        not(target_os = "macos"),
-        expect(dead_code, reason = "only the macOS unmount approver reports through the gate")
-    )]
-    pub(super) fn report_error(&self) -> ReportError {
-        self.shared.report_error
     }
 
     /// Wake the waiters to read the ejecting set again: an eject flight landed.

@@ -578,7 +578,7 @@ pub async fn disconnect_network_host(host: NetworkHost) -> cmdr_drives::eject::S
     cmdr_network::smb_share_back::let_go(&targets);
     let in_app_ids =
         cmdr_network::smb_in_app_only::in_app_volume_ids_of(crate::network_host::network().live.registry, &targets);
-    let disconnected = cmdr_drives::eject::unmount_host_shares(targets).await;
+    let disconnected = cmdr_drives::eject::unmount_host_shares(crate::drives_host::drives(), targets).await;
     // In-app-only shares of this host have no mount to unmount: their
     // sessions are dropped the remote-place way.
     for volume_id in &in_app_ids {
@@ -614,10 +614,14 @@ pub async fn smb_host_has_mounts(host: NetworkHost) -> bool {
 
 /// Disconnects a single SMB volume by tearing down its OS mount.
 ///
-/// Thin delegate to [`cmdr_drives::eject::disconnect_smb`]; the
+/// Thin delegate to [`crate::volume_lifecycle::eject::disconnect_smb`]; the
 /// typed `EjectError` IS the wire type, so it crosses unchanged. Called by the
 /// "Disconnect" button in the pane's reconnect view and the gave-up
 /// `VolumeUnreachableBanner`.
+#[allow(
+    rustdoc::broken_intra_doc_links,
+    reason = "this text is in `bindings.ts`, which a move leaves alone"
+)]
 #[tauri::command]
 #[specta::specta]
 pub async fn disconnect_smb_volume(volume_id: String) -> Result<(), cmdr_drives::eject::EjectError> {

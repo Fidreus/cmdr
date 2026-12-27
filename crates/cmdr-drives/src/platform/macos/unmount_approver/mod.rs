@@ -4,7 +4,7 @@
 //! One `DASession` on its own serial queue at user-initiated QoS, so Cmdr's own indexing load can't
 //! stall an ask. `ask.rs` holds the deadline and answer rules, `records.rs` what's remembered
 //! between callbacks, `callbacks.rs` what each callback does over its seams. The model and the why:
-//! `volume_lifecycle/DETAILS.md` § "The unmount approver".
+//! `crates/cmdr-drives/DETAILS.md` § "The unmount approver".
 
 mod ask;
 mod callbacks;
@@ -124,7 +124,11 @@ fn function_pointer(callback: *const c_void) -> NonNull<c_void> {
 /// Install an approver over `gate` and `host`.
 ///
 /// The session gets its queue LAST, so no callback can run against a half-registered session.
-pub(crate) fn install(gate: DriveRelease, host: Arc<dyn Host>) -> Result<Approval, InstallFailure> {
+pub(crate) fn install(
+    gate: DriveRelease,
+    host: Arc<dyn Host>,
+    report_error: ReportError,
+) -> Result<Approval, InstallFailure> {
     // SAFETY: `DASessionCreate` with the default allocator answers under the Create rule, which
     // `CFRetained` balances; NULL means the daemon couldn't be reached.
     let session = unsafe { DASession::new(None) }.ok_or(InstallFailure::NoSession)?;
@@ -132,7 +136,7 @@ pub(crate) fn install(gate: DriveRelease, host: Arc<dyn Host>) -> Result<Approva
     let queue = DispatchQueue::new("com.getcmdr.unmount-approver", Some(&attributes));
 
     let callbacks = Arc::new(Callbacks {
-        approver: Approver::new(gate, host),
+        approver: Approver::new(gate, host, report_error),
         session: session.clone(),
     });
     let context = Arc::into_raw(Arc::clone(&callbacks)).cast::<c_void>().cast_mut();
@@ -218,7 +222,13 @@ pub(crate) fn install_or_fall_back<T>(
 pub fn install_for_app(drives: &Drives) {
     let Some(approval) = install_or_fall_back(
         drives.report_error,
-        || install(drives.gate().clone(), Arc::new(AppHost(drives.clone()))),
+        || {
+            install(
+                drives.gate().clone(),
+                Arc::new(AppHost(drives.clone())),
+                drives.report_error,
+            )
+        },
         || super::watcher::install_will_unmount_observer(drives),
     ) else {
         return;
@@ -311,7 +321,7 @@ fn in_callback<T>(context: *mut c_void, body: impl FnOnce(&Callbacks) -> T) -> O
     let callbacks = unsafe { context.cast::<Callbacks>().as_ref() }?;
     catch_unwind(AssertUnwindSafe(|| body(callbacks)))
         .inspect_err(|_| {
-            report_error!(callbacks.approver.report_error(), target: "unmount_approver", "A DiskArbitration callback panicked");
+            report_error!(callbacks.approver.report_error, target: "unmount_approver", "A DiskArbitration callback panicked");
         })
         .ok()
 }

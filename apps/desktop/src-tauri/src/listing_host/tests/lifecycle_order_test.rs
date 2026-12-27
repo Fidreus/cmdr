@@ -4,7 +4,7 @@
 //!   like every observer, and an observer after it hears a close with the watch
 //!   gone.
 //! - A listing on a watchable volume arms its watch in the TEST binary too
-//!   (bookkeeping only, no OS stream: `file_system/DETAILS.md` § "Tests arm no OS
+//!   (bookkeeping only, no OS stream: `crates/cmdr-drives/src/watcher/DETAILS.md` § "Tests arm no OS
 //!   stream"), since the test binary's engine (`host_wiring::listing::test_listings`) carries
 //!   the watch observer. Tests lean on that
 //!   (`local_host_test::test_listing_watch_coverage_flips_with_watcher_lifecycle`,

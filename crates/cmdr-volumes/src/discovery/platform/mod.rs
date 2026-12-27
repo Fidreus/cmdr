@@ -193,7 +193,7 @@ pub use imp::{
 };
 
 // What only Linux has: GVFS's shares, which never reach the mount table, and which rows of that
-// table the mount watcher leaves out of its diff (`volume_lifecycle/platform/linux/`).
+// table the mount watcher leaves out of its diff (`crates/cmdr-drives/src/platform/linux/`).
 #[cfg(target_os = "linux")]
 pub use imp::{gvfs_shares, gvfs_tracker, is_gvfs_share, is_private_to_another_user, this_user};
 

@@ -15,7 +15,7 @@ pub(crate) const CAN_WEDGE: bool = true;
 
 /// DiskArbitration asks before every unmount somebody requests (Finder, `diskutil`, another app),
 /// a share's included, and never before a drop
-/// (`apps/desktop/src-tauri/src/volume_lifecycle/platform/macos/unmount_approver/`).
+/// (`crates/cmdr-drives/src/platform/macos/unmount_approver/`).
 pub(crate) const TELLS_WHO_UNMOUNTED: bool = true;
 
 /// A NetFS mount, on a Mac with a Local Network permission that can refuse Cmdr's own route.

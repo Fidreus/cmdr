@@ -1,7 +1,7 @@
 //! The drive watcher on a real Windows desktop session: the broadcast layouts, the seam a
 //! change reaches, a real `subst` drive and a real `net use` mapping arriving and leaving, and
 //! a removal query letting go of a drive's handles. A real USB stick's checks are in
-//! `volume_lifecycle/DETAILS.md` § "Windows: drive arrival and removal".
+//! `crates/cmdr-drives/DETAILS.md` § "Windows: drive arrival and removal".
 
 use std::process::Command;
 use std::sync::mpsc;
@@ -23,9 +23,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use windows_sys::core::GUID;
 
 use super::{Announce, DriveWatch, Job, Lifecycle};
-use crate::testing::registry;
+use crate::testing::OwnDrives;
 use cmdr_fs::testing::{TestDir, wait_until};
 use cmdr_fs::volume::windows_volume_ids::WindowsDrive;
+use cmdr_volumes::VolumeManager;
+use std::sync::LazyLock;
 
 /// What the watcher announced, for a cell to wait on.
 #[derive(Clone, Default)]
@@ -68,10 +70,24 @@ impl Recorder {
     }
 }
 
+/// The drives every cell here watches, arrives, and leaves on.
+fn drives() -> &'static OwnDrives {
+    static OWN: LazyLock<OwnDrives> = LazyLock::new(OwnDrives::new);
+    &OWN
+}
+
+fn registry() -> &'static VolumeManager {
+    drives().network.live.registry
+}
+
+fn lifecycle() -> Lifecycle {
+    Lifecycle((**drives()).clone())
+}
+
 impl DriveWatch {
     /// Starts a watch and waits until its worker has read the drives already there.
     fn started(announce: impl Announce) -> Self {
-        let watch = Self::start(announce).expect("the drive watch starts");
+        let watch = Self::start((**drives()).clone(), announce).expect("the drive watch starts");
         watch
             .baseline
             .recv_timeout(Duration::from_secs(10))
@@ -225,7 +241,7 @@ fn an_announced_arrival_and_removal_register_and_unregister_the_volume() {
     let id = cmdr_volumes::discovery::volume_id_for_mount(&root);
     registry().unregister(&id);
 
-    Lifecycle.arrived(&root);
+    lifecycle().arrived(&root);
     assert!(registry().get(&id).is_some(), "the arrival registers {id} at {root}");
 
     let drive = WindowsDrive {
@@ -233,7 +249,7 @@ fn an_announced_arrival_and_removal_register_and_unregister_the_volume() {
         id: id.clone(),
         ..cmdr_fs::volume::windows_volume_ids::mapped_drive(&root, None, &cmdr_fs::mount_layout::boot_volume_root())
     };
-    Lifecycle.left(&drive);
+    lifecycle().left(&drive);
     assert!(registry().get(&id).is_none(), "the removal unregisters {id}");
 }
 
@@ -358,7 +374,7 @@ fn a_drive_mapped_to_a_folder_arrives_and_leaves_as_its_own_share() {
         cmdr_volumes::discovery::volume_id_for_mount(&share_root),
         "a folder below the share isn't the share"
     );
-    Lifecycle.arrived(&root);
+    lifecycle().arrived(&root);
     let registered = registry().get(&id).expect("the arrival registers it");
     assert_eq!(
         registered.root().wire(),
@@ -366,12 +382,12 @@ fn a_drive_mapped_to_a_folder_arrives_and_leaves_as_its_own_share() {
         "rooted at its letter, the folder it maps"
     );
     // By id, as `list_volumes` reads a Windows row (`crates/cmdr-tools/src/resources/volumes.rs::index_statuses`).
-    let status = crate::index_host::index().volume_status(&id);
+    let status = (drives().index)().volume_status(&id);
     assert!(
         !status.enabled && status.freshness.is_none(),
         "nothing indexes a mapped share uninvited"
     );
-    Lifecycle.left(&expected);
+    lifecycle().left(&expected);
 
     drop(mapping);
     wait_until(Duration::from_secs(15), "the mapped drive's removal", || {
@@ -386,12 +402,12 @@ struct RecordedLifecycle(Recorder);
 
 impl Announce for RecordedLifecycle {
     fn arrived(&self, root: &str) {
-        Lifecycle.arrived(root);
+        lifecycle().arrived(root);
         self.0.arrived(root);
     }
 
     fn left(&self, drive: &WindowsDrive) {
-        Lifecycle.left(drive);
+        lifecycle().left(drive);
         self.0.left(drive);
     }
 }

@@ -21,6 +21,7 @@ use cmdr_volumes::discovery::disk_units::MountedVolume;
 
 /// The index behind the gate: what's indexing, what intent says to resume, and every start a resume
 /// ran. Nothing here touches a real index.
+// DEFAULT-OK: a test's index knows no volume until the test names one.
 #[derive(Default)]
 pub(super) struct FakeIndex {
     indexing: Mutex<HashSet<String>>,
@@ -105,12 +106,14 @@ impl IndexDoor for FakeIndex {
 
 /// The stops the host runs: they record who was asked and whether the volume was still mounted then,
 /// and a held one blocks until the test opens it.
+// DEFAULT-OK: nobody was asked, and nothing is held, until the test says so.
 #[derive(Default)]
 pub(super) struct Stops {
     state: Mutex<StopsState>,
     opened: Condvar,
 }
 
+// DEFAULT-OK: as `Stops`.
 #[derive(Default)]
 struct StopsState {
     asked: Vec<(String, bool)>,
@@ -365,7 +368,7 @@ fn build(presence: Presence, gate: impl FnOnce(Arc<dyn IndexDoor>) -> DriveRelea
         git: Mutex::default(),
     });
     let gate = gate(Arc::clone(&index) as Arc<dyn IndexDoor>);
-    let approver = Approver::new(gate.clone(), Arc::clone(&host) as Arc<dyn Host>);
+    let approver = Approver::new(gate.clone(), Arc::clone(&host) as Arc<dyn Host>, |_, _| {});
     Fixture {
         gate,
         index,

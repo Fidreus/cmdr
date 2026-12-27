@@ -22,7 +22,7 @@ use notify_debouncer_full::{
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_local::reading::{listing_spelling_of, watch_os_path};
 
-use super::ListingChange;
+use super::{ListingChange, ListingWatches};
 
 /// A live `notify` watch on one folder. Dropping it stops watching.
 pub(super) struct ListingStream {
@@ -36,13 +36,14 @@ pub(super) struct ListingStream {
 /// `listing_id`'s watch lost: notify stops a watch after a fatal error, so the listing must
 /// stop counting on it.
 pub(super) fn arm(
+    watches: &ListingWatches,
     path: &Path,
     debounce: Duration,
     deliver: impl Fn(Vec<ListingChange>) + Send + 'static,
     listing_id: &ListingId,
 ) -> Result<ListingStream, String> {
-    let id = listing_id.clone();
-    let lost = move || watch_lost(&id);
+    let (watches, id) = (watches.clone(), listing_id.clone());
+    let lost = move || watch_lost(&watches, &id);
     let os_dir = watch_os_path(path).map_err(|e| format!("Failed to watch path: {e}"))?;
     let shown = path.to_path_buf();
     let mut debouncer = new_debouncer_opt::<_, RecommendedWatcher, NoCache>(
@@ -83,21 +84,21 @@ pub(super) fn arm(
 /// The backend stopped `listing_id`'s watch: drop its coverage now and re-arm after the
 /// release quiet period (`release.rs`), which re-reads the listing and finds a vanished
 /// folder gone. Without it the listing kept its coverage over a dead watch.
-fn watch_lost(listing_id: &ListingId) {
-    use super::release::{QUIET, mark_released, next_release, schedule_rearm};
+fn watch_lost(watches: &ListingWatches, listing_id: &ListingId) {
+    use super::release::{QUIET, mark_released, next_release};
     use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 
     let generation = next_release();
     {
-        let mut manager = super::WATCHER_MANAGER.write_ignore_poison();
-        let Some(watch) = manager.watches.get_mut(listing_id) else {
+        let mut manager = watches.0.watches.write_ignore_poison();
+        let Some(watch) = manager.get_mut(listing_id) else {
             return;
         };
         // The stream stays: it's dead, and the re-arm replaces it. Dropping it here would
         // run on the backend's own delivery thread.
         mark_released(watch, generation);
     }
-    schedule_rearm(listing_id.clone(), generation, QUIET);
+    watches.schedule_rearm(listing_id.clone(), generation, QUIET);
 }
 
 impl super::OsWatch for ListingStream {

@@ -10,7 +10,7 @@
 //! keeps others takes `diskutil unmount` instead (`disk_reach`), with only that volume
 //! stopped.
 //!
-//! The order is the one in `volume_lifecycle/DETAILS.md` § "Eject": resolve the disk, decide how
+//! The order is the one in `crates/cmdr-drives/DETAILS.md` § "Eject": resolve the disk, decide how
 //! far the eject reaches, capture what it takes down, adopt that into the ejecting set,
 //! the busy gate, one release under one deadline, the pre-check when several volumes are
 //! going, the teardown, then the resume. ❌ Nothing unmounts after a step before it

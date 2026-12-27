@@ -10,7 +10,7 @@
 //! LIVE, and forcing it could lose someone's unsaved work in another app. A dead mount
 //! loses nothing to a force. Every other answer stops too: a stalled pre-unmount step
 //! (`NotResponding`) never reached the unmount, so forcing past it would skip the index
-//! stop the wedge guard needs. `volume_lifecycle/DETAILS.md` § "Eject" has the why.
+//! stop the wedge guard needs. `crates/cmdr-drives/DETAILS.md` § "Eject" has the why.
 
 use super::{EjectError, EjectOutcome, Teardown, UnmountVerb, in_flight, run_teardown};
 use crate::departures;

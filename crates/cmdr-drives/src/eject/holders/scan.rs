@@ -6,7 +6,7 @@
 //! processes only (`CHECK_SAME_USER`, `xnu/bsd/kern/proc_info.c:2196-2211`), catches
 //! open files, cwd, and per-thread cwd, and misses a holder that only memory-mapped the
 //! file. Root-owned holders stay invisible, which is why a refusal can still name
-//! nobody (`volume_lifecycle/DETAILS.md` § "Eject").
+//! nobody (`crates/cmdr-drives/DETAILS.md` § "Eject").
 //!
 //! Every other OS's answer is in `platform/`, which is also where this one is asked.
 

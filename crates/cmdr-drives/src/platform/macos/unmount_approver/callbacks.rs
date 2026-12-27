@@ -106,6 +106,8 @@ struct State {
 
 /// The approver's own state, minus DiskArbitration.
 pub(crate) struct Approver {
+    /// Where an error goes that can raise an error report.
+    pub(super) report_error: ReportError,
     gate: DriveRelease,
     host: Arc<dyn Host>,
     state: Arc<Mutex<State>>,
@@ -113,23 +115,19 @@ pub(crate) struct Approver {
 }
 
 impl Approver {
-    pub(crate) fn new(gate: DriveRelease, host: Arc<dyn Host>) -> Arc<Self> {
+    pub(crate) fn new(gate: DriveRelease, host: Arc<dyn Host>, report_error: ReportError) -> Arc<Self> {
         let state = Arc::new(Mutex::new(State::default()));
         let owner = Arc::new(RecordOwner {
             state: Arc::clone(&state),
             host: Arc::clone(&host),
         });
         Arc::new(Self {
+            report_error,
             gate,
             host,
             state,
             owner,
         })
-    }
-
-    /// Where an error goes that can raise an error report.
-    pub(super) fn report_error(&self) -> ReportError {
-        self.gate.report_error()
     }
 
     /// DiskArbitration asks whether `disk` may unmount. `volumes_on_unit` answers which volumes are
@@ -330,7 +328,7 @@ impl Approver {
             });
         if let Err(e) = spawned {
             report_error!(
-                self.report_error(),
+                self.report_error,
                 target: "unmount_approver",
                 "Couldn't start the stop for a drive that vanished: {e}; its index keeps reading a drive that isn't there"
             );

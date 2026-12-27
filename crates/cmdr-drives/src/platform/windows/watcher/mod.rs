@@ -15,7 +15,7 @@
 //!   handle per local drive to hear its removal query, on which it lets go of everything Cmdr
 //!   holds there.
 //!
-//! Which source covers which case, and the evidence: `volume_lifecycle/DETAILS.md` § "Windows: drive
+//! Which source covers which case, and the evidence: `crates/cmdr-drives/DETAILS.md` § "Windows: drive
 //! arrival and removal".
 
 mod window;

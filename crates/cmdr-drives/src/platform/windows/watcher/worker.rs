@@ -491,11 +491,12 @@ impl<A: Announce> Worker<A> {
 fn rescan_after_a_lock(drives: Drives, volume_id: String) {
     let runtime = drives.network.host.runtime();
     runtime.spawn(async move {
+        let index = drives.index;
         let id = VolumeId::from_wire(volume_id.as_str());
         let gated = drives
             .gate()
             .start(&volume_id, StartKind::UserRescan, move || async move {
-                (drives.index)().rescan_volume(&id).await
+                index().rescan_volume(&id).await
             })
             .await;
         match gated {
@@ -568,6 +569,7 @@ fn register(window: isize, handle: &OwnedHandle) -> Option<usize> {
 
 /// The worker as a resume owner: it stands behind the index a removal query stopped until the
 /// drive leaves or a newer query moves its epoch, and reads presence from its last drive table.
+// DEFAULT-OK: no query stopped anything yet, and no drive table was read.
 #[derive(Default)]
 struct QueryOwner {
     /// Volume id to the epoch its query's release set, for an index that was running.

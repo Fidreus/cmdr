@@ -5,7 +5,7 @@
 //! It reads the sources, so it runs on every OS and checks all three arms at once. What it
 //! can't catch: a call that's there but never reached (an early `return` above it, a `cfg`
 //! that compiles it out), a seam missing from the table below, or a call in another file. The
-//! watcher's own cells (`volume_lifecycle/platform/windows/watcher/tests.rs`) prove it works once started.
+//! watcher's own cells (`crates/cmdr-drives/src/platform/windows/watcher/tests.rs`) prove it works once started.
 
 /// The source with comment lines dropped, so a commented-out call doesn't count.
 fn code(source: &str) -> String {

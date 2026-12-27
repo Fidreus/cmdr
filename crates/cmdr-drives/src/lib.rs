@@ -33,11 +33,7 @@ pub mod eject;
 mod platform;
 
 // The mount watchers and, on macOS, the unmount approver: `platform/mod.rs` documents each.
-#[cfg(target_os = "macos")]
-pub use platform::unmount_approver;
-#[cfg(target_os = "windows")]
-pub(crate) use platform::{let_go_for_eject, let_go_of_share_root, take_back_after_eject};
-pub use platform::{let_go_if_unmounted, once_late_shares_are_known, start_volume_watcher, stop_volume_watcher};
+pub use platform::*;
 
 // Which volumes are registered: the launch sweep, whether it's done, one mount at a time, and a
 // failed operation that proves a mount is gone.

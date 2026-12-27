@@ -73,7 +73,16 @@ pub(crate) fn let_go_of_share_root(drives: &Drives, root: &str) {
 }
 
 /// What an unmount means, for a test above that has no watcher running.
-#[cfg(all(any(test, feature = "testing"), any(target_os = "macos", target_os = "windows")))]
+#[cfg(any(test, feature = "testing"))]
 pub(crate) fn volume_unmounted(drives: &Drives, volume_path: &str) {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     lifecycle::handle_volume_unmounted(drives, volume_path);
+    #[cfg(target_os = "linux")]
+    imp::watcher::emit_volume_unmounted(drives, volume_path);
 }
+
+/// Rows with no icon, for a test.
+#[cfg(all(any(test, feature = "testing"), unix))]
+pub(crate) const NO_ICONS: cmdr_volumes::discovery::RowIcons = |_| None;
+#[cfg(all(any(test, feature = "testing"), windows))]
+pub(crate) const NO_ICONS: cmdr_volumes::discovery::RowIcons = |_, _| {};

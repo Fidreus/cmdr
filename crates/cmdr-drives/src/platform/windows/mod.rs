@@ -1,6 +1,6 @@
 //! Windows: the drive watcher.
 
-pub mod watcher;
+pub(crate) mod watcher;
 
 /// Nothing comes late: the mount table lists every share.
 pub fn once_late_shares_are_known(_pass: impl FnOnce() + Send + 'static) {}

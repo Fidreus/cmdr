@@ -7,7 +7,7 @@
 //!
 //! It runs AFTER the index stop, so Cmdr's own index can't read as a holder, and it can only
 //! reduce the risk: a holder can arrive between the scan and the tool, and the walk can't see a
-//! root-owned process (`volume_lifecycle/DETAILS.md` § "A refusal names who held the drive"). What's left
+//! root-owned process (`crates/cmdr-drives/DETAILS.md` § "A refusal names who held the drive"). What's left
 //! stays the honest `UnmountRefused`.
 
 use std::path::PathBuf;

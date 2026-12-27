@@ -6,7 +6,7 @@
 //! tracker, over the session bus. Each signal it sends means "look at the folder again",
 //! and the folder names stay the one source of what's mounted.
 //!
-//! `volume_lifecycle/DETAILS.md` § "Linux: watching GVFS shares".
+//! `crates/cmdr-drives/DETAILS.md` § "Linux: watching GVFS shares".
 
 use super::watcher::{emit_volume_mounted, emit_volume_unmounted};
 use crate::departures;

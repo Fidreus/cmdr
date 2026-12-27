@@ -5,7 +5,7 @@
 //! ejectable volume, yet its `statfs`/NSURL lookup and its index stop can block
 //! for 30–120 s, or for good. Without a deadline its flight never lands, and the
 //! in-flight join strands every later click on a spinner (`in_flight`).
-//! `volume_lifecycle/DETAILS.md` § "Eject" has the deadlines and why.
+//! `crates/cmdr-drives/DETAILS.md` § "Eject" has the deadlines and why.
 
 use std::time::Duration;
 

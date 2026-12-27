@@ -2,7 +2,7 @@
 //! (`handle_directory_change*` with hand-built events), and arming
 //! (`start_watching`, the detached arm, the reconcile on arm).
 //!
-//! A test build arms no OS stream (`file_system/DETAILS.md` § "Tests arm no OS
+//! A test build arms no OS stream (`crates/cmdr-drives/src/watcher/DETAILS.md` § "Tests arm no OS
 //! stream"), so arming cells run in milliseconds. The one cell that needs real
 //! FSEvents delivery opts in with `watch_for_real`. The diff logic itself is
 //! `listing/diff_test.rs`.

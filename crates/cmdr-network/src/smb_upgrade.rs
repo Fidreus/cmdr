@@ -3,7 +3,7 @@
 //! Shared across four upgrade paths:
 //! 1. **Startup** (`crate::smb_launch_upgrade::upgrade_existing_smb_mounts`): scans existing mounts
 //! 2. **Mount-time** (`volume_lifecycle::platform::lifecycle::try_upgrade_smb_mount`; GVFS shares on Linux:
-//!    `volume_lifecycle/platform/linux/gvfs_watcher.rs`): the mount watcher hears of a new mount
+//!    `crates/cmdr-drives/src/platform/linux/gvfs_watcher.rs`): the mount watcher hears of a new mount
 //! 3. **Pane-open** (`smb_pane_upgrade::upgrade_on_pane_open`): a pane lands on an OS-mounted share
 //! 4. **Manual** (`smb_connect_directly`): user clicks "Connect directly"
 //!

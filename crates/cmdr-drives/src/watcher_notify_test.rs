@@ -16,10 +16,8 @@ fn event(kind: EventKind, paths: &[&str]) -> DebouncedEvent {
     DebouncedEvent::new(
         Event {
             kind,
-            paths: paths
-                .iter()
-                .map(|path| crate::native_text::os_path(path).to_path_buf())
-                .collect(),
+            // allowed-native-text: a path as the OS would spell it in the event
+            paths: paths.iter().map(PathBuf::from).collect(),
             attrs: Default::default(),
         },
         Instant::now(),
@@ -27,7 +25,8 @@ fn event(kind: EventKind, paths: &[&str]) -> DebouncedEvent {
 }
 
 fn structural(path: &str) -> ListingChange {
-    ListingChange::Structural(crate::native_text::os_path(path).to_path_buf())
+    // allowed-native-text: a path as the OS would spell it in the event
+    ListingChange::Structural(PathBuf::from(path))
 }
 
 #[test]

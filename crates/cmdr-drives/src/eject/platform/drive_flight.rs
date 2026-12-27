@@ -12,7 +12,7 @@
 //!    `INDEX_STOP_DEADLINE`: an index that may still hold the drive never meets the request.
 //! 3. **Let go** ([`DriveSide::let_go`]) of every volume: the drive watcher closes its own handle,
 //!    holds every listing watch, and marks an unmount pending, the let-go a removal query gets
-//!    (`volume_lifecycle/DETAILS.md` § "Windows: drive arrival and removal"), minus the index stop this
+//!    (`crates/cmdr-drives/DETAILS.md` § "Windows: drive arrival and removal"), minus the index stop this
 //!    flight already made. ❗ That let-go is the EJECT's: a refusal Windows sends the watcher
 //!    meanwhile doesn't take it back, since a lock attempt's failure would re-open the handle
 //!    under the flight's next step.

@@ -37,7 +37,7 @@ impl ListingOverlay for ResticOverlay {
     /// didn't mint.
     ///
     /// ❗ Zero I/O and O(1) for a big folder: a listing past
-    /// [`wiring::MAX_REPO_ROOT_ENTRIES`] answers on its length alone. Any
+    /// `wiring::MAX_REPO_ROOT_ENTRIES` answers on its length alone. Any
     /// unrouted volume qualifies (local, SMB, SFTP, a phone), since the repo is
     /// read through `Volume`; ❌ never a routed one, so a repo backed up inside a
     /// snapshot or zipped in an archive doesn't nest a second view.

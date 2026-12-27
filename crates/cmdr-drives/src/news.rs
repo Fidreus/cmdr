@@ -3,8 +3,9 @@
 
 /// Where the drives' news goes. Called from any thread, one with no runtime included.
 pub trait DriveNews: Send + Sync {
-    /// A volume mounted at `volume_path` and is registered.
-    fn volume_mounted(&self, volume_path: &str);
+    /// A volume mounted at `volume_path` and is registered. The `Err` says why nobody could be told,
+    /// for the watcher's log.
+    fn volume_mounted(&self, volume_path: &str) -> Result<(), String>;
     /// The mount at `volume_path` left. `gone_id` is set only when the volume itself is gone, so
     /// every pane on it moves; with the path alone only a pane under it does. `served` names the
     /// volume that was there either way.

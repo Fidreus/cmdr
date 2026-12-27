@@ -1,5 +1,5 @@
 //! Windows: the drive watcher (drives and mapped shares arriving and leaving, "Safely remove":
-//! `volume_lifecycle/platform/windows/watcher/`), and the system-look observers (the accent color,
+//! `crates/cmdr-drives/src/platform/windows/watcher/`), and the system-look observers (the accent color,
 //! Transparency effects, contrast themes, and Underline access keys, live through one settings
 //! window: `system_look/platform/windows/`).
 

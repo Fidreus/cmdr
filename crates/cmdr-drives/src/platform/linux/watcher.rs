@@ -107,7 +107,7 @@ impl Drop for MountTableWatch {
 ///
 /// ❌ Never inotify `/proc/mounts` instead: a mount raises no inotify event there, but every
 /// open does, and the handler's own read is an open, so the watch feeds itself.
-/// `volume_lifecycle/DETAILS.md` § "Linux: watching the mount table".
+/// `crates/cmdr-drives/DETAILS.md` § "Linux: watching the mount table".
 fn start_mount_table_watch(on_change: impl Fn() + Send + 'static) -> Result<MountTableWatch, String> {
     let table = File::open(MOUNT_CHANGE_SIGNAL).map_err(|e| format!("Failed to open {MOUNT_CHANGE_SIGNAL}: {e}"))?;
     let (stop, stop_signal) =
@@ -309,11 +309,14 @@ pub(super) fn emit_volume_mounted(drives: &Drives, volume_path: &str) {
     register_volume_with_manager(&drives.network, volume_path);
     super::super::note_arrival(drives.network.live.registry, volume_path);
 
-    drives.news.volume_mounted(volume_path);
+    match drives.news.volume_mounted(volume_path) {
+        Ok(()) => debug!(target: LOG_TARGET, "Emitted volume-mounted for {}", LogPrivate::dir_path(volume_path)),
+        Err(e) => error!(target: LOG_TARGET, "Failed to emit volume-mounted event: {}", e),
+    }
 }
 
 /// Emit a volume-unmounted event and unregister from VolumeManager.
-pub(super) fn emit_volume_unmounted(drives: &Drives, volume_path: &str) {
+pub(crate) fn emit_volume_unmounted(drives: &Drives, volume_path: &str) {
     let Unmounted { gone, served } = unregister_volume_from_manager(drives.network.live.registry, volume_path);
     let gone_id = gone.then(|| served.clone()).flatten();
     drives.news.volume_left(volume_path, gone_id, served.as_deref());
@@ -445,16 +448,6 @@ mod tests {
     use std::time::Duration;
 
     #[test]
-    fn test_volume_event_payload_serialization() {
-        let payload = VolumeMounted {
-            volume_path: "/mnt/usb".to_string(),
-        };
-        let json = serde_json::to_string(&payload).unwrap();
-        assert!(json.contains("volumePath"));
-        assert!(json.contains("/mnt/usb"));
-    }
-
-    #[test]
     fn test_get_real_mounts_filters_virtual() {
         let mounts = get_real_mounts().expect("the test process can read its own mount table");
         // Should not contain virtual fs mount points
@@ -487,19 +480,25 @@ pcloud /home/rin/pCloudDrive fuse.pcloud rw,relatime,user_id={someone_else},grou
     /// connection may already serve it: hearing of the mount must not put the slow one back.
     #[test]
     fn hearing_of_a_mount_keeps_the_session_already_serving_it() {
-        use crate::testing::registry;
+        use crate::testing::OwnDrives;
         use cmdr_fs::volume::Volume;
-        use cmdr_volumes::testing::{RetiringVolume, TestVolumeRegistration};
+        use cmdr_volumes::testing::RetiringVolume;
 
         let path = "/run/user/1000/gvfs/smb-share:server=testnas.local,share=already-direct";
         let id = cmdr_volumes::discovery::volume_id_for_mount(path);
         let (direct, _) = RetiringVolume::at(path);
         let direct: Arc<dyn Volume> = direct;
-        let _registered = TestVolumeRegistration::install(id.as_str(), Arc::clone(&direct));
+        let own = OwnDrives::new();
+        own.network.live.registry.force_register(&id, Arc::clone(&direct));
 
-        register_volume_with_manager(path);
+        register_volume_with_manager(&own.network, path);
 
-        let serving = registry().get(&id).expect("the share is still registered");
+        let serving = own
+            .network
+            .live
+            .registry
+            .get(&id)
+            .expect("the share is still registered");
         assert!(Arc::ptr_eq(&serving, &direct), "the direct session was replaced");
     }
 
@@ -507,8 +506,8 @@ pcloud /home/rin/pCloudDrive fuse.pcloud rw,relatime,user_id={someone_else},grou
     /// one of its mounts is registered. The other one going is no news about the volume.
     #[test]
     fn an_unregistered_second_mount_going_leaves_the_share_registered() {
-        use crate::testing::registry;
-        use cmdr_volumes::testing::{RetiringVolume, TestVolumeRegistration};
+        use crate::testing::OwnDrives;
+        use cmdr_volumes::testing::RetiringVolume;
 
         let as_guest = "/run/user/1000/gvfs/smb-share:server=testnas.local,share=mounted-twice";
         let as_account = "/run/user/1000/gvfs/smb-share:server=testnas.local,share=mounted-twice,user=test_user_1";
@@ -519,11 +518,12 @@ pcloud /home/rin/pCloudDrive fuse.pcloud rw,relatime,user_id={someone_else},grou
             "one share, one id"
         );
         let (volume, is_retired) = RetiringVolume::at(as_guest);
-        let _registered = TestVolumeRegistration::install(id.as_str(), volume);
+        let own = OwnDrives::new();
+        own.network.live.registry.force_register(&id, volume);
 
-        assert!(!unregister_volume_from_manager(as_account).gone);
+        assert!(!unregister_volume_from_manager(own.network.live.registry, as_account).gone);
 
-        assert!(registry().get(&id).is_some(), "still mounted as a guest");
+        assert!(own.network.live.registry.get(&id).is_some(), "still mounted as a guest");
         assert!(!is_retired());
     }
 

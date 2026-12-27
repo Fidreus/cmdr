@@ -1,20 +1,21 @@
 //! A server's Disconnect: every mount handed in goes through the same teardown an eject runs, all
-//! shares at once, and the answer names the ones that stayed. `volume_lifecycle/DETAILS.md` § "Eject".
+//! shares at once, and the answer names the ones that stayed. `crates/cmdr-drives/DETAILS.md` § "Eject".
 
 use super::super::super::holders::HolderScan;
 use super::super::super::unmount_tool::UnmountVerb;
 use super::super::super::{
     EjectError, EjectOutcome, KeptShare, ServerDisconnect, eject_one_volume, in_flight, is_busy, is_still_mounted,
 };
+use crate::drives::Drives;
 use cmdr_fs::volume::VolumeId;
 use cmdr_network::os_mount::smb_mounts_from_host;
 use cmdr_network::server_identity::SmbServer;
 
 /// GVFS's shares through `gio`, CIFS mounts through `umount`, which only root may run: one that
 /// refuses is named as kept. No deadline over them all, since each share's teardown has its own.
-pub async fn unmount_host_shares(targets: Vec<SmbServer>) -> ServerDisconnect {
+pub async fn unmount_host_shares(drives: &Drives, targets: Vec<SmbServer>) -> ServerDisconnect {
     let mounts = tokio::task::spawn_blocking(move || smb_mounts_from_host(&targets)).await;
-    unmount_shares(mounts.unwrap_or_default()).await
+    unmount_shares(drives, mounts.unwrap_or_default()).await
 }
 
 /// Unmounts each of `mount_paths`, and says which went and which stayed.
@@ -22,7 +23,7 @@ pub async fn unmount_host_shares(targets: Vec<SmbServer>) -> ServerDisconnect {
 /// Per share it's an eject: refused while Cmdr is copying to or from it, shown as ejecting, and
 /// joined by a click on the same share. Mounts of ONE share go one after the other, since they're
 /// one volume and a volume has one eject at a time.
-async fn unmount_shares(mount_paths: Vec<String>) -> ServerDisconnect {
+async fn unmount_shares(drives: &Drives, mount_paths: Vec<String>) -> ServerDisconnect {
     let mut shares: Vec<(VolumeId, Vec<String>)> = Vec::new();
     for path in mount_paths {
         let volume_id = cmdr_volumes::discovery::volume_id_for_mount(&path);
@@ -32,7 +33,7 @@ async fn unmount_shares(mount_paths: Vec<String>) -> ServerDisconnect {
         }
     }
     let settled = futures_util::future::join_all(shares.into_iter().map(|(volume_id, paths)| async move {
-        let answer = unmount_all_mounts_of(volume_id.as_str(), paths.clone()).await;
+        let answer = unmount_all_mounts_of(drives, volume_id.as_str(), paths.clone()).await;
         settle(paths, answer).await
     }))
     .await;
@@ -46,15 +47,19 @@ async fn unmount_shares(mount_paths: Vec<String>) -> ServerDisconnect {
 
 /// Takes down every mount of one share as one eject flight, answering the first refusal after
 /// trying them all.
-async fn unmount_all_mounts_of(volume_id: &str, paths: Vec<String>) -> Result<EjectOutcome, EjectError> {
-    let owned = volume_id.to_string();
+async fn unmount_all_mounts_of(
+    drives: &Drives,
+    volume_id: &str,
+    paths: Vec<String>,
+) -> Result<EjectOutcome, EjectError> {
+    let (drives, owned) = (drives.clone(), volume_id.to_string());
     in_flight::join_or_start(volume_id, move || async move {
-        if is_busy(&owned) {
+        if is_busy(&drives, &owned) {
             return Err(EjectError::Busy);
         }
         let mut answer = Ok(EjectOutcome::Unmounted);
         for path in &paths {
-            let unmounted = eject_one_volume(&owned, path, UnmountVerb::Unmount).await;
+            let unmounted = eject_one_volume(&drives, &owned, path, UnmountVerb::Unmount).await;
             if let (Ok(_), Err(error)) = (&answer, unmounted) {
                 answer = Err(error);
             }

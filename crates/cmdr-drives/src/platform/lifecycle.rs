@@ -10,7 +10,7 @@
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::VolumeId;
 use cmdr_volumes::{RootRemoval, VolumeManager};
-use log::debug;
+use log::{debug, error};
 
 use crate::departures;
 use crate::drives::Drives;
@@ -57,7 +57,9 @@ pub(crate) fn handle_volume_mounted(drives: &Drives, volume_path: &str) {
         cmdr_network::manual_servers::remember_mounted_servers(network.data_dir.as_deref(), &*network.live.news)
     });
 
-    drives.news.volume_mounted(volume_path);
+    if let Err(e) = drives.news.volume_mounted(volume_path) {
+        error!(target: LOG_TARGET, "Failed to emit volume-mounted event: {}", e);
+    }
 
     drives.network.live.news.volumes_changed();
 }

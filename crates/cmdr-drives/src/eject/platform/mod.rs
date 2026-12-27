@@ -28,9 +28,9 @@ fn _signatures() {
     let _: fn(&str, &str) -> Option<ToolOutcome> = settled_before_the_tool;
     // An `async fn` doesn't coerce to a fn pointer, so this pins its arguments and the output its
     // future resolves to.
-    let _: fn() = || {
+    let _ = |drives: &Drives| {
         fn resolves_to<T, F: Future<Output = T>>(_: F) {}
-        resolves_to::<ServerDisconnect, _>(unmount_host_shares(Vec::new()));
+        resolves_to::<ServerDisconnect, _>(unmount_host_shares(drives, Vec::new()));
     };
 }
 
@@ -91,7 +91,10 @@ pub use imp::unmount_host_shares;
 /// Unmounts every SMB share the OS has mounted from `targets`, answering what went. Under 15 s in
 /// all, because `diskutil unmount` may wait for the OS to release a mount.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub async fn unmount_host_shares(targets: Vec<cmdr_network::server_identity::SmbServer>) -> ServerDisconnect {
+pub async fn unmount_host_shares(
+    _drives: &Drives,
+    targets: Vec<cmdr_network::server_identity::SmbServer>,
+) -> ServerDisconnect {
     use cmdr_network::os_mount::platform::unmount_smb_shares_from_host;
 
     let limit = std::time::Duration::from_secs(15);
@@ -104,7 +107,7 @@ pub async fn unmount_host_shares(targets: Vec<cmdr_network::server_identity::Smb
 }
 
 /// Windows' eject of a drive, the sequence every route shares: pure over its `DriveSide`, so its
-/// tests run on every OS (`volume_lifecycle/DETAILS.md` § "Windows: the drive flight").
+/// tests run on every OS (`crates/cmdr-drives/DETAILS.md` § "Windows: the drive flight").
 #[cfg(any(target_os = "windows", test))]
 mod drive_flight;
 

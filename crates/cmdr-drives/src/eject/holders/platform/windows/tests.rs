@@ -41,7 +41,7 @@ impl Drop for Holder {
 
 /// The app root of the volume `dir` sits on (`D:/`).
 fn volume_root_of(dir: &AppTestDir) -> String {
-    crate::volume_discovery::resolve_path_volume_fast(&dir.app_path().wire())
+    cmdr_volumes::discovery::resolve_path_volume_fast(&dir.app_path().wire(), crate::testing::row_sources())
         .expect("the scratch folder is on a listed drive")
         .path
 }

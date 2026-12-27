@@ -253,7 +253,7 @@ impl ListingWatches {
         return fsevents::arm(&self.0.side.host().runtime(), WatchRoot::new(path), debounce, deliver)
             .map(|s| WatchStream::Os(Box::new(s)));
         #[cfg(not(target_os = "macos"))]
-        return notify_stream::arm(path, debounce, deliver, listing_id).map(|s| WatchStream::Os(Box::new(s)));
+        return notify_stream::arm(self, path, debounce, deliver, listing_id).map(|s| WatchStream::Os(Box::new(s)));
     }
 }
 
@@ -273,7 +273,7 @@ impl ListingWatches {
 /// drive or UNC share is `ThisMachineOnly`: the server forwards other clients' changes only
 /// if it implements SMB change notify (a Windows server does, verified over
 /// `\\localhost\C$`; a NAS may not). Asked of the OS path, so a folder past `MAX_PATH`
-/// still probes. Evidence: `file_system/DETAILS.md` § "Windows listing watches".
+/// still probes. Evidence: `crates/cmdr-drives/src/watcher/DETAILS.md` § "Windows listing watches".
 fn coverage_for_watched_path(path: &Path) -> WatchCoverage {
     use cmdr_local::filesystem_kind::{is_network, probe_mount_for_path};
     let os_path = cmdr_local::reading::watch_os_path(path).unwrap_or_else(|_| path.to_path_buf());
@@ -307,10 +307,10 @@ impl ListingWatches {
 
     /// Arms the listing watcher without making the caller wait for it.
     ///
-    /// ❌ Don't call [`start_watching`] from the listing pipeline instead. Arming is slow
+    /// ❌ Don't call [`Self::start_watching`] from the listing pipeline instead. Arming is slow
     /// and, worse, slow by an amount that has nothing to do with the directory being
     /// listed: it waits on an `FSEventStreamStart` handshake with `fseventsd`, on a
-    /// CFRunLoop thread bootstrap, and on [`stop_watching`] finishing the PREVIOUS
+    /// CFRunLoop thread bootstrap, and on [`Self::stop_watching`] finishing the PREVIOUS
     /// listing's teardown. The pipeline arms the watch before it emits `listing-complete`
     /// and the pane renders nothing until that event, so every one of those waits used to
     /// be dead time the user saw as a stalled "Sorting your files, preparing view…"
@@ -321,7 +321,7 @@ impl ListingWatches {
     /// The listing doesn't depend on the watch: entries are read, sorted, and cached
     /// before this is called. The watch only has to be in place before the user notices a
     /// change on disk. A change that lands between the read and the arm is caught by
-    /// [`arm_and_reconcile`]'s mtime check, since the new stream only reports what happens
+    /// `Self::arm_and_reconcile`'s mtime check, since the new stream only reports what happens
     /// after it starts.
     pub fn start_watching_detached(&self, listing_id: &ListingId, path: &Path) {
         let listing_id = listing_id.clone();
@@ -341,7 +341,7 @@ impl ListingWatches {
         });
     }
 
-    /// [`start_watching`], after the latch an E2E spec may hold
+    /// [`Self::start_watching`], after the latch an E2E spec may hold
     /// (`test_mode::wait_for_listing_arm_release`, a no-op outside E2E mode). The latch sits
     /// inside the arm, after `arm_and_reconcile`'s first stat, which is exactly where a slow
     /// fseventsd handshake puts the gap in production.
@@ -374,7 +374,7 @@ impl ListingWatches {
     /// arm decides it ([`arm_missed_a_change`]); the full re-read runs only when the mtime
     /// says it must, so a huge folder doesn't pay a second readdir per navigation.
     ///
-    /// `arm` is [`start_watching`] in production; a test passes one that makes a change land
+    /// `arm` is [`Self::start_watching`] in production; a test passes one that makes a change land
     /// while the arm is in flight.
     pub(super) fn arm_and_reconcile(
         &self,
@@ -676,7 +676,7 @@ impl ListingWatches {
         }
     }
 
-    /// Re-reads every open listing, each through [`handle_directory_change`], so one
+    /// Re-reads every open listing, each through [`Self::handle_directory_change`], so one
     /// that's gone (a pane inside an archive whose extension was just taken off the list,
     /// now a plain file) tells its pane to land on the nearest folder that's there, the
     /// way a deleted folder does. Concurrent; returns once every re-read landed.

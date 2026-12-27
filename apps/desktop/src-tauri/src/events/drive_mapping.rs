@@ -16,12 +16,6 @@ use tauri_specta::Event;
 use crate::volume_broadcast::{self, RootChangeKind, VolumeMounted, VolumeRootChanged};
 use cmdr_drives::news::DriveNews;
 
-/// The target the lines about a mount's event have always had: filters and past reports know it.
-#[cfg(target_os = "linux")]
-const MOUNT_LOG_TARGET: &str = "cmdr_lib::volumes::platform::imp::watcher";
-#[cfg(not(target_os = "linux"))]
-const MOUNT_LOG_TARGET: &str = "cmdr_lib::volumes::platform::lifecycle";
-
 /// Typed `volumes-ejecting-changed` Tauri event. Wraps the ID list in a struct
 /// because `tauri_specta::Event` payloads must be named types; the struct name
 /// kebab-cases to the wire name.
@@ -65,24 +59,14 @@ impl AppDriveNews {
 }
 
 impl DriveNews for AppDriveNews {
-    fn volume_mounted(&self, volume_path: &str) {
+    fn volume_mounted(&self, volume_path: &str) -> Result<(), String> {
         let Some(app) = &self.app else {
-            return;
+            return Ok(());
         };
         let payload = VolumeMounted {
             volume_path: volume_path.to_string(),
         };
-        match payload.emit(app) {
-            Err(e) => log::error!(target: MOUNT_LOG_TARGET, "Failed to emit volume-mounted event: {}", e),
-            #[cfg(target_os = "linux")]
-            Ok(()) => log::debug!(
-                target: MOUNT_LOG_TARGET,
-                "Emitted volume-mounted for {}",
-                cmdr_fs::log_private::LogPrivate::dir_path(volume_path)
-            ),
-            #[cfg(not(target_os = "linux"))]
-            Ok(()) => {}
-        }
+        payload.emit(app).map_err(|e| e.to_string())
     }
 
     fn volume_left(&self, volume_path: &str, gone_id: Option<String>, served: Option<&str>) {

@@ -265,7 +265,7 @@ pub(crate) fn is_still_mounted(mount_path: &str) -> bool {
 /// The pause before each retry of a refused unmount: at most three more runs,
 /// about 3 s in all. A refusal is often a TRANSIENT hold: LaunchServices (`lsd`)
 /// registering an `.app` a pane just showed holds the volume for under a second
-/// (`volume_lifecycle/DETAILS.md` § "Eject").
+/// (`crates/cmdr-drives/DETAILS.md` § "Eject").
 pub(super) const REFUSAL_RETRY_BACKOFF: [Duration; 3] = [
     Duration::from_millis(500),
     Duration::from_millis(1000),

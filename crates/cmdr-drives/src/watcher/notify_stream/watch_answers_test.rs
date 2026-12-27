@@ -1,6 +1,6 @@
 //! What a pane's LIVE watch answers to each kind of change: inotify on Linux,
 //! `ReadDirectoryChangesW` on Windows. How a hand-built batch translates:
-//! `file_system/watcher_notify_test.rs`.
+//! `crates/cmdr-drives/src/watcher_notify_test.rs`.
 
 use std::sync::mpsc::channel;
 
@@ -27,7 +27,14 @@ impl Pane {
                 let _ = tx.send(change);
             }
         };
-        let stream = arm(&shown, Duration::from_millis(200), deliver, &test_listing_id(label)).expect("the watch arms");
+        let stream = arm(
+            crate::testing::watches(),
+            &shown,
+            Duration::from_millis(200),
+            deliver,
+            &test_listing_id(label),
+        )
+        .expect("the watch arms");
         Self {
             heard: Heard::on(&folders.watched, reports, path_of),
             folders,

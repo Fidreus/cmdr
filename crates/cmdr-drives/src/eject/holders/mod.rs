@@ -7,7 +7,7 @@
 //! **The scan is bounded and abandonable.** `proc_listpidspath` `stat`s its path before
 //! it walks the process list, and that `stat` took 142 ms to 9.4 s under load and can
 //! hang for good on a wedged mount, so the walk runs on ONE plain std thread nobody
-//! joins: past [`HOLDER_BUDGET`](super::deadlines::HOLDER_BUDGET) the answer is
+//! joins: past `HOLDER_BUDGET`(super::deadlines::HOLDER_BUDGET) the answer is
 //! "couldn't tell" and the thread is left to end on its own. ❌ Never the blocking pool:
 //! a wedged scan would hold one of its threads for as long as the mount stays wedged.
 //!
@@ -15,7 +15,7 @@
 //! ([`HolderScan`]) — the same three-answers rule as `volumes::disk_target::DiskMounts`.
 //!
 //! **Two stages, one budget.** The walk names each holder by its executable; then
-//! [`facts`] says what KIND of holder it is, which is what picks the sentence the refusal
+//! `facts` says what KIND of holder it is, which is what picks the sentence the refusal
 //! reads. Both run on the one abandonable thread, and the facts run SECOND for two
 //! reasons: rule 5 needs the device of every mount of the teardown, not just the one
 //! being walked, and a budget that runs out mid-facts then leaves every holder named and
@@ -27,7 +27,7 @@
 //! **Then one more question, inside the same budget** (macOS): the walk sees same-uid processes
 //! only, and an image Finder opened is served by a `diskimagesiod` under its own uid. So
 //! the attached images stored on the drive that the walk didn't name join the answer as
-//! holders of their own ([`facts::images_the_walk_missed`]). Their kind comes from the
+//! holders of their own (`facts::images_the_walk_missed`). Their kind comes from the
 //! image list rather than from the walk, which is what lets "eject that image first" beat
 //! "wait a minute" for a holder this scan could otherwise never see.
 

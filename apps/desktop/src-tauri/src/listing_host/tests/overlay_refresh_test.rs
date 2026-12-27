@@ -8,7 +8,7 @@
 //! would silently empty the portal out of it.
 //!
 //! What the overlays themselves decide: `crates/cmdr-listing/src/host/overlays_test.rs` and
-//! `file_system/git/overlay_tests.rs`. That a diff patch keeps the contributed
+//! `crates/cmdr-drives/src/git/overlay_tests.rs`. That a diff patch keeps the contributed
 //! count is the engine's own cell (`crates/cmdr-listing/src/overlay_read_paths_test.rs`).
 
 use cmdr_fs::app_path::AppPathBuf;

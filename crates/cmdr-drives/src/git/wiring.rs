@@ -117,7 +117,7 @@ impl GitBrowser {
     /// point: `.git/branches/` is then whatever is on disk, and a write to it is an
     /// ordinary local write.
     ///
-    /// The seams that route by it read [`ResolvedVolume::routed`](cmdr_volumes::ResolvedVolume)
+    /// The seams that route by it read [`ResolvedVolume::routed`](cmdr_fs::volume::ResolvedVolume)
     /// instead; this is for the guards that have only a path.
     pub fn portal_serves(&self, path: &AppPath) -> bool {
         self.is_virtual_portal_enabled() && cmdr_git::portal_route(path).is_some()

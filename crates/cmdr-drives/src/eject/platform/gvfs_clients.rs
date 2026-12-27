@@ -6,7 +6,7 @@
 //! hands the app the other, until the app closes the file (`daemon/gvfschannel.c`). An app that's
 //! only connected has a D-Bus connection to that process instead, and the listening end of one has
 //! an address. So ❗ **a pair with no address at either end is an open file**, and nothing else is
-//! (gvfs 1.54.4: the evidence is in `volume_lifecycle/DETAILS.md` § "Eject").
+//! (gvfs 1.54.4: the evidence is in `crates/cmdr-drives/DETAILS.md` § "Eject").
 //!
 //! The kernel says which socket is the other end (`sock_diag(7)`), to any account, also when nobody
 //! this account may look into holds it. Whatever can't be asked is `None`, ❌ never "no file is open",

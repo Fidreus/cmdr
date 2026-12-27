@@ -136,7 +136,7 @@ pub(crate) fn settled_before_the_tool(volume_id: &str, mount_path: &str) -> Opti
 ///   Explorer's Disconnect does. Unforced, a file open there keeps it (`ERROR_OPEN_FILES`), which
 ///   settles as `UnmountRefused` ("close any open files"), and the escalation's force closes
 ///   them. The drive watcher then hears the letter go; the share's UNC root stays while it
-///   answers (`volume_lifecycle/DETAILS.md` § "A whole-share letter leaving keeps its share").
+///   answers (`crates/cmdr-drives/DETAILS.md` § "A whole-share letter leaving keeps its share").
 /// - On a UNC root (a share Cmdr reaches over its own session, no letter): no OS mount to take
 ///   away, so Cmdr lets go of the root, which drops the session and sends panes home.
 ///
@@ -147,7 +147,7 @@ pub(crate) fn run_tool_blocking(drives: &Drives, verb: UnmountVerb, mount_path: 
     match cmdr_network::os_mount::platform::unmap_drive(mount_path, force) {
         Some(code) => unmap_outcome(code),
         None => {
-            crate::let_go_of_share_root(drives, mount_path);
+            crate::platform::let_go_of_share_root(drives, mount_path);
             ToolOutcome::Succeeded
         }
     }
@@ -276,7 +276,7 @@ struct WindowsDriveSide {
 impl DriveSide for WindowsDriveSide {
     fn let_go(&self) {
         for (volume_id, root) in &self.unit {
-            crate::let_go_for_eject(&self.drives, volume_id.as_str(), root);
+            crate::platform::let_go_for_eject(&self.drives, volume_id.as_str(), root);
         }
     }
 
@@ -320,7 +320,7 @@ impl DriveSide for WindowsDriveSide {
 
     fn take_back(&self) {
         for (volume_id, root) in &self.unit {
-            crate::take_back_after_eject(&self.drives, volume_id.as_str(), root);
+            crate::platform::take_back_after_eject(&self.drives, volume_id.as_str(), root);
         }
     }
 
@@ -616,6 +616,7 @@ mod tests {
     #[tokio::test]
     async fn the_flights_thread_can_wait_for_who_holds_the_drive() {
         let side = WindowsDriveSide {
+            drives: crate::testing::OwnDrives::new().clone(),
             unit: vec![(
                 test_volume_id("vol-test-stick"),
                 "B:/cmdr-test-never-mounted/".to_owned(),

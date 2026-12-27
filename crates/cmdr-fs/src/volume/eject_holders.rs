@@ -1,5 +1,5 @@
 //! Who holds a drive that wouldn't unmount, as the refusal names them. The scan that finds them is the
-//! app's (`volume_lifecycle/eject/holders/`).
+//! app's (`crates/cmdr-drives/src/eject/holders/`).
 
 use serde::{Deserialize, Serialize};
 

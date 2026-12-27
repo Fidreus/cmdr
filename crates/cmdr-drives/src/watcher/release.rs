@@ -49,7 +49,7 @@ impl ListingWatches {
         let _ = self.release_with(announced, QUIET);
     }
 
-    /// [`release_watches_at_or_below`] with the quiet period passed in, answering how many
+    /// [`Self::release_watches_at_or_below`] with the quiet period passed in, answering how many
     /// watches it let go: a hold, taken back once the writes go quiet.
     pub(crate) fn release_with(&self, announced: &Path, quiet: Duration) -> usize {
         let Some(held) = self.hold_at_or_below(announced) else {
@@ -110,7 +110,7 @@ impl ListingWatches {
     }
 }
 
-// The Windows drive watcher's doors (`volume_lifecycle/platform/windows/watcher/`), used here so macOS and
+// The Windows drive watcher's doors (`crates/cmdr-drives/src/platform/windows/watcher/`), used here so macOS and
 // Linux build them too and their cells run everywhere. ❌ Not on Windows: this counts as a use, so it
 // would hide a watcher that stopped calling one.
 #[cfg(unix)]
@@ -122,7 +122,7 @@ const _: () = {
 
 impl ListingWatches {
     /// Holds every listing watch on the drive at `root`: closes them now and keeps them closed,
-    /// whatever else releases or re-arms below it, until [`take_back_drive`] or [`forget_drive`]. A
+    /// whatever else releases or re-arms below it, until [`Self::take_back_drive`] or [`Self::forget_drive`]. A
     /// second hold of a held drive closes what armed since and changes nothing else. Answers how
     /// many it closed.
     pub(crate) fn hold_drive(&self, root: &Path) -> usize {
@@ -211,7 +211,7 @@ fn close_now(stream: WatchStream) {
 }
 
 impl ListingWatches {
-    /// After `quiet`, re-arms what [`hold_at_or_below`] let go and re-reads each listing, skipping
+    /// After `quiet`, re-arms what [`Self::hold_at_or_below`] let go and re-reads each listing, skipping
     /// one a later release or a close took over.
     fn take_back_after(&self, held: HeldWatches, quiet: Duration) {
         for id in held.listing_ids {

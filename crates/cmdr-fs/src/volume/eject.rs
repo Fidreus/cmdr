@@ -2,7 +2,7 @@
 //!
 //! These are the WIRE: the frontend renders every refusal from [`EjectError`]'s typed variant through
 //! the `errors.eject.*` catalog, and the agents' `eject` tool hands out both this enum's tags and
-//! [`EjectOutcome`]'s. The app runs the eject (`volume_lifecycle/eject/`).
+//! [`EjectOutcome`]'s. The app runs the eject (`crates/cmdr-drives/src/eject/`).
 
 use crate::volume::VolumeId;
 use serde::{Deserialize, Serialize};
