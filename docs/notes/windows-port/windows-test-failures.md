@@ -237,7 +237,7 @@ The 794, by the milestone that converts their crate (`docs/specs/app-path-plan.m
   column says which):
   - **#1226, a file another handle holds open (19)**: `importance::store::legacy_split` 17,
     `handle::tests::building_splits_an_older_builds_importance_store`, and
-    `integration_tests::read_pool_over_a_recreated_database_never_serves_the_old_one` (`os error 32`, or 5 on a copy).
+    `read_pool_tests::read_pool_over_a_recreated_database_never_serves_the_old_one` (`os error 32`, or 5 on a copy).
   - **Renaming a folder with handles open (5)**: `cold_drive_tests::moves::*` rename the drive's mount point folder
     mid-index, which Windows refuses (`Access is denied`); the test models a macOS volume rename. Not a path.
   - **No `nlink` or file index from `std` on Windows (4)**: `reconciler::tests::hardlinks` 3 and
@@ -245,7 +245,7 @@ The 794, by the milestone that converts their crate (`docs/specs/app-path-plan.m
     hardlink dedup has nothing to key on. Fixed by #1466 (`NodeStat::lstat` reads the id and link count through the
     `lstat`'s own handle); all four pass.
   - **P on the root volume (3)**: `integration_tests::enrich_entries_fallback_individual_paths` and
-    `enrichment_under_contention` (rows `/docs` under the root, read back at `/docs`), and
+    `read_pool_tests::enrichment_under_contention` (rows `/docs` under the root, read back at `/docs`), and
     `queries::tests::a_registered_folder_that_is_not_a_mount_point_stays_on_root` (`/Users/statustest/…`): on Windows
     the root volume is `C:/`, so a POSIX path routes nowhere. Task 34's root volume decides whether these become
     `C:/`-shaped or Unix-only.

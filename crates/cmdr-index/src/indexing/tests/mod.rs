@@ -14,6 +14,10 @@ mod event_stream_tests;
 #[cfg(test)]
 mod integration_tests;
 #[cfg(test)]
+mod lifecycle_phase_tests;
+#[cfg(test)]
+mod read_pool_tests;
+#[cfg(test)]
 mod stress_tests_concurrency;
 #[cfg(test)]
 mod stress_tests_lifecycle;

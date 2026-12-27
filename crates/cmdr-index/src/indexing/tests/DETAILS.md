@@ -14,8 +14,9 @@ cargo nextest run -p cmdr-index indexing
 Tests use temp dirs and real SQLite. What each file covers:
 
 - **integration_tests.rs** — end-to-end integration (scan → aggregate → enrich → watcher update → re-enrich), the
-  enrichment fast path, fallback, root-level enrichment, the `ReadPool` (reuse, invalidation, cross-thread, contention),
-  the `should_auto_start_indexing` FDA gate, and `IndexPhase` lifecycle transitions.
+  enrichment fast path, fallback, and root-level enrichment, plus partial and pending sizes as a pane reads them.
+- **read_pool_tests.rs** — the `ReadPool`: reuse, invalidation, a recreated database, cross-thread, contention.
+- **lifecycle_phase_tests.rs** — the `should_auto_start_indexing` FDA gate and the `IndexPhase` lifecycle transitions.
 - **stress_tests_concurrency.rs** — concurrency stress: concurrent scan + replay, concurrent batch inserts, concurrent
   scan + enrichment reads, live event storm + reads.
 - **stress_tests_lifecycle.rs** — lifecycle stress: start/stop/restart under load, clean lifecycle, double-start guard,

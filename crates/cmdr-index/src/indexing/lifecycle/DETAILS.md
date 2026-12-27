@@ -1481,7 +1481,7 @@ same `is_fda_pending` predicate so the two gate sites can't drift.
 ## Testing
 
 The registry / phase / freshness state-machine tests and their serialize-on-a-dedicated-mutex discipline live in
-`../tests/CLAUDE.md` (`integration_tests.rs`, the stress suites) and colocated `state/tests.rs` +
+`../tests/CLAUDE.md` (`lifecycle_phase_tests.rs`, the stress suites) and colocated `state/tests.rs` +
 `freshness.rs`/`failure.rs`/`manager.rs` unit tests. Key regression anchors named above:
 `scan_start_freshness_firing_does_not_relock_the_registry`,
 `force_rescan_routes_smb_and_mtp_to_the_trait_scanner_not_the_local_walker`,

@@ -6,8 +6,9 @@ tests stay colocated in each module; these are the integration tier.
 ## Module map
 
 - **integration_tests.rs** — end-to-end (scan → aggregate → enrich → watcher update → re-enrich), the enrichment fast
-  path / fallback / root-level path, the `ReadPool` (reuse, invalidation, cross-thread, contention), the
-  `should_auto_start_indexing` FDA gate, and the `IndexPhase` lifecycle transitions.
+  path / fallback / root-level path, partial and pending sizes.
+- **read_pool_tests.rs** — the `ReadPool` (reuse, invalidation, cross-thread, contention).
+- **lifecycle_phase_tests.rs** — the `should_auto_start_indexing` FDA gate and the `IndexPhase` lifecycle transitions.
 - **event_stream_tests.rs** — what a scan tells its host, asserted at the `EventSink`: the lifecycle's shape
   (`ScanStarted` first, `ScanComplete` after, progress in between), the reporter's tick, and per-volume isolation (two
   concurrent scans, two streams, neither mentioning the other). Drives a real `IndexManager` over a temp-dir fixture
@@ -31,7 +32,7 @@ tests stay colocated in each module; these are the integration tier.
   never `diskutil unmount` it.** APFS and HFS+ images may unmount under test; that's what the pins are for. ❌ Don't
   "clean up" the timeouts or the single-detach discipline; they're the guardrail against the incident.
 - **Tests serialize on a dedicated mutex.** `INDEX_REGISTRY` is a global; concurrent tests corrupt each other. The
-  pattern (in `integration_tests.rs` and `state/tests.rs`): a dedicated guard mutex + an `IndexStore` fixtured via
+  pattern (in `lifecycle_phase_tests.rs` and `state/tests.rs`): a dedicated guard mutex + an `IndexStore` fixtured via
   `tempdir`, clearing the `root` entry AND withdrawing root's read handles before and after. ❌ NEVER
   `INDEX_REGISTRY.clear()` in a test: it wipes every OTHER module's concurrent private instances (an isolation flake);
   remove only your own ids. A registry removal alone no longer un-routes reads — uninstall the handles too, or go

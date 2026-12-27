@@ -438,7 +438,7 @@ Grouped by crate, then by cause cluster and the effort that owns it (`scripts/wi
   unread)
 - `indexing::lifecycle::phases::tests::retry::a_machine_that_stops_short_asks_for_another_go` (cause unread)
 - `indexing::lifecycle::phases::tests::retry::the_retry_completes_the_drive_once_the_churn_stops` (cause unread)
-- `indexing::tests::integration_tests::read_pool_over_a_recreated_database_never_serves_the_old_one`
+- `indexing::tests::read_pool_tests::read_pool_over_a_recreated_database_never_serves_the_old_one`
 - `indexing::tests::stress_tests_concurrency::mixed_storm_reaches_consistent_fixed_point` (cause unread)
 
 ### S, `std::path` arithmetic on an app path: this crate's app path conversion (17)

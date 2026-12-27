@@ -811,7 +811,7 @@ fn a_removable_stop_still_waits_on_a_drive_renamed_while_mounted() {
 }
 
 /// Tests that mutate `INDEX_REGISTRY` serialize on this guard (mirrors
-/// `tests/integration_tests.rs`'s `INDEXING_TEST_GUARD`).
+/// `tests/lifecycle_phase_tests.rs`'s `INDEXING_TEST_GUARD`).
 static INDEX_REGISTRY_TEST_GUARD: LazyLock<std::sync::Mutex<()>> = LazyLock::new(|| std::sync::Mutex::new(()));
 
 /// Clearing has to reach a database no volume has an instance for. That's the

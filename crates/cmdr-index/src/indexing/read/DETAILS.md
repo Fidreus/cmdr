@@ -26,8 +26,8 @@ Why push rather than let this side pull from the registry: enrichment runs on ev
 resolving a handle out of `INDEX_REGISTRY` put that on the far side of the same mutex a 5 s shutdown drain holds — plus
 it made `read` and `lifecycle` import each other. Rationale and the teardown ordering: `../lifecycle/DETAILS.md` §
 "Where a volume's read handles live". Regression-guarded by
-`tests::integration_tests::enrichment_under_contention{,_non_root}` (enrich while a background thread holds the
-registry; pre-fix the non-root case HANGS).
+`tests::read_pool_tests::enrichment_under_contention{,_non_root}` (enrich while a background thread holds the registry;
+pre-fix the non-root case HANGS).
 
 ## Enrichment (`enrichment.rs`)
 
