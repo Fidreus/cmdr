@@ -309,7 +309,8 @@ The full top-level inventory is here:
   `transfer_sides.rs` (the two volumes a transfer runs between, the mount-table question, and the one boundary that
   words a stop; tests in `transfer_sides_tests.rs`), `carry.rs` (moving one entry on its own volume, file by file where
   the volume renames no folder: the asides' and the sweep's), `target_names.rs` (the new NAME a renamed source takes in
-  a move, § "Renames that run as moves"), `mutation_error.rs` (the typed refusal an instant mutation returns),
+  a move, § "Renames that run as moves"), `carry_on.rs` (what goes on past a failed item, and the list of them, §
+  "Carrying on past a file that fails"; its wire types are `src/types/not_transferred.rs`), `mutation_error.rs` (the typed refusal an instant mutation returns),
   `instant_outage.rs` (an instant op's wait for a share that drops under its call, § "Managed instant ops"),
   `name_rules.rs` (which names a folder's filesystem takes, and the create and rename check by it, § "Names the
   destination takes"), `mutation_reply.rs` (its reply within the deadline, and the late settle, § "A slow instant
@@ -4068,6 +4069,47 @@ is unlinked.
 The injected sink is the seam: a caller that wants per-source statuses wraps the sink it passes in, and the engine never
 names the assistant at all. The crate boundary holds it: `cmdr-operations` depends on neither `cmdr` nor `cmdr-agent`,
 so naming `cmdr_agent::` fails to compile instead of costing every session a line it might ignore.
+
+## Carrying on past a file that fails
+
+A copy or a move can go on without an item that fails for good, and list it in its result. **Off unless the engine is
+built with `OperationsBuilder::carrying_on_past_failures`, which the app doesn't call** (it has nothing to show the list
+yet): without it the first failure ends the operation. `carry_on.rs` holds the switch, the list, and the decision.
+
+- **Only a copy, a move, and a move out of a zip take the switch** (`state.carrying_on_like_its_engine()` at the start).
+  Compress, delete, synchronize, and a rename that runs as a move stop at the first failure.
+- **One question, one `match`.** Every route asks `WriteOperationState::goes_on_without(FailedItem)`, and `after` sorts the
+  typed error with no wildcard: about this item alone (its rights, name, or bytes) goes on; about every item, about
+  something the person has to hear now, or unclear stops. **Decision/Why unsure means stop**: stopping never lost
+  anybody a file, and an untyped `IoError` can be a bad sector or a dying drive.
+- **"Not found" goes on only when a look shows that the item alone left**: it's gone, its folder stands, and its mount
+  is still in the mount table. A source that left as a whole answers the same.
+- **What else stops**, whatever the error: a cancel; an original that was to be replaced and isn't there; a failure
+  inside a folder that took a file's place (`note_replaced`: only a stop gives the person their file back); and a
+  landing that left something at the destination that only a stopped operation's message names.
+- ❗ **The first "stop" latches** (`stopping`). A failure climbs through several folders and drivers on its way out, and
+  none of them may take it for one of its own.
+- ❗ **A failed item is an item left out** (`NotLanded::FAILED`), and takes a Skip's way through every engine: it's in
+  no ledger of what was carried, so the source sweeps keep it and every folder above it, no row says it landed, and the
+  undo has nothing of it to reverse. ❌ Never a way of its own: a sweep that doesn't know about it deletes the only
+  copy.
+- **Who asks is whoever knows the ONE item it's about**: the merge walk for a leaf or a folder it couldn't open, a
+  driver's closure for a picked source, the one-pass extract for a member. ❌ Never a frame further up. The looks each
+  side needs are in `transfer/volume/failed_item.rs` and `transfer/failed_local.rs`.
+- **Never judged, so always a stop**: the scan, the destination folder and the first look at a picked source's name
+  there, a barrier, and the removal of an original.
+- **A refused name goes on the list without a question** (§ "A name the destination refuses" is for an engine that
+  stops): asking about each would hold up the rest.
+- **The list is `NotTransferred`** on `write-complete` and `write-error`: the first 500 items, each with its typed
+  reason and whether what it was to replace still stands, and the count of every file. A `write-complete` can have one,
+  so ❌ don't read that event alone as "all of it arrived". The history counts these files as skipped.
+- **An archive read as one stream** that breaks has everything after that point on the list, and the operation ends as
+  that failure (`note_broken_archive`), list included.
+- **A move out of a zip leaves a picked folder whole in the zip** when something in it failed, since the zip edit takes
+  picked items. What did land is then in both places.
+
+Pinned by `carry_on_tests.rs` (the decision), `carry_on_volume_tests.rs`, `carry_on_local_tests.rs`, and
+`carry_on_archive_tests.rs`.
 
 ## Archive edits
 
