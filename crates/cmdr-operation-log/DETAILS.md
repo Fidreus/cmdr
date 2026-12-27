@@ -113,10 +113,10 @@ read side), which is what actually happened.
 **Two columns are outside the ladder**: `operations.items_skipped` and `operations.ways`
 (`migrations.rs::BESIDE_THE_LADDER`, Decision/Why). A version number makes every older build refuse the whole log after
 going back (0.66.0 is on v12), and a column nobody has to understand is no reason for that. Each is added at open where
-it's missing, with no version: 0.66.0 names its columns, so it skips these, and leaves them NULL ("not known") on rows it
-writes. How many items were skipped can't come from the rows instead: an item the operation left out has none. (Verified
-on a log this build wrote, read and written by the code at tag `v0.66.0`, 2026-12-26.) ❗ Only a nullable column that no
-earlier version has to understand may go this way.
+it's missing, with no version: 0.66.0 names its columns, so it skips these, and leaves them NULL ("not known") on rows
+it writes. How many items were skipped can't come from the rows instead: an item the operation left out has none.
+(Verified on a log this build wrote, read and written by the code at tag `v0.66.0`, 2026-12-26.) ❗ Only a nullable
+column that no earlier version has to understand may go this way.
 
 **v13 says the journal holds an `edit`, and is no step** (`migrations.rs::HOLDS_AN_EDIT`, Decision/Why). An older build
 fails its whole History on an operation kind or a not-rollbackable reason it doesn't know, so it has to refuse such a
