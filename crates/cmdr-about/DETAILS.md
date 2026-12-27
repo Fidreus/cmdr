@@ -280,15 +280,15 @@ card and a model word certainty honestly. `home` is a parameter, so a fixture ho
   `/System/Applications/Safari.app` stays Safari's. Its removal line is `Installer::MacOs`, which the card words as
   macOS's receipt line. **Why**: no receipt lists the sealed system volume, so `/usr/bin/git` claimed nothing and its
   removal row fell back to `UserDocument`, the person's-own-document line (#1202).
-- **Standard folders, by path alone** (`OwnerClaim::StandardFolder`, checked first): the home folder itself, its
-  `Desktop`, `Documents`, `Downloads`, `Music`, `Pictures`, and `Public`, and `/`, on every disk; on a Mac's own disk
-  (`DiskLayout::Mac`, which the host passes for its own disk on macOS) also `~/Movies`, `~/Library`, `~/Applications`,
-  `/Applications`, `/Library`, `/System`, and `/Users`; on a Linux computer's own disk (`DiskLayout::Linux`) also XDG's
-  `~/Videos` and `~/Templates`. **Why**: a Linux `~/Applications` of AppImages read as "Your own Applications folder",
-  and `/System` as macOS; and a Mac has no `Videos` or `Templates` of its own. Only the folder itself, exact case:
-  what's inside is the person's own or another rule's (a folder in `/Library` still asks the receipts). **Why**:
-  `~/Downloads` claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this", underselling what
-  the system and apps expect of it (the real app, 2026-11-14).
+- **Standard folders, by path alone** (`OwnerClaim::StandardFolder`, `owner/standard_folder.rs`, checked first): the
+  home folder itself, its `Desktop`, `Documents`, `Downloads`, `Music`, `Pictures`, and `Public`, and `/`, on every
+  disk; on a Mac's own disk (`DiskLayout::Mac`, which the host passes for its own disk on macOS) also `~/Movies`,
+  `~/Library`, `~/Applications`, `/Applications`, `/Library`, `/System`, and `/Users`; on a Linux computer's own disk
+  (`DiskLayout::Linux`) also XDG's `~/Videos` and `~/Templates`. **Why**: a Linux `~/Applications` of AppImages read as
+  "Your own Applications folder", and `/System` as macOS; and a Mac has no `Videos` or `Templates` of its own. Only the
+  folder itself, exact case: what's inside is the person's own or another rule's (a folder in `/Library` still asks the
+  receipts). **Why**: `~/Downloads` claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this",
+  underselling what the system and apps expect of it (the real app, 2026-11-14).
 - **Where the home's standard children are is the host's answer** (`HomeFolders`). On a Mac and Windows they're the
   English names, which stay English on disk whatever Finder or Explorer shows (`.localized`, `desktop.ini`), so a
   translated name never needs matching, and the card words the folder in the UI's language (`name: None`). On Linux the

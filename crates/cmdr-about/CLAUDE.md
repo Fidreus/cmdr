@@ -8,8 +8,8 @@ inputs and hands them here. No fact depends on a model.
 
 - **`fact.rs`**: `Fact<T>` (known, unknown, not applicable, pending), `UnknownWhy` and its `Prominence`, `FactKind`,
   `AboutTarget`. **`text.rs`**: `ItemText`, `model_text`, `shown_text`.
-- **`payload.rs`, `digest.rs`**: what each fact carries. **`owner.rs`**: the owner claim, plus `OwnerQuestion` (what a
-  path names, then how the host's lookups settle it).
+- **`payload.rs`, `digest.rs`**: what each fact carries. **`owner.rs`**: the owner claim and `OwnerQuestion` (what a
+  path names, how lookups settle it); **`owner/standard_folder.rs`**.
 - **`provenance.rs`** (quarantine, WhereFroms, xdg, `redact_for_egress`), **`sniff.rs`** (magic bytes against the
   extension): decoders of attacker-written bytes.
 - **`card.rs`**: `plan`, `AboutPlan`, `AboutFact`, `AboutCard`. **`removal.rs`**, **`headline.rs`**: derived from a
