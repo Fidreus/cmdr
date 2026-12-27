@@ -157,9 +157,6 @@ pub struct OperationRow {
     /// would be untrue. `false` in every other state. Resolved like
     /// [`Self::inverse_op_id`], not a column.
     pub nothing_rolled_back: bool,
-    /// The file an [`OpKind::Edit`] is about, as a pane draws its name, so its summary can say it. `None` for
-    /// every other kind. Resolved like [`Self::inverse_op_id`], not a column.
-    pub edited_file: Option<String>,
     pub source_volume_id: Option<VolumeId>,
     pub dest_volume_id: Option<VolumeId>,
     pub started_at: i64,
@@ -178,6 +175,9 @@ pub struct OperationRow {
     /// like [`Self::inverse_op_id`], from a table of its own.
     pub agent: Option<OperationAgent>,
     pub dev_summary: Option<String>,
+    /// The file an [`OpKind::Edit`] is about, as a pane draws its name, so its summary can say it. `None` for
+    /// every other kind. Resolved like [`Self::inverse_op_id`], not a column.
+    pub edited_file: Option<String>,
 }
 
 /// An op id binds as the text its column holds: the store's one way out of the type (a

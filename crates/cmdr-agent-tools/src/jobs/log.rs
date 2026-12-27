@@ -447,12 +447,14 @@ pub(crate) async fn journaled_operation<R: Send + 'static>(
 /// field (`devSummary`) takes `opId`'s slot. The goldens pin that order.
 fn operation_as_a_tool_says_it(row: &OperationRow) -> Value {
     let mut value = wire(row);
+    // For a person's list: a tool has every name in `names` or the items. ❗ First, while it's the last field.
+    if let Some(fields) = value.as_object_mut() {
+        fields.remove("editedFile");
+    }
     if row.agent.is_none()
         && let Some(fields) = value.as_object_mut()
     {
         fields.remove("agent");
-        // For a person's list. A tool has every name in `names` or the items.
-        fields.remove("editedFile");
     }
     if let Some(fields) = value.as_object_mut()
         && let Some(id) = fields.remove("opId")

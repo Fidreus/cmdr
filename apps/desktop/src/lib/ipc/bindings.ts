@@ -22407,11 +22407,6 @@ export type OperationRow = {
    *  [`Self::inverse_op_id`], not a column.
    */
   nothingRolledBack: boolean
-  /**
-   *  The file an [`OpKind::Edit`] is about, as a pane draws its name, so its summary can say it. `None` for
-   *  every other kind. Resolved like [`Self::inverse_op_id`], not a column.
-   */
-  editedFile: string | null
   sourceVolumeId: string | null
   destVolumeId: string | null
   startedAt: number
@@ -22434,6 +22429,11 @@ export type OperationRow = {
    */
   agent: OperationAgent | null
   devSummary: string | null
+  /**
+   *  The file an [`OpKind::Edit`] is about, as a pane draws its name, so its summary can say it. `None` for
+   *  every other kind. Resolved like [`Self::inverse_op_id`], not a column.
+   */
+  editedFile: string | null
 }
 
 /**
