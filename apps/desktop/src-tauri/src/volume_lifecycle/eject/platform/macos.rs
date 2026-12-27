@@ -1,6 +1,7 @@
 //! macOS: `diskutil`, and NSURL's `isEjectable` through the fast per-path resolver.
 
 use super::super::unmount_tool::{ToolOutcome, UnmountVerb};
+use crate::volume_lifecycle::drives::Drives;
 
 /// `diskutil unmount` makes FSEvents fire `NSWorkspaceDidUnmount`, which runs
 /// `Volume::on_unmount` and unregisters the volume.
@@ -24,7 +25,7 @@ pub(crate) fn tool_command(verb: UnmountVerb) -> &'static str {
     }
 }
 
-pub(crate) fn run_tool_blocking(verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
+pub(crate) fn run_tool_blocking(_drives: &Drives, verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
     let args: &[&str] = match verb {
         UnmountVerb::Eject => &["eject"],
         UnmountVerb::Unmount => &["unmount"],
@@ -38,8 +39,8 @@ pub(crate) fn run_tool_blocking(verb: UnmountVerb, mount_path: &str) -> ToolOutc
     )
 }
 
-pub(crate) fn is_ejectable(mount_path: &str) -> bool {
-    crate::volume_discovery::resolve_path_volume_fast(mount_path).is_some_and(|v| v.is_ejectable)
+pub(crate) fn is_ejectable(drives: &Drives, mount_path: &str) -> bool {
+    crate::volumes::resolve_path_volume_fast(mount_path, (drives.row_sources)()).is_some_and(|v| v.is_ejectable)
 }
 
 /// Read from the non-blocking mount table (`volumes::mount_type_and_source_for`), so a dead

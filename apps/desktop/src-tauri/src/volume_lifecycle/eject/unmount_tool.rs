@@ -15,6 +15,7 @@ use cmdr_fs::log_private::LogPrivate;
 use super::EjectError;
 #[cfg(target_os = "macos")]
 use crate::ignore_poison::IgnorePoison;
+use crate::volume_lifecycle::drives::Drives;
 
 /// How long one run of the tool gets. ❗ Hitting it doesn't cancel the unmount,
 /// which may still land afterwards.
@@ -112,14 +113,14 @@ impl std::fmt::Display for ToolOutcome {
 
 /// Runs the tool against `mount_path` on the blocking pool, under [`TOOL_TIMEOUT`], unless the
 /// mount there stopped being `volume_id`'s since the eject picked it (`platform::settled_before_the_tool`).
-pub(super) async fn run(volume_id: &str, verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
-    let (id, path) = (volume_id.to_string(), mount_path.to_string());
+pub(super) async fn run(drives: &Drives, volume_id: &str, verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
+    let (drives, id, path) = (drives.clone(), volume_id.to_string(), mount_path.to_string());
     within_tool_timeout(async move {
         tokio::task::spawn_blocking(move || {
             if let Some(settled) = super::platform::settled_before_the_tool(&id, &path) {
                 return settled;
             }
-            match super::platform::run_tool_blocking(verb, &path) {
+            match super::platform::run_tool_blocking(&drives, verb, &path) {
                 ToolOutcome::Exited { code: Some(_), stderr } if super::platform::only_root_may_unmount(&path) => {
                     ToolOutcome::NeedsAdministrator { stderr }
                 }
@@ -168,13 +169,14 @@ impl AbandonedRun {
 /// [`run`], keeping the run a [`TOOL_TIMEOUT`] abandons in `abandoned`.
 #[cfg(target_os = "macos")]
 pub(super) async fn run_keeping_abandoned(
+    drives: &Drives,
     volume_id: &str,
     verb: UnmountVerb,
     mount_path: &str,
     abandoned: &AbandonedRun,
 ) -> ToolOutcome {
-    let (id, path) = (volume_id.to_string(), mount_path.to_string());
-    keeping_abandoned(async move { run(&id, verb, &path).await }, abandoned).await
+    let (drives, id, path) = (drives.clone(), volume_id.to_string(), mount_path.to_string());
+    keeping_abandoned(async move { run(&drives, &id, verb, &path).await }, abandoned).await
 }
 
 /// Bounds `run` by [`TOOL_TIMEOUT`], leaving the run a timeout abandons in

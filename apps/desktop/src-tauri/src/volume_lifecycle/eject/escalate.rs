@@ -13,7 +13,8 @@
 //! stop the wedge guard needs. `volume_lifecycle/DETAILS.md` § "Eject" has the why.
 
 use super::{EjectError, EjectOutcome, Teardown, UnmountVerb, in_flight, run_teardown};
-use crate::volume_broadcast::departures;
+use crate::volume_lifecycle::departures;
+use crate::volume_lifecycle::drives::Drives;
 
 /// How a mount went away.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,12 +67,12 @@ where
 /// ❗ The force runs inside its own eject flight (`in_flight`), so the switcher shows
 /// the volume ejecting and a click there joins it. It skips the index stop: the normal
 /// eject only reaches the tool, and so its timeout, after the stop let go.
-pub async fn take_down_smb_volume(volume_id: &str) -> Result<TakenDown, EjectError> {
+pub async fn take_down_smb_volume(drives: &Drives, volume_id: &str) -> Result<TakenDown, EjectError> {
     normal_then_force(
-        || async { super::eject(volume_id).await.map(|_| ()) },
+        || async { super::eject(drives, volume_id).await.map(|_| ()) },
         || async {
-            let owned = volume_id.to_string();
-            in_flight::join_or_start(volume_id, move || force_volume(owned))
+            let (drives, owned) = (drives.clone(), volume_id.to_string());
+            in_flight::join_or_start(volume_id, move || force_volume(drives, owned))
                 .await
                 .map(|_| ())
         },
@@ -82,12 +83,24 @@ pub async fn take_down_smb_volume(volume_id: &str) -> Result<TakenDown, EjectErr
 /// Takes down the SMB mount at `mount_path` that no volume is registered under (a
 /// mount Finder or another app made, which the registry never took): a normal unmount,
 /// then a force one when that didn't answer.
-pub async fn take_down_smb_mount(mount_path: &str) -> Result<TakenDown, EjectError> {
+pub async fn take_down_smb_mount(drives: &Drives, mount_path: &str) -> Result<TakenDown, EjectError> {
     // No volume and so no flight to say it by: the mount's own path does.
     departures::system_asked(mount_path);
     let taken = normal_then_force(
-        || run_teardown(mount_path, Teardown::volume_tool(UnmountVerb::Unmount, mount_path)),
-        || run_teardown(mount_path, Teardown::volume_tool(UnmountVerb::ForceUnmount, mount_path)),
+        || {
+            run_teardown(
+                drives,
+                mount_path,
+                Teardown::volume_tool(UnmountVerb::Unmount, mount_path),
+            )
+        },
+        || {
+            run_teardown(
+                drives,
+                mount_path,
+                Teardown::volume_tool(UnmountVerb::ForceUnmount, mount_path),
+            )
+        },
     )
     .await;
     if taken.is_err() {
@@ -97,8 +110,8 @@ pub async fn take_down_smb_mount(mount_path: &str) -> Result<TakenDown, EjectErr
 }
 
 /// The force unmount of a registered volume's root, as an eject flight.
-async fn force_volume(volume_id: String) -> Result<EjectOutcome, EjectError> {
-    let Some(volume) = crate::volume_registry::get_volume_manager().get(&volume_id) else {
+async fn force_volume(drives: Drives, volume_id: String) -> Result<EjectOutcome, EjectError> {
+    let Some(volume) = drives.network.live.registry.get(&volume_id) else {
         // The unmount the timeout didn't cancel landed meanwhile: the goal is met.
         return Ok(EjectOutcome::AlreadyGone);
     };
@@ -108,6 +121,7 @@ async fn force_volume(volume_id: String) -> Result<EjectOutcome, EjectError> {
     // The root the normal unmount went for.
     let mount_path = super::platform::share_root_to_unmount(&volume_id, mount_path, None).await?;
     run_teardown(
+        &drives,
         &volume_id,
         Teardown::volume_tool(UnmountVerb::ForceUnmount, &mount_path),
     )

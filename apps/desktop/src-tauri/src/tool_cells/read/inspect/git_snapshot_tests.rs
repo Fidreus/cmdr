@@ -13,7 +13,6 @@ use std::sync::atomic::AtomicBool;
 use cmdr_fs::app_path::AppPath;
 use cmdr_tools::testing::read::inspect::*;
 
-use crate::file_system::git;
 use crate::file_viewer::materialize::{PREVIEW_CAP_BYTES, extract_if_routed_with};
 use crate::test_support::TestDir;
 use crate::volume_registry::get_volume_manager;
@@ -34,7 +33,7 @@ fn repo_registered_as_the_local_drive(name: &str) -> std::path::PathBuf {
             crate::volume_host::host(),
         )),
     );
-    git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     dir
 }
 

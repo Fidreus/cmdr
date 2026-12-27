@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use cmdr_listing::ListingId;
 
-use crate::file_system::git::commit_counts::{self, CommitCountPass};
-use crate::file_system::git::wiring::portal;
+use crate::drives_host::git;
+use crate::file_system::git::commit_counts::CommitCountPass;
 use crate::file_system::git::{EntryStatus, FriendlyGitError, RepoInfo, list_status, repo_info};
 use cmdr_fs::deadline::{TimedOut, blocking_typed_result_with_timeout, blocking_with_timeout_flag};
 
@@ -43,7 +43,7 @@ fn reported_root(text: &str) -> std::path::PathBuf {
 pub async fn get_git_repo_info(path: String) -> TimedOut<Option<RepoInfo>> {
     blocking_with_timeout_flag(GIT_REPO_INFO_TIMEOUT, None, move || {
         let native = crate::commands::wire_path::native(&path).ok()?;
-        let (handle, root) = portal().discover(&native).ok()?;
+        let (handle, root) = git().portal().discover(&native).ok()?;
         repo_info(&handle, &root).ok()
     })
     .await
@@ -65,7 +65,8 @@ pub async fn subscribe_git_state(repo_root: String) -> Result<RepoInfo, GitSubsc
         || GitSubscribeError::TimedOut,
         |detail| GitSubscribeError::Unexpected { detail },
         move || {
-            portal()
+            git()
+                .portal()
                 .subscribe_state(&reported_root(&repo_root))
                 .map_err(|error| GitSubscribeError::Git { error })
         },
@@ -103,7 +104,7 @@ pub enum GitSubscribeError {
 #[specta::specta]
 pub async fn unsubscribe_git_state(repo_root: String) {
     let _ = tokio::task::spawn_blocking(move || {
-        portal().unsubscribe_state(&reported_root(&repo_root));
+        git().portal().unsubscribe_state(&reported_root(&repo_root));
     })
     .await;
 }
@@ -119,7 +120,7 @@ pub async fn get_git_status_for_paths(repo_root: String, dir: String) -> TimedOu
         let Ok(scope) = crate::commands::wire_path::native(&dir) else {
             return Vec::new();
         };
-        let (handle, _root) = match portal().discover(&reported_root(&repo_root)) {
+        let (handle, _root) = match git().portal().discover(&reported_root(&repo_root)) {
             Ok(v) => v,
             Err(_) => return Vec::new(),
         };
@@ -135,7 +136,7 @@ pub async fn get_git_status_for_paths(repo_root: String, dir: String) -> TimedOu
 #[tauri::command]
 #[specta::specta]
 pub async fn fill_git_commit_counts(listing_id: String, paths: Vec<String>) {
-    commit_counts::fill(ListingId::from_wire(listing_id), paths).await;
+    git().fill_commit_counts(ListingId::from_wire(listing_id), paths).await;
 }
 
 /// Starts counting every row of a `.git/commits/` listing short enough for Size
@@ -144,7 +145,7 @@ pub async fn fill_git_commit_counts(listing_id: String, paths: Vec<String>) {
 #[tauri::command]
 #[specta::specta]
 pub async fn count_all_git_commits(listing_id: String) -> CommitCountPass {
-    commit_counts::count_all(ListingId::from_wire(listing_id))
+    git().count_all_commits(ListingId::from_wire(listing_id))
 }
 
 #[cfg(test)]

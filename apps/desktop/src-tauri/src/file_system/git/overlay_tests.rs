@@ -33,7 +33,7 @@ fn repo(name: &str) -> PathBuf {
 #[tokio::test]
 async fn a_dot_git_that_is_not_this_repos_gitdir_gets_no_rows() {
     let dir = repo("stray_dot_git");
-    super::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let stray = dir.join("fixtures").join("sample").join(".git");
     std::fs::create_dir_all(&stray).expect("make the placeholder");
@@ -73,14 +73,14 @@ async fn a_dot_git_that_is_not_this_repos_gitdir_gets_no_rows() {
 /// the two seams appear in exactly one set of places.
 #[test]
 fn a_volume_with_no_local_path_never_gets_the_portal() {
-    super::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     let local = LocalVolume::local_folder("Local", Path::new("/"), crate::volume_host::host());
     let remote = WatchCoverageVolume::new("Remote", WatchCoverage::EveryWriter);
 
-    assert!(crate::volume_registry::volume_holds_real_repos(&local));
-    assert!(!crate::volume_registry::volume_holds_real_repos(&remote));
+    assert!(cmdr_volumes::volume_holds_real_repos(&local));
+    assert!(!cmdr_volumes::volume_holds_real_repos(&remote));
 
-    let overlay = GitPortalOverlay;
+    let overlay = GitPortalOverlay(crate::drives_host::git().clone());
     let dot_git = cmdr_fs::app_path!("/anywhere/repo/.git");
     assert!(overlay.applies_to(&local, dot_git, &[]));
     assert!(!overlay.applies_to(&remote, dot_git, &[]));
@@ -90,9 +90,9 @@ fn a_volume_with_no_local_path_never_gets_the_portal() {
 /// never a sibling.
 #[test]
 fn only_the_dot_git_directory_itself_is_claimed() {
-    super::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     let volume = LocalVolume::local_folder("Local", Path::new("/"), crate::volume_host::host());
-    let overlay = GitPortalOverlay;
+    let overlay = GitPortalOverlay(crate::drives_host::git().clone());
 
     assert!(overlay.applies_to(&volume, cmdr_fs::app_path!("/repo/.git"), &[]));
     for other in [
@@ -121,7 +121,7 @@ fn the_toggle_refresh_reaches_a_dot_git_pane_with_no_repo_subscription() {
 
     // No `subscribe_git_state` anywhere: just two open listings.
     assert_eq!(
-        super::wiring::portal().watched_repo_count(),
+        crate::drives_host::git().portal().watched_repo_count(),
         0,
         "this cell's premise is that nothing is subscribed"
     );
@@ -138,7 +138,7 @@ fn the_toggle_refresh_reaches_a_dot_git_pane_with_no_repo_subscription() {
         .path(&*native_app_path(dir.join("src")).wire())
         .insert(crate::listing_host::listings(), "git-toggle-elsewhere");
 
-    let targeted = super::wiring::listings_inside_a_dot_git();
+    let targeted = crate::drives_host::git().listings_inside_a_dot_git();
     let paths: Vec<&AppPathBuf> = targeted.iter().map(|(_, path)| path).collect();
 
     assert!(
@@ -179,7 +179,7 @@ fn the_refresh_reaches_a_portal_listing_on_a_non_default_volume() {
         .path(&*native_app_path(dir.join("src")).wire())
         .insert(crate::listing_host::listings(), "git-refresh-elsewhere");
 
-    let targeted = super::wiring::listings_a_repo_change_re_reads(&root);
+    let targeted = crate::drives_host::git().listings_a_repo_change_re_reads(&root);
     let paths: Vec<&AppPathBuf> = targeted.iter().map(|(_, path)| path).collect();
 
     assert!(
@@ -203,11 +203,11 @@ fn the_refresh_reaches_a_portal_listing_on_a_non_default_volume() {
 fn the_toggle_silences_both_portal_seams() {
     let dir = repo("portal_toggle");
     let dot_git = dir.join(".git");
-    let overlay = GitPortalOverlay;
+    let overlay = GitPortalOverlay(crate::drives_host::git().clone());
     let volume = LocalVolume::local_folder("Test", &dir, crate::volume_host::host());
 
-    super::wiring::set_virtual_portal_enabled(true);
-    assert!(super::wiring::is_virtual_portal_enabled());
+    crate::drives_host::git().set_virtual_portal_enabled(true);
+    assert!(crate::drives_host::git().is_virtual_portal_enabled());
     assert!(
         overlay.applies_to(&volume, &native_app_path(&dot_git), &[]),
         "the overlay claims .git/"
@@ -217,13 +217,13 @@ fn the_toggle_silences_both_portal_seams() {
         "the route claims .git/branches"
     );
 
-    super::wiring::set_virtual_portal_enabled(false);
-    assert!(!super::wiring::is_virtual_portal_enabled());
+    crate::drives_host::git().set_virtual_portal_enabled(false);
+    assert!(!crate::drives_host::git().is_virtual_portal_enabled());
     assert!(
         !overlay.applies_to(&volume, &native_app_path(&dot_git), &[]),
         "with the portal off, .git/ is whatever is on disk"
     );
 
-    super::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     cleanup(&dir);
 }

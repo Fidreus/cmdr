@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use crate::test_support::wait_until;
 
-use super::wiring::GitStateChangedPayload;
+use crate::events::drive_mapping::GitStateChangedPayload;
 use cmdr_git::test_fixtures::{Fixture, WATCH_DEBOUNCE, cleanup, discover_repo, temp_dir};
 use cmdr_git::{GitPortal, GitStateSink, RecordingGitStateSink, RepoInfo, no_git_state_sink};
 
@@ -257,7 +257,7 @@ fn a_report_selects_every_open_virtual_listing_for_the_repo() {
             .insert(crate::listing_host::listings(), "wiring-refresh-dot-git"),
     ];
 
-    let selected = super::wiring::listings_a_repo_change_re_reads(&root);
+    let selected = crate::drives_host::git().listings_a_repo_change_re_reads(&root);
     for path in [&branches, &commits, &dot_git] {
         assert!(
             selected
@@ -270,7 +270,7 @@ fn a_report_selects_every_open_virtual_listing_for_the_repo() {
 
     // A full refresh, ❌ never an evict: the pane keeps its rows until the
     // re-read lands, so the user never sees an empty list flash by.
-    super::wiring::refresh_virtual_listings(&root);
+    crate::drives_host::git().refresh_virtual_listings(&root);
     for listing in &listings {
         assert!(listing.is_cached(), "the listing survives the refresh");
     }
@@ -313,7 +313,7 @@ fn a_listing_reached_through_a_symlink_is_still_the_repos() {
         .path(&*crate::test_support::native_app_path(&through_link).wire())
         .insert(crate::listing_host::listings(), "wiring-symlinked-branches");
 
-    let selected = super::wiring::listings_a_repo_change_re_reads(&root);
+    let selected = crate::drives_host::git().listings_a_repo_change_re_reads(&root);
     assert!(
         selected
             .iter()

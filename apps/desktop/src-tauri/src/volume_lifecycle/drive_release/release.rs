@@ -9,6 +9,7 @@ use cmdr_index::{IndexVolumeKind, RemovableStop};
 
 use super::{DriveRelease, Shared, Ticket};
 use crate::ignore_poison::IgnorePoison;
+use crate::volume_lifecycle::report::report_error;
 
 /// A stop a release runs per volume: `Index::stop_removable_volume` with the caller's own wait, or
 /// a test's.
@@ -145,7 +146,7 @@ impl DriveRelease {
                                 Progress::Stopping(serial)
                             }
                             Err(e) => {
-                                crate::log_error!(target: "drive_release", "Couldn't start the stop for {volume_id}: {e}");
+                                report_error!(shared.report_error, target: "drive_release", "Couldn't start the stop for {volume_id}: {e}");
                                 Progress::Done(VolumeRelease::StillReleasing)
                             }
                         };
@@ -259,7 +260,7 @@ fn run_stop(shared: &Shared, volume_id: &str, stop: &StopFn) -> VolumeRelease {
         Ok(RemovableStop::Released) => VolumeRelease::Released { was_indexing },
         Ok(RemovableStop::StillReleasing) => VolumeRelease::StillReleasing,
         Err(_) => {
-            crate::log_error!(target: "drive_release", "The index stop for {volume_id} panicked; reading it as still releasing");
+            report_error!(shared.report_error, target: "drive_release", "The index stop for {volume_id} panicked; reading it as still releasing");
             VolumeRelease::StillReleasing
         }
     }
@@ -269,6 +270,7 @@ fn run_stop(shared: &Shared, volume_id: &str, stop: &StopFn) -> VolumeRelease {
 /// ticket while it does, so no start slips in between the start that returned and this stop.
 pub(super) fn run_late_stops(ticket: Ticket, late_stops: Vec<LateStop>) {
     let volume_id = ticket.volume_id.clone();
+    let report = ticket.shared.report_error;
     let spawned = std::thread::Builder::new()
         .name("drive-release-late-stop".to_string())
         .spawn(move || {
@@ -292,7 +294,8 @@ pub(super) fn run_late_stops(ticket: Ticket, late_stops: Vec<LateStop>) {
             drop(ticket);
         });
     if let Err(e) = spawned {
-        crate::log_error!(
+        report_error!(
+            report,
             target: "drive_release",
             "Couldn't start the late stop for {volume_id}: {e}; whatever its start stood up keeps running"
         );

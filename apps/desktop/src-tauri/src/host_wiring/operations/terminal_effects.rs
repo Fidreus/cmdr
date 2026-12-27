@@ -114,7 +114,7 @@ impl TerminalEffects for AppTerminalEffects<'_> {
 
     fn note_volume_gone(&self, event: &WriteErrorEvent) {
         if let Some(volume_id) = volume_it_lost(&event.error) {
-            crate::volume_broadcast::departures::told_by_operation(&volume_id);
+            crate::volume_lifecycle::departures::told_by_operation(&volume_id);
         }
     }
 

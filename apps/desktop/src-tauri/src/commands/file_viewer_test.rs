@@ -389,7 +389,7 @@ async fn saving_into_a_repos_history_is_refused_the_way_saving_into_a_zip_is() {
     let dir = temp_dir("viewer_save_guard", "snapshot");
     let mut fixture = Fixture::init(dir.clone());
     fixture.commit_file("README.md", b"hello\n", "initial");
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let snapshot = dir.join(".git/branches/main/saved.txt");
     let err = viewer_write_range_to_file(

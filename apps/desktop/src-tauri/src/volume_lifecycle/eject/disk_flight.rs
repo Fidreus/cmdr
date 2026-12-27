@@ -32,8 +32,9 @@ use super::{
     stop_indexes_blocking,
 };
 use crate::volume_lifecycle::drive_release::{
-    self, DriveRelease, LateRelease, Release, ResumeCandidate, ResumeOwner, VolumeRelease,
+    DriveRelease, LateRelease, Release, ResumeCandidate, ResumeOwner, VolumeRelease,
 };
+use crate::volume_lifecycle::drives::Drives;
 use crate::volumes::disk_target::{self, DiskMounts, DiskTarget};
 use crate::volumes::disk_units::MountedVolume;
 
@@ -49,6 +50,7 @@ pub(super) struct Sibling {
 /// Ejects `volume_id`, mounted at `mount_path`, or the whole physical disk under it, whichever
 /// `scope` and what's mounted there call for (`disk_reach`).
 pub(super) async fn eject_on_disk(
+    drives: &Drives,
     volume_id: &str,
     mount_path: &str,
     target: DiskTarget,
@@ -76,7 +78,7 @@ pub(super) async fn eject_on_disk(
         });
         let siblings = match reach {
             DiskReach::WholeDisk => capture(volume_id, crate::volumes::os_mount_path(mount_path), &mounted, |path| {
-                let (id, volume) = crate::volume_registry::get_volume_manager().find_by_root(path)?;
+                let (id, volume) = drives.network.live.registry.find_by_root(path)?;
                 volume
                     .root()
                     .to_native_row()
@@ -108,12 +110,13 @@ pub(super) async fn eject_on_disk(
             }
             DiskFlight::Owner(ownership) => ownership,
         };
-        return run_owned_flight(volume_id, mount_path, &target, reach, &siblings, ownership).await;
+        return run_owned_flight(drives, volume_id, mount_path, &target, reach, &siblings, ownership).await;
     }
 }
 
 /// The flight, once it holds the disk: the busy gate, then the stop, the teardown, and the resume.
 async fn run_owned_flight(
+    drives: &Drives,
     volume_id: &str,
     mount_path: &str,
     target: &DiskTarget,
@@ -131,9 +134,7 @@ async fn run_owned_flight(
         );
     }
 
-    let busy = crate::operations_host::operations()
-        .map(cmdr_operations::Operations::busy_volume_ids)
-        .unwrap_or_default();
+    let busy = (drives.busy_volume_ids)();
     if let Some(volume_id) = busy_sibling(&ids, &busy) {
         log::info!(
             target: "eject",
@@ -143,16 +144,7 @@ async fn run_owned_flight(
         return Err(EjectError::Busy);
     }
 
-    eject_stopped_disk(
-        drive_release::gate(),
-        volume_id,
-        mount_path,
-        target,
-        reach,
-        siblings,
-        ownership,
-    )
-    .await?;
+    eject_stopped_disk(drives, volume_id, mount_path, target, reach, siblings, ownership).await?;
     Ok(match reach {
         // Success here means the whole disk went, siblings included, which is what
         // separates this outcome from a one-volume `Unmounted`.
@@ -163,7 +155,7 @@ async fn run_owned_flight(
 
 /// Stop every sibling the eject takes down, tear them down, and hand back what stayed.
 async fn eject_stopped_disk(
-    gate: &'static DriveRelease,
+    drives: &Drives,
     volume_id: &str,
     mount_path: &str,
     target: &DiskTarget,
@@ -171,6 +163,7 @@ async fn eject_stopped_disk(
     siblings: &[Sibling],
     ownership: DiskOwnership,
 ) -> Result<(), EjectError> {
+    let gate = drives.gate();
     let owner = Arc::new(FlightResume {
         flight_id: ownership.flight_id(),
         paths: siblings
@@ -183,7 +176,7 @@ async fn eject_stopped_disk(
     // A sibling whose stop lands after the deadline is handed back by its own
     // continuation: nothing unmounted, so it's owed its index either way.
     let record_late = {
-        let owner = Arc::clone(&owner);
+        let (gate, owner) = (gate.clone(), Arc::clone(&owner));
         move |late: LateRelease| {
             log::info!(
                 target: "eject",
@@ -204,7 +197,12 @@ async fn eject_stopped_disk(
         EjectStep::IndexStop,
         volume_id,
         super::INDEX_STOP_DEADLINE,
-        stop_indexes_blocking(ids, super::stop_removable_index, record_late),
+        stop_indexes_blocking(
+            gate.clone(),
+            ids,
+            super::stop_removable_index(drives.index),
+            record_late,
+        ),
     )
     .await?;
     let release = match stopped {
@@ -245,6 +243,7 @@ async fn eject_stopped_disk(
     }
 
     let result = run_teardown(
+        drives,
         volume_id,
         Teardown::Tool {
             verb,
@@ -477,7 +476,7 @@ pub(super) fn hand_back(
 /// the tool is done would put a watcher back on a drive that's going down; once it
 /// ends, the owner's presence check drops whatever really went.
 fn resume_when_the_tool_ends(
-    gate: &'static DriveRelease,
+    gate: &DriveRelease,
     owner: &Arc<FlightResume>,
     owed: Vec<String>,
     teardown: DiskTeardown,
@@ -492,9 +491,9 @@ fn resume_when_the_tool_ends(
     if owed.is_empty() {
         return;
     }
-    let owner = Arc::clone(owner);
+    let (gate, owner) = (gate.clone(), Arc::clone(owner));
     let volume_id = volume_id.to_string();
-    tauri::async_runtime::spawn(async move {
+    tokio::spawn(async move {
         match still_running.await {
             Ok(outcome) => {
                 log::info!(target: "eject", "The eject tool for {volume_id} ended after the eject answered: {outcome}")
@@ -503,7 +502,7 @@ fn resume_when_the_tool_ends(
                 log::warn!(target: "eject", "The eject tool for {volume_id} left no answer: {join_err}")
             }
         }
-        hand_back(gate, &owner, owed, |id| gate.epoch(id));
+        hand_back(&gate, &owner, owed, |id| gate.epoch(id));
     });
 }
 

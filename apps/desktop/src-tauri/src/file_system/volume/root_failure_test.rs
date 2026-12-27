@@ -1,4 +1,4 @@
-//! [`note_root_failure`] over the real registry: which failures move a volume to its other mount.
+//! [`note_root_failure`] over a registry of its own: which failures move a volume to its other mount.
 
 #![cfg(unix)] // POSIX-only: mount roots under `/Volumes`, and `libc` errno numbers.
 
@@ -9,8 +9,9 @@ use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_local::LocalPosixVolume;
 
-use super::{Volume, VolumeError, note_root_failure};
-use crate::volume_registry::get_volume_manager;
+use super::note_root_failure;
+use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_network::testing::{OwnNetwork, Said};
 
 /// A local volume for a registry cell, which never reaches the panes.
 fn local_volume(name: &str, root: &str) -> Arc<dyn Volume> {
@@ -19,11 +20,9 @@ fn local_volume(name: &str, root: &str) -> Arc<dyn Volume> {
 
 #[test]
 fn a_failed_operation_promotes_only_on_an_errno_that_proves_the_mount_is_gone() {
-    // Drives the global registry (that's what `note_root_failure` reads), so
-    // it uses ids no other test touches.
+    let own = OwnNetwork::new();
     let id = "cmdr-test-stale-errno-share";
-    let manager = get_volume_manager();
-    manager.unregister(id);
+    let manager = own.live.registry;
     manager.register(
         &test_volume_id(id),
         local_volume("testshare", "/Volumes/cmdr-test-stale"),
@@ -35,6 +34,7 @@ fn a_failed_operation_promotes_only_on_an_errno_that_proves_the_mount_is_gone() 
 
     // A missing file says nothing about the mount.
     note_root_failure(
+        &own.live,
         id,
         &VolumeError::IoError {
             message: "no such file".into(),
@@ -48,6 +48,7 @@ fn a_failed_operation_promotes_only_on_an_errno_that_proves_the_mount_is_gone() 
     );
 
     note_root_failure(
+        &own.live,
         id,
         &VolumeError::IoError {
             message: "socket is not connected".into(),
@@ -59,6 +60,9 @@ fn a_failed_operation_promotes_only_on_an_errno_that_proves_the_mount_is_gone() 
         app_path!("/Volumes/cmdr-test-stale-1"),
         "a stale-mount errno moves the volume to the mount that still answers"
     );
-
-    manager.unregister(id);
+    assert_eq!(
+        own.news.said(),
+        [Said::VolumesChanged],
+        "the switcher hears of the move, and of nothing else"
+    );
 }

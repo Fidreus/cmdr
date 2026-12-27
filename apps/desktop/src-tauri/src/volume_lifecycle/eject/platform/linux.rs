@@ -11,6 +11,7 @@ use std::path::Path;
 
 use super::super::holders::{VolumeHolder, root_device};
 use super::super::unmount_tool::{ToolOutcome, UnmountVerb};
+use crate::volume_lifecycle::drives::Drives;
 use crate::volumes::is_gvfs_share;
 
 pub(crate) use rights::only_root_may_unmount;
@@ -33,7 +34,7 @@ pub(crate) fn tool_command(verb: UnmountVerb) -> &'static str {
 /// eject` does is rare on Linux dev machines. `-f` is the kernel's force for an unreachable network
 /// mount (CIFS). ❌ Never `umount` for a GVFS share: it's a folder of the one mount that serves
 /// them all.
-pub(crate) fn run_tool_blocking(verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
+pub(crate) fn run_tool_blocking(_drives: &Drives, verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
     let force = verb == UnmountVerb::ForceUnmount;
     if is_gvfs_share(mount_path) {
         return gvfs_unmount::unmount(mount_path, force);
@@ -57,10 +58,11 @@ pub(crate) fn is_mounted(mount_path: &str) -> Option<bool> {
 /// An ejectable volume's teardown: the volume alone, as for a mount no disk backs (no per-disk
 /// flight on Linux).
 pub(in crate::volume_lifecycle::eject) async fn eject_ejectable(
+    drives: &Drives,
     volume_id: &str,
     mount_path: &str,
 ) -> Result<super::super::EjectOutcome, super::super::EjectError> {
-    super::super::eject_one_volume(volume_id, mount_path, UnmountVerb::Eject).await?;
+    super::super::eject_one_volume(drives, volume_id, mount_path, UnmountVerb::Eject).await?;
     Ok(super::super::EjectOutcome::Unmounted)
 }
 
@@ -71,8 +73,8 @@ pub(crate) fn is_network_mount(mount_path: &str) -> bool {
     is_gvfs_share(mount_path)
 }
 
-pub(crate) fn is_ejectable(mount_path: &str) -> bool {
-    crate::volume_discovery::list_locations()
+pub(crate) fn is_ejectable(drives: &Drives, mount_path: &str) -> bool {
+    (drives.list_locations)()
         .into_iter()
         .find(|v| v.path == mount_path)
         .is_some_and(|v| v.is_ejectable)

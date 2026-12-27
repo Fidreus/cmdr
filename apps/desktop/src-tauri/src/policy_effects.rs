@@ -97,7 +97,7 @@ mod tests {
             "error_reporter::auto_dispatcher::set_app_handle(",
             "error_reporter::auto_dispatcher::set_enabled(",
             // SMB sessions.
-            "file_system::init_volume_manager(",
+            "file_system::startup::register_volumes(",
             "cmdr_network::smb_encryption::init(",
             "cmdr_network::mdns_discovery::install(",
             "cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(",

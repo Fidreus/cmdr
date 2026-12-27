@@ -10,9 +10,12 @@
 //! Tauri events. Also registers/unregisters volumes with the global `VolumeManager`.
 
 use crate::ignore_poison::IgnorePoison;
-use crate::volume_broadcast::{VolumeMounted, departures};
+use crate::volume_lifecycle::departures;
+use crate::volume_lifecycle::drives::Drives;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_local::linux_mounts::{self, MountEntry};
+use cmdr_network::from_app::FromApp;
+use cmdr_volumes::{RootRemoval, VolumeManager};
 use log::{debug, error, info, warn};
 use std::collections::HashMap;
 use std::fs::File;
@@ -22,8 +25,6 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
-use tauri::AppHandle;
-use tauri_specta::Event as _;
 
 /// The target these lines have always had: filters and past reports know it.
 const LOG_TARGET: &str = "cmdr_lib::volumes::platform::imp::watcher";
@@ -35,8 +36,8 @@ const PROC_MOUNTS: &str = "/proc/mounts";
 /// change in this process's mount namespace, and nothing in between.
 const MOUNT_CHANGE_SIGNAL: &str = "/proc/self/mounts";
 
-/// Global app handle for emitting events from the watcher.
-static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
+/// Marker: set once the watcher was started, so a repeat call starts no second one.
+static STARTED: OnceLock<()> = OnceLock::new();
 
 /// The watch on the mount table, kept until [`stop_volume_watcher`].
 static WATCHER: Mutex<Option<MountTableWatch>> = Mutex::new(None);
@@ -46,8 +47,8 @@ static KNOWN_MOUNTS: OnceLock<Mutex<HashMap<String, RealMount>>> = OnceLock::new
 
 /// Start watching for volume mount/unmount events.
 /// Call this once during app setup.
-pub fn start_volume_watcher(app: &AppHandle) {
-    if APP_HANDLE.set(app.clone()).is_err() {
+pub fn start_volume_watcher(drives: &Drives) {
+    if STARTED.set(()).is_err() {
         debug!(target: LOG_TARGET, "Linux volume watcher already initialized");
         return;
     }
@@ -64,7 +65,8 @@ pub fn start_volume_watcher(app: &AppHandle) {
 
     info!(target: LOG_TARGET, "Starting Linux volume watcher on {MOUNT_CHANGE_SIGNAL}");
 
-    match start_mount_table_watch(check_for_mount_changes) {
+    let watched = drives.clone();
+    match start_mount_table_watch(move || check_for_mount_changes(&watched)) {
         Ok(watch) => {
             *WATCHER.lock_ignore_poison() = Some(watch);
             info!(target: LOG_TARGET, "Linux volume watcher started successfully");
@@ -72,7 +74,7 @@ pub fn start_volume_watcher(app: &AppHandle) {
         Err(e) => error!(target: LOG_TARGET, "{e}"),
     }
 
-    super::gvfs_watcher::start_gvfs_watcher();
+    super::gvfs_watcher::start_gvfs_watcher(drives);
 }
 
 /// Stops both mount watchers, waiting for the mount-table thread to finish. Idempotent.
@@ -212,7 +214,7 @@ fn check_mount_table(known: &HashMap<String, RealMount>, mounts_file: &Path) -> 
 }
 
 /// Diff current mounts against known state and emit events.
-fn check_for_mount_changes() {
+fn check_for_mount_changes(drives: &Drives) {
     let Some(known) = KNOWN_MOUNTS.get() else {
         return;
     };
@@ -223,31 +225,29 @@ fn check_for_mount_changes() {
 
     for path in &changes.mounted {
         debug!(target: LOG_TARGET, "Volume mounted: {}", LogPrivate::dir_path(path));
-        emit_volume_mounted(path);
+        emit_volume_mounted(drives, path);
     }
     for path in &changes.unmounted {
         debug!(target: LOG_TARGET, "Volume unmounted: {}", LogPrivate::dir_path(path));
         if known_guard.get(path).is_some_and(|mount| was_unmounted(&mount.device)) {
             departures::system_asked(path);
         }
-        emit_volume_unmounted(path);
+        emit_volume_unmounted(drives, path);
     }
     let changed = !changes.mounted.is_empty() || !changes.unmounted.is_empty();
     *known_guard = changes.current;
 
     // Broadcast updated volume list to frontend
     if changed {
-        crate::volume_broadcast::emit_volumes_changed();
+        drives.network.live.news.volumes_changed();
     }
     // A CIFS share's server joins the Servers list the moment it mounts, whoever mounted
     // it (the mount table and the stores only, no network). Off this thread: it reads
     // and maybe writes the store file.
     if !changes.mounted.is_empty() {
-        std::thread::spawn(|| {
-            cmdr_network::manual_servers::remember_mounted_servers(
-                crate::network_host::network().data_dir.as_deref(),
-                &*crate::network_host::network().live.news,
-            )
+        let network = drives.network.clone();
+        std::thread::spawn(move || {
+            cmdr_network::manual_servers::remember_mounted_servers(network.data_dir.as_deref(), &*network.live.news)
         });
     }
 }
@@ -305,27 +305,18 @@ fn real_mounts(entries: Vec<MountEntry>) -> HashMap<String, RealMount> {
 }
 
 /// Emit a volume-mounted event and register with VolumeManager.
-pub(super) fn emit_volume_mounted(volume_path: &str) {
-    register_volume_with_manager(volume_path);
-    super::super::note_arrival(volume_path);
+pub(super) fn emit_volume_mounted(drives: &Drives, volume_path: &str) {
+    register_volume_with_manager(&drives.network, volume_path);
+    super::super::note_arrival(drives.network.live.registry, volume_path);
 
-    if let Some(app) = APP_HANDLE.get() {
-        let payload = VolumeMounted {
-            volume_path: volume_path.to_string(),
-        };
-        if let Err(e) = payload.emit(app) {
-            error!(target: LOG_TARGET, "Failed to emit volume-mounted event: {}", e);
-        } else {
-            debug!(target: LOG_TARGET, "Emitted volume-mounted for {}", LogPrivate::dir_path(volume_path));
-        }
-    }
+    drives.news.volume_mounted(volume_path);
 }
 
 /// Emit a volume-unmounted event and unregister from VolumeManager.
-pub(super) fn emit_volume_unmounted(volume_path: &str) {
-    let Unmounted { gone, served } = unregister_volume_from_manager(volume_path);
+pub(super) fn emit_volume_unmounted(drives: &Drives, volume_path: &str) {
+    let Unmounted { gone, served } = unregister_volume_from_manager(drives.network.live.registry, volume_path);
     let gone_id = gone.then(|| served.clone()).flatten();
-    crate::volume_broadcast::emit_volume_left(volume_path, gone_id, served.as_deref());
+    drives.news.volume_left(volume_path, gone_id, served.as_deref());
 }
 
 /// What an unmount meant for the volume that was mounted there.
@@ -338,9 +329,7 @@ struct Unmounted {
 }
 
 /// Register a volume with the global VolumeManager.
-fn register_volume_with_manager(volume_path: &str) {
-    use crate::volume_registry::get_volume_manager;
-
+fn register_volume_with_manager(network: &FromApp, volume_path: &str) {
     let volume_id = crate::volumes::volume_id_for_mount(volume_path);
 
     // For GVFS SMB shares, extract the share name instead of the raw dirname
@@ -362,14 +351,14 @@ fn register_volume_with_manager(volume_path: &str) {
         &name,
         crate::volumes::os_mount_path(volume_path),
         mount,
-        &crate::network_host::network().host,
-        &crate::network_host::network().live,
+        &network.host,
+        &network.live,
     ) else {
         return;
     };
     // ❌ Never `register`: the share's direct session may already serve this root (Cmdr's own
     // mounts are heard here too), and that would put the slow mount back in its place.
-    if get_volume_manager().register_if_absent(&volume_id, volume) {
+    if network.live.registry.register_if_absent(&volume_id, volume) {
         debug!(
             target: LOG_TARGET,
             "Registered mounted volume: {} -> {}",
@@ -389,10 +378,7 @@ fn register_volume_with_manager(volume_path: &str) {
 ///
 /// `volume-unmounted` names the volume only when it's gone itself: with the path alone, only a pane
 /// under it moves (the volume may still serve from another root).
-fn unregister_volume_from_manager(volume_path: &str) -> Unmounted {
-    use crate::volume_registry::{RootRemoval, get_volume_manager};
-
-    let manager = get_volume_manager();
+fn unregister_volume_from_manager(manager: &VolumeManager, volume_path: &str) -> Unmounted {
     let stays = |id: &str| Unmounted {
         gone: false,
         served: Some(id.to_string()),

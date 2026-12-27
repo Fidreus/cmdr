@@ -24,15 +24,15 @@ mod worker;
 #[cfg(test)]
 mod tests;
 
-use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver, Sender, SyncSender};
+use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use log::{error, info, warn};
-use tauri::AppHandle;
 
 use crate::ignore_poison::IgnorePoison;
+use crate::volume_lifecycle::drives::Drives;
 use cmdr_fs::volume::VolumeScheme;
 use cmdr_fs::volume::windows_volume_ids::WindowsDrive;
 
@@ -86,16 +86,16 @@ trait Announce: Send + 'static {
 /// The app's announcer: the handlers macOS feeds too, so a drive arriving or leaving does here
 /// what it does there (registration, the index stop, `volume-mounted` / `volume-unmounted`, a
 /// refreshed volume list).
-struct Lifecycle;
+struct Lifecycle(Drives);
 
 impl Announce for Lifecycle {
     fn arrived(&self, root: &str) {
-        super::super::lifecycle::handle_volume_mounted(root);
+        super::super::lifecycle::handle_volume_mounted(&self.0, root);
     }
 
     fn left(&self, drive: &WindowsDrive) {
         let share = VolumeScheme::of(drive.id.as_str()) == VolumeScheme::Smb;
-        super::super::lifecycle::handle_volume_left(&drive.root, share.then_some(&drive.id));
+        super::super::lifecycle::handle_volume_left(&self.0, &drive.root, share.then_some(&drive.id));
     }
 }
 
@@ -116,7 +116,7 @@ impl DriveWatch {
     /// Starts both threads and returns once the window is up. The worker reads the known drives
     /// first, off the caller's thread (the setup hook's), so only what changes after that is
     /// news.
-    fn start(announce: impl Announce) -> Result<Self, String> {
+    fn start(drives: Drives, announce: impl Announce) -> Result<Self, String> {
         let (jobs, inbox) = mpsc::channel();
         let (ready_tx, ready) = mpsc::sync_channel(1);
         let window_jobs = jobs.clone();
@@ -127,7 +127,7 @@ impl DriveWatch {
             Ok(Err(e)) => return Err(e),
             Err(_) => return Err("the drive events thread ended before its window was up".to_owned()),
         };
-        let worker = worker::Worker::new(window, announce);
+        let worker = worker::Worker::new(drives, window, announce);
         let (baseline_tx, baseline) = mpsc::sync_channel(1);
         let worker_thread =
             Finishing::spawn("drive-events-worker", move || worker.run(&inbox, &baseline_tx)).map_err(|e| {
@@ -199,16 +199,19 @@ impl Finishing {
     }
 }
 
+/// Marker: set once the watcher was started, so a repeat call starts no second one.
+static STARTED: OnceLock<()> = OnceLock::new();
+
 /// The app's one watch, kept until [`stop_volume_watcher`].
 static WATCH: Mutex<Option<DriveWatch>> = Mutex::new(None);
 
 /// Starts watching for drives arriving and leaving, registering and announcing each. Call once,
 /// from the setup hook.
-pub(crate) fn start_volume_watcher(app: &AppHandle) {
-    if !super::super::lifecycle::set_app_handle(app) {
+pub(crate) fn start_volume_watcher(drives: &Drives) {
+    if STARTED.set(()).is_err() {
         return;
     }
-    match DriveWatch::start(Lifecycle) {
+    match DriveWatch::start(drives.clone(), Lifecycle(drives.clone())) {
         Ok(watch) => {
             *WATCH.lock_ignore_poison() = Some(watch);
             info!(target: "volumes::windows", "Watching for drives arriving and leaving");
@@ -262,10 +265,10 @@ fn app_jobs() -> Option<Sender<Job>> {
 /// Lets go of the drive at `root` (an app root) for Cmdr's own eject: the worker's handle on it,
 /// every listing watch there, and an unmount pending at the gate (`worker.rs`). Blocks until done,
 /// up to [`EJECT_WAIT`]. With no watch running, the listing watches let go alone.
-pub(crate) fn let_go_for_eject(volume_id: &str, root: &str) {
+pub(crate) fn let_go_for_eject(drives: &Drives, volume_id: &str, root: &str) {
     let Some(jobs) = app_jobs() else {
         if let Some(native) = native_root(root) {
-            let closed = crate::file_system::watcher::release::hold_drive(&native);
+            let closed = drives.watches.hold_drive(&native);
             info!(target: "volumes::windows", "No drive watcher; let go of {closed} listing watch(es) for the eject");
         }
         return;
@@ -281,10 +284,10 @@ pub(crate) fn let_go_for_eject(volume_id: &str, root: &str) {
 }
 
 /// Takes back what [`let_go_for_eject`] let go of: Cmdr's eject didn't go through.
-pub(crate) fn take_back_after_eject(volume_id: &str, root: &str) {
+pub(crate) fn take_back_after_eject(drives: &Drives, volume_id: &str, root: &str) {
     let Some(jobs) = app_jobs() else {
         if let Some(native) = native_root(root) {
-            crate::file_system::watcher::release::take_back_drive(&native);
+            drives.watches.take_back_drive(&native);
         }
         return;
     };

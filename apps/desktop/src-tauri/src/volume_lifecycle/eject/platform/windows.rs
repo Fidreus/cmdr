@@ -52,6 +52,7 @@ use super::super::holders::{self, HolderScan};
 use super::super::unmount_tool::{ToolOutcome, UnmountVerb};
 use super::super::{EjectError, EjectOutcome};
 use super::drive_flight::{DriveSide, RequestAnswer};
+use crate::volume_lifecycle::drives::Drives;
 use crate::volumes::UnitKey;
 use crate::volumes::storage::{ioctl, open_volume, volume_device};
 
@@ -139,12 +140,12 @@ pub(crate) fn settled_before_the_tool(volume_id: &str, mount_path: &str) -> Opti
 ///
 /// ❌ Never answers "couldn't start": that settled as `Unexpected`, and ⏏ on a mapped share
 /// read "Something went wrong" (real-Windows check, 2026-12-08).
-pub(crate) fn run_tool_blocking(verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
+pub(crate) fn run_tool_blocking(drives: &Drives, verb: UnmountVerb, mount_path: &str) -> ToolOutcome {
     let force = verb == UnmountVerb::ForceUnmount;
     match cmdr_network::os_mount::platform::unmap_drive(mount_path, force) {
         Some(code) => unmap_outcome(code),
         None => {
-            crate::volume_lifecycle::let_go_of_share_root(mount_path);
+            crate::volume_lifecycle::let_go_of_share_root(drives, mount_path);
             ToolOutcome::Succeeded
         }
     }
@@ -164,8 +165,8 @@ fn unmap_outcome(code: u32) -> ToolOutcome {
 
 /// The switcher row's own answer (`volumes::eject_target` behind both), so the eject never
 /// refuses a drive its row offered to eject.
-pub(crate) fn is_ejectable(mount_path: &str) -> bool {
-    crate::volume_discovery::resolve_path_volume_fast(mount_path).is_some_and(|v| v.is_ejectable)
+pub(crate) fn is_ejectable(drives: &Drives, mount_path: &str) -> bool {
+    crate::volumes::resolve_path_volume_fast(mount_path, (drives.row_sources)()).is_some_and(|v| v.is_ejectable)
 }
 
 /// Always `false`: Windows has no unmount tool, and a mapped share is an SMB volume, which goes
@@ -185,6 +186,7 @@ pub(crate) fn is_network_mount(_mount_path: &str) -> bool {
 /// 3. The flight runs; a timeout keeps the ownership (and the asked volume, `hold_past_landing`)
 ///    until the request truly ends.
 pub(in crate::volume_lifecycle::eject) async fn eject_ejectable(
+    drives: &Drives,
     volume_id: &str,
     mount_path: &str,
 ) -> Result<EjectOutcome, EjectError> {
@@ -227,19 +229,20 @@ pub(in crate::volume_lifecycle::eject) async fn eject_ejectable(
         log::info!(target: "eject", "Ejecting {volume_id} also takes down: {:?}", ownership.adopted());
     }
     let side = Arc::new(WindowsDriveSide {
+        drives: drives.clone(),
         unit,
         route: target.route,
         key,
         locks_for_writing: target.locks_for_writing,
     });
-    let asked = volume_id.to_string();
+    let (drives, asked) = (drives.clone(), volume_id.to_string());
     let ended = tokio::task::spawn_blocking(move || {
         super::drive_flight::eject_drive(
-            crate::volume_lifecycle::drive_release::gate(),
+            drives.gate(),
             &ids,
             side,
-            super::super::is_busy,
-            super::super::stop_removable_index,
+            |volume_id| super::super::is_busy(&drives, volume_id),
+            super::super::stop_removable_index(drives.index),
             super::drive_flight::REQUEST_DEADLINE,
             // The ownership lives as long as the flight, or, past a timeout, as long as the request.
             Box::new(move || {
@@ -259,6 +262,7 @@ pub(in crate::volume_lifecycle::eject) async fn eject_ejectable(
 
 /// One unit Cmdr's eject takes away, as the flight sees it.
 struct WindowsDriveSide {
+    drives: Drives,
     /// `(volume id, app root)` of every volume the request takes down, the one asked about first.
     unit: Vec<(VolumeId, String)>,
     route: EjectRoute,
@@ -269,7 +273,7 @@ struct WindowsDriveSide {
 impl DriveSide for WindowsDriveSide {
     fn let_go(&self) {
         for (volume_id, root) in &self.unit {
-            crate::volume_lifecycle::let_go_for_eject(volume_id.as_str(), root);
+            crate::volume_lifecycle::let_go_for_eject(&self.drives, volume_id.as_str(), root);
         }
     }
 
@@ -304,12 +308,16 @@ impl DriveSide for WindowsDriveSide {
             .collect();
         // The flight runs on the blocking pool, or on a thread of its own past a timeout, so
         // waiting here holds up no async work.
-        tauri::async_runtime::block_on(holders::scan(mounts, HOLDER_BUDGET))
+        self.drives
+            .network
+            .host
+            .runtime()
+            .block_on(holders::scan(mounts, HOLDER_BUDGET))
     }
 
     fn take_back(&self) {
         for (volume_id, root) in &self.unit {
-            crate::volume_lifecycle::take_back_after_eject(volume_id.as_str(), root);
+            crate::volume_lifecycle::take_back_after_eject(&self.drives, volume_id.as_str(), root);
         }
     }
 

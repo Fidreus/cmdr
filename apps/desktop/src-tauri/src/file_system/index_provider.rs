@@ -1,10 +1,8 @@
 //! The app's answer to the index's questions about mounted volumes.
 //!
-//! The index subsystems are being extracted into a crate that can't reach
-//! `VolumeManager`, the platform mount probes, or the MTP session layer, so they
-//! ask through `indexing::host::volumes::VolumeProvider` and this is what the app
-//! installs at startup. A pure adapter: every decision below already lived
-//! somewhere in `file_system/`, `volumes/`, or `mtp/`, and stays there.
+//! The index can't reach `VolumeManager`, the platform mount probes, or the MTP session layer, so it
+//! asks through `cmdr_index::host::volumes::VolumeProvider`, and this is what the app installs at
+//! startup. A pure adapter: every decision is made where it's asked.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -12,22 +10,34 @@ use std::sync::Arc;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::volume::{Volume, VolumeId};
 
+use cmdr_network::from_app::FromApp;
+use cmdr_volumes::VolumeManager;
+
 use cmdr_index::host::volumes::{
-    EnsureDirectSmbFut, MountFacts, MountIdentity, MountPoint, ResolveMtpFut, ResolvedMtpObject, SmbUpgradeRefusal,
-    VolumeProvider,
+    EnsureDirectSmbFut, MountFacts, MountIdentity, MountPoint, ResolveMtpFut, SmbUpgradeRefusal, VolumeProvider,
 };
 use cmdr_local::filesystem_kind::{is_network, probe_mount_for_path};
 
 /// Answers the index from the app's real volume registry and platform probes.
-pub struct AppVolumeProvider;
+///
+/// Asked per call: the index is built before the network is, and before any phone.
+#[derive(Clone, Copy)]
+pub struct DriveProvider {
+    /// The volume registry.
+    pub registry: fn() -> &'static VolumeManager,
+    /// What the network is handed.
+    pub network: fn() -> &'static FromApp,
+    /// A phone's object by its handle, for the index's live updates.
+    pub resolve_mtp: fn(String, u32, u32) -> ResolveMtpFut<'static>,
+}
 
-impl VolumeProvider for AppVolumeProvider {
+impl VolumeProvider for DriveProvider {
     fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
-        crate::volume_registry::get_volume_manager().get(volume_id)
+        (self.registry)().get(volume_id)
     }
 
     fn volume_ids(&self) -> Vec<VolumeId> {
-        crate::volume_registry::get_volume_manager()
+        (self.registry)()
             .list_volumes()
             .into_iter()
             .map(|(id, _name)| id)
@@ -35,7 +45,7 @@ impl VolumeProvider for AppVolumeProvider {
     }
 
     fn mount_id_for_path(&self, path: &str) -> Option<VolumeId> {
-        crate::volume_registry::get_volume_manager().mount_id_for_path(path)
+        (self.registry)().mount_id_for_path(path)
     }
 
     fn mount_facts(&self, path: &Path) -> MountFacts {
@@ -93,14 +103,14 @@ impl VolumeProvider for AppVolumeProvider {
             DirectConnectionOff, UpgradeResult, connect_directly_unless_switched_off,
         };
         let volume_id = volume_id.clone();
+        let network = self.network;
         Box::pin(async move {
             // ❌ Never `connect_directly`: turning drive indexing back on, or a reconnect, resumes a
             // share's index with nobody asking for a direct connection.
-            let answer =
-                match connect_directly_unless_switched_off(crate::network_host::network(), volume_id.as_str()).await {
-                    Ok(answer) => answer,
-                    Err(DirectConnectionOff) => return Err(SmbUpgradeRefusal::DirectConnectionOff),
-                };
+            let answer = match connect_directly_unless_switched_off(network(), volume_id.as_str()).await {
+                Ok(answer) => answer,
+                Err(DirectConnectionOff) => return Err(SmbUpgradeRefusal::DirectConnectionOff),
+            };
             match answer {
                 UpgradeResult::Success => Ok(()),
                 UpgradeResult::SwitchedOff => Err(SmbUpgradeRefusal::DirectConnectionOff),
@@ -122,19 +132,7 @@ impl VolumeProvider for AppVolumeProvider {
     }
 
     fn resolve_mtp_object(&self, device_id: &str, storage_id: u32, handle: u32) -> ResolveMtpFut<'_> {
-        let device_id = device_id.to_string();
-        Box::pin(async move {
-            crate::mtp::connection_manager()
-                .resolve_object_for_index(&device_id, storage_id, handle)
-                .await
-                .map(|obj| ResolvedMtpObject {
-                    path: obj.path,
-                    is_directory: obj.is_directory,
-                    size: obj.size,
-                    modified_at: obj.modified_at,
-                })
-                .map_err(|e| format!("{e:?}").into())
-        })
+        (self.resolve_mtp)(device_id.to_string(), storage_id, handle)
     }
 }
 
@@ -145,12 +143,21 @@ mod real_image;
 mod tests {
     use super::*;
 
+    /// None of these asks for a volume or the network.
+    fn provider() -> DriveProvider {
+        DriveProvider {
+            registry: || panic!("nothing here asks which volumes there are"),
+            network: || panic!("nothing here dials"),
+            resolve_mtp: |_, _, _| Box::pin(async { Err("no phones here".to_string().into()) }),
+        }
+    }
+
     /// The local disk must never classify as a network mount, or the local scanner
     /// would refuse to walk it. Its inodes are also trustworthy, which is what lets
     /// the rename pre-pass match files across a rename.
     #[test]
     fn the_local_disk_is_a_trustworthy_non_network_mount() {
-        let facts = AppVolumeProvider.mount_facts(Path::new("/"));
+        let facts = provider().mount_facts(Path::new("/"));
         assert!(!facts.is_network);
         assert!(facts.inodes_trustworthy);
     }
@@ -162,20 +169,15 @@ mod tests {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn presence_answers_from_the_mount_table() {
-        let boot = AppVolumeProvider
-            .mount_identity(Path::new("/"))
-            .expect("`/` is a mount point");
-        assert_eq!(AppVolumeProvider.is_mounted(boot), Some(true));
+        let boot = provider().mount_identity(Path::new("/")).expect("`/` is a mount point");
+        assert_eq!(provider().is_mounted(boot), Some(true));
         let folder = cmdr_fs::testing::TestDir::new("index-provider-presence");
         assert_eq!(
-            AppVolumeProvider.mount_identity(&folder),
+            provider().mount_identity(&folder),
             None,
             "a plain folder isn't a mount point"
         );
-        assert_eq!(
-            AppVolumeProvider.is_mounted(MountIdentity::from_raw(u64::MAX)),
-            Some(false)
-        );
+        assert_eq!(provider().is_mounted(MountIdentity::from_raw(u64::MAX)), Some(false));
     }
 
     /// The index's boot-tree cut reads the real kernel table through this: it lists
@@ -184,7 +186,7 @@ mod tests {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn mount_points_come_from_the_kernel_table() {
-        let points = AppVolumeProvider.mount_points().expect("the mount table reads");
+        let points = provider().mount_points().expect("the mount table reads");
         let root = points
             .iter()
             .find(|p| p.path == Path::new("/"))
@@ -205,7 +207,7 @@ mod tests {
         use cmdr_index::testing::external_drive_fixture::{DiskImageFilesystem, DiskImageFixture};
 
         let fixture = DiskImageFixture::attach(DiskImageFilesystem::Fat32, "CMDRFACTS").expect("attach FAT32");
-        let facts = AppVolumeProvider.mount_facts(fixture.mount_point());
+        let facts = provider().mount_facts(fixture.mount_point());
         assert!(
             !facts.inodes_trustworthy,
             "a real FAT32 mount must detect as inode-untrusted"

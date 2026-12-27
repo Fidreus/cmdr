@@ -255,7 +255,7 @@ async fn the_drive_index_walk_never_records_the_view() {
         .await;
     let share: Arc<dyn Volume> = Arc::new(share);
     // A pane listed the repo first, so the hub knows it's one.
-    super::wiring::repos().overlay_row(
+    crate::drives_host::restic().repos().overlay_row(
         &test_volume_id("walker-index"),
         &cmdr_fs::testing::app_path_of_wire("/share/repo"),
     );

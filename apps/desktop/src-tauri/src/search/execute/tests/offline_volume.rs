@@ -17,7 +17,7 @@ use cmdr_index::testing::host::test_lock;
 
 use super::live_drive::pattern_query_for;
 use super::*;
-use crate::file_system::index_provider::AppVolumeProvider;
+use crate::host_wiring::drives::index_provider;
 use crate::search::live::{self, WalkEnding};
 use cmdr_search::run::AnswerEnding;
 
@@ -53,7 +53,7 @@ fn a_search_on_a_share_that_isnt_connected_answers_from_its_index_on_disk() {
     let data = tempfile::tempdir().expect("index data dir");
     let (_index, _installed) = Index::builder()
         .data_dir(data.path())
-        .volumes(Arc::new(AppVolumeProvider))
+        .volumes(Arc::new(index_provider()))
         .install_for_test();
     let _search_data = volumes::install_data_dir_for_test(data.path());
     let volume_id = "smb-offline-testshare-test";

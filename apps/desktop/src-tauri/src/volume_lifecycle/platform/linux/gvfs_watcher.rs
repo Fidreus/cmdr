@@ -10,7 +10,8 @@
 
 use super::watcher::{emit_volume_mounted, emit_volume_unmounted};
 use crate::ignore_poison::IgnorePoison;
-use crate::volume_registry::get_volume_manager;
+use crate::volume_lifecycle::departures;
+use crate::volume_lifecycle::drives::Drives;
 use crate::volumes::gvfs_tracker::{TRACKER_IFACE, TRACKER_NAME, TRACKER_PATH};
 use cmdr_fs::log_private::LogPrivate;
 use futures_util::{Stream, StreamExt};
@@ -37,7 +38,7 @@ const BUS_RETRIES: u32 = 12;
 const LOOKS: [Duration; 3] = [Duration::ZERO, Duration::from_millis(250), Duration::from_secs(1)];
 
 /// The running watch, kept until [`stop_gvfs_watcher`].
-static WATCH: Mutex<Option<tauri::async_runtime::JoinHandle<()>>> = Mutex::new(None);
+static WATCH: Mutex<Option<tokio::task::JoinHandle<()>>> = Mutex::new(None);
 
 /// The folder the running watch reads.
 static FOLDER: OnceLock<Arc<ShareFolder>> = OnceLock::new();
@@ -47,8 +48,9 @@ static FIRST_READ: FirstRead = FirstRead::new();
 
 /// Starts watching for GVFS shares on a background task. Where there's no session bus,
 /// there's no GVFS either: that's logged once, and nothing is watched.
-pub(super) fn start_gvfs_watcher() {
-    let watch = tauri::async_runtime::spawn(watch_gvfs(crate::volumes::gvfs_shares::gvfs_dir()));
+pub(super) fn start_gvfs_watcher(drives: &Drives) {
+    let runtime = drives.network.host.runtime();
+    let watch = runtime.spawn(watch_gvfs(drives.clone(), crate::volumes::gvfs_shares::gvfs_dir()));
     *WATCH.lock_ignore_poison() = Some(watch);
 }
 
@@ -59,8 +61,8 @@ pub(super) fn stop_gvfs_watcher() {
     }
 }
 
-async fn watch_gvfs(gvfs_dir: String) {
-    let folder = Arc::clone(FOLDER.get_or_init(|| Arc::new(ShareFolder::new(gvfs_dir))));
+async fn watch_gvfs(drives: Drives, gvfs_dir: String) {
+    let folder = Arc::clone(FOLDER.get_or_init(|| Arc::new(ShareFolder::new(drives, gvfs_dir))));
     // What's mounted already is discovery's to register, so it's no news here.
     on_blocking_pool(&folder, ShareFolder::take_stock).await;
     FIRST_READ.done();
@@ -160,18 +162,16 @@ async fn look_and_connect(folder: &Arc<ShareFolder>) {
     let came = on_blocking_pool(folder, ShareFolder::look).await.unwrap_or_default();
     if !came.is_empty() {
         // Whoever mounted it, as for a CIFS share (`watcher.rs`). No network.
-        std::thread::spawn(|| {
-            cmdr_network::manual_servers::remember_mounted_servers(
-                crate::network_host::network().data_dir.as_deref(),
-                &*crate::network_host::network().live.news,
-            )
+        let network = folder.drives.network.clone();
+        std::thread::spawn(move || {
+            cmdr_network::manual_servers::remember_mounted_servers(network.data_dir.as_deref(), &*network.live.news)
         });
     }
     if !cmdr_network::smb_switches::is_direct_smb_enabled() {
         return;
     }
     for path in came {
-        tauri::async_runtime::spawn(try_direct_connection(path));
+        tokio::spawn(try_direct_connection(folder.drives.clone(), path));
     }
 }
 
@@ -181,12 +181,12 @@ async fn look_and_connect(folder: &Arc<ShareFolder>) {
 ///
 /// ❗ Not left to the pane-open upgrade: a copy waiting for a share that was unmounted needs it
 /// too, since it carries on only once a direct connection serves the share again.
-async fn try_direct_connection(path: String) {
+async fn try_direct_connection(drives: Drives, path: String) {
     let Some(share) = crate::volumes::get_smb_mount_info(&path) else {
         return;
     };
     cmdr_network::smb_upgrade::resolve_and_register_smb_volume(
-        crate::network_host::network(),
+        &drives.network,
         &share,
         &path,
         cmdr_network::os_mount_notice::FallbackNotice::Announce,
@@ -204,7 +204,8 @@ pub(crate) fn let_go_if_unmounted(mount_path: &str) {
     }
     if let Some(folder) = FOLDER.get().cloned() {
         let path = mount_path.to_string();
-        tauri::async_runtime::spawn_blocking(move || folder.drop_if_gone(&path));
+        let runtime = folder.drives.network.host.runtime();
+        runtime.spawn_blocking(move || folder.drop_if_gone(&path));
     }
 }
 
@@ -276,6 +277,7 @@ async fn look_after_signals<Looked: Future<Output = ()>>(
 
 /// GVFS's folder, and the SMB shares it held at the last read.
 struct ShareFolder {
+    drives: Drives,
     dir: String,
     /// `gvfs_shares::read`, except where a test stands in for a frozen `gvfsd-fuse`.
     read: fn(&str) -> Option<BTreeSet<String>>,
@@ -283,8 +285,9 @@ struct ShareFolder {
 }
 
 impl ShareFolder {
-    fn new(dir: String) -> Self {
+    fn new(drives: Drives, dir: String) -> Self {
         Self {
+            drives,
             dir,
             read: crate::volumes::gvfs_shares::read,
             known: Mutex::new(BTreeSet::new()),
@@ -319,16 +322,16 @@ impl ShareFolder {
         let came: Vec<String> = current.difference(&known).cloned().collect();
         for path in &came {
             debug!(target: LOG_TARGET, "GVFS SMB share mounted: {}", LogPrivate::dir_path(path));
-            emit_volume_mounted(path);
+            emit_volume_mounted(&self.drives, path);
         }
         for path in known.difference(&current) {
             debug!(target: LOG_TARGET, "GVFS SMB share unmounted: {}", LogPrivate::dir_path(path));
             // GVFS keeps a share whose server went quiet, so one that left was unmounted.
-            crate::volume_broadcast::departures::system_asked(path);
-            emit_volume_unmounted(path);
+            departures::system_asked(path);
+            emit_volume_unmounted(&self.drives, path);
         }
         *known = current;
-        crate::volume_broadcast::emit_volumes_changed();
+        self.drives.network.live.news.volumes_changed();
         came
     }
 
@@ -337,7 +340,13 @@ impl ShareFolder {
     fn drop_if_gone(&self, path: &str) {
         // Held to the end, so a `look` can't bring the share back in between.
         let known = self.known.lock_ignore_poison();
-        let is_registered = || get_volume_manager().find_by_root(crate::volumes::os_mount_path(path));
+        let is_registered = || {
+            self.drives
+                .network
+                .live
+                .registry
+                .find_by_root(crate::volumes::os_mount_path(path))
+        };
         if known.contains(path) || is_registered().is_none() {
             return;
         }
@@ -346,8 +355,8 @@ impl ShareFolder {
             "GVFS SMB share unmounted while Cmdr was connecting to it: {}",
             LogPrivate::dir_path(path)
         );
-        emit_volume_unmounted(path);
-        crate::volume_broadcast::emit_volumes_changed();
+        emit_volume_unmounted(&self.drives, path);
+        self.drives.network.live.news.volumes_changed();
     }
 
     fn read(&self) -> Option<BTreeSet<String>> {

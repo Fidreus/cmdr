@@ -3,7 +3,7 @@
 //! A storage backend reads its live knobs through
 //! `cmdr_fs::volume::host::settings::BackendSettings` rather than a settings
 //! file, an env var, or a preferences store. This resolves them from what
-//! `settings::load_settings` already pushed into `file_system`.
+//! `settings::load_settings` already pushed in.
 //!
 //! Live by design: the value is read per batch dispatch, so moving the slider
 //! takes effect on the next batch without remounting.
@@ -14,6 +14,32 @@
 //! another backend's number.
 
 use cmdr_fs::volume::host::settings::{BackendName, BackendSettings};
+
+/// Concurrent SMB ops per session: the `SmbVolume::max_concurrent_ops()` value.
+/// Set from the `network.smbConcurrency` setting at startup. Default 10, clamped
+/// to `1..=32` (above 32 exceeds smb2's `MAX_PIPELINE_WINDOW`; below 1 is nonsense).
+///
+/// ❌ SMB's alone, in name, in help text, and in scope: what one server sustains
+/// says nothing about another protocol's. Another backend gets its own setting
+/// and its own row below, never a second reader here.
+///
+/// `AtomicUsize` because `SmbVolume::max_concurrent_ops()` reads this on every
+/// batch-copy dispatch, so lock-free matters.
+static SMB_CONCURRENCY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(10);
+
+/// Sets the SMB concurrency value. Call from app setup after loading settings.
+/// Clamps the input to `1..=32` defensively: a misconfigured settings file
+/// shouldn't be able to starve or overwhelm the copy engine.
+pub fn set_smb_concurrency(value: usize) {
+    let clamped = value.clamp(1, 32);
+    SMB_CONCURRENCY.store(clamped, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Returns the SMB concurrency limit (1..=32). Read on every batch-copy
+/// dispatch by `SmbVolume::max_concurrent_ops()`.
+pub fn smb_concurrency() -> usize {
+    SMB_CONCURRENCY.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// Answers a backend's live knobs from the app's stored settings.
 pub struct AppBackendSettings;
@@ -52,7 +78,7 @@ type ConcurrencySource = (BackendName, fn() -> usize);
 /// Adding a backend means adding its row here next to its own accessor, whether
 /// or not the number is ever exposed.
 const MAX_CONCURRENT_OPERATIONS_SOURCES: &[ConcurrencySource] = &[
-    ("smb", super::smb_concurrency),
+    ("smb", smb_concurrency),
     ("sftp", sftp_concurrency),
     ("webdav", webdav_concurrency),
     ("s3", s3_concurrency),
@@ -154,7 +180,6 @@ pub(crate) mod tests {
     use std::sync::{Mutex, MutexGuard};
 
     use super::*;
-    use crate::file_system::{set_smb_concurrency, smb_concurrency};
 
     /// The concurrency setting is one process-global atomic, so two tests that
     /// both write it and then read it back have to take turns. Without this they

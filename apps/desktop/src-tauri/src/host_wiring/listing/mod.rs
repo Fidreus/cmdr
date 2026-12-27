@@ -72,10 +72,10 @@ pub fn install(app: &AppHandle) {
                 // The portal's `.git/` landing rows. Everything below `.git/` is a
                 // routed volume instead; this seam is what keeps the six rows out of
                 // every walker.
-                .overlay(crate::file_system::git::overlay::overlay())
+                .overlay(crate::drives_host::git().overlay())
                 // The `Browse snapshots` row in a restic repo's listing. Everything
                 // at and below it is a routed volume, same split as the portal's.
-                .overlay(crate::file_system::restic::overlay::overlay()),
+                .overlay(crate::drives_host::restic().overlay()),
             ListingsBuilder::observer,
         )
         .build();
@@ -87,13 +87,13 @@ fn observers() -> [Arc<dyn ListingObserver>; 4] {
     [
         // FIRST: arms a listing's change watch on open and disarms it on close,
         // after the cache removal like every observer.
-        crate::file_system::watcher::observer(),
+        crate::drives_host::watches().observer(),
         // Keeps a repo's `.git/*` watcher armed for as long as a pane shows one
         // of its virtual listings, so a lone `branches/` pane stays live.
-        crate::file_system::git::arming::observer(),
+        crate::drives_host::git().observer(),
         // Keeps a restic repo's `snapshots/` watched for as long as a pane shows
         // its `Browse snapshots` root, so a new backup appears there.
-        crate::file_system::restic::snapshot_watch::observer(),
+        crate::drives_host::restic().observer(),
         // Routes the index's folder-size updates to the listings they touch.
         crate::listing_index_sizes::observer(),
     ]
@@ -122,11 +122,11 @@ fn builder(events: Arc<dyn ListingEvents>) -> ListingsBuilder {
 #[cfg(test)]
 pub(crate) fn test_listings() -> (Listings, ChangeHooks) {
     let listings = builder(Arc::new(cmdr_listing::host::NoEvents))
-        .overlay(crate::file_system::git::overlay::overlay())
-        .overlay(crate::file_system::restic::overlay::overlay())
-        .observer(crate::file_system::watcher::observer())
-        .observer(crate::file_system::git::arming::observer())
-        .observer(crate::file_system::restic::snapshot_watch::observer())
+        .overlay(crate::drives_host::git().overlay())
+        .overlay(crate::drives_host::restic().overlay())
+        .observer(crate::drives_host::watches().observer())
+        .observer(crate::drives_host::git().observer())
+        .observer(crate::drives_host::restic().observer())
         .observer(crate::listing_host::tests::support::lifecycle_probe())
         .build();
     (listings, CHANGE_HOOKS)
@@ -174,5 +174,5 @@ fn tell_before_panes(volume_id: &VolumeId, parent_path: &AppPath, change: &Direc
         crate::file_system::sync_status::invalidate_dir(&native);
     }
 
-    crate::file_system::restic::snapshot_watch::directory_changed(volume_id, parent_path, change);
+    crate::drives_host::restic().directory_changed(volume_id, parent_path, change);
 }

@@ -653,7 +653,7 @@ async fn refresh_listing_within(listing_id: ListingId, force: bool, wait: Durati
     // read runs to completion and emits its diff whenever it lands. The wait
     // decides how long the CALLER blocks, nothing else.
     let reread = tokio::spawn(async move {
-        crate::file_system::watcher::handle_directory_change(&listing_id).await;
+        crate::drives_host::watches().handle_directory_change(&listing_id).await;
     });
     let timed_out = tokio::time::timeout(wait, reread).await.is_err();
     TimedOut { data: (), timed_out }

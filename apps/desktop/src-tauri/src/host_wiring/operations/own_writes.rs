@@ -16,7 +16,7 @@ impl OwnWrites for AppOwnWrites {
     fn announce(&self, path: &Path) {
         crate::downloads::note_pending_write_for_cmdr(path);
         // A backend whose watch pins nothing (FSEvents, inotify) finds no watch to release.
-        crate::file_system::watcher::release_watches_at_or_below(path);
+        crate::drives_host::watches().release_watches_at_or_below(path);
     }
 }
 

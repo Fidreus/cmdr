@@ -21,7 +21,6 @@ use cmdr_listing::testing::{read_to_end, request, unique_listing_id};
 use cmdr_local::LocalVolume;
 use cmdr_restic::test_fixtures::{FixtureRepo, path_in_snapshot};
 
-use super::snapshot_watch;
 use crate::file_system::volume::InMemoryVolume;
 use crate::listing_host::listings;
 use crate::test_support::wait_until_async;
@@ -143,8 +142,8 @@ impl Repo {
         // Watching means its stream is armed too: the arm is detached, and a
         // scripted event before it lands would reach nothing.
         wait_until_async(Duration::from_secs(5), "the repo's snapshot watch settles", || {
-            snapshot_watch::is_watching(&self.volume_id, &self.repo_app()) == watching
-                && snapshot_watch::has_stream(&self.volume_id, &self.repo_app()) == watching
+            crate::drives_host::restic().is_watching(&self.volume_id, &self.repo_app()) == watching
+                && crate::drives_host::restic().has_stream(&self.volume_id, &self.repo_app()) == watching
         })
         .await;
     }
@@ -193,7 +192,7 @@ async fn a_new_backup_appears_in_an_open_snapshots_pane() {
 
     repo.back_up_again().await;
     assert!(
-        snapshot_watch::fire(&repo.volume_id, &repo.repo_app()),
+        crate::drives_host::restic().fire(&repo.volume_id, &repo.repo_app()),
         "the pane keeps the repo's snapshots watched"
     );
 
@@ -226,7 +225,7 @@ async fn a_new_backup_during_a_read_under_latest_leaves_latest_alone() {
     assert!(matches!(first, Some(Ok(_))), "the copy reads its first chunk");
 
     repo.back_up_again().await;
-    assert!(snapshot_watch::fire(&repo.volume_id, &repo.repo_app()));
+    assert!(crate::drives_host::restic().fire(&repo.volume_id, &repo.repo_app()));
 
     shows_dated_folders(&pane, 2).await;
     assert_eq!(
@@ -253,14 +252,14 @@ async fn the_watch_goes_when_the_last_snapshots_pane_closes() {
     listings().end(&left);
     repo.watch_settles_at(true).await;
     assert!(
-        snapshot_watch::fire(&repo.volume_id, &repo.repo_app()),
+        crate::drives_host::restic().fire(&repo.volume_id, &repo.repo_app()),
         "the right pane still holds it"
     );
 
     listings().end(&right);
     repo.watch_settles_at(false).await;
     assert!(
-        !snapshot_watch::fire(&repo.volume_id, &repo.repo_app()),
+        !crate::drives_host::restic().fire(&repo.volume_id, &repo.repo_app()),
         "no pane, no watch"
     );
     repo.drop_it();
@@ -297,7 +296,7 @@ async fn only_a_pane_on_the_snapshots_root_arms_a_watch() {
     let repo = Repo::build("restic-live-decides").await;
     let view = repo.view().await;
     assert_eq!(
-        snapshot_watch::repo_a_listing_watches(
+        crate::drives_host::restic().repo_a_listing_watches(
             &repo.volume_id,
             view.as_ref(),
             &crate::test_support::native_app_path(repo.view_root())
@@ -306,7 +305,7 @@ async fn only_a_pane_on_the_snapshots_root_arms_a_watch() {
         "the snapshots root is the one listing a new backup changes"
     );
     assert_eq!(
-        snapshot_watch::repo_a_listing_watches(
+        crate::drives_host::restic().repo_a_listing_watches(
             &repo.volume_id,
             view.as_ref(),
             &crate::test_support::native_app_path(repo.view_root().join("latest"))
@@ -317,7 +316,7 @@ async fn only_a_pane_on_the_snapshots_root_arms_a_watch() {
 
     let plain: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Plain"));
     assert_eq!(
-        snapshot_watch::repo_a_listing_watches(
+        crate::drives_host::restic().repo_a_listing_watches(
             &repo.volume_id,
             plain.as_ref(),
             &crate::test_support::native_app_path(repo.view_root())
@@ -375,14 +374,14 @@ async fn only_a_change_in_snapshots_or_an_overflow_above_it_counts() {
         report(&repo.volume_id, beside, DirectoryChange::Removed(note));
     }
     assert_eq!(
-        snapshot_watch::changes_heard(&repo.volume_id, &repo.repo_app()),
+        crate::drives_host::restic().changes_heard(&repo.volume_id, &repo.repo_app()),
         0,
         "nothing in `snapshots/` changed"
     );
 
     report(&repo.volume_id, beside, DirectoryChange::FullRefresh);
     assert_eq!(
-        snapshot_watch::changes_heard(&repo.volume_id, &repo.repo_app()),
+        crate::drives_host::restic().changes_heard(&repo.volume_id, &repo.repo_app()),
         1,
         "an overflow above the repo may hide a new snapshot"
     );
@@ -392,7 +391,10 @@ async fn only_a_change_in_snapshots_or_an_overflow_above_it_counts() {
         &snapshots,
         DirectoryChange::Added(entry_in(&snapshots, "f00d", false)),
     );
-    assert_eq!(snapshot_watch::changes_heard(&repo.volume_id, &repo.repo_app()), 2);
+    assert_eq!(
+        crate::drives_host::restic().changes_heard(&repo.volume_id, &repo.repo_app()),
+        2
+    );
 
     listings().end(&pane);
     repo.watch_settles_at(false).await;
@@ -420,10 +422,13 @@ async fn a_burst_in_snapshots_relists_once() {
 
     shows_dated_folders(&pane, 2).await;
     wait_until_async(Duration::from_secs(5), "the re-list settles", || {
-        !snapshot_watch::is_relisting(&repo.volume_id, &repo.repo_app())
+        !crate::drives_host::restic().is_relisting(&repo.volume_id, &repo.repo_app())
     })
     .await;
-    assert_eq!(snapshot_watch::relists(&repo.volume_id, &repo.repo_app()), 1);
+    assert_eq!(
+        crate::drives_host::restic().relists(&repo.volume_id, &repo.repo_app()),
+        1
+    );
 
     listings().end(&pane);
     repo.watch_settles_at(false).await;

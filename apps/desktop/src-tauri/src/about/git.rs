@@ -60,7 +60,7 @@ pub(crate) fn repo_around(path: &Path, is_folder: bool) -> RepoAround {
     let Some(start) = start else {
         return RepoAround::None;
     };
-    match crate::file_system::git::wiring::portal().discover(start) {
+    match crate::drives_host::git().portal().discover(start) {
         Ok((handle, root)) => RepoAround::Found { handle, root },
         Err(error) => match error.kind {
             FriendlyGitErrorKind::NotARepo | FriendlyGitErrorKind::BareRepo => RepoAround::None,

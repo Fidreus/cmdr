@@ -403,8 +403,8 @@ pub fn persist_restricted_window_setting(
 #[tauri::command]
 #[specta::specta]
 pub async fn set_show_virtual_git_portal(enabled: bool) {
-    crate::file_system::git::wiring::set_virtual_portal_enabled(enabled);
-    crate::file_system::git::wiring::refresh_all_virtual_listings_after_toggle();
+    crate::drives_host::git().set_virtual_portal_enabled(enabled);
+    crate::drives_host::git().refresh_all_virtual_listings_after_toggle();
 }
 
 /// Puts the person's archive extensions in force (Settings › Opening files, the three
@@ -426,7 +426,7 @@ pub async fn set_archive_extensions(overrides: cmdr_fs::archive_format::ArchiveE
     }
     // The roots it drops are re-read with every other listing just below.
     let _dropped = crate::volume_registry::get_volume_manager().unregister_archives_no_longer_named();
-    crate::file_system::watcher::reread_every_listing().await;
+    crate::drives_host::watches().reread_every_listing().await;
 }
 
 /// Update menu accelerator for a command.
@@ -522,15 +522,15 @@ mod tests {
 
         // smb_concurrency clamps 0 → 1 (min)
         set_smb_concurrency_cmd(0);
-        assert_eq!(crate::file_system::smb_concurrency(), 1);
+        assert_eq!(crate::file_system::backend_settings::smb_concurrency(), 1);
 
         // smb_concurrency clamps 100 → 32 (max)
         set_smb_concurrency_cmd(100);
-        assert_eq!(crate::file_system::smb_concurrency(), 32);
+        assert_eq!(crate::file_system::backend_settings::smb_concurrency(), 32);
 
         // smb_concurrency accepts values within 1..=32 unchanged
         set_smb_concurrency_cmd(7);
-        assert_eq!(crate::file_system::smb_concurrency(), 7);
+        assert_eq!(crate::file_system::backend_settings::smb_concurrency(), 7);
 
         // direct_smb_connection round-trips
         set_direct_smb_connection(false);

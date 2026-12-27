@@ -1,7 +1,7 @@
 use super::disk::*;
 use super::*;
 use crate::test_support::wait_until_async;
-use crate::volume_broadcast::DepartureCause;
+use crate::volume_lifecycle::departures::DepartureCause;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -81,7 +81,7 @@ async fn a_request_after_the_flight_landed_starts_a_new_one() {
 #[tokio::test]
 async fn a_volume_leaves_on_purpose_after_its_eject_and_by_itself_after_a_refused_one() {
     let vid = "volumes-cmdr-test-leaves-on-purpose";
-    let leaves = || departures::cause_of_leaving("/Volumes/TEST-STICK", Some(vid));
+    let leaves = || departures::cause_of_leaving("/Volumes/TEST-STICK", Some(vid), false);
 
     // The mount watcher sees the drive go while the eject still runs.
     let seen = join_or_start(vid, move || async move {
@@ -113,7 +113,7 @@ async fn a_volume_leaves_on_purpose_after_its_eject_and_by_itself_after_a_refuse
 async fn a_disk_flight_speaks_for_its_siblings_until_its_eject_is_refused() {
     let (a, b) = ("volumes-cmdr-test-purpose-a", "volumes-cmdr-test-purpose-b");
     let both = [a.to_string(), b.to_string()];
-    let leaves = |id| departures::cause_of_leaving("/Volumes/TEST-STICK", Some(id));
+    let leaves = |id| departures::cause_of_leaving("/Volumes/TEST-STICK", Some(id), false);
     for (key, answer, cause) in [
         (5151, Ok(EjectOutcome::Unmounted), DepartureCause::OnPurpose),
         (5252, Err(EjectError::Busy), DepartureCause::WentAway),

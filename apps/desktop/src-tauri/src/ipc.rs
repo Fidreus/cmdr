@@ -49,6 +49,7 @@ use tauri_specta::{Builder, collect_events};
 
 use crate::clipboard::ClipboardPasteSettled;
 use crate::commands::search::SearchIndexReadyEvent;
+use crate::events::drive_mapping::{DirectoryDeletedEvent, GitStateChangedPayload, VolumesEjectingChanged};
 use crate::events::index_mapping::{
     AggregationProgressEvent, IndexAggregationCompleteEvent, IndexCoverageBranchEndedEvent,
     IndexCoverageBranchStartedEvent, IndexCoveragePhaseStartedEvent, IndexFreshnessChangedEvent,
@@ -60,7 +61,6 @@ use crate::events::network_mapping::{
     NetworkDiscoveryStateChanged, NetworkHostFound, NetworkHostLost, NetworkHostResolved, SmbFellBackToOsMount,
     SmbOsMountNoticeWithdrawn, VolumeConnectionChanged, VolumeReconnectRequested,
 };
-use crate::file_system::git::wiring::GitStateChangedPayload;
 use crate::file_viewer::open_with_extract::{OpenWithCopyLaunched, OpenWithCopyRefused};
 use crate::file_viewer::{CompareOpenProgress, ViewerCloudDownload, ViewerMediaLoad, ViewerPullProgress};
 use crate::host_wiring::listing::events::{
@@ -86,7 +86,6 @@ use crate::volume_broadcast::{
     ServerForgotten, ServerPlaceMoved, VolumeContextAction, VolumeMounted, VolumeRootChanged, VolumeUnmounted,
     VolumesChanged,
 };
-use crate::volume_lifecycle::eject::VolumesEjectingChanged;
 use cmdr_agent::chat::stream::AskCmdrTurn;
 use cmdr_agent::wake::{AgentWakeStaged, AgentWakeStatus};
 use cmdr_tools::propose::rename::BulkRenameCheckProgress;
@@ -110,7 +109,6 @@ use crate::downloads::global_shortcut::GlobalShortcutFired;
 use crate::downloads::watcher::DownloadDetectedEvent;
 use crate::drop_in::events::{DragPayloadKindEvent, PromiseDropFailed, PromiseDropReady, PromiseDropStarted};
 use crate::error_reporter::auto_dispatcher::ErrorReportAutoSent;
-use crate::file_system::watcher::DirectoryDeletedEvent;
 use crate::menu::{
     DateSortMenuPick, FullColumnsPick, MediaIndexFolderChoice, MediaIndexFolderExclusion, MenuSort, SettingsChanged,
     ViewModeChanged,

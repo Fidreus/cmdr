@@ -23,8 +23,6 @@ use cmdr_listing::ListingId;
 use cmdr_listing::testing::{read_to_end, request, unique_listing_id};
 use cmdr_local::LocalVolume;
 
-use super::{arming, wiring};
-
 /// A repository with one commit, plus the volume a pane would browse it through.
 struct Repo {
     dir: PathBuf,
@@ -34,7 +32,7 @@ struct Repo {
 
 impl Repo {
     fn build(name: &str) -> Self {
-        wiring::set_virtual_portal_enabled(true);
+        crate::drives_host::git().set_virtual_portal_enabled(true);
 
         let dir = temp_dir("arming", name);
         let mut fixture = Fixture::init(dir.clone());
@@ -86,7 +84,7 @@ impl Repo {
 /// watcher's own arm.
 async fn watched_repos_settle_at(expected: usize) {
     wait_until_async(Duration::from_secs(5), "the portal's watch count settles", || {
-        wiring::portal().watched_repo_count() == expected
+        crate::drives_host::git().portal().watched_repo_count() == expected
     })
     .await;
 }
@@ -98,12 +96,16 @@ async fn watched_repos_settle_at(expected: usize) {
 #[tokio::test]
 async fn a_lone_portal_listing_arms_the_repos_watcher() {
     let repo = Repo::build("lone_portal_listing");
-    assert_eq!(wiring::portal().watched_repo_count(), 0, "nothing is watched yet");
+    assert_eq!(
+        crate::drives_host::git().portal().watched_repo_count(),
+        0,
+        "nothing is watched yet"
+    );
 
     let listing = repo.open(&repo.dot_git().join("branches")).await;
     watched_repos_settle_at(1).await;
     assert!(
-        wiring::portal().fire_watcher(&repo.root),
+        crate::drives_host::git().portal().fire_watcher(&repo.root),
         "the repo the pane is standing in has a live watch"
     );
 
@@ -140,7 +142,7 @@ async fn two_listings_on_one_repo_share_a_watch_until_the_last_one_closes() {
     listings().end(&branches);
     watched_repos_settle_at(1).await;
     assert!(
-        wiring::portal().fire_watcher(&repo.root),
+        crate::drives_host::git().portal().fire_watcher(&repo.root),
         "the `.git/` listing still holds the watch"
     );
 
@@ -165,38 +167,38 @@ fn only_a_listing_inside_a_real_repos_dot_git_arms_a_watcher() {
     let dot_git = repo.join(".git");
     let at = |path: &Path| cmdr_operations::testing::app_path_of(path);
 
-    wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("branches"))),
+        crate::drives_host::git().repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("branches"))),
         Some(repo.clone()),
         "a virtual tree is the portal's, and its repo is what the pane is reading"
     );
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &at(&dot_git)),
+        crate::drives_host::git().repo_a_listing_watches(local.as_ref(), &at(&dot_git)),
         Some(repo.clone()),
         "the `.git/` landing rows carry live counts, so it arms too"
     );
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &at(&repo)),
+        crate::drives_host::git().repo_a_listing_watches(local.as_ref(), &at(&repo)),
         None,
         "an ordinary directory arms nothing"
     );
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("hooks"))),
+        crate::drives_host::git().repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("hooks"))),
         None,
         "a real `.git/` subdirectory is the local volume's, not the portal's"
     );
     assert_eq!(
-        arming::repo_a_listing_watches(protocol.as_ref(), &at(&dot_git)),
+        crate::drives_host::git().repo_a_listing_watches(protocol.as_ref(), &at(&dot_git)),
         None,
         "`gix` can't open a path only a protocol can reach"
     );
 
-    wiring::set_virtual_portal_enabled(false);
+    crate::drives_host::git().set_virtual_portal_enabled(false);
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("branches"))),
+        crate::drives_host::git().repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("branches"))),
         None,
         "with the portal off there is nothing virtual to keep fresh"
     );
-    wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 }

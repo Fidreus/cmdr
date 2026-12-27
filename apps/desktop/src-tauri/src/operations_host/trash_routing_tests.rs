@@ -68,7 +68,6 @@ async fn trashing_inside_a_zip_refuses_as_read_only_on_the_source_side() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn trashing_a_snapshot_path_refuses_only_while_the_portal_is_on() {
-    use crate::file_system::git;
     use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
 
     let dir = temp_dir("trash_routing", "snapshot");
@@ -76,20 +75,20 @@ async fn trashing_a_snapshot_path_refuses_only_while_the_portal_is_on() {
     fixture.commit_file("README.md", b"hello\n", "initial");
     let snapshot = dir.join(".git/branches/main/README.md");
 
-    git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     let refused = trash(vec![app_path_of(&snapshot)]).await;
     assert!(read_only_source(&refused), "{refused:?}");
     // A batch refuses when any one path is routed, wherever it sits.
     let batch = trash(vec![app_path_of(&dir.join("absent.txt")), app_path_of(&snapshot)]).await;
     assert!(read_only_source(&batch), "{batch:?}");
 
-    git::wiring::set_virtual_portal_enabled(false);
+    crate::drives_host::git().set_virtual_portal_enabled(false);
     let off = trash(vec![app_path_of(&snapshot)]).await;
     assert!(
         !read_only_source(&off),
         "with the portal off there is no route to protect: {off:?}"
     );
-    git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     cleanup(&dir);
 }

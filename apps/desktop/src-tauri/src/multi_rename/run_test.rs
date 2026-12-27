@@ -408,7 +408,7 @@ async fn a_batch_holding_a_dot_git_category_row_is_refused_as_read_only() {
             list_directory_core(&dot_git, &crate::host_wiring::listing::backends::AppListings).expect("the dir lists"),
         )
         .insert(crate::listing_host::listings(), "multi-rename-dot-git");
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     let session = app_multi_rename()
         .open(listing.id(), true, None, 0)
         .expect("the session opens");
@@ -487,7 +487,7 @@ async fn a_row_renamed_onto_a_portal_name_is_refused_as_read_only() {
     std::fs::create_dir_all(&dot_git).expect("the .git folder");
     std::fs::write(dot_git.join("description"), b"x").expect("a real file in it");
     let listing = listing_on("root", &dot_git, "multi-rename-onto-portal");
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let outcome = apply_mask(&listing, "branches").await;
 
@@ -513,7 +513,7 @@ async fn read_only_answers_before_not_connected() {
     let dot_git = repo.join(".git");
     std::fs::create_dir_all(dot_git.join("worktrees")).expect("the worktree admin folder");
     let portal = listing_on(volume_id, &dot_git, "multi-rename-unplugged-portal");
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let outcome = apply_mask(&portal, "[N]-old").await;
     assert!(

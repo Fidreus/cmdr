@@ -17,8 +17,9 @@ use cmdr_operations::{ConflictResolution, OperationEventSink, VolumeCopyConfig};
 use tokio_util::sync::CancellationToken;
 
 use super::super::lifecycle::handle_volume_unmounted;
+use crate::drives_host::drives;
 use crate::test_support::{TestDir, wait_until_async};
-use crate::volume_broadcast::departures;
+use crate::volume_lifecycle::departures;
 use crate::volume_registry::get_volume_manager;
 use cmdr_network::os_mount::mount_share;
 use cmdr_network::os_mount_notice::FallbackNotice;
@@ -114,7 +115,7 @@ impl MountedShare {
 
     async fn hears_of_the_unmount(&self) {
         let path = self.path.clone();
-        tokio::task::spawn_blocking(move || handle_volume_unmounted(&path))
+        tokio::task::spawn_blocking(move || handle_volume_unmounted(drives(), &path))
             .await
             .expect("the handler runs");
     }
@@ -156,7 +157,7 @@ enum Work {
 /// The whole promise: a transfer onto a share whose server goes away, and whose mount macOS drops
 /// with it, finishes by itself once the server answers again, on the same path and whole.
 async fn it_carries_on(work: Work, fixture: u16, share_name: &str, account: Option<(&str, &str)>) {
-    super::unmount_approver::install_for_app();
+    super::unmount_approver::install_for_app(drives());
     let share = MountedShare::new(fixture, share_name, account).await;
     let source = TestDir::new("share_back_source");
     let folder = format!("cmdr-share-back-{}", share.proxy.port());
@@ -310,7 +311,7 @@ async fn smb_integration_share_back_a_copy_as_an_account_carries_on() {
 #[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
 async fn smb_integration_share_back_an_ejected_share_stays_away() {
     let _netfs = NetfsFixtureLock::acquire();
-    super::unmount_approver::install_for_app();
+    super::unmount_approver::install_for_app(drives());
     let share = MountedShare::new(fixture_port("SMB_CONSUMER_GUEST_PORT", 10480), "public", None).await;
     let ejected = tokio::process::Command::new("diskutil")
         .args(["unmount", &share.path])
@@ -337,7 +338,7 @@ async fn smb_integration_share_back_an_ejected_share_stays_away() {
 #[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
 async fn smb_integration_share_back_a_share_whose_eject_was_refused_stays_away() {
     let _netfs = NetfsFixtureLock::acquire();
-    super::unmount_approver::install_for_app();
+    super::unmount_approver::install_for_app(drives());
     let share = MountedShare::new(fixture_port("SMB_CONSUMER_GUEST_PORT", 10480), "public", None).await;
     let held = crate::volumes::os_mount_path(&share.path).join(format!("cmdr-share-back-{}.held", share.proxy.port()));
     let open = std::fs::File::create(&held).expect("a file on the share");

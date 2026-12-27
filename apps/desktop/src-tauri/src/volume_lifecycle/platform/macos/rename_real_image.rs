@@ -13,17 +13,17 @@
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
 
 use super::super::lifecycle::{handle_volume_mounted, handle_volume_renamed};
-use crate::volume_broadcast::{RootChangeKind, volume_root_changes};
-use crate::volume_registry::get_volume_manager;
+use crate::volume_lifecycle::testing::{OwnDrives, Said};
 
 fn a_renamed_volume_keeps_its_id_at_its_new_root(spec: ImageSpec) {
+    let own = OwnDrives::new();
     let session = DiskImageSession::acquire();
     let mut image = DiskImage::attach(&session, spec).expect("attach the image");
     let before = image.volumes()[0].mount_point.to_string_lossy().into_owned();
-    handle_volume_mounted(&before);
+    handle_volume_mounted(&own, &before);
     let id = crate::volumes::volume_id_for_mount(&before);
     assert!(
-        get_volume_manager().get(&id).is_some(),
+        own.network.live.registry.get(&id).is_some(),
         "precondition: the volume is registered"
     );
 
@@ -33,25 +33,32 @@ fn a_renamed_volume_keeps_its_id_at_its_new_root(spec: ImageSpec) {
         .mount_point
         .to_string_lossy()
         .into_owned();
-    handle_volume_renamed(&before, &after);
+    handle_volume_renamed(&own, &before, &after);
 
-    let serving = get_volume_manager().get(&id).expect("still registered under its id");
+    let serving = own
+        .network
+        .live
+        .registry
+        .get(&id)
+        .expect("still registered under its id");
     assert_eq!(serving.root().wire(), after, "it serves from the new root");
     assert!(
-        get_volume_manager()
+        own.network
+            .live
+            .registry
             .find_by_root(std::path::Path::new(&before))
             .is_none(),
         "nothing finds it at the old root"
     );
-    let changes = volume_root_changes(id.as_str());
-    assert!(
-        changes.iter().any(|change| change.kind == RootChangeKind::Moved
-            && change.old_root == before
-            && change.new_root == after),
-        "the panes hear that it moved: {changes:?}"
-    );
+    let said = own.news.said();
+    let moved = Said::Moved {
+        volume_id: id.to_string(),
+        old_root: before,
+        new_root: after,
+    };
+    assert!(said.contains(&moved), "the panes hear that it moved: {said:?}");
 
-    get_volume_manager().unregister(&id);
+    own.network.live.registry.unregister(&id);
     image.force_detach().expect("detach the image");
 }
 

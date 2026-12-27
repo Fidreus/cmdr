@@ -2,6 +2,7 @@ use cmdr_fs::testing::test_volume_id;
 
 use super::holders::{HolderKind, HolderScan, VolumeHolder};
 use super::*;
+use crate::volume_lifecycle::testing::OwnDrives;
 
 #[test]
 fn device_volume_routes_to_its_provider() {
@@ -130,7 +131,7 @@ async fn a_saved_server_nobody_is_connected_to_is_told_so_in_words_about_a_serve
     // isn't connected any more: the wrong noun and the wrong verb in front of
     // someone asking about a server.
     let result = with_a_saved_server("eject-cell-saved.invalid", |volume_id| async move {
-        eject(&volume_id).await
+        eject(&OwnDrives::new(), &volume_id).await
     })
     .await;
     assert!(
@@ -143,7 +144,7 @@ async fn a_saved_server_nobody_is_connected_to_is_told_so_in_words_about_a_serve
 async fn an_id_the_app_knows_nothing_about_is_still_a_missing_volume() {
     // The other half of the same branch: `RemoteNotConnected` is earned by being a
     // KNOWN place, ❌ never by the id's shape.
-    let result = eject("sftp-nothing-has-ever-been-saved-here").await;
+    let result = eject(&OwnDrives::new(), "sftp-nothing-has-ever-been-saved-here").await;
     assert!(
         matches!(result, Err(EjectError::VolumeNotFound { .. })),
         "got {result:?}"
@@ -234,6 +235,7 @@ async fn eject_stops_the_index_before_the_unmount() {
     // This drives the REAL
     // `stop_indexing` through the ordering seam with a fake unmount that records
     // whether the index was still active when it ran.
+    let own = OwnDrives::new();
     let vid = test_volume_id("volumes-cmdr-test-eject-stop-order");
     let _tmp = reserve_initializing_index_for_test(&vid, IndexVolumeKind::LocalExternal);
     assert!(is_index_active(&vid), "precondition: the index is active");
@@ -244,7 +246,7 @@ async fn eject_stops_the_index_before_the_unmount() {
 
     let result = stop_index_then_unmount(
         vid.as_str(),
-        stop_index_blocking(vid.to_string(), stop_removable_index),
+        stop_index_blocking(own.gate().clone(), vid.to_string(), stop_removable_index(own.index)),
         || async move {
             // Record the index state at the exact moment the unmount would run.
             observed.store(is_index_active(&test_volume_id(&vid_for_unmount)), Ordering::SeqCst);
@@ -274,7 +276,9 @@ async fn an_index_still_letting_go_of_the_drive_never_meets_the_unmount() {
 
     let result = stop_index_then_unmount(
         vid,
-        stop_index_blocking(vid.to_string(), |_: &str| cmdr_index::RemovableStop::StillReleasing),
+        stop_index_blocking(OwnDrives::new().gate().clone(), vid.to_string(), |_: &str| {
+            cmdr_index::RemovableStop::StillReleasing
+        }),
         move || async move {
             observed.store(true, Ordering::SeqCst);
             Ok(())
@@ -310,9 +314,11 @@ async fn an_index_stop_that_panicked_never_meets_the_unmount() {
 
     let result = stop_index_then_unmount(
         vid,
-        stop_index_blocking(vid.to_string(), |_: &str| -> cmdr_index::RemovableStop {
-            panic!("simulated panic inside the index stop")
-        }),
+        stop_index_blocking(
+            OwnDrives::new().gate().clone(),
+            vid.to_string(),
+            |_: &str| -> cmdr_index::RemovableStop { panic!("simulated panic inside the index stop") },
+        ),
         move || async move {
             observed.store(true, Ordering::SeqCst);
             Ok(())

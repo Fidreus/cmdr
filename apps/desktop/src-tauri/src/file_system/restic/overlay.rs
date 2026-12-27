@@ -11,19 +11,21 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
-use crate::file_system::volume::Volume;
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::Volume;
 use cmdr_listing::host::ListingOverlay;
 use cmdr_restic::is_restic_repo;
 
-use super::wiring;
+use super::wiring::{self, ResticBrowser};
 
 /// Contributes the `Browse snapshots` row to a restic repo's own listing.
-pub struct ResticOverlay;
+pub struct ResticOverlay(pub(super) ResticBrowser);
 
-/// The repo row's overlay, for the listing host to install.
-pub fn overlay() -> Arc<dyn ListingOverlay> {
-    Arc::new(ResticOverlay)
+impl ResticBrowser {
+    /// The repo row's overlay, for the listing host to install.
+    pub fn overlay(&self) -> Arc<dyn ListingOverlay> {
+        Arc::new(ResticOverlay(self.clone()))
+    }
 }
 
 impl ListingOverlay for ResticOverlay {
@@ -47,6 +49,6 @@ impl ListingOverlay for ResticOverlay {
     /// by the same `(volume id, folder)` the route looks up, so entering the
     /// row costs no confirmation listing.
     fn extra_entries(&self, volume_id: &VolumeId, _volume: &dyn Volume, path: &AppPath) -> Vec<FileEntry> {
-        wiring::repos().overlay_row(volume_id, path).into_iter().collect()
+        self.0.repos().overlay_row(volume_id, path).into_iter().collect()
     }
 }

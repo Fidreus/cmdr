@@ -13,7 +13,6 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::file_system::git;
 use crate::volume_registry::get_volume_manager;
 use cmdr_fs::volume::{VolumeError, root_volume_id};
 use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
@@ -39,7 +38,7 @@ fn repo_with_a_linked_worktree(name: &str) -> PathBuf {
             crate::volume_host::host(),
         )),
     );
-    git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     dir
 }
 

@@ -18,7 +18,7 @@ fn code(source: &str) -> String {
 
 /// `(file, its source, the calls it must make)`.
 fn seams() -> Vec<(&'static str, &'static str, &'static [&'static str])> {
-    const WATCHER: &str = "crate::volume_lifecycle::start_volume_watcher(app)";
+    const WATCHER: &str = "crate::volume_lifecycle::start_volume_watcher(crate::drives_host::drives())";
     const LOOK: &str = "crate::system_look::observe_changes(app.clone())";
     vec![
         (
@@ -77,6 +77,6 @@ fn every_startup_seam_has_a_caller_on_every_os() {
 /// The source filter itself: a commented-out call is no call.
 #[test]
 fn a_commented_out_call_doesnt_count() {
-    let source = "fn install(app: &AppHandle) {\n    // crate::volume_lifecycle::start_volume_watcher(app);\n}";
-    assert!(!code(source).contains("crate::volume_lifecycle::start_volume_watcher(app)"));
+    let source = "fn install(app: &AppHandle) {\n    // crate::volume_lifecycle::start_volume_watcher(crate::drives_host::drives());\n}";
+    assert!(!code(source).contains("crate::volume_lifecycle::start_volume_watcher(crate::drives_host::drives())"));
 }

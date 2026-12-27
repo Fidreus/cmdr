@@ -23,11 +23,11 @@ use objc2_app_kit::{
 use objc2_foundation::{NSDictionary, NSNotification, NSString, NSURL};
 use std::ptr::NonNull;
 use std::sync::OnceLock;
-use tauri::AppHandle;
 
 use super::super::lifecycle::{
-    handle_volume_mounted, handle_volume_renamed, handle_volume_unmounted, handle_volume_will_unmount, set_app_handle,
+    handle_volume_mounted, handle_volume_renamed, handle_volume_unmounted, handle_volume_will_unmount,
 };
+use crate::volume_lifecycle::drives::Drives;
 
 /// The target these lines have always had: filters and past reports know it.
 const LOG_TARGET: &str = "cmdr_lib::volumes::platform::imp::watcher";
@@ -39,46 +39,46 @@ static OBSERVER_INSTALLED: OnceLock<()> = OnceLock::new();
 /// Start observing volume mount/unmount notifications. Idempotent.
 ///
 /// Call once at app setup. Subsequent calls are no-ops.
-pub fn start_volume_watcher(app: &AppHandle) {
-    if !set_app_handle(app) {
-        debug!(target: LOG_TARGET, "Volume watcher already initialized");
-        return;
-    }
-    install_observers();
+pub fn start_volume_watcher(drives: &Drives) {
+    install_observers(drives);
 }
 
 /// Nothing to stop: the `NSWorkspace` observers end with the process.
 pub(crate) fn stop_volume_watcher() {}
 
-fn install_observers() {
+fn install_observers(drives: &Drives) {
     if OBSERVER_INSTALLED.set(()).is_err() {
+        debug!(target: LOG_TARGET, "Volume watcher already initialized");
         return;
     }
 
     let workspace = NSWorkspace::sharedWorkspace();
     let center = workspace.notificationCenter();
 
-    let mount_block = RcBlock::new(|n: NonNull<NSNotification>| {
+    let mounted_on = drives.clone();
+    let mount_block = RcBlock::new(move |n: NonNull<NSNotification>| {
         // SAFETY: NSNotificationCenter delivers a valid notification pointer.
         let notification = unsafe { n.as_ref() };
         if let Some(path) = volume_path_from_notification(notification) {
-            handle_volume_mounted(&path);
+            handle_volume_mounted(&mounted_on, &path);
         } else {
             debug!(target: LOG_TARGET, "NSWorkspaceDidMountNotification missing NSWorkspaceVolumeURLKey");
         }
     });
 
-    let unmount_block = RcBlock::new(|n: NonNull<NSNotification>| {
+    let unmounted_from = drives.clone();
+    let unmount_block = RcBlock::new(move |n: NonNull<NSNotification>| {
         // SAFETY: NSNotificationCenter delivers a valid notification pointer.
         let notification = unsafe { n.as_ref() };
         if let Some(path) = volume_path_from_notification(notification) {
-            handle_volume_unmounted(&path);
+            handle_volume_unmounted(&unmounted_from, &path);
         } else {
             debug!(target: LOG_TARGET, "NSWorkspaceDidUnmountNotification missing NSWorkspaceVolumeURLKey");
         }
     });
 
-    let rename_block = RcBlock::new(|n: NonNull<NSNotification>| {
+    let renamed_on = drives.clone();
+    let rename_block = RcBlock::new(move |n: NonNull<NSNotification>| {
         // SAFETY: NSNotificationCenter delivers a valid notification pointer.
         let notification = unsafe { n.as_ref() };
         // SAFETY: `NSWorkspaceVolumeOldURLKey` is a `&'static NSString` constant from AppKit (an
@@ -91,7 +91,8 @@ fn install_observers() {
             // Off the main thread: following the rename derives an id (an NSURL read) and
             // restarts the drive's index, which drains for up to a few seconds.
             (Some(new_path), Some(old_path)) => {
-                std::thread::spawn(move || handle_volume_renamed(&old_path, &new_path));
+                let drives = renamed_on.clone();
+                std::thread::spawn(move || handle_volume_renamed(&drives, &old_path, &new_path));
             }
             _ => debug!(target: LOG_TARGET, "NSWorkspaceDidRenameVolumeNotification missing a volume URL"),
         }
@@ -133,15 +134,16 @@ static WILL_UNMOUNT_OBSERVER_INSTALLED: OnceLock<()> = OnceLock::new();
 /// when the DiskArbitration approver can't install (`unmount_approver/`). It's racy — the
 /// OS doesn't wait for the observer — so it only ever runs instead of the approver, never beside
 /// it, or one unmount would stop the same index twice. Idempotent.
-pub(crate) fn install_will_unmount_observer() {
+pub(crate) fn install_will_unmount_observer(drives: &Drives) {
     if WILL_UNMOUNT_OBSERVER_INSTALLED.set(()).is_err() {
         return;
     }
-    let will_unmount_block = RcBlock::new(|n: NonNull<NSNotification>| {
+    let drives = drives.clone();
+    let will_unmount_block = RcBlock::new(move |n: NonNull<NSNotification>| {
         // SAFETY: NSNotificationCenter delivers a valid notification pointer.
         let notification = unsafe { n.as_ref() };
         if let Some(path) = volume_path_from_notification(notification) {
-            handle_volume_will_unmount(&path);
+            handle_volume_will_unmount(&drives, &path);
         } else {
             debug!(target: LOG_TARGET, "NSWorkspaceWillUnmountNotification missing NSWorkspaceVolumeURLKey");
         }
@@ -290,18 +292,18 @@ mod tests {
     /// correctly, or if the cast/key lookup is wrong, this test catches it.
     #[test]
     fn end_to_end_post_notification_runs_handler() {
-        use crate::volume_registry::get_volume_manager;
+        let own = crate::volume_lifecycle::testing::OwnDrives::new();
 
         // Ensure the observer is wired up. Idempotent, safe to call from
         // multiple tests; only the first call actually installs.
-        install_observers();
+        install_observers(&own);
 
         let volume_path = "/Volumes/cmdr-test-e2e-post";
         let volume_id = crate::volumes::volume_id_for_mount(volume_path);
 
         // Start clean.
-        get_volume_manager().unregister(&volume_id);
-        assert!(get_volume_manager().get(&volume_id).is_none());
+        own.network.live.registry.unregister(&volume_id);
+        assert!(own.network.live.registry.get(&volume_id).is_none());
 
         // Build and post the notification on the actual NSWorkspace center
         // (same channel real mount events arrive on).
@@ -311,11 +313,11 @@ mod tests {
         center.postNotification(&notification);
 
         assert!(
-            get_volume_manager().get(&volume_id).is_some(),
+            own.network.live.registry.get(&volume_id).is_some(),
             "observer block did not fire for posted NSWorkspaceDidMountNotification"
         );
 
         // Cleanup.
-        get_volume_manager().unregister(&volume_id);
+        own.network.live.registry.unregister(&volume_id);
     }
 }

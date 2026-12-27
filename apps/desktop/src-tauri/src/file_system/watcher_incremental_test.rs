@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use super::watcher::{ListingChange, handle_directory_change, handle_directory_change_incremental};
+use super::watcher::ListingChange;
 use crate::test_support::{TestDir, wait_until};
 use cmdr_fs::entry::TagRef;
 use cmdr_fs::testing::unique_test_id;
@@ -63,7 +63,7 @@ fn a_batch_publishes_removes_then_adds_then_modifies() {
     std::fs::write(&modified, b"modified").expect("scratch dir is writable");
     std::fs::write(&added, b"a").expect("scratch dir is writable");
     // One batch naming all three, in the order least likely to come out right.
-    handle_directory_change_incremental(
+    crate::drives_host::watches().handle_directory_change_incremental(
         listing.id(),
         vec![
             content_change(&modified),
@@ -104,7 +104,7 @@ fn a_modify_keeps_the_finder_tags_the_cache_holds() {
         .insert(crate::listing_host::listings(), "watch-modify-tags");
 
     std::fs::write(&tagged, b"touched").expect("scratch dir is writable");
-    handle_directory_change_incremental(listing.id(), vec![content_change(&tagged)]);
+    crate::drives_host::watches().handle_directory_change_incremental(listing.id(), vec![content_change(&tagged)]);
 
     let entry = listing.entries().into_iter().next().expect("the file is still listed");
     assert_eq!(entry.size, Some(7), "the modify landed");
@@ -139,7 +139,8 @@ fn wait_for_the_full_re_read(listing: &TestListingGuard) {
 fn over_500_events_fall_back_to_a_full_re_read() {
     let (_scratch, seen, listing) = listing_missing_a_file("watch-over-500");
 
-    handle_directory_change_incremental(listing.id(), (0..501).map(|_| content_change(&seen)).collect());
+    crate::drives_host::watches()
+        .handle_directory_change_incremental(listing.id(), (0..501).map(|_| content_change(&seen)).collect());
 
     wait_for_the_full_re_read(&listing);
 }
@@ -149,7 +150,8 @@ fn over_500_events_fall_back_to_a_full_re_read() {
 fn a_rescan_falls_back_to_a_full_re_read() {
     let (_scratch, seen, listing) = listing_missing_a_file("watch-rescan");
 
-    handle_directory_change_incremental(listing.id(), vec![content_change(&seen), ListingChange::Rescan]);
+    crate::drives_host::watches()
+        .handle_directory_change_incremental(listing.id(), vec![content_change(&seen), ListingChange::Rescan]);
 
     wait_for_the_full_re_read(&listing);
 }
@@ -167,7 +169,7 @@ fn a_child_renamed_away_leaves_the_listing() {
 
     let elsewhere = TestDir::new("watch-rename-away-dest");
     std::fs::rename(&moved, elsewhere.join("moved.txt")).expect("scratch dir is writable");
-    handle_directory_change_incremental(listing.id(), vec![structural(&moved)]);
+    crate::drives_host::watches().handle_directory_change_incremental(listing.id(), vec![structural(&moved)]);
 
     let queued: Vec<(DiffChangeType, String)> = pending_changes(listing.engine(), listing.id())
         .into_iter()
@@ -182,7 +184,8 @@ fn a_child_renamed_away_leaves_the_listing() {
 fn a_replaced_watch_root_falls_back_to_a_full_re_read() {
     let (scratch, _seen, listing) = listing_missing_a_file("watch-root-replaced-batch");
 
-    handle_directory_change_incremental(listing.id(), vec![structural(&scratch), structural(&scratch)]);
+    crate::drives_host::watches()
+        .handle_directory_change_incremental(listing.id(), vec![structural(&scratch), structural(&scratch)]);
 
     wait_for_the_full_re_read(&listing);
 }
@@ -201,7 +204,8 @@ fn root_metadata_and_grandchild_events_change_nothing() {
     // Behind the cache's back, so a re-read would show up as an add.
     std::fs::write(scratch.join("unseen.txt"), b"u").expect("scratch dir is writable");
 
-    handle_directory_change_incremental(listing.id(), vec![content_change(&scratch), structural(&deep)]);
+    crate::drives_host::watches()
+        .handle_directory_change_incremental(listing.id(), vec![content_change(&scratch), structural(&deep)]);
 
     assert!(pending_changes(listing.engine(), listing.id()).is_empty());
 }
@@ -211,7 +215,9 @@ fn root_metadata_and_grandchild_events_change_nothing() {
 async fn a_full_re_read_has_landed_when_it_returns() {
     let (_scratch, _seen, listing) = listing_missing_a_file("watch-re-read-lands");
 
-    handle_directory_change(listing.id()).await;
+    crate::drives_host::watches()
+        .handle_directory_change(listing.id())
+        .await;
 
     assert_eq!(listing.entry_names(), ["seen.txt", "unseen.txt"]);
 }

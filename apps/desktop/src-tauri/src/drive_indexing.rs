@@ -8,8 +8,9 @@
 use cmdr_fs::volume::VolumeId;
 use cmdr_index::{EnableIndexingOutcome, IndexError, StartOutcome};
 
+use crate::drives_host::drives;
 use crate::index_host::index;
-use crate::volume_lifecycle::drive_release::{self, Gated, SkipReason, StartKind};
+use crate::volume_lifecycle::drive_release::{Gated, SkipReason, StartKind};
 
 /// Turns on indexing for a drive, as the person asking (`StartKind::UserEnable`).
 /// `commands::indexing::enable_drive_index` says what the caller sees.
@@ -23,7 +24,8 @@ pub(crate) async fn start_drive_index_as(
     volume_id: VolumeId,
     kind: StartKind,
 ) -> Result<EnableIndexingOutcome, String> {
-    let gated = drive_release::gate()
+    let gated = drives()
+        .gate()
         .start(volume_id.as_str(), kind, || index().start_volume(&volume_id))
         .await;
     gated_outcome(&volume_id, gated)
@@ -47,7 +49,8 @@ fn gated_outcome(
 /// `commands::indexing::disable_drive_index` says what the caller sees.
 pub async fn disable_drive_index(volume_id: String) -> Result<(), String> {
     let id = VolumeId::from_wire(volume_id.as_str());
-    drive_release::gate()
+    drives()
+        .gate()
         .disable(&volume_id, move || index().disable_volume(&id))
         .await
         .map_err(|e| e.to_string())
@@ -87,7 +90,8 @@ pub async fn forget_drive_index(volume_id: String) -> Result<(), String> {
 /// `commands::indexing::rescan_drive_index` says what the caller sees.
 pub async fn rescan_drive_index(volume_id: String) -> Result<EnableIndexingOutcome, String> {
     let volume_id = VolumeId::from_wire(volume_id);
-    let gated = drive_release::gate()
+    let gated = drives()
+        .gate()
         .start(volume_id.as_str(), StartKind::UserRescan, || {
             index().rescan_volume(&volume_id)
         })

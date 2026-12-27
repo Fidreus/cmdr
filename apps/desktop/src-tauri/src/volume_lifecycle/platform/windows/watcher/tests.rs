@@ -23,7 +23,6 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use windows_sys::core::GUID;
 
 use super::{Announce, DriveWatch, Job, Lifecycle};
-use crate::file_system::watcher::{coverage_for_listings, start_watching, stop_watching, watch_for_real};
 use crate::test_support::{TestDir, wait_until};
 use crate::volume_registry::get_volume_manager;
 use cmdr_fs::volume::windows_volume_ids::WindowsDrive;
@@ -484,13 +483,15 @@ impl Pinned {
 /// A pane's real listing watch on `drive`, and the means to wait for it.
 fn watch_listing(drive: &std::path::Path, tag: &str) -> ListingId {
     let listing = unique_listing_id(tag);
-    watch_for_real(&listing);
-    start_watching(&listing, drive).expect("arm a real watch");
+    crate::drives_host::watches().watch_for_real(&listing);
+    crate::drives_host::watches()
+        .start_watching(&listing, drive)
+        .expect("arm a real watch");
     listing
 }
 
 fn rearmed(listing: &ListingId) -> bool {
-    coverage_for_listings(std::slice::from_ref(listing)) == WatchCoverage::EveryWriter
+    crate::drives_host::watches().coverage_for_listings(std::slice::from_ref(listing)) == WatchCoverage::EveryWriter
 }
 
 /// #1363 part 2, #1340: a removal query, sent through the window as Windows sends it, closes
@@ -509,7 +510,7 @@ fn a_removal_query_lets_go_of_the_drive_and_a_refusal_takes_it_back() {
 
     watch.query_remove(registration);
     assert_eq!(
-        coverage_for_listings(std::slice::from_ref(&listing)),
+        crate::drives_host::watches().coverage_for_listings(std::slice::from_ref(&listing)),
         WatchCoverage::None,
         "a let-go watch claims nothing"
     );
@@ -519,7 +520,7 @@ fn a_removal_query_lets_go_of_the_drive_and_a_refusal_takes_it_back() {
     wait_until(Duration::from_secs(10), "the listing watch to re-arm", || {
         rearmed(&listing)
     });
-    stop_watching(&listing);
+    crate::drives_host::watches().stop_watching(&listing);
     assert!(pinned.is_pinned(), "taken back, the root handle alone pins it again");
     drop(watch);
 }
@@ -541,7 +542,7 @@ fn a_query_and_a_lock_let_go_once_and_one_take_back_restores_it() {
     wait_until(Duration::from_secs(10), "the listing watch to re-arm", || {
         rearmed(&listing)
     });
-    stop_watching(&listing);
+    crate::drives_host::watches().stop_watching(&listing);
     assert!(pinned.is_pinned(), "the root handle is back");
     drop(watch);
 }
@@ -573,7 +574,7 @@ fn an_ejects_let_go_outlasts_windows_refusal_and_its_own_take_back_restores_it()
         "Windows' refusal leaves the eject's let-go alone: ❌ no handle under the eject's lock"
     );
     assert_eq!(
-        coverage_for_listings(std::slice::from_ref(&listing)),
+        crate::drives_host::watches().coverage_for_listings(std::slice::from_ref(&listing)),
         WatchCoverage::None,
         "and the listing watch stays let go"
     );
@@ -585,7 +586,7 @@ fn an_ejects_let_go_outlasts_windows_refusal_and_its_own_take_back_restores_it()
     wait_until(Duration::from_secs(10), "the listing watch to re-arm", || {
         rearmed(&listing)
     });
-    stop_watching(&listing);
+    crate::drives_host::watches().stop_watching(&listing);
     assert!(pinned.is_pinned(), "the eject's take-back brought the root handle back");
     drop(watch);
 }
@@ -613,6 +614,6 @@ fn a_second_take_back_changes_nothing_and_the_next_query_still_lets_go() {
     wait_until(Duration::from_secs(10), "the listing watch to re-arm again", || {
         rearmed(&listing)
     });
-    stop_watching(&listing);
+    crate::drives_host::watches().stop_watching(&listing);
     drop(watch);
 }

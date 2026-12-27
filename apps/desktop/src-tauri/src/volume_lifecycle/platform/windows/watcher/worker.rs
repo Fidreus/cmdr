@@ -59,11 +59,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{Announce, Job};
-use crate::file_system::watcher::release::{forget_drive, hold_drive, take_back_drive};
 use crate::ignore_poison::IgnorePoison;
 use crate::volume_lifecycle::drive_release::{
-    self, Gated, LateRelease, ResumeCandidate, ResumeOwner, StartKind, VolumeRelease,
+    Gated, LateRelease, ResumeCandidate, ResumeOwner, StartKind, VolumeRelease,
 };
+use crate::volume_lifecycle::drives::Drives;
 
 /// How long a query's index stop may take. Inside the window's own wait, so the answer to
 /// Windows comes after it.
@@ -133,6 +133,7 @@ fn native_root(root: &str) -> Option<PathBuf> {
 }
 
 pub(super) struct Worker<A: Announce> {
+    drives: Drives,
     window: isize,
     known: Vec<WindowsDrive>,
     /// By registration (`HDEVNOTIFY` as an integer).
@@ -150,8 +151,9 @@ pub(super) struct Worker<A: Announce> {
 }
 
 impl<A: Announce> Worker<A> {
-    pub(super) fn new(window: isize, announce: A) -> Self {
+    pub(super) fn new(drives: Drives, window: isize, announce: A) -> Self {
         Self {
+            drives,
             window,
             known: Vec::new(),
             sentinels: HashMap::new(),
@@ -170,7 +172,7 @@ impl<A: Announce> Worker<A> {
             self.known = now.to_vec();
             self.owner.set_listed(&self.known);
             // Which drives offer Eject reads a device probe, made here, off every listing path.
-            crate::volumes::storage::probe_soon(&self.known, crate::volume_broadcast::emit_volumes_changed);
+            crate::volumes::storage::probe_soon(&self.known, self.tell_the_list_changed());
         }
         let local: Vec<WindowsDrive> = self
             .known
@@ -237,7 +239,7 @@ impl<A: Announce> Worker<A> {
             self.forget(registration);
         }
         let pending: Vec<String> = self.pending.drain().collect();
-        drive_release::gate().clear_unmount_pending(&pending);
+        self.drives.gate().clear_unmount_pending(&pending);
     }
 
     /// Re-reads the drive table and announces each root that left or arrived. A table that
@@ -281,18 +283,18 @@ impl<A: Announce> Worker<A> {
             if self.untracked_holds.remove(&drive.root)
                 && let Some(root) = native_root(&drive.root)
             {
-                forget_drive(&root);
+                self.drives.watches.forget_drive(&root);
             }
             // Windows asked whether it may go, or Cmdr's eject did: a pulled drive asks nothing.
             if self.pending.contains(drive.id.as_str()) {
-                crate::volume_broadcast::departures::system_asked(&drive.root);
+                crate::volume_lifecycle::departures::system_asked(&drive.root);
             }
             self.announce.left(drive);
             // Only now, with the root gone from the table and the registry: no index start can
             // land on the drive any more.
             self.lift_pending(drive.id.as_str());
         }
-        crate::volumes::storage::probe_soon(&changes.arrived, crate::volume_broadcast::emit_volumes_changed);
+        crate::volumes::storage::probe_soon(&changes.arrived, self.tell_the_list_changed());
         for drive in &changes.arrived {
             info!(target: "volumes::windows", "Drive arrived: {}", LogPrivate::dir_path(&drive.root));
             self.lift_pending(drive.id.as_str());
@@ -304,9 +306,15 @@ impl<A: Announce> Worker<A> {
         true
     }
 
+    /// What has the volume list read again, for a probe that answers late.
+    fn tell_the_list_changed(&self) -> impl Fn() + Clone + Send + 'static {
+        let news = Arc::clone(&self.drives.network.live.news);
+        move || news.volumes_changed()
+    }
+
     fn lift_pending(&mut self, volume_id: &str) {
         if self.pending.remove(volume_id) {
-            drive_release::gate().clear_unmount_pending(&[volume_id.to_owned()]);
+            self.drives.gate().clear_unmount_pending(&[volume_id.to_owned()]);
         }
     }
 
@@ -358,18 +366,19 @@ impl<A: Announce> Worker<A> {
         let volume_id = sentinel.volume_id.clone();
         let root = sentinel.native_root();
         let ids = vec![volume_id.clone()];
-        let gate = drive_release::gate();
+        let gate = self.drives.gate();
         gate.set_unmount_pending(&ids);
         self.pending.insert(volume_id);
         if let Some(root) = root {
-            let closed = hold_drive(&root);
+            let closed = self.drives.watches.hold_drive(&root);
             debug!(target: "volumes::windows", "Let go of {closed} listing watch(es)");
         }
         let owner = Arc::clone(&self.owner);
+        let index = self.drives.index;
         let release = gate.release(
             &ids,
             Instant::now() + INDEX_LET_GO,
-            |id| crate::index_host::index().stop_removable_volume(&VolumeId::from_wire(id), INDEX_LET_GO),
+            move |id| index().stop_removable_volume(&VolumeId::from_wire(id), INDEX_LET_GO),
             move |late: LateRelease| owner.note(&late.volume_id, late.outcome, late.epoch),
         );
         for released in release.volumes {
@@ -400,10 +409,10 @@ impl<A: Announce> Worker<A> {
             return;
         }
         let ids = [volume_id.to_owned()];
-        drive_release::gate().set_unmount_pending(&ids);
+        self.drives.gate().set_unmount_pending(&ids);
         self.pending.insert(volume_id.to_owned());
         if let Some(native) = native_root(root) {
-            let closed = hold_drive(&native);
+            let closed = self.drives.watches.hold_drive(&native);
             debug!(target: "volumes::windows", "Let go of {closed} listing watch(es)");
         }
     }
@@ -415,7 +424,7 @@ impl<A: Announce> Worker<A> {
         } else if self.untracked_holds.remove(root) {
             info!(target: "volumes::windows", "Taking {} back: its eject didn't happen", LogPrivate::dir_path(root));
             if let Some(native) = native_root(root) {
-                take_back_drive(&native);
+                self.drives.watches.take_back_drive(&native);
             }
             self.lift_pending(volume_id);
         }
@@ -442,7 +451,7 @@ impl<A: Announce> Worker<A> {
         }
         let volume_id = sentinel.volume_id.clone();
         if let Some(root) = sentinel.native_root() {
-            take_back_drive(&root);
+            self.drives.watches.take_back_drive(&root);
         }
         self.lift_pending(&volume_id);
         let Some(epoch) = self.owner.epoch_of(&volume_id) else {
@@ -452,11 +461,11 @@ impl<A: Announce> Worker<A> {
             // A lock may have rewritten the drive under the same id (a format, `chkdsk /f`): its
             // rows can't be trusted, so it walks again instead of resuming as it was.
             self.owner.forget(&volume_id);
-            rescan_after_a_lock(volume_id);
+            rescan_after_a_lock(self.drives.clone(), volume_id);
         } else {
             let candidate = ResumeCandidate { volume_id, epoch };
             let owner: Arc<dyn ResumeOwner> = Arc::clone(&self.owner) as Arc<dyn ResumeOwner>;
-            drop(drive_release::gate().resume(vec![candidate], owner));
+            drop(self.drives.gate().resume(vec![candidate], owner));
         }
     }
 
@@ -472,7 +481,7 @@ impl<A: Announce> Worker<A> {
         // map now.
         unsafe { UnregisterDeviceNotification(registration as *mut core::ffi::c_void) };
         if let Some(root) = native_root(&sentinel.root) {
-            forget_drive(&root);
+            self.drives.watches.forget_drive(&root);
         }
         self.owner.forget(&sentinel.volume_id);
     }
@@ -481,12 +490,14 @@ impl<A: Announce> Worker<A> {
 /// An index a lock stopped walks its drive again, through the gate like every non-root start.
 /// A person's rescan is the start this is (the lock only made the index's rows untrustworthy);
 /// the take-back has lifted the unmount-pending flag already, so it doesn't wait on one.
-fn rescan_after_a_lock(volume_id: String) {
-    tauri::async_runtime::spawn(async move {
+fn rescan_after_a_lock(drives: Drives, volume_id: String) {
+    let runtime = drives.network.host.runtime();
+    runtime.spawn(async move {
         let id = VolumeId::from_wire(volume_id.as_str());
-        let gated = drive_release::gate()
+        let gated = drives
+            .gate()
             .start(&volume_id, StartKind::UserRescan, move || async move {
-                crate::index_host::index().rescan_volume(&id).await
+                (drives.index)().rescan_volume(&id).await
             })
             .await;
         match gated {

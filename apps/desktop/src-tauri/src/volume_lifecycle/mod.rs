@@ -9,6 +9,16 @@
 // The per-volume gate every app-side index stop of a removable drive and every
 // non-root index start goes through.
 pub(crate) mod drive_release;
+// Why a volume left, for the panes to say or keep quiet about.
+pub(crate) mod departures;
+// What the app answers, and that with the gate: what everything here is handed.
+pub(crate) mod drives;
+pub(crate) mod from_app;
+pub(crate) mod index_door;
+pub(crate) mod news;
+pub(crate) mod report;
+#[cfg(test)]
+pub(crate) mod testing;
 // Volume teardown (USB/SD/DMG/SMB/MTP/ADB/SFTP/WebDAV) on every OS. What differs
 // per OS (the unmount tool, ejectability, an SMB mount's disconnect) asks
 // `eject/platform/`; the per-disk flight is macOS-only inside.

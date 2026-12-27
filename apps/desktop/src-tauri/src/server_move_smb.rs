@@ -354,8 +354,12 @@ fn old_mounts(server: &SmbServer, shares: &[&KnownNetworkShare], places: &[Volum
 /// answer (`volume_lifecycle/eject/escalate.rs`).
 async fn take_down(mount: OldMount) -> Result<TakenDown, EjectError> {
     match mount {
-        OldMount::Volume { volume_id, .. } => eject::take_down_smb_volume(volume_id.as_str()).await,
-        OldMount::Path { mount_path, .. } => eject::take_down_smb_mount(&mount_path).await,
+        OldMount::Volume { volume_id, .. } => {
+            eject::take_down_smb_volume(crate::drives_host::drives(), volume_id.as_str()).await
+        }
+        OldMount::Path { mount_path, .. } => {
+            eject::take_down_smb_mount(crate::drives_host::drives(), &mount_path).await
+        }
     }
 }
 

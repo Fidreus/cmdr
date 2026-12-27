@@ -20,6 +20,7 @@ use crate::ignore_poison::IgnorePoison;
 use crate::volume_lifecycle::drive_release::{
     DriveRelease, LateRelease, Release, ResumeBatch, ResumeCandidate, ResumeOwner,
 };
+use crate::volume_lifecycle::report::{ReportError, report_error};
 use crate::volumes::disk_units::MountedVolume;
 
 /// What an ask asks of the app: the registry, the index, and the mount table. The app's answers are
@@ -128,6 +129,11 @@ impl Approver {
         })
     }
 
+    /// Where an error goes that can raise an error report.
+    pub(super) fn report_error(&self) -> ReportError {
+        self.gate.report_error()
+    }
+
     /// DiskArbitration asks whether `disk` may unmount. `volumes_on_unit` answers which volumes are
     /// mounted on the same whole disk (❗ `None` when nobody could read the mount table, ❌ never an
     /// empty list), and is called only once a Cmdr volume is on it.
@@ -234,7 +240,7 @@ impl Approver {
             && let Some(asked) = group.first()
         {
             // It's about to unmount because somebody asked, so the panes on it go home without a word.
-            crate::volume_broadcast::departures::system_asked(&asked.volume_id);
+            crate::volume_lifecycle::departures::system_asked(&asked.volume_id);
         }
         // This ask's OWN runtime: past DiskArbitration's window, the approvals after it on this disk
         // may have been skipped, which is what makes a later disappearance's cause unknowable.
@@ -263,7 +269,7 @@ impl Approver {
             .host
             .volume_at_active_root(path)
             .unwrap_or_else(|| path.to_string_lossy().into_owned());
-        crate::volume_broadcast::departures::system_asked(&key);
+        crate::volume_lifecycle::departures::system_asked(&key);
         // Whatever comes of the ask: a dead server's share can refuse it, and drop later.
         cmdr_network::smb_share_back::let_go_of(&key);
         self.state
@@ -325,7 +331,8 @@ impl Approver {
                 );
             });
         if let Err(e) = spawned {
-            crate::log_error!(
+            report_error!(
+                self.report_error(),
                 target: "unmount_approver",
                 "Couldn't start the stop for a drive that vanished: {e}; its index keeps reading a drive that isn't there"
             );
@@ -446,13 +453,13 @@ impl Approver {
         };
         for (key, path) in network_asks {
             if self.host.is_mount_point(&path) {
-                crate::volume_broadcast::departures::system_refused(&key);
+                crate::volume_lifecycle::departures::system_refused(&key);
             }
         }
         for volume in still_pending {
             // Asked about, and still mounted: another app or the kernel refused, so a later pull is one.
             if self.host.is_mounted_at(&volume.bsd_name, &volume.path) {
-                crate::volume_broadcast::departures::system_refused(&volume.volume_id);
+                crate::volume_lifecycle::departures::system_refused(&volume.volume_id);
             }
         }
         self.host.note_idle();

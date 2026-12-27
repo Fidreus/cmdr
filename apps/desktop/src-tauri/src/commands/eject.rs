@@ -2,6 +2,7 @@
 //! [`crate::volume_lifecycle::eject`]. `EjectError` IS the wire type, so
 //! these pass the typed refusal straight through.
 
+use crate::drives_host::drives;
 use crate::volume_lifecycle::eject::{self, EjectError, EjectOutcome};
 use cmdr_fs::volume::VolumeId;
 
@@ -18,14 +19,14 @@ use cmdr_fs::volume::VolumeId;
 #[tauri::command]
 #[specta::specta]
 pub async fn eject_volume(volume_id: String, shown_root: Option<String>) -> Result<EjectOutcome, EjectError> {
-    eject::eject_shown(&volume_id, shown_root).await
+    eject::eject_shown(drives(), &volume_id, shown_root).await
 }
 
 /// Ejects every volume on `volume_id`'s physical disk, and the disk: the volume menu's "Eject all".
 #[tauri::command]
 #[specta::specta]
 pub async fn eject_all_on_disk(volume_id: String) -> Result<EjectOutcome, EjectError> {
-    eject::eject_all(&volume_id).await
+    eject::eject_all(drives(), &volume_id).await
 }
 
 /// Returns the IDs of volumes that currently have a write op (copy / move /

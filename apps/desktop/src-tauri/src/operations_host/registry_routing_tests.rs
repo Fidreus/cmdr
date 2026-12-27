@@ -133,7 +133,6 @@ async fn resolve_source_treats_the_zip_file_itself_as_a_plain_file() {
 /// ends in "Couldn't finish copying".
 #[tokio::test]
 async fn resolve_source_routes_a_snapshot_path_to_the_git_portal() {
-    use crate::file_system::git;
     use crate::volume_registry::test_support::TestVolumeRegistration;
     use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
     use cmdr_local::LocalVolume;
@@ -153,7 +152,7 @@ async fn resolve_source_routes_a_snapshot_path_to_the_git_portal() {
             crate::volume_host::host(),
         )),
     );
-    git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let (volume, route) = engine
         .resolve_source_volume(

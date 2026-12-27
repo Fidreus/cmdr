@@ -16,7 +16,7 @@ use std::time::Duration;
 use cmdr_fsevent_stream::stream::{Event, StreamFlags};
 use futures_util::stream;
 
-use super::watcher::{ListingChange, WatchRoot, classify, handle_directory_change_incremental, pump};
+use super::watcher::{ListingChange, WatchRoot, classify, pump};
 use crate::ignore_poison::IgnorePoison;
 use crate::test_support::{TestDir, wait_until_async};
 use cmdr_fs::testing::unique_test_id;
@@ -260,7 +260,7 @@ async fn a_drop_anchored_at_the_volume_root_rereads_the_listing() {
         Arc::new(AtomicBool::new(false)),
         root,
         Duration::from_millis(50),
-        move |changes| handle_directory_change_incremental(&listing_id, changes),
+        move |changes| crate::drives_host::watches().handle_directory_change_incremental(&listing_id, changes),
     )
     .await;
 

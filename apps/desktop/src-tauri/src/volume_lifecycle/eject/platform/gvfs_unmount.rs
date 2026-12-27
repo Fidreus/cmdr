@@ -97,7 +97,7 @@ fn run_gio(share_root: &str, force: bool) -> ToolOutcome {
     // No stdin, so it can't wait for an answer to a question.
     command.arg(share_root).stdin(std::process::Stdio::null());
     let run = output_within("gio mount -u", TOOL_TIMEOUT, &mut command);
-    match tauri::async_runtime::block_on(run) {
+    match tokio::runtime::Handle::current().block_on(run) {
         Ok(output) => ToolOutcome::of(Ok(output)),
         Err(SubprocessError::Spawn(e)) => ToolOutcome::of(Err(e)),
         Err(SubprocessError::TimedOut { .. }) => ToolOutcome::TimedOut,

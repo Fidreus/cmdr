@@ -8,15 +8,17 @@ use cmdr_listing::testing::app_text;
 /// refused, a folder the hub never met isn't, and nothing is read to find out.
 #[test]
 fn the_memo_check_answers_only_what_the_hub_confirmed() {
-    use super::wiring::{memo_says_in_a_restic_view, repos};
-
     // An in-memory share's path: `/`-rooted reads as an app path on every host, Windows too.
-    let in_view = |volume_id: &str, path: &str| memo_says_in_a_restic_view(volume_id, &app_text(path));
+    let in_view = |volume_id: &str, path: &str| {
+        crate::drives_host::restic().memo_says_in_a_restic_view(volume_id, &app_text(path))
+    };
     let repo = "/share/backups/test-restic";
     let inside = "/share/backups/test-restic/Browse snapshots/latest/a.txt";
     assert!(!in_view("memo-check", inside), "never met");
 
-    repos().overlay_row(&test_volume_id("memo-check"), &app_text(repo));
+    crate::drives_host::restic()
+        .repos()
+        .overlay_row(&test_volume_id("memo-check"), &app_text(repo));
     assert!(in_view("memo-check", inside));
     assert!(!in_view("memo-check", "/share/backups/test-restic/config"));
     assert!(!in_view("another-volume", inside), "keyed by volume");
@@ -26,13 +28,11 @@ fn the_memo_check_answers_only_what_the_hub_confirmed() {
 /// memo the overlay seeded answers for paths inside its view (#1308).
 #[test]
 fn the_memo_check_keeps_a_remote_root_whole() {
-    use super::wiring::{memo_says_in_a_restic_view, repos};
-
-    repos().overlay_row(
+    crate::drives_host::restic().repos().overlay_row(
         &test_volume_id("memo-check-remote"),
         &cmdr_fs::testing::app_path_of_wire("sftp://nas/backups"),
     );
-    assert!(memo_says_in_a_restic_view(
+    assert!(crate::drives_host::restic().memo_says_in_a_restic_view(
         "memo-check-remote",
         &AppPathBuf::from_text("sftp://nas/backups/Browse snapshots/latest/a.txt").expect("an sftp path"),
     ));

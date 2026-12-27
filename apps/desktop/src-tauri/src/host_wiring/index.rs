@@ -43,7 +43,7 @@ pub fn install(app: &AppHandle) {
         // Which volumes exist. The index never touches `VolumeManager`, the
         // platform mount probes, or the MTP session layer directly — those are the
         // app's, and they can't follow the index into its own crate.
-        .volumes(Arc::new(crate::file_system::index_provider::AppVolumeProvider))
+        .volumes(Arc::new(super::drives::index_provider()))
         // Whose priority signals background work yields to. The ORDER (interactive
         // > transfers > indexing) is a product decision and stays in `priority/`.
         .host(Arc::new(crate::priority::host_policy::AppHostPolicy))

@@ -24,7 +24,9 @@ use futures_util::future::{BoxFuture, Shared};
 
 use super::{EjectError, EjectOutcome};
 use crate::ignore_poison::IgnorePoison;
-use crate::volume_broadcast::departures;
+use crate::volume_lifecycle::departures;
+use crate::volume_lifecycle::drive_release::DriveRelease;
+use crate::volume_lifecycle::news::DriveNews;
 
 /// An eject in flight, awaitable by every caller that joined it. A joiner reads
 /// the same [`EjectOutcome`] the flight's own caller does: one teardown ran, so
@@ -76,24 +78,20 @@ pub(crate) fn on_eject_ended(listener: Box<dyn Fn() + Send + Sync>) {
 }
 static NEXT_FLIGHT_ID: AtomicU64 = AtomicU64::new(0);
 
-/// Typed `volumes-ejecting-changed` Tauri event. Wraps the ID list in a struct
-/// because `tauri_specta::Event` payloads must be named types; the struct name
-/// kebab-cases to the wire name.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, tauri_specta::Event)]
-#[serde(rename_all = "camelCase")]
-pub struct VolumesEjectingChanged {
-    /// IDs of volumes whose eject is still running (sorted).
-    pub volume_ids: Vec<String>,
+/// Who hears of a change to the ejecting set. Absent until [`tell`], as in a unit test, where the set
+/// is still queryable through [`ejecting_volume_ids`].
+static HEARD_BY: OnceLock<HeardBy> = OnceLock::new();
+
+struct HeardBy {
+    news: std::sync::Arc<dyn DriveNews>,
+    /// The gate a person's start waits an eject out at.
+    gate: DriveRelease,
 }
 
-/// App handle for emitting `volumes-ejecting-changed`. Absent in unit tests, where
-/// the set is still queryable through [`ejecting_volume_ids`].
-static EJECTING_APP: OnceLock<tauri::AppHandle> = OnceLock::new();
-
-/// Stores the app handle used to broadcast `volumes-ejecting-changed`. Call once at
-/// app setup, before the frontend can ask for an eject.
-pub fn init_ejecting_volume_emitter(app: &tauri::AppHandle) {
-    let _ = EJECTING_APP.set(app.clone());
+/// Has `news` hear of every change to the ejecting set, and `gate` wake whoever waits an eject out.
+/// The first call stays.
+pub(in crate::volume_lifecycle) fn tell(news: std::sync::Arc<dyn DriveNews>, gate: DriveRelease) {
+    let _ = HEARD_BY.set(HeardBy { news, gate });
 }
 
 /// The volumes whose eject is still running (sorted). Backs the
@@ -183,7 +181,7 @@ pub(super) mod disk {
 
     use super::{DiskClaim, DiskKey, Flight, IN_FLIGHT, InFlight, InFlightSet, Landing, NEXT_FLIGHT_ID, emit_changed};
     use crate::ignore_poison::IgnorePoison;
-    use crate::volume_broadcast::departures;
+    use crate::volume_lifecycle::departures;
 
     /// Whether an eject OTHER than `flight_id`'s is taking `volume_id` down.
     ///
@@ -414,7 +412,9 @@ impl Drop for Landing {
         // A person's start waiting out this eject reads the set again. Outside the
         // lock: the gate takes its own lock first and reads this set under it.
         if landed {
-            crate::volume_lifecycle::drive_release::notify_ejecting_changed();
+            if let Some(heard_by) = HEARD_BY.get() {
+                heard_by.gate.notify_ejecting_changed();
+            }
             // An operation the eject held back in the queue starts now (and meets the drive
             // gone if it went). Outside the lock too: admission reads this set under its own.
             let listeners = EJECT_ENDED.lock_ignore_poison().clone();
@@ -434,15 +434,8 @@ fn sorted_ids(in_flight: &InFlightSet) -> Vec<String> {
 /// Broadcasts the set. Called with the lock held, so two changes can't reach the
 /// frontend out of order.
 fn emit_changed(in_flight: &InFlightSet) {
-    let Some(app) = EJECTING_APP.get() else {
-        return;
-    };
-    use tauri_specta::Event as _;
-    let payload = VolumesEjectingChanged {
-        volume_ids: sorted_ids(in_flight),
-    };
-    if let Err(e) = payload.emit(app) {
-        crate::log_error!(target: "eject", "Failed to emit volumes-ejecting-changed: {}", e);
+    if let Some(heard_by) = HEARD_BY.get() {
+        heard_by.news.ejecting_changed(sorted_ids(in_flight));
     }
 }
 

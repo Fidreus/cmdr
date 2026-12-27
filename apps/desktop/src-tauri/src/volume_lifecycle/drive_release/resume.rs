@@ -16,6 +16,7 @@ use cmdr_fs::volume::VolumeId;
 
 use super::{DriveRelease, Ticket, TicketFor};
 use crate::ignore_poison::IgnorePoison;
+use crate::volume_lifecycle::report::report_error;
 
 /// The quiet period before a resume starts anything. Any release of a volume in the meantime moves
 /// its epoch, which voids its resume.
@@ -101,7 +102,7 @@ impl ResumeBatch {
             match settling.join() {
                 Ok(more) => verdicts.extend(more),
                 Err(_) => {
-                    crate::log_error!(target: "drive_release", "A resume batch panicked; its volumes stay stopped")
+                    log::error!(target: "drive_release", "A resume batch panicked; its volumes stay stopped")
                 }
             }
         }
@@ -159,7 +160,7 @@ impl DriveRelease {
                 settling: Some(settling),
             },
             Err(e) => {
-                crate::log_error!(target: "drive_release", "Couldn't start a resume batch for {batch_ids:?}: {e}");
+                report_error!(self.shared.report_error, target: "drive_release", "Couldn't start a resume batch for {batch_ids:?}: {e}");
                 let mut gates = self.shared.gates.lock_ignore_poison();
                 for volume_id in &batch_ids {
                     let gate = gates.gate(volume_id);

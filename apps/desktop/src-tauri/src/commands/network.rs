@@ -621,7 +621,7 @@ pub async fn smb_host_has_mounts(host: NetworkHost) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub async fn disconnect_smb_volume(volume_id: String) -> Result<(), crate::volume_lifecycle::eject::EjectError> {
-    crate::volume_lifecycle::eject::disconnect_smb(&volume_id).await
+    crate::volume_lifecycle::eject::disconnect_smb(crate::drives_host::drives(), &volume_id).await
 }
 
 // --- Manual Server Commands ---

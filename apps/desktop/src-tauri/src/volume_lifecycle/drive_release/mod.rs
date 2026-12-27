@@ -25,12 +25,13 @@ mod resume;
 mod tests;
 
 use std::collections::HashMap;
-use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use cmdr_fs::volume::VolumeId;
 use cmdr_index::{IndexVolumeKind, ROOT_VOLUME_ID};
 
+use super::report::ReportError;
 use crate::ignore_poison::IgnorePoison;
 
 pub(crate) use release::VolumeRelease;
@@ -96,7 +97,7 @@ pub(crate) enum SkipReason {
     AnotherStartStillRunning,
 }
 
-/// What the gate asks the index and the host. The app's answers are [`AppIndexDoor`]; a test hands
+/// What the gate asks the index and the host. The app's answers are `index_door.rs`; a test hands
 /// in its own.
 pub(crate) trait IndexDoor: Send + Sync + 'static {
     /// The kind the index classified the volume as, `None` when it isn't indexed.
@@ -199,6 +200,8 @@ struct Shared {
     changed: Condvar,
     clock: Clock,
     door: Arc<dyn IndexDoor>,
+    /// Where an error goes that can raise an error report.
+    report_error: ReportError,
     #[cfg(test)]
     parked: std::sync::atomic::AtomicUsize,
 }
@@ -280,17 +283,37 @@ pub(crate) struct DriveRelease {
 }
 
 impl DriveRelease {
-    fn new(door: Arc<dyn IndexDoor>, clock: Clock) -> Self {
+    /// The app's gate, on the real clock.
+    pub(super) fn new(door: Arc<dyn IndexDoor>, report_error: ReportError) -> Self {
+        Self::on_clock(door, Clock::Real, report_error)
+    }
+
+    fn on_clock(door: Arc<dyn IndexDoor>, clock: Clock, report_error: ReportError) -> Self {
         Self {
             shared: Arc::new(Shared {
                 gates: Mutex::new(Gates::default()),
                 changed: Condvar::new(),
                 clock,
                 door,
+                report_error,
                 #[cfg(test)]
                 parked: std::sync::atomic::AtomicUsize::new(0),
             }),
         }
+    }
+
+    /// Where an error of whoever works through this gate goes.
+    #[cfg_attr(
+        not(target_os = "macos"),
+        expect(dead_code, reason = "only the macOS unmount approver reports through the gate")
+    )]
+    pub(super) fn report_error(&self) -> ReportError {
+        self.shared.report_error
+    }
+
+    /// Wake the waiters to read the ejecting set again: an eject flight landed.
+    pub(super) fn notify_ejecting_changed(&self) {
+        self.shared.notify();
     }
 
     /// How many threads are parked at the gate: a test knows a waiter arrived before it acts.
@@ -302,12 +325,13 @@ impl DriveRelease {
     /// A gate on a fake clock over an injected index, so no test waits out a real deadline.
     #[cfg(test)]
     pub(crate) fn with_fake_clock(door: Arc<dyn IndexDoor>) -> Self {
-        Self::new(
+        Self::on_clock(
             door,
             Clock::Fake {
                 origin: Instant::now(),
                 elapsed: Mutex::new(Duration::ZERO),
             },
+            |_, _| {},
         )
     }
 
@@ -319,7 +343,7 @@ impl DriveRelease {
         expect(dead_code, reason = "only the macOS real-image lane drives real unmounts")
     )]
     pub(crate) fn with_door(door: Arc<dyn IndexDoor>) -> Self {
-        Self::new(door, Clock::Real)
+        Self::new(door, |_, _| {})
     }
 
     /// Move the fake clock on, waking every waiter.
@@ -367,7 +391,7 @@ impl DriveRelease {
         }
         let gate = self.clone();
         let id = volume_id.to_string();
-        let taken = tauri::async_runtime::spawn_blocking(move || gate.take_start_ticket(&id, kind))
+        let taken = tokio::task::spawn_blocking(move || gate.take_start_ticket(&id, kind))
             .await
             .expect("the ticket wait holds no user code, so only a bug in the gate can panic it");
         match taken {
@@ -435,7 +459,7 @@ impl DriveRelease {
     ) -> T {
         let gate = self.clone();
         let id = volume_id.to_string();
-        tauri::async_runtime::spawn_blocking(move || gate.disable_blocking(&id, call))
+        tokio::task::spawn_blocking(move || gate.disable_blocking(&id, call))
             .await
             .expect("a disable that panicked has already logged it, and the command can't answer for it")
     }
@@ -492,57 +516,5 @@ impl DriveRelease {
     /// no time left counts a ticket in flight as work it can't wait for.
     pub(crate) fn holds_ticket(&self, volume_id: &str) -> bool {
         self.shared.gates.lock_ignore_poison().gate(volume_id).ticket.is_some()
-    }
-}
-
-static GATE: LazyLock<DriveRelease> = LazyLock::new(|| DriveRelease::new(Arc::new(AppIndexDoor), Clock::Real));
-
-/// The app's one gate.
-pub(crate) fn gate() -> &'static DriveRelease {
-    &GATE
-}
-
-/// Wake the gate's waiters to read the ejecting set again: an eject flight landed.
-pub(crate) fn notify_ejecting_changed() {
-    GATE.shared.notify();
-}
-
-/// The gate's answers in the app: the real index, the eject flights, and the mount table.
-struct AppIndexDoor;
-
-impl IndexDoor for AppIndexDoor {
-    fn volume_kind(&self, volume_id: &str) -> Option<IndexVolumeKind> {
-        crate::index_host::index().volume_kind(&VolumeId::from_wire(volume_id))
-    }
-
-    fn drives_to_resume(&self) -> Vec<VolumeId> {
-        crate::index_host::index().drives_to_resume()
-    }
-
-    fn start_resumed(&self, volume_id: String, ticket: Ticket) {
-        tauri::async_runtime::spawn(async move {
-            let volume_id = VolumeId::from_wire(volume_id);
-            match crate::index_host::index().start_volume(&volume_id).await {
-                Ok(outcome) => log::info!(target: "drive_release", "Resumed the index for {volume_id}: {outcome:?}"),
-                Err(e) => {
-                    log::warn!(target: "drive_release", "Resuming the index for {volume_id} didn't go through: {e}")
-                }
-            }
-            drop(ticket);
-        });
-    }
-
-    fn is_ejecting(&self, volume_id: &str) -> bool {
-        super::eject::is_ejecting(volume_id)
-    }
-
-    fn is_listed(&self, volume_id: &str) -> bool {
-        let Some(volume) = crate::volume_registry::get_volume_manager().get(volume_id) else {
-            return false;
-        };
-        if !cmdr_fs::volume::VolumeScheme::of(volume_id).is_mount_backed() {
-            return true;
-        }
-        crate::volumes::mount_text_of(volume.root()).is_some_and(|mount| super::eject::is_still_mounted(&mount))
     }
 }

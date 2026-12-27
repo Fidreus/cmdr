@@ -24,7 +24,7 @@ use cmdr_index::{Freshness, Index, StartOutcome};
 use super::adb_transfer_test::{dialed_phone_with, registered_local};
 use super::network_transfer_test_support::start_copy_by_id;
 use crate::adb::device_provider::apply_device_list;
-use crate::file_system::index_provider::AppVolumeProvider;
+use crate::host_wiring::drives::index_provider;
 use crate::operations_host::app_engine;
 use crate::test_support::wait_until_async;
 use cmdr_operations::testing::new_operation_state;
@@ -46,7 +46,7 @@ const PATCH_BUDGET: Duration = Duration::from_secs(5);
 fn install_index(data: &Path) -> (Index, impl Sized) {
     Index::builder()
         .data_dir(data)
-        .volumes(Arc::new(AppVolumeProvider))
+        .volumes(Arc::new(index_provider()))
         .install_for_test()
 }
 

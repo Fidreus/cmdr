@@ -15,7 +15,6 @@ use cmdr_fs::volume::root_volume_id;
 /// answered `notFound`.
 #[test]
 fn opens_a_file_out_of_a_git_snapshot_and_reads_its_lines() {
-    use crate::file_system::git;
     use crate::volume_registry::get_volume_manager;
     use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
     use cmdr_local::LocalVolume;
@@ -33,7 +32,7 @@ fn opens_a_file_out_of_a_git_snapshot_and_reads_its_lines() {
             crate::volume_host::host(),
         )),
     );
-    git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let snapshot = dir.join(".git/branches/main/notes.txt");
     let opened = viewer()

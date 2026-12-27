@@ -4,7 +4,7 @@
 //!
 //! - **Per instance**: under `<app data dir>/nested-archives/`, so side-by-side
 //!   dev, prod, and worktree instances never reap each other's live copies. Before
-//!   [`init_archive_scratch_dir`] (a test binary) it falls back to the OS temp dir.
+//!   [`init_archive_scratch_dir`] (a test binary) it falls back to the temp folder it's made with.
 //! - **One budget for every live copy**, the viewer's kept-copies rule
 //!   (`cmdr_local::space::budget_at`: the smaller of 1% of the drive and 10%
 //!   of its free space), measured at each reservation. A stack of nested archives
@@ -35,11 +35,11 @@ pub fn init_archive_scratch_dir(dir: PathBuf) {
     *SCRATCH_DIR.write_ignore_poison() = Some(dir);
 }
 
-fn scratch_dir() -> PathBuf {
+fn scratch_dir(fallback: &std::path::Path) -> PathBuf {
     SCRATCH_DIR
         .read_ignore_poison()
         .clone()
-        .unwrap_or_else(|| crate::config::temp_root().join(DEFAULT_DIRNAME))
+        .unwrap_or_else(|| fallback.join(DEFAULT_DIRNAME))
 }
 
 /// Removes every `.cmdr-nested-*` folder in `dir`. Best-effort: an unreadable dir
@@ -67,17 +67,20 @@ pub(crate) struct AppArchiveScratch {
     reserved: Arc<Mutex<u64>>,
     /// The budget for a scratch dir, by drive; a seam so a test can set it.
     budget_at: fn(&std::path::Path) -> u64,
+    /// The temp folder the copies go under before [`init_archive_scratch_dir`].
+    fallback: PathBuf,
 }
 
 impl AppArchiveScratch {
-    pub(crate) fn new() -> Self {
-        Self::with_budget(cmdr_local::space::budget_at)
+    pub(crate) fn new(fallback: PathBuf) -> Self {
+        Self::with_budget(cmdr_local::space::budget_at, fallback)
     }
 
-    fn with_budget(budget_at: fn(&std::path::Path) -> u64) -> Self {
+    fn with_budget(budget_at: fn(&std::path::Path) -> u64, fallback: PathBuf) -> Self {
         Self {
             reserved: Arc::new(Mutex::new(0)),
             budget_at,
+            fallback,
         }
     }
 
@@ -114,7 +117,7 @@ impl AppArchiveScratch {
 
 impl ScratchSpace for AppArchiveScratch {
     fn reserve(&self, size: Option<u64>) -> Result<ScratchDir, ScratchRefusal> {
-        self.reserve_in(scratch_dir(), size)
+        self.reserve_in(scratch_dir(&self.fallback), size)
     }
 }
 
@@ -143,7 +146,7 @@ mod tests {
     #[test]
     fn reservations_share_one_budget_and_give_it_back() {
         let dir = TestDir::new("archive-scratch");
-        let scratch = AppArchiveScratch::with_budget(budget_of_100);
+        let scratch = AppArchiveScratch::with_budget(budget_of_100, dir.to_path_buf());
         let first = scratch.reserve_in(dir.to_path_buf(), Some(60)).expect("fits");
         assert!(first.path().is_dir());
         assert_eq!(first.cap(), 60);

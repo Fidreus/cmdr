@@ -134,12 +134,8 @@ pub(crate) fn somebody_asked(keys: &[&str]) -> bool {
 }
 
 /// Why the mount at `volume_path` left, with every note on it spent. `served` is the volume that was
-/// mounted there, `None` when none was registered.
-pub(crate) fn cause_of_leaving(volume_path: &str, served: Option<&str>) -> DepartureCause {
-    let in_use = served.is_some_and(|id| {
-        crate::operations_host::operations()
-            .is_ok_and(|ops| ops.busy_volume_ids().iter().any(|busy| busy.as_str() == id))
-    });
+/// mounted there, `None` when none was registered, and `in_use` whether an operation runs on it now.
+pub(crate) fn cause_of_leaving(volume_path: &str, served: Option<&str>, in_use: bool) -> DepartureCause {
     let keys: Vec<&str> = served.into_iter().chain([volume_path]).collect();
     DEPARTURES.lock_ignore_poison().leave(&keys, in_use)
 }

@@ -6,6 +6,7 @@ use std::future::Future;
 
 use super::ServerDisconnect;
 use super::unmount_tool::{ToolOutcome, UnmountVerb};
+use crate::volume_lifecycle::drives::Drives;
 
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
@@ -18,8 +19,8 @@ mod unix;
 /// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
 fn _signatures() {
     let _: fn(UnmountVerb) -> &'static str = tool_command;
-    let _: fn(UnmountVerb, &str) -> ToolOutcome = run_tool_blocking;
-    let _: fn(&str) -> bool = is_ejectable;
+    let _: fn(&Drives, UnmountVerb, &str) -> ToolOutcome = run_tool_blocking;
+    let _: fn(&Drives, &str) -> bool = is_ejectable;
     let _: fn(&str) -> bool = is_network_mount;
     let _: fn(&str) -> Option<bool> = is_mounted;
     let _: fn(&str) -> bool = only_root_may_unmount;

@@ -140,7 +140,7 @@ fn an_oversize_file_in_a_repo_snapshot_is_refused_as_coming_from_the_repo_histor
     use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
 
     ensure_scratch_root_volume();
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     let repo = temp_dir("open_with_extract", "oversize_snapshot");
     let mut fixture = Fixture::init(repo.clone());
     fixture.commit_files(&[("big.bin", &[7u8; 4096])], "initial", 1_700_000_000);

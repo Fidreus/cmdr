@@ -27,7 +27,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
@@ -38,10 +38,8 @@ use cmdr_listing::host::{ListingObserver, OpenedListing};
 use notify_debouncer_full::notify::{self, RecommendedWatcher, RecursiveMode, event::EventKind};
 use notify_debouncer_full::{Config, DebounceEventResult, Debouncer, NoCache, new_debouncer_opt};
 
-use super::wiring;
+use super::wiring::ResticBrowser;
 use crate::ignore_poison::IgnorePoison;
-use crate::listing_host::listings;
-use crate::volume_registry::get_volume_manager;
 
 /// How long a burst of events in `snapshots/` settles before one re-list. A
 /// backup writes one snapshot file (temp, then rename); `restic forget` may
@@ -106,7 +104,7 @@ enum Stream {
 /// Every open root listing's hold, and the watches they keep.
 // DEFAULT-OK: empty is the truthful start: no pane shows a snapshots root yet.
 #[derive(Default)]
-struct State {
+pub(super) struct State {
     /// The repo each open root listing holds, keyed by listing id so a close
     /// gives back exactly what its open took.
     holds: HashMap<ListingId, RepoKey>,
@@ -114,14 +112,14 @@ struct State {
     next_epoch: u64,
 }
 
-static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
-
 /// Keeps a repo's `snapshots/` watched while a pane shows its snapshots root.
-pub struct SnapshotWatch;
+pub struct SnapshotWatch(ResticBrowser);
 
-/// The observer, for the listing host to install.
-pub fn observer() -> Arc<dyn ListingObserver> {
-    Arc::new(SnapshotWatch)
+impl ResticBrowser {
+    /// The observer, for the listing host to install.
+    pub fn observer(&self) -> Arc<dyn ListingObserver> {
+        Arc::new(SnapshotWatch(self.clone()))
+    }
 }
 
 impl ListingObserver for SnapshotWatch {
@@ -130,10 +128,13 @@ impl ListingObserver for SnapshotWatch {
     }
 
     fn listing_opened(&self, opened: &OpenedListing<'_>) {
-        let Some(repo_root) = repo_a_listing_watches(opened.volume_id.as_str(), opened.volume, opened.path) else {
+        let Some(repo_root) = self
+            .0
+            .repo_a_listing_watches(opened.volume_id.as_str(), opened.volume, opened.path)
+        else {
             return;
         };
-        hold(
+        self.0.hold(
             opened.id,
             RepoKey {
                 volume_id: opened.volume_id.clone(),
@@ -143,120 +144,135 @@ impl ListingObserver for SnapshotWatch {
         // A close can race the open and reach every observer first; then
         // nobody would ever give this hold back.
         if !opened.still_open() {
-            release(opened.id);
+            self.0.release(opened.id);
         }
     }
 
     fn listing_closed(&self, id: &ListingId) {
-        release(id);
+        self.0.release(id);
     }
 }
 
-/// The repo a listing of `path` keeps watched: only a restic view's snapshots
-/// root, the one listing a new backup changes (a snapshot's own tree never
-/// does). Pure memo and string work, ❌ no I/O: this runs on every listing open.
-///
-/// The repo is the first candidate the hub has confirmed, the same boundary the
-/// route took, so a folder named `Browse snapshots` backed up INSIDE a snapshot
-/// isn't read as a repo of its own.
-pub(crate) fn repo_a_listing_watches(volume_id: &str, volume: &dyn Volume, path: &AppPath) -> Option<AppPathBuf> {
-    if volume.backend_kind() != BackendKind::Restic {
-        return None;
-    }
-    let repo_root = restic_route_candidates(path).find(|candidate| {
-        wiring::repos().serves_confirmed_at(&VolumeId::from_wire(volume_id), candidate) == Some(true)
-    })?;
-    let at_the_view_root =
-        path.parent() == Some(repo_root) && path.file_name().is_some_and(|name| name == VIRTUAL_ENTRY_NAME);
-    at_the_view_root.then(|| repo_root.to_owned())
-}
-
-/// The host's composer heard a change on `volume_id`: re-list the snapshots
-/// panes of a watched repo whose `snapshots/` it was in. One lock and a short
-/// scan of the watched repos (a handful at most), per change, never per entry.
-///
-/// ❗ Only a change IN `snapshots/` counts, plus an overflow (`FullRefresh`)
-/// reported on it or a folder above it, which may hide a new snapshot. A direct
-/// SMB share reports every change on the share, so counting changes beside the
-/// repo (restic's own `data/` and `index/` writes, a busy folder next door)
-/// would re-read `snapshots/` back to back: polling at network speed.
-pub(crate) fn directory_changed(volume_id: &VolumeId, parent_path: &AppPath, change: &DirectoryChange) {
-    let overflow = matches!(change, DirectoryChange::FullRefresh);
-    let key = {
-        let state = STATE.lock_ignore_poison();
-        if state.watches.is_empty() {
-            return;
+impl ResticBrowser {
+    /// The repo a listing of `path` keeps watched: only a restic view's snapshots
+    /// root, the one listing a new backup changes (a snapshot's own tree never
+    /// does). Pure memo and string work, ❌ no I/O: this runs on every listing open.
+    ///
+    /// The repo is the first candidate the hub has confirmed, the same boundary the
+    /// route took, so a folder named `Browse snapshots` backed up INSIDE a snapshot
+    /// isn't read as a repo of its own.
+    pub(crate) fn repo_a_listing_watches(
+        &self,
+        volume_id: &str,
+        volume: &dyn Volume,
+        path: &AppPath,
+    ) -> Option<AppPathBuf> {
+        if volume.backend_kind() != BackendKind::Restic {
+            return None;
         }
-        state
-            .watches
-            .keys()
-            .find(|key| {
-                key.volume_id == *volume_id
-                    && key.snapshots_dir().is_some_and(|snapshots| {
-                        if overflow {
-                            snapshots.starts_with(parent_path)
-                        } else {
-                            snapshots == *parent_path
-                        }
-                    })
-            })
-            .cloned()
-    };
-    if let Some(key) = key {
-        snapshots_changed(&key);
+        let repo_root = restic_route_candidates(path).find(|candidate| {
+            self.repos()
+                .serves_confirmed_at(&VolumeId::from_wire(volume_id), candidate)
+                == Some(true)
+        })?;
+        let at_the_view_root =
+            path.parent() == Some(repo_root) && path.file_name().is_some_and(|name| name == VIRTUAL_ENTRY_NAME);
+        at_the_view_root.then(|| repo_root.to_owned())
     }
 }
 
-/// Takes a hold on `key` for `listing_id`, arming the watch with the first.
-fn hold(listing_id: &ListingId, key: RepoKey) {
-    let arm = {
-        let mut state = STATE.lock_ignore_poison();
-        // A listing id is a fresh UUID per open, so a second hold under one
-        // isn't something that happens; giving it back keeps the count honest.
-        if let Some(previous) = state.holds.insert(listing_id.clone(), key.clone()) {
-            drop_hold(&mut state, &previous);
-        }
-        if let Some(watch) = state.watches.get_mut(&key) {
-            watch.holders += 1;
-            None
-        } else {
-            state.next_epoch += 1;
-            let epoch = state.next_epoch;
-            state.watches.insert(
-                key.clone(),
-                Watch {
-                    holders: 1,
-                    epoch,
-                    stream: None,
-                    refreshing: false,
-                    again: false,
-                    #[cfg(test)]
-                    heard: 0,
-                    #[cfg(test)]
-                    relists: 0,
-                },
-            );
-            Some(epoch)
-        }
-    };
-    if let Some(epoch) = arm {
-        arm_detached(key, epoch);
-    }
-}
-
-/// Gives back what `listing_id` held. Idempotent: the open's reconcile and the
-/// close both call it, and the map removal decides which one releases.
-fn release(listing_id: &ListingId) {
-    let gone = {
-        let mut state = STATE.lock_ignore_poison();
-        let Some(key) = state.holds.remove(listing_id) else {
-            return;
+impl ResticBrowser {
+    /// The host's composer heard a change on `volume_id`: re-list the snapshots
+    /// panes of a watched repo whose `snapshots/` it was in. One lock and a short
+    /// scan of the watched repos (a handful at most), per change, never per entry.
+    ///
+    /// ❗ Only a change IN `snapshots/` counts, plus an overflow (`FullRefresh`)
+    /// reported on it or a folder above it, which may hide a new snapshot. A direct
+    /// SMB share reports every change on the share, so counting changes beside the
+    /// repo (restic's own `data/` and `index/` writes, a busy folder next door)
+    /// would re-read `snapshots/` back to back: polling at network speed.
+    pub(crate) fn directory_changed(&self, volume_id: &VolumeId, parent_path: &AppPath, change: &DirectoryChange) {
+        let overflow = matches!(change, DirectoryChange::FullRefresh);
+        let key = {
+            let state = self.0.state.lock_ignore_poison();
+            if state.watches.is_empty() {
+                return;
+            }
+            state
+                .watches
+                .keys()
+                .find(|key| {
+                    key.volume_id == *volume_id
+                        && key.snapshots_dir().is_some_and(|snapshots| {
+                            if overflow {
+                                snapshots.starts_with(parent_path)
+                            } else {
+                                snapshots == *parent_path
+                            }
+                        })
+                })
+                .cloned()
         };
-        drop_hold(&mut state, &key)
-    };
-    // Outside the lock: tearing an FSEvents stream down blocks a while
-    // (`watcher::stop_watching` has the measurement).
-    drop(gone);
+        if let Some(key) = key {
+            self.snapshots_changed(&key);
+        }
+    }
+}
+
+impl ResticBrowser {
+    /// Takes a hold on `key` for `listing_id`, arming the watch with the first.
+    fn hold(&self, listing_id: &ListingId, key: RepoKey) {
+        let arm = {
+            let mut state = self.0.state.lock_ignore_poison();
+            // A listing id is a fresh UUID per open, so a second hold under one
+            // isn't something that happens; giving it back keeps the count honest.
+            if let Some(previous) = state.holds.insert(listing_id.clone(), key.clone()) {
+                drop_hold(&mut state, &previous);
+            }
+            if let Some(watch) = state.watches.get_mut(&key) {
+                watch.holders += 1;
+                None
+            } else {
+                state.next_epoch += 1;
+                let epoch = state.next_epoch;
+                state.watches.insert(
+                    key.clone(),
+                    Watch {
+                        holders: 1,
+                        epoch,
+                        stream: None,
+                        refreshing: false,
+                        again: false,
+                        #[cfg(test)]
+                        heard: 0,
+                        #[cfg(test)]
+                        relists: 0,
+                    },
+                );
+                Some(epoch)
+            }
+        };
+        if let Some(epoch) = arm {
+            self.arm_detached(key, epoch);
+        }
+    }
+}
+
+impl ResticBrowser {
+    /// Gives back what `listing_id` held. Idempotent: the open's reconcile and the
+    /// close both call it, and the map removal decides which one releases.
+    fn release(&self, listing_id: &ListingId) {
+        let gone = {
+            let mut state = self.0.state.lock_ignore_poison();
+            let Some(key) = state.holds.remove(listing_id) else {
+                return;
+            };
+            drop_hold(&mut state, &key)
+        };
+        // Outside the lock: tearing an FSEvents stream down blocks a while
+        // (`watcher::stop_watching` has the measurement).
+        drop(gone);
+    }
 }
 
 /// Counts one hold off `key`, handing back the watch when it was the last.
@@ -269,68 +285,76 @@ fn drop_hold(state: &mut State, key: &RepoKey) -> Option<Watch> {
     state.watches.remove(key)
 }
 
-/// Arms the OS stream on the blocking pool, when the parent is one `notify`
-/// can watch, and keeps it only if the same watch is still there.
-///
-/// Detached for the reason `watcher::start_watching_detached` is: arming is a
-/// chain of blocking syscalls, and a listing open must not wait on them.
-/// `tauri::async_runtime` because the sync listing-start path reaches this from
-/// the IPC handler thread, which has no Tokio runtime context.
-fn arm_detached(key: RepoKey, epoch: u64) {
-    tauri::async_runtime::spawn_blocking(move || {
-        let Some(parent) = get_volume_manager().get(&key.volume_id) else {
-            return;
-        };
-        if !parent.can_watch_listings() {
-            // Its own watcher, if it has one, reports through the composer.
-            return;
-        }
-        let Some(stream) = arm_stream(&key) else {
-            return;
-        };
-        let unused = {
-            let mut state = STATE.lock_ignore_poison();
-            match state.watches.get_mut(&key) {
-                Some(watch) if watch.epoch == epoch => {
-                    watch.stream = Some(stream);
-                    None
-                }
-                // The last pane left while we armed.
-                _ => Some(stream),
+impl ResticBrowser {
+    /// Arms the OS stream on the blocking pool, when the parent is one `notify`
+    /// can watch, and keeps it only if the same watch is still there.
+    ///
+    /// Detached for the reason `watcher::start_watching_detached` is: arming is a
+    /// chain of blocking syscalls, and a listing open must not wait on them.
+    /// On the host's runtime because the sync listing-start path reaches this from
+    /// the IPC handler thread, which has no Tokio runtime context.
+    fn arm_detached(&self, key: RepoKey, epoch: u64) {
+        let browser = self.clone();
+        self.0.side.host().runtime().spawn_blocking(move || {
+            let Some(parent) = (browser.0.registry)().get(&key.volume_id) else {
+                return;
+            };
+            if !parent.can_watch_listings() {
+                // Its own watcher, if it has one, reports through the composer.
+                return;
             }
-        };
-        drop(unused);
-    });
+            let Some(stream) = browser.arm_stream(&key) else {
+                return;
+            };
+            let unused = {
+                let mut state = browser.0.state.lock_ignore_poison();
+                match state.watches.get_mut(&key) {
+                    Some(watch) if watch.epoch == epoch => {
+                        watch.stream = Some(stream);
+                        None
+                    }
+                    // The last pane left while we armed.
+                    _ => Some(stream),
+                }
+            };
+            drop(unused);
+        });
+    }
 }
 
-/// The OS half of an arm. A test build arms `Stream::Scripted`; it still
-/// refuses a folder that isn't there, as `notify` would.
-fn arm_stream(key: &RepoKey) -> Option<Stream> {
-    #[cfg(test)]
-    {
-        key.native_snapshots_dir()
-            .is_some_and(|dir| dir.is_dir())
-            .then_some(Stream::Scripted)
-    }
-    #[cfg(not(test))]
-    {
-        arm_notify_stream(key).map(|debouncer| Stream::Notify(Box::new(debouncer)))
-    }
-}
-
-/// A debounced, non-recursive `notify` stream on `<repo>/snapshots`. Every
-/// event there is about a snapshot file, so nothing needs filtering by path.
-#[cfg_attr(test, allow(dead_code, reason = "a test build arms a scripted stream"))]
-fn arm_notify_stream(key: &RepoKey) -> Option<Debouncer<RecommendedWatcher, NoCache>> {
-    let for_events = key.clone();
-    debouncer_on(&key.native_snapshots_dir()?, move |result| {
-        // An `Err` usually means the folder itself went (the repo deleted);
-        // the next re-list says so in the pane.
-        if result.is_ok_and(|events| !events.iter().any(|event| is_a_change(event))) {
-            return;
+impl ResticBrowser {
+    /// The OS half of an arm. A test build arms `Stream::Scripted`; it still
+    /// refuses a folder that isn't there, as `notify` would.
+    fn arm_stream(&self, key: &RepoKey) -> Option<Stream> {
+        #[cfg(test)]
+        {
+            key.native_snapshots_dir()
+                .is_some_and(|dir| dir.is_dir())
+                .then_some(Stream::Scripted)
         }
-        snapshots_changed(&for_events);
-    })
+        #[cfg(not(test))]
+        {
+            self.arm_notify_stream(key)
+                .map(|debouncer| Stream::Notify(Box::new(debouncer)))
+        }
+    }
+}
+
+impl ResticBrowser {
+    /// A debounced, non-recursive `notify` stream on `<repo>/snapshots`. Every
+    /// event there is about a snapshot file, so nothing needs filtering by path.
+    #[cfg_attr(test, allow(dead_code, reason = "a test build arms a scripted stream"))]
+    fn arm_notify_stream(&self, key: &RepoKey) -> Option<Debouncer<RecommendedWatcher, NoCache>> {
+        let (browser, for_events) = (self.clone(), key.clone());
+        debouncer_on(&key.native_snapshots_dir()?, move |result| {
+            // An `Err` usually means the folder itself went (the repo deleted);
+            // the next re-list says so in the pane.
+            if result.is_ok_and(|events| !events.iter().any(|event| is_a_change(event))) {
+                return;
+            }
+            browser.snapshots_changed(&for_events);
+        })
+    }
 }
 
 /// Whether an event is worth a re-list. Our own re-list READS the new snapshot files, and
@@ -365,135 +389,164 @@ fn debouncer_on(
     Some(debouncer)
 }
 
-/// Something changed in `key`'s `snapshots/`: re-list its open snapshots roots
-/// once the burst settles ([`DEBOUNCE`]). One re-list at a time per repo; a
-/// change during one runs one more after it, so the last change is always read.
-/// The task belongs to one watch (its `epoch`) and stops once that watch goes.
-fn snapshots_changed(key: &RepoKey) {
-    let epoch = {
-        let mut state = STATE.lock_ignore_poison();
-        let Some(watch) = state.watches.get_mut(key) else {
-            return;
-        };
-        #[cfg(test)]
-        {
-            watch.heard += 1;
-        }
-        if watch.refreshing {
-            watch.again = true;
-            return;
-        }
-        watch.refreshing = true;
-        watch.epoch
-    };
-    let key = key.clone();
-    // `tauri::async_runtime`: this runs on notify's own thread, which has no
-    // Tokio runtime.
-    tauri::async_runtime::spawn(async move {
-        // Let the burst settle (restic's temp file and its rename, a `forget` of
-        // many), then fold what arrived meanwhile into the first re-list.
-        tokio::time::sleep(DEBOUNCE).await;
-        if let Some(watch) = STATE.lock_ignore_poison().watches.get_mut(&key)
-            && watch.epoch == epoch
-        {
-            watch.again = false;
-        }
-        loop {
-            relist_roots(&key).await;
-            let mut state = STATE.lock_ignore_poison();
-            // A watch on the same repo armed after this one went (a pane closed
-            // and another opened mid re-list) runs its own re-lists.
-            let Some(watch) = state.watches.get_mut(&key).filter(|watch| watch.epoch == epoch) else {
+impl ResticBrowser {
+    /// Something changed in `key`'s `snapshots/`: re-list its open snapshots roots
+    /// once the burst settles ([`DEBOUNCE`]). One re-list at a time per repo; a
+    /// change during one runs one more after it, so the last change is always read.
+    /// The task belongs to one watch (its `epoch`) and stops once that watch goes.
+    fn snapshots_changed(&self, key: &RepoKey) {
+        let epoch = {
+            let mut state = self.0.state.lock_ignore_poison();
+            let Some(watch) = state.watches.get_mut(key) else {
                 return;
             };
             #[cfg(test)]
             {
-                watch.relists += 1;
+                watch.heard += 1;
             }
-            if !watch.again {
-                watch.refreshing = false;
+            if watch.refreshing {
+                watch.again = true;
                 return;
             }
-            watch.again = false;
+            watch.refreshing = true;
+            watch.epoch
+        };
+        let key = key.clone();
+        // On the host's runtime: this runs on notify's own thread, which has no
+        // Tokio runtime.
+        let browser = self.clone();
+        self.0.side.host().runtime().spawn(async move {
+            // Let the burst settle (restic's temp file and its rename, a `forget` of
+            // many), then fold what arrived meanwhile into the first re-list.
+            tokio::time::sleep(DEBOUNCE).await;
+            if let Some(watch) = browser.0.state.lock_ignore_poison().watches.get_mut(&key)
+                && watch.epoch == epoch
+            {
+                watch.again = false;
+            }
+            loop {
+                browser.relist_roots(&key).await;
+                let mut state = browser.0.state.lock_ignore_poison();
+                // A watch on the same repo armed after this one went (a pane closed
+                // and another opened mid re-list) runs its own re-lists.
+                let Some(watch) = state.watches.get_mut(&key).filter(|watch| watch.epoch == epoch) else {
+                    return;
+                };
+                #[cfg(test)]
+                {
+                    watch.relists += 1;
+                }
+                if !watch.again {
+                    watch.refreshing = false;
+                    return;
+                }
+                watch.again = false;
+            }
+        });
+    }
+}
+
+impl ResticBrowser {
+    /// Re-reads every open listing of `key`'s snapshots root. The root's listing
+    /// re-reads `snapshots/` in the hub, which is where the new backup lands and
+    /// `latest` may move; a pane inside a snapshot is left alone.
+    async fn relist_roots(&self, key: &RepoKey) {
+        let Some(root) = AppName::from_app_spelling(VIRTUAL_ENTRY_NAME)
+            .ok()
+            .and_then(|name| key.repo_root.join(name).ok())
+        else {
+            return;
+        };
+        for id in self
+            .0
+            .side
+            .listings()
+            .listings_for_path_on_volume(&key.volume_id, &root)
+        {
+            // A failed re-read keeps the pane's rows (a locked repo, a parent gone),
+            // and the pane words it on its next own read. A background re-list has
+            // nobody to answer.
+            let _outcome = self.0.side.listings().refresh(&id).await;
         }
-    });
-}
-
-/// Re-reads every open listing of `key`'s snapshots root. The root's listing
-/// re-reads `snapshots/` in the hub, which is where the new backup lands and
-/// `latest` may move; a pane inside a snapshot is left alone.
-async fn relist_roots(key: &RepoKey) {
-    let Some(root) = AppName::from_app_spelling(VIRTUAL_ENTRY_NAME)
-        .ok()
-        .and_then(|name| key.repo_root.join(name).ok())
-    else {
-        return;
-    };
-    for id in listings().listings_for_path_on_volume(&key.volume_id, &root) {
-        // A failed re-read keeps the pane's rows (a locked repo, a parent gone),
-        // and the pane words it on its next own read. A background re-list has
-        // nobody to answer.
-        let _outcome = listings().refresh(&id).await;
     }
 }
 
-/// Whether a pane keeps `repo_root` on `volume_id` watched.
-#[cfg(test)]
-pub(crate) fn is_watching(volume_id: &str, repo_root: &AppPath) -> bool {
-    read_watch(volume_id, repo_root, |_| ()).is_some()
-}
-
-/// Whether `repo_root`'s watch has its stream armed (the arm is detached, so it
-/// lands a moment after the watch itself).
-#[cfg(test)]
-pub(crate) fn has_stream(volume_id: &str, repo_root: &AppPath) -> bool {
-    read_watch(volume_id, repo_root, |watch| watch.stream.is_some()).unwrap_or(false)
-}
-
-/// How many changes `repo_root`'s watch acted on.
-#[cfg(test)]
-pub(crate) fn changes_heard(volume_id: &str, repo_root: &AppPath) -> usize {
-    read_watch(volume_id, repo_root, |watch| watch.heard).unwrap_or(0)
-}
-
-/// How many re-lists `repo_root`'s watch ran.
-#[cfg(test)]
-pub(crate) fn relists(volume_id: &str, repo_root: &AppPath) -> usize {
-    read_watch(volume_id, repo_root, |watch| watch.relists).unwrap_or(0)
-}
-
-/// Whether `repo_root`'s watch has a re-list running or waiting.
-#[cfg(test)]
-pub(crate) fn is_relisting(volume_id: &str, repo_root: &AppPath) -> bool {
-    read_watch(volume_id, repo_root, |watch| watch.refreshing).unwrap_or(false)
-}
-
-#[cfg(test)]
-fn read_watch<T>(volume_id: &str, repo_root: &AppPath, read: impl FnOnce(&Watch) -> T) -> Option<T> {
-    let key = RepoKey {
-        volume_id: cmdr_fs::testing::test_volume_id(volume_id),
-        repo_root: repo_root.to_owned(),
-    };
-    STATE.lock_ignore_poison().watches.get(&key).map(read)
-}
-
-/// Fires the scripted stream of `repo_root`'s watch, as a new snapshot file
-/// would. `false` when no watch of ours is armed there.
-#[cfg(test)]
-pub(crate) fn fire(volume_id: &str, repo_root: &AppPath) -> bool {
-    let key = RepoKey {
-        volume_id: cmdr_fs::testing::test_volume_id(volume_id),
-        repo_root: repo_root.to_owned(),
-    };
-    let armed = STATE
-        .lock_ignore_poison()
-        .watches
-        .get(&key)
-        .is_some_and(|watch| matches!(watch.stream, Some(Stream::Scripted)));
-    if armed {
-        snapshots_changed(&key);
+impl ResticBrowser {
+    /// Whether a pane keeps `repo_root` on `volume_id` watched.
+    #[cfg(test)]
+    pub(crate) fn is_watching(&self, volume_id: &str, repo_root: &AppPath) -> bool {
+        self.read_watch(volume_id, repo_root, |_| ()).is_some()
     }
-    armed
+}
+
+impl ResticBrowser {
+    /// Whether `repo_root`'s watch has its stream armed (the arm is detached, so it
+    /// lands a moment after the watch itself).
+    #[cfg(test)]
+    pub(crate) fn has_stream(&self, volume_id: &str, repo_root: &AppPath) -> bool {
+        self.read_watch(volume_id, repo_root, |watch| watch.stream.is_some())
+            .unwrap_or(false)
+    }
+}
+
+impl ResticBrowser {
+    /// How many changes `repo_root`'s watch acted on.
+    #[cfg(test)]
+    pub(crate) fn changes_heard(&self, volume_id: &str, repo_root: &AppPath) -> usize {
+        self.read_watch(volume_id, repo_root, |watch| watch.heard).unwrap_or(0)
+    }
+}
+
+impl ResticBrowser {
+    /// How many re-lists `repo_root`'s watch ran.
+    #[cfg(test)]
+    pub(crate) fn relists(&self, volume_id: &str, repo_root: &AppPath) -> usize {
+        self.read_watch(volume_id, repo_root, |watch| watch.relists)
+            .unwrap_or(0)
+    }
+}
+
+impl ResticBrowser {
+    /// Whether `repo_root`'s watch has a re-list running or waiting.
+    #[cfg(test)]
+    pub(crate) fn is_relisting(&self, volume_id: &str, repo_root: &AppPath) -> bool {
+        self.read_watch(volume_id, repo_root, |watch| watch.refreshing)
+            .unwrap_or(false)
+    }
+}
+
+impl ResticBrowser {
+    #[cfg(test)]
+    fn read_watch<T>(&self, volume_id: &str, repo_root: &AppPath, read: impl FnOnce(&Watch) -> T) -> Option<T> {
+        let key = RepoKey {
+            volume_id: cmdr_fs::testing::test_volume_id(volume_id),
+            repo_root: repo_root.to_owned(),
+        };
+        self.0.state.lock_ignore_poison().watches.get(&key).map(read)
+    }
+}
+
+impl ResticBrowser {
+    /// Fires the scripted stream of `repo_root`'s watch, as a new snapshot file
+    /// would. `false` when no watch of ours is armed there.
+    #[cfg(test)]
+    pub(crate) fn fire(&self, volume_id: &str, repo_root: &AppPath) -> bool {
+        let key = RepoKey {
+            volume_id: cmdr_fs::testing::test_volume_id(volume_id),
+            repo_root: repo_root.to_owned(),
+        };
+        let armed = self
+            .0
+            .state
+            .lock_ignore_poison()
+            .watches
+            .get(&key)
+            .is_some_and(|watch| matches!(watch.stream, Some(Stream::Scripted)));
+        if armed {
+            self.snapshots_changed(&key);
+        }
+        armed
+    }
 }
 
 #[cfg(test)]

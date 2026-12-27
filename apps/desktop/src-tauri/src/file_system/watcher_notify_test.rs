@@ -114,7 +114,6 @@ fn windows_event_paths_cross_back_to_the_app_spelling() {
 #[cfg(target_os = "windows")] // Only `ReadDirectoryChangesW` holds the folder open; inotify pins nothing.
 #[test]
 fn a_rename_above_a_watched_folder_goes_through_once_the_write_releases_the_watch() {
-    use crate::file_system::watcher::{has_os_stream, release_with, start_watching, stop_watching, watch_for_real};
     use crate::test_support::TestDir;
     use cmdr_listing::testing::unique_listing_id;
 
@@ -123,14 +122,19 @@ fn a_rename_above_a_watched_folder_goes_through_once_the_write_releases_the_watc
     let shown = parent.join("shown");
     std::fs::create_dir_all(&shown).expect("mkdir");
     let id = unique_listing_id("release-rename-above");
-    watch_for_real(&id);
-    start_watching(&id, &shown).expect("arm a real watch");
-    assert!(has_os_stream(&id));
+    crate::drives_host::watches().watch_for_real(&id);
+    crate::drives_host::watches()
+        .start_watching(&id, &shown)
+        .expect("arm a real watch");
+    assert!(crate::drives_host::watches().has_os_stream(&id));
 
     let refused = std::fs::rename(&parent, scratch.join("held")).expect_err("the open handle pins the parent");
     assert_eq!(refused.kind(), std::io::ErrorKind::PermissionDenied, "{refused:?}");
 
-    assert_eq!(release_with(&parent, std::time::Duration::from_secs(1)), 1);
+    assert_eq!(
+        crate::drives_host::watches().release_with(&parent, std::time::Duration::from_secs(1)),
+        1
+    );
     std::fs::rename(&parent, scratch.join("renamed")).expect("released, the parent renames");
-    stop_watching(&id);
+    crate::drives_host::watches().stop_watching(&id);
 }

@@ -125,7 +125,7 @@ async fn a_repositorys_history_is_never_read_from_outside() {
         format!("gitdir: {}\n", rig.text("Documents/.git")),
     )
     .expect("a file that names a repository");
-    crate::file_system::git::wiring::set_virtual_portal_enabled(true);
+    crate::drives_host::git().set_virtual_portal_enabled(true);
     let mut read = Vec::new();
     for at in ["Documents/shared", "Documents/shared/fake"] {
         for (tool, params) in [

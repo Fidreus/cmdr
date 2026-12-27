@@ -82,7 +82,10 @@ pub(super) async fn scan(paths: Vec<PathBuf>, budget: Duration) -> HolderScan {
     // ❗ A plain `Instant`, ❌ not tokio's: this deadline is read on a std thread, which a
     // paused test clock races straight past.
     let deadline = Instant::now() + budget;
+    // The scan's own thread has no runtime, and a GVFS share is asked about over D-Bus.
+    let runtime = tokio::runtime::Handle::current();
     let ran = within_budget(budget, move || {
+        let _entered = runtime.enter();
         for path in &paths {
             let one = platform::scan_path(path);
             filled.lock_ignore_poison().push(one);

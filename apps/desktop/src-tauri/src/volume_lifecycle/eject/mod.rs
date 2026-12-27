@@ -61,10 +61,16 @@ mod real_image;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::device_volumes::DeviceVolumeProvider;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::VolumeId;
+use cmdr_index::Index;
+use cmdr_network::live_volumes::LiveVolumes;
+use cmdr_volumes::VolumeManager;
 use unmount_tool::UnmountVerb;
+
+use super::drive_release::DriveRelease;
+use super::drives::Drives;
+use super::from_app::DeviceEject;
 
 // The whole vocabulary, so a caller reaches `eject::EjectError` rather than
 // knowing which file inside the module holds it.
@@ -74,7 +80,8 @@ pub(crate) use deadlines::INDEX_STOP_DEADLINE;
 pub use escalate::{TakenDown, take_down_smb_mount, take_down_smb_volume};
 #[cfg(target_os = "macos")]
 pub(crate) use in_flight::disk::is_ejecting_alone;
-pub use in_flight::{VolumesEjectingChanged, ejecting_volume_ids, init_ejecting_volume_emitter};
+pub use in_flight::ejecting_volume_ids;
+pub(in crate::volume_lifecycle) use in_flight::tell;
 pub(crate) use in_flight::{is_ejecting, on_eject_ended};
 pub(crate) use platform::unmount_host_shares;
 pub(in crate::volume_lifecycle) use unmount_tool::is_still_mounted;
@@ -92,15 +99,22 @@ pub(in crate::volume_lifecycle) use unmount_tool::is_still_mounted;
 ///
 /// A disk's volume goes alone while the disk keeps others mounted, and its disk goes with the
 /// last one. [`eject_all`] is the separate request for all of them.
-pub async fn eject(volume_id: &str) -> Result<EjectOutcome, EjectError> {
-    eject_scoped(volume_id, EjectScope::Volume).await
+pub async fn eject(drives: &Drives, volume_id: &str) -> Result<EjectOutcome, EjectError> {
+    eject_scoped(drives, volume_id, EjectScope::Volume).await
 }
 
 /// [`eject`] from a control that showed the volume at `shown_root` (its row's path). Only a share
 /// on Windows reads it: one id can be on two drive letters, and the one the person saw goes.
-pub async fn eject_shown(volume_id: &str, shown_root: Option<String>) -> Result<EjectOutcome, EjectError> {
-    let owned_id = volume_id.to_string();
-    in_flight::join_or_start(volume_id, move || eject_now(owned_id, EjectScope::Volume, shown_root)).await
+pub async fn eject_shown(
+    drives: &Drives,
+    volume_id: &str,
+    shown_root: Option<String>,
+) -> Result<EjectOutcome, EjectError> {
+    let (drives, owned_id) = (drives.clone(), volume_id.to_string());
+    in_flight::join_or_start(volume_id, move || {
+        eject_now(drives, owned_id, EjectScope::Volume, shown_root)
+    })
+    .await
 }
 
 /// Ejects every volume on `volume_id`'s physical disk, and the disk. Anything no disk backs (a
@@ -109,26 +123,27 @@ pub async fn eject_shown(volume_id: &str, shown_root: Option<String>) -> Result<
 /// Refuses with [`EjectError::HeldBeforeEject`], nothing unmounted, when it can tell that someone
 /// is holding one of them. Joins an eject already running for `volume_id`, even one that takes that
 /// volume alone: its answer then says so.
-pub async fn eject_all(volume_id: &str) -> Result<EjectOutcome, EjectError> {
-    eject_scoped(volume_id, EjectScope::Disk).await
+pub async fn eject_all(drives: &Drives, volume_id: &str) -> Result<EjectOutcome, EjectError> {
+    eject_scoped(drives, volume_id, EjectScope::Disk).await
 }
 
 /// [`eject`] or [`eject_all`], which a caller holding a typed scope picks between.
-pub async fn eject_scoped(volume_id: &str, scope: EjectScope) -> Result<EjectOutcome, EjectError> {
-    let owned_id = volume_id.to_string();
-    in_flight::join_or_start(volume_id, move || eject_now(owned_id, scope, None)).await
+pub async fn eject_scoped(drives: &Drives, volume_id: &str, scope: EjectScope) -> Result<EjectOutcome, EjectError> {
+    let (drives, owned_id) = (drives.clone(), volume_id.to_string());
+    in_flight::join_or_start(volume_id, move || eject_now(drives, owned_id, scope, None)).await
 }
 
 /// The eject itself. [`eject`] runs at most one of these per volume at a time.
 async fn eject_now(
+    drives: Drives,
     volume_id: String,
     scope: EjectScope,
     shown_root: Option<String>,
 ) -> Result<EjectOutcome, EjectError> {
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     let _ = scope;
-    use crate::volume_registry::get_volume_manager;
 
+    let drives = &drives;
     let volume_id = volume_id.as_str();
 
     // Safety gate: never tear down a volume while a write op is reading from or
@@ -136,21 +151,22 @@ async fn eject_now(
     // here means a race (or an MCP / automation caller); refuse rather than
     // disconnect mid-transfer and risk a truncated file. See the volume picker's
     // `volumes-busy-changed` wiring.
-    if is_busy(volume_id) {
+    if is_busy(drives, volume_id) {
         return Err(EjectError::Busy);
     }
 
     // A device provider answers for its own volumes from live state, so an id
     // that merely looks device-shaped can't route an eject at nothing. Asked
     // first: MTP storages aren't registered under a mount path at all.
-    let provider = crate::device_volumes::provider_for_volume_id(volume_id).await;
+    let provider = (drives.device_of)(volume_id.to_string()).await;
 
+    let registry = drives.network.live.registry;
     let (mount_path, is_network_mount, is_remote_session) = if provider.is_some() {
         (String::new(), false, false)
     } else {
-        let volume = get_volume_manager()
+        let volume = registry
             .get(volume_id)
-            .ok_or_else(|| nothing_registered_under(volume_id))?;
+            .ok_or_else(|| nothing_registered_under(registry, volume_id))?;
         // An in-app-only SMB share has no system mount: `diskutil` has nothing
         // to unmount and every mount-table probe below would read its
         // synthetic root as "already gone" while the session stays up. It
@@ -160,8 +176,8 @@ async fn eject_now(
         {
             (String::new(), false, true)
         } else {
-            let active =
-                crate::volumes::mount_text_of(volume.root()).ok_or_else(|| nothing_registered_under(volume_id))?;
+            let active = crate::volumes::mount_text_of(volume.root())
+                .ok_or_else(|| nothing_registered_under(registry, volume_id))?;
             let mount_path = if volume.backend_kind() == cmdr_fs::volume::BackendKind::Smb {
                 platform::share_root_to_unmount(volume_id, active, shown_root).await?
             } else {
@@ -200,7 +216,7 @@ async fn eject_now(
             EjectStep::EjectabilityCheck,
             volume_id,
             deadlines::EJECTABILITY_CHECK_DEADLINE,
-            resolve_is_ejectable(mount_path.clone()),
+            resolve_is_ejectable(drives.clone(), mount_path.clone()),
         )
         .await?
     };
@@ -219,13 +235,13 @@ async fn eject_now(
             let provider = provider.ok_or_else(|| EjectError::VolumeNotFound {
                 volume_id: VolumeId::from_wire(volume_id.clone()),
             })?;
-            run_teardown(&volume_id, Teardown::Device(provider)).await?;
+            run_teardown(drives, &volume_id, Teardown::Device(provider)).await?;
             Ok(EjectOutcome::DeviceDisconnected)
         }
         // No index to stop first: a server's scheme root is nothing the index has a
         // transport for (`BackendKind::can_be_indexed`).
         EjectAction::RemoteDisconnect { volume_id } => {
-            run_teardown(&volume_id, Teardown::Remote).await?;
+            run_teardown(drives, &volume_id, Teardown::Remote).await?;
             Ok(EjectOutcome::RemoteDisconnected)
         }
         // For disk volumes, stop the index BEFORE the unmount (the wedge-safe point).
@@ -234,7 +250,7 @@ async fn eject_now(
         EjectAction::DiskutilUnmount => {
             // ❗ Even if this unmount is refused, as a dead server's can be, and macOS drops it later.
             cmdr_network::smb_share_back::let_go_of(volume_id);
-            eject_one_volume(volume_id, &mount_path, UnmountVerb::Unmount).await?;
+            eject_one_volume(drives, volume_id, &mount_path, UnmountVerb::Unmount).await?;
             Ok(EjectOutcome::Unmounted)
         }
         // A `diskutil eject` takes the whole PHYSICAL disk down, so every volume on it is gated and
@@ -252,7 +268,7 @@ async fn eject_now(
                 .await?;
             match resolved {
                 Ok(disk_target::Resolution::Disk(target)) => {
-                    disk_flight::eject_on_disk(volume_id, &mount_path, target, scope).await
+                    disk_flight::eject_on_disk(drives, volume_id, &mount_path, target, scope).await
                 }
                 // Its root left the mount table while the eject was getting ready: the
                 // person's goal is met, the same as `is_already_unmounted`.
@@ -272,7 +288,7 @@ async fn eject_now(
                         "No physical disk backs {volume_id} at {mount_path}; ejecting the volume alone",
                         mount_path = LogPrivate::dir_path(&mount_path),
                     );
-                    eject_one_volume(volume_id, &mount_path, UnmountVerb::Eject).await?;
+                    eject_one_volume(drives, volume_id, &mount_path, UnmountVerb::Eject).await?;
                     // The volume alone left the mount table: no physical disk powered down,
                     // so ❌ never `DiskEjected`.
                     Ok(EjectOutcome::Unmounted)
@@ -285,15 +301,14 @@ async fn eject_now(
         // No per-disk flight: Linux takes the volume alone, as for a mount no disk backs, and
         // Windows runs its drive flight (`platform/drive_flight.rs`).
         #[cfg(any(target_os = "linux", target_os = "windows"))]
-        EjectAction::DiskutilEject => platform::eject_ejectable(volume_id, &mount_path).await,
+        EjectAction::DiskutilEject => platform::eject_ejectable(drives, volume_id, &mount_path).await,
     }
 }
 
 /// Whether a write op is reading from or writing to `volume_id`, so tearing it down would cut a
 /// transfer off.
-fn is_busy(volume_id: &str) -> bool {
-    crate::operations_host::operations()
-        .is_ok_and(|ops| ops.busy_volume_ids().iter().any(|id| id.as_str() == volume_id))
+fn is_busy(drives: &Drives, volume_id: &str) -> bool {
+    (drives.busy_volume_ids)().iter().any(|id| id.as_str() == volume_id)
 }
 
 /// Why nothing is registered under `volume_id`: a saved server nobody is
@@ -302,8 +317,8 @@ fn is_busy(volume_id: &str) -> bool {
 /// ❗ Asked of the places store, ❌ never of the id's SHAPE. A saved place is the
 /// common way to meet this (a pinned server sits in the switcher disconnected),
 /// and it deserves words about a server rather than about a drive.
-fn nothing_registered_under(volume_id: &str) -> EjectError {
-    if cmdr_network::server_places::place_root(crate::network_host::network().live.registry, volume_id).is_some() {
+fn nothing_registered_under(registry: &VolumeManager, volume_id: &str) -> EjectError {
+    if cmdr_network::server_places::place_root(registry, volume_id).is_some() {
         return EjectError::RemoteNotConnected {
             volume_id: VolumeId::from_wire(volume_id),
         };
@@ -319,8 +334,8 @@ fn nothing_registered_under(volume_id: &str) -> EjectError {
 /// unhappy answer is that there was no live session left to close. Goes through
 /// `disconnect_place_inner`, which also emits the event that sends a pane
 /// standing on the place home.
-async fn disconnect_remote_session(volume_id: &str) -> Result<(), EjectError> {
-    if cmdr_network::server_places::disconnect_place_inner(&crate::network_host::network().live, volume_id).await {
+async fn disconnect_remote_session(live: &LiveVolumes, volume_id: &str) -> Result<(), EjectError> {
+    if cmdr_network::server_places::disconnect_place_inner(live, volume_id).await {
         return Ok(());
     }
     Err(EjectError::RemoteNotConnected {
@@ -330,12 +345,21 @@ async fn disconnect_remote_session(volume_id: &str) -> Result<(), EjectError> {
 
 /// Stops one volume's index and tears down that volume alone: an SMB share, a mount
 /// no physical disk backs, and every Linux eject.
-async fn eject_one_volume(volume_id: &str, mount_path: &str, verb: UnmountVerb) -> Result<(), EjectError> {
+async fn eject_one_volume(
+    drives: &Drives,
+    volume_id: &str,
+    mount_path: &str,
+    verb: UnmountVerb,
+) -> Result<(), EjectError> {
     let teardown = Teardown::volume_tool(verb, mount_path);
     stop_index_then_unmount(
         volume_id,
-        stop_index_blocking(volume_id.to_string(), stop_removable_index),
-        || run_teardown(volume_id, teardown),
+        stop_index_blocking(
+            drives.gate().clone(),
+            volume_id.to_string(),
+            stop_removable_index(drives.index),
+        ),
+        || run_teardown(drives, volume_id, teardown),
     )
     .await
 }
@@ -343,7 +367,7 @@ async fn eject_one_volume(volume_id: &str, mount_path: &str, verb: UnmountVerb) 
 /// One teardown [`run_teardown`] performs.
 enum Teardown<'a> {
     /// Hand it to the device provider that owns the volume (MTP, ADB).
-    Device(Arc<dyn DeviceVolumeProvider>),
+    Device(Arc<dyn DeviceEject>),
     /// Drop a remote server's session (SFTP, WebDAV). The wiring unregisters the
     /// volume and retires it, so its watcher and reconnect loop stand down.
     Remote,
@@ -377,7 +401,7 @@ impl<'a> Teardown<'a> {
 /// that reaches a device provider or the unmount tool passes through here, so a
 /// refusal can't go unlogged or be logged twice. It has to be Rust's log, because
 /// the frontend's line (`wordEjectRefusal`) is a warn, which a production build drops.
-async fn run_teardown(volume_id: &str, teardown: Teardown<'_>) -> Result<(), EjectError> {
+async fn run_teardown(drives: &Drives, volume_id: &str, teardown: Teardown<'_>) -> Result<(), EjectError> {
     match teardown {
         Teardown::Device(provider) => {
             // Under a detached deadline: MTP closes its session when the last handle
@@ -410,7 +434,7 @@ async fn run_teardown(volume_id: &str, teardown: Teardown<'_>) -> Result<(), Eje
             result
         }
         Teardown::Remote => {
-            let result = disconnect_remote_session(volume_id).await;
+            let result = disconnect_remote_session(&drives.network.live, volume_id).await;
             if let Err(error) = &result {
                 log::warn!(target: "eject", "The disconnect of {volume_id} didn't go through: {error}");
             }
@@ -429,25 +453,24 @@ async fn run_teardown(volume_id: &str, teardown: Teardown<'_>) -> Result<(), Eje
             };
             #[cfg(target_os = "macos")]
             if let Some(disk) = disk {
-                let settled =
-                    unmount_tool::settle_with_retries(
-                        target,
-                        || {
-                            // ❗ Re-aimed per attempt: a partial unmount leaves the volume the
-                            // person clicked gone, and a retry aimed there proves nothing.
-                            let path = disk.aim(mount_path);
-                            async move {
-                                unmount_tool::run_keeping_abandoned(volume_id, verb, &path, disk.abandoned()).await
-                            }
-                        },
-                        || disk.is_still_mounted(),
-                    )
-                    .await;
+                let settled = unmount_tool::settle_with_retries(
+                    target,
+                    || {
+                        // ❗ Re-aimed per attempt: a partial unmount leaves the volume the
+                        // person clicked gone, and a retry aimed there proves nothing.
+                        let path = disk.aim(mount_path);
+                        async move {
+                            unmount_tool::run_keeping_abandoned(drives, volume_id, verb, &path, disk.abandoned()).await
+                        }
+                    },
+                    || disk.is_still_mounted(),
+                )
+                .await;
                 return name_the_holders(volume_id, settled, disk.captured(), deadlines::HOLDER_BUDGET).await;
             }
             let settled = unmount_tool::settle_with_retries(
                 target,
-                || unmount_tool::run(volume_id, verb, mount_path),
+                || unmount_tool::run(drives, volume_id, verb, mount_path),
                 || is_still_mounted(mount_path),
             )
             .await;
@@ -534,8 +557,10 @@ where
 
 /// The index stop an eject runs: the drive's own index, waiting for it to let go
 /// of the drive for as long as the eject waits for the stop.
-fn stop_removable_index(volume_id: &str) -> cmdr_index::RemovableStop {
-    crate::index_host::index().stop_removable_volume(&VolumeId::from_wire(volume_id), INDEX_STOP_DEADLINE)
+fn stop_removable_index(
+    index: fn() -> &'static Index,
+) -> impl Fn(&str) -> cmdr_index::RemovableStop + Send + Sync + 'static {
+    move |volume_id| index().stop_removable_volume(&VolumeId::from_wire(volume_id), INDEX_STOP_DEADLINE)
 }
 
 /// How the pre-unmount index stop of a drive's volumes ended.
@@ -562,9 +587,13 @@ enum IndexStopped {
 
 /// Stop `volume_id`'s index through the drive-release gate, awaited so the stop
 /// COMPLETES before the caller unmounts.
-async fn stop_index_blocking(volume_id: String, stop: fn(&str) -> cmdr_index::RemovableStop) -> Result<(), EjectError> {
+async fn stop_index_blocking(
+    gate: DriveRelease,
+    volume_id: String,
+    stop: impl Fn(&str) -> cmdr_index::RemovableStop + Send + Sync + 'static,
+) -> Result<(), EjectError> {
     let late_volume_id = volume_id.clone();
-    let stopped = stop_indexes_blocking(vec![volume_id], stop, move |late| {
+    let stopped = stop_indexes_blocking(gate, vec![volume_id], stop, move |late| {
         log::info!(
             target: "eject",
             "the index for {late_volume_id} answered after the eject stopped waiting: {:?}",
@@ -593,15 +622,14 @@ async fn stop_index_blocking(volume_id: String, stop: fn(&str) -> cmdr_index::Re
 /// unindexed volume. `stop` and `record_late` are parameters so a test can hand in an
 /// answer and a flight can hand a late release back to the gate.
 async fn stop_indexes_blocking(
+    gate: DriveRelease,
     volume_ids: Vec<String>,
     stop: impl Fn(&str) -> cmdr_index::RemovableStop + Send + Sync + 'static,
     record_late: impl Fn(super::drive_release::LateRelease) + Send + Sync + 'static,
 ) -> IndexStopped {
     let asked = volume_ids.join(", ");
-    let released = tokio::task::spawn_blocking(move || {
-        release_for_unmount(super::drive_release::gate(), &volume_ids, stop, record_late)
-    })
-    .await;
+    let released =
+        tokio::task::spawn_blocking(move || release_for_unmount(&gate, &volume_ids, stop, record_late)).await;
     match released {
         Ok(stopped) => stopped,
         Err(join_err) => {
@@ -620,7 +648,7 @@ async fn stop_indexes_blocking(
 /// under the one [`INDEX_STOP_DEADLINE`], and what that means for the unmount. Blocks for up to
 /// the deadline.
 fn release_for_unmount(
-    gate: &super::drive_release::DriveRelease,
+    gate: &DriveRelease,
     volume_ids: &[String],
     stop: impl Fn(&str) -> cmdr_index::RemovableStop + Send + Sync + 'static,
     record_late: impl Fn(super::drive_release::LateRelease) + Send + Sync + 'static,
@@ -694,14 +722,11 @@ fn release_for_unmount(
 /// - [`EjectError::VolumeNotFound`] if the id isn't registered (a race).
 /// - [`EjectError::NotAnSmbVolume`] when the volume isn't SMB (a race or
 ///   automation caller; the UI only offers Disconnect for SMB volumes).
-pub async fn disconnect_smb(volume_id: &str) -> Result<(), EjectError> {
-    use crate::volume_registry::get_volume_manager;
-
-    let volume = get_volume_manager()
-        .get(volume_id)
-        .ok_or_else(|| EjectError::VolumeNotFound {
-            volume_id: VolumeId::from_wire(volume_id),
-        })?;
+pub async fn disconnect_smb(drives: &Drives, volume_id: &str) -> Result<(), EjectError> {
+    let registry = drives.network.live.registry;
+    let volume = registry.get(volume_id).ok_or_else(|| EjectError::VolumeNotFound {
+        volume_id: VolumeId::from_wire(volume_id),
+    })?;
 
     if volume.backend_kind() != cmdr_fs::volume::BackendKind::Smb {
         return Err(EjectError::NotAnSmbVolume {
@@ -714,20 +739,25 @@ pub async fn disconnect_smb(volume_id: &str) -> Result<(), EjectError> {
     // through `disconnect_place_inner` (which also sends panes home) is the
     // whole disconnect, on every platform.
     if cmdr_network::smb_in_app_only::is_in_app_root(&volume.root().wire()) {
-        cmdr_network::server_places::disconnect_place_inner(&crate::network_host::network().live, volume_id).await;
+        cmdr_network::server_places::disconnect_place_inner(&drives.network.live, volume_id).await;
         return Ok(());
     }
 
     let mount_path = crate::volumes::mount_text_of(volume.root());
     if platform::disconnect_unmounts(mount_path.as_deref()) {
-        let mount_path = mount_path.ok_or_else(|| nothing_registered_under(volume_id))?;
+        let mount_path = mount_path.ok_or_else(|| nothing_registered_under(registry, volume_id))?;
         // No eject flight to say it: the person asked.
-        crate::volume_broadcast::departures::system_asked(volume_id);
+        super::departures::system_asked(volume_id);
         cmdr_network::smb_share_back::let_go_of(volume_id);
-        let gone = run_teardown(volume_id, Teardown::volume_tool(UnmountVerb::Unmount, &mount_path)).await;
+        let gone = run_teardown(
+            drives,
+            volume_id,
+            Teardown::volume_tool(UnmountVerb::Unmount, &mount_path),
+        )
+        .await;
         // ❗ One that didn't answer in time may still land, so what it asked for stands.
         if matches!(&gone, Err(error) if !matches!(error, EjectError::TimedOut)) {
-            crate::volume_broadcast::departures::withdrawn(volume_id);
+            super::departures::withdrawn(volume_id);
         }
         gone?;
         // The unmount notification will fire shortly and trigger on_unmount + volume-manager removal.
@@ -747,8 +777,8 @@ pub async fn disconnect_smb(volume_id: &str) -> Result<(), EjectError> {
 /// reads the OS has (`platform::is_ejectable`), avoiding a full volume
 /// enumeration where it can. Blocks without limit on a hung backing store, so its
 /// caller puts it under [`deadlines::EJECTABILITY_CHECK_DEADLINE`].
-async fn resolve_is_ejectable(mount_path: String) -> bool {
-    tokio::task::spawn_blocking(move || platform::is_ejectable(&mount_path))
+async fn resolve_is_ejectable(drives: Drives, mount_path: String) -> bool {
+    tokio::task::spawn_blocking(move || platform::is_ejectable(&drives, &mount_path))
         .await
         .unwrap_or(false)
 }

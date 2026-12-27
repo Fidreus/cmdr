@@ -21,12 +21,13 @@ use std::time::Duration;
 
 /// The inodes of the far ends of the socket pairs the share at `share_root` has files open through,
 /// or `None` when that can't be asked. Blocks, for up to `bus_limit` while the session bus says
-/// which process serves the share; ❌ never on the share's server.
+/// which process serves the share; ❌ never on the share's server. ❗ Needs a runtime entered on this
+/// thread, as the blocking pool's have and [`scan`](super::super::super::holders::scan) sees to.
 pub(super) fn open_file_sockets(share_root: &Path, bus_limit: Duration) -> Option<HashSet<u32>> {
     if !share_root.to_str().is_some_and(crate::volumes::is_gvfs_share) {
         return Some(HashSet::new());
     }
-    let asked = tauri::async_runtime::block_on(async {
+    let asked = tokio::runtime::Handle::current().block_on(async {
         tokio::time::timeout(bus_limit, crate::volumes::gvfs_tracker::serving_process(share_root)).await
     });
     let found = match asked {

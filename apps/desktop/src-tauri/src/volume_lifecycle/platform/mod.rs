@@ -1,7 +1,8 @@
 //! How each OS says a volume mounted, is about to unmount, or has unmounted, and what Cmdr does
 //! about it. A platform seam (`docs/guides/platform-seams.md`).
 
-use tauri::AppHandle;
+use super::drives::Drives;
+use cmdr_volumes::VolumeManager;
 
 /// What a mount, an unmount, and a rename mean to Cmdr: the handlers both the macOS and the
 /// Windows watcher feed. Linux's watcher keeps its own (`linux/watcher.rs`).
@@ -15,7 +16,7 @@ mod imp;
 
 /// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
 fn _signatures() {
-    let _: fn(&AppHandle) = start_volume_watcher;
+    let _: fn(&Drives) = start_volume_watcher;
     let _: fn() = stop_volume_watcher;
     let _: fn(fn()) = once_late_shares_are_known;
     let _: fn(&str) = let_go_if_unmounted;
@@ -42,10 +43,9 @@ pub(crate) use imp::let_go_if_unmounted;
 /// A mount watcher saw `volume_path` arrive and registered it: whatever was said about that volume
 /// leaving is void. ❗ Not when the volume was here already at another root: Windows hands a share
 /// its UNC root right before the mapped letter an eject took leaves, and that eject still counts.
-fn note_arrival(volume_path: &str) {
-    use crate::volume_broadcast::departures;
+fn note_arrival(manager: &VolumeManager, volume_path: &str) {
+    use super::departures;
 
-    let manager = crate::volume_registry::get_volume_manager();
     departures::arrived(volume_path);
     if let Some((id, _)) = manager.find_by_root(crate::volumes::os_mount_path(volume_path))
         && manager.known_roots(&id).len() == 1
@@ -68,6 +68,6 @@ pub(crate) use imp::watcher::{let_go_for_eject, take_back_after_eject};
 /// session and sends every pane on it home. What ⏏ does to such a share, which has no OS mount
 /// to take away (`eject/platform/windows.rs`).
 #[cfg(target_os = "windows")]
-pub(crate) fn let_go_of_share_root(root: &str) {
-    lifecycle::handle_volume_unmounted(root);
+pub(crate) fn let_go_of_share_root(drives: &Drives, root: &str) {
+    lifecycle::handle_volume_unmounted(drives, root);
 }

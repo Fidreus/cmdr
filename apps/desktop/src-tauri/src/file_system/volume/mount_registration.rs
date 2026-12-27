@@ -24,10 +24,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::Volume;
-use crate::volume_registry::get_volume_manager;
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::VolumeId;
+use cmdr_network::from_app::FromApp;
 
 use crate::volumes::{get_mount_point, registrable_mount_roots, volume_id_for_mount};
 
@@ -71,25 +71,19 @@ fn name_for_root(root: &Path) -> String {
 /// Returns nothing on purpose: a caller that wants the ID has a path, and
 /// `volume_id_for_mount` is the funnel that answers that question.
 ///
-/// [`VolumeManager::register_if_absent`]: crate::volume_registry::VolumeManager::register_if_absent
-pub(crate) fn register_mount_root(root: &str) {
+/// [`VolumeManager::register_if_absent`]: cmdr_volumes::VolumeManager::register_if_absent
+pub(crate) fn register_mount_root(network: &FromApp, root: &str) {
     let volume_id = volume_id_for_mount(root);
-    register_mount_root_as(&volume_id, root);
+    register_mount_root_as(network, &volume_id, root);
 }
 
 /// The volume that serves the mount at `root` (app text), named `name`: a share behind the
 /// encryption gate while "Always require SMB encryption" is on, or `None` when nothing
 /// can serve it.
-pub(crate) fn volume_on_mount(name: &str, root: &str) -> Option<Arc<dyn Volume>> {
+pub(crate) fn volume_on_mount(network: &FromApp, name: &str, root: &str) -> Option<Arc<dyn Volume>> {
     let native = crate::volumes::os_mount_path(root);
     let mount = crate::volumes::mount_class_at(native);
-    cmdr_network::smb_mount_gate::mount_volume(
-        name,
-        native,
-        mount,
-        &crate::network_host::network().host,
-        &crate::network_host::network().live,
-    )
+    cmdr_network::smb_mount_gate::mount_volume(name, native, mount, &network.host, &network.live)
 }
 
 /// Registers the mount at `root` under an ID the caller has ALREADY derived from
@@ -100,12 +94,12 @@ pub(crate) fn volume_on_mount(name: &str, root: &str) -> Option<Arc<dyn Volume>>
 /// again would both pay for a second `statfs` and open a window where a mount
 /// change binds the path to a DIFFERENT volume than the one adoption approved.
 /// ❌ Never call this with an ID from anywhere but `volume_id_for_mount(root)`.
-fn register_mount_root_as(volume_id: &VolumeId, root: &str) {
+fn register_mount_root_as(network: &FromApp, volume_id: &VolumeId, root: &str) {
     let name = name_for_root(crate::volumes::os_mount_path(root));
-    let Some(volume) = volume_on_mount(&name, root) else {
+    let Some(volume) = volume_on_mount(network, &name, root) else {
         return;
     };
-    if get_volume_manager().register_if_absent(volume_id, volume) {
+    if network.live.registry.register_if_absent(volume_id, volume) {
         log::debug!(
             target: "volume",
             "Registered mount {root} as {volume_id}",
@@ -119,7 +113,7 @@ fn register_mount_root_as(volume_id: &VolumeId, root: &str) {
 ///
 /// Browsable or not, on purpose (see the module header). A table that wouldn't answer
 /// registers nothing and says so: ❌ never treat it as an empty machine.
-pub(crate) fn register_every_mount() {
+pub(crate) fn register_every_mount(network: &FromApp) {
     let Some(roots) = registrable_mount_roots() else {
         log::warn!(
             target: "volume",
@@ -130,7 +124,7 @@ pub(crate) fn register_every_mount() {
     };
     log::debug!(target: "volume", "Registering {} mount(s) from the kernel table", roots.len());
     for root in roots {
-        register_mount_root(&root);
+        register_mount_root(network, &root);
     }
 }
 
@@ -156,8 +150,8 @@ pub(crate) fn register_every_mount() {
 ///
 /// Blocking: reads the mount table and, for a local mount, one NSURL resource.
 /// Call it from a blocking context.
-pub(crate) fn adopt_mount_serving(volume_id: &str, path: &Path) -> Option<Arc<dyn Volume>> {
-    adopt_with(volume_id, path, live_mount_under)
+pub(crate) fn adopt_mount_serving(network: &FromApp, volume_id: &str, path: &Path) -> Option<Arc<dyn Volume>> {
+    adopt_with(network, volume_id, path, live_mount_under)
 }
 
 /// The live mount that owns `path`, named by the ID funnel.
@@ -173,6 +167,7 @@ fn live_mount_under(path: &Path) -> Option<MountIdentity> {
 /// [`adopt_mount_serving`]'s body with the mount probe injected, so the rule is
 /// testable without a real mount.
 fn adopt_with(
+    network: &FromApp,
     volume_id: &str,
     path: &Path,
     probe: impl FnOnce(&Path) -> Option<MountIdentity>,
@@ -189,14 +184,15 @@ fn adopt_with(
     );
     // With the ID the probe proved, ❌ never a fresh derivation: see
     // `register_mount_root_as`.
-    register_mount_root_as(&found.volume_id, &root);
-    get_volume_manager().get(volume_id)
+    register_mount_root_as(network, &found.volume_id, &root);
+    network.live.registry.get(volume_id)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use cmdr_fs::testing::unique_test_id;
+    use cmdr_network::testing::OwnNetwork;
 
     fn identity(root: &str, volume_id: &str) -> MountIdentity {
         MountIdentity {
@@ -210,15 +206,16 @@ mod tests {
     /// registry never heard of, is adopted on the spot.
     #[test]
     fn a_mount_whose_id_matches_is_adopted() {
+        let own = OwnNetwork::new();
         let volume_id = unique_test_id("vol-adopt-match");
         let root = format!("/Users/someone/{}", unique_test_id("pCloud Drive"));
         let path = crate::volumes::os_mount_path(&root).join("Documents/report.pdf");
         assert!(
-            get_volume_manager().get(&volume_id).is_none(),
+            own.live.registry.get(&volume_id).is_none(),
             "precondition: nothing serves this ID yet"
         );
 
-        let adopted = adopt_with(&volume_id, &path, |_| Some(identity(&root, &volume_id)));
+        let adopted = adopt_with(&own, &volume_id, &path, |_| Some(identity(&root, &volume_id)));
 
         let adopted = adopted.expect("the live mount derives this exact ID, so it is adoptable");
         assert_eq!(
@@ -226,10 +223,10 @@ mod tests {
             cmdr_fs::app_path::AppPath::from_normalized(&root).expect("a canonical root")
         );
         assert!(
-            get_volume_manager().get(&volume_id).is_some(),
+            own.live.registry.get(&volume_id).is_some(),
             "adoption registers, so every later caller finds it too"
         );
-        get_volume_manager().unregister(&volume_id);
+        own.live.registry.unregister(&volume_id);
     }
 
     /// The safety argument: an ID the live mount doesn't derive is never adopted,
@@ -237,21 +234,22 @@ mod tests {
     /// is ever bound to a drive it isn't on.
     #[test]
     fn a_mount_whose_id_differs_is_left_alone() {
+        let own = OwnNetwork::new();
         let asked_for = unique_test_id("vol-adopt-asked");
         let derived = unique_test_id("vol-adopt-derived");
         let root = format!("/Volumes/{}", unique_test_id("Other"));
 
-        let adopted = adopt_with(&asked_for, Path::new("/Volumes/Other/file.txt"), |_| {
+        let adopted = adopt_with(&own, &asked_for, Path::new("/Volumes/Other/file.txt"), |_| {
             Some(identity(&root, &derived))
         });
 
         assert!(adopted.is_none(), "the IDs disagree, so nothing may be adopted");
         assert!(
-            get_volume_manager().get(&asked_for).is_none(),
+            own.live.registry.get(&asked_for).is_none(),
             "a refused adoption registers nothing under the asked-for ID"
         );
         assert!(
-            get_volume_manager().get(&derived).is_none(),
+            own.live.registry.get(&derived).is_none(),
             "and nothing under the derived one either: adoption is not a discovery pass"
         );
     }
@@ -259,12 +257,13 @@ mod tests {
     /// A path on no live mount (the drive really did leave) stays an error.
     #[test]
     fn a_path_on_no_live_mount_is_not_adopted() {
+        let own = OwnNetwork::new();
         let volume_id = unique_test_id("vol-adopt-gone");
 
-        let adopted = adopt_with(&volume_id, Path::new("/Volumes/Gone/file.txt"), |_| None);
+        let adopted = adopt_with(&own, &volume_id, Path::new("/Volumes/Gone/file.txt"), |_| None);
 
         assert!(adopted.is_none());
-        assert!(get_volume_manager().get(&volume_id).is_none());
+        assert!(own.live.registry.get(&volume_id).is_none());
     }
 
     #[test]

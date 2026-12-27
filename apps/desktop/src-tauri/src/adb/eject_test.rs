@@ -61,7 +61,9 @@ async fn ejecting_a_phone_retires_its_volume_keeps_its_row_and_the_next_dial_ope
         }
     );
 
-    eject(&volume_id).await.expect("the phone ejects");
+    eject(crate::drives_host::drives(), &volume_id)
+        .await
+        .expect("the phone ejects");
 
     assert!(
         get_volume_manager().get(&volume_id).is_none(),

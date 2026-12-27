@@ -58,7 +58,9 @@ fn wire(events: Option<Arc<dyn VolumeEventSink>>, state_root: Option<&std::path:
         .activity(Arc::new(crate::priority::host_policy::AppUserActivity))
         .analytics(Arc::new(crate::analytics::volume_sink::SpooledVolumeAnalytics))
         .settings(Arc::new(crate::file_system::backend_settings::AppBackendSettings))
-        .scratch(Arc::new(crate::file_system::archive_scratch::AppArchiveScratch::new()))
+        .scratch(Arc::new(crate::file_system::archive_scratch::AppArchiveScratch::new(
+            crate::config::temp_root(),
+        )))
         .same_place(Arc::new(cmdr_network::smb_same_share::AppSamePlace));
     // ❗ Only from `install`: a test binary's host keeps backend state in
     // memory, so no cell ever writes into the real data dir.

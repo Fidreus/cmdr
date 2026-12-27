@@ -76,6 +76,7 @@ mod drag_image_detection;
 #[cfg(target_os = "macos")]
 mod drag_image_swap;
 mod drive_indexing;
+mod drives_host;
 mod drop_in;
 mod error_reporter;
 pub mod events;
@@ -273,6 +274,8 @@ pub fn run() {
 
     // Before anything can use the volume registry: a use earlier than this ends the app
     // (`volume_registry.rs`). It keeps nothing, so it needs no running app.
+    // What a path through a `.git` or a backup is read by, so before the routes that ask it.
+    host_wiring::drives::install_listing_parts();
     host_wiring::volume_routes::install();
     // The same for what the file tools ask of the app: it looks every answer up when it's asked.
     host_wiring::file_tools::connect();
@@ -333,6 +336,9 @@ pub fn run() {
             host_wiring::volumes::install(app.handle());
             // What every connect, probe, and saved-server list needs, right after what it's built on.
             host_wiring::network::install(app.handle());
+            // The gate every drive's index starts and stops through, and what an eject and a mount
+            // mean, right after the network they hand shares to.
+            host_wiring::drives::install(app.handle());
 
             // The operation log, detached until `operation_log_host::start` opens it
             // below: anything that journals or rolls back reaches this one handle.
@@ -340,7 +346,7 @@ pub fn run() {
 
             // The write engine, journaling into the log above (passed by value,
             // never re-read). ❗ Startup order is a contract: the operation log,
-            // then this, then the leftover sweep below, then `init_volume_manager`.
+            // then this, then the leftover sweep below, then `register_volumes`.
             // Its runtime is the volume host's, so after it; unconditional, so a
             // data-dir failure still leaves an app that can copy. Mirror of
             // `cmdr_operations::host`.
@@ -483,9 +489,6 @@ pub fn run() {
             // Initialize benchmarking (enabled by RUSTY_COMMANDER_BENCHMARK=1)
             cmdr_fs::benchmark::init_benchmarking();
 
-            // Initialize the file watcher manager with app handle for events
-            file_system::init_watcher_manager(app.handle().clone());
-
             // Backstop reaper for orphaned directory listings. The primary, fast
             // eviction is the FE-fired `list_directory_end` IPC; this only catches
             // listings whose close IPC was never delivered (a thrown FE handler, an
@@ -533,7 +536,7 @@ pub fn run() {
             operations_host::claim_ledger(data_dir.as_deref());
 
             // Initialize the volume manager with the root volume
-            file_system::init_volume_manager();
+            file_system::startup::register_volumes(drives_host::drives());
 
             // The `network` volume: the Servers list and each server's share list. It lists
             // nothing until a pane opens a share list, so registering it dials nothing.
@@ -565,11 +568,6 @@ pub fn run() {
             // resolution see its storages. `device_volumes` is the seam.
             mtp::volume_wiring::install_device_provider();
             adb::volume_wiring::install_device_provider();
-
-            // `volumes-ejecting-changed`, the twin of the write engine's
-            // `volumes-busy-changed`: which Eject controls show an eject still
-            // running. Before the frontend can ask for one.
-            volume_lifecycle::eject::init_ejecting_volume_emitter(app.handle());
 
             // The status-corner indicator subscribes to this rather than polling `main.db`.
             suggested_ops::connect(app.handle(), cmdr_agent::activity::on_suggestions_moved);
@@ -779,10 +777,10 @@ pub fn run() {
             // Apply the in-app-only SMB setting (default: false): Cmdr's own
             // connects make no system mount while it is on.
             cmdr_network::smb_switches::set_smb_in_app_only(saved_settings.smb_in_app_only.unwrap_or(false));
-            file_system::git::wiring::set_virtual_portal_enabled(saved_settings.show_virtual_git_portal.unwrap_or(true));
+            drives_host::git().set_virtual_portal_enabled(saved_settings.show_virtual_git_portal.unwrap_or(true));
             // The one portal every `.git` browse, IPC command, and watcher
             // subscription shares, reporting repo changes into this window.
-            file_system::git::wiring::install_git_portal(app.handle());
+            drives_host::git().install_portal(std::sync::Arc::new(events::drive_mapping::TauriGitStateSink::new(app.handle().clone())));
             // Index size updates reach only the listings they touch (`listing_index_sizes`);
             // its open-listing observer is installed with the listing host.
             listing_index_sizes::start(app.handle().clone());

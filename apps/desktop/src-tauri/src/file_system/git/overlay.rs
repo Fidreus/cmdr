@@ -11,19 +11,21 @@ use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
-use crate::file_system::volume::Volume;
-use crate::volume_registry::volume_holds_real_repos;
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::Volume;
 use cmdr_listing::host::ListingOverlay;
+use cmdr_volumes::volume_holds_real_repos;
 
-use super::wiring;
+use super::wiring::GitBrowser;
 
 /// Contributes the six virtual category rows to a repo's `.git/` listing.
-pub struct GitPortalOverlay;
+pub struct GitPortalOverlay(pub(super) GitBrowser);
 
-/// The portal's `.git/` rows, for the listing host to install.
-pub fn overlay() -> Arc<dyn ListingOverlay> {
-    Arc::new(GitPortalOverlay)
+impl GitBrowser {
+    /// The portal's `.git/` rows, for the listing host to install.
+    pub fn overlay(&self) -> Arc<dyn ListingOverlay> {
+        Arc::new(GitPortalOverlay(self.clone()))
+    }
 }
 
 impl ListingOverlay for GitPortalOverlay {
@@ -44,7 +46,7 @@ impl ListingOverlay for GitPortalOverlay {
     /// (`<linked>/.git/branches` and deeper resolve through the gitlink), so
     /// only the `.git/` landing listing is missing there.
     fn applies_to(&self, volume: &dyn Volume, path: &AppPath, _entries: &[FileEntry]) -> bool {
-        wiring::is_virtual_portal_enabled()
+        self.0.is_virtual_portal_enabled()
             && volume_holds_real_repos(volume)
             && path.file_name().is_some_and(|name| name == ".git")
     }
@@ -57,6 +59,6 @@ impl ListingOverlay for GitPortalOverlay {
         let Ok(worktree_root) = worktree_root.to_native() else {
             return Vec::new();
         };
-        wiring::portal().category_rows(&worktree_root)
+        self.0.portal().category_rows(&worktree_root)
     }
 }

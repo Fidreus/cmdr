@@ -175,7 +175,7 @@ fn a_refused_unmount_hands_the_index_back_at_the_next_idle_and_never_twice() {
 /// when that unmount was refused and the drive is pulled later.
 #[test]
 fn a_refused_unmount_leaves_a_later_pull_to_be_told_and_one_that_happened_stays_quiet() {
-    use crate::volume_broadcast::{DepartureCause, departures};
+    use crate::volume_lifecycle::departures::{self, DepartureCause};
 
     let fx = fixture();
     let (stays, leaves) = (path("Refused"), path("Unmounted"));
@@ -193,7 +193,7 @@ fn a_refused_unmount_leaves_a_later_pull_to_be_told_and_one_that_happened_stays_
     fx.host.mounted.lock_ignore_poison().remove(&leaves);
     fx.approver.on_idle();
 
-    let cause = |mount: &Path, id| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id));
+    let cause = |mount: &Path, id| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id), false);
     assert_eq!(cause(&stays, "approver-test-refused"), DepartureCause::WentAway);
     assert_eq!(cause(&leaves, "approver-test-unmounted"), DepartureCause::OnPurpose);
 }
@@ -201,7 +201,7 @@ fn a_refused_unmount_leaves_a_later_pull_to_be_told_and_one_that_happened_stays_
 /// A share has no BSD node, so nothing but its ask says that somebody wanted it gone (#2413).
 #[test]
 fn a_share_somebody_unmounts_leaves_on_purpose_and_a_refused_unmount_says_nothing() {
-    use crate::volume_broadcast::{DepartureCause, departures};
+    use crate::volume_lifecycle::departures::{self, DepartureCause};
 
     let fx = fixture();
     let (stays, leaves) = (path("RefusedShare"), path("UnmountedShare"));
@@ -213,7 +213,7 @@ fn a_share_somebody_unmounts_leaves_on_purpose_and_a_refused_unmount_says_nothin
     fx.host.mounted.lock_ignore_poison().remove(&leaves);
     fx.approver.on_idle();
 
-    let cause = |mount: &Path, id| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id));
+    let cause = |mount: &Path, id| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id), false);
     assert_eq!(cause(&stays, "approver-test-share-stays"), DepartureCause::WentAway);
     assert_eq!(cause(&leaves, "approver-test-share-leaves"), DepartureCause::OnPurpose);
 }

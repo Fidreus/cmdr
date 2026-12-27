@@ -34,7 +34,9 @@ use objc2_disk_arbitration::{
     DASession, DAUnregisterCallback, kDADiskDescriptionWatchVolumePath, kDAReturnBusy,
 };
 
-use crate::volume_lifecycle::drive_release::{self, DriveRelease};
+use crate::volume_lifecycle::drive_release::DriveRelease;
+use crate::volume_lifecycle::drives::Drives;
+use crate::volume_lifecycle::report::{ReportError, report_error};
 use crate::volumes::disk_units;
 use ask::Answer;
 use callbacks::{Approver, VANISH_STOP_WAIT};
@@ -193,13 +195,15 @@ static APPROVER: OnceLock<Approval> = OnceLock::new();
 ///
 /// `install` and `fall_back` are parameters so a test can fail the install without DiskArbitration.
 pub(crate) fn install_or_fall_back<T>(
+    report: ReportError,
     install: impl FnOnce() -> Result<T, InstallFailure>,
     fall_back: impl FnOnce(),
 ) -> Option<T> {
     match install() {
         Ok(installed) => Some(installed),
         Err(failure) => {
-            crate::log_error!(
+            report_error!(
+                report,
                 target: "unmount_approver",
                 "Couldn't install the unmount approver ({failure:?}), so Cmdr keeps the racy will-unmount handler: an unmount no longer waits for the drive's index to let go"
             );
@@ -211,10 +215,11 @@ pub(crate) fn install_or_fall_back<T>(
 
 /// Install the approver for the running app: one session over the app's gate, the real index, and
 /// the real mount table.
-pub(crate) fn install_for_app() {
+pub(crate) fn install_for_app(drives: &Drives) {
     let Some(approval) = install_or_fall_back(
-        || install(drive_release::gate().clone(), Arc::new(AppHost)),
-        super::watcher::install_will_unmount_observer,
+        drives.report_error,
+        || install(drives.gate().clone(), Arc::new(AppHost(drives.clone()))),
+        || super::watcher::install_will_unmount_observer(drives),
     ) else {
         return;
     };
@@ -234,7 +239,7 @@ pub(crate) fn is_installed() -> bool {
 
 /// The app's answers: the volume registry, the index, the write-operation status cache, and the
 /// eject flights.
-struct AppHost;
+struct AppHost(Drives);
 
 impl Host for AppHost {
     fn acts_on(&self, _bsd_name: &str) -> bool {
@@ -242,7 +247,7 @@ impl Host for AppHost {
     }
 
     fn volume_at_active_root(&self, path: &Path) -> Option<String> {
-        let (volume_id, volume) = crate::volume_registry::get_volume_manager().find_by_root(path)?;
+        let (volume_id, volume) = self.0.network.live.registry.find_by_root(path)?;
         volume
             .root()
             .to_native_row()
@@ -262,25 +267,23 @@ impl Host for AppHost {
     fn stop(&self, volume_id: &str) -> RemovableStop {
         // The wait outlives the chain's budget on purpose: a stop the ask stopped waiting for still
         // answers, and its continuation records the release for the resume.
-        crate::index_host::index().stop_removable_volume(
+        (self.0.index)().stop_removable_volume(
             &VolumeId::from_wire(volume_id),
             crate::volume_lifecycle::eject::INDEX_STOP_DEADLINE,
         )
     }
 
     fn stop_after_vanish(&self, volume_id: &str) -> RemovableStop {
-        crate::index_host::index().stop_removable_volume(&VolumeId::from_wire(volume_id), VANISH_STOP_WAIT)
+        (self.0.index)().stop_removable_volume(&VolumeId::from_wire(volume_id), VANISH_STOP_WAIT)
     }
 
     fn is_indexing(&self, volume_id: &str) -> bool {
-        crate::index_host::index().volume_kind(&VolumeId::from_wire(volume_id))
+        (self.0.index)().volume_kind(&VolumeId::from_wire(volume_id))
             == Some(cmdr_index::IndexVolumeKind::LocalExternal)
     }
 
     fn busy_volume_ids(&self) -> Vec<VolumeId> {
-        crate::operations_host::operations()
-            .map(cmdr_operations::Operations::busy_volume_ids)
-            .unwrap_or_default()
+        (self.0.busy_volume_ids)()
     }
 
     fn is_ejecting(&self, volume_id: &str) -> bool {
@@ -292,7 +295,7 @@ impl Host for AppHost {
     }
 
     fn let_go_of_repos(&self, mount_roots: &[PathBuf], deadline: Instant) -> bool {
-        let portal = crate::file_system::git::wiring::portal();
+        let portal = (self.0.git_portal)();
         // Every root is released, even after one couldn't let go in time: ❌ no `all`, which
         // would stop at the first.
         let mut all_let_go = true;
@@ -311,7 +314,7 @@ fn in_callback<T>(context: *mut c_void, body: impl FnOnce(&Callbacks) -> T) -> O
     let callbacks = unsafe { context.cast::<Callbacks>().as_ref() }?;
     catch_unwind(AssertUnwindSafe(|| body(callbacks)))
         .inspect_err(|_| {
-            crate::log_error!(target: "unmount_approver", "A DiskArbitration callback panicked");
+            report_error!(callbacks.approver.report_error(), target: "unmount_approver", "A DiskArbitration callback panicked");
         })
         .ok()
 }
@@ -430,7 +433,11 @@ mod tests {
     #[test]
     fn an_install_that_fails_leaves_the_will_unmount_observer_in_place() {
         let mut fell_back = false;
-        let installed = install_or_fall_back(|| Err::<(), _>(InstallFailure::NoSession), || fell_back = true);
+        let installed = install_or_fall_back(
+            |_, _| {},
+            || Err::<(), _>(InstallFailure::NoSession),
+            || fell_back = true,
+        );
         assert_eq!(installed, None);
         assert!(fell_back, "the racy pre-unmount hook is the fallback");
     }
@@ -438,7 +445,7 @@ mod tests {
     #[test]
     fn an_install_that_works_leaves_the_will_unmount_observer_out() {
         let mut fell_back = false;
-        let installed = install_or_fall_back(|| Ok("the approver"), || fell_back = true);
+        let installed = install_or_fall_back(|_, _| {}, || Ok("the approver"), || fell_back = true);
         assert_eq!(installed, Some("the approver"));
         assert!(!fell_back, "two pre-unmount hooks would stop the same index twice");
     }

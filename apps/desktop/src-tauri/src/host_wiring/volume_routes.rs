@@ -10,7 +10,7 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_git::GitPortal;
 use cmdr_restic::ResticRepos;
 
-use crate::file_system::{git, restic, watcher};
+use crate::drives_host;
 use crate::volume_registry::RouteSources;
 
 /// The app's answers, each from the part that keeps the thing asked for.
@@ -22,19 +22,19 @@ impl RouteSources for AppRouteSources {
     }
 
     fn git_portal_enabled(&self) -> bool {
-        git::wiring::is_virtual_portal_enabled()
+        drives_host::git().is_virtual_portal_enabled()
     }
 
     fn git_portal(&self) -> Arc<GitPortal> {
-        Arc::clone(git::wiring::portal())
+        Arc::clone(drives_host::git().portal())
     }
 
     fn restic_repos(&self) -> Arc<ResticRepos> {
-        Arc::clone(restic::wiring::repos())
+        Arc::clone(drives_host::restic().repos())
     }
 
     fn panes_can_refresh(&self) -> bool {
-        watcher::app_handle_present()
+        super::drives::panes_can_refresh()
     }
 }
 

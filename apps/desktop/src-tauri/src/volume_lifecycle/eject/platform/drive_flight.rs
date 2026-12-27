@@ -104,7 +104,7 @@ impl FlightEnd {
 /// `INDEX_STOP_DEADLINE` plus [`REQUEST_DEADLINE`] (`request_deadline` in a test), and
 /// `HOLDER_BUDGET` more after a veto.
 pub(super) fn eject_drive(
-    gate: &'static DriveRelease,
+    gate: &DriveRelease,
     unit: &[String],
     side: Arc<dyn DriveSide>,
     is_busy: impl Fn(&str) -> bool,
@@ -146,7 +146,11 @@ pub(super) fn eject_drive(
             // continuation below.
             let _ = answered.send(requester.request());
         });
-    let undo = Undo { gate, side, owed };
+    let undo = Undo {
+        gate: gate.clone(),
+        side,
+        owed,
+    };
     if let Err(e) = spawned {
         return undo.run(Err(EjectError::Unexpected {
             detail: format!("couldn't start the eject request: {e}"),
@@ -223,7 +227,7 @@ fn owed_ids(release: &crate::volume_lifecycle::drive_release::Release) -> Vec<St
 
 /// What a flight that didn't eject hands back.
 struct Undo {
-    gate: &'static DriveRelease,
+    gate: DriveRelease,
     side: Arc<dyn DriveSide>,
     /// The volumes whose index the flight stopped.
     owed: Vec<String>,
@@ -242,7 +246,7 @@ impl Undo {
     /// every index this flight stopped, through the gate.
     fn hand_back(self) -> Option<ResumeBatch> {
         self.side.take_back();
-        hand_back_index(self.gate, &self.side, self.owed)
+        hand_back_index(&self.gate, &self.side, self.owed)
     }
 }
 

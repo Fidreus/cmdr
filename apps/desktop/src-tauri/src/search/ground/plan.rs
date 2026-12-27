@@ -12,7 +12,7 @@ use super::{Following, Ground, GroundNews, grounds_of, start};
 use crate::ignore_poison::IgnorePoison;
 use crate::search::index::SearchIndex;
 use crate::search::live::UnreadableGround;
-use crate::volume_lifecycle::drive_release::{self, Gated, StartKind};
+use crate::volume_lifecycle::drive_release::{Gated, StartKind};
 
 /// How much news may queue for a run. Small: each piece carries a whole batch.
 const NEWS_QUEUE_DEPTH: usize = 4;
@@ -210,9 +210,11 @@ pub(in crate::search) fn with_reads(
         let paths = roots.iter().map(|root| root.path.clone()).collect();
         let tag = placing.followed.len();
         // Through the drive-release gate: a drive an unmount is taking down is owed no read.
-        let started = drive_release::gate().start_blocking(volume_id, StartKind::SearchCover, || {
-            start(volume_id, mount_root, roots, tag, sender)
-        });
+        let started = crate::drives_host::drives()
+            .gate()
+            .start_blocking(volume_id, StartKind::SearchCover, || {
+                start(volume_id, mount_root, roots, tag, sender)
+            });
         match started {
             Gated::Ran(Ok(place)) => placing.followed.push(Followed {
                 ground: Arc::clone(&place.ground),

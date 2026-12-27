@@ -15,32 +15,32 @@ use std::time::Duration;
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
 use cmdr_index::host::volumes::VolumeProvider;
 
-use super::AppVolumeProvider;
+use crate::host_wiring::drives::index_provider;
 
 fn a_renamed_volume_stays_mounted_by_identity_until_it_detaches(spec: ImageSpec) {
     let session = DiskImageSession::acquire();
     let mut image = DiskImage::attach(&session, spec).expect("attach the image");
     let before = image.volumes()[0].mount_point.clone();
-    let identity = AppVolumeProvider
+    let identity = index_provider()
         .mount_identity(&before)
         .expect("a mounted volume's root names its filesystem");
-    assert_eq!(AppVolumeProvider.is_mounted(identity), Some(true));
+    assert_eq!(index_provider().is_mounted(identity), Some(true));
 
     let after = image.rename_volume(0).expect("rename the volume").mount_point.clone();
 
     assert_ne!(after, before, "the rename moved the mount point");
     assert_eq!(
-        AppVolumeProvider.mount_identity(&before),
+        index_provider().mount_identity(&before),
         None,
         "nothing is mounted at the old root any more"
     );
     assert_eq!(
-        AppVolumeProvider.mount_identity(&after),
+        index_provider().mount_identity(&after),
         Some(identity),
         "the same filesystem is mounted at the new root"
     );
     assert_eq!(
-        AppVolumeProvider.is_mounted(identity),
+        index_provider().is_mounted(identity),
         Some(true),
         "a renamed drive is still mounted, so a removable stop must keep waiting on its work"
     );
@@ -49,7 +49,7 @@ fn a_renamed_volume_stays_mounted_by_identity_until_it_detaches(spec: ImageSpec)
     crate::test_support::wait_until(
         Duration::from_secs(10),
         "the detached filesystem to leave the mount table",
-        || AppVolumeProvider.is_mounted(identity) == Some(false),
+        || index_provider().is_mounted(identity) == Some(false),
     );
 }
 
