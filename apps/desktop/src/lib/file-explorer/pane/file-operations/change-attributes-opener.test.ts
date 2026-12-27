@@ -10,12 +10,8 @@ const mocks = vi.hoisted(() => ({
   refusals: [] as string[],
   hasBackendListing: true,
   pressed: null as unknown,
-  cursorRow: {
-    kind: 'read',
-    value: { paths: ['/d/a.txt'], fileCount: 1, folderCount: 0 },
-    onSelection: false,
-  },
-  overviewScopes: [] as string[],
+  cursorRow: null as unknown,
+  overviewsOf: [] as unknown[],
   /** Whether each selection read would have taken the cursor row with nothing selected. */
   cursorFallbacks: [] as boolean[],
 }))
@@ -41,8 +37,8 @@ vi.mock('../listing/pressed-rows', () => ({
 }))
 vi.mock('#lib/tauri-commands/index.js', () => ({ getDeleteSelection: vi.fn() }))
 vi.mock('#lib/file-operations/attributes/overview-read.js', () => ({
-  overviewReadForPress: (_pane: unknown, _volumeId: string, _hidden: boolean, scope: string) => {
-    mocks.overviewScopes.push(scope)
+  overviewReadForPress: (_pane: unknown, _volumeId: string, _hidden: boolean, opened: unknown) => {
+    mocks.overviewsOf.push(opened)
     return 'the-read'
   },
 }))
@@ -63,6 +59,8 @@ function rig() {
   return { dialogs, access }
 }
 
+const SELECTED_ROWS = { listingId: 'listing-1', backendRows: [0, 4], expectedSequence: 7 }
+const CURSOR_ROWS = { listingId: 'listing-1', backendRows: [0], expectedSequence: 7 }
 const BY_A_PERSON = { initiator: 'user' } as const
 
 beforeEach(() => {
@@ -70,16 +68,16 @@ beforeEach(() => {
   mocks.answers = []
   mocks.refusals = []
   mocks.hasBackendListing = true
-  mocks.overviewScopes = []
+  mocks.overviewsOf = []
   mocks.cursorFallbacks = []
   mocks.pressed = {
     kind: 'read',
-    value: { paths: ['/d/a.txt', '/d/sub'], fileCount: 1, folderCount: 1 },
+    value: { rows: SELECTED_ROWS, paths: ['/d/a.txt', '/d/sub'], fileCount: 1, folderCount: 1 },
     onSelection: true,
   }
   mocks.cursorRow = {
     kind: 'read',
-    value: { paths: ['/d/a.txt'], fileCount: 1, folderCount: 0 },
+    value: { rows: CURSOR_ROWS, paths: ['/d/a.txt'], fileCount: 1, folderCount: 0 },
     onSelection: false,
   }
 })
@@ -110,7 +108,10 @@ describe('openChangeAttributesDialog', () => {
     mocks.pressed = mocks.cursorRow
     await openChangeAttributesDialog(access, dialogs as never, keys, BY_A_PERSON)
 
-    expect(mocks.overviewScopes).toEqual(['selection', 'cursor'])
+    expect(mocks.overviewsOf).toEqual([
+      { rows: SELECTED_ROWS, onSelection: true, paths: ['/d/a.txt', '/d/sub'] },
+      { rows: CURSOR_ROWS, onSelection: false, paths: ['/d/a.txt'] },
+    ])
   })
 
   it('says why in an alert on a pane with no listing to read (the search results)', async () => {
@@ -194,7 +195,7 @@ describe('openChangeAttributesDialog', () => {
     expect(dialogs.showChangeAttributes).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ sourcePaths: ['/d/a.txt'], fileCount: 1, folderCount: 0 }),
     )
-    expect(mocks.overviewScopes).toEqual(['cursor'])
+    expect(mocks.overviewsOf).toEqual([{ rows: CURSOR_ROWS, onSelection: false, paths: ['/d/a.txt'] }])
   })
 
   it('opens nothing once the cursor left the item the press named', async () => {

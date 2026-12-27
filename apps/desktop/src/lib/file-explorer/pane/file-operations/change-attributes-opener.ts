@@ -67,8 +67,10 @@ async function showChangeAttributesDialog(
   let pressed
   try {
     // Paths and counts only: no entry is shown here, so no preview is read.
-    const read = ({ backendRows, expectedSequence }: PressedRows) =>
-      getDeleteSelection(listingId, includeHidden, backendRows, expectedSequence, 0)
+    const read = async (rows: PressedRows) => ({
+      rows,
+      ...(await getDeleteSelection(listingId, includeHidden, rows.backendRows, rows.expectedSequence, 0)),
+    })
     pressed =
       cursorPath === undefined
         ? await readPressedRows(sourcePaneRef, read, {
@@ -83,7 +85,7 @@ async function showChangeAttributesDialog(
     return false
   }
   if (pressed.kind !== 'read' || pressed.value.paths.length === 0) return false
-  const { paths, fileCount, folderCount } = pressed.value
+  const { rows, paths, fileCount, folderCount } = pressed.value
   if (!isStillAbout(cursorPath, paths)) {
     // The row under the cursor isn't the item the press was about any more (a watcher moved it).
     log.warn('openChangeAttributesDialog: the cursor row is no longer the item the press named, bailing')
@@ -92,12 +94,11 @@ async function showChangeAttributesDialog(
   if (!waiting.goOn()) return false
   dialogs.showChangeAttributes({
     sourcePaneSide: sourcePane,
-    read: overviewReadForPress(
-      sourcePaneRef,
-      sourceVolumeId,
-      includeHidden,
-      pressed.onSelection ? 'selection' : 'cursor',
-    ),
+    read: overviewReadForPress(sourcePaneRef, sourceVolumeId, includeHidden, {
+      rows,
+      onSelection: pressed.onSelection,
+      paths,
+    }),
     sourcePaths: paths,
     sourceFolderPath,
     sourceVolumeId,

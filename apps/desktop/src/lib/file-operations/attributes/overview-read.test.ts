@@ -1,7 +1,7 @@
 /**
- * The dialog's read for a press: it reads the pane's selection, or its cursor row alone (no announcement),
- * through `getAttributesSummary` with the dialog's request id, passes the read's answer through,
- * and maps a press that never settled or had nothing to act on to the dialog's own answers.
+ * The dialog's read for a press: it reads the very rows the opener read, through
+ * `getAttributesSummary` with the dialog's request id, and passes the answer through. Only a listing
+ * that moved on since sends it back to the pane, where another file never stands in for the pressed one.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,75 +15,129 @@ import type {
 import type { AttributesSummaryAnswer } from '#lib/tauri-commands/index.js'
 
 const mocks = vi.hoisted(() => ({
+  /** What the pane's read answers without reading, or `null` to read `paneRows`. */
   pressed: null as PressedRead<unknown> | null,
-  rows: { listingId: 'listing-1', backendRows: [4, 9], expectedSequence: 17 },
-  options: null as PressOptions | null,
-  cursorReads: 0,
+  /** The rows the pane's press is on by now. */
+  paneRows: { listingId: 'listing-1', backendRows: [5], expectedSequence: 18 },
+  selectionReads: [] as PressOptions[],
+  cursorReads: [] as unknown[],
   getAttributesSummary: vi.fn(),
+  getDeleteSelection: vi.fn(),
 }))
 
 vi.mock('#lib/file-explorer/pane/listing/pressed-rows.js', () => ({
   readPressedRows: async (_pane: unknown, read: (rows: PressedRows) => Promise<unknown>, options: PressOptions) => {
-    mocks.options = options
-    if (mocks.pressed) return mocks.pressed
-    return { kind: 'read', value: await read(mocks.rows), onSelection: true }
+    mocks.selectionReads.push(options)
+    return mocks.pressed ?? { kind: 'read', value: await read(mocks.paneRows), onSelection: true }
   },
-  readCursorRow: async (_pane: unknown, read: (rows: PressedRows) => Promise<unknown>, options: PressOptions) => {
-    mocks.options = options
-    mocks.cursorReads += 1
-    return { kind: 'read', value: await read({ ...mocks.rows, backendRows: [3] }), onSelection: false }
+  readCursorRow: async (_pane: unknown, read: (rows: PressedRows) => Promise<unknown>, options: unknown) => {
+    mocks.cursorReads.push(options)
+    return mocks.pressed ?? { kind: 'read', value: await read(mocks.paneRows), onSelection: false }
   },
 }))
-vi.mock('#lib/tauri-commands/index.js', () => ({ getAttributesSummary: mocks.getAttributesSummary }))
+vi.mock('#lib/tauri-commands/index.js', () => ({
+  getAttributesSummary: mocks.getAttributesSummary,
+  getDeleteSelection: mocks.getDeleteSelection,
+  asListingLookupError: (error: unknown) =>
+    typeof error === 'object' && error !== null && 'refusal' in error ? error.refusal : null,
+}))
 
-import { overviewReadForPress } from './overview-read'
+import { overviewReadForPress, type OpenedPress } from './overview-read'
 
 const pane = {} as PressedPane
+const SELECTION: OpenedPress = {
+  rows: { listingId: 'listing-1', backendRows: [4, 9], expectedSequence: 17 },
+  onSelection: true,
+  paths: ['/d/a.txt', '/d/b.txt'],
+}
+const CURSOR: OpenedPress = {
+  rows: { listingId: 'listing-1', backendRows: [3], expectedSequence: 17 },
+  onSelection: false,
+  paths: ['/d/a.txt'],
+}
+const ANSWER: AttributesSummaryAnswer = { kind: 'read', overview: { onlyName: null } as AttributesOverview }
+const refusedAs = (type: 'changed' | 'gone') => ({ refusal: { type, listingId: 'listing-1' } })
 
 beforeEach(() => {
   mocks.pressed = null
-  mocks.options = null
-  mocks.cursorReads = 0
-  mocks.getAttributesSummary.mockReset()
+  mocks.selectionReads = []
+  mocks.cursorReads = []
+  mocks.getAttributesSummary.mockReset().mockResolvedValue(ANSWER)
+  mocks.getDeleteSelection.mockReset()
 })
 
 describe('overviewReadForPress', () => {
-  it('reads the selected rows on the volume, under the request id, words-free', async () => {
-    const answer: AttributesSummaryAnswer = { kind: 'read', overview: { onlyName: null } as AttributesOverview }
-    mocks.getAttributesSummary.mockResolvedValue(answer)
+  it.each([
+    { on: 'the selection', opened: SELECTION },
+    { on: 'the cursor row', opened: CURSOR },
+  ])('describes $on as the opener read it, under the request id, wherever the pane went since', async ({ opened }) => {
+    expect(await overviewReadForPress(pane, 'root', false, opened)('req-7')).toBe(ANSWER)
 
-    const read = overviewReadForPress(pane, 'root', false, 'selection')
-    expect(await read('req-7')).toBe(answer)
-    expect(mocks.getAttributesSummary).toHaveBeenCalledWith('listing-1', false, [4, 9], 17, 'root', 'req-7')
-    // ❌ No cursor row: the change goes to the selection the opener read, cleared since or not.
-    expect(mocks.options).toEqual({ cursorFallback: false, announce: false })
+    const { backendRows } = opened.rows
+    expect(mocks.getAttributesSummary).toHaveBeenCalledExactlyOnceWith(
+      'listing-1',
+      false,
+      backendRows,
+      17,
+      'root',
+      'req-7',
+    )
+    expect([...mocks.selectionReads, ...mocks.cursorReads]).toEqual([])
   })
 
   it.each([{ type: 'timedOut' as const }, { type: 'cancelled' as const }, { type: 'volumeGone' as const }])(
     'passes a $type read through for the dialog to word',
     async (failure) => {
       mocks.getAttributesSummary.mockResolvedValue({ kind: 'failed', failure })
-      expect(await overviewReadForPress(pane, 'root', true, 'selection')('req-1')).toEqual({ kind: 'failed', failure })
+      expect(await overviewReadForPress(pane, 'root', true, SELECTION)('req-1')).toEqual({ kind: 'failed', failure })
     },
   )
 
-  it('answers unsettled when the rows never settled', async () => {
-    mocks.pressed = { kind: 'refused' }
-    expect(await overviewReadForPress(pane, 'root', true, 'selection')('req-1')).toEqual({ kind: 'unsettled' })
-    expect(mocks.getAttributesSummary).not.toHaveBeenCalled()
+  it('answers unsettled, and asks no pane, once the listing is gone', async () => {
+    mocks.getAttributesSummary.mockRejectedValue(refusedAs('gone'))
+    expect(await overviewReadForPress(pane, 'root', true, CURSOR)('req-1')).toEqual({ kind: 'unsettled' })
+    expect(mocks.cursorReads).toEqual([])
   })
 
-  it('answers nothing when there was nothing to act on (the selection cleared since)', async () => {
-    mocks.pressed = { kind: 'none' }
-    expect(await overviewReadForPress(pane, 'root', true, 'selection')('req-1')).toEqual({ kind: 'nothing' })
+  it('passes an unexpected throw on', async () => {
+    const thrown = new Error('test')
+    mocks.getAttributesSummary.mockRejectedValue(thrown)
+    await expect(overviewReadForPress(pane, 'root', true, CURSOR)('req-1')).rejects.toBe(thrown)
   })
 
-  it('reads the cursor row alone for a press about one item, whatever is selected', async () => {
-    mocks.getAttributesSummary.mockResolvedValue({ kind: 'read', overview: { onlyName: null } })
+  describe('in a listing that changed since', () => {
+    beforeEach(() => {
+      mocks.getAttributesSummary.mockRejectedValueOnce(refusedAs('changed'))
+    })
 
-    await overviewReadForPress(pane, 'root', false, 'cursor')('req-3')
-    expect(mocks.cursorReads).toBe(1)
-    expect(mocks.getAttributesSummary).toHaveBeenCalledWith('listing-1', false, [3], 17, 'root', 'req-3')
-    expect(mocks.options).toEqual({ announce: false })
+    it('reads the selection where it is now, never the cursor row in its place', async () => {
+      expect(await overviewReadForPress(pane, 'root', true, SELECTION)('req-1')).toBe(ANSWER)
+      expect(mocks.getAttributesSummary).toHaveBeenLastCalledWith('listing-1', true, [5], 18, 'root', 'req-1')
+      expect(mocks.selectionReads).toEqual([{ cursorFallback: false, announce: false }])
+    })
+
+    it('answers nothing for a selection cleared since', async () => {
+      mocks.pressed = { kind: 'none' }
+      expect(await overviewReadForPress(pane, 'root', true, SELECTION)('req-1')).toEqual({ kind: 'nothing' })
+    })
+
+    it('answers unsettled when the rows never settled', async () => {
+      mocks.pressed = { kind: 'refused' }
+      expect(await overviewReadForPress(pane, 'root', true, SELECTION)('req-1')).toEqual({ kind: 'unsettled' })
+    })
+
+    it('follows the cursor row to where its file is now', async () => {
+      mocks.getDeleteSelection.mockResolvedValue({ paths: ['/d/a.txt'] })
+      expect(await overviewReadForPress(pane, 'root', true, CURSOR)('req-1')).toBe(ANSWER)
+      expect(mocks.getDeleteSelection).toHaveBeenCalledExactlyOnceWith('listing-1', true, [5], 18, 0)
+      expect(mocks.getAttributesSummary).toHaveBeenLastCalledWith('listing-1', true, [5], 18, 'root', 'req-1')
+      expect(mocks.cursorReads).toEqual([{ announce: false }])
+    })
+
+    it('never describes another file the cursor went to', async () => {
+      mocks.getDeleteSelection.mockResolvedValue({ paths: ['/d/other.txt'] })
+      expect(await overviewReadForPress(pane, 'root', true, CURSOR)('req-1')).toEqual({ kind: 'nothing' })
+      expect(mocks.getAttributesSummary).toHaveBeenCalledTimes(1)
+    })
   })
 })

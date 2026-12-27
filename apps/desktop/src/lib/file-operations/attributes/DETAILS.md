@@ -6,15 +6,17 @@
   `PaneSelection` plus the listing's sequence, resolves them to entries in Rust, and answers an `AttributesOverview`:
   the engine's `AttributesSummary` (`crates/cmdr-operations/src/attributes/DETAILS.md` § "The dialog's summary") plus
   the owner, group, and single name the listing already holds (`crates/cmdr-file-tools/src/attributes_overview.rs`).
-- The listing's `changed` / `gone` is THROWN by the wrapper (`#lib/tauri-commands` `getAttributesSummary`), so a read
-  through `readPressedRows` waits out a busy folder like every pressed read. Every other refusal is a typed answer the
-  dialog words (`attributes-copy.ts`).
+- The listing's `changed` / `gone` is THROWN by the wrapper (`#lib/tauri-commands` `getAttributesSummary`), so the read
+  waits out a busy folder like every pressed read. Every other refusal is a typed answer the dialog words
+  (`attributes-copy.ts`).
 - The dialog makes one request id per mount and calls `cancelAttributesSummary` on close while the read still runs; the
   backend stops its remaining per-item reads and answers `cancelled`, which nobody sees.
-- `overviewReadForPress(pane, volumeId, includeHidden, scope)` is the production binding: the pane's selection or its
-  cursor row, whichever the opener read the paths from, ❌ never one standing in for the other (a selection cleared in
-  between answers `nothing`), with `announce: false` (the dialog words a refusal itself). The gallery passes its own
-  `read` that answers a fixture overview, the same shape Rust sends, so its states are honest.
+- `overviewReadForPress(pane, volumeId, includeHidden, opened)` is the production binding: the very rows the opener read
+  the paths from, at the listing revision it read them, so a cursor or selection that moves in between changes nothing.
+  Only a listing that changed since sends it back to the pane, through `readPressedRows` / `readCursorRow`. ❌ There
+  nothing stands in for the pressed files: a cleared selection, or a cursor on another path, answers `nothing`. It runs
+  with `announce: false` (the dialog words a refusal itself). The gallery passes its own `read` that answers a fixture
+  overview, the same shape Rust sends, so its states are honest.
 
 ## The form (`attributes-form.ts`)
 
