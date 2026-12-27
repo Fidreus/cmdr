@@ -306,7 +306,9 @@
   },
   "ai.cloudConsent.askCmdr.item.sshNames": "The server names in your SSH config, when it looks for one to add for you. Only the names, never the addresses, usernames, or keys behind them",
   "@ai.cloudConsent.askCmdr.item.sshNames": {
-    "description": "Shown under Settings > AI > Provider, in the Allow cloud AI fold, in the nested list of what the Ask Cmdr assistant sends. When the person asks the assistant to add a server they know by a name, it can read the names in their SSH config file (~/.ssh/config). \"It\" is Ask Cmdr. Keep both facts: the names go to the AI service, and what they stand for (address, username, key file) doesn't. Use the same words for “SSH config” as servers.sheet.addressHelpSshNames. Sentence case, no final period."
+    "description": "Shown under Settings > AI > Provider, in the Allow cloud AI fold, in the nested list of what the Ask Cmdr assistant sends. When the person asks the assistant to add a server they know by a name, it can read the names in their SSH config file (~/.ssh/config). \"It\" is Ask Cmdr. Keep both facts: the names go to the AI service, and what they stand for (address, username, key file) doesn't. Use the same words for “SSH config” as servers.sheet.addressHelpSshNames. Sentence case, no final period.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
   },
   "ai.cloudConsent.askCmdr.item.settings": "Your Cmdr settings and keyboard shortcuts, including folders you picked for image indexing and your AI service’s address. Anything that looks like a password, key, or token is masked, and so is your email address",
   "@ai.cloudConsent.askCmdr.item.settings": {

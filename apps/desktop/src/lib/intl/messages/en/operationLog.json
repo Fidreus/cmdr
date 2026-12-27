@@ -565,7 +565,8 @@
       "summary": {},
       "skippedText": {}
     },
-    "screenshot": "operation-log-more-pages.png"
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
   "operationLog.summary.copy": "{count, plural, one {Copied {countText} item} other {Copied {countText} items}}",
   "@operationLog.summary.copy": {
@@ -670,13 +671,13 @@
   "@operationLog.summary.archiveEditCanceled": {
     "description": "One-line summary, in the operation log's list, of a change inside an existing archive (deleting, renaming, or adding files inside a zip) that the person canceled. The archive is usually unchanged then, so don't say that it was edited. Past tense, like the other summaries.",
     "screenshot": "operation-log-more-pages.png",
-    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the summary line of an entry like these, for an edit of a zip that ended early."
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
   "operationLog.summary.archiveEditStopped": "Couldn’t finish editing an archive",
   "@operationLog.summary.archiveEditStopped": {
     "description": "One-line summary, in the operation log's list, of a change inside an existing archive (deleting, renaming, or adding files inside a zip) that stopped because of a problem. The archive is usually unchanged then, so don't say that it was edited. Avoid the word for \"failed\".",
     "screenshot": "operation-log-more-pages.png",
-    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the summary line of an entry like these, for an edit of a zip that ended early."
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
   "operationLog.summary.archiveExtract": "Extracted an archive",
   "@operationLog.summary.archiveExtract": {
@@ -861,7 +862,9 @@
   },
   "operationLog.rollback.stoppedEarly": "The undo stopped early. You can finish it from the operation log.",
   "@operationLog.rollback.stoppedEarly": {
-    "description": "Added after a sentence that says how many items an undo put back (“Put back 3 items.”), or shown alone when there were none yet: the undo ended before it got to every item, mostly because the person canceled it in the queue. It shows in a corner message after undoing a move to the trash or a change of attributes, and in the Ask Cmdr chat after undoing a rename. “The operation log” is the window that lists past operations, where the rest can be rolled back."
+    "description": "Added after a sentence that says how many items an undo put back (“Put back 3 items.”), or shown alone when there were none yet: the undo ended before it got to every item, mostly because the person canceled it in the queue. It shows in a corner message after undoing a move to the trash or a change of attributes, and in the Ask Cmdr chat after undoing a rename. “The operation log” is the window that lists past operations, where the rest can be rolled back.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
   "operationLog.rollback.refusalIsARollback": "This one undid another operation, and an undo doesn’t get undone in turn. The operation it undid is still in the log.",
   "@operationLog.rollback.refusalIsARollback": {

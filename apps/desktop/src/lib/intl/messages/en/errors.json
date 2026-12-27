@@ -1979,32 +1979,37 @@
   "errors.write.destinationExists.suggestion": "Try again, or choose a different name or location.",
   "@errors.write.destinationExists.title": {
     "description": "Title of the dialog when a copy, move, or compress stopped because something is already at the place it was about to write to, often because another app or person put it there meanwhile. It may be a file or a folder, so don’t say which. Plain text.",
-    "screenshot": "transfer-error-destination_exists.png"
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.destinationExists.message.copy": {
     "description": "Body of that dialog for a copy or a compress. Two facts: what’s already there wasn’t changed, and neither were the files being copied. Plain text.",
     "placeholders": {
       "path": "the full path of what’s already there, shown as it is (e.g. /Users/test_user_11/Documents/report.pdf)"
     },
-    "screenshot": "transfer-error-destination_exists.png"
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.destinationExists.message.move": {
     "description": "Body of that dialog for a move (or a move to the trash). A folder may be half moved by then, so never say that every original is still in its place: only what hasn’t moved yet is. Plain text.",
     "placeholders": {
       "path": "the full path of what’s already there, shown as it is (e.g. /Users/test_user_11/Documents/report.pdf)"
     },
-    "screenshot": "transfer-error-destination_exists.png"
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.destinationExists.message.other": {
     "description": "Body of that dialog for any other operation, such as a delete or a sync. It says only that what’s already there wasn’t changed. Plain text.",
     "placeholders": {
       "path": "the full path of what’s already there, shown as it is (e.g. /Users/test_user_11/Documents/report.pdf)"
     },
-    "screenshot": "transfer-error-destination_exists.png"
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.destinationExists.suggestion": {
     "description": "What to do next in that dialog. Never advise deleting what’s there: it may be something a person has just saved. Plain text.",
-    "screenshot": "transfer-error-destination_exists.png"
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.destinationInsideSource.title.copy": "Can’t copy a folder into itself",
   "errors.write.destinationInsideSource.title.move": "Can’t move a folder into itself",

@@ -36,7 +36,7 @@
       "count": "the same number of folders (decides whether the noun is singular or plural)"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.compress.split": "Compressed {phrase}.",
   "@transfer.compress.split": {
@@ -111,7 +111,7 @@
       "count": "the same number, used only to pick the plural form"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: what came out of an archive."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.extract.noFiles": "There were no files to extract from “{archiveName}”.",
   "@transfer.extract.noFiles": {
@@ -120,7 +120,7 @@
       "archiveName": "the archive's filename with its extension, for example photos.zip"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: what came out of an archive."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.extract.skipped": "{count, plural, one {Skipped {countText} file that was already there.} other {Skipped {countText} files that were already there.}}",
   "@transfer.extract.skipped": {
@@ -130,7 +130,7 @@
       "count": "the same number, used only to pick the plural form"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: what came out of an archive."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.movedPhrase": "{kind, select, both {{filesText} {files, plural, one {file} other {files}} and {foldersText} {folders, plural, one {folder} other {folders}}} foldersOnly {{foldersText} {folders, plural, one {folder} other {folders}}} other {{filesText} {files, plural, one {file} other {files}}}}",
   "@transfer.movedPhrase": {
@@ -360,7 +360,7 @@
       "countText": "the same number, already formatted for display"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The notice after a finished operation, pictured here without your line. Yours stands on a line of its own under the first sentence."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another line of the same toast, on a line of its own under the outcome."
   },
   "transfer.skipReason.unverifiable": "{count, plural, one {Cmdr couldn’t check {countText} item.} other {Cmdr couldn’t check {countText} items.}}",
   "@transfer.skipReason.unverifiable": {

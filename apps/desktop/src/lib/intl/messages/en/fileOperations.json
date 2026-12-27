@@ -1186,7 +1186,7 @@
       "countText": "the same number, already formatted for display (e.g. 1,234)"
     },
     "screenshot": "transfer-dialog.png",
-    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to the alert that appears over it after a cancel."
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.canceledTrashMessage": "{platform, select, windows {{count, plural, =0 {You’ve canceled this move to the Recycle Bin. Nothing was moved.} one {You’ve canceled this move to the Recycle Bin. {countText} item is already in the Recycle Bin, and the rest are where they were.} other {You’ve canceled this move to the Recycle Bin. {countText} items are already in the Recycle Bin, and the rest are where they were.}}} other {{count, plural, =0 {You’ve canceled this move to trash. Nothing was moved.} one {You’ve canceled this move to trash. {countText} item is already in the trash, and the rest are where they were.} other {You’ve canceled this move to trash. {countText} items are already in the trash, and the rest are where they were.}}}}",
   "@fileOperations.transferProgress.canceledTrashMessage": {
@@ -1196,7 +1196,7 @@
       "countText": "the same number, already formatted for display (e.g. 1,234)"
     },
     "screenshot": "transfer-dialog.png",
-    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to the alert that appears over it after a cancel."
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {You’ve canceled this delete. No files were deleted.} one {You’ve canceled this delete. {countText} file is already gone, and the rest are still there.} other {You’ve canceled this delete. {countText} files are already gone, and the rest are still there.}}",
   "@fileOperations.transferProgress.canceledDeleteMessage": {
@@ -1216,7 +1216,7 @@
       "countText": "the same number, already formatted for display (e.g. 1,234)"
     },
     "screenshot": "transfer-dialog.png",
-    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to the alert that appears over it after a cancel."
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Canceling… (cleaning up)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -1261,7 +1261,7 @@
       "volume": "the name of the network share, as the volume list shows it (for example Testnas)"
     },
     "screenshot": "transfer-dialog.png",
-    "screenshotNote": "The copy/move progress dialog, pictured here. Your string replaces the line under the progress bars."
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.waitingForItemInUse": "Waiting for {name}, which is in use…",
   "@fileOperations.transferProgress.waitingForItemInUse": {

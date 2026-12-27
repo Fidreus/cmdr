@@ -192,7 +192,9 @@
   },
   "servers.refusal.sshKeysOnly": "This server only accepts SSH keys. Choose a key file, or turn on “Use ssh-agent”.",
   "@servers.refusal.sshKeysOnly": {
-    "description": "Shown under the Key file field of the Add server sheet when the SFTP server doesn’t take passwords at all and the user offered no key. ❗ NOT a rejection: nothing was offered. The quoted label is the checkbox right below the field: it must match servers.sheet.useAgent word for word. “SSH” is a technical name; keep it."
+    "description": "Shown under the Key file field of the Add server sheet when the SFTP server doesn’t take passwords at all and the user offered no key. ❗ NOT a rejection: nothing was offered. The quoted label is the checkbox right below the field: it must match servers.sheet.useAgent word for word. “SSH” is a technical name; keep it.",
+    "screenshot": "server-sign-in-refused-local-network.png",
+    "screenshotNote": "The server sheet, pictured here turning down a connection with a different message. Your string is a line like that one, under a field or above the sheet’s buttons."
   },
   "servers.refusal.sshKeysRejected": "{host} didn’t accept your SSH keys for {username}.",
   "@servers.refusal.sshKeysRejected": {
@@ -200,23 +202,33 @@
     "placeholders": {
       "host": "the server’s hostname or address, like \"testnas.local\"",
       "username": "the account name on the server, like \"test_user_1\""
-    }
+    },
+    "screenshot": "server-sign-in-refused-local-network.png",
+    "screenshotNote": "The server sheet, pictured here turning down a connection with a different message. Your string is a line like that one, under a field or above the sheet’s buttons."
   },
   "servers.refusal.sshAgentEmpty": "Your ssh-agent holds no keys. Add one with ssh-add, or choose a key file.",
   "@servers.refusal.sshAgentEmpty": {
-    "description": "Shown in the sign-in and Add server sheets when the user asked Cmdr to sign in with the keys in their ssh-agent (a small program that holds a person’s unlocked SSH keys), but it isn’t running or has no keys in it. “ssh-agent” and “ssh-add” are command names: keep them lowercase and untranslated. “Choose a key file” matches the button servers.sheet.chooseKeyFile."
+    "description": "Shown in the sign-in and Add server sheets when the user asked Cmdr to sign in with the keys in their ssh-agent (a small program that holds a person’s unlocked SSH keys), but it isn’t running or has no keys in it. “ssh-agent” and “ssh-add” are command names: keep them lowercase and untranslated. “Choose a key file” matches the button servers.sheet.chooseKeyFile.",
+    "screenshot": "server-sign-in-refused-local-network.png",
+    "screenshotNote": "The server sheet, pictured here turning down a connection with a different message. Your string is a line like that one, under a field or above the sheet’s buttons."
   },
   "servers.refusal.sshKeyUnreadable": "Cmdr can’t read a private key from this key file. Choose another one.",
   "@servers.refusal.sshKeyUnreadable": {
-    "description": "Shown in the sign-in and Add server sheets when the SSH key file is missing, isn’t readable by the user, or isn’t a private key (picking the public “.pub” file is the usual slip). Nothing was sent to the server. “Private key” is the SSH term."
+    "description": "Shown in the sign-in and Add server sheets when the SSH key file is missing, isn’t readable by the user, or isn’t a private key (picking the public “.pub” file is the usual slip). Nothing was sent to the server. “Private key” is the SSH term.",
+    "screenshot": "server-sign-in-refused-local-network.png",
+    "screenshotNote": "The server sheet, pictured here turning down a connection with a different message. Your string is a line like that one, under a field or above the sheet’s buttons."
   },
   "servers.refusal.keyPassphraseNeeded": "This key file is locked. Type its passphrase.",
   "@servers.refusal.keyPassphraseNeeded": {
-    "description": "Shown under the passphrase field in the Add server sheet when the user’s SSH key file is encrypted and Cmdr has no passphrase for it yet. ❗ NOT a rejection: nobody typed one. “Passphrase” is what unlocks the key file, not the account’s password: use the same word as servers.sheet.passphrase."
+    "description": "Shown under the passphrase field in the Add server sheet when the user’s SSH key file is encrypted and Cmdr has no passphrase for it yet. ❗ NOT a rejection: nobody typed one. “Passphrase” is what unlocks the key file, not the account’s password: use the same word as servers.sheet.passphrase.",
+    "screenshot": "server-sign-in-refused-local-network.png",
+    "screenshotNote": "The server sheet, pictured here turning down a connection with a different message. Your string is a line like that one, under a field or above the sheet’s buttons."
   },
   "servers.refusal.keyPassphraseRejected": "That passphrase doesn’t unlock the key file.",
   "@servers.refusal.keyPassphraseRejected": {
-    "description": "Shown under the Key passphrase field when the typed passphrase is wrong. The server was never asked: this is only about the user’s own key file. Use the same word for “passphrase” as servers.sheet.passphrase."
+    "description": "Shown under the Key passphrase field when the typed passphrase is wrong. The server was never asked: this is only about the user’s own key file. Use the same word for “passphrase” as servers.sheet.passphrase.",
+    "screenshot": "server-sign-in-refused-local-network.png",
+    "screenshotNote": "The server sheet, pictured here turning down a connection with a different message. Your string is a line like that one, under a field or above the sheet’s buttons."
   },
   "servers.refusal.certificateUntrusted": "{platform, select, macos {macOS doesn’t trust this server’s certificate. Add it in Keychain Access, then try again.} windows {Windows doesn’t trust this server’s certificate. Add it to your trusted certificates in “Manage user certificates”, then try again.} other {This server’s certificate isn’t trusted on this computer. Add it to your system’s trusted certificates, then try again.}}",
   "@servers.refusal.certificateUntrusted": {

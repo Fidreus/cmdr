@@ -19,53 +19,53 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4929 / 7489 keys have a screenshot (66%):** 2416 direct (32%), 2238 representative (30%), and 275 not shown
-(4%). 2321 remain uncoupled, and 239 are native surfaces a webview capture cannot reach.
+**Total: 4997 / 7694 keys have a screenshot (65%):** 2413 direct (31%), 2309 representative (30%), and 275 not shown
+(4%). 2455 remain uncoupled, and 242 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
-| aboutThis       |    171 |              0 |         9 |       175 |      0 |   355 |   51% |
+| aboutThis       |    171 |              0 |         9 |       174 |      0 |   354 |   51% |
 | activity        |      0 |              0 |         0 |        57 |      0 |    57 |    0% |
 | adb             |      3 |              0 |         0 |        19 |      0 |    22 |   14% |
-| ai              |      1 |            177 |         0 |         0 |      0 |   178 |  100% |
-| askCmdr         |    176 |            366 |         7 |        53 |      0 |   602 |   91% |
+| ai              |      1 |            179 |         0 |         0 |      0 |   180 |  100% |
+| askCmdr         |    176 |            369 |         7 |        60 |      0 |   612 |   90% |
 | commandPalette  |      3 |              2 |         0 |         2 |      0 |     7 |   71% |
-| commands        |    269 |              5 |        32 |       104 |      0 |   410 |   75% |
+| commands        |    269 |              5 |        32 |       110 |      0 |   416 |   74% |
 | common          |      8 |              1 |         1 |         9 |      0 |    19 |   53% |
 | compare         |      0 |              0 |         0 |        63 |      0 |    63 |    0% |
 | crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
 | downloads       |      7 |              6 |         2 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    237 |            617 |         0 |         0 |      0 |   854 |  100% |
+| errors          |    234 |            639 |         0 |         0 |      0 |   873 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
-| fileExplorer    |    189 |             71 |        12 |       437 |      0 |   709 |   38% |
-| fileOperations  |    182 |            135 |        10 |       200 |      0 |   527 |   62% |
+| fileExplorer    |    189 |             71 |        12 |       477 |      0 |   749 |   36% |
+| fileOperations  |    182 |            142 |        10 |       236 |      0 |   570 |   59% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     39 |             13 |         0 |        17 |      0 |    69 |   75% |
-| licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
+| licensing       |     53 |             36 |         1 |        28 |      0 |   118 |   76% |
 | lowDiskSpace    |      0 |              0 |         0 |         5 |      0 |     5 |    0% |
 | main            |     11 |              0 |         0 |        65 |      2 |    78 |   14% |
-| menu            |      4 |              0 |         2 |         0 |    237 |   243 |    2% |
+| menu            |      4 |              0 |         2 |         0 |    240 |   246 |    2% |
 | mtp             |     18 |              3 |         0 |         0 |      0 |    21 |  100% |
 | multiRename     |     78 |              0 |        12 |       147 |      0 |   237 |   38% |
 | notifications   |      0 |              0 |         0 |         1 |      0 |     1 |    0% |
 | onboarding      |     81 |             66 |        12 |        25 |      0 |   184 |   86% |
-| operationLog    |     31 |            100 |         0 |         0 |      0 |   131 |  100% |
+| operationLog    |     31 |            114 |         0 |         0 |      0 |   145 |  100% |
 | queryUi         |     36 |            130 |         0 |         0 |      0 |   166 |  100% |
 | queue           |     22 |             23 |         1 |         5 |      0 |    51 |   90% |
-| search          |      8 |             56 |         0 |         0 |      0 |    64 |  100% |
+| search          |      8 |             59 |         0 |         0 |      0 |    67 |  100% |
 | securityNotices |      0 |              0 |         0 |        20 |      0 |    20 |    0% |
 | selection       |     12 |              0 |         2 |         1 |      0 |    15 |   93% |
-| servers         |     63 |             93 |        14 |        55 |      0 |   225 |   76% |
-| settings        |    465 |             67 |       132 |       444 |      0 |  1108 |   60% |
+| servers         |     63 |             99 |        14 |        68 |      0 |   244 |   72% |
+| settings        |    465 |             67 |       132 |       458 |      0 |  1122 |   59% |
 | shortcuts       |     38 |             46 |         0 |         0 |      0 |    84 |  100% |
 | stateRecovery   |      0 |              0 |         0 |        55 |      0 |    55 |    0% |
-| suggestedOps    |     72 |              0 |        17 |        36 |      0 |   125 |   71% |
-| sync            |      0 |              0 |         0 |       167 |      0 |   167 |    0% |
-| transfer        |      2 |             45 |         0 |         0 |      0 |    47 |  100% |
-| ui              |     62 |              0 |         4 |        63 |      0 |   129 |   51% |
+| suggestedOps    |     72 |              0 |        17 |        44 |      0 |   133 |   67% |
+| sync            |      0 |              0 |         0 |       168 |      0 |   168 |    0% |
+| transfer        |      2 |             58 |         0 |         0 |      0 |    60 |  100% |
+| ui              |     62 |              0 |         4 |        71 |      0 |   137 |   48% |
 | updates         |      6 |             30 |         0 |         0 |      0 |    36 |  100% |
-| viewer          |     25 |            124 |         0 |         0 |      0 |   149 |  100% |
+| viewer          |     25 |            125 |         0 |         0 |      0 |   150 |  100% |
 | whatsNew        |      7 |              1 |         1 |         2 |      0 |    11 |   82% |
 
 ## Surfaces to review
