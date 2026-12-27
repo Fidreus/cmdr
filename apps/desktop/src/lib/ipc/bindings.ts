@@ -25559,8 +25559,6 @@ export type RescanReason =
   | 'watcher_start_failed'
   // Reconciler event buffer overflowed during scan.
   | 'reconciler_buffer_overflow'
-  // Previous scan didn't complete (app crashed or was force-quit).
-  | 'incomplete_previous_scan'
   // FSEvents channel overflowed: events were dropped.
   | 'watcher_channel_overflow'
   /**
