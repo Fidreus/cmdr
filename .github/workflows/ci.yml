@@ -551,8 +551,8 @@ jobs:
               # Case files, lists, and images that live elsewhere and the frontend's tests or sources read.
               - 'apps/desktop/src-tauri/capabilities/*.json'
               - 'apps/desktop/src-tauri/src/commands/settings.rs'
-              - 'apps/desktop/src-tauri/src/network/known_shares.rs'
-              - 'apps/desktop/src-tauri/src/network/smb_client.rs'
+              - 'crates/cmdr-network/src/known_shares.rs'
+              - 'crates/cmdr-network/src/smb_client.rs'
               - 'apps/desktop/src-tauri/src/os_app_dirs_cases.json'
               - 'apps/desktop/src-tauri/src/settings/archive_extension_fold_cases.json'
               - 'apps/desktop/src-tauri/src/settings/archive_extensions.rs'
