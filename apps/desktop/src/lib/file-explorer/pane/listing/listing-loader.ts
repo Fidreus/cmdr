@@ -22,24 +22,20 @@
  *
  * The staleness guard: every streaming listener's SYNCHRONOUS entry checks
  * `isEventForCurrentLoad(payload.listingId, captured, loadGeneration)`. Two async
- * tails (the `onListingError` `pathExistsChecked` continuation and
+ * tails (`listing-error-outcome.ts`'s `pathExistsChecked` continuation and
  * `handleListingComplete`'s post-`await findFileIndex` cursor write) run UNGUARDED
  * — this is current behavior and is preserved deliberately; do NOT add re-guards.
  */
 import { tick } from 'svelte'
-import type { ConnectionState } from '../../types'
-import type { CloudDownload, ListingError, ListingPhase, StalledOn } from '#lib/ipc/bindings.js'
-import type { BrowseUnlockRequest } from '../dialogs/dialog-props'
-import type { CancelLoadingPayload, ListingLoad, LoadDirectoryArgs, SwapState, VolumeChangePayload } from '../types'
+import type { ListingError } from '#lib/ipc/bindings.js'
+import type { ListingLoad, LoadDirectoryArgs, SwapState } from '../types'
 import {
   type Location,
   cancelListing,
   findFileIndex,
   findPathIndex,
-  pathExistsChecked,
   probeSfxArchive,
   archiveWritability,
-  resolvePathVolume,
   listDirectoryEnd,
   listDirectoryStart,
   onListingOpening,
@@ -54,23 +50,19 @@ import {
   type ListingCompleteEvent,
   type UnlistenFn,
 } from '#lib/tauri-commands/index.js'
-import { resolveValidPath } from '../../navigation/path-resolution'
 import { noteShareParent } from '../../network/share-parent-row.svelte'
-import type { ListingTop } from '../navigate/top-folder-parent-pane.svelte'
 import { noteShareListAccount } from '../../network/share-list-label'
 import { restoredCursorIndex } from '../../navigation/history-cursor'
 import type { HistoryCursor } from '../../navigation/navigation-history'
-import { isAccessRefusal } from '#lib/error-messages/access-refusal.js'
 import { evictPerPathIconsForDir } from '#lib/icon-cache.js'
 import { cancelClickToRename } from '../../rename/rename-activation'
 import { dismissTransientToastsForPane } from '#lib/ui/toast/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import type { ListingDirectorySortMode } from '#lib/settings/index.js'
-import type { SortColumn, SortOrder } from '../../types'
-import { basenameOf, type CanonicalPath, parentOf } from '#lib/path/canonical.js'
-import type { ListViewAPI } from '../types'
-import type { VolumeCapabilities } from '../volume/volume-capabilities'
+import { basenameOf, parentOf } from '#lib/path/canonical.js'
 import * as benchmark from '#lib/benchmark.js'
+import { createListingFallback } from './listing-fallback'
+import { settleListingError } from './listing-error-outcome'
+import type { ListingLoader, ListingLoaderDeps } from './listing-loader-types'
 import { isEventForCurrentLoad } from './listing-token'
 import { trackLiveListing, untrackLiveListing } from './listing-liveness'
 import { beforeFirstDotDot, lastName } from '#lib/path/grammar.js'
@@ -104,154 +96,11 @@ export class NavigationCancelled extends Error {
   }
 }
 
-/**
- * What a stalled listing waits on (`listing-stalled`): the mount under its folder, and, for a
- * listing inside an archive whose file is only in the cloud, that download, which the screen
- * says instead (getcmdr/cmdr#1934).
- */
-export interface PaneStall {
-  stalledOn: StalledOn
-  cloudDownload: CloudDownload | null
-}
-
-export interface ListingLoaderDeps {
-  paneId: 'left' | 'right'
-
-  // Reactive reads (props + deriveds).
-  getVolumeId: () => string
-  getVolumePath: () => string
-  /** The pane volume's session state: the deleted-path walk-up waits longer on a live one (`probeTimeoutMs`). */
-  getConnectionState: () => ConnectionState | null | undefined
-  getCurrentPath: () => string
-  setCurrentPath: (path: string) => void
-  getCanonicalPath: () => CanonicalPath | null
-  getIncludeHidden: () => boolean
-  getSortBy: () => SortColumn
-  getSortOrder: () => SortOrder
-  getDirectorySortMode: () => ListingDirectorySortMode
-  getCaps: () => VolumeCapabilities
-  getHasParent: () => boolean
-  getIsMtpView: () => boolean
-  getViewMode: () => string
-  /** The pane wants its listing's Finder tags read (`paneWantsTags`), so the backend sweeps them. */
-  getWantsTags: () => boolean
-  getBriefListRef: () => ListViewAPI | undefined
-  getFullListRef: () => ListViewAPI | undefined
-
-  // Pane lifecycle `$state` — stays in FilePane, read/written through here.
-  getListingId: () => string
-  setListingId: (id: string) => void
-  getLoading: () => boolean
-  setLoading: (loading: boolean) => void
-  getTotalCount: () => number
-  setTotalCount: (count: number) => void
-  /**
-   * The hidden items an empty pane hides (`hiddenCount` on `listing-complete`), for its
-   * empty state. Zero whenever the pane shows rows or hidden files.
-   */
-  getHiddenCount: () => number
-  setHiddenCount: (count: number) => void
-  /** The files the listing's archive holds and can't show (`unlistedCount` on `listing-complete`), zero outside one. */
-  getUnlistedCount: () => number
-  setUnlistedCount: (count: number) => void
-  /**
-   * The column the shown rows are ordered by (`null` before any listing landed).
-   * Written only together with the rows it describes: a landed listing, a swap.
-   */
-  getEffectiveSortBy: () => SortColumn | null
-  setEffectiveSortBy: (column: SortColumn | null) => void
-  getLastSequence: () => number
-  setLastSequence: (sequence: number) => void
-  setError: (error: string | null) => void
-  /** The typed error the pane shows, ❌ never its words: the pane renders them, so they follow a language switch. */
-  setListingError: (error: ListingError | null) => void
-  setOpeningFolder: (opening: boolean) => void
-  /** What the folder waits on once its volume stopped answering mid-read (`listing-stalled`), or `null`;
-   *  cleared by anything else heard for the load. */
-  setStalled: (stall: PaneStall | null) => void
-  setLoadingCount: (count: number | undefined) => void
-  /** The work the listing does before its first entry (a backup's index load), or `null` while it only enumerates. */
-  setLoadingPhase: (phase: ListingPhase | null) => void
-  setFinalizingCount: (count: number | undefined) => void
-  setVolumeRootFromEvent: (root: string | undefined) => void
-  /**
-   * What a listing (or a failed one) said about its folder's way up: whether it's the volume's
-   * top, and where `..` leads out of it (`top-folder-parent-pane.svelte.ts`).
-   */
-  noteListingTop: (top: ListingTop) => void
-
-  // Shared FilePane state the loader pokes (RAW setters — NOT the FilePaneAPI
-  // `setCursorIndex`, which scrolls / ticks / syncs MCP; the loader does its own).
-  getCursorIndex: () => number
-  /** The name of the entry under the cursor, so a re-list of a lost listing keeps the cursor on it. */
-  getCursorName: () => string | undefined
-  setCursorIndexRaw: (index: number) => void
-  /**
-   * Takes the pending Back / Forward cursor restore when it's meant for `path`.
-   * Clears it either way, so a restore never outlives the next load.
-   */
-  takeHistoryCursor: (path: string) => HistoryCursor | undefined
-  clearEntryUnderCursor: () => void
-  clearSyncStatusMap: () => void
-  clearIndexStatusMap: () => void
-  clearFolderCoverageMap: () => void
-  clearSyncRetryTimer: () => void
-  bumpCacheGeneration: () => void
-
-  // Collaborators created in FilePane.
-  selection: {
-    clearSelection: () => void
-    getSelectedIndices: () => number[]
-    setSelectedIndices: (indices: number[]) => void
-  }
-  renameCancel: () => void
-  /** Drops what a chain reported about the listing being left. */
-  renameForgetChainReports: () => void
-  jumpClear: () => void
-  syncMcp: () => void
-  fetchEntryUnderCursor: () => void
-  fetchListingStats: () => void
-
-  // Callbacks bubbled to the parent.
-  onPathChange?: (path: string) => void
-  /**
-   * Takes the volume's own spelling of the listed directory as the pane's path,
-   * re-spelling the tab and its history in place (`FilePane.adoptStoredPath`).
-   */
-  adoptStoredPath: (path: string) => void
-  onVolumeChange?: (change: VolumeChangePayload) => void
-  onMtpFatalError?: (error: string) => void
-  onCancelLoading?: (cancelled: CancelLoadingPayload) => void
-  /**
-   * A locked container (a header-encrypted `-mhe=on` 7z, a restic repo) needs
-   * its password even to LIST it. Fired on top of the fallback error pane, so the
-   * parent can raise the browse-time password prompt. `retry` re-lists the SAME
-   * directory (after the password is in the re-list succeeds); `wrongAttempt`
-   * swaps the prompt copy after a rejected password.
-   */
-  onNeedsPassword?: (info: BrowseUnlockRequest) => void
-}
-
-export interface ListingLoader {
-  loadDirectory: (args: LoadDirectoryArgs) => Promise<void>
-  navigateToParent: () => Promise<boolean>
-  navigateToPath: (args: LoadDirectoryArgs) => Promise<void>
-  navigateToFallback: (validPath: string | null) => void
-  handleCancelLoading: () => void
-  whenLoadSettles: () => Promise<void>
-  resetLoadingState: (errorMessage?: string, preserveTotalCount?: boolean, listingError?: ListingError | null) => void
-  getSwapState: () => SwapState
-  adoptListing: (state: SwapState) => void
-  /**
-   * The pane goes to rows that are no listing (search results): ends the listing or the load it had, and
-   * drops the selection, whose row numbers name other files there.
-   */
-  leaveListing: () => void
-  /** Full listing teardown for the owning component's `onDestroy`. */
-  cleanup: () => void
-}
-
 export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
+  const { navigateToFallback, landOnFallback } = createListingFallback(deps, (path) => {
+    void loadDirectory({ path })
+  })
+
   // Track the current load operation to cancel outdated ones.
   let loadGeneration = 0
   // Set on unmount so the background Finder-tag sweep stops (it's a detached
@@ -359,55 +208,6 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     deps.setFinalizingCount(undefined)
     // Reject pending load promise on error/cancel
     rejectPendingLoad(errorMessage ? new Error(errorMessage) : new NavigationCancelled())
-  }
-
-  /**
-   * Navigates to a fallback path after the current path became invalid.
-   *
-   * The walk-up that produced `validPath` can leave the pane's volume behind, so
-   * the target's OWNER decides where we land, not the pane's current volume id.
-   * Skipping that re-resolution is what once stranded a pane: an SMB share
-   * unmounted, the walk-up climbed from `/Volumes/<share>/sub` out to `/Volumes`
-   * (which belongs to the ROOT volume), and listing it under the share's now-
-   * unregistered id failed with "Volume not found" — permanently, since the poll
-   * that triggered the walk-up sees the landed path exist and stops retrying.
-   */
-  function navigateToFallback(validPath: string | null) {
-    const target = validPath ?? '~'
-    // `~` and `/` are the walk-up's last-resort rungs: reaching one means the
-    // pane's own volume root was unreachable. They're also not resolvable as-is
-    // (`~` is expanded backend-side), so they route to the root volume directly.
-    if (target === '~' || target === '/') {
-      if (deps.getVolumeId() !== 'root' && deps.onVolumeChange) {
-        log.info('Volume root unreachable, switching to root volume with path: {target}', { target })
-        // `null` is a person leaving a volume that stopped answering; a walk-up answers a rung.
-        const fellOffVolume = validPath !== null
-        deps.onVolumeChange({ volumeId: 'root', volumePath: '/', targetPath: target, exact: true, fellOffVolume })
-      } else {
-        landOnFallback(target)
-      }
-      return
-    }
-    void resolvePathVolume(target).then(({ volume }) => {
-      // An unresolvable owner (dead mount, statfs timeout) means we don't know
-      // better than the pane's own volume, so land in place as before.
-      if (volume && volume.id !== deps.getVolumeId() && deps.onVolumeChange) {
-        log.info('Switching to volume {volumeId}, which owns the fallback path {target}', {
-          target,
-          volumeId: volume.id,
-        })
-        // `exact`: the walk's answer IS the landing. A root target would otherwise trade
-        // itself for the volume's remembered folder, which may be the deleted one (#1341).
-        deps.onVolumeChange({ volumeId: volume.id, volumePath: volume.path, targetPath: target, exact: true })
-        return
-      }
-      landOnFallback(target)
-    })
-  }
-
-  function landOnFallback(target: string) {
-    deps.setCurrentPath(target)
-    void loadDirectory({ path: target })
   }
 
   /**
@@ -604,119 +404,22 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
         }),
         onListingError((payload) => {
           if (isEventForCurrentLoad(payload.listingId, captured, loadGeneration)) {
-            // The error screen's way up: a failed server top folder still says where `..` leads.
-            deps.noteListingTop({ path: loadPath, parent: payload.topFolderParent })
-            // One line per failed listing, with the typed reason, so a log says why.
-            const reason = payload.error?.reason
-            log.debug('Listing {listingId} on {volumeId} ended in error: {reason}', {
-              listingId: payload.listingId,
-              volumeId,
-              reason: reason?.reason ?? 'untyped',
-            })
-
-            // Shows the failed listing and records it in history so Cmd+[ goes
-            // back one step, not two. The success path pushes via the
-            // `onPathChange` call in `handleListingComplete`; without this an
-            // error pane would be visible but absent from history, so Back
-            // would skip over it. `pushPath` deduplicates same-path retries. The
-            // error screen is what the pane shows now, so a later cancel returns here.
-            const showListingError = () => {
-              resetLoadingState(payload.message, false, payload.error)
-              lastShown = { volumeId, path: loadPath }
-              deps.onPathChange?.(loadPath)
-              // An agent reads the error screen, not an empty folder (`cmdr://state`'s `listing:`).
-              deps.syncMcp()
-            }
-
-            // Access refused (the OS, a share, a server, a phone): the folder IS there,
-            // so this is final, like the two cases below. ❌ Never the existence probe:
-            // a backend may not be able to stat a folder it may not read, and its "no"
-            // walked the pane to the parent as if the folder were deleted (#1018).
-            // Ahead of the MTP arm too: a phone refusing `Android/data` is still attached.
-            if (isAccessRefusal(reason)) {
-              log.info('Listing of {loadPath} refused access, showing it in place', { loadPath })
-              showListingError()
-              return
-            }
-
-            // For MTP volumes, trigger fallback on error (device likely disconnected)
-            if (deps.getIsMtpView()) {
-              resetLoadingState(payload.message)
-              log.warn('MTP listing error, triggering fallback: {error}', {
-                error: payload.message,
-              })
-              deps.onMtpFatalError?.(payload.message)
-              return
-            }
-
-            // A locked container (a header-encrypted archive, a restic repo) needs
-            // its password even to LIST it.
-            // Raise the browse-time password prompt ON TOP of the fallback
-            // error pane: on submit `retry` re-lists this same path (which now
-            // succeeds); on cancel the prompt closes and the "This archive
-            // needs a password" pane stays put (the user simply doesn't get in).
-            //
-            // ⚠️ Answered BEFORE the existence probe below, not inside it. That
-            // probe resolves through the same archive volume, which can't say
-            // whether an inner path exists without the password either (once it
-            // answered "gone", and the walk-up took the pane back out of the
-            // archive before anyone could be asked for the password). The typed
-            // reason is definitive; ❌ don't make it wait on a probe that
-            // cannot answer.
-            if (reason?.reason === 'archiveNeedsPassword') {
-              showListingError()
-              deps.onNeedsPassword?.({
-                volumeId: deps.getVolumeId(),
-                path: loadPath,
-                container: reason.container,
-                wrongAttempt: reason.wrongAttempt,
-                retry: () => {
-                  void loadDirectory({ path: loadPath })
-                },
-              })
-              return
-            }
-
-            // A phone or server nobody has connected yet: nothing was deleted, and the
-            // existence probe below can only answer "couldn't tell" there, so it would
-            // cost a round trip and end in this same refusal. Definitive, like the
-            // password case above.
-            // An archive past Cmdr's limits is there, and the probe resolves inside it, so it
-            // would read the whole archive a second time before this screen could say so.
-            if (reason?.reason === 'notConnected' || reason?.reason === 'archiveTooLarge') {
-              showListingError()
-              return
-            }
-
-            // Check whether the path was deleted, and walk up, asking the volume THIS
-            // load listed (`volumeId`, captured at the start), ❌ never a live read
-            // here: without an id the backend asks the boot disk, which says "gone"
-            // for every `adb://` or `sftp://` path. The checked variant keeps a
-            // connection blip's "false" from reading as "deleted".
-            void pathExistsChecked(loadPath, volumeId).then(({ data: exists, timedOut }) => {
-              if (!exists && !timedOut) {
-                void resolveValidPath(loadPath, {
-                  volumeRoot: deps.getVolumePath(),
-                  volumeId,
-                  connectionState: deps.getConnectionState(),
-                  // A root that doesn't answer in time is a slow drive, not a gone one:
-                  // stay on it and show this error, ❌ never `~` on another volume.
-                  keepSilentVolume: true,
-                }).then((validPath) => {
-                  // ❗ A walk-up that lands back on the path that just failed (a
-                  // volume's own root, a silent one included) or nowhere at all has
-                  // nothing better to offer: navigating would re-list the same failure, forever.
-                  if (validPath === null || validPath === loadPath) {
-                    showListingError()
-                    return
-                  }
-                  log.info('Listing error for deleted path, navigating to valid parent: {loadPath}', { loadPath })
-                  navigateToFallback(validPath)
-                })
-              } else {
-                // Path exists, or we couldn't tell: show the original listing error
-                showListingError()
-              }
+            settleListingError(payload, load, {
+              pane: deps,
+              showInPane: () => {
+                resetLoadingState(payload.message, false, payload.error)
+                lastShown = { volumeId, path: loadPath }
+                deps.onPathChange?.(loadPath)
+                // An agent reads the error screen, not an empty folder (`cmdr://state`'s `listing:`).
+                deps.syncMcp()
+              },
+              endLoading: () => {
+                resetLoadingState(payload.message)
+              },
+              relist: () => {
+                void loadDirectory({ path: loadPath })
+              },
+              navigateToFallback,
             })
           }
         }),

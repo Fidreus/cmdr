@@ -45,10 +45,6 @@
       "lines": 2667,
       "reason": "Split where the seam was real (`pane/DETAILS.md` § Gotchas): about 20 `create*` factories (`createSelectionState`, `createListingLoader`, `createTypeToJumpController`, `createRenameFlow`, `createPaneMcpSync`, `createPaneKeyRouter`, and the rest), pure `.ts` helpers, and the two visual parts that own their DOM and write no pane state (`chrome/LocationBar.svelte`, `chrome/DiskUsageBar.svelte`). What is left is the imports, the 64 `export`s that make up `FilePaneAPI`, the lifecycle `$state` every factory reads, and the alt-view markup chain plus the two list views, which read and write the listing, cursor, selection, and rename state on nearly every prop, so a component boundary there would only forward state it cannot own."
     },
-    "apps/desktop/src/lib/file-explorer/pane/listing/listing-loader.ts": {
-      "lines": 985,
-      "reason": "TODO: the `onListingError` handler inside `loadDirectory` (the MTP fallback, the archive-password prompt, the not-connected refusal, and the deleted-path existence probe plus walk-up, about 110 lines) is one decision, what a failed listing turns into, and reads only the load's captured `volumeId` / `loadPath` plus a handful of deps. Move it to `listing-error-outcome.ts` as a function taking those, beside `listing-loader.outcomes.test.ts`, which already tests exactly that branch."
-    },
     "apps/desktop/src/lib/file-explorer/views/BriefList.svelte": {
       "lines": 1291,
       "reason": "One view, split where the seam was real: `brief-list-cache.svelte.ts`, `brief-column-widths.svelte.ts`, `brief-list-tooltips.ts`, `full-list-mouse.ts`, `virtual-scroll.ts`, and `row-activation.ts` hold the logic. What is left is the `Props` contract (about 110 lines), the column layout deriveds and `$effect`s that all read the same scroll box, the `ListViewAPI` exports, the header and row templates, and about 200 lines of scoped style. The row template reads a dozen of the view's values per row, so a row component would forward them all across thousands of mounts and move the `.file-entry` styles away from the list that shares them."

@@ -8,7 +8,8 @@
  * hoists them per module, so they can't move here.
  */
 import { vi } from 'vitest'
-import { createListingLoader, type ListingLoaderDeps, type PaneStall } from './listing-loader'
+import { createListingLoader } from './listing-loader'
+import type { ListingLoaderDeps, PaneStall } from './listing-loader-types'
 import type { ConnectionState, SortColumn } from '../../types'
 import type { ListingPhase } from '#lib/ipc/bindings.js'
 import type { HistoryCursor } from '../../navigation/navigation-history'

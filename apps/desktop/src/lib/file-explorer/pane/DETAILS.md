@@ -1702,13 +1702,14 @@ each of the six streaming listeners checks `isEventForCurrentLoad(payload.listin
 generation, the older load's still-registered listeners no-op — even before their `unlisten*` fires. This is the
 pane-local drop-foreign-listings guard, DISTINCT from `navigate.ts`'s coordinator-level policy above (that one drops a
 stale `onPathChange`; this one drops the stale listing's streaming events). Two async tails run UNGUARDED and MUST stay
-that way (a faithful move, behavior-locked by `listing-loader.test.ts`): the `onListingError` `pathExistsChecked`
-continuation and `handleListingComplete`'s post-`await findFileIndex` cursor write. Boundary: the pane's lifecycle
-`$state` (listingId / loading / totalCount / error / openingFolder / … ) stays in `FilePane` — ~60 non-loader read sites
-(selection, stats, menu, MCP sync, markup, five sub-factory dep getters) — and the loader reads/writes it through
-injected accessors (the `type-to-jump-controller` idiom, not a state-owning `.svelte.ts` factory). `getSwapState` /
-`adoptListing` share `loadGeneration`, so they live in the loader too. `cleanup()` (called from FilePane's `onDestroy`)
-owns the full listing teardown (`cancelListing` + `listDirectoryEnd` + `evictPerPathIconsForDir` + the six `unlisten*`).
+that way (a faithful move, behavior-locked by `listing-loader.test.ts`): the `pathExistsChecked` continuation in
+`listing-error-outcome.ts` (what a failed listing turns into) and `handleListingComplete`'s post-`await findFileIndex`
+cursor write. Boundary: the pane's lifecycle `$state` (listingId / loading / totalCount / error / openingFolder / … )
+stays in `FilePane` — ~60 non-loader read sites (selection, stats, menu, MCP sync, markup, five sub-factory dep getters)
+— and the loader reads/writes it through injected accessors, `listing-loader-types.ts::ListingLoaderDeps` (the
+`type-to-jump-controller` idiom, not a state-owning `.svelte.ts` factory). `getSwapState` / `adoptListing` share
+`loadGeneration`, so they live in the loader too. `cleanup()` (called from FilePane's `onDestroy`) owns the full listing
+teardown (`cancelListing` + `listDirectoryEnd` + `evictPerPathIconsForDir` + the six `unlisten*`).
 
 **A landed listing is tracked as live (`listing-liveness.ts`), and a lost one is re-listed.** `handleListingComplete`
 and `adoptListing` register the pane's listing; `abandonListing` and `cleanup` drop it. The registry heartbeats every
@@ -1749,7 +1750,7 @@ render one made "which pane hosts it right now" a question the app had to answer
 fallback notice's retry button had no surface of its own), and Tab meant two different things inside a form that was
 also a pane. ❌ Don't reintroduce an in-pane form: `smb-view-state.svelte.ts` owns waiting states only.
 
-**The walk-up fallback re-resolves the target's OWNING volume (`listing-loader.ts::navigateToFallback`).** All four
+**The walk-up fallback re-resolves the target's OWNING volume (`listing-fallback.ts::navigateToFallback`).** All four
 "what I'm showing is gone" recoveries funnel here — the `onListingError` deleted-path branch, `deleted-dir-poll.ts`, the
 `onDirectoryDeleted` handler in `listing-diff-sync.svelte.ts`, and the two SMB cancel/disconnect handlers in
 `smb-view-state.svelte.ts` — each after a `resolveValidPath` walk-up. That walk-up can climb OUT of the pane's volume,
