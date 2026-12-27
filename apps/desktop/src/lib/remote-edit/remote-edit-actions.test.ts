@@ -177,13 +177,22 @@ describe('answering a conflict', () => {
     const mine = { path: '/mine' }
     const server = { path: '/server' }
     ipc.compareRemoteEdit.mockResolvedValue({ status: 'ok', data: { mine, server } })
-    await compareVersions('s1')
-    expect(openCompareWindow).toHaveBeenCalledExactlyOnceWith(mine, server)
+    await compareVersions({ sessionId: 's1', place: 'zip' })
+    expect(openCompareWindow).toHaveBeenCalledExactlyOnceWith(
+      { ...mine, version: 'mine' },
+      { ...server, version: 'zip' },
+    )
+  })
+
+  it('answers “Upload now” while the server is away, whose row won’t change', () => {
+    runEditAction('uploadNow', editFixture({ sessionId: 's1', status: { type: 'waiting' }, hasUnsent: true }))
+    expect(ipc.uploadRemoteEditNow).toHaveBeenCalledExactlyOnceWith('s1')
+    expect(said()).toEqual(['Trying “demo-server” again. Your edit uploads as soon as it answers.'])
   })
 
   it('opens no compare window when the editing is over', async () => {
     ipc.compareRemoteEdit.mockResolvedValue(refusal('sessionOver'))
-    await compareVersions('s1')
+    await compareVersions({ sessionId: 's1', place: 'server' })
     expect(openCompareWindow).not.toHaveBeenCalled()
     expect(said()).toEqual(['Cmdr isn’t editing that file anymore.'])
   })

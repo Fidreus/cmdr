@@ -12,6 +12,15 @@ export interface CompareInput {
   volumeId: string
 }
 
+/** Whose version of one file a side shows, when both sides are versions of it. */
+export const COMPARE_VERSIONS = ['mine', 'server', 'device', 'zip'] as const
+export type CompareVersion = (typeof COMPARE_VERSIONS)[number]
+
+/** One side of a compare window: `version` where both files have the same name, and only whose they are tells them apart. */
+export interface CompareWindowInput extends CompareInput {
+  version?: CompareVersion
+}
+
 /** A pane entry the rule looks at: what it is, and the volume it lives on. */
 export interface CompareCandidate extends CompareInput {
   name: string

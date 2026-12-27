@@ -31,6 +31,34 @@
       "rightName": "name of the file shown on the right (e.g. report-old.txt)"
     }
   },
+  "compare.version.mine": "Your version: {fileName}",
+  "@compare.version.mine": {
+    "description": "The name over one side of the compare window, in its title bar, and in what screen readers say, when the two files are two versions of one file: the person edits a file that sits on a server, on a phone, or in a zip in their own app, and somebody changed it there meanwhile. This is the side with the person’s own edit; the other one is one of compare.version.server, .device, and .zip.",
+    "placeholders": {
+      "fileName": "the file’s name, for example site.conf (do not translate)"
+    }
+  },
+  "compare.version.server": "On the server: {fileName}",
+  "@compare.version.server": {
+    "description": "The name over one side of the compare window, in its title bar, and in what screen readers say, when the two files are two versions of one file: the person edits a file that sits on a server in their own app, and somebody changed it there meanwhile. This is the side with the server’s version; the other one is compare.version.mine.",
+    "placeholders": {
+      "fileName": "the file’s name, for example site.conf (do not translate)"
+    }
+  },
+  "compare.version.device": "On the device: {fileName}",
+  "@compare.version.device": {
+    "description": "The name over one side of the compare window, in its title bar, and in what screen readers say, when the two files are two versions of one file: the person edits a file that sits on a phone, a camera, or another device plugged into the computer in their own app, and somebody changed it there meanwhile. This is the side with the device’s version; the other one is compare.version.mine.",
+    "placeholders": {
+      "fileName": "the file’s name, for example site.conf (do not translate)"
+    }
+  },
+  "compare.version.zip": "In the zip: {fileName}",
+  "@compare.version.zip": {
+    "description": "The name over one side of the compare window, in its title bar, and in what screen readers say, when the two files are two versions of one file: the person edits a file that sits inside a zip in their own app, and somebody changed it there meanwhile. This is the side with the version in the zip; the other one is compare.version.mine.",
+    "placeholders": {
+      "fileName": "the file’s name, for example site.conf (do not translate)"
+    }
+  },
   "compare.window.heading": "Compare by content",
   "@compare.window.heading": {
     "description": "Screen-reader-only heading (visually hidden) naming the whole compare window, which shows two files side by side and highlights what differs."

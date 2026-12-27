@@ -92,10 +92,11 @@ export function answerConflict(edit: RemoteEdit, conflict: number, answer: Remot
   }
 }
 
-export async function compareVersions(sessionId: string): Promise<void> {
+/** Both files have the same name, so each side says whose version it is. */
+export async function compareVersions({ sessionId, place }: Pick<RemoteEdit, 'sessionId' | 'place'>): Promise<void> {
   await run(async () => {
     const { mine, server } = await compareRemoteEdit(sessionId)
-    await openCompareWindow(mine, server)
+    await openCompareWindow({ ...mine, version: 'mine' }, { ...server, version: place })
   })
 }
 

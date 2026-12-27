@@ -63,6 +63,11 @@ confirm that check. “Changed again” asks once more with the new facts. Closi
 toast says how it ended. A rollback an agent or a tool asks for keeps the generic confirmation, whose promise (“if
 someone changed the file, Cmdr leaves it alone”) is the engine's own guard.
 
+## Comparing
+
+Both files have the same name, so `compareVersions` tells the compare window whose version each side is
+(`CompareWindowInput.version`), and every name there says it (`apps/desktop/src/routes/compare/compare-versions.ts`).
+
 ## The corner item and its list
 
 - **Uploading shows after 700 ms**: a small file is up before the word could be read, and the item would flicker with

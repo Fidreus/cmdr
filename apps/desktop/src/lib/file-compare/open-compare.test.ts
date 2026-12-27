@@ -37,6 +37,11 @@ describe('compareWindowUrl', () => {
     )
   })
 
+  it('says whose version each side is, where the caller knows', () => {
+    const url = compareWindowUrl({ ...left, version: 'mine' }, { ...right, version: 'server' })
+    expect(url).toMatch(/&leftVersion=mine&rightVersion=server$/)
+  })
+
   it('round-trips through URLSearchParams', () => {
     const params = new URL(compareWindowUrl(left, right), 'http://localhost').searchParams
     expect(params.get('left')).toBe(left.path)

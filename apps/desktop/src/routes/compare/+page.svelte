@@ -33,6 +33,7 @@
     import CompareTextPane from './CompareTextPane.svelte'
     import CompareBinaryPane from './CompareBinaryPane.svelte'
     import { handleCompareOpenFailure, type CompareOpenFailure } from './compare-open-failure'
+    import { sideName, versionsIn, withVersions } from './compare-versions'
     import { readCompareOptions, type CompareOptions } from './compare-prefs'
 
     const log = getAppLogger('compare')
@@ -57,12 +58,18 @@
     /** The mode of the open in flight, so Retry repeats it. */
     let lastMode: CompareMode = 'auto'
 
+    const versions = versionsIn(new URLSearchParams(window.location.search))
+    const shown = $derived(result === null ? null : withVersions(result, versions))
+
     /** The names in the title: the files' own once open, the paths' last parts until then. */
     const names = $derived(
-        result
-            ? { left: result.left.fileName, right: result.right.fileName }
+        shown
+            ? { left: shown.left.fileName, right: shown.right.fileName }
             : left && right
-              ? { left: lastName(left.path), right: lastName(right.path) }
+              ? {
+                    left: sideName(lastName(left.path), versions.left),
+                    right: sideName(lastName(right.path), versions.right),
+                }
               : null,
     )
 
@@ -182,11 +189,11 @@
 
 <main class="compare-window" data-window-ready={windowReady ? (failure ? 'error' : 'loaded') : 'loading'}>
     <h1 class="sr-only">{tString('compare.window.heading')}</h1>
-    {#if result}
-        {#if result.kind === 'text' && openedOptions}
-            <CompareTextPane {result} opened={openedOptions} />
-        {:else if result.kind !== 'text'}
-            <CompareBinaryPane {result} />
+    {#if shown}
+        {#if shown.kind === 'text' && openedOptions}
+            <CompareTextPane result={shown} opened={openedOptions} />
+        {:else if shown.kind !== 'text'}
+            <CompareBinaryPane result={shown} />
         {/if}
     {:else}
         <!-- The panes draw their own title-bar toolbar; until one exists this strip keeps the window draggable. -->

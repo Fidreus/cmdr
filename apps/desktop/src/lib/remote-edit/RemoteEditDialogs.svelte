@@ -32,7 +32,7 @@
         {about}
         {server}
         onAnswer={(answer: RemoteEditConflictAnswer) => void answerConflict(edit, conflict, answer)}
-        onCompare={() => void compareVersions(edit.sessionId)}
+        onCompare={() => void compareVersions(edit)}
         onLater={closeEditDialog}
     />
 {:else if dialog?.kind === 'stop' && edit !== undefined}

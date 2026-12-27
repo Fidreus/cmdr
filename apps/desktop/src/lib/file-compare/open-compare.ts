@@ -3,18 +3,20 @@ import { LogicalPosition } from '@tauri-apps/api/dpi'
 import { readMainRect, readMonitors, resolveViewerRect } from '#lib/window-positioning.js'
 import { getMessage } from '#lib/intl/messages.svelte.js'
 import { reportWindowMaterial, themeCreationFill } from '#lib/child-window-material.js'
-import type { CompareInput } from './compare-inputs'
+import type { CompareWindowInput } from './compare-inputs'
 
 const COMPARE_WIDTH = 1100
 const COMPARE_HEIGHT = 700
 
 /** The URL a compare window loads: both files and the volumes they live on, percent-encoded. */
-export function compareWindowUrl(left: CompareInput, right: CompareInput): string {
+export function compareWindowUrl(left: CompareWindowInput, right: CompareWindowInput): string {
   const params = [
     ['left', left.path],
     ['leftVolume', left.volumeId],
     ['right', right.path],
     ['rightVolume', right.volumeId],
+    ...(left.version === undefined ? [] : [['leftVersion', left.version]]),
+    ...(right.version === undefined ? [] : [['rightVersion', right.version]]),
   ]
   return `/compare?${params.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`
 }
@@ -33,7 +35,7 @@ let openCount = 0
  * `.zip` on a remote parent is read through that volume. The window opens both files itself
  * (`compare_open`), so a slow side shows its progress there, never here.
  */
-export async function openCompareWindow(left: CompareInput, right: CompareInput): Promise<void> {
+export async function openCompareWindow(left: CompareWindowInput, right: CompareWindowInput): Promise<void> {
   const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
   const { decorateChildWindowTitle, isE2eRun, orderChildWindowToBackInE2e } = await import('#lib/app-mode.js')
   const { scheduleShowFallback } = await import('#lib/child-window-show.js')
