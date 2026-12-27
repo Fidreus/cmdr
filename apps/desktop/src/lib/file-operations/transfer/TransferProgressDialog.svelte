@@ -20,22 +20,18 @@
     import { isOperationLogRecording } from '#lib/operation-log/recording.js'
     import type { ExtractStart } from './extract-types'
     import { createDoneUndo } from './transfer-done-undo.svelte'
-    import { canceledMessage, canceledTitle, doneTitle } from './transfer-done-summary'
+    import { canceledMessage, canceledTitle } from './transfer-done-summary'
     import TransferDoneSummary from './TransferDoneSummary.svelte'
     import { getVolumes } from '#lib/stores/volume-store.svelte.js'
     import DirectionIndicator from './DirectionIndicator.svelte'
-    import { conflictDialogWidthStyle, conflictTitle, deriveTransferLabel } from './transfer-dialog-utils'
+    import { conflictDialogWidthStyle, deriveTransferLabel } from './transfer-dialog-utils'
     import ScanPhaseBody from './ScanPhaseBody.svelte'
     import { checkingFilesText, scanFileTotal } from '../scan-progress'
     import TransferConflictDialog from './TransferConflictDialog.svelte'
     import { createTransferProgressState } from './transfer-progress-state.svelte'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
-    import Button from '#lib/ui/Button.svelte'
-    import { enterPressesFocusedButton } from '#lib/ui/dialog-keys.js'
-    import { tooltip } from '#lib/tooltip/tooltip.js'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import { withoutEscapes } from '#lib/path/escape.js'
-    import Icon from '#lib/ui/Icon.svelte'
     import Spinner from '#lib/ui/Spinner.svelte'
     import TransferProgressReadout from '../TransferProgressReadout.svelte'
     import TransferTree from '../transfer-tree/TransferTree.svelte'
@@ -44,18 +40,18 @@
     import RollbackConfirmDialog from '../RollbackConfirmDialog.svelte'
     import AlertDialog from '#lib/ui/AlertDialog.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { formatInteger, getNumberFormatter } from '#lib/intl/number-format.js'
-    import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
-    import { crossedMilestone, progressFraction } from '../progress-milestones'
-    import type { MessageKey } from '#lib/intl/keys.gen.js'
+    import { progressFraction } from '../progress-milestones'
     import { stallNoticeFor, waitLineFor } from './transfer-stall'
     import TransferStallNotice from './TransferStallNotice.svelte'
     import { archivePhaseLabel, isIndeterminateProgressPhase, progressCountKind } from '../progress-readout'
-    import { rollbackConfirmVariant, reversalTitleKey, windDownVariant } from '../reversal-wording'
-    import TransferRollbackControls from './TransferRollbackControls.svelte'
+    import { rollbackConfirmVariant } from '../reversal-wording'
+    import { progressTitle } from './transfer-progress-title'
+    import TransferProgressMilestones from './TransferProgressMilestones.svelte'
+    import TransferRunningActions from './TransferRunningActions.svelte'
+    import TransferDoneActions from './TransferDoneActions.svelte'
     import { createTransferRollback } from './transfer-rollback.svelte'
     import { conflictPolicyCaption } from './conflict-policy-labels'
-    import { isRemovingOriginals, opKindForTransferType } from '../op-kind'
+    import { opKindForTransferType } from '../op-kind'
     import { getMainWindowOperationRows } from '#lib/file-operations/queue/main-window-operations.svelte.js'
     import { hasOtherQueuedWork } from '#lib/file-operations/queue/queue-backlog.js'
     import { loadProgressDialogHeight, saveProgressDialogHeight } from '#lib/app-status-store.js'
@@ -222,27 +218,10 @@
     const DIALOG_WIDTH_PX = 580
     const DIALOG_WIDTH_STYLE = `width: ${String(DIALOG_WIDTH_PX)}px; min-width: ${String(DIALOG_WIDTH_PX)}px`
 
-    /** The select discriminator the catalog's gerund/verb messages key on. */
-    const gerundKind = $derived(operationType)
     const isDeleteOrTrash = $derived(operationType === 'delete' || operationType === 'trash')
     const isCopy = $derived(operationType === 'copy')
     const isMove = $derived(operationType === 'move')
 
-    /** Title for the scanning phase: names the upcoming action so the user
-     *  knows why we're walking the tree, not just "scanning for fun". */
-    const scanTitleMap: Record<TransferOperationType, MessageKey> = {
-        copy: 'fileOperations.transferProgress.scanTitleCopy',
-        move: 'fileOperations.transferProgress.scanTitleMove',
-        delete: 'fileOperations.transferProgress.scanTitleDelete',
-        trash: 'fileOperations.transferProgress.scanTitleTrash',
-        compress: 'fileOperations.transferProgress.scanTitleCompress',
-        sync: 'fileOperations.transferProgress.scanTitleSync',
-        attributes: 'fileOperations.transferProgress.scanTitleAttributes',
-        tag: 'fileOperations.transferProgress.scanTitleTag',
-        // The backend says "archive edit" for a copy into a zip and a move alike, so the title says neither.
-        archive_edit: 'fileOperations.transferProgress.scanTitleArchiveEdit',
-    }
-    const scanTitle = $derived(tString(scanTitleMap[operationType]))
     const volumes = $derived(getVolumes())
     const destUsesNativeSmb = $derived(
         volumes.find((v) => v.id === destVolumeId)?.connectionState === 'os_mount',
@@ -370,18 +349,9 @@
         onDispatched: () => { progress.closeDone(); },
     })
     const undoState = $derived(doneUndo.state)
-    /** Why Undo isn't pressable yet, or at all; nothing while it works. */
-    const undoTooltip = $derived.by(() => {
-        if (undoState.kind === 'waiting') return tString('fileOperations.transferProgress.undoWaitingTooltip')
-        if (undoState.kind !== 'blocked') return undefined
-        return tString(undoState.reason ?? 'fileOperations.transferProgress.undoUnavailableTooltip')
-    })
     const isCancelling = $derived(progress.isCancelling)
-    const cancelEventReceived = $derived(progress.cancelEventReceived)
-    const settleSlow = $derived(progress.settleSlow)
     const conflictEvent = $derived(progress.conflict)
     const isPaused = $derived(progress.isPaused)
-    const pauseInFlight = $derived(progress.pauseInFlight)
     const canPauseOrQueue = $derived(progress.canPauseOrQueue)
     const operationSettled = $derived(progress.operationSettled)
     const isResolvingConflict = $derived(progress.isResolvingConflict)
@@ -404,28 +374,6 @@
      *  landed: the first file still opening, or a response still arriving. */
     const waitLine = $derived(waitLineFor(progress.activity))
 
-    /** Says each quarter of the work once, politely (`../progress-milestones.ts`), while the
-     *  bars are moving forward. A new phase (a move's removal of the originals) starts its
-     *  own count; a pause, a cancel, a reversal, a clash, or the done state says nothing
-     *  here, since the title already says each of those (`announceTitleChanges`). */
-    let milestoneAnnouncer: { announce: (message: string) => void } | undefined = $state()
-    let lastMilestone = 0
-    let milestonePhase: typeof phase = null
-    const workFraction = $derived(progressFraction({ bytesDone, bytesTotal, filesDone, filesTotal }))
-    $effect(() => {
-        if (phase !== milestonePhase) {
-            milestonePhase = phase
-            lastMilestone = 0
-        }
-        if (workFraction === null || phase === null || isScanning || isPaused) return
-        if (isCancelling || isRollingBack || conflictEvent || done !== null) return
-        const milestone = crossedMilestone(lastMilestone, workFraction)
-        if (milestone === null) return
-        lastMilestone = milestone
-        const percentText = getNumberFormatter({ style: 'percent' }).format(milestone / 100)
-        milestoneAnnouncer?.announce(tString('fileOperations.transferProgress.milestoneAnnouncement', { percentText }))
-    })
-
     /** The operation is counting, not yet writing. One flag for the whole scan
      *  phase: the preview the backend waits on and its own foolproof re-scan
      *  both arrive as `write-progress` in `phase: 'scanning'`. */
@@ -438,6 +386,26 @@
         const label = archivePhaseLabel(phase, progress.step)
         return label === null ? null : tString(label.key, label.params)
     })
+
+    const dialogTitle = $derived(
+        progressTitle({
+            operationType,
+            opKind,
+            phase,
+            filesTotal,
+            finished: done?.event ?? null,
+            selection: { fileCount, folderCount },
+            extracts: extract !== undefined,
+            reversal: reversalVariant,
+            isRollingBack,
+            cancelling:
+                isCancelling || progress.cancelEventReceived ? (progress.settleSlow ? 'slow' : 'underWay') : null,
+            conflict: conflictEvent,
+            isPaused,
+            isStarting,
+            archivePhaseText,
+        }),
+    )
 
     /** This view is watching an operation that hasn't said where it is yet: only
      *  an adopted one can be here, and only in a window that has heard nothing
@@ -581,85 +549,18 @@
      click Rollback after the copy completed and silently get nothing. -->
 {#snippet actions()}
     {#if done !== null}
-        <!-- The finished operation's buttons: Undo where the journal admits one,
-             and Close, the default button, so Return closes (it also holds focus
-             where Return presses the focused button). An Undo that can't work
-             yet (the journal row lands at `write-settled`) or at all is
-             `aria-disabled` with the reason, ❌ never `disabled`, which would take
-             the reason out of the tab order. -->
-        {#if undoState.kind !== 'none'}
-            <Button
-                variant="secondary"
-                ariaDisabled={undoState.kind !== 'ready' || doneUndo.dispatching}
-                tooltipContent={undoTooltip}
-                onclick={doneUndo.request}>{tString('fileOperations.transferProgress.undo')}</Button
-            >
-        {/if}
-        <Button variant="primary" isDefault autoFocus={enterPressesFocusedButton()} onclick={progress.closeDone}
-            >{tString('fileOperations.transferProgress.close')}</Button
-        >
+        <TransferDoneActions {doneUndo} onClose={progress.closeDone} />
     {:else}
-    <!-- Manage controls: Pause/Resume keeps the op alive but parked;
-         Queue sends it to the background and opens the queue window (also
-         F2 while this dialog is focused). Both show only during the active
-         copy/move/delete phases (`canPauseOrQueue`). -->
-    {#if canPauseOrQueue}
-        <!-- Offered during the scan as much as during the write: the
-             walk parks on the same gate the drivers do
-             (`crates/cmdr-operations/src/scan_bridge.rs`), and the scan is where
-             somebody realizes they picked the wrong destination.
-             Focused when it appears, so Space pauses and resumes with no
-             shortcut of its own: the focus ring shows what the key will do. -->
-        <Button
-            variant="secondary"
-            onclick={progress.handlePauseResume}
-            disabled={pauseInFlight}
-            autoFocus
-            aria-label={isPaused
-                ? tString('fileOperations.transferProgress.resumeAria')
-                : tString('fileOperations.transferProgress.pauseAria')}
-        >
-            <span class="btn-inner">
-                <Icon name={isPaused ? 'play' : 'pause'} size={14} />
-                {isPaused
-                    ? tString('fileOperations.transferProgress.resume')
-                    : tString('fileOperations.transferProgress.pause')}
-            </span>
-        </Button>
-        <!-- One button, two words: "Queue" when there's something to
-             queue behind, "Background" when there isn't. The action, the
-             tooltip, and F2 are the same either way. No aria-label: the
-             name is the visible word (WCAG 2.5.3, label in name). -->
-        <span use:tooltip={tString('fileOperations.transferProgress.queueTooltip')}>
-            <Button variant="secondary" onclick={progress.handleQueue} keyHint="F2" aria-keyshortcuts="F2">
-                <span class="btn-inner">
-                    <Icon name="list" size={14} />
-                    {queueHasOtherWork
-                        ? tString('fileOperations.transferProgress.queue')
-                        : tString('fileOperations.transferProgress.background')}
-                </span>
-            </Button>
-        </span>
-    {/if}
-    <Button
-        variant="secondary"
-        onclick={() => progress.handleCancel(false)}
-        disabled={isCancelling || operationSettled}>{tString('fileOperations.button.cancel')}</Button
-    >
-    <!-- The escape hatch. Once cancelling is under way the backend can
-         take its bounded wind-down time, and the person must never be
-         stuck watching it: force-quit was the only way out of the
-         2026-07-31 wedge, and that's what cost two files. -->
-    {#if isCancelling || cancelEventReceived}
-        <Button variant="secondary" onclick={progress.dismiss}>{tString('fileOperations.transferProgress.close')}</Button>
-    {/if}
-    <!-- ❌ No Rollback affordance on a reversal, not even the disabled
-         one: this operation IS the undo, and its registry row says
-         `rollbackSupport: 'isReversal'`. A red button here would offer to
-         re-apply what the person just chose to undo. -->
-    {#if (isCopy || isMove) && reversalVariant === null}
-        <TransferRollbackControls {rollback} {isRollingBack} disabled={isCancelling || operationSettled || isScanning} />
-    {/if}
+        <!-- ❌ No Rollback affordance on a reversal, not even the disabled
+             one: this operation IS the undo, and its registry row says
+             `rollbackSupport: 'isReversal'`. A red button here would offer to
+             re-apply what the person just chose to undo. -->
+        <TransferRunningActions
+            {progress}
+            {rollback}
+            {queueHasOtherWork}
+            offersRollback={(isCopy || isMove) && reversalVariant === null}
+        />
     {/if}
 {/snippet}
 
@@ -687,73 +588,14 @@
     onResizeEnd={rememberHeight}
     footer={!isDeleteOrTrash && conflictEvent ? undefined : actions}
 >
-    {#snippet title()}
-        {#if done !== null}
-            <!-- What it DID, past tense: the done state outranks every phase. -->
-            {doneTitle(operationType, done.event, { fileCount, folderCount, extracted: extract !== undefined })}
-        {:else if reversalVariant !== null}
-            <!-- Named by what the reversal DOES, with the scope the journal
-                 already counted, so the title agrees with the confirmation the
-                 user answered a moment ago, or by the check of a compress's
-                 originals while that runs. It outranks every phase below: a
-                 reversal reports no other, and it has no scan. -->
-            {tString(reversalTitleKey(reversalVariant, phase), {
-                count: filesTotal,
-                countText: formatInteger(filesTotal),
-            })}
-        {:else if isRollingBack}
-            <!-- What the cleanup does to the files: removes a copy's, carries back a move's, or a
-                 folder's that a synchronize run didn't get to replace. -->
-            {tString(reversalTitleKey(windDownVariant(operationType), phase))}
-        {:else if isCancelling || cancelEventReceived}
-            {#if settleSlow}
-                {tString('fileOperations.transferProgress.titleCancellingSlow')}
-            {:else}
-                {tString('fileOperations.transferProgress.titleCancelling')}
-            {/if}
-        {:else if conflictEvent}
-            {conflictTitle(conflictEvent)}
-        {:else if isPaused}
-            <!-- Before scanning, not after: a paused scan is stopped, so
-                 "Scanning to copy..." over it would describe a walk that isn't
-                 walking. -->
-            {tString('fileOperations.transferProgress.titlePaused')}
-        {:else if isStarting}
-            {tString('fileOperations.transferProgress.titleStarting')}
-        {:else if isScanning}
-            <!-- After cancelling and rolling back, not before: the phase stays
-                 `scanning` while a cancel issued mid-count winds down, and the
-                 title has to name what the dialog is doing NOW. -->
-            {scanTitle}
-        {:else if archivePhaseText !== null}
-            {archivePhaseText}
-        {:else if phase === 'flushing'}
-            {tString('fileOperations.transferProgress.titleFlushing')}
-        {:else if phase === 'preparing'}
-            <!-- The start's one check of the selection (`crates/cmdr-operations/src/preflight.rs`),
-                 with its own bar: n of the selected items. -->
-            {tString('fileOperations.transferProgress.titlePreparing')}
-        {:else if isRemovingOriginals(opKind, phase)}
-            <!-- The closing stage of a move that copies first: the files are all at
-                 the destination and the originals are going. It has its own bar
-                 (over the top-level sources), so leaving the title on "Moving..."
-                 would be the one phase whose name says nothing about what the
-                 numbers under it are counting. -->
-            {tString('fileOperations.transferProgress.titleRemovingOriginals')}
-        {:else if operationType === 'tag'}
-            {tString('fileOperations.transferProgress.titleActiveTagRename')}
-        {:else if operationType === 'archive_edit'}
-            <!-- The queue row's own words: `titleActive` knows no archive edit, and its fallback says "Moving to trash". -->
-            {tString('queue.row.label', { type: 'archive_edit' })}
-        {:else if extract !== undefined}
-            {tString('fileOperations.extract.titleActive')}
-        {:else}
-            {tString('fileOperations.transferProgress.titleActive', { gerund: gerundKind })}
-        {/if}
-    {/snippet}
+    {#snippet title()}{dialogTitle}{/snippet}
 
     <!-- Inside the dialog: `aria-modal` hides everything outside it from a screen reader. -->
-    <LiveAnnouncer bind:this={milestoneAnnouncer} data-progress-milestones />
+    <TransferProgressMilestones
+        {phase}
+        fraction={progressFraction({ bytesDone, bytesTotal, filesDone, filesTotal })}
+        quiet={isScanning || isPaused || isCancelling || isRollingBack || conflictEvent !== null || done !== null}
+    />
 
     {#if !isDeleteOrTrash && conflictEvent}
         <TransferConflictDialog
@@ -1040,12 +882,5 @@
         color: var(--color-warning-text);
         background: var(--color-warning-bg);
         border-radius: var(--radius-sm);
-    }
-
-    /* Icon + label inside the Pause/Resume and Queue buttons. */
-    .btn-inner {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--spacing-xs);
     }
 </style>

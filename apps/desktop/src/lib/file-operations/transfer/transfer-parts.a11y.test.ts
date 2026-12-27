@@ -2,8 +2,8 @@
  * Tier 3 a11y tests for the presentational pieces the transfer dialogs and toasts
  * compose: the compression controls, the direction arrow, the scan-phase body,
  * the variant-derived error copy, the cancelled-rollback summary, the
- * progress dialog's Rollback button, its stalled-transfer notice, its done
- * state's summary, and the setup dialog's "files already exist" block.
+ * progress dialog's buttons, its stalled-transfer notice, its done state's
+ * summary, and the setup dialog's tallies and "files already exist" block.
  *
  * One file per component would cost about five times as much: `svelte-tests`
  * charges per test FILE, not per test (`docs/testing.md` § "What a test actually
@@ -75,6 +75,11 @@ import TransferRollbackControls from './TransferRollbackControls.svelte'
 import TransferStallNotice from './TransferStallNotice.svelte'
 import TransferConflictsSection from './TransferConflictsSection.svelte'
 import TransferDoneSummary from './TransferDoneSummary.svelte'
+import TransferDoneActions from './TransferDoneActions.svelte'
+import TransferProgressMilestones from './TransferProgressMilestones.svelte'
+import TransferRunningActions from './TransferRunningActions.svelte'
+import TransferScanNotice from './TransferScanNotice.svelte'
+import TransferScanTallies from './TransferScanTallies.svelte'
 import type { TransferRollback } from './transfer-rollback.svelte'
 
 /** A fresh container, appended to the document and ready to mount into. */
@@ -653,6 +658,93 @@ describe('TransferDoneSummary a11y', () => {
   it('the full summary has no a11y violations', async () => {
     const target = container()
     mount(TransferDoneSummary, { target, props: { event, elapsedMs: 12_000 } })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+})
+
+/** The two setup-dialog pieces around the scan. */
+describe('the setup dialog scan a11y', () => {
+  it('TransferScanTallies has no violations while counting', async () => {
+    const target = container()
+    mount(TransferScanTallies, {
+      target,
+      props: {
+        scanState: 'counting',
+        bytes: 1024,
+        unknownLengthFiles: 0,
+        files: 2,
+        folders: 1,
+        isScanning: true,
+        isCheckingConflicts: false,
+      },
+    })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('TransferScanNotice has no violations with its Retry', async () => {
+    const target = container()
+    mount(TransferScanNotice, { target, props: { sourceGone: false, failure: { timedOut: true }, onRetry: () => {} } })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+})
+
+/** The progress dialog's footer in its two modes, and its silent announcer. */
+describe('the progress dialog footer a11y', () => {
+  it('TransferRunningActions has no violations', async () => {
+    const target = container()
+    mount(TransferRunningActions, {
+      target,
+      props: {
+        progress: {
+          phase: 'copying',
+          isPaused: false,
+          pauseInFlight: false,
+          canPauseOrQueue: true,
+          isCancelling: false,
+          cancelEventReceived: false,
+          operationSettled: false,
+          isRollingBack: false,
+          handlePauseResume: () => Promise.resolve(),
+          handleQueue: () => {},
+          handleCancel: () => Promise.resolve(),
+          dismiss: () => {},
+        },
+        rollback: {
+          variant: 'stopAndDelete',
+          liveTooltip: 'test text',
+          blockedTooltip: null,
+          confirming: false,
+          request: vi.fn(),
+          confirm: vi.fn(),
+          dismiss: vi.fn(),
+        },
+        queueHasOtherWork: false,
+        offersRollback: true,
+      },
+    })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('TransferDoneActions has no violations with an Undo that waits', async () => {
+    const target = container()
+    mount(TransferDoneActions, {
+      target,
+      props: {
+        doneUndo: { state: { kind: 'waiting' }, dispatching: false, request: () => {} },
+        onClose: () => {},
+      },
+    })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('TransferProgressMilestones has no violations', async () => {
+    const target = container()
+    mount(TransferProgressMilestones, { target, props: { phase: 'copying', fraction: 0.5, quiet: false } })
     await tick()
     await expectNoA11yViolations(target)
   })

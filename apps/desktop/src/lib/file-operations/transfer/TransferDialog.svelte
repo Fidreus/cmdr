@@ -37,6 +37,8 @@
     import { COMPRESS_FORMATS, compressFormatFromPath, withArchiveExtension } from './compress-format'
     import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
     import TransferConflictsSection from './TransferConflictsSection.svelte'
+    import TransferScanTallies from './TransferScanTallies.svelte'
+    import TransferScanNotice from './TransferScanNotice.svelte'
     import S3CostLine from '../S3CostLine.svelte'
     import ScanRateLine from '../ScanRateLine.svelte'
     import { scanFileTotal } from '../scan-progress'
@@ -77,16 +79,13 @@
     import { createTransferConflictCheck } from './transfer-conflict-check.svelte'
     import { getVolumes } from '#lib/stores/volume-store.svelte.js'
     import { capabilitiesFor } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
-    import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
     import Size from '#lib/ui/Size.svelte'
     import { formatByteSize } from '#lib/units/index.js'
     import { getAppLogger } from '#lib/logging/logger.js'
-    import Icon from '#lib/ui/Icon.svelte'
     import Spinner from '#lib/ui/Spinner.svelte'
-    import { tooltip } from '#lib/tooltip/tooltip.js'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import Trans from '#lib/intl/Trans.svelte'
-    import { t, tString } from '#lib/intl/messages.svelte.js'
+    import { tString } from '#lib/intl/messages.svelte.js'
     import { isRenameInPlace, resolveTransferFolder, resolveTransferTarget, spaceFolderOf } from './transfer-target'
     import { joinPath, typedSeparators } from '#lib/path/grammar.js'
     import { paneOffersTrash } from '#lib/file-explorer/pane/file-operations/trash-availability.js'
@@ -513,14 +512,6 @@
         overwriteNoteReach({ policy: conflictPolicy, source: conflictPolicySource }),
     )
 
-    let showConflictSpinner = $state(false)
-    $effect(() => {
-        showConflictSpinner = false
-        if (!isCheckingConflicts) return
-        const timer = setTimeout(() => { showConflictSpinner = true; }, 100)
-        return () => { clearTimeout(timer); }
-    })
-
     const dialogTitle = $derived(setupTitle(activeMode, fileCount, folderCount, extract.archiveCount))
     const showHardlinkNote = $derived(
         shouldShowHardlinkNote({
@@ -638,8 +629,6 @@
         return result.severity === 'warning' ? result.message : null
     })
 
-    /** The scan's names Windows won't read as typed at this destination, said before anything
-     *  is copied (`transfer-name-portability.ts`). Never blocks Confirm. */
     /** The transfer changes a signed app or code package (`.jar`, `.apk`, …): it copies or moves
      *  into one, or a move takes items out of one. Either edit leaves it unsigned. Never blocks Confirm. */
     const changesSignedPackage = $derived(
@@ -658,6 +647,8 @@
         getDestroyed: () => destroyed,
     })
 
+    /** The scan's names Windows won't read as typed at this destination, said before anything
+     *  is copied (`transfer-name-portability.ts`). Never blocks Confirm. */
     const namePortability = $derived(
         isRenameMode || isExtract ? null : namePortabilitySummary(scan.namePortability, destNameRules.current),
     )
@@ -1253,51 +1244,15 @@
         {#if isExtract}
             <ExtractSection {extract} />
         {:else}
-        <!-- Scan stats (live counting) -->
-        <div class="scan-stats type-small" data-scan-state={scanState}>
-            <!-- A rename measures nothing, so it shows no size: "0 bytes" would be a number nobody measured. -->
-            {#if scanState !== 'skipped'}
-                <div class="scan-stat" data-stat="size">
-                    <span class="scan-value">
-                        {#if unknownLengthFiles > 0}<Trans
-                                key="fileOperations.transferDialog.scanSizeFloor"
-                                params={{ known: bytesFound > 0 ? 'yes' : 'no' }}
-                                snippets={{ size: knownSize }}
-                            />{:else}<Size bytes={bytesFound} />{/if}
-                    </span>
-                </div>
-                <span class="scan-divider">/</span>
-            {/if}
-            <div class="scan-stat" data-stat="files">
-                <span class="scan-value">{formatNumber(shownFiles)}</span>
-                <span class="scan-label">{t('fileOperations.transferDialog.scanFile', { count: shownFiles })}</span>
-                <span class="conflict-check-status">
-                    {#if isCheckingConflicts && showConflictSpinner}
-                        <span
-                            class="conflict-check-spinner"
-                            use:tooltip={{ text: tString('fileOperations.transferDialog.checkingConflicts') }}
-                        >
-                            <Spinner size="sm" label={tString('fileOperations.transferDialog.checkingConflicts')} />
-                        </span>
-                    {/if}
-                </span>
-            </div>
-            <span class="scan-divider">/</span>
-            <div class="scan-stat" data-stat="folders">
-                <span class="scan-value">{formatNumber(shownDirs)}</span>
-                <span class="scan-label">{t('fileOperations.transferDialog.scanDir', { count: shownDirs })}</span>
-            </div>
-            {#if isScanning}
-                <span
-                    class="scan-status"
-                    role="img"
-                    aria-label={tString('fileOperations.shared.scanningTooltip')}
-                    use:tooltip={{ text: tString('fileOperations.shared.scanningTooltip') }}
-                >
-                    <Spinner size="sm" />
-                </span>
-            {/if}
-        </div>
+        <TransferScanTallies
+            {scanState}
+            bytes={bytesFound}
+            {unknownLengthFiles}
+            files={shownFiles}
+            folders={shownDirs}
+            {isScanning}
+            {isCheckingConflicts}
+        />
         {#if isScanning}
             <ScanRateLine
                 {filesFound}
@@ -1309,36 +1264,11 @@
         <S3CostLine request={costRequest} />
         {/if}
 
-        <!-- The size scan couldn't finish. Said plainly, because the tallies
-             above are now a floor rather than a total, and a dialog that goes
-             quiet here is one the user reads as "nothing to copy". The transfer
-             can still start: the operation counts as it goes, and the scan
-             preview only feeds this Size line and a cache it can rebuild. -->
-        {#if scan.sourceRefusal}
-            <!-- The preview refused before walking anything: no volume answers
-                 for the source (a phone unplugged under a search-results pane).
-                 No Retry and no Confirm, since neither can work until it's back. -->
-            <p class="scan-unavailable type-small" role="status">
-                <span class="scan-unavailable-icon" aria-hidden="true">
-                    <Icon name="triangle-alert" size={16} />
-                </span>
-                <span>{tString('fileOperations.transferDialog.sourceNoLongerConnected')}</span>
-            </p>
-        {:else if scan.scanFailure && !isExtract}
-            <p class="scan-unavailable type-small" role="status">
-                <span class="scan-unavailable-icon" aria-hidden="true">
-                    <Icon name="triangle-alert" size={16} />
-                </span>
-                <span>
-                    {scan.scanFailure.timedOut
-                        ? tString('fileOperations.transferDialog.scanUnresponsive')
-                        : tString('fileOperations.transferDialog.scanStopped')}
-                </span>
-                <Button variant="secondary" size="mini" onclick={() => { scan.retry(); }}>
-                    {tString('fileOperations.transferDialog.scanRetry')}
-                </Button>
-            </p>
-        {/if}
+        <TransferScanNotice
+            sourceGone={scan.sourceRefusal !== null}
+            failure={isExtract ? null : scan.scanFailure}
+            onRetry={() => { scan.retry(); }}
+        />
 
         <!-- Compress mode only (`CompressSection.svelte`). The wrapper owns the side
              inset and gives the mode switch one element to slide, so the dialog's
@@ -1414,7 +1344,6 @@
     {/snippet}
 </ModalDialog>
 
-{#snippet knownSize(children: import('svelte').Snippet)}<Size bytes={bytesFound} />{@render children()}{/snippet}
 {#snippet written(children: import('svelte').Snippet)}<Size bytes={bytesFound} />{@render children()}{/snippet}
 {#snippet ondisk(children: import('svelte').Snippet)}<Size bytes={dedupBytesFound} />{@render children()}{/snippet}
 
@@ -1526,75 +1455,12 @@
         border-radius: var(--radius-sm);
     }
 
-    /* Scan stats */
-    /* Right-aligned so the tallies sit under the dialog's right edge and don't
-       compete with the left-aligned labels above them. */
-    .scan-stats {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: var(--spacing-sm);
-    }
-
-    .scan-stat {
-        display: flex;
-        align-items: baseline;
-        gap: var(--spacing-xs);
-    }
-
-    .scan-value {
-        font-variant-numeric: tabular-nums;
-        font-weight: var(--font-weight-medium);
-    }
-
-    .scan-label {
-        color: var(--color-text-tertiary);
-    }
-
     .rename-hint {
         margin: 0;
     }
 
     .hardlink-note {
         margin: var(--spacing-xs) 0 0;
-    }
-
-    .scan-divider {
-        color: var(--color-text-tertiary);
-    }
-
-    .scan-status {
-        display: inline-flex;
-        align-items: center;
-    }
-
-    /* "Couldn't count": one row, warning-toned text on the dialog's own background
-       (a caveat about the number above it, not a card of its own). */
-    .scan-unavailable {
-        display: flex;
-        align-items: center;
-        gap: var(--spacing-sm);
-        margin: 0;
-        color: var(--color-warning-text);
-    }
-
-    .scan-unavailable-icon {
-        display: inline-flex;
-        flex: 0 0 auto;
-        color: var(--color-warning-text);
-    }
-
-    /* Reserve the indicator's width even when a check finishes before the delay. */
-    .conflict-check-status {
-        display: inline-flex;
-        align-self: center;
-        width: 12px;
-        height: 12px;
-        flex: 0 0 auto;
-    }
-
-    .conflict-check-spinner {
-        display: inline-flex;
     }
 
     /* Keeps the pending spinner on the label's baseline row inside the confirm

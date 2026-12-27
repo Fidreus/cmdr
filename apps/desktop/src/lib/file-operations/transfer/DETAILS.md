@@ -118,6 +118,11 @@ and auto-queue". Only the layout facts that none of those carry live here:
   renders the button in its three readings. It's split that way because the two halves can't share a subtree: the button
   sits in the dialog's button row, while `RollbackConfirmDialog` stacks over the whole dialog and is also raised from
   the conflict body, which replaces that row. `../DETAILS.md` § "Rollback asks first".
+- **The progress dialog's title is `transfer-progress-title.ts::progressTitle`**, one ordered decision, and its footer
+  is a component per mode: `TransferRunningActions.svelte` and `TransferDoneActions.svelte`.
+  `TransferProgressMilestones.svelte` announces each quarter of the work.
+- **The setup dialog's count is `TransferScanTallies.svelte`**, and `TransferScanNotice.svelte` says when it couldn't
+  finish.
 - **`TransferStallNotice.svelte`** is the stalled-transfer card at the foot of the progress dialog (§ "The
   stalled-transfer notice").
 - **`TransferConflictsSection.svelte` is the setup dialog's "files already exist" block** ("couldn't find out", the
@@ -402,10 +407,12 @@ destinations".
 3. **TransferErrorDialog** (error display)
    - Renders entirely from the typed `WriteOperationError` (`WriteErrorEvent` carries no prose): title, message, and
      suggestion via `getUserFriendlyMessage` / `FallbackErrorContent`; category + retry classification via
-     `getErrorDisplayMeta` (both in `transfer-error-messages.ts`, which hands a refused zip edit to
-     `archive-edit-error-messages.ts`; the details block in `transfer-error-details.ts`, the two volume-went-away
-     sentences in `transfer-error-volume-gone.ts`, a refused trash's in `trash-refused-messages.ts`, the shared raw
-     `errors.write.*` lookup in `transfer-error-catalog.ts`). All words live on the FE.
+     `getErrorDisplayMeta` (`transfer-error-display-meta.ts`). `transfer-error-messages.ts` hands a refused zip edit to
+     `archive-edit-error-messages.ts`, a refusal over what was picked or where it would go to
+     `refusal-error-messages.ts`, and one over links on a share to `share-link-error-messages.ts` (the details block is
+     in `transfer-error-details.ts`, the two volume-went-away sentences in `transfer-error-volume-gone.ts`, a refused
+     trash's in `trash-refused-messages.ts`, the shared raw `errors.write.*` lookup in `transfer-error-catalog.ts`). All
+     words live on the FE.
    - Paths arrive in the app's wire spelling (`C:/x` on Windows, a non-UTF-8 name as its escape). A PATH param goes
      through `pathHtml` (`path-html.ts`: `shownPath`, then HTML-escaped), so Windows reads `C:\x`; a NAME param takes
      `escapeHtml` alone. The finished sentences read through `withoutEscapes` (U+FFFD). Pinned by
