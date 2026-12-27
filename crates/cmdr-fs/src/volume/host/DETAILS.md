@@ -148,7 +148,8 @@ question for every spawn is whether anything outlives the call:
 - **It doesn't**: a `spawn_blocking` the caller awaits (a Keychain read), a timer, a probe or share listing that closes
   its connection before it answers. ❌ Don't route those; they gain nothing.
 
-`run_on` polls in place, ❌ not on a spawned task: dropping it cancels at once, and it can borrow.
+`run_on` polls in place, ❌ not on a spawned task: dropping it cancels at once, and it can borrow. It drops the work on
+the host's runtime too, since smb2 spawns the CLOSE of a file still open from its `Drop`.
 
 A `Handle` rather than a trait, because a backend needs the `JoinHandle` back: SMB's `stop_watcher` aborts the task it
 spawned. Wrapping that in a trait would be rebuilding tokio's API, worse.

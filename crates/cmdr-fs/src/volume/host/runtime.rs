@@ -84,11 +84,43 @@ pub fn fallback_runtime_built() -> bool {
 /// it by value: a copy nests several of these on one worker's stack.
 #[cfg(cmdr_host)]
 pub fn run_on<F: Future>(runtime: Handle, work: F) -> impl Future<Output = F::Output> {
-    let mut work = Box::pin(work);
-    std::future::poll_fn(move |cx| {
-        let _on_runtime = runtime.enter();
-        work.as_mut().poll(cx)
-    })
+    RunOn {
+        runtime,
+        work: Some(Box::pin(work)),
+    }
+}
+
+#[cfg(cmdr_host)]
+struct RunOn<F> {
+    runtime: Handle,
+    /// `None` only once dropped.
+    work: Option<std::pin::Pin<Box<F>>>,
+}
+
+#[cfg(cmdr_host)]
+impl<F: Future> Future for RunOn<F> {
+    type Output = F::Output;
+
+    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<F::Output> {
+        let this = &mut *self;
+        let _on_runtime = this.runtime.enter();
+        this.work
+            .as_mut()
+            .expect("polled only while it lives")
+            .as_mut()
+            .poll(cx)
+    }
+}
+
+/// ❗ What `work` holds is dropped on `runtime` too: smb2 spawns the CLOSE of a file still open
+/// from its `Drop`, and on the caller's runtime a canceled call's CLOSE could end with the turn,
+/// leaving the file held on the server.
+#[cfg(cmdr_host)]
+impl<F> Drop for RunOn<F> {
+    fn drop(&mut self) {
+        let _on_runtime = self.runtime.enter();
+        self.work = None;
+    }
 }
 
 /// The page has one event loop, so everything is on it already.

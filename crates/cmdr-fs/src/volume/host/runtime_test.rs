@@ -65,3 +65,70 @@ fn a_task_spawned_inside_it_outlives_the_runtime_that_asked() {
     ask.send(()).expect("the task still runs");
     host.block_on(answered).expect("and answers");
 }
+
+/// Calling work off drops it, and what it holds may say goodbye from its `Drop`: smb2 spawns the
+/// CLOSE of a file still open. That goodbye outlives the caller too.
+#[test]
+fn what_a_dropped_call_spawns_lands_on_the_hosts_runtime() {
+    struct Goodbye(Option<oneshot::Sender<tokio::runtime::Id>>);
+    impl Drop for Goodbye {
+        fn drop(&mut self) {
+            let said = self.0.take().expect("drops once");
+            tokio::spawn(async move {
+                let _ = said.send(tokio::runtime::Handle::current().id());
+            });
+        }
+    }
+    let (host, turn) = (runtime(), runtime());
+    let (said, heard) = oneshot::channel();
+    let open = Goodbye(Some(said));
+    turn.block_on(async {
+        let call = run_on(host.handle().clone(), async move {
+            let _open = open;
+            std::future::pending::<()>().await;
+        });
+        let _ = tokio::time::timeout(Duration::from_millis(1), call).await;
+    });
+    drop(turn);
+
+    assert_eq!(host.block_on(heard), Ok(host.handle().id()));
+}
+
+/// Dropping it is the cancel: nothing of the work goes on, and nobody waits for that.
+#[test]
+fn dropping_it_ends_the_work_at_once() {
+    let (host, turn) = (runtime(), runtime());
+    let (held, mut let_go) = oneshot::channel::<()>();
+    turn.block_on(async {
+        let mut call = Box::pin(run_on(host.handle().clone(), async move {
+            let _held = held;
+            std::future::pending::<()>().await;
+        }));
+        assert!(futures_util::poll!(&mut call).is_pending());
+        drop(call);
+        assert_eq!(let_go.try_recv(), Err(oneshot::error::TryRecvError::Closed));
+    });
+}
+
+/// One call inside another, on two hosts, and a panic in the inner one: the caller's runtime is
+/// the ambient one again after each.
+#[test]
+fn nesting_and_a_panic_leave_the_callers_runtime_as_it_was() {
+    use futures_util::FutureExt;
+    let (outer, inner, turn) = (runtime(), runtime(), runtime());
+    let id = || tokio::runtime::Handle::current().id();
+    turn.block_on(async {
+        let seen = run_on(outer.handle().clone(), async {
+            let before = id();
+            let within = run_on(inner.handle().clone(), async { id() }).await;
+            let panicked = std::panic::AssertUnwindSafe(run_on(inner.handle().clone(), async { panic!("on purpose") }))
+                .catch_unwind()
+                .await;
+            assert!(panicked.is_err());
+            (before, within, id())
+        })
+        .await;
+        assert_eq!(seen, (outer.handle().id(), inner.handle().id(), outer.handle().id()));
+        assert_eq!(id(), turn.handle().id());
+    });
+}
