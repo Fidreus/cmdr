@@ -22,6 +22,8 @@ use tauri::{AppHandle, Runtime};
 pub use execute::WipeReport;
 use plan::{WipeRoots, WipeTarget};
 
+use crate::remote_edit::{self, RemoteEditing, WipeHeld};
+
 /// What the dialog shows before anyone confirms.
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -41,6 +43,12 @@ pub enum DataWipeError {
     /// Copies, moves, or deletes are still running; they'd write into the operation log and
     /// the temp ledger mid-wipe. The person finishes or cancels them first.
     FileOperationsRunning { count: u32 },
+    /// Files on servers were edited and `count` of them have saves their server lacks. A wipe would
+    /// take the only copy, so the person uploads them or stops editing first.
+    EditsNotUploaded { count: u32 },
+    /// `folder` still holds something from editing files on servers, and Cmdr can't tell whether it's an edit
+    /// that's nowhere else, or the folder can't be read. The person looks into it themselves.
+    EditsLeft { folder: String },
     /// Another wipe is already running (a double confirm, or MCP and a click at once).
     AlreadyRunning,
     /// The background task died before it answered.
@@ -116,9 +124,24 @@ pub fn delete_all<R: Runtime>(app: &AppHandle<R>) -> Result<WipeReport, DataWipe
     if RUNNING.swap(true, Ordering::SeqCst) {
         return Err(DataWipeError::AlreadyRunning);
     }
-    let report = run(app);
+    let report = let_go_of_edits(app).map(|()| run(app));
     RUNNING.store(false, Ordering::SeqCst);
-    Ok(report)
+    report
+}
+
+/// Ends the editing of servers' files, unless the data dir holds an edit nobody else has.
+fn let_go_of_edits<R: Runtime>(app: &AppHandle<R>) -> Result<(), DataWipeError> {
+    // Without a data dir there's nothing to delete either.
+    let Some(roots) = roots(app) else { return Ok(()) };
+    let editing = RemoteEditing::of(app);
+    remote_edit::let_go_for_wipe(editing.as_deref(), &roots.data_dir).map_err(|held| match held {
+        WipeHeld::Unsent(count) => DataWipeError::EditsNotUploaded {
+            count: u32::try_from(count).unwrap_or(u32::MAX),
+        },
+        WipeHeld::Left(folder) => DataWipeError::EditsLeft {
+            folder: folder.to_string_lossy().into_owned(),
+        },
+    })
 }
 
 fn run<R: Runtime>(app: &AppHandle<R>) -> WipeReport {

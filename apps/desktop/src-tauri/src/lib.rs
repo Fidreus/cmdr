@@ -146,6 +146,7 @@ mod quick_look;
 mod quit;
 pub mod recents;
 mod redact;
+mod remote_edit;
 mod report_state;
 mod restricted_paths;
 // Not `#[cfg(target_os = "macos")]`, though every part of the mechanism is: `RevealDelivered`
@@ -536,6 +537,10 @@ pub fn run() {
 
             // Initialize the volume manager with the root volume
             cmdr_drives::startup::register_volumes(drives_host::drives());
+
+            // Servers' files edited in the person's own apps: goes on with the last run's. After the
+            // registry, whose arrivals it follows, and the engine it uploads through.
+            host_wiring::remote_edits::start(app.handle(), data_dir.as_deref());
 
             // The `network` volume: the Servers list and each server's share list. It lists
             // nothing until a pane opens a share list, so registering it dials nothing.
@@ -991,6 +996,7 @@ pub fn run() {
                     |app, moved| match moved {
                         settings::store_watch::FreshKeyMove::ActiveTheme => themes::follow_selection(app),
                         settings::store_watch::FreshKeyMove::Background => background::follow_settings(app),
+                        settings::store_watch::FreshKeyMove::RemoteEdits => remote_edit::follow_settings(app),
                         _ => agent_follows::settings_move(moved),
                     },
                 ),

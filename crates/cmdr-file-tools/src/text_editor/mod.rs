@@ -32,6 +32,10 @@ pub enum EditorOpenOutcome {
     /// macOS: an open rule's Edit app got the file, so the chosen app never came into it. The
     /// report carries nothing else: there's no fallback to word and no hint due.
     OpenedInRuleApp,
+    /// A server's file: a working copy is on its way to this computer, and the editor gets that one
+    /// (the app's `remote_edit/`; nothing here answers this). The report carries nothing else; the real one comes with
+    /// `remote-edit-open-ended`.
+    WorkingCopyOnItsWay,
 }
 
 /// The answer to one F4.

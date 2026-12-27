@@ -190,6 +190,12 @@ is the honest-coverage read behind the operation log's search leaves (`crates/cm
 a typed downgrade. Its cells (the coverage honesty, the cap's edges, an ignored latency bench) run against a hand-built
 index DB; `an_unindexed_volume_answers_uncovered` pins the adapter itself.
 
+### Originals of edited files
+
+`remote_edits.rs`, which also makes the app's `RemoteEditing` and hands it the registry and this engine: it hands an edit's undo the original, and passes the news that
+one went back on to the session that edits the file. The engine is built first, so it finds the sessions as managed
+state when it has news.
+
 ### E2E pacing (`pacing.rs`)
 
 `AppPacing` answers `Pacing` from `test_mode`: the IPC overrides a spec sets, then the `CMDR_E2E_*` variables, then

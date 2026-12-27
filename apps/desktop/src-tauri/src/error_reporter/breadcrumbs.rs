@@ -118,6 +118,8 @@ pub enum SlowOperation {
     Sync,
     /// A change of attributes (mode, flags, DOS).
     Attributes,
+    /// A save of a file edited in another app back to its server.
+    Edit,
 }
 
 /// Which side a stalled transfer is waiting on, from the backend's own classification.

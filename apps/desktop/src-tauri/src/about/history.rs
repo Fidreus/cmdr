@@ -180,7 +180,7 @@ fn landed_by(kind: OpKind, source_path: &str) -> Option<LandedBy> {
         OpKind::CreateFolder | OpKind::CreateFile => LandedBy::Create,
         OpKind::ArchiveEdit => LandedBy::Compress,
         // Changed in place: nothing landed anywhere.
-        OpKind::Delete | OpKind::Tag | OpKind::Attributes => return None,
+        OpKind::Delete | OpKind::Tag | OpKind::Attributes | OpKind::Edit => return None,
     })
 }
 

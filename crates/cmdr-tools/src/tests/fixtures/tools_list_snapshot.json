@@ -1920,7 +1920,8 @@
               "createFile",
               "archiveEdit",
               "tag",
-              "attributes"
+              "attributes",
+              "edit"
             ]
           },
           "initiator": {

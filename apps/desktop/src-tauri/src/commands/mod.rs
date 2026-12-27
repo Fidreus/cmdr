@@ -48,6 +48,7 @@ pub mod operation_log;
 pub mod platform;
 pub mod quick_look;
 pub mod refused_proxy;
+pub mod remote_edit;
 pub mod rename;
 pub mod restricted_paths;
 pub mod search;

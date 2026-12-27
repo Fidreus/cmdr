@@ -26,7 +26,8 @@ quits the app. Meets the CRA's Annex I Part I (2)(m). Commands: `../commands/dat
   extension's container links to the person's Desktop, Downloads, and `~/Library/Keychains` (`DETAILS.md` § Targets).
 - **After a wipe the app must quit, and exit writers check `has_wiped()`.** The store plugin saves every store on
   `RunEvent::Exit` before our handler runs, so `on_exit` removes the targets once more, last.
-- **Refuses while a file operation runs** (`FileOperationsRunning`, the quit gate's `blocks_quit`); no deadline on the
-  wipe itself, since a "timed out" while deletion goes on would lie.
+- **Refuses while a file operation runs** (`FileOperationsRunning`, the quit gate's `blocks_quit`) or a server's file has
+  an edit that isn't uploaded (`EditsNotUploaded`: we hold the only copy), or their folder can't be accounted for
+  (`EditsLeft`); no deadline on the wipe itself, since a "timed out" while deletion goes on would lie.
 
 Decisions, what's quiesced and why not the rest, the residuals: `DETAILS.md`.

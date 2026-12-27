@@ -20,8 +20,8 @@ pub(crate) fn settings_move(moved: FreshKeyMove) {
         FreshKeyMove::AgentModel => wake::send_control(wake::WakeControl::ProviderChanged),
         FreshKeyMove::SpendPause => chat::spend_pause::refresh_limit(),
         // Not the assistant's: `lib.rs` routes the theme to `themes::follow_selection` and background
-        // mode to `background::follow_settings`.
-        FreshKeyMove::ReadAtUse | FreshKeyMove::ActiveTheme | FreshKeyMove::Background => {}
+        // mode to `background::follow_settings`, and files on servers to `remote_edit::follow_settings`.
+        FreshKeyMove::ReadAtUse | FreshKeyMove::ActiveTheme | FreshKeyMove::Background | FreshKeyMove::RemoteEdits => {}
     }
 }
 

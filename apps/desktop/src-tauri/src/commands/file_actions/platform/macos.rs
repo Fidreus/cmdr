@@ -119,7 +119,8 @@ pub(crate) fn launch_view_copy(
     {
         use crate::menu::open_with::{Launch, launch_on_copies};
 
-        crate::commands::wire_path::native(path)
-            .is_ok_and(|native| launch_on_copies(app, vec![native], app_path, listing_id) != Launch::Not)
+        crate::commands::wire_path::native(path).is_ok_and(|native| {
+            launch_on_copies(app, crate::listing_host::listings(), vec![native], app_path, listing_id) != Launch::Not
+        })
     }
 }

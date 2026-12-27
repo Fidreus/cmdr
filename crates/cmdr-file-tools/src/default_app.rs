@@ -141,7 +141,7 @@ async fn open(app: &FromApp, path: String, volume_id: Option<VolumeId>, rules: R
 /// What the open rules say about `path` for `role` (`open_rules::host::rule_open_for`), under
 /// [`RULE_APP_TIMEOUT`]. Past the deadline the rule's app wasn't found, and another app opening the
 /// file would break the rule, so the answer is `TimedOut` and nothing opens.
-pub(super) async fn rule_for(path: &str, role: RuleRole) -> Result<RuleOpen, OpenPathError> {
+pub(crate) async fn rule_for(path: &str, role: RuleRole) -> Result<RuleOpen, OpenPathError> {
     let owned = path.to_string();
     cmdr_fs::deadline::blocking_with_timeout(RULE_APP_TIMEOUT, None, move || Some(rule_open_for(&owned, role)))
         .await
@@ -151,8 +151,14 @@ pub(super) async fn rule_for(path: &str, role: RuleRole) -> Result<RuleOpen, Ope
         })
 }
 
+/// Whether the app an open rule names for `path` in `role` is there, asked before the file is: the app
+/// fetches a server's file first, and shouldn't for an open that will refuse. The launch asks again.
+pub async fn check_rule_app(path: &str, role: RuleRole) -> Result<(), OpenPathError> {
+    rule_app(rule_for(path, role).await?, path).map(|_| ())
+}
+
 /// The app `rule` sends `path` to, `None` with no rule, or the refusal when its app is gone.
-pub(super) fn rule_app(rule: RuleOpen, path: &str) -> Result<Option<std::path::PathBuf>, OpenPathError> {
+pub(crate) fn rule_app(rule: RuleOpen, path: &str) -> Result<Option<std::path::PathBuf>, OpenPathError> {
     match rule {
         RuleOpen::NoRule => Ok(None),
         RuleOpen::App(app) => Ok(Some(app)),

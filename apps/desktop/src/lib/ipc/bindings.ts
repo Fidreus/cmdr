@@ -1732,6 +1732,11 @@ export const commands = {
        */
       | { type: 'archive_duplicate_entry_name'; path: string; name: string | null }
       /**
+       *  The zip being edited is on an object store that can't give the edited one exactly its
+       *  access, so more or fewer people could open it. Nothing was written. `path` is the zip.
+       */
+      | { type: 'archive_access_would_change'; path: string }
+      /**
        *  The edit would have to keep a password-protected entry of the zip in a
        *  scheme the rewrite can't copy intact (ZipCrypto and WinZip AES copy fine;
        *  see `cmdr_archive`'s `MutationError::EncryptedEntryRetained`). Refused
@@ -2512,6 +2517,11 @@ export const commands = {
        *  parse the zip to say which.
        */
       | { type: 'archive_duplicate_entry_name'; path: string; name: string | null }
+      /**
+       *  The zip being edited is on an object store that can't give the edited one exactly its
+       *  access, so more or fewer people could open it. Nothing was written. `path` is the zip.
+       */
+      | { type: 'archive_access_would_change'; path: string }
       /**
        *  The edit would have to keep a password-protected entry of the zip in a
        *  scheme the rewrite can't copy intact (ZipCrypto and WinZip AES copy fine;
@@ -4746,9 +4756,15 @@ export const commands = {
    *  before `app_choice` (`opened_in_rule_app`), and when that app is gone nothing opens
    *  (`ruleAppMissing`). `ignore_rules` is that toast's way to `app_choice`.
    */
-  openInEditor: (path: string, appChoice: string, askAboutOtherEditors: boolean, ignoreRules: boolean) =>
+  openInEditor: (
+    path: string,
+    appChoice: string,
+    askAboutOtherEditors: boolean,
+    ignoreRules: boolean,
+    volumeId: string | null,
+  ) =>
     typedError<EditorOpenReport, OpenInEditorError>(
-      __TAURI_INVOKE('open_in_editor', { path, appChoice, askAboutOtherEditors, ignoreRules }),
+      __TAURI_INVOKE('open_in_editor', { path, appChoice, askAboutOtherEditors, ignoreRules, volumeId }),
     ),
   /**
    *  Open a file (or folder) with the system's default application.
@@ -4762,14 +4778,14 @@ export const commands = {
    *  of spawning TextEdit/Preview/etc. per open, which the E2E suite has no way to close.
    */
   openPath: (path: string, volumeId: string | null) =>
-    typedError<null, OpenPathError>(__TAURI_INVOKE('open_path', { path, volumeId })),
+    typedError<OpenPathOutcome, OpenPathError>(__TAURI_INVOKE('open_path', { path, volumeId })),
   /**
    *  [`open_path`] past Cmdr's open rules: the system's default app, whatever a rule says. Backs
    *  the "Open in {app}" button on the toast that says a rule's app is gone (`ruleAppMissing`).
    *  Off macOS, where no rules apply, it's `open_path`.
    */
   openPathIgnoringRules: (path: string, volumeId: string | null) =>
-    typedError<null, OpenPathError>(__TAURI_INVOKE('open_path_ignoring_rules', { path, volumeId })),
+    typedError<OpenPathOutcome, OpenPathError>(__TAURI_INVOKE('open_path_ignoring_rules', { path, volumeId })),
   /**
    *  "View in app" (⌥F3): opens a file in the View app one of Cmdr's open rules names for its
    *  extension, or answers `noViewRule` with nothing launched, and the frontend runs "Open in app"
@@ -4785,7 +4801,8 @@ export const commands = {
   /**
    *  Opens several files of one pane, each app started once with its files, in the order sent.
    *  Backs Enter on a selection with "Open all selected files" on. The answer names every
-   *  file that stayed closed, and why (`file_system::open_selection`).
+   *  file that stayed closed, and why (`file_system::open_selection`). A server's file counts as opened
+   *  once its working copy is on its way: `remote-edit-open-ended` says how each one went.
    */
   openSelection: (paths: string[], volumeId: string | null) =>
     __TAURI_INVOKE<OpenSelectionReport>('open_selection', { paths, volumeId }),
@@ -6435,7 +6452,7 @@ export const commands = {
   getSecurityAdvisories: (sinceVersion: string) =>
     __TAURI_INVOKE<SecurityAdvisory[]>('get_security_advisories', { sinceVersion }),
   /**
-   *  The user pressed Quit. Stops every operation and ends the process; see
+   *  The user pressed Quit (with unsent edits: "Quit and keep for later"). Stops every operation and ends the process; see
    *  [`super::tear_down_and_exit`] for the order and the budget.
    */
   quitConfirm: () => __TAURI_INVOKE<QuitAnswer>('quit_confirm'),
@@ -6444,6 +6461,11 @@ export const commands = {
    *  countdown; it is not a snooze.
    */
   quitCancel: () => __TAURI_INVOKE<QuitAnswer>('quit_cancel'),
+  /**
+   *  The person pressed "Upload and quit": the unsent edits of servers' files upload first, and
+   *  `quit-waits-for-uploads` says for how long at most. What isn't up by then is kept for later.
+   */
+  quitAfterUploading: () => __TAURI_INVOKE<QuitAnswer>('quit_after_uploading'),
   /**
    *  Cmdr's own Quit command (the palette, the File menu, a key the user bound), where no app menu
    *  owns Quit (Windows and Linux). The same path closing the main window takes
@@ -8944,6 +8966,55 @@ export const commands = {
    */
   setWindowMaterial: (label: string, opaque: boolean, fill: string | null) =>
     __TAURI_INVOKE<void>('set_window_material', { label, opaque, fill }),
+  // The files being edited, and what an earlier run left. `remote-edits-changed` carries every change after.
+  listRemoteEdits: () => __TAURI_INVOKE<RemoteEdits>('list_remote_edits'),
+  /**
+   *  Uploads a file's newest save now, whatever its automatic upload says. Also "try again" after a
+   *  refusal, and "upload" for an edit kept from the last run.
+   */
+  uploadRemoteEditNow: (sessionId: string) =>
+    typedError<null, RemoteEditActionError>(__TAURI_INVOKE('upload_remote_edit_now', { sessionId })),
+  // Uploads this file's saves by themselves, or not, whatever the setting says.
+  setRemoteEditAutoUpload: (sessionId: string, enabled: boolean) =>
+    typedError<null, RemoteEditActionError>(__TAURI_INVOKE('set_remote_edit_auto_upload', { sessionId, enabled })),
+  // Answers a conflict. `conflict` is the status's own: an answer to one that's over does nothing.
+  resolveRemoteEditConflict: (sessionId: string, conflict: number, answer: RemoteEditConflictAnswer) =>
+    typedError<null, RemoteEditActionError>(
+      __TAURI_INVOKE('resolve_remote_edit_conflict', { sessionId, conflict, answer }),
+    ),
+  /**
+   *  The person says that what answers at the server's address is their server. `place` is the status's own:
+   *  a yes to something they weren't shown does nothing. The upload then goes on, conflict check included.
+   */
+  acceptRemoteEditPlace: (sessionId: string, place: number) =>
+    typedError<null, RemoteEditActionError>(__TAURI_INVOKE('accept_remote_edit_place', { sessionId, place })),
+  /**
+   *  For a file that's gone from the server: uploads the edit as `name (my edit).ext` in the folder it
+   *  was in, and goes on editing that one.
+   */
+  saveRemoteEditAsCopy: (sessionId: string) =>
+    typedError<null, RemoteEditActionError>(__TAURI_INVOKE('save_remote_edit_as_copy', { sessionId })),
+  // The person's version and the server's, for the compare window.
+  compareRemoteEdit: (sessionId: string) =>
+    typedError<RemoteEditComparison, RemoteEditActionError>(__TAURI_INVOKE('compare_remote_edit', { sessionId })),
+  // Looks at what putting an original back would meet, changing nothing. Asks the server.
+  preparePutBack: (target: PutBackTarget) =>
+    typedError<PutBackCheck, PutBackRefusal>(__TAURI_INVOKE('prepare_put_back', { target })),
+  /**
+   *  Puts the original back, over exactly what [`prepare_put_back`] showed. For an entry of the
+   *  operation log it answers once that's done.
+   */
+  confirmPutBack: (checkId: string) =>
+    typedError<PutBackOutcome, PutBackRefusal>(__TAURI_INVOKE('confirm_put_back', { checkId })),
+  // Stops editing a file, or cancels one that's still downloading.
+  stopRemoteEdit: (sessionId: string, how: RemoteEditStop) =>
+    typedError<null, RemoteEditActionError>(__TAURI_INVOKE('stop_remote_edit', { sessionId, how })),
+  // Shows an earlier run's leftover in the OS's file manager.
+  showRemoteEditOrphan: (orphanId: string) =>
+    typedError<null, RemoteEditActionError>(__TAURI_INVOKE('show_remote_edit_orphan', { orphanId })),
+  // Moves an earlier run's leftover to the Trash.
+  trashRemoteEditOrphan: (orphanId: string) =>
+    typedError<null, RemoteEditActionError>(__TAURI_INVOKE('trash_remote_edit_orphan', { orphanId })),
   /**
    *  Debug-only: makes sure the dialog gallery's throwaway fixture directory
    *  exists under the app data dir, and returns its path plus the landmarks inside
@@ -9096,7 +9167,12 @@ export const events = {
   quickLookKey: makeEvent<QuickLookKeyEvent>('quick-look-key'),
   quitCalledOff: makeEvent<QuitCalledOff>('quit-called-off'),
   quitRequested: makeEvent<QuitRequested>('quit-requested'),
+  quitWaitsForUploads: makeEvent<QuitWaitsForUploads>('quit-waits-for-uploads'),
   refusedProxyQueued: makeEvent<RefusedProxyQueued>('refused-proxy-queued'),
+  remoteEditListRequested: makeEvent<RemoteEditListRequested>('remote-edit-list-requested'),
+  remoteEditNotice: makeEvent<RemoteEditNotice>('remote-edit-notice'),
+  remoteEditOpenEnded: makeEvent<RemoteEditOpenEnded>('remote-edit-open-ended'),
+  remoteEditsChanged: makeEvent<RemoteEditsChanged>('remote-edits-changed'),
   renamedItemsBackQueued: makeEvent<RenamedItemsBackQueued>('renamed-items-back-queued'),
   restrictedPathsChanged: makeEvent<RestrictedPathsChangedPayload>('restricted-paths-changed'),
   revealDelivered: makeEvent<RevealDelivered>('reveal-delivered'),
@@ -13689,6 +13765,16 @@ export type DataWipeError =
    *  the temp ledger mid-wipe. The person finishes or cancels them first.
    */
   | { type: 'fileOperationsRunning'; count: number }
+  /**
+   *  Files on servers were edited and `count` of them have saves their server lacks. A wipe would
+   *  take the only copy, so the person uploads them or stops editing first.
+   */
+  | { type: 'editsNotUploaded'; count: number }
+  /**
+   *  `folder` still holds something from editing files on servers, and Cmdr can't tell whether it's an edit
+   *  that's nowhere else, or the folder can't be read. The person looks into it themselves.
+   */
+  | { type: 'editsLeft'; folder: string }
   // Another wipe is already running (a double confirm, or MCP and a click at once).
   | { type: 'alreadyRunning' }
   // The background task died before it answered.
@@ -14539,6 +14625,12 @@ export type EditorOpenOutcome =
    *  report carries nothing else: there's no fallback to word and no hint due.
    */
   | 'opened_in_rule_app'
+  /**
+   *  A server's file: a working copy is on its way to this computer, and the editor gets that one
+   *  (the app's `remote_edit/`; nothing here answers this). The report carries nothing else; the real one comes with
+   *  `remote-edit-open-ended`.
+   */
+  | 'working_copy_on_its_way'
 
 // The answer to one F4.
 export type EditorOpenReport = {
@@ -17568,6 +17660,32 @@ export type KeptLeftover =
       // The name it's kept under now (`photos (recovered)`).
       keptName: string
     }
+  /**
+   *  Somebody saved a file at the very moment Cmdr replaced it with a newer one made from the
+   *  version before theirs (a save of a file edited in the person's own app, a zip edit). Theirs
+   *  went aside with it, so it's kept under a ` (recovered)` name beside the new one.
+   *
+   *  ❗ An operation raises it itself, right as it lands. The sweep raises it too, for one a dropped
+   *  drive cut off there.
+   */
+  | {
+      kind: 'newerVersionKept'
+      // The file's name, which the new version has (`site.conf`).
+      name: string
+      // The name their version is kept under (`site (recovered).conf`).
+      keptName: string
+    }
+  /**
+   *  The new version of a file landed, and what may not have been kept is who can open it, or its
+   *  tags on an object store: the server wouldn't say. Somebody should look, or a private file may
+   *  lie open. Raised by the operation that landed it where nothing else would say so: a change to
+   *  a zip, an edit's undo, the last save of an edit that ended with it.
+   */
+  | {
+      kind: 'attributesUnsure'
+      // The file, or the zip that was changed (`site.zip`).
+      name: string
+    }
 
 // A share a server's Disconnect couldn't unmount.
 export type KeptShare = {
@@ -17960,7 +18078,10 @@ export type LeftOutReason =
  *  and Cmdr kept it rather than finish or remove it ([`KeptLeftover`] says
  *  what, and where).
  *
- *  ❗ Belongs to NO operation, and carries no id: the transfer that left it
+ *  Two kinds an operation raises itself, about what it just landed
+ *  ([`KeptLeftover::NewerVersionKept`], [`KeptLeftover::AttributesUnsure`]).
+ *
+ *  ❗ The rest belong to NO operation, and none carries an id: the transfer that left it
  *  ended in an earlier session, or before the drive was unplugged. It's the
  *  leftover sweep speaking (`crates/cmdr-operations/src/in_flight_sweep.rs`), which is
  *  also why the drive's name rides along rather than being looked up — by the
@@ -21641,6 +21762,18 @@ export type NotRollbackableReason =
    *  everything it was asked to do was left out.
    */
   | 'nothingToUndo'
+  /**
+   *  An edit whose original was over the size limit for keeping one, so there's nothing to
+   *  put back.
+   */
+  | 'originalTooBig'
+  // An edit made while keeping originals was switched off.
+  | 'originalsOff'
+  /**
+   *  An edit whose original was kept, and isn't any more: its time was up, or the OS
+   *  cleared its temp folder.
+   */
+  | 'originalNoLongerKept'
 
 // Whether the OS will show Cmdr's notifications.
 export type NotificationPermission =
@@ -21695,6 +21828,12 @@ export type OpKind =
    *  left, so the undo writes the prior ones back.
    */
   | 'attributes'
+  /**
+   *  A file on a server edited in the person's own app. One operation per editing SESSION,
+   *  however many saves it uploaded: its one row says how the last landed save left the
+   *  file, and the undo puts the version kept from before the session back.
+   */
+  | 'edit'
 
 /**
  *  Which of a group's ops the user kept, in whichever form is SMALL: a review that turned a few
@@ -21859,6 +21998,16 @@ export type OpenPathError =
    *  `extension` is the rule's key (lowercase, no dot), `app_name` the name the rule saved.
    */
   | { type: 'ruleAppMissing'; extension: string; appName: string }
+
+// What an open that didn't fail did.
+export type OpenPathOutcome =
+  // An app got the file.
+  | 'opened'
+  /**
+   *  A server's file: a working copy is on its way to this computer, and the app gets that one
+   *  (`crate::remote_edit`). `remote-edit-open-ended` says how it went.
+   */
+  | 'workingCopyOnItsWay'
 
 /**
  *  One rule: the apps these extensions open, view, and edit in. At least one is set, and a role
@@ -23974,6 +24123,64 @@ export type ProviderReadiness =
  */
 export type ProviderTag = 'anthropic' | 'openAi' | 'openAiResponses' | 'gemini' | 'local'
 
+// What putting an original back would meet, for the question before it.
+export type PutBackCheck = {
+  // What `confirm_put_back` takes: a yes to exactly this. Good once.
+  checkId: string
+  fileName: string
+  // As [`RemoteEdit::place`].
+  place: RemoteEditPlace
+  /**
+   *  The server's file as it is now, when somebody else changed it since the last upload. The
+   *  yes replaces THAT version.
+   */
+  changed: ServerFileFacts | null
+  /**
+   *  The working copy holds saves the server lacks. From the list they go to the Trash with the
+   *  copy; from the operation log they stay in the copy, unsent.
+   */
+  hasUnsent: boolean
+}
+
+// What a confirmed put-back came to.
+export type PutBackOutcome =
+  // From the list: on its way, and the file's status says how it goes.
+  | { type: 'started' }
+  // From the operation log, or for a session that ended: the original is back on the server.
+  | { type: 'done' }
+  /**
+   *  The server's file changed again since the check, or the working copy holds an unsent save that the
+   *  question didn't speak of, so nothing was replaced. Ask once more, with this.
+   */
+  | { type: 'changedAgain'; check: PutBackCheck }
+
+// Why an original can't go back.
+export type PutBackRefusal =
+  // The session, or the log's entry, isn't there any more.
+  | { type: 'noSuchEdit' }
+  // It was put back already, or something else is undoing it now.
+  | { type: 'alreadyUndone' }
+  // The original isn't kept any more, or never was.
+  | { type: 'originalGone' }
+  // The file is gone from the server.
+  | { type: 'fileGone' }
+  // Cmdr isn't connected to the server, or it doesn't answer.
+  | { type: 'serverAway' }
+  // The server, or the operation log, said no for another reason.
+  | { type: 'refused' }
+  // The check was used, or is from before a restart: check again.
+  | { type: 'checkOver' }
+
+// Which edit to take back.
+export type PutBackTarget =
+  /**
+   *  A file in the list, or one whose editing ended in this run of the app and whose original is
+   *  still kept.
+   */
+  | { type: 'session'; sessionId: string }
+  // An "Edited …" entry of the operation log.
+  | { type: 'operation'; operationId: string }
+
 /**
  *  Which way a waiting operation moves in line: one place nearer the front
  *  (admitted sooner) or one place nearer the back.
@@ -24152,7 +24359,24 @@ export type QuitCalledOff = null
 export type QuitRequested = {
   // The non-instant operations holding the quit, in registration order.
   operations: OperationSnapshot[]
+  /**
+   *  The servers' files whose newest saves aren't on their server yet. Quitting loses none of
+   *  them: they stay on this computer, and the next launch says so. A running upload of one is
+   *  here, ❌ never among `operations`.
+   */
+  unsentEdits: UnsentEdit[]
   // Milliseconds from this event to the automatic quit.
+  countdownMs: number
+}
+
+/**
+ *  Emitted when the person chose "Upload and quit": the prompt stays up, the uploads run
+ *  (`remote-edits-changed` has their progress), and Cmdr quits once they're done, or after
+ *  `countdown_ms` with the rest kept for later. `quit_confirm` still quits at once, and
+ *  `quit_cancel` still calls it off. Kebab-cases to `quit-waits-for-uploads`.
+ */
+export type QuitWaitsForUploads = {
+  // Milliseconds from this event to the quit, however far the uploads got.
   countdownMs: number
 }
 
@@ -24499,6 +24723,295 @@ export type RejectResultView =
   | { kind: 'alreadyAnswered'; found: ProposalStatus }
   // No group with that id, which usually means the list on screen is stale.
   | { kind: 'unknown' }
+
+// One server file being edited in the person's own app.
+export type RemoteEdit = {
+  // What every command names it by.
+  sessionId: string
+  // The volume the server file is on, and its path there as the panes spell it: "Show in pane".
+  volumeId: string
+  path: string
+  // The server file's own name.
+  fileName: string
+  /**
+   *  What the server is called in the location picker, `None` while Cmdr isn't connected to it.
+   *  For a file inside a zip, the zip's own name.
+   */
+  serverName: string | null
+  // What its saves go to, which picks every sentence about it.
+  place: RemoteEditPlace
+  /**
+   *  Whether the corner item counts it. `false` only while a file opened with Enter or "Open
+   *  with" downloads: show its progress and Cancel (`stop_remote_edit`), not a row.
+   */
+  listed: boolean
+  status: RemoteEditStatus
+  // Whether its saves upload by themselves, the setting and the file's own choice considered.
+  autoUpload: boolean
+  // The server may lack something the working copy holds. Stopping then has to ask what to do with it.
+  hasUnsent: boolean
+  // What became of the version first opened. `None` while it downloads.
+  original: RemoteEditOriginal | null
+  // Offer "Put back the original": one is kept, and at least one upload landed since.
+  canPutBack: boolean
+  // An upload left the server file with a different owner or group.
+  ownerChanged: boolean
+  // An upload may have changed who can open the file, or dropped its tags, and nobody can tell.
+  attributesUnsure: boolean
+}
+
+// Why a command about one file did nothing.
+export type RemoteEditActionError =
+  // No such session: it ended meanwhile.
+  | { type: 'sessionOver' }
+  // The file manager wasn't asked, or the Trash said no. The files are where they were.
+  | { type: 'filesStayed' }
+
+// The two files a conflict is between, for the compare window (`compare_open`).
+export type RemoteEditComparison = {
+  mine: RemoteEditSide
+  server: RemoteEditSide
+}
+
+// What met a changed server file.
+export type RemoteEditConflictAbout =
+  // Uploading an edit: answers `saveMineAsCopy`, `replaceServers`, `useServers`.
+  | 'edit'
+  // Putting the original back: answers `replaceServers`, `useServers`, `dropPutBack`.
+  | 'putBack'
+
+// The person's answer to a conflict.
+export type RemoteEditConflictAnswer =
+  // Upload the edit as `name (my edit).ext`, and go on editing that one.
+  | 'saveMineAsCopy'
+  // Replace the version the person was shown.
+  | 'replaceServers'
+  // Take the server's version. The edit goes to the Trash.
+  | 'useServers'
+  // Leave the original where it is. Only for a conflict about `putBack`.
+  | 'dropPutBack'
+
+/**
+ *  `remote-edit-list-requested`: open the list. The person came back to Cmdr after a
+ *  `remote-edit-notice` about this file, which still needs them.
+ */
+export type RemoteEditListRequested = {
+  sessionId: string
+}
+
+// Why a server's file didn't open.
+export type RemoteEditNotOpened =
+  // It's bigger than Cmdr opens this way (`limit` bytes).
+  | { type: 'tooLarge'; size: number; limit: number }
+  // This computer has no room for the copy.
+  | { type: 'noLocalRoom' }
+  // It isn't on the server any more.
+  | { type: 'gone' }
+  // It's a folder, or something else no app edits.
+  | { type: 'notAFile' }
+  /**
+   *  It's encrypted in its zip. Cmdr can show such a file, and has no way to save it back
+   *  encrypted.
+   */
+  | { type: 'passwordProtected' }
+  // The server won't let this account read it.
+  | { type: 'noPermission' }
+  // The server went away, or doesn't answer.
+  | { type: 'serverAway' }
+  // Anything else that kept the copy from being made.
+  | { type: 'unreadable' }
+  /**
+   *  It's a program or a script, and it was opened with others: a selection never starts those
+   *  (`file_system::open_selection`).
+   */
+  | { type: 'runsWhenOpened' }
+  // The copy is there, and the editor (F4) didn't take it.
+  | { type: 'editor'; error: OpenInEditorError }
+  // The copy is there, and the app (Enter, Open, "Open with") didn't take it.
+  | { type: 'app'; error: OpenPathError }
+
+// `remote-edit-notice`: worth a notification, for a file the person may not be looking at.
+export type RemoteEditNotice = {
+  sessionId: string
+  fileName: string
+  // As [`RemoteEdit::place`].
+  place: RemoteEditPlace
+  notice: RemoteEditNoticeKind
+}
+
+export type RemoteEditNoticeKind =
+  // Two saves in a row came before their upload could finish, so this file uploads by hand now.
+  | { type: 'switchedToManual' }
+  // The server's file changed under the edit.
+  | { type: 'conflict' }
+  /**
+   *  A save waits, and what answers where its server was may be another one
+   *  ([`RemoteEditStatus::Unrecognized`]).
+   */
+  | { type: 'unrecognized' }
+  // The save left the file empty, so it wasn't uploaded ([`RemoteEditUnsentReason::Emptied`]).
+  | { type: 'emptied' }
+  // Something was refused.
+  | { type: 'refused'; why: RemoteEditRefusal }
+
+/**
+ *  `remote-edit-open-ended`: how opening a server's file ended, once per open that answered
+ *  `workingCopyOnItsWay` (or an "Open with" pick), except one the person canceled.
+ */
+export type RemoteEditOpenEnded = {
+  volumeId: string
+  path: string
+  fileName: string
+  // As [`RemoteEdit::place`].
+  place: RemoteEditPlace
+  outcome: RemoteEditOpenOutcome
+}
+
+export type RemoteEditOpenOutcome =
+  /**
+   *  F4: an editor got the working copy. The report is what `open_in_editor` answers for a file on
+   *  this computer, so the same toasts apply.
+   */
+  | { type: 'openedInEditor'; report: EditorOpenReport }
+  // Enter, Open, or "Open with": an app got the working copy.
+  | { type: 'opened' }
+  // No app was started, and why.
+  | { type: 'notOpened'; why: RemoteEditNotOpened }
+
+// What became of the version first opened. All normal, never a fault.
+export type RemoteEditOriginal =
+  // Kept, so it can go back.
+  | 'kept'
+  // Over the size limit in Settings.
+  | 'tooBig'
+  // The person keeps none.
+  | 'off'
+  // Cleaned up, or there never was one.
+  | 'gone'
+
+// Files an earlier run left.
+export type RemoteEditOrphan = {
+  // What `show_remote_edit_orphan` and `trash_remote_edit_orphan` name it by.
+  orphanId: string
+  // The name of the likeliest file.
+  fileName: string
+  // How many files may hold the edit.
+  fileCount: number
+}
+
+// Where an edited file is.
+export type RemoteEditPlace =
+  // On a server.
+  | 'server'
+  // On a phone, a camera, or another device plugged into this computer.
+  | 'device'
+  // Inside a zip, wherever that is: on this computer, a server, or a device.
+  | 'zip'
+
+// Why something can't go on until the person does something.
+export type RemoteEditRefusal =
+  // The server won't let this account write there.
+  | 'noPermission'
+  // The server has no room.
+  | 'noRoom'
+  // The file is gone from the server: offer "save as a copy" (`save_remote_edit_as_copy`).
+  | 'gone'
+  // A save would change who can open the file, so nothing was uploaded: offer the same.
+  | 'accessWouldChange'
+  // The file is in a zip, and the zip isn't there any more.
+  | 'zipGone'
+  // The file is in a zip Cmdr can't change without harm to something else in it.
+  | 'zipCantChange'
+  // The server said no for a reason of its own.
+  | 'other'
+  // The working copy isn't there any more.
+  | 'copyMissing'
+  // The working copy can't be read.
+  | 'copyUnreadable'
+  // This computer has no room for a snapshot of the save, or to put a server's zip together.
+  | 'noLocalRoom'
+  // The Trash didn't take the edit, so nothing was discarded.
+  | 'trash'
+
+export type RemoteEditSide = {
+  volumeId: string
+  path: string
+}
+
+// What one file is up to.
+export type RemoteEditStatus =
+  // Downloading, in bytes. `total` is `None` until the server said how much there is.
+  | { type: 'opening'; done: number; total: number | null }
+  // Nothing changed yet.
+  | { type: 'clean' }
+  // A save was seen, and its upload starts in a moment.
+  | { type: 'settling' }
+  // Uploading, in bytes. `total` is 0 until it's known.
+  | { type: 'uploading'; done: number; total: number }
+  // The server has the newest save, since `at` (milliseconds since the Unix epoch).
+  | { type: 'saved'; at: number }
+  // The server lacks the newest `saves` saves, and nothing sends them by itself.
+  | { type: 'unsent'; saves: number; reason: RemoteEditUnsentReason }
+  // The server is away. The upload goes on by itself once it's back.
+  | { type: 'waiting' }
+  /**
+   *  The same, but something at the server's address answers, and it doesn't look like the server any more.
+   *  It may be another one, or the same with its disks not up yet, or the same after much work in its
+   *  top folder: offer "It's my server" (`accept_remote_edit_place`), naming `place`.
+   */
+  | { type: 'unrecognized'; place: number }
+  // The server's file isn't the one Cmdr last read or wrote. `conflict` is what an answer names.
+  | { type: 'conflict'; conflict: number; server: ServerFileFacts; about: RemoteEditConflictAbout }
+  // It can't go on by itself. The edit is safe.
+  | { type: 'refused'; why: RemoteEditRefusal }
+  // The working copy is being replaced.
+  | { type: 'reloading' }
+  // Stopping.
+  | { type: 'ending' }
+
+// What stopping does with an edit the server lacks.
+export type RemoteEditStop =
+  // Upload it, then stop. A conflict or a refused upload keeps the session.
+  | 'uploadFirst'
+  // Move it to the Trash, then stop. Also what cancels a file that's still downloading.
+  | 'trashEdit'
+
+// Why an edit isn't on its way.
+export type RemoteEditUnsentReason =
+  // This file uploads by hand.
+  | 'manual'
+  // It was there when Cmdr started.
+  | 'keptFromLastRun'
+  // The person chose to keep it for later, or the original went back on the server.
+  | 'keptForLater'
+  /**
+   *  The save left the file empty, and it wasn't: a full disk does that, or the person did. `upload_now`
+   *  sends it.
+   */
+  | 'emptied'
+
+/**
+ *  Everything the frontend shows about editing servers' files. `remote-edits-changed` carries the whole of it,
+ *  and `list_remote_edits` answers it once for a window that just opened.
+ */
+export type RemoteEdits = {
+  /**
+   *  The files being edited, oldest first. One opened with Enter or "Open with" is here while it
+   *  downloads (`listed: false`), then leaves until its first save.
+   */
+  sessions: RemoteEdit[]
+  /**
+   *  Files an earlier run left that may hold an edit, with no session to say where they belong.
+   *  Each stays here until the person puts it in the Trash, across launches too.
+   */
+  orphans: RemoteEditOrphan[]
+}
+
+/**
+ *  `remote-edits-changed`: something about the files being edited moved. Upload and download
+ *  progress is coalesced to a few of these a second.
+ */
+export type RemoteEditsChanged = RemoteEdits
 
 // The removal row: the consequences the card shows, and the rest behind "More".
 export type Removal = {
@@ -25387,6 +25900,11 @@ export type RollbackSupport =
   | 'archiveMoveOut'
   // A delete or trash: what's gone has nothing for a rollback to restore.
   | 'nothingToPutBack'
+  /**
+   *  A save of an edited file back to its server: it lands whole or not at all,
+   *  so a cancel leaves the server's file as it was, with nothing to undo.
+   */
+  | 'wholeFileSave'
   /**
    *  A rename or a new file/folder: no partial state, and no cancel path that
    *  could catch it mid-flight. Bulk rename stops before the next name.
@@ -27495,6 +28013,14 @@ export type ServerFieldView = {
   previous: string | null
 }
 
+// A server's file, as the server describes it now.
+export type ServerFileFacts = {
+  // In bytes, when the server says.
+  size: number | null
+  // Unix seconds, when the server says.
+  modifiedAt: number | null
+}
+
 /**
  *  Typed `server-forgotten` Tauri event: a saved SMB server was forgotten, so the
  *  places it had are gone from the panes' memory too.
@@ -28772,6 +29298,11 @@ export type SkipReason =
    */
   | 'originalKept'
   /**
+   *  Undoing an edit found no kept original to put back: its time was up, or the OS cleared its
+   *  temp folder. The operation then ends as [`NotRollbackableReason::OriginalNoLongerKept`].
+   */
+  | 'keptOriginalGone'
+  /**
    *  An agent's copy, move, or compress left the item out because the host keeps it from agents:
    *  credentials, Cmdr's own data, what starts programs. Only a transfer's
    *  `source_item_done` and its counts carry it; no rollback stores it.
@@ -28862,6 +29393,8 @@ export type SlowOperation =
   | 'sync'
   // A change of attributes (mode, flags, DOS).
   | 'attributes'
+  // A save of a file edited in another app back to its server.
+  | 'edit'
 
 // Which side a stalled transfer is waiting on, from the backend's own classification.
 export type SlowWaitingOn = 'destination' | 'source' | 'unknown'
@@ -32491,6 +33024,16 @@ export type UnsavedReason =
   // Anything else the OS refused.
   | 'other'
 
+// One edited server file the server doesn't have in full: what the quit question names.
+export type UnsentEdit = {
+  sessionId: string
+  fileName: string
+  // As [`RemoteEdit::server_name`].
+  serverName: string | null
+  // As [`RemoteEdit::place`].
+  place: RemoteEditPlace
+}
+
 /**
  *  Why a folder takes no writes ([`WriteAccess::Unwritable`]).
  *
@@ -33433,6 +33976,12 @@ export type VolumeCapabilities = {
    *  context menu row ask; what one folder offers is asked per path.
    */
   canChangeAttributes: boolean
+  /**
+   *  Another app opens a file here through a working copy on this computer, whose saves Cmdr sends
+   *  back (`Volume::opens_by_working_copy`): F4, Enter, and "Open with" work though the paths mean
+   *  nothing to other apps.
+   */
+  opensByWorkingCopy: boolean
 }
 
 /**
@@ -35312,6 +35861,11 @@ export type WriteOperationError =
    */
   | { type: 'archive_duplicate_entry_name'; path: string; name: string | null }
   /**
+   *  The zip being edited is on an object store that can't give the edited one exactly its
+   *  access, so more or fewer people could open it. Nothing was written. `path` is the zip.
+   */
+  | { type: 'archive_access_would_change'; path: string }
+  /**
    *  The edit would have to keep a password-protected entry of the zip in a
    *  scheme the rewrite can't copy intact (ZipCrypto and WinZip AES copy fine;
    *  see `cmdr_archive`'s `MutationError::EncryptedEntryRetained`). Refused
@@ -35947,6 +36501,7 @@ export type WriteOperationType =
   | 'tag'
   | 'sync'
   | 'attributes'
+  | 'edit'
 
 /**
  *  Progress event payload for write operations.

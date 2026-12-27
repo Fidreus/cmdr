@@ -231,18 +231,35 @@ pub async fn show_file_context_menu<R: Runtime>(
         };
         #[cfg(target_os = "macos")]
         let (gathering, quick) = {
+            let listings = crate::listing_host::listings();
             // In memory: the route is read off each path, and a routed row's kind off the pane's
             // listing (the right-clicked row's from the request).
-            let routed_rows_hold_a_folder = crate::menu::open_with::routed_rows_hold_a_folder(&services_paths, |row| {
-                if row == primary.as_path() {
-                    Some(is_directory)
-                } else {
-                    crate::menu::open_with::listed_row_is_folder(listing_id.as_ref()?, row)
-                }
-            });
+            // A server's folder has nothing to hand an app either.
+            let row_is_folder = |row: &String| {
+                crate::menu::open_with::listed_row_is_folder(listings, listing_id.as_ref()?, std::path::Path::new(row))
+            };
+            let server_file_names: Vec<String> = crate::remote_edit::RemoteEditing::of(app)
+                .map(|editing| {
+                    crate::menu::open_with::server_files(&editing, listings, &context_paths, listing_id.as_ref())
+                })
+                .unwrap_or_default()
+                .iter()
+                .map(crate::remote_edit::ServerFile::name)
+                .collect();
+            let is_server_folder =
+                !server_file_names.is_empty() && context_paths.iter().any(|row| row_is_folder(row) == Some(true));
+            let routed_rows_hold_a_folder = is_server_folder
+                || crate::menu::open_with::routed_rows_hold_a_folder(&services_paths, |row| {
+                    if row == primary.as_path() {
+                        Some(is_directory)
+                    } else {
+                        crate::menu::open_with::listed_row_is_folder(listings, listing_id.as_ref()?, row)
+                    }
+                });
             let request = context_menu_facts::FactsRequest {
                 primary,
                 paths: services_paths.clone(),
+                server_file_names,
                 is_directory,
                 routed_rows_hold_a_folder,
                 is_icloud_drive,

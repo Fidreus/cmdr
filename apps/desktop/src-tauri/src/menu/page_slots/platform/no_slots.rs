@@ -1,12 +1,14 @@
 //! No page-drawn slots: the right-click menus are native here.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use cmdr_menu::context::Slot;
 use cmdr_menu::page::Row;
 use tauri::Runtime;
 
 use crate::menu::MenuState;
+use crate::remote_edit::RemoteEditing;
 
 /// Nothing read, nothing drawn, nothing kept.
 pub(crate) struct PageSlots;
@@ -23,6 +25,6 @@ impl PageSlots {
     clippy::unused_async,
     reason = "Windows' arm awaits the Shell; the seam pins one signature"
 )]
-pub(crate) async fn read(_file_rows: Option<Vec<String>>) -> PageSlots {
+pub(crate) async fn read(_file_rows: Option<Vec<String>>, _editing: Option<Arc<RemoteEditing>>) -> PageSlots {
     PageSlots
 }

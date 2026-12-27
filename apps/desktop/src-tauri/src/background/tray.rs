@@ -370,7 +370,7 @@ fn on_menu_click(app: &AppHandle<Wry>, id: &str) {
 /// first and ask once it can show the question: a held quit with nowhere to ask would quit by
 /// itself 15 s later, unasked.
 fn quit(app: &AppHandle<Wry>) {
-    if crate::main_window_visibility::is_windowless() && crate::quit::would_hold() {
+    if crate::main_window_visibility::is_windowless() && crate::quit::would_hold(app) {
         super::when_frontend_ready(app, WhenReady::Quit);
     } else {
         super::quit_through_gate(app);

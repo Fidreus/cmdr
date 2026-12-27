@@ -482,16 +482,19 @@ fn make_read_only(file: &Path) {
 }
 
 /// The path to ask LaunchServices about for `path`'s "Open with" apps: `path` itself, or
-/// for a path only a route serves, a real empty file with the same extension.
+/// for a path only a route serves, a real empty file with the same extension. A file on a server
+/// (`crate::remote_edit`), which has nothing here, isn't `is_here` and gets one too.
 #[cfg(target_os = "macos")]
-pub(crate) fn listing_path(path: &Path) -> PathBuf {
-    listing_path_in(path, &open_with_dir())
+pub(crate) fn listing_path(path: &Path, is_here: bool) -> PathBuf {
+    listing_path_in(path, is_here, &open_with_dir())
 }
 
 /// `listing_path` in an explicit dir, for tests.
 #[cfg(any(target_os = "macos", test))]
-pub(super) fn listing_path_in(path: &Path, dir: &Path) -> PathBuf {
-    if !cmdr_fs::app_path::AppPathBuf::from_native(path).is_ok_and(|path| app_path_routes_over_its_parent(&path)) {
+pub(super) fn listing_path_in(path: &Path, is_here: bool, dir: &Path) -> PathBuf {
+    let is_routed =
+        || cmdr_fs::app_path::AppPathBuf::from_native(path).is_ok_and(|path| app_path_routes_over_its_parent(&path));
+    if is_here && !is_routed() {
         return path.to_path_buf();
     }
     let stand_ins = dir.join(STAND_IN_DIRNAME);

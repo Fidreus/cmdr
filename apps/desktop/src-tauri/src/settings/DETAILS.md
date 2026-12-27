@@ -103,7 +103,8 @@ wake loop, `AgentModel` (`askCmdr.interactiveModel`) lifts a backoff the wake lo
 `themes::follow_selection`, which re-reads the selection through the policy and tells every window
 (`../themes/DETAILS.md` § The selection). `Background` (`behavior.keepRunningInBackground` and
 `behavior.backgroundCloseSheetShown`) goes to `background::follow_settings`, which caches both for the close path and
-puts the menu bar item up or takes it down (`../background/DETAILS.md`).
+puts the menu bar item up or takes it down (`../background/DETAILS.md`). `RemoteEdits` (`remoteEdits.*`, read by
+`remote_edits.rs`) goes to `remote_edit::follow_settings`, which tells every file being edited.
 
 - Decision/Why the backend and not the window that changed it (#1194): only the main window runs the applier, so a push
   sent on the cross-window event ran before the Settings window's save and re-read the old file. A window that saves

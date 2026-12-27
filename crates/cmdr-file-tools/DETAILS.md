@@ -33,8 +33,10 @@ field says what it's for.
 
 Capped at what the app names (`index-crate-isolation`). It's wide for its size because it's many small tools, each with
 one entry function and the wire types that function answers with; there's no engine behind them to hide more of. What
-only a tool's own parts use is `pub(crate)`. `testing` (a feature, off in every shipped build) adds a tag write that
-leaves no history and a pool's busy count. A wire type's fields carry no doc line, since it would land in `bindings.ts`.
+only a tool's own parts use is `pub(crate)`. `default_app::check_rule_app` is there because an app that fetches a file
+first has to ask about its rule before any launcher can. `testing` (a feature, off in every shipped build) adds a tag
+write that leaves no history and a pool's busy count. A wire type's fields carry no doc line, since it would land in
+`bindings.ts`.
 
 ## Module map
 
@@ -45,8 +47,9 @@ leaves no history and a pool's busy count. A wire type's fields carry no doc lin
 - `google_drive/`: Drive item links, with `mirror_db.rs` as the mirror-mode fallback.
 - `file_provider_actions/`: every provider's own File Provider actions in the file context menu (Dropbox, Google Drive,
   MacDroid, any provider).
-- `default_app.rs`: Enter's open in the default app (§ "Default app"). `view_in_app.rs`: "View in app" (⌥F3), the View
-  app of an open rule (§ "Open rules").
+- `default_app.rs`: Enter's open in the default app (§ "Default app"). `check_rule_app` answers for a rule's app before
+  there's a file: the app fetches a server's file first (`apps/desktop/src-tauri/src/remote_edit/`). `view_in_app.rs`:
+  "View in app" (⌥F3), the View app of an open rule (§ "Open rules").
 - `open_selection/`: Enter on several selected files, each app started once with its own (§ "Opening a selection").
 - `open_with.rs`: the "Open with" candidate apps (macOS's half in `open_with_macos.rs`). `send_to/`: the apps "Open
   with" remembers (§ "Send to"). `share.rs`: the `Share` submenu's services.

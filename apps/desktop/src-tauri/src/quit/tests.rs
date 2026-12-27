@@ -17,6 +17,7 @@ use cmdr_operations::{LifecycleStatus, OperationSnapshot, WriteOperationType};
 /// One teardown step, recorded in the order the gate asked for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Call {
+    KeepEdits,
     CancelAll,
     AbortAll,
     FlushLedger,
@@ -35,6 +36,10 @@ struct RecordingHost {
     asked: AtomicUsize,
     /// How many times the gate told the windows to take the prompt down.
     called_off: AtomicUsize,
+    /// The unsent edits, and whether uploads of them are running.
+    edits: Mutex<Vec<UnsentEdit>>,
+    is_uploading: std::sync::atomic::AtomicBool,
+    uploads_announced: AtomicUsize,
 }
 
 impl RecordingHost {
@@ -46,6 +51,9 @@ impl RecordingHost {
             announced: Mutex::new(Vec::new()),
             asked: AtomicUsize::new(0),
             called_off: AtomicUsize::new(0),
+            edits: Mutex::default(),
+            is_uploading: false.into(),
+            uploads_announced: AtomicUsize::new(0),
         })
     }
 
@@ -59,6 +67,9 @@ impl RecordingHost {
             announced: Mutex::new(Vec::new()),
             asked: AtomicUsize::new(0),
             called_off: AtomicUsize::new(0),
+            edits: Mutex::default(),
+            is_uploading: false.into(),
+            uploads_announced: AtomicUsize::new(0),
         })
     }
 
@@ -93,6 +104,27 @@ impl QuitHost for RecordingHost {
         self.called_off.fetch_add(1, Ordering::SeqCst);
     }
 
+    fn unsent_edits(&self) -> Vec<UnsentEdit> {
+        self.edits.lock_ignore_poison().clone()
+    }
+
+    fn upload_edits(&self) {
+        self.is_uploading.store(true, Ordering::SeqCst);
+    }
+
+    fn is_uploading(&self) -> bool {
+        self.is_uploading.load(Ordering::SeqCst)
+    }
+
+    fn announce_uploads(&self, _event: QuitWaitsForUploads) {
+        self.uploads_announced.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn keep_edits(&self) {
+        self.is_uploading.store(false, Ordering::SeqCst);
+        self.calls.lock_ignore_poison().push(Call::KeepEdits);
+    }
+
     fn cancel_all(&self) {
         self.calls.lock_ignore_poison().push(Call::CancelAll);
         if self.settles_on_cancel {
@@ -115,7 +147,11 @@ impl QuitHost for RecordingHost {
 
 /// A gate whose countdown and drain are short enough for a test to sit through.
 fn gate(countdown: Duration, drain: Duration) -> Arc<QuitGate> {
-    Arc::new(QuitGate::with_timings(QuitTimings { countdown, drain }))
+    Arc::new(QuitGate::with_timings(QuitTimings {
+        countdown,
+        drain,
+        uploads: Duration::from_secs(600),
+    }))
 }
 
 fn operation(operation_type: WriteOperationType, status: LifecycleStatus) -> OperationSnapshot {
@@ -190,6 +226,89 @@ fn a_running_attributes_change_holds_the_quit() {
     )]);
     let gate = gate(Duration::from_secs(15), Duration::from_millis(50));
     assert!(gate.request_quit(Arc::clone(&host)).is_held());
+}
+
+fn unsent_edit() -> UnsentEdit {
+    UnsentEdit {
+        session_id: "session-1".to_string(),
+        file_name: "site.conf".to_string(),
+        place: crate::remote_edit::wire::RemoteEditPlace::Server,
+        server_name: Some("testnas".to_string()),
+    }
+}
+
+fn with_an_unsent_edit() -> Arc<RecordingHost> {
+    let host = RecordingHost::with(vec![]);
+    host.edits.lock_ignore_poison().push(unsent_edit());
+    host
+}
+
+/// Cut off, a save leaves both sides whole, so it's no reason to say work would be lost. What the server
+/// lacks is asked about as an unsent edit.
+#[test]
+fn a_running_save_holds_the_quit_only_as_an_unsent_edit() {
+    let save = operation(WriteOperationType::Edit, LifecycleStatus::Running);
+    let alone = RecordingHost::with(vec![save.clone()]);
+    let first = gate(Duration::from_secs(15), Duration::from_millis(50));
+    assert!(!first.request_quit(Arc::clone(&alone)).is_held());
+
+    let host = RecordingHost::with(vec![save]);
+    host.edits.lock_ignore_poison().push(unsent_edit());
+    let gate = gate(Duration::from_secs(15), Duration::from_millis(50));
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+    let asked = &host.announcements()[0];
+    assert!(asked.operations.is_empty(), "{asked:?}");
+    assert_eq!(asked.unsent_edits, [unsent_edit()]);
+}
+
+#[test]
+fn nobody_answering_keeps_the_edits_before_anything_is_cancelled() {
+    let host = with_an_unsent_edit();
+    let gate = gate(Duration::from_millis(50), Duration::from_millis(50));
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+    wait_until(Duration::from_secs(5), "the app exits", || host.has_exited());
+    let calls = host.calls();
+    assert_eq!(calls[..2], [Call::KeepEdits, Call::CancelAll], "{calls:?}");
+}
+
+#[test]
+fn upload_and_quit_quits_once_the_uploads_are_over() {
+    let host = with_an_unsent_edit();
+    let gate = gate(Duration::from_secs(600), Duration::from_millis(50));
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+    assert_eq!(gate.upload_and_quit(), QuitAnswer::Answered);
+    wait_until(Duration::from_secs(5), "the uploads start", || host.is_uploading());
+    assert!(!host.has_exited());
+    assert_eq!(host.uploads_announced.load(Ordering::SeqCst), 1);
+    host.is_uploading.store(false, Ordering::SeqCst);
+    wait_until(Duration::from_secs(5), "the app exits", || host.has_exited());
+}
+
+#[test]
+fn uploads_that_take_too_long_are_kept_for_later() {
+    let host = with_an_unsent_edit();
+    let gate = Arc::new(QuitGate::with_timings(QuitTimings {
+        countdown: Duration::from_secs(600),
+        drain: Duration::from_millis(50),
+        uploads: Duration::from_millis(50),
+    }));
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+    let _ = gate.upload_and_quit();
+    wait_until(Duration::from_secs(5), "the app exits", || host.has_exited());
+    assert_eq!(host.calls()[0], Call::KeepEdits);
+}
+
+#[test]
+fn a_quit_that_uploads_can_still_be_called_off() {
+    let host = with_an_unsent_edit();
+    let gate = gate(Duration::from_secs(600), Duration::from_millis(50));
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+    let _ = gate.upload_and_quit();
+    wait_until(Duration::from_secs(5), "the uploads start", || host.is_uploading());
+    assert_eq!(gate.cancel(), QuitAnswer::Answered);
+    assert_eq!(host.call_offs(), 1);
+    assert_eq!(gate.upload_and_quit(), QuitAnswer::NoQuitPending);
+    assert!(!host.has_exited());
 }
 
 #[test]
@@ -274,7 +393,13 @@ fn the_deadline_fires_when_the_frontend_never_answers() {
     });
     assert_eq!(
         host.calls(),
-        vec![Call::CancelAll, Call::AbortAll, Call::FlushLedger, Call::Exit]
+        vec![
+            Call::KeepEdits,
+            Call::CancelAll,
+            Call::AbortAll,
+            Call::FlushLedger,
+            Call::Exit
+        ]
     );
 }
 
@@ -294,7 +419,13 @@ fn confirming_quits_without_waiting_out_the_countdown() {
     );
     assert_eq!(
         host.calls(),
-        vec![Call::CancelAll, Call::AbortAll, Call::FlushLedger, Call::Exit]
+        vec![
+            Call::KeepEdits,
+            Call::CancelAll,
+            Call::AbortAll,
+            Call::FlushLedger,
+            Call::Exit
+        ]
     );
 }
 
@@ -402,7 +533,13 @@ fn the_teardown_stops_waiting_at_the_drain_deadline() {
     );
     assert_eq!(
         host.calls(),
-        vec![Call::CancelAll, Call::AbortAll, Call::FlushLedger, Call::Exit]
+        vec![
+            Call::KeepEdits,
+            Call::CancelAll,
+            Call::AbortAll,
+            Call::FlushLedger,
+            Call::Exit
+        ]
     );
 }
 
@@ -453,6 +590,7 @@ fn a_held_quit_names_the_operations_holding_it() {
 
     let QuitOutcome::Held {
         operations,
+        unsent_edits: 0,
         countdown_ms,
     } = gate.request_quit(Arc::clone(&host))
     else {

@@ -18,8 +18,10 @@ use crate::file_system::open_selection::OpenSelectionReport;
 use crate::file_system::terminal::{OpenTerminalError, OpenTerminalOutcome, TerminalAppList};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::file_system::text_editor::TextEditorList;
-use crate::file_system::text_editor::{EditorOpenReport, OpenInEditorError};
+use crate::file_system::text_editor::{EditorOpenOutcome, EditorOpenReport, OpenInEditorError};
 use crate::file_system::view_in_app::ViewInAppOutcome;
+use crate::remote_edit::RemoteEditing;
+use crate::remote_edit::wire::{OpenPathOutcome, RemoteEditNotOpened, RemoteEditOpenOutcome};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use cmdr_fs::deadline::{TimedOut, blocking_typed_result_with_timeout, blocking_with_timeout_flag};
 
@@ -109,12 +111,84 @@ pub async fn get_info(path: String) -> Result<(), GetInfoError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn open_in_editor(
+    app: AppHandle,
     path: String,
     app_choice: String,
     ask_about_other_editors: bool,
     ignore_rules: bool,
+    volume_id: Option<String>,
 ) -> Result<EditorOpenReport, OpenInEditorError> {
-    platform::open_in_editor(path, app_choice, ask_about_other_editors, ignore_rules).await
+    let editing = super::remote_edit::editing(&app);
+    open_in_editor_through(
+        &editing,
+        path,
+        app_choice,
+        ask_about_other_editors,
+        ignore_rules,
+        volume_id.map(VolumeId::from_wire),
+    )
+    .await
+}
+
+/// [`open_in_editor`], a server's file through a working copy of `editing`'s.
+pub(crate) async fn open_in_editor_through(
+    editing: &RemoteEditing,
+    path: String,
+    app_choice: String,
+    ask_about_other_editors: bool,
+    ignore_rules: bool,
+    volume_id: Option<VolumeId>,
+) -> Result<EditorOpenReport, OpenInEditorError> {
+    let Some(file) = editing.confirmed_server_file(volume_id.as_ref(), &path).await else {
+        return platform::open_in_editor(path, app_choice, ask_about_other_editors, ignore_rules).await;
+    };
+    if !ignore_rules {
+        check_edit_rule(&path).await?;
+    }
+    editing.open(
+        file,
+        true,
+        Box::new(move |copy| {
+            Box::pin(async move {
+                let opened = match crate::app_text::of_native(&copy) {
+                    Some(copy) => {
+                        platform::open_in_editor(copy, app_choice, ask_about_other_editors, ignore_rules).await
+                    }
+                    None => Err(OpenInEditorError::NoPlainPath),
+                };
+                match opened {
+                    Ok(report) => RemoteEditOpenOutcome::OpenedInEditor { report },
+                    Err(error) => RemoteEditOpenOutcome::NotOpened {
+                        why: RemoteEditNotOpened::Editor { error },
+                    },
+                }
+            })
+        }),
+    );
+    Ok(EditorOpenReport {
+        outcome: EditorOpenOutcome::WorkingCopyOnItsWay,
+        opened_in_name: None,
+        other_editors_installed: None,
+    })
+}
+
+/// Whether an open rule's Edit app for `path` is gone, asked before a server's file is fetched for it.
+async fn check_edit_rule(path: &str) -> Result<(), OpenInEditorError> {
+    use crate::file_system::default_app::check_rule_app;
+    use crate::file_system::open_rules::RuleRole;
+
+    edit_rule_answer(check_rule_app(path, RuleRole::Edit).await)
+}
+
+/// What F4 says of its rule's app, in its own words.
+fn edit_rule_answer(app: Result<(), OpenPathError>) -> Result<(), OpenInEditorError> {
+    match app {
+        Ok(()) => Ok(()),
+        Err(OpenPathError::RuleAppMissing { extension, app_name }) => {
+            Err(OpenInEditorError::RuleAppMissing { extension, app_name })
+        }
+        Err(_) => Err(OpenInEditorError::TimedOut),
+    }
 }
 
 /// The text editors on this Mac, the system default, and which one `app_choice`
@@ -145,9 +219,13 @@ pub async fn list_text_editors(app_choice: String) -> TimedOut<TextEditorList> {
 /// of spawning TextEdit/Preview/etc. per open, which the E2E suite has no way to close.
 #[tauri::command]
 #[specta::specta]
-pub async fn open_path(path: String, volume_id: Option<String>) -> Result<(), OpenPathError> {
+pub async fn open_path(
+    app: AppHandle,
+    path: String,
+    volume_id: Option<String>,
+) -> Result<OpenPathOutcome, OpenPathError> {
     let volume_id = volume_id.map(VolumeId::from_wire);
-    crate::file_system::default_app::open_with_default_app(path, volume_id).await
+    Box::pin(super::remote_edit::editing(&app).open_path(path, volume_id, false)).await
 }
 
 /// [`open_path`] past Cmdr's open rules: the system's default app, whatever a rule says. Backs
@@ -155,9 +233,13 @@ pub async fn open_path(path: String, volume_id: Option<String>) -> Result<(), Op
 /// Off macOS, where no rules apply, it's `open_path`.
 #[tauri::command]
 #[specta::specta]
-pub async fn open_path_ignoring_rules(path: String, volume_id: Option<String>) -> Result<(), OpenPathError> {
+pub async fn open_path_ignoring_rules(
+    app: AppHandle,
+    path: String,
+    volume_id: Option<String>,
+) -> Result<OpenPathOutcome, OpenPathError> {
     let volume_id = volume_id.map(VolumeId::from_wire);
-    crate::file_system::default_app::open_with_default_app_ignoring_rules(path, volume_id).await
+    Box::pin(super::remote_edit::editing(&app).open_path(path, volume_id, true)).await
 }
 
 /// "View in app" (⌥F3): opens a file in the View app one of Cmdr's open rules names for its
@@ -187,12 +269,13 @@ pub async fn view_in_app(
 
 /// Opens several files of one pane, each app started once with its files, in the order sent.
 /// Backs Enter on a selection with "Open all selected files" on. The answer names every
-/// file that stayed closed, and why (`file_system::open_selection`).
+/// file that stayed closed, and why (`file_system::open_selection`). A server's file counts as opened
+/// once its working copy is on its way: `remote-edit-open-ended` says how each one went.
 #[tauri::command]
 #[specta::specta]
-pub async fn open_selection(paths: Vec<String>, volume_id: Option<String>) -> OpenSelectionReport {
+pub async fn open_selection(app: AppHandle, paths: Vec<String>, volume_id: Option<String>) -> OpenSelectionReport {
     let volume_id = volume_id.map(VolumeId::from_wire);
-    crate::file_system::open_selection::open_selection(paths, volume_id).await
+    Box::pin(super::remote_edit::editing(&app).open_selection(paths, volume_id)).await
 }
 
 /// E2E: the paths `open_path` recorded (oldest first), so a spec can assert that

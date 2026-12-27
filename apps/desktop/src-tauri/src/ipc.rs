@@ -114,7 +114,8 @@ use crate::menu::{
     ViewModeChanged,
 };
 use crate::quick_look::{QuickLookClosed, QuickLookKeyEvent};
-use crate::quit::{QuitCalledOff, QuitRequested};
+use crate::quit::{QuitCalledOff, QuitRequested, QuitWaitsForUploads};
+use crate::remote_edit::wire::{RemoteEditListRequested, RemoteEditNotice, RemoteEditOpenEnded, RemoteEditsChanged};
 use crate::restricted_paths::RestrictedPathsChangedPayload;
 use crate::system_events::{
     AccentColorChanged, DisplayAccessibilityChanged, DragImageSize, DragModifiers, DragOutEnded, GlassTintChanged,
@@ -575,6 +576,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::whats_new::get_security_advisories,
                     crate::quit::commands::quit_confirm,
                     crate::quit::commands::quit_cancel,
+                    crate::quit::commands::quit_after_uploading,
                     crate::app_lifecycle::quit_app,
                     crate::quit::commands::relaunch_app,
                     // Background mode: the first-close sheet, a rebuilt window's ready, and start
@@ -1078,6 +1080,24 @@ macro_rules! ipc_command_manifest {
                 ]
                 dispatch_only: []
             }
+            // Editing servers' files in the person's own apps (`remote_edit/`).
+            cfg(all()) {
+                typed: [
+                    crate::commands::remote_edit::list_remote_edits,
+                    crate::commands::remote_edit::upload_remote_edit_now,
+                    crate::commands::remote_edit::set_remote_edit_auto_upload,
+                    crate::commands::remote_edit::resolve_remote_edit_conflict,
+                    crate::commands::remote_edit::accept_remote_edit_place,
+                    crate::commands::remote_edit::save_remote_edit_as_copy,
+                    crate::commands::remote_edit::compare_remote_edit,
+                    crate::commands::remote_edit::prepare_put_back,
+                    crate::commands::remote_edit::confirm_put_back,
+                    crate::commands::remote_edit::stop_remote_edit,
+                    crate::commands::remote_edit::show_remote_edit_orphan,
+                    crate::commands::remote_edit::trash_remote_edit_orphan,
+                ]
+                dispatch_only: []
+            }
             // E2E-only commands.
             cfg(feature = "playwright-e2e") {
                 typed: [
@@ -1341,6 +1361,13 @@ pub fn builder() -> Builder<tauri::Wry> {
             // being called off from a surface that isn't holding the prompt (quit/).
             QuitRequested,
             QuitCalledOff,
+            // "Upload and quit" is uploading, and until when (quit/).
+            QuitWaitsForUploads,
+            // Files on servers being edited in the person's own apps (remote_edit/).
+            RemoteEditsChanged,
+            RemoteEditOpenEnded,
+            RemoteEditNotice,
+            RemoteEditListRequested,
             // The main window's first close in background mode (background/).
             crate::background::BackgroundCloseAsked,
             // Listing sink (crates/cmdr-listing/src/streaming.rs `TauriListingEventSink`).

@@ -6,6 +6,7 @@ mod archive_extensions;
 mod ask_cmdr;
 pub(crate) mod go_to_latest_shortcut;
 pub mod loader;
+mod remote_edits;
 mod restricted_shortcuts;
 pub mod store_watch;
 mod sync;
@@ -27,5 +28,6 @@ pub use loader::{
     early_load_max_log_storage_mb, early_load_verbose_logging, load_operation_log_enabled,
     load_operation_log_retention_limits, load_restricted_window_settings, load_security_log_enabled, load_settings,
 };
+pub use remote_edits::{RemoteEditSettings, load_remote_edit_settings};
 pub use restricted_shortcuts::load_custom_shortcuts;
 pub use sync::{NoTrashTarget, SyncSettings, load_sync_settings};

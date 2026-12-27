@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use cmdr_menu::context::Slot;
 use cmdr_menu::page::Row;
@@ -11,6 +12,7 @@ use tauri::Runtime;
 use crate::file_system::open_with::{OpenWithChoices, compute_open_with_choices};
 use crate::ignore_poison::IgnorePoison;
 use crate::menu::MenuState;
+use crate::remote_edit::RemoteEditing;
 
 /// How long a file menu waits for the "Open with" apps. A warm type answers from the cache at
 /// once; a cold one is tens of milliseconds, its icons included. Past this the menu opens with
@@ -55,16 +57,23 @@ impl PageSlots {
     }
 }
 
-pub(crate) async fn read(file_rows: Option<Vec<String>>) -> PageSlots {
+pub(crate) async fn read(file_rows: Option<Vec<String>>, editing: Option<Arc<RemoteEditing>>) -> PageSlots {
     let open_with = match file_rows {
-        Some(rows) => Some(read_open_with(&rows).await),
+        Some(rows) => Some(read_open_with(&rows, editing.as_deref()).await),
         None => None,
     };
     PageSlots { open_with, apps: None }
 }
 
-async fn read_open_with(rows: &[String]) -> OpenWith {
-    let native: Vec<PathBuf> = rows.iter().filter_map(|row| crate::app_text::native(row)).collect();
+async fn read_open_with(rows: &[String], editing: Option<&RemoteEditing>) -> OpenWith {
+    let native: Vec<PathBuf> = rows
+        .iter()
+        .filter_map(|row| {
+            // A server's file opens as a working copy under its own name, which is all that's asked about.
+            let on_a_server = || Some(PathBuf::from(editing?.server_file_at(row)?.name()));
+            crate::app_text::native(row).or_else(on_a_server)
+        })
+        .collect();
     // Not over a program, script, or shortcut either: the dialog's "Always use this app" would
     // re-associate a type Windows runs.
     let runs = native.iter().any(|path| {

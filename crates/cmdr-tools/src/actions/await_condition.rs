@@ -342,6 +342,7 @@ fn operation_type_token(kind: WriteOperationType) -> &'static str {
         WriteOperationType::Tag => "tag",
         WriteOperationType::Sync => "sync",
         WriteOperationType::Attributes => "attributes",
+        WriteOperationType::Edit => "edit",
     }
 }
 

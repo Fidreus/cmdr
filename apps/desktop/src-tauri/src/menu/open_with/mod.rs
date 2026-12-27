@@ -17,13 +17,16 @@
 //! parks its launch (`retry.rs`), and `retry::retry_open_with` runs it again once the main
 //! window's prompt has the password.
 
-use cmdr_listing::ListingId;
+use cmdr_listing::{ListingId, Listings};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use tauri::{AppHandle, Runtime};
 
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
+
+use crate::remote_edit::{RemoteEditing, ServerFile};
 
 pub(crate) mod platform;
 pub(crate) mod retry;
@@ -144,9 +147,12 @@ pub(crate) fn routed_rows_hold_a_folder(
 /// Whether the row at `path` is a folder, as the pane's listing (`listing_id`) holds it. `None`
 /// when the listing doesn't list it (a search result, a listing gone). In memory: the cache's
 /// read lock and a name lookup, so the main thread may ask.
-pub(crate) fn listed_row_is_folder(listing_id: &ListingId, path: &std::path::Path) -> Option<bool> {
+pub(crate) fn listed_row_is_folder(
+    listings: &Listings,
+    listing_id: &ListingId,
+    path: &std::path::Path,
+) -> Option<bool> {
     let name = path.file_name()?.to_str()?;
-    let listings = crate::listing_host::listings();
     let row = listings.find_file_index(listing_id, name, true).ok()??;
     let entry = listings.file_at(listing_id, row, true).ok()??;
     (entry.name == name).then_some(entry.is_directory)
@@ -167,6 +173,10 @@ pub(crate) fn listed_row_is_folder(listing_id: &ListingId, path: &std::path::Pat
 /// open right now, like a direct SMB share whose macOS mount is gone (`OpenWithNotOnThisMac`):
 /// `listing_id` is the pane's listing the menu went up over, which names that volume; `None` over none.
 ///
+/// A file on a server that opens through a working copy (`crate::remote_edit`) gets one, each row its
+/// own, and the app's saves go back to the server. So does a file inside a zip, unless nothing could
+/// save it back (a password on it): that one stays a read-only copy.
+///
 /// On Windows a row whose path has no plain spelling another app reads (`NoPlainPath`) launches
 /// nothing and says so (`OpenWithNoPlainPath`).
 pub(crate) fn launch_with<R: Runtime>(
@@ -177,6 +187,14 @@ pub(crate) fn launch_with<R: Runtime>(
 ) -> Launch {
     use crate::file_system::default_app::listing_paths_reach_other_apps;
     use crate::file_viewer::open_with_extract;
+
+    let listings = crate::listing_host::listings();
+    let editing = RemoteEditing::of(app);
+    if let Some(editing) = &editing
+        && launch_working_copies(app, editing, listings, rows, &target, listing_id)
+    {
+        return Launch::AfterCopy;
+    }
 
     // The menu's rows are app text a pane sent, and another app opens them: each crosses to its
     // native file here. A row with none (a phone's, a server's) drops out, and the pane's volume
@@ -208,7 +226,134 @@ pub(crate) fn launch_with<R: Runtime>(
         log_not_launched(&target, format_args!("a row needs a copy, and the dialog takes none"));
         return Launch::Not;
     };
-    launch_on_copies(app, paths, app_path, listing_id)
+    launch_on_copies(app, listings, paths, app_path, listing_id)
+}
+
+/// Sends the rows that open through a working copy on their way. `false` when there's none.
+fn launch_working_copies<R: Runtime>(
+    app: &AppHandle<R>,
+    editing: &Arc<RemoteEditing>,
+    listings: &'static Listings,
+    rows: &[String],
+    target: &OpenWithTarget,
+    listing_id: Option<&ListingId>,
+) -> bool {
+    let files = server_files(editing, listings, rows, listing_id);
+    if files.iter().any(ServerFile::is_in_a_zip) {
+        launch_from_a_zip(
+            app,
+            Arc::clone(editing),
+            listings,
+            files,
+            target.clone(),
+            listing_id.cloned(),
+        );
+        return true;
+    }
+    let any = !files.is_empty();
+    for file in files {
+        editing.open(file, false, launch_working_copy(app, target.clone()));
+    }
+    any
+}
+
+/// Files inside a zip: whether each can be saved back takes a look into the zip, which may be on a
+/// server, so it's asked off the main thread.
+fn launch_from_a_zip<R: Runtime>(
+    app: &AppHandle<R>,
+    editing: Arc<RemoteEditing>,
+    listings: &'static Listings,
+    files: Vec<ServerFile>,
+    target: OpenWithTarget,
+    listing_id: Option<ListingId>,
+) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut only_to_read = Vec::new();
+        for file in files {
+            if editing.can_be_saved_back(&file).await {
+                editing.open(file, false, launch_working_copy(&app, target.clone()));
+            } else {
+                only_to_read.push(file);
+            }
+        }
+        let copies: Vec<PathBuf> = only_to_read.iter().filter_map(|file| file.native()).collect();
+        if only_to_read.is_empty() {
+            return;
+        }
+        match target.app_path().map(std::path::Path::to_path_buf) {
+            Some(app_path) if copies.len() == only_to_read.len() => {
+                let launch = launch_on_copies(&app, listings, copies, app_path, listing_id.as_ref());
+                log::info!("Open with: files from a zip that can't be saved back go as copies: {launch:?}");
+            }
+            _ => announce_not_on_this_mac(&app, target.app_name()),
+        }
+    });
+}
+
+/// The rows that open through a working copy, by the volume their listing reads through. Folders stay
+/// out: no app edits one.
+pub(crate) fn server_files(
+    editing: &RemoteEditing,
+    listings: &Listings,
+    rows: &[String],
+    listing_id: Option<&ListingId>,
+) -> Vec<ServerFile> {
+    let Some((listing_id, (volume_id, _))) = listing_id.and_then(|id| Some((id, listings.location(id)?))) else {
+        return Vec::new();
+    };
+    rows.iter()
+        .filter(|row| listed_row_is_folder(listings, listing_id, std::path::Path::new(row)) != Some(true))
+        .filter_map(|row| editing.server_file(Some(&volume_id), row))
+        .collect()
+}
+
+/// Hands a working copy to `target`, on the main thread like every pick.
+fn launch_working_copy<R: Runtime>(app: &AppHandle<R>, target: OpenWithTarget) -> crate::remote_edit::Launch {
+    use crate::file_system::default_app::OpenPathError;
+    use crate::file_system::open_with::OpenWithLaunchError;
+    use crate::remote_edit::wire::{RemoteEditNotOpened, RemoteEditOpenOutcome};
+
+    let app = app.clone();
+    Box::new(move |copy| {
+        Box::pin(async move {
+            let (tx, launched) = tokio::sync::oneshot::channel();
+            let hopped = app.run_on_main_thread(move || {
+                let _ = tx.send(hand_over(&target, copy)); // the session waits for it
+            });
+            let answer = match hopped {
+                Ok(()) => launched.await.ok(),
+                Err(_) => None,
+            };
+            let error = match answer {
+                Some(Ok(())) => return RemoteEditOpenOutcome::Opened,
+                Some(Err(OpenWithLaunchError::NoPlainPath)) => OpenPathError::NoPlainPath,
+                Some(Err(e)) => {
+                    log::warn!("Open with: a server's file didn't open: {e}");
+                    OpenPathError::NotOpened { exit_code: None }
+                }
+                None => OpenPathError::LaunchRefused { errno: None },
+            };
+            RemoteEditOpenOutcome::NotOpened {
+                why: RemoteEditNotOpened::App { error },
+            }
+        })
+    })
+}
+
+#[cfg(not(feature = "playwright-e2e"))]
+fn hand_over(target: &OpenWithTarget, copy: PathBuf) -> Result<(), crate::file_system::open_with::OpenWithLaunchError> {
+    target.launch(&[copy])
+}
+
+/// E2E: records the copy instead, like every other open.
+#[cfg(feature = "playwright-e2e")]
+fn hand_over(
+    _target: &OpenWithTarget,
+    copy: PathBuf,
+) -> Result<(), crate::file_system::open_with::OpenWithLaunchError> {
+    crate::open_mock::record(copy.to_string_lossy().into_owned());
+    Ok(())
 }
 
 /// [`launch_with`] for rows only a route serves: the app at `app_path` gets read-only copies, and
@@ -220,11 +365,14 @@ pub(crate) fn launch_with<R: Runtime>(
 /// here, rather than having the copy pull a folder.
 pub(crate) fn launch_on_copies<R: Runtime>(
     app: &AppHandle<R>,
+    listings: &Listings,
     paths: Vec<PathBuf>,
     app_path: PathBuf,
     listing_id: Option<&ListingId>,
 ) -> Launch {
-    if routed_rows_hold_a_folder(&paths, |path| listing_id.and_then(|id| listed_row_is_folder(id, path))) {
+    if routed_rows_hold_a_folder(&paths, |path| {
+        listing_id.and_then(|id| listed_row_is_folder(listings, id, path))
+    }) {
         let why = crate::file_system::open_with::OpenWithLaunchError::RoutedFolder;
         log::info!("Open with {}: {why}", LogPrivate::path(&app_path));
         return Launch::Not;

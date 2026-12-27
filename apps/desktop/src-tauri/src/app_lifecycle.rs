@@ -83,6 +83,10 @@ pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
         downloads::refresh_global_go_to_latest_shortcut(window.app_handle());
         // The first provider ever makes the folder this watches, and setting one up ends back here.
         crate::volume_broadcast::keep_watching_cloud_drives();
+        // A click on a notification about an edited server file ends here.
+        if let Some(editing) = crate::remote_edit::RemoteEditing::of(window.app_handle()) {
+            editing.main_window_focused(window.app_handle());
+        }
         // The theme watcher may have missed events while the Mac slept: one stat says.
         crate::themes::on_app_focused();
     }

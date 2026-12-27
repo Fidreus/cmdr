@@ -9,8 +9,10 @@ Must-knows are in `CLAUDE.md`. This file holds the flow, the decisions, and what
    30 s deadline (the recursive-scan tier); on `TimedOut` the dialog shows no sizes and the license line in its
    "if you activated one" form.
 2. Confirm calls `delete_all_app_data`:
-   1. Refuse with `FileOperationsRunning` when the quit gate would hold a quit (`quit::blocks_quit`), and with
-      `AlreadyRunning` on a second concurrent call.
+   1. Refuse with `FileOperationsRunning` when the quit gate would hold a quit (`quit::blocks_quit`), with
+      `EditsNotUploaded` while a server's file has saves its server lacks (the working copy is in the data dir, and may be
+      the only one), with `EditsLeft` while their folder holds anything nobody can account for, and with `AlreadyRunning`
+      on a second concurrent call. Leftover edits without a session go to the Trash (`../remote_edit/DETAILS.md` § "Delete all Cmdr data").
    2. `quiesce`: cancel live search walks; `index().forget_all_volumes()` (drains each drive-index writer, then deletes
       its database: the ~1 GB part, removed the index's own clean way); `search::drop_all_indices`; stop the local
       LLM server (it holds the model file and `llama-server.log`); stop the MCP server; close every cached SQLite

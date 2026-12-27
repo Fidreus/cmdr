@@ -42,7 +42,9 @@ stops everything and exits inside a hard budget.
   are exhaustive so a new operation type or lifecycle status has to declare its side.
 - **"Don't quit" deletes the countdown, it doesn't defer it.** A snooze would still kill the transfer seconds later,
   which is worse than not having asked.
-- **The teardown's order is the contract**: cooperative cancel (no rollback) → wait up to `DRAIN` → tier-2 abort →
+- **Unsent edits of servers' files hold the quit too** (`QuitRequested::unsent_edits`): quitting keeps them, so ❌ never
+  say they'd be lost. A running save isn't in `operations`. "Upload and quit" stays `Waiting`, `UPLOADS` at most.
+- **The teardown's order is the contract**: keep the edits → cooperative cancel (no rollback) → wait up to `DRAIN` → tier-2 abort →
   fence the temp ledger → exit. Total budget from decision to process gone is **2 s**, `COUNTDOWN` is 15 s.
 
 Architecture, the budget's arithmetic, and why 15 s: `DETAILS.md`.

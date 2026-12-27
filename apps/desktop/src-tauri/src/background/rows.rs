@@ -158,6 +158,7 @@ fn label_keys(operation_type: WriteOperationType) -> (Option<&'static str>, &'st
         WriteOperationType::Tag => (None, "menu.tray.transfer.tag"),
         WriteOperationType::Sync => (None, "menu.tray.transfer.sync"),
         WriteOperationType::Attributes => (None, "menu.tray.transfer.attributes"),
+        WriteOperationType::Edit => (None, "menu.tray.transfer.edit"),
         // Filtered out before a row is made; named so the match stays exhaustive.
         WriteOperationType::Rename | WriteOperationType::CreateFolder | WriteOperationType::CreateFile => {
             (None, "menu.tray.transfer.copy")

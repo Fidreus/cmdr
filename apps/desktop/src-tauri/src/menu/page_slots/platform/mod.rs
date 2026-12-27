@@ -24,7 +24,7 @@ fn _signatures() {
     // An `async fn` doesn't coerce to a fn pointer, so this pin names its argument and output.
     let _: fn() = || {
         fn resolves_to<T, F: Future<Output = T>>(_: F) {}
-        resolves_to::<PageSlots, _>(read(None));
+        resolves_to::<PageSlots, _>(read(None, None));
     };
 }
 
@@ -35,5 +35,5 @@ pub(crate) use imp::PageSlots;
 
 /// Reads the slots for a file menu over `file_rows` (app path text; `None` for a folder and
 /// every other menu), each read bounded by its own wait, so a slow answer leaves its slot short
-/// rather than holding the menu.
+/// rather than holding the menu. `editing` names a server's file, which has no path here.
 pub(crate) use imp::read;

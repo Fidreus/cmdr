@@ -375,7 +375,7 @@ fn a_file_inside_an_archive_lists_apps_against_a_real_stand_in_with_its_extensio
     let dir = tempfile::tempdir().expect("open-with dir");
     let inner = on_disk("/Users/me/bundle.zip/photos/IMG_1.HEIC");
 
-    let stand_in = listing_path_in(&inner, dir.path());
+    let stand_in = listing_path_in(&inner, true, dir.path());
 
     assert_ne!(stand_in, inner);
     assert!(
@@ -384,7 +384,7 @@ fn a_file_inside_an_archive_lists_apps_against_a_real_stand_in_with_its_extensio
     );
     assert_eq!(stand_in.extension().and_then(|e| e.to_str()), Some("HEIC"));
     assert_eq!(
-        listing_path_in(&inner, dir.path()),
+        listing_path_in(&inner, true, dir.path()),
         stand_in,
         "one stand-in per extension"
     );
@@ -394,7 +394,7 @@ fn a_file_inside_an_archive_lists_apps_against_a_real_stand_in_with_its_extensio
 fn an_ordinary_path_lists_apps_against_itself() {
     let dir = tempfile::tempdir().expect("open-with dir");
     let plain = on_disk("/Users/me/report.pdf");
-    assert_eq!(listing_path_in(&plain, dir.path()), plain);
+    assert_eq!(listing_path_in(&plain, true, dir.path()), plain);
 }
 
 #[test]
@@ -426,7 +426,7 @@ fn the_launched_notice_names_the_first_copy_and_counts_the_copies() {
 #[test]
 fn the_startup_reaper_removes_the_stand_ins_outright() {
     let dir = tempfile::tempdir().expect("open-with dir");
-    let stand_in = listing_path_in(&on_disk("/Users/me/bundle.zip/a.pdf"), dir.path());
+    let stand_in = listing_path_in(&on_disk("/Users/me/bundle.zip/a.pdf"), true, dir.path());
     assert!(stand_in.is_file());
 
     reap_open_with_temps_with(dir.path(), std::time::SystemTime::now(), &|path: &Path| {

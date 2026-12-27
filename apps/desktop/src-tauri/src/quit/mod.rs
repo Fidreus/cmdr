@@ -26,6 +26,9 @@ use crate::ignore_poison::IgnorePoison;
 use cmdr_operations::{LifecycleStatus, OperationSnapshot, Operations, WriteOperationType};
 pub(crate) use cmdr_operations::{QuitAnswer, QuitOutcome};
 
+use crate::remote_edit::RemoteEditing;
+use crate::remote_edit::wire::UnsentEdit;
+
 /// How long the dialog counts down before the gate quits on its own.
 ///
 /// macOS gives an app a limited window to answer a logout or restart before the
@@ -40,6 +43,13 @@ pub(crate) const COUNTDOWN: Duration = Duration::from_secs(15);
 /// firing the hard abort. The whole decision-to-process-gone budget is 2 s.
 pub(crate) const DRAIN: Duration = Duration::from_millis(1_500);
 
+/// How long "Upload and quit" uploads at most. Past it, what isn't up is kept for the next launch, which
+/// loses nothing, and the prompt offers quitting at once all along.
+pub(crate) const UPLOADS: Duration = Duration::from_secs(5 * 60);
+
+/// How often "Upload and quit" looks whether the uploads are over.
+const UPLOADS_POLL: Duration = Duration::from_millis(100);
+
 /// How often the drain re-checks whether the operations answered. Small enough
 /// that a prompt cancel isn't waited out, large enough to cost nothing.
 const DRAIN_POLL: Duration = Duration::from_millis(20);
@@ -53,7 +63,22 @@ const DRAIN_POLL: Duration = Duration::from_millis(20);
 pub struct QuitRequested {
     /// The non-instant operations holding the quit, in registration order.
     pub operations: Vec<OperationSnapshot>,
+    /// The servers' files whose newest saves aren't on their server yet. Quitting loses none of
+    /// them: they stay on this computer, and the next launch says so. A running upload of one is
+    /// here, ❌ never among `operations`.
+    pub unsent_edits: Vec<UnsentEdit>,
     /// Milliseconds from this event to the automatic quit.
+    pub countdown_ms: u32,
+}
+
+/// Emitted when the person chose "Upload and quit": the prompt stays up, the uploads run
+/// (`remote-edits-changed` has their progress), and Cmdr quits once they're done, or after
+/// `countdown_ms` with the rest kept for later. `quit_confirm` still quits at once, and
+/// `quit_cancel` still calls it off. Kebab-cases to `quit-waits-for-uploads`.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct QuitWaitsForUploads {
+    /// Milliseconds from this event to the quit, however far the uploads got.
     pub countdown_ms: u32,
 }
 
@@ -66,10 +91,11 @@ pub struct QuitRequested {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, tauri_specta::Event)]
 pub struct QuitCalledOff;
 
-/// The two durations, injectable so a test doesn't sit through the real ones.
+/// The durations, injectable so a test doesn't sit through the real ones.
 pub(crate) struct QuitTimings {
     pub countdown: Duration,
     pub drain: Duration,
+    pub uploads: Duration,
 }
 
 impl Default for QuitTimings {
@@ -77,6 +103,7 @@ impl Default for QuitTimings {
         Self {
             countdown: COUNTDOWN,
             drain: DRAIN,
+            uploads: UPLOADS,
         }
     }
 }
@@ -92,6 +119,16 @@ pub(crate) trait QuitHost: Send + Sync + 'static {
     fn announce(&self, event: QuitRequested);
     /// Tell the windows the pending quit is off, so no prompt is left counting.
     fn announce_called_off(&self);
+    /// The servers' files whose newest saves aren't there yet.
+    fn unsent_edits(&self) -> Vec<UnsentEdit>;
+    /// Starts uploading them. On return, [`Self::is_uploading`] knows.
+    fn upload_edits(&self);
+    /// Whether an unsent edit is on its way.
+    fn is_uploading(&self) -> bool;
+    /// Tell the windows that the quit waits for uploads now.
+    fn announce_uploads(&self, event: QuitWaitsForUploads);
+    /// Stops uploading, and keeps every unsent edit for the next launch.
+    fn keep_edits(&self);
     /// Tier 1: cooperative cancel of every live operation, keep-partials.
     fn cancel_all(&self);
     /// Tier 2: stop waiting on whatever didn't answer.
@@ -107,7 +144,17 @@ pub(crate) trait QuitHost: Send + Sync + 'static {
 /// Both matches are exhaustive on purpose: a new operation type or lifecycle
 /// status has to come here and say which side it's on, rather than defaulting
 /// into "silently killable at quit".
+///
+/// A save on its way to a server doesn't: cut off, it leaves the server's file as it was and the edit
+/// on this computer. Its file is among the unsent edits, which the gate asks about in their own words.
+/// Undoing an edit is another matter: nothing else says that one is still going.
 pub(crate) fn blocks_quit(snapshot: &OperationSnapshot) -> bool {
+    let is_save = snapshot.operation_type == WriteOperationType::Edit && snapshot.reverses.is_none();
+    !is_save && is_moving_bytes(snapshot)
+}
+
+/// Whether this operation is still going and moves bytes: what the teardown waits for.
+fn is_moving_bytes(snapshot: &OperationSnapshot) -> bool {
     let still_going = match snapshot.status {
         // A conflict prompt leaves the operation Running, so "waiting on an
         // answer" needs no arm of its own.
@@ -124,7 +171,9 @@ pub(crate) fn blocks_quit(snapshot: &OperationSnapshot) -> bool {
         | WriteOperationType::Sync
         // It moves no bytes, but a quit mid-walk leaves a tree half changed: a recursive
         // change can run for minutes, unlike a tag reversal's one write per file.
-        | WriteOperationType::Attributes => true,
+        | WriteOperationType::Attributes
+        // A save on its way to a server. Cut off, it leaves the server's file as it was.
+        | WriteOperationType::Edit => true,
         // Instant metadata ops (`manager::run_instant`) finish faster than a
         // human could read a dialog about them.
         WriteOperationType::Rename | WriteOperationType::CreateFolder | WriteOperationType::CreateFile => false,
@@ -138,6 +187,7 @@ pub(crate) fn blocks_quit(snapshot: &OperationSnapshot) -> bool {
 enum Decision {
     Quit,
     Cancel,
+    UploadFirst,
 }
 
 /// Where the gate is. Exactly one deadline thread exists per [`Phase::Waiting`].
@@ -215,6 +265,7 @@ impl QuitGate {
                 drop(phase);
                 return QuitOutcome::Held {
                     operations: host.operations().into_iter().filter(blocks_quit).collect(),
+                    unsent_edits: count(&host.unsent_edits()),
                     countdown_ms: remaining_ms(deadline),
                 };
             }
@@ -222,13 +273,16 @@ impl QuitGate {
         }
 
         let operations: Vec<OperationSnapshot> = host.operations().into_iter().filter(blocks_quit).collect();
-        if operations.is_empty() {
+        let unsent_edits = host.unsent_edits();
+        if operations.is_empty() && unsent_edits.is_empty() {
             *phase = Phase::Quitting;
             return QuitOutcome::Proceed;
         }
 
         let countdown = self.timings.countdown;
         let drain = self.timings.drain;
+        let uploads = self.timings.uploads;
+        let unsent_count = count(&unsent_edits);
         let countdown_ms = u32::try_from(countdown.as_millis()).unwrap_or(u32::MAX);
 
         let (decisions, answers) = mpsc::channel();
@@ -241,12 +295,14 @@ impl QuitGate {
 
         log::info!(
             target: "quit",
-            "holding the quit: {} operation(s) still running, {}s on the clock",
+            "holding the quit: {} operation(s) still running, {} unsent edit(s), {}s on the clock",
             operations.len(),
+            unsent_edits.len(),
             countdown.as_secs()
         );
         host.announce(QuitRequested {
             operations: operations.clone(),
+            unsent_edits,
             countdown_ms,
         });
 
@@ -256,13 +312,19 @@ impl QuitGate {
         let name = format!("cmdr-quit-deadline-{}", self.countdowns.fetch_add(1, Ordering::SeqCst));
         let gate = Arc::clone(self);
         let spawned = std::thread::Builder::new().name(name).spawn(move || {
-            let answer = answers.recv_timeout(countdown);
+            let mut answer = answers.recv_timeout(countdown);
+            if let Ok(Decision::UploadFirst) = answer {
+                answer = gate.upload_first(&*host, &answers, uploads);
+            }
             match answer {
                 Ok(Decision::Cancel) | Err(RecvTimeoutError::Disconnected) => {
                     log::info!(target: "quit", "the quit was called off; the countdown is gone");
                     return;
                 }
-                Ok(Decision::Quit) => log::info!(target: "quit", "quit confirmed; stopping everything"),
+                // `upload_first` keeps going through any more of these.
+                Ok(Decision::Quit | Decision::UploadFirst) => {
+                    log::info!(target: "quit", "quit confirmed; stopping everything")
+                }
                 Err(RecvTimeoutError::Timeout) => {
                     // The frontend never answered — a wedged webview, or a user
                     // who walked away. Claim the decision, unless a cancel beat
@@ -270,7 +332,7 @@ impl QuitGate {
                     if !gate.claim_deadline() {
                         return;
                     }
-                    log::info!(target: "quit", "the countdown ran out; stopping everything");
+                    log::info!(target: "quit", "the time is up; stopping everything");
                 }
             }
             tear_down_and_exit(&*host, drain);
@@ -283,7 +345,36 @@ impl QuitGate {
         }
         QuitOutcome::Held {
             operations,
+            unsent_edits: unsent_count,
             countdown_ms,
+        }
+    }
+
+    /// Uploads the unsent edits, for `limit` at most, and answers like the wait it replaces: with what
+    /// the person says meanwhile, or `Timeout` once the uploads are over or their time is up. Runs on
+    /// the deadline thread, so a stuck runtime can't hold the quit.
+    fn upload_first(
+        &self,
+        host: &dyn QuitHost,
+        answers: &mpsc::Receiver<Decision>,
+        limit: Duration,
+    ) -> Result<Decision, RecvTimeoutError> {
+        let until = Instant::now() + limit;
+        if let Phase::Waiting { deadline, .. } = &mut *self.phase.lock_ignore_poison() {
+            *deadline = until;
+        }
+        log::info!(target: "quit", "uploading the unsent edits first, for {}s at most", limit.as_secs());
+        host.announce_uploads(QuitWaitsForUploads {
+            countdown_ms: remaining_ms(until),
+        });
+        host.upload_edits();
+        loop {
+            match answers.recv_timeout(UPLOADS_POLL) {
+                // Asked again: they're on their way.
+                Ok(Decision::UploadFirst) => {}
+                Err(RecvTimeoutError::Timeout) if host.is_uploading() && Instant::now() < until => {}
+                answer => return answer,
+            }
         }
     }
 
@@ -302,6 +393,18 @@ impl QuitGate {
                 log::debug!(target: "quit", "quit_confirm with no quit pending; ignoring");
                 QuitAnswer::NoQuitPending
             }
+        }
+    }
+
+    /// Upload the unsent edits, then quit. The gate keeps holding: "quit now" and "keep working" still
+    /// work, and so does the deadline, a later one.
+    pub(crate) fn upload_and_quit(&self) -> QuitAnswer {
+        match &*self.phase.lock_ignore_poison() {
+            Phase::Waiting { decisions, .. } => {
+                let _ = decisions.send(Decision::UploadFirst);
+                QuitAnswer::Answered
+            }
+            Phase::Idle | Phase::Quitting => QuitAnswer::NoQuitPending,
         }
     }
 
@@ -344,6 +447,10 @@ impl QuitGate {
     }
 }
 
+fn count(edits: &[UnsentEdit]) -> u32 {
+    u32::try_from(edits.len()).unwrap_or(u32::MAX)
+}
+
 /// How much of the countdown is left, clamped at zero.
 fn remaining_ms(deadline: Instant) -> u32 {
     let left = deadline.saturating_duration_since(Instant::now());
@@ -355,6 +462,8 @@ fn remaining_ms(deadline: Instant) -> u32 {
 ///
 /// The order is the contract:
 ///
+/// 0. **The unsent edits stay for the next launch**, before their uploads are cancelled with the rest:
+///    each session then knows its upload was stopped on purpose, and says so in its record.
 /// 1. **Cooperative cancel, no rollback.** Every fully-copied file is kept; only
 ///    the file in flight loses its partial. This is `OperationIntent::Stopped`.
 /// 2. **Wait, but only up to `drain`.** Operations that answer let us skip the
@@ -366,11 +475,12 @@ fn remaining_ms(deadline: Instant) -> u32 {
 /// 5. **Exit.**
 fn tear_down_and_exit(host: &dyn QuitHost, drain: Duration) {
     let started = Instant::now();
+    host.keep_edits();
     host.cancel_all();
 
     let deadline = started + drain;
     while Instant::now() < deadline {
-        if !host.operations().iter().any(blocks_quit) {
+        if !host.operations().iter().any(is_moving_bytes) && !host.is_uploading() {
             break;
         }
         std::thread::sleep(DRAIN_POLL);
@@ -400,11 +510,14 @@ pub(crate) fn gate() -> &'static Arc<QuitGate> {
 /// `AppHandle<R>`, and the `quit` tool has to reach the same gate ⌘Q does.
 pub(crate) struct TauriQuitHost<R: tauri::Runtime> {
     app: tauri::AppHandle<R>,
+    /// Whose unsent edits the quit asks about. `None` before launch made it: then there are none.
+    editing: Option<Arc<RemoteEditing>>,
 }
 
 impl<R: tauri::Runtime> TauriQuitHost<R> {
     pub(crate) fn new(app: tauri::AppHandle<R>) -> Arc<Self> {
-        Arc::new(Self { app })
+        let editing = RemoteEditing::of(&app);
+        Arc::new(Self { app, editing })
     }
 }
 
@@ -428,6 +541,36 @@ impl<R: tauri::Runtime> QuitHost for TauriQuitHost<R> {
         use tauri_specta::Event as _;
         if let Err(e) = QuitCalledOff.emit(&self.app) {
             log::warn!(target: "quit", "couldn't tell the windows the quit is off: {e}");
+        }
+    }
+
+    fn unsent_edits(&self) -> Vec<UnsentEdit> {
+        self.editing
+            .as_ref()
+            .map(|editing| editing.unsent())
+            .unwrap_or_default()
+    }
+
+    fn upload_edits(&self) {
+        if let Some(editing) = &self.editing {
+            editing.upload_before_quitting();
+        }
+    }
+
+    fn is_uploading(&self) -> bool {
+        self.editing.as_ref().is_some_and(|editing| editing.is_uploading())
+    }
+
+    fn announce_uploads(&self, event: QuitWaitsForUploads) {
+        use tauri_specta::Event as _;
+        if let Err(e) = event.emit(&self.app) {
+            log::warn!(target: "quit", "couldn't tell the windows that the quit waits for uploads: {e}");
+        }
+    }
+
+    fn keep_edits(&self) {
+        if let Some(editing) = &self.editing {
+            editing.keep_for_later();
         }
     }
 
@@ -464,14 +607,16 @@ pub(crate) fn request_quit<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Quit
     gate().request_quit(TauriQuitHost::new(app.clone()))
 }
 
-/// Whether a quit asked now would be held: some operation the gate asks about is running. The
+/// Whether a quit asked now would be held: some operation the gate asks about is running, or an edit of
+/// a server's file isn't up yet. The
 /// menu bar item asks before quitting with no window, so the question has somewhere to show.
-pub(crate) fn would_hold() -> bool {
+pub(crate) fn would_hold<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> bool {
     crate::operations_host::operations()
         .map(Operations::list_operations)
         .unwrap_or_default()
         .iter()
         .any(blocks_quit)
+        || RemoteEditing::of(app).is_some_and(|editing| !editing.unsent().is_empty())
 }
 
 /// Quits the app unless the gate holds it, running `before_exit` first. See

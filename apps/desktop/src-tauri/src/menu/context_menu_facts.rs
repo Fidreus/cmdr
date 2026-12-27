@@ -102,6 +102,9 @@ pub struct FactsRequest {
     pub primary: PathBuf,
     /// Every row the menu acts on.
     pub paths: Vec<PathBuf>,
+    /// The names of the rows that open through a working copy of a server's file, which has no path
+    /// here to ask about apps. Empty for any other pane.
+    pub server_file_names: Vec<String>,
     pub is_directory: bool,
     /// Whether a row only a route serves (an archive's insides, a `.git` snapshot, a backup) is a
     /// folder, any row, not only the right-clicked one (`open_with::routed_rows_hold_a_folder`).
@@ -307,6 +310,7 @@ fn jobs_for(request: FactsRequest) -> Vec<(FactKind, FactJob)> {
     let FactsRequest {
         primary,
         paths,
+        server_file_names,
         is_directory,
         listing_id,
         ..
@@ -316,6 +320,7 @@ fn jobs_for(request: FactsRequest) -> Vec<(FactKind, FactJob)> {
     for kind in kinds {
         let primary = primary.clone();
         let paths = paths.clone();
+        let server_file_names = server_file_names.clone();
         let listing_id = listing_id.clone();
         let is_directory = *is_directory;
         let job: FactJob = match kind {
@@ -337,9 +342,15 @@ fn jobs_for(request: FactsRequest) -> Vec<(FactKind, FactJob)> {
             FactKind::OpenWith => Box::new(move || {
                 // A file inside an archive has nothing at its path for LaunchServices to
                 // type, so it's asked about a stand-in with the same extension.
+                let on_servers = server_file_names.iter().map(|name| {
+                    // allowed-native-text: only the extension is read, for a stand-in; nothing opens it
+                    let name = std::path::Path::new(name);
+                    crate::file_viewer::open_with_extract::listing_path(name, false)
+                });
                 let listing_paths = paths
                     .iter()
-                    .map(|path| crate::file_viewer::open_with_extract::listing_path(path))
+                    .map(|path| crate::file_viewer::open_with_extract::listing_path(path, true))
+                    .chain(on_servers)
                     .collect();
                 let mut menu = crate::file_system::open_with::compute_open_with_menu(listing_paths);
                 // A rule opens files by extension; a folder in the rows has none to give it.
@@ -538,6 +549,7 @@ mod tests {
         let request = |is_directory: bool, is_icloud_drive, rows_are_os_paths: bool| FactsRequest {
             primary: PathBuf::from("/x"),
             paths: vec![PathBuf::from("/x")],
+            server_file_names: Vec::new(),
             is_directory,
             routed_rows_hold_a_folder: is_directory && !rows_are_os_paths,
             is_icloud_drive,

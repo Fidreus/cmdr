@@ -50,8 +50,9 @@ pub fn execute_quit<R: Runtime>(app: &AppHandle<R>) -> ToolResult {
         }
         QuitOutcome::Held {
             operations,
+            unsent_edits,
             countdown_ms,
-        } => held_report(operations, countdown_ms),
+        } => held_report(operations, unsent_edits, countdown_ms),
     }
 }
 
@@ -80,10 +81,35 @@ enum Answer {
 /// branches on; the sentence is what stops it from treating a held quit as a
 /// finished one and wandering off, because an unanswered countdown ends with the
 /// app quitting and these operations stopped.
-fn held_report(operations: Vec<OperationSnapshot>, countdown_ms: u32) -> ToolResult {
+fn held_report(operations: Vec<OperationSnapshot>, unsent_edits: u32, countdown_ms: u32) -> ToolResult {
     let fitted = super::fit_to_result_budget(operations);
     let (total, returned, truncated) = (fitted.total, fitted.items.len(), fitted.truncated);
     let rows = serde_json::to_value(&fitted.items).map_err(|e| ToolError::internal(e.to_string()))?;
+    let edits = cmdr_fs::pluralize::pluralize(u64::from(unsent_edits), "edited file");
+    let unsent = match unsent_edits {
+        0 => String::new(),
+        _ => format!(
+            " {edits} on servers aren't uploaded yet: quitting keeps the edits on this computer, and the next launch says so."
+        ),
+    };
+    let message = if total == 0 {
+        format!(
+            "Cmdr asked before quitting, and the quit confirmation is up with about {}s on the clock.{unsent} \
+             Quit now with `dialog_confirm {{\"type\": \"quit-confirmation\"}}`, \
+             or keep Cmdr open with `dialog {{\"action\": \"close\", \"type\": \"quit-confirmation\"}}`. \
+             If the countdown runs out, Cmdr quits anyway.",
+            countdown_ms / 1_000,
+        )
+    } else {
+        format!(
+            "Cmdr asked before quitting: it would interrupt {}, still moving data, and the quit confirmation is up with about {}s on the clock. \
+             Quit now and stop them with `dialog_confirm {{\"type\": \"quit-confirmation\"}}`, \
+             or leave them running with `dialog {{\"action\": \"close\", \"type\": \"quit-confirmation\"}}`. \
+             Answer one way or the other: if the countdown runs out, Cmdr quits anyway and these operations stop.{unsent}",
+            cmdr_fs::pluralize::pluralize(total as u64, "operation"),
+            countdown_ms / 1_000,
+        )
+    };
     Ok(json!({
         "outcome": "held",
         "countdownMs": countdown_ms,
@@ -91,14 +117,8 @@ fn held_report(operations: Vec<OperationSnapshot>, countdown_ms: u32) -> ToolRes
         "total": total,
         "returned": returned,
         "truncated": truncated,
-        "message": format!(
-            "Cmdr asked before quitting: it would interrupt {}, still moving data, and the quit confirmation is up with about {}s on the clock. \
-             Quit now and stop them with `dialog_confirm {{\"type\": \"quit-confirmation\"}}`, \
-             or leave them running with `dialog {{\"action\": \"close\", \"type\": \"quit-confirmation\"}}`. \
-             Answer one way or the other: if the countdown runs out, Cmdr quits anyway and these operations stop.",
-            cmdr_fs::pluralize::pluralize(total as u64, "operation"),
-            countdown_ms / 1_000,
-        ),
+        "unsentEdits": unsent_edits,
+        "message": message,
     }))
 }
 
@@ -172,6 +192,7 @@ mod tests {
         // parses exactly as it does to our own code.
         let report = held_report(
             vec![operation(WriteOperationType::Copy), operation(WriteOperationType::Move)],
+            0,
             15_000,
         )
         .expect("a held quit reports");
@@ -190,7 +211,7 @@ mod tests {
     fn a_held_quit_names_both_calls_that_answer_it() {
         // The only discovery path there is: the tool is what tells an agent the
         // confirmation exists and how to answer it either way.
-        let report = held_report(vec![operation(WriteOperationType::Copy)], 15_000).expect("a held quit reports");
+        let report = held_report(vec![operation(WriteOperationType::Copy)], 0, 15_000).expect("a held quit reports");
         let sentence = report["message"].as_str().expect("the report carries a message");
         // `dialog` has no `confirm` action (its schema refuses one), so the yes is `dialog_confirm`.
         assert!(
@@ -205,13 +226,24 @@ mod tests {
     }
 
     #[test]
+    fn unsent_edits_are_named_and_nothing_claims_they_would_be_lost() {
+        let report = held_report(vec![], 2, 15_000).expect("a held quit reports");
+        assert_eq!(report["unsentEdits"], 2);
+        let sentence = report["message"].as_str().expect("the report carries a message");
+        assert!(sentence.contains("2 edited files on servers"), "{sentence}");
+        assert!(sentence.contains("keeps the edits"), "{sentence}");
+        assert!(!sentence.contains("0 operations"), "{sentence}");
+    }
+
+    #[test]
     fn the_count_reads_grammatically_at_one_and_at_many() {
-        let one = held_report(vec![operation(WriteOperationType::Copy)], 15_000).expect("a held quit reports");
+        let one = held_report(vec![operation(WriteOperationType::Copy)], 0, 15_000).expect("a held quit reports");
         let sentence = one["message"].as_str().expect("the report carries a message");
         assert!(sentence.contains("interrupt 1 operation,"), "{sentence}");
 
         let two = held_report(
             vec![operation(WriteOperationType::Copy), operation(WriteOperationType::Move)],
+            0,
             15_000,
         )
         .expect("a held quit reports");

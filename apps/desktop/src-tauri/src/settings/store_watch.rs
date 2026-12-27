@@ -40,6 +40,9 @@ pub enum FreshKeyMove {
     /// `theme.active`: the themes host re-reads the selection and the theme it names, and tells
     /// every window (`themes::follow_selection`).
     ActiveTheme,
+    /// How editing servers' files behaves (`settings/remote_edits.rs`): the files being edited follow
+    /// it (`remote_edit::follow_settings`).
+    RemoteEdits,
     /// Background mode's switch, the agent switch (`agents.enabled`: agents on keep Cmdr running
     /// too), and the first-close sheet's flag: the close path reads a cache, and the menu bar item
     /// comes and goes with the mode (`background::follow_settings`).
@@ -61,6 +64,9 @@ pub fn fresh_key_move(key: &str) -> Option<FreshKeyMove> {
         "sync.noTrashTarget" | "sync.maxRemovalPercent" => Some(FreshKeyMove::ReadAtUse),
         // The selected theme (`themes/`), read through the managed policy's overlay.
         "theme.active" => Some(FreshKeyMove::ActiveTheme),
+        "remoteEdits.uploadOnSave" | "remoteEdits.keepOriginalsUpToMb" | "remoteEdits.keepOriginalsForHours" => {
+            Some(FreshKeyMove::RemoteEdits)
+        }
         // Background mode (`background/`).
         "behavior.keepRunningInBackground" | "behavior.backgroundCloseSheetShown" | "agents.enabled" => {
             Some(FreshKeyMove::Background)

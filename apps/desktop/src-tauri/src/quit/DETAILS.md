@@ -88,6 +88,8 @@ The 2 s budget is `DRAIN` plus a tier-2 abort (token flips, no I/O), a ledger fl
 
 ## The teardown's order, and why each step
 
+0. **`keep_edits`**: every session editing a server's file is told its edit is kept for later, and stops its own upload.
+   First, so the record says why it stopped. Waits half a second at most for the sessions to take it in.
 1. **Cooperative cancel, `rollback = false`** (`cancel_all_write_operations`). This is `OperationIntent::Stopped`: every
    fully-copied file is kept, only the file in flight loses its partial. ❌ No rollback anywhere on the quit path — a
    teardown must never silently delete files with no visual feedback.
@@ -133,6 +135,12 @@ The 2 s budget is `DRAIN` plus a tier-2 abort (token flips, no I/O), a ledger fl
   waiting for a dropped share is the exception that still doesn't block: its state is registered, so the quit's stop
   ends the wait (`crates/cmdr-operations/DETAILS.md` § "Managed instant ops").
 - **Retained failures never block**: they're `Failed`, and there's nothing left to lose.
+
+- **A save back to a server doesn't** (`Edit` that reverses nothing): cut off, it leaves the server's file as it was and the
+  edit on this computer. Its file is among the **unsent edits**, which hold the quit beside the operations: a third
+  answer, "Upload and quit", uploads them first. The gate stays `Waiting` meanwhile, its deadline moved to `UPLOADS`, so
+  "quit now" and "keep working" still work; the thread quits once nothing uploads any more. A server that's away or a
+  conflict isn't waited for. The drain does wait for a save's cancel (`is_moving_bytes`).
 
 Both matches are written exhaustively so a new variant is a compile error here rather than a silent default into
 "killable at quit".

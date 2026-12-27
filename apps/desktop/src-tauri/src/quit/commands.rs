@@ -8,12 +8,20 @@
 
 use super::QuitAnswer;
 
-/// The user pressed Quit. Stops every operation and ends the process; see
+/// The user pressed Quit (with unsent edits: "Quit and keep for later"). Stops every operation and ends the process; see
 /// [`super::tear_down_and_exit`] for the order and the budget.
 #[tauri::command]
 #[specta::specta]
 pub fn quit_confirm() -> QuitAnswer {
     super::gate().confirm()
+}
+
+/// The person pressed "Upload and quit": the unsent edits of servers' files upload first, and
+/// `quit-waits-for-uploads` says for how long at most. What isn't up by then is kept for later.
+#[tauri::command]
+#[specta::specta]
+pub fn quit_after_uploading() -> QuitAnswer {
+    super::gate().upload_and_quit()
 }
 
 /// Quits Cmdr and opens it again: the update toast's Restart and onboarding's "Restart Cmdr".

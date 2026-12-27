@@ -152,6 +152,7 @@ impl Quit {
         Self {
             request: Box::new(|| QuitOutcome::Held {
                 operations: Vec::new(),
+                unsent_edits: 0,
                 countdown_ms: 0,
             }),
             confirm: || QuitAnswer::NoQuitPending,

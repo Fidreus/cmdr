@@ -54,6 +54,7 @@ fn registered(row: LocationInfo) -> LocationInfo {
             has_os_mount_fallback: false,
             can_store_xattrs: true,
             can_change_attributes: true,
+            opens_by_working_copy: false,
         }),
         ..row
     }

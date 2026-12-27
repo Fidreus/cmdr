@@ -18,6 +18,7 @@ pub(crate) mod listing;
 pub(crate) mod network;
 pub(crate) mod operations;
 pub(crate) mod panes;
+pub(crate) mod remote_edits;
 pub(crate) mod tools;
 pub(crate) mod visits;
 pub(crate) mod volume_routes;
