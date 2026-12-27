@@ -4,7 +4,7 @@
 //! Every other on-disk store here is delete-and-recreate on a version bump (the
 //! drive index, `importance.db`) because it's a disposable cache. The operation
 //! log lives for years, so it can't wipe on a schema change: it migrates
-//! forward. [`run_migrations`] compares the stored `meta.schema_version` against
+//! forward. [`migrate_to_current`] compares the stored `meta.schema_version` against
 //! the ladder and, for each step newer than the stored version, runs that step's
 //! `up` inside a transaction and bumps the version — stepwise, so a crash between
 //! steps leaves a consistent intermediate version the next open resumes from.
@@ -182,14 +182,8 @@ pub(crate) const SCHEMA_VERSION_KEY: &str = "schema_version";
 /// outside the ladder). Refuses a downgrade; never destroys.
 ///
 /// Parameterized over `migrations` so the ladder mechanism is tested with
-/// synthetic steps independent of the production schema.
-#[cfg(test)]
-pub(crate) fn run_migrations(conn: &Connection, migrations: &[Migration]) -> Result<(), OperationLogStoreError> {
-    climb(conn, migrations, 0)
-}
-
-/// `run_migrations`, for a build that also reads journals up to version `reads`, where that's more
-/// than the ladder's last step.
+/// synthetic steps independent of the production schema. `reads`: the newest version this build
+/// reads, where that's more than the ladder's last step.
 fn climb(conn: &Connection, migrations: &[Migration], reads: u32) -> Result<(), OperationLogStoreError> {
     bootstrap_meta(conn)?;
     let current = read_schema_version(conn)?;
@@ -231,6 +225,12 @@ fn climb(conn: &Connection, migrations: &[Migration], reads: u32) -> Result<(), 
         );
     }
     Ok(())
+}
+
+/// [`climb`], for a build that reads nothing past its ladder: every one before [`HOLDS_AN_EDIT`].
+#[cfg(test)]
+pub(crate) fn run_migrations(conn: &Connection, migrations: &[Migration]) -> Result<(), OperationLogStoreError> {
+    climb(conn, migrations, 0)
 }
 
 /// Stamp the schema version into `meta`. Runs inside the migration step's

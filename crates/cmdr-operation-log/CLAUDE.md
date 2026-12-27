@@ -1,7 +1,7 @@
 # Operation log (`cmdr-operation-log`)
 
-The durable, cross-volume journal of every file mutation, for undo and name search. **A durable DB**
-(`operation-log.db`, Time Machine-backed). Hosted in `apps/desktop/src-tauri/src/operation_log_host/`.
+The durable, cross-volume, Time Machine-backed journal (`operation-log.db`) of every file mutation, for undo and name
+search. Host: `apps/desktop/src-tauri/src/operation_log_host/`.
 
 ## Module map
 
@@ -23,7 +23,7 @@ In full: DETAILS § "Must-knows, in full".
 - **One writer thread, one DB.** `record_items` BLOCKS under backpressure; a DB error drops ONE row, which degrades the
   op.
 - **Every op records under one lock**: ❌ never block with it held (flush timer, `intend`).
-- **Only the undo reads a `pending` row** (a metadata write in doubt): others filter by `IS_HISTORY_SQL`.
+- **Only the undo reads a `pending` row** (a write in doubt): others filter by `IS_HISTORY_SQL`.
 - **Classification is typed**, each token mapped ONLY in `types.rs`. A rename changes the schema.
 - **The writer stores terminal state; eligibility is `capture.rs`'s**, and a driver's note beats the per-kind rule.
 - **Capture is the op's `OpJournal`, fixed at `journal_open`** and carried in the op's scope (❌ never extend
@@ -39,10 +39,10 @@ In full: DETAILS § "Must-knows, in full".
   is `StopMeans`, ❌ NOT `is_cancelled`. A retry reruns the whole item. A rename's rotation goes back whole or stays
   (`rotation.rs`). A half-done move back finishes only on its `came_home` record and equal bytes. ❌ No other flush
   while a `HomeGroup` waits.
-- **Which agent did it**: a side table the HOST fills. ❌ The engine never hears of one.
+- **Which agent did it**: a side table the HOST fills, ❌ never the engine.
 - **An `edit` is one entry per editing SESSION**, refreshed by each save (`src/writer/edits.rs`), ❌ never opened.
 - **Op ids are UUIDv7 (`new_operation_id`)**: only v7 sorts by time.
-- **The journal records what SURVIVES**, whatever the terminal state, never the mid-write partial.
+- **The journal records what SURVIVES**, never the mid-write partial.
 - **Search spans every `row_role`; retention prunes whole ops only**, ❌ never a `rolling_back` op or its target.
 - **The tree summary moves in its rows' own transaction** (a retraction's too: `retract_sources`), written only by the
   writer (❌ never an outcome by raw SQL on a built op: the reconcile trusts the summary). A summary failure marks the

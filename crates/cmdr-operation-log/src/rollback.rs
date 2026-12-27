@@ -177,9 +177,8 @@ pub fn inverse_kind(kind: OpKind) -> OpKind {
         OpKind::Rename => OpKind::Rename,
         // Writing the prior tags back is itself a tag write, so a tag undo undoes too.
         OpKind::Tag => OpKind::Tag,
-        // Writing the prior attributes back is itself an attributes change.
+        // Writing the prior attributes back is an attributes change, and the kept version back a save.
         OpKind::Attributes => OpKind::Attributes,
-        // Putting the kept version back is itself a save over the file.
         OpKind::Edit => OpKind::Edit,
         // Delete is gated op-level (never rollbackable); its inverse is unreachable.
         OpKind::Delete => OpKind::Delete,

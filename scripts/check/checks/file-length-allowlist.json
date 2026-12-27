@@ -157,9 +157,9 @@
       "lines": 885,
       "reason": "The Windows disk's one `impl Volume` block, which Rust needs in one place, plus the constructors and the one crossing (`locate`) every method starts with. The bodies that change the disk are in `local_windows/mutations.rs`, and links, paths, renames, conflict scans, and write access have files of their own; what's left are reads of a few lines each and the docs saying what each method promises on Windows."
     },
-    "crates/cmdr-remote-edit/src/session/safety_proptest.rs": {
-      "lines": 860,
-      "reason": "One model: the server, the disk, and the network the session's promises are checked against, with the operations that move them. Every promise reads most of the model's fields, so a second file would only re-export them."
+    "crates/cmdr-operation-log/src/capture.rs": {
+      "lines": 802,
+      "reason": "TODO: `compute_eligibility` and its per-kind rules are one concern of their own. In `capture/eligibility.rs`, this file keeps what an operation records and falls under 800."
     },
     "crates/cmdr-operations/src/conflict.rs": {
       "lines": 990,
@@ -192,6 +192,10 @@
     "crates/cmdr-operations/src/types/events.rs": {
       "lines": 1163,
       "reason": "Every payload the backend broadcasts about a write operation, plus the enums only those payloads carry, by the rule in its own header: one place to read the whole wire vocabulary the frontend listens to. Splitting by event would scatter that vocabulary without making any one payload easier to find. Grown by what a finished operation now says: each skip reason counted (#2287), what no path reaches (#2283), and which originals a cancelled move left (#2276)."
+    },
+    "crates/cmdr-remote-edit/src/session/safety_proptest.rs": {
+      "lines": 860,
+      "reason": "One model: the server, the disk, and the network the session's promises are checked against, with the operations that move them. Every promise reads most of the model's fields, so a second file would only re-export them."
     },
     "crates/cmdr-s3/src/volume/server_copy.rs": {
       "lines": 800,
