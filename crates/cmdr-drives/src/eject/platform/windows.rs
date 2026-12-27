@@ -228,7 +228,7 @@ pub(in crate::eject) async fn eject_ejectable(
         disk::DiskFlight::Joined(flight) | disk::DiskFlight::DecideAgainAfter(flight) => return flight.await,
     };
     if !ownership.adopted().is_empty() {
-        log::info!(target: "eject", "Ejecting {volume_id} also takes down: {:?}", ownership.adopted());
+        log::info!(target: "eject", "Ejecting {volume_id} also takes down: {}", ownership.adopted().join(", "));
     }
     let side = Arc::new(WindowsDriveSide {
         drives: drives.clone(),

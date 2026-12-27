@@ -247,10 +247,11 @@ impl Approver {
         );
         log::info!(
             target: "unmount_approver",
-            "{} of {:?} is about to unmount: {answer:?} after letting go of {ids:?} (git repos let go: {repos_let_go}; {:?} of the chain's budget left)",
+            "{} of {:?} is about to unmount: {answer:?} after letting go of {} (git repos let go: {repos_let_go}; {:?} of the chain's budget left)",
             // allowed-log-private: a BSD device name (`disk4s1`), the kernel's, not the user's
             disk.bsd_name,
             LogPrivate::dir_path(path),
+            ids.join(", "),
             deadline.saturating_duration_since(self.gate.now()),
         );
         answer

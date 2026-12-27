@@ -134,9 +134,9 @@ async fn run_owned_flight(
     if !ownership.adopted().is_empty() {
         log::info!(
             target: "eject",
-            // allowed-pluralize-noun: a log line, and `{:?}` is a list of sibling volume ids, never a count
-            "Ejecting {volume_id} takes its whole disk down, so {:?} come with it",
-            ownership.adopted()
+            // allowed-pluralize-noun: a log line, and `{}` is a list of sibling volume ids, never a count
+            "Ejecting {volume_id} takes its whole disk down, so {} come with it",
+            ownership.adopted().join(", ")
         );
     }
 
