@@ -20,7 +20,8 @@ use super::originals::{OriginalChecks, PackedOriginals, original_stays};
 use super::target::{missing_item, removal_target, vanished_item};
 use super::{
     ActRefusal, InverseAct, InverseAction, ItemResult, RollbackRunner, SnapshotVerdict, VolumeLookup,
-    is_created_in_place, is_self_collision, item_action, restore_attributes, restore_tags, verify_snapshot,
+    is_created_in_place, is_self_collision, item_action, restore_attributes, restore_original, restore_tags,
+    verify_snapshot,
 };
 
 /// Reverse one item: derive the inverse action, recheck against the snapshot, and
@@ -55,6 +56,7 @@ pub(super) async fn reverse_item(
         InverseAction::RestoreMove => restore_move(volumes, runner, kind, unit, &mut originals.links, last_try).await,
         InverseAction::RestoreTags => restore_tags(volumes, runner, unit).await,
         InverseAction::RestoreAttributes => restore_attributes(volumes, runner, unit).await,
+        InverseAction::RestoreOriginal => restore_original(volumes, runner, unit).await,
     }
 }
 
@@ -145,11 +147,14 @@ fn removal_verdict(removed: Result<(), ActRefusal>, volume: &dyn Volume, path: &
         Ok(()) => ItemResult::Reversed,
         Err(ActRefusal::Volume(VolumeError::NotFound(_))) => missing_item(&[(volume, path)]),
         Err(ActRefusal::Locked) => ItemResult::Skipped(SkipReason::Locked),
-        // Only an attributes write or a move back answers these; a removal that did would
-        // have changed nothing.
-        Err(ActRefusal::NotTheCheckedItem | ActRefusal::MovedCopyStays(_) | ActRefusal::MovedCopyWaits(_)) => {
-            ItemResult::Skipped(SkipReason::Drift)
-        }
+        // Only an attributes write, a move back, or an edit's undo answers these; a removal that
+        // did would have changed nothing.
+        Err(
+            ActRefusal::NotTheCheckedItem
+            | ActRefusal::NoOriginal
+            | ActRefusal::MovedCopyStays(_)
+            | ActRefusal::MovedCopyWaits(_),
+        ) => ItemResult::Skipped(SkipReason::Drift),
         Err(ActRefusal::Volume(e)) => ItemResult::Skipped(SkipReason::of_refusal(&e)),
     }
 }
@@ -386,7 +391,9 @@ async fn restore_move(
         }
         Err(ActRefusal::Volume(VolumeError::NotFound(_))) => missing_item(&sides),
         Err(ActRefusal::Volume(e)) => ItemResult::Skipped(SkipReason::of_refusal(&e)),
-        Err(ActRefusal::Locked | ActRefusal::NotTheCheckedItem) => ItemResult::Skipped(SkipReason::Failed),
+        Err(ActRefusal::Locked | ActRefusal::NotTheCheckedItem | ActRefusal::NoOriginal) => {
+            ItemResult::Skipped(SkipReason::Failed)
+        }
     }
 }
 

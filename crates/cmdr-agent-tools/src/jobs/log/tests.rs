@@ -214,7 +214,7 @@ async fn a_bad_value_names_its_field_and_what_it_takes() {
     let cases = [
         (
             json!({ "kind": "bogus" }),
-            "'kind' takes one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', 'archiveEdit', 'tag', or 'attributes'; got \"bogus\".",
+            "'kind' takes one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', 'archiveEdit', 'tag', 'attributes', or 'edit'; got \"bogus\".",
         ),
         (
             json!({ "name": "a", "nameMatch": "contains" }),
@@ -259,6 +259,7 @@ fn every_engine_kind_has_a_filter() {
         OpKind::ArchiveEdit,
         OpKind::Tag,
         OpKind::Attributes,
+        OpKind::Edit,
     ] {
         let filter = match kind {
             OpKind::Copy => KindFilter::Copy,
@@ -271,6 +272,7 @@ fn every_engine_kind_has_a_filter() {
             OpKind::ArchiveEdit => KindFilter::ArchiveEdit,
             OpKind::Tag => KindFilter::Tag,
             OpKind::Attributes => KindFilter::Attributes,
+            OpKind::Edit => KindFilter::Edit,
         };
         assert_eq!(filter.engine(), kind);
     }

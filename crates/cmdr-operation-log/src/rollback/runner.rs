@@ -25,6 +25,7 @@ use super::is_created_in_place;
 use super::target::{StoredPath, removal_target, stored_leaf};
 use super::wait_notice::ItemsInUse;
 use cmdr_fs::app_path::{AppPath, Namer};
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::file_identity::{Follow, Sameness};
 use cmdr_fs::metadata::AttributeState;
 use cmdr_fs::volume::app_paths::RootMove;
@@ -175,6 +176,20 @@ pub enum InverseAct<'a> {
         /// The exact state to land.
         target: &'a AttributeState,
     },
+    /// Put the version kept from before an edit back over the file at `path` (an edit's undo),
+    /// ❗ landing only while the file there is still the one `over` describes: the planner's look
+    /// was a round trip ago. The runner gets the version from the host, and answers
+    /// [`ActRefusal::NoOriginal`] when it isn't kept any more.
+    RestoreOriginal {
+        /// The id `volume` is registered under.
+        volume_id: &'a VolumeId,
+        /// The volume the file is on.
+        volume: &'a Arc<dyn Volume>,
+        /// The file, as the person opened it: it may be a link to the one that was edited.
+        path: &'a AppPath,
+        /// The file as the planner just found it, and decided it may go.
+        over: &'a FileEntry,
+    },
 }
 
 /// A move that copied its file whole and then couldn't remove what it copied from, or ❌ mustn't.
@@ -247,6 +262,9 @@ pub enum ActRefusal {
     /// The path no longer holds the item the planner checked: a link, or another node,
     /// took its name between the check and the act. Nothing was written.
     NotTheCheckedItem,
+    /// A [`InverseAct::RestoreOriginal`] with no original: it isn't kept any more. Nothing was
+    /// written.
+    NoOriginal,
 }
 
 impl From<VolumeError> for ActRefusal {
@@ -381,6 +399,12 @@ pub trait RollbackRunner: Sync {
     /// [`wait_while_paused`](Self::wait_while_paused), and the check then starts over.
     /// Defaults to never, for a runner that can't pause.
     fn is_paused(&self) -> bool {
+        false
+    }
+
+    /// Whether the file an edit's undo found changed since its last save may be replaced all the
+    /// same: the person was shown exactly `live`, and said so. Defaults to never.
+    fn may_replace_changed(&self, _live: &FileEntry) -> bool {
         false
     }
 

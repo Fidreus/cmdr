@@ -108,7 +108,17 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         description: "operation_items.outcome may read pending: a metadata write recorded before it happens",
         up: migrate_v12_pending_outcome,
     },
+    // ❗ 13 is taken: [`HOLDS_AN_EDIT`]. The next step is 14.
 ];
+
+/// The version of a journal that holds an `edit` operation (a server's file edited in the person's own
+/// app, one row per session), which can be not rollbackable because of its original (#2577).
+///
+/// ❗ No step of the ladder, and stamped only by the transaction that writes the first such entry
+/// ([`stamp_holds_an_edit`]). An older build fails its whole History on a kind or a reason it doesn't
+/// know, so it has to refuse a journal with one; but on the ladder, the number would hide the history of
+/// everybody who goes back a version, also of those who never edited such a file. It changes no table.
+pub(crate) const HOLDS_AN_EDIT: u32 = 13;
 
 /// The columns of `operations` outside the ladder, each with its type.
 ///
@@ -125,9 +135,18 @@ const BESIDE_THE_LADDER: [(&str, &str); 2] = [("items_skipped", "INTEGER"), ("wa
 
 /// Bring a journal up to what this build reads and writes: the ladder, then the columns outside it.
 pub(crate) fn migrate_to_current(conn: &Connection) -> Result<(), OperationLogStoreError> {
-    run_migrations(conn, MIGRATIONS)?;
+    climb(conn, MIGRATIONS, HOLDS_AN_EDIT)?;
     for (name, kind) in BESIDE_THE_LADDER {
         add_beside_the_ladder(conn, name, kind)?;
+    }
+    Ok(())
+}
+
+/// Marks the journal as one that holds an edit. ❗ `tx` is the transaction that writes the entry, so no
+/// crash leaves one without the other.
+pub(crate) fn stamp_holds_an_edit(tx: &Connection) -> Result<(), OperationLogStoreError> {
+    if read_schema_version(tx)? < HOLDS_AN_EDIT {
+        stamp_schema_version(tx, HOLDS_AN_EDIT)?;
     }
     Ok(())
 }
@@ -164,10 +183,17 @@ pub(crate) const SCHEMA_VERSION_KEY: &str = "schema_version";
 ///
 /// Parameterized over `migrations` so the ladder mechanism is tested with
 /// synthetic steps independent of the production schema.
+#[cfg(test)]
 pub(crate) fn run_migrations(conn: &Connection, migrations: &[Migration]) -> Result<(), OperationLogStoreError> {
+    climb(conn, migrations, 0)
+}
+
+/// `run_migrations`, for a build that also reads journals up to version `reads`, where that's more
+/// than the ladder's last step.
+fn climb(conn: &Connection, migrations: &[Migration], reads: u32) -> Result<(), OperationLogStoreError> {
     bootstrap_meta(conn)?;
     let current = read_schema_version(conn)?;
-    let target = migrations.iter().map(|m| m.version).max().unwrap_or(0);
+    let target = migrations.iter().map(|m| m.version).max().unwrap_or(0).max(reads);
 
     if current > target {
         // A downgrade: the DB was written by a newer build. Refuse — never

@@ -1,8 +1,7 @@
 # Operation log (`cmdr-operation-log`)
 
-The durable, cross-volume journal of every file mutation, for undo and name search. **The first durable DB**
-(`operation-log.db`, Time Machine-backed); the others are caches. Hosted in
-`apps/desktop/src-tauri/src/operation_log_host/`.
+The durable, cross-volume journal of every file mutation, for undo and name search. **A durable DB**
+(`operation-log.db`, Time Machine-backed). Hosted in `apps/desktop/src-tauri/src/operation_log_host/`.
 
 ## Module map
 
@@ -41,6 +40,7 @@ In full: DETAILS § "Must-knows, in full".
   (`rotation.rs`). A half-done move back finishes only on its `came_home` record and equal bytes. ❌ No other flush
   while a `HomeGroup` waits.
 - **Which agent did it**: a side table the HOST fills. ❌ The engine never hears of one.
+- **An `edit` is one entry per editing SESSION**, refreshed by each save (`src/writer/edits.rs`), ❌ never opened.
 - **Op ids are UUIDv7 (`new_operation_id`)**: only v7 sorts by time.
 - **The journal records what SURVIVES**, whatever the terminal state, never the mid-write partial.
 - **Search spans every `row_role`; retention prunes whole ops only**, ❌ never a `rolling_back` op or its target.

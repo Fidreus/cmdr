@@ -54,7 +54,7 @@ mod view_tests;
 /// Which side of each row an operation's tree is built on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TreeAxis {
-    /// Where the items came from: a trash, delete, rename, tag write, and every
+    /// Where the items came from: a trash, delete, rename, tag write, edit, and every
     /// inverse operation (its rows carry no dest).
     Source,
     /// Where the items landed: a copy, move, create, or archive edit.
@@ -77,7 +77,9 @@ impl TreeAxis {
             OpKind::Copy | OpKind::Move | OpKind::CreateFile | OpKind::CreateFolder | OpKind::ArchiveEdit => {
                 TreeAxis::Dest
             }
-            OpKind::Trash | OpKind::Delete | OpKind::Rename | OpKind::Tag | OpKind::Attributes => TreeAxis::Source,
+            OpKind::Trash | OpKind::Delete | OpKind::Rename | OpKind::Tag | OpKind::Attributes | OpKind::Edit => {
+                TreeAxis::Source
+            }
         }
     }
 

@@ -466,6 +466,7 @@ fn journal_kind(row: &OperationRow) -> WriteOperationType {
         OpKind::ArchiveEdit => WriteOperationType::ArchiveEdit,
         OpKind::Tag => WriteOperationType::Tag,
         OpKind::Attributes => WriteOperationType::Attributes,
+        OpKind::Edit => WriteOperationType::Edit,
     }
 }
 

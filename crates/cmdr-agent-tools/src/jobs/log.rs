@@ -64,6 +64,7 @@ pub(crate) enum KindFilter {
     ArchiveEdit,
     Tag,
     Attributes,
+    Edit,
 }
 
 impl KindFilter {
@@ -79,6 +80,7 @@ impl KindFilter {
             Self::ArchiveEdit => OpKind::ArchiveEdit,
             Self::Tag => OpKind::Tag,
             Self::Attributes => OpKind::Attributes,
+            Self::Edit => OpKind::Edit,
         }
     }
 }

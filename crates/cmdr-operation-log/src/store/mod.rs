@@ -45,6 +45,7 @@ pub use dirs::reconstruct_dir_path;
 pub(crate) use dirs::{find_dir, intern_child_dir, intern_dir, join_leaf_text, resolve_dir};
 #[cfg(test)]
 pub(crate) use dirs::{find_dir_as, intern_dir_as};
+pub(crate) use migrations::stamp_holds_an_edit;
 #[cfg(test)]
 pub(crate) use migrations::{MIGRATIONS, Migration, run_migrations};
 pub(crate) use rename_names::{

@@ -288,6 +288,15 @@ enum WriteMessage {
         eligibility: Option<(RollbackState, Option<NotRollbackableReason>)>,
         reply: mpsc::Sender<()>,
     },
+    RecordEditSave {
+        save: Box<EditSave>,
+        may_create: bool,
+        reply: mpsc::Sender<Result<EditRecorded, OperationLogStoreError>>,
+    },
+    EditOriginalGone {
+        op_id: OperationId,
+        reply: mpsc::Sender<Result<bool, OperationLogStoreError>>,
+    },
     BackFromPrivateName {
         back: BackFromPrivateName,
         reply: mpsc::Sender<()>,
@@ -597,6 +606,16 @@ fn apply_message(state: &mut WriterState, msg: WriteMessage) -> std::ops::Contro
         WriteMessage::RecordOriginalsLeft { op_id, left, at, reply } => {
             let _ = reply.send(originals_left::apply(conn, &op_id, &left, at));
         }
+        WriteMessage::RecordEditSave {
+            save,
+            may_create,
+            reply,
+        } => {
+            let _ = reply.send(apply_record_edit_save(conn, &save, may_create));
+        }
+        WriteMessage::EditOriginalGone { op_id, reply } => {
+            let _ = reply.send(apply_edit_original_gone(conn, &op_id));
+        }
         WriteMessage::BackFromPrivateName { back, reply } => private_names::apply(conn, &back, &reply),
         WriteMessage::EndInterrupted {
             op_id,
@@ -732,6 +751,11 @@ mod originals_left;
 mod own_rollback;
 pub(crate) use originals_left::OriginalsLeft;
 pub(crate) use own_rollback::DecidedItems;
+
+/// The one entry of an editing session, refreshed by each landed save.
+mod edits;
+pub use edits::{EditOriginal, EditRecorded, EditSave};
+use edits::{apply_edit_original_gone, apply_record_edit_save};
 
 /// Where a transfer's folders really were.
 mod ways;

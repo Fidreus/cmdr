@@ -7,7 +7,7 @@ use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use rusqlite::Transaction;
 
-use super::migrations::{migrate_to_current, read_schema_version};
+use super::migrations::{HOLDS_AN_EDIT, migrate_to_current, read_schema_version};
 use super::*;
 use crate::types::test_op_id;
 
@@ -899,6 +899,11 @@ fn a_drive_or_unc_path_keeps_the_posix_root_on_macos_and_linux() {
 #[test]
 fn the_columns_outside_the_ladder_take_no_schema_version_so_an_older_version_still_opens_the_log() {
     let conn = cmdr_fs::sqlite_util::open_in_memory().expect("in-memory db");
+    run_migrations(&conn, MIGRATIONS).expect("the ladder alone");
+    for column in ["items_skipped", "ways"] {
+        conn.prepare(&format!("SELECT {column} FROM operations"))
+            .expect_err("no step of the ladder adds the column");
+    }
     migrate_to_current(&conn).expect("migrate to current");
 
     conn.prepare("SELECT items_skipped, ways FROM operations")
@@ -906,6 +911,29 @@ fn the_columns_outside_the_ladder_take_no_schema_version_so_an_older_version_sti
     let version = read_schema_version(&conn).expect("version");
     assert_eq!(version, MIGRATIONS.last().expect("ladder non-empty").version);
     run_migrations(&conn, &MIGRATIONS[..12]).expect("0.66.0's own ladder accepts the file");
+}
+
+/// The number that says a journal holds an edit is no step: a later one skips it, and a journal with or
+/// without an edit takes that step alike (#2577).
+#[test]
+fn no_step_of_the_ladder_takes_the_number_of_a_journal_with_an_edit() {
+    assert!(MIGRATIONS.iter().all(|step| step.version != HOLDS_AN_EDIT));
+    for holds_an_edit in [false, true] {
+        let conn = cmdr_fs::sqlite_util::open_in_memory().expect("in-memory db");
+        migrate_to_current(&conn).expect("migrate");
+        if holds_an_edit {
+            stamp_holds_an_edit(&conn).expect("stamp");
+        }
+        migrate_to_current(&conn).expect("this build opens it again");
+        let next = [Migration {
+            version: HOLDS_AN_EDIT + 1,
+            description: "a later one",
+            up: |tx| tx.execute_batch("CREATE TABLE later (id INTEGER);"),
+        }];
+        run_migrations(&conn, &next).expect("and so does a later one");
+        stamp_holds_an_edit(&conn).expect("stamp");
+        assert_eq!(read_schema_version(&conn).expect("version"), HOLDS_AN_EDIT + 1);
+    }
 }
 
 /// An older row counted its skipped items too, and nothing in it says how many: it keeps its count and

@@ -99,6 +99,7 @@ async fn delete_moved_copy(runner: &dyn RollbackRunner, moved: End<'_>) -> ItemR
         Err(
             ActRefusal::Locked
             | ActRefusal::NotTheCheckedItem
+            | ActRefusal::NoOriginal
             | ActRefusal::MovedCopyStays(_)
             | ActRefusal::MovedCopyWaits(_),
         ) => ItemResult::Skipped(SkipReason::MovedCopyStays),

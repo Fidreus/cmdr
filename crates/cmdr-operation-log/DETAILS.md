@@ -111,12 +111,21 @@ a fabricated fact in the user's own history. NULL reads as "reason not recorded"
 read side), which is what actually happened.
 
 **Two columns are outside the ladder**: `operations.items_skipped` and `operations.ways`
-(`migrations.rs::BESIDE_THE_LADDER`, Decision/Why). 0.66.0 is on v12 and refuses a newer number, so a v13 for them would
-hide the whole history after going back. Each is added at open where it's missing, with no version: 0.66.0 names its
-columns, so it skips these, and leaves them NULL ("not known") on rows it writes. How many items were skipped can't come
-from the rows instead: an item the operation left out has none. (Verified on a log this build wrote, read and written by
-the code at tag `v0.66.0`, 2026-12-26.) ❗ Only a nullable column that no earlier version has to understand may go this
-way.
+(`migrations.rs::BESIDE_THE_LADDER`, Decision/Why). A version number makes every older build refuse the whole log after
+going back (0.66.0 is on v12), and a column nobody has to understand is no reason for that. Each is added at open where
+it's missing, with no version: 0.66.0 names its columns, so it skips these, and leaves them NULL ("not known") on rows it
+writes. How many items were skipped can't come from the rows instead: an item the operation left out has none. (Verified
+on a log this build wrote, read and written by the code at tag `v0.66.0`, 2026-12-26.) ❗ Only a nullable column that no
+earlier version has to understand may go this way.
+
+**v13 says the journal holds an `edit`, and is no step** (`migrations.rs::HOLDS_AN_EDIT`, Decision/Why). An older build
+fails its whole History on an operation kind or a not-rollbackable reason it doesn't know, so it has to refuse such a
+file. As a step, the number would hide the history of everybody who goes back a version, most of whom never edited a
+server's file. So this build reads v13, and the transaction that writes the first `edit` entry stamps it
+(`writer/edits.rs::create`), so a crash leaves both or neither. The number stays once retention has pruned the entry.
+The ladder's next step is 14. ❌ Don't store any other new token without a step or a number of its own, ❌ nor as no
+reason the way `NothingToUndo` is (`types.rs`): that trick was for a build that had to keep opening the file. Pinned by
+`src/writer/edits_tests.rs::an_older_build_opens_the_log_until_it_holds_an_edit` and the crash test beside it.
 
 **Why no delete-and-recreate here** (the whole point): the index/importance caches wipe on a `SCHEMA_VERSION` mismatch
 because their data is regenerable derived state. The operation log's data is the user's history — wiping it loses
@@ -271,14 +280,14 @@ fifth, `operation_originals`, § "A compress's originals must still be there", a
   `mtime`, which on most rows is the landed copy's (§ "A copy's original must still be there"). The nullable `came_home`
   TEXT (v10) is both files' looks after a move back that couldn't remove the moved copy (§ "A move back that's half
   done"). An `outcome` may read `pending` (v12, a step that changes no table and is there so an older build refuses the
-  file): § "A metadata write is recorded before it happens". Directories the op created are **first-class `dir` rows**
-  sequenced after their contents, so a `seq DESC` rollback removes files before the dirs that held them. Names are
-  indexed folded (search) and, unlike dirs, **not interned** — a b-tree handles the massive duplication across a large
-  op fine, and names must stay directly queryable. The nullable `self_dir_id` (v6) is a DIR row's own folder on the op's
-  tree axis (§ "Tree summary"). Indexes: `(op_id, seq)`, `(source_name_folded)`, partial `(dest_name_folded)`, and
-  `(op_id, source_dir_id, source_name_folded)` plus partial `(op_id, dest_dir_id, dest_name_folded)`, which serve "this
-  folder's files of this op, in name order" and which the writer builds after open, outside the ladder (§ "Tree
-  summary").
+  file): § "A metadata write is recorded before it happens". A `kind` may read `edit` (v13, stamped with the first one).
+  Directories the op created are **first-class `dir` rows** sequenced after their contents, so a `seq DESC` rollback
+  removes files before the dirs that held them. Names are indexed folded (search) and, unlike dirs, **not interned** — a
+  b-tree handles the massive duplication across a large op fine, and names must stay directly queryable. The nullable
+  `self_dir_id` (v6) is a DIR row's own folder on the op's tree axis (§ "Tree summary"). Indexes: `(op_id, seq)`,
+  `(source_name_folded)`, partial `(dest_name_folded)`, and `(op_id, source_dir_id, source_name_folded)` plus partial
+  `(op_id, dest_dir_id, dest_name_folded)`, which serve "this folder's files of this op, in name order" and which the
+  writer builds after open, outside the ladder (§ "Tree summary").
 
 ## The writer (`writer.rs`)
 
@@ -664,6 +673,8 @@ frontend pushes every change through `set_operation_log_enabled` (`OperationLog:
   instead would leave a header with only some of its rows, and the completeness check can't catch that: it compares rows
   written against rows ISSUED, and a gated row was never issued. The op would read `rollbackable` while its reversal put
   back only part of what happened. Pinned by `recording/tests.rs`.
+- **An edit's entry is the exception**: it's never open, so each save reads the switch, and one that's there is still
+  refreshed (§ "An edit is one entry per session").
 - **What keeps working while off**: the writer, retention (it prunes on its own timer through the writer), every read,
   and rollback of operations already in the log. Rollback opens its inverse op through the writer directly, so undoing
   an old entry still records the reversal and moves the original to `rolled_back`; that's the history's own state
@@ -1667,9 +1678,49 @@ access orders against a volume that enforces folder access), `src/store/attribut
 decoding, and properties: every value round-trips, and generated text decodes exactly as a strict reference reads it),
 `writer/tests.rs` (round trip, a damaged column), and `store/tests.rs` (the v6→v7 step).
 
+### An edit is one entry per session
+
+A file on a server edited in the person's own app (#2577) uploads save after save. The history shows one `edit`
+operation per SESSION, "edited this file", with one `rollback_unit` row: the file as the person opened it (source side
+only), with the size and date the LAST landed save left.
+
+- **No journal stays open for it** (Decision/Why). A session lasts days and outlives the app, and an operation left
+  `running` is what the next launch ends as `failed` (§ "Operations a crash interrupted"). So `src/writer/edits.rs`
+  writes each landed save as ONE transaction (`OperationLog::record_edit_save`): the first makes header, row, and ending
+  together, each later one brings size, date, `ended_at`, and `bytes_total` up to date. A crash leaves the entry as of
+  the last save it heard of. A save it never heard of makes the undo find the file changed, and ask: the safe side.
+- **`started_at` is the first landed save, and stays.** The feed pages by it, so a refresh never moves an entry.
+- **Eligibility is the host's word, given when the entry is made** (`EditOriginal`): kept, too big, off. ❌ Never
+  `compute_eligibility`'s, which only ever sees an edit's undo. `note_edit_original_gone` takes the offer back when the
+  kept original's time is up; it leaves an entry that was undone, is being undone, or already says why it can't be.
+- **A save after a held-back undo** (the file had changed) makes the row reversible again: the session's own save is on
+  top now. **A save after a finished undo** answers `AlreadyRolledBack` and changes nothing, so the undone entry keeps
+  its story: the host records the session's next saves under a new id.
+- **Recording off** makes no new entry, but still refreshes one that's there, ❗ unlike every other operation (§
+  "Turning recording off"): a stale size would turn the undo into a needless question.
+
+Pinned by `src/writer/edits_tests.rs`.
+
+### An edit puts its kept original back
+
+`src/rollback/edited_file.rs`. The file must still have the size and date the last save left. ⇒ `Drift` otherwise,
+unless the runner says the person was shown exactly the file read right then and gave it up
+(`RollbackRunner::may_replace_changed`, off by default). Gone is `Vanished`: an undo doesn't bring back what somebody
+deleted. The act (`InverseAct::RestoreOriginal`) carries the entry the planner read, and lands only over that one, so
+neither the round trip between the two nor a person's slow yes can cost anybody's save. No original left
+(`ActRefusal::NoOriginal`) is `KeptOriginalGone`, after which the write engine takes the offer back.
+
+The compare is size and date in whole seconds, which is all SFTP gives: a save by somebody else that keeps the size and
+falls into the same second as ours reads as ours.
+
+**A crash in the middle of an undo** may leave the original back with the entry still on offer. The next undo then finds
+a changed file and asks; it can't tell by itself that the file is the original.
+
+Pinned by `crates/cmdr-operations/src/rollback/edited_file_tests.rs`.
+
 ### Per-kind inverse table
 
-The op kind + item entry-type map to one of seven inverse actions (`inverse_action`); `item_action` adds the
+The op kind + item entry-type map to one of eight inverse actions (`inverse_action`); `item_action` adds the
 created-in-place override below and is the ONE per-item decision: the reversal acts on it and the dispatch summary
 (`summarize_inverse`) names it, so the queue row can't say "move back" for a folder the reversal removes:
 
@@ -1709,6 +1760,8 @@ created-in-place override below and is the ONE per-item decision: the reversal a
 - **attributes** → `RestoreAttributes` (write the item's prior mode, flags, and DOS attributes back, only while it still
   reads the values the change left, § "An attributes change restores the exact prior state"). Its inverse is an
   `attributes` op, rows swapped.
+- **edit** → `RestoreOriginal` (put the version kept from before the session back, § "An edit puts its kept original
+  back"). Its inverse is an `edit` op too, which keeps nothing itself.
 - **delete** → refused op-level (a permanent delete can't be restored).
 
 ### No rollback of a rollback
@@ -2471,7 +2524,7 @@ the write engine, whose `OperationVolumes` is its supertrait.
 
 ### The public surface is capped
 
-`index-crate-isolation` holds the surface to 11 root promises, 9 `OperationLog` methods, seven public modules, and 109
+`index-crate-isolation` holds the surface to 11 root promises, 11 `OperationLog` methods, seven public modules, and 112
 items in them, with no headroom: measured at the extraction, re-measured when the journal API took `OperationId`,
 tightened when the test-only accessors went behind `cfg(test)`, raised for the item tree's backfill (`tree_backfills`,
 and in `query` the backfill job, its four wire types, `BackfillRegistry`, `BackfillProgress`, and `UnbuiltReason`; start
@@ -2490,7 +2543,9 @@ the runner answers about a move back that's half done and what its row keeps (`r
 wait comes off), raised by three for the credit a host gives an operation (`types::OperationAgent`, the writer's
 `attribute_operation` and `release_attributions`; § "Which agent did it"), and raised by a method and two items for an
 item a batch rename left hidden (`note_back_from_private_name` with `writer::BackFromPrivateName`, and
-`rollback::HiddenItem`; § "An item that was stuck under a private name")
+`rollback::HiddenItem`; § "An item that was stuck under a private name"), and raised by two methods and three items for
+an editing session's entry (`record_edit_save` with `writer::EditSave`, `EditOriginal`, and `EditRecorded`, and
+`note_edit_original_gone`; § "An edit is one entry per session"): no journal stays open for one
 (`scripts/check/checks/index-crate-isolation-ceilings.go`). `capture::IntendedRows`, a chunk of rows on its way from
 intended to settled, came in without a raise: `compute_eligibility`, which nothing outside ever called, went
 crate-private for it. A helper only this crate's tests call stays `#[cfg(test)]` (`OperationLogStore::conn` and
@@ -2499,7 +2554,8 @@ crate-private for it. A helper only this crate's tests call stays `#[cfg(test)]`
 - **Root**: `OperationLog` (the handle), `OpJournal`, `OpenError`, `new_operation_id`, and the seven modules below. The
   handle's methods are `detached`, `open`, `set_recording`, `writer`, `spawn_retention`, `journal_open`, `would_journal`
   (whether an operation opened now would be recorded, for a host that lets only undoable work run unasked),
-  `tree_backfills`, and `note_back_from_private_name`; an `OpJournal` records, notes, and finalizes its one operation.
+  `tree_backfills`, `note_back_from_private_name`, `record_edit_save`, and `note_edit_original_gone`; an `OpJournal`
+  records, notes, and finalizes its one operation.
 - **`store`**: the DB path, `fold_name`, the error type, the row types, the migration ladder, and the low-level reads
   the IPC commands, the MCP tools, the dump tool, and the planner's app-side cells use.
 - **`query`**: the paged history read and indexed name search behind the IPC commands and MCP tools, the item tree's

@@ -179,6 +179,8 @@ pub fn inverse_kind(kind: OpKind) -> OpKind {
         OpKind::Tag => OpKind::Tag,
         // Writing the prior attributes back is itself an attributes change.
         OpKind::Attributes => OpKind::Attributes,
+        // Putting the kept version back is itself a save over the file.
+        OpKind::Edit => OpKind::Edit,
         // Delete is gated op-level (never rollbackable); its inverse is unreachable.
         OpKind::Delete => OpKind::Delete,
     }
@@ -735,6 +737,7 @@ mod attributes;
 mod bookkeeping;
 mod came_home;
 mod copy_links;
+mod edited_file;
 mod folder_sweep;
 mod gate;
 mod home_group;
@@ -762,6 +765,7 @@ use action_table::{InverseAction, item_action, sweeps_folders_last};
 use attributes::restore_attributes;
 use bookkeeping::{RunAcc, abandon_run, finalize_inverse, inverse_planned_item_count, write_down_now};
 use copy_links::LinksSinceCopy;
+use edited_file::restore_original;
 use folder_sweep::{FolderSweep, HeldFolders};
 pub use gate::{
     InversePlan, InverseSummary, check_rollbackable, rollback_operation, rollback_operation_with_selection,

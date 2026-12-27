@@ -31,6 +31,9 @@ pub(super) enum InverseAction {
     /// Write the item's prior mode, flags, and DOS attributes back, only while it still
     /// reads the values the change left (an attributes change).
     RestoreAttributes,
+    /// Put the version kept from before an edit back over the file, only while it's still what
+    /// the last save left (or what the person said may go).
+    RestoreOriginal,
 }
 
 /// The inverse for one item, the ONE decision both the reversal and the dispatch
@@ -72,7 +75,8 @@ pub(super) fn sweeps_folders_last(kind: OpKind) -> bool {
         | OpKind::CreateFolder
         | OpKind::CreateFile
         | OpKind::ArchiveEdit
-        | OpKind::Tag => true,
+        | OpKind::Tag
+        | OpKind::Edit => true,
         OpKind::Rename | OpKind::Attributes => false,
     }
 }
@@ -90,6 +94,11 @@ pub(super) fn inverse_action(kind: OpKind, entry_type: EntryType) -> Option<Inve
         OpKind::Move | OpKind::Trash | OpKind::Rename => Some(InverseAction::RestoreMove),
         OpKind::Tag => Some(InverseAction::RestoreTags),
         OpKind::Attributes => Some(InverseAction::RestoreAttributes),
+        OpKind::Edit => match entry_type {
+            EntryType::File => Some(InverseAction::RestoreOriginal),
+            // An edit's one row is a file.
+            EntryType::Dir => None,
+        },
         // Delete is never rollbackable (gated before we reach items).
         OpKind::Delete => None,
     }

@@ -77,6 +77,10 @@ token_enum! {
         /// attributes). Each row carries the item's values before and the ones the write
         /// left, so the undo writes the prior ones back.
         Attributes => "attributes",
+        /// A file on a server edited in the person's own app. One operation per editing SESSION,
+        /// however many saves it uploaded: its one row says how the last landed save left the
+        /// file, and the undo puts the version kept from before the session back.
+        Edit => "edit",
     }
 }
 
@@ -179,6 +183,14 @@ token_enum! {
         /// No row of it awaits an undo: it was stopped or refused before anything landed, or
         /// everything it was asked to do was left out.
         NothingToUndo => "nothing_to_undo",
+        /// An edit whose original was over the size limit for keeping one, so there's nothing to
+        /// put back.
+        OriginalTooBig => "original_too_big",
+        /// An edit made while keeping originals was switched off.
+        OriginalsOff => "originals_off",
+        /// An edit whose original was kept, and isn't any more: its time was up, or the OS
+        /// cleared its temp folder.
+        OriginalNoLongerKept => "original_no_longer_kept",
     }
 }
 
@@ -409,6 +421,9 @@ token_enum! {
         /// shows that the archive holds it whole. Only that removal's counts carry it, and its
         /// `appeared_during_move` says which of the two; no rollback stores it.
         OriginalKept => "original_kept",
+        /// Undoing an edit found no kept original to put back: its time was up, or the OS cleared its
+        /// temp folder. The operation then ends as [`NotRollbackableReason::OriginalNoLongerKept`].
+        KeptOriginalGone => "kept_original_gone",
         /// An agent's copy, move, or compress left the item out because the host keeps it from agents:
         /// credentials, Cmdr's own data, what starts programs. Only a transfer's
         /// `source_item_done` and its counts carry it; no rollback stores it.

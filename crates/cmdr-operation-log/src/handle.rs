@@ -23,7 +23,9 @@ use super::rollback::reconcile_rolling_back_on_open;
 use super::store::{FileLook, OperationLogStore, OperationLogStoreError, Way};
 use super::tree::status::BackfillRegistry;
 use super::types::{NotRollbackableReason, OperationId, SearchCoverage, SearchCoverageReason};
-use super::writer::{BackFromPrivateName, FinalizeOutcome, JournalItem, OpenOperation, OperationLogWriter};
+use super::writer::{
+    BackFromPrivateName, EditRecorded, EditSave, FinalizeOutcome, JournalItem, OpenOperation, OperationLogWriter,
+};
 
 /// The operation log: a cheap-to-clone handle, every clone sharing one state.
 #[derive(Clone)]
@@ -200,6 +202,38 @@ impl OperationLog {
     /// was never recorded.
     pub fn would_journal(&self) -> bool {
         self.inner.recording.is_enabled() && self.current_journal().is_some()
+    }
+
+    /// Records one landed save of an editing session: the first makes the session's entry, already
+    /// ended and (with its original kept) undoable, and each later one brings its size, date, and
+    /// time up to date. Blocks until it's written. ❗ Never on an async worker.
+    ///
+    /// Switched off, recording makes no new entry, but one that's there stays true: its undo
+    /// compares the file with what the last save left.
+    pub fn record_edit_save(&self, save: EditSave) -> EditRecorded {
+        let Some(writer) = self.writer() else {
+            return EditRecorded::NotRecorded;
+        };
+        let op_id = save.op_id.clone();
+        writer
+            .record_edit_save(save, self.inner.recording.is_enabled())
+            .unwrap_or_else(|e| {
+                log::warn!(target: "operation_log", "recording a save of edit {op_id} failed: {e}");
+                EditRecorded::NotRecorded
+            })
+    }
+
+    /// The original kept for edit `op_id` is gone (its time was up, or the OS cleared its temp
+    /// folder), so its entry says why it can't be rolled back from here on. Answers whether it does
+    /// now because of this: an entry that was rolled back, or already couldn't be, stays as it is.
+    /// One being rolled back right now does too, and the undo itself says it when it finds no
+    /// original. Blocks until it's written. ❗ Never on an async worker.
+    pub fn note_edit_original_gone(&self, op_id: &OperationId) -> bool {
+        let Some(writer) = self.writer() else { return false };
+        writer.note_edit_original_gone(op_id).unwrap_or_else(|e| {
+            log::warn!(target: "operation_log", "noting that edit {op_id}'s original is gone failed: {e}");
+            false
+        })
     }
 
     fn current_journal(&self) -> Option<Arc<dyn OperationJournal>> {

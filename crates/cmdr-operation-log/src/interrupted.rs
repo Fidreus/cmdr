@@ -87,7 +87,9 @@ fn interrupted_eligibility(
                 refused(NotRollbackableReason::Overwrote)
             }
         },
-        OpKind::Move | OpKind::ArchiveEdit => refused(NotRollbackableReason::JournalIncomplete),
+        // An edit's entry is written whole and ended (`writer/edits.rs`), so none is ever left
+        // running; one that is anyway says nothing of its original.
+        OpKind::Move | OpKind::ArchiveEdit | OpKind::Edit => refused(NotRollbackableReason::JournalIncomplete),
         // A tag write and an attributes change record each item before its write, so every item
         // they changed has a row, undoable on its own: a pending one where it's in doubt
         // (`DETAILS.md` § "A metadata write is recorded before it happens").

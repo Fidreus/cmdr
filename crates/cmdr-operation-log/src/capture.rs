@@ -225,6 +225,9 @@ pub(crate) fn compute_eligibility(
         | OpKind::CreateFile
         | OpKind::Tag
         | OpKind::Attributes => (RollbackState::Rollbackable, None),
+        // Only an UNDO of an edit is finalized through here (a session's own entry says what was
+        // kept, `writer/edits.rs`), and it keeps no copy of the version it replaced.
+        OpKind::Edit => (RollbackState::NotRollbackable, Some(NotRollbackableReason::Overwrote)),
         OpKind::ArchiveEdit => match archive_subkind {
             // Compress: deleting the archive is safe only if it was net-new (an
             // overwrite discarded the prior bytes). The rollback rechecks the

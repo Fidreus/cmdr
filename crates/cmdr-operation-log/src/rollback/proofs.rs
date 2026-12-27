@@ -124,7 +124,12 @@ fn every_item_gets_the_inverse_its_kind_promises() {
         );
         return;
     }
-    assert_eq!(action.is_none(), kind == OpKind::Delete, "a kind without its inverse");
+    let edited_folder = kind == OpKind::Edit && entry_type == EntryType::Dir;
+    assert_eq!(
+        action.is_none(),
+        kind == OpKind::Delete || edited_folder,
+        "a kind without its inverse"
+    );
     if kind == OpKind::Copy && entry_type == EntryType::File {
         assert_eq!(
             action,
@@ -142,13 +147,21 @@ fn every_item_gets_the_inverse_its_kind_promises() {
         kind == OpKind::Attributes,
         "an attributes change undone some other way"
     );
+    assert_eq!(
+        action == Some(InverseAction::RestoreOriginal),
+        kind == OpKind::Edit && entry_type == EntryType::File,
+        "an edit undone some other way"
+    );
     if let Some(action) = action {
         // Only a restore (a move back, or the prior tags or attributes written back)
         // leaves an op that can be undone again; every removal's inverse is a delete.
         assert_eq!(
             matches!(
                 action,
-                InverseAction::RestoreMove | InverseAction::RestoreTags | InverseAction::RestoreAttributes
+                InverseAction::RestoreMove
+                    | InverseAction::RestoreTags
+                    | InverseAction::RestoreAttributes
+                    | InverseAction::RestoreOriginal
             ),
             inverse_kind(kind) != OpKind::Delete,
             "the action and the inverse op's kind disagree"
