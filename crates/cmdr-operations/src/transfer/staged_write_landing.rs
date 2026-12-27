@@ -533,7 +533,7 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
         if in_one_step {
             return replace_in_one_step(dest_volume, landing).await;
         }
-        return swap_through_an_aside(dest_volume, landing).await;
+        return Box::pin(swap_through_an_aside(dest_volume, landing)).await;
     }
     let Err(first) = landing.take_the_name(dest_volume, false).await else {
         landing.settled();

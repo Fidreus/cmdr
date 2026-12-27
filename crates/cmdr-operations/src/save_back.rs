@@ -395,7 +395,7 @@ impl Running {
         if let Some(ended) = self.leads_elsewhere(&placing, save.place.as_ref()).await {
             return ended;
         }
-        let mut outcome = knowing_the_place(volume, placing.over(save.over).await).await;
+        let mut outcome = knowing_the_place(volume, Box::pin(placing.over(save.over)).await).await;
         if let (SaveOutcome::Landed(landed), Some(entry)) = (&mut outcome, save.entry) {
             landed.entry = Some(self.record(&save.path, landed.look, entry).await);
         }
@@ -445,7 +445,7 @@ impl Running {
         if let Some(ended) = self.leads_elsewhere(&placing, in_place).await {
             return ended;
         }
-        knowing_the_place(volume, placing.beside(was).await).await
+        knowing_the_place(volume, Box::pin(placing.beside(was)).await).await
     }
 }
 
@@ -499,7 +499,7 @@ impl Placing<'_> {
             return SaveOutcome::Refused(why);
         }
         match self.zip_around().await {
-            Around::Zip(zip) => return self.over_in(&zip, look).await,
+            Around::Zip(zip) => return Box::pin(self.over_in(&zip, look)).await,
             Around::Nothing => {}
             Around::Ended(ended) => return *ended,
         }
@@ -513,7 +513,7 @@ impl Placing<'_> {
         let Original { at, wore } = original;
         let upload = upload_of(self.local, Lands::OverOriginal(look), wore.clone(), &at);
         let placed = place_local_file(self.volume, self.volume_id, upload, &at, self.state, self.progress);
-        match placed.await {
+        match Box::pin(placed).await {
             Ok(Placed::AsAsked(staged)) => {
                 self.tell_the_pane(&at).await;
                 SaveOutcome::Landed(landed(*staged, self.path.to_owned(), wore.attributes))
@@ -544,7 +544,7 @@ impl Placing<'_> {
             return SaveOutcome::Refused(why);
         }
         match self.zip_around().await {
-            Around::Zip(zip) => return self.beside_in(&zip).await,
+            Around::Zip(zip) => return Box::pin(self.beside_in(&zip)).await,
             Around::Nothing => {}
             Around::Ended(ended) => return *ended,
         }
@@ -566,7 +566,7 @@ impl Placing<'_> {
             let of = wore.at.as_deref().unwrap_or(self.path);
             let upload = upload_of(self.local, Lands::OnAFreeName, wore.clone(), of);
             let placed = place_local_file(self.volume, self.volume_id, upload, &name, self.state, self.progress);
-            match placed.await {
+            match Box::pin(placed).await {
                 Ok(Placed::AsAsked(staged)) => {
                     // A new file is this account's, which is nobody's surprise.
                     let landed = SaveLanded {

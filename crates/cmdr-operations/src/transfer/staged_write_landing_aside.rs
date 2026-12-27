@@ -186,14 +186,14 @@ async fn set_aside(
     patience: Patience,
 ) -> Result<(), LandingError> {
     let Some(aside) = landing.aside_app() else {
-        return rename_onto_aside(dest_volume, landing, patience).await;
+        return Box::pin(rename_onto_aside(dest_volume, landing, patience)).await;
     };
     match landing.original(dest_volume).await {
         Original::MayGo => {}
         // ❗ The move aside that was cut off can go through after the settle looked. Then the
         // original is whole at its aside, and the new bytes land where it was.
         Original::Changed if landing.resumed => match dest_volume.get_metadata(&aside).await {
-            Ok(_) => return rename_onto_aside(dest_volume, landing, patience).await,
+            Ok(_) => return Box::pin(rename_onto_aside(dest_volume, landing, patience)).await,
             Err(VolumeError::NotFound(_)) => return Err(original_changed(dest_volume, landing).await),
             Err(stat) if patience == Patience::Waits && stat.transport_fault().is_some() => {
                 return Err(cut_off(landing, CutOffAt::SettingAside, stat));
@@ -206,18 +206,18 @@ async fn set_aside(
         Original::CutOff(error) => return Err(cut_off(landing, CutOffAt::SettingAside, error)),
     }
     match dest_volume.rename(&landing.final_path, &aside, false).await {
-        Ok(()) => rename_onto_aside(dest_volume, landing, patience).await,
+        Ok(()) => Box::pin(rename_onto_aside(dest_volume, landing, patience)).await,
         // Nothing at the name after all: no original to keep.
         Err(VolumeError::NotFound(_)) => {
             if let Some(aside) = landing.aside.take() {
                 aside.forget();
             }
-            rename_onto_aside(dest_volume, landing, patience).await
+            Box::pin(rename_onto_aside(dest_volume, landing, patience)).await
         }
         Err(error) if patience == Patience::Waits && error.transport_fault().is_some() => {
             Err(cut_off(landing, CutOffAt::SettingAside, error))
         }
-        Err(refused) => after_a_refused_aside(dest_volume, landing, refused, patience).await,
+        Err(refused) => Box::pin(after_a_refused_aside(dest_volume, landing, refused, patience)).await,
     }
 }
 
@@ -251,7 +251,7 @@ pub(super) async fn after_a_refused_aside(
     };
     match left {
         // It moved: the original is whole at its aside, so land.
-        AfterARefusedDelete::Gone => rename_onto_aside(dest_volume, landing, patience).await,
+        AfterARefusedDelete::Gone => Box::pin(rename_onto_aside(dest_volume, landing, patience)).await,
         // Nothing moved: the original keeps its name, and the temp is a spare
         // copy.
         AfterARefusedDelete::StillThere => {

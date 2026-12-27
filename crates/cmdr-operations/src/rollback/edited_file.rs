@@ -113,7 +113,7 @@ impl EditedFile {
                 PlaceNow::Another(_) | PlaceNow::NotTold => return Err(failed("another place answers")),
             }
         }
-        match knowing_the_place(&drive, placing.over(look).await).await {
+        match knowing_the_place(&drive, Box::pin(placing.over(look)).await).await {
             SaveOutcome::Landed(landed) => {
                 if let Some(op_id) = &self.op_id {
                     state

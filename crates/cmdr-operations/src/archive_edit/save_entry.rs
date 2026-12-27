@@ -107,7 +107,14 @@ pub(crate) async fn save_entry(save: EntrySave<'_>) -> Result<EntrySaved, EditEr
         built: Mutex::default(),
     };
     let run = move |working: &Path| write_into(working, &inner, local, place, hooks);
-    let saved = run_managed_edit(parent_volume_id, archive, Arc::clone(state), commit, run).await?;
+    let saved = Box::pin(run_managed_edit(
+        parent_volume_id,
+        archive,
+        Arc::clone(state),
+        commit,
+        run,
+    ))
+    .await?;
     Ok(match saved {
         EntrySaved::Landed { look, inner, .. } => EntrySaved::Landed {
             look,

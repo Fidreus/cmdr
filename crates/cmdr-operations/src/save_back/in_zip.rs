@@ -158,7 +158,7 @@ impl Placing<'_> {
                 is_remote: self.is_on_a_server(),
                 progress: self.progress.cloned(),
             };
-            match save_entry(save).await {
+            match Box::pin(save_entry(save)).await {
                 Ok(saved) => break saved,
                 // Somebody saved the zip meanwhile, this file or another one: the zip that's there
                 // now has the answer. ❌ Not while a landing is up in the air, which a sweep settles.

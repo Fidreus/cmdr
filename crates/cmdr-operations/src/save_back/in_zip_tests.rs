@@ -3,6 +3,7 @@
 
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -698,9 +699,8 @@ async fn a_save_never_waits_behind_a_transfer_to_the_zips_drive() {
             preview_id: None,
             reverses: None,
         };
-        let forever = |_: crate::Operations| -> std::pin::Pin<Box<dyn Future<Output = ()> + Send>> {
-            Box::pin(std::future::pending())
-        };
+        let forever =
+            |_: crate::Operations| -> Pin<Box<dyn Future<Output = ()> + Send>> { Box::pin(std::future::pending()) };
         rig.engine
             .manager()
             .spawn_managed(descriptor, rig.engine.new_state(), Box::new(forever));
@@ -1040,4 +1040,72 @@ async fn a_server_that_stays_away_is_left_with_a_whole_zip() {
             }
         }
     }
+}
+
+// ── Its stack ────────────────────────────────────────────────────────────────
+
+const HALF_A_WORKERS_STACK: usize = 1024 * 1024;
+
+/// The version from before the edit, whichever edit it is.
+struct OneOriginal(PathBuf);
+
+impl crate::host::KeptOriginals for OneOriginal {
+    fn original_of<'a>(&'a self, _: &'a OperationId) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + Send + 'a>> {
+        Box::pin(std::future::ready(Some(self.0.clone())))
+    }
+
+    fn place_of(&self, _: &OperationId) -> Option<cmdr_fs::volume::host::same_place::PlaceLook> {
+        None
+    }
+
+    fn went_back(&self, _: &OperationId, _: &VolumeId, _: &SaveLanded) {}
+}
+
+async fn saved_and_undone_on_this_runtime() {
+    let mut rig = Rig::new(On::Server).await;
+    let log = crate::testing::TestOperationLog::opened("save-in-zip-stack");
+    let host = VolumeHost::builder().runtime(tokio::runtime::Handle::current()).build();
+    let kept = Arc::new(OneOriginal(rig.snapshot(OLD)));
+    // ❌ Not the shared fallback runtime, whose workers have a whole stack.
+    rig.engine = TestOperations::with(|b| {
+        b.operation_log(log.log().clone())
+            .kept_originals(kept)
+            .volume_host(host)
+    });
+    let volumes = rig.engine.volumes();
+    volumes.register(&id_of(rig.on), Arc::clone(&rig.parent));
+    volumes.route(&rig.zip, RoutedKind::Archive, rig.archive());
+
+    let op_id = cmdr_operation_log::new_operation_id();
+    let save = SaveBack {
+        entry: Some(crate::save_back::EditEntry {
+            op_id: op_id.clone(),
+            initiator: Initiator::User,
+            original: cmdr_operation_log::writer::EditOriginal::Kept,
+        }),
+        ..rig.save().await
+    };
+    landed(rig.run(save, quiet).await, "the save");
+    rig.assert_holds(with(NEW), "the save").await;
+    let undo = rig
+        .engine
+        .undo_edit(&op_id, Initiator::User, None, Arc::new(CollectorEventSink::new()));
+    let undone = undo.expect("it can be undone").ended().await.expect("it ends");
+    assert!(undone.landed.is_some(), "{:?}", undone.report);
+    rig.assert_holds(with(OLD), "the undo").await;
+}
+
+/// The deepest way to a landing: a save, and its undo, into a zip on a server. ❗ An overflow aborts the
+/// app. Half a worker's stack, since a real server's client needs the rest (`transfer/volume/DETAILS.md`
+/// § "A copy fits a worker's stack").
+#[test]
+fn a_save_into_a_servers_zip_and_its_undo_fit_half_a_workers_stack() {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_stack_size(HALF_A_WORKERS_STACK)
+        .enable_all()
+        .build()
+        .expect("the runtime starts");
+    let run = runtime.spawn(saved_and_undone_on_this_runtime());
+    runtime.block_on(run).expect("it ends without a panic");
 }

@@ -235,14 +235,14 @@ where
         }),
         access_of: &archive_path,
     };
-    let placed = place_local_file(
+    let placed = Box::pin(place_local_file(
         &parent,
         parent_volume_id,
         upload,
         &archive_path,
         &state,
         commit.progress.as_ref(),
-    )
+    ))
     .await?;
     let (attributes, changed_hands, unsure) = match placed {
         Placed::AsAsked(staged) => (staged.attributes, staged.changed_hands, staged.unsure),

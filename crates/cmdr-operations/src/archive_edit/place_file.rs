@@ -115,7 +115,7 @@ pub(crate) async fn place_local_file(
                 state,
                 progress,
             };
-            match upload_tail(&job).await {
+            match Box::pin(upload_tail(&job)).await {
                 TailUpload::Uploaded(given) => {
                     let wears = upload.wears.as_ref();
                     match make_ready(parent.as_ref(), &staged, wears, given, access, remote_path).await {
@@ -146,7 +146,7 @@ pub(crate) async fn place_local_file(
             }
         } else {
             let uploading = async {
-                let given = upload_file(
+                let given = Box::pin(upload_file(
                     parent,
                     &local,
                     (local_file, &local_app),
@@ -156,7 +156,7 @@ pub(crate) async fn place_local_file(
                     state,
                     (upload.wears.as_ref(), access),
                     progress,
-                )
+                ))
                 .await?;
                 let wears = upload.wears.as_ref();
                 make_ready(parent.as_ref(), &staged, wears, given, access, remote_path).await
@@ -198,7 +198,16 @@ pub(crate) async fn place_local_file(
         if let Placed::AsAsked(placed) = &placed {
             staged.looked_at(placed.look);
         }
-        match swap_into_place(parent, staged, size, source, remote_path, state, &budget).await {
+        let swapping = Box::pin(swap_into_place(
+            parent,
+            staged,
+            size,
+            source,
+            remote_path,
+            state,
+            &budget,
+        ));
+        match swapping.await {
             Swapped::Landed => {
                 // A zip edit, the one upload with a note, keeps no look for a next save: no round trip for that.
                 if let Placed::AsAsked(staged) = &mut placed
@@ -311,7 +320,7 @@ async fn swap_into_place(
 ) -> Swapped {
     let volumes = [parent];
     let mut started_on = StartedOn::now(&volumes);
-    let mut cut_off = match staged.commit(parent, size).await {
+    let mut cut_off = match Box::pin(staged.commit(parent, size)).await {
         Ok(()) => return Swapped::Landed,
         Err(LandingError::Failed(failure)) => return Swapped::Ended(landing_failure(remote_path, failure, None)),
         Err(LandingError::CutOff(cut_off)) => cut_off,
@@ -322,7 +331,7 @@ async fn swap_into_place(
             let lost = lost_connection(ended, cut_off.error(), &volumes);
             // Dropped, what's in the balance stays recorded for the share's next arrival.
             let unanswered = cut_off.error().clone();
-            let given_up = last_look(state, ended, cut_off.give_up(parent)).await;
+            let given_up = last_look(state, ended, Box::pin(cut_off.give_up(parent))).await;
             return match given_up.unwrap_or_else(|| Err(unanswered.into())) {
                 Ok(()) => Swapped::Landed,
                 Err(_) if ended == OutageEnd::Cancelled => Swapped::Ended(EditError::Cancelled),
@@ -330,7 +339,7 @@ async fn swap_into_place(
             };
         }
         started_on = StartedOn::now(&volumes);
-        let resumed = run_again(state, cut_off.resume(parent, Some(source))).await;
+        let resumed = run_again(state, Box::pin(cut_off.resume(parent, Some(source)))).await;
         match resumed.unwrap_or(Resumed::Stopped) {
             Resumed::Landed => return Swapped::Landed,
             Resumed::RunAgain(_) => return Swapped::UploadAgain,

@@ -200,6 +200,10 @@ pub trait HttpBackend: Retires + Send + Sync + Sized + 'static {
     where
         W: Future<Output = Result<T, VolumeError>> + Send,
     {
+        // Boxed, or every frame from here to the client copies the whole call, on a worker that has 2 MiB
+        // for the write engine and this together (`cmdr-operations`' `transfer/volume/DETAILS.md` § "A copy
+        // fits a worker's stack").
+        let work = Box::pin(work);
         async move {
             let session = self.session();
             // ❗ On the host's runtime: a request may open the connection the pool

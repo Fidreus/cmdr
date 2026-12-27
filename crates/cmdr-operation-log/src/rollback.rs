@@ -491,9 +491,7 @@ pub async fn execute_rollback_with_selection(
     // Finishes the files that are home while their moved copies wait.
     macro_rules! settle {
         () => {
-            group
-                .settle(original.kind, hands.lent(), &mut acc, &mut stand, &mut held_back)
-                .await
+            Box::pin(group.settle(original.kind, hands.lent(), &mut acc, &mut stand, &mut held_back)).await
         };
     }
     'pages: loop {
@@ -567,7 +565,7 @@ pub async fn execute_rollback_with_selection(
             if !in_the_way.is_empty() || group.is_in_the_way_of(&unit) {
                 settle!();
             }
-            if sweep.run(&in_the_way, hands.lent(), &mut stand, &mut acc).await {
+            if Box::pin(sweep.run(&in_the_way, hands.lent(), &mut stand, &mut acc)).await {
                 canceled = true;
                 break 'pages;
             }
@@ -604,7 +602,7 @@ pub async fn execute_rollback_with_selection(
                 stand.announce(runner, Some(&unit));
             }
             let mut last_try = LastTry::whose_copy_may_wait(HomeGroup::takes(original.kind));
-            rotations.before(&unit, hands.lent(), &mut acc).await;
+            Box::pin(rotations.before(&unit, hands.lent(), &mut acc)).await;
             if rotations.has_nothing_to_bring_home(&conn, original.kind, &unit, &original_op_id) {
                 if credits {
                     stand.credit(&unit);
@@ -618,10 +616,11 @@ pub async fn execute_rollback_with_selection(
             } else if names::is_given_back(&unit, given_back.get(&unit.seq), &mut live_roots, volumes).await {
                 moved_on(volumes, &unit).await
             } else {
-                let tried = reverse_with_retries(original.kind, &unit, &mut last_try, hands.lent()).await;
+                // Boxed, since what an item takes back can be a whole upload, on a worker's 2 MiB of stack.
+                let tried = Box::pin(reverse_with_retries(original.kind, &unit, &mut last_try, hands.lent())).await;
                 if group.may_have_blocked(&tried) {
                     settle!();
-                    reverse_with_retries(original.kind, &unit, &mut last_try, hands.lent()).await
+                    Box::pin(reverse_with_retries(original.kind, &unit, &mut last_try, hands.lent())).await
                 } else {
                     tried
                 }
@@ -665,7 +664,7 @@ pub async fn execute_rollback_with_selection(
             if credits {
                 stand.credit(&unit);
             }
-            rotations.settle(unit, result, last_seq, hands.lent(), &mut acc).await;
+            Box::pin(rotations.settle(unit, result, last_seq, hands.lent(), &mut acc)).await;
             // ❗ A rename's rows are written down one by one, before the next takes the name this
             // one freed: after a quit, a row that lags behind would take the item there for its own.
             if original.kind == OpKind::Rename && !rotations.holds_one_away() {
@@ -682,7 +681,7 @@ pub async fn execute_rollback_with_selection(
     // Whatever ended the loop, what came home is finished.
     settle!();
     // Nor ❌ ever leave an item under a rotation's private name.
-    rotations.abandon(canceled || read_failed, hands.lent(), &mut acc).await;
+    Box::pin(rotations.abandon(canceled || read_failed, hands.lent(), &mut acc)).await;
 
     // What something else held gets its last try here, before the folders that would
     // otherwise stay for it.

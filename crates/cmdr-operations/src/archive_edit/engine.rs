@@ -143,7 +143,8 @@ where
     }
 
     let parent = parent.expect("is_remote is only true when the parent is registered");
-    pull_apply_upload_swap(parent, parent_volume_id, archive_path, state, commit, plan_and_apply).await
+    let edit = pull_apply_upload_swap(parent, parent_volume_id, archive_path, state, commit, plan_and_apply);
+    Box::pin(edit).await // a worker's stack holds every frame of this: `transfer/volume/DETAILS.md`
 }
 
 /// What an archive edit left behind, which its terminal event names beside its outcome.
