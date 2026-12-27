@@ -35,6 +35,9 @@ paths. `remote-edit-open-ended` brings the result, with the editor's own `Editor
   search-results pane's volume is its snapshot, so its rows are found by path (`server_file_at`, the deepest root). The
   copy is launched by that same `open_selection`, which never starts a program. One server sends four files at a time
   (`Host::download_turns`); a waiting one cancels like a running one.
+- **A canceled read runs on to its next chunk**, so the session's folder goes only behind `SessionEnd::reached`, after which
+  no read makes a file. One that did while the folder was being removed kept it until the next launch, and "Delete all
+  Cmdr data" was refused over it. Pinned by `tests/reading.rs`.
 - **Over 2 GiB** (`server::BIGGEST_FILE`): `TooLarge`, before a byte is fetched.
 - **A look and a read belong together**: the file is looked at before and after the bytes, and read again (three times at
   most) if it changed or came up short.

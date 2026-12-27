@@ -3,12 +3,14 @@
 //! What a session calls "the server file" is always one look and one read that belong together: the
 //! look is taken before the bytes and again after, and a file that changed in between is read again.
 
+use std::fs::File;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::host::same_place::{PlaceLook, PlaceNow, SamePlace as _};
@@ -32,6 +34,37 @@ const READS: u32 = 3;
 
 /// How long a look may take before the server counts as away.
 const LOOK_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// The end of a session, as its running reads learn of it. ❗ A read outlives its cancel by a chunk, so
+/// a session's folder is removed behind [`Self::reached`]: a file made in there meanwhile would keep it.
+#[derive(Clone, Default)]
+pub(crate) struct SessionEnd {
+    over: CancellationToken,
+    making_a_file: Arc<Mutex<()>>,
+}
+
+impl SessionEnd {
+    pub(crate) fn token(&self) -> &CancellationToken {
+        &self.over
+    }
+
+    /// Cancels every read. Once this returns, none of them makes a file any more. Blocks for as long as it
+    /// takes to make one.
+    pub(crate) fn reached(&self) {
+        self.over.cancel();
+        drop(self.making_a_file.lock_ignore_poison());
+    }
+
+    /// A new private file at `path`, unless the session is over.
+    pub(super) fn new_file(&self, path: &Path) -> std::io::Result<File> {
+        let _making_a_file = self.making_a_file.lock_ignore_poison();
+        if self.over.is_cancelled() {
+            return Err(std::io::ErrorKind::Interrupted.into());
+        }
+        let _ = cmdr_fs::disk::remove_file(path); // an earlier try's
+        cmdr_fs::private_file::create_new(path)
+    }
+}
 
 /// Where a session's file is: on a drive or a server, or inside a zip there.
 #[derive(Clone)]
@@ -229,7 +262,7 @@ async fn real_path(volume: &Arc<dyn Volume>, path: &AppPath) -> Result<AppPathBu
 pub(crate) async fn read(
     place: &ServerPlace,
     into: Option<&Path>,
-    cancel: &CancellationToken,
+    end: &SessionEnd,
     on_bytes: OnBytes,
 ) -> Result<ServerRead, NotRead> {
     // What any place without working copies answers.
@@ -264,11 +297,11 @@ pub(crate) async fn read(
             into.map(Path::to_owned),
             before.look.size(),
             Arc::clone(&on_bytes),
-            cancel.clone(),
+            end.clone(),
         ));
         let read = tokio::select! {
             biased;
-            () = cancel.cancelled() => return Err(None),
+            () = end.over.cancelled() => return Err(None),
             read = reading => read.unwrap_or(Err(RemoteEditNotOpened::Unreadable)),
         };
         let (hash, bytes) = match read {
@@ -297,13 +330,14 @@ async fn read_once(
     into: Option<PathBuf>,
     total: Option<u64>,
     on_bytes: OnBytes,
-    cancel: CancellationToken,
+    end: SessionEnd,
 ) -> Result<(ContentHash, u64), RemoteEditNotOpened> {
     let mut file = match &into {
-        Some(into) => {
-            let _ = cmdr_fs::disk::remove_file(into); // an earlier try's
-            Some(cmdr_fs::private_file::create_new(into).map_err(|e| local_trouble(&e))?)
-        }
+        Some(into) => match end.new_file(into) {
+            Ok(file) => Some(file),
+            Err(_) if end.over.is_cancelled() => return Err(RemoteEditNotOpened::Unreadable), // nobody listens
+            Err(e) => return Err(local_trouble(&e)),
+        },
         None => None,
     };
     let volume = place.volume().await?;
@@ -312,7 +346,7 @@ async fn read_once(
     let mut done: u64 = 0;
     let mut stream = volume.open_read_stream(&place.path).await.map_err(|e| why_not(&e))?;
     while let Some(chunk) = stream.next_chunk().await {
-        if cancel.is_cancelled() {
+        if end.over.is_cancelled() {
             return Err(RemoteEditNotOpened::Unreadable); // nobody listens any more
         }
         let chunk = chunk.map_err(|e| why_not(&e))?;

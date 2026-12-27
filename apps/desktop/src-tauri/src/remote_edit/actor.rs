@@ -27,14 +27,13 @@ use cmdr_remote_edit::{
 };
 use tauri::async_runtime::{JoinHandle, spawn, spawn_blocking};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
-use tokio_util::sync::CancellationToken;
 
 use self::answers::{answer_of, refusal_of};
 use super::LOG_TARGET;
 use super::host::{Host, fresh_log_entry};
 use super::outside::{Held, News};
 use super::platform::{self, Stamp};
-use super::server::{self, NotRead, ServerNow, ServerPlace, ServerRead};
+use super::server::{self, NotRead, ServerNow, ServerPlace, ServerRead, SessionEnd};
 use super::sessions::{Finished, Msg, OpenRequest};
 use super::snapshot;
 use super::wire::{RemoteEditNotOpened, RemoteEditOpenEnded, RemoteEditOpenOutcome};
@@ -58,8 +57,8 @@ pub(crate) struct Actor {
     timer: Option<JoinHandle<()>>,
     /// The upload that's going, once the engine named it, and whether it's to be canceled by then.
     upload: Arc<Mutex<Going>>,
-    /// Ends the download with the session.
-    over: CancellationToken,
+    /// Ends the reads with the session.
+    end: SessionEnd,
     /// Asks for a server that nothing will say is back, while the session waits for it.
     awaiting: Option<JoinHandle<()>>,
     /// When what the session knows its place by was looked at. An earlier look that arrives later is stale.
@@ -93,7 +92,7 @@ impl Actor {
             read_as: None,
             timer: None,
             upload: Arc::default(),
-            over: CancellationToken::new(),
+            end: SessionEnd::default(),
             awaiting: None,
             place_seen_at: None,
             undoable: None,
@@ -110,7 +109,7 @@ impl Actor {
                 break;
             }
         }
-        self.over.cancel();
+        self.end.token().cancel();
         for running in [self.timer.take(), self.awaiting.take()].into_iter().flatten() {
             running.abort();
         }
@@ -279,9 +278,14 @@ impl Actor {
                 None
             }
             Effect::DiscardFolder => {
-                self.over.cancel();
                 self.watch = None;
-                if let Err(e) = blocking(move || store.discard(&id)).await {
+                let end = self.end.clone();
+                let discarded = blocking(move || {
+                    // ❗ First: a download that makes its file while the folder goes would keep it.
+                    end.reached();
+                    store.discard(&id)
+                });
+                if let Err(e) = discarded.await {
                     log::info!(target: LOG_TARGET, "a stopped download's folder stays until the next launch: {:?}", e.kind());
                 }
                 None
@@ -398,7 +402,7 @@ impl Actor {
                 .send(Msg::Downloaded(Err(Some(RemoteEditNotOpened::ServerAway)))); // our own inbox
             return;
         };
-        let (host, key, tx, over) = (Arc::clone(&self.host), self.key, self.tx.clone(), self.over.clone());
+        let (host, key, tx, end) = (Arc::clone(&self.host), self.key, self.tx.clone(), self.end.clone());
         let id = self.id.clone();
         let turns = self.session.file().map(|file| host.download_turns(&file.volume));
         spawn(async move {
@@ -410,7 +414,7 @@ impl Actor {
             };
             let _turn = tokio::select! {
                 biased;
-                () = over.cancelled() => {
+                () = end.token().cancelled() => {
                     let _ = tx.send(Msg::Downloaded(Err(None))); // the session may be over
                     return;
                 }
@@ -421,7 +425,7 @@ impl Actor {
                 Ok(into) => {
                     let for_bytes = Arc::clone(&host);
                     let on_bytes = Arc::new(move |done, total| for_bytes.download_moved(key, done, total));
-                    server::read(&place, Some(&into), &over, on_bytes).await
+                    server::read(&place, Some(&into), &end, on_bytes).await
                 }
                 Err(_) => Err(Some(RemoteEditNotOpened::Unreadable)),
             };
@@ -655,10 +659,10 @@ impl Actor {
     }
 
     fn check_server(&self, check: Ticket) {
-        let (server_file, tx, over) = (self.server_file(), self.tx.clone(), self.over.clone());
+        let (server_file, tx, end) = (self.server_file(), self.tx.clone(), self.end.clone());
         spawn(async move {
             let read = match &server_file {
-                Some(place) => server::read(place, None, &over, Arc::new(|_, _| {})).await,
+                Some(place) => server::read(place, None, &end, Arc::new(|_, _| {})).await,
                 None => Err(Some(RemoteEditNotOpened::ServerAway)),
             };
             if let Ok(ServerRead { place: Some(place), .. }) = &read {
@@ -676,11 +680,11 @@ impl Actor {
     // ── Replacing the working copy ──────────────────────────────────────────────────────────────
 
     fn fetch(&self, reload: Ticket, instead_of: ContentHash) {
-        let (server_file, tx, over) = (self.server_file(), self.tx.clone(), self.over.clone());
+        let (server_file, tx, end) = (self.server_file(), self.tx.clone(), self.end.clone());
         let (store, id) = (self.host.store.clone(), self.id.clone());
         spawn(async move {
             let read = match (&server_file, blocking(move || store.incoming(&id)).await) {
-                (Some(place), Ok(into)) => server::read(place, Some(&into), &over, Arc::new(|_, _| {})).await,
+                (Some(place), Ok(into)) => server::read(place, Some(&into), &end, Arc::new(|_, _| {})).await,
                 (None, _) => Err(Some(RemoteEditNotOpened::ServerAway)),
                 (_, Err(_)) => Err(Some(RemoteEditNotOpened::Unreadable)),
             };
