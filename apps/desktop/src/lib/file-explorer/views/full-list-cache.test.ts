@@ -276,6 +276,49 @@ describe('fetch', () => {
     expect(utils.fetchVisibleRange).toHaveBeenCalledTimes(2)
   })
 
+  it('reads the window scrolled to while another fetch was running, once that one lands', async () => {
+    let release: (value: unknown) => void = () => {}
+    utils.fetchVisibleRange.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve
+      }),
+    )
+    const cache = makeCache()
+
+    const first = cache.fetch({ startIndex: 0, endIndex: 10 })
+    await cache.fetch({ startIndex: 40, endIndex: 50 })
+    await cache.fetch({ startIndex: 70, endIndex: 80 })
+    release({ entries: [entry('a.txt')], range: { start: 0, end: 1 } })
+    await first
+
+    // Only the last one: the pane has scrolled past the window in between.
+    expect(utils.fetchVisibleRange).toHaveBeenCalledTimes(2)
+    expect(utils.fetchVisibleRange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ startItem: 70, endItem: 80, force: false }),
+    )
+  })
+
+  it('keeps a queued fetch forced when a scroll moves its window', async () => {
+    let release: (value: unknown) => void = () => {}
+    utils.fetchVisibleRange.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve
+      }),
+    )
+    const cache = makeCache()
+
+    const first = cache.fetch({ startIndex: 0, endIndex: 10 })
+    await cache.fetch({ startIndex: 0, endIndex: 10, force: true })
+    await cache.fetch({ startIndex: 5, endIndex: 15 })
+    release({ entries: [entry('a.txt')], range: { start: 0, end: 100 } })
+    await first
+
+    expect(utils.fetchVisibleRange).toHaveBeenCalledTimes(2)
+    expect(utils.fetchVisibleRange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ startItem: 5, endItem: 15, force: true }),
+    )
+  })
+
   it('swallows a fetch rejection instead of leaving the guard stuck', async () => {
     utils.fetchVisibleRange.mockRejectedValueOnce(new Error('listing gone'))
     const cache = makeCache()

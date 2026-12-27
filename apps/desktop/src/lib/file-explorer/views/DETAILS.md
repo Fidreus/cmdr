@@ -105,14 +105,16 @@ refs, and the row template). Four siblings hold the rest, each with its own suit
 - **`full-list-cache.svelte.ts`** — the prefetch buffer plus the hard-refresh / soft-refresh / static-entries policy.
   `syncToProps(ready)` returns `'reset' | 'refresh' | 'none' | 'idle'`; the component reacts to `'reset'` only, by
   suppressing the width transition for one paint. A reset preserves the rendered window until its forced fetch lands,
-  then swaps atomically; its epoch drops an older listing's late answer, and a forced fetch that arrives while another
-  is running queues behind it. **Each dep is its own getter, deliberately.** Collapsing them into one `props()` bag read
-  whole makes every method subscribe to every prop, and the host's `$effect`s inherit that: the `..`-row stats would
-  refetch on every `directory-diff` tick and the static-entries mirror would rewrite on any prop change at all.
+  then swaps atomically; its epoch drops an older listing's late answer, and a fetch that arrives while another is
+  running queues behind it, the latest window winning and a queued force kept. **Each dep is its own getter,
+  deliberately.** Collapsing them into one `props()` bag read whole makes every method subscribe to every prop, and the
+  host's `$effect`s inherit that: the `..`-row stats would refetch on every `directory-diff` tick and the static-entries
+  mirror would rewrite on any prop change at all.
 - **`full-list-git-column.svelte.ts`** — the repo-relative status map and its watcher subscription. `watch()` returns a
   teardown, so the host's `$effect` cancels an in-flight load when the directory changes.
 - **`full-list-mouse.ts`** — the pure mousedown plan (ignore / select / drag) and the drag payload, including the
-  paths-by-value flavour a static-entries pane needs. Both views plan with it.
+  paths-by-value flavour a static-entries pane needs. Both views plan with it, and read `plan.context()` after they
+  select, so a Cmd or Shift press drags the selection it made.
 - **`FullListHeader.svelte`** — the column header, rendered above the scroll container. It owns `.header-row` /
   `.header-icon` / `.header-name-ext` / `.header-git` (all self-contained: no rule reaches outside the header's own
   sub-tree), and takes a `scrollbarWidth` prop it spends on its right padding (see § Key decisions). Every pane that

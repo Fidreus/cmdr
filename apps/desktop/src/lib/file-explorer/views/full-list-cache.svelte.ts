@@ -171,7 +171,9 @@ export function createFullListCache(deps: FullListCacheDeps): FullListCache {
 
   function queueFetchIfBusy(args: VisibleWindowRange & { force?: boolean }): boolean {
     if (!isFetching) return false
-    if (args.force) queuedFetch = args
+    // The latest window wins: the view asks once per window, so one dropped here would leave its rows blank
+    // until the next scroll. A window the running fetch already covers short-circuits in `fetch`.
+    queuedFetch = { ...args, force: args.force || queuedFetch?.force }
     return true
   }
 
