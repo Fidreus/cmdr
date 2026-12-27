@@ -2,26 +2,18 @@
 //! (`WriterJournal`), disabled (`NoopJournal`), and test (`CapturingJournal`)
 //! implementations, plus the pure eligibility and completeness logic.
 //!
-//! Capture rides the managed operation pipeline through a per-item observer at
-//! the sink's altitude, NOT by decorating `OperationEventSink`. The write
-//! pipeline bundles this trait with the sink into an `OperationObservers` context
-//! (defined in `cmdr-operations`, which holds the sink) and threads it down the
-//! same seam. This module owns the journal half: it feeds the
-//! [`writer`](crate::writer) and,
-//! crucially, computes the two data-safety decisions the writer deliberately does
-//! NOT (`writer.rs` stores terminal state, never judges it):
+//! Capture rides the managed operation pipeline through a per-item observer in the op's scope, NOT by
+//! decorating `OperationEventSink`. It feeds the [`writer`](crate::writer) and, crucially, computes the
+//! two data-safety decisions the writer deliberately does NOT (`writer.rs` stores terminal state, never
+//! judges it):
 //!
-//! - **Eligibility** ([`compute_eligibility`]): the per-kind rollback rule,
-//!   from the op `kind`, whether any item overwrote, and — for `archive_edit` —
-//!   the driver-supplied subkind + net-new flag.
-//! - **Completeness** ([`apply_completeness`]): the per-`row_role` issued-vs-
-//!   written check. A dropped/errored `rollback_unit` row degrades the op to
-//!   `not_rollbackable(journal_incomplete)`; a dropped `search_only` row degrades
-//!   `search_coverage` to `top_level_only(search_row_incomplete)`. This compares
-//!   the `record_item` calls the op actually ISSUED (items reached) against the
-//!   rows durably written — NOT the planned `item_count`, which a canceled op
-//!   never reaches. So a canceled/failed op stays rollbackable for
-//!   what it reached.
+//! - **Eligibility** ([`compute_eligibility`]): the per-kind rollback rule, from the op `kind`, whether any
+//!   item overwrote, and, for `archive_edit`, the driver-supplied subkind + net-new flag.
+//! - **Completeness** ([`apply_completeness`]): the per-`row_role` issued-vs-written check. A dropped/errored
+//!   `rollback_unit` row degrades the op to `not_rollbackable(journal_incomplete)`; a dropped `search_only`
+//!   row degrades `search_coverage` to `top_level_only(search_row_incomplete)`. This compares the
+//!   `record_item` calls the op actually ISSUED (items reached) against the rows durably written, NOT the
+//!   planned `item_count`, so a canceled/failed op stays rollbackable for what it reached.
 
 use cmdr_fs::volume::VolumeId;
 #[cfg(any(test, feature = "testing"))]

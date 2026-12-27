@@ -35,7 +35,7 @@ use super::OperationLogStoreError;
 /// `version`. `up` runs inside a transaction the runner owns; it must be
 /// idempotent-safe only in the sense that it never runs twice for one DB (the
 /// runner gates on the stored version).
-pub struct Migration {
+pub(crate) struct Migration {
     /// The schema version this step produces. Strictly increasing across the
     /// ladder; the highest is the current version.
     pub version: u32,
@@ -47,7 +47,7 @@ pub struct Migration {
 
 /// The production ladder. Version 1 creates the whole initial schema; later
 /// schema changes append steps here.
-pub const MIGRATIONS: &[Migration] = &[
+pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
         description: "initial schema: dirs, operations, operation_items",
@@ -164,7 +164,7 @@ pub(crate) const SCHEMA_VERSION_KEY: &str = "schema_version";
 ///
 /// Parameterized over `migrations` so the ladder mechanism is tested with
 /// synthetic steps independent of the production schema.
-pub fn run_migrations(conn: &Connection, migrations: &[Migration]) -> Result<(), OperationLogStoreError> {
+pub(crate) fn run_migrations(conn: &Connection, migrations: &[Migration]) -> Result<(), OperationLogStoreError> {
     bootstrap_meta(conn)?;
     let current = read_schema_version(conn)?;
     let target = migrations.iter().map(|m| m.version).max().unwrap_or(0);

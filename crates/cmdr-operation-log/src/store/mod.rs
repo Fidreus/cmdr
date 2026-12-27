@@ -45,7 +45,8 @@ pub use dirs::reconstruct_dir_path;
 pub(crate) use dirs::{find_dir, intern_child_dir, intern_dir, join_leaf_text, resolve_dir};
 #[cfg(test)]
 pub(crate) use dirs::{find_dir_as, intern_dir_as};
-pub use migrations::{MIGRATIONS, Migration, run_migrations};
+#[cfg(test)]
+pub(crate) use migrations::{MIGRATIONS, Migration, run_migrations};
 pub(crate) use rename_names::{
     FirstOwner, awaits_leaving, half_undone_pairs, items_awaiting_reversal, name_given_back, row_leading_to,
 };

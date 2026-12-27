@@ -30,18 +30,17 @@ In full: DETAILS § "Must-knows, in full".
 - **Capture is the op's `OpJournal`, fixed at `journal_open`** and carried in the op's scope (❌ never extend
   `OperationEventSink`). Recording is decided ONCE, at open (❌ never mid-op).
 - **A multi-operation undo reverses NEWEST FIRST** (`undo_order`); callers pass ids in APPLY order.
-- **Rollback FAILS SAFE**: recheck each item's snapshot AND restore target (a copy: its original, past a link only where
-  it leads as then or to a proven other file, ❌ never by date; a compress: everything it packed; a recorded node: the
-  one it landed as; a tag write or attributes change: exactly what it left); drift, unverifiable, an occupied target, a
-  gone original, or a stored path the typed reading refuses (`UnreadablePath`) ⇒ SKIP, never operate.
-  `verify_snapshot` + `SkipReason` + `SkipTally` are SHARED with the in-flight reversals: ❌ don't fork. `rolling_back`
-  guards double-rollback and the retention race.
+- **Rollback FAILS SAFE**: recheck each item's snapshot AND restore target (a copy: its original, past a link only as it
+  led then or to a proven other file, ❌ never by date; a compress: everything it packed; a recorded node: the one it
+  landed as; a tag write or attributes change: exactly what it left); drift, unverifiable, an occupied target, a gone
+  original, or a stored path the typed reading refuses (`UnreadablePath`) ⇒ SKIP, never operate. `verify_snapshot` +
+  `SkipReason` + `SkipTally` are SHARED with the in-flight reversals: ❌ don't fork. `rolling_back` guards
+  double-rollback and the retention race.
 - **The planner PLANS; an injected `RollbackRunner` acts.** Pause parks BEFORE the item is verified; a reversal's stop
   is `StopMeans`, ❌ NOT `is_cancelled`. A retry reruns the whole item. A rename's rotation goes back whole or stays
   (`rotation.rs`). A half-done move back finishes only on its `came_home` record and equal bytes. ❌ No other flush
   while a `HomeGroup` waits.
-- **Which agent did it**: a side table the HOST fills. ❌ The engine never hears of one; a self-declared name is only
-  `client_name`.
+- **Which agent did it**: a side table the HOST fills. ❌ The engine never hears of one.
 - **Op ids are UUIDv7 (`new_operation_id`)**: only v7 sorts by time.
 - **The journal records what SURVIVES**, whatever the terminal state, never the mid-write partial.
 - **Search spans every `row_role`; retention prunes whole ops only**, ❌ never a `rolling_back` op or its target.
