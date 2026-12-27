@@ -110,7 +110,9 @@ pub enum OnDisk {
 #[serde(rename_all = "camelCase")]
 pub struct FavoriteVolume {
     /// The registry id (`cmdr_fs::volume::ids`, `mtp_ids`), ❌ never derived here.
-    pub id: String,
+    #[serde(with = "crate::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub id: VolumeId,
     /// The volume's root when the favorite was added or last claimed: what `path` is under.
     pub root: String,
     /// What the volume was called then, for wording a pick when the volume has no row at all
@@ -174,7 +176,7 @@ impl FavoriteTarget {
     /// reach from what it saw (`NotFound` for a folder that's gone, `Ready` otherwise).
     pub fn discovered(stored: Option<FavoriteVolume>, on_disk: OnDisk) -> Self {
         Self {
-            volume_id: stored.as_ref().map(|volume| volume.id.clone()).map(VolumeId::from_wire),
+            volume_id: stored.as_ref().map(|volume| volume.id.clone()),
             volume_name: stored.as_ref().map(|volume| volume.name.clone()),
             volume_root: None,
             reach: match on_disk {

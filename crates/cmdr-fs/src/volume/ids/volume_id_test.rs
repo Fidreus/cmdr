@@ -164,3 +164,19 @@ fn a_map_keyed_by_id_answers_a_lookup_by_text() {
     assert_eq!(map.get(id.as_str()), Some(&1));
     assert_eq!(map.get("volumesmydisk"), None);
 }
+
+/// Two app stores key a map by volume id, and each file is older than the type.
+#[test]
+fn a_map_keyed_by_id_reads_and_writes_as_a_plain_json_object() {
+    #[derive(serde::Serialize, serde::Deserialize, PartialEq, Debug)]
+    struct Store {
+        #[serde(with = "stored_volume_id::map")]
+        letters: std::collections::BTreeMap<VolumeId, String>,
+    }
+
+    let id = smb_volume_id("testnas.local", 445, "public");
+    let stored = format!("{{\"letters\":{{\"{id}\":\"N\"}}}}");
+    let store = serde_json::from_str::<Store>(&stored).unwrap();
+    assert_eq!(store.letters.get(&id).map(String::as_str), Some("N"));
+    assert_eq!(serde_json::to_string(&store).unwrap(), stored);
+}

@@ -1654,33 +1654,36 @@ The doors in, each greppable:
 - **`stored_volume_id`**: `#[serde(with = "…")]` on a stored struct's field, or on one an event payload reads back
   (`LocationInfo`). `VolumeId` has no `Deserialize`, which would be a second way in that no search for `from_wire`
   finds. A field that's also in `bindings.ts` needs `#[specta(type = String)]` beside it: specta refuses a serde codec
-  that doesn't name its wire type. `stored_volume_id::option` and `::list` are for an `Option` and a `Vec`; `option`
-  goes with `#[serde(default)]`, or an absent field stops reading as `None`.
+  that doesn't name its wire type. `stored_volume_id::option`, `::list`, and `::map` are for an `Option`, a `Vec`, and a
+  `BTreeMap`'s keys; `option` goes with `#[serde(default)]` in a store, or an absent field stops reading as `None`, and
+  without it in `bindings.ts`, where `default` turns `string | null` into an optional field. ❗ On an enum's struct
+  variant it goes on the FIELD: on the variant it replaces the whole payload, and the wire shape changes.
 - **`testing::test_volume_id`**: a test's own volume, so tests don't drown the two above.
 
 A caller holding only text that wants to register a successor asks the registry for its own key
 (`VolumeManager::registered`), ❌ never `from_wire`.
 
-One door leads out by value, `into_unswept`: the edge of the sweep (#1871), where a declaration still says `String`.
-What's typed: every crate under `crates/`. What isn't yet: the app's own code between its IPC commands, its stores, its
-search, and its wiring, which adopts with `from_wire` where it calls a crate. Typing a declaration deletes its calls,
-and the method goes when the last one does.
+Every id is typed, in every crate and in the app: a host seam, a store's field, and a map's key all name `VolumeId`. The
+`bare-operation-id` check fails on a new field, parameter, or `let` that calls text a volume id.
 
 What stays text on purpose, and is adopted right where it's read:
 
-- an IPC command's parameters, and an agent tool's argument struct (its schema is part of what a model reads);
+- an IPC command's parameters, converted once on the command's first lines, and an agent tool's argument struct (its
+  schema is part of what a model reads);
 - a database row: `row.get::<_, String>(n)` then `from_wire`. An id binds to SQL by itself (`ToSql`), and ❌ has no
   `FromSql`, a way in no search finds;
 - the scripted fakes in `volume/host/`, which only compile for tests;
 - `cmdr_tools`' `AskFacts`: its drive was cleaned for a person to read, so it's no id any more.
 
-What reads an id takes it typed or as text (`&(impl Borrow<str> + ?Sized)`): the registry's lookups, which can only find
-what was registered, and `mtp_ids`' readers. ❌ Not a host seam or anything that stores or reports one.
+What reads an id takes it typed or as text (`&(impl Borrow<str> + ?Sized)`): the registry's `get`, which can only find
+what was registered, and `mtp_ids`' readers. ❌ Not the routing (`resolve`, `resolve_to_list`), a host seam, or anything
+that stores or reports one.
 
 Text that isn't an id stays text, however close it looks: an MTP device id, the prefix `volumes_with_open_listings`
 matches on, the stall gate's key in `cmdr-listing` (an id, or an id plus an archive's root), a pass's slot key in
-`cmdr-index` (an id, or an id plus the pass's kind), and an id from an older scheme that `is_legacy_volume_id` reads off
-a file name.
+`cmdr-index` (an id, or an id plus the pass's kind), an id from an older scheme that `is_legacy_volume_id` reads off a
+file name, `cmdr-drives`' departure key (an id, or a mount path nothing is registered at), the space poller's disk key
+(an id, or `mount:` plus a root), an ADB serial, and the stand-in an error report writes for an id.
 
 Reading is `as_str`, `Display`, `Serialize` (a plain string, `string` in `bindings.ts`), and `Borrow<str>`, so a map
 keyed by ID answers a `&str`. ❌ No `Deref` or `AsRef<str>`: an ID would pass as any text, a path included, which is the

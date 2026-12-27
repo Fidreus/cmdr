@@ -4,7 +4,7 @@ use crate::testing::test_volume_id;
 #[test]
 fn discovery_seeds_the_target_from_the_store() {
     let stored = FavoriteVolume {
-        id: "smb-testshare-0123".to_string(),
+        id: test_volume_id("smb-testshare-0123"),
         root: "/Volumes/testshare".to_string(),
         name: "testshare on testnas.local".to_string(),
     };

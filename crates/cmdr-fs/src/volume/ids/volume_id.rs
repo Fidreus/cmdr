@@ -41,17 +41,6 @@ impl VolumeId {
     }
 }
 
-/// The edge of #1871's sweep: where an id meets a declaration that still says `String`. A
-/// slice that types the declaration deletes the call, and the last slice deletes this block.
-/// ❌ Never a new caller in code that's already typed, and ❌ no way back in: text becomes an
-/// id again only at [`from_wire`](VolumeId::from_wire).
-impl VolumeId {
-    /// The id for a declaration still typed as text.
-    pub fn into_unswept(self) -> String {
-        self.0
-    }
-}
-
 /// Lets a map keyed by `VolumeId` answer a lookup by `&str`. Sound because the id hashes and
 /// compares exactly as its text does.
 impl Borrow<str> for VolumeId {
@@ -122,6 +111,34 @@ pub mod stored_volume_id {
         /// Adopts the stored text, if there is one.
         pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<VolumeId>, D::Error> {
             Ok(Option::<String>::deserialize(deserializer)?.map(VolumeId::from_wire))
+        }
+    }
+
+    /// The same for a map keyed by volume id.
+    pub mod map {
+        use std::collections::BTreeMap;
+
+        use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+        use crate::volume::VolumeId;
+
+        /// Writes each key as its text.
+        pub fn serialize<V: Serialize, S: Serializer>(
+            map: &BTreeMap<VolumeId, V>,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            map.serialize(serializer)
+        }
+
+        /// Adopts each key's stored text.
+        pub fn deserialize<'de, V: Deserialize<'de>, D: Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<BTreeMap<VolumeId, V>, D::Error> {
+            let map = BTreeMap::<String, V>::deserialize(deserializer)?;
+            Ok(map
+                .into_iter()
+                .map(|(id, value)| (VolumeId::from_wire(id), value))
+                .collect())
         }
     }
 
