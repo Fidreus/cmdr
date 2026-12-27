@@ -8,7 +8,7 @@
 //! classification. `DeadlineError`'s own cell lives with it, in
 //! `cmdr_fs::deadline`.
 
-use crate::file_system::volume::reconnect_error::ReconnectError;
+use cmdr_drives::reconnect_error::ReconnectError;
 use cmdr_fs::testing::test_volume_id;
 use cmdr_listing::FuzzyJumpError;
 use cmdr_operations::VolumeScanError;

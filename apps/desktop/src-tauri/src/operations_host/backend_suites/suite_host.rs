@@ -21,7 +21,7 @@ mod tests {
 
     use super::super::smb_test_support::APP_SMB_WIDTH;
     use super::volume_host;
-    use crate::file_system::backend_settings::tests::one_writer_at_a_time;
+    use cmdr_drives::testing::one_writer_at_a_time;
 
     /// The engine's own server suites can't read the app's settings table, and some of their
     /// cells only mean something at the width a person's transfer runs at. So the widths they

@@ -57,8 +57,8 @@ fn wire(events: Option<Arc<dyn VolumeEventSink>>, state_root: Option<&std::path:
         .indexing(Arc::new(super::index::VolumeIndexNotifier))
         .activity(Arc::new(crate::priority::host_policy::AppUserActivity))
         .analytics(Arc::new(crate::analytics::volume_sink::SpooledVolumeAnalytics))
-        .settings(Arc::new(crate::file_system::backend_settings::AppBackendSettings))
-        .scratch(Arc::new(crate::file_system::archive_scratch::AppArchiveScratch::new(
+        .settings(Arc::new(cmdr_drives::backend_settings::AppBackendSettings))
+        .scratch(Arc::new(cmdr_drives::archive_scratch::AppArchiveScratch::new(
             crate::config::temp_root(),
         )))
         .same_place(Arc::new(cmdr_network::smb_same_share::AppSamePlace));

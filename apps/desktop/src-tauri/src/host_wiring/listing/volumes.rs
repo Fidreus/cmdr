@@ -79,7 +79,7 @@ async fn adopt_mount(volume_id: &str, path: &AppPath) -> Option<Arc<dyn Volume>>
         crate::volume_discovery::cloud_drives()
             .adopt_serving(&volume_id, &path)
             .or_else(|| {
-                crate::file_system::volume::mount_registration::adopt_mount_serving(
+                cmdr_drives::mount_registration::adopt_mount_serving(
                     crate::network_host::network(),
                     &volume_id,
                     &native,

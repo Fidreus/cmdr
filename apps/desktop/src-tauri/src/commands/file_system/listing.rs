@@ -114,7 +114,7 @@ pub async fn list_directory_start_streaming(
     cmdr_network::smb_pane_upgrade::upgrade_on_pane_open(
         crate::network_host::network(),
         &volume_id,
-        crate::volume_lifecycle::let_go_if_unmounted,
+        cmdr_drives::let_go_if_unmounted,
     );
     // Only expand tilde for local volumes (not MTP)
     let expanded_path = if volume_id == "root" {

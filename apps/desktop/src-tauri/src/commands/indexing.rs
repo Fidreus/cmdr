@@ -7,7 +7,7 @@ use tauri::AppHandle;
 
 use crate::drive_indexing::{self, start_drive_index_as};
 use crate::index_host::index;
-use crate::volume_lifecycle::drive_release::StartKind;
+use cmdr_drives::drive_release::StartKind;
 use cmdr_index::{
     EnableIndexingOutcome, IndexDebugStatusResponse, IndexStatusResponse, VolumeIndexStatus, store::DirStats,
 };

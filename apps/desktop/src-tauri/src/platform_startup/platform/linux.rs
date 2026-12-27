@@ -4,7 +4,7 @@ use tauri::{AppHandle, Manager, TitleBarStyle};
 
 /// Starts every Linux installer.
 pub(crate) fn install(app: &AppHandle) {
-    crate::volume_lifecycle::start_volume_watcher(crate::drives_host::drives());
+    cmdr_drives::start_volume_watcher(crate::drives_host::drives());
 
     // Follow the portal's accent color and emit events to the frontend.
     crate::system_look::observe_changes(app.clone());

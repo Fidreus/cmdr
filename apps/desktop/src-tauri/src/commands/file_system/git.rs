@@ -9,8 +9,8 @@ use std::time::Duration;
 use cmdr_listing::ListingId;
 
 use crate::drives_host::git;
-use crate::file_system::git::commit_counts::CommitCountPass;
-use crate::file_system::git::{EntryStatus, FriendlyGitError, RepoInfo, list_status, repo_info};
+use cmdr_drives::git::commit_counts::CommitCountPass;
+use cmdr_drives::git::{EntryStatus, FriendlyGitError, RepoInfo, list_status, repo_info};
 use cmdr_fs::deadline::{TimedOut, blocking_typed_result_with_timeout, blocking_with_timeout_flag};
 
 /// The chip's budget is discover + repo info ≤ 100 ms p95 on a 50k-file repo

@@ -10,7 +10,7 @@ use cmdr_index::{EnableIndexingOutcome, IndexError, StartOutcome};
 
 use crate::drives_host::drives;
 use crate::index_host::index;
-use crate::volume_lifecycle::drive_release::{Gated, SkipReason, StartKind};
+use cmdr_drives::drive_release::{Gated, SkipReason, StartKind};
 
 /// Turns on indexing for a drive, as the person asking (`StartKind::UserEnable`).
 /// `commands::indexing::enable_drive_index` says what the caller sees.

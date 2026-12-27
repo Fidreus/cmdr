@@ -14,7 +14,7 @@ use tauri::AppHandle;
 use tauri_specta::Event;
 
 use crate::volume_broadcast::{self, RootChangeKind, VolumeMounted, VolumeRootChanged};
-use crate::volume_lifecycle::news::DriveNews;
+use cmdr_drives::news::DriveNews;
 
 /// The target the lines about a mount's event have always had: filters and past reports know it.
 #[cfg(target_os = "linux")]
@@ -178,5 +178,33 @@ mod tests {
         let json = serde_json::to_string(&payload).unwrap();
         assert!(json.contains("volumePath"), "expected camelCase 'volumePath' in {json}");
         assert!(json.contains("/Volumes/MyDrive"));
+    }
+
+    /// The one thing about the wire event that can't be checked by the compiler:
+    /// the field names the frontend reads. `repoRoot` and `info` are what
+    /// `git-state-changed` has always carried, and `event_name` pins the event
+    /// string itself.
+    #[test]
+    fn the_payload_serializes_to_the_shape_the_frontend_subscribes_to() {
+        let payload = GitStateChangedPayload {
+            repo_root: "/repo".to_string(),
+            info: RepoInfo {
+                repo_root: "/repo".to_string(),
+                branch: Some("main".to_string()),
+                detached_sha: None,
+                unborn: false,
+                upstream: Some("origin/main".to_string()),
+                ahead: Some(2),
+                behind: Some(0),
+                is_dirty: true,
+            },
+        };
+
+        let json = serde_json::to_value(&payload).expect("the payload serializes");
+        assert_eq!(json["repoRoot"], "/repo");
+        assert_eq!(json["info"]["branch"], "main");
+        assert_eq!(json["info"]["upstream"], "origin/main");
+        assert_eq!(json["info"]["ahead"], 2);
+        assert_eq!(json["info"]["isDirty"], true);
     }
 }

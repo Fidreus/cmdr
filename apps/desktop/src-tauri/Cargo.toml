@@ -21,7 +21,7 @@ workspace = true
 # builds and clippies this feature so the unused path can't rot.
 mimalloc = ["cmdr-fs/mimalloc"]
 # Playwright E2E testing plugin (socket bridge to real webview). Never enable in production builds.
-playwright-e2e = ["dep:tauri-plugin-playwright", "cmdr-file-tools/playwright-e2e", "cmdr-fs/playwright-e2e", "cmdr-index/playwright-e2e", "cmdr-listing/playwright-e2e", "cmdr-local/playwright-e2e", "cmdr-network/playwright-e2e", "cmdr-nfs/playwright-e2e", "cmdr-tools/playwright-e2e", "cmdr-agent/playwright-e2e"]
+playwright-e2e = ["dep:tauri-plugin-playwright", "cmdr-drives/playwright-e2e", "cmdr-file-tools/playwright-e2e", "cmdr-fs/playwright-e2e", "cmdr-index/playwright-e2e", "cmdr-listing/playwright-e2e", "cmdr-local/playwright-e2e", "cmdr-network/playwright-e2e", "cmdr-nfs/playwright-e2e", "cmdr-tools/playwright-e2e", "cmdr-agent/playwright-e2e"]
 # Virtual MTP device for E2E testing (registers a fake Android device). Never enable in production builds.
 #
 # It forwards through `cmdr-mtp`, which owns the session layer and the virtual
@@ -224,6 +224,9 @@ cmdr-secrets = { path = "../../../crates/cmdr-secrets" }
 # SMB, SFTP, WebDAV, S3, and NFS servers: finding, saving, signing in to, and connecting them, and
 # mounting a share through the OS.
 cmdr-network = { path = "../../../crates/cmdr-network" }
+# Ejecting, the gate a drive's index starts and stops through, the mount watchers, and the watches on
+# what the open listings show. The app keeps the one instance and answers its questions.
+cmdr-drives = { path = "../../../crates/cmdr-drives" }
 # How the system is asked about other apps: the Windows Shell and its COM apartments, the
 # freedesktop MIME database and folders, and Launch Services. Also a child process with a deadline.
 cmdr-os-shell = { path = "../../../crates/cmdr-os-shell" }
@@ -782,6 +785,8 @@ cmdr-state-recovery = { path = "../../../crates/cmdr-state-recovery", features =
 cmdr-secrets = { path = "../../../crates/cmdr-secrets", features = ["testing"] }
 # `cmdr_network::testing`, and a build that reads no `~/.ssh/config` of the developer's.
 cmdr-network = { path = "../../../crates/cmdr-network", features = ["testing"] }
+# Scripted watches, so no app test waits on `fseventsd`.
+cmdr-drives = { path = "../../../crates/cmdr-drives", features = ["testing"] }
 # A preferences domain that belongs to nobody, for the Dock and managed-policy cells.
 cmdr-os-shell = { path = "../../../crates/cmdr-os-shell", features = ["testing"] }
 # SMB integration tests hash source and destination bytes to catch pipeline

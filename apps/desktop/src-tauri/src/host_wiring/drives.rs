@@ -15,15 +15,15 @@ use tauri::AppHandle;
 use crate::device_volumes::DeviceVolumeProvider;
 use crate::drives_host::ListingParts;
 use crate::events::drive_mapping::{self, AppDriveNews};
-use crate::file_system::git::wiring::GitBrowser;
-use crate::file_system::index_provider::DriveProvider;
-use crate::file_system::listing_side::ListingSide;
-use crate::file_system::restic::wiring::ResticBrowser;
-use crate::file_system::watcher::ListingWatches;
-use crate::volume_lifecycle::drives::Drives;
-use crate::volume_lifecycle::from_app::{DeviceEject, FromApp};
-use crate::volume_lifecycle::index_door::connect;
-use crate::volume_lifecycle::report::ErrorSite;
+use cmdr_drives::drives::Drives;
+use cmdr_drives::from_app::{DeviceEject, FromApp};
+use cmdr_drives::git::wiring::GitBrowser;
+use cmdr_drives::index_door::connect;
+use cmdr_drives::index_provider::DriveProvider;
+use cmdr_drives::listing_side::ListingSide;
+use cmdr_drives::report::ErrorSite;
+use cmdr_drives::restic::wiring::ResticBrowser;
+use cmdr_drives::watcher::ListingWatches;
 
 /// The window's side of a watched folder that's gone. Set by [`install`]; nothing in a test binary.
 static PANES: OnceLock<AppHandle> = OnceLock::new();

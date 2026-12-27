@@ -115,7 +115,7 @@ fn answers<R: Runtime>(
             unlock: |ask| unlock(ask).boxed(),
             typed_paths: crate::go_to_path::registry,
             eject: |volume_id, scope| {
-                crate::volume_lifecycle::eject::eject_scoped(crate::drives_host::drives(), volume_id, scope).boxed()
+                cmdr_drives::eject::eject_scoped(crate::drives_host::drives(), volume_id, scope).boxed()
             },
         },
         search: Search {

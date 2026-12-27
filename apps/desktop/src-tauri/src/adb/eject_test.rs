@@ -10,8 +10,8 @@ use super::device_provider;
 use super::test_support::{a_listed_phone, dial, dials_seen, registry_and_provider_agree, retire_phone};
 use super::volume_wiring::install_device_provider;
 use crate::device_volumes::provider_for_volume_id;
-use crate::volume_lifecycle::eject::{EjectAction, EjectContext, decide_eject_action, eject};
 use crate::volume_registry::get_volume_manager;
+use cmdr_drives::eject::{EjectAction, EjectContext, decide_eject_action, eject};
 
 /// Whether the volume list has a row for `volume_id` (`None` when it doesn't),
 /// and whether that row carries `capabilities`, which enrichment fills only for

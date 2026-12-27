@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
-use crate::file_system::restic::test_repo::{NoBytes, SourceFile, backed_up_drive};
+use crate::drive_cells::backed_up_drive::{NoBytes, SourceFile, backed_up_drive};
 use crate::test_support::{isolate_secrets, wait_until_async};
 use crate::volume_registry::get_volume_manager;
 use cmdr_fs::volume::{LockedContainer, RoutedKind, Volume};

@@ -4,7 +4,7 @@
 //! SMB, SFTP, WebDAV, S3, and NFS go through them unchanged, and the frontend never branches
 //! on backend.
 
-use crate::file_system::volume::reconnect_error::ReconnectError;
+use cmdr_drives::reconnect_error::ReconnectError;
 use cmdr_network::known_shares;
 
 /// What FORM a "Sign in" affordance on this volume takes, right now: which fields

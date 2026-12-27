@@ -18,7 +18,7 @@ use cmdr_git::{PathStatus, RepoHandle};
 
 use super::session::SubJobs;
 use crate::file_system::framework_pool::note_activity;
-use crate::file_system::git::{FriendlyGitError, FriendlyGitErrorKind};
+use cmdr_drives::git::{FriendlyGitError, FriendlyGitErrorKind};
 
 /// How long the row waits for the item's status inside its own budget. It reads the
 /// index and walks the one path (a folder's subtree), so a file answers in
@@ -79,7 +79,7 @@ pub(crate) fn git_fact(repo: &RepoAround, path: &Path, is_folder: bool, sub_jobs
         RepoAround::None => return Fact::unknown(UnknownWhy::NoRecord),
     };
     note_activity("read the repo's head", "git");
-    let info = match crate::file_system::git::repo_info(handle, root) {
+    let info = match cmdr_drives::git::repo_info(handle, root) {
         Ok(info) => info,
         Err(error) => return Fact::unknown(why_of(&error)),
     };

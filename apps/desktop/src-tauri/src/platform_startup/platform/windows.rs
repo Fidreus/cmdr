@@ -9,7 +9,7 @@ use tauri::AppHandle;
 pub(crate) fn install(app: &AppHandle) {
     // ❗ Without this call nothing hears a drive come or go (#1481): a drive showed only on the next
     // volume-list refresh and was never registered, and its panes never fell back.
-    crate::volume_lifecycle::start_volume_watcher(crate::drives_host::drives());
+    cmdr_drives::start_volume_watcher(crate::drives_host::drives());
 
     crate::system_look::observe_changes(app.clone());
 }

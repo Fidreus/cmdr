@@ -255,7 +255,7 @@ fn error_fires_the_ring_the_warning_and_the_retained_failure_before_the_emit_and
 /// sees the drive leave, so the panes needn't. Any other failure leaves that to them.
 #[test]
 fn an_operation_that_lost_its_drive_is_what_tells_and_any_other_failure_isnt() {
-    use crate::volume_lifecycle::departures::{self, DepartureCause};
+    use cmdr_drives::departures::{self, DepartureCause};
 
     let fx = AppTerminalEffects {
         operations: Some(crate::operations_host::app_engine()),

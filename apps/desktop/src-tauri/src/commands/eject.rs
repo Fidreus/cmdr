@@ -1,9 +1,9 @@
 //! Eject commands: thin delegates to the volume-teardown logic in
-//! [`crate::volume_lifecycle::eject`]. `EjectError` IS the wire type, so
+//! [`cmdr_drives::eject`]. `EjectError` IS the wire type, so
 //! these pass the typed refusal straight through.
 
 use crate::drives_host::drives;
-use crate::volume_lifecycle::eject::{self, EjectError, EjectOutcome};
+use cmdr_drives::eject::{self, EjectError, EjectOutcome};
 use cmdr_fs::volume::VolumeId;
 
 /// Ejects a volume. Picks the right teardown for the volume's kind.

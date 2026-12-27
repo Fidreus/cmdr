@@ -50,7 +50,7 @@ mod tests {
             "host_wiring::agent::connect(",
             "host_wiring::operations::install(",
             "managed_policy::init(",
-            "file_system::startup::register_volumes(",
+            "cmdr_drives::startup::register_volumes(",
             "cmdr_network::share_list_volume::register(",
         ] {
             assert!(

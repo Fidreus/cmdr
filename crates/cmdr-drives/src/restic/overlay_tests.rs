@@ -1,0 +1,96 @@
+//! What the restic contributor claims: a repo's listing on any unrouted volume,
+//! and nothing else.
+//!
+//! The seam's own rules live in `crates/cmdr-listing/src/host/overlays_test.rs`;
+//! the walker-exposure consequences in `walker_exposure_tests.rs`.
+
+use cmdr_fs::testing::test_volume_id;
+use std::sync::Arc;
+
+use super::overlay::ResticOverlay;
+use super::wiring;
+use cmdr_fs::entry::FileEntry;
+use cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME;
+use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_listing::host::ListingOverlay;
+use cmdr_listing::testing::app_text;
+
+/// An in-memory share's path: `/`-rooted reads as an app path on every host, Windows too.
+const REPO: &str = "/share/backups/test-restic";
+
+fn entry(name: &str, is_directory: bool) -> FileEntry {
+    FileEntry::test_row(name, format!("{REPO}/{name}"), is_directory, false)
+}
+
+fn repo_entries() -> Vec<FileEntry> {
+    let mut entries = vec![entry("config", false)];
+    entries.extend(["data", "index", "keys", "snapshots", "locks"].map(|name| entry(name, true)));
+    entries
+}
+
+/// A repo on a share gets the row: the repo is read through `Volume`, so any
+/// unrouted backend qualifies, unlike the git portal's local-only rule.
+#[test]
+fn a_repo_listing_on_any_unrouted_volume_gets_the_row() {
+    let share = InMemoryVolume::new("Share");
+    assert!(!share.routes_over_a_parent());
+    assert!(ResticOverlay(crate::testing::restic().clone()).applies_to(&share, &app_text(REPO), &repo_entries()));
+}
+
+/// A folder that isn't a repo gets nothing, and neither does one too big to be
+/// a repo root, whatever its names.
+#[test]
+fn a_plain_folder_and_a_big_folder_get_no_row() {
+    let volume = InMemoryVolume::new("Disk");
+    let plain = vec![entry("config", false), entry("data", true)];
+    assert!(!ResticOverlay(crate::testing::restic().clone()).applies_to(&volume, &app_text(REPO), &plain));
+
+    let mut big = repo_entries();
+    big.extend((0..wiring::MAX_REPO_ROOT_ENTRIES).map(|index| entry(&format!("extra{index}"), false)));
+    assert!(!ResticOverlay(crate::testing::restic().clone()).applies_to(&volume, &app_text(REPO), &big));
+}
+
+/// A repo inside a snapshot or an archive is backed-up bytes: no second view
+/// nests under a routed volume.
+#[tokio::test]
+async fn a_repo_seen_through_a_routed_volume_gets_no_row() {
+    let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Share"));
+    let view = cmdr_restic::ResticVolume::new_at(
+        Arc::clone(crate::testing::restic().repos()),
+        &test_volume_id("overlay-routed"),
+        parent,
+        app_text(REPO),
+    );
+    assert!(view.routes_over_a_parent());
+    assert!(!ResticOverlay(crate::testing::restic().clone()).applies_to(&view, &app_text(REPO), &repo_entries()));
+}
+
+/// The row is a folder named for the view, at the path the route serves, and
+/// adding it confirms the repo for the volume id the listing was read under.
+#[test]
+fn the_row_points_at_the_view_and_confirms_the_repo() {
+    let volume = InMemoryVolume::new("Share");
+    let rows = ResticOverlay(crate::testing::restic().clone()).extra_entries(
+        &test_volume_id("overlay-seeds"),
+        &volume,
+        &app_text(REPO),
+    );
+
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].name, VIRTUAL_ENTRY_NAME);
+    assert!(rows[0].is_directory);
+    assert_eq!(rows[0].path, format!("{REPO}/{VIRTUAL_ENTRY_NAME}"));
+    assert_eq!(
+        crate::testing::restic()
+            .repos()
+            .serves_confirmed_at(&test_volume_id("overlay-seeds"), &app_text(REPO)),
+        Some(true)
+    );
+    assert_eq!(
+        crate::testing::restic()
+            .repos()
+            .serves_confirmed_at(&test_volume_id("another-volume"), &app_text(REPO)),
+        None,
+        "keyed by the volume the listing came from"
+    );
+}

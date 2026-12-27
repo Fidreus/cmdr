@@ -6,10 +6,10 @@
 
 use std::sync::OnceLock;
 
-use crate::file_system::git::wiring::GitBrowser;
-use crate::file_system::restic::wiring::ResticBrowser;
-use crate::file_system::watcher::ListingWatches;
-use crate::volume_lifecycle::drives::Drives;
+use cmdr_drives::drives::Drives;
+use cmdr_drives::git::wiring::GitBrowser;
+use cmdr_drives::restic::wiring::ResticBrowser;
+use cmdr_drives::watcher::ListingWatches;
 
 /// The parts that follow the open listings. They ask the app per call, so they're there before the
 /// listing engine that's built over them.
@@ -101,7 +101,7 @@ mod tests {
             "host_wiring::tools::connect(",
             "host_wiring::operations::install(",
             "host_wiring::index::install(",
-            "file_system::startup::register_volumes(",
+            "cmdr_drives::startup::register_volumes(",
             "platform_startup::install(",
         ] {
             assert!(

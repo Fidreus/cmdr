@@ -566,7 +566,7 @@ pub async fn system_has_saved_smb_password(volume_id: String) -> Result<bool, St
 /// port would take another server's mounts on the same machine.
 #[tauri::command]
 #[specta::specta]
-pub async fn disconnect_network_host(host: NetworkHost) -> crate::volume_lifecycle::eject::ServerDisconnect {
+pub async fn disconnect_network_host(host: NetworkHost) -> cmdr_drives::eject::ServerDisconnect {
     // Drop the cached share list so a later browse re-fetches fresh shares and
     // auth mode rather than serving a stale (up to 30 s TTL) entry for a host
     // the user just disconnected from.
@@ -578,7 +578,7 @@ pub async fn disconnect_network_host(host: NetworkHost) -> crate::volume_lifecyc
     cmdr_network::smb_share_back::let_go(&targets);
     let in_app_ids =
         cmdr_network::smb_in_app_only::in_app_volume_ids_of(crate::network_host::network().live.registry, &targets);
-    let disconnected = crate::volume_lifecycle::eject::unmount_host_shares(targets).await;
+    let disconnected = cmdr_drives::eject::unmount_host_shares(targets).await;
     // In-app-only shares of this host have no mount to unmount: their
     // sessions are dropped the remote-place way.
     for volume_id in &in_app_ids {
@@ -614,14 +614,14 @@ pub async fn smb_host_has_mounts(host: NetworkHost) -> bool {
 
 /// Disconnects a single SMB volume by tearing down its OS mount.
 ///
-/// Thin delegate to [`crate::volume_lifecycle::eject::disconnect_smb`]; the
+/// Thin delegate to [`cmdr_drives::eject::disconnect_smb`]; the
 /// typed `EjectError` IS the wire type, so it crosses unchanged. Called by the
 /// "Disconnect" button in the pane's reconnect view and the gave-up
 /// `VolumeUnreachableBanner`.
 #[tauri::command]
 #[specta::specta]
-pub async fn disconnect_smb_volume(volume_id: String) -> Result<(), crate::volume_lifecycle::eject::EjectError> {
-    crate::volume_lifecycle::eject::disconnect_smb(crate::drives_host::drives(), &volume_id).await
+pub async fn disconnect_smb_volume(volume_id: String) -> Result<(), cmdr_drives::eject::EjectError> {
+    cmdr_drives::eject::disconnect_smb(crate::drives_host::drives(), &volume_id).await
 }
 
 // --- Manual Server Commands ---
@@ -715,7 +715,7 @@ pub fn note_network_action() {
     );
     cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(
         crate::network_host::network(),
-        crate::volume_lifecycle::let_go_if_unmounted,
+        cmdr_drives::let_go_if_unmounted,
     );
 
     #[cfg(feature = "smb-e2e")]

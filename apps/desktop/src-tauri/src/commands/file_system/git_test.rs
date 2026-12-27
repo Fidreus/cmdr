@@ -5,7 +5,7 @@
 use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
 
 use super::*;
-use crate::file_system::git::EntryStatusCode;
+use cmdr_drives::git::EntryStatusCode;
 
 /// The root `get_git_repo_info` reports is native text (`\\?\C:\…` on Windows), and the commands
 /// that take it back answer for it: the subscribe hands the info over and the status column

@@ -34,7 +34,7 @@ use serde::{Deserialize, Serialize};
 use tokio_util::sync::CancellationToken;
 
 use crate::volume_broadcast::{self, MovedPlace, ServerPlaceMoved};
-use crate::volume_lifecycle::eject::{self, EjectError, TakenDown};
+use cmdr_drives::eject::{self, EjectError, TakenDown};
 use cmdr_network::connect_wiring::{self, AttemptTable};
 use cmdr_network::keychain::{self, KeychainError};
 use cmdr_network::known_shares::{self, KnownNetworkShare};

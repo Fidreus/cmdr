@@ -14,8 +14,8 @@
 
 #[cfg(test)]
 use crate::ignore_poison::IgnorePoison;
-use crate::volume_lifecycle::departures::{self, DepartureCause};
 use crate::volume_listing::{self, LocationInfo};
+use cmdr_drives::departures::{self, DepartureCause};
 use log::{debug, error};
 use serde::{Deserialize, Serialize};
 #[cfg(test)]

@@ -75,6 +75,8 @@ mod downloads;
 mod drag_image_detection;
 #[cfg(target_os = "macos")]
 mod drag_image_swap;
+#[cfg(test)]
+mod drive_cells;
 mod drive_indexing;
 mod drives_host;
 mod drop_in;
@@ -221,9 +223,6 @@ mod visits_host;
 mod volume_broadcast;
 mod volume_discovery;
 mod volume_host;
-// Ejecting, letting go of a drive, and the OS's mount and unmount news. Above `volumes`,
-// `file_system`, and `network`, which never name it.
-mod volume_lifecycle;
 mod volume_listing;
 // The volumes this run holds, by id, and which one serves a path. Below everything that asks.
 mod volume_registry;
@@ -521,7 +520,7 @@ pub fn run() {
                 drop_in::init_drop_folder_root(data_dir.join("drops"));
                 // An archive inside an archive unpacks here before it parses; per instance,
                 // and any copy a crash left is reaped now (`file_system::archive_scratch`).
-                file_system::archive_scratch::init_archive_scratch_dir(data_dir.join("nested-archives"));
+                cmdr_drives::archive_scratch::init_archive_scratch_dir(data_dir.join("nested-archives"));
             }
 
             // The write engine claims its leftover ledger: points it at the data dir
@@ -536,7 +535,7 @@ pub fn run() {
             operations_host::claim_ledger(data_dir.as_deref());
 
             // Initialize the volume manager with the root volume
-            file_system::startup::register_volumes(drives_host::drives());
+            cmdr_drives::startup::register_volumes(drives_host::drives());
 
             // The `network` volume: the Servers list and each server's share list. It lists
             // nothing until a pane opens a share list, so registering it dials nothing.
@@ -788,7 +787,7 @@ pub fn run() {
                 show_safe_save_files: saved_settings.show_safe_save_files.unwrap_or(true),
                 show_staging_temps: saved_settings.show_staging_temp_files.unwrap_or(false),
             });
-            file_system::set_smb_concurrency(saved_settings.smb_concurrency.unwrap_or(10) as usize);
+            cmdr_drives::backend_settings::set_smb_concurrency(saved_settings.smb_concurrency.unwrap_or(10) as usize);
             // The SMB share listing's budget; the settings applier pushes later changes.
             if let Some(ms) = saved_settings.network_timeout_ms {
                 cmdr_network::smb_client::set_list_shares_timeout_ms(ms);
@@ -821,7 +820,7 @@ pub fn run() {
             // The macOS Local Network prompt fires once per app and only when an SMB mount is
             // present at launch.
             #[cfg(any(target_os = "macos", target_os = "linux"))]
-            cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(network_host::network(), volume_lifecycle::let_go_if_unmounted);
+            cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(network_host::network(), cmdr_drives::let_go_if_unmounted);
 
             // Every server a share is mounted from joins the Servers list and stays there:
             // the mount table and the stores only, no network. An E2E run leaves the
@@ -830,8 +829,8 @@ pub fn run() {
                 tauri::async_runtime::spawn_blocking(|| cmdr_network::manual_servers::remember_mounted_servers(network_host::network().data_dir.as_deref(), &*network_host::network().live.news));
             }
             // Linux learns of GVFS's shares after this point, so both look again then.
-            volume_lifecycle::once_late_shares_are_known(|| {
-                cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(network_host::network(), volume_lifecycle::let_go_if_unmounted);
+            cmdr_drives::once_late_shares_are_known(|| {
+                cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts(network_host::network(), cmdr_drives::let_go_if_unmounted);
                 if test_mode::may_adopt_preexisting_network_mounts() {
                     std::thread::spawn(|| cmdr_network::manual_servers::remember_mounted_servers(network_host::network().data_dir.as_deref(), &*network_host::network().live.news));
                 }

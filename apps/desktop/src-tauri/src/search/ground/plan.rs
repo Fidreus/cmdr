@@ -12,7 +12,7 @@ use super::{Following, Ground, GroundNews, grounds_of, start};
 use crate::ignore_poison::IgnorePoison;
 use crate::search::index::SearchIndex;
 use crate::search::live::UnreadableGround;
-use crate::volume_lifecycle::drive_release::{Gated, StartKind};
+use cmdr_drives::drive_release::{Gated, StartKind};
 
 /// How much news may queue for a run. Small: each piece carries a whole batch.
 const NEWS_QUEUE_DEPTH: usize = 4;
