@@ -324,7 +324,7 @@ pub enum ToolAskResponse {
 
 /// What came of asking.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AskAnswer {
+pub(crate) enum AskAnswer {
     Allowed,
     Declined,
     /// Nobody answered in time.
