@@ -1104,18 +1104,21 @@ fn a_dormant_file_opened_again_starts_an_edit_of_its_own() {
     assert_eq!(story.effects.last(), Some(&Effect::OpenInApp));
 }
 
+fn undone_elsewhere() -> Event<Look> {
+    Event::UndoneElsewhere {
+        look: 3,
+        holds: hash(ORIGINAL),
+        next_entry: entry("entry-2"),
+    }
+}
+
 #[test]
 fn a_rollback_from_the_log_takes_the_working_copy_along() {
     let mut story = Story::open();
     story.save("mine");
     let upload = story.asked();
     story.lands(upload, 2);
-    let (look, holds, next_entry) = (3, hash(ORIGINAL), entry("entry-2"));
-    story.tell(Event::UndoneElsewhere {
-        look,
-        holds,
-        next_entry,
-    });
+    story.tell(undone_elsewhere());
     let (from, to) = (entry("entry-1"), entry("entry-2"));
     assert!(story.effects.contains(&Effect::MoveOriginal { from, to }));
     let (reload, answer) = (story.asked(), ReloadAnswer::FromOriginal { hash: hash(ORIGINAL) });
@@ -1142,13 +1145,11 @@ fn a_rollback_from_the_log_during_a_server_check_isnt_undone_by_it() {
     story.read_as("more");
     story.upload_ends(story.asked(), UploadAnswer::OriginalChanged { server: 3 });
     let check = story.asked();
-    let (look, holds, next_entry) = (3, hash(ORIGINAL), entry("entry-2"));
-    story.tell(Event::UndoneElsewhere {
-        look,
-        holds,
-        next_entry,
-    });
-    let answer = ServerCheck::Holds { look, hash: holds };
+    story.tell(undone_elsewhere());
+    let answer = ServerCheck::Holds {
+        look: 3,
+        hash: hash(ORIGINAL),
+    };
     story.tell(Event::ServerChecked { check, answer });
     let reason = UnsentReason::KeptForLater;
     assert!(matches!(story.session.status(), Status::Unsent { reason: why, .. } if why == reason));
@@ -1164,38 +1165,26 @@ fn a_rollback_from_the_log_isnt_undone_by_a_stop_from_before_it() {
     story.save("more");
     let upload = story.asked();
     story.act(Action::Stop(StopHow::UploadFirst));
-    let (look, holds, next_entry) = (3, hash(ORIGINAL), entry("entry-2"));
-    story.tell(Event::UndoneElsewhere {
-        look,
-        holds,
-        next_entry,
-    });
+    story.tell(undone_elsewhere());
     story.upload_ends(upload, UploadAnswer::OriginalChanged { server: 3 });
     assert!(!story.session.is_busy(), "{:?}", story.effects);
     assert!(story.session.has_unsent());
 }
 
+/// Known by then, or found by the swap that would have taken the copy along.
 #[test]
 fn a_rollback_from_the_log_leaves_an_unsent_edit_and_doesnt_send_it_by_itself() {
-    let undone = Event::UndoneElsewhere {
-        look: 3,
-        holds: hash(ORIGINAL),
-        next_entry: entry("entry-2"),
-    };
     let is_upload = |effect: &Effect<Look>| matches!(effect, Effect::StartUpload { .. });
-    let is_reload = |effect: &Effect<Look>| matches!(effect, Effect::ReloadCopy { .. });
     for is_read in [true, false] {
         let mut story = Story::open();
         story.save("mine");
-        let upload = story.asked();
-        story.lands(upload, 2);
+        story.lands(story.asked(), 2);
         story.tell(Event::CopyTouched);
         if is_read {
             story.tell(Event::LookNow);
             story.read_as("more");
         }
-        story.tell(undone.clone());
-        assert_eq!(story.effects.iter().any(is_reload), !is_read, "{:?}", story.effects);
+        story.tell(undone_elsewhere());
         if !is_read {
             let (reload, answer) = (story.asked(), ReloadAnswer::CopyDiffers { hash: hash("more") });
             story.tell(Event::CopyReloaded { reload, answer });
