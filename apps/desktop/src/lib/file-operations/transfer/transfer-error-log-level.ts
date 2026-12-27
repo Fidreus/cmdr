@@ -1,6 +1,6 @@
 /** Which log level a failed write operation's typed error gets. */
 import type { WriteOperationError } from '#lib/ipc/bindings.js'
-import { getErrorDisplayMeta } from './transfer-error-messages'
+import { getErrorDisplayMeta } from './transfer-error-display-meta'
 
 /**
  * Whether a failure is the world's doing, which the error dialog explains with a way

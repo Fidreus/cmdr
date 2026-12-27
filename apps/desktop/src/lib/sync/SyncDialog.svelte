@@ -53,7 +53,7 @@
     import { actionWords, deviationText, isSideProblem, problemText } from './sync-labels'
     import SyncGrid from './SyncGrid.svelte'
     import SyncReview from './SyncReview.svelte'
-    import { connectingMayHelp, isSwitchedOff } from '#lib/file-operations/transfer/transfer-error-messages.js'
+    import { connectingMayHelp, isSwitchedOff } from '#lib/file-operations/transfer/share-link-error-messages.js'
     import PresetsControl from '#lib/presets/PresetsControl.svelte'
     import { syncPresetsHost } from './presets-host'
     import SyncStatusSlot from './SyncStatusSlot.svelte'

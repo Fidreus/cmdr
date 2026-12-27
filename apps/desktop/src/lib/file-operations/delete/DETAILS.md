@@ -125,9 +125,9 @@ Deleting, trashing, moving, or renaming the person's own home folder, or a folde
   refused either. Only the openers whose rows carry real kinds pass it (the listing and search-results delete and move
   openers); a drop's kinds can be unknown, so it always asks. At 200,000 files the question cost seconds (#1948).
 - **The words** are `errors.write.homeFolder*` (one family per action: `homeFolder` for delete, `homeFolderMove`,
-  `homeFolderRename`), built by `homeFolderMessage` (`../transfer/transfer-error-messages.ts`), the same the error
-  dialog shows when a start skipped every dialog (MCP, an AI suggestion). The path renders in `<code>`, escaped. An
-  instant rename refused in a toast says the rename title alone (`mutation-error-messages.ts`).
+  `homeFolderRename`), built by `homeFolderMessage` (`../transfer/refusal-error-messages.ts`), the same the error dialog
+  shows when a start skipped every dialog (MCP, an AI suggestion). The path renders in `<code>`, escaped. An instant
+  rename refused in a toast says the rename title alone (`mutation-error-messages.ts`).
 - **The delete dialog's own refusal mode is a backstop** for an answer that never came: its scan preview refuses too
   (`startScanPreview` answers `{ refusal: { type: 'home_folder', … } }`), `delete-scan-state` keeps it as
   `homeFolderRefusal`, and `DeleteDialog` swaps its body for the words and its footer for Close (Enter and an MCP

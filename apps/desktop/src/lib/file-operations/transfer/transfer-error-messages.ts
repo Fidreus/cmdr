@@ -15,20 +15,8 @@
  * (`<field>.${operationType}`), so each language phrases each operation
  * naturally. See `#lib/intl`'s docs.
  */
-import type {
-  WriteOperationError,
-  TransferOperationType,
-  FriendlyError,
-  PermissionRefusal,
-} from '#lib/file-explorer/types.js'
-import type {
-  HomeFolderAction,
-  HomeFolderRelation,
-  LinkDoubt,
-  MountedVolumeAction,
-  StagedLeftovers,
-  TrashRefusalKind,
-} from '#lib/ipc/bindings.js'
+import type { WriteOperationError, TransferOperationType, PermissionRefusal } from '#lib/file-explorer/types.js'
+import type { StagedLeftovers } from '#lib/ipc/bindings.js'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
 import {
   forOperation,
@@ -43,7 +31,6 @@ import { volumeGoneMessage } from './transfer-error-volume-gone'
 import { keptAsideSentences, offTheirNames, replacementSentences } from './kept-aside-sentences'
 import { joinSentences } from '#lib/intl/sentence-join.js'
 import { deletedSoFar, movedSoFar } from './transfer-error-so-far'
-import { lastName, parentOrRoot } from '#lib/path/grammar.js'
 import { colorizeSize } from '#lib/file-explorer/selection/selection-info-utils.js'
 import { escapeHtml } from '#lib/tooltip/tooltip.js'
 import { pathHtml } from './path-html.js'
@@ -52,7 +39,8 @@ import { formatByteSizeTiered } from '#lib/units/index.js'
 import { destinationExistsMessage } from './destination-exists-message'
 import { archiveEditMessage } from './archive-edit-error-messages.js'
 import { trashRefusedMessage } from './trash-refused-messages'
-import { foldersNotWritableMessage } from './folders-not-writable-message'
+import { refusalMessage } from './refusal-error-messages'
+import { shareLinkMessage } from './share-link-error-messages'
 
 /** Simple error messages that only depend on the operation, not on error-specific fields. */
 const simpleMessageFactories: Partial<
@@ -97,16 +85,6 @@ const simpleMessageFactories: Partial<
     message: w('noLongerConnected.message'),
     suggestion: w('noLongerConnected.suggestion'),
   }),
-  // Only what writes to a destination reaches this (never delete or trash). A move and a
-  // compress have their own words; whatever else is a copy into the folder itself.
-  destination_inside_source: (op) => {
-    const verb = op === 'move' || op === 'compress' ? op : 'copy'
-    return {
-      title: w(`destinationInsideSource.title.${verb}`),
-      message: w(`destinationInsideSource.message.${verb}`),
-      suggestion: w(`destinationInsideSource.suggestion.${verb}`),
-    }
-  },
   symlink_loop: () => ({
     title: w('symlinkLoop.title'),
     message: w('symlinkLoop.message'),
@@ -197,303 +175,6 @@ const simpleMessageFactories: Partial<
     message: w('fileLocked.message'),
     suggestion: w('fileLocked.suggestion'),
   }),
-}
-
-/** Drives the dialog's icon, container tint, and Retry-button visibility. */
-export interface ErrorDisplayMeta {
-  category: FriendlyError['category']
-  retryHint: boolean
-}
-
-/**
- * Per-variant category + retryHint, mirrored verbatim from the values the Rust
- * write-error mapper assigned per `WriteOperationError` variant. The backend
- * ships only the typed variant; this is the FE side of that classification. The
- * dialog renders a Retry button when the category is `transient` or `retryHint`
- * is true. A `Record` keyed by every variant makes adding a variant a compile
- * error here, keeping the table exhaustive.
- *
- * `device_disconnected` keeps `retryHint: true` for the operation dialog (retry
- * the move/copy after reconnecting), unlike the listing path which shows no Retry.
- */
-const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta> = {
-  cancelled: { category: 'transient', retryHint: true },
-  connection_interrupted: { category: 'transient', retryHint: true },
-  // No Retry: the device took the whole file and sat on it, so the same request
-  // resends it to the same stuck device. The person looks on the device first.
-  write_not_confirmed: { category: 'needs_action', retryHint: false },
-  // Only a person's yes in a pane changes the answer, so the same request here can't.
-  link_needs_consent: { category: 'needs_action', retryHint: false },
-  // Retry: once the server is back, the same transfer picks up where the files
-  // that already landed leave off. It needs the person to check the server first.
-  server_connection_lost: { category: 'needs_action', retryHint: true },
-  // No Retry: the delete stopped on purpose, at a file someone else put there. The
-  // person looks first, then deletes again if they still want it gone.
-  changed_while_disconnected: { category: 'needs_action', retryHint: false },
-  delete_pending: { category: 'transient', retryHint: true },
-  // Retry: the suggestion asks the person to close the file where it's open, and
-  // once they have, the same request is the way out (cmdr-reports#110).
-  file_in_use: { category: 'needs_action', retryHint: true },
-  // No Retry: the file stays archived until someone restores it, which Cmdr
-  // can't do yet, so the identical request can only meet it again.
-  source_in_cold_storage: { category: 'needs_action', retryHint: false },
-  folder_holds_unlisted_items: { category: 'needs_action', retryHint: false },
-  // No Retry: the same server can promise no more the next time.
-  no_overwrite_guard: { category: 'needs_action', retryHint: false },
-  // No Retry: the same filesystem gives the same "can't tell" again.
-  cant_tell_if_same_file: { category: 'needs_action', retryHint: false },
-  // Retry: nothing was saved and the source is whole, so the same copy again
-  // takes the version that's there now.
-  source_changed: { category: 'transient', retryHint: true },
-  device_disconnected: { category: 'needs_action', retryHint: true },
-  // Retry: nothing is broken and nothing was lost. The originals are all where
-  // they were, so running the same move again is exactly the way out.
-  move_not_confirmed: { category: 'needs_action', retryHint: true },
-  read_error: { category: 'serious', retryHint: true },
-  write_error: { category: 'serious', retryHint: true },
-  io_error: { category: 'serious', retryHint: true },
-  // No Retry. The two reasons that reach here in practice are permission-shaped, and
-  // the identical request can only be refused the same way; offering Retry is what the
-  // old `io_error` wording did, and it was the useless half of the dialog.
-  trash_refused: { category: 'needs_action', retryHint: false },
-  symlink_loop: { category: 'serious', retryHint: false },
-  // No Retry: the same share answers the same. The ways out are the dialog's own buttons
-  // (`TransferErrorDialog.svelte`).
-  folders_may_be_links: { category: 'needs_action', retryHint: false },
-  // Retry: the suggestion asks the person to remove the link on the server, and then the same
-  // delete goes through.
-  link_leads_back: { category: 'needs_action', retryHint: true },
-  link_on_mount: { category: 'needs_action', retryHint: true },
-  // Retry, for the same reason as `link_leads_back`.
-  link_acts_on_target: { category: 'needs_action', retryHint: true },
-  // No Retry: the same drive refuses the same link. The way out is another
-  // destination, or leaving the link out.
-  links_not_supported: { category: 'needs_action', retryHint: false },
-  // No Retry: the same refusal until Developer Mode is on, which the suggestion says.
-  links_need_developer_mode: { category: 'needs_action', retryHint: false },
-  // No Retry: the same move carries the same private item. The way out is the person's
-  // own move, or their yes to the agent's.
-  holds_protected: { category: 'needs_action', retryHint: false },
-  // No Retry, for the same reason: the same move lands in the same place.
-  lands_protected: { category: 'needs_action', retryHint: false },
-  // No Retry: the same name reaches the same file. The way out is a direct connection, or a
-  // rename on the server.
-  shares_its_name: { category: 'needs_action', retryHint: false },
-  // No Retry, for the same reason: no lookup finds it the next time either.
-  item_out_of_reach: { category: 'needs_action', retryHint: false },
-  // No Retry: the item in the way stays out of reach until the person connects directly.
-  name_out_of_reach: { category: 'needs_action', retryHint: false },
-  source_not_found: { category: 'needs_action', retryHint: false },
-  // No Retry: there's nothing left to move, and the identical request meets the same.
-  source_already_at_destination: { category: 'needs_action', retryHint: false },
-  // No Retry: the folder is missing, so the identical request can only fail
-  // again. The way out is picking another destination or restoring the folder.
-  destination_not_found: { category: 'needs_action', retryHint: false },
-  // No Retry: the file is still in the way, so the identical request can only
-  // meet it again. The way out is another destination, or moving the file.
-  destination_not_a_folder: { category: 'needs_action', retryHint: false },
-  // No Retry: the same request refuses again until the phone or server is
-  // opened in a pane, which is what the suggestion asks for.
-  source_not_connected: { category: 'needs_action', retryHint: false },
-  destination_not_connected: { category: 'needs_action', retryHint: false },
-  // No Retry: the same request refuses again until the phone or server is back.
-  source_no_longer_connected: { category: 'needs_action', retryHint: false },
-  destination_exists: { category: 'needs_action', retryHint: false },
-  permission_denied: { category: 'needs_action', retryHint: false },
-  // Retry: the suggestion asks the person to free up some space, and once they have, the
-  // same copy is the way out. A Retry of a refused copy asks about space again; one of a copy
-  // started with Copy anyway keeps going ahead (`DETAILS.md` § Copy anyway).
-  insufficient_space: { category: 'needs_action', retryHint: true },
-  destination_full: { category: 'needs_action', retryHint: true },
-  // No Retry: the same reply would be refused again, and the backend never retries it either.
-  // The way out is reconnecting, which the suggestion says.
-  reply_signature_refused: { category: 'needs_action', retryHint: false },
-  // No Retry: the server answers the same until it or the setting changes (#966).
-  smb_encryption_required: { category: 'needs_action', retryHint: false },
-  direct_connection_off: { category: 'needs_action', retryHint: true },
-  // No Retry: the same server answers the same (#1000).
-  smb_negotiation_invalid: { category: 'needs_action', retryHint: false },
-  smb_encryption_unavailable: { category: 'needs_action', retryHint: false },
-  destination_inside_source: { category: 'needs_action', retryHint: false },
-  // No Retry: the same destination is refused again. The way out is another folder.
-  lands_on_its_own_archive: { category: 'needs_action', retryHint: false },
-  // No Retry: the same selection can only be refused again. The way out is
-  // picking one of the two, or transferring them one at a time.
-  duplicate_source_names: { category: 'needs_action', retryHint: false },
-  // No Retry: the same names are refused again. The way out is other names, or
-  // another destination, which the suggestion says.
-  named_leaves_refused: { category: 'needs_action', retryHint: false },
-  // No Retry: the same selection still straddles the view. The way out is two
-  // transfers, which the suggestion says.
-  sources_span_volumes: { category: 'needs_action', retryHint: false },
-  // No Retry: the drive is still mounted there, so the same request refuses
-  // again. The way out is ejecting it, which the suggestion says.
-  mounted_volume_inside: { category: 'needs_action', retryHint: false },
-  // No Retry: the folder's permissions have to change first.
-  folders_not_writable: { category: 'needs_action', retryHint: false },
-  // No Retry: the home folder stays where it is, so the same request refuses again.
-  home_folder: { category: 'needs_action', retryHint: false },
-  // No Retry: the same name is refused again. The way out is renaming the file
-  // or leaving it out of the selection.
-  archive_entry_name_refused: { category: 'needs_action', retryHint: false },
-  // No Retry, for the same reason: one of the two has to be renamed or left out.
-  archive_entry_names_collide: { category: 'needs_action', retryHint: false },
-  // No Retry: the same selection is as big again. The way out is splitting it.
-  archive_too_big_to_open: { category: 'needs_action', retryHint: false },
-  // No Retry: the zip still holds both entries. The way out is renaming one
-  // in a tool that shows both.
-  archive_duplicate_entry_name: { category: 'needs_action', retryHint: false },
-  // No Retry: the same edit keeps the same protected entry.
-  archive_encrypted_entry: { category: 'needs_action', retryHint: false },
-  // No Retry: the same edit lands the same entry under the same file.
-  archive_entry_under_file: { category: 'needs_action', retryHint: false },
-  // No Retry: the same edit names the same missing item. The pane has read the
-  // zip again by now, so the way out is picking from what it shows.
-  archive_entry_not_found: { category: 'needs_action', retryHint: false },
-  // No Retry: what the person wanted was decided on another zip, so they look at this one first.
-  archive_changed_meanwhile: { category: 'needs_action', retryHint: false },
-  read_only_device: { category: 'needs_action', retryHint: false },
-  // No Retry: the same folder refuses again. The way out is another destination.
-  destination_not_writable: { category: 'needs_action', retryHint: false },
-  // No Retry: the same filesystem keeps no attributes the next time either.
-  attributes_unavailable: { category: 'needs_action', retryHint: false },
-  file_locked: { category: 'needs_action', retryHint: false },
-  trash_not_supported: { category: 'needs_action', retryHint: false },
-  name_too_long: { category: 'needs_action', retryHint: false },
-  invalid_name: { category: 'needs_action', retryHint: false },
-  files_too_large_for_filesystem: { category: 'needs_action', retryHint: false },
-  // No Retry: nothing is broken to retry. The new file is written and complete,
-  // it is just under a different name, and the one move left is the user's
-  // (renaming it), which the suggestion spells out.
-  new_data_kept_at: { category: 'needs_action', retryHint: false },
-  // Retry: nothing was touched (the file holding the name is as it was), so the
-  // same request again is how the replace gets another go.
-  landing_not_recorded: { category: 'needs_action', retryHint: true },
-  // No Retry: the copy stopped for its own reason, and re-running it would land
-  // on the folder that's already there. The move left is the user's, once
-  // they've decided what to do with the folder.
-  originals_kept_aside: { category: 'needs_action', retryHint: false },
-  // No Retry: the copy already landed, so running the same move again walks
-  // straight into a conflict with it. Nothing is broken; the one move left is
-  // the user's (free the original and delete it), which the suggestion says.
-  source_not_removed: { category: 'needs_action', retryHint: false },
-  // No Retry when something is in the folder: it may be new, so the person looks first
-  // (`getErrorDisplayMeta` answers with the CAUSE's for any other reason).
-  folder_stayed: { category: 'needs_action', retryHint: false },
-  // Never read: `getErrorDisplayMeta` answers with the CAUSE's, since what
-  // stopped the transfer decides whether running it again helps. Here so the
-  // map stays complete.
-  new_files_kept: { category: 'needs_action', retryHint: false },
-  // A password-protected archive source. The FE prompts for a password and
-  // retries, so this classification is only the fallback if the prompt is
-  // bypassed; retryHint stays on so the generic dialog still offers a retry.
-  archive_needs_password: { category: 'needs_action', retryHint: true },
-  // A multi-part archive's later part isn't beside the first: once the person
-  // puts it back, running the copy again works.
-  archive_missing_part: { category: 'needs_action', retryHint: true },
-  // No Retry: reading the archive again decodes the same damaged bytes. A fresh
-  // copy of the archive is the fix, which the suggestion spells out.
-  archive_entry_damaged: { category: 'needs_action', retryHint: false },
-  // No Retry: the same archive meets the same limit. Another app, or copying the
-  // inner one out first, is the way in.
-  archive_too_large: { category: 'needs_action', retryHint: false },
-  nested_archive_too_large: { category: 'needs_action', retryHint: false },
-}
-
-export function getErrorDisplayMeta(error: WriteOperationError): ErrorDisplayMeta {
-  // The kept files don't change why it stopped, so the cause decides.
-  if (error.type === 'new_files_kept') return getErrorDisplayMeta(error.cause)
-  if (error.type === 'folder_stayed' && !error.holdsItems) return getErrorDisplayMeta(error.cause)
-  if (error.type === 'trash_refused' && fixedElsewhere(error.reason)) return errorDisplayMetaMap.file_in_use
-  return errorDisplayMetaMap[error.type]
-}
-
-/** Refusals with a fix made elsewhere, after which the same trash goes through, the same way out as
- *  `file_in_use`: closing the item in the app that holds it, raising the bin's limit, emptying a
- *  damaged bin, or turning on a folder's write access. */
-function fixedElsewhere(reason: TrashRefusalKind): boolean {
-  return reason === 'inUse' || reason === 'pastBinLimit' || reason === 'binRefused' || reason === 'folderReadOnly'
-}
-
-/**
- * Whether a failure is worth a Retry: a `transient` kind always, any other only
- * with its explicit `retryHint`. The ONE rule, shared by the error dialog's
- * Retry and a failed queue row's, so the two never disagree about the same
- * failure.
- */
-export function offersRetry(error: WriteOperationError): boolean {
-  const meta = getErrorDisplayMeta(error)
-  return meta.category === 'transient' || meta.retryHint
-}
-
-/** Why nobody can tell a share's links from its folders, and what the person can do about it. */
-export function hiddenLinksMessage(
-  error: Extract<WriteOperationError, { type: 'folders_may_be_links' }>,
-): FriendlyErrorMessage {
-  if (error.why === 'sameFolder') {
-    return {
-      title: w('foldersMayBeLinks.sameFolder.title'),
-      message: w('foldersMayBeLinks.sameFolder.message', {
-        name: escapeHtml(withoutEscapes(lastName(error.path))),
-        other: escapeHtml(error.sameAs ?? ''),
-      }),
-      suggestion: w('foldersMayBeLinks.sameFolder.suggestion'),
-    }
-  }
-  const off = isSwitchedOff(error.why)
-  return {
-    title: w('foldersMayBeLinks.title'),
-    message: w(`foldersMayBeLinks.message.${off ? 'switchedOff' : error.why}`, { share: escapeHtml(error.share) }),
-    suggestion: w(`foldersMayBeLinks.suggestion.${off ? error.why : 'goOn'}`),
-  }
-}
-
-/** Whether the person's own switch is why nobody can ask, so there's no going on. */
-export function isSwitchedOff(why: LinkDoubt): why is 'switchedOffForShare' | 'switchedOffForAll' {
-  return why === 'switchedOffForShare' || why === 'switchedOffForAll'
-}
-
-/** Whether connecting directly could get another answer: not where the server itself gave this one. */
-export function connectingMayHelp(why: LinkDoubt): boolean {
-  return why !== 'serverTooOld' && why !== 'sameFolder'
-}
-
-/** A link Cmdr left alone, since its mount would have acted on what it leads to. */
-export function linkOnMountMessage(error: Pick<LinkOnMount, 'path' | 'share' | 'why'>): FriendlyErrorMessage {
-  return {
-    title: w('linkOnMount.title'),
-    message: w('linkOnMount.message', {
-      name: escapeHtml(withoutEscapes(lastName(error.path))),
-      share: escapeHtml(error.share),
-    }),
-    suggestion: isSwitchedOff(error.why) ? w(`foldersMayBeLinks.suggestion.${error.why}`) : w('linkOnMount.suggestion'),
-  }
-}
-
-/** A link its server acts through, over Cmdr's own connection too: no button does better. */
-function linkActsOnTargetMessage(
-  error: Extract<WriteOperationError, { type: 'link_acts_on_target' }>,
-): FriendlyErrorMessage {
-  return {
-    title: w('linkOnMount.title'),
-    message: w('linkActsOnTarget.message', { name: escapeHtml(withoutEscapes(lastName(error.path))) }),
-    suggestion: w('linkActsOnTarget.suggestion'),
-  }
-}
-
-type LinkOnMount = Extract<WriteOperationError, { type: 'link_on_mount' }>
-
-function linkLeadsBackMessage(error: Extract<WriteOperationError, { type: 'link_leads_back' }>): FriendlyErrorMessage {
-  const named = (path: string) => escapeHtml(withoutEscapes(lastName(path)))
-  return {
-    title: w('linkLeadsBack.title'),
-    message: w('linkLeadsBack.message', {
-      name: named(error.path),
-      folder: named(parentOrRoot(error.path)),
-      target: named(error.leadsTo),
-    }),
-    suggestion: w('linkLeadsBack.suggestion'),
-  }
 }
 
 /**
@@ -833,53 +514,6 @@ function familyMessage(family: string, params: Record<string, string>): Friendly
 }
 
 /**
- * The mounted-drive refusal's wording, by what the operation would have done to
- * the drive (`action`, set by the refusing site): a delete walking into it, an
- * Overwrite replacing the folder holding it, or a move onto another drive
- * carrying its files off. A move can refuse either of the last two, so the
- * operation type can't pick.
- */
-/** Each action reads differently: a delete loses the files, a move or a rename
- *  leaves macOS looking for the account in the wrong place. */
-const HOME_FOLDER_FAMILY: Record<HomeFolderAction, string> = {
-  delete: 'homeFolder',
-  move: 'homeFolderMove',
-  rename: 'homeFolderRename',
-}
-
-/** The home-folder refusal's copy, shared by the error dialog and the delete
- *  dialog's backstop refusal. `path` lands inside `<code>`, escaped. */
-export function homeFolderMessage(
-  path: string,
-  relation: HomeFolderRelation,
-  action: HomeFolderAction,
-): FriendlyErrorMessage {
-  const family = HOME_FOLDER_FAMILY[action]
-  return {
-    title: w(`${family}.title`),
-    message: w(`${family}.message.${relation}`, { path: pathHtml(path) }),
-    suggestion: homeFolderSuggestion(family, relation),
-  }
-}
-
-/** Renaming the home folder itself jokes about the rename key, so it names the live one. */
-function homeFolderSuggestion(family: string, relation: HomeFolderRelation): string {
-  if (family !== 'homeFolderRename' || relation !== 'isHome') return w(`${family}.suggestion.${relation}`)
-  const renameKey = liveShortcut('file.rename')
-  return renameKey === undefined
-    ? w('homeFolderRename.suggestion.isHomeWithoutKey')
-    : w('homeFolderRename.suggestion.isHomeWithKey', { renameKey })
-}
-
-function mountedVolumeMessage(mountPoint: string, action: MountedVolumeAction): FriendlyErrorMessage {
-  return {
-    title: w('mountedVolumeInside.title'),
-    message: w(`mountedVolumeInside.message.${action}`, { mountPoint: pathHtml(mountPoint) }),
-    suggestion: w(`mountedVolumeInside.suggestion.${action}`),
-  }
-}
-
-/**
  * Builds the message for a transfer that failed after keeping new files at the
  * destination.
  *
@@ -970,22 +604,6 @@ function causeWrappingMessage(
   }
 }
 
-/** The refusals over a link on a network share. `null` means "not one of mine". */
-function shareLinkMessage(error: WriteOperationError): FriendlyErrorMessage | null {
-  switch (error.type) {
-    case 'folders_may_be_links':
-      return hiddenLinksMessage(error)
-    case 'link_on_mount':
-      return linkOnMountMessage(error)
-    case 'link_acts_on_target':
-      return linkActsOnTargetMessage(error)
-    case 'link_leads_back':
-      return linkLeadsBackMessage(error)
-    default:
-      return null
-  }
-}
-
 /**
  * The refusals whose sentence names what the OPERATION was doing, not only the
  * error's own fields. `null` means "not one of mine". Split out of
@@ -996,70 +614,6 @@ function operationWordedMessage(
   operationType: TransferOperationType,
 ): FriendlyErrorMessage | null {
   switch (error.type) {
-    // A delete, an Overwrite, or a move that would have emptied a mounted drive:
-    // named, because the mount can sit deep inside the folder, and it's what to
-    // eject.
-    case 'mounted_volume_inside':
-      return mountedVolumeMessage(error.mountPoint, error.action)
-    // The same words the delete dialog shows up front; this is the path for a start that
-    // skipped the dialog, or a folder that changed after it.
-    case 'folders_not_writable':
-      return foldersNotWritableMessage(error, { stopped: true })
-    // The person's own home folder, or a folder holding it. The same words the
-    // delete dialog shows when it refuses up front (`DeleteDialog.svelte`); this is
-    // the path for a start that skipped the dialog (MCP, an AI suggestion).
-    case 'home_folder':
-      return homeFolderMessage(error.path, error.relation, error.action)
-    // Names given per item (an approved suggestion) that can't all be used. One
-    // sentence per rule, since each has its own way out, and none varies by
-    // operation: nothing started.
-    case 'named_leaves_refused':
-      return {
-        title: w('namedLeavesRefused.title'),
-        message: w(`namedLeavesRefused.message.${error.reason}`, { path: pathHtml(error.path) }),
-        suggestion: w(`namedLeavesRefused.suggestion.${error.reason}`),
-      }
-    // Two files on a server that macOS lists under one name: every path reaches the same one,
-    // so Cmdr touched neither (#2229). One sentence for every operation, since nothing started.
-    // Its mirror at the destination: the name is taken by a file no path reaches. ❌ Never
-    // `destinationExists`, which says to try again, and that meets the same file again (#2318).
-    case 'shares_its_name':
-    case 'name_out_of_reach': {
-      const family = error.type === 'shares_its_name' ? 'sharesItsName' : 'nameOutOfReach'
-      return {
-        title: w(`${family}.title`),
-        message: w(`${family}.message`, { name: escapeHtml(lastName(error.path)) }),
-        suggestion: w(`${family}.suggestion`),
-      }
-    }
-    case 'duplicate_source_names':
-      // Two selected items carry one name, so they'd both want
-      // `<destination>/<name>`. Refused before anything is written, and the
-      // message names the name plus one of the two folders it came from, since
-      // "you picked two things called invoices" is only actionable once the user
-      // can see which two.
-      return {
-        title: w('duplicateSourceNames.title'),
-        message: w('duplicateSourceNames.message', {
-          name: escapeHtml(error.name),
-          first: pathHtml(error.first),
-          second: pathHtml(error.second),
-        }),
-        suggestion: w(`duplicateSourceNames.suggestion.${operationType}`),
-      }
-    // An item out of an archive headed onto that archive itself: landing it
-    // would replace the archive it's read from, with everything else in it.
-    // Refused before anything was read or written, so it names both and says
-    // nothing changed. Only copy and move reach it.
-    case 'lands_on_its_own_archive':
-      return {
-        title: w(`landsOnItsOwnArchive.title.${operationType}`),
-        message: w(`landsOnItsOwnArchive.message.${operationType}`, {
-          source: pathHtml(error.source),
-          archive: pathHtml(error.archive),
-        }),
-        suggestion: w('landsOnItsOwnArchive.suggestion'),
-      }
     // A replace onto a file the OS can't tell from its source (no file id): it
     // might BE the source, so the operation stopped before replacing it (#1291).
     // Worded per operation, since what was at stake differs: a copy's original, a
@@ -1072,7 +626,7 @@ function operationWordedMessage(
     case 'source_changed':
       return namedItemSentences(operationType === 'compress' ? 'sourceChangedInCompress' : 'sourceChanged', error.path)
     default:
-      return shareLinkMessage(error)
+      return refusalMessage(error, operationType) ?? shareLinkMessage(error)
   }
 }
 

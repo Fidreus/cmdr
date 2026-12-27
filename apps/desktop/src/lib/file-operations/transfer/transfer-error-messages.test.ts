@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { withPlatform } from '#lib/platform/test-platform.js'
-import { getUserFriendlyMessage, getTechnicalDetails, getErrorDisplayMeta } from './transfer-error-messages'
+import { getUserFriendlyMessage, getTechnicalDetails } from './transfer-error-messages'
+import { getErrorDisplayMeta } from './transfer-error-display-meta'
 import type { DisconnectedSide, WriteOperationError } from '#lib/file-explorer/types.js'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
 import { formatInteger } from '#lib/intl/number-format.js'

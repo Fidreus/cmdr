@@ -32,7 +32,7 @@ import { renderShareListError } from '#lib/file-explorer/network/share-list-erro
 import { validationMessage } from '#lib/utils/filename-validation.js'
 import { withoutEscapes } from '#lib/path/escape.js'
 import { lastName } from '#lib/path/grammar.js'
-import { isSwitchedOff } from './transfer/transfer-error-messages'
+import { isSwitchedOff } from './transfer/share-link-error-messages'
 
 /** What is being named, so the reused validation copy agrees grammatically. */
 export type NamedKind = 'file' | 'folder'

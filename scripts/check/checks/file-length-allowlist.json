@@ -69,10 +69,6 @@
       "lines": 2041,
       "reason": "One table: every `WriteOperationError` variant's en wording per operation, pinned case by case so a copy edit lands in the catalog AND here. It grows by one case per new refusal wording (the last ones: a zip that changed during its edit, #2437, and the links a share acts through, #2438); splitting by variant would scatter the table a reviewer reads top to bottom."
     },
-    "apps/desktop/src/lib/file-operations/transfer/transfer-error-messages.ts": {
-      "lines": 1094,
-      "reason": "TODO: the refusals raised before an operation starts are one family with their own way out each, and `archive-edit-error-messages.ts` already shows the shape. Move the builders for `destination_inside_source`, `duplicate_source_names`, `named_leaves_refused`, `sources_span_volumes`, and `mounted_volume_inside` (with `mountedVolumeMessage`) into `refusal-error-messages.ts`, dispatched the way `archiveEditMessage` is, about 90 lines out. What stays is the in-flight failures and the category table."
-    },
     "apps/desktop/src/lib/file-operations/transfer/transfer-progress-state.svelte.ts": {
       "lines": 1104,
       "reason": "One closure over shared mutable teardown flags (`operationId`, `backgrounded`, `destroyed`, `closed`, `cancelRequestedBeforeId`, `doneReported`, and the two wind-down timers) that birth, the four outcome effects, the done state's close, and the command handlers all read and write, plus about 100 lines of pass-through getters over `bound.current` that are the dialog's read surface; splitting `beginOperation` out would mean threading eight callbacks back in, and the done state shares the single-shot `closed` latch with every other way out. The plain-`let` staleness hazard and the settle contract that hold the halves together are argued in the module header and in `transfer/CLAUDE.md`. Change attributes (#2055) added its log label and the completion's skip tally."

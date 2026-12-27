@@ -6,7 +6,8 @@
 
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { withPlatform } from '#lib/platform/test-platform.js'
-import { getUserFriendlyMessage, homeFolderMessage } from './transfer-error-messages'
+import { getUserFriendlyMessage } from './transfer-error-messages'
+import { homeFolderMessage } from './refusal-error-messages'
 
 describe('the home-folder refusal and the trash errors per OS', () => {
   it.each([

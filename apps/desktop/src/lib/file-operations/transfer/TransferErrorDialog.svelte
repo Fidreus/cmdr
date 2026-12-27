@@ -2,14 +2,9 @@
     import { onMount } from 'svelte'
     import type { WriteOperationError, TransferOperationType, FriendlyError } from '#lib/file-explorer/types.js'
     import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
-    import {
-        getUserFriendlyMessage,
-        getTechnicalDetails,
-        getErrorDisplayMeta,
-        connectingMayHelp,
-        isSwitchedOff,
-        offersRetry,
-    } from './transfer-error-messages'
+    import { getUserFriendlyMessage, getTechnicalDetails } from './transfer-error-messages'
+    import { getErrorDisplayMeta, offersRetry } from './transfer-error-display-meta'
+    import { connectingMayHelp, isSwitchedOff } from './share-link-error-messages'
     import FallbackErrorContent from './FallbackErrorContent.svelte'
     import AskFinderOffer from '../delete/AskFinderOffer.svelte'
     import { offersAskFinder } from '../delete/ask-finder'

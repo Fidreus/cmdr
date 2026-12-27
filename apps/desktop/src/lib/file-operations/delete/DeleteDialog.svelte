@@ -42,7 +42,8 @@
     import { createDeleteScanState, type HiddenLinksDoubt } from './delete-scan-state.svelte'
     import type { QueuedConfirmKey } from '../write-operation-types'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
-    import { connectingMayHelp, hiddenLinksMessage, homeFolderMessage, isSwitchedOff } from '../transfer/transfer-error-messages'
+    import { connectingMayHelp, hiddenLinksMessage, isSwitchedOff } from '../transfer/share-link-error-messages'
+    import { homeFolderMessage } from '../transfer/refusal-error-messages'
     import { foldersNotWritableMessage } from '../transfer/folders-not-writable-message'
     import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
 

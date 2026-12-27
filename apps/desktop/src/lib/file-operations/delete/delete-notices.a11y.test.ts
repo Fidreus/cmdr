@@ -9,7 +9,8 @@ import DeleteRefusal from './DeleteRefusal.svelte'
 import DeleteWarningBanner from './DeleteWarningBanner.svelte'
 import HiddenLinksWarning from './HiddenLinksWarning.svelte'
 import PermanentDeleteWarning from './PermanentDeleteWarning.svelte'
-import { hiddenLinksMessage, homeFolderMessage } from '../transfer/transfer-error-messages'
+import { hiddenLinksMessage } from '../transfer/share-link-error-messages'
+import { homeFolderMessage } from '../transfer/refusal-error-messages'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 
 const linksText = hiddenLinksMessage({

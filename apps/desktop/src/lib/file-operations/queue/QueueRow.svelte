@@ -26,7 +26,7 @@
     import { opKindForWireType } from '../op-kind'
     import { archivePhaseLabel, isIndeterminateProgressPhase, isReversalPhase, progressCountKind } from '../progress-readout'
     import { requestForegroundOperation, retryFailedOperation } from '#lib/tauri-commands/index.js'
-    import { offersRetry } from '../transfer/transfer-error-messages'
+    import { offersRetry } from '../transfer/transfer-error-display-meta'
     import TransferTree from '../transfer-tree/TransferTree.svelte'
     import { rowTreeOperation } from './row-tree'
     import QueueRowSummary from './QueueRowSummary.svelte'
