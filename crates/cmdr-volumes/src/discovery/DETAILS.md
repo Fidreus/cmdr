@@ -318,7 +318,9 @@ so an ID for a path comes from `locate_on_disk`, ❌ never from `locate`. Pinned
 `OneDrive-Personal`), so a client that renames its folder keeps the ID. When a discovery lists a folder for an ID whose
 registered root is provably gone (`NotFound`, ❌ no other failed read), the ID moves there through
 `replace_root_in_place`. **Why**: `LocalVolume` anchors a path off its root UNDER the root, so with the old root still
-serving, the drive read as gone and a write that makes its missing folders landed in `<old root>/Users/…`.
+serving, the drive read as gone and a write that makes its missing folders landed in `<old root>/Users/…`. The same when
+that root is there, and listed under an ID of its own: with the older of two folders away, the other one had the
+provider's ID, and it goes back to the older one the moment that returns.
 
 **Adoption** is the net under that, for a drive somebody reaches before a discovery does (an agent's tool, a restored
 tab, a start on a stale ID). `adopt_serving` answers the listing (`host_wiring/listing/volumes.rs`: the ID and the path

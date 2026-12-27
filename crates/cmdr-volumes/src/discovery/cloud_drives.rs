@@ -54,15 +54,18 @@ pub struct CloudDrives<'a> {
 
 impl CloudDrives<'_> {
     /// Registers every cloud drive in `rows` (a finished discovery) that nothing serves yet. A drive
-    /// already registered stays as it is, whatever runs on it, unless its folder is gone and a row has
-    /// the ID's new one. Blocking.
+    /// already registered stays as it is, whatever runs on it, unless a row has the ID's new folder and
+    /// the old one is gone, or another drive's by now. Blocking.
     pub fn register_found(&self, rows: &[LocationInfo]) {
         let drives = rows
             .iter()
-            .filter(|row| row.category == LocationCategory::CloudDrive && !row.is_cloud_mount);
-        for drive in drives {
-            self.register(&drive.id, &drive.name, super::os_mount_path(&drive.path));
-        }
+            .filter(|row| row.category == LocationCategory::CloudDrive && !row.is_cloud_mount)
+            .map(|row| CloudDriveFolder {
+                id: row.id.clone(),
+                name: row.name.clone(),
+                root: super::os_mount_path(&row.path).to_path_buf(),
+            });
+        self.register_each(&drives.collect::<Vec<_>>());
     }
 
     /// Registers every cloud drive this machine has, and says whether it has any: for the moment the Full
@@ -70,9 +73,7 @@ impl CloudDrives<'_> {
     /// Reads folders only, ❌ never an icon, so it raises no permission prompt of its own. Blocking.
     pub fn register_all(&self) -> bool {
         let folders = self.folders();
-        for drive in &folders {
-            self.register(&drive.id, &drive.name, &drive.root);
-        }
+        self.register_each(&folders);
         log::info!(target: "volumes", "Disk access is settled; {} cloud drive(s) are there", folders.len());
         !folders.is_empty()
     }
@@ -136,15 +137,31 @@ impl CloudDrives<'_> {
         self.registry.get(volume_id)
     }
 
-    /// Registers the cloud drive `name` at `root`, unless something serves `id` already. An `id` whose
-    /// folder is gone moves here: a client can rename its folder and keep the ID (`OneDrive`,
-    /// `OneDrive-Personal`), and a write sent to the old root would land under it.
-    fn register(&self, id: &VolumeId, name: &str, root: &Path) {
+    fn register_each(&self, found: &[CloudDriveFolder]) {
+        for drive in found {
+            self.register(drive, found);
+        }
+    }
+
+    /// Registers `drive`, one of all those `found`, unless something serves its ID already. An ID moves
+    /// here from a folder it no longer means, and a write sent to that one would land under it:
+    /// - One that's gone: a client can rename its folder and keep the ID (`OneDrive`,
+    ///   `OneDrive-Personal`).
+    /// - One found under an ID of its own: it had this one while the older folder was away
+    ///   (`cmdr_fs::cloud_provider::tell_twins_apart`).
+    fn register(&self, drive: &CloudDriveFolder, found: &[CloudDriveFolder]) {
+        let CloudDriveFolder { id, name, root } = drive;
+        let is_anothers = |serving: &AppPath| {
+            super::mount_text_of(serving).is_some_and(|text| {
+                let serving = super::os_mount_path(&text);
+                found.iter().any(|other| other.id != *id && other.root == serving)
+            })
+        };
         // Asked first, since every discovery comes here: two folders one ID names are reported once,
         // ❌ not on every refresh.
         let is_known = self.registry.find_by_root(root).is_some_and(|(known, _)| known == *id);
         let serving = self.registry.get(id);
-        let stranded = serving.filter(|serving| is_gone(serving.root()));
+        let stranded = serving.filter(|serving| is_gone(serving.root()) || is_anothers(serving.root()));
         // A discovery can land long after it looked, so its folder may have left since.
         if (is_known && stranded.is_none()) || !root.is_dir() {
             return;
@@ -377,6 +394,37 @@ mod tests {
 
         let volume = registry.get(&id).expect("registered");
         assert_eq!(volume.root(), &*app_path_of_native(&second));
+    }
+
+    /// The older of two folders was away, so the other one had the provider's ID until it came back
+    /// (`cmdr_fs::cloud_provider::tell_twins_apart`). ❗ Left on the other one, a write meant for the
+    /// older folder would land in it (#2521).
+    #[test]
+    fn a_folder_that_comes_back_takes_its_id_from_the_one_that_had_it_meanwhile() {
+        for older_first in [true, false] {
+            let registry = own_registry();
+            let home = TestDir::new("cloud-drive-comes-back");
+            let (older, later) = (home.join("OneDrive"), home.join("OneDrive-Personal"));
+            std::fs::create_dir(&later).expect("the one that stayed");
+            let id = test_volume_id(&format!("cloud-{}", unique_test_id("comes-back")));
+            let own_id = test_volume_id(&format!("cloud-{}", unique_test_id("comes-back-own")));
+            drives(&registry).register_found(&[row_for_test(&id, &later)]);
+
+            std::fs::create_dir(&older).expect("the older one is back");
+            let mut found = [row_for_test(&id, &older), row_for_test(&own_id, &later)];
+            if !older_first {
+                found.reverse();
+            }
+            drives(&registry).register_found(&found);
+
+            let root_of = |id: &VolumeId| registry.get(id).expect("registered").root().to_owned();
+            assert_eq!(root_of(&id), app_path_of_native(&older), "older first: {older_first}");
+            assert_eq!(
+                root_of(&own_id),
+                app_path_of_native(&later),
+                "older first: {older_first}"
+            );
+        }
     }
 
     /// A discovery held up by a hung mount can land long after it looked.

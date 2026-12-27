@@ -40,7 +40,7 @@ impl VolumeManager {
     /// stop matching paths only it covered.
     ///
     /// Also for a cloud drive whose client renamed its folder (`crates/cmdr-volumes/src/discovery/cloud_drives.rs`): there's
-    /// no connection to share, and the old folder is gone.
+    /// no connection to share, and the old folder is gone, or answers to an ID of its own by now.
     ///
     /// ❗ A compare-and-swap. The successor was built over `expected`'s
     /// connection, so it replaces only that instance: over a volume a reconnect
