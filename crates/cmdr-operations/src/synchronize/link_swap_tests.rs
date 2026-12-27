@@ -109,6 +109,12 @@ async fn rig_on(on: On) -> Rig {
         rig.engine.volumes().register(&root_volume_id(), Arc::clone(&server));
         rig.left = Arc::clone(&server);
         rig.right = server;
+        // macOS's scratch folder sits behind a link (`/var`). A server that won't say where a path
+        // leads would have the run refused for that, before it gets to the links under test.
+        for root in [&mut rig.left_root, &mut rig.right_root] {
+            let real = std::fs::canonicalize(root.to_native().expect("a local path")).expect("the root is there");
+            *root = crate::testing::app_path_of(&real);
+        }
     }
     rig
 }
