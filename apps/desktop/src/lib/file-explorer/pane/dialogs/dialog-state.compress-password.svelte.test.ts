@@ -9,7 +9,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createDialogState, retryPropsFrom } from './dialog-state.svelte'
+import { createDialogState } from './dialog-state.svelte'
+import { retryPropsFrom } from './restart-props'
 import type { TransferProgressPropsData, TransferConfirmPayload } from './dialog-props'
 import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
 import {

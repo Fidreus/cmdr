@@ -87,7 +87,7 @@ carry live here:
   `promise-drop-controller.ts` (listeners, toasts, actions) over the pure `promise-drop.ts` (accept verdict, drop/event
   pairing, the dialog's source line), created by `drag-drop-controller.svelte.ts`, which hands it empty-paths drops and
   gets the received files back through `handleFileDrop`'s `promised` arm. The dialog shows `sourceDisplay` instead of
-  the drop folder, and a cancel releases the folder (`dialog-state.svelte.ts::handleTransferCancel`). Detail:
+  the drop folder, and a cancel releases the folder (`confirm-dialogs.svelte.ts::handleTransferCancel`). Detail:
   `../drag/DETAILS.md` § "Drops from other apps".
 - **The pane mirror fetches its visible range in ONE `getFileRange`**, capped at `MAX_MIRRORED_ROWS`. A row at a time
   was ~100 IPC round trips per sync, and the app stopped answering IPC on a big directory
@@ -1340,6 +1340,13 @@ below rather than merely spreading lines:
   which of the archive-named ones are folders under the selection's own revision. Why:
   `#lib/file-operations/transfer/DETAILS.md` § "Extract mode".
 - `transfer-op-label.ts`: the log-line label for an operation type, shared by the two families.
+- `confirm-dialogs.svelte.ts`: the transfer and delete confirmations, and the birth context their answers start from. It
+  gets the birth start as a function, ❌ never the slot.
+- `transfer-error-dialog.svelte.ts`: the error dialog, and what each of its buttons starts. `restart-props.ts` says what
+  a second start of the same operation may carry over.
+- `completion-announcer.ts`: the log line and the toasts a finished operation leaves. `ask-finder-starts.ts` is what the
+  refused trash's toast starts.
+- `new-item-dialogs.svelte.ts`: the New folder and New file dialogs, and where the cursor lands after.
 - `programmatic-confirm.ts`: the MCP `dialog_confirm`, owning the transfer, delete, and naming dialogs' registered
   confirms. `rename-tool-commit.ts` is its rename half, through `pane-commands.ts`, since the editor belongs to a pane.
 - `confirmation-skip.ts`: which copy, move, and trash confirmations the "Skip confirmation" setting leaves out, and the
@@ -1347,8 +1354,9 @@ below rather than merely spreading lines:
 - `trash-preference.ts`: "Use the trash" off turns every delete confirmation permanent, applied before the skip
   (`#lib/file-operations/delete/DETAILS.md` § "The trash turned off in Settings").
 
-`dialog-state.svelte.ts` keeps birth context, the confirmation / alert / error dialogs, and the cross-cutting queries
-(`anyDialogOpen`, `isConfirmationDialogOpen`, `dismissAllAfterDialogFailure`).
+`dialog-state.svelte.ts` keeps birth context, the alert, and the cross-cutting queries (`anyDialogOpen`,
+`isConfirmationDialogOpen`, `dismissAllAfterDialogFailure`). It hands a sub-factory's state on through a getter of its
+own; ❌ never spread one that has getters, or its value is read once and frozen.
 
 **An MCP `dialog_confirm` on the transfer or delete dialog presses the dialog's own confirm**, ❌ never a payload built
 from `transferDialogProps` / `deleteDialogProps`. The mounted `TransferDialog` registers its `handleConfirm` through

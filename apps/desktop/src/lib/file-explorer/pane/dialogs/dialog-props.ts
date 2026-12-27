@@ -262,7 +262,7 @@ export interface TransferProgressPropsData {
   askedIn?: ConfirmedDialog
   /** Compress only: the zip's password. Lives in this birth slot until it's nulled on
    *  cancel, completion, or an error, and NEVER reaches a retry or an archive-password
-   *  re-dispatch (`dialog-state.svelte.ts::retryPropsFrom`): an encrypted compress is
+   *  re-dispatch (`restart-props.ts::retryPropsFrom`): an encrypted compress is
    *  never offered a Retry. ❌ Never logged. */
   compressPassword?: string
   /** Compress only: the 7z's "Encrypt filenames" choice, handed to the dispatch with the password. */
@@ -271,7 +271,7 @@ export interface TransferProgressPropsData {
    *  flow once the archive is written and checked (`compress-move-sources.ts`). */
   compressMovesSources?: boolean
   /** Move only: the person was told what the move loses (`TransferConfirmPayload`). ❌ Never
-   *  reaches a retry, where no line is on screen (`dialog-state.svelte.ts::retryPropsFrom`). */
+   *  reaches a retry, where no line is on screen (`restart-props.ts::retryPropsFrom`). */
   warnedOfLostStreams?: boolean
   /** Set on the delete (or trash) of a moving compress's originals: that compress's operation
    *  id. Both then keep every original that changed since it was packed. */
@@ -410,7 +410,7 @@ export interface TransferErrorPropsData {
    *  Null for a failure adopted from a snapshot, which carries only the error. */
   progressAtStop: ProgressAtStop | null
   /** What the dialog's Retry starts: the failed operation's birth context, ready
-   *  to dispatch again (`dialog-state.svelte.ts::retryPropsFrom`). Null when this
+   *  to dispatch again (`restart-props.ts::retryPropsFrom`). Null when this
    *  window didn't start it (an adopted operation), and then there's no Retry. */
   retry: TransferProgressPropsData | null
 }

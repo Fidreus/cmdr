@@ -60,9 +60,8 @@ function makePaneRef(): FilePaneAPI {
   } as unknown as FilePaneAPI
 }
 
-function makeState(skip: boolean, usesTrash = true) {
+function makeState(skip: boolean, usesTrash = true, pane = makePaneRef()) {
   settings.useTrash = usesTrash
-  const pane = makePaneRef()
   return createDialogState({
     getLeftPaneRef: () => pane,
     getRightPaneRef: () => pane,
@@ -144,12 +143,13 @@ describe('showTransfer with confirmations skipped', () => {
   })
 
   it('starts once for an Enter typed while the press waited, and leaves no key behind', () => {
-    const dialogs = makeState(true)
-    const handleTransferConfirm = vi.spyOn(dialogs, 'handleTransferConfirm')
+    const snapshotSelectionForOperation = vi.fn(() => Promise.resolve())
+    const dialogs = makeState(true, true, { ...makePaneRef(), snapshotSelectionForOperation })
 
     dialogs.showTransfer(transferProps({ queuedKey: 'Enter' }))
 
-    expect(handleTransferConfirm).toHaveBeenCalledTimes(1)
+    // Every start snapshots the source pane's selection, so this counts the starts.
+    expect(snapshotSelectionForOperation).toHaveBeenCalledTimes(1)
     expect(dialogs.showTransferDialog).toBe(false)
     expect(dialogs.transferDialogProps).toBeNull()
   })
