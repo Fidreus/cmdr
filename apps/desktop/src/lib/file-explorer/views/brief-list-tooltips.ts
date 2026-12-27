@@ -5,6 +5,7 @@
 
 import type { FileEntry } from '../types'
 import { escapeHtml } from '#lib/tooltip/tooltip.js'
+import { tString } from '#lib/intl/messages.svelte.js'
 import { shownName } from '#lib/path/escape.js'
 import { formatByteSizeTiered } from '#lib/units/index.js'
 import { formatNumber } from '../selection/selection-info-utils'
@@ -50,7 +51,7 @@ function buildDirSizeOnlyTooltip(file: FileEntry, state: DirTooltipState): strin
   // Prepend mismatch warning when applicable
   if (state.showSizeMismatchWarning && file.shownSize?.onDiskDiffers === true) {
     const baseHtml = typeof base === 'object' ? base.html : base
-    return { html: 'Content and on-disk sizes differ significantly.<br><br>' + baseHtml }
+    return { html: tString('fileExplorer.dirSize.mismatchTooltipPrefix') + '<br><br>' + baseHtml }
   }
 
   return base
