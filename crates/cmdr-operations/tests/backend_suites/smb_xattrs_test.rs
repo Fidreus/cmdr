@@ -93,7 +93,7 @@ fn left_behind(copy: &RunningCopy) -> Option<MetadataLeftBehind> {
 }
 
 async fn fruit_fixture() -> (Arc<dyn Volume>, PathBuf) {
-    let volume = make_docker_volume_through(smb2::testing::fruit_port(), super::suite_host::volume_host()).await;
+    let volume = make_docker_volume_through(fruit_port(), super::suite_host::volume_host()).await;
     let base = test_dir_name();
     ensure_clean(&volume, &base).await;
     volume

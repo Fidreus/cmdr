@@ -27,10 +27,10 @@ use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{
-    BatchScanResult, ConnectionLiveness, CopyScanResult, EntryKind, LaneKey, MutationEvent, ScanBoundary, ScanConflict,
-    ServerCopyProgress, SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress, StreamWritten, Volume,
-    VolumeError, VolumeId, VolumeRandomReader, VolumeReadStream, WatchCoverage, WriteMode, XattrAnswer, XattrNames,
-    XattrReadMode,
+    BatchScanResult, ConnectionLiveness, CopyScanResult, EntryKind, GivenAccess, LaneKey, MutationEvent, NotPublished,
+    ScanBoundary, ScanConflict, ServerCopyProgress, SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress,
+    StreamWritten, Volume, VolumeError, VolumeId, VolumeRandomReader, VolumeReadStream, WatchCoverage, WriteMode,
+    XattrAnswer, XattrNames, XattrReadMode,
 };
 use cmdr_fs::volume::{ListingProgress, ListingWatch, Presence, Retirement};
 use log::debug;
@@ -335,6 +335,38 @@ impl Volume for SmbVolume {
         // An in-app-only root (`smb-in-app://…`) never had a mount to lose: no
         // path under it opens anywhere but here, from the first listing on.
         !self.mount_root_gone.load(Ordering::Relaxed) && !self.mount_path.is_synthetic()
+    }
+
+    /// Only while no other app reaches the share by itself: a mounted one opens in place, through
+    /// its mount. Every write here is a staged upload and a one-step replace, which is what a save
+    /// back needs.
+    fn opens_by_working_copy(&self) -> bool {
+        !self.paths_are_os_visible()
+    }
+
+    /// A new file gets its folder's access list, whatever the one it replaces has (`access.rs`).
+    fn has_access_lists(&self) -> bool {
+        true
+    }
+
+    fn write_giving_access<'a>(
+        &'a self,
+        temp: &'a AppPath,
+        mode: WriteMode,
+        access_of: &'a AppPath,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<GivenAccess, NotPublished>> + Send + 'a>> {
+        self.write_giving_access_impl(temp, mode, access_of, length, stream, on_progress)
+    }
+
+    fn renew_access<'a>(
+        &'a self,
+        temp: &'a AppPath,
+        access_of: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<GivenAccess, NotPublished>> + Send + 'a>> {
+        self.renew_access_impl(temp, access_of)
     }
 
     /// The registry proved this instance's mount root is gone and had no live
@@ -1037,6 +1069,13 @@ impl Volume for SmbVolume {
 
     fn hold_same_place(&self) -> Option<cmdr_fs::volume::TransferHold> {
         Some(self.hold_same_share())
+    }
+
+    fn place_now<'a>(
+        &'a self,
+        was: Option<&'a cmdr_fs::volume::host::same_place::PlaceLook>,
+    ) -> Answering<'a, Result<cmdr_fs::volume::host::same_place::PlaceNow, VolumeError>> {
+        self.guarded(self.place_now_impl(was))
     }
 
     fn off_switch(&self) -> Option<cmdr_fs::volume::OffSwitch> {

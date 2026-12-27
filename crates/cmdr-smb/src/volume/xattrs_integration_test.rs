@@ -18,7 +18,7 @@ const RED: &[u8] = &[
 ];
 
 async fn fruit_volume() -> SmbVolume {
-    let port = smb2::testing::fruit_port();
+    let port = fruit_port();
     let params = SmbConnectionParams::new("127.0.0.1", "public", port, None, None);
     let volume_id = cmdr_fs::volume::smb_volume_id("127.0.0.1", port, "public");
     connect_smb_volume(
@@ -159,7 +159,7 @@ async fn smb_integration_another_clients_tag_reaches_the_listing_host() {
 
     let recording = Arc::new(RecordingListings::new());
     let host = VolumeHost::builder().listings(recording.clone()).build();
-    let port = smb2::testing::fruit_port();
+    let port = fruit_port();
     let params = SmbConnectionParams::new("127.0.0.1", "public", port, None, None);
     let volume_id = cmdr_fs::volume::smb_volume_id("127.0.0.1", port, "public");
     let mount = "/Volumes/fruit-watch-test";

@@ -21,6 +21,7 @@ keychain, mounts, and human-facing words are `crates/cmdr-network`'s.
 - ❗ **A share an operation holds comes back only as provably the same one** (`same_share.rs`).
 - **Fallible `Volume` methods run through `guarded`** (`switched_off.rs`).
 - **`paths_are_os_visible()` tracks the MOUNT**. ❌ Never hardcode `true`.
+- ❗ **A save's temp gets the old file's access list first** (`access.rs`).
 - **The write path** (DETAILS § Decisions): an OWNED `FileWriter` on a cloned `Connection` (❌ never under the session
   mutex: the QNAP deadlock); dates on the writer's own handle before `finish()`, ❌ never by path; a carry-on point is a
   FLUSH checkpoint, ❌ never `bytes_written`; a refused one-frame write to a non-scratch name ❌ never streams, its
@@ -56,7 +57,6 @@ keychain, mounts, and human-facing words are `crates/cmdr-network`'s.
 - **Verify with `cargo check -p cmdr-smb --all-targets`.** ❌ Nothing here may name the app; the public surface is
   capped.
 - ❌ **No user-facing prose here**: an error `message` is a log diagnostic.
-- ❌ Never gate behavior on `cfg(test)`; use `any(test, feature = "testing")`, or it flips silently in a consumer's
-  build.
+- ❌ Never gate behavior on `cfg(test)`; use `any(test, feature = "testing")`, or it flips silently in a consumer.
 
-Lifecycles, links, credits, tests, decisions: `DETAILS.md`. Read it first.
+Read `DETAILS.md` first.

@@ -205,11 +205,11 @@ again (`crates/cmdr-network/DETAILS.md` § "Opening a dropped share again").
   a person"), `same_share` (§ "Is it still the same share?"), `watcher`, `foreground_yield`, `links` (what a stat reads
   as through a link), `slow_calls` (the rolled-up `warn` for a metadata call the server held over a second),
   `space_refusal` (§ "A share that refuses the space query"), `attributes` (Hidden and Locked by path), `xattrs`
-  (`Volume`'s xattr methods, over named streams), `apple_double` (a deleted file's `._` sidecar), and the stateless
-  `mapping`. Splitting further needs a responsibility you can name the same way; a line count is not one. `e5ea10d02`
-  reverted four splits invented to satisfy the counter, and every one of them had widened a visibility or torn a struct
-  from its trait impl to do it. These carry the same `pub(super)` the crate already used and leave no module reaching
-  into another's internals.
+  (`Volume`'s xattr methods, over named streams), `access` and `access_list` (§ "Who may open a saved file"),
+  `apple_double` (a deleted file's `._` sidecar), and the stateless `mapping`. Splitting further needs a responsibility
+  you can name the same way; a line count is not one. `e5ea10d02` reverted four splits invented to satisfy the counter,
+  and every one of them had widened a visibility or torn a struct from its trait impl to do it. These carry the same
+  `pub(super)` the crate already used and leave no module reaching into another's internals.
 - **`volume/foreground_yield.rs` answers "should a background transfer stand aside?" from the WORK, not the transport.**
   MTP has an explicit holder for its single scarce USB pipe; SMB frames just interleave over a connection, so there is
   nothing on the transport to count. It survives the transfer session because the copy and the pane still share the link
@@ -347,6 +347,9 @@ through its own reconnect).
 - **Nor other people's.** What the watcher hears came, went, or was renamed counts the same (`heard_of_a_change`), or a
   folder everybody empties and fills (scans, an inbox) would have none of its first names left after an hour. ❗ Not
   "modified": a folder reads so with every file that lands in it, and it may be the only name known.
+- **Somebody who comes back to the share after a time nobody held it** (an edited file's next save) asks
+  `Volume::place_now` (`place_now_impl`) with the look they kept. Over the connection that look was taken over it's the
+  same share, whatever its names did since; else the host judges.
 - **Once the last operation lets go, a share turned away for its sake comes back by itself** (`turned_away`). The pane's
   own tries end after a minute, so nobody else would ask.
 - **Can't be proven, so the operation waits** until it's canceled or its wait runs out: a top folder that won't list, a
@@ -1322,6 +1325,81 @@ attributes".
   The fix is the SMB3 POSIX extensions, which report the link as one (#2062; decided in #2067).
 - **Skips**: a refusal is `PermissionDenied` with no errno (SMB words its own), so the engine counts `NoAccess` (#2066);
   `ReadOnly` (a read-only share) counts as such.
+
+## Saving an edited file back
+
+A file on a share opens in the person's own app through a working copy (`opens_by_working_copy`) exactly while the share
+has no mount: an `smb-in-app://` root, or one whose mount is gone. A mounted share's files open in place.
+
+- **The landing is one `ReplaceIfExists` rename** (`mutation.rs::replacing_rename`), so the file is never missing from
+  its name. What the new file keeps, and what it can't: `crates/cmdr-operations/DETAILS.md` § "Saving an edited file
+  back".
+- **Its own access list comes along**: § "Who may open a saved file".
+- **What a look can tell**: size and whole-second date. A `stat` here gives no node number.
+- **A share mounted while one of its files is being edited** moves to the mount's root, where the session's
+  `smb-in-app://` path names nothing. Its next save says the file is gone; the edit stays on this computer.
+- Cells: `crates/cmdr-operations/tests/backend_suites/smb_save_back_test.rs`, and its by-hand `nas_saves_*` one for a
+  real server (passed on a QNAP with named streams, 2026-12-27: landing, a file changed meanwhile, a cancel, the kept
+  attributes, date, and tags, and a Read-only file). On a QNAP with its recycle bin on, the partial upload of a canceled
+  save lands in `@Recycle`, like every delete there.
+
+## Who may open a saved file
+
+A new file on a share gets its folder's access list. So a file that takes another's place (a save, its undo, every zip
+edit), or lands beside it, goes up through `Volume::write_giving_access` (`access.rs`): the staged file gets the other
+one's DACL while it's empty, then the bytes.
+
+- **On the wire**: open the writer, read both descriptors at once, and only where they differ set the DACL, read it
+  back, and ask beside that whether the file can still be deleted. One round trip more than an upload, or four; a small
+  save also gives up the one-frame write (two round trips more), whose bytes land with the CREATE. Pinned by
+  `access_integration_test.rs::smb_integration_giving_access_costs_two_reads_and_only_a_different_file_more`.
+- **Beside the open writer**, ❌ never on a file made first and opened again: a list that forbids this account to write
+  would refuse the second open. A writer keeps the access it opened with
+  (`smb_acl_a_list_that_forbids_writing_doesnt_stop_the_upload`).
+- **A lean zip edit** gives the list to an empty file, and the server's own copy then goes into it (`copy_within`
+  empties and reuses what's there, ❌ never a new file).
+- ❗ **"Done" proves nothing.** A Samba share squeezes the list into Unix permissions, and one with
+  `nt acl support = no` says yes and does nothing. Only the read back counts.
+- **And once more right before the swap** (`Volume::renew_access`, for `archive_edit::place_file.rs::make_ready`): the
+  upload can take minutes, and somebody who locks the original down meanwhile would see that undone by the landing. Both
+  lists are read again, one round trip (two reads at once), pinned by
+  `smb_integration_access_tightened_during_the_upload_goes_on_before_the_swap`. The same people as before: nothing more.
+  Else the new list goes on the written file and is checked like the first, and a no there refuses the save. ❗ "The
+  same" is `weigh`'s here, not "written alike", or a server that keeps a list its own way got it again at every save. ⚠️
+  What stays open: a change behind this answer (the swap's last look and its rename), and one made while a share that
+  dropped in the middle of the swap was away.
+- **What a difference means** (`access_list.rs::weigh`, pure). Somebody may do more: the save is refused with nothing
+  uploaded (`NotPublished::AccessWouldChange`). Fewer may, or it can't be told (an entry of a kind Cmdr doesn't know, a
+  deny whose meaning hangs on who is in which group, a list the folder may change later where it couldn't before): it
+  lands, and the person is told to look (`GivenAccess::unsure`). The old list can't be read: the same.
+- **A lost deny is somebody let in** (`List::kept_from`). Old "deny Eve, allow Users", new "allow Users": nobody's own
+  entry gained a thing, yet Eve reads the file as a user. So a right somebody was kept from, and no longer is, refuses
+  the save once the new list gives it to anybody they could be a member of. An entry that names somebody and allows
+  nothing is one of those: a Unix ACL's `user:eve:---` beats what her groups may, and reads as an allow of zero rights.
+  ❌ Not everyone's own (`other::---`), which is in most lists there and says nothing about a group.
+- **A list isn't different because the owner is.** A replaced file belongs to whoever saved it, and a Samba without an
+  ACL module names the owner and the group in every list, so a colleague's save always reads back with other entries.
+  The new owner and `OWNER RIGHTS` are left out of the comparison (they made the file and may always change its list),
+  and so is what the OLD owner gains (they could always give themselves any right). What the new owner's GROUP gains
+  counts: nobody shared the file with it. An owner that's a whole group isn't excused, where its SID says so: a server's
+  own group (`Administrators`, `S-1-5-32-…`), a Unix group (`S-1-22-2-…`). ⚠️ A domain's group can't be told from a
+  domain's user (both `S-1-5-21-…`, and only the domain knows which), so one that owns a file passes for one account,
+  and what it gains goes unsaid. That takes a server that makes a group the owner of what its members create. Without
+  these rules every save by a colleague raised the alarm, which would make it worth nothing.
+- **No list at all** (`nt acl support = no`, a filesystem without permissions): nothing to keep, nothing said.
+- ❗ **Only the server's own answer counts as one** (`SmbVolume::refusal`). A session that broke or went silent at any
+  step fails the write as the transport fault it is, ❌ never as "it has no permissions".
+- **Under a list that lets this account only read, in a folder that lets nobody delete what's in it, a staged file could
+  neither land nor be taken away again**, by a sweep either. So right after the list goes on, an open for deleting that
+  changes nothing asks (`SmbVolume::can_be_deleted`), and a no puts the file's first list back, deletes it, and refuses
+  before the upload. Beside the open writer, which shares its file with nobody, a yes reads as a sharing violation: the
+  server weighs who's asking first (verified on Samba 4.20.6, the `smb-acl` fixture, 2026-12-27; ⚠️ Windows not seen,
+  and one that answered the other way round would leave such a file behind, as before). It answers `AccessWouldChange`,
+  since other access is the only way in, and then "Save as a new file" is on offer.
+- What servers keep of a DACL, entry by entry: `~/projects-git/vdavid/smb2/docs/notes/security-descriptors.md`. Cells:
+  `access_list_test.rs` (the rules), `access_integration_test.rs` (the wire, with a proxy that says no or goes away),
+  and through the engine `crates/cmdr-operations/tests/backend_suites/smb_access_test.rs`. The `smb_acl_*` ones need
+  smb2's `smb-acl` container.
 
 ## Extended attributes
 

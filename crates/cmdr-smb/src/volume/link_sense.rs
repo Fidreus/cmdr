@@ -540,6 +540,34 @@ fn open(name: String, access: u32, create_options: u32) -> CreateRequest {
     }
 }
 
+/// Opens the file at `smb_path` for deleting it, and closes it again. `Err` with the server's no.
+pub(super) async fn open_to_delete(tree: &Tree, conn: &Connection, smb_path: &str) -> Result<(), smb2::Error> {
+    let open = CreateRequest {
+        // What a delete asks for, and no more: a list needn't give `SYNCHRONIZE`.
+        desired_access: FileAccessMask::new(FileAccessMask::DELETE | FileAccessMask::FILE_READ_ATTRIBUTES),
+        ..open(wire_name(tree, smb_path), 0, OPEN_REPARSE_POINT)
+    };
+    let op = |command, body| CompoundOp {
+        command,
+        body,
+        tree_id: Some(tree.tree_id),
+        credit_charge: CreditCharge(1),
+    };
+    let frames = conn
+        .execute_compound(&[op(Command::Create, &open), op(Command::Close, &CLOSE)])
+        .await?;
+    let Some(opened) = frames.into_iter().next() else {
+        return Err(smb2::Error::invalid_data("no answer to an open"));
+    };
+    match opened?.header.status {
+        NtStatus::SUCCESS => Ok(()),
+        status => Err(smb2::Error::Protocol {
+            status,
+            command: Command::Create,
+        }),
+    }
+}
+
 const CLOSE: CloseRequest = CloseRequest {
     flags: 0,
     file_id: FileId::SENTINEL,

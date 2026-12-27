@@ -13,7 +13,7 @@ use std::time::SystemTime;
 const TAGS: &str = "com.apple.metadata:_kMDItemUserTags";
 
 fn fruit_params() -> SmbConnectionParams {
-    SmbConnectionParams::new("127.0.0.1", "public", smb2::testing::fruit_port(), None, None)
+    SmbConnectionParams::new("127.0.0.1", "public", fruit_port(), None, None)
 }
 
 async fn fruit_volume() -> SmbVolume {

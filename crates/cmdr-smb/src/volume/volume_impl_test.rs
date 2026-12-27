@@ -167,8 +167,14 @@ fn os_mounted_share_is_os_visible_even_though_cmdr_avoids_std_fs() {
 fn a_share_whose_mount_is_gone_stops_claiming_its_paths_are_os_visible() {
     let vol = make_test_volume();
     assert!(vol.paths_are_os_visible(), "the mount is there to begin with");
+    assert!(!vol.opens_by_working_copy(), "and other apps open its files through it");
 
     vol.note_root_mount_gone();
+
+    assert!(
+        vol.opens_by_working_copy(),
+        "now only Cmdr's own connection reaches them"
+    );
 
     assert!(
         !vol.paths_are_os_visible(),
@@ -191,6 +197,7 @@ fn an_in_app_only_share_is_never_os_visible() {
         !vol.paths_are_os_visible(),
         "no system mount stands behind an smb-in-app:// root"
     );
+    assert!(vol.opens_by_working_copy(), "so its files open as working copies");
     assert!(
         vol.root().wire().starts_with("smb-in-app:"),
         "root={}",

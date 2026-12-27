@@ -26,6 +26,9 @@ use cmdr_fs::volume::{Volume, VolumeReadStream};
 
 use super::{MountAnchor, SmbConnectionParams, SmbVolume, connect_smb_volume};
 
+/// The port of `smb-consumer-fruit`, a Samba set up as a Mac-friendly NAS is: it keeps Finder tags.
+pub use smb2::testing::fruit_port;
+
 pub mod memory_server;
 
 /// Where the fixture share is mounted, as far as every suite is concerned.

@@ -184,6 +184,7 @@ fn state_of(item: &Item) -> AttributeState {
             has_acl: false,
             system_locked: false,
             identity: None,
+            owner: None,
         },
         Item::Entry(info, identity) => AttributeState {
             mode: None,
@@ -199,6 +200,7 @@ fn state_of(item: &Item) -> AttributeState {
             has_acl: false,
             system_locked: false,
             identity: identity.map(|id| FileId::from_stored(u64::from(id.volume_serial), u128::from(id.index_number))),
+            owner: None,
         },
     }
 }

@@ -189,7 +189,7 @@ impl SmbVolume {
     /// [`open_file_writer`] on the lease's tree, or through the DFS link the
     /// path sits behind (`dfs_links.rs`): first, under a known link, skipping
     /// the refused open.
-    async fn open_writer(
+    pub(super) async fn open_writer(
         &self,
         tree: &Arc<smb2::client::Tree>,
         conn: smb2::client::Connection,

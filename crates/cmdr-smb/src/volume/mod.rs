@@ -26,6 +26,8 @@ use std::sync::Arc;
 use std::sync::RwLock as StdRwLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 
+mod access;
+mod access_list;
 mod apple_double;
 mod attributes;
 mod change_attributes;
@@ -699,6 +701,8 @@ mod params_test {
 // SMB cells whose other half is the app's own machinery (the transfer pipeline,
 // the volume registry, the listing cache); see `DETAILS.md` § "Which side a test
 // lives on".
+#[cfg(test)]
+mod access_integration_test;
 #[cfg(test)]
 mod apple_double_integration_test;
 #[cfg(test)]

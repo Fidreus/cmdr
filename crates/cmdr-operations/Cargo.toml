@@ -50,6 +50,8 @@ shuttle = ["dep:shuttle"]
 golden = []
 
 [dependencies]
+# What an edited file or a zip held, for a landing on a server that dates a renamed file anew.
+blake3 = "1.8.8"
 # Zip edits and fresh compression: the mutator, the archive volume a fresh zip is
 # parsed through before it publishes, and the archive formats.
 cmdr-archive = { path = "../cmdr-archive" }
@@ -152,6 +154,8 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com"
 windows-core = "0.62"
 
 [dev-dependencies]
+# What the SMB cells ask a fixture with a client of their own: its ports, and who may open a file (`smb_access_test.rs`).
+smb2 = { version = "0.45.4", features = ["testing"] }
 # Depending on ourselves turns the `testing` and `fuzzing` features on for every
 # DEV target (so clippy lints the harness) and leaves them off for the lib, so a shipped build carries none of it. No ObjC class
 # is defined in this crate, so the second copy collides with nothing.
@@ -172,7 +176,6 @@ cmdr-sftp = { path = "../cmdr-sftp", features = ["testing"] }
 cmdr-smb = { path = "../cmdr-smb", features = ["testing"] }
 cmdr-webdav = { path = "../cmdr-webdav", features = ["testing"] }
 # Source and destination bytes, compared as hashes by the suites (a 20 MB diff helps nobody).
-blake3 = "1.8.8"
 sha2 = "0.11"
 # The soak loop's memory samples.
 sysinfo = { version = "0.40.4", default-features = false, features = ["system"] }
@@ -199,10 +202,6 @@ unicode-normalization = "0.1"
 # Setting and reading back the xattrs the metadata cells check, on both Unixes.
 # `xattr` doesn't build for Windows.
 xattr = "1"
-
-[target.'cfg(target_os = "macos")'.dev-dependencies]
-# The port of the fixture that keeps named streams, for the Finder tag cells (`smb_xattrs_test.rs`).
-smb2 = { version = "0.45.2", features = ["testing"] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
 # Turning the token's privileges off, so the write probe's cells run as a normal desktop

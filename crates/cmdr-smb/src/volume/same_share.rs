@@ -18,14 +18,15 @@ use std::sync::{Arc, Mutex, Weak};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::TransferHold;
-use cmdr_fs::volume::host::same_place::PlaceLook;
+use cmdr_fs::volume::host::same_place::{OneConnection, PlaceLook, PlaceNow};
+use cmdr_fs::volume::{TransferHold, VolumeError};
 use log::{debug, info};
 use smb2::FileNotifyAction;
 use smb2::client::Connection;
 use smb2::client::tree::Tree;
 
 use super::session::SessionLease;
+use super::state::SessionGeneration;
 use super::{SmbVolume, SmbVolumeInner};
 
 /// With fewer known names than this in the top folder, each new one is worth another look: an
@@ -44,6 +45,8 @@ pub(super) struct SameShare {
     /// One look at a time; whoever asks during one gets another after it.
     wanted: AtomicBool,
     looking: AtomicBool,
+    /// The main session of this generation, for telling a place by an unbroken connection.
+    connection: Mutex<Option<(SessionGeneration, OneConnection)>>,
 }
 
 /// What a rebuilt session leads to.
@@ -59,6 +62,14 @@ pub(super) enum LeadsTo {
 impl SameShare {
     pub(super) fn is_held(&self) -> bool {
         self.holders.load(Ordering::SeqCst) > 0
+    }
+
+    fn connection_of(&self, generation: SessionGeneration) -> OneConnection {
+        let mut known = self.connection.lock_ignore_poison();
+        match known.as_ref() {
+            Some((of, connection)) if *of == generation => connection.clone(),
+            _ => known.insert((generation, OneConnection::new())).1.clone(),
+        }
     }
 
     /// Forgets what's known of `name`, whose number is another by now, and answers whether
@@ -97,6 +108,33 @@ impl SmbVolume {
         // The last look can be hours old, and people went on working in the share since.
         self.inner.look_at_the_share();
         hold
+    }
+
+    /// `Volume::place_now`: one open, one query, and one close.
+    ///
+    /// Over the connection `was` was taken over it's the same share, whatever people did to its top
+    /// folder since. Else the host judges, as for an operation that held on through a reconnect.
+    pub(super) async fn place_now_impl(&self, was: Option<&PlaceLook>) -> Result<PlaceNow, VolumeError> {
+        let share = &self.inner;
+        let SessionLease { tree, conn, generation } = share.clone_session().await?;
+        let Some(mut now) = look(&tree, conn).await else {
+            // A session that ended meanwhile shows in the next lease.
+            share.clone_session().await?;
+            return Ok(was.map_or(PlaceNow::NotTold, |_| PlaceNow::Another(None)));
+        };
+        let judge = share.host.same_place();
+        let over = share.same_share.connection_of(generation);
+        let is_same = match was {
+            // One that couldn't be told from itself would never be the same again.
+            None if !judge.is_the_same(&now, &now) => return Ok(PlaceNow::NotTold),
+            None => true,
+            Some(was) => was.over.as_ref() == Some(&over) || judge.is_the_same(was, &now),
+        };
+        now.over = Some(over);
+        Ok(match is_same {
+            true => PlaceNow::Same(now),
+            false => PlaceNow::Another(Some(now)),
+        })
     }
 
     /// An entry at `smb_path` was made or replaced. ❗ What an operation does to the top folder

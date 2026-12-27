@@ -8,7 +8,7 @@ use super::super::{SmbConnectionParams, SmbVolume, connect_smb_volume};
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::ConnectionState as Seen;
-use cmdr_fs::volume::host::same_place::{PlaceLook, SamePlace};
+use cmdr_fs::volume::host::same_place::{PlaceLook, PlaceNow, SamePlace};
 
 const WAIT: Duration = Duration::from_secs(10);
 const DOCS: &str = "docs";
@@ -248,4 +248,38 @@ async fn a_reconnect_nobody_held_closes_the_transfer_session_too() {
     finds_out(&share).await;
     share.attempt_reconnect().await.expect("nobody asked");
     assert!(!share.inner.transfer.is_up());
+}
+
+/// Nobody holds it between an edited file's saves, so a reconnect goes wherever the share leads. The
+/// next save asks.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_share_says_whether_it_still_leads_where_it_did() {
+    let (server, share) = docs_with(&["reports", "site.conf"]).await;
+    let first = share.place_now(None).await;
+    let Ok(PlaceNow::Same(was)) = first else {
+        panic!("a share tells: {first:?}");
+    };
+    // Every name replaced: over the same connection it's the same share all the same.
+    for name in ["reports", "site.conf"] {
+        share.delete(&at(name)).await.expect("deletes");
+        server.put_folder(DOCS, name);
+    }
+    let Ok(PlaceNow::Same(was)) = share.place_now(Some(&was)).await else {
+        panic!("the connection never went");
+    };
+
+    let real = server.restart_serving(DOCS, server.empty_disk()).await;
+    for name in ["reports", "site.conf"] {
+        server.put_folder(DOCS, name);
+    }
+    finds_out(&share).await;
+    let _ = share.attempt_reconnect().await;
+    let other = share.place_now(Some(&was)).await;
+    assert!(matches!(other, Ok(PlaceNow::Another(Some(_)))), "{other:?}");
+
+    server.restart_serving(DOCS, real).await;
+    finds_out(&share).await;
+    let _ = share.attempt_reconnect().await;
+    let back = share.place_now(Some(&was)).await;
+    assert!(matches!(back, Ok(PlaceNow::Same(_))), "{back:?}");
 }

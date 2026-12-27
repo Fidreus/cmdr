@@ -37,6 +37,7 @@ mod tests {
                 .iter()
                 .map(|(name, number)| ((*name).to_string(), *number))
                 .collect(),
+            ..PlaceLook::default()
         }
     }
 

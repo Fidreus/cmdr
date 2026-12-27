@@ -1428,6 +1428,7 @@ dependencies = [
  "cmdr-os-shell",
  "cmdr-platform-cfg",
  "cmdr-recents",
+ "cmdr-remote-edit",
  "cmdr-restic",
  "cmdr-s3",
  "cmdr-saved-servers",
@@ -2283,6 +2284,18 @@ dependencies = [
 [[package]]
 name = "cmdr-recents"
 version = "0.0.0"
+
+[[package]]
+name = "cmdr-remote-edit"
+version = "0.0.0"
+dependencies = [
+ "blake3",
+ "cmdr-fs",
+ "proptest",
+ "serde",
+ "serde_json",
+ "uuid",
+]
 
 [[package]]
 name = "cmdr-restic"
@@ -10863,9 +10876,9 @@ checksum = "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90"
 
 [[package]]
 name = "smb2"
-version = "0.45.2"
+version = "0.45.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac4440f9a4a59a8a8690b6b68d243bbf1a99808533e63408ba94327f3fbf6a72"
+checksum = "ba35e5e3e8484ac182d9533c199bb59c99fdbd7da6f0e0f5b88519e3cb43e956"
 dependencies = [
  "aes 0.9.4",
  "aes-gcm",
