@@ -4,6 +4,7 @@
 
 use super::smb_connect_failure::{CredentialsNeededReason, UpgradeFailure};
 use super::{DiscoveryState, NetworkHost};
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::host::events::SecurityRefusal;
 
 /// Where the network's news goes, one method per event. Called from any thread, a discovery
@@ -20,13 +21,13 @@ pub trait NetworkEvents: Send + Sync {
     /// A share stays on the macOS kernel mount, and someone should hear why.
     fn fell_back_to_os_mount(&self, fallback: OsMountFallback);
     /// The notice naming `volume_id` has nothing left to offer.
-    fn os_mount_notice_withdrawn(&self, volume_id: &str);
+    fn os_mount_notice_withdrawn(&self, volume_id: &VolumeId);
     /// The share listing of the host `host_id` was refused as a tampering signal. No share is open
     /// yet, so there's no volume to name.
     fn share_listing_refused(&self, host_id: &str, refusal: SecurityRefusal);
     /// A direct connection to the share `volume_id` was refused as a tampering signal. The share
     /// has no session of Cmdr's own, so nothing about it may offer a reconnect.
-    fn direct_connection_refused(&self, volume_id: &str, refusal: SecurityRefusal);
+    fn direct_connection_refused(&self, volume_id: &VolumeId, refusal: SecurityRefusal);
 }
 
 /// A share Cmdr couldn't take over with its own session, as the notice about it needs it. What
@@ -34,7 +35,7 @@ pub trait NetworkEvents: Send + Sync {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OsMountFallback {
     /// The volume that stayed on the kernel mount.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The share's name.
     pub share: String,
     /// Why the direct connection didn't happen.

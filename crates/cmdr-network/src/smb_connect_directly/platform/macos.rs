@@ -11,6 +11,7 @@ use crate::smb_connect_failure::UpgradeError;
 use crate::smb_server_address::{discover_server, friendly_server_name};
 use crate::smb_upgrade::{MOUNT_READ_LIMIT, try_smb_upgrade};
 use crate::system_saved_password::PersonAsked;
+use cmdr_fs::volume::VolumeId;
 use cmdr_volumes::VolumeManager;
 
 /// Finds the OS-mounted SMB share behind `volume_id`, or the answer to give
@@ -20,7 +21,7 @@ use cmdr_volumes::VolumeManager;
 ///
 /// Only the saved-password probe reads without asking (macOS alone has one); every
 /// door that asks goes through [`claim_mounted_share`].
-async fn find_mounted_share(volumes: &VolumeManager, volume_id: &str) -> Result<MountedShare, UpgradeResult> {
+async fn find_mounted_share(volumes: &VolumeManager, volume_id: &VolumeId) -> Result<MountedShare, UpgradeResult> {
     find_mounted_share_within(volumes, volume_id, MOUNT_READ_LIMIT, read_mount).await
 }
 
@@ -34,7 +35,7 @@ async fn find_mounted_share(volumes: &VolumeManager, volume_id: &str) -> Result<
 /// `CredentialsNeeded`, which falls back to the sign-in sheet.
 pub async fn connect_directly_with_system_saved_password(
     app: &FromApp,
-    volume_id: &str,
+    volume_id: &VolumeId,
     _asked: &PersonAsked,
 ) -> UpgradeResult {
     use crate::smb_server_address::system_keychain_aliases;
@@ -108,7 +109,7 @@ pub async fn connect_directly_with_system_saved_password(
 /// An attributes-only read that ❌ never raises the consent dialog. `false` for
 /// anything short of an OS-mounted share that answered, a mount that isn't
 /// responding included: the offer just doesn't appear.
-pub async fn system_has_saved_password(volumes: &VolumeManager, volume_id: &str) -> bool {
+pub async fn system_has_saved_password(volumes: &VolumeManager, volume_id: &VolumeId) -> bool {
     use crate::smb_server_address::system_keychain_aliases;
     use cmdr_secrets::system_keychain_smb;
 

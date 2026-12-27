@@ -179,10 +179,10 @@ pub fn all() -> Vec<KnownS3Place> {
 }
 
 /// The entry whose place id is `volume_id`.
-pub fn find(volume_id: &str) -> Option<KnownS3Place> {
+pub fn find(volume_id: &VolumeId) -> Option<KnownS3Place> {
     all()
         .into_iter()
-        .find(|entry| entry.volume_id().as_ref().map(VolumeId::as_str) == Some(volume_id))
+        .find(|entry| entry.volume_id().as_ref() == Some(volume_id))
 }
 
 /// Saves the ROOT place of the account `account_id` names (the place that lists its
@@ -192,14 +192,14 @@ pub fn find(volume_id: &str) -> Option<KnownS3Place> {
 /// What Enter on an S3 account's Servers row runs before opening the root: Enter is the
 /// person asking for it (`apps/desktop/src/lib/file-explorer/network/DETAILS.md` § "The Servers list's
 /// decisions").
-pub fn save_account_root(account_id: &str) -> RootSave {
+pub fn save_account_root(account_id: &VolumeId) -> RootSave {
     let places = all();
     if places.iter().any(|place| is_place(place, account_id)) {
         return RootSave::AlreadySaved;
     }
     let Some(sibling) = places
         .into_iter()
-        .find(|place| place.account_id().as_ref().map(VolumeId::as_str) == Some(account_id))
+        .find(|place| place.account_id().as_ref().map(VolumeId::as_str) == Some(account_id.as_str()))
     else {
         return RootSave::NothingToCopy;
     };
@@ -305,8 +305,8 @@ fn set_account_name(account_id: &str, provider: &S3ProviderChoice, access_key_id
 
 /// Whether `entry` is the place `volume_id` names. ❗ By the derived id, the
 /// one identity the registry and the listing both use.
-fn is_place(entry: &KnownS3Place, volume_id: &str) -> bool {
-    entry.volume_id().as_ref().map(VolumeId::as_str) == Some(volume_id)
+fn is_place(entry: &KnownS3Place, volume_id: &VolumeId) -> bool {
+    entry.volume_id().as_ref() == Some(volume_id)
 }
 
 /// Adds `place`, or replaces the entry with the same place id. A place no
@@ -325,7 +325,7 @@ pub fn remember(mut place: KnownS3Place) {
         match store
             .known_s3_places
             .iter_mut()
-            .find(|entry| is_place(entry, volume_id.as_str()))
+            .find(|entry| is_place(entry, &volume_id))
         {
             Some(existing) => {
                 place.pinned = existing.pinned;
@@ -343,7 +343,7 @@ pub fn remember(mut place: KnownS3Place) {
 /// Applies `change` to the place `volume_id` names, in place under the lock,
 /// answering whether there was one. ❗ Never a read-modify-`remember`: that
 /// would write back every other field as it stood at the read.
-fn update(volume_id: &str, change: impl FnOnce(&mut KnownS3Place)) -> bool {
+fn update(volume_id: &VolumeId, change: impl FnOnce(&mut KnownS3Place)) -> bool {
     let moved = {
         let mut store = known().lock_ignore_poison();
         match store
@@ -365,13 +365,13 @@ fn update(volume_id: &str, change: impl FnOnce(&mut KnownS3Place)) -> bool {
 }
 
 /// Moves the pin on one place.
-pub fn set_pinned(volume_id: &str, pinned: bool) -> bool {
+pub fn set_pinned(volume_id: &VolumeId, pinned: bool) -> bool {
     update(volume_id, |entry| entry.pinned = pinned)
 }
 
 /// Moves "reconnect automatically" on one place. The live volume's copy is the
 /// wiring's job (`s3_volume_wiring::apply_auto_reconnect`).
-pub(crate) fn set_auto_reconnect(volume_id: &str, on: bool) -> bool {
+pub(crate) fn set_auto_reconnect(volume_id: &VolumeId, on: bool) -> bool {
     update(volume_id, |entry| entry.auto_reconnect = on)
 }
 
@@ -431,7 +431,7 @@ pub fn relocate_account(account_id: &str, provider: S3ProviderChoice) -> Relocat
 /// Drops one place, answering whether it was there. ❌ Leaves the secret alone:
 /// other places of the account still sign in with it. The account's name goes
 /// with its LAST place, so adding the key again starts unnamed.
-pub fn forget(volume_id: &str) -> bool {
+pub fn forget(volume_id: &VolumeId) -> bool {
     let removed = {
         let mut store = known().lock_ignore_poison();
         let before = store.known_s3_places.len();

@@ -1,6 +1,7 @@
 //! Where `..` leads out of a server's top folder, read off the Servers list's rows.
 
 use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 
 use cmdr_fs::server_meta::ServerProtocol;
@@ -18,9 +19,9 @@ const BUCKET_ROOT: &str = "s3://test_key_1@s3.example.com:443/bucket_1";
 const SFTP: &str = "sftp-testnas.local-22-test_user_1";
 const SFTP_ROOT: &str = "sftp://test_user_1@testnas.local:22/srv";
 
-fn saved_place(volume_id: &str, app_root: &str) -> SavedPlace {
+fn saved_place(volume_id: &VolumeId, app_root: &str) -> SavedPlace {
     SavedPlace {
-        volume_id: test_volume_id(volume_id),
+        volume_id: volume_id.clone(),
         name: volume_id.to_string(),
         pinned: true,
         connected: true,
@@ -59,7 +60,7 @@ fn rows(saved: &[SavedServer]) -> Vec<ServerRow> {
 
 fn servers_list_on(row_path: &str) -> TopFolderParent {
     TopFolderParent {
-        volume_id: "network".to_string(),
+        volume_id: test_volume_id("network"),
         path: "smb://".to_string(),
         select_path: Some(row_path.to_string()),
         switch: ParentRowSwitch::Server,
@@ -68,8 +69,15 @@ fn servers_list_on(row_path: &str) -> TopFolderParent {
 
 #[test]
 fn a_one_place_servers_top_folder_leads_to_its_row_on_the_servers_list() {
-    let rows = rows(&[server(SFTP, ServerProtocol::Sftp, vec![saved_place(SFTP, SFTP_ROOT)])]);
-    assert_eq!(place_parent(&rows, SFTP, SFTP_ROOT), Some(servers_list_on(SFTP_ROOT)));
+    let rows = rows(&[server(
+        SFTP,
+        ServerProtocol::Sftp,
+        vec![saved_place(&test_volume_id(SFTP), SFTP_ROOT)],
+    )]);
+    assert_eq!(
+        place_parent(&rows, &test_volume_id(SFTP), SFTP_ROOT),
+        Some(servers_list_on(SFTP_ROOT))
+    );
 }
 
 #[test]
@@ -77,10 +85,13 @@ fn an_s3_accounts_root_leads_to_its_row_on_the_servers_list() {
     let rows = rows(&[server(
         ACCOUNT,
         ServerProtocol::S3,
-        vec![saved_place(BUCKET, BUCKET_ROOT), saved_place(ACCOUNT, ACCOUNT_ROOT)],
+        vec![
+            saved_place(&test_volume_id(BUCKET), BUCKET_ROOT),
+            saved_place(&test_volume_id(ACCOUNT), ACCOUNT_ROOT),
+        ],
     )]);
     assert_eq!(
-        place_parent(&rows, ACCOUNT, ACCOUNT_ROOT),
+        place_parent(&rows, &test_volume_id(ACCOUNT), ACCOUNT_ROOT),
         Some(servers_list_on(ACCOUNT_ROOT))
     );
 }
@@ -92,12 +103,15 @@ fn a_buckets_top_folder_leads_to_its_accounts_bucket_list_on_the_bucket() {
     let rows = rows(&[server(
         ACCOUNT,
         ServerProtocol::S3,
-        vec![saved_place(BUCKET, BUCKET_ROOT), saved_place(ACCOUNT, ACCOUNT_ROOT)],
+        vec![
+            saved_place(&test_volume_id(BUCKET), BUCKET_ROOT),
+            saved_place(&test_volume_id(ACCOUNT), ACCOUNT_ROOT),
+        ],
     )]);
     assert_eq!(
-        place_parent(&rows, BUCKET, BUCKET_ROOT),
+        place_parent(&rows, &test_volume_id(BUCKET), BUCKET_ROOT),
         Some(TopFolderParent {
-            volume_id: ACCOUNT.to_string(),
+            volume_id: test_volume_id(ACCOUNT),
             path: ACCOUNT_ROOT.to_string(),
             select_path: Some(BUCKET_ROOT.to_string()),
             switch: ParentRowSwitch::Server,
@@ -112,18 +126,22 @@ fn a_bucket_of_an_account_whose_root_isnt_saved_leads_to_the_accounts_row() {
     let rows = rows(&[server(
         ACCOUNT,
         ServerProtocol::S3,
-        vec![saved_place(BUCKET, BUCKET_ROOT)],
+        vec![saved_place(&test_volume_id(BUCKET), BUCKET_ROOT)],
     )]);
     assert_eq!(
-        place_parent(&rows, BUCKET, BUCKET_ROOT),
+        place_parent(&rows, &test_volume_id(BUCKET), BUCKET_ROOT),
         Some(servers_list_on(ACCOUNT_ROOT))
     );
 }
 
 #[test]
 fn a_volume_no_server_holds_has_no_way_up() {
-    let rows = rows(&[server(SFTP, ServerProtocol::Sftp, vec![saved_place(SFTP, SFTP_ROOT)])]);
-    assert_eq!(place_parent(&rows, "root", "/"), None);
+    let rows = rows(&[server(
+        SFTP,
+        ServerProtocol::Sftp,
+        vec![saved_place(&test_volume_id(SFTP), SFTP_ROOT)],
+    )]);
+    assert_eq!(place_parent(&rows, &test_volume_id("root"), "/"), None);
 }
 
 /// An SMB server's saved shares are no places here: a share's `..` comes from its mount.
@@ -132,9 +150,12 @@ fn an_smb_servers_saved_share_is_no_place_with_a_way_up() {
     let rows = rows(&[server(
         "manual-testnas-445",
         ServerProtocol::Smb,
-        vec![saved_place("smb-testnas-media", "/Volumes/media")],
+        vec![saved_place(&test_volume_id("smb-testnas-media"), "/Volumes/media")],
     )]);
-    assert_eq!(place_parent(&rows, "smb-testnas-media", "/Volumes/media"), None);
+    assert_eq!(
+        place_parent(&rows, &test_volume_id("smb-testnas-media"), "/Volumes/media"),
+        None
+    );
 }
 
 #[test]
@@ -164,7 +185,7 @@ fn a_shares_top_folder_leads_to_its_servers_share_list() {
         show_parent_row: None,
     };
     let parent = share_top_parent(&share);
-    assert_eq!(parent.volume_id, "network");
+    assert_eq!(parent.volume_id, test_volume_id("network"));
     assert_eq!(parent.path, "smb://testnas");
     assert_eq!(parent.switch, ParentRowSwitch::Share);
 }

@@ -2,6 +2,7 @@
 //! per-share direct-connection switch.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use std::fs;
 
 /// Tests that mutate the global `KNOWN_SHARES` static must hold this lock
@@ -613,7 +614,7 @@ fn mounted(
     address: &str,
     share: &str,
     username: Option<&str>,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) -> KnownNetworkShare {
     KnownNetworkShare {
         server_name: server_name.to_string(),
@@ -629,7 +630,7 @@ fn mounted(
         username: username.map(str::to_string),
         address: Some(address.to_string()),
         port: None,
-        volume_id: Some(volume_id.to_string()),
+        volume_id: Some(volume_id.clone()),
         mount_path: Some(format!("/Volumes/{share}")),
         pinned: false,
         server_guid: None,
@@ -645,7 +646,7 @@ fn added(server_name: &str, share: &str, username: Option<&str>) -> KnownNetwork
         address: None,
         volume_id: None,
         mount_path: None,
-        ..mounted(server_name, server_name, share, username, "unused")
+        ..mounted(server_name, server_name, share, username, &test_volume_id("unused"))
     }
 }
 
@@ -659,12 +660,24 @@ fn a_share_is_one_row_under_every_account_and_every_name_of_its_server() {
 
     upsert_share_row(
         &mut rows,
-        mounted("Testnas", "192.168.50.10", "testshare", Some("test_user_3"), "smb-a"),
+        mounted(
+            "Testnas",
+            "192.168.50.10",
+            "testshare",
+            Some("test_user_3"),
+            &test_volume_id("smb-a"),
+        ),
         &hosts,
     );
     upsert_share_row(
         &mut rows,
-        mounted("192.168.50.10", "192.168.50.10", "TESTSHARE", None, "smb-a"),
+        mounted(
+            "192.168.50.10",
+            "192.168.50.10",
+            "TESTSHARE",
+            None,
+            &test_volume_id("smb-a"),
+        ),
         &hosts,
     );
 
@@ -688,7 +701,7 @@ fn the_first_mount_pins_a_share_and_later_ones_keep_the_persons_pin() {
             "192.168.50.20",
             "Container",
             Some("test_user_6"),
-            "smb-c",
+            &test_volume_id("smb-c"),
         ),
         &[],
     );
@@ -702,7 +715,7 @@ fn the_first_mount_pins_a_share_and_later_ones_keep_the_persons_pin() {
             "192.168.50.20",
             "Container",
             Some("test_user_6"),
-            "smb-c",
+            &test_volume_id("smb-c"),
         ),
         &[],
     );
@@ -714,12 +727,16 @@ fn the_first_mount_pins_a_share_and_later_ones_keep_the_persons_pin() {
 #[test]
 fn re_adding_a_mounted_share_keeps_its_place() {
     let mut rows = Vec::new();
-    upsert_share_row(&mut rows, mounted("nas", "10.0.0.2", "photos", None, "smb-p"), &[]);
+    upsert_share_row(
+        &mut rows,
+        mounted("nas", "10.0.0.2", "photos", None, &test_volume_id("smb-p")),
+        &[],
+    );
 
     upsert_share_row(&mut rows, added("nas", "photos", Some("test_user_1")), &[]);
 
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].volume_id.as_deref(), Some("smb-p"));
+    assert_eq!(rows[0].volume_id.as_ref(), Some(&test_volume_id("smb-p")));
     assert_eq!(rows[0].mount_path.as_deref(), Some("/Volumes/photos"));
     assert_eq!(rows[0].address.as_deref(), Some("10.0.0.2"));
     assert_eq!(rows[0].username.as_deref(), Some("test_user_1"));
@@ -738,7 +755,7 @@ fn a_plain_re_add_keeps_the_account_the_share_is_saved_with() {
     let mut rows = Vec::new();
     upsert_share_row(
         &mut rows,
-        mounted("nas", "10.0.0.2", "private", Some("testuser"), "smb-p"),
+        mounted("nas", "10.0.0.2", "private", Some("testuser"), &test_volume_id("smb-p")),
         &[],
     );
 
@@ -763,10 +780,14 @@ fn a_share_row_and_the_hosts_history_are_separate_rows() {
         address: None,
         volume_id: None,
         mount_path: None,
-        ..mounted("nas", "nas", "x", Some("test_user_1"), "unused")
+        ..mounted("nas", "nas", "x", Some("test_user_1"), &test_volume_id("unused"))
     }];
 
-    upsert_share_row(&mut rows, mounted("nas", "10.0.0.2", "photos", None, "smb-p"), &[]);
+    upsert_share_row(
+        &mut rows,
+        mounted("nas", "10.0.0.2", "photos", None, &test_volume_id("smb-p")),
+        &[],
+    );
 
     assert_eq!(rows.len(), 2);
     assert!(!rows[0].is_share());
@@ -780,11 +801,11 @@ fn a_share_row_and_the_hosts_history_are_separate_rows() {
 fn forgetting_rows_takes_exactly_those_rows() {
     let other_port = KnownNetworkShare {
         port: Some(11480),
-        ..mounted("localhost", "localhost", "public", None, "smb-a")
+        ..mounted("localhost", "localhost", "public", None, &test_volume_id("smb-a"))
     };
     let mine = KnownNetworkShare {
         port: Some(11482),
-        ..mounted("localhost", "localhost", "public", None, "smb-b")
+        ..mounted("localhost", "localhost", "public", None, &test_volume_id("smb-b"))
     };
     let mut rows = vec![other_port.clone(), mine.clone()];
 
@@ -792,7 +813,7 @@ fn forgetting_rows_takes_exactly_those_rows() {
 
     assert_eq!(removed, 1);
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].volume_id.as_deref(), Some("smb-a"));
+    assert_eq!(rows[0].volume_id.as_ref(), Some(&test_volume_id("smb-a")));
 }
 
 /// ❗ **Two servers on one machine hold two rows for a share of the same name.**
@@ -801,13 +822,13 @@ fn forgetting_rows_takes_exactly_those_rows() {
 #[test]
 fn a_share_on_another_port_of_the_same_machine_is_another_row() {
     let mut rows = Vec::new();
-    let on = |port: u16, volume_id: &str| KnownNetworkShare {
+    let on = |port: u16, volume_id: &VolumeId| KnownNetworkShare {
         port: Some(port),
         ..mounted("localhost", "localhost", "public", None, volume_id)
     };
 
-    upsert_share_row(&mut rows, on(11480, "smb-a"), &[]);
-    upsert_share_row(&mut rows, on(11482, "smb-b"), &[]);
+    upsert_share_row(&mut rows, on(11480, &test_volume_id("smb-a")), &[]);
+    upsert_share_row(&mut rows, on(11482, &test_volume_id("smb-b")), &[]);
 
     assert_eq!(rows.len(), 2);
 }
@@ -835,7 +856,7 @@ fn a_saved_id_no_current_scheme_mints_is_the_place_as_it_stands() {
         "smb-nas-ö:1 ",
         "",
     ] {
-        let row = mounted("Testnas", "192.168.50.20", "public", None, odd);
+        let row = mounted("Testnas", "192.168.50.20", "public", None, &test_volume_id(odd));
         let stored = serde_json::to_string(&row).unwrap();
         let read: KnownNetworkShare = serde_json::from_str(&stored).unwrap();
         assert_eq!(place_id(&read).as_str(), odd);
@@ -862,14 +883,20 @@ fn a_favorited_share_nobody_saved_gets_an_unpinned_row_with_its_place() {
 
     let added = insert_unless_saved(
         &mut rows,
-        mounted("192.0.2.9", "192.0.2.9", "testshare", Some("test_user_3"), "smb-n"),
+        mounted(
+            "192.0.2.9",
+            "192.0.2.9",
+            "testshare",
+            Some("test_user_3"),
+            &test_volume_id("smb-n"),
+        ),
         &[],
     );
 
     assert!(added);
     assert_eq!(rows.len(), 1);
     assert!(!rows[0].pinned, "a favorite doesn't pin its share");
-    assert_eq!(rows[0].volume_id.as_deref(), Some("smb-n"));
+    assert_eq!(rows[0].volume_id.as_ref(), Some(&test_volume_id("smb-n")));
     assert_eq!(rows[0].mount_path.as_deref(), Some("/Volumes/testshare"));
 }
 
@@ -881,14 +908,26 @@ fn a_favorited_share_already_saved_is_left_alone() {
     let mut rows = Vec::new();
     upsert_share_row(
         &mut rows,
-        mounted("Testnas", "192.168.50.10", "testshare", Some("test_user_3"), "smb-a"),
+        mounted(
+            "Testnas",
+            "192.168.50.10",
+            "testshare",
+            Some("test_user_3"),
+            &test_volume_id("smb-a"),
+        ),
         &hosts,
     );
     rows[0].pinned = true;
 
     let added = insert_unless_saved(
         &mut rows,
-        mounted("192.168.50.10", "192.168.50.10", "testshare", None, "smb-a"),
+        mounted(
+            "192.168.50.10",
+            "192.168.50.10",
+            "testshare",
+            None,
+            &test_volume_id("smb-a"),
+        ),
         &hosts,
     );
 
@@ -967,7 +1006,7 @@ fn one_row_that_doesnt_read_keeps_the_rest_and_a_copy() {
     assert_eq!(store.known_network_shares.len(), 1);
     assert!(store.known_network_shares[0].pinned);
     assert_eq!(store.direct_connection_opt_outs.len(), 1);
-    assert_eq!(store.pending_moves, vec!["smb-testnas-testshare".to_string()]);
+    assert_eq!(store.pending_moves, vec![test_volume_id("smb-testnas-testshare")]);
     assert_eq!(the_copy(&path), SAVED.as_bytes());
 }
 

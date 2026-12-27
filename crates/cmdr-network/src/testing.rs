@@ -114,7 +114,7 @@ impl Deref for OwnNetwork {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Said {
     VolumesChanged,
-    VolumeGone { volume_id: String, volume_path: String },
+    VolumeGone { volume_id: VolumeId, volume_path: String },
     RootEdited(EditedRoot),
     ShareMoved(MovedShare),
     BackendReplaced(VolumeId),
@@ -139,9 +139,9 @@ impl VolumeNews for RecordedNews {
         self.note(Said::VolumesChanged);
     }
 
-    fn volume_gone(&self, volume_id: &str, volume_path: &str) {
+    fn volume_gone(&self, volume_id: &VolumeId, volume_path: &str) {
         self.note(Said::VolumeGone {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             volume_path: volume_path.to_string(),
         });
     }
@@ -210,7 +210,7 @@ impl NetworkEvents for RecordedEvents {
         self.note(Heard::FellBack(fallback));
     }
 
-    fn os_mount_notice_withdrawn(&self, volume_id: &str) {
+    fn os_mount_notice_withdrawn(&self, volume_id: &VolumeId) {
         self.note(Heard::NoticeWithdrawn(volume_id.to_string()));
     }
 
@@ -218,7 +218,7 @@ impl NetworkEvents for RecordedEvents {
         self.note(Heard::ListingRefused(host_id.to_string(), refusal));
     }
 
-    fn direct_connection_refused(&self, volume_id: &str, refusal: SecurityRefusal) {
+    fn direct_connection_refused(&self, volume_id: &VolumeId, refusal: SecurityRefusal) {
         self.note(Heard::DirectConnectionRefused(volume_id.to_string(), refusal));
     }
 }

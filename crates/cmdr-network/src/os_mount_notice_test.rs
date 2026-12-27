@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::testing::{Heard, OwnNetwork};
+use cmdr_fs::testing::test_volume_id;
 
 /// A host as mDNS would report it, so a test can exercise the IP ↔ name
 /// equivalence `same_server` reads out of the discovery state.
@@ -26,7 +27,7 @@ fn a_server_is_worth_one_notice_however_many_of_its_shares_fall_back() {
 
     let spoken = shares
         .iter()
-        .filter(|share| notices.claim("testnas", &format!("smb-testnas-{share}"), &[]))
+        .filter(|share| notices.claim("testnas", &test_volume_id(&format!("smb-testnas-{share}")), &[]))
         .count();
 
     assert_eq!(spoken, 1, "50 shares on one NAS must not raise 50 notices");
@@ -39,9 +40,9 @@ fn a_server_is_worth_one_notice_however_many_of_its_shares_fall_back() {
 fn one_server_under_its_many_name_forms_still_gets_one_notice() {
     let mut notices = OsMountNotices::default();
 
-    assert!(notices.claim("Testnas._smb._tcp.local", "smb-a", &[]));
-    assert!(!notices.claim("testnas.local", "smb-b", &[]));
-    assert!(!notices.claim("TESTNAS", "smb-c", &[]));
+    assert!(notices.claim("Testnas._smb._tcp.local", &test_volume_id("smb-a"), &[]));
+    assert!(!notices.claim("testnas.local", &test_volume_id("smb-b"), &[]));
+    assert!(!notices.claim("TESTNAS", &test_volume_id("smb-c"), &[]));
 }
 
 /// Cmdr mounts by IP while Finder mounts by name, so the same NAS arrives as
@@ -52,16 +53,16 @@ fn a_server_reached_by_ip_and_by_name_is_one_server_when_mdns_knows_the_pairing(
     let hosts = [host("Testnas", "testnas.local", "192.168.50.10")];
     let mut notices = OsMountNotices::default();
 
-    assert!(notices.claim("192.168.50.10", "smb-a", &hosts));
-    assert!(!notices.claim("Testnas._smb._tcp.local", "smb-b", &hosts));
+    assert!(notices.claim("192.168.50.10", &test_volume_id("smb-a"), &hosts));
+    assert!(!notices.claim("Testnas._smb._tcp.local", &test_volume_id("smb-b"), &hosts));
 }
 
 #[test]
 fn a_second_server_gets_its_own_notice() {
     let mut notices = OsMountNotices::default();
 
-    assert!(notices.claim("first-nas.local", "smb-first", &[]));
-    assert!(notices.claim("second-nas.local", "smb-second", &[]));
+    assert!(notices.claim("first-nas.local", &test_volume_id("smb-first"), &[]));
+    assert!(notices.claim("second-nas.local", &test_volume_id("smb-second"), &[]));
 }
 
 /// A notice describes a situation ("this server is on the slow path"), not an
@@ -70,13 +71,13 @@ fn a_second_server_gets_its_own_notice() {
 #[test]
 fn a_direct_connection_clears_the_notice_so_a_later_regression_can_speak_again() {
     let mut notices = OsMountNotices::default();
-    assert!(notices.claim("recovering.local", "smb-recovering", &[]));
-    assert!(!notices.claim("recovering.local", "smb-recovering", &[]));
+    assert!(notices.claim("recovering.local", &test_volume_id("smb-recovering"), &[]));
+    assert!(!notices.claim("recovering.local", &test_volume_id("smb-recovering"), &[]));
 
     notices.forget("Recovering._smb._tcp.local", &[]);
 
     assert!(
-        notices.claim("recovering.local", "smb-recovering", &[]),
+        notices.claim("recovering.local", &test_volume_id("smb-recovering"), &[]),
         "after a direct connect lands, a fresh fallback deserves a fresh notice"
     );
 }
@@ -85,17 +86,17 @@ fn a_direct_connection_clears_the_notice_so_a_later_regression_can_speak_again()
 #[test]
 fn clearing_one_server_leaves_the_others_told() {
     let mut notices = OsMountNotices::default();
-    assert!(notices.claim("alpha.local", "smb-alpha", &[]));
-    assert!(notices.claim("beta.local", "smb-beta", &[]));
+    assert!(notices.claim("alpha.local", &test_volume_id("smb-alpha"), &[]));
+    assert!(notices.claim("beta.local", &test_volume_id("smb-beta"), &[]));
 
     notices.forget("alpha.local", &[]);
 
     assert!(
-        notices.claim("alpha.local", "smb-alpha", &[]),
+        notices.claim("alpha.local", &test_volume_id("smb-alpha"), &[]),
         "alpha was forgotten, so it speaks again"
     );
     assert!(
-        !notices.claim("beta.local", "smb-beta", &[]),
+        !notices.claim("beta.local", &test_volume_id("smb-beta"), &[]),
         "beta was never forgotten"
     );
 }
@@ -108,7 +109,7 @@ fn forgetting_a_server_nobody_was_told_about_is_harmless() {
 
     notices.forget("never-mentioned.local", &[]);
 
-    assert!(notices.claim("never-mentioned.local", "smb-never-mentioned", &[]));
+    assert!(notices.claim("never-mentioned.local", &test_volume_id("smb-never-mentioned"), &[]));
 }
 
 /// The frontend retires a notice once its share leaves the volume list. A ledger
@@ -117,12 +118,12 @@ fn forgetting_a_server_nobody_was_told_about_is_harmless() {
 #[test]
 fn a_server_whose_announced_share_unmounted_can_speak_again() {
     let mut notices = OsMountNotices::default();
-    assert!(notices.claim("testnas.local", "smb-archive", &[]));
+    assert!(notices.claim("testnas.local", &test_volume_id("smb-archive"), &[]));
 
-    notices.forget_volume("smb-archive");
+    notices.forget_volume(&test_volume_id("smb-archive"));
 
     assert!(
-        notices.claim("testnas.local", "smb-archive", &[]),
+        notices.claim("testnas.local", &test_volume_id("smb-archive"), &[]),
         "the remounted share's fallback is news again"
     );
 }
@@ -133,18 +134,18 @@ fn a_server_whose_announced_share_unmounted_can_speak_again() {
 #[test]
 fn only_the_share_the_notice_named_lets_its_server_speak_again() {
     let mut notices = OsMountNotices::default();
-    assert!(notices.claim("testnas.local", "smb-archive", &[]));
-    assert!(!notices.claim("testnas.local", "smb-photos", &[]));
+    assert!(notices.claim("testnas.local", &test_volume_id("smb-archive"), &[]));
+    assert!(!notices.claim("testnas.local", &test_volume_id("smb-photos"), &[]));
 
-    notices.forget_volume("smb-photos");
+    notices.forget_volume(&test_volume_id("smb-photos"));
     assert!(
-        !notices.claim("testnas.local", "smb-photos", &[]),
+        !notices.claim("testnas.local", &test_volume_id("smb-photos"), &[]),
         "the notice about archive is still up"
     );
 
-    notices.forget_volume("smb-archive");
+    notices.forget_volume(&test_volume_id("smb-archive"));
     assert!(
-        notices.claim("testnas.local", "smb-photos", &[]),
+        notices.claim("testnas.local", &test_volume_id("smb-photos"), &[]),
         "no notice speaks for the server anymore"
     );
 }
@@ -158,9 +159,19 @@ fn only_the_share_the_notice_named_lets_its_server_speak_again() {
 fn a_quiet_caller_stays_silent_and_leaves_the_server_untold() {
     let mut notices = OsMountNotices::default();
 
-    assert!(!notices.admit(FallbackNotice::StayQuiet, "testnas.local", "smb-archive", &[]));
+    assert!(!notices.admit(
+        FallbackNotice::StayQuiet,
+        "testnas.local",
+        &test_volume_id("smb-archive"),
+        &[]
+    ));
     assert!(
-        notices.admit(FallbackNotice::Announce, "testnas.local", "smb-archive", &[]),
+        notices.admit(
+            FallbackNotice::Announce,
+            "testnas.local",
+            &test_volume_id("smb-archive"),
+            &[]
+        ),
         "the quiet caller mustn't have used up the server's one notice"
     );
 }
@@ -198,12 +209,27 @@ fn only_a_blocked_dial_right_after_an_update_overrides_the_caller() {
 #[test]
 fn a_quiet_caller_leaves_a_notice_already_up_alone() {
     let mut notices = OsMountNotices::default();
-    assert!(notices.admit(FallbackNotice::Announce, "testnas.local", "smb-archive", &[]));
+    assert!(notices.admit(
+        FallbackNotice::Announce,
+        "testnas.local",
+        &test_volume_id("smb-archive"),
+        &[]
+    ));
 
-    assert!(!notices.admit(FallbackNotice::StayQuiet, "testnas.local", "smb-photos", &[]));
-    notices.forget_volume("smb-photos");
+    assert!(!notices.admit(
+        FallbackNotice::StayQuiet,
+        "testnas.local",
+        &test_volume_id("smb-photos"),
+        &[]
+    ));
+    notices.forget_volume(&test_volume_id("smb-photos"));
     assert!(
-        !notices.admit(FallbackNotice::Announce, "testnas.local", "smb-photos", &[]),
+        !notices.admit(
+            FallbackNotice::Announce,
+            "testnas.local",
+            &test_volume_id("smb-photos"),
+            &[]
+        ),
         "the notice naming archive is still up, so the server is still told"
     );
 }
@@ -220,7 +246,7 @@ fn announcing_quietly_leaves_the_run_wide_ledger_untouched() {
 
     announce_os_mount_fallback(
         server,
-        volume_id,
+        &test_volume_id(volume_id),
         "share",
         UpgradeFailure::Unreachable,
         None,
@@ -229,10 +255,11 @@ fn announcing_quietly_leaves_the_run_wide_ledger_untouched() {
     );
 
     assert!(own.events.heard().is_empty(), "nobody hears of it");
-    let admitted = OS_MOUNT_NOTICES
-        .lock_ignore_poison()
-        .admit(FallbackNotice::Announce, server, volume_id, &[]);
-    forget_unmounted_volume(volume_id);
+    let admitted =
+        OS_MOUNT_NOTICES
+            .lock_ignore_poison()
+            .admit(FallbackNotice::Announce, server, &test_volume_id(volume_id), &[]);
+    forget_unmounted_volume(&test_volume_id(volume_id));
     assert!(admitted, "a later loud caller on the same server must still speak");
 }
 
@@ -249,7 +276,7 @@ fn withdrawing_a_notice_lets_its_server_speak_again() {
     let volume_id = "smb-withdrawn-notice";
     announce_os_mount_fallback(
         server,
-        volume_id,
+        &test_volume_id(volume_id),
         "share",
         UpgradeFailure::Unreachable,
         None,
@@ -258,13 +285,13 @@ fn withdrawing_a_notice_lets_its_server_speak_again() {
     );
     assert!(server_is_told(server));
 
-    withdraw_os_mount_notice(volume_id, &*own.events);
+    withdraw_os_mount_notice(&test_volume_id(volume_id), &*own.events);
 
     assert!(!server_is_told(server), "no notice speaks for the server anymore");
     let heard = own.events.heard();
     assert!(
         matches!(&heard[..], [Heard::FellBack(said), Heard::NoticeWithdrawn(taken_back)]
-            if said.volume_id == volume_id && said.share == "share" && taken_back == volume_id),
+            if said.volume_id == test_volume_id(volume_id) && said.share == "share" && taken_back == volume_id),
         "{heard:?}"
     );
 }
@@ -278,7 +305,7 @@ fn withdrawing_another_share_leaves_the_notice_standing() {
     let named = "smb-withdrawn-sibling-named";
     announce_os_mount_fallback(
         server,
-        named,
+        &test_volume_id(named),
         "named",
         UpgradeFailure::Unreachable,
         None,
@@ -286,10 +313,10 @@ fn withdrawing_another_share_leaves_the_notice_standing() {
         &own,
     );
 
-    withdraw_os_mount_notice("smb-withdrawn-sibling-other", &*own.events);
+    withdraw_os_mount_notice(&test_volume_id("smb-withdrawn-sibling-other"), &*own.events);
 
     let still_told = server_is_told(server);
-    withdraw_os_mount_notice(named, &*own.events);
+    withdraw_os_mount_notice(&test_volume_id(named), &*own.events);
     assert!(still_told, "the notice about the named share is still up");
 }
 

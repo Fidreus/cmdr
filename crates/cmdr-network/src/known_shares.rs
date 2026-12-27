@@ -66,8 +66,9 @@ pub struct KnownNetworkShare {
     /// SMB id. ❗ Never re-derived from `server_name`: only the mount knows which
     /// spelling of the server it got. `None` until a mount through Cmdr went
     /// through.
-    #[serde(default)]
-    pub volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    #[specta(type = Option<String>)]
+    pub volume_id: Option<VolumeId>,
     /// Share rows: where the last mount sat, the path a `saved` row lands on.
     #[serde(default)]
     pub mount_path: Option<String>,
@@ -132,9 +133,15 @@ pub(crate) struct KnownSharesStore {
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "cmdr_state_recovery::lenient_entries"
+        deserialize_with = "lenient_volume_ids"
     )]
-    pending_moves: Vec<String>,
+    pending_moves: Vec<VolumeId>,
+}
+
+/// `lenient_entries` for a list of volume ids: each stored text is an id already.
+fn lenient_volume_ids<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<VolumeId>, D::Error> {
+    let ids: Vec<String> = cmdr_state_recovery::lenient_entries(deserializer)?;
+    Ok(ids.into_iter().map(VolumeId::from_wire).collect())
 }
 
 /// A share whose server moved, at the first mount that reported its id at the new
@@ -142,11 +149,11 @@ pub(crate) struct KnownSharesStore {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompletedMove {
     /// The id the share had before its server moved, which favorites and tabs still name.
-    pub old_volume_id: String,
+    pub old_volume_id: VolumeId,
     /// Where the share's last mount before the move sat, which tabs on the old id spell.
     pub old_mount_path: Option<String>,
     /// The id the mount at the new address reported.
-    pub new_volume_id: String,
+    pub new_volume_id: VolumeId,
     /// Where that mount sits.
     pub new_mount_path: String,
     /// What the share is called.
@@ -200,8 +207,7 @@ fn save_known_shares() {
 /// Case- and NFC-folded, because one share reaches this store spelled more than one
 /// way: the frontend saves the name from the server's share list (composed), while
 /// the mount paths look it up from `statfs` (decomposed on macOS). A byte key
-/// remembers one share as two, and the auth mode saved under one spelling is missing
-/// under the other.
+/// remembers one share as two, and the auth mode saved under one spelling is missing under the other.
 fn share_key(server_name: &str, share_name: &str) -> String {
     format!("{}/{}", fold_name(server_name), fold_name(share_name))
 }
@@ -349,13 +355,12 @@ pub fn share_account(username: Option<&str>) -> Option<String> {
 /// `smb://host/share` typed with no user says nothing about who opens it: filing it
 /// "as nobody" made the next open ask for a password that was stored all along.
 ///
-/// Answers the volume id and mount path the replaced row had, `None` for a new row or
-/// one with no id.
+/// Answers the volume id and mount path the replaced row had, `None` for a new row or one with no id.
 fn upsert_share_row(
     rows: &mut Vec<KnownNetworkShare>,
     mut row: KnownNetworkShare,
     hosts: &[NetworkHost],
-) -> Option<(String, Option<String>)> {
+) -> Option<(VolumeId, Option<String>)> {
     match rows
         .iter_mut()
         .find(|existing| existing.is_share() && same_share_row(existing, &row, hosts))
@@ -538,24 +543,21 @@ pub fn saved_shares() -> Vec<KnownNetworkShare> {
         .collect()
 }
 
-/// The id a share row's place goes by: the one its last mount had, else the id a
-/// mount by the name the row knows would mint.
+/// The id a share row's place goes by: the one its last mount had, else the id a mount by the
+/// name the row knows would mint.
 ///
-/// ❗ The ONE place that id is decided, for the servers listing and for every
-/// lookup by it. A share an Add named has no mount yet, and a lookup that only
-/// read the stored id couldn't find the row its share list was showing for it.
+/// ❗ The ONE place that id is decided, for the servers listing and for every lookup by it. A share
+/// an Add named has no mount yet, and a lookup that only read the stored id couldn't find its row.
 pub fn place_id(row: &KnownNetworkShare) -> VolumeId {
-    row.volume_id.clone().map(VolumeId::from_wire).unwrap_or_else(|| {
+    row.volume_id.clone().unwrap_or_else(|| {
         let server = row.address.as_deref().unwrap_or(&row.server_name);
         cmdr_fs::volume::smb_volume_id(server, row.port.unwrap_or(445), &row.share_name)
     })
 }
 
 /// The saved share whose place the listing calls `volume_id`.
-pub fn share_by_volume_id(volume_id: &str) -> Option<KnownNetworkShare> {
-    saved_shares()
-        .into_iter()
-        .find(|row| place_id(row).as_str() == volume_id)
+pub fn share_by_volume_id(volume_id: &VolumeId) -> Option<KnownNetworkShare> {
+    saved_shares().into_iter().find(|row| place_id(row) == *volume_id)
 }
 
 /// The saved share a mount of `share` from `server` (as the mount spells it, `statfs`'s
@@ -603,13 +605,13 @@ fn saved_share_of_mount_in<'a>(
 /// place, else whether the row's GUID or its proof changed.
 fn record_guid_in(
     rows: &mut [KnownNetworkShare],
-    volume_id: &str,
+    volume_id: &VolumeId,
     guid: &str,
     signed_in_as: Option<&str>,
 ) -> Option<bool> {
     let row = rows
         .iter_mut()
-        .find(|row| row.is_share() && place_id(row).as_str() == volume_id)?;
+        .find(|row| row.is_share() && place_id(row) == *volume_id)?;
     let session_account = share_account(signed_in_as);
     let proof = if session_account.is_some() && session_account == share_account(row.username.as_deref()) {
         GuidProof::Authenticated
@@ -630,12 +632,11 @@ fn record_guid_in(
     Some(true)
 }
 
-/// Records the server GUID of the saved share whose place is `volume_id`
-/// ([`record_guid_in`], which decides the proof from `signed_in_as`), persisting only
-/// on a change. Answers `false` when no share row has that place: a live share Cmdr
-/// never saved keeps its GUID in memory (`smb_server_guid`).
+/// Records the server GUID of the saved share whose place is `volume_id` ([`record_guid_in`], which decides
+/// the proof from `signed_in_as`), persisting only on a change. Answers `false` when no share row has that
+/// place: a live share Cmdr never saved keeps its GUID in memory (`smb_server_guid`).
 pub(crate) fn record_server_guid(
-    volume_id: &str,
+    volume_id: &VolumeId,
     guid: &crate::server_guid::ServerGuid,
     signed_in_as: Option<&str>,
 ) -> bool {
@@ -649,15 +650,14 @@ pub(crate) fn record_server_guid(
     recorded.is_some()
 }
 
-/// Moves a saved share's pin, in place under the lock, answering whether a share
-/// row holds that volume id.
-pub fn set_share_pinned(volume_id: &str, pinned: bool) -> bool {
+/// Moves a saved share's pin, in place under the lock, answering whether a share row holds that volume id.
+pub fn set_share_pinned(volume_id: &VolumeId, pinned: bool) -> bool {
     let moved = {
         let mut store = get_known_shares_mutex().lock_ignore_poison();
         match store
             .known_network_shares
             .iter_mut()
-            .find(|row| row.is_share() && place_id(row).as_str() == volume_id)
+            .find(|row| row.is_share() && place_id(row) == *volume_id)
         {
             Some(row) => {
                 row.pinned = pinned;
@@ -691,7 +691,7 @@ fn forget_in(store: &mut KnownSharesStore, gone: &[KnownNetworkShare]) -> usize 
     let rows = &store.known_network_shares;
     store
         .pending_moves
-        .retain(|id| rows.iter().any(|row| row.volume_id.as_deref() == Some(id)));
+        .retain(|id| rows.iter().any(|row| row.volume_id.as_ref() == Some(id)));
     removed
 }
 

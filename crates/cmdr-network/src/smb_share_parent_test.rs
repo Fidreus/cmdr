@@ -4,6 +4,7 @@
 use super::*;
 use crate::from_app::FromApp;
 use crate::testing::OwnNetwork;
+use cmdr_fs::testing::test_volume_id;
 
 fn host(id: &str, name: &str, hostname: Option<&str>, ip: Option<&str>, source: HostSource) -> NetworkHost {
     NetworkHost {
@@ -176,7 +177,7 @@ impl Registered {
     fn at(own: &FromApp, label: &str, root: &std::path::Path) -> Self {
         let id = format!("test-share-parent-{label}");
         own.live.registry.register(
-            &cmdr_fs::testing::test_volume_id(&id),
+            &test_volume_id(&id),
             std::sync::Arc::new(cmdr_local::LocalVolume::local_folder(label, root, own.host.clone())),
         );
         Self(id)
@@ -195,28 +196,28 @@ fn the_switch_reads_back_through_the_volume() {
     let volume = Registered::at(&own, "roundtrip", &dir);
     let (server, share) = ("198.51.100.61", "roundtrip");
 
-    let before = share_parent_with(own.live.registry, &volume.0, share_on(server, share));
+    let before = share_parent_with(own.live.registry, &test_volume_id(&volume.0), share_on(server, share));
     assert_eq!(before.as_ref().map(|parent| parent.show_parent_row), Some(None));
     assert_eq!(before.map(|parent| parent.share_name), Some(share.to_string()));
 
     assert!(set_parent_row_with(
         own.live.registry,
-        &volume.0,
+        &test_volume_id(&volume.0),
         false,
         true,
         share_on(server, share)
     ));
-    let off = share_parent_with(own.live.registry, &volume.0, share_on(server, share));
+    let off = share_parent_with(own.live.registry, &test_volume_id(&volume.0), share_on(server, share));
     assert_eq!(off.map(|parent| parent.show_parent_row), Some(Some(false)));
 
     assert!(set_parent_row_with(
         own.live.registry,
-        &volume.0,
+        &test_volume_id(&volume.0),
         true,
         true,
         share_on(server, share)
     ));
-    let back = share_parent_with(own.live.registry, &volume.0, share_on(server, share));
+    let back = share_parent_with(own.live.registry, &test_volume_id(&volume.0), share_on(server, share));
     assert_eq!(
         back.map(|parent| parent.show_parent_row),
         Some(None),
@@ -230,14 +231,14 @@ fn a_volume_with_no_share_behind_it_has_no_parent() {
     assert!(
         share_parent_with(
             own.live.registry,
-            "test-share-parent-missing",
+            &test_volume_id("test-share-parent-missing"),
             share_on("198.51.100.62", "gone")
         )
         .is_none()
     );
     assert!(!set_parent_row_with(
         own.live.registry,
-        "test-share-parent-missing",
+        &test_volume_id("test-share-parent-missing"),
         false,
         true,
         |_| None
@@ -253,7 +254,7 @@ fn a_volume_whose_mount_isnt_up_yet_has_no_parent_yet() {
     let dir = cmdr_fs::testing::TestDir::new("share_parent_unmounted");
     let volume = Registered::at(&own, "unmounted", &dir);
     let asked = std::cell::RefCell::new(None);
-    let parent = share_parent_with(own.live.registry, &volume.0, |at| {
+    let parent = share_parent_with(own.live.registry, &test_volume_id(&volume.0), |at| {
         asked.replace(Some(at.to_string()));
         None
     });

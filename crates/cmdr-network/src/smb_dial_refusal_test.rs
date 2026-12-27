@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::testing::{Heard, RecordedEvents};
+use cmdr_fs::testing::test_volume_id;
 use smb2::types::Command;
 
 /// A direct connection the server didn't confirm the negotiation for is told to the app
@@ -13,12 +14,12 @@ fn an_unconfirmed_negotiation_on_a_direct_connection_is_told_as_a_tampering_sign
         reason: "the server answered a different dialect".to_string(),
     };
     record_security_refusal(
-        "smb-nas-share",
+        &test_volume_id("smb-nas-share"),
         &dial(unconfirmed, std::time::Duration::from_secs(1)),
         &events,
     );
     record_security_refusal(
-        "smb-nas-share",
+        &test_volume_id("smb-nas-share"),
         &dial(smb2::Error::Timeout, std::time::Duration::from_secs(1)),
         &events,
     );
@@ -43,7 +44,7 @@ fn a_refused_signature_on_a_direct_connection_is_told_as_a_tampering_signal() {
         reason: smb2::error::SignatureFailure::Mismatch,
     };
     record_security_refusal(
-        "smb-nas-share",
+        &test_volume_id("smb-nas-share"),
         &dial(refused(), std::time::Duration::from_secs(1)),
         &events,
     );
@@ -73,15 +74,19 @@ fn only_a_refused_signature_hands_the_fallback_notice_to_the_security_notice() {
         reason: "the server answered a different dialect".to_string(),
     };
     assert_eq!(
-        record_security_refusal("smb-nas-share", &dial(refused, second), &events),
+        record_security_refusal(&test_volume_id("smb-nas-share"), &dial(refused, second), &events),
         SecurityRecord::RaisesNotice
     );
     assert_eq!(
-        record_security_refusal("smb-nas-share", &dial(unconfirmed, second), &events),
+        record_security_refusal(&test_volume_id("smb-nas-share"), &dial(unconfirmed, second), &events),
         SecurityRecord::RecordOnly
     );
     assert_eq!(
-        record_security_refusal("smb-nas-share", &dial(smb2::Error::Timeout, second), &events),
+        record_security_refusal(
+            &test_volume_id("smb-nas-share"),
+            &dial(smb2::Error::Timeout, second),
+            &events
+        ),
         SecurityRecord::NotASecurityRefusal
     );
 }

@@ -7,6 +7,7 @@ use crate::testing::OwnNetwork;
 use crate::testing::saved_entries::{find, sftp_entry, share_row, webdav_entry};
 use crate::{known_shares, sftp_known_servers, webdav_known_servers};
 use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use cmdr_saved_servers::{SavedServer, ServerNameSource, ServerProtocol, ServerTarget, place_id};
 
 /// The listing over manual entries alone, with nothing connected, no share history, and nothing discovered.
@@ -254,7 +255,7 @@ fn a_saved_share_is_a_place_under_its_host_with_its_account() {
             smb_host,
             "Container",
             Some("test_user_6"),
-            Some("smb-container"),
+            Some(&test_volume_id("smb-container")),
         )],
         &[],
     );
@@ -277,7 +278,12 @@ fn a_saved_share_on_a_host_nobody_typed_in_brings_its_host() {
     let servers = listing(
         own.live.registry,
         Vec::new(),
-        vec![share_row("192.0.2.47", "photos", None, Some("smb-photos"))],
+        vec![share_row(
+            "192.0.2.47",
+            "photos",
+            None,
+            Some(&test_volume_id("smb-photos")),
+        )],
         &[],
     );
 
@@ -325,7 +331,7 @@ fn mounted_share(
     address: &str,
     port: u16,
     share: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) -> known_shares::KnownNetworkShare {
     known_shares::KnownNetworkShare {
         address: Some(address.to_string()),
@@ -356,7 +362,13 @@ fn a_named_host_off_port_445_keeps_its_shares_under_it() {
         vec![manual_entry_on_port("localhost", 11482, "Both box")],
         vec![
             signed_in_history("localhost:11482"),
-            mounted_share("localhost:11482", "localhost", 11482, "public", "smb-public"),
+            mounted_share(
+                "localhost:11482",
+                "localhost",
+                11482,
+                "public",
+                &test_volume_id("smb-public"),
+            ),
         ],
         &[],
     );
@@ -385,7 +397,7 @@ fn a_share_belongs_to_the_host_on_its_own_port() {
             "localhost",
             11482,
             "public",
-            "smb-public-11482",
+            &test_volume_id("smb-public-11482"),
         )],
         &[],
     );
@@ -423,17 +435,35 @@ fn a_hosts_group_holds_its_own_rows_and_no_other_hosts() {
             manual_entry_on_port("localhost", 11482, "Both box"),
         ],
         vec![
-            mounted_share("localhost:11480", "localhost", 11480, "public", "smb-a"),
-            mounted_share("localhost:11482", "localhost", 11482, "public", "smb-b"),
-            mounted_share("localhost:11482", "localhost", 11482, "private", "smb-c"),
+            mounted_share(
+                "localhost:11480",
+                "localhost",
+                11480,
+                "public",
+                &test_volume_id("smb-a"),
+            ),
+            mounted_share(
+                "localhost:11482",
+                "localhost",
+                11482,
+                "public",
+                &test_volume_id("smb-b"),
+            ),
+            mounted_share(
+                "localhost:11482",
+                "localhost",
+                11482,
+                "private",
+                &test_volume_id("smb-c"),
+            ),
         ],
         &[],
     );
 
     let id = manual_servers::generate_server_id("localhost", 11482);
     let group = groups.iter().find(|g| g.server.id == id).expect("the named host");
-    let volume_ids: Vec<_> = group.rows.iter().filter_map(|r| r.volume_id.as_deref()).collect();
-    assert_eq!(volume_ids, ["smb-b", "smb-c"]);
+    let volume_ids: Vec<_> = group.rows.iter().filter_map(|r| r.volume_id.as_ref()).collect();
+    assert_eq!(volume_ids, [&test_volume_id("smb-b"), &test_volume_id("smb-c")]);
 }
 
 /// A host only the share history knows is dialed where its mount went, port
@@ -445,7 +475,13 @@ fn a_host_only_the_share_history_knows_dials_where_its_mount_went() {
     let groups = smb_hosts::smb_host_groups(
         own.live.registry,
         Vec::new(),
-        vec![mounted_share("localhost:11482", "localhost", 11482, "public", "smb-b")],
+        vec![mounted_share(
+            "localhost:11482",
+            "localhost",
+            11482,
+            "public",
+            &test_volume_id("smb-b"),
+        )],
         &[],
     );
 
@@ -479,12 +515,12 @@ fn a_saved_servers_id_is_the_listings_own_whatever_the_url_spelling() {
         .id
         .clone();
     assert_eq!(
-        place_id(typed(&format!("http://{host}:8080/dav"))).map(cmdr_fs::volume::VolumeId::into_unswept),
-        Some(listed.clone())
+        place_id(typed(&format!("http://{host}:8080/dav"))),
+        Some(test_volume_id(&listed))
     );
     assert_eq!(
-        place_id(typed(&format!("http://{host}:8080/dav/"))).map(cmdr_fs::volume::VolumeId::into_unswept),
-        Some(listed)
+        place_id(typed(&format!("http://{host}:8080/dav/"))),
+        Some(test_volume_id(&listed))
     );
     assert_eq!(place_id(typed("not a url")), None);
 }
@@ -505,8 +541,20 @@ fn a_hosts_credential_names_are_its_own_on_its_port() {
         ],
         vec![
             signed_in_history("localhost:11482"),
-            mounted_share("localhost:11482", "127.0.0.1", 11482, "private", "smb-c"),
-            mounted_share("localhost:11480", "localhost", 11480, "public", "smb-a"),
+            mounted_share(
+                "localhost:11482",
+                "127.0.0.1",
+                11482,
+                "private",
+                &test_volume_id("smb-c"),
+            ),
+            mounted_share(
+                "localhost:11480",
+                "localhost",
+                11480,
+                "public",
+                &test_volume_id("smb-a"),
+            ),
         ],
         &[],
     );

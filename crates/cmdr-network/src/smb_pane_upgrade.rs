@@ -15,7 +15,7 @@
 use crate::from_app::FromApp;
 use crate::os_mount_notice::FallbackNotice;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::BackendKind;
+use cmdr_fs::volume::{BackendKind, VolumeId};
 use cmdr_volumes::discovery::SmbMountInfo;
 use std::collections::HashMap;
 use std::path::Path;
@@ -44,19 +44,19 @@ pub(crate) struct PaneUpgrade {
 /// Holds one entry per share a pane has landed on this run (a handful).
 #[derive(Default)]
 pub(crate) struct Cooldowns {
-    last_try: HashMap<String, Instant>,
+    last_try: HashMap<VolumeId, Instant>,
 }
 
 impl Cooldowns {
     /// Records an attempt on `volume_id` at `now`, unless the last one was within
     /// [`RETRY_COOLDOWN`]. Returns whether this one may go ahead.
-    fn try_claim(&mut self, volume_id: &str, now: Instant) -> bool {
+    fn try_claim(&mut self, volume_id: &VolumeId, now: Instant) -> bool {
         if let Some(&last) = self.last_try.get(volume_id)
             && now.saturating_duration_since(last) < RETRY_COOLDOWN
         {
             return false;
         }
-        self.last_try.insert(volume_id.to_string(), now);
+        self.last_try.insert(volume_id.clone(), now);
         true
     }
 }
@@ -81,7 +81,7 @@ static COOLDOWNS: LazyLock<Mutex<Cooldowns>> = LazyLock::new(Mutex::default);
 ///    a switched-off share doesn't spend it.
 /// 5. The share's cooldown has run out ([`RETRY_COOLDOWN`]).
 fn plan(
-    volume_id: &str,
+    volume_id: &VolumeId,
     backend: Option<BackendKind>,
     root: Option<&Path>,
     mount_at: impl FnOnce(&Path) -> Option<SmbMountInfo>,
@@ -89,7 +89,7 @@ fn plan(
     cooldowns: &mut Cooldowns,
     now: Instant,
 ) -> Option<PaneUpgrade> {
-    if cmdr_fs::volume::VolumeScheme::of(volume_id) != cmdr_fs::volume::VolumeScheme::Smb {
+    if cmdr_fs::volume::VolumeScheme::of(volume_id.as_str()) != cmdr_fs::volume::VolumeScheme::Smb {
         return None;
     }
     let root = match (backend, root) {
@@ -97,7 +97,7 @@ fn plan(
         _ => return None,
     };
     let info = mount_at(root)?;
-    if cmdr_fs::volume::smb_volume_id(&info.server, info.port, &info.share).as_str() != volume_id {
+    if cmdr_fs::volume::smb_volume_id(&info.server, info.port, &info.share) != *volume_id {
         return None;
     }
     if !switched_on(&info) {
@@ -125,9 +125,9 @@ fn plan(
 /// where a saved password nobody read yet gets its one Keychain read (#1515).
 ///
 /// `let_go_if_unmounted` is `resolve_and_register_smb_volume`'s.
-pub fn upgrade_on_pane_open(app: &FromApp, volume_id: &str, let_go_if_unmounted: fn(&str)) {
+pub fn upgrade_on_pane_open(app: &FromApp, volume_id: &VolumeId, let_go_if_unmounted: fn(&str)) {
     if !crate::smb_switches::is_direct_smb_enabled()
-        || cmdr_fs::volume::VolumeScheme::of(volume_id) != cmdr_fs::volume::VolumeScheme::Smb
+        || cmdr_fs::volume::VolumeScheme::of(volume_id.as_str()) != cmdr_fs::volume::VolumeScheme::Smb
     {
         return;
     }

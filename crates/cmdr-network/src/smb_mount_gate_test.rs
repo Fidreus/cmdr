@@ -6,8 +6,8 @@ use super::*;
 use crate::from_app::FromApp;
 use crate::testing::OwnNetwork;
 use cmdr_fs::app_path::{AppName, AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::AppTestDir;
 use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{AppTestDir, test_volume_id};
 
 /// `smbutil statshares -m` on a share mounted from the `auth` fixture as is (Samba
 /// offers a cipher and asks for none, so macOS doesn't encrypt), trimmed to its
@@ -146,11 +146,11 @@ async fn a_flip_moves_every_smb_mount_behind_the_gate_and_back() {
     let (share_id, disk_id) = ("test-smb-gate-flip-share", "test-smb-gate-flip-disk");
     cmdr_smb::SmbEncryption::set_required(false);
     manager.register(
-        &cmdr_fs::testing::test_volume_id(share_id),
+        &test_volume_id(share_id),
         mount_volume("share", &share, MountClass::SmbShare, &own.host, &own.live).expect("a mount root"),
     );
     manager.register(
-        &cmdr_fs::testing::test_volume_id(disk_id),
+        &test_volume_id(disk_id),
         mount_volume("disk", &disk, MountClass::LocalDisk, &own.host, &own.live).expect("a mount root"),
     );
 
@@ -162,7 +162,7 @@ async fn a_flip_moves_every_smb_mount_behind_the_gate_and_back() {
         "the share is behind the gate"
     );
     assert!(
-        refuses(own.live.registry, share_id).await,
+        refuses(own.live.registry, &test_volume_id(share_id)).await,
         "a scratch folder never proves encrypted"
     );
     assert!(cmdr_volumes::discovery::is_local_volume(
@@ -175,7 +175,7 @@ async fn a_flip_moves_every_smb_mount_behind_the_gate_and_back() {
         cmdr_volumes::discovery::is_local_volume(manager.get(share_id).expect("registered").as_ref()),
         "the requirement lifted hands the share back to the plain mount"
     );
-    assert!(!refuses(own.live.registry, share_id).await);
+    assert!(!refuses(own.live.registry, &test_volume_id(share_id)).await);
 
     manager.unregister(share_id);
     manager.unregister(disk_id);

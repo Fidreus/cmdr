@@ -48,7 +48,7 @@ pub(super) fn nfs_servers(
                 }
             }
             None => servers.push(SavedServer {
-                id: server_id.into_unswept(),
+                id: server_id.to_string(),
                 protocol: ServerProtocol::Nfs,
                 display_name: nfs_known_places::server_label(&entry),
                 name_source: ServerNameSource::of_account(&nfs_known_places::server_name(&entry)),

@@ -41,7 +41,7 @@ impl Fixture {
         )
         .await
         .expect("a guest gets in");
-        crate::smb_server_guid::record_session_guid(&volume, volume_id.as_str(), DOCS, None).await;
+        crate::smb_server_guid::record_session_guid(&volume, &volume_id, DOCS, None).await;
         register_session_unless_switched_off(&own.live, &volume_id, volume, AskedBy::Cmdr, &[HOST], DOCS)
             .await
             .expect("both switches are on");

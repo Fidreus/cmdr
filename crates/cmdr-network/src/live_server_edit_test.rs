@@ -7,6 +7,7 @@
 //! and `webdav_volume_wiring_test.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
@@ -139,7 +140,7 @@ impl Volume for DeadSession {
 
 fn place(id: &str, live: &Arc<dyn Volume>, saved_start_folder: Option<&str>) -> ConnectedPlace {
     ConnectedPlace {
-        volume_id: cmdr_fs::testing::test_volume_id(id),
+        volume_id: test_volume_id(id),
         live: Arc::clone(live),
         app_prefix: PREFIX.to_string(),
         saved_start_folder: saved_start_folder.map(str::to_string),
@@ -148,9 +149,7 @@ fn place(id: &str, live: &Arc<dyn Volume>, saved_start_folder: Option<&str>) -> 
 }
 
 fn registered(own: &FromApp, id: &str, live: &Arc<dyn Volume>) -> &'static VolumeManager {
-    own.live
-        .registry
-        .register(&cmdr_fs::testing::test_volume_id(id), Arc::clone(live));
+    own.live.registry.register(&test_volume_id(id), Arc::clone(live));
     own.live.registry
 }
 
@@ -201,7 +200,7 @@ async fn a_wider_root_the_server_has_is_installed_and_announced() {
     assert_eq!(
         roots_edited(&own),
         vec![EditedRoot {
-            volume_id: id.to_string(),
+            volume_id: test_volume_id(id),
             old_root: app("/srv/data/tmp"),
             new_root: app("/srv/data"),
             old_landing: app("/srv/data/tmp"),
@@ -293,7 +292,7 @@ async fn a_start_folder_alone_moves_the_landing_and_keeps_the_instance() {
     assert_eq!(
         roots_edited(&own),
         vec![EditedRoot {
-            volume_id: id.to_string(),
+            volume_id: test_volume_id(id),
             old_root: app("/srv/data"),
             new_root: app("/srv/data"),
             old_landing: app("/srv/data"),
@@ -431,7 +430,7 @@ async fn a_place_that_reconnected_before_the_install_keeps_its_fresh_connection(
         .await
         .unwrap_or_else(|refusal| panic!("the server has /srv/data, refused with {refusal:?}"));
     let fresh = server_at("test_user_1@testnas.local", "/srv/data/tmp");
-    manager.register(&cmdr_fs::testing::test_volume_id(id), Arc::clone(&fresh));
+    manager.register(&test_volume_id(id), Arc::clone(&fresh));
     accepted.install(&own.live);
 
     assert!(

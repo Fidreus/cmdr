@@ -118,7 +118,7 @@ pub(crate) async fn check(
     }
 
     let root_changed = (root_moved || landing_moved).then(|| EditedRoot {
-        volume_id: place.volume_id.to_string(),
+        volume_id: place.volume_id.clone(),
         old_root: old_root.wire().into_owned(),
         new_root: new_root.app_root().wire().into_owned(),
         old_landing: old_landing.wire().into_owned(),

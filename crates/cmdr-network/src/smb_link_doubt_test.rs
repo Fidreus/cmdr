@@ -4,7 +4,7 @@
 use super::*;
 use crate::from_app::FromApp;
 use crate::testing::OwnNetwork;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_local::LocalVolume;
 use cmdr_smb::volume::testing::memory_server::{HeldRequest, HoldAt, MemorySmbServer};
 use std::sync::Arc;
@@ -18,14 +18,14 @@ impl Mounted {
     fn at(own: &FromApp, label: &str, root: &std::path::Path) -> Self {
         let id = format!("test-link-doubt-{label}");
         own.live.registry.register(
-            &cmdr_fs::testing::test_volume_id(&id),
+            &test_volume_id(&id),
             Arc::new(LocalVolume::local_folder(label, root, own.host.clone())),
         );
         Self(id)
     }
 
     async fn asked(&self, own: &FromApp, info: Option<SmbMountInfo>) -> Result<(), LinkDoubt> {
-        connect_to_see_links_within(own, &self.0, LIMIT, move |_| info).await
+        connect_to_see_links_within(own, &test_volume_id(&self.0), LIMIT, move |_| info).await
     }
 }
 
@@ -87,7 +87,7 @@ async fn a_mount_that_is_gone_or_silent_answers_nothing() {
     let volume = Mounted::at(&own, "gone", &dir);
     assert_eq!(volume.asked(&own, None).await, Err(LinkDoubt::NotReachable));
     assert_eq!(
-        connect_to_see_links(&own, "test-link-doubt-nobody").await,
+        connect_to_see_links(&own, &test_volume_id("test-link-doubt-nobody")).await,
         Err(LinkDoubt::NotReachable)
     );
 }
@@ -113,8 +113,9 @@ async fn a_switch_flipped_during_the_dial_keeps_the_share_on_its_mount_and_is_th
         let id = volume.0.clone();
         let hold = server.hold(HeldRequest::Open, "", 0, HoldAt::BeforeItHappens);
         let app = FromApp::clone(&own);
-        let asked =
-            tokio::spawn(async move { connect_to_see_links_within(&app, &id, LIMIT, move |_| Some(info)).await });
+        let asked = tokio::spawn(async move {
+            connect_to_see_links_within(&app, &test_volume_id(&id), LIMIT, move |_| Some(info)).await
+        });
         hold.reached().await;
         flip(false);
         hold.release();
@@ -137,7 +138,7 @@ async fn a_session_that_was_just_switched_off_is_no_connection() {
     let own = OwnNetwork::new();
     let server = MemorySmbServer::start(&["docs"]).await;
     let id = format!("test-link-doubt-just-off-{}", server.port());
-    let volume_id = cmdr_fs::testing::test_volume_id(&id);
+    let volume_id = test_volume_id(&id);
     let session = cmdr_smb::volume::connect_smb_volume(
         "docs",
         cmdr_smb::volume::MountAnchor::at_share_root("/Volumes/docs"),
@@ -148,16 +149,19 @@ async fn a_session_that_was_just_switched_off_is_no_connection() {
     .await
     .expect("a guest gets in");
     own.live.registry.register(&volume_id, Arc::new(session));
-    assert_eq!(connect_to_see_links(&own, &id).await, Ok(()));
+    assert_eq!(connect_to_see_links(&own, &test_volume_id(&id)).await, Ok(()));
 
     let direct = own.live.registry.get(&id).expect("registered");
     direct.off_switch().expect("SMB has a switch").switch_off().await;
     assert_eq!(
-        connect_to_see_links(&own, &id).await,
+        connect_to_see_links(&own, &test_volume_id(&id)).await,
         Err(LinkDoubt::SwitchedOffForShare)
     );
     FLIP_ALL(false);
-    assert_eq!(connect_to_see_links(&own, &id).await, Err(LinkDoubt::SwitchedOffForAll));
+    assert_eq!(
+        connect_to_see_links(&own, &test_volume_id(&id)).await,
+        Err(LinkDoubt::SwitchedOffForAll)
+    );
     own.live.registry.unregister(&id);
 }
 
@@ -180,7 +184,7 @@ async fn a_connection_that_did_not_come_up_is_not_waited_for_again_soon() {
                     None => std::future::pending().await,
                 }
             };
-            connect_soon_within(&id, limit, &runtime, connect).await;
+            connect_soon_within(&test_volume_id(&id), limit, &runtime, connect).await;
         }
     };
     let tried = || tries.swap(0, std::sync::atomic::Ordering::Relaxed);
@@ -211,7 +215,7 @@ async fn a_file_anywhere_else_waits_for_nothing() {
         "sftp://test_user_1@testnas.local",
         "smb://nobody.testnas.local/registered",
     ] {
-        connect_soon(&own, id).await;
+        connect_soon(&own, &test_volume_id(id)).await;
         assert!(!LATELY_NOT.lock_ignore_poison().contains_key(id), "{id}");
     }
 }

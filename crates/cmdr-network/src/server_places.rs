@@ -219,11 +219,8 @@ pub fn saved_share_name(share: &crate::known_shares::KnownNetworkShare) -> Strin
 /// The switcher's name for a SAVED place nobody has connected (an SFTP, WebDAV, S3, or NFS
 /// place, or a saved SMB share), from cached state only. `None` for any other id: a
 /// registered volume names itself (`Volume::name`). Never dials.
-pub fn saved_place_name(volumes: &VolumeManager, volume_id: &str) -> Option<String> {
-    if let Some(place) = server_places(volumes)
-        .into_iter()
-        .find(|place| place.id.as_str() == volume_id)
-    {
+pub fn saved_place_name(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<String> {
+    if let Some(place) = server_places(volumes).into_iter().find(|place| place.id == *volume_id) {
         return Some(place.name);
     }
     crate::known_shares::share_by_volume_id(volume_id).map(|share| saved_share_name(&share))
@@ -231,19 +228,19 @@ pub fn saved_place_name(volumes: &VolumeManager, volume_id: &str) -> Option<Stri
 
 /// Where opening the place `volume_id` lands right now, as an app path, or `None` for its
 /// root (`ServerPlace::landing_path`). Cached state, like the list.
-pub fn landing_of(volumes: &VolumeManager, volume_id: &str) -> Option<String> {
+pub fn landing_of(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<String> {
     server_places(volumes)
         .into_iter()
-        .find(|place| place.id.as_str() == volume_id)
+        .find(|place| place.id == *volume_id)
         .and_then(|place| place.landing_path)
 }
 
 /// The app-facing root of the place `volume_id` names, for an event payload that
 /// wants to say WHERE as well as which.
-pub fn place_root(volumes: &VolumeManager, volume_id: &str) -> Option<String> {
+pub fn place_root(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<String> {
     server_places(volumes)
         .into_iter()
-        .find(|place| place.id.as_str() == volume_id)
+        .find(|place| place.id == *volume_id)
         .map(|place| place.app_root)
 }
 
@@ -253,7 +250,7 @@ pub fn place_root(volumes: &VolumeManager, volume_id: &str) -> Option<String> {
 /// ❗ The ONE way a place's session is dropped. Calling either wiring's
 /// `disconnect` directly skips the `VolumeUnmounted` event, which is what sends a
 /// pane standing on the place home.
-pub async fn disconnect_place_inner(live: &LiveVolumes, volume_id: &str) -> bool {
+pub async fn disconnect_place_inner(live: &LiveVolumes, volume_id: &VolumeId) -> bool {
     let root = place_root(live.registry, volume_id);
     let dropped = sftp_volume_wiring::disconnect(live, volume_id).await
         || webdav_volume_wiring::disconnect(live, volume_id).await

@@ -4,7 +4,7 @@
 use super::*;
 use crate::from_app::FromApp;
 use crate::testing::OwnNetwork;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_local::LocalVolume;
 use std::sync::Arc;
 
@@ -15,7 +15,7 @@ impl Registered {
     fn at(own: &FromApp, label: &str, root: &std::path::Path) -> Self {
         let id = format!("test-direct-switch-{label}");
         own.live.registry.register(
-            &cmdr_fs::testing::test_volume_id(&id),
+            &test_volume_id(&id),
             Arc::new(LocalVolume::local_folder(label, root, own.host.clone())),
         );
         Self(id)
@@ -45,15 +45,34 @@ async fn the_switch_reads_back_what_was_set() {
     let limit = Duration::from_secs(3);
 
     assert_eq!(
-        direct_connection_enabled_within(own.live.registry, &volume.0, limit, share_on(server, share)).await,
+        direct_connection_enabled_within(
+            own.live.registry,
+            &test_volume_id(&volume.0),
+            limit,
+            share_on(server, share)
+        )
+        .await,
         Some(true),
         "on until someone turns it off"
     );
 
-    let off = set_direct_connection_within(&own, &volume.0, false, limit, share_on(server, share)).await;
-    let read_off = direct_connection_enabled_within(own.live.registry, &volume.0, limit, share_on(server, share)).await;
-    let on = set_direct_connection_within(&own, &volume.0, true, limit, share_on(server, share)).await;
-    let read_on = direct_connection_enabled_within(own.live.registry, &volume.0, limit, share_on(server, share)).await;
+    let off =
+        set_direct_connection_within(&own, &test_volume_id(&volume.0), false, limit, share_on(server, share)).await;
+    let read_off = direct_connection_enabled_within(
+        own.live.registry,
+        &test_volume_id(&volume.0),
+        limit,
+        share_on(server, share),
+    )
+    .await;
+    let on = set_direct_connection_within(&own, &test_volume_id(&volume.0), true, limit, share_on(server, share)).await;
+    let read_on = direct_connection_enabled_within(
+        own.live.registry,
+        &test_volume_id(&volume.0),
+        limit,
+        share_on(server, share),
+    )
+    .await;
 
     assert_eq!(off, DirectConnectionSwitch::Saved);
     assert_eq!(read_off, Some(false));
@@ -71,15 +90,22 @@ async fn a_volume_with_no_share_behind_it_has_no_switch() {
     let limit = Duration::from_secs(3);
 
     assert_eq!(
-        direct_connection_enabled_within(own.live.registry, &volume.0, limit, |_| None).await,
+        direct_connection_enabled_within(own.live.registry, &test_volume_id(&volume.0), limit, |_| None).await,
         None
     );
     assert_eq!(
-        set_direct_connection_within(&own, &volume.0, false, limit, |_| None).await,
+        set_direct_connection_within(&own, &test_volume_id(&volume.0), false, limit, |_| None).await,
         DirectConnectionSwitch::NotAnSmbShare
     );
     assert_eq!(
-        set_direct_connection_within(&own, "test-direct-switch-never-registered", false, limit, |_| None).await,
+        set_direct_connection_within(
+            &own,
+            &test_volume_id("test-direct-switch-never-registered"),
+            false,
+            limit,
+            |_| None
+        )
+        .await,
         DirectConnectionSwitch::NotAnSmbShare
     );
 }
@@ -94,10 +120,16 @@ async fn a_mount_that_doesnt_answer_saves_nothing() {
     // Stands in for a `statfs` on a hung mount: it returns only once the test lets it.
     let (release, hung) = std::sync::mpsc::channel::<()>();
 
-    let answer = set_direct_connection_within(&own, &volume.0, false, Duration::from_millis(200), move |_| {
-        let _ = hung.recv();
-        None
-    })
+    let answer = set_direct_connection_within(
+        &own,
+        &test_volume_id(&volume.0),
+        false,
+        Duration::from_millis(200),
+        move |_| {
+            let _ = hung.recv();
+            None
+        },
+    )
     .await;
     // Frees the blocking thread.
     let _ = release.send(());
@@ -122,7 +154,7 @@ async fn switching_off_withdraws_the_shares_slow_connection_notice() {
     let limit = Duration::from_secs(3);
     announce_os_mount_fallback(
         server,
-        &volume.0,
+        &test_volume_id(&volume.0),
         share,
         UpgradeFailure::Unreachable,
         None,
@@ -130,13 +162,14 @@ async fn switching_off_withdraws_the_shares_slow_connection_notice() {
         &own,
     );
 
-    let on = set_direct_connection_within(&own, &volume.0, true, limit, share_on(server, share)).await;
+    let on = set_direct_connection_within(&own, &test_volume_id(&volume.0), true, limit, share_on(server, share)).await;
     let told_after_on = server_is_told(server);
-    let off = set_direct_connection_within(&own, &volume.0, false, limit, share_on(server, share)).await;
+    let off =
+        set_direct_connection_within(&own, &test_volume_id(&volume.0), false, limit, share_on(server, share)).await;
     let told_after_off = server_is_told(server);
     // Leaves the saved choice and the ledger as every other test expects them.
-    set_direct_connection_within(&own, &volume.0, true, limit, share_on(server, share)).await;
-    withdraw_os_mount_notice(&volume.0, &*own.events);
+    set_direct_connection_within(&own, &test_volume_id(&volume.0), true, limit, share_on(server, share)).await;
+    withdraw_os_mount_notice(&test_volume_id(&volume.0), &*own.events);
 
     assert_eq!(on, DirectConnectionSwitch::Saved);
     assert!(told_after_on, "switching on keeps the notice");

@@ -2,9 +2,16 @@
 //! and account the person saved, whatever address macOS reports it by.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 /// A share row the way a mount through Cmdr files it, its last mount at `/Volumes/<share>`.
-fn row(server_name: &str, address: &str, share: &str, username: Option<&str>, volume_id: &str) -> KnownNetworkShare {
+fn row(
+    server_name: &str,
+    address: &str,
+    share: &str,
+    username: Option<&str>,
+    volume_id: &VolumeId,
+) -> KnownNetworkShare {
     KnownNetworkShare {
         server_name: server_name.to_string(),
         share_name: share.to_string(),
@@ -19,7 +26,7 @@ fn row(server_name: &str, address: &str, share: &str, username: Option<&str>, vo
         username: username.map(str::to_string),
         address: Some(address.to_string()),
         port: None,
-        volume_id: Some(volume_id.to_string()),
+        volume_id: Some(volume_id.clone()),
         mount_path: Some(format!("/Volumes/{share}")),
         pinned: true,
         server_guid: None,
@@ -38,14 +45,14 @@ fn a_mount_spelled_by_its_ipv6_address_finds_the_saved_share_it_filed() {
         "198.51.100.150",
         "media",
         None,
-        "smb-198-51-100-150-445-media",
+        &test_volume_id("smb-198-51-100-150-445-media"),
     );
     let by_name = row(
         "testnas",
         "fd00::1",
         "media",
         Some("test_user_1"),
-        &cmdr_fs::volume::smb_volume_id("fd00::1", 445, "media").into_unswept(),
+        &cmdr_fs::volume::smb_volume_id("fd00::1", 445, "media"),
     );
     let rows = [by_ip, by_name];
 
@@ -62,7 +69,13 @@ fn a_mount_spelled_by_its_ipv6_address_finds_the_saved_share_it_filed() {
 /// row's last mount sat at still names it, for the same share.
 #[test]
 fn a_mount_under_a_new_id_finds_its_saved_share_by_where_it_sits() {
-    let mut saved = row("testnas", "fd00::1", "media", Some("test_user_1"), "smb-old-spelling");
+    let mut saved = row(
+        "testnas",
+        "fd00::1",
+        "media",
+        Some("test_user_1"),
+        &test_volume_id("smb-old-spelling"),
+    );
     saved.mount_path = Some("/Volumes/media-1".to_string());
     let rows = [saved];
 
@@ -78,7 +91,7 @@ fn a_mount_under_a_new_id_finds_its_saved_share_by_where_it_sits() {
 /// The sign-in history row (no share) is never a mount's saved share.
 #[test]
 fn a_mount_nothing_saved_has_no_saved_share() {
-    let mut history = row("testnas", "testnas", "", Some("test_user_1"), "unused");
+    let mut history = row("testnas", "testnas", "", Some("test_user_1"), &test_volume_id("unused"));
     history.volume_id = None;
     history.mount_path = None;
     assert!(saved_share_of_mount_in(&[history], "testnas", 445, "", "/Volumes/media").is_none());

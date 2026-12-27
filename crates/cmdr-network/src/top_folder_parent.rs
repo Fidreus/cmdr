@@ -16,6 +16,7 @@
 //! scheme sniffed off a path, so a new protocol gets its `..` by being listed there.
 //! Memory, the stores, and the mount table only: it runs on a listing's way out.
 
+use cmdr_fs::volume::{VolumeId, network_volume_id};
 use cmdr_volumes::VolumeManager;
 use serde::{Deserialize, Serialize};
 
@@ -33,7 +34,9 @@ const SERVERS_LIST_PATH: &str = "smb://";
 pub struct TopFolderParent {
     /// The volume `..` opens: `network` for the Servers list and a share list, an S3
     /// account's root place for a bucket.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The folder it opens there, as the frontend spells it (`smb://`, `smb://testnas`,
     /// `s3://<key id>@<host>:<port>/`).
     pub path: String,
@@ -63,12 +66,12 @@ pub enum ParentRowSwitch {
 /// `share`: what `smb_share_parent::share_parent_of` said about the volume's share.
 pub fn top_folder_parent_of(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     listed: &str,
     at_volume_top: bool,
     share: Option<&ShareParent>,
 ) -> Option<TopFolderParent> {
-    if volume_id == NETWORK_VOLUME_ID {
+    if volume_id.as_str() == NETWORK_VOLUME_ID {
         let NetworkPath::ShareList(_) = NetworkPath::of(listed) else {
             return None;
         };
@@ -89,7 +92,7 @@ pub fn top_folder_parent_of(
 /// server, by identity), else on the listed path itself.
 pub(crate) fn share_list_parent(listed: &str, row: Option<String>) -> TopFolderParent {
     TopFolderParent {
-        volume_id: NETWORK_VOLUME_ID.to_string(),
+        volume_id: network_volume_id(),
         path: SERVERS_LIST_PATH.to_string(),
         select_path: Some(row.unwrap_or_else(|| listed.trim_end_matches('/').to_string())),
         switch: ParentRowSwitch::Always,
@@ -99,7 +102,7 @@ pub(crate) fn share_list_parent(listed: &str, row: Option<String>) -> TopFolderP
 /// A share's top folder's `..`: its server's share list.
 pub(crate) fn share_top_parent(share: &ShareParent) -> TopFolderParent {
     TopFolderParent {
-        volume_id: NETWORK_VOLUME_ID.to_string(),
+        volume_id: network_volume_id(),
         path: share_list_path(&share.host),
         select_path: None,
         switch: ParentRowSwitch::Share,
@@ -110,7 +113,7 @@ pub(crate) fn share_top_parent(share: &ShareParent) -> TopFolderParent {
 /// server holds `volume_id`. A bucket of an account whose root is saved leads to that root,
 /// on the bucket (`root`, the bucket's top, is the row's path in the bucket list); every
 /// other place to the Servers list, on its server's row. `None` for a volume no row holds.
-pub(crate) fn place_parent(rows: &[ServerRow], volume_id: &str, root: &str) -> Option<TopFolderParent> {
+pub(crate) fn place_parent(rows: &[ServerRow], volume_id: &VolumeId, root: &str) -> Option<TopFolderParent> {
     let row = rows
         .iter()
         .find(|row| row.places.iter().any(|place| place == volume_id))?;
@@ -128,7 +131,7 @@ pub(crate) fn place_parent(rows: &[ServerRow], volume_id: &str, root: &str) -> O
         });
     }
     Some(TopFolderParent {
-        volume_id: NETWORK_VOLUME_ID.to_string(),
+        volume_id: network_volume_id(),
         path: SERVERS_LIST_PATH.to_string(),
         select_path: Some(row.path.clone()),
         switch: ParentRowSwitch::Server,

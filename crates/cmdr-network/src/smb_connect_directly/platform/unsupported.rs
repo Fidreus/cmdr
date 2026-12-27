@@ -5,10 +5,11 @@ use super::super::{CredentialsNeededReason, MountedShare, UpgradeResult, claim_m
 use crate::from_app::FromApp;
 use crate::smb_server_address::friendly_server_name;
 use crate::system_saved_password::PersonAsked;
+use cmdr_fs::volume::VolumeId;
 use cmdr_volumes::VolumeManager;
 
 /// Nothing saved, so there's nothing to offer.
-pub async fn system_has_saved_password(_volumes: &VolumeManager, _volume_id: &str) -> bool {
+pub async fn system_has_saved_password(_volumes: &VolumeManager, _volume_id: &VolumeId) -> bool {
     false
 }
 
@@ -16,7 +17,7 @@ pub async fn system_has_saved_password(_volumes: &VolumeManager, _volume_id: &st
 /// saved": ask for the password on the sign-in sheet.
 pub async fn connect_directly_with_system_saved_password(
     app: &FromApp,
-    volume_id: &str,
+    volume_id: &VolumeId,
     _asked: &PersonAsked,
 ) -> UpgradeResult {
     match claim_mounted_share(app.live.registry, volume_id).await {

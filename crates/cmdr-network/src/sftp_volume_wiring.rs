@@ -233,7 +233,7 @@ pub struct SftpSignIn {
 /// the volume, and the secret store as they were.
 pub async fn sign_in(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     with: SignInWith,
     secret: Option<SecretOffer>,
     attempt_id: &str,
@@ -393,7 +393,7 @@ pub fn credential_service(host: &str, port: u16) -> String {
 /// `None` when nothing SFTP is registered under that id, which is the honest
 /// answer: the rung is a fact about a live session, and there is no session to
 /// have one.
-pub async fn unattended_reconnect(volumes: &VolumeManager, volume_id: &str) -> Option<UnattendedReconnect> {
+pub async fn unattended_reconnect(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<UnattendedReconnect> {
     let volume = volumes.get(volume_id)?;
     let sftp = volume.as_any().downcast_ref::<SftpVolume>()?;
     Some(sftp.unattended_reconnect().await)
@@ -426,7 +426,7 @@ pub(crate) fn home_folder(volume: &dyn Volume) -> Option<String> {
 /// clean shutdown: `SftpVolume::disconnect` takes it out of its lock and lets it
 /// go, and ❌ there is no `Sftp::close()` anywhere, because it hangs forever over
 /// a `russh` channel.
-pub async fn disconnect(live: &LiveVolumes, volume_id: &str) -> bool {
+pub async fn disconnect(live: &LiveVolumes, volume_id: &VolumeId) -> bool {
     let Some(volume) = live.registry.get(volume_id) else {
         return false;
     };

@@ -34,7 +34,7 @@ pub async fn connected(own: &FromApp, target: &FixtureTarget, display_name: &str
     else {
         panic!("a fixture with its password stored must connect");
     };
-    volume_id.into_unswept()
+    volume_id.to_string()
 }
 
 /// The saved entry for the fixture account.

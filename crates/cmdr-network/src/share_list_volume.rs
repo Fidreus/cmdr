@@ -27,7 +27,7 @@
 //! leave them alone.
 
 use crate::from_app::FromApp;
-use cmdr_fs::volume::{Answering, Flushed, RealPath};
+use cmdr_fs::volume::{Answering, Flushed, RealPath, VolumeId};
 use cmdr_volumes::VolumeManager;
 use std::collections::HashMap;
 use std::future::Future;
@@ -598,7 +598,7 @@ fn app_server_sources(volumes: &VolumeManager, data_dir: Option<&Path>) -> Serve
     // Each saved place's standing in the registry, the switcher's own read.
     let volume_states = crate::server_places::server_places(volumes)
         .into_iter()
-        .map(|place| (place.id.into_unswept(), place.state))
+        .map(|place| (place.id, place.state))
         .collect();
     // The kernel's mount-table snapshot: no call per mount, so a dead share can't
     // stall the Servers list.
@@ -670,8 +670,8 @@ impl ServerShares for AppServerShares {
 
 /// The account the share list at `path` on `volume_id` signed in as, when that's the
 /// `network` volume ([`SmbServerVolume::listed_account`]). Memory only.
-pub fn listed_account(volumes: &VolumeManager, volume_id: &str, path: &AppPath) -> Option<ShareListAccount> {
-    if volume_id != NETWORK_VOLUME_ID {
+pub fn listed_account(volumes: &VolumeManager, volume_id: &VolumeId, path: &AppPath) -> Option<ShareListAccount> {
+    if volume_id.as_str() != NETWORK_VOLUME_ID {
         return None;
     }
     let volume = volumes.get(volume_id)?;

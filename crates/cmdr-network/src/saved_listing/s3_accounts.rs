@@ -55,7 +55,7 @@ pub(super) fn s3_accounts(
                 }
             }
             None => accounts.push(SavedServer {
-                id: account_id.into_unswept(),
+                id: account_id.to_string(),
                 protocol: ServerProtocol::S3,
                 display_name: s3_known_places::account_label(&entry),
                 name_source: ServerNameSource::of_account(&s3_known_places::account_name(&entry)),

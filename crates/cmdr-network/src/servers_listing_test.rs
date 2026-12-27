@@ -6,7 +6,7 @@ use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 
 use cmdr_fs::server_meta::{ServerProtocol, ServerStatus, ShareListAccount};
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 
 use super::{SERVER_ICON_ID, SMB_SERVER_ICON_ID, ServerOpens, ServerRow, ServerRowInputs, ServerSources, server_rows};
 use crate::share_list_path::ShareListAddress;
@@ -19,7 +19,7 @@ use cmdr_volumes::discovery::SmbMountInfo;
 struct Inputs {
     saved: Vec<SavedServer>,
     hosts: Vec<NetworkHost>,
-    volume_states: HashMap<String, ConnectionState>,
+    volume_states: HashMap<VolumeId, ConnectionState>,
     smb_mounts: Vec<SmbMountInfo>,
     listed_as: HashMap<String, ShareListAccount>,
 }
@@ -37,8 +37,8 @@ impl Inputs {
         self
     }
 
-    fn state(mut self, volume_id: &str, state: ConnectionState) -> Self {
-        self.volume_states.insert(volume_id.to_string(), state);
+    fn state(mut self, volume_id: &VolumeId, state: ConnectionState) -> Self {
+        self.volume_states.insert(volume_id.clone(), state);
         self
     }
 
@@ -69,9 +69,9 @@ impl Inputs {
     }
 }
 
-fn place(volume_id: &str, name: &str, app_root: &str, pinned: bool) -> SavedPlace {
+fn place(volume_id: &VolumeId, name: &str, app_root: &str, pinned: bool) -> SavedPlace {
     SavedPlace {
-        volume_id: test_volume_id(volume_id),
+        volume_id: volume_id.clone(),
         name: name.to_string(),
         pinned,
         connected: false,
@@ -94,7 +94,12 @@ fn sftp_server() -> SavedServer {
         pinned: true,
         last_connected_at: Some("2026-09-01T10:00:00Z".to_string()),
         auto_reconnect: Some(true),
-        places: vec![place(SFTP_ID, "Testnas", "sftp://test_user_1@testnas.local:22", true)],
+        places: vec![place(
+            &test_volume_id(SFTP_ID),
+            "Testnas",
+            "sftp://test_user_1@testnas.local:22",
+            true,
+        )],
         awaiting_first_connect: false,
         saved_from_mount: false,
     }
@@ -104,7 +109,12 @@ fn sftp_named(id: &str, display_name: &str) -> SavedServer {
     SavedServer {
         id: id.to_string(),
         display_name: display_name.to_string(),
-        places: vec![place(id, display_name, &format!("sftp://test_user_1@{id}:22"), true)],
+        places: vec![place(
+            &test_volume_id(id),
+            display_name,
+            &format!("sftp://test_user_1@{id}:22"),
+            true,
+        )],
         ..sftp_server()
     }
 }
@@ -504,7 +514,7 @@ fn claims_both_spellings_of_one_machine_and_takes_the_discovered_name() {
 #[test]
 fn calls_a_place_with_a_live_session_connected() {
     let rows = Inputs::saved(vec![sftp_server()])
-        .state(SFTP_ID, ConnectionState::Direct)
+        .state(&test_volume_id(SFTP_ID), ConnectionState::Direct)
         .rows();
     assert_eq!(rows[0].meta.status, ServerStatus::Connected);
 }
@@ -512,7 +522,7 @@ fn calls_a_place_with_a_live_session_connected() {
 #[test]
 fn calls_a_place_whose_credential_the_server_refused_signed_out() {
     let rows = Inputs::saved(vec![sftp_server()])
-        .state(SFTP_ID, ConnectionState::NeedsSignIn)
+        .state(&test_volume_id(SFTP_ID), ConnectionState::NeedsSignIn)
         .rows();
     assert_eq!(rows[0].meta.status, ServerStatus::SignedOut);
 }
@@ -520,7 +530,7 @@ fn calls_a_place_whose_credential_the_server_refused_signed_out() {
 #[test]
 fn calls_a_place_waiting_on_a_host_key_decision_waiting_for_the_key() {
     let rows = Inputs::saved(vec![sftp_server()])
-        .state(SFTP_ID, ConnectionState::NeedsHostKeyApproval)
+        .state(&test_volume_id(SFTP_ID), ConnectionState::NeedsHostKeyApproval)
         .rows();
     assert_eq!(rows[0].meta.status, ServerStatus::WaitingForKey);
 }
@@ -532,7 +542,7 @@ fn calls_a_saved_place_with_no_session_saved_dropped_session_included() {
         ServerStatus::Saved
     );
     let dropped = Inputs::saved(vec![sftp_server()])
-        .state(SFTP_ID, ConnectionState::Disconnected)
+        .state(&test_volume_id(SFTP_ID), ConnectionState::Disconnected)
         .rows();
     assert_eq!(dropped[0].meta.status, ServerStatus::Saved);
 }
@@ -660,7 +670,7 @@ fn gives_a_one_place_server_its_places_volume_id_and_pin() {
     assert_eq!(
         rows[0].opens,
         ServerOpens::Place {
-            volume_id: SFTP_ID.to_string(),
+            volume_id: test_volume_id(SFTP_ID),
             app_root: "sftp://test_user_1@testnas.local:22".to_string(),
         }
     );
@@ -670,7 +680,12 @@ fn gives_a_one_place_server_its_places_volume_id_and_pin() {
 #[test]
 fn gives_an_smb_host_no_place_its_shares_are_mounted_one_by_one() {
     let mut server = smb_server();
-    server.places = vec![place("smb-container", "Container", "/Volumes/Container", true)];
+    server.places = vec![place(
+        &test_volume_id("smb-container"),
+        "Container",
+        "/Volumes/Container",
+        true,
+    )];
     let rows = Inputs::saved(vec![server]).rows();
     assert_eq!(rows.len(), 1, "a saved share is no row of its own");
     assert_eq!(rows[0].meta.place, None);
@@ -871,7 +886,7 @@ fn bucket(name: Option<&str>) -> SavedPlace {
     };
     SavedPlace {
         username: Some("AKIAEXAMPLE".to_string()),
-        ..place(&volume_id, &label, &root, true)
+        ..place(&test_volume_id(&volume_id), &label, &root, true)
     }
 }
 
@@ -919,7 +934,7 @@ fn an_s3_account_opens_its_root_whether_or_not_the_root_is_saved() {
     assert_eq!(
         unsaved[0].opens,
         ServerOpens::S3Account {
-            root_volume_id: ACCOUNT_ID.to_string(),
+            root_volume_id: test_volume_id(ACCOUNT_ID),
             root_app_root: None,
         }
     );
@@ -927,7 +942,7 @@ fn an_s3_account_opens_its_root_whether_or_not_the_root_is_saved() {
     assert_eq!(
         saved[0].opens,
         ServerOpens::S3Account {
-            root_volume_id: ACCOUNT_ID.to_string(),
+            root_volume_id: test_volume_id(ACCOUNT_ID),
             root_app_root: Some("s3://AKIAEXAMPLE@127.0.0.1:14480/".to_string()),
         }
     );
@@ -937,12 +952,21 @@ fn an_s3_account_opens_its_root_whether_or_not_the_root_is_saved() {
 #[test]
 fn an_s3_account_reads_as_its_most_urgent_place() {
     let rows = Inputs::saved(vec![s3_account(vec![bucket(Some("photos")), bucket(Some("scans"))])])
-        .state("s3-127-0-0-1-14480-akiaexample-scans", ConnectionState::NeedsSignIn)
+        .state(
+            &test_volume_id("s3-127-0-0-1-14480-akiaexample-scans"),
+            ConnectionState::NeedsSignIn,
+        )
         .rows();
     assert_eq!(rows[0].meta.status, ServerStatus::SignedOut);
     let live = Inputs::saved(vec![s3_account(vec![bucket(Some("photos")), bucket(Some("scans"))])])
-        .state("s3-127-0-0-1-14480-akiaexample-photos", ConnectionState::Direct)
-        .state("s3-127-0-0-1-14480-akiaexample-scans", ConnectionState::NeedsSignIn)
+        .state(
+            &test_volume_id("s3-127-0-0-1-14480-akiaexample-photos"),
+            ConnectionState::Direct,
+        )
+        .state(
+            &test_volume_id("s3-127-0-0-1-14480-akiaexample-scans"),
+            ConnectionState::NeedsSignIn,
+        )
         .rows();
     assert_eq!(live[0].meta.status, ServerStatus::Connected);
 }

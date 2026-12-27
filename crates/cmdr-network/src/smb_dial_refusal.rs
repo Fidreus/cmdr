@@ -2,6 +2,7 @@
 //! `smb_connect_failure.rs`, which reads a failed dial and names none of the events, since
 //! `events.rs` is built from its reasons.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::host::events::SecurityRefusal;
 use smb2::ErrorKind;
 
@@ -14,7 +15,7 @@ use crate::smb_connect_failure::FailedDial;
 /// method of its own, so the app's notice offers no Reconnect: the share stays on the kernel mount
 /// (#1007). Both upgrade paths call it on a failed dial. Read by kind, ❌ never the message.
 pub(crate) fn record_security_refusal(
-    volume_id: &str,
+    volume_id: &VolumeId,
     dial: &FailedDial,
     events: &dyn NetworkEvents,
 ) -> SecurityRecord {

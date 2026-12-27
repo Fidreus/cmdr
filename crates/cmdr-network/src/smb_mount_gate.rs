@@ -21,7 +21,7 @@
 
 use crate::live_volumes::LiveVolumes;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::Answering;
+use cmdr_fs::volume::{Answering, VolumeId};
 use cmdr_volumes::VolumeManager;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -143,7 +143,7 @@ pub(crate) async fn follow_requirement(host: &VolumeHost, live: &LiveVolumes) {
 ///
 /// The fallback notice asks this before saying "you're still connected through
 /// macOS", which would be untrue of a refused mount.
-pub(crate) async fn refuses(volumes: &VolumeManager, volume_id: &str) -> bool {
+pub(crate) async fn refuses(volumes: &VolumeManager, volume_id: &VolumeId) -> bool {
     let Some(volume) = volumes.get(volume_id) else {
         return false;
     };

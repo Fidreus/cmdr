@@ -24,8 +24,8 @@ use crate::smb_upgrade::{
 };
 use cmdr_fs::deadline::blocking_with_timeout;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::host::indexing::WatchGap;
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use cmdr_volumes::VolumeManager;
 use cmdr_volumes::discovery::{SmbMountInfo, get_smb_mount_info};
 use std::collections::BTreeSet;
@@ -69,7 +69,7 @@ pub(crate) enum ShareRead {
 /// or not, so its saved row answers.
 pub(crate) async fn read_share_within(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: Duration,
     read: impl FnOnce(&str) -> Option<SmbMountInfo> + Send + 'static,
 ) -> ShareRead {
@@ -94,7 +94,7 @@ pub(crate) async fn read_share_within(
 
 /// The share saved under `volume_id`, when Cmdr keeps it to itself. Its server goes by the
 /// address the session dials, which is what the in-app-only connect asks the switch by.
-fn share_kept_in_app(volume_id: &str) -> Option<SmbMountInfo> {
+fn share_kept_in_app(volume_id: &VolumeId) -> Option<SmbMountInfo> {
     let row = known_shares::share_by_volume_id(volume_id)?;
     if !is_in_app_root(row.mount_path.as_deref()?) {
         return None;
@@ -110,14 +110,14 @@ fn share_kept_in_app(volume_id: &str) -> Option<SmbMountInfo> {
 
 /// Whether the share behind `volume_id` may use Cmdr's direct connection, or `None`
 /// when there's no SMB share behind it to ask about (or its mount didn't answer).
-pub async fn direct_connection_enabled_for(volumes: &VolumeManager, volume_id: &str) -> Option<bool> {
+pub async fn direct_connection_enabled_for(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<bool> {
     direct_connection_enabled_within(volumes, volume_id, MOUNT_READ_LIMIT, get_smb_mount_info).await
 }
 
 /// [`direct_connection_enabled_for`], reading the mount through `read` within `limit`.
 pub async fn direct_connection_enabled_within(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: Duration,
     read: impl FnOnce(&str) -> Option<SmbMountInfo> + Send + 'static,
 ) -> Option<bool> {
@@ -139,14 +139,14 @@ pub async fn direct_connection_enabled_within(
 ///
 /// Switching ON only saves: the caller runs "Connect directly" for a share on the OS
 /// mount, which owns the credentials, the sign-in sheet, and the toasts.
-pub async fn set_direct_connection_for(app: &FromApp, volume_id: &str, enabled: bool) -> DirectConnectionSwitch {
+pub async fn set_direct_connection_for(app: &FromApp, volume_id: &VolumeId, enabled: bool) -> DirectConnectionSwitch {
     set_direct_connection_within(app, volume_id, enabled, MOUNT_READ_LIMIT, get_smb_mount_info).await
 }
 
 /// [`set_direct_connection_for`], reading the mount through `read` within `limit`.
 pub async fn set_direct_connection_within(
     app: &FromApp,
-    volume_id: &str,
+    volume_id: &VolumeId,
     enabled: bool,
     limit: Duration,
     read: impl FnOnce(&str) -> Option<SmbMountInfo> + Send + 'static,
@@ -212,7 +212,7 @@ pub fn set_direct_connections_enabled(app: &FromApp, enabled: bool) {
 
 /// The flip of [`set_direct_connections_enabled`]. `closing` first, all of the sessions, since
 /// what serves each share next waits for a dial in flight on it.
-async fn serve_everything_without_direct_connections(app: &FromApp, closing: impl Future<Output = BTreeSet<String>>) {
+async fn serve_everything_without_direct_connections(app: &FromApp, closing: impl Future<Output = BTreeSet<VolumeId>>) {
     closing.await;
     let shares = tried_volume_ids().into_iter().map(|volume_id| async move {
         withdraw_os_mount_notice(&volume_id, &*app.events);
@@ -239,7 +239,7 @@ pub(crate) enum ServedBy {
 /// the switch as it lands and closes its own session (`register_session_unless_switched_off`).
 /// ❗ So a session that's live by now is a newer choice of the person's, a click or the switch
 /// back on, and it stays. One that was closed goes either way: nothing can bring it back.
-pub(crate) async fn serve_without_direct_connection(app: &FromApp, volume_id: &str) -> ServedBy {
+pub(crate) async fn serve_without_direct_connection(app: &FromApp, volume_id: &VolumeId) -> ServedBy {
     let _upgrade_guard = lock_volume_upgrade(volume_id).await;
     let Some((registered_id, current)) = app.live.registry.registered(volume_id) else {
         return ServedBy::AsBefore;
@@ -273,7 +273,7 @@ pub(crate) async fn serve_without_direct_connection(app: &FromApp, volume_id: &s
 /// a share Cmdr keeps to itself, one the registry saw mounted beside it.
 fn os_mount_root_of(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     current: &dyn cmdr_fs::volume::Volume,
 ) -> Option<cmdr_fs::app_path::AppPathBuf> {
     if current.paths_are_os_visible() {
@@ -291,7 +291,7 @@ fn os_mount_root_of(
 
 /// Takes a share only its direct session served out of the registry, and sends the panes on
 /// it home, as Disconnect does. Its saved row stays, so it's still in the Servers list.
-async fn disconnect(live: &LiveVolumes, volume_id: &str, volume: &std::sync::Arc<dyn cmdr_fs::volume::Volume>) {
+async fn disconnect(live: &LiveVolumes, volume_id: &VolumeId, volume: &std::sync::Arc<dyn cmdr_fs::volume::Volume>) {
     if crate::server_places::disconnect_place_inner(live, volume_id).await {
         return;
     }

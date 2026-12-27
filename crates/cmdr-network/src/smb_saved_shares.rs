@@ -102,7 +102,7 @@ pub async fn remember_mount(app: &FromApp, mounted: MountedShare<'_>) -> Option<
         username: mounted.username.map(str::to_string),
         address: Some(mounted.address.to_string()),
         port: (mounted.port != 445).then_some(mounted.port),
-        volume_id: volume_id.as_ref().map(VolumeId::to_string),
+        volume_id: volume_id.clone(),
         mount_path: volume_id.as_ref().map(|_| mounted.mount_path.to_string()),
         pinned: false,
         server_guid: None,
@@ -117,7 +117,7 @@ pub async fn remember_mount(app: &FromApp, mounted: MountedShare<'_>) -> Option<
         app.data_dir.as_deref(),
     );
     if let Some(id) = &volume_id {
-        crate::smb_server_guid::adopt_live_guid(id.as_str(), &app.host.runtime(), app.run);
+        crate::smb_server_guid::adopt_live_guid(id, &app.host.runtime(), app.run);
     }
     volume_id
 }
@@ -189,7 +189,7 @@ pub(crate) fn remember_named_share(news: &dyn VolumeNews, host_name: &str, share
 /// the add command's blocking, deadline-bound write. ❗ The cached table on macOS, ❌ never a
 /// `statfs` on the share: that waits on the server, and a slow one ran the add out of time
 /// (cmdr-reports#40).
-pub fn remember_favorited_share(mount_path: &str, volume_id: &str, runtime: &Runtime, run: ThisRun) {
+pub fn remember_favorited_share(mount_path: &str, volume_id: &VolumeId, runtime: &Runtime, run: ThisRun) {
     let info = cmdr_volumes::discovery::smb_mount_info_at(mount_path);
     let Some(info) = info else {
         // A non-SMB mount has no source to read.
@@ -222,7 +222,7 @@ fn favorited_share_row(
     share: &str,
     username: Option<&str>,
     mount_path: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) -> KnownNetworkShare {
     KnownNetworkShare {
         server_name: crate::manual_servers::discovery_name(server, port),
@@ -238,7 +238,7 @@ fn favorited_share_row(
         username: username.map(str::to_string),
         address: Some(server.to_string()),
         port: (port != 445).then_some(port),
-        volume_id: Some(volume_id.to_string()),
+        volume_id: Some(volume_id.clone()),
         mount_path: Some(mount_path.to_string()),
         pinned: false,
         server_guid: None,
@@ -343,10 +343,7 @@ pub async fn connect_saved_share(
             },
         )
         .await;
-        return match remembered
-            .or(row.volume_id.map(VolumeId::from_wire))
-            .or(Some(volume_id))
-        {
+        return match remembered.or(row.volume_id).or(Some(volume_id)) {
             Some(volume_id) => ServerConnectOutcome::Connected { volume_id },
             None => ServerConnectOutcome::Unreachable,
         };
@@ -407,7 +404,7 @@ pub async fn connect_saved_share(
         },
     )
     .await;
-    match volume_id.or(row.volume_id.map(VolumeId::from_wire)) {
+    match volume_id.or(row.volume_id) {
         Some(volume_id) => ServerConnectOutcome::Connected { volume_id },
         None => ServerConnectOutcome::Unreachable,
     }
@@ -423,7 +420,7 @@ pub async fn connect_saved_share(
 async fn land_in_app_only(live: &LiveVolumes, attempt: &AttemptGuard, volume_id: &VolumeId) -> Option<Landing> {
     let landing = attempt.land().await;
     if landing.is_none() {
-        crate::server_places::disconnect_place_inner(live, volume_id.as_str()).await;
+        crate::server_places::disconnect_place_inner(live, volume_id).await;
     }
     landing
 }

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::testing::OwnNetwork;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::smb_volume_id;
 
 const SERVER: &str = "192.168.50.10";
@@ -21,7 +22,7 @@ fn mount_of(server: &str, share: &str) -> SmbMountInfo {
 
 /// `plan` for a share at [`ROOT`] whose mount the kernel still lists, switch on.
 fn plan_for(
-    volume_id: &str,
+    volume_id: &VolumeId,
     backend: Option<BackendKind>,
     cooldowns: &mut Cooldowns,
     now: Instant,
@@ -43,7 +44,7 @@ fn plan_for(
 /// the OS mount, gets an attempt, at the mount it rides on.
 #[test]
 fn a_pane_on_an_os_mounted_share_tries_the_direct_connection() {
-    let id = smb_volume_id(SERVER, 445, SHARE).into_unswept();
+    let id = smb_volume_id(SERVER, 445, SHARE);
     let upgrade = plan_for(&id, Some(BackendKind::Local), &mut Cooldowns::default(), Instant::now())
         .expect("an OS-mounted share qualifies");
     assert_eq!(upgrade.mount_path, ROOT);
@@ -54,7 +55,7 @@ fn a_pane_on_an_os_mounted_share_tries_the_direct_connection() {
 /// `Disconnected` one recovers through `attempt_reconnect`.
 #[test]
 fn a_share_with_a_session_is_left_alone() {
-    let id = smb_volume_id(SERVER, 445, SHARE).into_unswept();
+    let id = smb_volume_id(SERVER, 445, SHARE);
     assert!(plan_for(&id, Some(BackendKind::Smb), &mut Cooldowns::default(), Instant::now()).is_none());
 }
 
@@ -63,7 +64,7 @@ fn a_share_with_a_session_is_left_alone() {
 fn a_local_volume_never_reads_the_mount_table() {
     for id in ["root", "path-volumes-backup-1a2b3c", "sftp-nas-22-test_user_1-1a2b3c"] {
         let upgrade = plan(
-            id,
+            &test_volume_id(id),
             Some(BackendKind::Local),
             Some(Path::new("/")),
             |_| panic!("{id} made the mount table be read"),
@@ -78,7 +79,7 @@ fn a_local_volume_never_reads_the_mount_table() {
 /// An id the registry doesn't know has no mount to dial beside.
 #[test]
 fn an_unregistered_share_is_left_alone() {
-    let id = smb_volume_id(SERVER, 445, SHARE).into_unswept();
+    let id = smb_volume_id(SERVER, 445, SHARE);
     let upgrade = plan(
         &id,
         None,
@@ -96,7 +97,7 @@ fn an_unregistered_share_is_left_alone() {
 /// dial for this id.
 #[test]
 fn only_the_mount_that_derives_this_id_qualifies() {
-    let id = smb_volume_id(SERVER, 445, SHARE).into_unswept();
+    let id = smb_volume_id(SERVER, 445, SHARE);
     for (label, mount) in [
         ("unmounted", None),
         ("another share", Some(mount_of(SERVER, "Multimedia"))),
@@ -120,7 +121,7 @@ fn only_the_mount_that_derives_this_id_qualifies() {
 /// cooldown either: switched back on, the next navigation tries right away.
 #[test]
 fn a_switched_off_share_is_not_upgraded_and_keeps_its_cooldown() {
-    let id = smb_volume_id(SERVER, 445, SHARE).into_unswept();
+    let id = smb_volume_id(SERVER, 445, SHARE);
     let mut cooldowns = Cooldowns::default();
     let now = Instant::now();
     let upgrade = plan(
@@ -149,7 +150,7 @@ async fn the_dial_reads_the_switch_again_at_act_time() {
     // A dial would burn the connect retries before failing.
     let server = "198.51.100.41";
     let share = "pane-open-switched-off";
-    let volume_id = smb_volume_id(server, 445, share).into_unswept();
+    let volume_id = smb_volume_id(server, 445, share);
     crate::known_shares::set_direct_connection_enabled(server, share, false);
 
     let start = Instant::now();
@@ -181,7 +182,7 @@ async fn the_dial_reads_the_switch_again_at_act_time() {
 /// re-dialed on every one of them without the cooldown.
 #[test]
 fn the_next_navigation_inside_the_cooldown_does_not_dial_again() {
-    let id = smb_volume_id(SERVER, 445, SHARE).into_unswept();
+    let id = smb_volume_id(SERVER, 445, SHARE);
     let mut cooldowns = Cooldowns::default();
     let start = Instant::now();
     assert!(plan_for(&id, Some(BackendKind::Local), &mut cooldowns, start).is_some());
@@ -214,7 +215,7 @@ fn the_next_navigation_inside_the_cooldown_does_not_dial_again() {
 fn the_cooldown_is_per_share() {
     let mut cooldowns = Cooldowns::default();
     let now = Instant::now();
-    assert!(cooldowns.try_claim("smb-testshare-1", now));
-    assert!(cooldowns.try_claim("smb-multimedia-2", now));
-    assert!(!cooldowns.try_claim("smb-testshare-1", now));
+    assert!(cooldowns.try_claim(&test_volume_id("smb-testshare-1"), now));
+    assert!(cooldowns.try_claim(&test_volume_id("smb-multimedia-2"), now));
+    assert!(!cooldowns.try_claim(&test_volume_id("smb-testshare-1"), now));
 }

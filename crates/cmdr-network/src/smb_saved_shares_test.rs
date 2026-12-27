@@ -3,6 +3,7 @@
 use super::*;
 use crate::from_app::FromApp;
 use crate::testing::{OwnNetwork, Said};
+use cmdr_fs::testing::test_volume_id;
 
 fn outcome(error: MountError) -> String {
     format!("{:?}", outcome_of(&error))
@@ -99,7 +100,7 @@ fn a_favorited_share_row_is_an_unpinned_place_the_mount_described() {
         "testshare",
         Some("test_user_3"),
         "/Volumes/testshare",
-        "smb-testshare-1",
+        &test_volume_id("smb-testshare-1"),
     );
     assert!(row.is_share());
     assert!(!row.pinned);
@@ -107,14 +108,18 @@ fn a_favorited_share_row_is_an_unpinned_place_the_mount_described() {
     assert_eq!(row.port, Some(10445));
     assert_eq!(row.username.as_deref(), Some("test_user_3"));
     assert_eq!(row.last_connection_mode, ConnectionMode::Credentials);
-    assert_eq!(row.volume_id.as_deref(), Some("smb-testshare-1"));
+    assert_eq!(row.volume_id.as_ref(), Some(&test_volume_id("smb-testshare-1")));
     assert_eq!(row.mount_path.as_deref(), Some("/Volumes/testshare"));
-    assert_eq!(
-        known_shares::place_id(&row),
-        cmdr_fs::testing::test_volume_id("smb-testshare-1")
-    );
+    assert_eq!(known_shares::place_id(&row), test_volume_id("smb-testshare-1"));
 
-    let guest = favorited_share_row("testnas.local", 445, "public", None, "/Volumes/public", "smb-public-1");
+    let guest = favorited_share_row(
+        "testnas.local",
+        445,
+        "public",
+        None,
+        "/Volumes/public",
+        &test_volume_id("smb-public-1"),
+    );
     assert_eq!(guest.port, None, "445 is the default and isn't written");
     assert_eq!(guest.last_connection_mode, ConnectionMode::Guest);
     assert_eq!(
@@ -128,7 +133,14 @@ fn a_favorited_share_row_is_an_unpinned_place_the_mount_described() {
 /// "localhost" that doesn't group with it.
 #[test]
 fn a_favorited_share_off_445_files_under_the_same_server_name_a_cmdr_mount_uses() {
-    let row = favorited_share_row("localhost", 11481, "private", None, "/Volumes/private", "smb-private-1");
+    let row = favorited_share_row(
+        "localhost",
+        11481,
+        "private",
+        None,
+        "/Volumes/private",
+        &test_volume_id("smb-private-1"),
+    );
     assert_eq!(
         row.server_name,
         crate::manual_servers::discovery_name("localhost", 11481)
@@ -170,11 +182,11 @@ async fn a_saved_share_reads_the_store_once_hit_or_miss() {
 // -- an in-app-only dial that lands after its place moved --
 
 /// A volume shaped like a registered in-app-only share: SMB backend, synthetic root.
-fn registered_in_app_volume(own: &FromApp, volume_id: &str, root: &str) {
+fn registered_in_app_volume(own: &FromApp, volume_id: &VolumeId, root: &str) {
     use cmdr_fs::volume::{BackendKind, InMemoryVolume};
 
     own.live.registry.register(
-        &cmdr_fs::testing::test_volume_id(volume_id),
+        volume_id,
         Arc::new(
             InMemoryVolume::new("MovedShare")
                 .with_root(root)
@@ -189,19 +201,20 @@ fn registered_in_app_volume(own: &FromApp, volume_id: &str, root: &str) {
 async fn an_in_app_dial_that_lands_after_its_place_moved_lets_its_session_go() {
     let own = OwnNetwork::new();
     let (place, volume_id) = ("in-app-moved-place", "in-app-moved-volume");
-    registered_in_app_volume(&own, volume_id, "smb-in-app://testnas.local:445/MovedShare");
-    let (_cancel, attempt) = ATTEMPTS.register_dialing(
-        "in-app-moved-attempt",
-        vec![cmdr_fs::testing::test_volume_id(place)],
-        DialTicket::now(),
+    registered_in_app_volume(
+        &own,
+        &test_volume_id(volume_id),
+        "smb-in-app://testnas.local:445/MovedShare",
     );
+    let (_cancel, attempt) =
+        ATTEMPTS.register_dialing("in-app-moved-attempt", vec![test_volume_id(place)], DialTicket::now());
 
     let mut moving = crate::connect_wiring::start_move().await;
-    moving.moved_away(MovablePlace::Volume(cmdr_fs::testing::test_volume_id(place)));
+    moving.moved_away(MovablePlace::Volume(test_volume_id(place)));
     drop(moving);
 
     assert!(
-        land_in_app_only(&own.live, &attempt, &cmdr_fs::testing::test_volume_id(volume_id))
+        land_in_app_only(&own.live, &attempt, &test_volume_id(volume_id))
             .await
             .is_none()
     );
@@ -217,14 +230,15 @@ async fn an_in_app_dial_that_lands_after_its_place_moved_lets_its_session_go() {
 async fn an_in_app_dial_whose_place_stayed_put_keeps_its_session() {
     let own = OwnNetwork::new();
     let (place, volume_id) = ("in-app-steady-place", "in-app-steady-volume");
-    registered_in_app_volume(&own, volume_id, "smb-in-app://testnas.local:445/SteadyShare");
-    let (_cancel, attempt) = ATTEMPTS.register_dialing(
-        "in-app-steady-attempt",
-        vec![cmdr_fs::testing::test_volume_id(place)],
-        DialTicket::now(),
+    registered_in_app_volume(
+        &own,
+        &test_volume_id(volume_id),
+        "smb-in-app://testnas.local:445/SteadyShare",
     );
+    let (_cancel, attempt) =
+        ATTEMPTS.register_dialing("in-app-steady-attempt", vec![test_volume_id(place)], DialTicket::now());
 
-    let landing = land_in_app_only(&own.live, &attempt, &cmdr_fs::testing::test_volume_id(volume_id)).await;
+    let landing = land_in_app_only(&own.live, &attempt, &test_volume_id(volume_id)).await;
     let manager = own.live.registry;
     let still_registered = manager.get(volume_id).is_some();
     drop(landing);

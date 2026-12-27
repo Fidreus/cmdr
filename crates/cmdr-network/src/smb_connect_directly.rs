@@ -145,7 +145,7 @@ fn read_mount(mount_path: &str) -> MountRead {
 /// can stand in a mount that never answers.
 async fn find_mounted_share_within(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: Duration,
     read: impl FnOnce(&str) -> MountRead + Send + 'static,
 ) -> Result<MountedShare, UpgradeResult> {
@@ -189,7 +189,7 @@ async fn find_mounted_share_within(
 /// Asking is consent, and the switch has to follow it: otherwise a share switched
 /// off would get this one session and then stay on the OS mount at every launch,
 /// with no way to click back to the default short of finding the switch.
-async fn claim_mounted_share(volumes: &VolumeManager, volume_id: &str) -> Result<MountedShare, UpgradeResult> {
+async fn claim_mounted_share(volumes: &VolumeManager, volume_id: &VolumeId) -> Result<MountedShare, UpgradeResult> {
     claim_mounted_share_within(volumes, volume_id, MOUNT_READ_LIMIT, read_mount).await
 }
 
@@ -197,7 +197,7 @@ async fn claim_mounted_share(volumes: &VolumeManager, volume_id: &str) -> Result
 /// stand in a share.
 async fn claim_mounted_share_within(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: Duration,
     read: impl FnOnce(&str) -> MountRead + Send + 'static,
 ) -> Result<MountedShare, UpgradeResult> {
@@ -231,7 +231,7 @@ fn credentials_needed(
 /// as a guest.
 ///
 /// ❗ Only for a person's click: it connects a switched-off share too, and switches it on.
-pub async fn connect_directly(app: &FromApp, volume_id: &str) -> UpgradeResult {
+pub async fn connect_directly(app: &FromApp, volume_id: &VolumeId) -> UpgradeResult {
     let share = match claim_mounted_share(app.live.registry, volume_id).await {
         Ok(share) => share,
         Err(answer) => return answer,
@@ -250,7 +250,7 @@ pub struct DirectConnectionOff;
 /// the person connected it themselves.
 pub async fn connect_directly_unless_switched_off(
     app: &FromApp,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) -> Result<UpgradeResult, DirectConnectionOff> {
     connect_directly_unless_switched_off_within(app, volume_id, MOUNT_READ_LIMIT, read_mount).await
 }
@@ -259,7 +259,7 @@ pub async fn connect_directly_unless_switched_off(
 /// test can stand in a share.
 async fn connect_directly_unless_switched_off_within(
     app: &FromApp,
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: Duration,
     read: impl FnOnce(&str) -> MountRead + Send + 'static,
 ) -> Result<UpgradeResult, DirectConnectionOff> {
@@ -392,7 +392,7 @@ async fn connect_with_stored(app: &FromApp, share: MountedShare, sign_in: Stored
 /// sheet, saving them to the Keychain on success when `remember_in_keychain` asks.
 pub async fn connect_directly_with_credentials(
     app: &FromApp,
-    volume_id: &str,
+    volume_id: &VolumeId,
     username: Option<String>,
     password: Option<String>,
     remember_in_keychain: bool,

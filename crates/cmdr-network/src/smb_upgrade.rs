@@ -125,7 +125,7 @@ where
 /// `Disconnected` deliberately does NOT count. That's the manual "Connect
 /// directly" recovery path after a share dropped; short-circuiting it would
 /// dead-end the user on a broken volume.
-pub(crate) fn is_already_direct(volumes: &VolumeManager, volume_id: &str) -> bool {
+pub(crate) fn is_already_direct(volumes: &VolumeManager, volume_id: &VolumeId) -> bool {
     use cmdr_fs::volume::{BackendKind, ConnectionState};
     // ❗ Both halves: a live SFTP or WebDAV session also reports `Direct`, and
     // treating one as an upgraded share would skip the mount this function guards.
@@ -140,7 +140,7 @@ pub(crate) fn is_already_direct(volumes: &VolumeManager, volume_id: &str) -> boo
 /// The map holds a small entry per SMB volume this run has tried to upgrade (a
 /// handful), and the lock inside it is what the attempt actually waits on.
 static VOLUME_UPGRADE_LOCKS: std::sync::LazyLock<
-    std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<tokio::sync::Mutex<()>>>>,
+    std::sync::Mutex<std::collections::HashMap<VolumeId, std::sync::Arc<tokio::sync::Mutex<()>>>>,
 > = std::sync::LazyLock::new(Default::default);
 
 /// Takes the upgrade lock for `volume_id`, waiting for any attempt already
@@ -162,17 +162,17 @@ static VOLUME_UPGRADE_LOCKS: std::sync::LazyLock<
 /// Held across the whole attempt (up to the 10 s connect timeout plus retries),
 /// which is the point: a manual "Connect directly" that lands mid-attempt waits
 /// for the real answer instead of racing to a second one.
-pub async fn lock_volume_upgrade(volume_id: &str) -> tokio::sync::OwnedMutexGuard<()> {
+pub async fn lock_volume_upgrade(volume_id: &VolumeId) -> tokio::sync::OwnedMutexGuard<()> {
     let lock = {
         let mut locks = VOLUME_UPGRADE_LOCKS.lock_ignore_poison();
-        std::sync::Arc::clone(locks.entry(volume_id.to_string()).or_default())
+        std::sync::Arc::clone(locks.entry(volume_id.clone()).or_default())
     };
     lock.lock_owned().await
 }
 
 /// Every volume an upgrade was tried on this run. Each direct session was opened under
 /// [`lock_volume_upgrade`], so this holds the id of every one, a dial still in flight included.
-pub(crate) fn tried_volume_ids() -> Vec<String> {
+pub(crate) fn tried_volume_ids() -> Vec<VolumeId> {
     VOLUME_UPGRADE_LOCKS.lock_ignore_poison().keys().cloned().collect()
 }
 
@@ -245,7 +245,7 @@ pub async fn register_session_unless_switched_off(
     use cmdr_fs::volume::Volume as _;
 
     let switch = volume.off_switch();
-    note_session(volume_id.as_str(), servers, share, switch.clone());
+    note_session(volume_id, servers, share, switch.clone());
     if let Some(off) = asked_by.refused(servers, share) {
         if let Some(switch) = switch {
             switch.switch_off().await;
@@ -362,8 +362,8 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
     // an earlier pass) may have finished the job while we waited on mDNS or on the
     // lock itself. Replacing a healthy direct volume costs a whole session setup
     // and hands every in-flight holder to a superseded instance for no reason.
-    let _upgrade_guard = lock_volume_upgrade(volume_id.as_str()).await;
-    if is_already_direct(app.live.registry, volume_id.as_str()) {
+    let _upgrade_guard = lock_volume_upgrade(&volume_id).await;
+    if is_already_direct(app.live.registry, &volume_id) {
         log::debug!(target: "cmdr_lib::network::smb_upgrade", "{volume_id} is already a direct smb2 connection; skipping the upgrade");
         // On Windows a share outlives its letter on its UNC root, so opening it again maps a
         // letter the live session has to move to before the pane lists it (#1905).
@@ -395,15 +395,7 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
             server = LogPrivate::host(&resolved_server),
         );
         let reason = UpgradeFailure::Unreachable;
-        crate::os_mount_notice::announce_os_mount_fallback(
-            server,
-            volume_id.as_str(),
-            share,
-            reason,
-            None,
-            notice,
-            app,
-        );
+        crate::os_mount_notice::announce_os_mount_fallback(server, &volume_id, share, reason, None, notice, app);
         return;
     };
 
@@ -426,7 +418,7 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
     .await
     {
         Ok(volume) => {
-            crate::smb_server_guid::record_session_guid(&volume, volume_id.as_str(), share, username).await;
+            crate::smb_server_guid::record_session_guid(&volume, &volume_id, share, username).await;
             // Overwrite-with-retire so SmbVolume always wins over any
             // LocalPosixVolume the watcher may have registered in the race
             // window, and any prior SmbVolume is retired (not torn down) before
@@ -453,7 +445,7 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
             app.host.indexing().resume_after_reconnect(&volume_id);
         }
         Err(dial) => {
-            let security = record_security_refusal(volume_id.as_str(), &dial, &*app.events);
+            let security = record_security_refusal(&volume_id, &dial, &*app.events);
             let reason = UpgradeFailure::of_dial(&dial, mount);
             // A refusal says the share needs an account, which the notice offers to sign in with.
             let sign_in = CredentialsNeededReason::of_refused_dial(&dial.error, username);
@@ -490,20 +482,14 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
                     LogPrivate::volume(share)
                 );
             } else if reason == UpgradeFailure::EncryptionRequired
-                && crate::smb_mount_gate::refuses(app.live.registry, volume_id.as_str()).await
+                && crate::smb_mount_gate::refuses(app.live.registry, &volume_id).await
             {
                 log::debug!(target: "cmdr_lib::network::smb_upgrade", "Not announcing the kernel-mount fallback for share={:?}: the mount is refused for encryption too",
                     LogPrivate::volume(share)
                 );
             } else {
                 crate::os_mount_notice::announce_os_mount_fallback(
-                    server,
-                    volume_id.as_str(),
-                    share,
-                    reason,
-                    sign_in,
-                    notice,
-                    app,
+                    server, &volume_id, share, reason, sign_in, notice, app,
                 );
             }
         }
@@ -646,8 +632,8 @@ pub async fn try_smb_upgrade(
     // Same lock and re-check as the auto path: the 1.5 s mDNS wait upstream is
     // enough time for another path to have upgraded this volume already, and if one
     // is mid-attempt we want its answer rather than a second connection racing it.
-    let _upgrade_guard = lock_volume_upgrade(volume_id.as_str()).await;
-    if is_already_direct(app.live.registry, volume_id.as_str()) {
+    let _upgrade_guard = lock_volume_upgrade(volume_id).await;
+    if is_already_direct(app.live.registry, volume_id) {
         log::debug!(target: "cmdr_lib::network::smb_upgrade", "{volume_id} is already a direct smb2 connection; nothing to upgrade");
         return Ok(());
     }
@@ -683,7 +669,7 @@ pub async fn try_smb_upgrade(
     .await
     {
         Ok(volume) => {
-            crate::smb_server_guid::record_session_guid(&volume, volume_id.as_str(), share, username).await;
+            crate::smb_server_guid::record_session_guid(&volume, volume_id, share, username).await;
             let servers = [server, resolved_server.as_str()];
             register_session_unless_switched_off(&app.live, volume_id, volume, asked_by, &servers, share)
                 .await
@@ -704,7 +690,7 @@ pub async fn try_smb_upgrade(
         Err(dial) => {
             // Its `SecurityRecord` goes unread: the manual path has no fallback notice to quiet,
             // and the caller surfaces the typed `UpgradeError` itself.
-            record_security_refusal(volume_id.as_str(), &dial, &*app.events);
+            record_security_refusal(volume_id, &dial, &*app.events);
             // `info` IS the caller's answered read of the mount, under
             // `MOUNT_READ_LIMIT`: there's no `SmbMountInfo` without one.
             let mount = MountEvidence::Answered;

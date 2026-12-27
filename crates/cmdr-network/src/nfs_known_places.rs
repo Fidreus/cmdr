@@ -221,8 +221,8 @@ pub fn all() -> Vec<KnownNfsPlace> {
 }
 
 /// The entry whose place id is `volume_id`.
-pub fn find(volume_id: &str) -> Option<KnownNfsPlace> {
-    all().into_iter().find(|entry| entry.volume_id().as_str() == volume_id)
+pub fn find(volume_id: &VolumeId) -> Option<KnownNfsPlace> {
+    all().into_iter().find(|entry| entry.volume_id() == *volume_id)
 }
 
 /// The saved place an OS mount of `mounted` reaches: the one whose place id its
@@ -236,7 +236,11 @@ pub fn find(volume_id: &str) -> Option<KnownNfsPlace> {
 /// miss only opens the add sheet.
 pub fn saved_place_for_mount(mounted: &cmdr_fs::volume::friendly_error::NfsMountSource) -> Option<KnownNfsPlace> {
     let server = NfsServer::new(&mounted.host, None);
-    find(cmdr_fs::volume::nfs_volume_id(&server.host, server.identity_port(), &mounted.export).as_str())
+    find(&cmdr_fs::volume::nfs_volume_id(
+        &server.host,
+        server.identity_port(),
+        &mounted.export,
+    ))
 }
 
 /// The name a person gave the server `place` is on, or empty when nobody did.
@@ -331,13 +335,13 @@ pub(crate) fn remember(mut place: KnownNfsPlace) {
 /// Applies `change` to the place `volume_id` names, in place under the lock,
 /// answering whether there was one. ❗ Never a read-modify-`remember`: that
 /// would write back every other field as it stood at the read.
-fn update(volume_id: &str, change: impl FnOnce(&mut KnownNfsPlace)) -> bool {
+fn update(volume_id: &VolumeId, change: impl FnOnce(&mut KnownNfsPlace)) -> bool {
     let moved = {
         let mut store = known().lock_ignore_poison();
         match store
             .known_nfs_places
             .iter_mut()
-            .find(|entry| entry.volume_id().as_str() == volume_id)
+            .find(|entry| entry.volume_id() == *volume_id)
         {
             Some(entry) => {
                 change(entry);
@@ -353,25 +357,23 @@ fn update(volume_id: &str, change: impl FnOnce(&mut KnownNfsPlace)) -> bool {
 }
 
 /// Moves the pin on one place.
-pub fn set_pinned(volume_id: &str, pinned: bool) -> bool {
+pub fn set_pinned(volume_id: &VolumeId, pinned: bool) -> bool {
     update(volume_id, |entry| entry.pinned = pinned)
 }
 
 /// Moves "reconnect automatically" on one place. The live volume's copy is the
 /// wiring's job (`nfs_volume_wiring::apply_auto_reconnect`).
-pub(crate) fn set_auto_reconnect(volume_id: &str, on: bool) -> bool {
+pub(crate) fn set_auto_reconnect(volume_id: &VolumeId, on: bool) -> bool {
     update(volume_id, |entry| entry.auto_reconnect = on)
 }
 
 /// Drops one place, answering whether it was there. The server's name goes
 /// with its LAST place, so adding the server again starts unnamed.
-pub fn forget(volume_id: &str) -> bool {
+pub fn forget(volume_id: &VolumeId) -> bool {
     let removed = {
         let mut store = known().lock_ignore_poison();
         let before = store.known_nfs_places.len();
-        store
-            .known_nfs_places
-            .retain(|entry| entry.volume_id().as_str() != volume_id);
+        store.known_nfs_places.retain(|entry| entry.volume_id() != *volume_id);
         let still_saved: std::collections::HashSet<VolumeId> =
             store.known_nfs_places.iter().map(KnownNfsPlace::server_id).collect();
         store

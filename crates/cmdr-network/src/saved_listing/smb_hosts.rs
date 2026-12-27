@@ -15,6 +15,7 @@
 
 use crate::known_shares::KnownNetworkShare;
 use crate::{NetworkHost, manual_servers};
+use cmdr_fs::volume::VolumeId;
 use cmdr_saved_servers::{SavedPlace, SavedServer, ServerNameSource, ServerProtocol};
 use cmdr_volumes::VolumeManager;
 
@@ -321,7 +322,7 @@ fn share_place(row: &KnownNetworkShare, volumes: &VolumeManager) -> SavedPlace {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForgottenServer {
     /// The server's own id and every saved share's place id.
-    pub volume_ids: Vec<String>,
+    pub volume_ids: Vec<VolumeId>,
     /// Its share-list paths, one per name it lists under.
     pub share_list_paths: Vec<String>,
 }
@@ -330,7 +331,13 @@ pub struct ForgottenServer {
 /// had (`gone`: its own id and its saved shares' place ids) and the paths of every share
 /// list it lists under, its own address's and each discovered twin's (`hosts` with its id),
 /// so a folder remembered on any of them goes with it.
-pub fn forgotten_server(gone: Vec<String>, id: &str, host: &str, port: u16, hosts: &[NetworkHost]) -> ForgottenServer {
+pub fn forgotten_server(
+    gone: Vec<VolumeId>,
+    id: &str,
+    host: &str,
+    port: u16,
+    hosts: &[NetworkHost],
+) -> ForgottenServer {
     use crate::share_list_path::share_list_path;
 
     let own = manual_servers::create_network_host(host, port);

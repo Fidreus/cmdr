@@ -319,7 +319,7 @@ pub(crate) async fn save_without_connecting_with(
         return SavedServerOutcome::Saved;
     };
     let label = nfs_known_places::place_label_named(&server_name_for(display_name, &place), &place);
-    let saved_start_folder = nfs_known_places::find(volume_id.as_str()).and_then(|saved| saved.start_folder);
+    let saved_start_folder = nfs_known_places::find(&volume_id).and_then(|saved| saved.start_folder);
     let connected_place = |live: Arc<dyn Volume>| ConnectedPlace {
         volume_id: volume_id.clone(),
         live,
@@ -404,7 +404,7 @@ pub(crate) async fn save_without_connecting_with(
 
 /// Moves "reconnect automatically" on a saved place: the store, and a connected
 /// volume's live copy. Answers whether a saved entry was there.
-pub fn apply_auto_reconnect(volumes: &VolumeManager, volume_id: &str, on: bool) -> bool {
+pub fn apply_auto_reconnect(volumes: &VolumeManager, volume_id: &VolumeId, on: bool) -> bool {
     if !nfs_known_places::set_auto_reconnect(volume_id, on) {
         return false;
     }
@@ -416,14 +416,14 @@ pub fn apply_auto_reconnect(volumes: &VolumeManager, volume_id: &str, on: bool) 
 
 /// Drops an NFS volume's connection and takes it out of the registry, answering
 /// whether there was one.
-pub async fn disconnect(live: &LiveVolumes, volume_id: &str) -> bool {
+pub async fn disconnect(live: &LiveVolumes, volume_id: &VolumeId) -> bool {
     disconnect_with(is_nfs, live, volume_id).await
 }
 
 pub(crate) async fn disconnect_with(
     is_ours: impl Fn(&dyn Volume) -> bool,
     live: &LiveVolumes,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) -> bool {
     let Some(volume) = live.registry.get(volume_id) else {
         return false;

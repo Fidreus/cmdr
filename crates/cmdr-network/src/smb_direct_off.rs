@@ -12,7 +12,7 @@
 use std::collections::BTreeSet;
 use std::sync::{LazyLock, Mutex};
 
-use cmdr_fs::volume::OffSwitch;
+use cmdr_fs::volume::{OffSwitch, VolumeId};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 pub use cmdr_saved_servers::DirectOffScope;
@@ -66,7 +66,7 @@ impl AskedBy {
 /// A session the app opened, for as long as anyone holds it.
 #[derive(Clone)]
 struct OpenSession {
-    volume_id: String,
+    volume_id: VolumeId,
     servers: Vec<String>,
     share: String,
     switch: OffSwitch,
@@ -79,14 +79,14 @@ static OPEN_SESSIONS: LazyLock<Mutex<Vec<OpenSession>>> = LazyLock::new(Mutex::d
 /// ❗ Before the session is registered, and before the caller's last [`switched_off`] read:
 /// a flip stores the choice first and closes the sessions second, so a session is either
 /// here to be closed or its dialer sees the switch off.
-pub(crate) fn note_session(volume_id: &str, servers: &[&str], share: &str, switch: Option<OffSwitch>) {
+pub(crate) fn note_session(volume_id: &VolumeId, servers: &[&str], share: &str, switch: Option<OffSwitch>) {
     let Some(switch) = switch else {
         return;
     };
     let mut open = OPEN_SESSIONS.lock_ignore_poison();
     open.retain(|session| !session.switch.is_spent());
     open.push(OpenSession {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         servers: servers.iter().map(|server| server.to_string()).collect(),
         share: share.to_string(),
         switch,
@@ -95,18 +95,18 @@ pub(crate) fn note_session(volume_id: &str, servers: &[&str], share: &str, switc
 
 /// The server and the share of a direct session that's open for `volume_id`, by the names it
 /// was dialed for. For when the mount beside it, which would say, isn't answering.
-pub(crate) fn share_of_open_session(volume_id: &str) -> Option<(String, String)> {
+pub(crate) fn share_of_open_session(volume_id: &VolumeId) -> Option<(String, String)> {
     let open = OPEN_SESSIONS.lock_ignore_poison();
     let session = open
         .iter()
-        .rfind(|session| session.volume_id == volume_id && !session.switch.is_spent())?;
+        .rfind(|session| session.volume_id == *volume_id && !session.switch.is_spent())?;
     Some((session.servers.first()?.clone(), session.share.clone()))
 }
 
 /// Closes every direct session there is now. ❗ Which those are is settled by the call, ❌ not
 /// by the first poll: a person can click "Connect directly" right after the flip, and that
 /// session is theirs to keep.
-pub(crate) fn close_every_session() -> impl Future<Output = BTreeSet<String>> {
+pub(crate) fn close_every_session() -> impl Future<Output = BTreeSet<VolumeId>> {
     close(|_| true)
 }
 
@@ -114,7 +114,7 @@ pub(crate) fn close_every_session() -> impl Future<Output = BTreeSet<String>> {
 ///
 /// ❗ Asks each session's share rather than one volume id: one share can be mounted under two
 /// ids (by name and by address), and the switch is about the share.
-pub(crate) fn close_sessions_of_switched_off_shares() -> impl Future<Output = BTreeSet<String>> {
+pub(crate) fn close_sessions_of_switched_off_shares() -> impl Future<Output = BTreeSet<VolumeId>> {
     close(|session| {
         let servers: Vec<&str> = session.servers.iter().map(String::as_str).collect();
         !crate::known_shares::direct_connection_enabled(&servers, &session.share)
@@ -123,7 +123,7 @@ pub(crate) fn close_sessions_of_switched_off_shares() -> impl Future<Output = BT
 
 /// All at once: the first poll of each cuts its session off, so one that's slow to hang up
 /// holds up no other.
-fn close<C: Fn(&OpenSession) -> bool>(covered: C) -> impl Future<Output = BTreeSet<String>> + use<C> {
+fn close<C: Fn(&OpenSession) -> bool>(covered: C) -> impl Future<Output = BTreeSet<VolumeId>> + use<C> {
     // Asked outside this lock: a share's switch is behind `known_shares`' own.
     let open = OPEN_SESSIONS.lock_ignore_poison().clone();
     let closing: Vec<_> = open

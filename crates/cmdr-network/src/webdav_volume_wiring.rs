@@ -360,7 +360,7 @@ pub fn credential_service(url: &str) -> Option<String> {
 /// `None` when nothing WebDAV is registered under that id, which is the honest
 /// answer: the precondition is a fact about a live session, and there is no
 /// session to have one.
-pub async fn unattended_reconnect(volumes: &VolumeManager, volume_id: &str) -> Option<UnattendedReconnect> {
+pub async fn unattended_reconnect(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<UnattendedReconnect> {
     let volume = volumes.get(volume_id)?;
     let webdav = volume.as_any().downcast_ref::<WebdavVolume>()?;
     Some(webdav.unattended_reconnect().await)
@@ -371,7 +371,7 @@ pub async fn unattended_reconnect(volumes: &VolumeManager, volume_id: &str) -> O
 /// Answers whether there was one to disconnect. HTTP has no session to close:
 /// `WebdavVolume::disconnect` drops the client, and its pooled connections go
 /// with it.
-pub async fn disconnect(live: &LiveVolumes, volume_id: &str) -> bool {
+pub async fn disconnect(live: &LiveVolumes, volume_id: &VolumeId) -> bool {
     let Some(volume) = live.registry.get(volume_id) else {
         return false;
     };

@@ -2,6 +2,7 @@
 //! writer may set it, and that every refresh of the row keeps both.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 const BOX: &str = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 const OTHER_BOX: &str = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
@@ -12,7 +13,7 @@ fn lan_row() -> Vec<KnownNetworkShare> {
         "192.168.50.10",
         "testshare",
         Some("test_user_3"),
-        "smb-lan",
+        &test_volume_id("smb-lan"),
     )]
 }
 
@@ -23,12 +24,15 @@ fn lan_row() -> Vec<KnownNetworkShare> {
 fn an_unauthenticated_guid_fills_a_missing_one_and_never_overwrites() {
     let mut rows = lan_row();
 
-    assert_eq!(record_guid_in(&mut rows, "smb-lan", BOX, None), Some(true));
+    assert_eq!(
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, None),
+        Some(true)
+    );
     assert_eq!(rows[0].server_guid.as_deref(), Some(BOX));
     assert_eq!(rows[0].server_guid_proof, GuidProof::Unauthenticated);
 
     assert_eq!(
-        record_guid_in(&mut rows, "smb-lan", OTHER_BOX, None),
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), OTHER_BOX, None),
         Some(false),
         "a probe finding a row that holds a GUID writes nothing"
     );
@@ -43,13 +47,16 @@ fn an_authenticated_guid_overwrites_the_stored_one() {
     rows[0].server_guid = Some(BOX.to_string());
 
     assert_eq!(
-        record_guid_in(&mut rows, "smb-lan", OTHER_BOX, Some("test_user_3")),
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), OTHER_BOX, Some("test_user_3")),
         Some(true)
     );
     assert_eq!(rows[0].server_guid.as_deref(), Some(OTHER_BOX));
     assert_eq!(rows[0].server_guid_proof, GuidProof::Authenticated);
     assert_eq!(rows[0].username.as_deref(), Some("test_user_3"), "no other field moves");
-    assert_eq!(record_guid_in(&mut rows, "smb-nope", BOX, Some("test_user_3")), None);
+    assert_eq!(
+        record_guid_in(&mut rows, &test_volume_id("smb-nope"), BOX, Some("test_user_3")),
+        None
+    );
 }
 
 /// A signed-in session answering the GUID a probe filled proves it: the row's
@@ -57,20 +64,23 @@ fn an_authenticated_guid_overwrites_the_stored_one() {
 #[test]
 fn an_authenticated_session_upgrades_a_probed_guids_proof() {
     let mut rows = lan_row();
-    record_guid_in(&mut rows, "smb-lan", BOX, None);
+    record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, None);
 
     assert_eq!(
-        record_guid_in(&mut rows, "smb-lan", BOX, Some("test_user_3")),
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("test_user_3")),
         Some(true),
         "the proof changed, so the row is written"
     );
     assert_eq!(rows[0].server_guid_proof, GuidProof::Authenticated);
 
     assert_eq!(
-        record_guid_in(&mut rows, "smb-lan", BOX, Some("test_user_3")),
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("test_user_3")),
         Some(false)
     );
-    assert_eq!(record_guid_in(&mut rows, "smb-lan", BOX, None), Some(false));
+    assert_eq!(
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, None),
+        Some(false)
+    );
     assert_eq!(rows[0].server_guid_proof, GuidProof::Authenticated);
 }
 
@@ -82,34 +92,40 @@ fn an_authenticated_session_upgrades_a_probed_guids_proof() {
 fn only_a_session_signed_in_as_the_rows_account_proves_its_guid() {
     let mut rows = lan_row();
     assert_eq!(
-        record_guid_in(&mut rows, "smb-lan", BOX, Some("test_user_7")),
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("test_user_7")),
         Some(true),
         "another account still fills a missing GUID"
     );
     assert_eq!(rows[0].server_guid_proof, GuidProof::Unauthenticated);
     assert_eq!(
-        record_guid_in(&mut rows, "smb-lan", OTHER_BOX, Some("test_user_7")),
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), OTHER_BOX, Some("test_user_7")),
         Some(false),
         "and never overwrites one"
     );
     assert_eq!(rows[0].server_guid.as_deref(), Some(BOX));
 
     assert_eq!(
-        record_guid_in(&mut rows, "smb-lan", BOX, Some("Guest")),
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("Guest")),
         Some(false),
         "a guest session is no account"
     );
     assert_eq!(rows[0].server_guid_proof, GuidProof::Unauthenticated);
 
     assert_eq!(
-        record_guid_in(&mut rows, "smb-lan", BOX, Some("TEST_USER_3")),
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("TEST_USER_3")),
         Some(true),
         "the row's own account, folded"
     );
     assert_eq!(rows[0].server_guid_proof, GuidProof::Authenticated);
 
-    let mut guest_row = vec![mounted("192.168.50.10", "192.168.50.10", "testshare", None, "smb-lan")];
-    record_guid_in(&mut guest_row, "smb-lan", BOX, Some("test_user_3"));
+    let mut guest_row = vec![mounted(
+        "192.168.50.10",
+        "192.168.50.10",
+        "testshare",
+        None,
+        &test_volume_id("smb-lan"),
+    )];
+    record_guid_in(&mut guest_row, &test_volume_id("smb-lan"), BOX, Some("test_user_3"));
     assert_eq!(
         guest_row[0].server_guid_proof,
         GuidProof::Unauthenticated,
@@ -120,10 +136,19 @@ fn only_a_session_signed_in_as_the_rows_account_proves_its_guid() {
 /// A stored all-zero GUID is no GUID, so a probe may fill it.
 #[test]
 fn a_stored_zero_guid_counts_as_missing() {
-    let mut rows = vec![mounted("192.168.50.10", "192.168.50.10", "testshare", None, "smb-lan")];
+    let mut rows = vec![mounted(
+        "192.168.50.10",
+        "192.168.50.10",
+        "testshare",
+        None,
+        &test_volume_id("smb-lan"),
+    )];
     rows[0].server_guid = Some("00000000-0000-0000-0000-000000000000".to_string());
 
-    assert_eq!(record_guid_in(&mut rows, "smb-lan", BOX, None), Some(true));
+    assert_eq!(
+        record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, None),
+        Some(true)
+    );
     assert_eq!(rows[0].server_guid.as_deref(), Some(BOX));
 }
 
@@ -132,7 +157,7 @@ fn a_stored_zero_guid_counts_as_missing() {
 #[test]
 fn a_remount_keeps_the_recorded_guid_and_its_proof() {
     let mut rows = lan_row();
-    record_guid_in(&mut rows, "smb-lan", BOX, Some("test_user_3"));
+    record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("test_user_3"));
 
     upsert_share_row(
         &mut rows,
@@ -141,7 +166,7 @@ fn a_remount_keeps_the_recorded_guid_and_its_proof() {
             "192.168.50.10",
             "testshare",
             Some("test_user_3"),
-            "smb-lan",
+            &test_volume_id("smb-lan"),
         ),
         &[],
     );
@@ -154,7 +179,7 @@ fn a_remount_keeps_the_recorded_guid_and_its_proof() {
         "192.168.50.10",
         "testshare",
         Some("test_user_3"),
-        "smb-lan",
+        &test_volume_id("smb-lan"),
     );
     keep_recorded_guid(&mut reconnect, &mut rows[0]);
     assert_eq!(reconnect.server_guid.as_deref(), Some(BOX));
@@ -168,7 +193,7 @@ fn a_remount_keeps_the_recorded_guid_and_its_proof() {
 #[test]
 fn a_save_under_another_account_demotes_the_guids_proof() {
     let mut rows = lan_row();
-    record_guid_in(&mut rows, "smb-lan", BOX, Some("test_user_3"));
+    record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("test_user_3"));
 
     upsert_share_row(
         &mut rows,
@@ -177,7 +202,7 @@ fn a_save_under_another_account_demotes_the_guids_proof() {
             "192.168.50.10",
             "testshare",
             Some("test_user_7"),
-            "smb-lan",
+            &test_volume_id("smb-lan"),
         ),
         &[],
     );
@@ -185,10 +210,16 @@ fn a_save_under_another_account_demotes_the_guids_proof() {
     assert_eq!(rows[0].server_guid_proof, GuidProof::Unauthenticated);
 
     let mut rows = lan_row();
-    record_guid_in(&mut rows, "smb-lan", BOX, Some("test_user_3"));
+    record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("test_user_3"));
     upsert_share_row(
         &mut rows,
-        mounted("192.168.50.10", "192.168.50.10", "testshare", None, "smb-lan"),
+        mounted(
+            "192.168.50.10",
+            "192.168.50.10",
+            "testshare",
+            None,
+            &test_volume_id("smb-lan"),
+        ),
         &[],
     );
     assert_eq!(
@@ -203,7 +234,7 @@ fn a_save_under_another_account_demotes_the_guids_proof() {
 #[test]
 fn a_save_under_the_same_account_keeps_the_proof() {
     let mut rows = lan_row();
-    record_guid_in(&mut rows, "smb-lan", BOX, Some("test_user_3"));
+    record_guid_in(&mut rows, &test_volume_id("smb-lan"), BOX, Some("test_user_3"));
 
     upsert_share_row(
         &mut rows,
@@ -212,7 +243,7 @@ fn a_save_under_the_same_account_keeps_the_proof() {
             "192.168.50.10",
             "testshare",
             Some("TEST_USER_3"),
-            "smb-lan",
+            &test_volume_id("smb-lan"),
         ),
         &[],
     );
@@ -235,7 +266,7 @@ fn a_share_list_reconnect_under_another_account_demotes_the_proof() {
         "192.168.50.10",
         "testshare",
         Some("test_user_7"),
-        "smb-lan",
+        &test_volume_id("smb-lan"),
     );
     keep_recorded_guid(&mut reconnect, &mut existing);
     assert_eq!(reconnect.server_guid.as_deref(), Some(BOX));

@@ -118,7 +118,7 @@ pub fn way_in(servers: &[&str], share: &str, port: u16) -> WayIn {
 /// ❗ The `VolumeUnmounted` event is the caller's (`disconnect_place_inner`):
 /// this only unregisters and broadcasts the volume list, like the other
 /// wirings' `disconnect`.
-pub async fn disconnect_volume(live: &LiveVolumes, volume_id: &str) -> bool {
+pub async fn disconnect_volume(live: &LiveVolumes, volume_id: &VolumeId) -> bool {
     use cmdr_fs::volume::BackendKind;
 
     let manager = live.registry;
@@ -150,7 +150,7 @@ pub fn in_app_volume_ids_of(volumes: &VolumeManager, targets: &[SmbServer]) -> V
             volume.backend_kind() == cmdr_fs::volume::BackendKind::Smb && is_in_app_root(&volume.root().wire())
         })
         .filter_map(|(id, _)| {
-            let row = crate::known_shares::share_by_volume_id(id.as_str())?;
+            let row = crate::known_shares::share_by_volume_id(&id)?;
             let server = SmbServer::new(&row.address?, row.port.unwrap_or(445));
             targets.iter().any(|target| target.is(&server, &hosts)).then_some(id)
         })
@@ -209,12 +209,12 @@ pub async fn register_smb_volume_in_app_only(
         scope,
     };
 
-    let _upgrade_guard = crate::smb_upgrade::lock_volume_upgrade(volume_id.as_str()).await;
+    let _upgrade_guard = crate::smb_upgrade::lock_volume_upgrade(&volume_id).await;
     // Asked again under the lock: a switch flipped during the sign-in question still counts.
     if let Some(scope) = switched_off(&servers, share) {
         return Err(switched_off_now(scope));
     }
-    if crate::smb_upgrade::is_already_direct(app.live.registry, volume_id.as_str())
+    if crate::smb_upgrade::is_already_direct(app.live.registry, &volume_id)
         && let Some(existing) = app.live.registry.get(&volume_id)
     {
         return Ok((volume_id, existing.root().wire().into_owned()));
@@ -239,7 +239,7 @@ pub async fn register_smb_volume_in_app_only(
     .await
     {
         Ok(volume) => {
-            crate::smb_server_guid::record_session_guid(&volume, volume_id.as_str(), share, username).await;
+            crate::smb_server_guid::record_session_guid(&volume, &volume_id, share, username).await;
             let served_root = volume.root().wire().into_owned();
             crate::smb_upgrade::register_session_unless_switched_off(
                 &app.live,
@@ -270,7 +270,7 @@ pub async fn register_smb_volume_in_app_only(
             Ok((volume_id, served))
         }
         Err(dial) => {
-            record_security_refusal(volume_id.as_str(), &dial, &*app.events);
+            record_security_refusal(&volume_id, &dial, &*app.events);
             let reason = UpgradeFailure::of_dial(&dial, MountEvidence::NoAnswer);
             log_direct_connect_failure(
                 &resolved_server,

@@ -33,7 +33,7 @@ const HOSTNAME_WAIT: Duration = Duration::from_millis(1500);
 /// # Errors
 ///
 /// Why nobody can tell this share's links from its folders.
-pub async fn connect_to_see_links(app: &FromApp, volume_id: &str) -> Result<(), LinkDoubt> {
+pub async fn connect_to_see_links(app: &FromApp, volume_id: &VolumeId) -> Result<(), LinkDoubt> {
     connect_to_see_links_within(app, volume_id, MOUNT_READ_LIMIT, get_smb_mount_info).await
 }
 
@@ -41,7 +41,7 @@ pub async fn connect_to_see_links(app: &FromApp, volume_id: &str) -> Result<(), 
 /// share.
 async fn connect_to_see_links_within(
     app: &FromApp,
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: Duration,
     read: impl FnOnce(&str) -> Option<SmbMountInfo> + Send + 'static,
 ) -> Result<(), LinkDoubt> {
@@ -59,7 +59,7 @@ async fn connect_to_see_links_within(
     if !is_direct_smb_enabled() {
         return Err(LinkDoubt::SwitchedOffForAll);
     }
-    let ShareRead::Smb(info) = read_share_within(app.live.registry, volume_id.as_str(), limit, read).await else {
+    let ShareRead::Smb(info) = read_share_within(app.live.registry, &volume_id, limit, read).await else {
         return Err(LinkDoubt::NotReachable);
     };
     if let Some(off) = switched_off(&info) {
@@ -107,20 +107,20 @@ async fn connect_to_see_links_within(
 const SOON: Duration = Duration::from_secs(3);
 
 /// The shares whose connection didn't come up in time, and when that was.
-static LATELY_NOT: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Mutex::default);
+static LATELY_NOT: LazyLock<Mutex<HashMap<VolumeId, Instant>>> = LazyLock::new(Mutex::default);
 
 /// Puts the share `volume_id` on its direct connection before picked files and links go, so a link
 /// goes as itself: through the system's mount Samba acts on the file or folder it leads to. Only
 /// where the switches allow it, and only if it comes up [`SOON`]; one that didn't isn't tried again
 /// for as long as a pane leaves such a share alone ([`RETRY_COOLDOWN`]). It says nothing and refuses
 /// nothing. Free for a share that's connected, and for any other volume.
-pub async fn connect_soon(app: &FromApp, volume_id: &str) {
-    if VolumeScheme::of(volume_id) != VolumeScheme::Smb || !is_direct_smb_enabled() {
+pub async fn connect_soon(app: &FromApp, volume_id: &VolumeId) {
+    if VolumeScheme::of(volume_id.as_str()) != VolumeScheme::Smb || !is_direct_smb_enabled() {
         return;
     }
     let on_its_mount = (app.live.registry.get(volume_id)).is_some_and(|v| v.backend_kind() != BackendKind::Smb);
     if on_its_mount {
-        let (app, share) = (app.clone(), volume_id.to_string());
+        let (app, share) = (app.clone(), volume_id.clone());
         let runtime = app.host.runtime();
         connect_soon_within(volume_id, SOON, &runtime, async move {
             connect_to_see_links(&app, &share).await
@@ -131,7 +131,7 @@ pub async fn connect_soon(app: &FromApp, volume_id: &str) {
 
 /// [`connect_soon`] for a share on its mount, with the connecting itself and its limit passed in.
 async fn connect_soon_within(
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: Duration,
     runtime: &Runtime,
     connect: impl Future<Output = Result<(), LinkDoubt>> + Send + 'static,
@@ -149,7 +149,7 @@ async fn connect_soon_within(
         _ => {
             LATELY_NOT
                 .lock_ignore_poison()
-                .insert(volume_id.to_string(), Instant::now());
+                .insert(volume_id.clone(), Instant::now());
         }
     }
 }

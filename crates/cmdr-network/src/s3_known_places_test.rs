@@ -31,8 +31,8 @@ fn every_bucket_under_one_key_is_its_own_entry() {
     let root = place("AKIAREMEMBER", None);
     remember(photos.clone());
     remember(root.clone());
-    assert!(find(id_of(&photos).as_str()).is_some());
-    assert!(find(id_of(&root).as_str()).is_some());
+    assert!(find(&id_of(&photos)).is_some());
+    assert!(find(&id_of(&root)).is_some());
     assert_ne!(id_of(&photos), id_of(&root));
 }
 
@@ -43,13 +43,13 @@ fn a_reconnect_cant_repin_a_place_the_user_unpinned() {
         pinned: true,
         ..photos.clone()
     });
-    assert!(set_pinned(id_of(&photos).as_str(), false));
+    assert!(set_pinned(&id_of(&photos), false));
     remember(KnownS3Place {
         pinned: true,
         auto_reconnect: false,
         ..photos.clone()
     });
-    let stored = find(id_of(&photos).as_str()).expect("still saved");
+    let stored = find(&id_of(&photos)).expect("still saved");
     assert!(!stored.pinned, "the stored pin wins on a replace");
     assert!(!stored.auto_reconnect, "everything else is the new entry");
 }
@@ -65,21 +65,21 @@ fn an_accounts_root_is_saved_off_a_bucket_once() {
     remember(photos.clone());
     let root_id = id_of(&place("AKIAROOTSAVE", None));
 
-    assert_eq!(save_account_root(root_id.as_str()), RootSave::Saved);
+    assert_eq!(save_account_root(&root_id), RootSave::Saved);
     assert_eq!(
-        save_account_root(root_id.as_str()),
+        save_account_root(&root_id),
         RootSave::AlreadySaved,
         "a second Enter finds it saved"
     );
 
-    let root = find(root_id.as_str()).expect("the root is saved");
+    let root = find(&root_id).expect("the root is saved");
     assert_eq!(root.bucket, None);
     assert!(!root.pinned);
     assert_eq!(root.last_connected_at, "");
     let roots = all().into_iter().filter(|entry| id_of(entry) == root_id).count();
     assert_eq!(roots, 1);
     assert_eq!(
-        save_account_root(id_of(&place("AKIANOTHINGSAVED", None)).as_str()),
+        save_account_root(&id_of(&place("AKIANOTHINGSAVED", None))),
         RootSave::NothingToCopy
     );
 }
@@ -90,10 +90,10 @@ fn forgetting_one_place_leaves_its_siblings() {
     let backups = place("AKIAFORGET", Some("backups"));
     remember(photos.clone());
     remember(backups.clone());
-    assert!(forget(id_of(&photos).as_str()));
-    assert!(find(id_of(&photos).as_str()).is_none());
-    assert!(find(id_of(&backups).as_str()).is_some());
-    assert!(!forget(id_of(&photos).as_str()), "a second forget finds nothing");
+    assert!(forget(&id_of(&photos)));
+    assert!(find(&id_of(&photos)).is_none());
+    assert!(find(&id_of(&backups)).is_some());
+    assert!(!forget(&id_of(&photos)), "a second forget finds nothing");
 }
 
 #[test]
@@ -165,9 +165,9 @@ fn forgetting_the_last_place_forgets_the_accounts_name() {
     remember(backups.clone());
     adopt_typed_name(&photos, "Work");
 
-    assert!(forget(id_of(&photos).as_str()));
+    assert!(forget(&id_of(&photos)));
     assert_eq!(account_name(&backups), "Work", "a sibling still holds the account");
-    assert!(forget(id_of(&backups).as_str()));
+    assert!(forget(&id_of(&backups)));
     // Adding the key again starts unnamed: Forget forgot.
     remember(photos.clone());
     assert_eq!(account_name(&photos), "");
@@ -292,12 +292,12 @@ fn relocating_an_account_moves_every_place_under_its_key_and_its_name() {
     let outcome = relocate_account(account_of(&root).as_str(), other("https://minio.tail1234.ts.net"));
 
     assert!(matches!(outcome, Relocation::Moved { ref previous } if previous.len() == 2));
-    assert!(find(id_of(&photos).as_str()).is_none(), "the old endpoint is gone");
+    assert!(find(&id_of(&photos)).is_none(), "the old endpoint is gone");
     let moved_photos = KnownS3Place {
         provider: other("https://minio.tail1234.ts.net"),
         ..photos.clone()
     };
-    let stored = find(id_of(&moved_photos).as_str()).expect("the bucket lives at the new endpoint");
+    let stored = find(&id_of(&moved_photos)).expect("the bucket lives at the new endpoint");
     assert!(stored.pinned, "the same place keeps its pin");
     assert_eq!(stored.last_connected_at, photos.last_connected_at);
     assert_eq!(account_name(&stored), "Home MinIO", "and the account its name");
@@ -319,7 +319,7 @@ fn relocating_an_account_onto_another_saved_accounts_endpoint_is_refused_and_mov
     let outcome = relocate_account(account_of(&mine).as_str(), other("http://taken-to.s3-places.test:9000"));
 
     assert!(matches!(outcome, Relocation::Taken(_)));
-    assert!(find(id_of(&mine).as_str()).is_some(), "nothing moved");
+    assert!(find(&id_of(&mine)).is_some(), "nothing moved");
 }
 
 #[test]

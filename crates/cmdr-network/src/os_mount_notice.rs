@@ -38,6 +38,7 @@ use crate::smb_connect_failure::UpgradeFailure;
 use crate::smb_server_address::CredentialLookup;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::VolumeId;
 use std::sync::{LazyLock, Mutex};
 
 /// Whether an auto upgrade's caller may raise the kernel-mount notice when the
@@ -91,7 +92,7 @@ struct Told {
     /// The volume id of the share the notice named. The notice retires once this
     /// volume leaves the list or its direct connection is switched off, and that's
     /// when the server stops counting as told.
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 /// The servers the user has already been told are on the slow path this run.
@@ -109,20 +110,20 @@ struct OsMountNotices {
 impl OsMountNotices {
     /// Records `server` as told by a notice naming `volume_id`, returning `true`
     /// only the first time. The caller speaks on `true` and stays quiet on `false`.
-    fn claim(&mut self, server: &str, volume_id: &str, hosts: &[NetworkHost]) -> bool {
+    fn claim(&mut self, server: &str, volume_id: &VolumeId, hosts: &[NetworkHost]) -> bool {
         if self.told.iter().any(|told| same_machine(&told.server, server, hosts)) {
             return false;
         }
         self.told.push(Told {
             server: server.to_string(),
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         });
         true
     }
 
     /// Whether a caller saying `notice` speaks about `server` now. A quiet caller
     /// never reaches the ledger, so it can't use up the server's one notice.
-    fn admit(&mut self, notice: FallbackNotice, server: &str, volume_id: &str, hosts: &[NetworkHost]) -> bool {
+    fn admit(&mut self, notice: FallbackNotice, server: &str, volume_id: &VolumeId, hosts: &[NetworkHost]) -> bool {
         match notice {
             FallbackNotice::Announce => self.claim(server, volume_id, hosts),
             FallbackNotice::StayQuiet => false,
@@ -136,8 +137,8 @@ impl OsMountNotices {
 
     /// Forgets the server whose notice named `volume_id`. Another of that server's
     /// shares going away changes nothing: the notice on screen is about this one.
-    fn forget_volume(&mut self, volume_id: &str) {
-        self.told.retain(|told| told.volume_id != volume_id);
+    fn forget_volume(&mut self, volume_id: &VolumeId) {
+        self.told.retain(|told| told.volume_id != volume_id.clone());
     }
 }
 
@@ -156,7 +157,7 @@ static OS_MOUNT_NOTICES: LazyLock<Mutex<OsMountNotices>> = LazyLock::new(Mutex::
 /// rather than a bare retry.
 pub(crate) fn announce_os_mount_fallback(
     server: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
     share: &str,
     reason: UpgradeFailure,
     sign_in: Option<CredentialsNeededReason>,
@@ -184,7 +185,7 @@ pub(crate) fn announce_os_mount_fallback(
     );
     let blocked_after_update = reason == UpgradeFailure::BlockedByThisMac && after_update;
     app.events.fell_back_to_os_mount(OsMountFallback {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         share: share.to_string(),
         reason,
         display_name: crate::smb_server_address::friendly_server_name(server),
@@ -208,7 +209,7 @@ pub(crate) fn clear_os_mount_notice(server: &str) {
 /// The frontend retires a notice once its share leaves the volume list. A server
 /// still counted as told would then stay silent through a genuine fallback after
 /// a remount, for the rest of the run, with no notice on screen to account for it.
-pub fn forget_unmounted_volume(volume_id: &str) {
+pub fn forget_unmounted_volume(volume_id: &VolumeId) {
     OS_MOUNT_NOTICES.lock_ignore_poison().forget_volume(volume_id);
 }
 
@@ -222,7 +223,7 @@ pub fn forget_unmounted_volume(volume_id: &str) {
 /// fallback on another of its shares with nothing on screen to account for it.
 /// Harmless when no notice named this volume: nothing is forgotten, and the
 /// frontend finds no toast to dismiss.
-pub(crate) fn withdraw_os_mount_notice(volume_id: &str, events: &dyn NetworkEvents) {
+pub(crate) fn withdraw_os_mount_notice(volume_id: &VolumeId, events: &dyn NetworkEvents) {
     OS_MOUNT_NOTICES.lock_ignore_poison().forget_volume(volume_id);
     events.os_mount_notice_withdrawn(volume_id);
 }

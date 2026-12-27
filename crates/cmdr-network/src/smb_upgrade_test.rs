@@ -616,7 +616,7 @@ fn only_a_healthy_direct_volume_short_circuits_the_upgrade() {
         let (vol, _) = tracking::TrackingVolume::create_with_smb_state(label, state);
         manager.register(&test_volume_id(&volume_id), vol);
         assert_eq!(
-            is_already_direct(own.live.registry, &volume_id),
+            is_already_direct(own.live.registry, &test_volume_id(&volume_id)),
             expected,
             "{label} volume"
         );
@@ -666,7 +666,7 @@ async fn one_volume_upgrades_one_at_a_time() {
     let overlapped = Arc::new(AtomicUsize::new(0));
 
     let attempt = |id: &'static str, in_flight: Arc<AtomicUsize>, overlapped: Arc<AtomicUsize>| async move {
-        let _guard = lock_volume_upgrade(id).await;
+        let _guard = lock_volume_upgrade(&test_volume_id(id)).await;
         if in_flight.fetch_add(1, Ordering::AcqRel) != 0 {
             overlapped.fetch_add(1, Ordering::AcqRel);
         }
@@ -696,9 +696,13 @@ async fn one_volume_upgrades_one_at_a_time() {
 /// at login, turning a parallel warm-up into a queue.
 #[tokio::test]
 async fn different_volumes_upgrade_concurrently() {
-    let first = lock_volume_upgrade("smb-volume-one").await;
+    let first = lock_volume_upgrade(&test_volume_id("smb-volume-one")).await;
     // Would deadlock on a shared lock; must return promptly on a per-volume one.
-    let second = tokio::time::timeout(Duration::from_secs(5), lock_volume_upgrade("smb-volume-two")).await;
+    let second = tokio::time::timeout(
+        Duration::from_secs(5),
+        lock_volume_upgrade(&test_volume_id("smb-volume-two")),
+    )
+    .await;
     assert!(second.is_ok(), "an unrelated volume's upgrade was blocked");
     drop(first);
 }
@@ -764,17 +768,22 @@ async fn switching_the_setting_off_leaves_no_share_on_a_direct_session() {
     let mut hooks = Vec::new();
     for (id, root, state) in shares {
         let (volume, hook) = tracking::TrackingVolume::create_at(root, Some(state));
-        note_session(id, &["198.51.100.32"], "setting-off", volume.off_switch());
+        note_session(
+            &test_volume_id(id),
+            &["198.51.100.32"],
+            "setting-off",
+            volume.off_switch(),
+        );
         manager.register(&test_volume_id(id), volume);
         hooks.push(hook);
         // Every real session was opened under this lock.
-        drop(lock_volume_upgrade(id).await);
+        drop(lock_volume_upgrade(&test_volume_id(id)).await);
     }
     let in_app = "test-setting-off-in-app";
     let (volume, _) = tracking::TrackingVolume::create_at("smb-in-app://nas:445/data", Some(ConnectionState::Direct));
-    note_session(in_app, &["198.51.100.32"], "data", volume.off_switch());
+    note_session(&test_volume_id(in_app), &["198.51.100.32"], "data", volume.off_switch());
     manager.register(&test_volume_id(in_app), volume);
-    drop(lock_volume_upgrade(in_app).await);
+    drop(lock_volume_upgrade(&test_volume_id(in_app)).await);
 
     set_direct_smb_enabled(true);
     set_direct_connections_enabled(&own, false);
@@ -856,7 +865,7 @@ async fn returning_a_direct_share_to_the_os_mount_supersedes_its_session() {
     manager.register(&test_volume_id(volume_id), std::sync::Arc::clone(&direct));
 
     direct.off_switch().expect("SMB has a switch").switch_off().await;
-    let served = serve_without_direct_connection(&own, volume_id).await;
+    let served = serve_without_direct_connection(&own, &test_volume_id(volume_id)).await;
 
     let current = manager.get(volume_id).expect("the share stays registered");
     manager.unregister(volume_id);
@@ -901,7 +910,7 @@ async fn a_dial_that_ends_after_the_flip_raises_no_notice() {
     });
     let volume_id = cmdr_fs::volume::smb_volume_id("127.0.0.1", port, share).to_string();
     cmdr_fs::testing::wait_until_async(Duration::from_secs(5), "the dial to start", || {
-        tried_volume_ids().contains(&volume_id)
+        tried_volume_ids().contains(&test_volume_id(&volume_id))
     })
     .await;
     set_direct_connections_enabled(&own, false);
@@ -927,7 +936,7 @@ async fn a_share_already_on_the_os_mount_is_left_alone() {
     let (os_mount, _) = tracking::TrackingVolume::create_at("/Volumes/already-os", None);
     manager.register(&test_volume_id(volume_id), std::sync::Arc::clone(&os_mount));
 
-    let served = serve_without_direct_connection(&own, volume_id).await;
+    let served = serve_without_direct_connection(&own, &test_volume_id(volume_id)).await;
 
     let current = manager.get(volume_id).expect("still registered");
     manager.unregister(volume_id);
@@ -948,7 +957,7 @@ async fn a_live_session_is_a_newer_choice_and_stays() {
     let (direct, _) = tracking::TrackingVolume::create_at("/Volumes/on-again", Some(ConnectionState::Direct));
     manager.register(&test_volume_id(volume_id), std::sync::Arc::clone(&direct));
 
-    let served = serve_without_direct_connection(&own, volume_id).await;
+    let served = serve_without_direct_connection(&own, &test_volume_id(volume_id)).await;
 
     let current = manager.get(volume_id).expect("still registered");
     manager.unregister(volume_id);
@@ -1085,7 +1094,7 @@ async fn smb_integration_an_in_app_only_connect_lists_through_its_synthetic_root
     );
 
     assert!(
-        crate::smb_in_app_only::disconnect_volume(&own.live, volume_id.as_str()).await,
+        crate::smb_in_app_only::disconnect_volume(&own.live, &volume_id).await,
         "disconnect drops the in-app session"
     );
     assert!(manager.get(&volume_id).is_none(), "and unregisters it");

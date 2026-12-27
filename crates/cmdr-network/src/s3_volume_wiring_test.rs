@@ -84,7 +84,7 @@ async fn s3_integration_connecting_registers_the_place_and_remembers_it() {
         volume.list_directory(volume.root(), None).await.is_ok(),
         "the registered volume is the live one"
     );
-    let saved = s3_known_places::find(volume_id.as_str()).expect("a connect remembers the place");
+    let saved = s3_known_places::find(&volume_id).expect("a connect remembers the place");
     assert_eq!(
         s3_known_places::account_name(&saved),
         "Fixture bucket",
@@ -97,9 +97,9 @@ async fn s3_integration_connecting_registers_the_place_and_remembers_it() {
         "Remember on files the secret once the dial went through"
     );
 
-    assert!(s3_volume_wiring::disconnect(&own.live, volume_id.as_str()).await);
+    assert!(s3_volume_wiring::disconnect(&own.live, &volume_id).await);
     assert!(manager.get(&volume_id).is_none(), "a disconnect unregisters");
-    s3_known_places::forget(volume_id.as_str());
+    s3_known_places::forget(&volume_id);
 }
 
 #[tokio::test]
@@ -131,7 +131,7 @@ async fn s3_integration_a_refused_secret_registers_and_remembers_nothing() {
     let volume_id = params.volume_id().expect("valid");
     let manager = own.live.registry;
     assert!(manager.get(&volume_id).is_none(), "nothing registered");
-    assert!(s3_known_places::find(volume_id.as_str()).is_none(), "nothing saved");
+    assert!(s3_known_places::find(&volume_id).is_none(), "nothing saved");
     let service = s3_volume_wiring::credential_service(&fixture_choice(), FIXTURE_ACCESS_KEY).expect("valid");
     assert!(
         !keychain::has_credentials(&*own.secrets, &service, Some(FIXTURE_ACCESS_KEY)),

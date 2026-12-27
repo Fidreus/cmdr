@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::HostSource;
+use cmdr_fs::testing::test_volume_id;
 
 /// Forget names every place the server had and every share list it lists under, so the
 /// panes drop the folders they remembered there (a re-added server opened its share deep
@@ -22,8 +23,8 @@ fn forgetting_a_server_names_its_places_and_its_share_lists() {
         ..twin.clone()
     };
     let gone = vec![
-        "manual-10-0-0-4-445".to_string(),
-        "smb-10-0-0-4-445-public-1".to_string(),
+        test_volume_id("manual-10-0-0-4-445"),
+        test_volume_id("smb-10-0-0-4-445-public-1"),
     ];
 
     let forgotten = forgotten_server(gone.clone(), "manual-10-0-0-4-445", "10.0.0.4", 445, &[twin, stranger]);

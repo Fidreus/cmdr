@@ -13,6 +13,7 @@ use crate::from_app::FromApp;
 use crate::testing::OwnNetwork;
 use crate::testing::sftp_fixture::{FIXTURE, signed_in_already, stock_params};
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -68,7 +69,7 @@ async fn sftp_integration_connecting_registers_the_volume_and_remembers_the_serv
     assert_eq!(remembered.remote_root, FIXTURE_ROOT);
     assert!(!remembered.use_agent);
 
-    sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 /// ❗ **A reconnect never puts an unpinned server back in the switcher.**
@@ -111,7 +112,7 @@ async fn sftp_integration_reconnecting_leaves_an_unpinned_server_unpinned() {
     unpinned.pinned = false;
     sftp_known_servers::forget(&params.host, params.port, &params.username);
     sftp_known_servers::remember(unpinned);
-    sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
 
     let again = sftp_volume_wiring::connect_and_register(
         &own,
@@ -128,7 +129,7 @@ async fn sftp_integration_reconnecting_leaves_an_unpinned_server_unpinned() {
     };
     assert!(!saved(&params).pinned, "the unpin survives the reconnect");
 
-    sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 /// ❗ **Disconnecting DROPS the session; it never closes it.**
@@ -152,7 +153,7 @@ async fn sftp_integration_disconnecting_drops_the_session_and_unregisters_the_vo
 
     let disconnected = tokio::time::timeout(
         Duration::from_secs(5),
-        sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()),
+        sftp_volume_wiring::disconnect(&own.live, &volume_id),
     )
     .await
     .expect("a hang here means someone reached for `Sftp::close()`");
@@ -177,7 +178,7 @@ async fn sftp_integration_disconnecting_drops_the_session_and_unregisters_the_vo
 async fn disconnecting_a_volume_that_is_not_sftp_does_nothing() {
     let own = OwnNetwork::new();
     assert!(
-        !sftp_volume_wiring::disconnect(&own.live, "sftp-nothing-is-registered-here").await,
+        !sftp_volume_wiring::disconnect(&own.live, &test_volume_id("sftp-nothing-is-registered-here")).await,
         "an unknown id is a no, not a panic"
     );
 }
@@ -209,7 +210,7 @@ async fn sftp_integration_an_unapproved_server_asks_before_it_connects() {
     assert_eq!(prompt.kind, cmdr_sftp::transport::HostKeyPromptKind::Unknown);
     assert!(prompt.fingerprint.starts_with("SHA256:"));
 
-    let volume_id = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username).into_unswept();
+    let volume_id = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username);
     assert!(
         own.live.registry.get(&volume_id).is_none(),
         "❗ nothing is registered while a key is waiting to be approved"
@@ -241,7 +242,7 @@ async fn cancelling_a_hanging_connect_ends_it_and_registers_nothing() {
     let own = OwnNetwork::new();
     const ATTEMPT: &str = "sftp-cancel-a-hanging-connect";
     let params = SftpConnectionParams::new("192.0.2.1", 22, "nobody", "/nowhere").without_agent();
-    let volume_id = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username).into_unswept();
+    let volume_id = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username);
 
     let (dialing, app) = (params.clone(), FromApp::clone(&own));
     let connecting = tokio::spawn(async move {
@@ -345,7 +346,7 @@ async fn sftp_integration_a_one_shot_secret_connects_and_leaves_the_store_empty(
         "❗ a one-shot secret is never written: that is the whole meaning of the switch"
     );
 
-    sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 /// The other half of the switch: `remember: true` writes the secret first, so the
@@ -379,7 +380,7 @@ async fn sftp_integration_a_remembered_secret_is_in_the_store_after_the_dial() {
         "the switch means exactly one thing: the secret is in the store"
     );
 
-    sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 // ── Where it opens ───────────────────────────────────────────────────
@@ -417,7 +418,7 @@ async fn sftp_integration_a_server_with_no_start_folder_opens_at_home() {
         else {
             panic!("a fixture with its key approved and its password stored must connect");
         };
-        let landing_now = || crate::server_places::landing_of(own.live.registry, volume_id.as_str());
+        let landing_now = || crate::server_places::landing_of(own.live.registry, &volume_id);
         assert_eq!(
             landing_now(),
             landing.map(|folder| app_path(&params, folder)),
@@ -435,7 +436,7 @@ async fn sftp_integration_a_server_with_no_start_folder_opens_at_home() {
                 "cleared, it opens at home"
             );
         }
-        sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+        sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
     }
 }
 
@@ -558,7 +559,7 @@ async fn sftp_integration_widening_a_connected_root_applies_live_over_the_same_s
         "the redialed session serves the wider root"
     );
 
-    sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 /// ❗ **A root the server doesn't have is refused over the live session, and
@@ -593,7 +594,7 @@ async fn sftp_integration_a_connected_root_the_server_lacks_is_refused_and_write
         AppPath::from_normalized(&app_path(&params, FIXTURE_ROOT)).expect("a canonical app path")
     );
 
-    sftp_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    sftp_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 // ── What a sign-in keeps ─────────────────────────────────────────────
@@ -625,7 +626,7 @@ async fn sftp_integration_a_picked_key_is_saved_only_once_it_connected() {
         let saved = sftp_known_servers::find(&params.host, params.port, &params.username).expect("it's saved");
         (saved.key_file, saved.use_agent)
     };
-    let place = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username).into_unswept();
+    let place = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username);
     let good = cmdr_sftp::volume::testing::fixture_key_path("keyonly")
         .to_string_lossy()
         .to_string();

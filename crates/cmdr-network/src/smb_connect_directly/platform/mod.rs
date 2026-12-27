@@ -2,6 +2,7 @@
 //! door. A platform seam (`docs/guides/platform-seams.md`).
 
 use crate::from_app::FromApp;
+use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 
 use super::UpgradeResult;
@@ -18,7 +19,7 @@ mod unsupported;
 fn _signatures() {
     // An `async fn` doesn't coerce to a fn pointer, so this pin names each one's argument and the
     // output its future resolves to.
-    let _: fn(&FromApp, &str, &PersonAsked) = |app, volume_id, asked| {
+    let _: fn(&FromApp, &VolumeId, &PersonAsked) = |app, volume_id, asked| {
         fn resolves_to<T, F: Future<Output = T>>(_: F) {}
         resolves_to::<bool, _>(system_has_saved_password(app.live.registry, volume_id));
         resolves_to::<UpgradeResult, _>(connect_directly_with_system_saved_password(app, volume_id, asked));

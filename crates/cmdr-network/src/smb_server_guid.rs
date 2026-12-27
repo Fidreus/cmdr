@@ -17,6 +17,7 @@
 //!   FILLS. ❌ Never from a tool handler: a model's read must not dial a host
 //!   (pinned by `probe_tests::no_tool_handler_reaches_the_probe`).
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
@@ -55,10 +56,10 @@ pub struct LiveShare {
 
 /// Live sessions' servers, by volume id. Read only for a volume that's live, so
 /// an entry outliving its volume is never consulted.
-static LIVE: LazyLock<Mutex<HashMap<String, LiveShare>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static LIVE: LazyLock<Mutex<HashMap<VolumeId, LiveShare>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// The server a live share with no saved row is on, if its session told us.
-pub fn live_share(volume_id: &str) -> Option<LiveShare> {
+pub fn live_share(volume_id: &VolumeId) -> Option<LiveShare> {
     LIVE.lock_ignore_poison().get(volume_id).cloned()
 }
 
@@ -67,7 +68,7 @@ pub fn live_share(volume_id: &str) -> Option<LiveShare> {
 /// only fills.
 pub(crate) async fn record_session_guid(
     volume: &cmdr_smb::volume::SmbVolume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     share_name: &str,
     username: Option<&str>,
 ) {
@@ -83,7 +84,7 @@ pub(crate) async fn record_session_guid(
 /// [`record_session_guid`] once the session's GUID is read: onto the saved row, whose
 /// own account decides the proof (`known_shares::record_server_guid`), and into
 /// [`LIVE`], where the session vouches for itself.
-fn record_negotiated_guid(volume_id: &str, share_name: &str, server_guid: ServerGuid, username: Option<&str>) {
+fn record_negotiated_guid(volume_id: &VolumeId, share_name: &str, server_guid: ServerGuid, username: Option<&str>) {
     let username = username.filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case("guest"));
     let proof = if username.is_some() {
         GuidProof::Authenticated
@@ -97,7 +98,7 @@ fn record_negotiated_guid(volume_id: &str, share_name: &str, server_guid: Server
         server_guid.as_str()
     );
     LIVE.lock_ignore_poison().insert(
-        volume_id.to_string(),
+        volume_id.clone(),
         LiveShare {
             server_guid,
             proof,
@@ -110,7 +111,7 @@ fn record_negotiated_guid(volume_id: &str, share_name: &str, server_guid: Server
 /// A share row was just saved for `volume_id`: give it the GUID its live session
 /// already answered (the upgrade can land before the mount's row does), then
 /// probe whatever rows still lack one.
-pub(crate) fn adopt_live_guid(volume_id: &str, runtime: &Runtime, run: ThisRun) {
+pub(crate) fn adopt_live_guid(volume_id: &VolumeId, runtime: &Runtime, run: ThisRun) {
     if let Some(live) = live_share(volume_id) {
         // The row's own account decides the proof: a session signed in as someone
         // else, or a guest, only fills.
@@ -174,7 +175,7 @@ pub fn schedule_startup_probe(runtime: &Runtime, run: ThisRun) {
 }
 
 /// A probe's answer, onto the saved row: no session signed in, so it only fills.
-fn record_probed_guid(place: &str, guid: &ServerGuid) -> bool {
+fn record_probed_guid(place: &VolumeId, guid: &ServerGuid) -> bool {
     known_shares::record_server_guid(place, guid, None)
 }
 
@@ -190,7 +191,7 @@ async fn probe_pass() {
         let probed = cmdr_smb::connection::probe_server_guid(host, port, PROBE_TIMEOUT).await;
         match probed.map(ServerGuid::from_negotiated) {
             Ok(Some(guid)) => {
-                let saved = record_probed_guid(place.as_str(), &guid);
+                let saved = record_probed_guid(&place, &guid);
                 log::debug!(
                     target: "smb_server_guid",
                     "{place}: probe read server GUID {} (saved row: {saved})",

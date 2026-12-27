@@ -1,6 +1,7 @@
 use super::*;
 use crate::known_shares::{AuthOptions, ConnectionMode};
 use crate::testing::OwnNetwork;
+use cmdr_fs::testing::test_volume_id;
 
 const BOX: &str = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 
@@ -15,7 +16,7 @@ fn row(address: &str, share: &str, guid: Option<&str>) -> KnownNetworkShare {
         username: Some("test_user_3".to_string()),
         address: Some(address.to_string()),
         port: None,
-        volume_id: Some(format!("smb-{address}-{share}")),
+        volume_id: Some(test_volume_id(&format!("smb-{address}-{share}"))),
         mount_path: Some(format!("/Volumes/{share}")),
         pinned: true,
         server_guid: guid.map(str::to_string),
@@ -89,9 +90,9 @@ async fn smb_integration_a_direct_session_records_its_server_guid() {
     let volume = cmdr_smb::volume::testing::make_docker_volume().await;
     let volume_id = "smb-integration-guid-record-test";
 
-    record_session_guid(&volume, volume_id, "public", Some("Guest")).await;
+    record_session_guid(&volume, &test_volume_id(volume_id), "public", Some("Guest")).await;
 
-    let live = live_share(volume_id).expect("the session's GUID is kept");
+    let live = live_share(&test_volume_id(volume_id)).expect("the session's GUID is kept");
     assert_eq!(live.proof, GuidProof::Unauthenticated, "a guest session only fills");
     assert_eq!(live.share_name, "public");
     assert_eq!(live.username, None);
@@ -115,14 +116,14 @@ async fn smb_integration_a_direct_session_records_its_server_guid() {
 // store under an address of its own, so tests sharing a process never meet.
 
 /// Files a saved `test_user_3` row at `address` and answers its place.
-fn saved_row(address: &str) -> String {
+fn saved_row(address: &str) -> VolumeId {
     let row = row(address, "testshare", None);
     let place = known_shares::place_id(&row);
     known_shares::update_known_share(row);
-    place.into_unswept()
+    place
 }
 
-fn proof_of(place: &str) -> GuidProof {
+fn proof_of(place: &VolumeId) -> GuidProof {
     known_shares::share_by_volume_id(place)
         .expect("the saved row")
         .server_guid_proof

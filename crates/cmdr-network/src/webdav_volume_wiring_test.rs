@@ -12,6 +12,7 @@
 use crate::testing::OwnNetwork;
 use crate::testing::webdav_fixture::{connected, saved, stock_target};
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::time::Duration;
 
@@ -74,7 +75,7 @@ async fn webdav_integration_connecting_registers_the_volume_and_remembers_the_se
     assert_eq!(remembered.remote_root, target.root);
     assert!(remembered.auto_reconnect, "a connect saves the switch it dialed with");
 
-    webdav_volume_wiring::disconnect(&own.live, &volume_id).await;
+    webdav_volume_wiring::disconnect(&own.live, &test_volume_id(&volume_id)).await;
 }
 
 /// A server that turns the offered password away asks a person again, and ❗
@@ -107,7 +108,7 @@ async fn webdav_integration_a_refused_password_registers_and_remembers_nothing()
         "a wrong password is a rejection, which is what tells the sheet to say so"
     );
 
-    let volume_id = cmdr_fs::volume::webdav_volume_id(params.host(), params.port(), &params.username).into_unswept();
+    let volume_id = cmdr_fs::volume::webdav_volume_id(params.host(), params.port(), &params.username);
     assert!(
         own.live.registry.get(&volume_id).is_none(),
         "❗ a refused dial registers nothing"
@@ -134,7 +135,7 @@ async fn webdav_integration_disconnecting_drops_the_client_and_unregisters_the_v
 
     let disconnected = tokio::time::timeout(
         Duration::from_secs(5),
-        webdav_volume_wiring::disconnect(&own.live, &volume_id),
+        webdav_volume_wiring::disconnect(&own.live, &test_volume_id(&volume_id)),
     )
     .await
     .expect("dropping a client has nothing to wait on");
@@ -165,7 +166,7 @@ async fn webdav_integration_disconnecting_drops_the_client_and_unregisters_the_v
 async fn disconnecting_a_volume_that_is_not_webdav_does_nothing() {
     let own = OwnNetwork::new();
     assert!(
-        !webdav_volume_wiring::disconnect(&own.live, "webdav-nothing-is-registered-here").await,
+        !webdav_volume_wiring::disconnect(&own.live, &test_volume_id("webdav-nothing-is-registered-here")).await,
         "an unknown id is a no, not a panic"
     );
 }
@@ -176,9 +177,12 @@ async fn disconnecting_a_volume_that_is_not_webdav_does_nothing() {
 async fn the_unattended_answer_for_an_unmounted_volume_is_none() {
     let own = OwnNetwork::new();
     assert!(
-        webdav_volume_wiring::unattended_reconnect(own.live.registry, "webdav-nothing-is-registered-here")
-            .await
-            .is_none()
+        webdav_volume_wiring::unattended_reconnect(
+            own.live.registry,
+            &test_volume_id("webdav-nothing-is-registered-here")
+        )
+        .await
+        .is_none()
     );
 }
 
@@ -215,7 +219,7 @@ async fn a_connect_that_ends_takes_its_attempt_entry_with_it_and_registers_nothi
     const ATTEMPT: &str = "webdav-a-connect-that-ends";
     let base_url = url::Url::parse("https://192.0.2.1/dav/").expect("a literal");
     let params = WebdavConnectionParams::new(base_url.clone(), "nobody", "/");
-    let volume_id = cmdr_fs::volume::webdav_volume_id(params.host(), params.port(), &params.username).into_unswept();
+    let volume_id = cmdr_fs::volume::webdav_volume_id(params.host(), params.port(), &params.username);
 
     let outcome = tokio::time::timeout(
         Duration::from_secs(15),
@@ -294,7 +298,7 @@ async fn webdav_integration_reconnecting_leaves_an_unpinned_server_unpinned() {
     unpinned.pinned = false;
     webdav_known_servers::forget(&unpinned.url, &unpinned.username);
     webdav_known_servers::remember(unpinned);
-    webdav_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    webdav_volume_wiring::disconnect(&own.live, &volume_id).await;
 
     let again =
         webdav_volume_wiring::connect_and_register(&own, "Fixture server", None, params.clone(), "webdav-pin-2", None)
@@ -304,7 +308,7 @@ async fn webdav_integration_reconnecting_leaves_an_unpinned_server_unpinned() {
     };
     assert!(!saved().pinned, "the unpin survives the reconnect");
 
-    webdav_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    webdav_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 /// ❗ **A one-shot secret connects and stays out of the store.**
@@ -345,7 +349,7 @@ async fn webdav_integration_a_one_shot_secret_connects_and_leaves_the_store_empt
         "❗ a one-shot secret is never written: that is the whole meaning of the switch"
     );
 
-    webdav_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    webdav_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 /// The other half of the switch: `remember: true` writes the secret first, so the
@@ -378,7 +382,7 @@ async fn webdav_integration_a_remembered_secret_is_in_the_store_after_the_dial()
         "the switch means exactly one thing: the secret is in the store"
     );
 
-    webdav_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    webdav_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 // ── Editing a connected place ────────────────────────────────────────
@@ -469,7 +473,7 @@ async fn webdav_integration_widening_a_connected_root_applies_live_over_the_same
         "the rebuilt client serves the wider root"
     );
 
-    webdav_volume_wiring::disconnect(&own.live, volume_id.as_str()).await;
+    webdav_volume_wiring::disconnect(&own.live, &volume_id).await;
 }
 
 /// ❗ **A root the server doesn't have is refused over the live client, and
@@ -496,5 +500,5 @@ async fn webdav_integration_a_connected_root_the_server_lacks_is_refused_and_wri
         Path::new(&app_path(&params, &target.root))
     );
 
-    webdav_volume_wiring::disconnect(&own.live, &volume_id).await;
+    webdav_volume_wiring::disconnect(&own.live, &test_volume_id(&volume_id)).await;
 }

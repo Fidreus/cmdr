@@ -271,12 +271,12 @@ static ADOPTER_TRIES: std::sync::LazyLock<std::sync::Mutex<AdopterTries>> =
 /// first attempt fails.
 fn shares_to_adopt(
     kernel_smb_mounts: Vec<(String, SmbMountInfo)>,
-    served_by_smb_volume: impl Fn(&str) -> bool,
+    served_by_smb_volume: impl Fn(&VolumeId) -> bool,
 ) -> Vec<(String, SmbMountInfo)> {
     let mut picked: Vec<(VolumeId, String, SmbMountInfo)> = Vec::new();
     for (mount_path, info) in kernel_smb_mounts {
         let volume_id = cmdr_fs::volume::smb_volume_id(&info.server, info.port, &info.share);
-        if served_by_smb_volume(volume_id.as_str()) {
+        if served_by_smb_volume(&volume_id) {
             continue;
         }
         match picked.iter_mut().find(|(id, _, _)| *id == volume_id) {

@@ -25,6 +25,7 @@ use crate::server_identity::{SmbServer, smb_server, smb_servers_of};
 use crate::share_choices::{choose_parent_row, parent_row_override};
 use crate::smb_server_address::{ServerAddress, friendly_server_name, resolve_server_address};
 use crate::{HostSource, NetworkHost, service_name_to_hostname};
+use cmdr_fs::volume::VolumeId;
 use cmdr_volumes::VolumeManager;
 use cmdr_volumes::discovery::{SmbMountInfo, smb_mount_info_at};
 use serde::{Deserialize, Serialize};
@@ -47,13 +48,13 @@ pub struct ShareParent {
 /// Where `..` leads out of the share behind `volume_id`, or `None` when no SMB share
 /// is behind it: no volume under that id, or no SMB mount at its root YET (a saved
 /// share whose mount is still on its way). A later top-folder listing asks again.
-pub fn share_parent_of(volumes: &VolumeManager, volume_id: &str) -> Option<ShareParent> {
+pub fn share_parent_of(volumes: &VolumeManager, volume_id: &VolumeId) -> Option<ShareParent> {
     share_parent_with(volumes, volume_id, smb_mount_info_at)
 }
 
 fn share_parent_with(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     read: impl FnOnce(&str) -> Option<SmbMountInfo>,
 ) -> Option<ShareParent> {
     let (root, info) = share_at_root(volumes, volume_id, read)?;
@@ -76,13 +77,13 @@ fn share_parent_with(
 
 /// Saves the share's switch, given the default it's measured against. Answers `false`
 /// when no SMB share is behind `volume_id`, and then nothing was saved.
-pub fn set_parent_row_of(volumes: &VolumeManager, volume_id: &str, show: bool, default_show: bool) -> bool {
+pub fn set_parent_row_of(volumes: &VolumeManager, volume_id: &VolumeId, show: bool, default_show: bool) -> bool {
     set_parent_row_with(volumes, volume_id, show, default_show, smb_mount_info_at)
 }
 
 fn set_parent_row_with(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     show: bool,
     default_show: bool,
     read: impl FnOnce(&str) -> Option<SmbMountInfo>,
@@ -103,7 +104,7 @@ fn set_parent_row_with(
 /// and share the way the auto upgrade sees them. Answered with the root it sits at.
 fn share_at_root(
     volumes: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     read: impl FnOnce(&str) -> Option<SmbMountInfo>,
 ) -> Option<(String, SmbMountInfo)> {
     let volume = volumes.get(volume_id)?;

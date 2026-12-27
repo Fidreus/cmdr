@@ -7,8 +7,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cmdr_fs::volume::FavoriteVolume;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{FavoriteVolume, VolumeId};
 use cmdr_secrets::SecretStore;
 
 use super::events::NetworkEvents;
@@ -35,7 +35,7 @@ pub struct FromApp {
 }
 
 /// Re-keys the favorites on a moved share: the volume id it had, and the volume it is now.
-pub(crate) type FavoritesFollow = fn(&str, &FavoriteVolume);
+pub(crate) type FavoritesFollow = fn(&VolumeId, &FavoriteVolume);
 
 /// What the network asks about this run of the app. Asked per call: the app knows some of it only
 /// after it handed this over.

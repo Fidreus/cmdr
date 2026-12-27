@@ -4,6 +4,7 @@ use crate::known_shares;
 use crate::server_guid;
 use crate::sftp_known_servers::KnownSftpServer;
 use crate::webdav_known_servers::KnownWebdavServer;
+use cmdr_fs::volume::VolumeId;
 use cmdr_saved_servers::SavedServer;
 
 /// A host nobody else's cell uses, so these suites can share the process-global
@@ -59,7 +60,7 @@ pub fn share_row(
     server_name: &str,
     share: &str,
     username: Option<&str>,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
 ) -> known_shares::KnownNetworkShare {
     known_shares::KnownNetworkShare {
         server_name: server_name.to_string(),
@@ -71,7 +72,7 @@ pub fn share_row(
         username: username.map(str::to_string),
         address: volume_id.map(|_| server_name.to_string()),
         port: None,
-        volume_id: volume_id.map(str::to_string),
+        volume_id: volume_id.cloned(),
         mount_path: volume_id.map(|_| format!("/Volumes/{share}")),
         pinned: volume_id.is_some(),
         server_guid: None,

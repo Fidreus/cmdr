@@ -129,7 +129,7 @@ fn file_mount(volume_id: &VolumeId, root: &str, info: SmbMountInfo) {
         info,
     };
     let marks = Marks {
-        server: crate::smb_server_guid::live_share(volume_id.as_str()).map(|live| live.server_guid),
+        server: crate::smb_server_guid::live_share(volume_id).map(|live| live.server_guid),
         top: None,
     };
     MOUNTED.lock_ignore_poison().insert(volume_id.clone(), (mount, marks));
@@ -546,7 +546,7 @@ async fn mount_and_serve(app: &FromApp, order: MountOrder) -> ShareReopening {
         password: password.as_deref(),
     };
     crate::smb_upgrade::register_smb_volume(app, to_upgrade, FallbackNotice::StayQuiet).await;
-    if !crate::smb_upgrade::is_already_direct(app.live.registry, volume_id.as_str()) {
+    if !crate::smb_upgrade::is_already_direct(app.live.registry, &volume_id) {
         // ❗ Not the person's: the share is open. The next tick finds the mount and dials again.
         log::info!(target: "volume", "{volume_id} is mounted again, and its direct connection isn't back yet");
         return ShareReopening::StillOut;

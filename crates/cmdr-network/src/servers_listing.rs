@@ -35,7 +35,7 @@ use std::collections::{HashMap, HashSet};
 
 use cmdr_fs::server_meta::{ServerMeta, ServerProtocol, ServerStatus, ShareListAccount};
 use cmdr_fs::share_meta::SavedShareMeta;
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 
 use crate::server_identity::{SmbServer, mount_is_from, smb_servers_of};
 use crate::share_list_path::{ShareListAddress, share_list_path};
@@ -62,7 +62,7 @@ pub(crate) struct ServerRowInputs<'a> {
     /// Discovery's current hosts (`fresh_discovered_hosts`), manual entries included.
     pub hosts: &'a [NetworkHost],
     /// The volume list's connection state per volume id; a volume with none is absent.
-    pub volume_states: &'a HashMap<String, ConnectionState>,
+    pub volume_states: &'a HashMap<VolumeId, ConnectionState>,
     /// The kernel's SMB mount table (`volumes::smb_mounts`), ❌ never a `statfs` per mount.
     pub smb_mounts: &'a [SmbMountInfo],
     /// The account each host's share list last signed in as, by host id: a snapshot of
@@ -80,7 +80,7 @@ pub struct ServerSources {
     /// What discovery found, and the manual entries it holds.
     pub hosts: Vec<NetworkHost>,
     /// Each connected volume's session, by volume id.
-    pub volume_states: HashMap<String, ConnectionState>,
+    pub volume_states: HashMap<VolumeId, ConnectionState>,
     /// The SMB shares the OS has mounted.
     pub smb_mounts: Vec<SmbMountInfo>,
 }
@@ -174,7 +174,7 @@ pub(crate) struct ServerRow {
     /// an S3 account's root and buckets. Empty for an SMB server, whose shares are no
     /// places here (a share's `..` is its mount's, `smb_share_parent.rs`). What `..` out of
     /// a place's top folder finds its server by (`top_folder_parent.rs`).
-    pub places: Vec<String>,
+    pub places: Vec<VolumeId>,
 }
 
 /// Where a row leads. ❗ Two rows never lead to one place ([`server_rows`] keeps the
@@ -186,7 +186,7 @@ pub(crate) enum ServerOpens {
     /// A one-place server (SFTP, WebDAV, NFS): its place.
     Place {
         /// The place's volume id.
-        volume_id: String,
+        volume_id: VolumeId,
         /// The app root a pane lands on.
         app_root: String,
     },
@@ -194,7 +194,7 @@ pub(crate) enum ServerOpens {
     /// (`apps/desktop/src/lib/file-explorer/network/DETAILS.md` § "The Servers list's decisions").
     S3Account {
         /// The root place's volume id, which is the account's id, saved or not.
-        root_volume_id: String,
+        root_volume_id: VolumeId,
         /// The root's app root when the root is saved, `None` when only buckets are.
         root_app_root: Option<String>,
     },
@@ -381,7 +381,7 @@ fn saved_row(
                 return None;
             };
             let opens = ServerOpens::S3Account {
-                root_volume_id: server.id.clone(),
+                root_volume_id: VolumeId::from_wire(server.id.as_str()),
                 root_app_root,
             };
             (opens, path)
@@ -392,7 +392,7 @@ fn saved_row(
                 return None;
             };
             let opens = ServerOpens::Place {
-                volume_id: place.volume_id.to_string(),
+                volume_id: place.volume_id.clone(),
                 app_root: place.app_root.clone(),
             };
             (opens, place.app_root.clone())
@@ -421,7 +421,7 @@ fn saved_row(
         hosts: host_ids,
         places: match server.protocol {
             ServerProtocol::Smb => Vec::new(),
-            _ => server.places.iter().map(|place| place.volume_id.to_string()).collect(),
+            _ => server.places.iter().map(|place| place.volume_id.clone()).collect(),
         },
     })
 }
@@ -527,7 +527,7 @@ fn saved_status(
     server
         .places
         .iter()
-        .map(|place| place_status(inputs.volume_states.get(place.volume_id.as_str()).copied()))
+        .map(|place| place_status(inputs.volume_states.get(&place.volume_id).copied()))
         .fold(ServerStatus::Saved, |best, status| {
             if urgency(status) < urgency(best) { status } else { best }
         })
@@ -632,7 +632,7 @@ pub(crate) fn saved_shares_on(
             });
             let saved_account = || user(place.username.as_deref());
             let meta = SavedShareMeta {
-                volume_id: cmdr_fs::volume::VolumeId::from_wire(place.volume_id.as_str()),
+                volume_id: place.volume_id.clone(),
                 status: if mount.is_some() {
                     ServerStatus::Connected
                 } else {

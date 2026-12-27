@@ -70,8 +70,8 @@ fn a_share_with_a_session_is_not_adopted_again() {
             mount_of("192.168.50.30", "testshare2", 445),
         ),
     ];
-    let direct = smb_volume_id("192.168.50.10", 445, "testshare").into_unswept();
-    let picked = shares_to_adopt(kernel, |id| id == direct);
+    let direct = smb_volume_id("192.168.50.10", 445, "testshare");
+    let picked = shares_to_adopt(kernel, |id| *id == direct);
     let paths: Vec<&str> = picked.iter().map(|(path, _)| path.as_str()).collect();
     assert_eq!(paths, ["/Volumes/testshare2"]);
 }

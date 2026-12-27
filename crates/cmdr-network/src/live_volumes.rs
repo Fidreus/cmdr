@@ -24,7 +24,7 @@ pub trait VolumeNews: Send + Sync {
     fn volumes_changed(&self);
     /// The volume `volume_id`, rooted at `volume_path`, is gone on purpose, so a pane on it
     /// goes home. Not debounced.
-    fn volume_gone(&self, volume_id: &str, volume_path: &str);
+    fn volume_gone(&self, volume_id: &VolumeId, volume_path: &str);
     /// An edit moved a connected place's root or where it lands.
     fn root_edited(&self, edited: EditedRoot);
     /// A saved share mounted at its server's new address.
@@ -38,7 +38,7 @@ pub trait VolumeNews: Send + Sync {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditedRoot {
     /// The place's volume id, which an edit never changes.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The root it had until this edit.
     pub old_root: String,
     /// The root it has now.
@@ -53,9 +53,9 @@ pub struct EditedRoot {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MovedShare {
     /// The id it had, which tabs still name.
-    pub old_volume_id: String,
+    pub old_volume_id: VolumeId,
     /// The id the mount reported.
-    pub new_volume_id: String,
+    pub new_volume_id: VolumeId,
     /// The prefix its paths carried until the move.
     pub old_prefix: String,
     /// Where it's mounted now: its new root, prefix, and landing.
