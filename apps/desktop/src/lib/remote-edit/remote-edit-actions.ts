@@ -23,7 +23,7 @@ import type { ExplorerAPI } from '../../routes/(main)/explorer-api'
 import type { EditAction } from './edit-words'
 import type { EditWish } from './edit-news'
 import { asActionFailure } from './failures'
-import { sayActionRefused, sayAskingAgain } from './plain-toasts'
+import { filesAreGone, sayActionRefused, sayAskingAgain } from './plain-toasts'
 import { askPutBack } from './put-back.svelte'
 import { closeRemoteEditList, leaveListFor, remoteEditState } from './remote-edit-state.svelte'
 import { dropWish, wishFor } from './wishes'
@@ -174,5 +174,8 @@ export function showOrphan(orphanId: string): Promise<void> {
 }
 
 export function trashOrphan(orphanId: string): Promise<void> {
-  return run(() => trashRemoteEditOrphan(orphanId))
+  return run(async () => {
+    await trashRemoteEditOrphan(orphanId)
+    filesAreGone()
+  })
 }

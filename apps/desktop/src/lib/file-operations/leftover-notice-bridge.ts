@@ -27,6 +27,7 @@
 
 import { type UnlistenFn } from '@tauri-apps/api/event'
 import { addToast } from '#lib/ui/toast/index.js'
+import { nextStepToast } from '#lib/ui/toast/next-step-toast.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { onLeftoversKept } from '#lib/tauri-commands/index.js'
@@ -52,11 +53,11 @@ function raiseNotice(payload: LeftoversKeptEvent): void {
     volumeName,
     name: keptName(kept),
   })
+  const id = `leftovers-kept-${kept.kind}-${keptName(kept)}`
   addToast(noticeText(volumeName, kept), {
     // The one that asks for something: a private file may lie open.
     level: kept.kind === 'attributesUnsure' ? 'warn' : 'info',
-    timeoutMs: NOTICE_TIMEOUT_MS,
-    id: `leftovers-kept-${kept.kind}-${keptName(kept)}`,
+    ...(kept.kind === 'attributesUnsure' ? nextStepToast(id) : { id, timeoutMs: NOTICE_TIMEOUT_MS }),
   })
 }
 

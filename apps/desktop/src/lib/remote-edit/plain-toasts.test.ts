@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { PutBackRefusal } from '#lib/ipc/bindings.js'
 import { _setLocaleForTests } from '#lib/intl/locale.js'
 import { clearAllToasts, getToasts } from '#lib/ui/toast/index.js'
+import { NEXT_STEP_TOAST_MS } from '#lib/ui/toast/toast-store.svelte'
 import { sayActionRefused, sayPutBackDone, sayPutBackRefused } from './plain-toasts'
 
 const said = () => getToasts().map(({ content, level }) => ({ content, level }))
@@ -32,6 +33,15 @@ it.each<[PutBackRefusal['type'], string]>([
 ])('says the original didn’t go back, and why: %s', (type, why) => {
   sayPutBackRefused({ type })
   expect(said()).toEqual([{ content: `The original didn’t go back. ${why}`, level: 'warn' }])
+})
+
+it('keeps a refusal that names a next step up for longer, until the original is back', () => {
+  sayPutBackRefused({ type: 'refused' })
+  expect(getToasts()[0].timeoutMs).toBeLessThan(NEXT_STEP_TOAST_MS)
+  sayPutBackRefused({ type: 'serverAway' })
+  expect(getToasts().map(({ timeoutMs }) => timeoutMs)).toEqual([NEXT_STEP_TOAST_MS])
+  sayPutBackDone({ fileName: 'site.conf', place: 'server' })
+  expect(said()).toEqual([{ content: 'The original site.conf is back on the server.', level: 'success' }])
 })
 
 describe('a refused action', () => {

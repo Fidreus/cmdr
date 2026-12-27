@@ -2,6 +2,7 @@
 
 import type { RemoteEdit, RemoteEditOpenEnded, RemoteEditOrphan } from '#lib/ipc/bindings.js'
 import { addToast, dismissToast } from '#lib/ui/toast/index.js'
+import { nextStepToast, retireNextStepToast } from '#lib/ui/toast/next-step-toast.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { getSetting } from '#lib/settings/index.js'
@@ -9,7 +10,7 @@ import { OpenPathFailure } from '#lib/tauri-commands/index.js'
 import { explainEditorRefusal, reportEditorOpened } from '#lib/text-editor/open-file-in-editor.js'
 import { explainCopyRefusal } from '#lib/file-explorer/pane/opening/default-app-open.js'
 import { needsAnswer, type EditNews } from './edit-news'
-import { notOpenedWords, serverParams } from './edit-words'
+import { notOpenedNamesNextStep, notOpenedWords, serverParams } from './edit-words'
 import OpeningManyToastContent from './OpeningManyToastContent.svelte'
 import { placeKey } from './place-words'
 import OpeningToastContent from './OpeningToastContent.svelte'
@@ -86,6 +87,8 @@ export function openingManyIsOver(): void {
 /** `alreadyEdited`: F4 on a file that's being edited brings its app up again, which says enough. */
 export function sayOpenEnded(ended: RemoteEditOpenEnded, { alreadyEdited }: { alreadyEdited: boolean }): void {
   const { outcome, fileName, path, volumeId } = ended
+  const refusedToastId = `remote-edit-not-opened:${path}`
+  if (outcome.type !== 'notOpened') retireNextStepToast(refusedToastId)
   switch (outcome.type) {
     case 'openedInEditor':
       reportEditorOpened(outcome.report)
@@ -104,9 +107,10 @@ export function sayOpenEnded(ended: RemoteEditOpenEnded, { alreadyEdited }: { al
           return
         default:
           addToast(notOpenedWords(outcome.why, ended), {
-            id: `remote-edit-not-opened:${path}`,
             level: 'warn',
-            timeoutMs: NOTICE_TIMEOUT_MS,
+            ...(notOpenedNamesNextStep(outcome.why)
+              ? nextStepToast(refusedToastId)
+              : { id: refusedToastId, timeoutMs: NOTICE_TIMEOUT_MS }),
           })
       }
   }
@@ -198,7 +202,7 @@ export function sayNews(news: EditNews): void {
         withReopenAdvice(
           tString(placeKey('remoteEdit.toast.usingServers', news.edit.place), { fileName: news.edit.fileName }),
         ),
-        { id: fileToastId(news.edit), level: 'success', timeoutMs: NOTICE_TIMEOUT_MS },
+        { level: 'success', ...nextStepToast(fileToastId(news.edit)) },
       )
       return
     case 'putBackDone':

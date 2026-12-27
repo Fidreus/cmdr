@@ -355,6 +355,11 @@ export function putBackRefusalWords(why: PutBackRefusal): string {
   return tString(PUT_BACK_REFUSAL_KEYS[why.type])
 }
 
+/** Whether those words name something to do besides asking again, so the toast stays for longer. */
+export function putBackRefusalNamesNextStep(why: PutBackRefusal): boolean {
+  return why.type === 'serverAway'
+}
+
 /** Whether asking once more can end differently. */
 export function putBackMayWorkLater(why: PutBackRefusal): boolean {
   return why.type === 'serverAway' || why.type === 'refused' || why.type === 'checkOver'
@@ -397,6 +402,24 @@ export function notOpenedWords(
       return say('remoteEdit.notOpened.unreadable')
     case 'runsWhenOpened':
       return say('remoteEdit.notOpened.runsWhenOpened')
+  }
+}
+
+/** Whether those words name something to do besides opening the file again, so the toast stays for longer. */
+export function notOpenedNamesNextStep(why: OwnNotOpened): boolean {
+  switch (why.type) {
+    case 'tooLarge':
+    case 'noLocalRoom':
+    case 'runsWhenOpened':
+      return true
+    // Nothing to do, a wait, or the key that does work (`ui/DETAILS.md` § Toast system).
+    case 'gone':
+    case 'notAFile':
+    case 'passwordProtected':
+    case 'noPermission':
+    case 'serverAway':
+    case 'unreadable':
+      return false
   }
 }
 
