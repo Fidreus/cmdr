@@ -1,0 +1,352 @@
+{
+  "$comment": "Per top-level module of the app crate: its globals that change or are set at launch, and its calls to the five functions that hand out the shared objects (`desktop-rust-app-globals`, #2561). The numbers only go down: a local run lowers them. `exempt` names the globals that belong to the whole process (a system callback, logging, the crash reporter, an id counter) or are fixed tables the check can't tell from state, each with its reason. A higher number or a new exempt entry needs David's OK (scripts/check/checks/DETAILS.md § Allowlist consent); after moving or renaming a module, move its numbers along.",
+  "modules": {
+    "about": {
+      "globals": 7,
+      "calls": 13
+    },
+    "adb": {
+      "globals": 5,
+      "calls": 4
+    },
+    "after_update": {
+      "globals": 1
+    },
+    "ai": {
+      "globals": 10,
+      "calls": 1
+    },
+    "analytics": {
+      "globals": 5
+    },
+    "background": {
+      "globals": 8,
+      "calls": 1
+    },
+    "child_window_lifecycle": {
+      "globals": 1
+    },
+    "clipboard": {
+      "globals": 4,
+      "calls": 1
+    },
+    "commands": {
+      "globals": 12
+    },
+    "config": {
+      "globals": 1
+    },
+    "data_wipe": {
+      "globals": 2,
+      "calls": 2
+    },
+    "device_volumes": {
+      "globals": 1
+    },
+    "diagnostics_snapshot": {
+      "globals": 1
+    },
+    "dock": {
+      "globals": 6
+    },
+    "downloads": {
+      "globals": 3
+    },
+    "drag_image_detection": {
+      "globals": 12
+    },
+    "drag_image_swap": {
+      "globals": 4
+    },
+    "drive_indexing": {
+      "calls": 4
+    },
+    "drop_in": {
+      "globals": 2
+    },
+    "error_reporter": {
+      "globals": 11
+    },
+    "favorite_gate": {
+      "calls": 3
+    },
+    "favorites": {
+      "globals": 2
+    },
+    "fda_gate": {
+      "globals": 1
+    },
+    "file_system": {
+      "globals": 12,
+      "calls": 30
+    },
+    "file_viewer": {
+      "globals": 5,
+      "calls": 7
+    },
+    "fkey_mode": {
+      "globals": 1
+    },
+    "font_metrics": {
+      "globals": 2,
+      "calls": 1
+    },
+    "go_to_path": {
+      "globals": 1,
+      "calls": 2
+    },
+    "grants": {
+      "globals": 2
+    },
+    "icons": {
+      "globals": 5
+    },
+    "index_host": {
+      "globals": 1
+    },
+    "install_id": {
+      "globals": 2
+    },
+    "instance_lock": {
+      "globals": 1
+    },
+    "intl": {
+      "globals": 2
+    },
+    "ipc_dispatch": {
+      "globals": 1
+    },
+    "lib.rs": {
+      "calls": 6
+    },
+    "licensing": {
+      "globals": 5
+    },
+    "listing_host": {
+      "globals": 3,
+      "calls": 3
+    },
+    "listing_index_sizes": {
+      "globals": 4,
+      "calls": 11
+    },
+    "location": {
+      "globals": 3,
+      "calls": 8
+    },
+    "main_window_show": {
+      "globals": 1
+    },
+    "main_window_visibility": {
+      "globals": 2
+    },
+    "managed_policy": {
+      "globals": 5
+    },
+    "mcp": {
+      "globals": 5
+    },
+    "media_index_state": {
+      "globals": 1,
+      "calls": 2
+    },
+    "menu": {
+      "globals": 14,
+      "calls": 1
+    },
+    "mtp": {
+      "globals": 5,
+      "calls": 3
+    },
+    "multi_rename": {
+      "globals": 4,
+      "calls": 5
+    },
+    "native_drag": {
+      "globals": 3,
+      "calls": 4
+    },
+    "native_picker": {
+      "globals": 1
+    },
+    "network_host": {
+      "globals": 1
+    },
+    "operation_log_host": {
+      "globals": 3
+    },
+    "operations_host": {
+      "globals": 3,
+      "calls": 2
+    },
+    "permissions": {
+      "globals": 2
+    },
+    "platform": {
+      "globals": 3
+    },
+    "priority": {
+      "globals": 6,
+      "calls": 2
+    },
+    "proxy": {
+      "globals": 2
+    },
+    "quick_look": {
+      "globals": 3,
+      "calls": 1
+    },
+    "quit": {
+      "globals": 3,
+      "calls": 5
+    },
+    "report_state": {
+      "calls": 3
+    },
+    "restricted_paths": {
+      "globals": 4
+    },
+    "reveal": {
+      "globals": 5
+    },
+    "s3_costs": {
+      "globals": 2,
+      "calls": 3
+    },
+    "saved_servers": {
+      "globals": 1,
+      "calls": 1
+    },
+    "search": {
+      "globals": 19,
+      "calls": 19
+    },
+    "secrets": {
+      "globals": 2
+    },
+    "security_log": {
+      "globals": 7
+    },
+    "security_notices": {
+      "globals": 4
+    },
+    "selection": {
+      "globals": 1
+    },
+    "server_move": {
+      "globals": 1,
+      "calls": 4
+    },
+    "server_volumes": {
+      "calls": 1
+    },
+    "services_menu": {
+      "globals": 3,
+      "calls": 1
+    },
+    "settings_link": {
+      "globals": 1
+    },
+    "shell_open": {
+      "globals": 4
+    },
+    "space_poller": {
+      "globals": 14,
+      "calls": 2
+    },
+    "state_recovery": {
+      "globals": 3
+    },
+    "suggested_ops": {
+      "calls": 2
+    },
+    "sync": {
+      "globals": 3,
+      "calls": 1
+    },
+    "system_look": {
+      "globals": 6
+    },
+    "system_strings": {
+      "globals": 1
+    },
+    "test_mode": {
+      "globals": 8
+    },
+    "themes": {
+      "globals": 3
+    },
+    "update_schedule": {
+      "globals": 1
+    },
+    "visits_host": {
+      "globals": 1
+    },
+    "volume_broadcast": {
+      "globals": 4,
+      "calls": 1
+    },
+    "volume_discovery": {
+      "globals": 2,
+      "calls": 2
+    },
+    "volume_host": {
+      "globals": 1
+    },
+    "volume_lifecycle": {
+      "globals": 15,
+      "calls": 29
+    },
+    "volume_listing": {
+      "calls": 1
+    },
+    "volume_registry": {
+      "globals": 2
+    }
+  },
+  "exempt": {
+    "about::verdict::limits::LIMITS": "a fixed table: the limits, worked out once and never changed; a test builds its own",
+    "adb::volume_wiring::NEXT_DIAL_GENERATION": "an id counter: tells one dial from the next",
+    "ai::stream_registry::NEXT": "an id counter: tells one AI call from the next",
+    "commands::file_system::drag::platform::imp::virtual_files::NEXT_KEY": "an id counter: tells one drag session from the next",
+    "crash_reporter::CACHED_SETTINGS": "the crash reporter: a dying process can't read the settings, so they wait here",
+    "crash_reporter::CRASH_PATH": "the crash reporter: where a dying process writes its report",
+    "crash_reporter::HOOK_INSTALLED": "the crash reporter: the panic hook goes into the process once",
+    "crash_reporter::SESSION_CRASH_FILE_WRITTEN": "the crash reporter: whether this run already wrote a report, asked from the panic hook",
+    "crash_reporter::contain::CONTAINED": "the crash reporter: tells the panic hook that this thread's panic is caught",
+    "crash_reporter::objc_exception::PREVIOUS_HANDLER": "the crash reporter: the process's earlier Objective-C exception handler, called after ours",
+    "crash_reporter::objc_exception::SIDECAR_PATH": "the crash reporter: where the Objective-C exception handler writes",
+    "crash_reporter::panic_courier::COURIER_RUNNING": "the crash reporter: keeps the panic hook to one courier thread",
+    "crash_reporter::platform::exception_filter::IMAGE_BASE": "the crash reporter: where the app sits in memory, for a handler that may not ask",
+    "crash_reporter::platform::exception_filter::PREVIOUS_ABORT": "the crash reporter: the process's earlier abort handler, called after ours",
+    "crash_reporter::platform::exception_filter::PREVIOUS_FILTER": "the crash reporter: the process's earlier exception filter, called after ours",
+    "crash_reporter::platform::exception_filter::RAW_HANDLE": "the crash reporter: the open report file, for an exception filter that may not open one",
+    "crash_reporter::platform::exception_filter::RECORDING": "the crash reporter: keeps a second crashing thread out of the report",
+    "crash_reporter::platform::exception_filter::RECORD_BUFFER": "the crash reporter: memory for the report, taken before the crash",
+    "crash_reporter::platform::exception_filter::START_TICK": "the crash reporter: when the process started, for a filter that may not ask",
+    "crash_reporter::signal_handler::IMAGE_BASE": "the crash reporter: where the app sits in memory, for a handler that may not ask",
+    "crash_reporter::signal_handler::IMAGE_SIZE": "the crash reporter: how big the app is in memory, for a handler that may not ask",
+    "crash_reporter::signal_handler::RAW_FD": "the crash reporter: the open report file, for a signal handler that may not open one",
+    "drag_image_detection::ORIGINAL_ENTERED_IMP": "a system callback: the AppKit method ours replaced for the whole process, called from ours",
+    "drag_image_detection::ORIGINAL_EXITED_IMP": "a system callback: the AppKit method ours replaced for the whole process, called from ours",
+    "drag_image_detection::ORIGINAL_PERFORM_IMP": "a system callback: the AppKit method ours replaced for the whole process, called from ours",
+    "drag_image_detection::ORIGINAL_UPDATED_IMP": "a system callback: the AppKit method ours replaced for the whole process, called from ours",
+    "drop_in::folders::NEXT_DROP": "an id counter: tells one drop from the next",
+    "file_system::watcher::release::RELEASES": "an id counter: tells one watch release from the next",
+    "logging::FILE_CHAIN_INSTALLED": "logging: whether the process logger writes to a file",
+    "logging::KEEP_COUNT": "logging: how many old log files to keep, read when the one log file rolls over",
+    "logging::LOG_DIR": "logging: where this process writes its log, set once before anything logs",
+    "logging::dispatch::STDOUT_THRESHOLD": "logging: the level the process logger prints from",
+    "logging::log_error::LISTENER": "logging: who hears about an error log, from a macro that any code calls",
+    "logging::log_level_overrides::SNAPSHOT": "logging: the levels the process logger started with",
+    "logging::ram_gauge::CURRENT_BYTES": "logging: the memory reading every log line carries",
+    "logging::ram_gauge::ENABLED": "logging: whether log lines carry the memory gauge",
+    "logging::ram_gauge::STARTED": "logging: keeps the memory gauge to one sampling thread",
+    "logging::storm_watch::LAST_KEPT": "logging: the guard's answer about this thread's last record, for the next step of the logger",
+    "logging::storm_watch::WATCH": "logging: the guard every log record passes, whoever wrote it",
+    "menu::context_menu_live::GENERATION": "an id counter: tells one context menu from the next",
+    "native_drag::NEXT": "an id counter: tells one drag session from the next",
+    "themes::host::HOUSE_PAYLOAD": "a fixed table: the house colors, worked out once and never changed",
+    "volume_lifecycle::eject::in_flight::NEXT_FLIGHT_ID": "an id counter: tells one eject from the next"
+  }
+}

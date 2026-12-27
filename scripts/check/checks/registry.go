@@ -606,6 +606,17 @@ var AllChecks = []CheckDefinition{
 		Run:         RunRustModulePairs,
 	},
 	{
+		ID:          "desktop-rust-app-globals",
+		Nickname:    "app-globals",
+		DisplayName: "no new global state in the app",
+		App:         AppDesktop,
+		Tech:        "🦀 Rust",
+		IsFast:      true,
+		NotInCI:     "not a step of rust-lane.yml yet; every local `--fast` and plain `pnpm check` runs it",
+		Inputs:      inputs(rustAppTreeInputs, runnerDataInputs("app-globals-allowlist.json")),
+		Run:         RunAppGlobals,
+	},
+	{
 		ID:          "tools-module-boundary",
 		DisplayName: "the tool layer's boundary",
 		App:         AppDesktop,

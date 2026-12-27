@@ -9,6 +9,9 @@
 //! the path is rebased onto the live root. A path already under the live root comes back as
 //! is, which is every path on macOS and Linux unless a disk came back at another mount point.
 //!
+//! Each of them asks the registry it's handed: a command or the launch wiring passes the app's,
+//! a test one of its own.
+//!
 //! ❗ **Only an id that is provably one tree rebases.** An id seen at two roots at once (a
 //! `dd` clone, a double mount, a btrfs subvolume or bind mount, a mapped drive beside its UNC
 //! spelling) is "shared": the registry knows it this run (`has_shared_identity`), and this
@@ -34,7 +37,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::ignore_poison::IgnorePoison;
-use crate::volume_registry::get_volume_manager;
+use crate::volume_registry::VolumeManager;
 use cmdr_fs::volume::app_paths::RootMove;
 
 /// Filename inside `{app_data_dir}/`.
@@ -246,29 +249,37 @@ fn write_now() {
 /// Where volume `volume_id`'s paths move now: `Some` when it's registered, provably one tree
 /// (never seen at two roots at once, this run or any saved one), and held another root
 /// before; `None` keeps every recorded path as it is.
-pub(crate) fn root_move(volume_id: &str) -> Option<RootMove> {
-    let manager = get_volume_manager();
-    let live = manager.get(volume_id)?.root().wire().into_owned();
+pub(crate) fn root_move(volumes: &VolumeManager, volume_id: &str) -> Option<RootMove> {
+    let live = volumes.get(volume_id)?.root().wire().into_owned();
     let earlier = super::facts::earlier_roots_of(volume_id, &live);
-    if let Some(mapped) = mapped_share_move(volume_id, &live, &earlier) {
+    if let Some(mapped) = mapped_share_move(volumes, volume_id, &live, &earlier) {
         return Some(mapped);
     }
-    let shared = manager.has_shared_identity(volume_id) || with_saved(|roots| roots.is_shared(volume_id));
+    let shared = volumes.has_shared_identity(volume_id) || with_saved(|roots| roots.is_shared(volume_id));
     eligible_move(live, earlier, shared)
 }
 
 /// [`root_move`]'s answer for a share Windows serves at a drive letter or its UNC root, `None`
 /// for any other volume: what an operation starting now takes its paths by, where the
 /// saved-roots rebase of a disk is for tabs and undos alone.
-pub(crate) fn share_root_move(volume_id: &str) -> Option<RootMove> {
-    let live = get_volume_manager().get(volume_id)?.root().wire().into_owned();
-    mapped_share_move(volume_id, &live, &super::facts::earlier_roots_of(volume_id, &live))
+pub(crate) fn share_root_move(volumes: &VolumeManager, volume_id: &str) -> Option<RootMove> {
+    let live = volumes.get(volume_id)?.root().wire().into_owned();
+    mapped_share_move(
+        volumes,
+        volume_id,
+        &live,
+        &super::facts::earlier_roots_of(volume_id, &live),
+    )
 }
 
 /// `path` where its share answers now ([`share_root_move`]), or as it came: for a read that asks
 /// the volume by id and hands it a path as a pane spells it.
-pub(crate) fn at_serving_root(volume_id: &str, path: cmdr_fs::app_path::AppPathBuf) -> cmdr_fs::app_path::AppPathBuf {
-    share_root_move(volume_id)
+pub(crate) fn at_serving_root(
+    volumes: &VolumeManager,
+    volume_id: &str,
+    path: cmdr_fs::app_path::AppPathBuf,
+) -> cmdr_fs::app_path::AppPathBuf {
+    share_root_move(volumes, volume_id)
         .and_then(|roots| roots.rebase(&path.wire()))
         .and_then(|text| crate::app_text::parse_on_volume(&text).ok())
         .unwrap_or(path)
@@ -277,14 +288,14 @@ pub(crate) fn at_serving_root(volume_id: &str, path: cmdr_fs::app_path::AppPathB
 /// The share's id names its server and share, so every letter or UNC root it has now or had
 /// before is that one tree, ❌ never a clone's, and holding two at once says nothing (#1905). A
 /// path recorded at a letter that maps another share today still means this one.
-fn mapped_share_move(volume_id: &str, live: &str, earlier: &[String]) -> Option<RootMove> {
+fn mapped_share_move(volumes: &VolumeManager, volume_id: &str, live: &str, earlier: &[String]) -> Option<RootMove> {
     use cmdr_fs::volume::VolumeScheme;
     use cmdr_fs::volume::windows_volume_ids::is_mapped_share_root;
 
     if VolumeScheme::of(volume_id) != VolumeScheme::Smb || !is_mapped_share_root(live) {
         return None;
     }
-    let known = get_volume_manager().known_roots(volume_id);
+    let known = volumes.known_roots(volume_id);
     let mut roots: Vec<String> = Vec::new();
     for root in (earlier.iter().cloned()).chain(known.iter().map(|root| root.wire().into_owned())) {
         if root != live && is_mapped_share_root(&root) && !roots.contains(&root) {
@@ -307,8 +318,8 @@ fn eligible_move(live: String, earlier: Vec<String>, shared: bool) -> Option<Roo
 
 /// `path`, recorded on volume `volume_id`, as it reads under that volume's live root now:
 /// `Some(rebased)` when [`root_move`] has a move that holds it, `None` to keep it.
-pub(crate) fn live_path(volume_id: &str, path: &str) -> Option<String> {
-    root_move(volume_id)?.rebase(path)
+pub(crate) fn live_path(volumes: &VolumeManager, volume_id: &str, path: &str) -> Option<String> {
+    root_move(volumes, volume_id)?.rebase(path)
 }
 
 /// How long a restored tab waits for the startup sweep to register its volume.
@@ -334,20 +345,25 @@ pub enum RestoredTabPath {
 /// Where a restored tab recorded on `volume_id` at `path` opens. An id already registered
 /// answers at once; any other waits (bounded) for the startup sweep, since the volume may
 /// be about to register at another root. Blocks: call it off the IPC thread.
-pub(crate) fn restored_tab_path(volume_id: &str, path: &str) -> RestoredTabPath {
-    restored_tab_path_after(volume_id, path, || {
+pub(crate) fn restored_tab_path(volumes: &VolumeManager, volume_id: &str, path: &str) -> RestoredTabPath {
+    restored_tab_path_after(volumes, volume_id, path, || {
         crate::file_system::discovery::wait_until_done(DISCOVERY_WAIT)
     })
 }
 
 /// [`restored_tab_path`] with the sweep wait injected: `sweep_done` blocks until the sweep
 /// finished (`true`) or gave up (`false`).
-fn restored_tab_path_after(volume_id: &str, path: &str, sweep_done: impl FnOnce() -> bool) -> RestoredTabPath {
-    let registered = get_volume_manager().get(volume_id).is_some();
+fn restored_tab_path_after(
+    volumes: &VolumeManager,
+    volume_id: &str,
+    path: &str,
+    sweep_done: impl FnOnce() -> bool,
+) -> RestoredTabPath {
+    let registered = volumes.get(volume_id).is_some();
     if !registered && !sweep_done() {
         return RestoredTabPath::NotReady;
     }
-    match live_path(volume_id, path) {
+    match live_path(volumes, volume_id, path) {
         Some(path) => RestoredTabPath::Moved { path },
         None => RestoredTabPath::Keep,
     }
@@ -356,6 +372,7 @@ fn restored_tab_path_after(volume_id: &str, path: &str, sweep_done: impl FnOnce(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::volume_registry::test_support::own_registry;
 
     const DAY: u64 = 24 * 60 * 60;
 
@@ -378,13 +395,13 @@ mod tests {
         use crate::volume_registry::test_support::RetiringVolume;
         let id = cmdr_fs::volume::smb_volume_id("last-roots.testnas.local", 445, "public");
         let unc = "//last-roots.testnas.local/public/";
-        let manager = get_volume_manager();
-        manager.register(&id, RetiringVolume::at("Z:/").0);
-        manager.register_if_absent(&id, RetiringVolume::at(unc).0);
+        let volumes = own_registry();
+        volumes.register(&id, RetiringVolume::at("Z:/").0);
+        volumes.register_if_absent(&id, RetiringVolume::at(unc).0);
         let earlier = ["Y:/".to_string(), "/Volumes/public".to_string()];
-        let moves = mapped_share_move(id.as_str(), "Z:/", &earlier).expect("held other roots");
-        assert!(share_root_move(id.as_str()).is_some(), "asked by id alone");
-        manager.unregister(&id);
+        let moves = mapped_share_move(&volumes, id.as_str(), "Z:/", &earlier).expect("held other roots");
+        assert!(share_root_move(&volumes, id.as_str()).is_some(), "asked by id alone");
+        volumes.unregister(&id);
 
         assert_eq!(moves.rebase(&format!("{unc}a/b.txt")).as_deref(), Some("Z:/a/b.txt"));
         assert_eq!(moves.rebase("Y:/a").as_deref(), Some("Z:/a"));
@@ -393,7 +410,7 @@ mod tests {
             assert_eq!(moves.rebase(elsewhere), None, "{elsewhere}");
         }
         // After the letter went, its paths are the share's, whatever the letter maps now.
-        let moves = mapped_share_move(id.as_str(), unc, &["Z:/".into()]).expect("had a letter");
+        let moves = mapped_share_move(&volumes, id.as_str(), unc, &["Z:/".into()]).expect("had a letter");
         assert_eq!(moves.rebase("Z:/a"), Some(format!("{unc}a")));
     }
 
@@ -408,7 +425,7 @@ mod tests {
             ("vol-clone", "E:/", "F:/"),
         ] {
             assert_eq!(
-                mapped_share_move(id, live, &[before.to_string()]),
+                mapped_share_move(&own_registry(), id, live, &[before.to_string()]),
                 None,
                 "{id} at {live}"
             );
@@ -417,22 +434,22 @@ mod tests {
 
     #[test]
     fn a_tab_on_a_volume_the_sweep_hasnt_registered_waits_or_keeps_its_id() {
+        let volumes = own_registry();
         let id = "vol-last-roots-restore-probe";
         // The sweep gave up before the volume came: nothing can tell where it is.
         assert_eq!(
-            restored_tab_path_after(id, "E:/photos", || false),
+            restored_tab_path_after(&volumes, id, "E:/photos", || false),
             RestoredTabPath::NotReady
         );
 
         // The volume registers while the tab waits: the answer is about the full registry.
-        let answer = restored_tab_path_after(id, "/Volumes/Probe/photos", || {
-            get_volume_manager().register(
+        let answer = restored_tab_path_after(&volumes, id, "/Volumes/Probe/photos", || {
+            volumes.register(
                 &cmdr_fs::testing::test_volume_id(id),
                 std::sync::Arc::new(cmdr_fs::volume::InMemoryVolume::new("probe").with_root("/Volumes/Probe")),
             );
             true
         });
-        get_volume_manager().unregister(id);
         assert_eq!(answer, RestoredTabPath::Keep);
     }
 

@@ -67,6 +67,24 @@ because all three share the store the specs read back through `e2e_opened_paths`
 (`clipboard/mock.rs`): compiled only under the feature, so prod and dev binaries never link it, and it never touches
 the OS.
 
+## Shared state is handed in
+
+A function that fetches the volume registry itself hides that from its signature, and its tests share the registry with
+every other test in the binary. So (#2561):
+
+- **An argument is the default.** `location/last_roots.rs` takes `volumes: &VolumeManager`. Its callers, two commands and
+  the launch wiring, pass `get_volume_manager()`; its tests pass `volume_registry::test_support::own_registry()`, so no
+  id has to be unique and nothing has to be unregistered.
+- **A struct with one owner holds state**, created at launch and handed on. When the same two or three arguments travel
+  together, make the functions methods of a struct that holds them.
+- **`FromApp` lists stay at a crate's border** (`cmdr-tools`, `cmdr-agent`), ❌ none between modules in the app.
+- **Zero globals isn't the goal.** What belongs to the whole process stays one: a system callback, logging, the crash
+  reporter, an id counter. ❌ No dependency injection framework, no app object passed around, no trait for a single
+  implementation.
+
+Older code changes when somebody works on it anyway. What `app-globals` counts: `scripts/check/checks/DETAILS.md` § "App
+globals".
+
 ## Which Apple APIs skip the main-thread rule
 
 `CLAUDE.md` requires an `objc2::MainThreadMarker` for AppKit/Cocoa main-thread-only calls. These are thread-safe and

@@ -91,6 +91,10 @@ var rustScannerJurisdictions = map[string]ScannerJurisdiction{
 		AppTreeOnly: true,
 		Why:         "it maps how the app crate's top-level modules use each other; between crates, cargo already refuses a two-way dependency",
 	},
+	"desktop-rust-app-globals": {
+		AppTreeOnly: true,
+		Why:         "it holds the app crate's own shared state, and the five functions it watches exist only there; a crate gets its state handed in at its border already",
+	},
 	"desktop-rust-log-error-macro": {
 		AppTreeOnly: true,
 		AndCrates:   []string{"cmdr-agent", "cmdr-tools"},

@@ -1,20 +1,17 @@
 # Rust backend (`src-tauri/`)
 
-The Tauri 2 + Rust backend. Subsystem must-knows live in each module's colocated `CLAUDE.md`; the full map is
-`docs/architecture.md`. These rules apply to all Rust under here.
+Rules for all Rust under here. Subsystem must-knows: each module's `CLAUDE.md`. Map: `docs/architecture.md`.
 
 ## Rust rules
 
-- ❌ No `eprintln!` / `println!` / `dbg!`: they bypass the fern logger (no level filter, file output, or error-report
-  capture), and clippy denies them. Use `log::{debug,info,warn,error}!` with a scoped `target:`. See
-  `src/logging/CLAUDE.md`.
+- ❌ No `eprintln!` / `println!` / `dbg!`: they bypass the logger, and clippy denies them. Use
+  `log::{debug,info,warn,error}!` with a scoped `target:` (`src/logging/CLAUDE.md`).
 - ❌ A failed std `Mutex` / `RwLock` acquisition has three answers: `*_ignore_poison()` (recover),
   `.expect("…poison…<why>")` (abort), or an `Err` upward. A bare `.unwrap()` aborts the app; dropping it silently
   (`if let Ok(g) = …`, `.ok()`) leaves a watcher dead or a list empty. Enforced by `lock-poison`; policy in
   `crate::ignore_poison`.
-- ❌ No bare `.unwrap()` in production: it's a silent panic. Handle the error (`?` / `ok_or` / `match`), or
-  `.expect("<concrete why it can't fail>")` for a true invariant. Enforced by `clippy::unwrap_used`; `#[test]` fns are
-  exempt, test *helper* fns outside one aren't.
+- ❌ No bare `.unwrap()` in production. Handle the error (`?` / `ok_or` / `match`), or `.expect("<concrete why it can't
+  fail>")`. Enforced by `clippy::unwrap_used`; `#[test]` fns are exempt, test *helper* fns outside one aren't.
 - ❌ Don't drop a typed answer: a `()`-returning fn discarding a delegate's `bool` or outcome enum leaves the IPC
   command or MCP tool above it inventing a success. Return it (the `PauseOutcome` pattern) or justify the drop with
   `// allowed-discarded-outcome: <why>`. Enforced by `discarded-outcome`.
@@ -27,33 +24,34 @@ The Tauri 2 + Rust backend. Subsystem must-knows live in each module's colocated
 - ❌ Never build with raw `cargo build` (white screen, no embedded frontend). Use `pnpm tauri build`
   (`../scripts/CLAUDE.md`).
 - ❌ Every `unsafe {}` block and `unsafe impl` needs a `// SAFETY:` comment above it naming the concrete invariant that
-  makes THAT site sound: specific, never boilerplate, and ❌ never a blanket file exemption. Enforced by
-  `clippy::undocumented_unsafe_blocks`.
+  makes THAT site sound, ❌ never a blanket file exemption. Enforced by `clippy::undocumented_unsafe_blocks`.
 - ❌ AppKit/Cocoa main-thread-only calls (NSWindow, NSColor, NSPasteboard, NSApplication, drag) must take or assert an
   `objc2::MainThreadMarker`, and a sync `#[tauri::command]` must NOT touch AppKit: hop via `app.run_on_main_thread()`
-  and return through an `mpsc` channel (pattern: `src/system_look/platform/macos/accent_color.rs`, `src/clipboard/platform/macos.rs`). Which Apple APIs are
-  thread-safe and exempt: `DETAILS.md`.
+  and return through an `mpsc` channel (pattern: `src/clipboard/platform/macos.rs`). Exempt Apple APIs: `DETAILS.md`.
+
+## Shared state
+
+- ❌ No new global, and no new `get_volume_manager()`, `index()`, `listings()`, `operations()`, or `host()` outside
+  `commands/` and `host_wiring/`. A function takes what it uses as an argument; state lives in a struct with one owner,
+  created at launch. A launch list (`FromApp`) only at a crate's border. Enforced by `app-globals`. Example:
+  `src/location/last_roots.rs`; more: `DETAILS.md` § "Shared state is handed in".
 
 ## Tauri commands and capabilities
 
-- ❌ Tauri APIs fail silently without permission. Calling a new one from a window (`setMinSize`, `setTitle`, a plugin
-  command) means adding that permission to the window's `src-tauri/capabilities/{default,settings,viewer}.json`, and
-  `await`ing the call in try/catch so failures surface. More [here](capabilities/CLAUDE.md).
+- ❌ Tauri APIs fail silently without permission. Calling a new one from a window means adding that permission to the
+  window's `src-tauri/capabilities/{default,settings,viewer}.json`, and `await`ing the call in try/catch so failures
+  surface. More [here](capabilities/CLAUDE.md).
 - Check the FDA gate before reading TCC-protected paths (`~/Downloads`, `~/Documents`) or calling `NSWorkspace` icon /
-  LaunchServices APIs at launch: they stack macOS TCC popups during onboarding.
-  [Details](../src/lib/onboarding/CLAUDE.md)
+  LaunchServices APIs at launch: TCC popups stack up in onboarding. [Details](../src/lib/onboarding/CLAUDE.md)
 
 ## Platform constraints (filesystem and IPC)
 
-- **Sync `#[tauri::command]` funcs block the IPC handler thread**, so one hang looks like a frozen app. Every
-  FS-touching command must be `async` with `blocking_with_timeout` (2 s default). See `commands/`. `ipc_dispatch.rs`
-  names any command holding it past 50 ms.
+- **Sync `#[tauri::command]` funcs block the IPC handler thread**. Every FS-touching command must be `async` with
+  `blocking_with_timeout` (2 s default). `ipc_dispatch.rs` names any command holding it past 50 ms.
 - **Network-mount syscalls block indefinitely.** `statfs`, `readdir`, `metadata()`, NSURL resource queries, and
-  `realpath` can wait 30-120 s on a slow or hung mount. Wrap every one; timeout tiers
-  [here](src/commands/CLAUDE.md).
+  `realpath` can wait 30-120 s on a hung mount. Wrap every one; timeout tiers [here](src/commands/CLAUDE.md).
 - **Two-layer timeout defense** on critical paths (volume switching, path resolution, space queries): backend
-  `blocking_with_timeout` (2-15 s) plus a frontend `withTimeout` (500 ms-3 s) that races the call and returns a
-  fallback.
+  `blocking_with_timeout` (2-15 s) plus a frontend `withTimeout` (500 ms-3 s) racing it.
 - ❌ **Never use rayon for calls into macOS frameworks** (NSURL/FileProvider/NSWorkspace): the synchronous XPC
   round-trips can blow rayon's 2 MB worker stack. Use dedicated 8 MB-stack OS threads. Pattern
   [here](src/file_system/CLAUDE.md).

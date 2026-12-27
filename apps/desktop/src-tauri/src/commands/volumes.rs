@@ -83,7 +83,7 @@ pub async fn get_volume_space(path: String) -> TimedOut<Option<SpaceInfo>> {
 pub async fn live_volume_path(volume_id: String, path: String) -> crate::location::last_roots::RestoredTabPath {
     use crate::location::last_roots::{RestoredTabPath, restored_tab_path};
     cmdr_fs::deadline::blocking_with_timeout(RESTORED_TAB_TIMEOUT, RestoredTabPath::NotReady, move || {
-        restored_tab_path(&volume_id, &path)
+        restored_tab_path(crate::volume_registry::get_volume_manager(), &volume_id, &path)
     })
     .await
 }

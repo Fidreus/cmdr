@@ -206,7 +206,8 @@ async fn a_restored_share_list_tab_keeps_its_server_after_two_were_listed() {
         // What a volume-facts read records as each volume's live root.
         let _ = crate::location::facts::now().await;
     }
-    let answer = crate::location::last_roots::restored_tab_path(NETWORK_VOLUME_ID, "smb://testnas");
+    let answer =
+        crate::location::last_roots::restored_tab_path(get_volume_manager(), NETWORK_VOLUME_ID, "smb://testnas");
     get_volume_manager().unregister(NETWORK_VOLUME_ID);
 
     assert_eq!(answer, crate::location::last_roots::RestoredTabPath::Keep);

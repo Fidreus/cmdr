@@ -28,7 +28,7 @@ impl VolumeLookup for AppOperationVolumes {
     /// The saved-roots rebase (`location::last_roots`): an undo follows the disk to its
     /// root now, as a restored tab does, for an id that is provably one disk.
     fn root_move(&self, volume_id: &VolumeId) -> Option<cmdr_fs::volume::app_paths::RootMove> {
-        crate::location::last_roots::root_move(volume_id.as_str())
+        crate::location::last_roots::root_move(get_volume_manager(), volume_id.as_str())
     }
 
     /// An original inside an archive is read through the archive's volume, as the extract read it.
@@ -75,7 +75,7 @@ impl OperationVolumes for AppOperationVolumes {
     }
 
     fn share_root_move(&self, volume_id: &VolumeId) -> Option<cmdr_fs::volume::app_paths::RootMove> {
-        crate::location::last_roots::share_root_move(volume_id.as_str())
+        crate::location::last_roots::share_root_move(get_volume_manager(), volume_id.as_str())
     }
 
     fn find_by_root(&self, root: &AppPath) -> Option<(VolumeId, Arc<dyn Volume>)> {

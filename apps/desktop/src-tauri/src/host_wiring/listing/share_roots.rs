@@ -21,7 +21,9 @@ pub(super) fn at_other_roots(
     if shown.is_empty() {
         return Vec::new();
     }
-    let Some(roots) = crate::location::last_roots::share_root_move(volume_id.as_str()) else {
+    let Some(roots) =
+        crate::location::last_roots::share_root_move(crate::volume_registry::get_volume_manager(), volume_id.as_str())
+    else {
         return Vec::new();
     };
     let place = |path: &AppPath| {

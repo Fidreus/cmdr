@@ -1305,9 +1305,9 @@ Who may change an allowlist, and when. The short form is in `AGENTS.md` § Hard 
   when that's a genuine architectural win, bump otherwise. Every entry carries a `reason` for that call, or
   `TODO: <why it should be split, and how>` when the bump shouldn't stay; the commit says which.
 - **Every other allowlist needs David's explicit consent to loosen**: a new entry, a raised number, a new `exempt`. That
-  covers `module-cycles`, `module-pairs` (following a module's rename there isn't loosening), the coverage allowlist,
-  the E2E duration allowlist, and the error-level `docs-reachable` / `desktop-i18n-doc-citations` (connect the orphan,
-  or repoint the citation).
+  covers `module-cycles`, `module-pairs` and `app-globals` (following a module's rename or a move there isn't
+  loosening), the coverage allowlist, the E2E duration allowlist, and the error-level `docs-reachable` /
+  `desktop-i18n-doc-citations` (connect the orphan, or repoint the citation).
 - **Three carve-outs**: an i18n `decisionsBytes` budget rises when new rulings need room (distill first);
   `invariant-density` is mothballed (no lane runs it, its allowlist is hand-bumpable); an `index-crate-isolation`
   ceiling rises when the lead agent (the session that spawned the work, or a solo session) judges the wider surface
@@ -2348,6 +2348,43 @@ crates, holding **16 tangles** at 14 homes.
 - `cmdr-archive`: `read` at 4 (`extract, index, sevenz, tar`). `cmdr-fs`: `volume` at 2 (`friendly_error, types`), from
   a raw component of 8. `cmdr-smb`: **none** — its raw five-module component is all parent ↔ child.
 
+## App globals
+
+`desktop-rust-app-globals` (`IsFast`, app tree only, #2561) keeps the app crate's shared state from growing. Per
+top-level module it counts two things against `app-globals-allowlist.json`, and neither may rise:
+
+- **`globals`**: each `static` whose value changes while the app runs or is set at launch, thread-locals and
+  function-local ones included, on every OS's arm.
+- **`calls`**: each reach for `get_volume_manager()`, `index()`, `listings()`, `operations()`, or `host()`, as a call or
+  as a function value (`listings: crate::listing_host::listings`), under any name a `use` gives it.
+
+What to write instead: `apps/desktop/src-tauri/CLAUDE.md` § "Shared state". It started at 334 globals and 196 calls in
+90 modules, plus 43 exempt globals (2026-12-27), and takes ~0.3 s for 1,019 files (M1).
+
+**What's left out**, and why:
+
+- **Fixed tables and compiled patterns** (`isFixed`): a type with nothing changeable inside that is a table, text, a
+  number, a std collection, or a pattern, bare or in a `LazyLock`. In a `OnceLock` too, unless the file calls `.set(…)`
+  on it: then somebody hands the value in, which is what the check is about.
+- **Calls in `commands/` and `host_wiring/`**: that's where the shared objects are fetched and handed on, so a new
+  command has to be free to. Globals there count.
+- **Test-only code**, **`extern` statics** (the system's), and **`main.rs`** (a crate root of its own; its one static is
+  the allocator).
+
+**Decision: a type of ours by itself counts** (`static STASH: LazyLock<Stash>`), as does a `Box<dyn …>`. Why: the scan
+can't look inside, and nearly all of them hold state. The two that are tables sit under `exempt`.
+
+**Decision: `exempt` names each global, with its reason, and has no wildcard.** It's for what belongs to the whole
+process: a system callback, logging, the crash reporter, an id counter. Why no `logging::*`: the next global there
+deserves the question too. An entry covers one global per file, since a platform seam has one per OS under one path.
+
+**Decision: per top-level module, not per file.** Why: moving a file within its module changes nothing. Moving code to
+another module, or renaming one, fails until its numbers move along by hand, which needs no OK while the totals don't
+grow; the message says so. A failing run leaves the list alone, so the entry to move is still there.
+
+**Blind spots**: a getter behind a re-export from another module, or behind a helper that returns its answer, counts
+once at most; a global made by a macro isn't seen; a new global can take a removed one's place in the same module.
+
 ## Two-way module pairs
 
 `desktop-rust-module-pairs` (`IsFast`, app tree only) stops two top-level modules of the app crate from starting to use
@@ -2741,37 +2778,38 @@ Checks by app and tech:
   `summary.md` and `errors.md`; it never fails on a break; `docs/tooling/ci.md` § Windows lane), tools-module-boundary
   (`mcp` names no `cmdr_agent`, and `cmdr-tools` grows no `agent` or `mcp` module and names no assistant), module-pairs
   (no two top-level modules of the app crate start using each other, on a shrink-only list of the pairs that do; §
-  "Two-way module pairs"), rustfmt, clippy, finder-extension-compile (macOS only: both slices of the Swift Finder
-  extension through `build.sh compile`, in the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI nightly;
-  clippy with `cmdr/mimalloc` in a private target dir, so the global-allocator path macOS doesn't ship can't rot),
-  clippy-e2e-features (slow, local: `-p cmdr -p cmdr-network` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a
-  private target dir, the E2E builds' feature set, run by name), rustdoc
-  (`cargo doc --all-features --document-private-items` over every first-party member, with every doc lint in
-  `rustdocDeniedLints` denied and any leftover warning failing the check too; the vendored fork is skipped because
-  `--all-features` turns on two mutually exclusive arms there; a branch-scoped run documents its own crates, § "Rustdoc
-  in a branch-scoped run"), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz (CI-only and slow: every target in
-  `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens its sanitizer limits only through
-  `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its seeds' size only through
-  `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` /
-  `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps
-  each run's libFuzzer log as `<target>.log` for a job to upload, `fuzz/DETAILS.md` § "Running and reproducing"), kani
-  (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per crate on the pinned Kani; `docs/tooling/testing.md` §
-  "Kani proofs"), miri (slow, macOS only, CI nightly: the modules whose `unsafe` is pure Rust, under Miri; § "Miri"),
-  mutant-records and property-mutants (every property has a recorded one-line change that makes it fail: the fast half
-  checks the records still apply, the slow CI-only half applies each in a mirror and runs its catcher; § "Property
-  mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests, each crate with its `shuttle` feature in a
-  private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone list, on a per-file-pair ratchet),
-  log-error-macro, macos-availability (no call to a selector newer than the bundle's `minimumSystemVersion`; § "macOS
-  availability"), macos-framework-floor (no framework in the BUILT binary's load commands newer than that same floor,
-  which is the half no runtime gate can save; § "macOS framework floor"), sqlite-open-direct (every SQLite connection
-  opens through `crate::sqlite_util`, so the process-wide shared page cache is always installed before SQLite
-  initializes), error-string-match, lock-poison (two lanes: an error-level one for an acquisition that records no
-  poison-handling choice, and a warn-only one for a failure that's silently discarded, on a per-file ratchet),
-  app-path-text-exit-ban (every `clippy.toml` repeats the root's ban on the app path types' text exits, `as_str` and
-  `into_string`: clippy reads one file per crate and never merges, so a crate copy would opt out of the gate),
-  app-path-std-bridge (the permanent ban on app text becoming a `std::path` value, zero tolerance with no allowlist:
-  `Path::new`, `PathBuf::from`, `OsStr::new`, or `OsString::from` given a `FileEntry.path` or `.name`, an app path's
-  `.as_str()`, a `wire()` or `to_text()` (with `&`, `&*`, `.into_owned()`, `.as_ref()`, `?`, `.expect(..)`, or
+  "Two-way module pairs"), app-globals (no new global that changes or is set at launch in the app crate, and no new call
+  to the five functions that hand out its shared objects, on shrink-only counts per module; § "App globals"), rustfmt,
+  clippy, finder-extension-compile (macOS only: both slices of the Swift Finder extension through `build.sh compile`, in
+  the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI nightly; clippy with `cmdr/mimalloc` in a private
+  target dir, so the global-allocator path macOS doesn't ship can't rot), clippy-e2e-features (slow, local:
+  `-p cmdr -p cmdr-network` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target dir, the E2E builds'
+  feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over every first-party member,
+  with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the check too; the vendored fork
+  is skipped because `--all-features` turns on two mutually exclusive arms there; a branch-scoped run documents its own
+  crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz (CI-only and slow:
+  every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens its sanitizer limits
+  only through `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its seeds' size only
+  through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through `fuzzTargetRustflags`;
+  `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an unknown name fails, and
+  `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for a job to upload, `fuzz/DETAILS.md` § "Running
+  and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per crate on the pinned Kani;
+  `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI nightly: the modules whose `unsafe` is pure
+  Rust, under Miri; § "Miri"), mutant-records and property-mutants (every property has a recorded one-line change that
+  makes it fail: the fast half checks the records still apply, the slow CI-only half applies each in a mirror and runs
+  its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests, each crate with its
+  `shuttle` feature in a private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone list, on a
+  per-file-pair ratchet), log-error-macro, macos-availability (no call to a selector newer than the bundle's
+  `minimumSystemVersion`; § "macOS availability"), macos-framework-floor (no framework in the BUILT binary's load
+  commands newer than that same floor, which is the half no runtime gate can save; § "macOS framework floor"),
+  sqlite-open-direct (every SQLite connection opens through `crate::sqlite_util`, so the process-wide shared page cache
+  is always installed before SQLite initializes), error-string-match, lock-poison (two lanes: an error-level one for an
+  acquisition that records no poison-handling choice, and a warn-only one for a failure that's silently discarded, on a
+  per-file ratchet), app-path-text-exit-ban (every `clippy.toml` repeats the root's ban on the app path types' text
+  exits, `as_str` and `into_string`: clippy reads one file per crate and never merges, so a crate copy would opt out of
+  the gate), app-path-std-bridge (the permanent ban on app text becoming a `std::path` value, zero tolerance with no
+  allowlist: `Path::new`, `PathBuf::from`, `OsStr::new`, or `OsString::from` given a `FileEntry.path` or `.name`, an app
+  path's `.as_str()`, a `wire()` or `to_text()` (with `&`, `&*`, `.into_owned()`, `.as_ref()`, `?`, `.expect(..)`, or
   `.unwrap()` around it), a bare path- or name-shaped identifier, or a collection mapped through one, plus
   `ChildName::new` of a listed `.name`; a line whose text is native or no path at all, an xattr key, an upstream API's
   `OsStr` node name, or a local-only trash record, opts out with `// allowed-native-text: <reason>` on it or the line
