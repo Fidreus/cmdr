@@ -442,6 +442,13 @@ impl<L: Clone + PartialEq> Editing<L> {
             || matches!(self.lane, Lane::Preparing { .. })
     }
 
+    /// Nothing is going on, and no edit is known, so another version may take the copy's place. A touch
+    /// nobody has read is no reason against it: ❗ the swap names what the copy held
+    /// (`Effect::ReloadCopy::instead_of`), so a save in there stays.
+    fn is_at_rest(&self) -> bool {
+        self.lane == Lane::Idle && !self.has_unsent() && self.noticing.is_none()
+    }
+
     pub(super) fn is_busy(&self) -> bool {
         match self.lane {
             Lane::Preparing { .. }

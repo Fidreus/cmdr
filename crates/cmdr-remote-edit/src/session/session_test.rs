@@ -1076,6 +1076,22 @@ fn a_file_with_unsent_edits_opens_as_it_is_and_shows() {
     assert!(story.session.is_listed() && story.session.has_unsent());
 }
 
+/// ❗ A touch is no edit: an app closing the file makes one, and so does a question about another file, which has
+/// every copy checked. Opened as it was, the next save would meet the version nobody was shown.
+#[test]
+fn a_file_opened_again_right_after_a_touch_is_still_refreshed_first() {
+    let mut story = Story::open();
+    story.tell(Event::CopyTouched);
+    story.tell(reopened(true, Some(2)));
+    let reload = story.asked();
+    assert!(!story.effects.contains(&Effect::OpenInApp), "not on the old copy");
+    // The touch was a save after all, which nobody had read.
+    let answer = ReloadAnswer::CopyDiffers { hash: hash("mine") };
+    story.tell(Event::CopyReloaded { reload, answer });
+    assert!(story.effects.contains(&Effect::OpenInApp));
+    assert!(story.session.has_unsent());
+}
+
 #[test]
 fn a_dormant_file_opened_again_starts_an_edit_of_its_own() {
     let mut story = Story::open();
@@ -1161,18 +1177,30 @@ fn a_rollback_from_the_log_isnt_undone_by_a_stop_from_before_it() {
 
 #[test]
 fn a_rollback_from_the_log_leaves_an_unsent_edit_and_doesnt_send_it_by_itself() {
-    let mut story = Story::open();
-    story.save("mine");
-    let upload = story.asked();
-    story.lands(upload, 2);
-    story.tell(Event::CopyTouched);
-    let (look, holds, next_entry) = (3, hash(ORIGINAL), entry("entry-2"));
-    story.tell(Event::UndoneElsewhere {
-        look,
-        holds,
-        next_entry,
-    });
-    let asks = |effect: &Effect<Look>| matches!(effect, Effect::ReloadCopy { .. } | Effect::StartUpload { .. });
-    assert!(!story.effects.iter().any(asks), "{:?}", story.effects);
-    assert!(story.session.has_unsent());
+    let undone = Event::UndoneElsewhere {
+        look: 3,
+        holds: hash(ORIGINAL),
+        next_entry: entry("entry-2"),
+    };
+    let is_upload = |effect: &Effect<Look>| matches!(effect, Effect::StartUpload { .. });
+    let is_reload = |effect: &Effect<Look>| matches!(effect, Effect::ReloadCopy { .. });
+    for is_read in [true, false] {
+        let mut story = Story::open();
+        story.save("mine");
+        let upload = story.asked();
+        story.lands(upload, 2);
+        story.tell(Event::CopyTouched);
+        if is_read {
+            story.tell(Event::LookNow);
+            story.read_as("more");
+        }
+        story.tell(undone.clone());
+        assert_eq!(story.effects.iter().any(is_reload), !is_read, "{:?}", story.effects);
+        if !is_read {
+            let (reload, answer) = (story.asked(), ReloadAnswer::CopyDiffers { hash: hash("more") });
+            story.tell(Event::CopyReloaded { reload, answer });
+        }
+        assert!(!story.effects.iter().any(is_upload), "{:?}", story.effects);
+        assert!(story.session.has_unsent());
+    }
 }

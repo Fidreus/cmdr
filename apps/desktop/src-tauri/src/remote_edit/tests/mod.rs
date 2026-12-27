@@ -191,6 +191,37 @@ async fn a_clean_copy_is_refreshed_before_it_opens_again() {
     assert_eq!(std::fs::read(copy).expect("reads"), THEIRS);
 }
 
+/// ❗ A question about any file has every copy checked, which counts as a touch of each (on Linux and Windows
+/// always). A file opened again within that quiet second came up as it was days ago, and its save met a conflict.
+#[tokio::test]
+async fn a_copy_touched_a_moment_ago_is_refreshed_before_it_opens_again() {
+    let rig = Rig::new().await;
+    let copy = rig.open(true).await;
+    rig.somebody_saves(THEIRS);
+    rig.touch(&copy);
+    rig.until("the touch is heard", |rig| rig.is_touched()).await;
+    let copy = rig.open(true).await;
+    assert_eq!(std::fs::read(&copy).expect("reads"), THEIRS);
+    rig.save(&copy, MINE);
+    rig.quiet_until_on_server(MINE).await;
+    assert_eq!(conflict(&rig), None);
+}
+
+/// The same moment, with a save in it that nobody has read yet.
+#[tokio::test]
+async fn a_save_from_a_moment_ago_opens_as_it_is() {
+    let rig = Rig::new().await;
+    let copy = rig.open(true).await;
+    rig.somebody_saves(THEIRS);
+    rig.save(&copy, MINE);
+    let again = rig.open(true).await;
+    assert_eq!(std::fs::read(again).expect("reads"), MINE);
+    assert!(rig.trashed().is_empty());
+    rig.quiet_second().await;
+    rig.until("it's a question", |rig| conflict(rig).is_some()).await;
+    assert_eq!(rig.on_server(file()).await.as_deref(), Some(THEIRS));
+}
+
 #[tokio::test]
 async fn a_copy_with_an_unsent_edit_opens_as_it_is() {
     let rig = Rig::new().await;
@@ -540,6 +571,25 @@ async fn a_put_back_from_the_corner_shows_in_the_log_and_the_next_save_has_its_o
     assert_eq!(state_of(&entry), RollbackState::RolledBack);
     act(&rig, Action::PutBackOriginal);
     rig.until_on_server(ORIGINAL).await;
+}
+
+/// The put-back's own question has the copy checked right before, which counts as a touch.
+#[tokio::test]
+async fn a_rollback_from_the_log_takes_along_a_copy_touched_a_moment_ago() {
+    let rig = Rig::new().await;
+    let (copy, entry) = edited(&rig).await;
+    rig.touch(&copy);
+    rig.until("the touch is heard", |rig| rig.is_touched()).await;
+    let undo = rig
+        .engine()
+        .undo_edit(&entry, Initiator::User, None, Arc::new(CollectorEventSink::new()))
+        .expect("it can be undone");
+    assert!(undo.ended().await.expect("ends").landed.is_some());
+    rig.until("the copy follows", |_| {
+        std::fs::read(&copy).is_ok_and(|held| held == ORIGINAL)
+    })
+    .await;
+    assert_eq!(rig.unsent().await, 0);
 }
 
 #[tokio::test]

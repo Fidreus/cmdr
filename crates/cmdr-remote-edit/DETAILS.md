@@ -71,6 +71,11 @@ and shows. A refreshed or dormant copy starts a new log entry with an original o
 reach back past someone else's version, or to a version from days ago. `KeepOriginal` names the hash it has to hold,
 since the person's app may be saving in the copy at that very moment.
 
+**A touch nobody has read stands in the way of neither** a refresh nor the copy following a rollback
+(`Editing::is_at_rest`). **Why**: any question about an edit has every copy checked, which touches them all where no
+stamp says better, so for a second each file read as maybe unsent, came up as it was days ago, and its save met a
+conflict. What keeps a save safe is the swap: it names what the copy held, and one that holds anything else stays.
+
 **Undone elsewhere** (`Event::UndoneElsewhere`): the operation log put the original back. A rolled-back entry takes no
 more saves, so the session moves to a new one, original included. The copy follows if it's clean; an unsent edit is
 held, whatever was going on: a server check, a wait, a stop that would upload first.
@@ -163,6 +168,7 @@ to the Trash when the session ends.
 - Keep one `SessionStore` root per app instance, and call `found_at_launch` before opening anything.
 - Expire originals (`Originals::expire`) with the log entries of every session that isn't dormant, found ones included,
   and tell a dormant session `OriginalGone` when its own is in `removed`.
+- Read the copy before a `Reopened` or an `UndoneElsewhere`, so a save the watcher hasn't told of is known by then.
 - Watch dormant sessions, and send `TimeWentBy` now and then, at the latest at `goes_stale_at`.
 - Once the watch of a found session is on, send one `CopyTouched`, for a save between the launch's hash and the watch.
 

@@ -41,7 +41,11 @@ pub(super) fn answer_of(outcome: SaveOutcome, file: &RemoteFile, is_new_file: bo
             )
             .then(fresh_log_entry),
         },
-        SaveOutcome::OriginalChanged { now: Some(server) } => UploadAnswer::OriginalChanged { server },
+        SaveOutcome::OriginalChanged { now: Some(server) } => {
+            // Else a log shows an upload that starts and nothing after it.
+            log::info!(target: LOG_TARGET, "a save back didn't land: the file isn't the one last read or written");
+            UploadAnswer::OriginalChanged { server }
+        }
         // Nothing was written, and nothing is known to ask about. "Try again" looks once more.
         SaveOutcome::OriginalChanged { now: None } => UploadAnswer::Refused(Refusal::Other),
         SaveOutcome::Canceled => UploadAnswer::Canceled,

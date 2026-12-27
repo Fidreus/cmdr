@@ -190,6 +190,8 @@ impl Actor {
                 self.tell(Event::CopyReloaded { reload, answer }).await;
             }
             Msg::WentBack(look) => {
+                // The copy goes along, unless there's a save in it that nobody has heard of yet.
+                self.check_copy().await;
                 let entry = self.session.log_entry().cloned();
                 let originals = self.host.originals.clone();
                 let holds = blocking(move || {
@@ -524,7 +526,11 @@ impl Actor {
     async fn open_again(&mut self, request: OpenRequest) {
         let listed = request.listed;
         self.requests.push(request);
-        let is_clean = self.session.status() != Status::Opening && !self.session.may_have_unsent();
+        if self.session.status() != Status::Opening {
+            // A touch alone is no edit, and an edit may not have been heard of yet.
+            self.check_copy().await;
+        }
+        let is_clean = self.session.status() != Status::Opening && !self.session.has_unsent();
         let Some(place) = self.server_file().filter(|_| is_clean) else {
             return self.reopen(listed, None).await;
         };

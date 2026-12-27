@@ -8,7 +8,7 @@ use crate::ids::LogEntryId;
 
 impl<L: Clone + PartialEq> Run<'_, L> {
     pub(super) fn reopened(&mut self, listed: bool, bytes: u64, server: Option<(L, u64)>, log_entry: LogEntryId) {
-        let is_quiet = self.s.lane == Lane::Idle && !self.s.may_have_unsent();
+        let is_quiet = self.s.is_at_rest();
         if !is_quiet {
             self.s.kept.listing = Listing::Listed;
             self.effects.push(Effect::OpenInApp);
@@ -57,7 +57,7 @@ impl<L: Clone + PartialEq> Run<'_, L> {
     }
 
     pub(super) fn undone_elsewhere(&mut self, look: L, next_entry: LogEntryId) {
-        let was_quiet = self.s.lane == Lane::Idle && !self.s.may_have_unsent();
+        let was_quiet = self.s.is_at_rest();
         self.move_to_entry(next_entry);
         self.s.kept.saved_at = None;
         let first = self.s.kept.first;
