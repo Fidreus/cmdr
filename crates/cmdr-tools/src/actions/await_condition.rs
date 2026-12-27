@@ -15,7 +15,7 @@ use cmdr_index::Freshness;
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{LifecycleStatus, OperationSnapshot, Operations, WriteOperationType};
 use cmdr_ui_state::pane_state::{PaneListing, PaneState};
-use cmdr_ui_state::terminal_ops;
+use cmdr_ui_state::terminal_ops::{self, TerminalOp};
 
 /// Execute the `await` tool: poll until a condition is met. Pane conditions
 /// watch `PaneStateStore`; `index_status` watches a volume's indexing freshness.
@@ -345,6 +345,29 @@ fn operation_type_token(kind: WriteOperationType) -> &'static str {
     }
 }
 
+/// The record once it's whole, and whether it's still filling in: an ending whose list of what it
+/// left behind isn't in yet is a moment more to wait, ❌ never "completed" with nothing said of that.
+fn at_rest(terminal: Option<TerminalOp>) -> (Option<TerminalOp>, bool) {
+    match terminal {
+        Some(op) if op.outcome.skipped == SkipList::Pending => (None, true),
+        terminal => (terminal, false),
+    }
+}
+
+/// How the wait for `operation_id` ended, with what it left behind.
+fn settled_text(operation_id: &OperationId, terminal: Option<&TerminalOp>, status: SettledEnding) -> String {
+    let left_behind = terminal
+        .and_then(|op| op.outcome.left_behind())
+        .map_or_else(String::new, |note| format!(". {note} See operation_status"));
+    let (kind, settled_at) = terminal
+        .map(|op| (operation_type_token(op.outcome.operation_type), op.settled_at_unix_ms))
+        .unwrap_or(("operation", 0));
+    format!(
+        "OK: {kind} '{operation_id}' settled — {} (settledAtUnixMs={settled_at}){left_behind}",
+        status.token()
+    )
+}
+
 /// Pure classifier for one `operation_complete` tick. Ring outcome wins (a
 /// settled op leaves the live registry); otherwise a live membership means it's
 /// still going; neither means unknown.
@@ -404,29 +427,13 @@ async fn await_operation_complete<R: Runtime>(
     let poll_interval = std::time::Duration::from_millis(250);
 
     loop {
-        // Its ending is in and what it left behind isn't yet: a moment more, ❌ never "completed"
-        // with nothing said of that.
-        let terminal = terminal_ops::lookup(operation_id);
-        let (terminal, settling) = match terminal {
-            Some(op) if op.outcome.skipped == SkipList::Pending => (None, true),
-            terminal => (terminal, false),
-        };
+        let (terminal, settling) = at_rest(terminal_ops::lookup(operation_id));
         let is_live = queued_operations(app)
             .iter()
             .any(|op| op.operation_id == operation_id.as_str());
         match classify_operation_complete(terminal.as_ref().map(|op| op.outcome.ending), is_live || settling) {
             CompleteResolution::Settled(status) => {
-                let left_behind = terminal
-                    .as_ref()
-                    .and_then(|op| op.outcome.left_behind())
-                    .map_or_else(String::new, |note| format!(". {note} See operation_status"));
-                let (kind, settled_at) = terminal
-                    .map(|op| (operation_type_token(op.outcome.operation_type), op.settled_at_unix_ms))
-                    .unwrap_or(("operation", 0));
-                return Ok(json!(format!(
-                    "OK: {kind} '{operation_id}' settled — {} (settledAtUnixMs={settled_at}){left_behind}",
-                    status.token()
-                )));
+                return Ok(json!(settled_text(operation_id, terminal.as_ref(), status)));
             }
             CompleteResolution::Unknown => {
                 return Err(unknown());
@@ -628,6 +635,8 @@ mod index_status_tests {
 #[cfg(test)]
 mod operation_await_tests {
     use super::*;
+    use cmdr_agent_tools::SettledOp;
+    use cmdr_operations::SkippedItems;
 
     #[test]
     fn settled_op_reports_its_terminal_status_even_if_not_live() {
@@ -683,5 +692,38 @@ mod operation_await_tests {
             ]),
             "op-a=Paused, op-b=Done"
         );
+    }
+
+    /// A move that stopped with 595 files unmoved (#2594): its ending comes first, its list after it.
+    #[test]
+    fn a_wait_ends_only_once_what_stayed_is_known_and_says_it() {
+        let id = OperationId::from_wire("op-await-left-behind");
+        terminal_ops::record(
+            &id,
+            SettledOp {
+                operation_type: WriteOperationType::Move,
+                ending: SettledEnding::Failed,
+                files_done: Some(609),
+                files_skipped: None,
+                bytes_done: None,
+                error: None,
+                skipped: SkipList::Pending,
+            },
+        );
+        let (early, settling) = at_rest(terminal_ops::lookup(&id));
+        assert!(early.is_none() && settling, "its list isn't in yet");
+
+        terminal_ops::settle(
+            &id,
+            Some(SkippedItems {
+                items: Vec::new(),
+                total: 0,
+                not_done: Some(595),
+            }),
+        );
+        let (ended, settling) = at_rest(terminal_ops::lookup(&id));
+        assert!(!settling);
+        let text = settled_text(&id, ended.as_ref(), SettledEnding::Failed);
+        assert!(text.contains("609 items moved, 595 not moved."), "{text}");
     }
 }

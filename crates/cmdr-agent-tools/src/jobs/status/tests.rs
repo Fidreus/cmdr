@@ -222,6 +222,7 @@ async fn a_just_settled_operation_answers_its_outcome_from_the_record() {
                 "bytesDone": 2_048,
                 "bytesDoneHuman": format_size(2_048),
                 "leftOut": { "total": 0, "items": [] },
+                "next": "1 item not copied. Compare both places to see which, and tell the user.",
             },
             "rollbackState": "notJournaled",
         })
@@ -254,7 +255,7 @@ async fn a_failed_operation_carries_its_typed_reason() {
             "ending": "failed",
             "error": serde_json::to_value(error).expect("a wire type"),
             "leftOut": { "total": 0, "items": [] },
-            "next": "It stopped early, and Cmdr can't say how many items it copied. Compare both places before you delete anything.",
+            "next": "It stopped early, and Cmdr can't say how many items were not copied. Compare both places before you delete anything.",
         })
     );
 }
@@ -308,7 +309,12 @@ async fn an_operation_off_the_record_answers_from_the_journal() {
             "state": "settled",
             "kind": "copy",
             "startedBy": "agent",
-            "outcome": { "ending": "cancelled", "filesDone": 4, "leftOut": null },
+            "outcome": {
+                "ending": "cancelled",
+                "filesDone": 4,
+                "leftOut": null,
+                "next": "It stopped early, and Cmdr can't say how many items were not copied. Compare both places before you delete anything.",
+            },
             "rollbackState": "rollbackable",
         })
     );
@@ -700,6 +706,37 @@ fn a_trash_or_delete_that_did_less_than_asked_says_so() {
         trash(SettledEnding::Failed, None).left_behind().as_deref(),
         Some("It stopped early, with 3 items done. Look at the items you named to see which are left.")
     );
+}
+
+#[test]
+fn every_kind_that_can_leave_something_says_so_without_its_list() {
+    let kinds = [
+        WriteOperationType::Copy,
+        WriteOperationType::Move,
+        WriteOperationType::Delete,
+        WriteOperationType::Trash,
+        WriteOperationType::Rename,
+        WriteOperationType::ArchiveEdit,
+        WriteOperationType::Compress,
+        WriteOperationType::Tag,
+        WriteOperationType::Sync,
+        WriteOperationType::Attributes,
+    ];
+    for operation_type in kinds {
+        let note = |left| {
+            SettledOp {
+                operation_type,
+                ending: SettledEnding::Completed,
+                files_done: Some(3),
+                files_skipped: Some(left),
+                skipped: SkipList::Unrecorded,
+                ..completed_copy()
+            }
+            .left_behind()
+        };
+        assert!(note(2).is_some_and(|note| note.contains('2')), "{operation_type:?}");
+        assert_eq!(note(0), None, "{operation_type:?}");
+    }
 }
 
 #[test]

@@ -233,14 +233,29 @@ impl Outcome {
             ExecutionStatus::Failed => SettledEnding::Failed,
             ExecutionStatus::Queued | ExecutionStatus::Running => return None,
         };
-        Some(Self {
+        Some(Self::without_a_list(
+            journal_kind(row),
             ending,
-            files_done: Some(row.items_done),
-            files_skipped: row.items_skipped,
+            Some(row.items_done),
+            row.items_skipped,
+        ))
+    }
+
+    /// One whose list of what it left out nobody has any more: it still says that something stayed.
+    fn without_a_list(
+        operation_type: WriteOperationType,
+        ending: SettledEnding,
+        files_done: Option<u64>,
+        files_skipped: Option<u64>,
+    ) -> Self {
+        Self::from_settled(SettledOp {
+            operation_type,
+            ending,
+            files_done,
+            files_skipped,
             bytes_done: None,
             error: None,
             skipped: SkipList::Unrecorded,
-            left_behind: None,
         })
     }
 }
@@ -316,16 +331,11 @@ async fn read_status(
             LifecycleStatus::Paused => State::Paused,
             // A retained failure: the manager keeps it out of band until someone dismisses it.
             LifecycleStatus::Failed => State::Settled(Outcome {
-                ending: SettledEnding::Failed,
-                files_done: None,
-                files_skipped: None,
-                bytes_done: None,
                 error: op.error.as_ref().and_then(|error| serde_json::to_value(error).ok()),
-                skipped: SkipList::Unrecorded,
-                left_behind: None,
+                ..ending_only(op.operation_type, SettledEnding::Failed)
             }),
-            LifecycleStatus::Done => State::Settled(ending_only(SettledEnding::Completed)),
-            LifecycleStatus::Cancelled => State::Settled(ending_only(SettledEnding::Cancelled)),
+            LifecycleStatus::Done => State::Settled(ending_only(op.operation_type, SettledEnding::Completed)),
+            LifecycleStatus::Cancelled => State::Settled(ending_only(op.operation_type, SettledEnding::Cancelled)),
         }
     } else if let Some(outcome) = journal.as_ref().and_then(Outcome::from_journal) {
         State::Settled(outcome)
@@ -346,16 +356,8 @@ async fn read_status(
     })
 }
 
-fn ending_only(ending: SettledEnding) -> Outcome {
-    Outcome {
-        ending,
-        files_done: None,
-        files_skipped: None,
-        bytes_done: None,
-        error: None,
-        skipped: SkipList::Unrecorded,
-        left_behind: None,
-    }
+fn ending_only(operation_type: WriteOperationType, ending: SettledEnding) -> Outcome {
+    Outcome::without_a_list(operation_type, ending, None, None)
 }
 
 /// The question a running operation waits on, if any.

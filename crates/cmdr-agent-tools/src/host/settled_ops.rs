@@ -70,7 +70,10 @@ impl SettledOp {
             WriteOperationType::Delete
             | WriteOperationType::Trash
             | WriteOperationType::Rename
-            | WriteOperationType::Tag => return self.left_undone(),
+            | WriteOperationType::Tag
+            | WriteOperationType::ArchiveEdit
+            | WriteOperationType::Sync
+            | WriteOperationType::Attributes => return self.left_undone(),
             // Its list says what it didn't pack, and one that stopped made no archive.
             WriteOperationType::Compress => {
                 let left = self.files_skipped.filter(|left| *left > 0)?;
@@ -79,7 +82,8 @@ impl SettledOp {
                     pluralize_grouped(left, "item")
                 ));
             }
-            _ => return None,
+            // One item, which its ending alone speaks for.
+            WriteOperationType::CreateFolder | WriteOperationType::CreateFile => return None,
         };
         let stopped = self.ending != SettledEnding::Completed;
         let counts = match (self.files_done, self.not_done()) {
@@ -94,10 +98,17 @@ impl SettledOp {
             (None, Some(left)) => format!("{} {undone}.", pluralize_grouped(left, "item")),
             (_, None) if stopped => {
                 return Some(format!(
-                    "It stopped early, and Cmdr can't say how many items it {verb}. Compare both places before you delete anything."
+                    "It stopped early, and Cmdr can't say how many items were {undone}. Compare both places before you delete anything."
                 ));
             }
-            (_, None) => return None,
+            // Its list is forgotten, and how many it left out isn't.
+            (_, None) => {
+                let left = self.files_skipped.filter(|left| *left > 0)?;
+                return Some(format!(
+                    "{} {undone}.{where_left} Compare both places to see which, and tell the user.",
+                    pluralize_grouped(left, "item")
+                ));
+            }
         };
         let next = match stopped {
             true => {
@@ -106,7 +117,7 @@ impl SettledOp {
             false => " leftOut says which and why. Tell the user.",
         };
         let uncounted = match self.has_uncounted_folder() {
-            true => " A folder with filesInside null counts as 1, however many files it holds.",
+            true => " Files in a folder with filesInside null may be missing from these counts.",
             false => "",
         };
         Some(format!("{counts}{uncounted}{where_left}{next}"))

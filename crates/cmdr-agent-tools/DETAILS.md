@@ -475,8 +475,8 @@ whatever keeps a copy or a move safe lives in the layer, so no tool can run arou
   words it): `outcome.next`, with `outcome.filesNotDone` for a copy or move. ❗ A stopped move's `leftOut` can be empty
   with hundreds of files unmoved, so it's no answer alone (#2594). Counts and a next step, ❌ never a file's name.
   `await operation_complete` (`crates/cmdr-tools/src/actions/await_condition.rs`) ends with the same words, and waits
-  for the skip list like `operation_status` does. Delete, trash, rename, and tag keep no list, so they say only how
-  many.
+  for the skip list like `operation_status` does. Delete, trash, rename, tag, an archive edit, a sync, and an attributes
+  change keep no list, so they say only how many; so does a record rebuilt from the journal.
 
 - **One plan, one intent** (`plan`): place every end on a live volume (a miss is an `Ok` answer), hold one source volume
   (`sourcesSpanVolumes`), run the gate over every source and every landing, read the destination's identity, fingerprint
