@@ -5975,6 +5975,7 @@ export type MessageKey =
   | 'servers.refusal.savedSecretNotUpdated'
   | 'servers.refusal.secretNotMoved'
   | 'servers.refusal.secretNotStored'
+  | 'servers.refusal.serverNotSaved'
   | 'servers.refusal.shareEjectRefused'
   | 'servers.refusal.shareMounted'
   | 'servers.refusal.signInHelperStuck'
