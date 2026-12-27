@@ -9,7 +9,7 @@ import { RollbackRefusalFailure } from '#lib/operation-log/rollback-refusal.js'
 import TagEditToast from './TagEditToast.svelte'
 import TagEditorHost from './TagEditorHost.svelte'
 import TagFilterHost from './TagFilterHost.svelte'
-import { createTagEditorSlots } from '../pane/dialogs/tag-editor-slots.svelte'
+import { createTagEditorSlots, type TagRenameOpening } from '../pane/dialogs/tag-editor-slots.svelte'
 import { createTagFilterSlot, type TagFilterOpening } from '../pane/dialogs/tag-filter-slot.svelte'
 
 const rollbackOperation = vi.fn((..._args: unknown[]) => Promise.resolve({ inverseOpId: 'op-2' }))
@@ -257,8 +257,12 @@ describe('Escape with the real slots', () => {
         get rename() {
           return slots.rename
         },
-        onEditorClose: slots.closeEditor,
-        onRename: slots.showRename,
+        onEditorClose: () => {
+          slots.closeEditor()
+        },
+        onRename: (tag: TagRenameOpening['tag']) => {
+          slots.showRename(tag)
+        },
         onRenameConfirm: vi.fn(),
         onRenameCancel: vi.fn(),
       },

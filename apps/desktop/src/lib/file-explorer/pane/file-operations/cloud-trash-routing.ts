@@ -5,6 +5,14 @@ import type { TrashRouting } from '#lib/ipc/bindings.js'
 
 const log = getAppLogger('fileExplorer')
 
+/** What `cloudOnlineOnlyRouting` learned about a selection. */
+interface CloudTrashAnswer {
+  onlineOnly: CloudOnlineOnlyExtent | null
+  folderMayHoldOnlineOnly: boolean
+  /** Every item is in the trash already, so only a permanent delete is left. */
+  alreadyInTrash: boolean
+}
+
 /**
  * Whether these items hold online-only content in a cloud-storage folder, which
  * makes a trash the wrong thing to run: macOS would download every evicted file
@@ -21,12 +29,7 @@ const log = getAppLogger('fileExplorer')
  * A question that can't be answered (the IPC threw, the backend timed out on a
  * hung mount) keeps the OS trash and its typed refusal.
  */
-export async function cloudOnlineOnlyRouting(sourcePaths: string[]): Promise<{
-  onlineOnly: CloudOnlineOnlyExtent | null
-  folderMayHoldOnlineOnly: boolean
-  /** Every item is in the trash already, so only a permanent delete is left. */
-  alreadyInTrash: boolean
-}> {
+export async function cloudOnlineOnlyRouting(sourcePaths: string[]): Promise<CloudTrashAnswer> {
   try {
     const answer = await trashRoutingForPaths(sourcePaths)
     return {
@@ -57,3 +60,16 @@ export const NO_ONLINE_ONLY = {
   folderMayHoldOnlineOnly: false,
   alreadyInTrash: false,
 } as const
+
+/**
+ * The mode the delete dialog opens in, and whether it offers the trash. `offersTrash` answers CAN the
+ * source trash; online-only content and items already in the trash force a permanent delete on top, and
+ * then it isn't asked.
+ */
+export function deleteModeFor(
+  cloud: CloudTrashAnswer,
+  { permanent, offersTrash }: { permanent: boolean; offersTrash: () => boolean },
+): { isPermanent: boolean; supportsTrash: boolean } {
+  const trashRuledOut = cloud.onlineOnly !== null || cloud.alreadyInTrash
+  return { isPermanent: permanent || trashRuledOut, supportsTrash: !trashRuledOut && offersTrash() }
+}

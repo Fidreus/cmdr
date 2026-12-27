@@ -6,6 +6,7 @@
  */
 
 import { tString } from '#lib/intl/messages.svelte.js'
+import { normalizePath } from '#lib/path/grammar.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import type { BlockedDeleteSource } from '#lib/ipc/bindings.js'
@@ -145,8 +146,8 @@ export function blockedDelete(blocked: readonly BlockedDeleteSource[], sourcePat
   const foreign = blocked.filter(({ block }) => block === 'ownedByAnotherUser')
   const { path } = foreign.length > 0 ? foreign[0] : blocked[0]
   // The backend spells a path without the trailing separator a folder's can carry here.
-  const blockedPaths = new Set(blocked.map((one) => withoutTrailingSlash(one.path)))
-  const others = sourcePaths.filter((source) => !blockedPaths.has(withoutTrailingSlash(source)))
+  const blockedPaths = new Set(blocked.map((one) => comparablePath(one.path)))
+  const others = sourcePaths.filter((source) => !blockedPaths.has(comparablePath(source)))
   return {
     selection: {
       path,
@@ -160,8 +161,9 @@ export function blockedDelete(blocked: readonly BlockedDeleteSource[], sourcePat
   }
 }
 
-function withoutTrailingSlash(path: string): string {
-  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path
+/** `path` in its one spelling, for comparing only. Only a local walk names blocked items, so both sides are local paths. */
+function comparablePath(path: string): string {
+  return normalizePath(path) ?? path
 }
 
 /** What a screen reader reads on opening: the lines the dialog shows, by element ID. Each

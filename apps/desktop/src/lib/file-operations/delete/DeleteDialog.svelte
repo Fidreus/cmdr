@@ -333,6 +333,14 @@
         return hiddenLinks !== null && !refusedForHiddenLinks ? { acceptHiddenLinks: true } : undefined
     }
 
+    /** Whether a confirm stops once the scan started. ❌ Never delete past here after a cancel or a close; a
+     *  refusal has no Delete. An agent's press on hidden links or a blocked item goes through to the
+     *  start, whose refusal tells it why. */
+    function mustStopAfterScanStart(permanently: boolean, mcpRequestId: string | undefined): boolean {
+        if (backedOut() || scan.homeFolderRefusal) return true
+        return mcpRequestId === undefined && (refusedForHiddenLinks || (permanently && blocked !== null))
+    }
+
     /** Resolves `true` once the press reached `onConfirm` / `onConfirmInBackground`,
      *  `false` when a guard stopped it (an MCP `dialog_confirm` answers the agent
      *  from that). */
@@ -352,10 +360,7 @@
         })
         // Seconds on a huge selection (the IPC carries every path); Cancel stays live meanwhile.
         await scan.scanStarted
-        // ❌ Never delete past here after a cancel or a close; a refusal has no Delete. An agent's
-        // press on hidden links or a blocked item goes through to the start, whose refusal tells it why.
-        const refusedHere = refusedForHiddenLinks || (permanently && blocked !== null)
-        if (backedOut() || scan.homeFolderRefusal || (refusedHere && mcpRequestId === undefined)) {
+        if (mustStopAfterScanStart(permanently, mcpRequestId)) {
             confirming = false
             return false
         }

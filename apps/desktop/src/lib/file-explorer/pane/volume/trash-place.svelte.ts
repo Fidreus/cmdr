@@ -15,6 +15,7 @@ const log = getAppLogger('fileExplorer')
 
 const answers = new SvelteMap<string, boolean>()
 /** Asked and not answered yet. Plain on purpose: nothing renders from it. */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- `isTrashFolder` adds to it while a `$derived` reads, where a write to a `SvelteSet` throws `state_unsafe_mutation`
 const asking = new Set<string>()
 
 /** macOS's names for a drive's trash: `~/.Trash`, `/Volumes/<name>/.Trashes/<uid>`. Every other folder costs no IPC. */
