@@ -163,8 +163,10 @@ check. Two ways, cheapest first:
   `scp` an installed `Cmdr.app` from the Air to the laptop, swap in `target/x86_64-apple-darwin/e2e/Cmdr`,
   `codesign --force --deep -s -` it HERE (the Air has no command-line tools, so `codesign` fails there for want of
   `codesign_allocate`), copy it back under `~`, and `open` it over `ssh`. `FE:` lines in
-  `~/Library/Logs/com.veszelovszki.cmdr/cmdr.log` mean the frontend mounted. Anything about painting needs the lid open:
-  closed, the window is on no screen and WebKit draws no frame at all (2026-11-05). The jsc in Catalina's own
+  `~/Library/Logs/com.veszelovszki.cmdr/cmdr.log` mean the frontend mounted. The lid can stay closed and the screen
+  locked, with BetterDisplay's virtual screen on and `caffeinate -d` running over `ssh` (0.66.0 passed twice like that:
+  `FE:` lines, both panes listed, no "Nothing showed the main window", no crash report; 2026-12-27). Only an unlocked
+  Air proves painting: locked, the log says "No frame within … ms", lid open or closed. The jsc in Catalina's own
   `JavaScriptCore.framework` is Safari 13's, and it can't load the staged framework (missing symbols), so it's no help.
 
 ## Effective minimums imposed by the stack

@@ -403,9 +403,10 @@ check.
      `main`. Before copying the build to the Air, run
      `CMDR_MACOS_BINARY=<the smoke binary> pnpm check -m macos-framework-floor`, so a too-new framework shows up as a
      clear message instead of a dyld error over ssh. It passes when the log shows `FE:` lines, both panes list a folder,
-     and there's no "Nothing showed the main window" line and no crash report. A failure gets fixed and landed like any
-     bug, then `main` is synced again and the smoke test re-run, all before step 7. If the Air doesn't answer, tell
-     David and ask whether to release without it; don't skip it silently.
+     and there's no "Nothing showed the main window" line and no crash report. The Air's lid can stay closed and its
+     screen locked, but then nothing proves that Cmdr paints: that takes an unlocked Air (same section). A failure gets
+     fixed and landed like any bug, then `main` is synced again and the smoke test re-run, all before step 7. If the Air
+     doesn't answer, tell David and ask whether to release without it; don't skip it silently.
 3. **Draft the CHANGELOG** from the git commits since the last release, per § Writing the CHANGELOG, and present the
    draft for review.
    - **Draft the Security section from both sources**: the fix commits since the last release (our own flaws and
