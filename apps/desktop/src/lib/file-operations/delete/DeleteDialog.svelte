@@ -29,11 +29,13 @@
     import { scanFileTotal } from '../scan-progress'
     import InArchiveLine from './InArchiveLine.svelte'
     import S3VersionsNote from './S3VersionsNote.svelte'
+    import DeleteRefusal from './DeleteRefusal.svelte'
+    import PermanentDeleteWarning from './PermanentDeleteWarning.svelte'
+    import HiddenLinksWarning from './HiddenLinksWarning.svelte'
     import { costRequestFor } from '../s3-cost-line'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import { displayPath } from '#lib/utils/display-path.js'
     import { shownName } from '#lib/path/escape.js'
-    import Trans from '#lib/intl/Trans.svelte'
     import { pathParam, t, tString } from '#lib/intl/messages.svelte.js'
     import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
@@ -475,93 +477,28 @@
 
     <div class="dialog-body">
         {#if refusalText}
-            <!-- The home folder, or a folder holding it: why not, in place of the
-                 whole confirm UI. The backend refuses the delete itself too. -->
-            <div
-                class="refusal"
-                role="alert"
-                data-test={homeFolderRefusal ? 'delete-home-folder-refusal' : 'delete-hidden-links-refusal'}
-            >
-                <span class="refusal-icon" aria-hidden="true">
-                    <Icon name={homeFolderRefusal ? 'house' : 'link'} size={18} />
-                </span>
-                <div id="delete-refusal-text" class="refusal-text">
-                    {#if refusedForHiddenLinks}<p><strong>{refusalText.title}</strong></p>{/if}
-                    <!-- eslint-disable-next-line svelte/no-at-html-tags -- Built by homeFolderMessage or hiddenLinksMessage from the catalog, the path and the share's name escaped; no other input. -->
-                    <p>{@html refusalText.message}</p>
-                    <!-- eslint-disable-next-line svelte/no-at-html-tags -- Catalog text only. -->
-                    <p>{@html refusalText.suggestion}</p>
-                </div>
-            </div>
+            <DeleteRefusal text={refusalText} why={homeFolderRefusal ? 'homeFolder' : 'hiddenLinks'} />
         {:else if blockedText}
-            <div class="refusal" role="alert" data-test="delete-blocked">
-                <span class="refusal-icon" aria-hidden="true"><Icon name="lock" size={18} /></span>
-                <div id="delete-refusal-text" class="refusal-text">
-                    <!-- eslint-disable-next-line svelte/no-at-html-tags -- Built by foldersNotWritableMessage from the catalog, the item's name escaped; no other input. -->
-                    <p>{@html blockedText.message}</p>
-                    <p>{blockedText.suggestion}</p>
-                </div>
-            </div>
+            <DeleteRefusal text={blockedText} why="notWritable" />
         {:else}
         {#if archiveName !== undefined}
             <InArchiveLine {archiveName} count={deleteItemCount(items)} />
         {/if}
-        <!-- Warning banner: archive deletes are permanent (no Trash inside a zip);
-             a selection holding online-only cloud content says so in its own words,
-             since the person pressed Trash and got a delete; so does a trash turned off
-             in Settings; other no-trash volumes get the generic banner. -->
         {#if hasWarningBanner}
-            <div class="warning-banner" role="alert">
-                <span class="warning-icon" aria-hidden="true">
-                    <Icon name="triangle-alert" size={18} />
-                </span>
-                <p id="delete-warning-text" class="type-caption">
-                    {#if isArchive}
-                        <strong>{tString('fileOperations.delete.archiveWarningStrong')}</strong>
-                        {tString('fileOperations.delete.archiveWarningRest')}
-                        {#if pathCrossesSignedPackage}
-                            {tString('fileOperations.archive.signedPackageWarning')}
-                        {/if}
-                    {:else if alreadyInTrash}
-                        {tString('fileOperations.delete.alreadyInTrashWarning', { count: deleteItemCount(items) })}
-                    {:else if trashOffInSettings}
-                        <strong>{tString('fileOperations.delete.trashTurnedOffWarningStrong')}</strong>
-                        {tString('fileOperations.delete.trashTurnedOffWarningRest')}
-                    {:else if onlineOnlyExtent !== null}
-                        <!-- Two whole sentences, not a shared stem plus a fork: they differ
-                             mid-paragraph and in which remedies they can offer, and only one
-                             of them can say "deselect the online-only files". -->
-                        {#if onlineOnlyExtent === 'all'}
-                            <Trans key="fileOperations.delete.cloudOnlineOnlyAllWarning" snippets={{ strong }} />
-                        {:else}
-                            <Trans key="fileOperations.delete.cloudOnlineOnlyMixedWarning" snippets={{ strong }} />
-                        {/if}
-                    {:else if !supportsTrash}
-                        <strong>{tString('fileOperations.delete.noTrashWarningStrong')}</strong>
-                        {tString('fileOperations.delete.noTrashWarningRest')}
-                    {/if}
-                </p>
-            </div>
+            <PermanentDeleteWarning
+                {isArchive}
+                {pathCrossesSignedPackage}
+                alreadyInTrashCount={alreadyInTrash ? deleteItemCount(items) : null}
+                {trashOffInSettings}
+                {onlineOnlyExtent}
+                {supportsTrash}
+            />
         {/if}
         {#if hiddenLinksWarning}
-            <div class="warning-banner" role="alert" data-test="delete-hidden-links-warning">
-                <span class="warning-icon" aria-hidden="true">
-                    <Icon name="link" size={18} />
-                </span>
-                <div id="delete-hidden-links-text" class="hidden-links type-caption">
-                    <p><strong>{hiddenLinksWarning.title}</strong></p>
-                    <p>
-                        <!-- eslint-disable-next-line svelte/no-at-html-tags -- Built by hiddenLinksMessage from the catalog, the share's name escaped; no other input. -->
-                        {@html hiddenLinksWarning.message}
-                    </p>
-                    <p>{hiddenLinksWarning.suggestion}</p>
-                    {#if offersConnecting && hiddenLinks}
-                        <Button variant="secondary" size="mini" onclick={() => onConnectDirectly?.(hiddenLinks)}
-                            >{tString('fileOperations.errorDialog.connectDirectly')}</Button
-                        >
-                    {/if}
-                </div>
-            </div>
+            <HiddenLinksWarning
+                text={hiddenLinksWarning}
+                onConnect={offersConnecting && hiddenLinks ? () => onConnectDirectly?.(hiddenLinks) : undefined}
+            />
         {/if}
         <S3VersionsNote {sourceVolumeId} samplePath={sourcePaths[0]} />
 
@@ -743,8 +680,6 @@
     {/snippet}
 </ModalDialog>
 
-{#snippet strong(children: import('svelte').Snippet)}<strong>{@render children()}</strong>{/snippet}
-
 <style>
     /* Uniform vertical rhythm: every section is a flex-column child, so a single
        `gap` sets equal spacing between all of them. The side inset is `ModalDialog`'s. */
@@ -752,52 +687,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-md);
-    }
-
-    .warning-banner {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--spacing-sm);
-        padding: var(--spacing-sm) var(--spacing-md);
-        background: var(--color-warning-bg);
-        border: 1px solid var(--color-warning);
-        border-radius: var(--radius-md);
-    }
-
-    .warning-icon {
-        flex-shrink: 0;
-        color: var(--color-warning);
-        margin-top: 1px;
-    }
-
-    .warning-banner p {
-        margin: 0;
-        /* The caption grey stays under 4.5:1 on this background in light mode. */
-        color: var(--color-text-primary);
-    }
-
-    /* The home-folder refusal, in place of the confirm UI. */
-    .refusal {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--spacing-sm);
-    }
-
-    .refusal-icon {
-        flex-shrink: 0;
-        color: var(--color-text-secondary);
-        margin-top: 1px;
-    }
-
-    .refusal-text {
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing-sm);
-    }
-
-    .refusal-text p {
-        margin: 0;
-        color: var(--color-text-primary);
     }
 
     /* Scrollable file list */
@@ -879,21 +768,6 @@
         align-items: center;
         justify-content: flex-end;
         gap: var(--spacing-sm);
-    }
-
-    .hidden-links {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--spacing-xs);
-        /* The button's own outline vanishes on the banner's tint. */
-        --color-button-secondary-border: currentcolor;
-        --color-button-secondary-border-top: currentcolor;
-        --color-button-secondary-border-bottom: currentcolor;
-    }
-
-    .hidden-links p {
-        margin: 0;
     }
 
     .scan-stat {
