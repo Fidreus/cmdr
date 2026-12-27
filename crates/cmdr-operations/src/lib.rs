@@ -176,6 +176,7 @@ mod preflight;
 mod protected_check;
 #[cfg(test)]
 mod rename_listing_patch_tests;
+mod same_places;
 mod source_entry;
 #[cfg(test)]
 mod typed_new_name_tests;

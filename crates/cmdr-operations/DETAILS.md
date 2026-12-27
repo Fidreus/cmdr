@@ -266,7 +266,8 @@ The full top-level inventory is here:
   conflict check") with `conflict_checks.rs` (its cancel registry), `unique_name.rs` (the ` (N)` namer),
   `placed_entries.rs` (what the operation placed itself, which no later item of it replaces: `src/transfer/DETAILS.md` §
   "An item the batch itself placed"), `picked_items.rs` (what the person picked for the run, which no other item of it
-  replaces: same section), `conflict_slot.rs` (the one-answer-wins slot behind `resolve_write_conflict`),
+  replaces: same section), `same_places.rs` (which folders a move runs between turned out to be one:
+  `src/transfer/volume/DETAILS.md`), `conflict_slot.rs` (the one-answer-wins slot behind `resolve_write_conflict`),
   `conflict_compare.rs` (comparing a clash's two files while its question is up, § "Comparing a clash's files"),
   `conflict_policy_cell.rs` (the policy a running copy or move reports, § "The live policy and the start time a row
   reports"), `overwrite.rs` (tests in `overwrite_tests.rs`), `look_alike.rs` (a name a byte-exact volume holds in

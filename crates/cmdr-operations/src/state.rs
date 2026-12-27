@@ -372,6 +372,9 @@ pub struct WriteOperationState {
     /// What the person picked for the run in hand, which no other item of it may
     /// replace: [`super::picked_items::PickedItems`].
     pub(crate) picked: super::picked_items::PickedItems,
+    /// Whether the folders a move runs between are one, by two routes:
+    /// [`super::same_places::SamePlaces`].
+    pub(crate) same_places: super::same_places::SamePlaces,
     /// What this operation couldn't carry of its sources' metadata, per class,
     /// for the note on its completion: [`super::metadata_losses`].
     pub(crate) metadata_losses: super::metadata_losses::MetadataLosses,
@@ -486,6 +489,7 @@ impl WriteOperationState {
             claimed_names: super::unique_name::ClaimedNames::default(),
             placed: super::placed_entries::PlacedEntries::default(),
             picked: super::picked_items::PickedItems::default(),
+            same_places: super::same_places::SamePlaces::default(),
             metadata_losses: super::metadata_losses::MetadataLosses::default(),
             out_of_reach: Arc::default(),
             barriers,

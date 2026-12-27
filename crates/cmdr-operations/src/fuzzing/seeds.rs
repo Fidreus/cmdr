@@ -544,7 +544,7 @@ pub(crate) const SEEDS: &[Seed] = &[
     },
     Seed {
         name: "a move off a wide share keeps the original it got no answer for while the one beside it goes",
-        program: || move_off_a_wide_share(InterruptKind::Fail(Fault::Io), 28),
+        program: || move_off_a_wide_share(InterruptKind::Fail(Fault::Io), 31),
         routes: &[Route::SideBySideSweep],
         refused_at: None,
     },
@@ -676,7 +676,7 @@ pub(crate) const SEEDS: &[Seed] = &[
         program: || {
             agent_move_onto_clashes(Interrupt {
                 kind: InterruptKind::Fail(Fault::Io),
-                k: 9,
+                k: 12,
             })
         },
         routes: &[Route::MergeIntoFolder],

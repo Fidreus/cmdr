@@ -44,6 +44,7 @@ use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::{is_the_same_item, is_this_runs_own};
 use super::naming::find_unique_volume_name;
 use super::replaced_by_link::overwrite_keeps_both;
+use super::same_place::is_one_place;
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::{LogKind, LogPrivate};
@@ -255,6 +256,12 @@ async fn decide_volume_conflict(
             destination_size: dest_size_hint.map(|bytes| KnownSize::Exact { bytes }),
         }
     });
+
+    // A move onto itself by another route has nothing to move, whatever a policy or a person
+    // would say, and a merge would go on to empty the one folder there is (`same_place.rs`).
+    if is_one_place(state, (source_volume, source_app), (dest_volume, dest_app)).await? {
+        return Ok(ClashOutcome::Leave(LeftOut::AlreadyThere));
+    }
 
     // Dir-vs-dir is NOT a conflict — it's an unconditional merge. No policy
     // lookup, no `write-conflict` emit, no Stop prompt: a source folder landing

@@ -122,6 +122,8 @@ pub async fn move_volumes_with_progress(
 
     // Two volumes, so none of them can stand where another lands (`picked_items.rs`).
     state.picked.start_on_volume(&[]);
+    // Two volumes can still be one place, which every clash asks about (`same_place.rs`).
+    state.same_places.ask_from_here();
 
     // Phase 0: Ensure the destination directory exists, creating it and any
     // missing ancestors on the dest volume (local, SMB, MTP, in-memory), so a
@@ -985,6 +987,10 @@ mod test_support;
 #[cfg(test)]
 #[path = "move_tests.rs"]
 mod tests;
+/// A move onto its own source, reached through another volume.
+#[cfg(test)]
+#[path = "move_two_routes_tests.rs"]
+mod two_routes_tests;
 /// A local drive on either side that leaves before or during the source sweep.
 #[cfg(test)]
 #[path = "move_vanished_tests.rs"]

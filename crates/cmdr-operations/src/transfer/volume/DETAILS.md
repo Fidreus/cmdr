@@ -750,6 +750,16 @@ specific to volumes:
   from `/dst/a/b.txt` read as already in place and reported Done without moving (#1491, `named_leaves_volume_tests.rs`).
   It's answered at the TOP of `resolve_volume_conflict`, before the destination probe and before the dir/dir
   short-circuit below, because both are wrong for this shape.
+- **One folder behind TWO volumes is the server's to answer** (`same_place.rs`): a share Finder mounted beside Cmdr's
+  own connection, or two connections to one server. `Arc::ptr_eq` says "different", so a cut pasted where it already was
+  met itself as a clash, and an Overwrite landed the copy over the original and then swept "the original", the only one
+  (an empty folder went with no question at all). So a MOVE between two volumes that meets an entry puts an empty
+  `.cmdr-tmp-*` in the destination's folder, asks the source's folder for it, and leaves the item where it is when it's
+  there: no prompt, whatever the policy. Asked once per pair of folders (`../../same_places.rs`), and two places answer
+  for everything under them down the same names, so a merge costs three calls, not three a folder. An unanswerable look
+  fails the item, ❌ never "different". A folder that takes no new file isn't asked, since nothing lands there either. A
+  copy isn't asked: over itself it keeps its bytes. **Not covered**: a source whose listing is served from a cache that
+  misses the probe, and a destination INSIDE the source by another route. Pinned by `move_two_routes_tests.rs`.
 - **The PARENTS are compared as they are, never folded** (the rule lives on `is_the_same_volume_path`, and so does the
   ban on widening it). `fold` answers "would this backend treat these two names as the same, within one listing", and
   the only component a transfer has a listing for is the leaf. Whether `/DCIM` and `/dcim` are one directory is the

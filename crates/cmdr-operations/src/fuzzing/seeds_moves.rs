@@ -70,7 +70,7 @@ pub(crate) fn move_off_a_wide_share(kind: InterruptKind, k: u8) -> Program {
 /// [`move_off_a_wide_share`] with the connection lost at a delete while the one beside it is still to go,
 /// then the folder's move back, cancelled at the third delete of four.
 pub(crate) fn there_and_back_between_wide_servers() -> Program {
-    let mut program = move_off_a_wide_share(InterruptKind::SessionBlip, 29);
+    let mut program = move_off_a_wide_share(InterruptKind::SessionBlip, 32);
     let mut back = step(StepKind::Move, Side::B, 0b100, 0, ConflictResolution::Rename);
     back.interrupt = Interrupt {
         kind: InterruptKind::Cancel,
