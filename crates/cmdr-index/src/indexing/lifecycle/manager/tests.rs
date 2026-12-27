@@ -6,9 +6,11 @@
 //! it delegates to; pinning that here exercises every field `get_status`
 //! surfaces — live bytes from the scan snapshot and the tier-2 used-bytes
 //! denominator from the stashed calibration — without an `AppHandle`.
+use super::dispatch::{RescanScanner, rescan_scanner_for_kind, should_replay_journal};
 use super::start::completion_marker_writes_at_scan_start;
 use super::*;
 use crate::indexing::scanner::ScanProgressSnapshot;
+use crate::indexing::writer::WriteMessage;
 
 fn snapshot(entries: u64, dirs: u64, bytes: u64) -> ScanProgressSnapshot {
     ScanProgressSnapshot {

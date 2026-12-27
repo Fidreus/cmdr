@@ -7,8 +7,8 @@
 //! (`resume_or_scan_network`), the scan/rescan entry (`start_volume_scan`), and
 //! its bespoke completion handling — partial-aggregation-free progress loop,
 //! buffered-change replay, and freshness transitions that differ from the local
-//! path. The dispatcher (`resume_or_scan`, `force_rescan`) and everything shared
-//! stay in [`super`]; these methods are a split `impl IndexManager` block beside
+//! path. The dispatcher (`resume_or_scan`, `force_rescan`) is `dispatch.rs` and everything
+//! shared stays in [`super`]; these methods are a split `impl IndexManager` block beside
 //! `start.rs`, called from there.
 
 use std::sync::Arc;

@@ -3,7 +3,7 @@
 //! `start_scan` rebuilds (or reconciles) from a full walk with a watcher
 //! buffering events underneath it; `start_replay` skips the walk entirely and
 //! replays the FSEvents journal from a stored event id, falling back to a scan
-//! when the journal has a gap. `resume_or_scan` in `manager.rs` picks between
+//! when the journal has a gap. `resume_or_scan` in `dispatch.rs` picks between
 //! them; everything after either one starts is the same live-event machinery.
 
 use std::sync::Arc;

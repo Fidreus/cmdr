@@ -56,22 +56,23 @@ concurrently without corrupting each other. Every invariant below holds independ
   in this leaf beside `freshness.rs` and `lifecycle_bus.rs`: the manager, the phase machine, scan completion, and the
   transports' tests hold or fire them without importing `state` for a value bag.
 
-- **manager.rs** — `IndexManager`, the central per-volume coordinator, plus the LOCAL scan path and the shared dispatch.
-  Owns the SQLite store (reads), the writer thread (writes), the scanner handle, and the FSEvents watcher.
-  `resume_or_scan` / `force_rescan` dispatch by TYPED `IndexVolumeKind`: a trait-scanned (SMB/MTP) volume routes to
-  `manager/network_scan.rs`, `Local`/`LocalExternal` to `start_scan` here. `start_scan` dispatches the guarded-walker
-  scanner (fresh) or the reconcile-in-place path (populated), and spawns the shared `ScanProgressReporter` (owned by
-  `../events`). Both scan-start funnels (here and `manager/network_scan.rs`) classify the run with
-  `events::ScanRunKind::classify` right after deciding reconcile-vs-truncate: the kind rides `index-scan-started` (what
-  the FE states) and picks the calibration bucket this run reads its ETA seed from and writes its timing back into
-  (`../store/DETAILS.md` § "Scan calibration is stored PER WALK KIND"). The stashed `ScanCalibration` also surfaces the
-  kind on `get_status`, so a mid-scan window reload recovers it. `manager/registry_rescan.rs` holds
-  `perform_registry_rescan` and `after_live_loop`: the door a "this volume needs a fresh scan" trigger from below the
-  manager (a replay fallback, a live loop's backlog, the reconciler) comes back in through, re-resolving the manager by
-  volume id. `manager/watch_rearm.rs` is its sibling for a watch the OS ended (`LiveLoopEnd::WatchLost`): it retires the
-  dead watcher (only if it's still the lost one) and rescans, re-watches the branches, or re-checks a root that doesn't
-  answer, behind a per-volume backoff (`../watch/DETAILS.md` § "When the OS ends the watch"). `manager/wait.rs` is what
-  a volume says about itself while its walk waits for another one (§ "A start waits the same way").
+- **manager.rs** — `IndexManager`, the central per-volume coordinator, its construction, status, and shutdown. Owns the
+  SQLite store (reads), the writer thread (writes), the scanner handle, and the FSEvents watcher. `manager/dispatch.rs`
+  (`resume_or_scan` / `force_rescan`) routes by TYPED `IndexVolumeKind`: a trait-scanned (SMB/MTP) volume routes to
+  `manager/network_scan.rs`, `Local`/`LocalExternal` to `start_scan` (`manager/start.rs`). `start_scan` dispatches the
+  guarded-walker scanner (fresh) or the reconcile-in-place path (populated), and spawns the shared
+  `ScanProgressReporter` (owned by `../events`). Both scan-start funnels (there and `manager/network_scan.rs`) classify
+  the run with `events::ScanRunKind::classify` right after deciding reconcile-vs-truncate: the kind rides
+  `index-scan-started` (what the FE states) and picks the calibration bucket this run reads its ETA seed from and writes
+  its timing back into (`../store/DETAILS.md` § "Scan calibration is stored PER WALK KIND"). The stashed
+  `ScanCalibration` also surfaces the kind on `get_status`, so a mid-scan window reload recovers it.
+  `manager/registry_rescan.rs` holds `perform_registry_rescan` and `after_live_loop`: the door a "this volume needs a
+  fresh scan" trigger from below the manager (a replay fallback, a live loop's backlog, the reconciler) comes back in
+  through, re-resolving the manager by volume id. `manager/watch_rearm.rs` is its sibling for a watch the OS ended
+  (`LiveLoopEnd::WatchLost`): it retires the dead watcher (only if it's still the lost one) and rescans, re-watches the
+  branches, or re-checks a root that doesn't answer, behind a per-volume backoff (`../watch/DETAILS.md` § "When the OS
+  ends the watch"). `manager/wait.rs` is what a volume says about itself while its walk waits for another one (§ "A
+  start waits the same way").
 - **`manager/`'s submodules import what they use, and a top-level `use super::*` here is not free.** `cargo-modules`
   resolves such a glob to every item the parent re-exports, so each child gains a phantom edge to every sibling: while
   `start.rs` and `phased.rs` carried one, `manager.rs`'s seven child-only imports all printed as `manager` edges and

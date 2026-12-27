@@ -3,8 +3,8 @@
 How a per-volume index lives, transitions, and dies. Every invariant holds PER volume id.
 
 `state.rs` the registry + `IndexPhase` machine (a job per file under `state/`, re-exported so `state::*` is the one
-path); `manager.rs` the coordinator (`launch_route.rs` the launch table); `cover/` the search-driven walk and `phases/`
-the first index, each with its own `CLAUDE.md`. The rest: `DETAILS.md` § Module structure.
+path); `manager.rs` the coordinator (`manager/launch_route.rs` the launch table); `cover/` the search-driven walk and
+`phases/` the first index, each with its own `CLAUDE.md`. The rest: `DETAILS.md` § Module structure.
 
 ## Must-knows
 
