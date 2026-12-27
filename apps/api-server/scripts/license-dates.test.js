@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { resolveExpiry, resolveIssuedAt } from './license-dates.js'
+import {
+  describeUpdates,
+  resolveExpiry,
+  resolveIssuedAt,
+  resolveUpdates,
+  updatesMismatch,
+  yearAfter,
+} from './license-dates.js'
 
 const now = new Date('2026-12-18T12:00:00.000Z')
 
@@ -48,5 +55,59 @@ describe('resolveExpiry', () => {
 
   it('refuses something it cannot read', () => {
     expect(resolveExpiry('soon', { issuedAt: now, now })).toHaveProperty('error')
+  })
+})
+
+describe('yearAfter', () => {
+  it('is the same UTC day a year on, and Mar 1 for Feb 29, like the server counts', () => {
+    expect(yearAfter(new Date('2026-12-18T23:59:59.999Z'))).toBe('2027-12-18')
+    expect(yearAfter(new Date('2028-02-29T12:00:00.000Z'))).toBe('2029-03-01')
+  })
+})
+
+describe('resolveUpdates', () => {
+  const issuedAt = new Date('2026-03-14T09:30:00.000Z')
+
+  it('is absent when the flag is, so the server gives the year', () => {
+    expect(resolveUpdates(undefined, { issuedAt })).toEqual({ value: undefined })
+  })
+
+  it('reads "forever" as null, in any case', () => {
+    expect(resolveUpdates('forever', { issuedAt })).toEqual({ value: null })
+    expect(resolveUpdates(' Forever ', { issuedAt })).toEqual({ value: null })
+  })
+
+  it('takes a day, down to the issue day itself', () => {
+    expect(resolveUpdates('2029-12-31', { issuedAt })).toEqual({ value: '2029-12-31' })
+    expect(resolveUpdates('2026-03-14', { issuedAt })).toEqual({ value: '2026-03-14' })
+  })
+
+  it('refuses a day before the issue date, one that does not exist, and anything else', () => {
+    for (const value of ['2026-03-13', '2027-02-30', '2029-12-31T00:00:00Z', '2y', 'never', '']) {
+      expect(resolveUpdates(value, { issuedAt }), value).toHaveProperty('error')
+    }
+  })
+})
+
+describe('describeUpdates', () => {
+  it('prints a day, forever, and an answer that says nothing', () => {
+    expect(describeUpdates('2027-12-18')).toBe('until 2027-12-18')
+    expect(describeUpdates(null)).toBe('forever')
+    expect(describeUpdates(undefined)).toContain("didn't say")
+  })
+})
+
+describe('updatesMismatch', () => {
+  it('is quiet when the server confirms the window, or when none was asked for', () => {
+    expect(updatesMismatch(null, null)).toBeUndefined()
+    expect(updatesMismatch('2029-12-31', '2029-12-31')).toBeUndefined()
+    expect(updatesMismatch(undefined, undefined)).toBeUndefined()
+    expect(updatesMismatch(undefined, '2027-12-18')).toBeUndefined()
+  })
+
+  it('warns when an older server drops the window, or answers another one', () => {
+    expect(updatesMismatch(null, undefined)).toContain('forever')
+    expect(updatesMismatch('2029-12-31', undefined)).toContain('2029-12-31')
+    expect(updatesMismatch(null, '2027-12-18')).toContain('2027-12-18')
   })
 })

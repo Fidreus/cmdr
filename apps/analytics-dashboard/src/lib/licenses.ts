@@ -40,6 +40,8 @@ export interface LicenseRow {
   /** Only a hand-issued license carries one; a purchase's end date lives in Paddle. */
   expiresAt: string | null
   revokedAt: string | null
+  /** The last UTC day of updates (`YYYY-MM-DD`). Null: forever. Missing: unknown, or an older api-server. */
+  updatesUntil?: string | null
   state: LicenseState
 }
 
@@ -149,6 +151,16 @@ export function licenseTypeLabel(licenseType: string | null): string {
  */
 export function expiryPlaceholder(source: LicenseSource): string {
   return source === 'manual' ? 'Never' : '–'
+}
+
+/**
+ * Until when the license gets updates. A purchased subscription gets them for as long as it runs, and
+ * only Paddle knows whether it does, so this names the condition and never says that it's met.
+ */
+export function updatesUntilLabel(row: Pick<LicenseRow, 'source' | 'licenseType' | 'updatesUntil'>): string {
+  if (row.source === 'paddle' && row.licenseType === 'commercial_subscription') return 'While subscribed'
+  if (row.updatesUntil === undefined) return '–'
+  return row.updatesUntil ?? 'Forever'
 }
 
 /** The source filter above the table. */

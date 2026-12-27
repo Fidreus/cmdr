@@ -9,7 +9,14 @@
  */
 
 import { defaultApiUrl, describe, die, parseArgs, postAdmin, readAdminToken } from './admin-api.js'
-import { resolveExpiry, resolveIssuedAt } from './license-dates.js'
+import {
+  describeUpdates,
+  resolveExpiry,
+  resolveIssuedAt,
+  resolveUpdates,
+  updatesMismatch,
+  yearAfter,
+} from './license-dates.js'
 
 const usage = `Issue a Cmdr license by hand.
 
@@ -27,6 +34,8 @@ Options:
   --issued-at <when>  Backdate the license: 2026-03-14 or an ISO timestamp, never in the future. For a
                       replacement, pass the ORIGINAL purchase date (Paddle's billed_at): it's signed into
                       the key, and purchase-anchored terms (like a year of updates) count from it
+  --updates-until <when>
+                      The last day of updates (2029-12-31), or forever. Omit for a year from the issue date
   --send              Email the key to --email. Without it, the key is only printed here
   --api <url>         API base URL (default: ${defaultApiUrl})
   --dry-run           Print what would be minted, and stop
@@ -44,7 +53,7 @@ Examples:
 
 const args = parseArgs(process.argv.slice(2), {
   booleans: ['send', 'dry-run', 'help'],
-  known: ['email', 'note', 'name', 'org', 'expires', 'issued-at', 'send', 'api', 'dry-run', 'help'],
+  known: ['email', 'note', 'name', 'org', 'expires', 'issued-at', 'updates-until', 'send', 'api', 'dry-run', 'help'],
 })
 
 if (args.help) {
@@ -60,8 +69,11 @@ if (!args.note || !args.note.trim()) {
 const now = new Date()
 const issuedAt = resolveIssuedAt(args['issued-at'], now)
 if (issuedAt.error) die(issuedAt.error)
-const expiresAt = resolveExpiry(args.expires, { issuedAt: new Date(issuedAt.value ?? now), now })
+const issueDate = new Date(issuedAt.value ?? now)
+const expiresAt = resolveExpiry(args.expires, { issuedAt: issueDate, now })
 if (expiresAt.error) die(expiresAt.error)
+const updatesUntil = resolveUpdates(args['updates-until'], { issuedAt: issueDate })
+if (updatesUntil.error) die(updatesUntil.error)
 
 const request = {
   email: args.email,
@@ -70,10 +82,21 @@ const request = {
   organizationName: args.org,
   expiresAt: expiresAt.value,
   issuedAt: issuedAt.value,
+  // Undefined (no flag) drops out of the JSON, and null means forever.
+  updatesUntil: updatesUntil.value,
   sendEmail: args.send === true,
 }
 
 const apiUrl = args.api ?? defaultApiUrl
+
+// Only the email for a perpetual license names a window (`getLicenseDescription`, `src/email/license.ts`).
+const isOtherWindow = updatesUntil.value !== undefined && updatesUntil.value !== yearAfter(issueDate)
+if (args.send && isOtherWindow && !expiresAt.value) {
+  console.log(
+    `Note: the license email says "one year of updates", but this license gets them ${describeUpdates(updatesUntil.value)}. ` +
+      `Tell ${args.email} yourself.\n`,
+  )
+}
 
 if (args['dry-run']) {
   console.log(`Would mint against ${apiUrl}:`)
@@ -86,6 +109,8 @@ const minted = await postAdmin('/admin/generate', request, { apiUrl, token: read
 console.log(`\nLicense issued for ${args.email}:\n`)
 console.log(describe(minted))
 console.log(`  Note:        ${request.note}`)
+const warning = updatesMismatch(updatesUntil.value, minted.updatesUntil)
+if (warning) console.error(`\n${warning}`)
 console.log(
   minted.emailed
     ? `\nThe key is on its way to ${args.email}.`

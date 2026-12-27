@@ -26,6 +26,7 @@
         stateLabel,
         stateTone,
         summarizeLicenses,
+        updatesUntilLabel,
         type LicenseRow,
         type SourceFilter,
         type StateTone,
@@ -198,6 +199,7 @@
                                 <th class="pr-4 pb-2 font-medium">Issued</th>
                                 <th class="pr-4 pb-2 font-medium">Emailed</th>
                                 <th class="pr-4 pb-2 font-medium">Expires</th>
+                                <th class="pr-4 pb-2 font-medium">Updates until</th>
                                 <th class="pr-4 pb-2 font-medium">Note</th>
                                 <th class="pb-2 font-medium">Transaction</th>
                             </tr>
@@ -258,6 +260,9 @@
                                         {row.expiresAt
                                             ? formatUtcDateTime(row.expiresAt)
                                             : expiryPlaceholder(row.source)}
+                                    </td>
+                                    <td class="py-2 pr-4 whitespace-nowrap text-text-tertiary">
+                                        {updatesUntilLabel(row)}
                                     </td>
                                     <td class="max-w-64 py-2 pr-4 text-xs text-text-tertiary">
                                         <span class="whitespace-pre-line">{row.note ?? '–'}</span>

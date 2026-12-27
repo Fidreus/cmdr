@@ -45,10 +45,12 @@ Anything else in production, including employment, contract work, and business a
 - **All features, Cmdr AI included.** AI is bring-your-own-key, so there is nothing metered and nothing extra to buy
   (`product-facts.md`). If a Pro plan ships (`pricing.md`), a license bought before it keeps AI with the buyer's own key
   or the on-device model for the length of the update window; only the hosted allowance is Pro-only.
-- **One year of updates**, then the last entitled version stays theirs forever, renewal or not. Nothing enforces the
-  window yet (the updater ignores the license). ❌ When it's built, exempt every hand-issued license
-  (`source = 'manual'`) issued before 2026-12-15: those get updates forever, because their email promised "valid
-  forever, with no renewal" (David's call, 2026-12-15; each one's ledger note says so). Purchases with that same email
+- **One year of updates**, then the last entitled version stays theirs forever, renewal or not. The server stores the
+  end of updates per license and sends it to the app, but the app doesn't enforce it yet (the updater ignores the
+  license). How: `apps/api-server/src/licensing/DETAILS.md` § Update window.
+- **Hand-issued licenses from before 2026-12-15 get updates forever**, because their email promised "valid forever, with
+  no renewal" (David's call, 2026-12-15). The exemption is stored on each license, and a reissue of one has to be minted
+  with updates forever again. Later ones get a year unless minted with another window. Purchases with that same email
   are held to the year: the pricing page and terms told them before they paid.
 - A 30-day, no-questions-asked refund (`apps/website/src/pages/refund.astro`).
 - Paddle is the merchant of record, so the invoice comes from Paddle and VAT/sales tax is handled there. EU business

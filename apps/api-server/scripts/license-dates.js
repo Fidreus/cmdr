@@ -54,3 +54,49 @@ export function resolveExpiry(value, { issuedAt, now }) {
   }
   return { value: expiry.toISOString() }
 }
+
+/**
+ * The day a license's year of updates ends, `YYYY-MM-DD`. Counts like the server
+ * (`src/licensing/update-window.ts`), which decides.
+ */
+export function yearAfter(issuedAt) {
+  const end = new Date(issuedAt.getTime())
+  end.setUTCFullYear(end.getUTCFullYear() + 1)
+  return end.toISOString().slice(0, 10)
+}
+
+/**
+ * `--updates-until`: `2029-12-31` (the last day covered, UTC) or `forever` (null on the wire). Absent
+ * means a year from the issue date, which the server counts.
+ */
+export function resolveUpdates(value, { issuedAt }) {
+  if (value === undefined) return { value: undefined }
+  const trimmed = value.trim()
+  if (trimmed.toLowerCase() === 'forever') return { value: null }
+
+  const parsed = bareDate.test(trimmed) ? new Date(`${trimmed}T00:00:00.000Z`) : undefined
+  // A day like 2027-02-30 either doesn't parse or rolls over into March.
+  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) {
+    return { error: `Can't read "${value}" as the end of updates. Use a date like 2029-12-31, or forever.` }
+  }
+  const issuedOn = issuedAt.toISOString().slice(0, 10)
+  if (trimmed < issuedOn) return { error: `--updates-until ${trimmed} is before the issue date, ${issuedOn}.` }
+  return { value: trimmed }
+}
+
+/** The window as the scripts print it. Undefined: the server's answer didn't have one. */
+export function describeUpdates(updatesUntil) {
+  if (updatesUntil === undefined) return "the server didn't say, so it may be an older one that gives a year"
+  return updatesUntil === null ? 'forever' : `until ${updatesUntil}`
+}
+
+/** A warning when the server didn't confirm the window that was asked for, or undefined. */
+export function updatesMismatch(asked, answered) {
+  if (asked === undefined || asked === answered) return undefined
+  return (
+    `WARNING: the license was issued, but NOT with the updates you asked for.\n` +
+    `  Asked for: ${describeUpdates(asked)}\n` +
+    `  Got:       ${describeUpdates(answered)}\n` +
+    `Revoke this license, and mint it again once the server is up to date.`
+  )
+}

@@ -36,6 +36,8 @@ export interface ValidationAnswer {
   type: LicenseType | null
   organizationName: string | null
   expiresAt: string | null
+  /** As in `ValidationResponse` (`paddle-api.ts`): a missing one is left out of the signed payload. */
+  updatesUntil?: string | null
 }
 
 /**

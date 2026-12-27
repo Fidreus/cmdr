@@ -38,6 +38,7 @@ import {
   markIssuanceDelivered,
   recordIssuedCodes,
   takeOverIssuance,
+  type PaddleLicenseFacts,
 } from './license-issuance'
 import {
   type Bindings,
@@ -273,7 +274,7 @@ async function handleValidation(
   }
 
   const { result } = fetchResult
-  const body = paddleValidationBody(result, ledger.organizationName)
+  const body = paddleValidationBody(result, ledger)
 
   // Device tracking: runs after the response is sent via waitUntil, never affects latency
   const validDeviceId = isValidDeviceId(deviceId)
@@ -298,28 +299,29 @@ async function handleValidation(
  * one signed into the key, from our ledger, so the app shows the same name before and after its
  * first check-in. A row fulfilled before the ledger kept the name falls back to Paddle's
  * `custom_data`, truncated like fulfillment truncated it: that's exactly what those keys carry.
+ *
+ * Updates: a running subscription is entitled to them for as long as it runs, so it has no window of
+ * its own (null). Anything else gets the ledger's window.
  */
 function paddleValidationBody(
   result: NonNullable<Awaited<ReturnType<typeof getSubscriptionStatus>>>,
-  signedOrganizationName: string | null,
+  ledger: PaddleLicenseFacts,
 ): ValidationResponse {
   return {
     status: result.status === 'canceled' ? 'expired' : result.status,
     type: result.expiresAt !== null ? 'commercial_subscription' : 'commercial_perpetual',
-    organizationName: signedOrganizationName ?? truncateOrgName(result.customData?.organizationName) ?? null,
+    organizationName: ledger.organizationName ?? truncateOrgName(result.customData?.organizationName) ?? null,
     expiresAt: result.expiresAt,
+    updatesUntil: result.expiresAt !== null && result.status === 'active' ? null : ledger.updatesUntil,
   }
 }
 
 /**
- * Whether the purchase was refunded, and the name signed into its keys. `unreadable` (the ledger
- * read threw) answers 502 `upstream_error`, the same as a Paddle outage, so the app keeps its cached
- * status rather than reading a D1 blip as anything.
+ * Whether the purchase was refunded, the name signed into its keys, and its update window.
+ * `unreadable` (the ledger read threw) answers 502 `upstream_error`, the same as a Paddle outage, so
+ * the app keeps its cached status rather than reading a D1 blip as anything.
  */
-async function readPaddleLedger(
-  baseTransactionId: string,
-  db: D1Database,
-): Promise<{ revoked: boolean; organizationName: string | null } | 'unreadable'> {
+async function readPaddleLedger(baseTransactionId: string, db: D1Database): Promise<PaddleLicenseFacts | 'unreadable'> {
   try {
     return await loadPaddleLicenseFacts(db, baseTransactionId)
   } catch (error) {
@@ -361,6 +363,7 @@ async function validateManualLicense(
       type: record.licenseType,
       organizationName: record.organizationName,
       expiresAt: record.expiresAt,
+      updatesUntil: record.updatesUntil,
     },
     status: 200,
   }

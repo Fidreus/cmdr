@@ -5,6 +5,7 @@ import { createTestHarness } from 'wrangler'
 import * as ed from '@noble/ed25519'
 import { isValidShortCode, validationAnswerSignaturePrefix, type LicenseData } from './license'
 import type { ValidationResponse } from './paddle-api'
+import { defaultUpdatesUntil } from './update-window'
 
 /**
  * Mints a license through the REAL Worker: wrangler builds `src/index.ts` and runs it in workerd
@@ -56,7 +57,8 @@ afterAll(async () => {
 
 /**
  * Create `license_issuance` in the harness's D1 by running the real migration files, so a column
- * this suite relies on can't exist only in the test.
+ * this suite relies on can't exist only in the test. It stops before migration `0037` on purpose: minting,
+ * validating, and revoking have to work on the ledger as it is before `updates_until` exists.
  */
 async function applyLicenseIssuanceSchema(): Promise<void> {
   const env = await server.getWorker<HarnessEnv>().getEnv()
@@ -372,6 +374,16 @@ describe('minting a license in the Worker runtime', () => {
     const { status } = await generate({ email: 'buyer@example.com', note: 'wrong credential' }, webhookSecret)
 
     expect(status).toBe(401)
+  })
+})
+
+describe('minting before the ledger has an update window', () => {
+  it('mints the default year, and refuses any other window', async () => {
+    const { minted } = await generate({ email: 'year@example.com', note: 'default window' })
+    const { body } = await validate(minted.transactionId)
+    expect(body.updatesUntil).toBe(defaultUpdatesUntil(minted.issuedAt))
+
+    expect((await generate({ email: 'forever@example.com', note: 'forever', updatesUntil: null })).status).toBe(503)
   })
 })
 

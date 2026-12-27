@@ -20,26 +20,28 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 - **`license.ts`**: short-code and license-key generation, the `LicenseType` enum, `isPaddleTransactionId` /
   `generateManualTransactionId` (the id namespaces `/validate` dispatches on), and `generateShortId(prefix, len)` (also
   used for the `ERR-XXXXX` error-report ids).
+- **`update-window.ts`**: until when a license's updates run, and what a late renewal costs (pure). § Update window.
 - **`signing-keys.ts`**: configuration in, signer out. § Which key signs.
 - **`license-issuance.ts`**: the D1 ledger (`license_issuance`) behind both kinds of license: claim, take-over, code
   storage, and delivery marking for a Paddle fulfillment; row writing, lookup, and revocation for a manual one; note
   editing and the two reads (`listLedger`, capped, for the dashboard; `readWholeLedger`, uncapped, for the backup);
-  refund revocation (`revokePaddleLicense`), `/validate`'s read of a purchase (`loadPaddleLicenseFacts`: revoked, and
-  the signed name); plus the pure `classifyIssuance` and `classifyManualLicense`.
+  refund revocation (`revokePaddleLicense`), `/validate`'s read of a purchase (`loadPaddleLicenseFacts`: revoked, the
+  signed name, and the update window); plus the pure `classifyIssuance` and `classifyManualLicense`.
 - **`paddle.ts`**: HMAC-SHA256 webhook verification and `constantTimeEqual` (the timing-safe compare every bearer-token
   check in the Worker uses).
 - **`paddle-api.ts`**: Paddle REST client (transaction / subscription / customer fetch, a transaction's business name,
   `getLicenseTypeFromPriceId`).
 - **`device-tracking.ts`**: device-set helpers — prune stale devices, alert threshold.
 - Tests: `license.test.ts`, `paddle.test.ts`, `license-issuance.test.ts` (the two pure classifiers), `refunds.test.ts`
-  (`classifyAdjustment`), `sale-notices.test.ts` (the sandbox and recipient gates), `device-tracking.test.ts`,
-  `webhook-paddle.test.ts` (first delivery, duplicate, retry after a failed email, concurrent delivery, SMTP2Go
-  reporting a failed send in a 200), `admin-licenses.test.ts` (the states, the orphan and missing-code reconciliation),
-  `signing-keys.test.ts` (which key signs for whom), and the real-runtime suites that run the built Worker in workerd
-  (`../../DETAILS.md` § Test runtimes): `production-runtime.test.ts` (minting, manual validation, revocation) and
-  `webhook-runtime.test.ts` (the purchase and refund paths end to end, with Paddle and SMTP2Go stubbed at the socket),
-  `key-rotation-runtime.test.ts` (a server switched to `k2`), plus `sale-notice-runtime.test.ts` (the sale notice and
-  its backfill route, same harness shape).
+  (`classifyAdjustment`), `update-window.test.ts`, `updates-until-migration.test.ts` (migration `0037` on a real
+  SQLite), `update-window-schemas.test.ts` (§ Update window), `sale-notices.test.ts` (the sandbox and recipient gates),
+  `device-tracking.test.ts`, `webhook-paddle.test.ts` (first delivery, duplicate, retry after a failed email, concurrent
+  delivery, SMTP2Go reporting a failed send in a 200), `admin-licenses.test.ts` (the states, the orphan and missing-code
+  reconciliation), `signing-keys.test.ts` (which key signs for whom), and the real-runtime suites that run the built
+  Worker in workerd (`../../DETAILS.md` § Test runtimes): `production-runtime.test.ts` (minting, manual validation,
+  revocation) and `webhook-runtime.test.ts` (the purchase and refund paths end to end, with Paddle and SMTP2Go stubbed
+  at the socket), `key-rotation-runtime.test.ts` (a server switched to `k2`), plus `sale-notice-runtime.test.ts` (the
+  sale notice and its backfill route, same harness shape).
 
 ## Data flow
 
@@ -51,6 +53,7 @@ Paddle webhook → HMAC verify (tries both live + sandbox secrets)
   → organization name: the Paddle business name, else custom_data.organizationName (see Organization name)
   → per seat: mintLicenseKey() → generateShortCode() → KV.put(code, {fullKey, orgName})
   → store the codes on the row (short_codes, organization_name, issued_at = the keys' issuedAt)
+  → store the update window (updates_until = issued_at + 1 year), best-effort (see Update window)
   → sendLicenseEmail() via SMTP2Go (sendEmail)
   → mark the row delivered (emailed_at)
   → in the background (waitUntil): notifySale() → the sale notice to David (see Sale notices)
@@ -85,14 +88,13 @@ Validation: POST /validate → dispatch on the transaction id's namespace
   sign). The license email carries this full key beside the short code, so a buyer can activate without `/activate`.
 - **Signed validation answer:** when the app sends a `nonce` (32 lowercase hex, `isValidNonce`), a 200 from `/validate`
   also carries `signedAnswer: { payload, signature }`. `payload` is base64 JSON (`transactionId`, `nonce`, `status`,
-  `type`, `organizationName`, `expiresAt`, `signedAt`); `signature` is the license key's Ed25519 signature over
-  `validationAnswerSignaturePrefix` + the payload bytes, so it never verifies as a license key. The app trusts nothing
-  else, so this is what makes a revocation authentic. Why, and what the app does with it:
+  `type`, `organizationName`, `expiresAt`, `updatesUntil` when known, `signedAt`); `signature` is the license key's
+  Ed25519 signature over `validationAnswerSignaturePrefix` + the payload bytes, so it never verifies as a license key.
+  The app trusts nothing else, so this is what makes a revocation authentic. Why, and what the app does with it:
   `apps/desktop/src-tauri/src/licensing/DETAILS.md` § Signed validation answers. ❌ Never sign without a valid nonce:
   that answer could be replayed. A 502 is never signed. For a client that sent `trustedKids`, the payload also carries
   the `kid`, under a prefix of its own (`keyedValidationAnswerSignaturePrefix`). Apps ignore signed fields they don't
-  know, so a new one can be added: #2003 will add `updatesUntil` beside `kid` (a UTC date, `null` for "forever", and a
-  missing field means the issue date plus a year). ❌ Not sent yet.
+  know, so a new one can be added. `updatesUntil` is one of those: § Update window.
 - **License types:** `commercial_subscription` | `commercial_perpetual`.
 - **Short ids:** `generateShortId(prefix, len)` produces `ERR-A2345`-shaped ids from the same unambiguous alphabet
   (`23456789ABCDEFGHJKMNPQRSTUVWXYZ`), rejection-sampled. The error-report route consumes it (`../telemetry/`).
@@ -174,6 +176,47 @@ notification log shows it.
 share one NAT address. A 429 is safe: the app reads any non-502 failure like a network error, keeps its cached status,
 and retries after its cooldown (`apps/desktop/src-tauri/src/licensing/validation_client.rs`). Both limits and their
 bindings: `../../DETAILS.md` § Configuration; pinned by `rate-limits.test.ts`.
+
+## Update window
+
+Until when a license gets updates. `license_issuance.updates_until` (migration `0037`) keeps it per license, `/validate`
+sends it as `updatesUntil`, and `/admin/licenses` and the backup carry it. No app reads it yet, so nothing is enforced.
+
+**In the column** (`resolveUpdatesUntil`):
+
+- `YYYY-MM-DD`: the last UTC day covered.
+- NULL: updates forever.
+- `'unset'`: nobody wrote a window, so it's the issue date plus a year. A missing column and garbage read the same way,
+  and with no readable issue date either, the window is unknown.
+
+**Decision: the default is `'unset'`, not NULL.** The migration runs before the deploy, so for a while an older Worker
+inserts rows without naming the column (`../../DETAILS.md` § Migrations: rehearsal and rollback). With a NULL default, a
+purchase in that gap would get updates forever, and nobody would notice.
+
+**Who gets what**: a purchase gets a year from its issue date (Feb 29 ends on Mar 1). A hand-issued license gets what
+minting asked for, a year by default. The migration gave NULL to the exempt hand-issued ones (`claimed_at` before
+2026-12-15, or "grandfathered" in the note; why: `docs/business/licensing.md`), and every other issued row a year, or
+its own `expires_at` where that is later.
+
+**The code works before and after the migration**, whichever lands first:
+
+- Reads select `*`, so a missing column is `undefined` rather than a refused statement. ❌ Never detect it by an error's
+  message.
+- Fulfillment writes the window in a statement of its own that logs and never throws. A purchase must not fail over it,
+  and an unwritten window means the same year.
+- Minting checks for the column first (`ledgerStoresUpdateWindows`). Without it, the default year is minted as before,
+  and any other window is refused with a 503 before anything is written, so a "forever" can't turn into a year.
+
+`update-window-schemas.test.ts` runs every one of those paths against both schemas.
+
+**In `/validate`'s answer** (the plain body and both signed formats), `updatesUntil` is a UTC date, `null` for forever,
+or missing when we don't know it, and then a reader takes the issue date plus a year. An `invalid` answer never has it.
+A purchase whose subscription still runs in Paddle answers `null`: it's entitled for as long as it's active, and has no
+window of its own. Apps from before the field ignore it: `apps/desktop/src-tauri/src/licensing/DETAILS.md` § Signed
+validation answers.
+
+**A late renewal** costs $39 for each started year since the old window ended (`quoteLateRenewal`; nothing calls it
+yet). At most two years are charged, and past that the new window runs a year from the day of renewal.
 
 ## Organization name
 
@@ -281,6 +324,16 @@ not restart it.
   `billed_at`, the purchase's `--expires` shape (none for perpetual), and a note naming the `txn_` it replaces. The
   original key keeps validating: `/admin/revoke` refuses `txn_` ids (refund it in Paddle to kill it).
 
+**The update window (`--updates-until`, the route's `updatesUntil`)**: a day (`2029-12-31`) or `forever` (`null` in the
+route). Left out, it's a year from the issue date, also for a license whose `--expires` is later than that. A day before
+the issue date is refused.
+
+- **The answer echoes the window**, and the script warns loudly when it isn't the one asked for: an older server drops
+  the field without a word.
+- **The license email doesn't know the window**: for a perpetual license it always says "one year of updates". With
+  `--send` and another window the script says so, to be corrected by hand.
+- **Reissuing an exempt license**: pass `--updates-until forever`. The note alone changes nothing.
+
 - **A note is required**, in the script and in the route. A free license nobody can explain later is worse than no
   record, and this table is the only place that explanation can live.
 - **The type follows the expiry**, exactly as it does for a purchase: dated → `commercial_subscription`, undated →
@@ -387,8 +440,9 @@ re-minted:
 - `keys`: every short code in KV with the record stored under it, **including codes no ledger row explains**. Those are
   the ones nothing else could restore.
 
-A restore writes each `keys` entry back under its code and each `licenses` row back into `license_issuance`. There is no
-restore script: doing it by hand from a known-good day is the point, and a script would be the more dangerous half.
+A restore writes each `keys` entry back under its code and each `licenses` row back into `license_issuance`. A row
+without `updatesUntil` goes back as `'unset'`, ❌ never as NULL, which would mean updates forever. There is no restore
+script: doing it by hand from a known-good day is the point, and a script would be the more dangerous half.
 
 - **The prefix is load-bearing.** `backups/` sits outside `error-reports/`, which the eviction sweep, both size
   watermarks, and the bucket's 90-day lifecycle rule are scoped to, so nothing here is swept, counted, or expired.

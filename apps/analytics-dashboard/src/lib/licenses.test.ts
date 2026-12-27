@@ -8,6 +8,7 @@ import {
   stateTone,
   validateNote,
   summarizeLicenses,
+  updatesUntilLabel,
   type LicenseRow,
   type LicenseState,
 } from './licenses.js'
@@ -89,6 +90,29 @@ describe('expiryPlaceholder', () => {
 
   it("dashes a purchase, whose end date we don't hold", () => {
     expect(expiryPlaceholder('paddle')).toBe('–')
+  })
+})
+
+describe('updatesUntilLabel', () => {
+  const perpetual = { licenseType: 'commercial_perpetual' }
+
+  it('shows the last day of updates', () => {
+    expect(updatesUntilLabel(row({ ...perpetual, updatesUntil: '2027-12-28' }))).toBe('2027-12-28')
+    expect(updatesUntilLabel(row({ source: 'manual', updatesUntil: '2027-12-28' }))).toBe('2027-12-28')
+  })
+
+  it('shows a null window as forever', () => {
+    expect(updatesUntilLabel(row({ ...perpetual, source: 'manual', updatesUntil: null }))).toBe('Forever')
+  })
+
+  it('dashes a window nobody knows, and every row of an older api-server, ❌ never as forever', () => {
+    expect(updatesUntilLabel(row(perpetual))).toBe('–')
+    expect(updatesUntilLabel(row({ ...perpetual, updatesUntil: undefined }))).toBe('–')
+  })
+
+  it('names the condition for a purchased subscription, whatever the ledger holds', () => {
+    expect(updatesUntilLabel(row({ updatesUntil: '2027-12-28' }))).toBe('While subscribed')
+    expect(updatesUntilLabel(row())).toBe('While subscribed')
   })
 })
 

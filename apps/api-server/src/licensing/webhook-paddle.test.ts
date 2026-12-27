@@ -50,10 +50,11 @@ interface IssuanceRow {
   issued_at: string | null
   emailed_at: string | null
   revoked_at: string | null
+  updates_until?: string | null
 }
 
 /**
- * In-memory stand-in for the `license_issuance` table. It models the four statements the
+ * In-memory stand-in for the `license_issuance` table. It models the statements the
  * issuance module runs, including the conditional claim and take-over, so the tests exercise
  * the real concurrency rules rather than a mock that always says yes.
  */
@@ -119,7 +120,10 @@ function createIssuanceD1(): D1Database & { rows: Map<string, IssuanceRow> } {
         },
         run: () => {
           if (sql.includes('SET short_codes')) recordCodes(args)
-          else if (sql.includes('SET emailed_at')) {
+          else if (sql.includes('SET updates_until')) {
+            const row = rows.get(args[1] as string)
+            if (row) row.updates_until = args[0] as string
+          } else if (sql.includes('SET emailed_at')) {
             const row = rows.get(args[1] as string)
             if (row) row.emailed_at = args[0] as string
           } else throw new Error(`Unexpected statement in run(): ${sql}`)

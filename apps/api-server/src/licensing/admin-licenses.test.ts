@@ -120,6 +120,7 @@ describe('GET /admin/licenses', () => {
         emailedAt: null,
         expiresAt: null,
         revokedAt: null,
+        updatesUntil: '2027-09-01',
         state: 'active',
         adjustments: [],
       },

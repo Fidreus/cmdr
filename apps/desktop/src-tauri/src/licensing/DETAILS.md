@@ -127,8 +127,9 @@ other signed thing starts with its own line. So no signature can pass for anothe
 format, whatever a caller puts in the transaction id.
 
 **Signed fields the app doesn't know are ignored**, pinned by `signed_fields_this_build_does_not_know_are_ignored`. It's
-what lets the server add one without breaking shipped apps. Agreed with #2003, which adds `updatesUntil` beside `kid`: a
-UTC date, or `null` for "forever", and a missing field means the issue date plus a year. Nothing sends or reads it yet.
+what lets the server add one without breaking shipped apps. The server sends `updatesUntil` this way: the last UTC day of
+updates, or `null` for "forever", and a missing field means the issue date plus a year
+(`apps/api-server/src/licensing/DETAILS.md` § Update window). The app doesn't read it yet.
 
 **Why sign at all when it's HTTPS**: the threats that matter for a "revoked" answer are the ones TLS doesn't stop: a
 corporate TLS-inspection proxy with its own root CA, and, if the company ever stops, whoever registers the lapsed domain

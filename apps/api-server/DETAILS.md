@@ -337,14 +337,15 @@ back to the OAuth login).
 
 **D1 for telemetry and fulfillment:** crash reports, downloads, update checks, heartbeats, relayed feature events,
 feedback, and the `license_issuance` record all live in D1 (binding `TELEMETRY_DB`, database `cmdr-telemetry-eu`, in the
-`eu` jurisdiction). Migrations live in `migrations/` (latest: `0033_client_os.sql`, the OS of a download (`downloads.os`
-/ `kind`, and `os` in the `downloads_daily_unique` key) and of a beat, feedback, crash, or error report
+`eu` jurisdiction). Migrations live in `migrations/` (`0033_client_os.sql`, the OS of a download (`downloads.os` /
+`kind`, and `os` in the `downloads_daily_unique` key) and of a beat, feedback, crash, or error report
 (`src/telemetry/DETAILS.md` § The OS field); `0032_install_summary_first_beat_country.sql`, the install's first-beat
 country; `0031_install_country_channel_summary.sql`, the heartbeat's `country` / `install_channel` and the
 `install_summary` table, both `src/admin/DETAILS.md` § Install summary; `0026_feedback_error_report_id.sql`, the logs a
 feedback message came with, § The reports repo; `0025_feedback_answered_at.sql`, when a feedback message stopped owing a
 reply, § Feedback replies; `0023_card_ratings.sql`, the triage comments the rating job has applied or flagged, § Card
 ratings; `0034_error_report_log_watch.sql`, `error_reports.log_watch` (`log-watch.ts`);
+`0037_license_updates_until.sql`, `license_issuance.updates_until` (`src/licensing/DETAILS.md` § Update window);
 `0036_pane_navigated_volume_kind_index.sql`, the partial index `/admin/feature-usage` reads `pane_navigated` through
 (`src/admin/DETAILS.md` § Feature usage); `0022_report_outbox.sql`, the report outbox: `error_reports`,
 `error_report_amendments`, `ops_events`, and `issue_number` on crashes and feedback, § The reports repo;

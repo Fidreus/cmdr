@@ -25,12 +25,14 @@ import {
 import { mintingSigner } from './signing-keys'
 import {
   findManualLicenseByCode,
+  ledgerStoresUpdateWindows,
   loadManualLicense,
   markIssuanceDelivered,
   recordManualLicense,
   revokeManualLicense,
   type ManualLicenseRecord,
 } from './license-issuance'
+import { defaultUpdatesUntil, isCalendarDate } from './update-window'
 import { sendLicenseEmail } from '../email/license'
 import { verifyAdminAuth } from '../admin-auth'
 import {
@@ -58,6 +60,8 @@ interface MintRequest {
    * purchase date, since "updates for a year after purchase" will read it off the key.
    */
   issuedAt: string | null
+  /** `YYYY-MM-DD`, null for forever, or undefined for the default year from the issue date. */
+  updatesUntil: string | null | undefined
   note: string
   sendEmail: boolean
 }
@@ -69,6 +73,7 @@ interface MintBody {
   organizationName?: unknown
   expiresAt?: unknown
   issuedAt?: unknown
+  updatesUntil?: unknown
   note?: unknown
   sendEmail?: unknown
 }
@@ -85,6 +90,9 @@ manualLicenses.post('/admin/generate', async (c) => {
   const shortCode = generateShortCode()
   const now = new Date()
   const issuedAt = request.issuedAt ?? now.toISOString()
+
+  const window = await planUpdateWindow(c.env.TELEMETRY_DB, request.updatesUntil, issuedAt)
+  if ('message' in window) return c.json({ error: window.message }, window.status)
 
   const fullKey = await mintLicenseKey(
     {
@@ -112,6 +120,7 @@ manualLicenses.post('/admin/generate', async (c) => {
     note: request.note,
     issuedAt,
     now,
+    updateWindow: window.stored,
   })
 
   const stored: StoredLicense = { fullKey, organizationName: request.organizationName ?? undefined }
@@ -126,6 +135,7 @@ manualLicenses.post('/admin/generate', async (c) => {
     organizationName: request.organizationName,
     expiresAt: request.expiresAt,
     issuedAt,
+    updatesUntil: window.until,
   }
   console.log('Minted a manual license for', redactEmail(request.email), '-', request.note)
 
@@ -251,6 +261,7 @@ function parseMintRequest(body: MintBody): { ok: true; request: MintRequest } | 
       organizationName: optional.organizationName,
       expiresAt: optional.expiresAt,
       issuedAt: optional.issuedAt,
+      updatesUntil: optional.updatesUntil,
       note: note.trim(),
       sendEmail: body.sendEmail === true,
     },
@@ -260,7 +271,7 @@ function parseMintRequest(body: MintBody): { ok: true; request: MintRequest } | 
 function parseOptionalFields(
   body: MintBody,
 ):
-  | { customerName: string; organizationName: string | null; expiresAt: string | null; issuedAt: string | null }
+  | Pick<MintRequest, 'customerName' | 'organizationName' | 'expiresAt' | 'issuedAt' | 'updatesUntil'>
   | { message: string } {
   const { customerName, organizationName } = body
 
@@ -278,13 +289,44 @@ function parseOptionalFields(
   if ('message' in expiresAt) return expiresAt
   const issuedAt = parseIssuedAt(body.issuedAt)
   if ('message' in issuedAt) return issuedAt
+  const { updatesUntil } = body
+  if (updatesUntil !== undefined && updatesUntil !== null && !isCalendarDate(updatesUntil)) {
+    return { message: 'The end of updates must be a date like 2027-12-31, or null for updates forever' }
+  }
 
   return {
     customerName: typeof customerName === 'string' && customerName.length > 0 ? customerName : 'there',
     organizationName: typeof organizationName === 'string' ? organizationName : null,
     expiresAt: expiresAt.value,
     issuedAt: issuedAt.value,
+    updatesUntil,
   }
+}
+
+/**
+ * The window to mint with (the one asked for, or a year from the issue date) and how the ledger row
+ * keeps it. Runs before anything is written: a ledger without the column would read the row back as a
+ * year, so any other window is refused then, rather than turning a "forever" into a year.
+ */
+async function planUpdateWindow(
+  db: D1Database,
+  asked: string | null | undefined,
+  issuedAt: string,
+): Promise<
+  { until: string | null; stored: { until: string | null } | 'not_stored' } | { message: string; status: 400 | 503 }
+> {
+  const year = defaultUpdatesUntil(issuedAt)
+  if (year === undefined) {
+    return { message: "Issue date is out of range, so a year of updates can't be counted", status: 400 }
+  }
+  const until = asked === undefined ? year : asked
+  // ISO dates compare as text.
+  if (until !== null && until < issuedAt.slice(0, 10)) {
+    return { message: 'Updates would end before the issue date', status: 400 }
+  }
+  if (await ledgerStoresUpdateWindows(db)) return { until, stored: { until } }
+  if (until === year) return { until, stored: 'not_stored' }
+  return { message: "The ledger can't store an update window yet: run migration 0037, then try again", status: 503 }
 }
 
 /**

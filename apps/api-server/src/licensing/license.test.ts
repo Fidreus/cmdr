@@ -398,6 +398,60 @@ describe('the license formats, byte for byte', () => {
     expect(await ed.verifyAsync(signature, base64ToBytes(payload), publicKey)).toBe(false)
   })
 
+  /**
+   * `updatesUntil` as every shipped app that checks signatures receives it. The first of them read the
+   * format without a key id, so that's the one pinned with a day and with "forever".
+   */
+  it.each([
+    {
+      updatesUntil: '2027-01-08',
+      legacy:
+        'eyJ0cmFuc2FjdGlvbklkIjoibWFudWFsLVRFU1RURVNUVEVTVCIsIm5vbmNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0dXMiOiJhY3RpdmUiLCJ0eXBlIjoiY29tbWVyY2lhbF9wZXJwZXR1YWwiLCJvcmdhbml6YXRpb25OYW1lIjoiVGVzdCBDb3JwIiwiZXhwaXJlc0F0IjpudWxsLCJ1cGRhdGVzVW50aWwiOiIyMDI3LTAxLTA4Iiwic2lnbmVkQXQiOiIyMDI2LTEyLTI4VDEyOjAwOjAwLjAwMFoifQ==.s7cPBg5P+nVeLfGC7G1hoj3KAmvRoyemE334cXWtbye4ddcqS295CKukGHp0KvYcLsRDhigZSkpTJGPcEYilDg==',
+      keyed:
+        'eyJ0cmFuc2FjdGlvbklkIjoibWFudWFsLVRFU1RURVNUVEVTVCIsIm5vbmNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0dXMiOiJhY3RpdmUiLCJ0eXBlIjoiY29tbWVyY2lhbF9wZXJwZXR1YWwiLCJvcmdhbml6YXRpb25OYW1lIjoiVGVzdCBDb3JwIiwiZXhwaXJlc0F0IjpudWxsLCJ1cGRhdGVzVW50aWwiOiIyMDI3LTAxLTA4Iiwia2lkIjoiazIiLCJzaWduZWRBdCI6IjIwMjYtMTItMjhUMTI6MDA6MDAuMDAwWiJ9.E8c+GbCRoAQgpzme/6ZCs0LgrVyXPXDIeA+rXe+EgvZ97muKNPcfEz5eN9HtwUlhvSMxv4ga/WE1TJcQ4ciZDQ==',
+    },
+    {
+      updatesUntil: null,
+      legacy:
+        'eyJ0cmFuc2FjdGlvbklkIjoibWFudWFsLVRFU1RURVNUVEVTVCIsIm5vbmNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0dXMiOiJhY3RpdmUiLCJ0eXBlIjoiY29tbWVyY2lhbF9wZXJwZXR1YWwiLCJvcmdhbml6YXRpb25OYW1lIjoiVGVzdCBDb3JwIiwiZXhwaXJlc0F0IjpudWxsLCJ1cGRhdGVzVW50aWwiOm51bGwsInNpZ25lZEF0IjoiMjAyNi0xMi0yOFQxMjowMDowMC4wMDBaIn0=.ySx7ZVSVxyoVdn9te1nhWBJ3kTHAAxWHUlj8utJX2NmeAdMEo9uJ2Y/fEZbzM+hgbMzB5af/Raiq3fyszoxGAg==',
+      keyed:
+        'eyJ0cmFuc2FjdGlvbklkIjoibWFudWFsLVRFU1RURVNUVEVTVCIsIm5vbmNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0dXMiOiJhY3RpdmUiLCJ0eXBlIjoiY29tbWVyY2lhbF9wZXJwZXR1YWwiLCJvcmdhbml6YXRpb25OYW1lIjoiVGVzdCBDb3JwIiwiZXhwaXJlc0F0IjpudWxsLCJ1cGRhdGVzVW50aWwiOm51bGwsImtpZCI6ImsyIiwic2lnbmVkQXQiOiIyMDI2LTEyLTI4VDEyOjAwOjAwLjAwMFoifQ==.yjBWNu03Gb4ZSZHCafx8UMwxliWA7J3Xq72fRuQDIQyIUNnsKZATGA0IDCuE4DlOO5E2Fy37aQxZfeG/755+CQ==',
+    },
+  ])('an answer with updatesUntil $updatesUntil keeps every older field', async ({ updatesUntil, legacy, keyed }) => {
+    const older = {
+      transactionId: 'manual-TESTTESTTEST',
+      nonce: '0123456789abcdef0123456789abcdef',
+      status: 'active' as const,
+      type: 'commercial_perpetual' as const,
+      organizationName: 'Test Corp',
+      expiresAt: null,
+    }
+    const now = new Date('2026-12-28T12:00:00Z')
+    const signedAt = '2026-12-28T12:00:00.000Z'
+
+    const plain = await signValidationAnswer({ ...older, updatesUntil }, testOnlySigner.privateKeyHex, now)
+    const named = await signKeyedValidationAnswer({ ...older, updatesUntil }, testOnlySigner, now)
+
+    expect(JSON.parse(base64ToUtf8(plain.payload))).toEqual({ ...older, updatesUntil, signedAt })
+    expect(JSON.parse(base64ToUtf8(named.payload))).toEqual({ ...older, updatesUntil, kid: 'k2', signedAt })
+    expect(`${plain.payload}.${plain.signature}`).toBe(legacy)
+    expect(`${named.payload}.${named.signature}`).toBe(keyed)
+  })
+
+  it('leaves an unknown updatesUntil out of the signed bytes, rather than signing a null', async () => {
+    const answer = {
+      transactionId: 'manual-TESTTESTTEST',
+      nonce: '0123456789abcdef0123456789abcdef',
+      status: 'active' as const,
+      type: null,
+      organizationName: null,
+      expiresAt: null,
+      updatesUntil: undefined,
+    }
+    const signed = await signValidationAnswer(answer, testOnlySigner.privateKeyHex, new Date())
+    expect(JSON.parse(base64ToUtf8(signed.payload))).not.toHaveProperty('updatesUntil')
+  })
+
   it('a validation answer that names its key carries the kid inside the signed bytes', async () => {
     const answer = {
       transactionId: 'manual-TESTTESTTEST',

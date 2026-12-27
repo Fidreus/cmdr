@@ -8,6 +8,11 @@ export interface ValidationResponse {
   type: LicenseType | null
   organizationName: string | null
   expiresAt: string | null
+  /**
+   * The last UTC day of updates (`YYYY-MM-DD`), null for forever. Missing when we don't know (a reader
+   * takes the issue date plus a year) and on every `invalid`. ❌ Never null for "unknown".
+   */
+  updatesUntil?: string | null
 }
 
 /**

@@ -369,6 +369,34 @@ mod tests {
         assert_eq!(signed.signature, "c2ln");
     }
 
+    /// The apps from before signed answers (up to 2026-10) read the plain fields. This is their struct,
+    /// unchanged since `/validate` first shipped, so ❌ don't update it along with the current one.
+    #[test]
+    fn apps_from_before_signed_answers_read_a_body_with_an_update_window() {
+        #[derive(Deserialize)]
+        struct FirstValidationResponse {
+            status: String,
+            #[serde(rename = "type")]
+            license_type: Option<String>,
+            #[serde(rename = "organizationName")]
+            organization_name: Option<String>,
+            #[serde(rename = "expiresAt")]
+            expires_at: Option<String>,
+        }
+
+        for window in [r#""2027-12-28""#, "null"] {
+            let json = format!(
+                r#"{{"status":"active","type":"commercial_perpetual","organizationName":"Test Corp","expiresAt":null,"updatesUntil":{window}}}"#
+            );
+            let response: FirstValidationResponse = serde_json::from_str(&json).unwrap();
+
+            assert_eq!(response.status, "active");
+            assert_eq!(response.license_type.as_deref(), Some("commercial_perpetual"));
+            assert_eq!(response.organization_name.as_deref(), Some("Test Corp"));
+            assert_eq!(response.expires_at, None);
+        }
+    }
+
     #[test]
     fn an_unsigned_answer_is_not_trusted() {
         // What an older server, a proxy, or a squatter on a lapsed domain would send.

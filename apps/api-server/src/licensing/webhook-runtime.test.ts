@@ -336,6 +336,34 @@ describe('fulfilling a purchase in the Worker runtime', () => {
   })
 })
 
+/** Migration `0037` in workerd's own D1, which reads SQL its own way (the SQLite tests can't tell). */
+describe('the update window in the Worker runtime', () => {
+  it('stores and answers a year for a purchase, and forever for a license minted that way', async () => {
+    await deliver({ transactionId: 'txn_window' })
+    const minted = await server.fetch('http://api.getcmdr.com/admin/generate', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test_user_1@example.com', note: 'forever', updatesUntil: null }),
+    })
+    const text = await minted.text()
+    expect(minted.status, `Body: ${text}\nWorker logs:\n${workerLogs()}`).toBe(200)
+    const { transactionId } = JSON.parse(text) as { transactionId: string }
+
+    const env = await server.getWorker<HarnessEnv>().getEnv()
+    const stored = async (id: string) =>
+      await env.TELEMETRY_DB.prepare(
+        `SELECT updates_until, date(issued_at, '+1 year') AS year FROM license_issuance WHERE transaction_id = ?`,
+      )
+        .bind(id)
+        .first<{ updates_until: string | null; year: string }>()
+    const purchase = await stored('txn_window')
+    expect(purchase?.updates_until).toBe(purchase?.year)
+    expect((await validate('txn_window')).body.updatesUntil).toBe(purchase?.year)
+    expect((await stored(transactionId))?.updates_until).toBeNull()
+    expect((await validate(transactionId)).body.updatesUntil).toBeNull()
+  })
+})
+
 /**
  * The name in the app comes from the key until the first check-in, and from `/validate` after it
  * (`apps/desktop/src-tauri/src/licensing/app_status.rs`), so the two must be the same name.

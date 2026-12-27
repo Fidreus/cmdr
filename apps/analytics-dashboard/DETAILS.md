@@ -158,6 +158,9 @@ knows only about the one license in front of it. The api-server owns the contrac
   still paying. A unit test asserts no state label contains "active" or "subscription". Same reason an empty expiry
   reads "Never" only for a hand-issued license: a purchase's end date lives in Paddle and we don't hold it, so it gets a
   dash.
+- **"Updates until"** (`updatesUntilLabel`): the day, "Forever" for a null window, and a dash when the api-server
+  doesn't know or is too old to send it. A purchased subscription reads "While subscribed": the condition, never a claim
+  that it's met.
 - **The attention panel leads the page**, above the table, whenever `summarizeLicenses` reports an `undelivered` row
   (minted, never emailed: someone paid and is waiting), an `unfinished` one (claimed, never minted, which is the shape a
   died delivery leaves), an orphan code, or a missing one. Otherwise it collapses to one quiet line, so an all-clear

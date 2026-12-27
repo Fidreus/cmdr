@@ -27,22 +27,24 @@ hand-issued licenses behind `/admin/generate` and `/admin/revoke`. `licensing.ts
   in D1 (`license_issuance`) BEFORE any side effect, stores the codes before emailing, and marks `emailed_at` after. A
   delivery that loses the claim classifies the row (`classifyIssuance`) instead of issuing beside it. A renewal (any
   `subscription_*` origin) issues nothing. DETAILS § Fulfillment.
-- **Issuance rows never expire.** An expiring marker is exactly how a late redelivery mints a second set of usable
-  perpetual licenses. ❌ Don't add a TTL or a cleanup job.
-- **A take-over is conditional** (`UPDATE ... WHERE claimed_at = <the value we read>`), so two deliveries finding the
-  same stale claim can't both proceed.
+- **Issuance rows never expire.** An expiring marker lets a late redelivery mint a second set of licenses. ❌ Don't add
+  a TTL or a cleanup job.
+- **A take-over is conditional** (`UPDATE ... WHERE claimed_at = <the value we read>`), so two deliveries can't both
+  proceed.
 - **`/validate` separates "Paddle says invalid" (200 + `status: "invalid"`) from "Paddle is unreachable" (502 +
   `upstream_error`).** Collapsing the two would revoke working licenses during a Paddle outage. The app trusts only the
   200's `signedAnswer` (signed over its nonce): DETAILS § Key formats.
 - **Device tracking never affects the validation response**: it's fire-and-forget, and the server never rejects a
-  validation over device count. Alerts go to a human. DETAILS § Device tracking.
+  validation over device count. DETAILS § Device tracking.
 - **Paddle preserves `custom_data` key casing**, so it's `organizationName`, ❌ never `organization_name`.
 - **A license we hand out lives in our ledger, not in Paddle.** `/validate` dispatches on the id namespace: `txn_` asks
   Paddle, anything else resolves from `license_issuance` where `source = 'manual'`. For a `txn_` id the table only takes
-  the license AWAY (`revoked_at`, DETAILS § Refunds); ❌ never let it grant one. It only supplies the display name, the
-  one signed into the key (DETAILS § Organization name). Minting needs a `note`. DETAILS § Manual licenses.
+  the license AWAY (`revoked_at`, DETAILS § Refunds); ❌ never let it grant one. It only supplies the update window and
+  the display name, the one signed into the key (DETAILS § Organization name). Minting needs a `note`. DETAILS § Manual
+  licenses.
+- **Only a NULL `updates_until` means updates forever**, ❌ never `'unset'` or a missing column. DETAILS § Update
+  window.
 - **`/admin/licenses` reports OUR records, ❌ never Paddle's truth.** `active` on a `paddle` row means we fulfilled the
   purchase; whether the subscription still runs only Paddle knows. DETAILS § The licenses listing.
 
-Fulfillment states, the replay window, price IDs, device sets, and sandbox runbooks: `DETAILS.md`. Read it before any
-non-trivial work here.
+Everything else: `DETAILS.md`. Read it before any non-trivial work here.

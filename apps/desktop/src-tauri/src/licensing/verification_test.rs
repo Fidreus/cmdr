@@ -814,6 +814,45 @@ fn signed_fields_this_build_does_not_know_are_ignored() {
     );
 }
 
+/// The server's bytes with `updatesUntil` as a day and as `null` ("forever"), pinned in
+/// `license.test.ts` too. The format without a `kid` is the one the first app that checks signatures
+/// reads. Every field it knows has to arrive unchanged.
+#[test]
+fn an_answer_from_the_server_with_an_update_window_reads_as_before() {
+    let first_key = [trusted("k1", &test_only_dev_k2())];
+    for (payload, signature, keys) in [
+        (
+            "eyJ0cmFuc2FjdGlvbklkIjoibWFudWFsLVRFU1RURVNUVEVTVCIsIm5vbmNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0dXMiOiJhY3RpdmUiLCJ0eXBlIjoiY29tbWVyY2lhbF9wZXJwZXR1YWwiLCJvcmdhbml6YXRpb25OYW1lIjoiVGVzdCBDb3JwIiwiZXhwaXJlc0F0IjpudWxsLCJ1cGRhdGVzVW50aWwiOiIyMDI3LTAxLTA4Iiwic2lnbmVkQXQiOiIyMDI2LTEyLTI4VDEyOjAwOjAwLjAwMFoifQ==",
+            "s7cPBg5P+nVeLfGC7G1hoj3KAmvRoyemE334cXWtbye4ddcqS295CKukGHp0KvYcLsRDhigZSkpTJGPcEYilDg==",
+            first_key.as_slice(),
+        ),
+        (
+            "eyJ0cmFuc2FjdGlvbklkIjoibWFudWFsLVRFU1RURVNUVEVTVCIsIm5vbmNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0dXMiOiJhY3RpdmUiLCJ0eXBlIjoiY29tbWVyY2lhbF9wZXJwZXR1YWwiLCJvcmdhbml6YXRpb25OYW1lIjoiVGVzdCBDb3JwIiwiZXhwaXJlc0F0IjpudWxsLCJ1cGRhdGVzVW50aWwiOm51bGwsInNpZ25lZEF0IjoiMjAyNi0xMi0yOFQxMjowMDowMC4wMDBaIn0=",
+            "ySx7ZVSVxyoVdn9te1nhWBJ3kTHAAxWHUlj8utJX2NmeAdMEo9uJ2Y/fEZbzM+hgbMzB5af/Raiq3fyszoxGAg==",
+            first_key.as_slice(),
+        ),
+        (
+            "eyJ0cmFuc2FjdGlvbklkIjoibWFudWFsLVRFU1RURVNUVEVTVCIsIm5vbmNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0dXMiOiJhY3RpdmUiLCJ0eXBlIjoiY29tbWVyY2lhbF9wZXJwZXR1YWwiLCJvcmdhbml6YXRpb25OYW1lIjoiVGVzdCBDb3JwIiwiZXhwaXJlc0F0IjpudWxsLCJ1cGRhdGVzVW50aWwiOiIyMDI3LTAxLTA4Iiwia2lkIjoiazIiLCJzaWduZWRBdCI6IjIwMjYtMTItMjhUMTI6MDA6MDAuMDAwWiJ9",
+            "E8c+GbCRoAQgpzme/6ZCs0LgrVyXPXDIeA+rXe+EgvZ97muKNPcfEz5eN9HtwUlhvSMxv4ga/WE1TJcQ4ciZDQ==",
+            DEV_KEYS,
+        ),
+        (
+            "eyJ0cmFuc2FjdGlvbklkIjoibWFudWFsLVRFU1RURVNUVEVTVCIsIm5vbmNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0dXMiOiJhY3RpdmUiLCJ0eXBlIjoiY29tbWVyY2lhbF9wZXJwZXR1YWwiLCJvcmdhbml6YXRpb25OYW1lIjoiVGVzdCBDb3JwIiwiZXhwaXJlc0F0IjpudWxsLCJ1cGRhdGVzVW50aWwiOm51bGwsImtpZCI6ImsyIiwic2lnbmVkQXQiOiIyMDI2LTEyLTI4VDEyOjAwOjAwLjAwMFoifQ==",
+            "yjBWNu03Gb4ZSZHCafx8UMwxliWA7J3Xq72fRuQDIQyIUNnsKZATGA0IDCuE4DlOO5E2Fy37aQxZfeG/755+CQ==",
+            DEV_KEYS,
+        ),
+    ] {
+        let answer = verify_validation_answer_with(payload, signature, "manual-TESTTESTTEST", NONCE, keys)
+            .expect("the window is one more field to ignore");
+
+        assert_eq!(answer.status, "active");
+        assert_eq!(answer.license_type.as_deref(), Some("commercial_perpetual"));
+        assert_eq!(answer.organization_name.as_deref(), Some("Test Corp"));
+        assert_eq!(answer.expires_at, None);
+        assert_eq!(answer.signed_at, "2026-12-28T12:00:00.000Z");
+    }
+}
+
 #[test]
 fn test_license_activation_error_serialization() {
     // Tag-based serialization with "code" field

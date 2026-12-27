@@ -13,9 +13,14 @@
  * **Manual rows are the license itself.** There is no Paddle transaction to resolve against, so the
  * row is what `/validate` answers from: its type, organization, expiry, and revocation. See the
  * manual section at the bottom of this file.
+ *
+ * **Every row carries an update window** (`updates_until`, migration `0037`), and this module works
+ * with and without that column. Whoever reads the window uses `SELECT *`, so a missing column reads
+ * as `undefined` instead of failing the statement.
  */
 
 import { licenseTypes, type LicenseType } from './license'
+import { defaultUpdatesUntil, resolveUpdatesUntil } from './update-window'
 
 /** How long a claim may sit unfinished before another delivery may take it over. */
 export const issuanceStaleAfterMs = 5 * 60 * 1000
@@ -155,6 +160,24 @@ export async function recordIssuedCodes(
       params.transactionId,
     )
     .run()
+  await recordPurchaseWindow(db, params.transactionId, params.issuedAt)
+}
+
+/**
+ * Write the purchase's year of updates. Its own statement, and it never throws: the column may not be
+ * there yet, and a paying buyer's license must not wait on this. Unwritten means the same year anyway.
+ */
+async function recordPurchaseWindow(db: D1Database, transactionId: string, issuedAt: string): Promise<void> {
+  const updatesUntil = defaultUpdatesUntil(issuedAt)
+  if (updatesUntil === undefined) return
+  try {
+    await db
+      .prepare(`UPDATE license_issuance SET updates_until = ? WHERE transaction_id = ?`)
+      .bind(updatesUntil, transactionId)
+      .run()
+  } catch (error) {
+    console.error('Update window not stored (non-fatal):', error instanceof Error ? error.message : String(error))
+  }
 }
 
 /** Mark the purchase fulfilled. Only reached once SMTP2Go has accepted the license email. */
@@ -245,23 +268,39 @@ export async function revokePaddleLicense(
   return { newlyRevoked: revoked !== null, shortCodes: parseShortCodes(row?.short_codes ?? null) }
 }
 
+export interface PaddleLicenseFacts {
+  revoked: boolean
+  organizationName: string | null
+  /** The last day of updates (`YYYY-MM-DD`), null for forever, undefined when unknown. */
+  updatesUntil: string | null | undefined
+}
+
 /**
  * What `/validate` reads about a purchase from our own record: whether it was refunded or charged
  * back, and the organization name signed into its keys. The ledger can only take a Paddle license
  * AWAY: whether one is active, expired, or which type it is still comes from Paddle. The name is
  * display only, and null on a row fulfilled before the ledger kept it (or with no name signed).
+ * `updatesUntil` is `resolveUpdatesUntil`'s answer, undefined when there's no row to ask.
  */
-export async function loadPaddleLicenseFacts(
-  db: D1Database,
-  transactionId: string,
-): Promise<{ revoked: boolean; organizationName: string | null }> {
+export async function loadPaddleLicenseFacts(db: D1Database, transactionId: string): Promise<PaddleLicenseFacts> {
   const row = await db
     .prepare(
-      `SELECT revoked_at, organization_name FROM license_issuance WHERE transaction_id = ? AND source = 'paddle'`,
+      // `*`, so a missing `updates_until` reads as undefined (module comment).
+      `SELECT * FROM license_issuance WHERE transaction_id = ? AND source = 'paddle'`,
     )
     .bind(transactionId)
-    .first<{ revoked_at: string | null; organization_name: string | null }>()
-  return { revoked: Boolean(row?.revoked_at), organizationName: row?.organization_name ?? null }
+    .first<{
+      revoked_at: string | null
+      organization_name: string | null
+      issued_at: string | null
+      updates_until?: string | null
+    }>()
+  if (!row) return { revoked: false, organizationName: null, updatesUntil: undefined }
+  return {
+    revoked: Boolean(row.revoked_at),
+    organizationName: row.organization_name ?? null,
+    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at),
+  }
 }
 
 /**
@@ -281,6 +320,8 @@ export interface ManualLicenseRecord {
   shortCodes: string[]
   customerEmail: string | null
   note: string | null
+  /** The last day of updates (`YYYY-MM-DD`), null for forever, undefined when unknown. */
+  updatesUntil?: string | null
 }
 
 /** What `/validate` should answer for a manual license. Mirrors `ValidationResponse['status']`. */
@@ -300,9 +341,8 @@ export function classifyManualLicense(record: ManualLicenseRecord, nowMs: number
 export async function loadManualLicense(db: D1Database, transactionId: string): Promise<ManualLicenseRecord | null> {
   const row = await db
     .prepare(
-      `SELECT transaction_id, license_type, organization_name, expires_at, revoked_at, short_codes,
-              customer_email, note
-       FROM license_issuance WHERE transaction_id = ? AND source = 'manual'`,
+      // `*`, so a missing `updates_until` reads as undefined (module comment).
+      `SELECT * FROM license_issuance WHERE transaction_id = ? AND source = 'manual'`,
     )
     .bind(transactionId)
     .first<{
@@ -314,6 +354,8 @@ export async function loadManualLicense(db: D1Database, transactionId: string): 
       short_codes: string | null
       customer_email: string | null
       note: string | null
+      issued_at: string | null
+      updates_until?: string | null
     }>()
   if (!row) return null
 
@@ -326,6 +368,7 @@ export async function loadManualLicense(db: D1Database, transactionId: string): 
     shortCodes: parseShortCodes(row.short_codes),
     customerEmail: row.customer_email,
     note: row.note,
+    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at),
   }
 }
 
@@ -338,6 +381,18 @@ export async function findManualLicenseByCode(db: D1Database, shortCode: string)
     .bind(`%"${shortCode}"%`)
     .first<{ transaction_id: string }>()
   return row ? await loadManualLicense(db, row.transaction_id) : null
+}
+
+/**
+ * Whether `updates_until` exists yet (migration `0037`). The one-row join answers for an empty ledger
+ * too, and it's the KEY that counts: a NULL there is a stored "forever".
+ */
+export async function ledgerStoresUpdateWindows(db: D1Database): Promise<boolean> {
+  // ❌ No `pragma_table_info`: production D1 refuses `pragma_*` functions (`../../DETAILS.md` § Cron handler).
+  const row = await db
+    .prepare(`SELECT ledger.* FROM (SELECT 1) LEFT JOIN license_issuance AS ledger ON 1 LIMIT 1`)
+    .first()
+  return row !== null && 'updates_until' in row
 }
 
 /**
@@ -359,26 +414,44 @@ export async function recordManualLicense(
     issuedAt: string
     /** When we wrote the row (`claimed_at`), whatever the key's issue date. */
     now: Date
+    /**
+     * The last day of updates, or null for forever. `not_stored` when the ledger has no column for it
+     * yet, which reads back as the default year: the caller refuses any other window then.
+     */
+    updateWindow: { until: string | null } | 'not_stored'
   },
 ): Promise<void> {
+  const values = [
+    params.transactionId,
+    JSON.stringify([params.shortCode]),
+    params.licenseType,
+    params.customerEmail,
+    params.organizationName,
+    params.expiresAt,
+    params.note,
+    params.now.toISOString(),
+    params.issuedAt,
+  ]
+  if (params.updateWindow === 'not_stored') {
+    await db
+      .prepare(
+        `INSERT INTO license_issuance
+           (transaction_id, source, short_codes, quantity, license_type, customer_email,
+            organization_name, expires_at, note, claimed_at, issued_at)
+         VALUES (?, 'manual', ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(...values)
+      .run()
+    return
+  }
   await db
     .prepare(
       `INSERT INTO license_issuance
          (transaction_id, source, short_codes, quantity, license_type, customer_email,
-          organization_name, expires_at, note, claimed_at, issued_at)
-       VALUES (?, 'manual', ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+          organization_name, expires_at, note, claimed_at, issued_at, updates_until)
+       VALUES (?, 'manual', ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(
-      params.transactionId,
-      JSON.stringify([params.shortCode]),
-      params.licenseType,
-      params.customerEmail,
-      params.organizationName,
-      params.expiresAt,
-      params.note,
-      params.now.toISOString(),
-      params.issuedAt,
-    )
+    .bind(...values, params.updateWindow.until)
     .run()
 }
 
@@ -448,6 +521,8 @@ export interface LedgerEntry {
   emailedAt: string | null
   expiresAt: string | null
   revokedAt: string | null
+  /** The last day of updates (`YYYY-MM-DD`), resolved. Null: forever. Missing: unknown. */
+  updatesUntil?: string | null
 }
 
 /**
@@ -455,9 +530,6 @@ export interface LedgerEntry {
  * that ever reaches four digits deserves a paged endpoint rather than a bigger number here.
  */
 export const ledgerListLimit = 1000
-
-const ledgerColumns = `transaction_id, source, short_codes, quantity, license_type, customer_email,
-                       organization_name, note, claimed_at, issued_at, emailed_at, expires_at, revoked_at`
 
 interface LedgerRow {
   transaction_id: string
@@ -473,6 +545,8 @@ interface LedgerRow {
   emailed_at: string | null
   expires_at: string | null
   revoked_at: string | null
+  /** Undefined while the column doesn't exist, which is why both readers select `*` (module comment). */
+  updates_until?: string | null
 }
 
 function toLedgerEntry(row: LedgerRow): LedgerEntry {
@@ -491,13 +565,14 @@ function toLedgerEntry(row: LedgerRow): LedgerEntry {
     emailedAt: row.emailed_at,
     expiresAt: row.expires_at,
     revokedAt: row.revoked_at,
+    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at),
   }
 }
 
 export async function listLedger(db: D1Database): Promise<LedgerEntry[]> {
   const { results } = await db
     .prepare(
-      `SELECT ${ledgerColumns}
+      `SELECT *
        FROM license_issuance
        ORDER BY claimed_at DESC
        LIMIT ${String(ledgerListLimit)}`,
@@ -512,9 +587,7 @@ export async function listLedger(db: D1Database): Promise<LedgerEntry[]> {
  * anything: a listing that truncates costs a scroll, a backup that truncates loses a license.
  */
 export async function readWholeLedger(db: D1Database): Promise<LedgerEntry[]> {
-  const { results } = await db
-    .prepare(`SELECT ${ledgerColumns} FROM license_issuance ORDER BY claimed_at ASC`)
-    .all<LedgerRow>()
+  const { results } = await db.prepare(`SELECT * FROM license_issuance ORDER BY claimed_at ASC`).all<LedgerRow>()
 
   return results.map(toLedgerEntry)
 }
