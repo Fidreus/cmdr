@@ -137,7 +137,7 @@ async fn every_volume_the_linux_switcher_lists_is_a_volume_the_agent_sees() {
 #[tokio::test]
 async fn a_linux_cifs_mount_reads_as_smb() {
     let row = cmdr_fs::volume::LocationInfo {
-        id: cmdr_fs::testing::test_volume_id("smb-192-0-2-52-445-share"),
+        id: test_volume_id("smb-192-0-2-52-445-share"),
         name: "share".to_string(),
         path: "/mnt/cmdr-test-cifs-share".to_string(),
         category: cmdr_fs::volume::LocationCategory::Network,
