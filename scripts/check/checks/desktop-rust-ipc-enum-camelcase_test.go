@@ -119,3 +119,22 @@ func TestEnumHasStructVariant_AllUnit(t *testing.T) {
 		t.Fatal("expected unit-only enum to not be flagged")
 	}
 }
+
+// The way rustfmt writes a variant with documented or long fields: the brace opens on the variant's line and closes
+// lines later.
+func TestScanIpcEnums_FlagsAVariantWhoseFieldsSpanLines(t *testing.T) {
+	got := scanFixture(t, "spanning", `
+#[derive(Debug, Serialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Answer {
+    Unit,
+    Moved {
+        /// Where it went.
+        new_root: String,
+    },
+}
+`)
+	if len(got) != 1 || got[0].enumName != "Answer" {
+		t.Fatalf("a struct variant over several lines went unseen: %+v", got)
+	}
+}

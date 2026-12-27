@@ -17,7 +17,7 @@ use cmdr_fs::log_private::LogPrivate;
 
 /// One native path's answer.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum NativePathCrossing {
     /// The app path naming the same place.
     App {

@@ -43,7 +43,7 @@ pub struct ThemeProblem {
 /// What's wrong. The parser emits the first group; the host (reading, watching, listing
 /// the themes folder) emits the rest. Closed: a new variant is a wire change.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ThemeProblemKind {
     // ── Parse-level: the position points at the key or value ──
     /// The file isn't valid TOML here (an unclosed string, a duplicate key, …). Points at

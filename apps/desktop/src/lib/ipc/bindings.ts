@@ -3823,14 +3823,14 @@ export const commands = {
    *  Counts the files changed by the `.git/commits/` rows a pane shows and patches
    *  them into `listing_id`'s listing; the pane asks only on a listing too long for
    *  [`count_all_git_commits`]. Fire-and-forget: the rows arrive as an ordinary
-   *  `directory-diff`. `file_system/git/commit_counts.rs`.
+   *  `directory-diff`. `crates/cmdr-drives/src/git/commit_counts.rs`.
    */
   fillGitCommitCounts: (listingId: string, paths: string[]) =>
     __TAURI_INVOKE<void>('fill_git_commit_counts', { listingId, paths }),
   /**
    *  Starts counting every row of a `.git/commits/` listing short enough for Size
    *  sort, and says which way it went. Answers at once; the counting runs in the
-   *  background. `file_system/git/commit_counts.rs`.
+   *  background. `crates/cmdr-drives/src/git/commit_counts.rs`.
    */
   countAllGitCommits: (listingId: string) => __TAURI_INVOKE<CommitCountPass>('count_all_git_commits', { listingId }),
   /**
@@ -7709,7 +7709,7 @@ export const commands = {
   /**
    *  Disconnects a single SMB volume by tearing down its OS mount.
    *
-   *  Thin delegate to [`crate::volume_lifecycle::eject::disconnect_smb`]; the
+   *  Thin delegate to [`cmdr_drives::eject::disconnect_smb`]; the
    *  typed `EjectError` IS the wire type, so it crosses unchanged. Called by the
    *  "Disconnect" button in the pane's reconnect view and the gave-up
    *  `VolumeUnreachableBanner`.
@@ -20398,7 +20398,7 @@ export type MtpConnectionError =
   | {
       type: 'deviceNotFound'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   /**
    *  The device is there, but nothing has opened a session on it. Connect
@@ -20407,7 +20407,7 @@ export type MtpConnectionError =
   | {
       type: 'notConnected'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   /**
    *  Another process holds the USB device (`ptpcamerad` on macOS), so the open
@@ -20417,12 +20417,12 @@ export type MtpConnectionError =
   | {
       type: 'exclusiveAccess'
       // The device this is about.
-      device_id: string
+      deviceId: string
       /**
        *  Who is holding it, when the OS would say. Best effort, for the
        *  message only.
        */
-      blocking_process: string | null
+      blockingProcess: string | null
     }
   /**
    *  A USB transfer ran out its own bound. The session is still open, so a
@@ -20431,7 +20431,7 @@ export type MtpConnectionError =
   | {
       type: 'timeout'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   /**
    *  The device went away mid-operation. The session is gone and won't come
@@ -20440,13 +20440,13 @@ export type MtpConnectionError =
   | {
       type: 'disconnected'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   // The device answered with something the PTP layer couldn't make sense of.
   | {
       type: 'protocol'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // What the transport said, for the log. ❌ Not for classification.
       message: string
     }
@@ -20454,13 +20454,13 @@ export type MtpConnectionError =
   | {
       type: 'deviceBusy'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   // The storage has no room for the write.
   | {
       type: 'storageFull'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   /**
    *  The storage refused the write because it's read-only. Some devices report
@@ -20469,13 +20469,13 @@ export type MtpConnectionError =
   | {
       type: 'storeReadOnly'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   // USB device file not accessible (Linux: missing udev rules; `EACCES`).
   | {
       type: 'permissionDenied'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   /**
    *  The phone refused to READ this folder or file: Android keeps it for the
@@ -20486,7 +20486,7 @@ export type MtpConnectionError =
   | {
       type: 'readRefused'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // The refused object's path on the device.
       path: string
     }
@@ -20497,7 +20497,7 @@ export type MtpConnectionError =
   | {
       type: 'cancelled'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // Which operation stopped, for the log.
       message: string
     }
@@ -20505,7 +20505,7 @@ export type MtpConnectionError =
   | {
       type: 'objectNotFound'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // The storage-relative path that resolved to nothing.
       path: string
     }
@@ -20518,7 +20518,7 @@ export type MtpConnectionError =
   | {
       type: 'ambiguousName'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // The storage-relative path more than one object answers to.
       path: string
     }
@@ -20535,7 +20535,7 @@ export type MtpConnectionError =
   | {
       type: 'directoryNotEmpty'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // The directory that still has children.
       path: string
     }
@@ -20548,7 +20548,7 @@ export type MtpConnectionError =
   | {
       type: 'holdsUnlistedItems'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // The folder that looks empty.
       path: string
     }
@@ -20563,9 +20563,9 @@ export type MtpConnectionError =
   | {
       type: 'staleParentHandle'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // Where the upload was headed, so a second failure can still name it.
-      dest_folder: string
+      destFolder: string
     }
   /**
    *  The name is longer than a PTP string holds ([`mtp_rs::MAX_NAME_UNITS`]
@@ -20576,7 +20576,7 @@ export type MtpConnectionError =
   | {
       type: 'nameTooLong'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // The refused name's length in UTF-16 code units.
       units: number
     }
@@ -20595,7 +20595,7 @@ export type MtpConnectionError =
   | {
       type: 'sessionReset'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   /**
    *  The device took every byte of an upload, then didn't answer within
@@ -20607,13 +20607,13 @@ export type MtpConnectionError =
   | {
       type: 'writeNotConfirmed'
       // The device this is about.
-      device_id: string
+      deviceId: string
     }
   // Anything the classifier couldn't place. A caller can only report it.
   | {
       type: 'other'
       // The device this is about.
-      device_id: string
+      deviceId: string
       // What went wrong, for the log.
       message: string
     }
@@ -33975,8 +33975,8 @@ export type VolumeError =
    *  so the listing pipeline's `listing_error_from_volume_error` ships the
    *  typed git kind to `ErrorPane` as the `Git` reason (category from the
    *  kind, no baked prose) without parsing strings; the FE renders the
-   *  git-specific copy. Built by the volume hooks in `file_system::git::mod`
-   *  (`try_route_listing`, `try_route_metadata`, `try_open_blob_stream`).
+   *  git-specific copy. Built by the portal's volume
+   *  (`cmdr_git::GitPortalVolume`).
    */
   | { type: 'friendlyGit'; data: FriendlyGitError }
 

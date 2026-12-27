@@ -169,6 +169,11 @@ func enumHasStructVariant(lines []string, enumLineIdx int) bool {
 	depth := 0
 	started := false
 	for i := enumLineIdx; i < len(lines); i++ {
+		// Depth 1 as the line starts is between variants. Read before the line's own braces count: a variant whose
+		// fields span lines ends its first line at depth 2.
+		if started && depth == 1 && lineIsStructVariant(lines, i) {
+			return true
+		}
 		for _, ch := range lines[i] {
 			if ch == '{' {
 				depth++
@@ -179,13 +184,6 @@ func enumHasStructVariant(lines []string, enumLineIdx int) bool {
 					return false
 				}
 			}
-		}
-		if !started {
-			continue
-		}
-		// At depth 1 we are between enum variants. Skip the enum declaration line itself.
-		if depth == 1 && i > enumLineIdx && lineIsStructVariant(lines, i) {
-			return true
 		}
 	}
 	return false

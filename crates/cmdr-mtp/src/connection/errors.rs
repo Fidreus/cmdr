@@ -10,7 +10,7 @@ use cmdr_fs::log_private::LogPrivate;
 /// on the variant, never on the `Display` text: the words are for people and the
 /// app translates them.
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]
-#[serde(rename_all = "camelCase", tag = "type")]
+#[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "type")]
 pub enum MtpConnectionError {
     /// No live device enumerates under this id. It was unplugged, or it never
     /// existed.
@@ -433,9 +433,8 @@ mod tests {
             device_id: "mtp-1-5".to_string(),
         };
         let json = serde_json::to_string(&err).unwrap();
-        // Note: With tag = "type" and rename_all = "camelCase", device_id becomes deviceId
         assert!(json.contains("\"type\":\"deviceNotFound\""), "JSON: {}", json);
-        assert!(json.contains("\"device_id\":\"mtp-1-5\""), "JSON: {}", json);
+        assert!(json.contains("\"deviceId\":\"mtp-1-5\""), "JSON: {}", json);
     }
 
     #[test]
@@ -445,9 +444,8 @@ mod tests {
             blocking_process: Some("ptpcamerad".to_string()),
         };
         let json = serde_json::to_string(&err).unwrap();
-        // Note: tag type is camelCase, but inner field names stay snake_case
         assert!(json.contains("\"type\":\"exclusiveAccess\""), "JSON: {}", json);
-        assert!(json.contains("\"blocking_process\":\"ptpcamerad\""), "JSON: {}", json);
+        assert!(json.contains("\"blockingProcess\":\"ptpcamerad\""), "JSON: {}", json);
     }
 
     #[test]
@@ -457,7 +455,7 @@ mod tests {
             blocking_process: None,
         };
         let json = serde_json::to_string(&err).unwrap();
-        assert!(json.contains("\"blocking_process\":null"), "JSON: {}", json);
+        assert!(json.contains("\"blockingProcess\":null"), "JSON: {}", json);
     }
 
     #[test]
