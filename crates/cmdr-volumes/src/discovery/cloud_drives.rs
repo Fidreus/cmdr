@@ -495,7 +495,7 @@ mod tests {
     fn the_full_disk_access_answer_registers_every_drive() {
         let registry = own_registry();
         let folder = TestDir::new("cloud-drive-answered");
-        let id = format!("cloud-{}", unique_test_id("answered"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("answered")));
         let _played = play_folder(&registry, &id, &folder);
 
         let while_asked = CloudDrives {
