@@ -314,6 +314,13 @@ var rustAppToolsAndAgentInputs = inputs(
 	agentDocExclusions,
 )
 
+// rustSurfaceCrateInputs is `rustAppToolsAndAgentInputs` plus the network's crate, whose typed answers the app's
+// commands pass on (`discarded-outcome`).
+var rustSurfaceCrateInputs = inputs(
+	rustAppToolsAndAgentInputs,
+	[]string{"crates/cmdr-network/**"},
+)
+
 // macOSAvailabilityInputs is the scan set plus the file holding the floor being
 // enforced: raise `minimumSystemVersion` and the same sources get a different
 // verdict, so a cached pass from before that edit isn't one.

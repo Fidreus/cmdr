@@ -11,7 +11,8 @@ import (
 // code behind those features compiles nowhere else: the default clippy lane takes
 // only `cmdr/virtual-mtp` (`SharedTargetFeatureArgs`). A lint or a type error in
 // that code first showed up as a red CI E2E lane, after a push. This lane clippies
-// the app crate with all three so `pnpm check clippy-e2e-features` can catch it locally.
+// the app crate with all three so `pnpm check clippy-e2e-features` can catch it locally, and
+// `cmdr-network` by name too: it has tests behind `smb-e2e`, which no dependency build compiles.
 //
 // Like `desktop-rust-clippy-mimalloc`, it runs in its OWN build directory, nested
 // in the shared one so `cargo clean` takes it too: the feature flip reaches
@@ -26,7 +27,7 @@ func clippyE2EFeaturesTargetDir(rootDir string) string {
 	return filepath.Join(cargoTargetDir(rootDir), "clippy-e2e-features")
 }
 
-// RunClippyE2EFeatures runs clippy over the app crate with the E2E features on.
+// RunClippyE2EFeatures runs clippy over the app and `cmdr-network` with the E2E features on.
 func RunClippyE2EFeatures(ctx *CheckContext) (CheckResult, error) {
 	// The app's build script wants the llama-server binaries, as in the default lane.
 	download := exec.Command("go", "run", "scripts/download-llama-server.go")
@@ -34,7 +35,7 @@ func RunClippyE2EFeatures(ctx *CheckContext) (CheckResult, error) {
 	if output, err := RunCommand(download, true); err != nil {
 		return CheckResult{}, fmt.Errorf("failed to prepare llama-server binaries\n%s", indentOutput(output))
 	}
-	cmd := exec.Command("cargo", "clippy", "--locked", "-p", "cmdr", "--all-targets", "--features", clippyE2EFeatures, "--", "-D", "warnings")
+	cmd := exec.Command("cargo", "clippy", "--locked", "-p", "cmdr", "-p", "cmdr-network", "--all-targets", "--features", clippyE2EFeatures, "--", "-D", "warnings")
 	cmd.Dir = ctx.RootDir
 	cmd.Env = append(cmd.Environ(), "CARGO_TARGET_DIR="+clippyE2EFeaturesTargetDir(ctx.RootDir))
 	output, err := RunCommand(cmd, true)

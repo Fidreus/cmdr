@@ -65,8 +65,8 @@ var rustScannerJurisdictions = map[string]ScannerJurisdiction{
 	},
 	"desktop-rust-discarded-outcome": {
 		AppTreeOnly: true,
-		AndCrates:   []string{"cmdr-agent", "cmdr-tools"},
-		Why:         "it guards the IPC and MCP surfaces, which only exist in the app tree, the tools' crate, and the assistant's; a standalone CLI has no surface that could report a success it didn't get. The write engine's crate stays out too: the scanner resolves a callee's return type by NAME across everything it scans, so scanning the library crates beside the app reads `tauri::async_runtime::spawn_blocking` as `cmdr-index`'s and flags 28 sites that drop nothing (measured at the move, 2026-10-17)",
+		AndCrates:   []string{"cmdr-agent", "cmdr-network", "cmdr-tools"},
+		Why:         "it guards the IPC and MCP surfaces, which only exist in the app tree, the tools' crate, and the assistant's, plus the network's crate, whose typed answers the app's commands pass on; a standalone CLI has no surface that could report a success it didn't get. The write engine's crate stays out too: the scanner resolves a callee's return type by NAME across everything it scans, so scanning the library crates beside the app reads `tauri::async_runtime::spawn_blocking` as `cmdr-index`'s and flags 28 sites that drop nothing (measured at the move, 2026-10-17)",
 	},
 	"desktop-rust-ipc-enum-camelcase": {Kinds: []MemberKind{KindApp, KindTool}},
 	"desktop-rust-jscpd":              {Kinds: []MemberKind{KindApp, KindTool}},
@@ -110,7 +110,7 @@ var rustScannerJurisdictions = map[string]ScannerJurisdiction{
 	},
 	"desktop-fixture-lane-coverage": {
 		Kinds: []MemberKind{KindApp},
-		Why:   "narrowed further to the app and `cmdr-operations` (`fixtureCellRoots`): the name prefixes it enforces are only how the integration lane selects those two crates' cells; the lane takes each backend crate by package, so a cell there needs no name and would have no legal fix",
+		Why:   "narrowed further to the app, `cmdr-network`, and `cmdr-operations` (`fixtureCellMembers`): the name prefixes it enforces are only how the integration lane selects those three crates' cells; the lane takes each backend crate by package, so a cell there needs no name and would have no legal fix",
 	},
 }
 
@@ -121,7 +121,7 @@ var rustCargoLanes = map[string]string{
 	"desktop-rust-rustfmt":              "`cargo fmt --all`",
 	"desktop-rust-clippy":               "`--workspace` via CargoSelectionArgs",
 	"desktop-rust-clippy-mimalloc":      "`--workspace` via CargoSelectionArgs, with `cmdr/mimalloc` in a private target dir",
-	"desktop-rust-clippy-e2e-features":  "`-p cmdr` with the app's E2E features, in a private target dir; the default clippy lane already sweeps the workspace, and only the app crate's feature-gated code is new here",
+	"desktop-rust-clippy-e2e-features":  "`-p cmdr -p cmdr-network` with the app's E2E features, in a private target dir; the default clippy lane already sweeps the workspace, and those two hold the feature-gated tests",
 	"desktop-rust-windows-breaks":       "`-p` each member that builds on Linux but isn't declared for Windows, in one `--keep-going` check; the complement of what `desktop-rust-clippy` selects on a Windows host, and a report, not a sweep",
 	"desktop-rust-rustdoc":              "every first-party member named explicitly; the vendored fork is skipped, since `--all-features` turns on two mutually exclusive arms there",
 	"desktop-rust-cargo-deny":           "reads the whole `cargo metadata` graph from the workspace root",

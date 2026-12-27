@@ -365,7 +365,7 @@ var AllChecks = []CheckDefinition{
 		Tech:        "🦀 Rust",
 		DependsOn:   nil,
 		IsFast:      true,
-		Inputs:      rustAppToolsAndAgentInputs,
+		Inputs:      rustSurfaceCrateInputs,
 		Run:         RunDiscardedOutcome,
 	},
 	{
@@ -948,7 +948,7 @@ var AllChecks = []CheckDefinition{
 		App:         AppDesktop,
 		Tech:        "🦀 Rust",
 		IsFast:      true,
-		// A source walk, narrowed to the app's crate and the write engine's: no cargo, no
+		// A source walk, narrowed to `fixtureCellMembers`: no cargo, no
 		// Docker, so it can stand in the fast lane in front of the integration lane it guards.
 		Inputs: rustScanInputs(KindApp),
 		Run:    RunFixtureLaneCoverage,

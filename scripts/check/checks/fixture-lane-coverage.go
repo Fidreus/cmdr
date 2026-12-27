@@ -5,15 +5,17 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
 
 // A Docker-gated fixture cell that CI won't run, made impossible to ship quietly.
 //
-// `desktop-rust-integration-tests` selects two crates' Docker cells by NAME: the write
-// engine's (its backend suites, `crates/cmdr-operations/tests/backend_suites/`) and the
-// app's (the few that need the app around the engine). There it's the only signal:
+// `desktop-rust-integration-tests` selects three crates' Docker cells by NAME: the write
+// engine's (its backend suites, `crates/cmdr-operations/tests/backend_suites/`), the
+// network's (`cmdr-network`'s connects and listings), and the app's (the few that need the
+// app around them). There it's the only signal:
 // `smb_soak_copy_loop` and the concurrency bench are `#[ignore]`d too, and
 // neither belongs in a gating lane. The cost of that design is silent: a cell
 // named anything else compiles, passes review, sits in the tree looking like
@@ -33,14 +35,14 @@ import (
 // quiet.
 
 // laneFixture is one Docker fixture the integration lane serves: how an
-// `#[ignore]` reason names it, the test-name prefix the lane selects the engine's
-// and the app's cells by, and the backend crate whose whole ignored surface is
+// `#[ignore]` reason names it, the test-name prefix the lane selects the engine's,
+// the network's, and the app's cells by, and the backend crate whose whole ignored surface is
 // Docker cells.
 type laneFixture struct {
 	// name is how a finding refers to the fixture.
 	name string
 	// lanePrefix is the name fragment the lane selects this fixture's cells on in the
-	// engine's crate and the app's.
+	// crates of `fixtureCellMembers`.
 	lanePrefix string
 	// markers identify an `#[ignore]` reason as naming this fixture. They're
 	// INFRASTRUCTURE identifiers — the start script's path and the compose
@@ -115,7 +117,7 @@ const AllowOutOfLaneFixtureCellComment = "// allowed-out-of-lane-fixture-cell:"
 // Docker-backed fixture cell and nothing else.
 //
 // Two halves, because the suites live on two sides of a crate boundary. In the write
-// engine's crate and the app's the name prefix is the only signal, and it has to stay
+// engine's crate, the network's, and the app's the name prefix is the only signal, and it has to stay
 // one, which `desktop-fixture-lane-coverage` enforces. In a backend crate the whole package
 // qualifies, so a cell there can be named for what it asserts.
 //
@@ -287,7 +289,7 @@ func scanRustSources(rootDir string, roots []string) (map[string]string, error) 
 	return files, nil
 }
 
-// countGatedFixtureCells is how many Docker-gated cells the two crates hold, for
+// countGatedFixtureCells is how many Docker-gated cells the three crates hold, for
 // the success line: the number this check is standing over.
 func countGatedFixtureCells(files map[string]string) int {
 	count := 0
@@ -308,8 +310,11 @@ func countGatedFixtureCells(files map[string]string) int {
 // engineSuitesDir is where the write engine's server cells live.
 const engineSuitesDir = "crates/cmdr-operations/tests/backend_suites"
 
-// fixtureCellRoots are the trees whose Docker cells the lane selects by name: the app's and
-// the write engine's (its suites, and its `src/`). A backend crate's are left out, since the
+// fixtureCellMembers are the crates whose Docker cells the lane selects by name. ❗ When cells move
+// to a crate the lane doesn't take whole, it belongs here.
+var fixtureCellMembers = []string{"apps/desktop/src-tauri", "crates/cmdr-network", "crates/cmdr-operations"}
+
+// fixtureCellRoots are the source trees of `fixtureCellMembers`, `tests/` included. A backend crate's are left out, since the
 // lane takes that crate whole. ❗ The suites' directory has to be there: walking around a
 // missing one would pass on the cells nobody looked at.
 func fixtureCellRoots(rootDir string) ([]string, error) {
@@ -322,16 +327,19 @@ func fixtureCellRoots(rootDir string) ([]string, error) {
 	}
 	var roots []string
 	for _, root := range all {
-		member := filepath.ToSlash(filepath.Dir(root))
-		if strings.HasSuffix(member, "apps/desktop/src-tauri") || strings.HasSuffix(member, "crates/cmdr-operations") {
+		member, relErr := filepath.Rel(rootDir, filepath.Dir(root))
+		if relErr != nil {
+			return nil, relErr
+		}
+		if slices.Contains(fixtureCellMembers, filepath.ToSlash(member)) {
 			roots = append(roots, root)
 		}
 	}
 	return roots, nil
 }
 
-// RunFixtureLaneCoverage fails when a Docker-gated fixture cell in the app crate or the
-// write engine's sits outside what the integration lane runs.
+// RunFixtureLaneCoverage fails when a Docker-gated fixture cell in one of `fixtureCellMembers`
+// sits outside what the integration lane runs.
 func RunFixtureLaneCoverage(ctx *CheckContext) (CheckResult, error) {
 	filter := fixtureIntegrationFilter(ctx.RootDir)
 	for _, fixture := range laneFixtures {
@@ -348,7 +356,7 @@ func RunFixtureLaneCoverage(ctx *CheckContext) (CheckResult, error) {
 	}
 	files, err := scanRustSources(ctx.RootDir, roots)
 	if err != nil {
-		return CheckResult{}, fmt.Errorf("couldn't read the app's and the engine's sources: %w", err)
+		return CheckResult{}, fmt.Errorf("couldn't read the sources of the crates with fixture cells: %w", err)
 	}
 
 	scan := scanFixtureLaneCoverage(files)
@@ -370,6 +378,6 @@ func RunFixtureLaneCoverage(ctx *CheckContext) (CheckResult, error) {
 	}
 
 	gated := countGatedFixtureCells(files)
-	return Success(fmt.Sprintf("%s Docker-gated fixture %s in the engine's crate and the app's, all reachable by the lane's filter",
+	return Success(fmt.Sprintf("%s Docker-gated fixture %s in the engine's crate, the network's, and the app's, all reachable by the lane's filter",
 		FormatThousands(gated), Pluralize(gated, "cell", "cells"))), nil
 }

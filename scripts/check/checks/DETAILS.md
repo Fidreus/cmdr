@@ -2415,15 +2415,15 @@ coverage while nothing ever runs it.
 One table, `laneFixtures` (`fixture-lane-coverage.go`), drives both the lane's selection expression
 (`fixtureIntegrationFilter`, which `desktop-rust-integration-tests` calls) and this guard. Each entry names the
 infrastructure identifiers an `#[ignore]` reason uses, the test-name prefix the lane selects that fixture's cells by in
-the write engine's crate and the app's, and the backend crate whose whole ignored surface is Docker cells. SMB is
-`smb_integration_` + {`smb-servers/start.sh`, `smb-consumer`} + `cmdr-smb`; SFTP is `sftp_integration_` +
+the write engine's crate, the network's, and the app's, and the backend crate whose whole ignored surface is Docker
+cells. SMB is `smb_integration_` + {`smb-servers/start.sh`, `smb-consumer`} + `cmdr-smb`; SFTP is `sftp_integration_` +
 {`sftp-servers/start.sh`, `sftp-fixture`} + `cmdr-sftp`.
 
 The package half needs no guard: a new cell in the crate is selected whatever it's called, and an `#[ignore]`d test
 there that ISN'T a Docker cell would run in the lane and go red rather than go quiet. The name half is the exposed one.
-In the write engine's crate and the app's the NAME is the only signal available, because `smb_soak_copy_loop` and the
-concurrency bench are `#[ignore]`d too and neither belongs in a gating lane. So a cell named anything else compiles,
-reviews clean, and executes nowhere but by hand.
+In the write engine's crate, the network's, and the app's (`fixtureCellMembers`) the NAME is the only signal available,
+because `smb_soak_copy_loop` and the concurrency bench are `#[ignore]`d too and neither belongs in a gating lane. So a
+cell named anything else compiles, reviews clean, and executes nowhere but by hand.
 
 `smb_scan_uses_oracle_on_hit_skips_stat_pipeline` did exactly that for its whole life, and it was the sole caller of
 `SmbVolume::detach_session_for_test`, the one public-surface widening the `cmdr-smb` extraction sanctioned. A sanctioned
@@ -2538,15 +2538,15 @@ suites are 17,000 lines in a `tests/` target, and rules written for tests (no sl
 on every OS gate) have to reach them there.
 
 - **An app-tree scanner can walk a crate too** (`AndCrates`): code that left the app and still answers to the app's
-  rule. Today that's `cmdr-tools` and `cmdr-agent`, for `log-error-macro` and `discarded-outcome`, and `cmdr-tools`
-  alone for `tools-module-boundary`. The coverage check fails when a named crate isn't a workspace member, so a rename
-  can't empty the scan.
+  rule. Today that's `cmdr-tools` and `cmdr-agent`, for `log-error-macro` and `discarded-outcome`, `cmdr-network` for
+  `discarded-outcome` too, and `cmdr-tools` alone for `tools-module-boundary`. The coverage check fails when a named
+  crate isn't a workspace member, so a rename can't empty the scan.
 - **`desktop-rust-log-error-macro`** is `AppTreeOnly`. `log_error!` is a crate-root `macro_rules!` no separate crate can
   invoke, so pointing it at `crates/` would make every diagnostic `log::error!` there a hard failure with no legal
   alternative. Crates raise errors as typed values the app re-raises.
-- **`desktop-fixture-lane-coverage`** declares `KindApp` and then narrows further, to the app and `cmdr-operations`
-  (`fixtureCellRoots`): only their Docker cells are selected by name. It fails when the engine's suites aren't where it
-  looks.
+- **`desktop-fixture-lane-coverage`** declares `KindApp` and then narrows further, to the app, `cmdr-network`, and
+  `cmdr-operations` (`fixtureCellMembers`): only their Docker cells are selected by name. It fails when the engine's
+  suites aren't where it looks.
 - **`desktop-rust-mtp-dropping-timeout`** and **`desktop-rust-mtp-no-transport-reset`** declare `KindApp` and then
   narrow further, to the TWO trees the MTP subsystem spans: all of `crates/cmdr-mtp/src/` plus the app's `src/mtp/`.
   Both rules are about a PTP transaction on the wire, and both trees issue mtp-rs calls. The decision entries for the
@@ -2559,11 +2559,12 @@ on every OS gate) have to reach them there.
   generated row can't carry the opt-out comment.
 - **`desktop-rust-cfg-gate`** governs every kind, because it pairs each member's OWN manifest with that member's tree
   and skips members that are already macOS-only at the crate level.
-- **`desktop-rust-discarded-outcome`** is `AppTreeOnly`, the write engine's crate included. It guards the IPC and MCP
-  surfaces, which exist only in the app tree, and its scanner resolves a callee's return type by NAME across everything
-  it scans: scanning the library crates beside the app reads `tauri::async_runtime::spawn_blocking` as `cmdr-index`'s
-  and flags sites that drop nothing (28, measured 2026-10-17 when the engine became a crate). The engine's typed
-  outcomes still reach the app's pass-throughs, which the check does scan.
+- **`desktop-rust-discarded-outcome`** is `AppTreeOnly`, so the write engine's crate stays out. It guards the IPC and
+  MCP surfaces and, through `AndCrates`, `cmdr-network`, whose typed answers the app's commands pass on. Its scanner
+  resolves a callee's return type by NAME across everything it scans: scanning the library crates beside the app reads
+  `tauri::async_runtime::spawn_blocking` as `cmdr-index`'s and flags sites that drop nothing (28, measured 2026-10-17
+  when the engine became a crate). The engine's typed outcomes still reach the app's pass-throughs, which the check does
+  scan.
 
 `claude-md-length` needed no re-rooting: it enumerates via `git ls-files` across the whole repo already.
 
@@ -2743,37 +2744,38 @@ Checks by app and tech:
   "Two-way module pairs"), rustfmt, clippy, finder-extension-compile (macOS only: both slices of the Swift Finder
   extension through `build.sh compile`, in the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI nightly;
   clippy with `cmdr/mimalloc` in a private target dir, so the global-allocator path macOS doesn't ship can't rot),
-  clippy-e2e-features (slow, local: `-p cmdr` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target
-  dir, the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over
-  every first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the
-  check too; the vendored fork is skipped because `--all-features` turns on two mutually exclusive arms there; a
-  branch-scoped run documents its own crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete,
-  cargo-udeps (CI-only), fuzz (CI-only and slow: every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60,
-  `fuzz/DETAILS.md`; a target loosens its sanitizer limits only through `fuzzTargetOverrides`, each entry naming its
-  upstream finding, takes inputs past its seeds' size only through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and
-  target dir only through `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build
-  and the runs, and an unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for
-  a job to upload, `fuzz/DETAILS.md` § "Running and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one
-  `cargo kani` per crate on the pinned Kani; `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI
-  nightly: the modules whose `unsafe` is pure Rust, under Miri; § "Miri"), mutant-records and property-mutants (every
-  property has a recorded one-line change that makes it fail: the fast half checks the records still apply, the slow
-  CI-only half applies each in a mirror and runs its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*`
-  thread-interleaving tests, each crate with its `shuttle` feature in a private target dir; § "Interleaving tests
-  (Shuttle)"), jscpd (the clone list, on a per-file-pair ratchet), log-error-macro, macos-availability (no call to a
-  selector newer than the bundle's `minimumSystemVersion`; § "macOS availability"), macos-framework-floor (no framework
-  in the BUILT binary's load commands newer than that same floor, which is the half no runtime gate can save; § "macOS
-  framework floor"), sqlite-open-direct (every SQLite connection opens through `crate::sqlite_util`, so the process-wide
-  shared page cache is always installed before SQLite initializes), error-string-match, lock-poison (two lanes: an
-  error-level one for an acquisition that records no poison-handling choice, and a warn-only one for a failure that's
-  silently discarded, on a per-file ratchet), app-path-text-exit-ban (every `clippy.toml` repeats the root's ban on the
-  app path types' text exits, `as_str` and `into_string`: clippy reads one file per crate and never merges, so a crate
-  copy would opt out of the gate), app-path-std-bridge (the permanent ban on app text becoming a `std::path` value, zero
-  tolerance with no allowlist: `Path::new`, `PathBuf::from`, `OsStr::new`, or `OsString::from` given a `FileEntry.path`
-  or `.name`, an app path's `.as_str()`, a `wire()` or `to_text()` (with `&`, `&*`, `.into_owned()`, `.as_ref()`, `?`,
-  `.expect(..)`, or `.unwrap()` around it), a bare path- or name-shaped identifier, or a collection mapped through one,
-  plus `ChildName::new` of a listed `.name`; a line whose text is native or no path at all, an xattr key, an upstream
-  API's `OsStr` node name, or a local-only trash record, opts out with `// allowed-native-text: <reason>` on it or the
-  line above, an unused one failing, while a native PATH arriving as text, an env var, a tool's output, or the app's own
+  clippy-e2e-features (slow, local: `-p cmdr -p cmdr-network` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a
+  private target dir, the E2E builds' feature set, run by name), rustdoc
+  (`cargo doc --all-features --document-private-items` over every first-party member, with every doc lint in
+  `rustdocDeniedLints` denied and any leftover warning failing the check too; the vendored fork is skipped because
+  `--all-features` turns on two mutually exclusive arms there; a branch-scoped run documents its own crates, § "Rustdoc
+  in a branch-scoped run"), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz (CI-only and slow: every target in
+  `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens its sanitizer limits only through
+  `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its seeds' size only through
+  `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` /
+  `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps
+  each run's libFuzzer log as `<target>.log` for a job to upload, `fuzz/DETAILS.md` § "Running and reproducing"), kani
+  (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per crate on the pinned Kani; `docs/tooling/testing.md` §
+  "Kani proofs"), miri (slow, macOS only, CI nightly: the modules whose `unsafe` is pure Rust, under Miri; § "Miri"),
+  mutant-records and property-mutants (every property has a recorded one-line change that makes it fail: the fast half
+  checks the records still apply, the slow CI-only half applies each in a mirror and runs its catcher; § "Property
+  mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests, each crate with its `shuttle` feature in a
+  private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone list, on a per-file-pair ratchet),
+  log-error-macro, macos-availability (no call to a selector newer than the bundle's `minimumSystemVersion`; § "macOS
+  availability"), macos-framework-floor (no framework in the BUILT binary's load commands newer than that same floor,
+  which is the half no runtime gate can save; § "macOS framework floor"), sqlite-open-direct (every SQLite connection
+  opens through `crate::sqlite_util`, so the process-wide shared page cache is always installed before SQLite
+  initializes), error-string-match, lock-poison (two lanes: an error-level one for an acquisition that records no
+  poison-handling choice, and a warn-only one for a failure that's silently discarded, on a per-file ratchet),
+  app-path-text-exit-ban (every `clippy.toml` repeats the root's ban on the app path types' text exits, `as_str` and
+  `into_string`: clippy reads one file per crate and never merges, so a crate copy would opt out of the gate),
+  app-path-std-bridge (the permanent ban on app text becoming a `std::path` value, zero tolerance with no allowlist:
+  `Path::new`, `PathBuf::from`, `OsStr::new`, or `OsString::from` given a `FileEntry.path` or `.name`, an app path's
+  `.as_str()`, a `wire()` or `to_text()` (with `&`, `&*`, `.into_owned()`, `.as_ref()`, `?`, `.expect(..)`, or
+  `.unwrap()` around it), a bare path- or name-shaped identifier, or a collection mapped through one, plus
+  `ChildName::new` of a listed `.name`; a line whose text is native or no path at all, an xattr key, an upstream API's
+  `OsStr` node name, or a local-only trash record, opts out with `// allowed-native-text: <reason>` on it or the line
+  above, an unused one failing, while a native PATH arriving as text, an env var, a tool's output, or the app's own
   file, crosses through `cmdr_fs::native_text` instead, which the scan doesn't match. ❗ A tripwire, not a gate: no
   lexical rule sees app text arrive through a `let`, a closure, `.into()`, an `impl AsRef<Path>` parameter, or a
   `format!` join; the sound gate is the type's, plus the `clippy.toml` ban on the text exits. Also zero tolerance: OS
@@ -2855,14 +2857,14 @@ Checks by app and tech:
   `managed_policy/policies.json`; locally it regenerates, in `--ci` drift fails; runs in the light lane), module-cycles
   (slow, fails, and in CI on the macOS job; strongly-connected module components per crate with parent-child hubs
   collapsed, on a per-home ratchet, behind a pinned `cargo-modules` that a mismatched box skips rather than mis-measures
-  — see § "Rust module cycles"), fixture-lane-coverage (a Docker-gated cell in the app's crate or the write engine's
-  whose name the integration lane's filter won't select never runs anywhere, so it's a finding; one cell lived its whole
-  life that way, and it was the sole caller of the crate extraction's one sanctioned public-surface widening — see §
-  "Fixture lane coverage"), tests, integration-tests (Docker network fixtures), disk-images (slow, macOS only, not in
-  CI; the real-image tests on synthetic APFS and HFS+ disk images, see § "The disk-image lane"), clippy-linux (slow, not
-  in CI; CI's clippy and rustdoc commands against the Linux target, run from a Mac in Docker), tests-linux (slow),
-  clippy-windows (slow, not in CI; the Windows lane's clippy for the mingw target, run from a Mac in Docker; all three
-  in § "The Linux Docker lanes share an image and a build cache")
+  — see § "Rust module cycles"), fixture-lane-coverage (a Docker-gated cell in the app's crate, the network's, or the
+  write engine's whose name the integration lane's filter won't select never runs anywhere, so it's a finding; one cell
+  lived its whole life that way, and it was the sole caller of the crate extraction's one sanctioned public-surface
+  widening — see § "Fixture lane coverage"), tests, integration-tests (Docker network fixtures), disk-images (slow,
+  macOS only, not in CI; the real-image tests on synthetic APFS and HFS+ disk images, see § "The disk-image lane"),
+  clippy-linux (slow, not in CI; CI's clippy and rustdoc commands against the Linux target, run from a Mac in Docker),
+  tests-linux (slow), clippy-windows (slow, not in CI; the Windows lane's clippy for the mingw target, run from a Mac in
+  Docker; all three in § "The Linux Docker lanes share an image and a build cache")
 
 Four of those scanners share one region tracker, `rustTestModState` / `advanceTestModRegion`
 (`desktop-rust-test-sleep.go`), in opposite polarities: test-sleep and fixed-temp-dir scan ONLY inside an inline test
