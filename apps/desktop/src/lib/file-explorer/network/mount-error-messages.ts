@@ -2,7 +2,7 @@
  * The words for a typed `MountError`: what the network pane says when a share
  * someone opened didn't mount.
  *
- * Classification is the backend's (`src-tauri/src/network/mount.rs`, its Linux
+ * Classification is the backend's (`crates/cmdr-network/src/os_mount/platform/macos/mount.rs`, its Linux
  * twin, and `share_access.rs`'s second opinion on a "not found"); the words are
  * all here, pulled from the `errors.mount.*` catalog so every locale gets its
  * own. Same split as the eject path (`../navigation/eject-error-messages.ts`);

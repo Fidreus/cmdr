@@ -6,7 +6,7 @@
  *
  * ❌ No `if s3` / `if sftp` here: Rust says where `..` leads on every listing (and on a
  * failed one, the error screen's way up), with which switch shows it
- * (`src-tauri/src/network/top_folder_parent.rs`). `listing-loader.ts` notes the answer
+ * (`crates/cmdr-network/src/top_folder_parent.rs`). `listing-loader.ts` notes the answer
  * BEFORE it hands over the rows, so `topFolderLeadsOut` is right in the rows' first frame
  * and no late `..` shifts every index by one. With the switch off, the top folder is a
  * root, as any volume's is: no `..` row, and Go to parent does nothing.
@@ -165,6 +165,6 @@ function rowNameOf(parent: TopFolderParent, getVolumeName: (volumeId: string) =>
   return placeName === null ? null : tString('fileExplorer.list.parentRowNameBackTo', { placeName })
 }
 
-/** The Servers list: `smb://` on the `network` volume (`src-tauri/src/network/top_folder_parent.rs`). */
+/** The Servers list: `smb://` on the `network` volume (`crates/cmdr-network/src/top_folder_parent.rs`). */
 const NETWORK_VOLUME_ID = 'network'
 const SERVERS_LIST_PATH = 'smb://'

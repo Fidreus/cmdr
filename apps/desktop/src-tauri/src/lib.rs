@@ -209,7 +209,6 @@ pub(crate) mod test_support;
 mod tool_cells;
 // Custom themes: the themes folder, safe reads, the last good theme, the commands, the event.
 mod themes;
-// The exact timestamp bytes Cmdr writes (RFC 3339, the log stamp) and the one RFC 3339 parser.
 mod ui_state;
 /// Why a volume id has no registered volume: not connected yet, or gone.
 mod unregistered_volumes;

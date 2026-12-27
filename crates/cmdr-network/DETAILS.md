@@ -43,12 +43,13 @@ took the whole value for one field would say nothing about what it touches, and 
 
 **Tests** hold a `testing::OwnNetwork`: an empty registry, a folder, and a file store of their own, and a record of what
 was said (`news.said()`, `events.heard()`). So no two share a folder or a store. What they still share in one process is
-this crate's own memory (the saved lists, the session passwords, the discovery list, the notice ledger), so a test names
-servers no other test does, and the person's switches (direct connections, required encryption), which a few cells flip
-for the whole process: `smb_switched_off*`, and some in the upgrade, encryption, mount-gate, and share-back suites.
-Those need a process each, which nextest gives them. A test whose subject is a pane, a running operation, or a command
-needs the running app, so it lives in the app's `network_cells/`, over `beside_the_app()`; the scripted servers, saved
-entries, and signed-in fixtures both sides use are `testing/`.
+this crate's own memory (the saved lists, the approved host keys and pinned certificates, the session passwords, the
+discovery list, the notice ledger), so a test names servers no other test does, and the person's switches (direct
+connections, required encryption), which a few cells flip for the whole process: `smb_switched_off*`, and some in the
+upgrade, encryption, mount-gate, and share-back suites. Those need a process each, which nextest gives them. A test
+whose subject is a pane, a running operation, or a command needs the running app, so it lives in the app's
+`network_cells/`, over `beside_the_app()`; the scripted servers, saved entries, and signed-in fixtures both sides use
+are `testing/`.
 
 The app's tests link this crate without `cfg(test)`, so what guards a test here (no real keychain, no real mount) hangs
 on `any(test, feature = "testing")`, and the app turns `testing` on as a dev-dependency.

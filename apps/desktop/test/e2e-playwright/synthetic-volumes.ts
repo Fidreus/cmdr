@@ -31,7 +31,7 @@ type PageLike = TauriPage | BrowserPageAdapter
  * ❗ The webview's emit reaches Rust listeners too (`listen_any` hears every
  * source), so a row missing a non-`Option` field would fail a typed Rust read of the
  * event. Rust reads `volumes-changed` untyped for that reason
- * (`src-tauri/src/network/servers_relist.rs::subscribe`), and this type keeps the
+ * (`crates/cmdr-network/src/servers_relist.rs::subscribe`), and this type keeps the
  * harness honest anyway.
  */
 export type SyntheticVolume = LocationInfo

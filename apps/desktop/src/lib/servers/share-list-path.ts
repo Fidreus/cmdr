@@ -9,7 +9,7 @@
  * splits its history, tabs, and landings. The path bar shows the friendly label; this
  * key is identity only.
  *
- * ❗ **The Rust reader is `src-tauri/src/network/share_list_path.rs`**, and the two agree
+ * ❗ **The Rust reader is `crates/cmdr-network/src/share_list_path.rs`**, and the two agree
  * through one case table (`share-list-path-cases.json`). The port rides only off 445.
  *
  * Escaping keeps the authority ONE token in both path grammars (`#lib/path/grammar.ts`,

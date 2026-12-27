@@ -1,7 +1,7 @@
 /**
  * The names in the person's `~/.ssh/config`, as the add form's address field offers them (#194).
  *
- * Pure. The backend resolves each name (`src-tauri/src/network/ssh_config/`); this decides what
+ * Pure. The backend resolves each name (`crates/cmdr-network/src/ssh_config/`); this decides what
  * picking one puts in the form and what a name Cmdr can't connect yet says.
  */
 

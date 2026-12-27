@@ -213,7 +213,7 @@ pub trait Volume: Send + Sync {
     /// backend swap) goes through [`list_directory_with_cancel`](Self::list_directory_with_cancel).
     /// A backend whose listing dials a server or reads the Keychain answers those from what
     /// it already holds, and dials only here: a server's share list
-    /// (`apps/desktop/src-tauri/src/network/share_list_volume.rs`), where listing signs in
+    /// (`crates/cmdr-network/src/share_list_volume.rs`), where listing signs in
     /// to the server and #324 forbids that for anything but the person opening it.
     ///
     /// The engine's pane open calls this (`cmdr_listing`'s `list_as_stored`); a re-read of

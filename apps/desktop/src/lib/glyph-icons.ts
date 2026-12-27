@@ -1,7 +1,7 @@
 /**
  * Icon ids the frontend draws as one of its own glyphs instead of asking the OS for an icon:
  * a Servers row's server (`network:server-smb`, `network:server`, set by
- * `src-tauri/src/network/servers_listing.rs`) and an S3 bucket's row (`network:bucket`, set by
+ * `crates/cmdr-network/src/servers_listing.rs`) and an S3 bucket's row (`network:bucket`, set by
  * `crates/cmdr-s3`). An SMB server is a machine, the filled monitor macOS draws for one, in
  * the server-icon accent; any other server is a service on one. `FileIcon.svelte` draws them and `prefetchIcons` never asks the OS for them.
  *

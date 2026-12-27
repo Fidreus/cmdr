@@ -1,6 +1,6 @@
 /**
  * The share-list path's writer and reader, over the case table Rust reads too
- * (`share-list-path-cases.json`, through `src-tauri/src/network/share_list_path_test.rs`).
+ * (`share-list-path-cases.json`, through `crates/cmdr-network/src/share_list_path_test.rs`).
  * A new case goes into that table, so both languages keep spelling one server one way.
  */
 import { describe, expect, it } from 'vitest'

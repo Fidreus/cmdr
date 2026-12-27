@@ -57,7 +57,7 @@ highlight = "all"
 allow-wildcard-paths = true # cmdr is private (BSL)
 deny = [
   # `chrono` is unmaintained (RUSTSEC-2026-0543); Cmdr's own crates use `jiff`
-  # (`apps/desktop/src-tauri/src/timestamps.rs` owns the exact bytes we write).
+  # (`crates/cmdr-fs/src/timestamps.rs` owns the exact bytes we write).
   # Only these third-party parents may pull it in, so no Cmdr crate can depend on
   # it directly again. The list is `cargo tree -i chrono -e normal,build,dev
   # --depth 1` for the macOS targets above (2026-12-03); drop a wrapper once its

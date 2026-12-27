@@ -189,7 +189,7 @@ export function createShareMount(deps: ShareMountDeps): ShareMount {
 
   /**
    * Calls off the running mount. The backend stops WAITING and answers; the NetFS call
-   * itself can't be taken back (`src-tauri/src/network/netfs_wedge.rs`).
+   * itself can't be taken back (`crates/cmdr-network/src/os_mount/netfs_wedge.rs`).
    */
   function cancelMount() {
     if (!mountAttemptId) return

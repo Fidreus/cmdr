@@ -90,7 +90,7 @@ export interface KnownNetworkShare {
   lastKnownAuthOptions: AuthOptions
   /** Username used (null for guest) */
   username: string | null
-  // Share rows only, what their last mount had (`src-tauri/src/network/DETAILS.md` § "Saved SMB shares");
+  // Share rows only, what their last mount had (`crates/cmdr-network/DETAILS.md` § "Saved SMB shares");
   // `port` is null for 445.
   address?: string | null
   port?: number | null

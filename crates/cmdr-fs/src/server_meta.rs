@@ -6,7 +6,7 @@
 //! [`FileEntry::server_meta`](crate::entry::FileEntry::server_meta) as [`ServerMeta`],
 //! the way a share row's description rides on
 //! [`ShareMeta`](crate::share_meta::ShareMeta). The app decides the rows
-//! (`apps/desktop/src-tauri/src/network/servers_listing.rs`); the frontend words them.
+//! (`crates/cmdr-network/src/servers_listing.rs`); the frontend words them.
 //!
 //! ❌ Never add a field that carries a sentence of Cmdr's own: the status is an enum,
 //! the account is data, and the frontend owns every word.

@@ -342,7 +342,7 @@ describe.each([
 })
 
 /**
- * A SAVED share (`src-tauri/src/network/DETAILS.md` § "Saved SMB shares") is pinnable like an SFTP
+ * A SAVED share (`crates/cmdr-network/DETAILS.md` § "Saved SMB shares") is pinnable like an SFTP
  * place: Unpin sits in its switcher row's menu, and a share nobody saved (a
  * Finder mount) offers no pin at all.
  */

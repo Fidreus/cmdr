@@ -677,7 +677,7 @@ describe('the Remember box in sign-in mode', () => {
 })
 
 /**
- * A saved SMB share is its account (`src-tauri/src/network/DETAILS.md` § "Saved SMB shares"):
+ * A saved SMB share is its account (`crates/cmdr-network/DETAILS.md` § "Saved SMB shares"):
  * the sheet asks for THAT account's password, and SMB's Keychain is never probed to seed
  * the box, since each read can raise a system prompt.
  */

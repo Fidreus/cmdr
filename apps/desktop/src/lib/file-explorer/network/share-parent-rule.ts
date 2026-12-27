@@ -2,7 +2,7 @@
  * The rule behind "Show “..” in the top folder" (#1238): one default (the
  * `network.showShareParentRow` setting) plus a share's own override, which is stored
  * only while it differs from the default. Rust stores the same way
- * (`src-tauri/src/network/smb_share_parent.rs`); this is the frontend's read of it.
+ * (`crates/cmdr-network/src/smb_share_parent.rs`); this is the frontend's read of it.
  */
 
 /** What a share shows: its own choice where it has one, else the default. */

@@ -199,7 +199,7 @@ export function refusalForShareError(error: ShareListError): ConnectRefusalKind 
  * collapsing the two does. And `permission_denied` is neither: the account signed
  * in and the SHARE turned it away, so blaming the password misdirects the fix.
  * The backend reads both of the first and third off the server's own TreeConnect
- * answer when NetFS only said "not found" (`src-tauri/src/network/DETAILS.md`
+ * answer when NetFS only said "not found" (`crates/cmdr-network/DETAILS.md`
  * § "A share that says not found").
  */
 export function refusalForMountError(error: MountError): ConnectRefusalKind {
