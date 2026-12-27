@@ -28692,7 +28692,7 @@ export type SkipReason =
    *  too: the one in the old place changed since, so both stay.
    */
   | 'homeChanged'
-  /** The same, where the moved copy is the one that changed. */
+  // The same, where the moved copy is the one that changed.
   | 'movedCopyChanged'
   /**
    *  The row's stored path names no place undo can act on (relative text, a `..`
