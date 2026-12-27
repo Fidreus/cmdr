@@ -315,9 +315,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "这一项已经回到原来的位置，移动过去的副本也还在。其中一份后来有了改动，或者 Cmdr 无法核对，所以两份都保留了下来。请删除你不需要的那份。",
+  "operationLog.skipReason.bothKept": "这一项已经在原来的位置，移动过去的副本也还在。其中一份后来有了改动，或者 Cmdr 无法核对，所以两份都保留了下来。请删除你不需要的那份。",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "这一项已经在原来的位置，移动过去的副本也还在。原来位置的那份后来有了改动，所以 Cmdr 把两份都保留了下来。请删除你不需要的那份。",
   "@operationLog.skipReason.homeChanged": {

@@ -317,9 +317,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Det här objektet är tillbaka på sin ursprungliga plats, och den flyttade kopian finns också kvar. Någon av dem har ändrats sedan dess, eller så kunde Cmdr inte kontrollera det, så Cmdr behöll båda. Radera den du inte behöver.",
+  "operationLog.skipReason.bothKept": "Det här objektet är redan på sin ursprungliga plats, och den flyttade kopian finns också kvar. Någon av dem har ändrats sedan dess, eller så kunde Cmdr inte kontrollera det, så Cmdr behöll båda. Radera den du inte behöver.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "Det här objektet är redan på sin ursprungliga plats, och den flyttade kopian finns också kvar. Det på den ursprungliga platsen har ändrats sedan dess, så Cmdr behöll båda. Radera den du inte behöver.",
   "@operationLog.skipReason.homeChanged": {

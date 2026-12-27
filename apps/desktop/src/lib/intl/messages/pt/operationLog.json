@@ -317,15 +317,15 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Este item está de volta ao lugar original, e a cópia movida também continua lá. Um dos dois mudou desde então, ou o Cmdr não conseguiu verificar, então ele manteve ambos. Apague o que você não precisar.",
+  "operationLog.skipReason.bothKept": "Este item já está no lugar original, e a cópia movida também continua lá. Um dos dois mudou desde então, ou o Cmdr não conseguiu verificar, então ele manteve ambos. Apague o que você não precisar.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
-  "operationLog.skipReason.homeChanged": "Este item já está no lugar original, e a cópia movida também continua lá. O do lugar original mudou desde então, então o Cmdr manteve ambos. Apague o que você não precisar.",
+  "operationLog.skipReason.homeChanged": "Este item já está no lugar original, e a cópia movida também continua lá. O do lugar original mudou desde então, por isso o Cmdr manteve ambos. Apague o que você não precisar.",
   "@operationLog.skipReason.homeChanged": {
     "sourceHash": "b8a35ec"
   },
-  "operationLog.skipReason.movedCopyChanged": "Este item já está no lugar original, e a cópia movida também continua lá. A cópia movida mudou desde então, então o Cmdr manteve ambos. Apague o que você não precisar.",
+  "operationLog.skipReason.movedCopyChanged": "Este item já está no lugar original, e a cópia movida também continua lá. A cópia movida mudou desde então, por isso o Cmdr manteve ambos. Apague o que você não precisar.",
   "@operationLog.skipReason.movedCopyChanged": {
     "sourceHash": "9de1a30"
   },

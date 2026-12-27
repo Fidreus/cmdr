@@ -316,9 +316,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Mục này đã về lại vị trí gốc, và bản sao đã di chuyển cũng vẫn còn ở đó. Một trong hai đã thay đổi kể từ đó, hoặc Cmdr không kiểm tra được, nên Cmdr giữ lại cả hai. Hãy xóa bản bạn không cần.",
+  "operationLog.skipReason.bothKept": "Mục này đã ở vị trí gốc, và bản sao đã di chuyển cũng vẫn còn ở đó. Một trong hai đã thay đổi kể từ đó, hoặc Cmdr không kiểm tra được, nên Cmdr giữ lại cả hai. Hãy xóa bản bạn không cần.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "Mục này đã ở vị trí gốc, và bản sao đã di chuyển cũng vẫn còn ở đó. Bản ở vị trí gốc đã thay đổi kể từ đó, nên Cmdr giữ lại cả hai. Hãy xóa bản bạn không cần.",
   "@operationLog.skipReason.homeChanged": {

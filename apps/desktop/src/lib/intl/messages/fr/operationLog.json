@@ -316,9 +316,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Cet élément est de retour à son emplacement d’origine, et la copie déplacée est toujours là aussi. L’un des deux a changé depuis, ou Cmdr n’a pas pu le vérifier, il a donc gardé les deux. Supprimez celui dont vous n’avez pas besoin.",
+  "operationLog.skipReason.bothKept": "Cet élément est déjà à son emplacement d’origine, et la copie déplacée est toujours là aussi. L’un des deux a changé depuis, ou Cmdr n’a pas pu le vérifier, il a donc gardé les deux. Supprimez celui dont vous n’avez pas besoin.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "Cet élément est déjà à son emplacement d’origine, et la copie déplacée est toujours là aussi. Celui à l’emplacement d’origine a changé depuis, Cmdr a donc gardé les deux. Supprimez celui dont vous n’avez pas besoin.",
   "@operationLog.skipReason.homeChanged": {

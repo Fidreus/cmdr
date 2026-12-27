@@ -316,9 +316,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Цей елемент знову на початковому місці, і переміщена копія теж лишилася. Щось із них відтоді змінилося, або Cmdr не зміг це перевірити, тож залишив обидва файли. Видаліть той, який вам не потрібен.",
+  "operationLog.skipReason.bothKept": "Цей елемент уже на початковому місці, і переміщена копія теж лишилася. Щось із них відтоді змінилося, або Cmdr не зміг це перевірити, тож залишив обидва файли. Видаліть той, який вам не потрібен.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "Цей елемент уже на початковому місці, і переміщена копія теж лишилася. Файл на початковому місці відтоді змінився, тож Cmdr залишив обидва файли. Видаліть той, який вам не потрібен.",
   "@operationLog.skipReason.homeChanged": {

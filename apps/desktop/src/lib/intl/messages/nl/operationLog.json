@@ -318,9 +318,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Dit onderdeel staat weer op zijn originele plek, en de verplaatste kopie staat er ook nog. Een van de twee is sindsdien gewijzigd, of Cmdr kon het niet controleren, dus Cmdr heeft ze allebei bewaard. Verwijder degene die je niet nodig hebt.",
+  "operationLog.skipReason.bothKept": "Dit onderdeel staat al op zijn originele plek, en de verplaatste kopie staat er ook nog. Een van de twee is sindsdien gewijzigd, of Cmdr kon het niet controleren, dus Cmdr heeft ze allebei bewaard. Verwijder degene die je niet nodig hebt.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "Dit onderdeel staat al op zijn originele plek, en de verplaatste kopie staat er ook nog. Dat op de originele plek is sindsdien gewijzigd, dus Cmdr heeft ze allebei bewaard. Verwijder degene die je niet nodig hebt.",
   "@operationLog.skipReason.homeChanged": {

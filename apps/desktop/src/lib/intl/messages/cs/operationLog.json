@@ -316,9 +316,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Tato položka je zpátky na původním místě a přesunutá kopie tam zůstala také. Jedna z nich se od té doby změnila, nebo to Cmdr nemohl zkontrolovat, takže nechal obě. Smažte tu, kterou nepotřebujete.",
+  "operationLog.skipReason.bothKept": "Tato položka už je na původním místě a přesunutá kopie tam zůstala také. Jedna z nich se od té doby změnila, nebo to Cmdr nemohl zkontrolovat, takže nechal obě. Smažte tu, kterou nepotřebujete.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "Tato položka už je na původním místě a přesunutá kopie tam zůstala také. Ta na původním místě se od té doby změnila, takže Cmdr nechal obě. Smažte tu, kterou nepotřebujete.",
   "@operationLog.skipReason.homeChanged": {

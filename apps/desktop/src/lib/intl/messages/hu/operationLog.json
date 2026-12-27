@@ -316,9 +316,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Ez újra az eredeti helyén van, és az áthelyezett másolat is megmaradt. Az egyikük azóta megváltozott, vagy a Cmdr nem tudta ellenőrizni, ezért mindkettőt megtartotta. Töröld azt, amelyikre nincs szükséged.",
+  "operationLog.skipReason.bothKept": "Ez már az eredeti helyén van, és az áthelyezett másolat is megmaradt. Az egyikük azóta megváltozott, vagy a Cmdr nem tudta ellenőrizni, ezért mindkettőt megtartotta. Töröld azt, amelyikre nincs szükséged.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "Ez már az eredeti helyén van, és az áthelyezett másolat is megmaradt. Az eredeti helyen lévő azóta megváltozott, ezért a Cmdr mindkettőt megtartotta. Töröld azt, amelyikre nincs szükséged.",
   "@operationLog.skipReason.homeChanged": {

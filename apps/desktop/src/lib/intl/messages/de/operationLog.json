@@ -319,9 +319,9 @@
   "@operationLog.skipReason.movedCopyStays": {
     "sourceHash": "e61173a"
   },
-  "operationLog.skipReason.bothKept": "Das Objekt liegt wieder am ursprünglichen Ort, und die bewegte Kopie ist auch noch da. Eins von beiden hat sich seitdem geändert, oder Cmdr konnte es nicht prüfen, deshalb hat Cmdr beide behalten. Lösche das, was du nicht brauchst.",
+  "operationLog.skipReason.bothKept": "Das Objekt liegt schon am ursprünglichen Ort, und die bewegte Kopie ist auch noch da. Eins von beiden hat sich seitdem geändert, oder Cmdr konnte es nicht prüfen, deshalb hat Cmdr beide behalten. Lösche das, was du nicht brauchst.",
   "@operationLog.skipReason.bothKept": {
-    "sourceHash": "7afd3cf"
+    "sourceHash": "4ed55c6"
   },
   "operationLog.skipReason.homeChanged": "Das Objekt liegt schon am ursprünglichen Ort, und die bewegte Kopie ist auch noch da. Das am ursprünglichen Ort hat sich seitdem geändert, deshalb hat Cmdr beide behalten. Lösche das, was du nicht brauchst.",
   "@operationLog.skipReason.homeChanged": {
