@@ -9,6 +9,7 @@ use crate::indexing::store::{self, IndexStore, ROOT_ID, ScanContext};
 use cmdr_fs::firmlinks;
 use cmdr_fs::testing::test_volume_id;
 use std::fs;
+use std::path::PathBuf;
 
 // ── A rebuild only deletes what it is about to replace ───────────────
 

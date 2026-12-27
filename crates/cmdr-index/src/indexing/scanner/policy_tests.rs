@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 use cmdr_fs::testing::test_volume_id;
 
+use super::policy::device_of;
 use super::test_fixtures::{ensure_path_in_db, scan_test_tempdir, setup_writer};
 use super::*;
 use crate::indexing::IndexPathSpace;

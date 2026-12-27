@@ -2,11 +2,11 @@
 
 The LOCAL fresh-scan directory walker (boot disk + `LocalExternal`), plus the exclusion policy every local path shares.
 
-`mod.rs` drives a scan (`ScanRoot` + `WalkPolicy`, `LOCAL_LIST_TIMEOUT`), `error.rs` says why one stopped short
-(`ScanError`); `insert_visitor.rs` turns each read's children into rows on worker threads, attributed via the carried
-`dir.id`, and `ground_visitor.rs` into entries for a caller, with nothing written; `guarded.rs` is what both share;
-`walker/` is the hang-tolerant engine and its own guardrails (`walker/CLAUDE.md`); `exclusions.rs` is the single
-`should_exclude` gate for scanner, reconcile, watch verification, and the verifier.
+`mod.rs` drives a scan (`LOCAL_LIST_TIMEOUT`), `policy.rs` has `ScanRoot` + `WalkPolicy`, `types.rs` its values,
+`error.rs` why one stopped short (`ScanError`); `insert_visitor.rs` turns each read's children into rows on worker
+threads, attributed via the carried `dir.id`, and `ground_visitor.rs` into entries for a caller, with nothing written;
+`guarded.rs` is what both share; `walker/` is the hang-tolerant engine and its own guardrails (`walker/CLAUDE.md`);
+`exclusions.rs` is the single `should_exclude` gate for scanner, reconcile, watch verification, and the verifier.
 
 ## Must-knows
 
