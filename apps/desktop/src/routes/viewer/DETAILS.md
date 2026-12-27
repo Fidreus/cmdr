@@ -78,9 +78,9 @@ Per-file inventory for the route. Locate symbols via `codegraph_search`; this is
   who don't know the shortcut, and closes it as Escape does, focus back on the view (`toggleFindBar`)),
   **`ViewerStatusBar`** (keeps `user-select: text`), **`ViewerSearchBar`** (the house `FindBar` plus the viewer's
   toggles, counter, Stop, and progress, bound whole to the `createViewerSearch` composable; `FindBar`'s `.search-bar`
-  class is what the page's copy handler lets through), **`ViewerCopyDialogs`**, **`EncodingPicker`**,
-  **`ViewModePicker`** (text / binary / hex / optional rendered media), **`ViewerReloadToastContent`** (session id and
-  change kind as toast props).
+  class is what the page's copy handler lets through), **`ViewerBinaryWarning`** (the banner over a file that isn't
+  text; the page decides when it shows), **`ViewerCopyDialogs`**, **`EncodingPicker`**, **`ViewModePicker`** (text /
+  binary / hex / optional rendered media), **`ViewerReloadToastContent`** (session id and change kind as toast props).
 
 ## Rows, not lines
 

@@ -90,16 +90,13 @@
     import DialogBoundary from '#lib/ui/boundary/DialogBoundary.svelte'
     import MediaStage from './MediaStage.svelte'
     import MediaMarkdownView from './MediaMarkdownView.svelte'
-    import ShortcutChip from '#lib/ui/ShortcutChip.svelte'
-    import { commandHasShortcut } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
-    import { binaryWarningKey } from './binary-warning'
+    import ViewerBinaryWarning from './ViewerBinaryWarning.svelte'
     import type { EncodingChoice, FileEncoding } from '#lib/ipc/bindings.js'
     import { viewerSetEncoding, viewerGetBytes, viewerSetTailMode, viewerGetEncodingOptions } from '#lib/tauri-commands/index.js'
     import { categorizeForViewerWarning } from '#lib/file-viewer/binary-warning.js'
     import { isMediaKind } from './media-view'
     import { createViewerMedia } from './viewer-media.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import Trans from '#lib/intl/Trans.svelte'
     import { lastName } from '#lib/path/grammar.js'
 
     const log = getAppLogger('viewer')
@@ -1343,42 +1340,12 @@
     -->
     <div class="sr-only" aria-live="polite" aria-atomic="true">{selectionAnnouncement}</div>
     {#if showWarningBanner}
-        <!--
-            Banner explaining that the file viewer shows raw bytes; the user
-            probably wanted Quick Look or "Open in associated app" (each by its
-            live key, dropped from the sentence once unbound, or double-click).
-            Local "Close" dismisses this instance; "Never show this warning
-            again" flips a persisted setting.
-        -->
-        {@const quickLookBound = commandHasShortcut('file.quickLook')}
-        {@const openBound = commandHasShortcut('nav.open')}
-        <aside class="binary-warning" role="note">
-            <p class="binary-warning-text">
-                {#snippet kindSnippet(children: import('svelte').Snippet)}<strong>{@render children()}</strong>{/snippet}
-                <!-- Non-clickable: a chip's deep link opens Settings, which this restricted window can't create. -->
-                {#snippet quickLookKey(children: import('svelte').Snippet)}<ShortcutChip
-                        commandId="file.quickLook"
-                        clickable={false}
-                    />{@render children()}{/snippet}
-                {#snippet openKey(children: import('svelte').Snippet)}<ShortcutChip
-                        commandId="nav.open"
-                        clickable={false}
-                    />{@render children()}{/snippet}
-                <Trans
-                    key={binaryWarningKey({ quickLookBound, openBound })}
-                    params={{ category: warning.category ?? 'binary', ext: warning.ext }}
-                    snippets={{ kindName: kindSnippet, quickLookKey, openKey }}
-                />
-            </p>
-            <div class="binary-warning-actions">
-                <button type="button" class="binary-warning-action" onclick={dismissBanner}
-                    >{tString('viewer.binaryWarning.dismiss')}</button
-                >
-                <button type="button" class="binary-warning-action" onclick={suppressBannerForever}
-                    >{tString('viewer.binaryWarning.suppressForever')}</button
-                >
-            </div>
-        </aside>
+        <ViewerBinaryWarning
+            category={warning.category ?? 'binary'}
+            ext={warning.ext}
+            onDismiss={dismissBanner}
+            onSuppress={suppressBannerForever}
+        />
     {/if}
     {#if search.searchVisible}
         <ViewerSearchBar {search} onFocusChange={pushSearchInputFocused} />
@@ -1553,53 +1520,6 @@
         font-family: var(--font-system) sans-serif;
         background: var(--color-bg-primary);
         outline: none; /* allowed-focus-ring: the container only receives programmatic focus for key routing; the focused view draws its own ring */
-    }
-
-    /* Binary-file warning banner. Reuses the existing error palette
-       (`--color-error-bg/text/border`) and the shared `ShortcutChip` for the
-       key hints so it reads as part of Cmdr's visual language, not a one-off.
-       Bottom border mirrors the search bar's (`ViewerSearchBar.svelte`). */
-    .binary-warning {
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing-xs);
-        padding: var(--spacing-sm) var(--spacing-md);
-        background: var(--color-error-bg);
-        color: var(--color-error-text);
-        border-bottom: 1px solid var(--color-error-border);
-        flex-shrink: 0;
-        font-size: var(--font-size-sm); /* allowed-typography: banner text, small text in the error colour has no named text style */
-        line-height: var(--font-line-height-normal);
-    }
-
-    .binary-warning-text {
-        margin: 0;
-    }
-
-    .binary-warning-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--spacing-md);
-    }
-
-    /* Same shape as `LinkButton.svelte` — error-tinted to fit the banner
-       (the global accent would clash with the red bg), but the rest is
-       identical: underline always, no per-state recolor, same focus ring
-       conventions. Both action buttons share this class; we don't fork
-       "Close" vs "Never show again" visually. */
-    .binary-warning-action {
-        font: inherit;
-        background: none;
-        border: none;
-        padding: 0;
-        color: var(--color-error-text);
-        text-decoration: underline;
-        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- matches LinkButton convention for click affordance */
-        cursor: pointer;
-    }
-
-    .binary-warning-action:hover {
-        text-decoration: underline;
     }
 
     .file-content {

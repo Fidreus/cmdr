@@ -17,6 +17,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 
 import EncodingPicker from './EncodingPicker.svelte'
+import ViewerBinaryWarning from './ViewerBinaryWarning.svelte'
 import ViewModePicker from './ViewModePicker.svelte'
 import ViewerCopyDialogs from './ViewerCopyDialogs.svelte'
 import ViewerStatusBar from './ViewerStatusBar.svelte'
@@ -485,5 +486,19 @@ describe('ViewerTextCursor a11y', () => {
     await tick()
     expect(target.querySelector('.text-cursor')).toBeNull()
     await expectNoA11yViolations(target)
+  })
+})
+
+describe('ViewerBinaryWarning accessibility', () => {
+  it('has no a11y violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const banner = mount(ViewerBinaryWarning, {
+      target,
+      props: { category: 'binary', ext: 'bin', onDismiss: () => {}, onSuppress: () => {} },
+    })
+    await tick()
+    await expectNoA11yViolations(target)
+    void unmount(banner)
   })
 })
