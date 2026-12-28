@@ -870,9 +870,9 @@
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
   },
-  "settings.behavior.archiveEnter.ooxml.keywords": "dokumentum, csomag, irodai dokumentum",
+  "settings.behavior.archiveEnter.ooxml.keywords": "dokumentum, csomag, irodai dokumentum, lemezkép",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
-    "sourceHash": "19e7eca"
+    "sourceHash": "199e697"
   },
   "settings.archives.ooxml.enterDescription": "Mit tesz az Enter egy dokumentumon vagy csomagon.",
   "@settings.archives.ooxml.enterDescription": {

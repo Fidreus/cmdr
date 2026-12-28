@@ -1023,9 +1023,9 @@
     "description": "Row label in Settings > Behavior > Opening files for archive-based documents and app packages (.docx, .xlsx, .pptx, .jar, .apk, and comic books: .cbz, .cbr, .cb7, .cbt): files that are archives underneath, but that people think of as one document or one app.",
     "screenshot": "settings-behavior-opening-files.png"
   },
-  "settings.behavior.archiveEnter.ooxml.keywords": "document, package",
+  "settings.behavior.archiveEnter.ooxml.keywords": "document, package, disk image",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
-    "description": "Search keywords for the “Documents and packages” setting (settings.archives.ooxml.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an Office document, app package, or comic book (.docx, .jar, .apk, .cbz: archives inside) browses inside it, opens it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Documents and packages” setting (settings.archives.ooxml.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an Office document, app package, comic book, or disk image (.docx, .jar, .apk, .cbz, .dmg: archives inside) browses inside it, opens it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
   "settings.archives.ooxml.enterDescription": "What pressing Enter does on a document or app package.",
   "@settings.archives.ooxml.enterDescription": {

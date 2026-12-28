@@ -869,9 +869,9 @@
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
   },
-  "settings.behavior.archiveEnter.ooxml.keywords": "文稿、文档、包、文件包",
+  "settings.behavior.archiveEnter.ooxml.keywords": "文稿、文档、包、文件包、磁盘映像",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
-    "sourceHash": "19e7eca"
+    "sourceHash": "199e697"
   },
   "settings.archives.ooxml.enterDescription": "在文稿或软件包上按 Enter 键时的行为。",
   "@settings.archives.ooxml.enterDescription": {

@@ -871,9 +871,9 @@
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
   },
-  "settings.behavior.archiveEnter.ooxml.keywords": "documento, documentos, pacote, pacotes",
+  "settings.behavior.archiveEnter.ooxml.keywords": "documento, documentos, pacote, pacotes, imagem de disco",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
-    "sourceHash": "19e7eca"
+    "sourceHash": "199e697"
   },
   "settings.archives.ooxml.enterDescription": "O que pressionar Enter faz em um documento ou pacote.",
   "@settings.archives.ooxml.enterDescription": {

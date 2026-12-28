@@ -872,9 +872,9 @@
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
   },
-  "settings.behavior.archiveEnter.ooxml.keywords": "dokument, paket",
+  "settings.behavior.archiveEnter.ooxml.keywords": "dokument, paket, skivavbild",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
-    "sourceHash": "19e7eca"
+    "sourceHash": "199e697"
   },
   "settings.archives.ooxml.enterDescription": "Vad Retur gör med ett dokument eller paket.",
   "@settings.archives.ooxml.enterDescription": {

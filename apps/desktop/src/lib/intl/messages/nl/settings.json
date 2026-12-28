@@ -872,9 +872,9 @@
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
   },
-  "settings.behavior.archiveEnter.ooxml.keywords": "document, documenten, pakket, pakketten",
+  "settings.behavior.archiveEnter.ooxml.keywords": "document, documenten, pakket, pakketten, schijfkopie",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
-    "sourceHash": "19e7eca"
+    "sourceHash": "199e697"
   },
   "settings.archives.ooxml.enterDescription": "Wat Enter doet bij een document of pakket.",
   "@settings.archives.ooxml.enterDescription": {

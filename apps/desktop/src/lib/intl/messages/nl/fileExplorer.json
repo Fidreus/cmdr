@@ -1749,11 +1749,11 @@
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
   },
-  "fileExplorer.fileIcon.diskImageBadge": "Dit is een schijfkopie met bestanden erin. Druk op {shortcut} om het als map te openen.",
+  "fileExplorer.fileIcon.diskImageBadge": "Dit is een schijfkopie met bestanden erin. Druk op {shortcut} om deze als map te openen.",
   "@fileExplorer.fileIcon.diskImageBadge": {
     "sourceHash": "9a736a8"
   },
-  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Dit is een schijfkopie met bestanden erin. Kies ‘{command}’ in het opdrachtenpalet om het als map te openen.",
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Dit is een schijfkopie met bestanden erin. Kies ‘{command}’ in het opdrachtenpalet om deze als map te openen.",
   "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
     "sourceHash": "b75c97f"
   },
