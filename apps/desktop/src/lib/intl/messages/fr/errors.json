@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Ce worktree est orphelin",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "C’est un worktree lié mais son dépôt principal est manquant, git ne peut donc pas suivre le lien.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Essayez d’ouvrir le dépôt principal, ou supprimez l’orphelin avec `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Ce dépôt semble endommagé",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Lancez `git fsck` pour inspecter le dépôt. Un nouveau clone résout souvent le souci.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Un autre git est en cours d’écriture",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "L’index de Git est verrouillé, ce qui signifie généralement qu’une autre commande git est encore en cours.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Attendez que la commande git en cours se termine, puis revenez ici.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr ne peut pas lire ce dépôt",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "Le système d’exploitation ne laisse pas Cmdr ouvrir le dossier `.git`, les infos git ne sont donc pas disponibles.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Ouvrez **{system_settings} > {privacy_and_security} > {files_and_folders}** et accordez à Cmdr l’accès au dossier.} windows {Vérifiez que votre compte peut lire le dossier `.git` de ce dépôt : dans l’Explorateur de fichiers, faites un clic droit dessus, sélectionnez **Propriétés** et regardez sous **Sécurité**.} other {Vérifiez que votre compte peut lire le dossier `.git` de ce dépôt. Dans un terminal, `ls -la .git` affiche son propriétaire et son mode.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Les dépôts nus ne sont pas encore pris en charge",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Essayez `git fetch` pour repeupler l’objet manquant, ou `git fsck` pour inspecter les dégâts.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr ne peut pas ouvrir le dossier `.git`",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "Le système d’exploitation a refusé l’accès au dossier `.git`, même si l’arbre de travail est lisible.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Ouvrez **{system_settings} > {privacy_and_security} > {files_and_folders}** et accordez l’accès à Cmdr. Dans Terminal, `ls -la .git` affiche le propriétaire et le mode actuels.} windows {Vérifiez que votre compte peut lire ce dossier : dans l’Explorateur de fichiers, faites un clic droit sur le dossier `.git`, sélectionnez **Propriétés** et regardez sous **Sécurité**. Dans PowerShell, `icacls .git` montre qui y a accès.} other {Vérifiez que votre compte peut lire le dossier `.git`. Dans un terminal, `ls -la .git` affiche le propriétaire et le mode actuels.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "Le disque de ce dépôt n’est plus là",
   "@errors.git.volumeGone.title": {

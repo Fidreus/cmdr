@@ -3827,13 +3827,13 @@
     "accept": ["worktrees"],
     "forms": "masculine: el worktree, worktree vinculado",
     "confidence": "high",
-    "sources": "git's own command name (git worktree), untranslated in Pro Git es; catalog ships it 8 times (errors.git.orphanedWorktree.*, fileExplorer.git.size.linkedWorktrees), 2026-10-14"
+    "sources": "git's own command name (git worktree), untranslated in Pro Git es; catalog ships it (fileExplorer.git.size.linkedWorktrees), 2026-10-14"
   },
   "working-tree": {
     "chosen": "árbol de trabajo",
     "forms": "masculine: el árbol de trabajo",
     "confidence": "high",
-    "sources": "git's own es.po (el árbol de trabajo está limpio; Preparando árbol de trabajo); catalog ships it 3 times (errors.git.bareRepo.message, errors.git.blobTooLarge.suggestion, errors.git.gitDirPermissionDenied.message), 2026-10-15",
+    "sources": "git's own es.po (el árbol de trabajo está limpio; Preparando árbol de trabajo); catalog ships it twice (errors.git.bareRepo.message, errors.git.blobTooLarge.suggestion), 2026-10-15",
     "avoid": [
       {
         "form": "directorio de trabajo",

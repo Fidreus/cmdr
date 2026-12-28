@@ -3655,7 +3655,7 @@
     "chosen": "árvore de trabalho",
     "forms": "feminine: a árvore de trabalho",
     "confidence": "high",
-    "sources": "shipped pt catalog (errors.git.bareRepo.message, errors.git.blobTooLarge.suggestion, errors.git.gitDirPermissionDenied.message); no pile hit (git terms absent from macOS and MS terminology)"
+    "sources": "shipped pt catalog (errors.git.bareRepo.message, errors.git.blobTooLarge.suggestion); no pile hit (git terms absent from macOS and MS terminology)"
   },
   "worktree": {
     "chosen": "worktree",

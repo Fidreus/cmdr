@@ -42,8 +42,7 @@ chip, and the read-only `Volume` turning `.git/branches/`, `tags/`, `commits/`, 
   the app compiles this crate as a dependency. `cfg(test)` alone is for doors only this crate's own cells open
   (`snapshot_dates::clear_cache`).
 - **The `.git` watcher is ONE recursive gitdir watch (a linked worktree's is the common dir, for the shared refs), ❌
-  never per path or on `HEAD`/`index`, and drops READs.** Each of those broke it once: `DETAILS.md` § "Watcher path
-  set".
+  never per path or on `HEAD`/`index`, and drops READs.** `DETAILS.md` § "Watcher path set".
 - **A subscription cell builds `GitPortal::with_scripted_watcher`, ❌ never `new`.** Arming a real FSEvents stream on a
   repo's gitdir is most of what a subscribe costs; `fire_watcher` stands in for the OS.
 - **`missing_docs` is denied.** Every `pub` item says what a caller must know, and specta copies these into

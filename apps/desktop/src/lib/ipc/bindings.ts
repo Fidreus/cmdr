@@ -15985,17 +15985,8 @@ export type FriendlyGitErrorKind =
    *  found no `.git`.
    */
   | 'notARepo'
-  /**
-   *  `gix::discover` opened the gitlink but the linked dir is gone, or
-   *  `.git` is a file pointing at a worktree that no longer exists.
-   */
-  | 'orphanedWorktree'
   // gix returned an open / parse error that suggests on-disk damage.
   | 'corruptRepo'
-  // `.git/index.lock` is held – a concurrent git process is mid-write.
-  | 'indexLocked'
-  // We can read the path but the OS denied the gitdir contents.
-  | 'permissionDenied'
   // The repo is bare. We don't anchor the UX on bare repos.
   | 'bareRepo'
   /**
@@ -16004,15 +15995,13 @@ export type FriendlyGitErrorKind =
    *  refuse instead of OOM-ing.
    */
   | 'blobTooLarge'
-  // User typed a SHA that's beyond the shallow-clone boundary.
+  // A commit a shallow clone doesn't have: past the history it was cloned with.
   | 'shallowBoundary'
   /**
-   *  gix can't find a referenced object – the pack file is missing or
-   *  corrupt.
+   *  An object that isn't in the repo: a mistyped SHA, a partial fetch, or a
+   *  lost pack file.
    */
   | 'missingObject'
-  // We can read the worktree but the OS denied the `.git` directory itself.
-  | 'gitDirPermissionDenied'
   /**
    *  The disk under the repo went away while it was being read: a page of a
    *  mapped pack file came back as zeros (`mapped_file_faults`), so the

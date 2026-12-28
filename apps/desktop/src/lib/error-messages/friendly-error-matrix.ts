@@ -85,15 +85,11 @@ const TYPED_REASON: Record<string, ListingErrorReason> = {
 
 const GIT_KIND: Record<string, FriendlyGitErrorKind> = {
   'git:NotARepo': 'notARepo',
-  'git:OrphanedWorktree': 'orphanedWorktree',
   'git:CorruptRepo': 'corruptRepo',
-  'git:IndexLocked': 'indexLocked',
-  'git:PermissionDenied': 'permissionDenied',
   'git:BareRepo': 'bareRepo',
   'git:BlobTooLarge': 'blobTooLarge',
   'git:ShallowBoundary': 'shallowBoundary',
   'git:MissingObject': 'missingObject',
-  'git:GitDirPermissionDenied': 'gitDirPermissionDenied',
 }
 
 // Provider golden name → FE Provider variant + its base path + whether that

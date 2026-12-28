@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Este worktree está huérfano",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Es un worktree vinculado pero falta su repo principal, así que git no puede seguir el enlace.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Prueba a abrir el repo principal, o quita el huérfano con `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Este repo parece dañado",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Ejecuta `git fsck` para inspeccionar el repo. Un clon nuevo suele solucionarlo.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Otro git está escribiendo",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "El índice de Git está bloqueado, lo que suele significar que otro comando de git sigue en marcha.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Espera a que termine el comando de git en marcha y vuelve a abrir esta carpeta.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr no puede leer este repo",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "El sistema operativo no deja a Cmdr abrir la carpeta `.git`, así que la información de git no está disponible.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Abre **{system_settings} > {privacy_and_security} > {files_and_folders}** y concede a Cmdr acceso a la carpeta.} windows {Comprueba que tu cuenta pueda leer la carpeta `.git` de este repo: en el Explorador de archivos, haz clic con el botón derecho en ella, selecciona **Propiedades** y mira en **Seguridad**.} other {Comprueba que tu cuenta pueda leer la carpeta `.git` de este repo. En un terminal, `ls -la .git` muestra su propietario y su modo.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Los repos bare aún no se admiten",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Prueba `git fetch` para recuperar el objeto que falta, o `git fsck` para inspeccionar el daño.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr no puede abrir la carpeta `.git`",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "El sistema operativo ha denegado el acceso a la carpeta `.git`, aunque el árbol de trabajo sí se puede leer.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Abre **{system_settings} > {privacy_and_security} > {files_and_folders}** y concede acceso a Cmdr. En la Terminal, `ls -la .git` muestra el propietario y el modo actuales.} windows {Comprueba que tu cuenta pueda leer esta carpeta: en el Explorador de archivos, haz clic con el botón derecho en la carpeta `.git`, selecciona **Propiedades** y mira en **Seguridad**. En PowerShell, `icacls .git` muestra quién tiene acceso.} other {Comprueba que tu cuenta pueda leer la carpeta `.git`. En un terminal, `ls -la .git` muestra el propietario y el modo actuales.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "La unidad de este repo ha desaparecido",
   "@errors.git.volumeGone.title": {

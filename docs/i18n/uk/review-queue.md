@@ -14,8 +14,8 @@ record the outcome in `terms.json` or `decisions.md`).
   raw bytes, not base-2 digits?
 - **Symlinks** (`errors.listing.symlinkLoopErrno.*`, `fileExplorer.entry.brokenSymlink`): is «Зациклені символічні
   посилання» idiomatic, and «ярлик» natural as a gloss? «(зламаний лінк)» would be shorter in the date column.
-- **Git jargon** (`errors.git.bareRepo.*`, `errors.git.blobTooLarge.suggestion`, `errors.git.orphanedWorktree.title`,
-  `fileExplorer.git.size.stashEntries`, `fileExplorer.git.tooltip.worktreeOnBranch`, `fileExplorer.git.tooltip.commits`,
+- **Git jargon** (`errors.git.bareRepo.*`, `errors.git.blobTooLarge.suggestion`, `fileExplorer.git.size.stashEntries`,
+  `fileExplorer.git.tooltip.worktreeOnBranch`, `fileExplorer.git.tooltip.commits`,
   `fileExplorer.git.repoChip.tooltip.unborn`): «Bare-репозиторій», «зробіть його checkout», «схованка», «Відкрито
   гілку», «на ненародженій гілці» (maybe «на новій гілці (ще немає комітів)»). A native dev should confirm.
 - **NFS export** (`servers.sheet.nfsExport` and the NFS family): tentative; reads «Спільна папка», same as SMB. What do

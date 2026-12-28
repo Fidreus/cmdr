@@ -29,15 +29,11 @@ const TOKENS = [
 
 const GIT_KINDS: FriendlyGitErrorKind[] = [
   'notARepo',
-  'orphanedWorktree',
   'corruptRepo',
-  'indexLocked',
-  'permissionDenied',
   'bareRepo',
   'blobTooLarge',
   'shallowBoundary',
   'missingObject',
-  'gitDirPermissionDenied',
   'volumeGone',
 ]
 

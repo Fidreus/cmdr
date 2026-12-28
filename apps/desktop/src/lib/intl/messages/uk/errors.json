@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Цей worktree залишився без основного репозиторію",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Це повʼязаний worktree, але його основного репозиторію немає, тож git не може перейти за посиланням.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Спробуйте відкрити основний репозиторій або вилучіть цей worktree командою `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Схоже, цей репозиторій пошкоджено",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Виконайте `git fsck`, щоб перевірити репозиторій. Часто допомагає свіжий клон.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Інший процес git саме записує дані",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "Індекс git заблоковано. Зазвичай це означає, що ще виконується інша команда git.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Зачекайте, доки виконувана команда git завершиться, а потім знову перейдіть сюди.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr не вдається прочитати цей репозиторій",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "Система не дає Cmdr відкрити папку `.git`, тож інформація git недоступна.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Відкрийте **{system_settings} > {privacy_and_security} > {files_and_folders}** і надайте Cmdr доступ до папки.} windows {Перевірте, чи ваш обліковий запис може читати папку `.git` цього репозиторію: у Провіднику клацніть її правою кнопкою, виберіть **Властивості** і подивіться на вкладці **Безпека**.} other {Перевірте, чи ваш обліковий запис може читати папку `.git` цього репозиторію. У терміналі команда `ls -la .git` покаже її власника й режим доступу.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Bare-репозиторії поки не підтримуються",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Спробуйте `git fetch`, щоб відновити відсутній обʼєкт, або `git fsck`, щоб перевірити пошкодження.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr не вдається відкрити папку `.git`",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "Система заборонила доступ до папки `.git`, хоча робоче дерево можна прочитати.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Відкрийте **{system_settings} > {privacy_and_security} > {files_and_folders}** і надайте Cmdr доступ. У Терміналі команда `ls -la .git` покаже поточного власника й режим доступу.} windows {Перевірте, чи ваш обліковий запис може читати цю папку: у Провіднику клацніть папку `.git` правою кнопкою, виберіть **Властивості** і подивіться на вкладці **Безпека**. У PowerShell команда `icacls .git` покаже, хто має доступ.} other {Перевірте, чи ваш обліковий запис може читати папку `.git`. У терміналі команда `ls -la .git` покаже поточного власника й режим доступу.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "Диск із цим репозиторієм зник",
   "@errors.git.volumeGone.title": {

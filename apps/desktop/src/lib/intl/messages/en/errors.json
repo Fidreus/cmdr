@@ -1318,24 +1318,6 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
-  "errors.git.orphanedWorktree.title": "This worktree is orphaned",
-  "errors.git.orphanedWorktree.message": "This is a linked worktree but its main repo is missing, so git can’t follow the link.",
-  "errors.git.orphanedWorktree.suggestion": "Try opening the main repo, or remove the orphan with `git worktree prune`.",
-  "@errors.git.orphanedWorktree.title": {
-    "description": "Title of the git error panel for an orphaned linked worktree. Plain text. \"worktree\" is a git term; do NOT translate.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "@errors.git.orphanedWorktree.message": {
-    "description": "Body of the git error panel for an orphaned worktree. Markdown. \"git\", \"worktree\", \"repo\" are git terms; do NOT translate \"git\".",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "@errors.git.orphanedWorktree.suggestion": {
-    "description": "Recovery suggestion for an orphaned worktree. Markdown. The backtick command `git worktree prune` is literal; do NOT translate.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
   "errors.git.corruptRepo.title": "This repo looks damaged",
   "errors.git.corruptRepo.message": "Some of the on-disk repo data is unreadable. The folder might have been edited outside git.",
   "errors.git.corruptRepo.suggestion": "Run `git fsck` to inspect the repo. A fresh clone often clears it up.",
@@ -1351,42 +1333,6 @@
   },
   "@errors.git.corruptRepo.suggestion": {
     "description": "Recovery suggestion for a damaged repo. Markdown. The backtick command `git fsck` is literal; do NOT translate.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "errors.git.indexLocked.title": "Another git is mid-write",
-  "errors.git.indexLocked.message": "Git’s index is locked, which usually means another git command is still running.",
-  "errors.git.indexLocked.suggestion": "Wait for the running git command to finish, then navigate here again.",
-  "@errors.git.indexLocked.title": {
-    "description": "Title of the git error panel when the git index is locked by another command. Plain text. \"git\" is the tool name; do NOT translate.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "@errors.git.indexLocked.message": {
-    "description": "Body of the git error panel for a locked index. Markdown. \"Git\", \"index\" are git terms; do NOT translate \"Git\".",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "@errors.git.indexLocked.suggestion": {
-    "description": "Recovery suggestion for a locked index. Markdown. \"git\" is the tool name; do NOT translate.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "errors.git.permissionDenied.title": "Cmdr can’t read this repo",
-  "errors.git.permissionDenied.message": "The OS won’t let Cmdr open the `.git` folder, so git info isn’t available.",
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Open **{system_settings} > {privacy_and_security} > {files_and_folders}** and grant Cmdr access to the folder.} windows {Check that your account can read this repo’s `.git` folder: in File Explorer, right-click it, select **Properties**, and look under **Security**.} other {Check that your account can read this repo’s `.git` folder. In a terminal, `ls -la .git` shows its owner and mode.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "description": "Recovery suggestion for a permission-denied repo. Markdown. `{system_settings}`, `{privacy_and_security}`, and `{files_and_folders}` are do-not-translate placeholders replaced at runtime with the pane names as the USER'S MAC shows them, whatever language Cmdr itself runs in. Keep them verbatim, and never attach a case suffix or article directly to one (Hungarian \"{system_settings}ben\"): the runtime value is unknown, so restructure the sentence instead. \"Cmdr\" is the app name; do NOT translate. The screenshot shows the macOS wording.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "@errors.git.permissionDenied.title": {
-    "description": "Title of the git error panel when the OS denies access to the repo. Plain text. \"Cmdr\", \"repo\" are terms; do NOT translate \"Cmdr\". Uses a contraction (\"can't\").",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "@errors.git.permissionDenied.message": {
-    "description": "Body of the git error panel for a permission-denied repo. Markdown. \"Cmdr\", \"git\", and the literal `.git` (in backticks) are proper names; do NOT translate.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -1459,24 +1405,6 @@
   },
   "@errors.git.missingObject.suggestion": {
     "description": "Recovery suggestion for a missing object. Markdown. The backtick commands `git fetch` and `git fsck` are literal; do NOT translate.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr can’t open the `.git` folder",
-  "errors.git.gitDirPermissionDenied.message": "The OS denied access to the `.git` folder, even though the working tree is readable.",
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Open **{system_settings} > {privacy_and_security} > {files_and_folders}** and grant Cmdr access. In Terminal, `ls -la .git` shows the current owner and mode.} windows {Check that your account can read this folder: in File Explorer, right-click the `.git` folder, select **Properties**, and look under **Security**. In PowerShell, `icacls .git` shows who has access.} other {Check that your account can read the `.git` folder. In a terminal, `ls -la .git` shows the current owner and mode.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "description": "Recovery suggestion for a .git-folder permission denial. Markdown. `{system_settings}`, `{privacy_and_security}`, and `{files_and_folders}` are do-not-translate placeholders replaced at runtime with the pane names as the USER'S MAC shows them, whatever language Cmdr itself runs in. Keep them verbatim, and never attach a case suffix or article directly to one (Hungarian \"{system_settings}ben\"): the runtime value is unknown, so restructure the sentence instead. \"Cmdr\", the backtick command, and `.git` are literal; do NOT translate. The macOS branch names Apple's Terminal app: use the name your language's macOS shows for it (most keep the English name, Chinese doesn't; check the reference pile or the app bundle). The Windows branch names PowerShell, which Microsoft keeps in English, and the Linux branch says \"a terminal\", generically. The Windows branch quotes File Explorer's **Properties** and its **Security** tab: use the labels your language's Windows shows. The screenshot shows the macOS wording.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "@errors.git.gitDirPermissionDenied.title": {
-    "description": "Title of the git error panel when the OS denies access to the .git folder specifically. Plain text. \"Cmdr\" and the literal `.git` (in backticks) are proper names; do NOT translate. Uses a contraction (\"can't\").",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
-  },
-  "@errors.git.gitDirPermissionDenied.message": {
-    "description": "Body of the git error panel for a .git-folder permission denial. Markdown. The literal `.git` (in backticks) and \"working tree\" are git terms; do NOT translate \".git\".",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },

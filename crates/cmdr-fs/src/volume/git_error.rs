@@ -35,28 +35,19 @@ pub enum FriendlyGitErrorKind {
     /// `gix::discover` returned `Discover(_)` – we walked up to the FS root and
     /// found no `.git`.
     NotARepo,
-    /// `gix::discover` opened the gitlink but the linked dir is gone, or
-    /// `.git` is a file pointing at a worktree that no longer exists.
-    OrphanedWorktree,
     /// gix returned an open / parse error that suggests on-disk damage.
     CorruptRepo,
-    /// `.git/index.lock` is held – a concurrent git process is mid-write.
-    IndexLocked,
-    /// We can read the path but the OS denied the gitdir contents.
-    PermissionDenied,
     /// The repo is bare. We don't anchor the UX on bare repos.
     BareRepo,
     /// Blob is larger than `MAX_BLOB_BYTES` (256 MB by default). Reading
     /// would allocate the whole thing into RAM (gix limitation), so we
     /// refuse instead of OOM-ing.
     BlobTooLarge,
-    /// User typed a SHA that's beyond the shallow-clone boundary.
+    /// A commit a shallow clone doesn't have: past the history it was cloned with.
     ShallowBoundary,
-    /// gix can't find a referenced object – the pack file is missing or
-    /// corrupt.
+    /// An object that isn't in the repo: a mistyped SHA, a partial fetch, or a
+    /// lost pack file.
     MissingObject,
-    /// We can read the worktree but the OS denied the `.git` directory itself.
-    GitDirPermissionDenied,
     /// The disk under the repo went away while it was being read: a page of a
     /// mapped pack file came back as zeros (`mapped_file_faults`), so the
     /// answer was thrown away rather than shown half-read.
@@ -69,15 +60,11 @@ impl FriendlyGitErrorKind {
     fn token(&self) -> &'static str {
         match self {
             FriendlyGitErrorKind::NotARepo => "NotARepo",
-            FriendlyGitErrorKind::OrphanedWorktree => "OrphanedWorktree",
             FriendlyGitErrorKind::CorruptRepo => "CorruptRepo",
-            FriendlyGitErrorKind::IndexLocked => "IndexLocked",
-            FriendlyGitErrorKind::PermissionDenied => "PermissionDenied",
             FriendlyGitErrorKind::BareRepo => "BareRepo",
             FriendlyGitErrorKind::BlobTooLarge => "BlobTooLarge",
             FriendlyGitErrorKind::ShallowBoundary => "ShallowBoundary",
             FriendlyGitErrorKind::MissingObject => "MissingObject",
-            FriendlyGitErrorKind::GitDirPermissionDenied => "GitDirPermissionDenied",
             FriendlyGitErrorKind::VolumeGone => "VolumeGone",
         }
     }

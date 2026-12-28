@@ -90,7 +90,7 @@ Quit `結束` (AppKit), ❌ zh-CN `退出`. "Look off" `不太對` (casual, dodg
 
 `選擇 App⋯` (Apple's form with our `App`). `文字編輯器` is a category, ❌ not TextEdit (that arrives in `{app}`).
 
-## git worktrees (`errors.git.orphanedWorktree.*`, `settings.fileExplorer.git.showVirtualGitPortal.description`, `fileExplorer.git.size.linkedWorktrees`)
+## git worktrees (`settings.fileExplorer.git.showVirtualGitPortal.description`, `fileExplorer.git.size.linkedWorktrees`)
 
 `worktree` stays Latin (`@key`; every locale keeps it); a generic working tree `工作目錄樹`.
 

@@ -28,18 +28,13 @@ use crate::volume::{RemoteRefuser, VolumeError};
 /// would draw `git_error → friendly_error` and re-weld the two.
 pub(super) fn git_category(kind: FriendlyGitErrorKind) -> ErrorCategory {
     match kind {
-        // The user can act on these (clone differently, prune, fetch, fix permissions).
+        // The user can act on these (clone differently, fetch).
         FriendlyGitErrorKind::NotARepo
-        | FriendlyGitErrorKind::OrphanedWorktree
-        | FriendlyGitErrorKind::PermissionDenied
         | FriendlyGitErrorKind::BareRepo
         | FriendlyGitErrorKind::BlobTooLarge
         | FriendlyGitErrorKind::ShallowBoundary
-        | FriendlyGitErrorKind::GitDirPermissionDenied
         // Reconnecting the drive is the fix.
         | FriendlyGitErrorKind::VolumeGone => ErrorCategory::NeedsAction,
-        // Goes away on its own once the other git command completes.
-        FriendlyGitErrorKind::IndexLocked => ErrorCategory::Transient,
         // On-disk damage: serious, retry won't help.
         FriendlyGitErrorKind::CorruptRepo | FriendlyGitErrorKind::MissingObject => ErrorCategory::Serious,
     }

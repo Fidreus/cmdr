@@ -59,9 +59,8 @@ templates; `expandSystemStrings` substitutes the live localized labels from `lib
 
 ALL THREE factories run the expansion (listing, git, provider), and `system-string-expansion.test.ts` is the invariant:
 it sweeps every git kind and every provider × category and fails on any token that survives into rendered copy. It has
-to be all three, because a token that reaches a user is a literal `{system_settings}` on screen. The git and provider
-copy earns it: `errors.git.{permissionDenied,gitDirPermissionDenied}.suggestion` name three panes, and the `iCloud`,
-`macFuse`, and `pCloudFuse` suggestions name System Settings.
+to be all three, because a token that reaches a user is a literal `{system_settings}` on screen. No git copy names a
+pane today; the `iCloud`, `macFuse`, and `pCloudFuse` suggestions name System Settings.
 
 The tokens exist so a pane name follows the SYSTEM's language while the rest of the sentence follows the app's. Pane
 names the snapshot doesn't resolve ("General", "Login Items & Extensions", "Apple Account", "Storage") stay ordinary
@@ -129,10 +128,10 @@ never ask the OS. The mechanism is `../intl/DETAILS.md` § Platform variants; th
   arm, every typed `VolumeError` variant, every git kind, the empty-root case, every provider × category). The fixture
   is FROZEN: if the test fails, the FE copy drifted, so fix the factory, never regenerate the fixture. The one exception
   is a DELIBERATE copy change (a reword, or the US-English register pass that turned "Cancelled" into "Canceled"): then
-  hand-edit just the affected values in the golden and say so in the commit. Never regenerate it wholesale even then,
-  because that would relabel an accidental drift elsewhere in the matrix as intended. It also never grows: the test
-  iterates the golden's own keys, and a reason added after the move (`remotePermissionDenied`) has no pre-change output
-  to be pinned against, so it lives in the style matrix only.
+  hand-edit just the affected values in the golden and say so in the commit (a reason that's gone takes its key along).
+  Never regenerate it wholesale even then, because that would relabel an accidental drift elsewhere in the matrix as
+  intended. It also never grows: the test iterates the golden's own keys, and a reason added after the move
+  (`remotePermissionDenied`) has no pre-change output to be pinned against, so it lives in the style matrix only.
 - **The Windows and Linux goldens** (`friendly_error_golden.windows.json`, `.linux.json`) pin what those OSes read for
   the same matrix. They were generated once from the factories, read line by line against the per-OS copy pass's record
   (David's review of 2026-11-12; git history has it as `copy-final.json` in the Windows port notes), and frozen under

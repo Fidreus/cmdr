@@ -3595,13 +3595,13 @@
     "chosen": "working tree",
     "confidence": "tentative",
     "forms": "kept Latin like commit and worktree; sentence-initial → Working tree",
-    "sources": "catalog (errors.git.blobTooLarge.suggestion, errors.git.gitDirPermissionDenied.message, errors.git.bareRepo.message all ship working tree); git’s own vi catalog splits cây làm việc / thư mục làm việc (Homebrew git.mo, 2026-10-15); the pile has no git source"
+    "sources": "catalog (errors.git.blobTooLarge.suggestion, errors.git.bareRepo.message all ship working tree); git’s own vi catalog splits cây làm việc / thư mục làm việc (Homebrew git.mo, 2026-10-15); the pile has no git source"
   },
   "worktree": {
     "chosen": "worktree",
     "confidence": "tentative",
     "forms": "linked worktrees → worktree liên kết",
-    "sources": "git's own command name, kept verbatim like commit; the pile has no hit (grep 2026-10-14); catalog already ships it (errors.git.orphanedWorktree.*, fileExplorer.git.size.linkedWorktrees)"
+    "sources": "git's own command name, kept verbatim like commit; the pile has no hit (grep 2026-10-14); catalog already ships it (fileExplorer.git.size.linkedWorktrees)"
   },
   "write": {
     "chosen": "ghi",

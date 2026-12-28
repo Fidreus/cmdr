@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Ez a worktree elárvult",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Ez egy csatolt worktree, de a fő repója hiányzik, ezért a git nem tudja követni a hivatkozást.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Próbáld megnyitni a fő repót, vagy távolítsd el az árvát a `git worktree prune` paranccsal.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Ez a repó sérültnek tűnik",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Futtasd a `git fsck` parancsot a repó megvizsgálásához. Egy friss klón gyakran rendbe hozza.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Egy másik git épp ír",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "A git indexe zárolva van, ami általában azt jelenti, hogy egy másik git-parancs még fut.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Várd meg, amíg a futó git-parancs befejeződik, majd lépj ide újra.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "A Cmdr nem tudja beolvasni ezt a repót",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "Az OS nem engedi, hogy a Cmdr megnyissa a `.git` mappát, ezért a git-információ nem elérhető.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Adj a Cmdrnek hozzáférést a mappához itt: **{system_settings} > {privacy_and_security} > {files_and_folders}**.} windows {Ellenőrizd, hogy a fiókod olvashatja a repó `.git` mappáját: a Fájlkezelőben kattints rá jobb gombbal, válaszd a **Tulajdonságok** parancsot, és nézd meg a **Biztonság** lapot.} other {Ellenőrizd, hogy a fiókod olvashatja a repó `.git` mappáját. Egy terminálban az `ls -la .git` mutatja a tulajdonosát és a módját.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "A csupasz repók még nem támogatottak",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Próbáld a `git fetch` paranccsal újra letölteni a hiányzó objektumot, vagy a `git fsck` paranccsal megvizsgálni a sérülést.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "A Cmdr nem tudja megnyitni a `.git` mappát",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "Az OS megtagadta a hozzáférést a `.git` mappához, pedig a munkafa olvasható.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Adj a Cmdrnek hozzáférést itt: **{system_settings} > {privacy_and_security} > {files_and_folders}**. A Terminalban az `ls -la .git` mutatja a jelenlegi tulajdonost és módot.} windows {Ellenőrizd, hogy a fiókod olvashatja ezt a mappát: a Fájlkezelőben kattints jobb gombbal a `.git` mappára, válaszd a **Tulajdonságok** parancsot, és nézd meg a **Biztonság** lapot. A PowerShellben az `icacls .git` mutatja, kinek van hozzáférése.} other {Ellenőrizd, hogy a fiókod olvashatja a `.git` mappát. Egy terminálban az `ls -la .git` mutatja a jelenlegi tulajdonost és módot.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "Eltűnt a meghajtó, amelyen ez a repó van",
   "@errors.git.volumeGone.title": {

@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Dieser Worktree ist verwaist",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Das ist ein verknüpfter Worktree, aber sein Haupt-Repo fehlt, daher kann git der Verknüpfung nicht folgen.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Versuche, das Haupt-Repo zu öffnen, oder entferne den verwaisten Eintrag mit `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Dieses Repo sieht beschädigt aus",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Führe `git fsck` aus, um das Repo zu prüfen. Ein frischer Clone behebt das oft.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Ein anderer git schreibt gerade",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "Der Index von Git ist gesperrt, was meist bedeutet, dass noch ein anderer git-Befehl läuft.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Warte, bis der laufende git-Befehl fertig ist, und navigiere dann erneut hierher.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr kann dieses Repo nicht lesen",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "Das Betriebssystem lässt Cmdr den `.git`-Ordner nicht öffnen, daher sind keine git-Infos verfügbar.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Öffne **{system_settings} > {privacy_and_security} > {files_and_folders}** und gewähre Cmdr Zugriff auf den Ordner.} windows {Prüfe, ob dein Konto den `.git`-Ordner dieses Repos lesen darf: Klicke ihn im Datei-Explorer mit der rechten Maustaste an, wähle **Eigenschaften** und sieh unter **Sicherheit** nach.} other {Prüfe, ob dein Konto den `.git`-Ordner dieses Repos lesen darf. In einem Terminal zeigt `ls -la .git` Besitzer und Modus des Ordners.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Bare-Repos werden noch nicht unterstützt",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Versuche `git fetch`, um das fehlende Objekt wiederherzustellen, oder `git fsck`, um den Schaden zu prüfen.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr kann den `.git`-Ordner nicht öffnen",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "Das Betriebssystem hat den Zugriff auf den `.git`-Ordner verweigert, obwohl der Arbeitsbaum lesbar ist.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Öffne **{system_settings} > {privacy_and_security} > {files_and_folders}** und gewähre Cmdr Zugriff. Im Terminal zeigt `ls -la .git` den aktuellen Eigentümer und Modus.} windows {Prüfe, ob dein Konto diesen Ordner lesen darf: Klicke den `.git`-Ordner im Datei-Explorer mit der rechten Maustaste an, wähle **Eigenschaften** und sieh unter **Sicherheit** nach. In PowerShell zeigt `icacls .git`, wer Zugriff hat.} other {Prüfe, ob dein Konto den `.git`-Ordner lesen darf. In einem Terminal zeigt `ls -la .git` den aktuellen Besitzer und Modus.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "Das Laufwerk mit diesem Repo ist nicht mehr da",
   "@errors.git.volumeGone.title": {

@@ -23,15 +23,11 @@ import { getMessage } from '#lib/intl/messages.svelte.js'
 /** Serialized camelCase from Rust `FriendlyGitErrorKind`. */
 export type FriendlyGitErrorKind =
   | 'notARepo'
-  | 'orphanedWorktree'
   | 'corruptRepo'
-  | 'indexLocked'
-  | 'permissionDenied'
   | 'bareRepo'
   | 'blobTooLarge'
   | 'shallowBoundary'
   | 'missingObject'
-  | 'gitDirPermissionDenied'
   | 'volumeGone'
 
 /** Maps a git-error kind to its user-facing message (catalog copy). */

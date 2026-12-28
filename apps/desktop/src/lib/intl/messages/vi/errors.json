@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Worktree này bị mồ côi",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Đây là một worktree được liên kết nhưng repo chính của nó đã mất, nên git không lần theo liên kết được.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Thử mở repo chính, hoặc gỡ bỏ mục mồ côi bằng `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Repo này trông như đã hỏng",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Chạy `git fsck` để kiểm tra repo. Một bản clone mới thường giải quyết được.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Một git khác đang ghi dở",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "Index của Git đang bị khóa, thường có nghĩa là một lệnh git khác vẫn đang chạy.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Đợi lệnh git đang chạy hoàn tất, rồi mở lại nơi này.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr không đọc được repo này",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "Hệ điều hành không cho Cmdr mở thư mục `.git`, nên thông tin git không khả dụng.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Mở **{system_settings} > {privacy_and_security} > {files_and_folders}** và cấp cho Cmdr quyền truy cập thư mục.} windows {Kiểm tra xem tài khoản của bạn có đọc được thư mục `.git` của kho này không: trong File Explorer, bấm chuột phải vào thư mục, chọn **Thuộc tính**, và xem tab **Bảo mật**.} other {Kiểm tra xem tài khoản của bạn có đọc được thư mục `.git` của kho này không. Trong terminal, `ls -la .git` cho thấy chủ sở hữu và chế độ của nó.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Bare repo chưa được hỗ trợ",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Thử `git fetch` để nạp lại object còn thiếu, hoặc `git fsck` để kiểm tra chỗ hỏng.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr không mở được thư mục `.git`",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "Hệ điều hành từ chối truy cập thư mục `.git`, dù working tree vẫn đọc được.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Mở **{system_settings} > {privacy_and_security} > {files_and_folders}** và cấp quyền truy cập cho Cmdr. Trong Terminal, `ls -la .git` cho thấy chủ sở hữu và chế độ hiện tại.} windows {Kiểm tra xem tài khoản của bạn có đọc được thư mục này không: trong File Explorer, bấm chuột phải vào thư mục `.git`, chọn **Thuộc tính**, và xem tab **Bảo mật**. Trong PowerShell, `icacls .git` cho thấy ai có quyền truy cập.} other {Kiểm tra xem tài khoản của bạn có đọc được thư mục `.git` không. Trong terminal, `ls -la .git` cho thấy chủ sở hữu và chế độ hiện tại.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "Ổ đĩa chứa repo này đã biến mất",
   "@errors.git.volumeGone.title": {

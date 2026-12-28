@@ -153,13 +153,8 @@ pub(crate) fn status_from(status: PathStatus) -> Fact<GitStatus> {
 fn why_of(error: &FriendlyGitError) -> UnknownWhy {
     match error.kind {
         FriendlyGitErrorKind::VolumeGone => UnknownWhy::Unreachable,
-        FriendlyGitErrorKind::PermissionDenied | FriendlyGitErrorKind::GitDirPermissionDenied => {
-            UnknownWhy::PermissionDenied
-        }
         FriendlyGitErrorKind::NotARepo
-        | FriendlyGitErrorKind::OrphanedWorktree
         | FriendlyGitErrorKind::CorruptRepo
-        | FriendlyGitErrorKind::IndexLocked
         | FriendlyGitErrorKind::BareRepo
         | FriendlyGitErrorKind::BlobTooLarge
         | FriendlyGitErrorKind::ShallowBoundary

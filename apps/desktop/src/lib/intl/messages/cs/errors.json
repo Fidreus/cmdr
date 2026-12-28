@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Tento worktree je osiřelý",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Tohle je propojený worktree, ale jeho hlavní repozitář chybí, takže git nemůže propojení dohledat.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Zkuste otevřít hlavní repozitář, nebo osiřelý worktree odstraňte příkazem `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Tento repozitář je zřejmě poškozený",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Spusťte `git fsck` a prozkoumejte repozitář. Často pomůže čerstvý klon.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Jiný git právě zapisuje",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "Index gitu je zamčený, což obvykle znamená, že ještě běží jiný příkaz gitu.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Počkejte, až běžící příkaz gitu skončí, a pak sem přejděte znovu.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr nemůže číst tento repozitář",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "Operační systém nedovolí Cmdru otevřít složku `.git`, takže informace z gitu nejsou k dispozici.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Otevřete **{system_settings} > {privacy_and_security} > {files_and_folders}** a udělte Cmdru přístup ke složce.} windows {Zkontrolujte, že váš účet může číst složku `.git` tohoto repozitáře: v Průzkumníku souborů na ni klikněte pravým tlačítkem, vyberte **Vlastnosti** a podívejte se na kartu **Zabezpečení**.} other {Zkontrolujte, že váš účet může číst složku `.git` tohoto repozitáře. V terminálu příkaz `ls -la .git` zobrazí jejího vlastníka a režim.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Holé repozitáře zatím nejsou podporované",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Zkuste `git fetch`, který chybějící objekt znovu stáhne, nebo `git fsck`, který poškození prozkoumá.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr nemůže otevřít složku `.git`",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "Operační systém odepřel přístup ke složce `.git`, i když pracovní strom jde číst.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Otevřete **{system_settings} > {privacy_and_security} > {files_and_folders}** a udělte Cmdru přístup. V Terminálu příkaz `ls -la .git` zobrazí aktuálního vlastníka a režim.} windows {Zkontrolujte, že váš účet může tuto složku číst: v Průzkumníku souborů klikněte pravým tlačítkem na složku `.git`, vyberte **Vlastnosti** a podívejte se na kartu **Zabezpečení**. V PowerShellu příkaz `icacls .git` zobrazí, kdo má přístup.} other {Zkontrolujte, že váš účet může číst složku `.git`. V terminálu příkaz `ls -la .git` zobrazí aktuálního vlastníka a režim.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "Disk s tímto repozitářem zmizel",
   "@errors.git.volumeGone.title": {

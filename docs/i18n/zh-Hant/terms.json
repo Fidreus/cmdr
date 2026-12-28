@@ -4559,7 +4559,7 @@
     ],
     "chosen": "工作目錄樹",
     "confidence": "high",
-    "sources": "catalog (工作目錄樹 in 3 values: errors.git.bareRepo.message, errors.git.gitDirPermissionDenied.message, errors.git.blobTooLarge.suggestion); git CLI zh_TW 工作區; VS Code zh-Hant 工作樹狀目錄"
+    "sources": "catalog (工作目錄樹 in 2 values: errors.git.bareRepo.message, errors.git.blobTooLarge.suggestion); git CLI zh_TW 工作區; VS Code zh-Hant 工作樹狀目錄"
   },
   "worktree": {
     "chosen": "worktree",

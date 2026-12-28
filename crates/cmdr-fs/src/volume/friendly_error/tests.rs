@@ -848,14 +848,13 @@ fn friendly_git_error_carries_kind_and_path() {
 }
 
 /// `FriendlyGit` rides as the `Git` reason carrying the typed kind, with the
-/// category derived from the kind and retry on only for transient kinds.
+/// category derived from the kind and no retry: none of them goes away on its own.
 #[test]
 fn friendly_git_rides_as_git_reason_with_kind_category() {
     let path = Path::new("/some/repo/.git");
     // (kind, expected category, expected retry)
     let cases = [
         (FriendlyGitErrorKind::NotARepo, ErrorCategory::NeedsAction, false),
-        (FriendlyGitErrorKind::IndexLocked, ErrorCategory::Transient, true),
         (FriendlyGitErrorKind::CorruptRepo, ErrorCategory::Serious, false),
         (FriendlyGitErrorKind::MissingObject, ErrorCategory::Serious, false),
         (FriendlyGitErrorKind::BareRepo, ErrorCategory::NeedsAction, false),
@@ -933,12 +932,8 @@ fn linux_timeouts_and_resets_are_transient_and_the_rest_stays_unknown() {
 
 #[test]
 fn git_category_assignments_match_intent() {
-    // Spot-check the three categories so future renames don't silently
+    // Spot-check the categories so future renames don't silently
     // change severity colors.
-    assert_eq!(
-        git_category(FriendlyGitErrorKind::IndexLocked),
-        ErrorCategory::Transient
-    );
     assert_eq!(git_category(FriendlyGitErrorKind::NotARepo), ErrorCategory::NeedsAction);
     assert_eq!(git_category(FriendlyGitErrorKind::CorruptRepo), ErrorCategory::Serious);
     assert_eq!(
@@ -948,10 +943,6 @@ fn git_category_assignments_match_intent() {
     assert_eq!(
         git_category(FriendlyGitErrorKind::MissingObject),
         ErrorCategory::Serious
-    );
-    assert_eq!(
-        git_category(FriendlyGitErrorKind::GitDirPermissionDenied),
-        ErrorCategory::NeedsAction
     );
     assert_eq!(
         git_category(FriendlyGitErrorKind::VolumeGone),

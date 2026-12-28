@@ -2888,7 +2888,6 @@
     "confidence": "high",
     "decision": "Index d'images",
     "exceptions": {
-      "errors.git.orphanedWorktree.suggestion": "English-sense: removing a git worktree deletes it.",
       "ai.secretError.body": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
       "ai.secretError.removeBody": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
       "compare.text.row.removed": "A diff's removed line: the line is gone from the text, which French diff tools write supprimé (git fr « supprimées », Double Commander); same word as operationLog.tree.statusRemoved.",
@@ -4057,13 +4056,13 @@
     "chosen": "arbre de travail",
     "confidence": "high",
     "forms": "masculine (l’arbre de travail est propre); distinct from worktree, which stays verbatim",
-    "sources": "catalog (errors.git.gitDirPermissionDenied.message, errors.git.bareRepo.message); git po/fr.po (working tree → arbre de travail), 2026-10-15"
+    "sources": "catalog (errors.git.bareRepo.message); git po/fr.po (working tree → arbre de travail), 2026-10-15"
   },
   "worktree": {
     "chosen": "worktree",
     "confidence": "high",
     "forms": "masculine (un worktree lié, worktrees liés); git’s command name, kept verbatim like branch’s neighbor tag",
-    "sources": "catalog (fileExplorer.git.size.linkedWorktrees, errors.git.orphanedWorktree.*)"
+    "sources": "catalog (fileExplorer.git.size.linkedWorktrees)"
   },
   "write": {
     "accept": ["écrit", "écriture", "écriv"],

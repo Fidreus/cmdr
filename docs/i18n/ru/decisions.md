@@ -16,7 +16,7 @@ Product-owner call: TC's `Выделить` / `Снять выделение` (T
 Picking an option, volume, server, or queue row stays `выбрать` (`Выбрано: #`); cursor moves name the file. Remembered
 selections are `недавние выделения` (`выборов` reads as elections, `выборка` as a DB sample).
 
-## Terminal: Терминал (`*erminal*`, `errors.listing.*.suggestion`, `mtp.ptpcameradDialog.*`, `*macFuse.serious`, `*gitDirPermissionDenied.suggestion`)
+## Terminal: Терминал (`*erminal*`, `errors.listing.*.suggestion`, `mtp.ptpcameradDialog.*`, `*macFuse.serious`)
 
 Product-owner call: macOS (`Открыть в Терминале`), inflected, unquoted; commands stay English code spans.
 

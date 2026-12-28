@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Den här worktree:n är föräldralös",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Det här är en länkad worktree men dess huvudrepo saknas, så git kan inte följa länken.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Prova att öppna huvudrepot, eller ta bort den föräldralösa med `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Det här repot ser skadat ut",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Kör `git fsck` för att granska repot. En ny klon brukar reda ut det.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "En annan git skriver just nu",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "Gits index är låst, vilket oftast betyder att ett annat git-kommando fortfarande körs.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Vänta tills det körande git-kommandot är klart, och gå sedan hit igen.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr kan inte läsa det här repot",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "Operativsystemet låter inte Cmdr öppna `.git`-mappen, så git-info är inte tillgänglig.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Öppna **{system_settings} > {privacy_and_security} > {files_and_folders}** och ge Cmdr åtkomst till mappen.} windows {Kontrollera att ditt konto kan läsa repots `.git`-mapp: högerklicka på mappen i Utforskaren, välj **Egenskaper** och titta under **Säkerhet**.} other {Kontrollera att ditt konto kan läsa repots `.git`-mapp. I en terminal visar `ls -la .git` mappens ägare och rättigheter.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Bare-repon stöds inte än",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Prova `git fetch` för att fylla på det saknade objektet, eller `git fsck` för att granska skadan.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr kan inte öppna `.git`-mappen",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "Operativsystemet nekade åtkomst till `.git`-mappen, trots att arbetsträdet går att läsa.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Öppna **{system_settings} > {privacy_and_security} > {files_and_folders}** och ge Cmdr åtkomst. I Terminal visar `ls -la .git` aktuell ägare och rättigheter.} windows {Kontrollera att ditt konto kan läsa mappen: högerklicka på `.git`-mappen i Utforskaren, välj **Egenskaper** och titta under **Säkerhet**. I PowerShell visar `icacls .git` vem som har åtkomst.} other {Kontrollera att ditt konto kan läsa `.git`-mappen. I en terminal visar `ls -la .git` aktuell ägare och rättigheter.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "Enheten med det här repot försvann",
   "@errors.git.volumeGone.title": {

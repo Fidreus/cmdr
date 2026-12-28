@@ -1939,7 +1939,7 @@
     "chosen": "worktree",
     "forms": "suffix with a hyphen: worktree-eket; {countText} csatolt worktree",
     "confidence": "high",
-    "sources": "en @key (keep); catalog (errors.git.orphanedWorktree.*)"
+    "sources": "en @key (keep); catalog (fileExplorer.git.size.linkedWorktrees)"
   },
   "github-star": {
     "chosen": "csillagoz",
@@ -2736,10 +2736,7 @@
     "forms": "label Megnyitás (the server row and the file menu share it); Open with default app → Megnyitás az alapértelmezett appban; Open in app (the command) → Megnyitás appban, in prose a Megnyitás appban parancs; Open in {appName} → Megnyitás ezzel: {appName} (the catalog's megnyitni ezzel: {appName}); Open X → X megnyitása; imperative Nyisd meg",
     "confidence": "high",
     "sources": "macOS Finder (N151 Megnyitás, N152 Megnyitás ezzel, FV7 Megnyitás új ablakban)",
-    "exceptions": {
-      "errors.git.gitDirPermissionDenied.suggestion": "Open System Settings … and grant access → Adj hozzáférést itt: …: the itt: frame carries the place without a separate open verb.",
-      "errors.git.permissionDenied.suggestion": "Open System Settings … and grant access → Adj hozzáférést itt: …: the itt: frame carries the place without a separate open verb."
-    }
+    "exceptions": {}
   },
   "operation": {
     "chosen": "művelet",

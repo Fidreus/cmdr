@@ -295,10 +295,6 @@
   "@errors.git.notARepo.message": {
     "sourceHash": "d196b31"
   },
-  "errors.git.gitDirPermissionDenied.message": "El sistema operativo denegó el acceso a la carpeta `.git`, aunque el árbol de trabajo sí se puede leer.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2cd19c5"
-  },
   "errors.provider.macDroid.transient": "Esta carpeta la administra **MacDroid**. Esto es lo que puedes probar:\n- Abre MacDroid y comprueba que tu teléfono esté conectado\n- Asegúrate de que tu teléfono esté desbloqueado y en modo de transferencia de archivos\n- Desenchufa y vuelve a enchufar el cable USB, y vuelve a abrir esta carpeta",
   "@errors.provider.macDroid.transient": {
     "sourceHash": "917ca0d"

@@ -439,22 +439,6 @@
     "suggestion": "Run `git fsck` to inspect the repo. A fresh clone often clears it up.",
     "title": "This repo looks damaged"
   },
-  "git:GitDirPermissionDenied": {
-    "actionKind": null,
-    "category": "needs_action",
-    "explanation": "The OS denied access to the `.git` folder, even though the working tree is readable.",
-    "retryHint": false,
-    "suggestion": "Check that your account can read this folder: in File Explorer, right-click the `.git` folder, select **Properties**, and look under **Security**. In PowerShell, `icacls .git` shows who has access.",
-    "title": "Cmdr can’t open the `.git` folder"
-  },
-  "git:IndexLocked": {
-    "actionKind": null,
-    "category": "transient",
-    "explanation": "Git’s index is locked, which usually means another git command is still running.",
-    "retryHint": true,
-    "suggestion": "Wait for the running git command to finish, then navigate here again.",
-    "title": "Another git is mid-write"
-  },
   "git:MissingObject": {
     "actionKind": null,
     "category": "serious",
@@ -470,22 +454,6 @@
     "retryHint": false,
     "suggestion": "Open a folder inside a git clone to see the repo chip.",
     "title": "No git repo here"
-  },
-  "git:OrphanedWorktree": {
-    "actionKind": null,
-    "category": "needs_action",
-    "explanation": "This is a linked worktree but its main repo is missing, so git can’t follow the link.",
-    "retryHint": false,
-    "suggestion": "Try opening the main repo, or remove the orphan with `git worktree prune`.",
-    "title": "This worktree is orphaned"
-  },
-  "git:PermissionDenied": {
-    "actionKind": null,
-    "category": "needs_action",
-    "explanation": "The OS won’t let Cmdr open the `.git` folder, so git info isn’t available.",
-    "retryHint": false,
-    "suggestion": "Check that your account can read this repo’s `.git` folder: in File Explorer, right-click it, select **Properties**, and look under **Security**.",
-    "title": "Cmdr can’t read this repo"
   },
   "git:ShallowBoundary": {
     "actionKind": null,

@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "這個 worktree 沒有主存放庫了",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "這是一個連結過來的 worktree，但它的主存放庫不見了，所以 git 沒辦法順著連結找過去。",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "試著開啟主存放庫，或用 `git worktree prune` 把它清掉。",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "這個存放庫看起來損壞了",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "執行 `git fsck` 檢查存放庫。重新複製一份通常就能解決。",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "另一個 git 正在寫入",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "Git 的索引被鎖住了，這通常表示還有另一個 git 指令在執行。",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "等執行中的 git 指令結束，然後再次進入這裡。",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr 無法讀取這個存放庫",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "系統不讓 Cmdr 開啟 `.git` 資料夾，所以拿不到 git 資訊。",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {開啟 **{system_settings} > {privacy_and_security} > {files_and_folders}**，授予 Cmdr 這個資料夾的存取權。} windows {確認你的帳號讀得到這個存放庫的 `.git` 資料夾：在檔案總管裡的這個資料夾上按右鍵，選取**內容**，然後看**安全性**。} other {確認你的帳號讀得到這個存放庫的 `.git` 資料夾。在終端機裡，`ls -la .git` 會顯示它的擁有者和權限模式。}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "還不支援 bare 存放庫",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "試試 `git fetch` 把缺少的物件補回來，或用 `git fsck` 檢查損壞的情況。",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr 無法開啟 `.git` 資料夾",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "就算工作目錄樹讀得到，系統仍然拒絕了對 `.git` 資料夾的存取。",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {開啟 **{system_settings} > {privacy_and_security} > {files_and_folders}**，授予 Cmdr 存取權。在終端機裡，`ls -la .git` 會顯示目前的擁有者和權限模式。} windows {確認你的帳號讀得到這個資料夾：在檔案總管裡的 `.git` 資料夾上按右鍵，選取**內容**，然後看**安全性**。在 PowerShell 裡，`icacls .git` 會顯示誰有存取權。} other {確認你的帳號讀得到 `.git` 資料夾。在終端機裡，`ls -la .git` 會顯示目前的擁有者和權限模式。}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "這個存放庫所在的磁碟機不見了",
   "@errors.git.volumeGone.title": {

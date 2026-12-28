@@ -33,9 +33,8 @@ item once settled, and record the outcome in `terms.json` or `decisions.md`.
 - **Signed-out status** (`servers.hub.status.signedOut`, `servers.paneState.signedOut`): `Сеанс завершен` is neutral but
   doesn't say "sign in again". Is `Требуется вход` better?
 - **Untested coinages** (`settings.appearance.dateColors.label`, `settings.listing.stripedRows.label`,
-  `settings.fileExplorer.git.showRepoChip.label`, `errors.git.orphanedWorktree.title`): `увядание` (date wilting),
-  `чередование фона строк`, `плашка` for the repo chip, and `рабочее дерево` vs `рабочая копия` have no source. Better
-  everyday words?
+  `settings.fileExplorer.git.showRepoChip.label`): `увядание` (date wilting), `чередование фона строк`, `плашка` for the
+  repo chip, and `рабочее дерево` vs `рабочая копия` have no source. Better everyday words?
 - **Git terms** (`fileExplorer.git.*`): `коммит` and `ветка` (developer norm) over MS's `фиксация` and `ветвь`; the
   GitHub `issue` kept English. Confirm with a Russian developer.
 - **Enter key** (`selection.runHint`): the Latin keycap `Enter` vs Apple's spoken `Ввод`.
@@ -61,9 +60,8 @@ item once settled, and record the outcome in `terms.json` or `decisions.md`.
 - **Counter frames** (`errors.write.trashRefused.message.*`, `errors.eject.unmountRefusedByProcesses`):
   `(объектов: {count})` with 1, and `процессы ({countText}): {processes}` after `Не удалось извлечь X:`. Do they read
   well?
-- **worktree gender** (`fileExplorer.git.size.linkedWorktrees`, `errors.git.orphanedWorktree.*`): masculine
-  `связанный worktree`, and checkout as Pro Git's `Извлечена ветка` (`fileExplorer.git.tooltip.worktreeOnBranch`) vs the
-  everyday `переключена на ветку`.
+- **worktree gender** (`fileExplorer.git.size.linkedWorktrees`): masculine `связанный worktree`, and checkout as Pro
+  Git's `Извлечена ветка` (`fileExplorer.git.tooltip.worktreeOnBranch`) vs the everyday `переключена на ветку`.
 - **Idle wait** (`indexing.enrich.pausedIdle`): `Ждет паузы в вашей активности` is stiff; `Ждет, пока вы освободитесь`
   is warmer.
 - **Month presets and years ago** (`queryUi.date.preset.thisMonth`, `queryUi.age.years`): `{month}: 1-е число` and

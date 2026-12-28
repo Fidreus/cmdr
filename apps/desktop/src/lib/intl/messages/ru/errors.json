@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Worktree без основного репозитория",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Это связанный worktree, но его основной репозиторий пропал, поэтому git не может пройти по связи.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Попробуйте открыть основной репозиторий или удалите потерянный worktree командой `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Репозиторий выглядит поврежденным",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Выполните `git fsck` для проверки репозитория. Новый клон часто решает проблему.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Другой процесс git выполняет запись",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "Индекс Git заблокирован. Обычно это означает, что другая команда git еще выполняется.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Дождитесь завершения команды git и откройте это место снова.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr не может прочитать репозиторий",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "ОС не позволяет Cmdr открыть папку `.git`, поэтому сведения git недоступны.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Откройте **{system_settings} > {privacy_and_security} > {files_and_folders}** и разрешите Cmdr доступ к папке.} windows {Убедитесь, что ваша учетная запись может читать папку `.git` этого репозитория: в Проводнике нажмите на нее правой кнопкой, выберите **Свойства** и откройте вкладку **Безопасность**.} other {Убедитесь, что ваша учетная запись может читать папку `.git` этого репозитория. Команда `ls -la .git` в терминале покажет ее владельца и права доступа.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Репозитории без рабочего дерева пока не поддерживаются",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Попробуйте `git fetch` для загрузки отсутствующего объекта или `git fsck` для проверки повреждений.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr не может открыть папку `.git`",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "ОС запретила доступ к папке `.git`, хотя рабочее дерево доступно для чтения.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Откройте **{system_settings} > {privacy_and_security} > {files_and_folders}** и разрешите доступ Cmdr. Команда `ls -la .git` в Терминале покажет текущего владельца и права доступа.} windows {Убедитесь, что ваша учетная запись может читать эту папку: в Проводнике нажмите на папку `.git` правой кнопкой, выберите **Свойства** и откройте вкладку **Безопасность**. Команда `icacls .git` в PowerShell покажет, у кого есть доступ.} other {Убедитесь, что ваша учетная запись может читать папку `.git`. Команда `ls -la .git` в терминале покажет текущего владельца и права доступа.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "Диск с этим репозиторием отключился",
   "@errors.git.volumeGone.title": {

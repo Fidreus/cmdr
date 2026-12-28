@@ -4048,14 +4048,14 @@
     "chosen": "working tree",
     "confidence": "high",
     "forms": "de working tree; geen working tree",
-    "sources": "git's own term, kept English like worktree; catalog (errors.git.bareRepo.message, errors.git.blobTooLarge.suggestion, errors.git.gitDirPermissionDenied.message); no pile source has it (MS terminology and the file managers have no hit)"
+    "sources": "git's own term, kept English like worktree; catalog (errors.git.bareRepo.message, errors.git.blobTooLarge.suggestion); no pile source has it (MS terminology and the file managers have no hit)"
   },
   "worktree": {
     "accept": ["worktrees"],
     "chosen": "worktree",
     "confidence": "high",
     "forms": "pl. worktrees; de worktree; linked worktree → gekoppelde worktree",
-    "sources": "git's own command name (git worktree), kept English by the Dutch git community; catalog (fileExplorer.git.size.linkedWorktrees, errors.git.orphanedWorktree.*)"
+    "sources": "git's own command name (git worktree), kept English by the Dutch git community; catalog (fileExplorer.git.size.linkedWorktrees)"
   },
   "write": {
     "accept": ["geschreven", "schrijft", "weggeschreven"],

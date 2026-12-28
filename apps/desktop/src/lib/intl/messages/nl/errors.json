@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Deze worktree is verweesd",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Dit is een gekoppelde worktree, maar de hoofdrepo ontbreekt, dus git kan de koppeling niet volgen.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Probeer de hoofdrepo te openen, of verwijder de wees met `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Deze repo lijkt beschadigd",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Voer `git fsck` uit om de repo te inspecteren. Een verse clone lost dit vaak op.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Een andere git is bezig met schrijven",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "De index van Git is vergrendeld, wat meestal betekent dat er nog een ander git-commando draait.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Wacht tot het lopende git-commando klaar is en navigeer dan hier opnieuw heen.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr kan deze repo niet lezen",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "Het besturingssysteem laat Cmdr de `.git`-map niet openen, dus git-info is niet beschikbaar.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Open **{system_settings} > {privacy_and_security} > {files_and_folders}** en geef Cmdr toegang tot de map.} windows {Controleer of je account de `.git`-map van deze repo kan lezen: klik er in Verkenner met de rechtermuisknop op, selecteer **Eigenschappen** en kijk onder **Beveiliging**.} other {Controleer of je account de `.git`-map van deze repo kan lezen. In een terminal toont `ls -la .git` de eigenaar en modus ervan.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Bare repo's worden nog niet ondersteund",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Probeer `git fetch` om het ontbrekende object opnieuw op te halen, of `git fsck` om de schade te inspecteren.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr kan de `.git`-map niet openen",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "Het besturingssysteem weigerde de toegang tot de `.git`-map, ook al is de working tree leesbaar.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Open **{system_settings} > {privacy_and_security} > {files_and_folders}** en geef Cmdr toegang. In Terminal toont `ls -la .git` de huidige eigenaar en modus.} windows {Controleer of je account deze map kan lezen: klik in Verkenner met de rechtermuisknop op de `.git`-map, selecteer **Eigenschappen** en kijk onder **Beveiliging**. In PowerShell toont `icacls .git` wie toegang heeft.} other {Controleer of je account de `.git`-map kan lezen. In een terminal toont `ls -la .git` de huidige eigenaar en modus.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "De schijf met deze repo is weg",
   "@errors.git.volumeGone.title": {

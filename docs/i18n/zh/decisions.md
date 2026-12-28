@@ -275,7 +275,7 @@ Frank and light: no apology, no warning. "look off" `不太对`.
 
 Identical in menu, palette, and settings; `选取 App…` (a picker).
 
-## git worktree (`errors.git.orphanedWorktree.*`, `settings.fileExplorer.git.showVirtualGitPortal.description`, `fileExplorer.git.size.linkedWorktrees`)
+## git worktree (`settings.fileExplorer.git.showVirtualGitPortal.description`, `fileExplorer.git.size.linkedWorktrees`)
 
 `worktree` (the git feature) Latin, as the `@key` asks, one name everywhere; generic prose `工作树`.
 

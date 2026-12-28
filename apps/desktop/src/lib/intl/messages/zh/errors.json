@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "这个 worktree 成了孤儿",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "这是一个关联的 worktree，但它的主仓库不见了，所以 git 没法顺着链接找过去。",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "试着打开主仓库，或用 `git worktree prune` 移除这个孤儿。",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "这个仓库看起来损坏了",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "运行 `git fsck` 检查仓库。重新克隆一份往往就能解决。",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "另一个 git 正在写入",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "Git 的索引被锁住了，这通常意味着另一个 git 命令还在运行。",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "等正在运行的 git 命令结束，然后再次进入这里。",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "Cmdr 无法读取这个仓库",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "系统不让 Cmdr 打开 `.git` 文件夹，所以拿不到 git 信息。",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {打开 **{system_settings} > {privacy_and_security} > {files_and_folders}**，授予 Cmdr 对这个文件夹的访问权限。} windows {确认你的账户能读取这个仓库的 `.git` 文件夹：在文件资源管理器里右键点击它，选择**属性**，然后查看**安全**选项卡。} other {确认你的账户能读取这个仓库的 `.git` 文件夹。在终端里，`ls -la .git` 会显示它的所有者和权限模式。}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "暂不支持裸仓库",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "试试 `git fetch` 把缺失的对象补回来，或用 `git fsck` 检查损坏情况。",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "Cmdr 无法打开 `.git` 文件夹",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "系统拒绝了对 `.git` 文件夹的访问，尽管工作树是可读的。",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {打开 **{system_settings} > {privacy_and_security} > {files_and_folders}**，授予 Cmdr 访问权限。在终端里，`ls -la .git` 会显示当前的所有者和权限模式。} windows {确认你的账户能读取这个文件夹：在文件资源管理器里右键点击 `.git` 文件夹，选择**属性**，然后查看**安全**选项卡。在 PowerShell 里，`icacls .git` 会显示谁有访问权限。} other {确认你的账户能读取 `.git` 文件夹。在终端里，`ls -la .git` 会显示当前的所有者和权限模式。}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "这个仓库所在的驱动器不见了",
   "@errors.git.volumeGone.title": {

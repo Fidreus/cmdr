@@ -91,7 +91,7 @@ fn each_path_variant_marks_its_whole_path_by_kind() {
         (VolumeError::ColdStorage(path.into()), LogKind::FilePath),
         (VolumeError::SourceChanged(path.into()), LogKind::FilePath),
         (
-            VolumeError::FriendlyGit(FriendlyGitError::new(FriendlyGitErrorKind::IndexLocked, path)),
+            VolumeError::FriendlyGit(FriendlyGitError::new(FriendlyGitErrorKind::BareRepo, path)),
             LogKind::Path,
         ),
     ];

@@ -863,18 +863,6 @@
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
-  "errors.git.orphanedWorktree.title": "Este worktree está órfão",
-  "@errors.git.orphanedWorktree.title": {
-    "sourceHash": "158755e"
-  },
-  "errors.git.orphanedWorktree.message": "Este é um worktree vinculado, mas o repo principal dele está faltando, então o git não consegue seguir o vínculo.",
-  "@errors.git.orphanedWorktree.message": {
-    "sourceHash": "a29d806"
-  },
-  "errors.git.orphanedWorktree.suggestion": "Tente abrir o repo principal, ou remova o órfão com `git worktree prune`.",
-  "@errors.git.orphanedWorktree.suggestion": {
-    "sourceHash": "5da694d"
-  },
   "errors.git.corruptRepo.title": "Este repo parece danificado",
   "@errors.git.corruptRepo.title": {
     "sourceHash": "b270cef"
@@ -886,30 +874,6 @@
   "errors.git.corruptRepo.suggestion": "Execute `git fsck` para inspecionar o repo. Um clone novo costuma resolver.",
   "@errors.git.corruptRepo.suggestion": {
     "sourceHash": "fa12c36"
-  },
-  "errors.git.indexLocked.title": "Outro git está gravando",
-  "@errors.git.indexLocked.title": {
-    "sourceHash": "2b4fd84"
-  },
-  "errors.git.indexLocked.message": "O índice do Git está bloqueado, o que costuma significar que outro comando git ainda está em execução.",
-  "@errors.git.indexLocked.message": {
-    "sourceHash": "95399bb"
-  },
-  "errors.git.indexLocked.suggestion": "Espere o comando git em execução terminar e navegue até aqui de novo.",
-  "@errors.git.indexLocked.suggestion": {
-    "sourceHash": "deba96c"
-  },
-  "errors.git.permissionDenied.title": "O Cmdr não consegue ler este repo",
-  "@errors.git.permissionDenied.title": {
-    "sourceHash": "2fb725c"
-  },
-  "errors.git.permissionDenied.message": "O sistema operacional não deixa o Cmdr abrir a pasta `.git`, então as informações do git não estão disponíveis.",
-  "@errors.git.permissionDenied.message": {
-    "sourceHash": "53012e9"
-  },
-  "errors.git.permissionDenied.suggestion": "{platform, select, macos {Abra **{system_settings} > {privacy_and_security} > {files_and_folders}** e conceda acesso à pasta ao Cmdr.} windows {Verifique se a sua conta pode ler a pasta `.git` deste repo: no Explorador de Arquivos, clique nela com o botão direito, selecione **Propriedades** e veja na guia **Segurança**.} other {Verifique se a sua conta pode ler a pasta `.git` deste repo. Em um terminal, `ls -la .git` mostra o dono e o modo dela.}}",
-  "@errors.git.permissionDenied.suggestion": {
-    "sourceHash": "aef68dd"
   },
   "errors.git.bareRepo.title": "Repos bare ainda não têm suporte",
   "@errors.git.bareRepo.title": {
@@ -958,18 +922,6 @@
   "errors.git.missingObject.suggestion": "Tente `git fetch` para repovoar o objeto que falta, ou `git fsck` para inspecionar o dano.",
   "@errors.git.missingObject.suggestion": {
     "sourceHash": "b221f85"
-  },
-  "errors.git.gitDirPermissionDenied.title": "O Cmdr não consegue abrir a pasta `.git`",
-  "@errors.git.gitDirPermissionDenied.title": {
-    "sourceHash": "23c216a"
-  },
-  "errors.git.gitDirPermissionDenied.message": "O sistema operacional negou acesso à pasta `.git`, mesmo que a árvore de trabalho seja legível.",
-  "@errors.git.gitDirPermissionDenied.message": {
-    "sourceHash": "2db5cf0"
-  },
-  "errors.git.gitDirPermissionDenied.suggestion": "{platform, select, macos {Abra **{system_settings} > {privacy_and_security} > {files_and_folders}** e conceda acesso ao Cmdr. No Terminal, `ls -la .git` mostra o dono e o modo atuais.} windows {Verifique se a sua conta pode ler esta pasta: no Explorador de Arquivos, clique na pasta `.git` com o botão direito, selecione **Propriedades** e veja na guia **Segurança**. No PowerShell, `icacls .git` mostra quem tem acesso.} other {Verifique se a sua conta pode ler a pasta `.git`. Em um terminal, `ls -la .git` mostra o dono e o modo atuais.}}",
-  "@errors.git.gitDirPermissionDenied.suggestion": {
-    "sourceHash": "7081e9a"
   },
   "errors.git.volumeGone.title": "O disco deste repo sumiu",
   "@errors.git.volumeGone.title": {

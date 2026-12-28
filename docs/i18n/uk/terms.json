@@ -2771,7 +2771,7 @@
     "forms": "Navigation (settings) → Навігація",
     "confidence": "high",
     "sources": "macOS live WorkflowKit (Navigate → Перейти), Photos (navigate → перейти); Finder (Go to Folder… → Перейти до папки…); Nautilus, Thunar (Navigation → Навігація)",
-    "note": "Added «перейд» (b08): the polite imperative «перейдіть» (errors.listing.isADirectory.suggestion, errors.git.indexLocked.suggestion, and every «Знову перейдіть сюди» retry line). Drop it if another batch already added it."
+    "note": "Added «перейд» (b08): the polite imperative «перейдіть» (errors.listing.isADirectory.suggestion, and every «Знову перейдіть сюди» retry line). Drop it if another batch already added it."
   },
   "network": {
     "chosen": "Мережа",
