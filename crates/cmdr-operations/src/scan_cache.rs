@@ -35,7 +35,7 @@ use std::path::{Path, PathBuf};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::transfer_tree::{NodeId, TreeModel, TreeOrder, built, from_local_scan};
-use super::types::ScanPreviewPurpose;
+use super::types::{ScanPreviewPurpose, WriteOperationError};
 use cmdr_fs::volume::{CopyScanResult, LeftOutFiles, ScannedFile};
 
 #[path = "scan_cache_previews.rs"]
@@ -254,6 +254,7 @@ impl CachedScanResult {
             loops_left_out: self.loops_left_out,
             out_of_reach: self.out_of_reach,
             left_out_by_filter: self.left_out_by_filter,
+            unreadable: Vec::new(),
         }
     }
 }
@@ -386,6 +387,11 @@ pub(super) struct ScanResult<K = PathBuf> {
     pub out_of_reach: Vec<PathBuf>,
     /// What "Only some files" left out of a copy (#707). In none of the counts above.
     pub left_out_by_filter: LeftOutByFilter<K>,
+    /// The folders the walk left out because they wouldn't open, for an operation that carries on past
+    /// a failure (`carry_on.rs`); in none of the lists and counts above. Whoever acts on this result
+    /// owes each of them the question whether the operation goes on without it. ❗ What's in one is
+    /// unknown. Empty from a preview, which fails on the first.
+    pub unreadable: Vec<UnreadableFolder>,
 }
 
 /// What the person's filter left out of a copy's scan (`cmdr_fs::copy_filter`). Its default is
@@ -415,6 +421,13 @@ impl<K: Clone + Eq + std::hash::Hash> LeftOutByFilter<K> {
     }
 }
 
+/// A folder a walk couldn't open, and why.
+#[derive(Debug, Clone)]
+pub(super) struct UnreadableFolder {
+    pub(super) path: PathBuf,
+    pub(super) error: WriteOperationError,
+}
+
 impl ScanResult<AppPathBuf> {
     /// The same result with each source's own filed under the value `asked` has for it
     /// ([`first_asked`]); one nobody asked for goes.
@@ -441,6 +454,7 @@ impl ScanResult<AppPathBuf> {
             tree: self.tree,
             loops_left_out: self.loops_left_out,
             out_of_reach: self.out_of_reach,
+            unreadable: self.unreadable,
         }
     }
 }

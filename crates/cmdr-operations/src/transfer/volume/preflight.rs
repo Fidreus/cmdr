@@ -52,8 +52,8 @@ use super::transfer_error::{
 };
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
-    EntryKind, ListingProgress, ScanBoundary, ScanLeavesOut, ScanRecorder, ScanStop, ScanStopSignal, Volume,
-    VolumeError,
+    EntryKind, ListingProgress, ScanBoundary, ScanLeavesOut, ScanRecorder, ScanStop, ScanStopSignal, UnreadableFolders,
+    Volume, VolumeError,
 };
 
 /// Per-source hint collected during the scan: whether the top-level path is a
@@ -425,6 +425,12 @@ pub(super) async fn scan_volume_sources(
         .recording_to(Arc::clone(&recorder) as Arc<dyn ScanRecorder>)
         .waiting_out(&outages)
         .leaving_out(leaves_out.clone());
+    // The walk of the transfer itself meets such a folder again, and is who lists it (`merge.rs`).
+    let unreadable = Arc::new(UnreadableFolders::default());
+    let boundary = match state.carry_on.is_on() {
+        true => boundary.going_on_past(Arc::clone(&unreadable)),
+        false => boundary,
+    };
     // A carried link is one leaf with no bytes: nothing to walk, and walking what
     // it points at would count (and reserve room for) a tree this copy never writes.
     let to_walk: Vec<AppPathBuf> = source_paths
@@ -469,6 +475,9 @@ pub(super) async fn scan_volume_sources(
     left_out_by_filter.files += links.filtered_out().len();
     left_out_by_filter.selected.extend(links.filtered_out().iter().cloned());
 
+    for folder in unreadable.met() {
+        state.carry_on.note_uncounted(failed_path_text(&folder));
+    }
     for link in links.selected() {
         recorder.file(link, 0);
     }
