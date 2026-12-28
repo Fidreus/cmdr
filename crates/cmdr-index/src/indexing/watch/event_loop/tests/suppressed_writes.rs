@@ -33,6 +33,8 @@ impl Live {
             .unwrap();
         writer.flush_blocking().unwrap();
         let mut reconciler = EventReconciler::new_with_throttle_window(WINDOW);
+        // Queued walks stay queued, so only the events write here.
+        reconciler.set_rescan_active_for_test(true);
         reconciler.switch_to_live();
         Self {
             folder,
@@ -97,6 +99,7 @@ fn removed(is_dir: bool) -> watcher::FsEventFlags {
     }
 }
 
+#[cfg(unix)] // only the inode-keyed cells below use it
 fn renamed() -> watcher::FsEventFlags {
     watcher::FsEventFlags {
         item_renamed: true,
