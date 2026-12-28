@@ -80,15 +80,17 @@ into a zip.
 
 ## Findings
 
-`finding_tests.rs` keeps the shortest program of each, numbered in the order they were found. None is open. A new one
-that waits for its fix goes there red and ignored, by its number alone, and the fix takes the `#[ignore]` off.
+`finding_tests.rs` keeps the shortest program of each, numbered in the order they were found. None of theirs is open; 6
+and 7 were the step oracle's (`../judge_tests.rs`), and 7 is, red and ignored. A new one that waits for its fix goes
+there red and ignored, by its number alone, and the fix takes the `#[ignore]` off.
 
 ## Hunting
 
 - **Every night.** The `write_sequences` target judges crashes in the job that already runs it, the launch after a
-  launch included: four states per input, drawn by the input, all of a committed seed's.
-- **What it costs the night**: about a third fewer programs a second (19 against 29 over the same 473 inputs with the
-  lane's sanitizer build, four-core Linux box, 2026-12-28).
+  launch included: two states per input, drawn by the input (`mod.rs::DRAWN`), all of a committed seed's.
+- **What it costs the night**: about half its programs a second (600 random programs in 21.5 s against 11.0 s without
+  the crash half, and 29.5 s with four states each; dev profile, four-core Linux box, 2026-12-28; not measured with the
+  lane's sanitizer build).
 - **By hand, everything**: from the repo root,
   `CMDR_SEQ_CRASH_HUNT=<generator seed>:<seconds> cargo test -p cmdr-operations --features testing,fuzzing --lib hunt_as_long_as_cmdr_seq_crash -- --nocapture`.
   It runs random programs at every point and prints each kind of failure with its shortest program in hex, shrunk (which

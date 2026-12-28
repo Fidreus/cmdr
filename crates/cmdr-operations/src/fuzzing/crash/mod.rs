@@ -16,8 +16,8 @@ use check::{CrashedStep, assert_every_crash_was_safe};
 use super::program::Program;
 
 /// How many of an input's crash states the fuzz target judges: enough that a night looks at tens of
-/// thousands, few enough that most of the night still goes to new programs.
-const DRAWN: usize = 4;
+/// thousands, few enough that half of it still goes to the programs themselves.
+const DRAWN: usize = 2;
 
 /// Which crash states the fuzz target keeps for the input `data`: every one of a committed seed's,
 /// which the mutant records run on, and a few drawn by the input itself for any other, so a finding

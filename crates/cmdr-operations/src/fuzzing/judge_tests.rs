@@ -858,3 +858,12 @@ fn a_cancelled_move_out_of_a_zip_names_the_original_it_kept_aside() {
     };
     assert_eq!(cancelled.rollback.recovered.len(), 1, "{:?}", cancelled.rollback);
 }
+
+/// The step oracle's own, met by the crash points' hand hunt: open, by its number alone.
+#[test]
+#[ignore = "finding 7 of the crash points' hunt (#881): red until it's settled whose it is"]
+fn finding_7() {
+    run_program(&Program::decode(&[
+        0x02, 0x45, 0x00, 0x00, 0x00, 0xa3, 0xd1, 0xbc, 0x04, 0x30, 0x09, 0x09, 0x06, 0x1d,
+    ]));
+}

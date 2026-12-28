@@ -85,7 +85,7 @@ fn the_target_draws_the_same_states_for_one_input() {
     assert_eq!(Program::decode(&other), seed());
     let drawn = points(&other);
     assert!(all.len() > drawn.len(), "{all:?}");
-    assert_eq!(drawn.len(), 4);
+    assert_eq!(drawn.len(), super::DRAWN);
     assert!(drawn.iter().all(|point| all.contains(point)));
     assert_eq!(drawn, points(&other));
 }
