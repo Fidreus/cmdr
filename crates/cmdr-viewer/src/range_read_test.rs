@@ -71,6 +71,44 @@ fn streamed_read_hands_out_bounded_pieces() {
     );
 }
 
+/// Escape during a long save lands at the next row, not at the end of the fetched chunk:
+/// a chunk can be megabytes, and a slow destination takes it a piece at a time.
+#[test]
+fn a_cancel_lands_on_the_next_row() {
+    let backend = crate::session::ScriptedBackend::new("row", 4000, |_| {});
+    let cancel = AtomicBool::new(false);
+    let mut pieces = 0;
+    let mut sink = |_: &[u8]| {
+        pieces += 1;
+        cancel.store(true, Ordering::Relaxed);
+        Ok(())
+    };
+    let result = read_range_streamed(
+        &backend,
+        RangeEnd::Row { row: 0, offset: 0 },
+        RangeEnd::Eof,
+        &cancel,
+        1, // every row goes to the sink on its own
+        RowForm::Text,
+        &mut sink,
+    );
+    assert!(matches!(result, Err(ViewerError::Cancelled)), "got {result:?}");
+    assert_eq!(pieces, 1);
+}
+
+/// A selection of one whole row carries the row's newline only where nothing can follow
+/// it: on the file's last row.
+#[test]
+fn a_whole_row_selection_takes_its_newline_only_at_the_end_of_the_file() {
+    let backend = crate::full_load::FullLoadBackend::from_content("one\ntwo\n", "two.txt");
+    let whole = |row: u64| {
+        let end = RangeEnd::Row { row, offset: 3 };
+        read_range(&backend, RangeEnd::Row { row, offset: 0 }, end, &AtomicBool::new(false)).unwrap()
+    };
+    assert_eq!(whole(0), "one");
+    assert_eq!(whole(1), "two\n");
+}
+
 #[test]
 fn compare_ends_orders_eof_greatest() {
     let a = RangeEnd::Row { row: 5, offset: 3 };
@@ -190,6 +228,8 @@ fn raw_index_lands_where_the_decoded_prefix_ends() {
         (utf16le("be|ta"), FileEncoding::Utf16Le),
         (utf16le("||x"), FileEncoding::Utf16Le),
         (utf16le("a\u{1F44B}b|"), FileEncoding::Utf16Le),
+        // A lost character first, so the rest is decoded in a second run.
+        (utf16le("|a\u{1F44B}b"), FileEncoding::Utf16Le),
         // A lone high surrogate right before a valid pair: the pair survives whole.
         ([0x00, 0xD8, 0x3D, 0xD8, 0x4B, 0xDC].to_vec(), FileEncoding::Utf16Le),
         // An odd byte at the end of a UTF-16 run.

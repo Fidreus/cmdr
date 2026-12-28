@@ -14,10 +14,11 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::ops::Bound;
 use std::rc::Rc;
+use std::sync::atomic::AtomicBool;
 
 use super::ViewerError;
 use super::encoding::{FileEncoding, decode_line};
-use super::row_walk::{RowReader, RowSpan};
+use super::row_walk::{ChunkEnd, RowReader, RowSpan, collect_rows};
 use super::rows::{FileSource, MAX_WINDOW_BYTES, RowRuler, RowSource, SEGMENT_BYTES, SliceSource};
 use cmdr_fs::pluralize::pluralize;
 use cmdr_fs::testing::TestDir;
@@ -1175,6 +1176,64 @@ fn walking_a_newline_free_file_reads_a_bounded_number_of_bytes() {
         pluralize(read, "byte"),
         bytes.len()
     );
+}
+
+/// The text side of the walk, on the longest row the rule allows (the newline sits right on
+/// a multiple, so the next multiple doesn't count). The row runs past the first refill, and
+/// still comes out whole.
+#[test]
+fn the_longest_possible_row_keeps_all_its_text() {
+    let newline = 2 * SEGMENT_BYTES as usize;
+    let mut bytes = vec![b'x'; 5 * SEGMENT_BYTES as usize];
+    bytes[newline] = b'\n';
+    let mut reader = RowReader::new(SliceSource::new(&bytes), FileEncoding::Utf8, 0);
+    let mut walked = String::new();
+    while let Some((span, text)) = reader.next_row().expect("slice reads cannot fail") {
+        assert_eq!(text.len() as u64, span.text_bytes(), "the row at {}", span.start);
+        walked.push_str(&text);
+        if span.ends_at_newline() {
+            walked.push('\n');
+        }
+    }
+    assert_eq!(walked.as_bytes(), bytes);
+}
+
+/// Invariant I2: what the walk holds is a refill and the rows ahead of it, however much of
+/// the file is behind.
+#[test]
+fn the_walk_drops_what_it_has_passed() {
+    for bytes in [b"short\n".repeat(200_000), vec![b'x'; 1_200_000]] {
+        let mut reader = RowReader::new(SliceSource::new(&bytes), FileEncoding::Utf8, 0);
+        let mut most = 0;
+        while reader.next_span().expect("slice reads cannot fail").is_some() {
+            most = most.max(reader.buffered_bytes());
+        }
+        assert!(most < 200_000, "held {}", pluralize(most as u64, "byte"));
+    }
+}
+
+/// The cursor alone can't tell "one empty row to come" from "done" on an empty file, so the
+/// walk says which.
+#[test]
+fn an_empty_file_is_at_its_end_only_once_its_one_row_is_served() {
+    for (bytes, content_start) in [(&b""[..], 0), (&b"\xEF\xBB\xBF"[..], 3)] {
+        let mut reader = RowReader::new(SliceSource::new(bytes), FileEncoding::Utf8WithBom, content_start);
+        assert!(!reader.at_end());
+        assert!(reader.next_span().unwrap().is_some());
+        assert!(reader.at_end());
+        assert!(reader.next_span().unwrap().is_none());
+    }
+}
+
+/// A chunk with no rows in it ends where it started, so whoever asks for the next one from
+/// there stays in place.
+#[test]
+fn an_empty_chunk_ends_where_the_walk_stands() {
+    let mut reader = RowReader::new(SliceSource::new(b"alpha\nbeta\ngamma\n"), FileEncoding::Utf8, 0);
+    reader.seek(8).unwrap();
+    let chunk = collect_rows(&mut reader, None, 0, &AtomicBool::new(false)).unwrap();
+    assert!(chunk.rows.is_empty());
+    assert_eq!((chunk.end, chunk.end_byte_offset), (ChunkEnd::CountReached, 6));
 }
 
 /// A file that ends with a newline has no empty row past it: the newline ends its last

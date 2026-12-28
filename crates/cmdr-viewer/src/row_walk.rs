@@ -103,7 +103,7 @@ pub fn next_row_boundary<F: Fn(u64) -> u64>(
     // after it for when a newline inside the first one's segment disqualifies it.
     let first = boundary - boundary % segment + segment;
     for multiple in [first, first + segment] {
-        if multiple > total_bytes || multiple >= best.offset() {
+        if multiple >= total_bytes {
             break;
         }
         let evidence_start = multiple - segment;
@@ -122,7 +122,7 @@ pub fn next_row_boundary<F: Fn(u64) -> u64>(
     // is the file's break, so the row ending there carries no marker.
     if let Some(unit) = next_newline {
         let line_start = unit + newline_len;
-        if line_start > boundary && line_start <= best.offset() {
+        if line_start <= best.offset() {
             best = NextBoundary::LineStart(line_start);
         }
     }
@@ -267,6 +267,12 @@ impl<S: RowSource> RowReader<S> {
         }
     }
 
+    /// How many bytes the walk holds, for the test that it never grows with the file.
+    #[cfg(test)]
+    pub fn buffered_bytes(&self) -> usize {
+        self.buf.len()
+    }
+
     /// Put the walk on the row containing `offset`, and return that row's start.
     ///
     /// One bounded [`RowRuler::row_start_detail`] window, whatever the file's size or
@@ -278,11 +284,7 @@ impl<S: RowSource> RowReader<S> {
         // A clause-3 boundary has a proven newline-free segment behind it, and the
         // file's first row has nothing behind it at all; in both cases no newline below
         // the cursor can change a later answer.
-        let prev_newline = if found.from_newline && start > self.content_start {
-            Some(start - self.newline_len())
-        } else {
-            None
-        };
+        let prev_newline = found.from_newline.then(|| start - self.newline_len());
         let starts_line = found.from_newline || start == self.content_start;
         self.reposition(start, starts_line, prev_newline);
         Ok(start)

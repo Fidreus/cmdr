@@ -16,10 +16,8 @@
 //! included in full (with their trailing newline), the end line is included from offset 0
 //! up to but not including `end.offset`.
 //!
-//! Cancellation: the reader checks the cancel flag periodically (after each line in the
-//! current implementation; for very long lines we'd need a finer-grained check, but the
-//! backends already cap line length implicitly through `MAX_BACKWARD_SCAN`). When the
-//! flag is set, the function returns `ViewerError::Cancelled`.
+//! Cancellation: the reader checks the cancel flag before each row, which is never longer
+//! than two segments. When the flag is set, the function returns `ViewerError::Cancelled`.
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -492,21 +490,11 @@ pub(crate) fn read_range_streamed<S: FnMut(&[u8]) -> Result<(), ViewerError>>(
     // three backends (ByteSeek's `Row(N)` is approximate; its byte-offset seeks are
     // exact, just back-scan for the surrounding newline).
     const FETCH_CHUNK: usize = 4096;
-    // Cancellation budget inside the per-line loop. The plan's "every 64 KB" was the
-    // target; we check whichever lands first: 256 lines (cheap line counter) or 64 KB
-    // of emitted text (cheap byte counter). At typical 80-byte lines that's a check
-    // every 20 KB; at 4 KB-per-line files (which would dwarf the 256-line cap) we'd
-    // check every ~16 lines. Either way the worst-case latency between Escape and
-    // `Cancelled` returning is well under the 100 ms threshold for "feels responsive."
-    const CANCEL_CHECK_LINES: usize = 256;
-    const CANCEL_CHECK_BYTES: usize = 64 * 1024;
     let mut next_target = SeekTarget::Row(start_row);
     let mut first_chunk = true;
     // The row the walk is about to emit, counted forward from the first chunk.
     let mut row_number = start_row;
     let mut emitted_none_yet = true;
-    let mut lines_since_cancel_check: usize = 0;
-    let mut bytes_since_cancel_check: usize = 0;
 
     loop {
         if cancel.load(Ordering::Relaxed) {
@@ -551,15 +539,10 @@ pub(crate) fn read_range_streamed<S: FnMut(&[u8]) -> Result<(), ViewerError>>(
                 .rows
                 .get(index + 1)
                 .map_or(chunk_end_offset, |next| next.byte_offset);
-            // Check the cancel flag periodically inside the inner loop. Doing it only
-            // between chunks meant a single 4096-line chunk of 4 KB/line files (16 MB)
-            // was uninterruptible. Now Escape lands within ~64 KB of emitted output.
-            if lines_since_cancel_check >= CANCEL_CHECK_LINES || bytes_since_cancel_check >= CANCEL_CHECK_BYTES {
-                if cancel.load(Ordering::Relaxed) {
-                    return Err(ViewerError::Cancelled);
-                }
-                lines_since_cancel_check = 0;
-                bytes_since_cancel_check = 0;
+            // Per row, not per chunk: a chunk is up to 2 MiB, and a slow destination takes
+            // it a piece at a time. A row is under 40 KB, and the load is nothing beside it.
+            if cancel.load(Ordering::Relaxed) {
+                return Err(ViewerError::Cancelled);
             }
 
             let line_number = row_number;
@@ -611,8 +594,6 @@ pub(crate) fn read_range_streamed<S: FnMut(&[u8]) -> Result<(), ViewerError>>(
             if row.ends_at_newline {
                 emit.end_line(newline);
             }
-            lines_since_cancel_check += 1;
-            bytes_since_cancel_check += body.len() + 1;
         }
 
         first_chunk = false;
