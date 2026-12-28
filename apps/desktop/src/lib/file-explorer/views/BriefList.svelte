@@ -1114,6 +1114,13 @@
         text-align: left;
     }
 
+    /* The pin and the caret would eat an equal share, leaving "M…" of "Modified": the header that
+       says what the folder keeps shows its whole name, and the others share what's left. */
+    /*noinspection CssUnusedSymbol*/
+    .header-row :global(.sortable-header.is-sort-pinned) {
+        min-width: max-content;
+    }
+
     /* Gutter on all four sides, keeping the cursor and selection fills off the pane
        edges. Safe on the scroll surface here (unlike `FullList`, which keeps it one
        level deeper so the padding stays out of its row-area height).

@@ -952,7 +952,8 @@ fallback the REQUESTED date's button carries the `fallbackNote` glyph
 and their accessible name stays the bare name: the date reaches sight and VoiceOver through `SelectionInfo`'s visible
 date line, which reads `displayedDateColumn` of the same `effectiveSortBy` the list gets
 (`listing-presentation.svelte.ts`). Six `flex: 1` buttons ellipsize their `.label` in a narrow pane; the glyph is
-`flex-shrink: 0` so it never does. Pinned in `BriefList.date-headers.test.ts`.
+`flex-shrink: 0` so it never does. The header of a folder's own sort (`is-sort-pinned`) keeps its whole label, since its
+pin and caret would leave "M…" of "Modified"; the others share the rest. Pinned in `BriefList.date-headers.test.ts`.
 
 **Gotcha**: Width transitions would "slide" on dir switches, because the header (FullList) and columns (BriefList)
 persist across navs **Why**: When `shouldResetCache` fires, both lists set a `skipTransition` flag and clear it after

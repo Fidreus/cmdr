@@ -212,6 +212,13 @@ describe('SortableHeader fallback note', () => {
     expect(other.button.getAttribute('aria-label')).not.toContain('always')
   })
 
+  it('marks the pinned header, and only it, for Brief to keep its whole name', () => {
+    const sorted = setup({ currentSortColumn: 'size', sortPinned: true })
+    expect(sorted.button.classList.contains('is-sort-pinned')).toBe(true)
+    const other = setup({ currentSortColumn: 'name', sortPinned: true })
+    expect(other.button.classList.contains('is-sort-pinned')).toBe(false)
+  })
+
   it('draws no glyph without a note', () => {
     const header = setup({ column: 'added', label: 'Added' })
     expect(header.button.querySelector('.status-glyph')).toBeNull()

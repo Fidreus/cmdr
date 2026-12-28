@@ -124,6 +124,7 @@
 <button
     class="sortable-header"
     class:is-active={isActive}
+    class:is-sort-pinned={pinnedNote !== undefined}
     class:align-right={align === 'right'}
     class:is-dragging={isDragging}
     data-column={trackColumn}
