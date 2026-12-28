@@ -420,6 +420,78 @@
   "@menu.sort.descending": {
     "sourceHash": "79479a6"
   },
+  "menu.sort.pinFolder": "让这个文件夹始终这样排序",
+  "@menu.sort.pinFolder": {
+    "sourceHash": "439fb13"
+  },
+  "menu.sort.unpinFolder": "让这个文件夹和其他文件夹一样排序",
+  "@menu.sort.unpinFolder": {
+    "sourceHash": "f50ec3b"
+  },
+  "menu.sort.alwaysNameAscending": "让这个文件夹始终按名称升序排序",
+  "@menu.sort.alwaysNameAscending": {
+    "sourceHash": "34f9cce"
+  },
+  "menu.sort.alwaysNameDescending": "让这个文件夹始终按名称降序排序",
+  "@menu.sort.alwaysNameDescending": {
+    "sourceHash": "728454c"
+  },
+  "menu.sort.alwaysExtensionAscending": "让这个文件夹始终按扩展名升序排序",
+  "@menu.sort.alwaysExtensionAscending": {
+    "sourceHash": "2f28845"
+  },
+  "menu.sort.alwaysExtensionDescending": "让这个文件夹始终按扩展名降序排序",
+  "@menu.sort.alwaysExtensionDescending": {
+    "sourceHash": "61b7ce3"
+  },
+  "menu.sort.alwaysSizeAscending": "让这个文件夹始终按大小升序排序",
+  "@menu.sort.alwaysSizeAscending": {
+    "sourceHash": "93998cc"
+  },
+  "menu.sort.alwaysSizeDescending": "让这个文件夹始终按大小降序排序",
+  "@menu.sort.alwaysSizeDescending": {
+    "sourceHash": "a9d66d9"
+  },
+  "menu.sort.alwaysDateModifiedAscending": "让这个文件夹始终按修改日期升序排序",
+  "@menu.sort.alwaysDateModifiedAscending": {
+    "sourceHash": "126f2bd"
+  },
+  "menu.sort.alwaysDateModifiedDescending": "让这个文件夹始终按修改日期降序排序",
+  "@menu.sort.alwaysDateModifiedDescending": {
+    "sourceHash": "04e187c"
+  },
+  "menu.sort.alwaysDateCreatedAscending": "让这个文件夹始终按创建日期升序排序",
+  "@menu.sort.alwaysDateCreatedAscending": {
+    "sourceHash": "1129879"
+  },
+  "menu.sort.alwaysDateCreatedDescending": "让这个文件夹始终按创建日期降序排序",
+  "@menu.sort.alwaysDateCreatedDescending": {
+    "sourceHash": "120bfbc"
+  },
+  "menu.sort.alwaysDateAddedAscending": "让这个文件夹始终按添加日期升序排序",
+  "@menu.sort.alwaysDateAddedAscending": {
+    "sourceHash": "c908d92"
+  },
+  "menu.sort.alwaysDateAddedDescending": "让这个文件夹始终按添加日期降序排序",
+  "@menu.sort.alwaysDateAddedDescending": {
+    "sourceHash": "b394056"
+  },
+  "menu.sort.alwaysTagsAscending": "让这个文件夹始终按标签升序排序",
+  "@menu.sort.alwaysTagsAscending": {
+    "sourceHash": "edfa4cc"
+  },
+  "menu.sort.alwaysTagsDescending": "让这个文件夹始终按标签降序排序",
+  "@menu.sort.alwaysTagsDescending": {
+    "sourceHash": "9b39025"
+  },
+  "menu.sort.alwaysAttributesAscending": "让这个文件夹始终按属性升序排序",
+  "@menu.sort.alwaysAttributesAscending": {
+    "sourceHash": "eb7c286"
+  },
+  "menu.sort.alwaysAttributesDescending": "让这个文件夹始终按属性降序排序",
+  "@menu.sort.alwaysAttributesDescending": {
+    "sourceHash": "22d85c0"
+  },
   "menu.zoom.percent75": "75%",
   "@menu.zoom.percent75": {
     "sourceHash": "10963ac",

@@ -380,6 +380,18 @@
   "@commands.sortToggleOrder.label": {
     "sourceHash": "e0eb85f"
   },
+  "commands.sortToggleFolderPin.label": "让这个文件夹始终这样排序",
+  "@commands.sortToggleFolderPin.label": {
+    "sourceHash": "439fb13"
+  },
+  "commands.sortToggleFolderPin.unpin": "让这个文件夹和其他文件夹一样排序",
+  "@commands.sortToggleFolderPin.unpin": {
+    "sourceHash": "f50ec3b"
+  },
+  "commands.sortToggleFolderPin.description": "只为这个文件夹保留当前的排序方式，或者改回其他文件夹使用的排序方式",
+  "@commands.sortToggleFolderPin.description": {
+    "sourceHash": "b4c858b"
+  },
   "commands.sortSet.label": "设置窗格排序",
   "@commands.sortSet.label": {
     "sourceHash": "64232ef"

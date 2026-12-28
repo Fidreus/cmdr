@@ -111,3 +111,6 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
   as unticking the picks, not removing tags from files, and that `3 个标签中的任意一个` reads as "at least one".
 - **Editing remote files** (`remoteEdit.chip.*`, `main.quit.saveBackAndQuit`): confirm `保存回去` (a file returning to
   its server, phone, or zip) reads naturally on its own, as in `更改还没保存回去` and the button `保存回去并退出`.
+- **A folder's own sort** (`menu.sort.pinFolder`, `menu.sort.unpinFolder`, `menu.sort.always*`), settled without the
+  pile: `让这个文件夹始终按大小降序排序` opens with `让` so the item reads as an action, not a state. Confirm it reads
+  like a menu item.

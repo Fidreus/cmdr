@@ -421,6 +421,78 @@
   "@menu.sort.descending": {
     "sourceHash": "79479a6"
   },
+  "menu.sort.pinFolder": "Sempre ordenar esta pasta assim",
+  "@menu.sort.pinFolder": {
+    "sourceHash": "439fb13"
+  },
+  "menu.sort.unpinFolder": "Ordenar esta pasta como as outras",
+  "@menu.sort.unpinFolder": {
+    "sourceHash": "f50ec3b"
+  },
+  "menu.sort.alwaysNameAscending": "Sempre ordenar esta pasta por nome, em ordem crescente",
+  "@menu.sort.alwaysNameAscending": {
+    "sourceHash": "34f9cce"
+  },
+  "menu.sort.alwaysNameDescending": "Sempre ordenar esta pasta por nome, em ordem decrescente",
+  "@menu.sort.alwaysNameDescending": {
+    "sourceHash": "728454c"
+  },
+  "menu.sort.alwaysExtensionAscending": "Sempre ordenar esta pasta por extensão, em ordem crescente",
+  "@menu.sort.alwaysExtensionAscending": {
+    "sourceHash": "2f28845"
+  },
+  "menu.sort.alwaysExtensionDescending": "Sempre ordenar esta pasta por extensão, em ordem decrescente",
+  "@menu.sort.alwaysExtensionDescending": {
+    "sourceHash": "61b7ce3"
+  },
+  "menu.sort.alwaysSizeAscending": "Sempre ordenar esta pasta por tamanho, em ordem crescente",
+  "@menu.sort.alwaysSizeAscending": {
+    "sourceHash": "93998cc"
+  },
+  "menu.sort.alwaysSizeDescending": "Sempre ordenar esta pasta por tamanho, em ordem decrescente",
+  "@menu.sort.alwaysSizeDescending": {
+    "sourceHash": "a9d66d9"
+  },
+  "menu.sort.alwaysDateModifiedAscending": "Sempre ordenar esta pasta por data de modificação, em ordem crescente",
+  "@menu.sort.alwaysDateModifiedAscending": {
+    "sourceHash": "126f2bd"
+  },
+  "menu.sort.alwaysDateModifiedDescending": "Sempre ordenar esta pasta por data de modificação, em ordem decrescente",
+  "@menu.sort.alwaysDateModifiedDescending": {
+    "sourceHash": "04e187c"
+  },
+  "menu.sort.alwaysDateCreatedAscending": "Sempre ordenar esta pasta por data de criação, em ordem crescente",
+  "@menu.sort.alwaysDateCreatedAscending": {
+    "sourceHash": "1129879"
+  },
+  "menu.sort.alwaysDateCreatedDescending": "Sempre ordenar esta pasta por data de criação, em ordem decrescente",
+  "@menu.sort.alwaysDateCreatedDescending": {
+    "sourceHash": "120bfbc"
+  },
+  "menu.sort.alwaysDateAddedAscending": "Sempre ordenar esta pasta por data da adição, em ordem crescente",
+  "@menu.sort.alwaysDateAddedAscending": {
+    "sourceHash": "c908d92"
+  },
+  "menu.sort.alwaysDateAddedDescending": "Sempre ordenar esta pasta por data da adição, em ordem decrescente",
+  "@menu.sort.alwaysDateAddedDescending": {
+    "sourceHash": "b394056"
+  },
+  "menu.sort.alwaysTagsAscending": "Sempre ordenar esta pasta por etiquetas, em ordem crescente",
+  "@menu.sort.alwaysTagsAscending": {
+    "sourceHash": "edfa4cc"
+  },
+  "menu.sort.alwaysTagsDescending": "Sempre ordenar esta pasta por etiquetas, em ordem decrescente",
+  "@menu.sort.alwaysTagsDescending": {
+    "sourceHash": "9b39025"
+  },
+  "menu.sort.alwaysAttributesAscending": "Sempre ordenar esta pasta por atributos, em ordem crescente",
+  "@menu.sort.alwaysAttributesAscending": {
+    "sourceHash": "eb7c286"
+  },
+  "menu.sort.alwaysAttributesDescending": "Sempre ordenar esta pasta por atributos, em ordem decrescente",
+  "@menu.sort.alwaysAttributesDescending": {
+    "sourceHash": "22d85c0"
+  },
   "menu.zoom.percent75": "75%",
   "@menu.zoom.percent75": {
     "sourceHash": "10963ac",

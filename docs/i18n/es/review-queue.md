@@ -115,3 +115,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **save back → `guardar en su origen`** (`remoteEdit.chip.*`, `main.quit.saveBackAndQuit`, `main.quit.editsHeading`):
   tentative, no pile hit. Confirm that `su origen` reads as the server, phone, or zip the file came from. Also
   `Subir y terminar` (`remoteEdit.stop.upload`) for ending the edit: does `terminar` read as quitting Cmdr?
+- **A folder's own sort** (`menu.sort.pinFolder`, `menu.sort.unpinFolder`, `menu.sort.always*`): tentative, settled
+  without the reference pile. Confirm that `Ordenar siempre esta carpeta por tamaño, de forma descendente` isn't too
+  long for a menu (`…, descendente` would dangle), and that `Ordenar esta carpeta como las demás` reads as its way back.

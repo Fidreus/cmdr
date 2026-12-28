@@ -380,6 +380,18 @@
   "@commands.sortToggleOrder.label": {
     "sourceHash": "e0eb85f"
   },
+  "commands.sortToggleFolderPin.label": "Luôn sắp xếp thư mục này như hiện tại",
+  "@commands.sortToggleFolderPin.label": {
+    "sourceHash": "439fb13"
+  },
+  "commands.sortToggleFolderPin.unpin": "Sắp xếp thư mục này như các thư mục khác",
+  "@commands.sortToggleFolderPin.unpin": {
+    "sourceHash": "f50ec3b"
+  },
+  "commands.sortToggleFolderPin.description": "Giữ cách sắp xếp hiện tại cho riêng thư mục này hoặc quay lại cách sắp xếp của các thư mục khác",
+  "@commands.sortToggleFolderPin.description": {
+    "sourceHash": "b4c858b"
+  },
   "commands.sortSet.label": "Đặt cách sắp xếp của khung",
   "@commands.sortSet.label": {
     "sourceHash": "64232ef"

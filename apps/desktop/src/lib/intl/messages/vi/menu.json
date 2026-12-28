@@ -421,6 +421,78 @@
   "@menu.sort.descending": {
     "sourceHash": "79479a6"
   },
+  "menu.sort.pinFolder": "Luôn sắp xếp thư mục này như hiện tại",
+  "@menu.sort.pinFolder": {
+    "sourceHash": "439fb13"
+  },
+  "menu.sort.unpinFolder": "Sắp xếp thư mục này như các thư mục khác",
+  "@menu.sort.unpinFolder": {
+    "sourceHash": "f50ec3b"
+  },
+  "menu.sort.alwaysNameAscending": "Luôn sắp xếp thư mục này theo tên, tăng dần",
+  "@menu.sort.alwaysNameAscending": {
+    "sourceHash": "34f9cce"
+  },
+  "menu.sort.alwaysNameDescending": "Luôn sắp xếp thư mục này theo tên, giảm dần",
+  "@menu.sort.alwaysNameDescending": {
+    "sourceHash": "728454c"
+  },
+  "menu.sort.alwaysExtensionAscending": "Luôn sắp xếp thư mục này theo đuôi tệp, tăng dần",
+  "@menu.sort.alwaysExtensionAscending": {
+    "sourceHash": "2f28845"
+  },
+  "menu.sort.alwaysExtensionDescending": "Luôn sắp xếp thư mục này theo đuôi tệp, giảm dần",
+  "@menu.sort.alwaysExtensionDescending": {
+    "sourceHash": "61b7ce3"
+  },
+  "menu.sort.alwaysSizeAscending": "Luôn sắp xếp thư mục này theo kích cỡ, tăng dần",
+  "@menu.sort.alwaysSizeAscending": {
+    "sourceHash": "93998cc"
+  },
+  "menu.sort.alwaysSizeDescending": "Luôn sắp xếp thư mục này theo kích cỡ, giảm dần",
+  "@menu.sort.alwaysSizeDescending": {
+    "sourceHash": "a9d66d9"
+  },
+  "menu.sort.alwaysDateModifiedAscending": "Luôn sắp xếp thư mục này theo ngày sửa đổi, tăng dần",
+  "@menu.sort.alwaysDateModifiedAscending": {
+    "sourceHash": "126f2bd"
+  },
+  "menu.sort.alwaysDateModifiedDescending": "Luôn sắp xếp thư mục này theo ngày sửa đổi, giảm dần",
+  "@menu.sort.alwaysDateModifiedDescending": {
+    "sourceHash": "04e187c"
+  },
+  "menu.sort.alwaysDateCreatedAscending": "Luôn sắp xếp thư mục này theo ngày tạo, tăng dần",
+  "@menu.sort.alwaysDateCreatedAscending": {
+    "sourceHash": "1129879"
+  },
+  "menu.sort.alwaysDateCreatedDescending": "Luôn sắp xếp thư mục này theo ngày tạo, giảm dần",
+  "@menu.sort.alwaysDateCreatedDescending": {
+    "sourceHash": "120bfbc"
+  },
+  "menu.sort.alwaysDateAddedAscending": "Luôn sắp xếp thư mục này theo ngày thêm, tăng dần",
+  "@menu.sort.alwaysDateAddedAscending": {
+    "sourceHash": "c908d92"
+  },
+  "menu.sort.alwaysDateAddedDescending": "Luôn sắp xếp thư mục này theo ngày thêm, giảm dần",
+  "@menu.sort.alwaysDateAddedDescending": {
+    "sourceHash": "b394056"
+  },
+  "menu.sort.alwaysTagsAscending": "Luôn sắp xếp thư mục này theo thẻ, tăng dần",
+  "@menu.sort.alwaysTagsAscending": {
+    "sourceHash": "edfa4cc"
+  },
+  "menu.sort.alwaysTagsDescending": "Luôn sắp xếp thư mục này theo thẻ, giảm dần",
+  "@menu.sort.alwaysTagsDescending": {
+    "sourceHash": "9b39025"
+  },
+  "menu.sort.alwaysAttributesAscending": "Luôn sắp xếp thư mục này theo thuộc tính, tăng dần",
+  "@menu.sort.alwaysAttributesAscending": {
+    "sourceHash": "eb7c286"
+  },
+  "menu.sort.alwaysAttributesDescending": "Luôn sắp xếp thư mục này theo thuộc tính, giảm dần",
+  "@menu.sort.alwaysAttributesDescending": {
+    "sourceHash": "22d85c0"
+  },
   "menu.zoom.percent75": "75%",
   "@menu.zoom.percent75": {
     "sourceHash": "10963ac",

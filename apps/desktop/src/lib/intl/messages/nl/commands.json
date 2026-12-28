@@ -382,6 +382,18 @@
   "@commands.sortToggleOrder.label": {
     "sourceHash": "e0eb85f"
   },
+  "commands.sortToggleFolderPin.label": "Sorteer deze map altijd zo",
+  "@commands.sortToggleFolderPin.label": {
+    "sourceHash": "439fb13"
+  },
+  "commands.sortToggleFolderPin.unpin": "Sorteer deze map net als andere mappen",
+  "@commands.sortToggleFolderPin.unpin": {
+    "sourceHash": "f50ec3b"
+  },
+  "commands.sortToggleFolderPin.description": "Behoudt de huidige sortering alleen voor deze map, of gaat terug naar de sortering van je andere mappen",
+  "@commands.sortToggleFolderPin.description": {
+    "sourceHash": "b4c858b"
+  },
   "commands.sortSet.label": "Stel paneelsortering in",
   "@commands.sortSet.label": {
     "sourceHash": "64232ef"

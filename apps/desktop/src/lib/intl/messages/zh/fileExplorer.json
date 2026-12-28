@@ -1333,6 +1333,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}，在这个文件夹里始终如此",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "这个文件夹始终这样排序。右键点击可撤销。",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state}（{fallback}）",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530"
@@ -1594,6 +1602,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "按大小排序最多支持 {limitText} 次提交，而这段 git 历史的提交比这还多。",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "这里没有文件夹，没法保留排序方式。先打开一个文件夹，再试一次。",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "这个位置不记录项目的创建时间，所以 Cmdr 在这里按修改日期排序。",
   "@fileExplorer.sortFallback.created": {

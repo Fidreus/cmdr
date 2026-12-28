@@ -1333,6 +1333,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}，在這個資料夾裡總是如此",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "這個資料夾總是這樣排序。按右鍵就能還原。",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state}（{fallback}）",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530"
@@ -1594,6 +1602,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "依大小排序最多支援 {limitText} 次提交，而這段歷史記錄的提交比這還多。",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "這裡沒有資料夾，無法保留排序方式。先開啟一個資料夾，再試一次。",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "這個位置不會記錄項目的製作時間，所以 Cmdr 在這裡依修改日期排序。",
   "@fileExplorer.sortFallback.created": {

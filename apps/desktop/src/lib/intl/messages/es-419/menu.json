@@ -23,6 +23,14 @@
   "@menu.edit.undoTrashMany": {
     "sourceHash": "b209997"
   },
+  "menu.sort.alwaysDateAddedAscending": "Ordenar siempre esta carpeta por fecha en que se agregó, de forma ascendente",
+  "@menu.sort.alwaysDateAddedAscending": {
+    "sourceHash": "9c6a8de"
+  },
+  "menu.sort.alwaysDateAddedDescending": "Ordenar siempre esta carpeta por fecha en que se agregó, de forma descendente",
+  "@menu.sort.alwaysDateAddedDescending": {
+    "sourceHash": "53c740c"
+  },
   "menu.go.addToFavorites": "Agregar a favoritos",
   "@menu.go.addToFavorites": {
     "sourceHash": "cd2319d"

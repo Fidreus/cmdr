@@ -779,7 +779,8 @@
     "confidence": "high",
     "sources": "macOS Finder Go menu (Back → Zpět, Forward → Vpřed), Finder accessibility (zpět, vpřed); Nautilus and Dolphin (Přejít zpět)",
     "exceptions": {
-      "commands.synchronizeFoldersResetAction.label": "Not pane navigation: Backspace in Synchronize folders resets the row to the planned action, so Vrátit se k naplánované akci, never Zpět."
+      "commands.synchronizeFoldersResetAction.label": "Not pane navigation: Backspace in Synchronize folders resets the row to the planned action, so Vrátit se k naplánované akci, never Zpět.",
+      "commands.sortToggleFolderPin.description": "Not pane navigation: the folder returns to the sort the other folders use, so se vrátí k řazení, never Zpět."
     }
   },
   "go-to-path": {
@@ -1740,7 +1741,7 @@
   "sort": {
     "chosen": "seřadit",
     "accept": ["řad", "vzestupn", "sestupn", "řazen"],
-    "forms": "menu (menu.view.sortBy) → Seřadit podle; noun → řazení; ascending/descending → vzestupně/sestupně (Dolphin)",
+    "forms": "menu (menu.view.sortBy) → Seřadit podle; noun → řazení; ascending/descending → vzestupně/sestupně (Dolphin); a folder's own sort (`menu.sort.always*`) → Vždy řadit tuto složku podle X, vzestupně / sestupně; on and off → Vždy řadit tuto složku takto / Řadit tuto složku jako ostatní: the repeated action takes the imperfective řadit, like Vždy odesílat, never seřadit (tentative, settled from the catalog without the pile, 2026-12-28)",
     "confidence": "high",
     "sources": "macOS Finder (Sort By → Seřadit podle), SystemSettings (Řazení); Double Commander (Seřadit, Řadit podle); TC (Řazení); MS (řadit)",
     "note": "Sort direction items carry no řad stem (menu.sort.ascending → Vzestupně)."

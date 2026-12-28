@@ -116,3 +116,6 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
 - **Saving a file back where it came from** (`remoteEdit.chip.*`, `main.quit.*`): `na origem` stands for the server, the
   phone, or the zip. Confirm that `Falta salvar na origem` and `Salvar na origem e encerrar` are clear without context,
   and that `salvamento` reads well as a counted save (`remoteEdit.state.unsentManual`).
+- **A folder's own sort** (`menu.sort.pinFolder`, `menu.sort.unpinFolder`, `menu.sort.always*`): tentative, settled
+  without the reference pile. Confirm `Sempre ordenar esta pasta por tamanho, em ordem decrescente` as a menu item, and
+  that `Ordenar esta pasta como as outras` reads as the way back from `Sempre ordenar esta pasta assim`.

@@ -151,6 +151,8 @@ record the outcome in `terms.json` or `decisions.md`).
 - **View in app** (`commands.fileViewInApp.label`, `menu.file.viewInApp`, `settings.openRules.role.view`): «Переглянути
   в програмі» and «Переглянути» follow the verb in `menu.file.view`, not the palette's «Перегляд». Tentative, settled
   without the reference pile; confirm it reads as another app, not as inside Cmdr.
+- **A folder's own sort** (`menu.sort.pinFolder`, `menu.sort.unpinFolder`, `menu.sort.always*`), settled without the
+  pile: confirm «Завжди так сортувати цю папку» and «Сортувати цю папку як усі інші» read as a way in and its way back.
 
 ## Agreement with counts
 

@@ -1338,6 +1338,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, sempre nesta pasta",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "Esta pasta é sempre ordenada assim. Clique com o botão direito para desfazer.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530",
@@ -1603,6 +1611,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "Ordenar por tamanho funciona com até {limitText} commits, e este histórico tem mais.",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "Não há nenhuma pasta aqui para ter uma ordenação própria. Abra uma e tente de novo.",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "Este local não registra quando os itens foram criados, então o Cmdr ordena por data de modificação aqui.",
   "@fileExplorer.sortFallback.created": {

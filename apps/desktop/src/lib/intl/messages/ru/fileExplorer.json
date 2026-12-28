@@ -1335,6 +1335,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, всегда в этой папке",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "Эта папка всегда так сортируется. Чтобы отменить это, нажмите правой кнопкой.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530",
@@ -1597,6 +1605,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "Сортировка по размеру работает, только если коммитов не больше {limitText}, а в этой истории их больше.",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "Здесь нет папки, для которой можно запомнить сортировку. Откройте папку и попробуйте еще раз.",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "В этом месте не хранится дата создания объектов, поэтому Cmdr сортирует их по дате изменения.",
   "@fileExplorer.sortFallback.created": {

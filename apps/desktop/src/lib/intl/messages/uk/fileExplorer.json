@@ -1335,6 +1335,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, завжди в цій папці",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "Цю папку завжди відсортовано так. Щоб відмінити це, клацніть правою кнопкою.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530",
@@ -1597,6 +1605,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "Сортування за розміром працює, лише коли комітів не більше ніж {limitText}, а в цій історії їх більше.",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "Тут немає папки, для якої можна запамʼятати сортування. Відкрийте папку й спробуйте ще раз.",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "Це розташування не зберігає дату створення елементів, тож Cmdr сортує тут за датою змінення.",
   "@fileExplorer.sortFallback.created": {

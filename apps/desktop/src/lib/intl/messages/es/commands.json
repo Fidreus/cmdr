@@ -380,6 +380,18 @@
   "@commands.sortToggleOrder.label": {
     "sourceHash": "e0eb85f"
   },
+  "commands.sortToggleFolderPin.label": "Ordenar siempre esta carpeta así",
+  "@commands.sortToggleFolderPin.label": {
+    "sourceHash": "439fb13"
+  },
+  "commands.sortToggleFolderPin.unpin": "Ordenar esta carpeta como las demás",
+  "@commands.sortToggleFolderPin.unpin": {
+    "sourceHash": "f50ec3b"
+  },
+  "commands.sortToggleFolderPin.description": "Conserva el orden actual solo para esta carpeta o vuelve al que usan las demás",
+  "@commands.sortToggleFolderPin.description": {
+    "sourceHash": "b4c858b"
+  },
   "commands.sortSet.label": "Definir el orden del panel",
   "@commands.sortSet.label": {
     "sourceHash": "64232ef"

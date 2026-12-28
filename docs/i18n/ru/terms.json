@@ -5024,9 +5024,10 @@
   "sort": {
     "chosen": "Сортировать",
     "accept": ["сортир", "возрастани", "убывани", "упорядоч"],
-    "forms": "menu «Сортировать», «Сортировать по имени»; noun «сортировка»; «По возрастанию» / «По убыванию»",
+    "forms": "menu «Сортировать», «Сортировать по имени»; noun «сортировка»; «По возрастанию» / «По убыванию»; a folder with its own sort: Всегда так сортировать эту папку / Всегда сортировать эту папку по размеру, по убыванию (imperfective, a standing behavior), and back: Сортировать эту папку как все остальные",
     "confidence": "high",
-    "sources": "Finder LocalizableMerged: Sort By → Сортировать; MS: sort → сортировать; Dolphin: Ascending → По возрастанию, Descending → По убыванию; Nautilus, DC: Sort → Сортировать"
+    "sources": "Finder LocalizableMerged: Sort By → Сортировать; MS: sort → сортировать; Dolphin: Ascending → По возрастанию, Descending → По убыванию; Nautilus, DC: Sort → Сортировать",
+    "note": "The folder-with-its-own-sort phrases (menu.sort.pinFolder, .unpinFolder, .always*) are tentative (2026-12-28): settled from the catalog, the reference pile was absent."
   },
   "source": {
     "chosen": "источник",

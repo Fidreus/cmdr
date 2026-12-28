@@ -380,6 +380,18 @@
   "@commands.sortToggleOrder.label": {
     "sourceHash": "e0eb85f"
   },
+  "commands.sortToggleFolderPin.label": "Ez a mappa mindig így legyen rendezve",
+  "@commands.sortToggleFolderPin.label": {
+    "sourceHash": "439fb13"
+  },
+  "commands.sortToggleFolderPin.unpin": "Ez a mappa is úgy legyen rendezve, mint a többi",
+  "@commands.sortToggleFolderPin.unpin": {
+    "sourceHash": "f50ec3b"
+  },
+  "commands.sortToggleFolderPin.description": "Csak ennél a mappánál megtartja az aktuális rendezést, vagy visszatér a többi mappa rendezéséhez",
+  "@commands.sortToggleFolderPin.description": {
+    "sourceHash": "b4c858b"
+  },
   "commands.sortSet.label": "Panel rendezésének beállítása",
   "@commands.sortSet.label": {
     "sourceHash": "64232ef"

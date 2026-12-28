@@ -1345,6 +1345,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, altijd in deze map",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "Deze map wordt altijd zo gesorteerd. Klik met de rechtermuisknop om dit ongedaan te maken.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530",
@@ -1612,6 +1620,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "Sorteren op grootte werkt tot {limitText} commits, en deze geschiedenis heeft er meer.",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "Hier is geen map waarvan Cmdr de sortering kan onthouden. Open een map en probeer het opnieuw.",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "Deze locatie houdt niet bij wanneer onderdelen zijn aangemaakt, dus Cmdr sorteert hier op bewerkingsdatum.",
   "@fileExplorer.sortFallback.created": {
