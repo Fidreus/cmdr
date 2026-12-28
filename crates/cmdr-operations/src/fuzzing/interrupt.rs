@@ -237,8 +237,9 @@ impl Fired {
     /// any delete, so one of those failing at an aside is that removal turned
     /// down too: the aside keeps its record for the share's next sweep, as a
     /// refused delete's does. So is a zip edit's last look at what its swap set
-    /// aside (`staged_write_landing_aside.rs::whats_aside`, `fresh_metadata`),
-    /// which comes right before that delete. Only at an aside (`.cmdr-temp-`): nothing else
+    /// aside (`staged_write_landing_aside.rs::whats_aside`), which comes right
+    /// before that delete: `fresh_metadata` where a stat lists the parent, and
+    /// `get_metadata` everywhere else, as the trait has it. Only at an aside (`.cmdr-temp-`): nothing else
     /// probes one that way, so a probe failing at a landing's temp still owes
     /// its report.
     pub(crate) fn refused_deletes(&self, interrupt: InterruptKind) -> &[AppPathBuf] {
@@ -246,12 +247,14 @@ impl Fired {
             self.method,
             "delete" | "delete_with_cancel" | "delete_directory" | "delete_files"
         );
-        let look_before_a_delete = matches!(self.method, "entry_kind" | "list_directory" | "fresh_metadata")
-            && self.paths.iter().all(|path| {
-                path.wire()
-                    .split('/')
-                    .any(|name| name.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER))
-            });
+        let look_before_a_delete = matches!(
+            self.method,
+            "entry_kind" | "list_directory" | "fresh_metadata" | "get_metadata"
+        ) && self.paths.iter().all(|path| {
+            path.wire()
+                .split('/')
+                .any(|name| name.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER))
+        });
         let refused = matches!(
             interrupt,
             InterruptKind::Fail(_) | InterruptKind::SessionBlip | InterruptKind::SessionGone

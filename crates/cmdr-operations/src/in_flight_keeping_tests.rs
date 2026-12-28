@@ -148,13 +148,14 @@ fn read_by_an_earlier_build(dir: &TestDir) -> usize {
 async fn an_earlier_build_still_reads_the_record_of_an_original_a_name_was_tried_for() {
     let dir = TestDir::new("ledger-keeping-earlier-build");
     let (_ledger, state, mut tracked) = an_original_aside(&dir).await;
-    let keeping = Keeping::of(&state, &mut tracked);
-    for name in [Some("a (recovered).txt"), Some("a (recovered) (1).txt"), None] {
-        keeping.at(name.map(str::to_owned)).await;
-        assert_eq!(read_by_an_earlier_build(&dir), 1, "after {name:?}");
-        assert_eq!(Ledger::replay_log(&dir), [keeping.record()], "after {name:?}");
+    {
+        let keeping = Keeping::of(&state, &mut tracked);
+        for name in [Some("a (recovered).txt"), Some("a (recovered) (1).txt"), None] {
+            keeping.at(name.map(str::to_owned)).await;
+            assert_eq!(read_by_an_earlier_build(&dir), 1, "after {name:?}");
+            assert_eq!(Ledger::replay_log(&dir), [keeping.record()], "after {name:?}");
+        }
     }
-    drop(keeping);
     retire(&state, &tracked);
     Ledger::of(&state).flush_log();
     assert_eq!(read_by_an_earlier_build(&dir), 0);
