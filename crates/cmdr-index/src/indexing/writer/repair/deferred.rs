@@ -371,6 +371,21 @@ mod tests {
         assert_eq!(repairs.dropped_count(), 50);
     }
 
+    /// A truncate takes the rows the queued ids name, so it forgets them, and what the
+    /// full queue dropped with them.
+    #[test]
+    fn clearing_forgets_the_queue_and_what_it_dropped() {
+        let repairs = DeferredRepairs::new();
+        for id in 1..=(MAX_PENDING as i64 + 1) {
+            repairs.queue(id, "test");
+        }
+
+        repairs.clear();
+
+        assert!(repairs.is_empty());
+        assert_eq!(repairs.dropped_count(), 0);
+    }
+
     /// A drain that fails again keeps the id queued (never dropped on the floor),
     /// and gives up after `MAX_ATTEMPTS` passes rather than retrying forever.
     #[test]

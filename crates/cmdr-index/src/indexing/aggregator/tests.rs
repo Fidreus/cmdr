@@ -425,6 +425,34 @@ fn backfill_sets_min_subtree_epoch() {
     assert_eq!(get_stats(&conn, ROOT_ID).unwrap().min_subtree_epoch, 6);
 }
 
+/// Filling a missing chain names the one folder above it that was never credited for
+/// what it holds, and no other: each named folder costs a walk to the root.
+#[test]
+fn backfill_names_only_the_folder_above_the_missing_chain() {
+    let (conn, _dir) = open_temp_conn();
+    insert_entries(
+        &conn,
+        &[
+            make_dir(10, ROOT_ID, "known"),
+            make_dir(11, 10, "missing"),
+            make_dir(12, 11, "missing-too"),
+            make_dir(13, ROOT_ID, "beside"),
+        ],
+    );
+    compute_all_aggregates(&conn).unwrap();
+    conn.execute("DELETE FROM dir_stats WHERE entry_id IN (11, 12)", [])
+        .unwrap();
+
+    let outcome = backfill_missing_dir_stats(&conn).unwrap();
+
+    assert_eq!(outcome.backfilled, 2);
+    assert_eq!(outcome.parents_to_repair, [10]);
+
+    // An index with no rows at all has nobody above the root to name.
+    conn.execute("DELETE FROM dir_stats", []).unwrap();
+    assert!(backfill_missing_dir_stats(&conn).unwrap().parents_to_repair.is_empty());
+}
+
 #[test]
 fn backfill_noop_when_all_stats_present() {
     let (conn, _dir) = open_temp_conn();
@@ -633,6 +661,7 @@ fn sql_partial_rewrites_nothing_when_the_subtree_is_unchanged() {
 
     let first = compute_partial_aggregates_sql(&conn, &hot, 100_000).unwrap();
     assert_eq!(first.rows_written, 3, "the first pass writes /a/b, /c, and /deep");
+    assert_eq!(first.dirs_computed, 3);
 
     let second = compute_partial_aggregates_sql(&conn, &hot, 100_000).unwrap();
     assert_eq!(second.dirs_computed, first.dirs_computed, "the compute still runs");
@@ -665,10 +694,12 @@ fn maps_partial_rewrites_nothing_when_the_maps_are_unchanged() {
     child_dirs.insert(ROOT_ID, vec![10]);
     child_dirs.insert(10, vec![11]);
 
-    let first = compute_partial_aggregates(&conn, &direct_stats, &child_dirs, &[], 3).unwrap();
+    let hot = ["/a/b".to_string()];
+    let first = compute_partial_aggregates(&conn, &direct_stats, &child_dirs, &hot, 3).unwrap();
     assert_eq!(first.rows_written, 3, "root, /a, and /a/b");
+    assert_eq!(first.hot_paths_resolved, 1);
 
-    let second = compute_partial_aggregates(&conn, &direct_stats, &child_dirs, &[], 3).unwrap();
+    let second = compute_partial_aggregates(&conn, &direct_stats, &child_dirs, &hot, 3).unwrap();
     assert_eq!(second.rows_written, 0, "the maps didn't grow, so nothing is rewritten");
 }
 
@@ -711,8 +742,8 @@ fn sql_partial_cap_skips_oversized_subtree() {
     assert_eq!(stale.recursive_file_count, 50, "the stale row is left as-is");
     assert_eq!(stale.recursive_logical_size, 0, "not recomputed");
 
-    // cap = 1000 > 50: the small subtree is scoped and the row recomputed.
-    let scoped = compute_partial_aggregates_sql(&conn, &["/a/b".to_string()], 1_000).unwrap();
+    // cap = 50, exactly what it holds: the small subtree is scoped and the row recomputed.
+    let scoped = compute_partial_aggregates_sql(&conn, &["/a/b".to_string()], 50).unwrap();
     assert!(scoped.rows_written >= 1, "a within-cap hot dir is written");
     let fresh = get_stats(&conn, 11).unwrap();
     assert_eq!(fresh.recursive_file_count, 1, "recomputed from committed entries");

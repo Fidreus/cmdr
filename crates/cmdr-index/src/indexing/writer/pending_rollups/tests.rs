@@ -279,3 +279,59 @@ fn an_ancestor_queued_beside_its_descendant_is_recomputed_once() {
     assert_eq!(recomputes, 5, "the four folders and the root, each once");
     check_db_consistency(&conn);
 }
+
+/// Settling roll-ups heals nothing by itself: an index whose ledger was never paid
+/// stays unmarked, or its next launch would skip the rebuild that puts its sizes right.
+#[test]
+fn settling_an_unpaid_index_does_not_mark_it_healed() {
+    let (conn, mids, _dir) = drifted_tree(1);
+    let signal = IndexFailureSignal::new(crate::NoopEventSink::shared());
+    let rollups = rollups();
+    rollups.queue(mids[0]);
+
+    settle_the_ledger(&conn, &rollups, &DeferredRepairs::new(), &signal, &|| false);
+
+    assert!(rollups.is_empty(), "the roll-up settled");
+    assert!(!IndexStore::ledger_heal_done(&conn).unwrap());
+}
+
+/// A deferred repair gets only so many tries, so it doesn't spend one on rows a
+/// yielded drain is still about to change.
+#[test]
+fn deferred_repairs_wait_until_the_roll_ups_are_done() {
+    let (conn, mids, _dir) = drifted_tree(3);
+    let signal = IndexFailureSignal::new(crate::NoopEventSink::shared());
+    let rollups = rollups();
+    rollups.gauges.set_slice_for_test(Duration::from_nanos(1));
+    for &mid in &mids {
+        rollups.queue(mid);
+    }
+    let repairs = DeferredRepairs::new();
+    repairs.queue(10, "test");
+
+    assert!(settle_the_ledger(&conn, &rollups, &repairs, &signal, &|| true).owes_more);
+    assert_eq!(repairs.pending_ids(), [10], "untouched while roll-ups are owed");
+
+    settle_the_ledger(&conn, &rollups, &repairs, &signal, &|| false);
+    assert!(repairs.is_empty() && rollups.is_empty());
+}
+
+/// A commit SQLite refuses leaves its transaction open. It has to be closed, or every
+/// later write lands in a transaction nothing commits.
+#[test]
+fn a_refused_commit_leaves_no_transaction_open() {
+    let (conn, _mids, _dir) = drifted_tree(1);
+    // A foreign key checked only at the commit is the one way to have it refuse.
+    conn.execute_batch(
+        "PRAGMA foreign_keys = ON;
+         CREATE TABLE owner (id INTEGER PRIMARY KEY);
+         CREATE TABLE owned (owner_id INTEGER REFERENCES owner (id) DEFERRABLE INITIALLY DEFERRED);
+         BEGIN IMMEDIATE;
+         INSERT INTO owned VALUES (12345678);",
+    )
+    .unwrap();
+
+    assert!(commit_the_drain(&conn, &RollupGauges::default()).is_err());
+
+    assert!(conn.is_autocommit());
+}
