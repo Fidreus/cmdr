@@ -228,7 +228,7 @@ fn commit_row(
 }
 
 fn decode_commit_meta(repo: &gix::Repository, id: ObjectId) -> Result<(String, i64), FriendlyGitError> {
-    let commit = repo.find_commit(id).map_err(|e| commit_error(&repo, e))?;
+    let commit = repo.find_commit(id).map_err(|e| commit_error(repo, e))?;
     let message = commit
         .message_raw()
         .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;

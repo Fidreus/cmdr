@@ -178,7 +178,7 @@ pub(crate) fn resolve_tree_at<'r>(
     commit_id: gix::ObjectId,
     sub_path: &str,
 ) -> Lookup<gix::Tree<'r>> {
-    let commit = repo.find_commit(commit_id).map_err(|e| commit_error(&repo, e))?;
+    let commit = repo.find_commit(commit_id).map_err(|e| commit_error(repo, e))?;
     let mut tree = commit.tree().map_err(object_error)?;
     if sub_path.is_empty() {
         return Ok(Some(tree));

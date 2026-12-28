@@ -87,7 +87,7 @@ fn register_media_protocol(builder: tauri::Builder<tauri::Wry>) -> tauri::Builde
 #[cfg(debug_assertions)]
 fn register_mcp_bridge(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     let mut bridge_builder = tauri_plugin_mcp_bridge::Builder::new().bind_address("127.0.0.1");
-    let expected_bridge_port: Option<u16> = std::env::var("CMDR_MCP_BRIDGE_PORT").ok().and_then(|v| v.parse().ok());
+    let expected_bridge_port = asked_bridge_port(std::env::var("CMDR_MCP_BRIDGE_PORT").ok().as_deref());
     if let Some(port) = expected_bridge_port {
         bridge_builder = bridge_builder.base_port(port);
     }
@@ -108,6 +108,12 @@ fn register_mcp_bridge(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<ta
 #[cfg(not(debug_assertions))]
 fn register_mcp_bridge(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     builder
+}
+
+/// The port `CMDR_MCP_BRIDGE_PORT` asks the bridge to use. A value that's no port asks for nothing.
+#[cfg(debug_assertions)]
+fn asked_bridge_port(value: Option<&str>) -> Option<u16> {
+    value?.parse().ok()
 }
 
 /// Lets a script the bridge ran in any window send its result back.
@@ -139,15 +145,22 @@ fn bridge_answers_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 /// only when `CMDR_MCP_BRIDGE_PORT` asks for the bridge, so any other run keeps the shipped CSP.
 #[cfg(debug_assertions)]
 pub fn ready_for_bridge(mut context: tauri::Context<tauri::Wry>) -> tauri::Context<tauri::Wry> {
-    if std::env::var_os("CMDR_MCP_BRIDGE_PORT").is_some() {
-        allow_inline_scripts(&mut context.config_mut().app.security);
-    }
+    let asked = std::env::var("CMDR_MCP_BRIDGE_PORT").ok();
+    secure_for_bridge(&mut context.config_mut().app.security, asked.as_deref());
     context
 }
 
 #[cfg(not(debug_assertions))]
 pub fn ready_for_bridge(context: tauri::Context<tauri::Wry>) -> tauri::Context<tauri::Wry> {
     context
+}
+
+/// [`ready_for_bridge`] over the variable's value: anything but a port leaves `security` as shipped.
+#[cfg(debug_assertions)]
+fn secure_for_bridge(security: &mut tauri::utils::config::SecurityConfig, asked: Option<&str>) {
+    if asked_bridge_port(asked).is_some() {
+        allow_inline_scripts(security);
+    }
 }
 
 /// Adds `'unsafe-inline'` to the CSP's `script-src` and leaves the other directives alone.
@@ -246,16 +259,53 @@ fn register_updater(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri
 
 #[cfg(all(test, debug_assertions))]
 mod tests {
-    use super::allow_inline_scripts;
+    use super::secure_for_bridge;
     use std::collections::HashMap;
     use tauri::utils::config::{CspDirectiveSources, SecurityConfig};
 
+    /// What each platform's build ships as `app.security`: the shared file, and Windows' own CSP.
+    fn shipped() -> [SecurityConfig; 2] {
+        [
+            include_str!("../tauri.conf.json"),
+            include_str!("../tauri.windows.conf.json"),
+        ]
+        .map(|source| {
+            let config: serde_json::Value = serde_json::from_str(source).expect("the config is JSON");
+            serde_json::from_value(config["app"]["security"].clone()).expect("a security config")
+        })
+    }
+
+    #[test]
+    fn a_run_that_asks_for_no_bridge_keeps_the_shipped_csp() {
+        for shipped in shipped() {
+            for asked in [None, Some(""), Some("1"), Some("yes"), Some("99999")] {
+                let mut security = shipped.clone();
+                secure_for_bridge(&mut security, asked);
+                // `1` is a port, so it shows the comparison can fail.
+                assert_eq!(security == shipped, asked != Some("1"), "{asked:?}");
+            }
+        }
+    }
+
+    /// Everything the bridge adds is behind `cfg(debug_assertions)`, so a build we ship must not
+    /// turn those on: a profile that did would carry the bridge and the open CSP.
+    #[test]
+    fn no_shipped_profile_turns_debug_assertions_on() {
+        let manifest = include_str!("../../../../Cargo.toml");
+        assert!(manifest.contains("[profile.release]"), "the release profile moved");
+        let on = manifest
+            .lines()
+            .map(|line| line.split('#').next().unwrap_or_default().replace(' ', ""))
+            .any(|line| line == "debug-assertions=true");
+        assert!(
+            !on,
+            "a profile in the workspace's Cargo.toml turns `debug-assertions` on"
+        );
+    }
+
     #[test]
     fn the_bridge_opens_script_src_to_inline_scripts_and_nothing_else() {
-        let config: serde_json::Value =
-            serde_json::from_str(include_str!("../tauri.windows.conf.json")).expect("the config is JSON");
-        let mut security: SecurityConfig =
-            serde_json::from_value(config["app"]["security"].clone()).expect("a security config");
+        let [_, mut security] = shipped();
         let sources = |security: &SecurityConfig| -> HashMap<String, Vec<String>> {
             let directives: HashMap<String, CspDirectiveSources> =
                 security.csp.clone().expect("the config sets a CSP").into();
@@ -267,7 +317,7 @@ mod tests {
             .get_mut("script-src")
             .expect("the CSP names script-src")
             .push("'unsafe-inline'".to_string());
-        allow_inline_scripts(&mut security);
+        secure_for_bridge(&mut security, Some("14001"));
 
         assert_eq!(sources(&security), expected);
         let kind = &security.dangerous_disable_asset_csp_modification;
