@@ -228,7 +228,7 @@ fn live_changes_between_the_steps_and_failed_commits_still_end_exact() {
 
 /// A backfill that arrives while a job is owed waits for it: every folder the job
 /// hasn't reached reads as missing, and backfilling them would be the whole job in
-/// one message. It still runs, and the result is exact.
+/// one message. It still runs, for the folders no job covers, and the result is exact.
 #[test]
 fn a_backfill_waits_for_the_owed_job() {
     let (db_path, _dir) = setup_db();
@@ -237,6 +237,14 @@ fn a_backfill_waits_for_the_owed_job() {
     let gauges = writer.rollup_gauges();
     gauges.set_slice_for_test(Duration::from_nanos(1));
     gauges.yield_always.store(true, Ordering::Relaxed);
+
+    // A folder beside the job's subtree, which only the backfill gives a size.
+    writer
+        .send(WriteMessage::InsertEntriesV2(vec![
+            dir_row(20, ROOT_ID, "beside"),
+            file_row(21, 20, "leaf", 7),
+        ]))
+        .unwrap();
 
     writer
         .send(WriteMessage::ComputeSubtreeAggregates { root_id: BIG })
@@ -255,6 +263,12 @@ fn a_backfill_waits_for_the_owed_job() {
     gauges.yield_always.store(false, Ordering::Relaxed);
     settle_the_writer(&writer);
     settle_the_writer(&writer);
+    let beside = IndexStore::get_dir_stats_by_id(&conn, 20).unwrap();
+    assert_eq!(
+        beside.map(|row| row.recursive_logical_size),
+        Some(7),
+        "the held backfill ran once the job was done"
+    );
     check_db_consistency(&conn);
 
     writer.shutdown();

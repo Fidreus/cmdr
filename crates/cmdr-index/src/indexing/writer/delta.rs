@@ -312,6 +312,9 @@ pub(super) fn propagate_min_subtree_epoch(conn: &rusqlite::Connection, start_id:
 // ── Tests ────────────────────────────────────────────────────────────
 
 #[cfg(test)]
+mod escalation_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::indexing::store::{DirStatsById, ROOT_ID};

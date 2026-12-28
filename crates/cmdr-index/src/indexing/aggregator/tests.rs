@@ -4,6 +4,8 @@
 use super::*;
 use crate::indexing::store::{EntryRow, IndexStore, ROOT_ID};
 
+mod progress;
+
 /// Open a write connection to a temp DB with schema initialized.
 fn open_temp_conn() -> (Connection, tempfile::TempDir) {
     let dir = tempfile::tempdir().expect("failed to create temp dir");

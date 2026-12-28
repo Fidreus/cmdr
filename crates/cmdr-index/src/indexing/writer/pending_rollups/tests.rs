@@ -175,3 +175,107 @@ fn a_queued_folder_whose_parent_read_fails_waits_for_it() {
     assert_eq!(logical(&conn, ROOT_ID), 1000);
     check_db_consistency(&conn);
 }
+
+/// A truncate takes the rows every owed id names, and the next rows reuse those ids,
+/// so nothing of what was owed may outlive it: not a queued folder, a yielded drain's
+/// leftovers, a sliced subtree, or a held backfill.
+#[test]
+fn a_truncate_leaves_nothing_owed() {
+    let (conn, mids, _dir) = drifted_tree(3);
+    let rollups = rollups();
+    rollups.gauges.set_slice_for_test(Duration::from_nanos(1));
+    for &mid in &mids {
+        rollups.queue(mid);
+    }
+    let yielded = rollups.drain(&conn, &DeferredRepairs::new(), &|| true);
+    assert!(yielded.owes_more, "precondition: the drain left folders in its heap");
+    rollups.queue(mids[0]);
+    rollups.queue_subtree(10);
+    rollups.defer_backfill();
+
+    rollups.clear();
+
+    assert!(rollups.is_empty());
+    assert!(!rollups.has_subtree_jobs());
+    assert_eq!(
+        rollups.gauges.owed.load(Ordering::Relaxed),
+        0,
+        "the heartbeat says so too"
+    );
+}
+
+/// A whole volume's sliced aggregate ends at the root, which has no ancestor left to
+/// roll up: the job's own writes are then the only news, and the panes must hear it.
+#[test]
+fn a_sliced_aggregate_of_the_whole_volume_says_sizes_moved() {
+    let (conn, _mids, _dir) = drifted_tree(2);
+    let signal = IndexFailureSignal::new(crate::NoopEventSink::shared());
+    let rollups = rollups();
+    let repairs = DeferredRepairs::new();
+    let settle = || settle_the_ledger(&conn, &rollups, &repairs, &signal, &|| false);
+
+    rollups.queue_subtree(ROOT_ID);
+    assert!(settle().moved, "the drifted sizes were put right");
+    assert!(rollups.is_empty());
+    assert_eq!(logical(&conn, ROOT_ID), 2_000);
+
+    rollups.queue_subtree(ROOT_ID);
+    assert!(!settle().moved, "and a second pass over right sizes is no news");
+}
+
+/// A commit that fails puts back only the subtrees ITS settle aggregated. One an
+/// earlier settle committed is done, and running it again would hold the writer for
+/// nothing.
+#[test]
+fn a_failed_commit_brings_back_no_subtree_an_earlier_one_finished() {
+    let (conn, mids, _dir) = drifted_tree(2);
+    let signal = IndexFailureSignal::new(crate::NoopEventSink::shared());
+    let rollups = rollups();
+    let repairs = DeferredRepairs::new();
+    let settle = || settle_the_ledger(&conn, &rollups, &repairs, &signal, &|| false);
+    rollups.queue_subtree(mids[0]);
+    settle();
+    assert!(rollups.is_empty(), "precondition: the first subtree is done");
+
+    rollups.queue(mids[1]);
+    rollups.gauges.fail_commits.store(1, Ordering::Relaxed);
+    assert!(settle().owes_more, "the roll-up is owed again");
+    assert!(!rollups.has_subtree_jobs());
+}
+
+/// A folder and an ancestor of it, both owed: the deepest goes first, whichever was
+/// queued with the higher id, so the ancestors they share are recomputed once. In any
+/// other order the ancestor is right only after a second go, which on a wide folder
+/// is what held the writer for an hour (#1480).
+#[test]
+fn an_ancestor_queued_beside_its_descendant_is_recomputed_once() {
+    let (db_path, _dir) = setup_db();
+    let conn = IndexStore::open_write_connection(&db_path).unwrap();
+    // Ids falling with depth, so an order by id is the wrong one.
+    IndexStore::insert_entries_v2_batch(
+        &conn,
+        &[
+            dir_entry(50, ROOT_ID, "a"),
+            dir_entry(40, 50, "b"),
+            dir_entry(30, 40, "c"),
+            dir_entry(20, 30, "d"),
+            file_entry(60, 20, "leaf", 1000),
+        ],
+    )
+    .unwrap();
+    let rollups = rollups();
+    // A full hour's slice: only a drain that ignores it stops early.
+    rollups.gauges.set_slice_for_test(Duration::from_secs(3_600));
+    rollups.queue(50);
+    rollups.queue(20);
+
+    let drained = rollups.drain(&conn, &DeferredRepairs::new(), &|| true);
+
+    assert!(
+        !drained.owes_more,
+        "a waiting message doesn't cut a drain before its slice is up"
+    );
+    let recomputes = rollups.gauges.recomputes.load(Ordering::Relaxed);
+    assert_eq!(recomputes, 5, "the four folders and the root, each once");
+    check_db_consistency(&conn);
+}

@@ -16,6 +16,7 @@ mod delta_propagation;
 mod hardlink_dedup;
 mod id_counter;
 mod insert_upsert;
+mod live_changes;
 mod move_entry;
 mod symlinks;
 

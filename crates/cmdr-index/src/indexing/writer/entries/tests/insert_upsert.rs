@@ -5,6 +5,7 @@
 use cmdr_fs::testing::test_volume_id;
 
 use super::*;
+use crate::indexing::events::RecordingSink;
 
 #[test]
 fn insert_entries_v2_via_writer() {
@@ -135,6 +136,34 @@ fn handle_insert_entries_v2_only_accumulates_rows_that_landed() {
     assert_eq!(stats.2, 1, "file count must only include the landed row");
 }
 
+/// A batch the table already holds entirely adds nothing: every row lost its place,
+/// so the maps stay empty and the scan's summary hears how many were skipped.
+#[test]
+fn a_batch_whose_every_row_was_already_there_counts_nothing() {
+    let (db_path, _dir) = setup_db();
+    let conn = IndexStore::open_write_connection(&db_path).unwrap();
+    IndexStore::insert_entries_v2_batch(&conn, &[seed_row(100, "first.txt"), seed_row(101, "second.txt")]).unwrap();
+
+    let mut accumulator = AccumulatorMaps::new();
+    handle_insert_entries_v2(
+        &conn,
+        vec![seed_row(200, "first.txt"), seed_row(201, "second.txt")],
+        Some(&mut accumulator),
+        &crate::NoopEventSink,
+        &test_volume_id("root"),
+        &AtomicU64::new(0),
+        &MutationTracker::new(true),
+        &TagLedger::load(&conn),
+        &IndexFailureSignal::new(crate::NoopEventSink::shared()),
+    );
+
+    assert!(
+        accumulator.direct_stats.is_empty(),
+        "no bytes for rows that didn't land"
+    );
+    assert_eq!((accumulator.entries_inserted, accumulator.entries_skipped), (0, 2));
+}
+
 #[test]
 fn upsert_entry_v2_insert_and_update() {
     let (db_path, _dir) = setup_db();
@@ -219,4 +248,42 @@ fn upsert_entry_v2_initializes_dir_stats_for_new_dirs() {
     assert_eq!(stats.recursive_dir_count, 0);
 
     writer.shutdown();
+}
+
+/// Saving a first scan's rows reports how many of the expected ones are in, once per
+/// batch. With nothing expected there's no scale to report against, so it stays quiet.
+#[test]
+fn saving_a_batch_reports_progress_against_what_the_scan_expects() {
+    let (db_path, _dir) = setup_db();
+    let conn = IndexStore::open_write_connection(&db_path).unwrap();
+    let mut accumulator = AccumulatorMaps::new();
+    let mut save = |id: i64, name: &str, expected: u64| {
+        let sink = RecordingSink::new();
+        handle_insert_entries_v2(
+            &conn,
+            vec![seed_row(id, name)],
+            Some(&mut accumulator),
+            &sink,
+            &test_volume_id("root"),
+            &AtomicU64::new(expected),
+            &MutationTracker::new(true),
+            &TagLedger::load(&conn),
+            &IndexFailureSignal::new(crate::NoopEventSink::shared()),
+        );
+        sink.events()
+            .into_iter()
+            .map(|event| match event {
+                IndexEvent::AggregationProgress {
+                    phase: AggregationPhase::SavingEntries,
+                    current,
+                    total,
+                    ..
+                } => (current, total),
+                other => panic!("saving rows reports progress and nothing else, not {other:?}"),
+            })
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(save(100, "first.txt", 0), []);
+    assert_eq!(save(101, "second.txt", 40), [(2, 40)]);
 }

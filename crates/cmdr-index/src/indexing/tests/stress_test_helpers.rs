@@ -12,7 +12,7 @@ use crate::indexing::lifecycle::signals::VolumeSignals;
 use crate::indexing::lifecycle::state::{INDEX_REGISTRY, IndexInstance, IndexPhase};
 use crate::indexing::read::enrichment::{ReadPool, install_read_pool, uninstall_read_pool};
 use crate::indexing::read::pending_sizes::{PendingSizes, install_pending_sizes, uninstall_pending_sizes};
-use crate::indexing::store::{EntryRow, IndexStore, ROOT_ID};
+use crate::indexing::store::{DirStatsById, EntryRow, IndexStore, ROOT_ID};
 use crate::indexing::volume::IndexVolumeKind;
 use crate::indexing::writer::IndexWriter;
 use cmdr_fs::entry::FileEntry;
@@ -346,8 +346,8 @@ pub fn check_recursive_has_symlinks(conn: &Connection) {
 /// Checks:
 /// 1. Every entry's parent_id points to an existing directory (or ROOT_PARENT_ID for the sentinel)
 /// 2. Every directory has a dir_stats row
-/// 3. dir_stats.recursive_size matches actual sum of descendant file sizes
-/// 4. dir_stats.recursive_file_count and recursive_dir_count match actual counts
+/// 3. dir_stats sizes, logical and physical, match the actual sums of descendant file sizes
+/// 4. dir_stats counts, symlink flag, and coverage match a recount of the descendants
 /// 5. No duplicate (parent_id, name) pairs
 pub fn check_db_consistency(conn: &Connection) {
     // 1. Every entry's parent_id references an existing directory
@@ -428,32 +428,28 @@ pub fn check_db_consistency(conn: &Connection) {
         listed_epoch_map.insert(entry.id, *listed_epoch);
     }
 
-    // Recursive function to compute expected stats
-    fn compute_expected(entry_id: i64, children_map: &HashMap<i64, Vec<&EntryRow>>) -> (u64, u64, u64) {
-        // (recursive_size, recursive_file_count, recursive_dir_count)
-        let children = match children_map.get(&entry_id) {
-            Some(c) => c,
-            None => return (0, 0, 0),
+    // What a directory's row has to say, counted from the entries below it.
+    fn compute_expected(entry_id: i64, children_map: &HashMap<i64, Vec<&EntryRow>>) -> DirStatsById {
+        let mut expected = DirStatsById {
+            entry_id,
+            ..Default::default()
         };
-
-        let mut logical_size: u64 = 0;
-        let mut file_count: u64 = 0;
-        let mut dir_count: u64 = 0;
-
-        for child in children {
+        for child in children_map.get(&entry_id).into_iter().flatten() {
+            expected.recursive_has_symlinks |= child.is_symlink;
             if child.is_directory {
-                dir_count += 1;
-                let (s, fc, dc) = compute_expected(child.id, children_map);
-                logical_size += s;
-                file_count += fc;
-                dir_count += dc;
+                let below = compute_expected(child.id, children_map);
+                expected.recursive_dir_count += 1 + below.recursive_dir_count;
+                expected.recursive_file_count += below.recursive_file_count;
+                expected.recursive_logical_size += below.recursive_logical_size;
+                expected.recursive_physical_size += below.recursive_physical_size;
+                expected.recursive_has_symlinks |= below.recursive_has_symlinks;
             } else {
-                file_count += 1;
-                logical_size += child.logical_size.unwrap_or(0);
+                expected.recursive_file_count += 1;
+                expected.recursive_logical_size += child.logical_size.unwrap_or(0);
+                expected.recursive_physical_size += child.physical_size.unwrap_or(0);
             }
         }
-
-        (logical_size, file_count, dir_count)
+        expected
     }
 
     /// Ground-truth `min_subtree_epoch`: 0-absorbing min of this dir's own
@@ -488,29 +484,14 @@ pub fn check_db_consistency(conn: &Connection) {
             .unwrap()
             .unwrap_or_else(|| panic!("dir_stats missing for entry id={}, name={}", entry.id, entry.name));
 
-        let (expected_size, expected_files, expected_dirs) = compute_expected(entry.id, &children_map);
-
+        let expected = DirStatsById {
+            min_subtree_epoch: compute_expected_min_epoch(entry.id, &children_map, &listed_epoch_map),
+            ..compute_expected(entry.id, &children_map)
+        };
         assert_eq!(
-            stats.recursive_logical_size, expected_size,
-            "dir_stats.recursive_logical_size mismatch for id={}, name='{}': got {}, expected {}",
-            entry.id, entry.name, stats.recursive_logical_size, expected_size
-        );
-        assert_eq!(
-            stats.recursive_file_count, expected_files,
-            "dir_stats.recursive_file_count mismatch for id={}, name='{}': got {}, expected {}",
-            entry.id, entry.name, stats.recursive_file_count, expected_files
-        );
-        assert_eq!(
-            stats.recursive_dir_count, expected_dirs,
-            "dir_stats.recursive_dir_count mismatch for id={}, name='{}': got {}, expected {}",
-            entry.id, entry.name, stats.recursive_dir_count, expected_dirs
-        );
-
-        let expected_min_epoch = compute_expected_min_epoch(entry.id, &children_map, &listed_epoch_map);
-        assert_eq!(
-            stats.min_subtree_epoch, expected_min_epoch,
-            "dir_stats.min_subtree_epoch mismatch for id={}, name='{}': got {}, expected {}",
-            entry.id, entry.name, stats.min_subtree_epoch, expected_min_epoch
+            stats, expected,
+            "dir_stats mismatch for id={}, name='{}': stored (left) against a recount (right)",
+            entry.id, entry.name
         );
     }
 

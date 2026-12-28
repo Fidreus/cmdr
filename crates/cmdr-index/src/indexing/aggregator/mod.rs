@@ -229,11 +229,11 @@ fn compute_and_write(
 }
 
 /// 0-absorbing minimum of two epochs: `0` (an unlisted dir) ABSORBS, so any `0`
-/// in the rolled-up set drags the result to `0`. For two non-zero epochs it's the
-/// ordinary `min`. This is what makes a single unlisted descendant anywhere in a
-/// subtree pull the whole subtree's `min_subtree_epoch` to `0` (incomplete).
+/// in the rolled-up set drags the result to `0`. Epochs are unsigned, so the plain
+/// `min` does exactly that. This is what makes a single unlisted descendant anywhere
+/// in a subtree pull the whole subtree's `min_subtree_epoch` to `0` (incomplete).
 fn absorbing_min_epoch(a: u64, b: u64) -> u64 {
-    if a == 0 || b == 0 { 0 } else { a.min(b) }
+    a.min(b)
 }
 
 /// Bottom-up aggregation over a topologically sorted list of directory IDs.
