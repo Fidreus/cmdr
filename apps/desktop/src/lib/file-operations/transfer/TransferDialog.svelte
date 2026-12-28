@@ -38,6 +38,7 @@
     import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
     import TransferConflictsSection from './TransferConflictsSection.svelte'
     import TransferScanTallies from './TransferScanTallies.svelte'
+    import TransferSourceNames from './TransferSourceNames.svelte'
     import TransferScanNotice from './TransferScanNotice.svelte'
     import S3CostLine from '../S3CostLine.svelte'
     import ScanRateLine from '../ScanRateLine.svelte'
@@ -117,6 +118,8 @@
         isWholeFolder?: boolean
         /** Shown in place of `sourceFolderPath` when that path means nothing to the user (a drop from another app). */
         sourceDisplay?: string
+        /** Lists what it takes by name: nobody picked it in a pane just now (`TransferDialogPropsData.alwaysAsk`). */
+        namesItems?: boolean
         /** Source volume ID (like "root", "mtp-336592896:65537") */
         sourceVolumeId: string
         /** Destination volume ID */
@@ -159,6 +162,7 @@
         sourceFolderPath,
         isWholeFolder = false,
         sourceDisplay,
+        namesItems = false,
         sourceVolumeId,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Part of Props interface, used by parent
         destVolumeId,
@@ -1151,6 +1155,9 @@
                 use:useShortenMiddle={{ text: sourceDisplay ?? sourceFolderPath, preferBreakAt: sourceDisplay ? ' ' : '/' }}
             ></div>
         </div>
+        {#if namesItems}
+            <TransferSourceNames {sourcePaths} {sourceFolderPath} />
+        {/if}
 
         <!-- Where the items go: volume, then the editable path on that volume. -->
         <SectionCard label={tString('fileOperations.transferDialog.targetGroupTitle')}>

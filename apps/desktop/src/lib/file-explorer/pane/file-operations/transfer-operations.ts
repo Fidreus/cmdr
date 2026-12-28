@@ -42,7 +42,7 @@ export interface TransferDialogPropsData {
    *  the backend records provenance, and only `user` may skip the confirmation.
    *  Required, like `duplicateFollowUp`: each trigger states it. */
   initiator: Initiator
-  /** It shows even with confirmations skipped: a move of files the person may not have picked
+  /** It shows even with confirmations skipped, and names the items: a move of files the person may not have picked
    *  (a cut from outside this run, `clipboard-operations.ts`). */
   alwaysAsk?: boolean
   /** It opened by itself, so it must arm before a keystroke can touch it (`ModalDialog`). */

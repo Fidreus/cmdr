@@ -123,6 +123,8 @@ and auto-queue". Only the layout facts that none of those carry live here:
   `TransferProgressMilestones.svelte` announces each quarter of the work.
 - **The setup dialog's count is `TransferScanTallies.svelte`**, and `TransferScanNotice.svelte` says when it couldn't
   finish.
+- **`TransferSourceNames.svelte` names the first five items under the source folder**, only for a transfer nobody picked
+  in a pane just now (`alwaysAsk`: a move of a clipboard entry this run didn't write), so the person sees what goes.
 - **`TransferStallNotice.svelte`** is the stalled-transfer card at the foot of the progress dialog (§ "The
   stalled-transfer notice").
 - **`TransferConflictsSection.svelte` is the setup dialog's "files already exist" block** ("couldn't find out", the

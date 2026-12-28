@@ -202,6 +202,7 @@
                     sourceFolderPath={shownTransfer.current.sourceFolderPath}
                     isWholeFolder={shownTransfer.current.isWholeFolder}
                     sourceDisplay={shownTransfer.current.sourceDisplay}
+                    namesItems={shownTransfer.current.alwaysAsk}
                     sourceVolumeId={shownTransfer.current.sourceVolumeId}
                     destVolumeId={shownTransfer.current.destVolumeId}
                     presetOnConflict={shownTransfer.current.presetOnConflict}
