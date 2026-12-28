@@ -11,8 +11,10 @@ use super::super::raw::{PathBudget, RawEntry, TreeLimits};
 use super::bytes::ImageBytes;
 use super::{ImageVolume, Member, damaged, facts, unsupported};
 
-/// How many entries of a folder are taken at a time.
-const BATCH: usize = 512;
+/// How many entries of a folder are taken at a time. The library looks each one up before it
+/// answers, and only between two answers can a walk through an APFS volume be stopped
+/// (`disk.rs`), so ❌ not many.
+const BATCH: usize = 8;
 
 pub(super) struct Walked {
     pub(super) entries: Vec<(RawEntry, Member)>,
@@ -148,8 +150,9 @@ impl Walk<'_> {
                             node: item.node,
                         });
                     }
-                    // A pipe, a socket, or a device has nothing to read or copy.
-                    NodeKind::Other => {}
+                    // A pipe, a socket, or a device has nothing to read or copy. It still counts:
+                    // its name is held as long as its folder is listed.
+                    NodeKind::Other => self.count(path.len())?,
                     kind @ (NodeKind::File | NodeKind::Symlink) => {
                         let link = match kind {
                             NodeKind::Symlink => Some(facts::link_target(&metadata)?),
@@ -187,11 +190,16 @@ impl Walk<'_> {
         Ok(())
     }
 
-    fn push(&mut self, entry: RawEntry, member: Member) -> Result<(), ArchiveError> {
+    /// Takes an item whose path is `path_bytes` long out of what a tree may hold.
+    fn count(&mut self, path_bytes: usize) -> Result<(), ArchiveError> {
         self.nodes += 1;
         if self.nodes > self.limits.nodes {
             return Err(ArchiveError::TooManyItems { max: self.limits.nodes });
         }
+        self.paths.take(path_bytes)
+    }
+
+    fn push(&mut self, entry: RawEntry, member: Member) -> Result<(), ArchiveError> {
         // The tree would leave a longer one out, and count it with the ones a copy can't
         // bring. No image a Mac made has one.
         if entry.name.len() > MAX_ENTRY_PATH_BYTES {
@@ -199,7 +207,7 @@ impl Walk<'_> {
                 max: MAX_ENTRY_PATH_BYTES,
             });
         }
-        self.paths.take(entry.name.len())?;
+        self.count(entry.name.len())?;
         self.entries.push((entry, member));
         Ok(())
     }

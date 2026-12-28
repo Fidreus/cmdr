@@ -185,7 +185,7 @@ pub(super) fn fuzz(data: &[u8]) {
     const NODES: usize = 2_000;
     const READS: u64 = 20_000;
 
-    let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(data.to_vec()));
+    let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(resealed(data)));
     let limits = TreeLimits {
         nodes: NODES,
         path_bytes: 1024 * 1024,
@@ -227,4 +227,33 @@ pub(super) fn fuzz(data: &[u8]) {
             content.read_at(0, &mut start[..len])
         });
     }
+}
+
+/// `data` with the checksum of every APFS block in it made right again. The library refuses a
+/// block whose checksum is off, so without this a changed byte would never reach its parsers.
+#[cfg(any(test, feature = "fuzzing"))]
+pub(super) fn resealed(data: &[u8]) -> Vec<u8> {
+    const BLOCK: usize = 4096;
+    const MODULUS: u64 = 0xffff_ffff;
+
+    let mut data = data.to_vec();
+    let is_apfs = |block: &[u8]| block.get(32..36) == Some(b"NXSB");
+    if !data.chunks_exact(BLOCK).any(is_apfs) {
+        return data;
+    }
+    for block in data.chunks_exact_mut(BLOCK) {
+        let (sum, body) = block.split_at_mut(8);
+        if sum.iter().all(|byte| *byte == 0) {
+            continue;
+        }
+        let (mut low, mut high) = (0, 0);
+        for word in body.as_chunks::<4>().0 {
+            low = (low + u64::from(u32::from_le_bytes(*word))) % MODULUS;
+            high = (high + low) % MODULUS;
+        }
+        let first = MODULUS - (low + high) % MODULUS;
+        let second = MODULUS - (low + first) % MODULUS;
+        sum.copy_from_slice(&(second << 32 | first).to_le_bytes());
+    }
+    data
 }

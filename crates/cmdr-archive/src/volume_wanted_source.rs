@@ -66,4 +66,8 @@ impl ArchiveByteSource for WantedSource {
     fn is_near(&self) -> bool {
         self.inner.is_near()
     }
+
+    fn is_wanted(&self) -> bool {
+        self.waiting.0.strong_count() > 0 && self.inner.is_wanted()
+    }
 }

@@ -139,6 +139,10 @@ impl ArchiveByteSource for MeteredSource {
     fn is_near(&self) -> bool {
         self.inner.is_near()
     }
+
+    fn is_wanted(&self) -> bool {
+        self.inner.is_wanted()
+    }
 }
 
 /// `parse`, with `meter`'s count handed to `on_progress` each time it moved, at most once per

@@ -234,16 +234,27 @@ fn folders_nested_too_deep_are_refused() {
 #[test]
 fn more_items_or_longer_paths_than_a_tree_may_hold_are_refused() {
     let names: Vec<String> = (0..2000).map(|n| format!("file {n}")).collect();
-    let items = names
-        .iter()
-        .enumerate()
-        .map(|(n, name)| (name.as_str(), item(n as u64 + 2, NodeKind::File)));
-    let image = image_of(vec![("Fake", VolumeKind::Apfs, FakeVolume::of(items.collect()))]);
+    let full_of = |kind: NodeKind| {
+        let items = names
+            .iter()
+            .enumerate()
+            .map(|(n, name)| (name.as_str(), item(n as u64 + 2, kind)));
+        image_of(vec![("Fake", VolumeKind::Apfs, FakeVolume::of(items.collect()))])
+    };
+    let image = full_of(NodeKind::File);
     let within =
         |nodes, path_bytes| walked(&image, TreeLimits { nodes, path_bytes }).map(|walked| walked.entries.len());
     assert_eq!(within(2001, 1 << 20), Ok(2000));
     assert_eq!(within(2000, 1 << 20), Err(ArchiveError::TooManyItems { max: 2000 }));
     assert_eq!(within(2001, 1000), Err(ArchiveError::PathsTooLong { max: 1000 }));
+
+    // Pipes and devices are left out of the list, and held in memory all the same.
+    let limits = TreeLimits {
+        nodes: 2000,
+        path_bytes: 1 << 20,
+    };
+    let pipes = walked(&full_of(NodeKind::Other), limits).map(|walked| walked.entries.len());
+    assert_eq!(pipes, Err(ArchiveError::TooManyItems { max: 2000 }));
 }
 
 /// A name is a path component or the image is damaged: ❌ never a way out of the folder.

@@ -7,8 +7,9 @@
 //! ([`ImageBytes::bind`]). The library decodes on the caller's thread, so a read always
 //! finds the source of the operation that asked.
 //!
-//! It's also where cancel works: every read asks whether its operation is still wanted, and
-//! no library call goes long without a read.
+//! It's also where cancel works: every call asks whether its operation is still wanted, and so
+//! does every read, of the file here and of the unpacked disk over it (`disk.rs`). A call that
+//! goes long without either is that file's concern too.
 
 use std::collections::HashMap;
 use std::io;
@@ -75,7 +76,10 @@ impl ImageBytes {
     ///   turns some faults into an attribute that's missing, and a dropped connection must
     ///   ❌ never read as a file without one.
     pub(super) fn call<T>(&self, call: impl FnOnce() -> Result<T>) -> std::result::Result<T, ArchiveError> {
-        let answer = catch_unwind(AssertUnwindSafe(call));
+        let answer = catch_unwind(AssertUnwindSafe(|| {
+            self.still_wanted()?;
+            call()
+        }));
         let fault = self
             .binding()
             .and_then(|binding| binding.fault.lock_ignore_poison().take());
@@ -88,17 +92,43 @@ impl ImageBytes {
         }
     }
 
+    /// Fails once nobody waits for this thread's operation.
+    pub(super) fn still_wanted(&self) -> Result<()> {
+        match self.binding() {
+            Some(binding) if !binding.is_wanted() => Err(self.refuse(ArchiveError::from(given_up()))),
+            _ => Ok(()),
+        }
+    }
+
+    /// Makes `error` the answer of the call this thread is in, and gives what the library is to
+    /// be told meanwhile.
+    pub(super) fn refuse(&self, error: ArchiveError) -> Error {
+        if let Some(binding) = self.binding() {
+            binding.fault.lock_ignore_poison().get_or_insert(error);
+        }
+        let context = IoContext::Read { offset: 0, len: 0 };
+        Error::io(context, io::ErrorKind::Other.into())
+    }
+
     fn binding(&self) -> Option<Binding> {
         self.bound.lock_ignore_poison().get(&thread::current().id()).cloned()
     }
 }
 
+fn given_up() -> io::Error {
+    io::Error::other("nobody waits for this read any more")
+}
+
 impl Binding {
+    fn is_wanted(&self) -> bool {
+        (self.wanted)() && self.source.is_wanted()
+    }
+
     fn fill(&self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
         let mut filled = 0;
         while filled < buf.len() {
-            if !(self.wanted)() {
-                return Err(io::Error::other("nobody waits for this read any more"));
+            if !self.is_wanted() {
+                return Err(given_up());
             }
             match self.source.read_at(offset + filled as u64, &mut buf[filled..]) {
                 Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),

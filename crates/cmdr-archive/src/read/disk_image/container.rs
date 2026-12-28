@@ -19,6 +19,7 @@ use cmdr_fs::volume::DiskImageFault;
 use super::super::error::ArchiveError;
 use super::bytes::ImageBytes;
 use super::check::{Checksum, Checksums, ChunkRun, ChunkTable};
+use super::disk::{ApfsDisk, Disk};
 use super::{ImageVolume, VolumeKind, damaged, disk_image, facts, unsupported};
 
 /// The longest property list read. The biggest of 24 makers' images has 115 KB.
@@ -74,7 +75,7 @@ pub(super) fn open(bytes: &Arc<ImageBytes>) -> Result<(Arc<dyn BlockSource>, Che
     let list = bytes.call(|| plist::parse(&list))?;
     let tables = chunk_tables(&list, &trailer)?;
     let file: Arc<dyn BlockSource> = Arc::clone(bytes) as Arc<dyn BlockSource>;
-    let disk: Arc<dyn BlockSource> = Arc::new(bytes.call(|| UdifSource::new(file))?);
+    let disk = Disk::of(bytes, Arc::new(bytes.call(|| UdifSource::new(file))?));
     let checksums = Checksums::of(tables, trailer.master, trailer.sectors, Arc::clone(&disk));
     Ok((disk, checksums))
 }
@@ -250,7 +251,7 @@ fn mount(
     }
     bytes.call(|| disk.read_at(0, &mut head))?;
     if &head[32..36] == b"NXSB" {
-        return mount_apfs(bytes, disk, volumes);
+        return mount_apfs(bytes, ApfsDisk::of(bytes, disk, &head), volumes);
     }
     // An HFS+ volume may sit in a classic HFS wrapper (`BD`), which the library unwraps.
     if !matches!(&head[1024..1026], b"H+" | b"HX" | b"BD") {

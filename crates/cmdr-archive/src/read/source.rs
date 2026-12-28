@@ -72,6 +72,12 @@ pub trait ArchiveByteSource: Send + Sync {
     fn is_near(&self) -> bool {
         false
     }
+
+    /// Whether somebody still waits for what's read from here. A reader that works long
+    /// between two reads asks; the reads of a source nobody waits for fail by themselves.
+    fn is_wanted(&self) -> bool {
+        true
+    }
 }
 
 /// A later part of a multi-volume archive as a parse saw it: its file name
@@ -108,6 +114,9 @@ impl<T: ArchiveByteSource + ?Sized> ArchiveByteSource for Arc<T> {
     }
     fn is_near(&self) -> bool {
         (**self).is_near()
+    }
+    fn is_wanted(&self) -> bool {
+        (**self).is_wanted()
     }
 }
 
@@ -438,6 +447,9 @@ impl TailCachedSource {
 impl ArchiveByteSource for TailCachedSource {
     fn is_near(&self) -> bool {
         self.inner.is_near()
+    }
+    fn is_wanted(&self) -> bool {
+        self.inner.is_wanted()
     }
     fn size(&self) -> u64 {
         self.size

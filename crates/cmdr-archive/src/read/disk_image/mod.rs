@@ -31,6 +31,7 @@ use check::Checksums;
 mod bytes;
 mod check;
 mod container;
+mod disk;
 mod facts;
 mod store;
 mod walk;
@@ -133,6 +134,8 @@ pub(crate) fn fuzz(data: &[u8]) {
 
 #[cfg(test)]
 mod check_test;
+#[cfg(test)]
+mod endless_test;
 #[cfg(test)]
 mod hostile_test;
 #[cfg(test)]

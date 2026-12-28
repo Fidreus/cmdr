@@ -74,6 +74,10 @@ impl ArchiveByteSource for OffsetSource {
     fn is_near(&self) -> bool {
         self.inner.is_near()
     }
+
+    fn is_wanted(&self) -> bool {
+        self.inner.is_wanted()
+    }
 }
 
 /// Whether `bytes` starts with a complete RAR 5 or RAR 4 signature.
