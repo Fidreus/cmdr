@@ -63,9 +63,9 @@ impl EntryKey {
 /// The hex characters of an entry's seal, which comes before its JSON.
 const SEAL_LEN: usize = 64;
 
-/// The entry on the clipboard, as JSON behind its seal. ❗ Every app can read it: ❌ no more than the pane shows, so
-/// the volume is [`volume_tag`]'s digest (an id names a phone's serial, a server's account), and the
-/// paths leave the `scheme://…/` out (an S3 one names the access key id).
+/// The entry on the clipboard, as JSON behind its seal. ❗ Every app can read it: ❌ no more than the
+/// pane shows, so the volume is [`volume_tag`]'s digest (an id names a phone's serial, a server's
+/// account), and the paths leave the `scheme://…/` out (an S3 one names the access key id).
 ///
 /// ❗ The paths count from there, ❌ not from the volume's own root: that one moves under the same id
 /// when a person edits a server's folder, and the same tail would then name another file.
