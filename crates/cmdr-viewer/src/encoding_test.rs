@@ -111,6 +111,23 @@ fn detect_utf16_be_no_bom_by_parity() {
     assert_eq!(detect_from_head(&buf), FileEncoding::Utf16Be);
 }
 
+/// Bytes past ASCII with a NUL after each: the C1 controls no text is made of.
+#[test]
+fn c1_controls_with_nul_parity_are_not_utf16() {
+    let buf: Vec<u8> = (0x7F..=0x9F).cycle().take(2000).flat_map(|low| [low, 0x00]).collect();
+    assert_eq!(detect_from_head(&buf), FileEncoding::Windows1252);
+}
+
+/// Real UTF-16 text may hold a control character or two, such as a form feed.
+#[test]
+fn a_stray_control_character_doesnt_rule_out_utf16() {
+    let buf: Vec<u8> = format!("{}\u{c}{}", "page one ".repeat(10), "page two ".repeat(10))
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    assert_eq!(detect_from_head(&buf), FileEncoding::Utf16Le);
+}
+
 /// A stray NUL is a control character in a text file, not a sign of UTF-16.
 #[test]
 fn one_nul_doesnt_make_plain_text_utf16() {

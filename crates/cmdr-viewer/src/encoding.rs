@@ -352,80 +352,50 @@ impl NewlineScanner {
     }
 
     /// Feed a chunk; the callback receives the absolute file offset of each
-    /// newline byte. Returns the number of newlines reported in this call so
-    /// callers can keep a running total without re-scanning.
-    pub fn feed<F: FnMut(u64)>(&mut self, buf: &[u8], mut callback: F) -> usize {
+    /// newline byte.
+    pub fn feed<F: FnMut(u64)>(&mut self, buf: &[u8], mut callback: F) {
+        let fed_at = self.file_offset;
+        self.file_offset += buf.len() as u64;
         // ASCII-compatible fast path. memchr returns relative offsets; we add
-        // file_offset to make them absolute.
+        // the chunk's own to make them absolute.
         if self.encoding.is_ascii_newline_compatible() {
-            let mut count = 0;
             for rel in memchr::memchr_iter(b'\n', buf) {
-                callback(self.file_offset + rel as u64);
-                count += 1;
+                callback(fed_at + rel as u64);
             }
-            self.file_offset += buf.len() as u64;
-            return count;
+            return;
         }
 
-        let le = matches!(self.encoding, FileEncoding::Utf16Le);
-        let mut count = 0;
-        let mut pos = 0;
+        // `U+000A` as its two bytes, and which of them holds the `0x0A` we report.
+        let (newline, newline_at) = match self.encoding {
+            FileEncoding::Utf16Le => ([0x0A, 0x00], 0),
+            _ => ([0x00, 0x0A], 1),
+        };
 
-        // Stitch a carried byte with the first byte of `buf` to form a complete pair.
-        //
-        // Offset semantics (we report the offset of the byte that holds `0x0A`):
-        //   LE pair = [low, high]; `U+000A` => low = 0x0A, high = 0x00.
-        //     carry path: carry was the low byte at file_offset - 1, so the
-        //       0x0A byte sits at file_offset - 1.
-        //     aligned path: low is at buf[i], so absolute offset is
-        //       file_offset + i.
-        //   BE pair = [high, low]; `U+000A` => high = 0x00, low = 0x0A.
-        //     carry path: carry was the high byte at file_offset - 1, so the
-        //       0x0A is at buf[0], absolute offset file_offset.
-        //     aligned path: low is at buf[i + 1], absolute offset
-        //       file_offset + i + 1.
-        if let Some(carry) = self.carry.take() {
-            if buf.is_empty() {
-                // Re-park: nothing to stitch against.
-                self.carry = Some(carry);
-                return 0;
+        // Stitch a carried byte with the first byte of `buf` to form a complete pair. The
+        // pair starts at the carried byte, one below this chunk.
+        let mut pairs = buf;
+        let mut pairs_at = fed_at;
+        if let Some(carry) = self.carry
+            && let Some((&first, rest)) = buf.split_first()
+        {
+            self.carry = None;
+            if [carry, first] == newline {
+                callback(fed_at - 1 + newline_at);
             }
-            let pair = if le {
-                u16::from_le_bytes([carry, buf[0]])
-            } else {
-                u16::from_be_bytes([carry, buf[0]])
-            };
-            if pair == 0x000A {
-                let off = if le { self.file_offset - 1 } else { self.file_offset };
-                callback(off);
-                count += 1;
-            }
-            pos = 1;
+            pairs = rest;
+            pairs_at += 1;
         }
 
         // Consume aligned pairs. The tail-odd byte (if any) is parked for the next call.
-        let remaining = buf.len() - pos;
-        let tail_odd = remaining % 2 == 1;
-        let pair_end = buf.len() - if tail_odd { 1 } else { 0 };
-        let mut i = pos;
-        while i + 1 < pair_end {
-            let pair = if le {
-                u16::from_le_bytes([buf[i], buf[i + 1]])
-            } else {
-                u16::from_be_bytes([buf[i], buf[i + 1]])
-            };
-            if pair == 0x000A {
-                let off = if le { i as u64 } else { (i + 1) as u64 };
-                callback(self.file_offset + off);
-                count += 1;
+        let (pairs, tail) = pairs.as_chunks::<2>();
+        for (index, pair) in pairs.iter().enumerate() {
+            if *pair == newline {
+                callback(pairs_at + 2 * index as u64 + newline_at);
             }
-            i += 2;
         }
-        if tail_odd {
-            self.carry = Some(buf[buf.len() - 1]);
+        if let Some(&odd) = tail.first() {
+            self.carry = Some(odd);
         }
-        self.file_offset += buf.len() as u64;
-        count
     }
 }
 
