@@ -210,11 +210,13 @@ The full top-level inventory is here:
   `in_flight_sweep_parked.rs` (the same for a parked item), `in_flight_sweep_put_back.rs` (how bytes get a name again,
   their own or one beside a taken name), `in_flight_keeping.rs` and `in_flight_sweep_kept.rs` (that name said in the
   record first, and by the next launch where nobody was told), `in_flight_sweep_surface.rs` (the filesystem primitives
-  those rules act through), and `in_flight_sweep_notices.rs` (what they tell the person). Two more are the crash
-  harness's alone (`feature = "fuzzing"`, `src/fuzzing/crash/DETAILS.md`): `in_flight_log_tape.rs` (the log as a crash
-  may leave it) and `in_flight_crash_seams.rs`. § "What the sweep does with each kind" and § "Who claims the ledger"
-  below hold the rules; `src/transfer/DETAILS.md` § "Which path space a recorded partial lives in" holds the path-space
-  decisions, and § "Testing the in-flight temp ledger" below the rules it imposes on tests.
+  those rules act through), `in_flight_sweep_notices.rs` (what they tell the person), `in_flight_sweep_tally.rs` (how
+  each record ended, and the wait for a launch's sweep), and `in_flight_listed.rs` (an operation's own in-memory lists).
+  Two more are the crash harness's alone (`feature = "fuzzing"`, `src/fuzzing/crash/DETAILS.md`):
+  `in_flight_log_tape.rs` (the log as a crash may leave it) and `in_flight_crash_seams.rs`. § "What the sweep does with
+  each kind" and § "Who claims the ledger" below hold the rules; `src/transfer/DETAILS.md` § "Which path space a
+  recorded partial lives in" holds the path-space decisions, and § "Testing the in-flight temp ledger" below the rules
+  it imposes on tests.
 - **`tests.rs` is the SHARED-vocabulary suite only**: the intent machine, the config the frontend sends, the `io::Error`
   conversion, and `no_spawn_async_sync_in_the_engine` — a fail-closed whole-tree scanner (the root must exist and at
   least 300 files must be scanned) that excludes itself by the filename `tests.rs`, so ❗ moving it to another file
