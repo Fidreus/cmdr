@@ -8,7 +8,7 @@ use crate::fuzzing::program::Program;
 use crate::fuzzing::run::run_program_keeping_crashes;
 use crate::fuzzing::seeds::{SEEDS, Seed};
 use crate::fuzzing::shrink::failure_key;
-use crate::transfer::volume::messages::{self, CRASH_LEFT_SCRATCH, CRASH_UNREPORTED};
+use crate::transfer::volume::messages::{self, CRASH_UNREPORTED};
 
 /// The shards: one `#[test]` each, so they run side by side. Twice the plain replay's, since a crash
 /// point costs a launch or two, and a Windows runner takes several times a laptop's time for each.
@@ -18,44 +18,10 @@ const SHARDS: usize = 16;
 /// turns them down. ❗ Exactly these, so a new failure in one of them is red, and so is the day a fix
 /// lands. A number moves when the engine makes more or fewer changes in the step: read each failure
 /// the replay lists before writing the new one down, ❌ never raise one to get green.
-const OPEN: &[(&str, &[(&str, usize)])] = &[
-    (
-        "an Overwrite onto SFTP swaps the original through an aside",
-        &[(CRASH_LEFT_SCRATCH, 10), (CRASH_UNREPORTED, 6)],
-    ),
-    (
-        "a zip edit whose landing after the aside is refused puts the original back",
-        &[(CRASH_UNREPORTED, 3)],
-    ),
-    (
-        "an OverwriteOlder copy replaces the older files and skips the rest",
-        &[(CRASH_LEFT_SCRATCH, 10), (CRASH_UNREPORTED, 6)],
-    ),
-    (
-        "a move into a zip whose source the gone session keeps says so",
-        &[(CRASH_LEFT_SCRATCH, 5), (CRASH_UNREPORTED, 3)],
-    ),
-    (
-        "a move into a zip whose session goes mid-swap keeps its dest-only entries at the named aside",
-        &[(CRASH_LEFT_SCRATCH, 10), (CRASH_UNREPORTED, 6)],
-    ),
-    (
-        "a cross-type overwrite whose aside the share cant classify keeps it for the next sweep",
-        &[(CRASH_LEFT_SCRATCH, 5), (CRASH_UNREPORTED, 12)],
-    ),
-    (
-        "a move out of a zip whose session goes mid-swap keeps its skipped entries at the named aside",
-        &[(CRASH_UNREPORTED, 3)],
-    ),
-    (
-        "a rescued file the next step moves keeps its name and its bytes",
-        &[(CRASH_UNREPORTED, 7)],
-    ),
-    (
-        "an overwrite of a folder from a zip whose session blips names the folder at its aside",
-        &[(CRASH_UNREPORTED, 15)],
-    ),
-];
+const OPEN: &[(&str, &[(&str, usize)])] = &[(
+    "a rescued file the next step moves keeps its name and its bytes",
+    &[(CRASH_UNREPORTED, 3)],
+)];
 
 /// Every crash point of `program` the rules turn down.
 pub(super) fn failing(program: &Program, launched: Launched) -> (Vec<Failure>, Looked) {

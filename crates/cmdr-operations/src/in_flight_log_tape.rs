@@ -12,7 +12,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use super::Op;
 
 /// A log with no thread and no file: the ops, in order, and which of them somebody waited for.
-// DEFAULT-OK: a log just emptied by its claim, with nothing queued.
+// DEFAULT-OK: a log with nothing in it and nothing queued.
 #[derive(Clone, Default)]
 pub(crate) struct LogTape(Arc<Mutex<Taped>>);
 
@@ -47,6 +47,14 @@ impl LogTape {
             whole: taped.drained(),
             without_the_queue: taped.written.clone(),
         }
+    }
+
+    /// The claim that starts this log over leaves `contents` in it.
+    pub(crate) fn start_over(&self, contents: Vec<u8>) {
+        *self.0.lock_ignore_poison() = Taped {
+            written: contents,
+            queued: Vec::new(),
+        };
     }
 
     pub(super) fn take(&self, op: Op) {

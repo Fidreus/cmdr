@@ -83,9 +83,27 @@ pub(super) fn open_emptied(path: &Path) -> std::io::Result<File> {
     cmdr_fs::disk::open_with(File::options().append(true), path)
 }
 
+/// Opens the log at `path` holding `contents` alone, for the appends after it: what a launch still
+/// has to settle.
+///
+/// ❗ The old log goes only for a whole new one ([`swap_in`]), ❌ never emptied first: a process that
+/// dies at any moment leaves one that names every record. Where the new one can't be written, the old
+/// one stays and takes the appends, after a newline that ends whatever half line it may stop in.
+pub(super) fn open_holding(path: &Path, contents: &[u8]) -> std::io::Result<File> {
+    if contents.is_empty() {
+        return open_emptied(path);
+    }
+    swap_in(path, contents).or_else(|e| {
+        log::debug!(target: "copy", "couldn't start the in-flight temp ledger over, keeping it whole: {e}");
+        let mut log = cmdr_fs::disk::open_with(File::options().append(true), path)?;
+        log.write_all(b"\n")?;
+        Ok(log)
+    })
+}
+
 impl LogWriter {
-    /// Starts the writer thread for `log`, which must be open in append mode
-    /// at `path`.
+    /// Starts the writer thread for `log`, which must be open at the end of
+    /// `path`.
     pub(super) fn spawn(log: File, path: PathBuf) -> std::io::Result<Self> {
         let (queue, ops) = mpsc::channel();
         let thread = thread::Builder::new()

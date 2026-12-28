@@ -205,8 +205,8 @@ The full top-level inventory is here:
   `in_flight_temps.rs` (the log and the store, and what an operation records), `in_flight_landing.rs` (a staged temp
   turning into a landing before its way is cleared, and back), `in_flight_parked.rs` (the items a batch rename holds
   under a private name, § "An item parked under a private name"), `in_flight_claim.rs` (the engine's one claim: the only
-  code that opens, replays, and truncates a ledger file), `in_flight_log_writer.rs` (the thread that writes the log, so
-  no record is file I/O on an async worker), `in_flight_sweep.rs` (what a launch and a returning drive DO with one),
+  code that opens, replays, and starts over a ledger file), `in_flight_log_writer.rs` (the thread that writes the log,
+  so no record is file I/O on an async worker), `in_flight_sweep.rs` (what a launch and a returning drive DO with one),
   `in_flight_sweep_parked.rs` (the same for a parked item), `in_flight_sweep_put_back.rs` (how bytes get a name again,
   their own or one beside a taken name), `in_flight_sweep_surface.rs` (the filesystem primitives those rules act
   through), and `in_flight_sweep_notices.rs` (what they tell the person). Two more are the crash harness's alone
@@ -5113,7 +5113,7 @@ namer reads it literally (`RecordPath::in_volume`); meanwhile `names` / `sits_in
 reading, so a by-name reap spares it, and a re-record writes it back untagged. No migration. An untagged `+` volume line
 holding one is dropped (a staged partial: the next transfer's reap removes it). A local or mount record holds native
 paths only, so its line is untagged and byte-identical to every earlier build's. Why a tag and not a mark file: the
-operation log stamps one mark in its `meta`, but this ledger is truncated at every launch, so its lines are the only
+operation log stamps one mark in its `meta`, but this ledger starts over at every launch, so its lines are the only
 place to carry it. Pinned by `in_flight_records_format_tests.rs` (both readings) and
 `in_flight_sweep_tests::a_pre_flip_ledger_line_sweeps_the_literally_named_file_and_a_live_one_the_escaped_one`.
 
@@ -5123,7 +5123,7 @@ directly, the one primitive `overwrite::rename_no_replace` delegates to. Reachin
 into a cycle `module-cycles` reports.
 
 **Why the kinded records got their own op bytes** (`A`/`a`) rather than widening the `+` line: a build without them
-skips an op byte it doesn't know and truncates the log at launch, so a rollback FORGETS these records. A widened `+`
+skips an op byte it doesn't know and starts the log over at launch, so a rollback FORGETS these records. A widened `+`
 would have been read by that build as a temp, and a temp is the one kind it removes on sight — which is exactly the
 aside it must never touch. `in_flight_sweep.rs::name_matches_kind` holds each kind to its own name shape, so a `Temp`
 record never matches a `.cmdr-temp-` aside, for the same reason.
@@ -5142,20 +5142,25 @@ ledger file:
 
 - **Every engine has a `Ledger`** (its `EngineStores`), which its ops record into through their scope. An engine that
   never claims (a test's, a detached one, a duplicate that lost the install) records into memory only and never reads,
-  truncates, or sweeps a file.
-- **`Operations::claim_ledger(data_dir)`** (`in_flight_claim.rs`) is the one path to a file: it opens and truncates
-  `data_dir`'s log, replays it, and starts the sweep. It consumes the engine's one claim; a second is
-  `Err(AlreadyClaimed)` and leaves the file alone. ❌ Never call it from `build()`. The truncate is its own truncating
-  open (`log_writer::open_emptied`), ❌ never `set_len(0)` on the append handle: Windows refuses that on an append-only
-  handle, so the log never emptied there and every launch replayed every record the log ever held.
+  starts over, or sweeps a file.
+- **`Operations::claim_ledger(data_dir)`** (`in_flight_claim.rs`) is the one path to a file: it replays `data_dir`'s
+  log, starts it over with the records it still holds, and starts the sweep. It consumes the engine's one claim; a
+  second is `Err(AlreadyClaimed)` and leaves the file alone. ❌ Never call it from `build()`.
+- **A record stays in the log until it's settled.** ❗ The claim swaps a whole new log in (`log_writer::open_holding`, a
+  temp and a rename), ❌ never empties the old one while something in it is open, so a launch that ends anywhere in its
+  sweep leaves the rest to the next one. Each settled record retires with its own line, and once the sweep is through
+  the log is written anew with what still waits (`Ledger::start_log_over`). A log with nothing open is emptied by its
+  own truncating open (`log_writer::open_emptied`), ❌ never by `set_len(0)` on the append handle, which Windows refuses
+  on an append-only one.
 - **The app claims through `operations_host::claim_ledger`**, which goes through `operations()`, so only the `OnceLock`
   winner can be claimed. It runs where the launch sweep always ran: after the instance lock (`instance_lock.rs` keeps a
   second process off the data dir whenever its lock can be taken), before `register_volumes`, unconditionally.
 - **No data dir, no file**: the claim runs unpersisted and raises `OperationErrorReport::LedgerUnpersisted`. That is the
   only unpersisted production path.
 
-Pinned by `in_flight_temps_claim_tests.rs` (a second claim, an unclaimed engine beside another run's ledger, no data
-dir) and `operations_host::tests::the_app_claims_the_installed_engines_ledger_once`.
+Pinned by `in_flight_temps_claim_tests.rs` (a second claim, an unclaimed engine beside another run's ledger, a launch
+that ends early, a log that can't start over, no data dir), `fuzzing/crash/` (every state of a launch, one more launch
+on each), and `operations_host::tests::the_app_claims_the_installed_engines_ledger_once`.
 
 ## Testing the in-flight temp ledger
 

@@ -2243,10 +2243,10 @@ a root doesn't: macOS remounts the same share at `/Volumes/testshare-1` after a 
 construction (`cmdr_fs::volume::ids`) and is what the index DB and `lastUsedPaths` already key on.
 
 **Decision: an unreachable volume keeps its record; the sweep never goes looking.** The ledger claim runs before
-`register_volumes`, and a NAS registers later still, so a volume-borne record is normally re-recorded and held pending.
-❌ The sweep must not mount, dial, reconnect, or authenticate to reach one: a launch that blocks on a dead mount, or
-that pops a password box, is worse than the leftover it was chasing. Dropping the record instead would forget the only
-trace of a multi-gigabyte partial.
+`register_volumes`, and a NAS registers later still, so a volume-borne record is normally held pending. ❌ The sweep
+must not mount, dial, reconnect, or authenticate to reach one: a launch that blocks on a dead mount, or that pops a
+password box, is worse than the leftover it was chasing. Dropping the record instead would forget the only trace of a
+multi-gigabyte partial.
 
 **What makes the deferral terminate** is `OperationVolumes::on_volume_arrival` (the registry's own, in the app): the
 ledger subscribes (once, and only when something actually waits), and the moment that volume ID lands in the registry,

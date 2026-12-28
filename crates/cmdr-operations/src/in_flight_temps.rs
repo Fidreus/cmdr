@@ -111,7 +111,7 @@
 //! goes unrecorded; the hour-gated directory scan remains its backstop.
 //!
 //! **Why two op bytes rather than one widened shape.** A build without the
-//! kinded records skips an op byte it doesn't know and truncates the log at
+//! kinded records skips an op byte it doesn't know and starts the log over at
 //! launch, so rolling back to it forgets these records and deletes nothing. A
 //! widened `+` line would have been read by that build as a temp, and a temp is
 //! the one kind it removes on sight — which is exactly the aside it must never
@@ -199,7 +199,7 @@ impl SweepTally {
 /// runs records into unless it carries another ([`Ledger::of`]). Only the
 /// installed engine's ever opens a file, through its one claim
 /// ([`Operations::claim_ledger`](super::Operations::claim_ledger)); every other
-/// engine's records into memory and never reads, truncates, or sweeps a log. A
+/// engine's records into memory and never reads, starts over, or sweeps a log. A
 /// test builds its own and hands it to the states it drives
 /// (`WriteOperationState::with_in_flight_ledger`), so a test that replays and
 /// sweeps its log only ever meets its own records. ❌ Don't go back to one
@@ -631,6 +631,11 @@ impl Ledger {
         compact_if_large(&mut store);
     }
 
+    /// The launch's sweep is done: the log holds what's still recorded, and no line about the rest.
+    fn start_log_over(&self) {
+        compact(&mut self.store());
+    }
+
     /// The volume IDs the ledger is currently waiting on.
     fn pending_volume_ids(&self) -> BTreeSet<VolumeId> {
         self.store()
@@ -707,20 +712,27 @@ fn encode_line(op: u8, record: &Record) -> Option<Vec<u8>> {
 /// rename every ~50 files, queued behind the appends before it like any other
 /// line.
 fn compact_if_large(store: &mut Store) {
-    if store.logged_bytes < COMPACT_ABOVE_BYTES {
-        return;
+    if store.logged_bytes >= COMPACT_ABOVE_BYTES {
+        compact(store);
     }
+}
+
+/// Rewrites the log down to just what's recorded.
+fn compact(store: &mut Store) {
     let Some(log) = &store.log else {
         return;
     };
-    let contents: Vec<u8> = store
-        .recorded
-        .iter()
-        .filter_map(|record| encode_line(record.add_op(), record))
-        .flatten()
-        .collect();
+    let contents = whole_log(&store.recorded);
     store.logged_bytes = contents.len() as u64;
     log.rewrite(contents);
+}
+
+/// A log that claims exactly `records`.
+fn whole_log<'a>(records: impl IntoIterator<Item = &'a Record>) -> Vec<u8> {
+    let lines = records
+        .into_iter()
+        .filter_map(|record| encode_line(record.add_op(), record));
+    lines.flatten().collect()
 }
 
 #[path = "in_flight_log_writer.rs"]

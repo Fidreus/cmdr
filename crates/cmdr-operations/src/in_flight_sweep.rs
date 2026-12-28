@@ -103,6 +103,7 @@ pub(super) fn persisted_orphans(ledger: &Ledger, host: &EngineHost, locals: &[Re
     // the sweep couldn't settle has nothing to wait for and is counted as left
     // alone instead.
     tally.deferred = ledger.pending_count();
+    ledger.start_log_over();
 
     report(&tally);
     tally

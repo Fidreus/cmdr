@@ -1,4 +1,4 @@
-//! Only one claim per engine reads, truncates, or sweeps a ledger file, and an
+//! Only one claim per engine reads, starts over, or sweeps a ledger file, and an
 //! engine that never claims leaves every ledger file alone: the type-level
 //! stand-in for the one process-wide ledger a second engine could otherwise
 //! replay mid-copy.
@@ -43,16 +43,16 @@ fn a_second_claim_on_one_engine_is_refused_and_leaves_the_ledger_file_as_it_is()
     assert_eq!(
         std::fs::read(dir.join(STORE_FILENAME)).expect("the ledger file"),
         after_first,
-        "a refused claim neither truncates nor replays the live ledger"
+        "a refused claim neither starts over nor replays the live ledger"
     );
 }
 
-/// The claim's open empties the log, so a record it swept is never replayed
+/// The launch leaves nothing of a record it swept in the log, so it's never replayed
 /// again. Regression anchor: Windows refused the old truncate on the append
 /// handle and dropped the error, so every launch replayed every record the log
 /// ever held, and the log only grew (`log_writer::open_emptied`).
 #[test]
-fn a_launch_empties_the_ledger_so_the_next_launch_replays_nothing() {
+fn a_launch_that_swept_everything_leaves_an_empty_ledger() {
     let dir = TestDir::new("ledger-launch-empties");
     let temp = dir.join("song.mp3.cmdr-tmp-44444444-4444-4444-4444-444444444444");
     let crashed = crashed_run_with_a_live_temp(&dir, &temp);
@@ -66,15 +66,15 @@ fn a_launch_empties_the_ledger_so_the_next_launch_replays_nothing() {
 
     assert!(
         Ledger::replay_log(&dir).is_empty(),
-        "the second launch replays nothing: the first emptied the log and re-recorded nothing"
+        "the second launch replays nothing: the first settled its one record"
     );
     // A retire line alone replays as nothing either way, so the bytes are what
-    // tell an emptied log from one that kept growing: the crashed run's record
-    // line must be gone, with only the sweep's own retire after it.
+    // tell a log that started over from one that kept growing: the crashed run's
+    // record line must be gone.
     let after = std::fs::read(dir.join(STORE_FILENAME)).expect("the ledger file");
     assert!(
         !after.windows(crashed.len()).any(|line| line == crashed.as_slice()),
-        "the first launch emptied the log before writing to it, got {:?}",
+        "the first launch started the log over once it was done, got {:?}",
         String::from_utf8_lossy(&after)
     );
     let second = TestOperations::new();
@@ -84,6 +84,57 @@ fn a_launch_empties_the_ledger_so_the_next_launch_replays_nothing() {
         .wait();
     second.flush_in_flight_temps();
     assert!(Ledger::replay_log(&dir).is_empty(), "and stays empty");
+}
+
+/// ❗ A launch that ends before its sweep is through leaves every record it didn't settle: the log
+/// names all of them from the moment the claim opens it, one that waits for its drive included.
+#[test]
+fn a_launch_that_ends_early_leaves_the_rest_to_the_next_one() {
+    let dir = TestDir::new("ledger-launch-ends-early");
+    let previous_run = Ledger::recording_in(&dir);
+    let state = TestOperations::new().new_operation_state(Duration::from_millis(50));
+    let state = state.with_in_flight_ledger(previous_run.clone());
+    let temp = dir.join("song.mp3.cmdr-tmp-55555555-5555-5555-5555-555555555555");
+    register(&state, &temp, Some(TempHome::LocalFs));
+    let away = Path::new("/photo.jpg.cmdr-tmp-66666666-6666-6666-6666-666666666666");
+    register(&state, away, Some(TempHome::Volume("nas-away")));
+    previous_run.die();
+    let crashed = Ledger::replay_log(&dir);
+    assert_eq!(crashed.len(), 2);
+
+    let opened = super::log_writer::open_holding(&dir.join(STORE_FILENAME), &super::whole_log(&crashed));
+    drop(opened.expect("the log opens"));
+
+    assert_eq!(
+        Ledger::replay_log(&dir),
+        crashed,
+        "nothing swept yet, and nothing forgotten"
+    );
+}
+
+/// Where the log can't start over (its scratch name is taken by a folder here), it goes on as it is,
+/// the half line it stopped in included.
+#[test]
+fn a_log_that_cant_start_over_keeps_every_record_and_takes_new_ones() {
+    let dir = TestDir::new("ledger-cant-start-over");
+    let temp = dir.join("a.bin.cmdr-tmp-77777777-7777-7777-7777-777777777777");
+    let whole = crashed_run_with_a_live_temp(&dir, &temp);
+    let path = dir.join(STORE_FILENAME);
+    std::fs::write(&path, [&whole[..], b"A{\"kind\":"].concat()).expect("a torn last line");
+    std::fs::create_dir(dir.join(format!("{STORE_FILENAME}.compacting"))).expect("the folder in the way");
+    let crashed = Ledger::replay_log(&dir);
+
+    let log = super::log_writer::open_holding(&path, &super::whole_log(&crashed)).expect("the log opens");
+    let writer = super::log_writer::LogWriter::spawn(log, path).expect("the writer starts");
+    let other = String::from_utf8(whole).expect("text").replace("a.bin", "b.bin");
+    writer.append(other.into_bytes());
+    drop(writer);
+
+    let now = Ledger::replay_log(&dir);
+    assert!(
+        now.len() == 2 && crashed.iter().all(|record| now.contains(record)),
+        "{now:?}"
+    );
 }
 
 #[test]
@@ -104,7 +155,7 @@ fn an_engine_that_never_claims_leaves_another_runs_ledger_and_its_temps_alone() 
     assert_eq!(
         std::fs::read(dir.join(STORE_FILENAME)).expect("the ledger file"),
         before,
-        "an unclaimed engine never truncates, appends to, or replays a ledger file"
+        "an unclaimed engine never starts over, appends to, or replays a ledger file"
     );
     assert!(temp.exists(), "nor sweeps the temp another run recorded");
 }

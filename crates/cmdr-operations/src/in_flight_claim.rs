@@ -1,6 +1,6 @@
 //! What a launch does with a ledger file: the engine's one claim, which opens
-//! the data dir's log, replays what an earlier run left, truncates it, and
-//! hands the leftovers to the sweep. The only code that reads a ledger file.
+//! the data dir's log, replays what an earlier run left, starts it over with
+//! just that, and hands the leftovers to the sweep. The only code that reads a ledger file.
 
 use std::collections::BTreeSet;
 use std::fs::File;
@@ -9,9 +9,9 @@ use std::sync::Arc;
 
 use super::super::host::{EngineHost, OperationErrorReport};
 use super::super::sync_primitives::thread;
-use super::log_writer::{LogWriter, open_emptied};
+use super::log_writer::{LogWriter, open_holding};
 use super::records::LineSpelling;
-use super::{Ledger, Record, RecordedTemp, STORE_FILENAME, SweepHandle, TrackedItem, append, sweep};
+use super::{Ledger, Record, RecordedTemp, STORE_FILENAME, SweepHandle, TrackedItem, append, sweep, whole_log};
 use cmdr_fs::log_private::LogPrivate;
 
 /// Why [`Operations::claim_ledger`](super::super::Operations::claim_ledger) refused:
@@ -22,7 +22,7 @@ pub struct AlreadyClaimed;
 
 impl super::super::Operations {
     /// Points this engine's in-flight ledger at `data_dir` and settles whatever
-    /// an earlier run left behind: the one path that reads, truncates, or
+    /// an earlier run left behind: the one path that reads, starts over, or
     /// sweeps a ledger file, and it takes this engine's one claim.
     ///
     /// Call it once, at startup, on the engine the host installed, after the
@@ -36,11 +36,10 @@ impl super::super::Operations {
     ///
     /// Only the data-dir work happens inline. **The disk work goes to its own
     /// thread** (see [`SweepHandle`] for why nothing on the
-    /// launch path waits on it): the records it acts on were already retired
-    /// from the log by the truncate, so a new copy can start underneath it
-    /// safely. A record naming
-    /// a volume that isn't in the registry yet is re-recorded and held pending
-    /// instead, which is why the truncate can't simply throw the log away.
+    /// launch path waits on it): every record it acts on names a path of its own,
+    /// so a new copy can start underneath it safely. Each stays in the log until
+    /// it's settled, so a launch that ends early leaves the rest to the next one.
+    /// A record naming a volume that isn't in the registry yet is held pending.
     pub fn claim_ledger(&self, data_dir: Option<&Path>) -> Result<SweepHandle, AlreadyClaimed> {
         if !self.stores().take_ledger_claim() {
             return Err(AlreadyClaimed);
@@ -70,8 +69,8 @@ impl super::super::Operations {
 }
 
 impl Ledger {
-    /// Opens `data_dir`'s log, truncating it, and settles what it held, the
-    /// sweep running on `host`. Only a claim calls this (and the tests'
+    /// Opens `data_dir`'s log, started over with what it still claims, and settles
+    /// that, the sweep running on `host`. Only a claim calls this (and the tests'
     /// `launch_in`, on a ledger of their own).
     pub(super) fn init_and_sweep(&self, data_dir: &Path, host: &Arc<EngineHost>) -> SweepHandle {
         // allowed-std-join: the app's own data dir
@@ -81,15 +80,16 @@ impl Ledger {
         // keep its records, ❌ never one that didn't mean to.
         self.store().keeps_a_log = true;
 
-        // Truncating as we open is what retires the records we're about to act
-        // on: sweeping twice would be harmless, but a log that only ever grew
-        // wouldn't.
-        match open_emptied(&path) {
-            Ok(log) => match self.writer_on(log, path.clone()) {
+        // Started over, so a log never only grows. ❗ With every record still in it, ❌ never
+        // empty: each goes once the sweep has settled it (`Ledger::retire_record`), so a
+        // launch that dies in between leaves the next one everything that's still open.
+        let contents = whole_log(&recorded);
+        match open_holding(&path, &contents) {
+            Ok(log) => match self.writer_on(log, path.clone(), &contents) {
                 Ok(writer) => {
                     let mut store = self.store();
                     store.log = Some(writer);
-                    store.logged_bytes = 0;
+                    store.logged_bytes = contents.len() as u64;
                 }
                 Err(e) => log::warn!(
                     target: "copy",
@@ -109,6 +109,7 @@ impl Ledger {
             return SweepHandle(None);
         }
 
+        self.store().recorded.extend(recorded.iter().cloned());
         // Split by path space. The local ones this thread can act on directly; a
         // volume's can only be reached once that volume is registered, which at
         // this point in the launch it usually isn't.
@@ -133,28 +134,32 @@ impl Ledger {
         }
     }
 
-    /// The writer of the log just opened at `path`.
-    fn writer_on(&self, log: File, path: PathBuf) -> std::io::Result<LogWriter> {
+    /// The writer of the log just opened at `path`, which holds `contents`.
+    #[cfg_attr(
+        not(feature = "fuzzing"),
+        expect(unused_variables, reason = "a tape has no file to read them from")
+    )]
+    fn writer_on(&self, log: File, path: PathBuf, contents: &[u8]) -> std::io::Result<LogWriter> {
         #[cfg(feature = "fuzzing")]
         if let Some(tape) = self.store().tape.take() {
+            tape.start_over(contents.to_vec());
             return Ok(LogWriter::on_tape(tape));
         }
         LogWriter::spawn(log, path)
     }
 
-    /// Re-records `records` and holds the ones with a volume to wait for.
+    /// Keeps `records` in the ledger, and holds the ones with a volume to wait for.
     ///
-    /// The re-record is what carries them past the truncate in
-    /// [`init_and_sweep`](Self::init_and_sweep): a record the sweep couldn't
-    /// act on has to outlive the launch that replayed it, or a NAS orphan is
-    /// forgotten by the one ledger that knew about it. A LOCAL record is re-recorded but not held pending:
-    /// nothing is going to arrive for it, so the next launch is when it gets
-    /// another look.
+    /// A record the sweep couldn't act on has to outlive the launch that replayed it, or a NAS
+    /// orphan is forgotten by the one ledger that knew about it. A LOCAL record isn't held pending:
+    /// nothing is going to arrive for it, so the next launch is when it gets another look.
     pub(super) fn defer(&self, records: Vec<Record>) {
         let mut store = self.store();
         for record in records {
-            store.recorded.insert(record.clone());
-            append(&mut store, record.add_op(), &record);
+            // One that's recorded is in the log already.
+            if store.recorded.insert(record.clone()) {
+                append(&mut store, record.add_op(), &record);
+            }
             if record.volume_id().is_some() {
                 store.pending.insert(record);
             }

@@ -62,19 +62,13 @@ impl Operations {
         store.log = Some(log_writer::LogWriter::on_tape(tape));
     }
 
-    /// From its claim on, this engine's log goes to `tape`: the file is read and emptied as ever.
+    /// From its claim on, this engine's log goes to `tape`: the file is read and started over as ever.
     pub(crate) fn claim_onto(&self, tape: LogTape) {
         self.stores().ledger().store().tape = Some(tape);
     }
 
     /// What this engine's ledger claims now.
     pub(crate) fn still_recorded(&self) -> Vec<Recorded> {
-        let recorded = self.stores().ledger().store().recorded.clone();
-        let lines: Vec<u8> = recorded
-            .iter()
-            .filter_map(|record| super::encode_line(record.add_op(), record))
-            .flatten()
-            .collect();
-        recorded_in(&lines)
+        recorded_in(&super::whole_log(&self.stores().ledger().store().recorded))
     }
 }

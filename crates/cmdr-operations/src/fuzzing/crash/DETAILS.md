@@ -80,8 +80,8 @@ into a zip.
 
 ## Findings
 
-Four are open, 2 to 5. `finding_tests.rs` keeps the shortest program of each, ignored until its fix; `OPEN` in
-`seeds_tests.rs` holds the seeds that meet one (2 or 3; none meets 4 or 5) to the exact number of points each rule turns
+Three are open, 3 to 5. `finding_tests.rs` keeps the shortest program of each, ignored until its fix; `OPEN` in
+`seeds_tests.rs` holds the seeds that meet one (3; none meets 4 or 5) to the exact number of points each rule turns
 down. After a fix: take the `#[ignore]` off, correct `OPEN`, and let the fuzz target judge what waited for it
 (`mod.rs::is_hunted`).
 
