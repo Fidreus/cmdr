@@ -198,16 +198,26 @@ copies the workspace and rebuilds per mutant (~10-15 minutes per file on this ha
 preview the mutant set, then triage manually if a full run is too slow. Aim for ~80-90% mutation score per module; 100%
 chases equivalent mutants and isn't worth it.
 
-Four traps, each of which makes a run say less than it seems to (seen on `cmdr-index`, Linux, 2026-12-28, 27.1.0):
+Traps, each of which makes a run say less than it seems to (seen on `cmdr-index` and `cmdr-viewer`, Linux, 2026-12-28,
+cargo-mutants 27.1.0):
 
-- **Pass `--cap-lints=true`.** `#[deny(unused)]` otherwise makes "replace the body" mutants fail to build, and they
-  count as unviable: a quarter of the writer's, the most telling ones.
-- **On Linux the copy lands in `/tmp`, which the index excludes**, so the baseline fails. Use `--in-place` in a git
-  worktree outside `/tmp`; it also keeps the build warm across runs.
-- **With `--test-tool nextest` a hang counts as caught, ❌ never as a timeout**: nextest kills the test at 8 s first.
-  Search the run's `log/` for `TIMEOUT` and check that the test waits for what the mutant took away.
+- ❗ **Always pass `--cap-lints=true`.** The workspace denies unused arguments and imports, so without it most "the
+  whole function answers a constant" mutants don't build and count as `unviable`: never tested, and nothing says so. In
+  `cmdr-viewer` that hid 227 of 1,466, the most telling ones.
+- ❗ **With `--test-tool nextest`, a test killed at its own cap makes the mutant read as `caught`, not `timeout`**, and
+  a slow property test passes that cap on load alone. Search the run's `log/` for `TIMEOUT`, check that the test waits
+  for what the mutant took away, and leave slow property tests out
+  (`--cargo-test-arg=-E --cargo-test-arg='not test(compare::layout_test::)'` for `cmdr-viewer`): 36 of its mutants
+  looked caught that way.
+- **On Linux the copy lands in `/tmp`, which the index excludes**, so `cmdr-index`'s baseline fails. Use `--in-place` in
+  a git worktree outside `/tmp`; it also keeps the build warm across runs.
 - **Run it without root's permission bypass** (`setpriv --bounding-set -dac_override,-dac_read_search …`), or the
   unreadable-folder tests fail the baseline.
+- **Code behind another `cfg` (Windows, wasm) isn't compiled**, so its mutants always survive. Leave them out of the
+  score.
+
+For a workspace crate, `-p <crate> --test-tool nextest --cargo-arg=--lib --cargo-test-arg=--fail-fast --timeout 90 -o
+<dir outside the repo>` brings a mutant to 5–20 s (four cores, `-j 2`).
 
 ### `criterion` (benchmarks)
 
