@@ -125,6 +125,8 @@ and auto-queue". Only the layout facts that none of those carry live here:
   finish.
 - **`TransferSourceNames.svelte` names the first five items under the source folder**, only for a transfer nobody picked
   in a pane just now (`alwaysAsk`: a move of a clipboard entry this run didn't write), so the person sees what goes.
+  Such a dialog also takes `ModalDialog`'s `opensOnItsOwn` guard: a paste opens no dialog otherwise, so the key after ⌘V
+  mustn't answer it.
 - **`TransferStallNotice.svelte`** is the stalled-transfer card at the foot of the progress dialog (§ "The
   stalled-transfer notice").
 - **`TransferConflictsSection.svelte` is the setup dialog's "files already exist" block** ("couldn't find out", the

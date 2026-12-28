@@ -118,7 +118,11 @@
         isWholeFolder?: boolean
         /** Shown in place of `sourceFolderPath` when that path means nothing to the user (a drop from another app). */
         sourceDisplay?: string
-        /** Lists what it takes by name: nobody picked it in a pane just now (`TransferDialogPropsData.alwaysAsk`). */
+        /**
+         * Nobody picked these items in a pane just now, and the press that led here usually opens no dialog
+         * (`TransferDialogPropsData.alwaysAsk`). So it lists them by name, and arms before a key can confirm
+         * it (`ModalDialog`'s `opensOnItsOwn`).
+         */
         namesItems?: boolean
         /** Source volume ID (like "root", "mtp-336592896:65537") */
         sourceVolumeId: string
@@ -571,6 +575,8 @@
     // pane's top-level counts); the size cell hides, since nothing measured one.
     const shownFiles = $derived(scanState === 'skipped' ? fileCount : filesFound)
     const shownDirs = $derived(scanState === 'skipped' ? folderCount : dirsFound)
+    /** Nothing counts items nobody told apart (`alwaysAsk`) where the move walks nothing: "0 files" would be untrue. */
+    const hasTallies = $derived(scanState !== 'skipped' || fileCount + folderCount > 0)
 
     /** Settle state of the top-level conflict check, exposed as `data-conflict-state`
      *  on the dialog body. The conflicts section renders NOTHING when the check comes
@@ -1118,6 +1124,7 @@
     onkeydown={handleKeydown}
     dialogId="transfer-confirmation"
     {startedBy}
+    opensOnItsOwn={namesItems}
     onclose={handleCancel}
     containerStyle="width: 500px"
     growDownward
@@ -1300,15 +1307,17 @@
         {#if isExtract}
             <ExtractSection {extract} />
         {:else}
-        <TransferScanTallies
-            {scanState}
-            bytes={bytesFound}
-            {unknownLengthFiles}
-            files={shownFiles}
-            folders={shownDirs}
-            {isScanning}
-            {isCheckingConflicts}
-        />
+        {#if hasTallies}
+            <TransferScanTallies
+                {scanState}
+                bytes={bytesFound}
+                {unknownLengthFiles}
+                files={shownFiles}
+                folders={shownDirs}
+                {isScanning}
+                {isCheckingConflicts}
+            />
+        {/if}
         {#if isScanning}
             <ScanRateLine
                 {filesFound}

@@ -384,7 +384,8 @@ export function createClipboardOperations(
   /**
    * Opens the move's confirmation on `paths`, even with confirmations skipped. Answers whether it
    * opened. ❗ An Enter pressed while the clipboard was read is dropped with the rest of what was
-   * held: it would confirm a move nobody has seen.
+   * held: it would confirm a move nobody has seen. One pressed as the dialog comes up is the dialog's
+   * own to drop (`TransferDialog`'s `namesItems`).
    */
   async function askToMove(
     paths: string[],
@@ -399,6 +400,9 @@ export function createClipboardOperations(
     retireNextStepToast(PASTE_TOAST_ID)
     dialogs.showTransfer({
       ...buildTransferPropsFromDroppedPaths('move', paths, dest.path, dest.pane, dest.volumeId, sourceVolumeId),
+      // Nobody asked the server which of them are folders, and "Move 1 file" over a folder would be untrue.
+      fileCount: 0,
+      folderCount: 0,
       duplicateFollowUp: 'openRenameEditor',
       initiator: 'user',
       alwaysAsk: true,
@@ -460,9 +464,9 @@ export function createClipboardOperations(
     dest: PasteDestination,
     waiting: WaitingPress,
   ): Promise<boolean> {
-    // A server's or a phone's files move unasked only when this running Cmdr put them on the
-    // clipboard. Anyone can write that format, and nothing in it proves who did, so the rest (an
-    // earlier run, a second Cmdr, a forgery) go through F6's own dialog.
+    // A server's or a phone's files move unasked only while the clipboard still holds what this
+    // running Cmdr put there last. Any app can put an earlier entry back, and that looks like an
+    // earlier run's, so both go through F6's own dialog.
     const remoteSource = result.remoteSource
     if (remoteSource && operationType === 'move' && !remoteSource.writtenByThisRun) {
       return askToMove(result.paths, remoteSource.volumeId, dest, waiting)

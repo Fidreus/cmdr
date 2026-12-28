@@ -133,6 +133,9 @@ describe.each(REMOTE_PANES)('a $kind pane', ({ kind, id, root, category }) => {
       currentVolumeId: 'root',
       direction: 'left',
       alwaysAsk: true,
+      // Nobody asked the server which of them are folders, so nothing counts them as files.
+      fileCount: 0,
+      folderCount: 0,
     })
     // With confirmations skipped too: nobody has seen what this moves.
     expect(skippedTransferConfirmation(props, [])).toBeNull()

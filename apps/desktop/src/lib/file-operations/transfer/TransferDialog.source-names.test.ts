@@ -1,11 +1,26 @@
-/** The names of what a move takes, when nobody picked it in a pane just now (a clipboard entry another run or app wrote). */
-import { describe, expect, it } from 'vitest'
-import { flushMicrotasks, mountDialog } from './test-transfer-dialog-harness'
+/** A move nobody picked in a pane just now (a clipboard entry an earlier run wrote): what its dialog says and when it takes keys. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tick } from 'svelte'
+import { ARM_QUIET_MS } from '#lib/ui/started-elsewhere-guard.js'
+import { flushMicrotasks, mountDialog, scanState, type ConfirmFn } from './test-transfer-dialog-harness'
 
+const SERVER = 'sftp-testnas-local-22-0123456789abcdef'
 const FOLDER = 'sftp://test_user_1@testnas.local:22/clip'
 
+function mountMove(sourcePaths: string[], namesItems?: boolean, onConfirm?: ConfirmFn): HTMLElement {
+  return mountDialog({
+    operationType: 'move',
+    sourcePaths,
+    sourceFolderPath: FOLDER,
+    namesItems,
+    // As `clipboard-operations.ts` opens it: nobody asked the server which are folders.
+    ...(namesItems ? { fileCount: 0, folderCount: 0 } : {}),
+    onConfirm,
+  })
+}
+
 async function namesOf(sourcePaths: string[], namesItems?: boolean): Promise<(string | null)[]> {
-  const target = mountDialog({ operationType: 'move', sourcePaths, sourceFolderPath: FOLDER, namesItems })
+  const target = mountMove(sourcePaths, namesItems)
   await flushMicrotasks()
   return [...target.querySelectorAll('.source-names li')].map((item) => item.textContent)
 }
@@ -22,5 +37,64 @@ describe('the names in the transfer dialog', () => {
 
   it('stays out of a transfer picked in a pane', async () => {
     expect(await namesOf([`${FOLDER}/a.jpg`])).toEqual([])
+  })
+})
+
+it('counts no items it knows nothing about where a move on one volume counts nothing either', async () => {
+  const target = mountDialog({
+    operationType: 'move',
+    sourcePaths: [`${FOLDER}/a`, `${FOLDER}/b`],
+    sourceFolderPath: FOLDER,
+    sourceVolumeId: SERVER,
+    currentVolumeId: SERVER,
+    destinationPath: 'sftp://test_user_1@testnas.local:22/other',
+    namesItems: true,
+    fileCount: 0,
+    folderCount: 0,
+  })
+  await flushMicrotasks()
+
+  expect(target.querySelector('#dialog-title')?.textContent).toBe('Move')
+  expect(target.querySelector('.source-names')).not.toBeNull()
+  expect(scanState(target), 'no "0 files, 0 folders" over the names').toBeNull()
+})
+
+describe('an Enter pressed as the dialog comes up', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** `flushMicrotasks` on the stopped clock, so a slow machine can't arm the dialog by itself. */
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 8; i++) {
+      await vi.advanceTimersByTimeAsync(0)
+      await tick()
+    }
+  }
+
+  function pressEnter(target: HTMLElement): void {
+    const overlay = target.querySelector('.modal-overlay')
+    if (!overlay) throw new Error('no dialog')
+    for (const type of ['keydown', 'keyup']) {
+      overlay.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
+    }
+  }
+
+  it('moves nothing until the person had time to read what goes', async () => {
+    const onConfirm = vi.fn<ConfirmFn>()
+    const target = mountMove([`${FOLDER}/a.jpg`], true, onConfirm)
+    await settle()
+
+    pressEnter(target)
+    await settle()
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(ARM_QUIET_MS)
+    pressEnter(target)
+    await settle()
+    expect(onConfirm).toHaveBeenCalledOnce()
   })
 })
