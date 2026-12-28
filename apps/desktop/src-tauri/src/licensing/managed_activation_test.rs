@@ -583,6 +583,7 @@ async fn whole_error_report(setup: &Setup, logs: &[CapturedLog]) -> String {
         id: None,
         user_note: None,
         email: None,
+        error_signatures: None,
     };
     let bundle = build_bundle(setup.app(), request).await.expect("a report");
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bundle.zip_bytes)).expect("a zip");
