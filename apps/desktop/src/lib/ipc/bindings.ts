@@ -35773,7 +35773,7 @@ export type WebdavUnattendedReconnect =
 export type WhatsNewRelease = {
   // Semver string, for example `"0.26.0"`.
   version: string
-  // Release date as written, for example `"2026-06-11"`. Display-only, never parsed.
+  // Release date as written, for example `"2026-06-11"`. Display-only (`release_date` is for who needs the day).
   date: string
   /**
    *  The lead (everything between the heading and the first `###` section), rendered as
