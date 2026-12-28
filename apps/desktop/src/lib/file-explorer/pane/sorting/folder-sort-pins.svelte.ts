@@ -16,6 +16,8 @@ import { SvelteMap } from 'svelte/reactivity'
 import { loadFolderSortPins, saveFolderSortPins, type PersistedFolderSort } from '#lib/app-status-store.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { toCanonical } from '#lib/path/canonical.js'
+import { samePath, type CaseRule } from '#lib/path/grammar.js'
+import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { getHomeFolder } from '#lib/tauri-commands/index.js'
 import type { Location } from '#lib/tauri-commands/index.js'
 import type { SortColumn, SortOrder } from '../../types'
@@ -49,6 +51,23 @@ function keyOf({ volumeId, path }: Location): string {
   return `${volumeId}\n${canonicalPath(path)}`
 }
 
+/** Whether the volume tells `Downloads` from `downloads`; exact for one the list doesn't hold. */
+function caseRuleOf(volumeId: string): CaseRule {
+  return { caseSensitive: getVolumes().find((volume) => volume.id === volumeId)?.caseSensitive ?? true }
+}
+
+/**
+ * The folder's pin, exact spelling first, then in any case where the volume folds it: a typed
+ * `~/downloads` opens as typed. ❗ Compared here, ❌ never folded into the key: the rule comes from the
+ * volume list, which an unplugged disk has left.
+ */
+function findPin(folder: Location): PersistedFolderSort | undefined {
+  const exact = pins.get(keyOf(folder))
+  if (exact !== undefined) return exact
+  for (const pin of pins.values()) if (isSameFolder(pin, folder)) return pin
+  return undefined
+}
+
 /** Reads the stored pins. Await it before the first listing starts, or a pinned folder opens in the tab's sort. */
 export async function initFolderSortPins(): Promise<void> {
   try {
@@ -75,7 +94,8 @@ function save(): void {
 
 /** Whether `a` and `b` name one folder. */
 export function isSameFolder(a: Location, b: Location): boolean {
-  return keyOf(a) === keyOf(b)
+  if (a.volumeId !== b.volumeId) return false
+  return samePath(canonicalPath(a.path), canonicalPath(b.path), caseRuleOf(a.volumeId))
 }
 
 /**
@@ -89,7 +109,7 @@ export function canPinFolderSort({ volumeId, path }: Location): boolean {
 
 /** The folder's own sort, or `null` for a folder that follows its tab. Reactive. */
 export function folderSortPin(folder: Location): PaneSort | null {
-  const pin = pins.get(keyOf(folder))
+  const pin = findPin(folder)
   return pin === undefined ? null : { sortBy: pin.sortBy, sortOrder: pin.sortOrder }
 }
 
@@ -100,13 +120,15 @@ export function sortForFolder(folder: Location, tabSort: PaneSort): PaneSort {
 
 /** Gives `folder` its own sort, or changes the one it has. */
 export function pinFolderSort(folder: Location, { sortBy, sortOrder }: PaneSort): void {
-  pins.set(keyOf(folder), { volumeId: folder.volumeId, path: canonicalPath(folder.path), sortBy, sortOrder })
+  const { volumeId, path } = findPin(folder) ?? folder
+  pins.set(keyOf({ volumeId, path }), { volumeId, path: canonicalPath(path), sortBy, sortOrder })
   save()
 }
 
 /** Drops the folder's own sort, so it shows its tab's again. */
 export function unpinFolderSort(folder: Location): void {
-  if (pins.delete(keyOf(folder))) save()
+  const pin = findPin(folder)
+  if (pin !== undefined && pins.delete(keyOf(pin))) save()
 }
 
 /** Test-only: back to no pins, nothing read. */

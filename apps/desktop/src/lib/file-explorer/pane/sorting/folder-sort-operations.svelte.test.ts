@@ -48,10 +48,13 @@ const SHARED = { volumeId: 'root', path: '/shared' }
 const BY_NAME = { sortBy: 'name', sortOrder: 'ascending' }
 const BY_SIZE = { sortBy: 'size', sortOrder: 'descending' }
 
+/** The folder each pane is loading, while it is. */
+const loadingInto = new Map<Side, string>()
+
 function paneRef(side: Side): FilePaneAPI {
   const rows = createPaneRowState({
     getListingId: () => `listing-${side}`,
-    getLoading: () => false,
+    getLoading: () => loadingInto.has(side),
     getOperationActive: () => false,
     getIncludeHidden: () => false,
   })
@@ -61,7 +64,7 @@ function paneRef(side: Side): FilePaneAPI {
     cancelRename: vi.fn(),
     clearJumpState: vi.fn(),
     getListingId: () => `listing-${side}`,
-    getCurrentPath: () => getActiveTab(explorerState.getTabMgr(side)).path,
+    getCurrentPath: () => loadingInto.get(side) ?? getActiveTab(explorerState.getTabMgr(side)).path,
     getFilenameUnderCursor: () => 'cursor.txt',
     getMirrorSelection: (): PaneSelection => ({ kind: 'rows', indices: [] }),
     hasParentEntry: () => false,
@@ -100,6 +103,7 @@ const resorts = () => resort.mock.calls.map(([id, column, order]) => [id.replace
 
 beforeEach(() => {
   vi.clearAllMocks()
+  loadingInto.clear()
   sizeLimit.mockReturnValue(null)
   showMenu.mockResolvedValue(undefined)
   resort.mockImplementation((_id, column) =>
@@ -160,6 +164,30 @@ describe('pinning', () => {
     getActiveTab(explorerState.getTabMgr('left')).volumeId = 'search-results'
     await ops.toggleFolderSortPin()
     expect(toast).toHaveBeenCalledExactlyOnceWith('left', expect.stringContaining('no folder here'), { level: 'info' })
+  })
+})
+
+/** A load lands in the sort its folder has by then (`onSortOutdated`), so nothing here sorts rows. */
+describe('while a folder is loading', () => {
+  it('leaves the folder the pane is leaving alone', async () => {
+    const { ops } = await setup({ left: '/shared', right: '/other' })
+    loadingInto.set('left', '/next')
+    await ops.toggleFolderSortPin()
+    expect(folderSortPin(SHARED)).toBeNull()
+
+    pinFolderSort(SHARED, { sortBy: 'size', sortOrder: 'descending' })
+    await ops.toggleFolderSortPin()
+    expect(folderSortPin(SHARED)).toEqual(BY_SIZE)
+  })
+
+  it('pins the folder that’s loading, and drops its pin', async () => {
+    const { ops } = await setup({ left: '/shared', right: '/other' })
+    loadingInto.set('left', '/shared')
+    await ops.applyFolderSortPick('left', { kind: 'pin', column: 'size', order: 'descending' })
+    expect(folderSortPin(SHARED)).toEqual(BY_SIZE)
+    await ops.toggleFolderSortPin()
+    expect(folderSortPin(SHARED)).toBeNull()
+    expect(resort).not.toHaveBeenCalled()
   })
 })
 

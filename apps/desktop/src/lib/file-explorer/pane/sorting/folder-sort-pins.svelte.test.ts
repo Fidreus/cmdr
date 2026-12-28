@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { PersistedFolderSort } from '#lib/app-status-store.js'
 
-const { load, save } = vi.hoisted(() => ({
+const { load, save, volumes } = vi.hoisted(() => ({
+  volumes: vi.fn<() => { id: string; caseSensitive?: boolean }[]>(),
   load: vi.fn<() => Promise<PersistedFolderSort[]>>(),
   save: vi.fn<(pins: PersistedFolderSort[]) => Promise<void>>(),
 }))
@@ -12,7 +13,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/tauri-commands/index.js')>()),
   getHomeFolder: () => Promise.resolve('/Users/test_user_1'),
 }))
-vi.mock('#lib/stores/volume-store.svelte.js', () => ({ getVolumes: () => [] }))
+vi.mock('#lib/stores/volume-store.svelte.js', () => ({ getVolumes: volumes }))
 
 import {
   _resetForTesting,
@@ -33,6 +34,7 @@ const DOWNLOADS = { volumeId: 'root', path: '/Users/test_user_1/Downloads' }
 beforeEach(async () => {
   vi.clearAllMocks()
   _resetForTesting()
+  volumes.mockReturnValue([])
   load.mockResolvedValue([])
   save.mockResolvedValue(undefined)
   await initFolderSortPins()
@@ -52,6 +54,28 @@ describe('a folder’s own sort', () => {
     expect(folderSortPin({ ...DOWNLOADS, path: `${DOWNLOADS.path}/` })).toEqual(BY_SIZE)
     expect(isSameFolder({ volumeId: 'root', path: '~' }, { volumeId: 'root', path: '/Users/test_user_1' })).toBe(true)
     expect(save).toHaveBeenLastCalledWith([{ ...DOWNLOADS, ...BY_SIZE }])
+  })
+
+  /** Go to path takes `~/downloads` as typed, and the disk opens Downloads. */
+  it('is one folder in any case on a volume that doesn’t tell them apart', () => {
+    volumes.mockReturnValue([{ id: 'root', caseSensitive: false }])
+    const typed = { ...DOWNLOADS, path: '/users/test_user_1/downloads' }
+    pinFolderSort(DOWNLOADS, BY_SIZE)
+    expect(folderSortPin(typed)).toEqual(BY_SIZE)
+    expect(isSameFolder(typed, DOWNLOADS)).toBe(true)
+
+    pinFolderSort(typed, BY_NAME)
+    expect(save).toHaveBeenLastCalledWith([{ ...DOWNLOADS, ...BY_NAME }])
+    unpinFolderSort(typed)
+    expect(folderSortPin(DOWNLOADS)).toBeNull()
+  })
+
+  it('tells two cases apart on a volume that does', () => {
+    volumes.mockReturnValue([{ id: 'root', caseSensitive: true }])
+    const other = { ...DOWNLOADS, path: '/Users/test_user_1/downloads' }
+    pinFolderSort(DOWNLOADS, BY_SIZE)
+    expect(folderSortPin(other)).toBeNull()
+    expect(isSameFolder(other, DOWNLOADS)).toBe(false)
   })
 
   it('comes back after a restart, and is gone from disk once dropped', async () => {

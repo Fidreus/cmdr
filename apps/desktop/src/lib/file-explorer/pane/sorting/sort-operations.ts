@@ -346,6 +346,10 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     const folder = deps.getPaneLocation(pane)
     // The menu was built for a pane that may have moved on since.
     if (!canPinFolderSort(folder)) return
+    const ref = deps.getPaneRef(pane)
+    const loading = ref?.getRowState().unsettledBy().includes('loading') ?? false
+    // On its way into another folder, the pane's location is still the one it's leaving: no pick there.
+    if (ref && loading && !isSameFolder(folder, { ...folder, path: ref.getCurrentPath() })) return
     const next = pick.kind === 'pin' ? { sortBy: pick.column, sortOrder: pick.order } : deps.getTabSort(pane)
     const commit = () => {
       if (pick.kind === 'pin') pinFolderSort(folder, next)
@@ -353,17 +357,18 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     }
 
     const shown = deps.getPaneSort(pane)
-    // The rows are in that order already, or there are none (a folder that didn't open).
+    // The rows are in that order already, or there are none: a folder that didn't open, or one still
+    // loading, whose rows land in the sort it has by then (`listing-loader.ts`'s `onSortOutdated`).
     const inOrder = shown.sortBy === next.sortBy && shown.sortOrder === next.sortOrder
-    if (inOrder || !deps.getPaneRef(pane)?.getListingId()) {
+    if (inOrder || loading || !ref?.getListingId()) {
       commit()
       await followFolderSort(pane)
       return
     }
     if (pick.kind === 'pin' && refusesSizeSort(pane, next.sortBy)) return
     // Re-ordering the rows invalidates their indices, as a header click does.
-    deps.getPaneRef(pane)?.cancelRename()
-    deps.getPaneRef(pane)?.clearJumpState()
+    ref.cancelRename()
+    ref.clearJumpState()
     await sortPane(pane, next, commit)
     await followFolderSort(pane)
   }

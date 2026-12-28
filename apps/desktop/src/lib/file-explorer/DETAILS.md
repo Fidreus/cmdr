@@ -246,13 +246,17 @@ and either pane. `pane/sorting/folder-sort-pins.svelte.ts` holds the pins and an
 - **The folder only**: subfolders show the tab's sort, and a renamed or moved folder leaves its pin behind. A pin stays
   until the user drops it, the folder there or not, so an unplugged disk's come back with it. `canPinFolderSort` says
   which places can have one: any folder, but not search results, the Servers list, or a server's shares.
+- **Spelling**: `~` and a trailing slash don't matter, nor does case on a volume that folds it (`findPin`; Go to path
+  opens `~/downloads` as typed). A symlink's path and its target's are two folders, each with its own pin.
 - **Changing the sort inside a pinned folder changes the pin**, whatever changes it (header, keys, menus, MCP):
   `setPaneSort` is the one door. The other pane follows when it shows the same folder.
 - **Rows never jump**: `listing-loader.ts` asks for a listing in the sort of the folder it goes TO (`getSortFor`), and
   the pins are read before the first listing (`pane/initialization.ts`). Only a landing in another spelling of the path
   (`storedPath`), or a sort changed while the listing was out, re-sorts after the fact (`onSortOutdated`).
 - **A pin is kept once its rows are in that order**: `applyFolderSortPick` re-sorts first, so a refused, stopped, or
-  superseded sort pins nothing. A pinned date the volume doesn't record falls back to Modified like any other.
+  superseded sort pins nothing. While the folder still loads, the pick is kept at once and the landing sorts by it;
+  while the pane is on its way into ANOTHER folder, a pick does nothing, since the pane's location is still the one it's
+  leaving. A pinned date the volume doesn't record falls back to Modified like any other.
 - **Where it's offered**: the header popup names the column whose header was clicked (`views/sort-menu-request.ts`), in
   the direction it's in or its default one, and offers the way back on the pinned column. View > Sort by, the palette,
   and a shortcut run the one command `sort.toggleFolderPin` on the sort the pane shows. A pin glyph marks the sorted

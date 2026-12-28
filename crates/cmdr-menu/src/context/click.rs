@@ -80,7 +80,7 @@ pub enum ContextClick {
     QueueRow(QueueRowMenuAction),
     /// `date-sort-menu-pick`, with the pane the popup was opened over.
     DateSort { pane: PaneSide, column: SortColumn },
-    /// `folder-sort-pick`: the header popup's folder-sort row, with the pane it was opened over.
+    /// `folder-sort-menu-pick`: the header popup's folder-sort row, with the pane it was opened over.
     FolderSort { pane: PaneSide, pick: FolderSortPick },
     /// `full-columns-pick`: one of the header popup's column rows (a column's check or "Automatic
     /// column widths"), with the pane it was opened over. The frontend changes that pane's tab.
