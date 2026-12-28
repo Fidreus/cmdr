@@ -2121,11 +2121,13 @@ and `copy_extract_out_tests.rs` (both routed volumes, alone and inside a folder)
 **The rule: everything an extract CREATES out of a quarantined local archive wears the archive's `com.apple.quarantine`,
 byte for byte**, like `ditto -x` and bsdtar (verified, `docs/notes/transfer-metadata-experiments-2026-10-11.md` § "The
 quirks"). It's a Gatekeeper fix: without it an app extracted from a downloaded zip launched unchecked.
-`extract_quarantine.rs` is the whole of it; its header says why and what travels.
+`cmdr_fs::volume::DownloadMark` reads and puts on the mark, for EVERY way out of an archive (its header lists them: this
+engine, Compress, a drag out, the viewer's and "Open with"'s temp copies); `extract_quarantine.rs` is this engine's use
+of it.
 
 **Windows' twin is the Mark of the Web**, the archive's `Zone.Identifier` stream, which Explorer's "Extract all" copies
-onto every extracted FILE and no folder. The per-OS name, read, and folder rule are `extract_quarantine/platform/`; the
-rest below holds for both. The mark is no xattr on a Windows disk (`crates/cmdr-fs/DETAILS.md` § "Extended attributes on
+onto every extracted FILE and no folder. The per-OS name, read, and folder rule are
+`crates/cmdr-fs/src/volume/download_mark/platform/`; the rest below holds for both. The mark is no xattr on a Windows disk (`crates/cmdr-fs/DETAILS.md` § "Extended attributes on
 Windows"); an extract alone hands it over as one, and `cmdr_fs::metadata`'s Windows `write_xattrs` writes it as the
 staged file's own `Zone.Identifier` stream, before the dates. An oversized mark (past 64 KiB) travels as the plain
 Internet-zone mark. `cmdr_fs::metadata::is_download_mark` keeps either mark out of the metadata-loss count. Pinned by
@@ -2133,10 +2135,11 @@ Internet-zone mark. `cmdr_fs::metadata::is_download_mark` keeps either mark out 
 
 - **Read once per operation**, cached on `WriteOperationState::extract_quarantine` and keyed by the archive's path (an
   operation reads from one source volume, so the key only guards a future second one). The engine finds the archive file
-  through `Volume::local_backing_file`, which only `ArchiveVolume` answers, and only for a local parent: `None` for a
-  remote parent (direct SMB, MTP) or a nested archive. `cmdr-archive` never reads its parent's xattrs itself. Every
-  non-archive source answers `None` with no syscall. A trait method, ❌ not a downcast plus a `pub` accessor: the engine
-  stays backend-blind, and `cmdr-archive`'s public surface stays at its `index-crate-isolation` ceiling.
+  through `Volume::local_backing_file`, which only `ArchiveVolume` answers: the archive on this computer, the OUTER one
+  for an archive inside an archive (a disk image in a downloaded zip), and `None` for a remote parent (direct SMB, MTP).
+  `cmdr-archive` never reads its parent's xattrs itself. Every non-archive source answers `None` with no syscall. A
+  trait method, ❌ not a downcast plus a `pub` accessor: the engine stays backend-blind, and `cmdr-archive`'s public
+  surface stays at its `index-crate-isolation` ceiling.
 - **Files: in the source's xattrs.** `quarantine_stream` wraps the source stream at both hooks (`stream_pipe_file` and
   `sequential_extract.rs`'s data pass) in a decorator that adds the value to `metadata(XATTRS)`, so the destination puts
   it on the staged temp with any other xattr, before the mode (the host helper's order; a path xattr write on a `0444`
@@ -2152,6 +2155,10 @@ Internet-zone mark. `cmdr_fs::metadata::is_download_mark` keeps either mark out 
   the user extracts INTO, not something out of the archive, so it gets nothing.
 - A move out of a zip (`archive_edit/move_out.rs`) extracts through this same engine, so it's covered with no hook of
   its own.
+
+- **Compress out of a marked archive marks the new one** (`quarantine_packed_archive`, on the stage, before it has its
+  name): a zip entry holds no quarantine of its own, so whatever came out of the new archive later would have none. ❌
+  Not covered: copying from a marked archive INTO a zip that's there already, which would mark a file the person made.
 
 Pinned by the `quarantine` cells in `copy_extract_out_tests.rs` (zip with an implicit folder, a merged-into folder, an
 unquarantined zip, the sequential `.tar.gz`, a cancelled extract, and a move-out), and the forged sidecar quarantine by

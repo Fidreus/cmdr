@@ -155,13 +155,14 @@ top left the bar short of full.
 **Capability flags (set explicitly, not inherited).** `local_path = None` and `supports_local_fs_access = false` (inner
 paths aren't reachable via `std::fs`, so no `copyfile` fast path and the legacy synthetic-diff path is skipped);
 `space_poll_interval = None` (a read-only archive's space never changes — the default `Some(2s)` would poll
-pointlessly); `local_backing_file` = the archive file when the parent is local, so the copy engine can carry its
-quarantine onto an extract (this crate never reads it); `max_concurrent_ops = 1`;
-`supports_export`/`supports_streaming = true`. `listing_watch_coverage` reports the ceiling `start_content_watch` was
-armed with, and only while that watch is established (`src/watch/DETAILS.md`): `EveryWriter` for an archive on local
-disk, `ThisMachineOnly` for one on an OS-mounted share (the watch is FSEvents on the archive's parent directory, blind
-to other clients there), `None` otherwise. `can_watch_listings` stays `false`: that flag drives the generic per-listing
-FSEvents dir-watcher, which can't watch an archive-inner path — the archive self-watches its backing `.zip` instead.
+pointlessly); `local_backing_file` = the archive file when the parent is local, and the outer archive's inside another
+one, so whatever leaves the archive can carry its quarantine (`cmdr_fs::volume::DownloadMark`; this crate never reads
+it); `max_concurrent_ops = 1`; `supports_export`/`supports_streaming = true`. `listing_watch_coverage` reports the
+ceiling `start_content_watch` was armed with, and only while that watch is established (`src/watch/DETAILS.md`):
+`EveryWriter` for an archive on local disk, `ThisMachineOnly` for one on an OS-mounted share (the watch is FSEvents on
+the archive's parent directory, blind to other clients there), `None` otherwise. `can_watch_listings` stays `false`:
+that flag drives the generic per-listing FSEvents dir-watcher, which can't watch an archive-inner path — the archive
+self-watches its backing `.zip` instead.
 
 **Bulk extract is one-pass for sequential archives.** Extracting a whole subtree from a compressed tar / solid 7z /
 cabinet would be O(n²) if the copy engine read it entry-by-entry (each `open_read_stream` re-decodes the prefix). It

@@ -1089,6 +1089,10 @@ describe the file it holds open, never whatever took the name since: a resumed r
 Unix pays one `stat` per read, the same as before. (Verified on Windows 10 22H2 build 19045, NTFS,
 `cargo nextest run -p cmdr-fs file_identity`, 2026-11-21.)
 
+`FileStamp` answers another question: is it still the file in the state a read saw? Size, mtime, and `st_ctime`, which
+no program can set (Windows: the creation date, since std's `Metadata` has no change time). ❌ Not a node number, which
+some filesystems deal out anew on each open. The archive index cache keys on it.
+
 **Decision**: on Windows `device_at` names the volume by its mount manager GUID (`GetFinalPathNameByHandleW`,
 `VOLUME_NAME_GUID`), or a file on a share by its server and share; ❌ never the volume serial a `FileId` carries.
 **Why**: a share shows the serial of the server's disk under it, so `C:\…` and `\\localhost\C$\…` (or two shares on one

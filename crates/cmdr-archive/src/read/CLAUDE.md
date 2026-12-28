@@ -47,7 +47,7 @@ write path here.
   "Decryption (zip)", `../../DETAILS.md` § "Password-protected archives".
 - **`ArchiveNode::mode` is what the archive RECORDED, `None` when it recorded nothing.** ❌ Never a plausible `0o644`:
   the copy engine writes it. Low nine bits only; setuid/setgid/sticky drop at the parser.
-- **Index cache key: `(path, size, mtime)`**, plus a RAR set's later parts; `index_for_local` blocks.
+- **Index cache key: path plus `FileStamp`**, plus a RAR set's later parts; `index_for_local` blocks.
 - **DoS caps**: an entry too deep or too long (`name.rs`) quarantines. Total nodes and path bytes (`raw.rs`), a tar
   member's metadata, a 7z's header and dictionaries, an xz dictionary, an LZH member's buffer, and RAR's decoder and KDF
   caps fail typed; xattrs past theirs drop. ❌ Remove none. DETAILS § "Resource caps".

@@ -69,6 +69,11 @@ folder's place, and nothing is written afterwards, so nothing goes through one (
 out and is named by the session's toast beside what failed (`FulfillOutcome::links_left_out`). A link dragged by itself
 is made beside Finder's placeholder and renamed over it, and only over that (an empty file), ❌ never another item's file.
 
+**What comes out of a downloaded archive wears its mark** (`Dragged::mark`, `cmdr_fs::volume::DownloadMark`): a file
+through its stream, a folder the moment it's made. ❗ Without it macOS never checks an app dragged out of a downloaded
+disk image. Pinned by `whats_dragged_out_of_a_downloaded_archive_wears_its_quarantine`. Windows' virtual drag offers
+(`commands/file_system/drag/platform/virtual_offer/`) hand bytes to Explorer, which writes the file itself, unmarked.
+
 **The session's toast also says what the archive still holds** that no pane shows
 (`FulfillOutcome::unlisted_in_archive`, #2240), once per session: every item comes from the one archive.
 `FulfillOutcome::source_unchecked` rides beside it, for a disk image nobody compared with its checksums.

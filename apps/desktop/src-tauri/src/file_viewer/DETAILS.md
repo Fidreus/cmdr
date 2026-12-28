@@ -172,6 +172,8 @@ serves: a file inside an archive, or a blob in a `.git` snapshot. It reuses this
 `pull_to_temp` behind a `TempSpot` naming its own dir and prefix) and owns everything after it. The module doc carries
 the reasons; the shape:
 
+- **The copy wears the download mark of the archive it came out of** (`cmdr_fs::volume::DownloadMark`, put on by the pull,
+  so the viewer's and Quick Look's temps have it too): the app it opens in, and macOS, treat it as the download it is.
 - **A fresh copy per launch, `0o444`, under `<app_data_dir>/open-with-extract/.cmdr-open-with-<uuid>/`**, reaped by
   `init_open_with_extract_dir` at startup: a launched app has no close event, so the process boundary is the only sure
   signal a copy is done with. ❌ No refcount, dedup cache, shared dir with the viewer, or write-back. The reap runs on

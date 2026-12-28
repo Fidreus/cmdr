@@ -552,12 +552,16 @@ unchanged. Cmdr's own writer writes both (`../mutation/DETAILS.md`), so its arch
 
 ## Index cache (`ArchiveIndexCache`)
 
-A plain content cache keyed by `(path, size, mtime)`; hits are a cheap `Arc` clone. Any external edit changes size or
-mtime, so it's a natural miss and re-parse — no explicit invalidation. `index_for_local` is **blocking** (stats the
-file, parses on a miss); call it from `spawn_blocking`. No eviction policy here — the volume layer owns archive lifetime
-(refcount + LRU) and can `clear()` on teardown. A multi-volume RAR's later parts aren't in the key: the index records
-each as parsed (`PartStamp`), and a lookup re-opens and compares them, a remote listing excepted (`rar/DETAILS.md` §
-"Multi-volume sets").
+A plain content cache keyed by the path and the file's `FileStamp`: size, mtime, and for a local file when its record
+last changed (`st_ctime`); hits are a cheap `Arc` clone. Any external edit changes one of them, so it's a natural miss
+and re-parse, with no explicit invalidation. **Why the record's date**: a sync or a download can swap in a file with the
+old one's size and mtime, and a disk image's checksum verdict lives with its index, so the new file would pass as
+checked. A reader that has the file open asks `index_for_opened`, whose key is the OPEN file's stamp, ❌ never a second
+look by path: another file may have the name by then. `index_for_local` is **blocking** (stats the file, parses on a
+miss); call it from `spawn_blocking`. No eviction policy here — the volume layer owns archive lifetime (refcount + LRU)
+and can `clear()` on teardown. A multi-volume RAR's later parts aren't in the key: the index records each as parsed
+(`PartStamp`), and a lookup re-opens and compares them, a remote listing excepted (`rar/DETAILS.md` § "Multi-volume
+sets").
 
 ## tar, 7z, and RAR (read-only, multi-format core)
 
@@ -930,11 +934,19 @@ with macOS file by file, and the six rules `facts.rs` and `check.rs` implement:
   didn't ask waits for it in `DiskImageStore::open_read`. Far away (`ArchiveByteSource::is_near` is false) there's no
   check: it would fetch the whole image. An image that records no checksums (`UDRW`, a raw disk) can't be checked
   either. Both answer `ArchiveIndex::goes_unchecked`, and the copy says so.
+- **The file under it may change** (`ArchiveByteSource::still_as_opened`): the check keeps no verdict when the image was
+  written to meanwhile, and a file's last bytes go out only while the image is as it was opened. Both answer a fault of
+  the source, which a Retry reads afresh. Another file under the image's name is another index (§ "Index cache").
 - **Sizes**: a file whose stream isn't as long as its listed size is `Damaged`, ❌ never short.
 - **Limits**, all held before or while the library reads: 8 MiB of property list (`atlas-dmg` allows 256 MiB, and hunts
   for a trailer through 512 MiB when the last 512 bytes hold none, which `container.rs` refuses first), 32 MiB a chunk,
   256 volumes, a set of visited folders per volume (one in two places is `Unsupported`, which is where a loop ends), the
-  shared depth, path, and node caps, 64 MiB and 4,096 attributes an item.
+  shared depth, path, and node caps (pipes, sockets, and devices count too), 64 MiB and 4,096 attributes an item.
+- **A tree without an end** (`disk.rs`): the libraries walk a B-tree's leaves without a limit, so an HFS+ leaf chain in
+  a ring goes round for good, and APFS branches that share leaves multiply one small tree into billions of visits. Every
+  read of the unpacked disk therefore asks `ImageBytes::still_wanted`, where a chunk already unpacked reads nothing of
+  the file, and an APFS root that claims more than `MAX_NODES` nodes is `TooLarge` before the walk. An HFS+ ring is
+  ended only by the person leaving. `endless_test.rs` builds both.
 - **What isn't read**: an encrypted image or volume (`Encrypted`); a sparse image, a sparse bundle, ASIF, another
   filesystem, or a chunk packed in a way the libraries don't know (`Unsupported`); a mismatch, an impossible name, or
   two items of one name (`Damaged`). These are `cmdr_fs::volume::DiskImageFault`, one text each.
