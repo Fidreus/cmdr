@@ -43,7 +43,7 @@ The cameras marked † were measured the same way on macOS 27.2.1, the same day.
 **What a RAW costs depends on where its picture comes from.** Most answer with a big JPEG or thumbnail the camera
 stored, in a few hundred MB at any size. ARW and RWL (like RW2, SR2, SRF, and ERF) are developed from the sensor's data,
 at 90 to 140 MB per megapixel, so a 24-megapixel ARW can pass 2 GB. Those two get a size check from the file's header
-(`raw_types::picture_from`): up to 14 megapixels they're developed, above it the index reads the preview the camera
+(`vision/raw_size_check.rs`): up to 14 megapixels they're developed, above it the index reads the preview the camera
 stored, 1,616 to 1,920 px wide. That's enough for labels and for text of a fair size; small print in such a photo goes
 unread.
 

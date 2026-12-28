@@ -28,11 +28,11 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::audience::Audience;
+use super::checks::plan_over;
 use super::input::{
     ExplicitNaming, GroupProblem, GroupRefusal, MAX_GROUPS, MAX_PATHS, PlanRefusal, PlannedGroup, PlannedOps,
     PlannedSources, PlannedSweep,
 };
-use super::over::plan_over;
 use super::problem::PlaceField;
 use crate::policy::ToolCtx;
 use crate::{ToolError, ToolResult};

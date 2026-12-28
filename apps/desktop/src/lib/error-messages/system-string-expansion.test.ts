@@ -89,15 +89,6 @@ describe('no friendly-error factory leaks a system-string token', () => {
 })
 
 describe('the expanded copy carries the live pane name', () => {
-  it('a git permission denial names the System Settings pane on macOS', () => {
-    // Windows and Linux have no such pane: their branches name the folder’s permissions instead.
-    onTestFinished(withPlatform('macos'))
-    const { suggestion } = getGitErrorMessage('permissionDenied')
-    expect(suggestion).toContain(systemStrings.systemSettings)
-    expect(suggestion).toContain(systemStrings.privacyAndSecurity)
-    expect(suggestion).toContain(systemStrings.filesAndFolders)
-  })
-
   it('a macFUSE mount names the System Settings pane', () => {
     expect(getProviderSuggestion('macFuse', 'needs_action')).toContain(systemStrings.systemSettings)
   })

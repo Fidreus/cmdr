@@ -15,7 +15,8 @@ use objc2::rc::autoreleasepool;
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::CGImage;
 
-use super::{ImageFiles, decode_thumbnail, read_local_image, thumbnail_of};
+use super::decode::{decode_thumbnail, thumbnail_of};
+use crate::media_index::backend::platform::local_read::{ImageFiles, read_local_image};
 
 /// Every RAW in `cmdr_image_formats`' table with the type it could be named as, the ones the
 /// index doesn't hint included. macOS has no type for the last three, so they try the nearest.

@@ -23,10 +23,12 @@
 //! Depth: `DETAILS.md`.
 
 mod audience;
+mod checks;
 mod group;
 mod input;
 pub(crate) mod list;
 mod names;
+#[cfg(any(test, feature = "testing"))]
 mod over;
 mod place;
 mod problem;

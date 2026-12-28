@@ -231,7 +231,6 @@ describe('a mount a credential answers', () => {
     expect(h.listWithAccount).toHaveBeenLastCalledWith(
       { host, label: 'Testnas' },
       { username: 'test_user_3', password: 'hunter4', remember: true },
-      'typed',
     )
     expect(h.saveSmbCredentials).toHaveBeenCalledTimes(saves)
     expect(h.mountNetworkShare).toHaveBeenCalledTimes(mounts)

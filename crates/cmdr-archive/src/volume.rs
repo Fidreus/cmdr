@@ -30,7 +30,7 @@
 //!
 //! A **local** parent's bytes come from a `LocalFileSource` opened over the
 //! archive path, any other parent's from its ranged reads (`VolumeByteSource`).
-//! Both are an [`ArchiveByteSource`](crate::ArchiveByteSource), so the index and
+//! Both are an [`ArchiveByteSource`], so the index and
 //! reader layer doesn't know which it has.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NativeRefusal, PathArithmetic};

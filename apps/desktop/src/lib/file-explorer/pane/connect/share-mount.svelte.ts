@@ -386,7 +386,7 @@ export function createShareMount(deps: ShareMountDeps): ShareMount {
    * mount that's there whatever the password, so a typo would be filed over one that works.
    */
   async function proveByListing(on: ShareMountServer, answer: SmbCredentialAnswer): Promise<SignInAttemptOutcome> {
-    const listing = await listWithAccount({ host: on.host, label: on.label ?? on.host.name }, answer, 'typed')
+    const listing = await listWithAccount({ host: on.host, label: on.label ?? on.host.name }, answer)
     if (listing.kind === 'refused') return listing
     // The share is up, so there's no pane state to say it: the sheet does.
     if (listing.kind === 'failed') return { kind: 'refused', refusal: refusalForShareError(listing.error) }

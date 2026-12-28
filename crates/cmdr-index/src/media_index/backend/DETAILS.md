@@ -20,7 +20,7 @@ Faces become sibling methods on this trait as later work lands, each returning i
 same way. CLIP is deliberately NOT a method here: it rides `analyze_media(input, want_vision, clip_stamp)` and hands the
 same decode to the CLIP worker (`../clip/DETAILS.md` § One decode, two writer paths).
 
-## The real OCR path (`vision/mod.rs`, macOS)
+## The real OCR path (`vision/mod.rs`, its decode in `vision/decode.rs`, macOS)
 
 1. **Decode downscaled, in-memory (Decision 5 — no thumbnail files).** Read the compressed bytes, wrap in a `CFData`,
    open a `CGImageSource`, and `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceThumbnailMaxPixelSize` = 3072
@@ -30,7 +30,7 @@ same decode to the CLIP worker (`../clip/DETAILS.md` § One decode, two writer p
    (`kCGImageSourceTypeIdentifierHint`), since its bytes alone lead ImageIO to a thumbnail or nothing. The hint goes by
    the extension, which can be wrong, so a hinted attempt that yields nothing is followed by one without: a JPEG named
    `.pef` reads as the JPEG it is. Each attempt frees what it held before the next. A RAW that would take over about 2
-   GB to develop (a big ARW or RWL) is read from the preview its camera stored: `raw_types::picture_from`, numbers in
+   GB to develop (a big ARW or RWL) is read from the preview its camera stored: `vision/raw_size_check.rs`, numbers in
    `crates/cmdr-image-formats/DETAILS.md` § What the index decodes.
 2. **Recognize.** `VNImageRequestHandler(cgImage:)` + `VNRecognizeTextRequest` (`.accurate`, language correction on),
    `performRequests`, then the top candidate per `VNRecognizedTextObservation`, newline-joined.
