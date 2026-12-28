@@ -4518,7 +4518,7 @@
   },
   "settings.settingsFile.problem.unreadable": "Cmdr không đọc được tệp đó. Hãy kiểm tra xem tệp còn ở đó không và bạn có được phép mở không.",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "Đó không phải là tệp cài đặt của Cmdr. Hãy chọn một tệp bạn đã lưu bằng “Xuất cài đặt”.",
   "@settings.settingsFile.problem.notASettingsFile": {

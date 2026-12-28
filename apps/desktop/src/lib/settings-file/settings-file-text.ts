@@ -4,14 +4,18 @@
  */
 
 import type {
+  FileSetting,
+  FileShortcut,
   SettingsFileError,
   SettingsImportSummary,
   SetYourself,
   SettingsSkippedItem,
 } from '#lib/tauri-commands/index.js'
 import { commands } from '#lib/commands/command-registry.js'
+// eslint-disable-next-line cmdr/no-raw-shortcut-text -- the keys a file brings, which no command has yet, so no chip can show them
 import { toDisplayShortcut } from '#lib/shortcuts/index.js'
 import { getSettingDefinition } from '#lib/settings/settings-registry.js'
+import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger, getNumberFormatter } from '#lib/intl/number-format.js'
 import { formatByteSize, formatMilliseconds } from '#lib/units/index.js'
@@ -33,7 +37,7 @@ function commandName(id: string): string {
 }
 
 /** A value as Settings shows it: an option by its name, a time with its unit, the rest as it is. */
-function valueText(id: string, value: FileSettingValue): string {
+function valueText(id: string, value: FileSetting['value']): string {
   const definition = getSettingDefinition(id)
   const option = definition?.constraints?.options?.find((candidate) => candidate.value === value)
   if (option !== undefined) return option.label
@@ -125,36 +129,26 @@ export function skippedItems(summary: SettingsImportSummary): string[] {
   return items
 }
 
+const PROBLEMS = {
+  unreadable: 'settings.settingsFile.problem.unreadable',
+  notAFile: 'settings.settingsFile.problem.notASettingsFile',
+  notASettingsFile: 'settings.settingsFile.problem.notASettingsFile',
+  timedOut: 'settings.settingsFile.problem.timedOut',
+  malformed: 'settings.settingsFile.problem.malformed',
+  newerFormat: 'settings.settingsFile.problem.newerFormat',
+  notWritten: 'settings.settingsFile.problem.notWritten',
+  outdated: 'settings.settingsFile.problem.outdated',
+  changed: 'settings.settingsFile.problem.outdated',
+  busy: 'settings.settingsFile.problem.busy',
+  notReady: 'settings.settingsFile.problem.notReady',
+  noBackup: 'settings.settingsFile.problem.noBackup',
+  undone: 'settings.settingsFile.problem.undone',
+  notUndone: 'settings.settingsFile.problem.notUndone',
+} as const satisfies Record<Exclude<SettingsFileError['type'], 'tooLarge'>, MessageKey>
+
 /** Why an export or an import didn't happen, and what to do about it. */
 export function problemText(problem: SettingsFileError): string {
-  switch (problem.type) {
-    case 'unreadable':
-      return tString('settings.settingsFile.problem.unreadable')
-    case 'notAFile':
-    case 'notASettingsFile':
-      return tString('settings.settingsFile.problem.notASettingsFile')
-    case 'tooLarge':
-      return tString('settings.settingsFile.problem.tooLarge', { sizeText: formatByteSize(problem.maxBytes) })
-    case 'timedOut':
-      return tString('settings.settingsFile.problem.timedOut')
-    case 'malformed':
-      return tString('settings.settingsFile.problem.malformed')
-    case 'newerFormat':
-      return tString('settings.settingsFile.problem.newerFormat')
-    case 'notWritten':
-      return tString('settings.settingsFile.problem.notWritten')
-    case 'outdated':
-    case 'changed':
-      return tString('settings.settingsFile.problem.outdated')
-    case 'busy':
-      return tString('settings.settingsFile.problem.busy')
-    case 'notReady':
-      return tString('settings.settingsFile.problem.notReady')
-    case 'noBackup':
-      return tString('settings.settingsFile.problem.noBackup')
-    case 'undone':
-      return tString('settings.settingsFile.problem.undone')
-    case 'notUndone':
-      return tString('settings.settingsFile.problem.notUndone')
-  }
+  return problem.type === 'tooLarge'
+    ? tString('settings.settingsFile.problem.tooLarge', { sizeText: formatByteSize(problem.maxBytes) })
+    : tString(PROBLEMS[problem.type])
 }

@@ -2,13 +2,13 @@
 //! before and during the read, a regular file only, and JSON with no key twice and little nesting.
 
 use std::cell::Cell;
-use std::fs::OpenOptions;
 use std::io::Read;
 use std::path::Path;
 
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value};
 
+use super::platform::open_without_waiting;
 use super::wire::SettingsFileError;
 
 /// The largest settings file read or written. A full one is a few kB plus its themes.
@@ -19,15 +19,10 @@ const MAX_DEPTH: usize = 12;
 
 /// The bytes of the file at `path`. Blocking, and a dead mount can hold it: call it with a deadline.
 ///
-/// `O_NONBLOCK` keeps the open from waiting on a pipe nobody writes to, and the kind is asked of the
-/// opened handle, so nothing can swap the file between the check and the read.
+/// The kind is asked of the opened handle, so nothing can swap the file between the check and the read.
 pub fn read_bounded(path: &Path) -> Result<Vec<u8>, SettingsFileError> {
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, libc::O_NONBLOCK);
     // Windows refuses to open a folder at all, so the kind comes from the path when the open didn't work.
-    let file = options.open(path).map_err(|_| {
+    let file = open_without_waiting(path).map_err(|_| {
         if path.is_dir() {
             SettingsFileError::NotAFile
         } else {

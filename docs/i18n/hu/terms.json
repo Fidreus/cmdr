@@ -3496,6 +3496,7 @@
   "save": {
     "chosen": "Mentés",
     "accept": [
+      "fájlba menti",
       "mentve",
       "mentett",
       "menteni",

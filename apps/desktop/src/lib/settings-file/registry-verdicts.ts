@@ -6,11 +6,14 @@
 
 import type { CheckedFileValue, FileSetting, FileShortcut, FileValueVerdict } from '#lib/tauri-commands/index.js'
 import { commands, commandOffered } from '#lib/commands/command-registry.js'
+import { parseBinding } from '#lib/downloads/global-shortcut-binding.js'
+import { GLOBAL_GO_TO_LATEST_BINDING_KEY } from '#lib/downloads/global-shortcut-setting.js'
 import { getPlatform } from '#lib/platform/index.js'
 import { getSetting, SettingValidationError } from '#lib/settings/settings-store.js'
 import { getSettingDefinition, validateSettingWrite } from '#lib/settings/settings-registry.js'
 import type { SettingId } from '#lib/settings/types.js'
 import {
+  // eslint-disable-next-line cmdr/no-raw-shortcut-text -- read as data to compare with the file, never shown
   getEffectiveShortcuts,
   isFixedKeyCommand,
   isNativeShortcutCommand,
@@ -32,7 +35,20 @@ function settingVerdict({ id, value }: FileSetting): FileValueVerdict {
     if (error instanceof SettingValidationError) return 'invalid'
     throw error
   }
+  if (id === GLOBAL_GO_TO_LATEST_BINDING_KEY && !isSystemWideComboHere(value)) return 'invalid'
   return isSame(getSetting(id as SettingId), value) ? 'same' : 'changes'
+}
+
+/**
+ * Whether `binding` can be the keys that work from any app: what the row that records them takes (a
+ * modifier and a key), in this OS's spelling. ❗ Without a modifier it would take a letter from every
+ * app on the computer. The modifiers may come in any order, as the registry's own default has them.
+ */
+function isSystemWideComboHere(binding: unknown): boolean {
+  const chord = typeof binding === 'string' ? parseBinding(binding) : null
+  if (chord === null || !KEY.test(chord.key)) return false
+  if (chord.modifiers.every((modifier) => modifier === 'Shift')) return false
+  return !(getPlatform() === 'macos' ? WORD_MODIFIERS : MAC_MODIFIERS).test(binding as string)
 }
 
 const MAC_MODIFIERS = /[⌘⌃⌥⇧]/u

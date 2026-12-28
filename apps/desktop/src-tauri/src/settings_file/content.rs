@@ -28,6 +28,9 @@ const FORMAT_VERSION: u64 = 1;
 /// The setting whose value holds one record per AI provider.
 const AI_PROVIDER_SETUPS: &str = "ai.cloudProviderConfigs";
 
+/// The keys that go to the latest download from any app, spelled as this OS spells them.
+const SYSTEM_WIDE_KEYS: &str = "behavior.fileSystemWatching.globalGoToLatestShortcut.binding";
+
 /// Everything an import can take, checked. What it can't is in the [`Skipped`] beside it.
 #[derive(Debug, Default)]
 pub struct Content {
@@ -242,7 +245,7 @@ impl Content {
         }
         for (section, value) in sections {
             match (section, value) {
-                ("settings", Value::Object(map)) => content.read_settings(map, &mut skipped),
+                ("settings", Value::Object(map)) => content.read_settings(map, same_system, &mut skipped),
                 ("shortcuts", Value::Object(map)) => content.read_shortcuts(map, same_system, &mut skipped),
                 ("locationLetters", Value::Object(map)) => content.read_letters(map, &mut skipped),
                 ("servers", value) => content.servers = Servers::read(value, &mut skipped),
@@ -260,12 +263,13 @@ impl Content {
         Ok((content, skipped))
     }
 
-    fn read_settings(&mut self, map: Map<String, Value>, skipped: &mut Skipped) {
+    fn read_settings(&mut self, map: Map<String, Value>, same_system: bool, skipped: &mut Skipped) {
         for (id, value) in map {
             match sorting::setting(&id) {
                 None => skipped.add(&id, SettingsSkipReason::Unknown),
                 Some(Sort::StaysHere) => skipped.add(&id, SettingsSkipReason::NotImported),
                 Some(_) if !is_setting_value(&id, &value) => skipped.add(&id, SettingsSkipReason::Invalid),
+                Some(_) if id == SYSTEM_WIDE_KEYS && !same_system => skipped.add(&id, SettingsSkipReason::OtherSystem),
                 Some(Sort::Travels) => self.settings.push((id, value)),
                 Some(Sort::SetYourself) => self.set_yourself.push((id, value)),
             }

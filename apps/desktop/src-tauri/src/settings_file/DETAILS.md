@@ -59,7 +59,8 @@ contact (`../saved_servers/DETAILS.md` § "Saving without contact"), and an SMB 
 that also names the ones that didn't exist. `<data>/settings-import.json` names that backup while an import runs. A step
 that doesn't work is undone with every one before it, last first, through the live stores. When the app dies in between,
 or an undo doesn't land, the next launch restores the files and removes the record; a file that won't go back keeps the
-record, and the launch after tries again. The newest five backups stay.
+record, and the launch after tries again. A backup that's gone or cut short takes the record along: kept, it would undo a
+later change at some launch far away. The newest five backups stay.
 
 Why undo through the stores rather than copying the backup over them: windows, connects, and favorites' own bookkeeping
 save meanwhile, and a copied file would take those along or be written over by the next save. `finish_interrupted` can

@@ -217,9 +217,9 @@ fn an_import_lands_whole_or_not_at_all() {
         let mut steps = plan.steps(live());
         steps.insert(at, Box::new(Fails));
         let outcome = transaction::run(&dir, &plan.backup, &files, &mut steps);
-        assert_eq!(outcome, Err(SettingsFileError::Undone), "after {at} steps");
-        assert_eq!(state(&live()), before, "after {at} steps");
-        assert!(!transaction::finish_interrupted(&dir), "after {at} steps");
+        assert_eq!(outcome, Err(SettingsFileError::Undone), "stopped at step {at}");
+        assert_eq!(state(&live()), before, "stopped at step {at}");
+        assert!(!transaction::finish_interrupted(&dir), "stopped at step {at}");
     }
 
     let (plan, summary) = plan();

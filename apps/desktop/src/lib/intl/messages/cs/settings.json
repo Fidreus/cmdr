@@ -4518,7 +4518,7 @@
   },
   "settings.settingsFile.problem.unreadable": "Cmdr nemohl tento soubor přečíst. Zkontrolujte, jestli tam pořád je a jestli máte povolení ho otevřít.",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "Tohle není soubor s nastavením Cmdru. Vyberte ten, který jste uložili pomocí „Exportovat nastavení“.",
   "@settings.settingsFile.problem.notASettingsFile": {

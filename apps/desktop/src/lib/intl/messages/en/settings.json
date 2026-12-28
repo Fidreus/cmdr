@@ -5712,7 +5712,7 @@
   "@settings.settingsFile.problem.importTitle": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Title when the import didn't work. The reason follows."
   },
-  "settings.settingsFile.problem.unreadable": "Cmdr couldn’t read that file. Check that it’s still there and that you’re allowed to open it.",
+  "settings.settingsFile.problem.unreadable": "Cmdr couldn’t read that file. Check that it’s still there and that you can open it yourself.",
   "@settings.settingsFile.problem.unreadable": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't start."
   },

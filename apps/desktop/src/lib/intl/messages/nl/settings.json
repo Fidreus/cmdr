@@ -4536,7 +4536,7 @@
   },
   "settings.settingsFile.problem.unreadable": "Cmdr kon dat bestand niet lezen. Controleer of het er nog is en of je het mag openen.",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "Dat is geen instellingenbestand van Cmdr. Kies er een die je hebt bewaard met ‘Exporteer instellingen’.",
   "@settings.settingsFile.problem.notASettingsFile": {
@@ -4546,7 +4546,7 @@
   "@settings.settingsFile.problem.tooLarge": {
     "sourceHash": "5287773"
   },
-  "settings.settingsFile.problem.timedOut": "De schijf of server antwoordde niet op tijd. Probeer het opnieuw, of gebruik een map op deze computer.",
+  "settings.settingsFile.problem.timedOut": "De schijf of server reageerde niet op tijd. Probeer het opnieuw, of gebruik een map op deze computer.",
   "@settings.settingsFile.problem.timedOut": {
     "sourceHash": "7d8efc8"
   },

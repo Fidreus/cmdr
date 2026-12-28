@@ -4466,7 +4466,7 @@
   "@settings.settingsFile.setYourself.keyFile": {
     "sourceHash": "ed12c1f"
   },
-  "settings.settingsFile.skipped.heading": "Överhoppat",
+  "settings.settingsFile.skipped.heading": "Överhoppade",
   "@settings.settingsFile.skipped.heading": {
     "sourceHash": "12698ce"
   },
@@ -4528,7 +4528,7 @@
   },
   "settings.settingsFile.problem.unreadable": "Cmdr kunde inte läsa filen. Kontrollera att den finns kvar och att du får öppna den.",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "Det där är ingen inställningsfil från Cmdr. Välj en som du har sparat med ”Exportera inställningar”.",
   "@settings.settingsFile.problem.notASettingsFile": {

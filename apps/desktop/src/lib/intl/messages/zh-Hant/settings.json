@@ -4502,7 +4502,7 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "更改已生效。第一次開啟伺服器時，它們會要求輸入密碼。你先前的設定在這個資料夾裡有一份副本：",
+  "settings.settingsFile.imported.message": "更改已生效。第一次開啟伺服器時，它們會詢問密碼。你先前的設定在這個資料夾裡有一份副本：",
   "@settings.settingsFile.imported.message": {
     "sourceHash": "0526e79"
   },
@@ -4516,7 +4516,7 @@
   },
   "settings.settingsFile.problem.unreadable": "Cmdr 無法讀取那個檔案。請檢查它是否還在，以及你是否有權開啟它。",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "那不是 Cmdr 的設定檔案。請選擇你用「輸出設定」儲存的檔案。",
   "@settings.settingsFile.problem.notASettingsFile": {

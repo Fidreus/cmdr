@@ -198,6 +198,10 @@ fn a_favorite_is_an_absolute_place_on_its_volume() {
 #[test]
 fn another_systems_shortcuts_and_local_folders_are_skipped() {
     let mut other = file(json!({
+        "settings": {
+            "theme.mode": "dark",
+            "behavior.fileSystemWatching.globalGoToLatestShortcut.binding": "⌃⌥⌘J",
+        },
         "shortcuts": { "file.copy": ["⌘C"] },
         "favorites": [
             { "name": "Mine", "path": if cfg!(windows) { "C:/Users/test_user_1" } else { "/Users/test_user_1" } },
@@ -208,6 +212,7 @@ fn another_systems_shortcuts_and_local_folders_are_skipped() {
     let (content, skipped) = Content::read(other).expect("it reads");
     assert!(content.shortcuts.is_empty());
     assert_eq!(content.favorites.len(), 1);
+    assert_eq!(content.settings, [("theme.mode".to_string(), json!("dark"))]);
     let reasons: Vec<_> = skipped
         .items
         .iter()
@@ -217,6 +222,7 @@ fn another_systems_shortcuts_and_local_folders_are_skipped() {
         reasons,
         [
             ("Mine", SettingsSkipReason::OtherSystem),
+            (SYSTEM_WIDE_KEYS, SettingsSkipReason::OtherSystem),
             ("shortcuts", SettingsSkipReason::OtherSystem)
         ]
     );

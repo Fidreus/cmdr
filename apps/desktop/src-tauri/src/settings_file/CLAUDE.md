@@ -8,7 +8,7 @@ as one JSON file without passwords and keys. Commands: `../commands/settings_fil
 
 - `mod.rs`: the doors (`export`, `read` → `review` → `apply`), the one pending import, and telling the windows.
 - `sorting.rs`: ❗ the ONE list of what goes in, both ways. `gather.rs`: the live stores, for an export.
-- `strict_json.rs`: the bounded read and the parse. `content.rs`, `servers.rs`: the file's shape, out and in.
+- `strict_json.rs`: the bounded read (`platform/` opens) and the parse. `content.rs`, `servers.rs`: the file's shape, out and in.
   `skipped.rs`: field-by-field reading that names what nobody took. `address.rs`: takes passwords out of addresses.
 - `plan.rs`: settles an import and its summary together. `steps.rs`: each store's change and its undo.
   `transaction.rs`: backup, record, all or nothing, and the launch's `finish_interrupted`. `wire.rs`: IPC types.

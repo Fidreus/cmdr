@@ -4521,7 +4521,7 @@
   },
   "settings.settingsFile.problem.unreadable": "O Cmdr não conseguiu ler esse arquivo. Confira se ele ainda está lá e se você tem permissão para abrir.",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "Esse não é um arquivo de ajustes do Cmdr. Escolha um que você salvou com “Exportar ajustes”.",
   "@settings.settingsFile.problem.notASettingsFile": {

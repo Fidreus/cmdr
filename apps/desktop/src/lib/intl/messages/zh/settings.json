@@ -4338,11 +4338,11 @@
   "@settings.settingsFile.importButton": {
     "sourceHash": "5fcef17"
   },
-  "settings.updates.exportSettings.keywords": "备份, 保存, 转移, 迁移, 搬家, 拷贝, 新电脑, 换电脑",
+  "settings.updates.exportSettings.keywords": "备份、保存、转移、迁移、搬家、拷贝、新电脑、换电脑",
   "@settings.updates.exportSettings.keywords": {
     "sourceHash": "9a9b284"
   },
-  "settings.updates.importSettings.keywords": "恢复, 还原, 载入, 转移, 迁移, 搬家, 新电脑, 换电脑",
+  "settings.updates.importSettings.keywords": "恢复、还原、载入、转移、迁移、搬家、新电脑、换电脑",
   "@settings.updates.importSettings.keywords": {
     "sourceHash": "2f607ac"
   },
@@ -4422,7 +4422,7 @@
   "@settings.settingsFile.review.themes": {
     "sourceHash": "9ba3d9e"
   },
-  "settings.settingsFile.review.alreadyHere": "{count, plural, other {这个文件中有 {countText} 项你已经有了，保持不变。}}",
+  "settings.settingsFile.review.alreadyHere": "{count, plural, other {这个文件中有 {countText} 个项目你已经有了，保持不变。}}",
   "@settings.settingsFile.review.alreadyHere": {
     "sourceHash": "edeb32b"
   },
@@ -4502,7 +4502,7 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "更改已生效。第一次打开服务器时，它们会要求输入密码。你之前的设置在这个文件夹里有一份副本：",
+  "settings.settingsFile.imported.message": "更改已生效。第一次打开服务器时，它们会问你要密码。你之前的设置在这个文件夹里有一份副本：",
   "@settings.settingsFile.imported.message": {
     "sourceHash": "0526e79"
   },
@@ -4516,7 +4516,7 @@
   },
   "settings.settingsFile.problem.unreadable": "Cmdr 无法读取那个文件。请检查它是否还在，以及你是否有权打开它。",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "那不是 Cmdr 的设置文件。请选择你用“导出设置”保存的文件。",
   "@settings.settingsFile.problem.notASettingsFile": {

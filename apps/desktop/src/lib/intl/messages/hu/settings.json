@@ -4520,7 +4520,7 @@
   },
   "settings.settingsFile.problem.unreadable": "A Cmdr nem tudta beolvasni ezt a fájlt. Nézd meg, hogy megvan-e még, és hogy megnyithatod-e.",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "Ez nem a Cmdr beállításfájlja. Válassz egy olyat, amelyet a „Beállítások exportálása” gombbal mentettél.",
   "@settings.settingsFile.problem.notASettingsFile": {

@@ -40,6 +40,27 @@ describe('settings', () => {
   })
 })
 
+describe('the keys that work from any app', () => {
+  const binding = 'behavior.fileSystemWatching.globalGoToLatestShortcut.binding'
+
+  it('takes what the recorder writes here, in either order', () => {
+    onTestFinished(withPlatform('macos'))
+    expect(verdict(binding, '⌃⌥⌘J')).toBe('changes')
+    expect(verdict(binding, '⌘⌃⌥J')).toBe('changes')
+  })
+
+  it.each(['', 'J', '⌘', '⇧J', '⌘rm -rf', 'Ctrl+Alt+J', '⌘Ctrl+J'])('refuses “%s” on the Mac', (combo) => {
+    onTestFinished(withPlatform('macos'))
+    expect(verdict(binding, combo)).toBe('invalid')
+  })
+
+  it('refuses Mac glyphs and a bare key off the Mac', () => {
+    onTestFinished(withPlatform('linux'))
+    expect(verdict(binding, 'Ctrl+Alt+Super+K')).toBe('changes')
+    for (const combo of ['⌃⌥⌘J', 'K', 'Shift+K', 'Ctrl+Alt']) expect(verdict(binding, combo)).toBe('invalid')
+  })
+})
+
 describe('shortcuts', () => {
   it('takes keys a press here can produce', () => {
     onTestFinished(withPlatform('macos'))

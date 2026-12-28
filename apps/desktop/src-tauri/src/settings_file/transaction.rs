@@ -117,7 +117,8 @@ fn take_back(record: &Path, steps: &mut [Box<dyn Step + '_>]) -> SettingsFileErr
 /// Puts the backup back when the last session ended with an import under way. Answers whether there
 /// was one. ❗ Before anything loads a store, and after the instance lock.
 ///
-/// A copy that doesn't go back keeps the record, so the next launch tries again.
+/// A copy that doesn't go back keeps the record, so the next launch tries again. A backup that's gone
+/// or unreadable as one never will, so it takes the record along: kept, it would undo a later change.
 pub fn finish_interrupted(data_dir: &Path) -> bool {
     let record = data_dir.join(RECORD);
     let bytes = match fs::read(&record) {
@@ -139,6 +140,11 @@ pub fn finish_interrupted(data_dir: &Path) -> bool {
         Ok(()) => log::info!(target: LOG_TARGET, "took back an import the last session didn't finish"),
         Err(e) => {
             log::warn!(target: LOG_TARGET, "couldn't take back an unfinished import: {:?}", e.kind());
+            if is_hopeless(&e)
+                && let Err(e) = remove_record(&record)
+            {
+                log::warn!(target: LOG_TARGET, "couldn't drop its record: {:?}", e.kind());
+            }
         }
     }
     true
@@ -173,13 +179,22 @@ fn back_up(data_dir: &Path, folder: &Path, files: &[String]) -> io::Result<()> {
     write_json(&folder.join(MANIFEST), &manifest)
 }
 
-/// Every file as the manifest in `folder` has it. Tries each one, and answers the first refusal.
+/// Whether a backup that answered `error` answers the same at every launch: it's gone, or isn't one.
+fn is_hopeless(error: &io::Error) -> bool {
+    matches!(
+        error.kind(),
+        io::ErrorKind::NotFound | io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof
+    )
+}
+
+/// Every file as the manifest in `folder` has it. Tries each one, and answers the first refusal,
+/// one that another launch may get past before one it can't.
 fn restore(data_dir: &Path, folder: &Path) -> io::Result<()> {
     let manifest: Vec<Before> = serde_json::from_slice(&fs::read(folder.join(MANIFEST))?)?;
     let mut outcome = Ok(());
     for before in manifest {
         let one = restore_one(data_dir, folder, &before);
-        if outcome.is_ok() {
+        if outcome.as_ref().map_or_else(is_hopeless, |()| true) && one.is_err() {
             outcome = one;
         }
     }

@@ -15,6 +15,7 @@ mod address;
 mod content;
 mod gather;
 mod plan;
+mod platform;
 mod servers;
 mod skipped;
 mod sorting;
@@ -44,29 +45,49 @@ enum Stage {
     Reviewed(Box<Plan>),
 }
 
-/// The one import that can go on: picking another file replaces it.
+/// The import a person is going through, as Tauri state: one at a time, and picking another file
+/// replaces it.
+#[derive(Default)]
+pub struct SettingsImport {
+    pending: Mutex<Option<Pending>>,
+    applying: AtomicBool,
+}
+
 struct Pending {
     token: String,
     stage: Stage,
 }
 
-static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
-static APPLYING: AtomicBool = AtomicBool::new(false);
-
-/// Takes the pending import when it's `token`'s.
-fn take_pending(token: &str) -> Result<Stage, SettingsFileError> {
-    let mut pending = PENDING.lock_ignore_poison();
-    if pending.as_ref().is_some_and(|pending| pending.token == token) {
-        return pending
-            .take()
+impl SettingsImport {
+    /// Takes the pending import when it's `token`'s.
+    fn take(&self, token: &str) -> Result<Stage, SettingsFileError> {
+        self.pending
+            .lock_ignore_poison()
+            .take_if(|pending| pending.token == token)
             .map(|pending| pending.stage)
-            .ok_or(SettingsFileError::Outdated);
+            .ok_or(SettingsFileError::Outdated)
     }
-    Err(SettingsFileError::Outdated)
+
+    fn hold(&self, token: String, stage: Stage) {
+        *self.pending.lock_ignore_poison() = Some(Pending { token, stage });
+    }
+
+    /// The right to apply an import, until the answer is dropped.
+    fn start_applying(&self) -> Result<Applying<'_>, SettingsFileError> {
+        if self.applying.swap(true, Ordering::SeqCst) {
+            return Err(SettingsFileError::Busy);
+        }
+        Ok(Applying(&self.applying))
+    }
 }
 
-fn hold(token: String, stage: Stage) {
-    *PENDING.lock_ignore_poison() = Some(Pending { token, stage });
+/// Ends the right however the import ends.
+struct Applying<'a>(&'a AtomicBool);
+
+impl Drop for Applying<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 /// Saves everything the person set up to `path`, replacing what's there only once the new file is
@@ -97,7 +118,7 @@ fn write_over(path: &Path, text: &str) -> std::io::Result<()> {
 }
 
 /// Reads the file at `path`, and answers what the frontend has to judge. Blocking.
-pub fn read(path: &Path) -> Result<SettingsFileToCheck, SettingsFileError> {
+pub fn read(import: &SettingsImport, path: &Path) -> Result<SettingsFileToCheck, SettingsFileError> {
     let file = strict_json::parse(&strict_json::read_bounded(path)?)?;
     let (content, skipped) = Content::read(file)?;
     let to_check = SettingsFileToCheck {
@@ -117,7 +138,7 @@ pub fn read(path: &Path) -> Result<SettingsFileToCheck, SettingsFileError> {
             })
             .collect(),
     };
-    hold(to_check.token.clone(), Stage::Read(Box::new((content, skipped))));
+    import.hold(to_check.token.clone(), Stage::Read(Box::new((content, skipped))));
     Ok(to_check)
 }
 
@@ -125,11 +146,12 @@ pub fn read(path: &Path) -> Result<SettingsFileToCheck, SettingsFileError> {
 /// and answers it for the person to read. ❗ A value without a verdict counts as invalid. Blocking.
 pub fn review<R: Runtime>(
     app: &AppHandle<R>,
+    import: &SettingsImport,
     token: &str,
     settings: &[CheckedFileValue],
     shortcuts: &[CheckedFileValue],
 ) -> Result<SettingsImportSummary, SettingsFileError> {
-    let Stage::Read(read) = take_pending(token)? else {
+    let Stage::Read(read) = import.take(token)? else {
         return Err(SettingsFileError::Outdated);
     };
     let data_dir = crate::config::resolved_app_data_dir(app).map_err(|_| SettingsFileError::NotReady)?;
@@ -137,20 +159,21 @@ pub fn review<R: Runtime>(
     let verdicts = plan::Verdicts { settings, shortcuts };
     let policy = crate::managed_policy::current();
     let (plan, summary) = plan::settle(content, skipped, &verdicts, &policy, &data_dir, token);
-    hold(token.to_string(), Stage::Reviewed(Box::new(plan)));
+    import.hold(token.to_string(), Stage::Reviewed(Box::new(plan)));
     Ok(summary)
 }
 
 /// Does what the summary of `token` said: all of it, or nothing. Answers the backup's folder.
 /// Blocking.
-pub fn apply<R: Runtime>(app: &AppHandle<R>, token: &str) -> Result<String, SettingsFileError> {
-    let Stage::Reviewed(plan) = take_pending(token)? else {
+pub fn apply<R: Runtime>(
+    app: &AppHandle<R>,
+    import: &SettingsImport,
+    token: &str,
+) -> Result<String, SettingsFileError> {
+    let Stage::Reviewed(plan) = import.take(token)? else {
         return Err(SettingsFileError::Outdated);
     };
-    if APPLYING.swap(true, Ordering::SeqCst) {
-        return Err(SettingsFileError::Busy);
-    }
-    let _applying = Applying;
+    let _applying = import.start_applying()?;
     let data_dir = crate::config::resolved_app_data_dir(app).map_err(|_| SettingsFileError::NotReady)?;
     let store = |file| steps::plugin_store(app, file).ok_or(SettingsFileError::NotReady);
     let applied = plan.apply(plan::Live {
@@ -164,15 +187,6 @@ pub fn apply<R: Runtime>(app: &AppHandle<R>, token: &str) -> Result<String, Sett
     Ok(transaction::backup_folder(&data_dir, &applied.backup)
         .to_string_lossy()
         .into_owned())
-}
-
-/// Ends [`APPLYING`] however the import ends.
-struct Applying;
-
-impl Drop for Applying {
-    fn drop(&mut self) {
-        APPLYING.store(false, Ordering::SeqCst);
-    }
 }
 
 /// `settings:changed`, as `lib/settings/settings-store.ts` sends and hears it.
@@ -195,18 +209,13 @@ struct ShortcutsChanged<'a> {
 /// Every window takes the new values the way it takes another window's change, so they apply at once.
 /// After the import counts, ❌ never during it: a window that acted on a value taken back would keep it.
 fn tell_windows<R: Runtime>(app: &AppHandle<R>, applied: &Plan) {
-    let said = |sent: tauri::Result<()>| {
-        if let Err(e) = sent {
-            log::warn!(target: "settings_file", "a window didn't hear about an imported value: {e}");
-        }
-    };
     for (id, value) in &applied.settings {
         let explicit = true;
-        said(app.emit("settings:changed", SettingChanged { id, value, explicit }));
+        warn_unsent(app.emit("settings:changed", SettingChanged { id, value, explicit }));
     }
     for (command_id, shortcuts) in &applied.shortcuts {
         let sender_id = "settings-import";
-        said(app.emit(
+        warn_unsent(app.emit(
             "shortcuts:changed",
             ShortcutsChanged {
                 sender_id,
@@ -216,6 +225,12 @@ fn tell_windows<R: Runtime>(app: &AppHandle<R>, applied: &Plan) {
         ));
     }
     crate::volume_broadcast::emit_volumes_changed();
+}
+
+fn warn_unsent(sent: tauri::Result<()>) {
+    if let Err(e) = sent {
+        log::warn!(target: "settings_file", "a window didn't hear about an imported value: {e}");
+    }
 }
 
 /// Takes back an import the last session didn't finish. ❗ In `setup()`, after the instance lock and

@@ -4514,7 +4514,7 @@
   },
   "settings.settingsFile.problem.unreadable": "Cmdr не удалось прочитать этот файл. Проверьте, что он на месте и что вам можно его открывать.",
   "@settings.settingsFile.problem.unreadable": {
-    "sourceHash": "123201f"
+    "sourceHash": "001e0ea"
   },
   "settings.settingsFile.problem.notASettingsFile": "Это не файл настроек Cmdr. Выберите файл, который вы сохранили командой «Экспортировать настройки».",
   "@settings.settingsFile.problem.notASettingsFile": {

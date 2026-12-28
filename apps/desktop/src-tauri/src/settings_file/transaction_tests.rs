@@ -163,9 +163,9 @@ fn an_app_killed_partway_starts_as_it_was() {
             run(&dir, "2026-12-28_10-00-00", &files(), &mut steps)
         }));
         assert!(killed.is_err());
-        assert_eq!(is_as_before(&dir), at == 0, "{at} files changed");
-        assert!(finish_interrupted(&dir), "{at} files changed");
-        assert!(is_as_before(&dir), "{at} files changed");
+        assert_eq!(is_as_before(&dir), at == 0, "killed at step {at}");
+        assert!(finish_interrupted(&dir), "killed at step {at}");
+        assert!(is_as_before(&dir), "killed at step {at}");
     }
 }
 
@@ -215,6 +215,62 @@ fn a_record_that_points_elsewhere_restores_nothing() {
     }
     assert!(!is_plain_relative("themes/../../x"));
     assert!(is_plain_relative("themes/blue.toml"));
+}
+
+/// Kept, the record would undo whatever the person changes later, at some launch far away.
+#[test]
+fn a_record_whose_backup_is_gone_is_dropped() {
+    let dir = data_dir();
+    let record = dir.join(RECORD);
+    let write = |text: &str| fs::write(&record, text).expect("write");
+    let backup = backup_folder(&dir, "2026-12-28_10-00-00");
+    let named = r#"{ "backup": "2026-12-28_10-00-00" }"#;
+
+    write("{ \"backu");
+    assert!(finish_interrupted(&dir));
+    assert!(!record.exists(), "a record cut short");
+
+    write(named);
+    assert!(finish_interrupted(&dir));
+    assert!(!record.exists(), "no folder");
+
+    fs::create_dir_all(&backup).expect("create");
+    fs::write(backup.join(MANIFEST), "[{").expect("write");
+    write(named);
+    assert!(finish_interrupted(&dir));
+    assert!(!record.exists(), "a manifest cut short");
+    assert!(is_as_before(&dir));
+}
+
+/// One copy is gone for good, another store's file can't be written right now: the record stays for
+/// the second one, whichever comes first.
+#[test]
+fn a_file_that_may_go_back_later_keeps_the_record() {
+    for blocked_first in [true, false] {
+        let dir = data_dir();
+        let backup = backup_folder(&dir, "2026-12-28_10-00-00");
+        fs::create_dir_all(&backup).expect("create");
+        fs::write(backup.join("copy.json"), "{}").expect("write");
+        // A folder in the way: the write can't replace it.
+        fs::create_dir_all(dir.join("blocked.json").join("inside")).expect("create");
+        let mut manifest = vec![
+            Before {
+                file: "blocked.json".to_string(),
+                copy: Some("copy.json".to_string()),
+            },
+            Before {
+                file: "gone.json".to_string(),
+                copy: Some("no-such-copy.json".to_string()),
+            },
+        ];
+        if !blocked_first {
+            manifest.reverse();
+        }
+        write_json(&backup.join(MANIFEST), &manifest).expect("write");
+        fs::write(dir.join(RECORD), r#"{ "backup": "2026-12-28_10-00-00" }"#).expect("write");
+        assert!(finish_interrupted(&dir));
+        assert!(dir.join(RECORD).exists(), "blocked first: {blocked_first}");
+    }
 }
 
 #[test]

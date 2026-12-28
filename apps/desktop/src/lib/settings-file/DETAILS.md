@@ -24,3 +24,6 @@ file, cleaned by the backend. A server always shows its address, since a name al
 A combo has to be one a keypress on this OS produces: canonical spelling, this OS's modifiers, one key, and not a key
 typing takes first. Commands with a fixed key, the app menu's own, and ones this OS doesn't offer are refused. Two
 commands on one key is no refusal: the shortcuts editor shows that conflict like any other.
+
+The keys that work from any app are a setting, stored as free text, so they get their own check: a modifier other than
+Shift, and a key. A bare letter there would be taken from every app on the computer.

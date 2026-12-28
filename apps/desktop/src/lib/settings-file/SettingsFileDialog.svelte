@@ -70,14 +70,14 @@
 
     {#if view.kind === 'exported'}
         <p class="message" id={messageId}>{tString('settings.settingsFile.exported.message')}</p>
-        <p class="path">{view.path}</p>
+        <p class="path type-caption">{view.path}</p>
         <p class="note">{tString('settings.settingsFile.exported.note')}</p>
         {#if view.themesLeftOut.length > 0}
             {@render list(tString('settings.settingsFile.exported.themesLeftOut'), view.themesLeftOut)}
         {/if}
     {:else if view.kind === 'imported'}
         <p class="message" id={messageId}>{tString('settings.settingsFile.imported.message')}</p>
-        <p class="path">{view.backupFolder}</p>
+        <p class="path type-caption">{view.backupFolder}</p>
     {:else if view.kind === 'problem'}
         <p class="message" id={messageId}>{problemText(view.problem)}</p>
     {:else if summary}
@@ -110,7 +110,7 @@
         {#if changes.length > 0}
             <h3 class="heading type-small-heading">{tString('settings.settingsFile.review.backupHeading')}</h3>
             <p class="note">{tString('settings.settingsFile.review.backupNote')}</p>
-            <p class="path">{summary.backupFolder}</p>
+            <p class="path type-caption">{summary.backupFolder}</p>
         {/if}
     {/if}
 
@@ -164,9 +164,7 @@
     /* A path is the whole point of its line, so it wraps rather than truncating. */
     .path {
         margin-top: var(--spacing-xs);
-        color: var(--color-text-secondary);
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
         overflow-wrap: anywhere;
         user-select: text;
     }

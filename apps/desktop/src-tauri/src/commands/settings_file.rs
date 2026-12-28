@@ -5,10 +5,11 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use cmdr_fs::deadline::blocking_typed_result_with_timeout;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use crate::settings_file::{
-    CheckedFileValue, SettingsExportReport, SettingsFileError, SettingsFileToCheck, SettingsImportSummary,
+    CheckedFileValue, SettingsExportReport, SettingsFileError, SettingsFileToCheck, SettingsImport,
+    SettingsImportSummary,
 };
 use crate::wire_path;
 
@@ -38,13 +39,13 @@ pub async fn export_settings_file(app: AppHandle, path: String) -> Result<Settin
 /// nothing.
 #[tauri::command]
 #[specta::specta]
-pub async fn read_settings_file(path: String) -> Result<SettingsFileToCheck, SettingsFileError> {
+pub async fn read_settings_file(app: AppHandle, path: String) -> Result<SettingsFileToCheck, SettingsFileError> {
     let path = picked(&path).ok_or(SettingsFileError::Unreadable)?;
     blocking_typed_result_with_timeout(
         DEADLINE,
         || SettingsFileError::TimedOut,
         |_| SettingsFileError::Unreadable,
-        move || crate::settings_file::read(&path),
+        move || crate::settings_file::read(&app.state::<SettingsImport>(), &path),
     )
     .await
 }
@@ -63,7 +64,7 @@ pub async fn review_settings_import(
         DEADLINE,
         || SettingsFileError::TimedOut,
         |_| SettingsFileError::NotReady,
-        move || crate::settings_file::review(&app, &token, &settings, &shortcuts),
+        move || crate::settings_file::review(&app, &app.state::<SettingsImport>(), &token, &settings, &shortcuts),
     )
     .await
 }
@@ -75,7 +76,9 @@ pub async fn review_settings_import(
 #[tauri::command]
 #[specta::specta]
 pub async fn apply_settings_import(app: AppHandle, token: String) -> Result<String, SettingsFileError> {
-    tauri::async_runtime::spawn_blocking(move || crate::settings_file::apply(&app, &token))
-        .await
-        .map_err(|_| SettingsFileError::NotUndone)?
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::settings_file::apply(&app, &app.state::<SettingsImport>(), &token)
+    })
+    .await
+    .map_err(|_| SettingsFileError::NotUndone)?
 }
