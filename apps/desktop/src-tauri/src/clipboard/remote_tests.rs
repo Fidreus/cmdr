@@ -149,6 +149,43 @@ fn only_rows_of_the_volume_go_on_the_clipboard_and_all_of_them_or_none() {
     assert_eq!(carry_rows(&[]), Err(ClipboardFilesError::NothingToCopy));
 }
 
+/// A phone's rows over MTP count from its storage (`/Documents`), as its listing spells them.
+#[test]
+fn a_phones_rows_are_carried_as_files_on_its_storage() {
+    let phone = KINDS[0];
+    let carry_rows = |volume: (&str, &str), rows: &[&str]| {
+        let rows: Vec<String> = rows.iter().map(|row| (*row).to_string()).collect();
+        carry(
+            &key(),
+            &connected(volume),
+            &test_volume_id(volume.0),
+            &rows,
+            ClipboardIntent::Cut,
+        )
+    };
+    let files = carry_rows(phone, &["/Documents", "/DCIM/Ünïcode 🦀.jpg"]).expect("carried");
+    assert_eq!(files.names, ["Documents", "Ünïcode 🦀.jpg"]);
+    let root = phone.1;
+    assert_eq!(
+        placed(&connected(phone), &files.entry).expect("placed").paths,
+        [format!("{root}/Documents"), format!("{root}/DCIM/Ünïcode 🦀.jpg")]
+    );
+    for odd in ["/", "/a/../../b", "mtp://mtp-other/65537/a"] {
+        assert_eq!(
+            carry_rows(phone, &["/Documents", odd]).map(|files| files.names),
+            Err(ClipboardFilesError::NothingToCopy),
+            "{odd:?}"
+        );
+    }
+    for (id, root) in &KINDS[1..] {
+        assert_eq!(
+            carry_rows((id, root), &["/Documents"]).map(|files| files.names),
+            Err(ClipboardFilesError::NothingToCopy),
+            "{id}: only a phone's rows leave their root out"
+        );
+    }
+}
+
 /// Search results outlive the phone they came from.
 #[test]
 fn a_copy_off_an_unplugged_phone_says_it_is_gone() {

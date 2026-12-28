@@ -159,6 +159,16 @@ fn is_below(path: &AppPath, root: &AppPath) -> bool {
     path.strip_volume_prefix(root).is_some_and(|tail| !tail.is_empty())
 }
 
+/// `path` as a row of `volume` names it, under the volume's `root`. ❗ A phone's rows over MTP count
+/// from its storage (`/Documents` for `mtp://…/65537/Documents`); any other volume's carry their root.
+fn under_its_root(path: AppPathBuf, volume: &VolumeFact, root: &AppPath) -> Option<AppPathBuf> {
+    if VolumeScheme::of(volume.id.as_str()) != VolumeScheme::Mtp || path.kind() != PathKind::Posix {
+        return Some(path);
+    }
+    let tail = path.strip_volume_prefix(path.root())?;
+    root.join_relative(&tail).ok()
+}
+
 /// `rows` of the volume `volume_id` as what goes on the clipboard. All of them or none: a subset
 /// would sit there under a toast saying the copy happened.
 ///
@@ -184,7 +194,10 @@ pub(crate) fn carry(
     let mut paths = Vec::with_capacity(rows.len());
     let mut names = Vec::with_capacity(rows.len());
     for row in rows {
-        let path = crate::wire_path::on_volume(row).map_err(|_| ClipboardFilesError::NothingToCopy)?;
+        let path = crate::wire_path::on_volume(row)
+            .ok()
+            .and_then(|path| under_its_root(path, volume, &root))
+            .ok_or(ClipboardFilesError::NothingToCopy)?;
         if !is_below(&path, &root) {
             return Err(ClipboardFilesError::NothingToCopy);
         }

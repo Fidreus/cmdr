@@ -15,7 +15,7 @@ import { addToast, addToastForPane } from '#lib/ui/toast/index.js'
 import { nextStepToast, retireNextStepToast } from '#lib/ui/toast/next-step-toast.js'
 import { getSnapshot, resolveSnapshotPaths, snapshotIdFromPanePath } from '#lib/search/snapshot-store.svelte.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import { isPlainFilesystemPath } from '#lib/path/canonical.js'
+import { getMtpDisplayPath } from '#lib/mtp/mtp-path-utils.js'
 import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
@@ -26,6 +26,7 @@ import { checkTransferDestinationGuard, checkTransferSourceGuard, sourceVolumeId
 import { operationStartIsBlocked } from './operation-start-gate'
 import { readPressedRows } from '../listing/pressed-rows'
 import { capabilitiesFor, capabilitiesForPane } from '../volume/volume-capabilities'
+import { rowIsOnPhoneOrServer } from '../volume/row-capabilities'
 import { pasteClipboardContentAsFile } from './paste-clipboard-as-file'
 import { passesHomeFolderGuard } from '../navigate/home-folder-guard'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
@@ -129,13 +130,17 @@ function reportClipboardFailure(what: string, error: unknown): void {
  */
 function pasteWouldMoveNothing(
   operationType: TransferOperationType,
+  sourceVolumeId: string,
   sourcePaths: string[],
-  destination: string,
+  dest: PasteDestination,
 ): boolean {
   if (operationType !== 'move') return false
-  const normDest = destination.replace(/\/+$/, '')
+  // A phone's folder has two spellings, `mtp://…/65537/Documents` and `/Documents`. ❗ Only on one
+  // volume: this computer can have a `/Documents` too.
+  const spelled = (path: string) => (sourceVolumeId === dest.volumeId ? getMtpDisplayPath(path) : path)
+  const normDest = spelled(dest.path).replace(/\/+$/, '')
   return sourcePaths.every((path) => {
-    const normSource = path.replace(/\/+$/, '')
+    const normSource = spelled(path).replace(/\/+$/, '')
     return normSource.substring(0, normSource.lastIndexOf('/')) === normDest
   })
 }
@@ -274,12 +279,13 @@ export function createClipboardOperations(
   /**
    * Puts `paths` on the clipboard and says so. Files on a server or a phone (and on a share kept
    * inside Cmdr) go by their volume, in Cmdr's own format: no other app can open their paths, so
-   * the toast says where they paste. ❗ The PATH tells them apart, ❌ not a list of kinds: a kind
-   * missing from one would put a file URL to nowhere on the person's clipboard, and a phone
-   * unplugged under its search results has left the volume list while the rows still read `mtp://…`.
+   * the toast says where they paste. ❗ The volume AND the path tell them apart
+   * (`rowIsOnPhoneOrServer`), ❌ neither alone: a phone's rows over MTP read `/Documents`, which
+   * would name this computer's own folder, and a share kept inside Cmdr is an ordinary `smb`
+   * volume whose rows read `smb-in-app://…`.
    */
   async function putOnClipboard(intent: 'copy' | 'cut', volumeId: string, paths: string[]): Promise<void> {
-    const withinCmdr = paths.some((path) => !isPlainFilesystemPath(path))
+    const withinCmdr = paths.some((path) => rowIsOnPhoneOrServer(volumeId, path))
     let count: number
     if (withinCmdr) {
       const write = intent === 'copy' ? copyRemotePathsToClipboard : cutRemotePathsToClipboard
@@ -393,7 +399,7 @@ export function createClipboardOperations(
     dest: PasteDestination,
     waiting: WaitingPress,
   ): Promise<boolean> {
-    if (pasteWouldMoveNothing('move', paths, dest.path)) return false
+    if (pasteWouldMoveNothing('move', sourceVolumeId, paths, dest)) return false
     const request = { sources: paths, volumeId: sourceVolumeId, action: 'move' as const }
     if (!(await passesHomeFolderGuard(dialogs, request))) return false
     if (!waiting.goOn()) return false
@@ -480,7 +486,7 @@ export function createClipboardOperations(
     // dialog, no transfer, no "Moved 0 files". The clipboard survives, so a
     // paste somewhere that matters still works. A copy takes the opposite
     // route and duplicates them.
-    if (pasteWouldMoveNothing(operationType, sourcePaths, dest.path)) return false
+    if (pasteWouldMoveNothing(operationType, sourceVolumeId, sourcePaths, dest)) return false
 
     const sourceFolderPath = getCommonParentPath(sourcePaths)
 

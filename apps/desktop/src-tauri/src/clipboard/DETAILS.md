@@ -24,6 +24,11 @@ server's account) and the `scheme://…/` every path starts with (an S3 one carr
 from the volume's own: editing a server's folder moves the volume's root under the same id, and the same tail would then
 name another file, which a cut deletes.
 
+**A phone's rows over MTP read like local paths** (`/Documents`, counted from the storage). So the pane asks the volume as
+well as the path before it picks the command (`clipboard-operations.ts::putOnClipboard`), and `remote.rs` puts such a row
+under its storage's root. ❌ Never the path alone: ⌘C on a phone would put this computer's own `/Documents` there, and ⌘X
+then ⌘V would move it.
+
 **The key** (`install_id.rs::clipboard_key`, in `install-ids.json`) makes both the seal and the digest, HMAC-SHA256 each.
 The digest needs it because an id is a public function of a host, a port, and a user name, so anyone could check a guess
 against a plain SHA-256. An app that reads the person's own files can read the key too, and the server list beside it.

@@ -174,6 +174,64 @@ describe('a move this run did not write', () => {
   })
 })
 
+describe('a phone over MTP, whose rows read like local paths', () => {
+  const phone = REMOTE_PANES.find((pane) => pane.kind === 'mtp') ?? REMOTE_PANES[0]
+  const paneAt = (path: string) => {
+    volumeStore.list = [
+      {
+        id: phone.id,
+        name: 'Pixel',
+        path: phone.root,
+        fsType: 'mtp',
+        category: phone.category,
+      } as unknown as VolumeInfo,
+    ]
+    return buildAccess({ volumeId: phone.id, path })
+  }
+
+  it('never puts this computer’s `/Documents` on the clipboard for the phone’s', async () => {
+    const paths = ['/Documents', '/DCIM/a.jpg']
+    getSelectionSnapshotSpy.mockResolvedValue({ paths, fileCount: 1, folderCount: 1 })
+    const ops = createClipboardOperations(paneAt(phone.root), buildDialogs())
+
+    await ops.copyToClipboard()
+    await ops.cutToClipboard()
+
+    expect(copyRemotePathsToClipboardSpy).toHaveBeenCalledExactlyOnceWith(phone.id, paths)
+    expect(cutRemotePathsToClipboardSpy).toHaveBeenCalledExactlyOnceWith(phone.id, paths)
+    expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
+    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { what: 'a folder Enter landed on', path: '/Documents', file: '/Documents/a.txt', starts: false },
+    { what: 'the storage itself', path: phone.root, file: '/a.txt', starts: false },
+    { what: 'another folder', path: '/Music', file: '/Documents/a.txt', starts: true },
+  ])('a cut pasted into $what', async ({ path, file, starts }) => {
+    readClipboardFilesSpy.mockResolvedValue({
+      paths: [`${phone.root}${file}`],
+      isCut: true,
+      remoteSource: { volumeId: phone.id, writtenByThisRun: true },
+    })
+
+    await createClipboardOperations(paneAt(path), buildDialogs()).pasteFromClipboard(false)
+
+    expect(dialogsStub.startTransferProgress).toHaveBeenCalledTimes(starts ? 1 : 0)
+  })
+
+  it('moves a cut into this computer’s folder of the same name', async () => {
+    readClipboardFilesSpy.mockResolvedValue({
+      paths: [`${phone.root}/Documents/a.txt`],
+      isCut: true,
+      remoteSource: { volumeId: phone.id, writtenByThisRun: true },
+    })
+
+    await createClipboardOperations(buildAccess({ path: '/Documents' }), buildDialogs()).pasteFromClipboard(false)
+
+    expect(dialogsStub.startTransferProgress).toHaveBeenCalledTimes(1)
+  })
+})
+
 it('puts files of a share kept inside Cmdr there too, told apart by their path', async () => {
   // `network.smbInAppOnly`: an ordinary `smb` volume with no macOS mount behind it.
   const id = 'smb-testnas-share'
