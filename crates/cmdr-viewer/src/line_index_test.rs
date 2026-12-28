@@ -2,13 +2,14 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use super::line_index::LineIndexBackend;
 use super::search_cancel_test_support::{assert_search_stops_on_per_match_cancel, many_matches_corpus};
 use super::search_matcher::{Matcher, SearchMode};
-use super::{FileViewerBackend, INDEX_CHECKPOINT_INTERVAL, SearchMatch, SeekTarget, ViewerError};
+use super::source::{ByteSource, OpenedFile};
+use super::{FileEncoding, FileViewerBackend, INDEX_CHECKPOINT_INTERVAL, SearchMatch, SeekTarget, ViewerError};
 use cmdr_fs::testing::TestDir;
 
 fn literal_matcher(query: &str, case_sensitive: bool) -> Matcher {
@@ -487,6 +488,36 @@ fn extend_to_appends_checkpoints_past_interval() {
         .unwrap();
     assert_eq!(chunk.first_row_number, target);
     assert_eq!(chunk.texts()[0], format!("more  {:06}", 5));
+}
+
+/// Tail mode extends on every append, so an extend reads the file's end, not the file.
+#[test]
+fn an_append_costs_a_bounded_read_however_long_the_file() {
+    struct Counted(Vec<u8>, AtomicU64);
+    impl ByteSource for Counted {
+        fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<usize, ViewerError> {
+            let left = &self.0[(offset as usize).min(self.0.len())..];
+            let read = buf.len().min(left.len());
+            buf[..read].copy_from_slice(&left[..read]);
+            self.1.fetch_add(read as u64, Ordering::Relaxed);
+            Ok(read)
+        }
+    }
+    let row = "x".repeat(99) + "\n";
+    let grown = row.repeat(20_010).into_bytes();
+    let source = Arc::new(Counted(grown, AtomicU64::new(0)));
+    let file = OpenedFile {
+        source: source.clone(),
+        total_bytes: 20_000 * 100,
+        file_name: "log.txt".to_string(),
+    };
+    let cancel = AtomicBool::new(false);
+    let index = LineIndexBackend::open_source(&file, FileEncoding::Utf8, &cancel).unwrap();
+    let before = source.1.load(Ordering::Relaxed);
+    let extended = index.extend_to(20_010 * 100, &cancel).unwrap();
+    let read = source.1.load(Ordering::Relaxed) - before;
+    assert_eq!(extended.total_lines(), Some(20_010));
+    assert!(read < 300_000, "an append of ten rows read {read} B of 2 MB");
 }
 
 #[test]
