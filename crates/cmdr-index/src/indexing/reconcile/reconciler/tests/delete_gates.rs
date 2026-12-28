@@ -392,3 +392,68 @@ fn only_a_gone_child_keeps_a_listing_whole() {
         );
     }
 }
+
+/// The deletes a subtree walk sent before the drive left can't be told from real ones
+/// afterwards, so the index is one to rebuild.
+#[test]
+fn a_drive_that_leaves_after_a_subtree_walk_deleted_needs_a_rebuild() {
+    let _serialized = crate::indexing::handle::test_lock();
+    let volume_id = test_volume_id("gate-test-left-late");
+    deletes::forget(&volume_id);
+    let dir = non_excluded_tempdir();
+    let space = IndexPathSpace::root();
+    let root = PathBuf::from(space.absolute(&native_text(dir.path())));
+    let below = root.join("below");
+    std::fs::create_dir(&below).unwrap();
+    let (writer, _db_dir, conn) = setup_test_writer();
+    let db_path = writer.db_path();
+    // `gone.d` is in the index only, so the walk deletes it from the root's listing.
+    ensure_path_in_db(&db_path, &native_text(&below), &writer);
+    ensure_path_in_db(&db_path, &native_text(&root.join("gone.d")), &writer);
+    let drive = mount_a_drive(&volume_id);
+
+    let gate = rescan::gate::GateHandle::arm_after_listing(&below);
+    std::thread::scope(|scope| {
+        let walk = scope.spawn(|| {
+            let conn = IndexStore::open_write_connection(&db_path).unwrap();
+            reconcile_subtree(&root, &space, &conn, &writer, &drive.work, None).map(|summary| summary.removed)
+        });
+        let held = gate.wait_until_held(Duration::from_secs(30));
+        drive.provider.mark_unmounted(DRIVE_MOUNT_POINT);
+        gate.open();
+        assert_eq!(walk.join().unwrap(), Ok(1), "precondition: one delete went out");
+        assert!(held, "the walk reached the folder below the root");
+    });
+    writer.flush_blocking().unwrap();
+
+    assert!(IndexStore::index_needs_rebuild(&conn).unwrap());
+    writer.shutdown();
+}
+
+/// Only the volume's own root, listed with the drive there, vouches for deletes already
+/// sent. A folder below it can list from a mount point the drive has left.
+#[test]
+fn listing_the_volumes_root_settles_earlier_deletes_and_a_folder_below_does_not() {
+    let _serialized = crate::indexing::handle::test_lock();
+    let volume_id = test_volume_id("gate-test-settles");
+    deletes::forget(&volume_id);
+    let dir = non_excluded_tempdir();
+    let below = dir.path().join("below");
+    std::fs::create_dir(&below).unwrap();
+    let (writer, _db_dir, conn) = setup_test_writer();
+    ensure_path_in_db(&writer.db_path(), "/below", &writer);
+    let space = IndexPathSpace::mount_rooted(native_text(dir.path()).to_string());
+    let drive = mount_a_drive(&volume_id);
+    deletes::batch_sent(&volume_id);
+
+    reconcile_subtree(&below, &space, &conn, &writer, &drive.work, None).unwrap();
+    assert_eq!(
+        deletes::outstanding(&volume_id),
+        1,
+        "a folder below the root settles nothing"
+    );
+
+    reconcile_subtree(dir.path(), &space, &conn, &writer, &drive.work, None).unwrap();
+    assert_eq!(deletes::outstanding(&volume_id), 0);
+    writer.shutdown();
+}
