@@ -193,7 +193,7 @@ impl LocalFileSource {
     #[cfg(not(target_family = "wasm"))]
     pub fn open(path: &Path) -> io::Result<Self> {
         let look = cmdr_fs::disk::open(path)?;
-        let stamp = FileStamp::of(&look.metadata()?);
+        let stamp = FileStamp::of_open(&look)?;
         let file = RandomAccessFile::try_new(look.try_clone()?)?;
         let size = file
             .size()?
@@ -238,7 +238,7 @@ impl ArchiveByteSource for LocalFileSource {
     }
     #[cfg(not(target_family = "wasm"))]
     fn still_as_opened(&self) -> io::Result<()> {
-        match self.stamp.was_written_by(&FileStamp::of(&self.look.metadata()?)) {
+        match self.stamp.was_written_by(&FileStamp::of_open(&self.look)?) {
             true => Err(io::Error::other(SourceWrittenTo)),
             false => Ok(()),
         }

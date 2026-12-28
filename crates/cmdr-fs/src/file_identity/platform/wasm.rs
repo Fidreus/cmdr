@@ -45,6 +45,10 @@ pub(crate) fn read_node(path: &Path, follow: Follow) -> std::io::Result<super::s
     Ok((metadata, None, None))
 }
 
-pub(crate) fn recorded_nanos(_metadata: &Metadata) -> Option<i128> {
+pub(crate) fn recorded_nanos_at(_path: &Path, _metadata: &Metadata) -> Option<i128> {
+    None
+}
+
+pub(crate) fn recorded_nanos_of_open(_file: &std::fs::File, _metadata: &Metadata) -> Option<i128> {
     None
 }

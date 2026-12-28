@@ -25,10 +25,10 @@ use std::path::Path;
 
 use windows_sys::Win32::Foundation::{ERROR_INVALID_FUNCTION, ERROR_INVALID_PARAMETER, ERROR_NOT_SUPPORTED, HANDLE};
 use windows_sys::Win32::Storage::FileSystem::{
-    BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO,
-    FILE_NAME_NORMALIZED, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FileIdInfo,
-    GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW, VOLUME_NAME_DOS,
-    VOLUME_NAME_GUID,
+    BY_HANDLE_FILE_INFORMATION, FILE_BASIC_INFO, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+    FILE_ID_INFO, FILE_NAME_NORMALIZED, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    FileBasicInfo, FileIdInfo, GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW,
+    VOLUME_NAME_DOS, VOLUME_NAME_GUID,
 };
 
 use super::super::{DeviceId, FileId, Follow};
@@ -37,9 +37,24 @@ pub(crate) fn file_id(_metadata: &Metadata) -> Option<FileId> {
     None
 }
 
-/// The creation date, in its 100 ns steps: `Metadata` doesn't carry the change time here.
-pub(crate) fn recorded_nanos(metadata: &Metadata) -> Option<i128> {
-    Some(i128::from(metadata.creation_time()) * 100)
+pub(crate) fn recorded_nanos_at(path: &Path, metadata: &Metadata) -> Option<i128> {
+    match open_for_id(path, Follow::Links) {
+        Ok(file) => recorded_nanos_of_open(&file, metadata),
+        Err(_) => Some(created_nanos(metadata)),
+    }
+}
+
+/// `FILE_BASIC_INFO.ChangeTime`, NTFS' and ReFS' `st_ctime`, which `Metadata` doesn't carry. ❗ The
+/// creation date stands in only where the filesystem keeps no change time (FAT, zero): a file that
+/// takes a name over within 15 seconds gets the creation date of the one before (NTFS tunneling).
+pub(crate) fn recorded_nanos_of_open(file: &std::fs::File, metadata: &Metadata) -> Option<i128> {
+    let changed = change_time(file.as_raw_handle()).filter(|ticks| *ticks != 0);
+    Some(changed.map_or_else(|| created_nanos(metadata), |ticks| i128::from(ticks) * 100))
+}
+
+/// The creation date, in its 100 ns steps.
+fn created_nanos(metadata: &Metadata) -> i128 {
+    i128::from(metadata.creation_time()) * 100
 }
 
 pub(crate) fn file_id_at(path: &Path, follow: Follow) -> std::io::Result<Option<FileId>> {
@@ -166,6 +181,16 @@ fn open_for_id(path: &Path, follow: Follow) -> std::io::Result<std::fs::File> {
         .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)
         .custom_flags(flags);
     crate::disk::open_with(&options, path)
+}
+
+/// When the node's record last changed, in 100 ns steps, or `None` when the call failed.
+fn change_time(handle: HANDLE) -> Option<i64> {
+    let mut info = FILE_BASIC_INFO::default();
+    let size = u32::try_from(size_of::<FILE_BASIC_INFO>()).expect("FILE_BASIC_INFO is 40 bytes");
+    // SAFETY: `handle` is an open file handle the caller's `File` owns for this whole call,
+    // and `info` is a `FILE_BASIC_INFO` of exactly `size` bytes, the buffer `FileBasicInfo` fills.
+    let ok = unsafe { GetFileInformationByHandleEx(handle, FileBasicInfo, (&raw mut info).cast(), size) };
+    (ok != 0).then_some(info.ChangeTime)
 }
 
 /// `FileIdInfo`'s answer, or `Err` with the Win32 code when the call failed.

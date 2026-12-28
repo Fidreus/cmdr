@@ -305,6 +305,6 @@ fn unix_seconds(mtime_nanos: Option<i128>) -> Option<i64> {
 fn cache_key_for(path: &Path) -> Result<CacheKey, ArchiveError> {
     Ok(CacheKey {
         path: CachedAt::Local(path.to_path_buf()),
-        stamp: FileStamp::of(&cmdr_fs::disk::metadata(path)?),
+        stamp: FileStamp::at(path)?,
     })
 }

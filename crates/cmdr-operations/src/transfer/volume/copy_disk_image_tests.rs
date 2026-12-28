@@ -13,6 +13,7 @@ use crate::testing::TestOperations;
 use cmdr_archive::test_fixtures::{DISK_IMAGE_APFS, DISK_IMAGE_HFS};
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path;
+use cmdr_fs::app_path::{AppNameBuf, PathArithmetic};
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{Answering, DiskImageFault, InMemoryVolume, SourceCheckProgress};
@@ -36,7 +37,8 @@ fn opened(parent: Arc<dyn Volume>, at: &AppPath) -> Arc<dyn Volume> {
 }
 
 fn inside(image: &AppPath, name: &str) -> AppPathBuf {
-    AppPathBuf::from_wire(&format!("{}/{name}", image.wire())).expect("a path")
+    let name = AppNameBuf::from_native_os(name.as_ref()).expect("a name");
+    image.join(&name).expect("a path")
 }
 
 fn dest() -> Arc<InMemoryVolume> {

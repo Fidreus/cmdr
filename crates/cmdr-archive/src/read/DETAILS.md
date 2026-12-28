@@ -553,15 +553,15 @@ unchanged. Cmdr's own writer writes both (`../mutation/DETAILS.md`), so its arch
 ## Index cache (`ArchiveIndexCache`)
 
 A plain content cache keyed by the path and the file's `FileStamp`: size, mtime, and for a local file when its record
-last changed (`st_ctime`); hits are a cheap `Arc` clone. Any external edit changes one of them, so it's a natural miss
-and re-parse, with no explicit invalidation. **Why the record's date**: a sync or a download can swap in a file with the
-old one's size and mtime, and a disk image's checksum verdict lives with its index, so the new file would pass as
-checked. A reader that has the file open asks `index_for_opened`, whose key is the OPEN file's stamp, ❌ never a second
-look by path: another file may have the name by then. `index_for_local` is **blocking** (stats the file, parses on a
-miss); call it from `spawn_blocking`. No eviction policy here — the volume layer owns archive lifetime (refcount + LRU)
-and can `clear()` on teardown. A multi-volume RAR's later parts aren't in the key: the index records each as parsed
-(`PartStamp`), and a lookup re-opens and compares them, a remote listing excepted (`rar/DETAILS.md` § "Multi-volume
-sets").
+last changed (`st_ctime`, `ChangeTime` on Windows); hits are a cheap `Arc` clone. Any external edit changes one of them,
+so it's a natural miss and re-parse, with no explicit invalidation. **Why the record's date**: a sync or a download can
+swap in a file with the old one's size and mtime, and a disk image's checksum verdict lives with its index, so the new
+file would pass as checked. A reader that has the file open asks `index_for_opened`, whose key is the OPEN file's stamp,
+❌ never a second look by path: another file may have the name by then. `index_for_local` is **blocking** (stats the
+file, parses on a miss); call it from `spawn_blocking`. No eviction policy here — the volume layer owns archive lifetime
+(refcount + LRU) and can `clear()` on teardown. A multi-volume RAR's later parts aren't in the key: the index records
+each as parsed (`PartStamp`), and a lookup re-opens and compares them, a remote listing excepted (`rar/DETAILS.md` §
+"Multi-volume sets").
 
 ## tar, 7z, and RAR (read-only, multi-format core)
 

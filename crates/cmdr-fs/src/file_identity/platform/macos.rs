@@ -2,5 +2,5 @@
 
 pub(crate) use super::unix::{
     device_at, device_of, device_of_open, file_id, file_id_at, file_id_of_lstat, file_id_of_open, link_count,
-    read_node, recorded_nanos,
+    read_node, recorded_nanos_at, recorded_nanos_of_open,
 };
