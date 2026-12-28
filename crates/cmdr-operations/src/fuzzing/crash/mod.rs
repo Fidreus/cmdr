@@ -13,7 +13,7 @@ mod save_run;
 use capture::Keep;
 use check::{CrashedStep, Launched, assert_every_crash_was_safe};
 
-use super::program::{InterruptKind, Program, StepKind};
+use super::program::{InterruptKind, Program};
 
 /// How many of an input's crash states the fuzz target judges: enough that a night looks at tens of
 /// thousands, few enough that most of the night still goes to new programs.
@@ -35,13 +35,13 @@ pub(crate) fn kept_of(data: &[u8]) -> Keep {
 
 /// Whether the fuzz target judges crashes in step `at` of `program`. Not everything yet: a hunt that
 /// meets an open finding on every other input finds nothing else. So whole areas wait for the fixes,
-/// ❌ never single failures: a move out of a zip, a step with an interrupt, and the launch after a
+/// ❌ never single failures: a step with an interrupt, and the launch after a
 /// launch that died too ([`Launched::Twice`]). Findings 4 and 5 are too rare for that and stay in reach.
 /// The committed seeds' replay judges them all
 /// (`seeds_tests.rs`), and so does the hunt by hand (`hunt_tests.rs`).
 fn is_hunted(program: &Program, at: usize) -> bool {
     let step = &program.steps[at];
-    step.kind != StepKind::MoveOutOfZip && step.interrupt.kind == InterruptKind::None
+    step.interrupt.kind == InterruptKind::None
 }
 
 /// The fuzz target's crash half: a finding panics.

@@ -24,10 +24,6 @@ const OPEN: &[(&str, &[(&str, usize)])] = &[
         &[(CRASH_LEFT_SCRATCH, 10), (CRASH_UNREPORTED, 6)],
     ),
     (
-        "a move out of a zip extracts, then rewrites the zip without it",
-        &[(CRASH_LEFT_SCRATCH, 2)],
-    ),
-    (
         "a zip edit whose landing after the aside is refused puts the original back",
         &[(CRASH_UNREPORTED, 3)],
     ),
@@ -40,12 +36,8 @@ const OPEN: &[(&str, &[(&str, usize)])] = &[
         &[(CRASH_LEFT_SCRATCH, 5), (CRASH_UNREPORTED, 3)],
     ),
     (
-        "a move out of a zip whose refused swap meets a blip takes its temp away",
-        &[(CRASH_LEFT_SCRATCH, 4)],
-    ),
-    (
         "a move into a zip whose session goes mid-swap keeps its dest-only entries at the named aside",
-        &[(CRASH_LEFT_SCRATCH, 16), (CRASH_UNREPORTED, 6)],
+        &[(CRASH_LEFT_SCRATCH, 10), (CRASH_UNREPORTED, 6)],
     ),
     (
         "a cross-type overwrite whose aside the share cant classify keeps it for the next sweep",
@@ -53,7 +45,7 @@ const OPEN: &[(&str, &[(&str, usize)])] = &[
     ),
     (
         "a move out of a zip whose session goes mid-swap keeps its skipped entries at the named aside",
-        &[(CRASH_LEFT_SCRATCH, 2), (CRASH_UNREPORTED, 3)],
+        &[(CRASH_UNREPORTED, 3)],
     ),
     (
         "a rescued file the next step moves keeps its name and its bytes",

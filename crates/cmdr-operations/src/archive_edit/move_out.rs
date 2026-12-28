@@ -161,6 +161,8 @@ impl crate::Operations {
         // the archive included, as its copy does.
         let state = Arc::new(
             self.new_operation_state(Duration::from_millis(progress_interval_ms))
+                // No journal target: the op's one row is the zip's (`open_archive_op_between`).
+                .landing_on(dest_volume_id.clone())
                 .answering(config.answers.clone())
                 .leaving_out_protected(),
         );

@@ -117,8 +117,9 @@ The remote ORIGINAL is byte-for-byte untouched until the very last swap:
   case rules.
 
 **The swap's ledger home is the parent's id** (`pull_apply_upload_swap`'s `parent_volume_id`). An archive edit's state
-names no destination volume (a move out extracts onto one volume and rewrites the archive on another), so the swap names
-its own, and a swap whose record has no home fails closed with nothing cleared.
+names no volume for it: a move out's is the one it extracts onto (`WriteOperationState::landing_on`, for what the
+extract leaves in the ledger), and the archive it rewrites can be on another. So the swap names its own, and a swap
+whose record has no home fails closed with nothing cleared.
 
 **A dropped share is waited for at every remote step** (`outage_wait.rs`, the copy's wait from
 `../transfer/volume_outage.rs`, one outage cap for the edit): the pull runs again (it rewrites the local copy from its

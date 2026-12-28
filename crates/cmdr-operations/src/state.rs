@@ -237,6 +237,10 @@ pub struct WriteOperationState {
     /// own the per-leaf record points don't take the volume ids as params (they're
     /// called from ~80 test sites), mirroring how `op_id` reaches them.
     pub journal_volumes: Option<(VolumeId, VolumeId)>,
+    /// The volume the operation's writes land on, for one that keeps no row per file and so has no
+    /// [`journal_volumes`](Self::journal_volumes): a move out of a zip. Set by
+    /// [`landing_on`](Self::landing_on), read through [`dest_volume_id`](Self::dest_volume_id).
+    lands_on: Option<VolumeId>,
     /// The two volumes this transfer runs between, captured when it started:
     /// `None` for an operation with no second side (a delete, a trash) and for
     /// the engine tests that drive an engine directly.
@@ -463,6 +467,7 @@ impl WriteOperationState {
             born: crate::rt::now(),
             human_wait,
             journal_volumes: None,
+            lands_on: None,
             sides: None,
             target_names: super::target_names::TargetNames::default(),
             expected_targets: None,
@@ -671,6 +676,15 @@ impl WriteOperationState {
         self.started_by_a_person && self.answers.is_none()
     }
 
+    /// Names the volume the writes land on, with no journal target. Chained before wrapping the state
+    /// in an `Arc`. ❗ Every operation that writes to a volume names it, here or through
+    /// [`with_journal_volumes`](Self::with_journal_volumes): the leftover ledger records nothing of
+    /// one that doesn't.
+    pub(crate) fn landing_on(mut self, dest_volume_id: VolumeId) -> Self {
+        self.lands_on = Some(dest_volume_id);
+        self
+    }
+
     /// Set the names top-level sources take at the destination (see
     /// [`target_names`](Self::target_names)). Chained before wrapping the
     /// state in an `Arc`.
@@ -796,17 +810,19 @@ impl WriteOperationState {
     /// The volume this operation's destination writes land on, when it has one.
     ///
     /// Read from [`journal_volumes`](Self::journal_volumes), which is where the
-    /// operation's `(source, dest)` volume identity lives. The in-flight temp
-    /// ledger needs the destination half: a staged partial is a sibling of the
-    /// destination file, so it lives in THAT volume's path space and only that
-    /// volume can delete it (`in_flight_temps`).
+    /// operation's `(source, dest)` volume identity lives, or from
+    /// [`landing_on`](Self::landing_on). The in-flight temp ledger needs the
+    /// destination half: a staged partial is a sibling of the destination file, so
+    /// it lives in THAT volume's path space and only that volume can delete it
+    /// (`in_flight_temps`).
     ///
     /// `None` means no volume was named. Every volume copy/move deferred names
     /// one; a local-FS operation doesn't (it stages through `overwrite.rs`,
     /// which records against the local filesystem explicitly), and neither do
     /// the tests that build a bare state.
     pub(super) fn dest_volume_id(&self) -> Option<&VolumeId> {
-        self.journal_volumes.as_ref().map(|(_, dest)| dest)
+        let journaled = self.journal_volumes.as_ref().map(|(_, dest)| dest);
+        journaled.or(self.lands_on.as_ref())
     }
 
     /// The volume a transfer reads from, `None` for an operation that never named one, as

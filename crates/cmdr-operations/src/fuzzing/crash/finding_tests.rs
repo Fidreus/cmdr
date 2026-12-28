@@ -16,7 +16,6 @@ fn is_safe_everywhere(bytes: &[u8], launched: Launched) {
 }
 
 #[test]
-#[ignore = "finding 1 of the crash points (#881): red until its fix lands"]
 fn finding_1() {
     is_safe_everywhere(
         &[
