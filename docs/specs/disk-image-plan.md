@@ -1,7 +1,7 @@
 # Disk images (`.dmg`), `.pkg`, and `.iso` as folders
 
-Plan for [#1563](https://github.com/getcmdr/cmdr/issues/1563), written 2026-12-28. Nothing is built or decided. Checked
-that day.
+Plan for [#1563](https://github.com/getcmdr/cmdr/issues/1563), written 2026-12-28. David said go that day, and piece 0
+is done: `docs/notes/disk-image-proof-2026-12.md` has the verdict and the rules piece 1 has to follow.
 
 ## The short answer
 

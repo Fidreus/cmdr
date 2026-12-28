@@ -37,6 +37,9 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `written-rules-2026-12.md`: the `❌` rules nothing enforces that a type, lint, or check could hold, ranked, with the
   five that are held now (#2557).
 - `overlapping-deletes.md`: how long a delete on SFTP takes by how many files go at once, at three distances.
+- `disk-image-proof-2026-12.md`: 28 makers' disk images and 18 made ones read by the `atlas-*` crates and by macOS,
+  entry by entry (#1563): the verdict (go), time and memory, and the six rules our adapter has to follow. Read it before
+  building on those crates.
 - `packed-delete-last-look.md`: what asking a server about each original again costs the delete after "Move into the
   archive" (#2526): 2,000 small files over WebDAV, before and after, with SMB and SFTP still to measure and the command.
 - `finder-tags-in-the-index-2026-12-24.md`: what reading every file's Finder tags costs a full scan, four ways, why none
