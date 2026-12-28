@@ -40,13 +40,14 @@ use cmdr_fs::log_private::LogPrivate;
 use objc2::AnyThread;
 use objc2::rc::autoreleasepool;
 use objc2_core_foundation::{
-    CFData, CFDictionary, CFNumber, CFNumberType, CFRetained, CFString, CGPoint, CGRect, CGSize, kCFBooleanTrue,
-    kCFTypeDictionaryKeyCallBacks, kCFTypeDictionaryValueCallBacks,
+    CFData, CFDictionary, CFNumber, CFNumberType, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize,
+    kCFBooleanFalse, kCFBooleanTrue, kCFTypeDictionaryKeyCallBacks, kCFTypeDictionaryValueCallBacks,
 };
 use objc2_core_graphics::{CGColorSpace, CGContext, CGImage, CGImageAlphaInfo, CGInterpolationQuality};
 use objc2_foundation::{NSArray, NSDictionary, NSProcessInfo};
 use objc2_image_io::{
-    CGImageSource, kCGImageSourceCreateThumbnailFromImageAlways, kCGImageSourceCreateThumbnailWithTransform,
+    CGImageSource, kCGImagePropertyPixelHeight, kCGImagePropertyPixelWidth,
+    kCGImageSourceCreateThumbnailFromImageAlways, kCGImageSourceCreateThumbnailWithTransform,
     kCGImageSourceThumbnailMaxPixelSize, kCGImageSourceTypeIdentifierHint,
 };
 use objc2_vision::{
@@ -57,7 +58,7 @@ use objc2_vision::{
 
 use super::{Analysis, ImageInput, MediaAnalysis, OcrResult, Tag, VisionBackend, VisionError};
 use crate::media_index::backend::platform::local_read::{ImageFiles, read_local_image};
-use crate::media_index::raw_types::type_hint_for;
+use crate::media_index::raw_types::{PictureFrom, is_a_picture, needs_a_size_check, picture_from, type_hint_for};
 
 /// The longest-edge pixel size the in-memory decode downscales to before OCR. Vision
 /// text recognition gains little above a few thousand pixels while a full-resolution
@@ -548,28 +549,64 @@ fn decode_thumbnail(path: &str, prefetched: Option<&[u8]>) -> Result<CFRetained<
     // The name is only a hint: a file that isn't what its extension says (a JPEG named
     // `.pef`) decodes by its bytes, as it would with no hint at all.
     type_hint_for(path)
-        .and_then(|hint| thumbnail_of(&data, Some(hint)))
-        .or_else(|| thumbnail_of(&data, None))
+        .and_then(|hint| thumbnail_of(path, &data, Some(hint)))
+        .or_else(|| thumbnail_of(path, &data, None))
         .ok_or_else(|| VisionError::Decode(format!("no decodable image in '{path}'")))
 }
 
-/// One ImageIO decode of `data`: downscaled, upright, from the full image. `type_hint` is
-/// the type identifier ImageIO is told to expect; `None` lets it go by the bytes alone.
-/// Everything the attempt held is released on return, so a second one doesn't add to it.
-fn thumbnail_of(data: &CFData, type_hint: Option<&'static str>) -> Option<CFRetained<CGImage>> {
+/// One ImageIO decode of `data`, the bytes of the file at `path`: downscaled, upright, from
+/// the full image, or from the camera's own preview for a RAW too big to develop
+/// (`raw_types::picture_from`). `type_hint` is the type identifier ImageIO is told to expect;
+/// `None` lets it go by the bytes alone. Everything the attempt held is released on return, so
+/// a second one doesn't add to it.
+fn thumbnail_of(path: &str, data: &CFData, type_hint: Option<&'static str>) -> Option<CFRetained<CGImage>> {
     autoreleasepool(|_| {
         let source_options = type_hint.map(source_options);
         // SAFETY: `data` is a valid `CFData`; the options are null or a valid CFDictionary
         // of the documented ImageIO key. Returns a +1 `CFRetained` (Create rule), or `None`
         // for undecodable data.
         let source = unsafe { CGImageSource::with_data(data, source_options.as_deref()) }?;
-        let options = thumbnail_options();
+        let from = if needs_a_size_check(path) {
+            // SAFETY: `source` is a valid `CGImageSource`; the getter returns its type as a
+            // retained `CFString`, or `None`.
+            let found = unsafe { source.r#type() }.map(|found| found.to_string());
+            picture_from(path, found.as_deref().unwrap_or_default(), pixel_size(&source))
+        } else {
+            PictureFrom::Whole
+        };
+        if from == PictureFrom::Nothing {
+            return None;
+        }
+        let options = thumbnail_options(from == PictureFrom::Whole);
         // SAFETY: `source` is a valid `CGImageSource`; index 0 is the primary image (a
         // decodable source has count >= 1, and an out-of-range index yields `None`, not
         // UB); `options` is a valid CFDictionary of the documented ImageIO keys. Returns a
         // +1 `CFRetained<CGImage>` (Create rule), or `None` if the image can't be decoded.
-        unsafe { source.thumbnail_at_index(0, Some(&options)) }
+        unsafe { source.thumbnail_at_index(0, Some(&options)) }.filter(|image| {
+            from == PictureFrom::Whole
+                || is_a_picture(CGImage::width(Some(image)) as u64, CGImage::height(Some(image)) as u64)
+        })
     })
+}
+
+/// The size of a source's first image, read from its header: no pixels are decoded.
+fn pixel_size(source: &CGImageSource) -> Option<(u64, u64)> {
+    // SAFETY: `source` is a valid `CGImageSource`; null options are allowed, and an index out of
+    // range yields `None`. Returns a +1 `CFRetained` (Create rule).
+    let properties = unsafe { source.properties_at_index(0, None) }?;
+    let number = |key: &CFString| -> Option<u64> {
+        // SAFETY: `properties` is a valid `CFDictionary` keyed by `CFString`s, and `key` is one.
+        // The value is borrowed from it (Get rule) and read before it's released.
+        let value = unsafe { properties.value((&raw const *key).cast()) };
+        // SAFETY: a non-null value of a property list is a valid CF object, alive as long as
+        // `properties` is; `downcast_ref` checks that it's a number.
+        let value = unsafe { value.cast::<CFType>().as_ref() }?;
+        u64::try_from(value.downcast_ref::<CFNumber>()?.as_i64()?).ok()
+    };
+    // SAFETY: reading an extern static is `unsafe`; both are immutable, non-null ImageIO
+    // `CFString` constants, valid for the whole run.
+    let (width, height) = unsafe { (kCGImagePropertyPixelWidth, kCGImagePropertyPixelHeight) };
+    Some((number(width)?, number(height)?))
 }
 
 /// The source options that carry a type hint (`kCGImageSourceTypeIdentifierHint`).
@@ -595,10 +632,11 @@ fn source_options(type_hint: &'static str) -> CFRetained<CFDictionary> {
     .expect("CFDictionaryCreate never returns null for valid inputs")
 }
 
-/// Build the ImageIO thumbnail options: always synthesize from the full image,
+/// Build the ImageIO thumbnail options: always synthesize from the full image, or take only
+/// a picture the file stores (never decoding the image when it has none),
 /// respect the EXIF orientation (so text is upright), and cap the long edge at
 /// [`MAX_OCR_DIMENSION`].
-fn thumbnail_options() -> CFRetained<CFDictionary> {
+fn thumbnail_options(from_full_image: bool) -> CFRetained<CFDictionary> {
     let max_dim = MAX_OCR_DIMENSION;
     // SAFETY: a valid pointer to `max_dim` (lives for this call); the type tag matches
     // the `i64` payload. Returns a +1 `CFRetained` (Create rule).
@@ -614,7 +652,7 @@ fn thumbnail_options() -> CFRetained<CFDictionary> {
     // Keys are the ImageIO CFString constants; values are the CFNumber and the CF
     // boolean true. The arrays hold `*const c_void` element pointers into objects that
     // outlive the `CFDictionaryCreate` call (which retains them via the CF callbacks).
-    // SAFETY: `kCFBooleanTrue` and the three `kCGImageSource*` keys are non-null
+    // SAFETY: `kCFBooleanTrue`, `kCFBooleanFalse`, and the three `kCGImageSource*` keys are non-null
     // CoreFoundation/ImageIO constant statics on macOS; reading an extern static is
     // `unsafe`, and these are immutable framework constants valid for the whole run.
     let (mut keys, mut values): ([*const core::ffi::c_void; 3], [*const core::ffi::c_void; 3]) = unsafe {
@@ -625,7 +663,10 @@ fn thumbnail_options() -> CFRetained<CFDictionary> {
             (kCGImageSourceCreateThumbnailFromImageAlways as *const CFString).cast(),
             (kCGImageSourceCreateThumbnailWithTransform as *const CFString).cast(),
         ];
-        let values = [(&*max_number as *const CFNumber).cast(), true_value, true_value];
+        let false_value: *const core::ffi::c_void =
+            (kCFBooleanFalse.expect("kCFBooleanFalse is a CF constant") as *const CFBooleanRef).cast();
+        let always = if from_full_image { true_value } else { false_value };
+        let values = [(&*max_number as *const CFNumber).cast(), always, true_value];
         (keys, values)
     };
 

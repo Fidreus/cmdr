@@ -29,7 +29,9 @@ same decode to the CLIP worker (`../clip/DETAILS.md` § One decode, two writer p
    bitmap is the memory hazard the cap defends. A camera RAW in `raw_types.rs` is opened with its type named
    (`kCGImageSourceTypeIdentifierHint`), since its bytes alone lead ImageIO to a thumbnail or nothing. The hint goes by
    the extension, which can be wrong, so a hinted attempt that yields nothing is followed by one without: a JPEG named
-   `.pef` reads as the JPEG it is. Each attempt frees what it held before the next.
+   `.pef` reads as the JPEG it is. Each attempt frees what it held before the next. A RAW that would take over about 2
+   GB to develop (a big ARW or RWL) is read from the preview its camera stored: `raw_types::picture_from`, numbers in
+   `crates/cmdr-image-formats/DETAILS.md` § What the index decodes.
 2. **Recognize.** `VNImageRequestHandler(cgImage:)` + `VNRecognizeTextRequest` (`.accurate`, language correction on),
    `performRequests`, then the top candidate per `VNRecognizedTextObservation`, newline-joined.
 

@@ -333,6 +333,31 @@ fn an_indexed_photo_thats_freed_keeps_its_entry_through_everything() {
     assert_eq!(library.files.opened(), Vec::<String>::new());
 }
 
+/// A camera RAW from before the index named its type to ImageIO is read once more
+/// (`raw_types::row_stamp`), but ❌ never by downloading it: it waits for its bytes, entry and all.
+#[test]
+fn the_one_re_read_of_a_raw_waits_until_its_bytes_are_here() {
+    let library = Library::with(&["a.nef"], CloudFolder::new());
+    assert_eq!(library.full_pass(), 1);
+    let path = media_db_path(library.data.path(), &test_volume_id(ROOT));
+    let conn = crate::media_index::store::open_write_connection(&path).expect("open");
+    let marked = library.row("a.nef").expect("indexed").engine_version;
+    let plain = marked.split(';').next().expect("a stamp");
+    assert_ne!(marked, plain, "a hinted RAW's row says so");
+    conn.execute("UPDATE media_status SET engine_version = ?1", [plain])
+        .expect("an older build's row");
+    drop(conn);
+
+    library.files.set(&photo("a.nef"), BytesPlace::OnlineOnly);
+    assert_eq!((library.full_pass(), library.live_tick()), (0, 0));
+    assert_eq!(library.files.opened().len(), 1, "only the first pass opened it");
+    assert!(library.text("a.nef").is_some(), "and what it read is still there");
+
+    library.files.set(&photo("a.nef"), BytesPlace::OnDevice);
+    assert_eq!(library.full_pass(), 1);
+    assert_eq!(library.full_pass(), 0, "once is enough");
+}
+
 /// Freed at the worst moment, with an entry to lose: the read says so, and nothing is written.
 #[test]
 fn an_indexed_photo_freed_under_its_re_read_keeps_its_entry() {

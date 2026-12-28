@@ -284,11 +284,12 @@ fn engine_version_is_nonempty_stable_and_shaped() {
     );
 }
 
-/// The fixture picture in another container, made by the OS's own converter.
+/// The fixture picture in another container, made by the OS's own converter, at a photo's size
+/// rather than a stamp's.
 fn fixture_as(format: &str, dir: &std::path::Path) -> Vec<u8> {
     let out = dir.join(format!("fixture.{format}"));
     let status = std::process::Command::new("/usr/bin/sips")
-        .args(["-s", "format", format])
+        .args(["-s", "format", format, "-Z", "1200"])
         .arg(fixture_path())
         .arg("--out")
         .arg(&out)

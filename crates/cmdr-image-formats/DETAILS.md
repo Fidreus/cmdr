@@ -37,14 +37,24 @@ and falls back to the bytes when that yields nothing. Which formats, and the ide
 
 Measured on macOS 27.0.1 (M1), 2026-12-28, over raw.pixls.us samples through the index's own decode
 (`crates/cmdr-index/src/media_index/backend/vision/raw_formats_bench.rs`, which says how to run it again). "Full" is the
-whole picture, up to the 3,072 px cap; the MB are the test process's peak memory in the decode that counts.
+whole picture, up to the 3,072 px cap; the MB are the test process's peak memory footprint in the decode that counts.
+The cameras marked † were measured the same way on macOS 27.2.1, the same day.
+
+**What a RAW costs depends on where its picture comes from.** Most answer with a big JPEG or thumbnail the camera
+stored, in a few hundred MB at any size. ARW and RWL (like RW2, SR2, SRF, and ERF) are developed from the sensor's data,
+at 90 to 140 MB per megapixel, so a 24-megapixel ARW can pass 2 GB. Those two get a size check from the file's header
+(`raw_types::picture_from`): up to 14 megapixels they're developed, above it the index reads the preview the camera
+stored, 1,616 to 1,920 px wide. That's enough for labels and for text of a fair size; small print in such a photo goes
+unread.
 
 Indexed, and needs the hint:
 
-- **NEF**: D40 160 px → full (96 MB), Z6 III fails → full (134 MB).
-- **ARW**: A100 fails → full (869 MB), FX3 fails → full (1,314 MB).
-- **PEF**: K10D and K-x fail → full (140 and 161 MB).
-- **SRW**: NX10 fails → full (209 MB). NX500 fails either way, as did an EK-GN120 (Galaxy NX) on macOS 27.2.1.
+- **NEF**: D40 160 px → full (96 MB), Z6 III fails → full (134 MB), D850† full (390 MB).
+- **ARW**: A100 fails → full (869 MB), FX3 fails → full (1,314–1,660 MB). Above the size check, developing would take
+  2,530 MB (A7 III†, 24 megapixels), 1,920 (A7 IV†), 2,260 (A7R III†), 2,690 (A1†), and 3,180 (A7R V†, 61 megapixels);
+  the previews take 95–440 MB.
+- **PEF**: K10D and K-x fail → full (140 and 161 MB), 645Z† full (380 MB), K-1 pixel shift† full (580 MB).
+- **SRW**: NX10 fails → full (209 MB). NX500 and NX1† fail either way, as did an EK-GN120 (Galaxy NX) on macOS 27.2.1.
 - **NRW**: P7000 and B700 fail → full (147 and 259 MB).
 - **SR2**: DSC-R1 fails → full (896 MB). **SRF**: DSC-F828 fails → full (760 MB). One camera each is all there is.
 - **ERF**: R-D1 and R-D1s 160 px → full (605 and 569 MB).
@@ -55,19 +65,22 @@ Indexed, and full without a hint (the hint changes nothing, so they get none):
 - **CR2**: EOS 30D (1,025 MB). **CR3**: EOS M50 (255 MB), EOS R8 (2,024 MB).
 - **RAF**: X-S10 (1,067 MB). FinePix F700 fails either way.
 - **ORF**: E-520 (783 MB). **RW2**: FZ28 (1,113 MB), LX3 (796 MB). **RWL**: D-LUX 5 (751 MB), C Typ 112 (1,038 MB).
-- **3FR**: CFV-50c (1,316 MB), X2D 100C (593 MB; with the hint 2,450–3,260 MB, one more reason to leave it off).
+  Above the size check, developing a D-Lux 7† (17 megapixels) would take 2,390 MB; its preview takes 100 MB.
+- **3FR**: CFV-50c (1,316 MB), X2D 100C and CFV 100C† (593–623 MB, a 3,888 px picture the camera stored; with the hint
+  2,450–3,900 MB, so ❌ never hint it), X1D† 1,440 px (271 MB). An H4D† stores only 320 px, which `picture_from` turns
+  down as a stamp.
 
 Not indexed:
 
 - **FFF**: 1,217–1,295 px without the hint. With it, full, but the 100-megapixel X2D 100C peaks at 2,570–2,770 MB, above
-  the 2,024 MB of the costliest format above; the H5D-40 takes 1,290–1,370 MB. `kCGImageSourceShouldCache` off and
+  the 2,024 MB of the costliest one above; the H5D-40 takes 1,290–1,370 MB. `kCGImageSourceShouldCache` off and
   `kCGImageSourceSubsampleFactor` don't lower that peak.
 - **DCR**: DCS Pro SLR/n fails → full, but DCS760C gives 380 px without the hint and fails with it.
 - **MEF** (ZD): 192 px either way. **KDC** (P712, Z981) and **GPR** (HERO8, HERO11): fail either way. macOS has no type
   for these three, so the hint tried was Kodak's for KDC and DNG's for MEF and GPR.
 
 **Decision**: `indexed` is what decodes at full size on the macOS it was measured on, for at least one camera, without a
-sample that yields only its thumbnail, and within the memory the index's costliest format takes (pinned by
+sample that yields only its thumbnail, and within about 2 GB, or behind a check that keeps it there (pinned by
 `the_index_enriches_exactly_its_measured_formats`). **Why**: a camera or an older macOS that can't decode a file records
 it as failed, which costs nothing, but a thumbnail stores text and labels read off a postage stamp. A picture format has
 the stricter rule, every macOS Cmdr supports: AVIF (macOS 13) and JPEG XL (macOS 14) aren't decodable on 10.15.

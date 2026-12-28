@@ -142,7 +142,7 @@ objc2-vision = { version = "0.3.2", features = [
 ] }
 # In-memory ImageIO decode + downscale, so OCR never whole-buffers a 48-megapixel
 # photo's bitmap.
-objc2-image-io = { version = "0.3.2", features = ["CGImageSource", "objc2-core-graphics"] }
+objc2-image-io = { version = "0.3.2", features = ["CGImageProperties", "CGImageSource", "objc2-core-graphics"] }
 objc2-core-graphics = { version = "0.3.2", features = [
   "CGImage",
   # CLIP image preprocessing: render the decoded CGImage into a 224x224 RGB

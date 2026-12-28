@@ -6,10 +6,10 @@
 //! CMDR_RAW_DIR=/path/to/samples cargo nextest run -p cmdr-index --run-ignored only raw_formats_bench --no-capture
 //! ```
 //!
-//! `CMDR_RAW_MODE=bytes` or `=hint` leaves the other one out, so with one sample in the folder
-//! `/usr/bin/time -l` on the test binary reads that decode's own peak memory. The last column is
-//! what the index's own decode makes of the file, whatever the mode; it takes the same path as one
-//! of the two.
+//! The last column is what the index's own decode makes of the file. For its peak memory, set
+//! `CMDR_RAW_MODE=index`, which leaves the other two out, keep one sample in the folder, and run the
+//! test binary under `/usr/bin/time -l`: "peak memory footprint" is the number, ❌ never the
+//! resident size, which misses most of what a big RAW takes. `=bytes` and `=hint` run one of the two.
 
 use objc2::rc::autoreleasepool;
 use objc2_core_foundation::CFData;
@@ -71,14 +71,18 @@ fn raw_formats_with_and_without_a_type_hint() {
         let size = |hint: Option<&'static str>| {
             autoreleasepool(|_| {
                 let data = CFData::from_bytes(&bytes);
-                thumbnail_of(&data, hint).map_or("fails".to_string(), |image| {
+                thumbnail_of("", &data, hint).map_or("fails".to_string(), |image| {
                     format!("{}x{}", CGImage::width(Some(&image)), CGImage::height(Some(&image)))
                 })
             })
         };
-        let by_bytes = if mode == "hint" { "-".to_string() } else { size(None) };
+        let by_bytes = if matches!(mode.as_str(), "hint" | "index") {
+            "-".to_string()
+        } else {
+            size(None)
+        };
         let by_hint = match candidate_type(&path) {
-            Some(hint) if mode != "bytes" => size(Some(hint)),
+            Some(hint) if !matches!(mode.as_str(), "bytes" | "index") => size(Some(hint)),
             _ => "-".to_string(),
         };
         let indexed = autoreleasepool(|_| match decode_thumbnail(&path, Some(&bytes)) {
