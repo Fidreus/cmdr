@@ -20,7 +20,9 @@ use super::host::events::{FileChange, ViewerEvents};
 use super::host::pulls::{PreviewTemp, TempRemoval, ViewerPulls};
 use super::pending_open::{AbandonReason, PendingOpen};
 use super::session_store::{SearchStatus, ViewerOpenResult};
-use super::session_test_support::{create_test_dir, literal_mode, wait_for_watcher_subscribed, write_test_file};
+use super::session_test_support::{
+    append_test_file, create_test_dir, literal_mode, wait_for_watcher_subscribed, write_test_file,
+};
 use super::testing::TestVolumes;
 use super::{FULL_LOAD_THRESHOLD, RowText, SeekTarget, Viewer, ViewerError};
 
@@ -245,6 +247,53 @@ impl ViewerEvents for Heard {
     }
 
     fn media_token_dropped(&self, _token: &str) {}
+}
+
+/// A growth nothing announced (it landed before the watch was up, or while tail mode was off)
+/// is caught up with: the window hears of it, and the rows take it in.
+#[test]
+fn a_growth_nobody_announced_is_caught_up_with() {
+    let heard = Arc::new(Heard::default());
+    let viewer = viewer_over(ViewerHost {
+        events: Arc::clone(&heard) as Arc<dyn ViewerEvents>,
+        ..ViewerHost::detached()
+    });
+    let dir = create_test_dir("caught_up");
+    let file = write_test_file(&dir, "log.txt", "one\n");
+    let sid = viewer
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap()
+        .session_id;
+    let heard_so_far = |what: &str, count: usize| {
+        wait_until(Duration::from_secs(5), what, || {
+            heard.0.lock_ignore_poison().len() >= count
+        });
+        heard.0.lock_ignore_poison().clone()
+    };
+    // The watch says one thing the test told it to, so its own catch-up is behind it.
+    wait_for_watcher_subscribed();
+    let canonical = std::fs::canonicalize(&file).unwrap();
+    super::watcher::test_only_emit(&canonical, super::watcher::WatcherEvent::Grew(4));
+    let mut expected = vec![FileChange::Grew { new_size: 4 }];
+    assert_eq!(heard_so_far("the watch to be up", 1), expected);
+
+    let new_size = append_test_file(&file, "two\n");
+    viewer.set_tail_mode(&sid, true).unwrap();
+    expected.push(FileChange::Grew { new_size });
+    assert_eq!(heard_so_far("tail mode to catch up", 2), expected);
+    wait_until(Duration::from_secs(5), "the second row", || {
+        rows_of(&viewer, &sid, 9) == ["one", "two"]
+    });
+
+    let new_size = append_test_file(&file, "three\n");
+    viewer.catch_up_after_subscribe(&sid, &file);
+    expected.push(FileChange::Grew { new_size });
+    assert_eq!(*heard.0.lock_ignore_poison(), expected);
+    assert_eq!(rows_of(&viewer, &sid, 9), ["one", "two", "three"]);
+    // Nothing new since: nothing to say.
+    viewer.catch_up_after_subscribe(&sid, &file);
+    assert_eq!(*heard.0.lock_ignore_poison(), expected);
+    viewer.close_session(&sid).unwrap();
 }
 
 /// A watched file's changes reach the window in the words it acts on, tail mode or not. A

@@ -235,6 +235,11 @@ impl ViewerSession {
         }))
     }
 
+    /// Whether an index is being built: the one behind the open, or behind an encoding switch.
+    pub(super) fn is_scanning_in_background(&self) -> bool {
+        self.upgrading.lock_ignore_poison().is_some() || self.rebuilding.lock_ignore_poison().is_some()
+    }
+
     /// Calls off the index build behind the open and the rebuild behind an encoding switch,
     /// and says whether one was running. Whatever replaces the backend calls this under the
     /// `SESSIONS` lock, where both swaps re-check, so a scan of the old file or encoding

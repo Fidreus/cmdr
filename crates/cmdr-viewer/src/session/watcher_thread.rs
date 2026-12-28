@@ -227,7 +227,7 @@ impl Viewer {
     /// LineIndex upgrade has already stored: mid-upgrade it queues into
     /// `pending_grew` (drained by the swap), post-upgrade it tail-extends or emits.
     #[cfg(not(target_family = "wasm"))]
-    fn catch_up_after_subscribe(&self, session_id: &str, path: &Path) {
+    pub(crate) fn catch_up_after_subscribe(&self, session_id: &str, path: &Path) {
         let Ok(meta) = std::fs::metadata(path) else {
             return;
         };
@@ -278,16 +278,13 @@ impl Viewer {
                 self.emit_file_changed(session_id, FileChange::Grew { new_size });
 
                 // Look up session state to decide whether to queue or apply.
-                let (queue, can_extend, is_tail) = {
+                let (queue, is_tail) = {
                     let sessions = self.sessions();
                     let Some(session) = sessions.get(session_id) else {
                         return;
                     };
-                    let upgrading = session.upgrading.lock_ignore_poison().is_some();
-                    let rebuilding = session.rebuilding.lock_ignore_poison().is_some();
                     (
-                        upgrading || rebuilding,
-                        !upgrading && !rebuilding,
+                        session.is_scanning_in_background(),
                         session.tail_mode.load(Ordering::Relaxed),
                     )
                 };
@@ -296,7 +293,7 @@ impl Viewer {
                     self.push_pending_grew(session_id, new_size);
                     return;
                 }
-                if can_extend && is_tail {
+                if is_tail {
                     self.apply_tail_extend(session_id, new_size);
                 }
             }
@@ -334,7 +331,7 @@ impl Viewer {
             };
             // Re-check: an upgrade or rebuild may have started between the watcher
             // thread's read and this lock acquisition. Queue and bail in that case.
-            if session.upgrading.lock_ignore_poison().is_some() || session.rebuilding.lock_ignore_poison().is_some() {
+            if session.is_scanning_in_background() {
                 coalesce_pending_grew(session, new_size);
                 return;
             }

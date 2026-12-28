@@ -89,8 +89,7 @@ impl Viewer {
             session_id: session_id.to_string(),
         })?;
         let backend = session.load_backend();
-        let is_indexing =
-            session.upgrading.lock_ignore_poison().is_some() || session.rebuilding.lock_ignore_poison().is_some();
+        let is_indexing = session.is_scanning_in_background();
 
         Ok(ViewerSessionStatus {
             backend_type: session.backend_type.lock_ignore_poison().clone(),
