@@ -20,17 +20,16 @@ Everything the app sends home: `telemetry.ts` (`/crash-report`, `/update-check`)
   half-evicting, resuming at the LOW watermark). Drop either and unauthenticated `/error-report` becomes a delete
   primitive. DETAILS § Eviction.
 - **Capped bodies go through `readCappedBody` (`../types.ts`), ❌ never `c.req.parseBody()` / `c.req.text()`**:
-  `content-length` is advisory, so those buffer up to 100 MB in a 128 MB isolate before any cap looks.
+  `content-length` is advisory, so those buffer up to 100 MB before any cap looks.
 - **Intake only queues a D1 row; the cron files the card and mails the digest** (`../report-outbox.ts`,
   `../report-digest.ts`): `/error-report` writes `error_reports` and `/error-report/:id/amend` writes
   `error_report_amendments`, both awaited before the response. ❌ Never file a GitHub issue from a route.
-  `apps/api-server/DETAILS.md` § The reports repo.
-- **The `report:{id}` KV index write is AWAITED before the 200**, alone among this route's side effects: that same
-  response hands out the amend credential, so a later index opens nothing. ❌ Never move it to `postUploadWork`; a
-  failed put answers 200 with `amendKey: null`.
-- **Only an amend key's SHA-256 is stored, and `ERR-XXXXX` is never proof of ownership** (31^5 values, shown to the
-  user). Compare via `constantTimeEqual`. An `.amend.json` sidecar is evicted with its bundle, ❌ never on its own.
-  DETAILS §§ The report index, Amendments.
+  `../../DETAILS.md` § The reports repo.
+- **The `report:{id}` KV index write is AWAITED before the 200**: that response hands out the amend credential. ❌ Never
+  move it to `postUploadWork`; a failed put answers 200 with `amendKey: null`.
+- **Only an amend key's SHA-256 is stored, and `ERR-XXXXX` is never proof of ownership**. Compare via
+  `constantTimeEqual`. An `.amend.json` sidecar is evicted with its bundle, ❌ never on its own. DETAILS §§ The report
+  index, Amendments.
 - **The error-report id comes from the client and is used as-is** (validated against `^ERR-[23456789A-Z]{5}$`); on an R2
   key collision retry with a fresh UUID, ❌ never a fresh id — the user already read it in the preview dialog.
 - **A download's UA family is computed at WRITE time, against the file's OS**, outliving the raw `user_agent` the
@@ -38,10 +37,11 @@ Everything the app sends home: `telemetry.ts` (`/crash-report`, `/update-check`)
 - **Windows and Linux downloads stay private until `PUBLIC_DOWNLOAD_OSES` (`wrangler.toml`) lists them** (macOS is
   always public): off the list, `/download` answers 404 before any lookup or row. ❌ Never route around it. The app's
   `os` field is an enrichment: unknown is NULL, ❌ never a 400.
-- **`/download` never stores a guessed version.** `latest` resolves through `latest.json` (GitHub as fallback); when
-  neither answers it 302s and writes NO row, because a guess corrupts the per-version breakdown.
+- **An auto-sent report past its daily limit gets a 429, ❌ never a 200; hand-written ones have no limit.** DETAILS §
+  Signatures and daily limits.
+- **`/download` never stores a guessed version.** `latest` resolves through `latest.json`, then GitHub; when neither
+  answers it 302s and writes NO row, because a guess corrupts the per-version breakdown.
 - **`sanitizeRef` (`[a-z0-9._:-]`) is a cross-repo contract** with the website's normalizer, and `sanitizeRefererHost`
   keeps the HOST only, so a referring page's query string can't leak.
 
-Payloads, columns, R2 keys, eviction, intake, and email: `DETAILS.md`. Read it before any non-trivial work here:
-editing, planning, reorganizing, or advising.
+Payloads, columns, R2 keys, eviction, intake, and email: `DETAILS.md`. Read it before any non-trivial work here.

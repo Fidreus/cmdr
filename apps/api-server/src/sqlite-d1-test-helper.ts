@@ -1,6 +1,6 @@
 /**
- * A REAL SQLite behind the slice of the D1 API the cron jobs use (`prepare` / `bind` / `all` /
- * `first` / `run`), seeded with every migration in order.
+ * A REAL SQLite behind the slice of the D1 API the Worker uses (`prepare` / `bind` / `all` /
+ * `first` / `run` / `batch`), seeded with every migration in order.
  *
  * The statement-shape mock in `cron-test-helpers.ts` proves which SQL ran; this proves what the SQL
  * DOES, which is the whole risk of an outbox: a row that a WHERE clause quietly skips is a report
@@ -70,6 +70,19 @@ export function createSqliteD1(options: { before?: string; sizeAfter?: number } 
     },
   })
 
-  const d1 = { prepare: (sql: string) => statement(sql) } as unknown as D1Database
+  /** All or nothing, and one batch at a time, the way D1 runs a batch as a transaction. */
+  const batch = async (statements: ReturnType<typeof statement>[]) => {
+    sqlite.exec('BEGIN')
+    try {
+      const pending = statements.map((s) => s.all())
+      sqlite.exec('COMMIT')
+      return await Promise.all(pending)
+    } catch (e) {
+      sqlite.exec('ROLLBACK')
+      throw e
+    }
+  }
+
+  const d1 = { prepare: (sql: string) => statement(sql), batch } as unknown as D1Database
   return { d1, sqlite }
 }

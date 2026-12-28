@@ -5,7 +5,7 @@ import LegalLayout from '../layouts/LegalLayout.astro'
 <LegalLayout
   title="Privacy policy"
   description="How Cmdr collects, uses, and protects your personal data. GDPR compliant."
-  lastUpdated="2026-12-22"
+  lastUpdated="2026-12-28"
 >
   <p>
     Your privacy matters to us a lot. This policy explains what data we collect, why, and how we protect it. We've tried
@@ -121,11 +121,15 @@ import LegalLayout from '../layouts/LegalLayout.astro'
       the names of the last commands you ran in the app, and a few snapshots of what the app was doing (the folders open
       in each pane, running copies, and connected drives, with their names replaced as below), which places in Cmdr's
       code kept logging the same thing over and over, and how many errors the libraries Cmdr is built on logged (counts
-      and code locations only, never their text). The app shows you what's inside before it goes anywhere. File and
-      folder names are replaced with placeholders on your computer first, so a path arrives as something like
-      <code>$HOME/Documents/&lt;file&gt;.pdf</code>. This covers every path, a name repeated in the same log line as its
-      path, and the names of servers, shares, and user accounts. A placeholder stays the same within one report, so we
-      can tell which lines are about the same file, but not across reports. Error messages from other systems are
+      and code locations only, never their text). The app shows you what's inside before it goes anywhere. If you turn
+      on automatic sending, those reports also hold a short code for each kind of error in them. We make the code from
+      Cmdr's public source code alone, so it's the same for everyone who meets that error, and it says nothing about
+      you. We keep at most three automatic reports per kind of error and 20 in total per day from one install, and count
+      the rest. To do that, we store a one-way hash of your install id that changes every day, and delete it within two
+      days. File and folder names are replaced with placeholders on your computer first, so a path arrives as something
+      like <code>$HOME/Documents/&lt;file&gt;.pdf</code>. This covers every path, a name repeated in the same log line
+      as its path, and the names of servers, shares, and user accounts. A placeholder stays the same within one report,
+      so we can tell which lines are about the same file, but not across reports. Error messages from other systems are
       cleaned the same way and cut at 200 characters. One gap remains: a name that appears in a log line on its own,
       with no path next to it, can slip through. That's why you see the preview first. If you've added a beta contact
       email, you can tick a box to attach it so we can reply; we include it only when you do. You can also add a note or
@@ -371,7 +375,9 @@ import LegalLayout from '../layouts/LegalLayout.astro'
       <strong>Error reports</strong>: 90 days. That covers the whole bundle, your email address if you attached one,
       anything you added to the report afterwards, and what you wrote in our issue tracker copy. What's left after that
       is the technical part (the report id, your app and OS version, and where the bundle used to live), which has no
-      time limit: it names nobody, and it's how we keep track of a bug we haven't fixed yet.
+      time limit: it names nobody, and it's how we keep track of a bug we haven't fixed yet. For automatic reports, the
+      daily hash of your install id goes within two days, and the count of how often each kind of error happened has no
+      time limit.
     </li>
     <li>
       <strong>Feedback</strong>: we keep your message so we can act on it. An email address you gave for a reply goes

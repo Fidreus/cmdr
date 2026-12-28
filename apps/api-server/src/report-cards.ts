@@ -17,6 +17,7 @@
 
 import type { ClientOs } from './client-os'
 import { formatBytes } from './types'
+import type { ErrorSignatures } from './error-signatures'
 import { logWatchLines, type LogWatch } from './log-watch'
 
 /**
@@ -200,6 +201,76 @@ export interface ErrorReportIssueInput {
   feedbackCard?: number | null
   /** Log storms and third-party error counts the report carried (`log-watch.ts`): code locations and numbers. */
   logWatch?: LogWatch | null
+  /** Which kinds of error the report is about (`error-signatures.ts`). Null for an older client or a hand-written one. */
+  signatures?: ErrorSignatures | null
+  /** Cards these kinds of error had before, when they're closed or gone, so this one picks up from them. */
+  earlierCards?: number[]
+}
+
+/**
+ * The card's signature lines. A signature is already checked to be `e_` plus hex, so it can't be markup.
+ */
+function signatureLines(signatures: ErrorSignatures | null | undefined): string[] {
+  if (!signatures) return []
+  const parts = signatures.entries.map(({ signature, count }) => `\`${signature}\` ×${String(count)}`)
+  if (signatures.unsigned > 0) parts.push(`without one ×${String(signatures.unsigned)}`)
+  return parts.length ? [`**Error signatures**: ${parts.join(', ')}`] : []
+}
+
+/**
+ * A client-sent word as inline code. Anything that could end the code span or the line goes, so it can't become
+ * markup, a mention, or a cross-reference.
+ */
+function inlineCode(text: string): string {
+  return `\`${clip(text.replace(/[`\s]+/g, ' ').trim(), 80) || '?'}\``
+}
+
+/** One more automatic report of errors that all have an open card already. */
+export interface RepeatReportCommentInput {
+  id: string
+  appVersion: string
+  osVersion: string
+  arch: string
+  sizeBytes: number
+  r2Key: string
+  /** The app's own automatic note, redacted on the person's computer. */
+  userNote: string | null
+  downloadUrl: string | null
+  linkTtlHours: number
+  /** The REPORT's deletion date: the comment holds its note and link, so it goes with the bundle. */
+  expiresOn: string
+  logWatch: LogWatch | null
+  signatures: ErrorSignatures
+  /** Reports that held the first signature so far, those past a day's limit included. */
+  reportsSoFar: number
+  /** Open cards of the report's other signatures. */
+  otherCards: number[]
+}
+
+/**
+ * The comment that takes the place of a new card when every error in an automatic report has an open one. It carries
+ * the note and the link, so the whole comment is stamped personal and goes with the bundle.
+ */
+export function buildRepeatReportComment(input: RepeatReportCommentInput): string {
+  const facts = [
+    `**Came in again**: \`${input.id}\`, auto-sent`,
+    `**Reports so far**: ${String(input.reportsSoFar)}, the ones past the daily limit included`,
+    `**App version**: ${inlineCode(input.appVersion)}`,
+    `**OS**: ${inlineCode(osLabel(input.osVersion))} · **Arch**: ${inlineCode(input.arch)}`,
+    `**Bundle**: ${formatBytes(input.sizeBytes)} · **R2 key**: \`${input.r2Key}\``,
+    ...signatureLines(input.signatures),
+    ...(input.logWatch
+      ? logWatchLines(input.logWatch, (name) => `\`${name}\``).map((l) => `**${l.label}**: ${l.text}`)
+      : []),
+    ...(input.otherCards.length ? [`**Also about**: ${cardList(input.otherCards)}`] : []),
+  ].join('\n')
+  const personal = buildPersonalComment(input)
+  if (!personal) return `${PERSONAL_COMMENT_MARKER} expires=${input.expiresOn} -->\n\n${facts}`
+  return personal.replace('\n\n', () => `\n\n${facts}\n\n`)
+}
+
+function cardList(cards: number[]): string {
+  return cards.map((card) => `#${String(card)}`).join(', ')
 }
 
 /**
@@ -223,6 +294,8 @@ export function buildErrorReportIssue(input: ErrorReportIssueInput): IssueConten
     ...(input.logWatch
       ? logWatchLines(input.logWatch, (name) => `\`${name}\``).map((l) => `**${l.label}**: ${l.text}`)
       : []),
+    ...signatureLines(input.signatures),
+    ...(input.earlierCards?.length ? [`**Earlier cards**: ${cardList(input.earlierCards)}, no longer open`] : []),
     ...(input.feedbackCard ? [`**Sent with**: the feedback on #${String(input.feedbackCard)}`] : []),
     '',
     'The note, the reply-to address, and the download link (when there are any) are in the first',

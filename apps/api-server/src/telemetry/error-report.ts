@@ -1,6 +1,14 @@
 import { Hono, type Context } from 'hono'
 import { AwsClient } from 'aws4fetch'
 import { parseClientOs } from '../client-os'
+import {
+  admitReport,
+  parseErrorSignatures,
+  recordStoredSignatures,
+  releaseSlot,
+  type AllowanceSlot,
+  type ErrorSignatures,
+} from '../error-signatures'
 import { logWatchColumn } from '../log-watch'
 import {
   enforceIpRateLimit,
@@ -94,6 +102,13 @@ export interface ErrorReportMeta {
    * `log-watch.ts` and kept on the row; an absent or malformed section never refuses the bundle.
    */
   logWatch?: unknown
+  /**
+   * Which kinds of error an automatic report is about, as signatures with counts. Re-checked by
+   * `error-signatures.ts`. Absent from older clients and hand-written reports, which no limit applies to.
+   */
+  errorSignatures?: unknown
+  /** The `diag_` install id, for the daily limits. Stored only as a hash that changes every day. */
+  diagId?: unknown
 }
 
 function isValidMeta(value: unknown): value is ErrorReportMeta {
@@ -255,6 +270,48 @@ function intakeRejectedResponse(reason: IntakeRejection): Response {
 type UploadContext = Context<{ Bindings: Bindings }>
 
 /**
+ * The answer to an automatic report past its install's daily limit: a refusal, because the bundle isn't kept. Every
+ * client treats a non-2xx as "not sent": it logs the reason, shows no "report sent" toast, keeps no id or amend key,
+ * leaves the crash file unstamped, and doesn't retry. ❌ Never a 200, which would hand out an id nobody can look up.
+ */
+function overLimitResponse(now: Date): Response {
+  const nextDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+  return Response.json(
+    { error: "This install is at today's limit for automatic error reports. The report was counted, not stored." },
+    { status: 429, headers: { 'Retry-After': String(Math.ceil((nextDay - now.getTime()) / 1000)) } },
+  )
+}
+
+/** What the daily limits made of one upload: its signatures and slot when it's to be stored, else the answer to send. */
+type LimitedUpload = Response | { signatures: ErrorSignatures | null; slot: AllowanceSlot | null }
+
+/**
+ * Apply the daily limits per install. Only a release build's automatic report that carries signatures is counted: a
+ * hand-written one is never limited and uses up nothing, an older client's works as it always did, and debug builds
+ * are our own.
+ */
+async function applyDailyLimits(c: UploadContext, meta: ErrorReportMeta, day: string): Promise<LimitedUpload> {
+  const counts = meta.kind === 'auto' && meta.buildMode !== 'debug'
+  const signatures = counts ? parseErrorSignatures(meta.errorSignatures) : null
+  if (!signatures) return { signatures: null, slot: null }
+
+  const admission = await admitReport(
+    c.env.TELEMETRY_DB,
+    { shortId: meta.id, diagId: meta.diagId, day, signatures },
+    c.env.IP_HASH_PEPPER,
+  )
+  switch (admission.outcome) {
+    case 'counted':
+      return overLimitResponse(new Date())
+    case 'already-stored':
+      // The first answer got lost on the way. The report is here; its amend key went with that answer.
+      return c.json({ id: meta.id, amendKey: null })
+    case 'store':
+      return { signatures, slot: admission.slot }
+  }
+}
+
+/**
  * Run the global admission gates (daily byte budget + intake pause) and, when the budget is what
  * ran out, claim the day's single ops alert. Returns the 503 to send, or null to continue.
  */
@@ -340,8 +397,8 @@ async function readReportUpload(c: UploadContext): Promise<Response | { bundle: 
 errorReport.post('/error-report', async (c) => {
   // Rate-limit by the caller IP before touching the body: every accepted request stores up to
   // 10 MB in R2 and queues a card, so an ungated flood is expensive.
-  const limited = await enforceIpRateLimit(c.env.ERROR_REPORT_LIMITER, c.req)
-  if (limited) return limited
+  const rateLimited = await enforceIpRateLimit(c.env.ERROR_REPORT_LIMITER, c.req)
+  if (rateLimited) return rateLimited
 
   // Global gates. The per-IP limiter above counts per data center, so these are what actually
   // bound a distributed flood. See `error-report-intake.ts`.
@@ -353,6 +410,10 @@ errorReport.post('/error-report', async (c) => {
   if (upload instanceof Response) return upload
   const { bundle, meta } = upload
 
+  const limited = await applyDailyLimits(c, meta, today)
+  if (limited instanceof Response) return limited
+  const { signatures, slot } = limited
+
   const id = meta.id
   // Same day the intake gate charged above, so the key prefix and the budget never disagree
   // across a UTC midnight mid-request.
@@ -362,25 +423,30 @@ errorReport.post('/error-report', async (c) => {
   // rare (id, date, uuid) collision, retry with a fresh UUID, never a fresh id, so
   // the user-visible id the dialog showed stays stable.
   let key = buildR2Key(env, datePrefix, id, crypto.randomUUID())
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const existing = await c.env.ERROR_REPORTS_BUCKET.head(key)
-    if (!existing) break
-    key = buildR2Key(env, datePrefix, id, crypto.randomUUID())
-  }
   const sizeBytes = bundle.size
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const existing = await c.env.ERROR_REPORTS_BUCKET.head(key)
+      if (!existing) break
+      key = buildR2Key(env, datePrefix, id, crypto.randomUUID())
+    }
 
-  // R2 supports streaming directly from the File body. No buffering needed.
-  await c.env.ERROR_REPORTS_BUCKET.put(key, bundle.stream(), {
-    httpMetadata: { contentType: 'application/zip' },
-    customMetadata: {
-      id,
-      kind: meta.kind,
-      appVersion: meta.appVersion,
-      osVersion: meta.osVersion,
-      arch: meta.arch,
-      generatedAt: meta.generatedAt,
-    },
-  })
+    // R2 supports streaming directly from the File body. No buffering needed.
+    await c.env.ERROR_REPORTS_BUCKET.put(key, bundle.stream(), {
+      httpMetadata: { contentType: 'application/zip' },
+      customMetadata: {
+        id,
+        kind: meta.kind,
+        appVersion: meta.appVersion,
+        osVersion: meta.osVersion,
+        arch: meta.arch,
+        generatedAt: meta.generatedAt,
+      },
+    })
+  } catch (e) {
+    if (slot) await releaseSlot(c.env.TELEMETRY_DB, slot)
+    throw e
+  }
 
   // The ONE thing that runs before the 200 rather than in `postUploadWork`. The client is handed
   // its amend credential in this response, so an index written afterwards would be a credential
@@ -408,6 +474,9 @@ errorReport.post('/error-report', async (c) => {
   // count against this table is what would show the gap.
   try {
     await queueErrorReport(c.env.TELEMETRY_DB, { id, key, sizeBytes, meta })
+    if (signatures) {
+      await recordStoredSignatures(c.env.TELEMETRY_DB, { shortId: id, r2Key: key, signatures, slot })
+    }
   } catch (e) {
     console.error('Error report: queueing the report for the board failed', e)
   }

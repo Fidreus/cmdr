@@ -21,8 +21,16 @@ function json(value: unknown, status = 200): Promise<Response> {
   )
 }
 
-/** A fake of the four GitHub calls the outbox makes, recording what it was asked to write. */
-function fakeGitHub(options: { failCreates?: boolean; isPrivate?: boolean } = {}) {
+/** A fake of the GitHub calls the outbox makes, recording what it was asked to write. */
+function fakeGitHub(
+  options: {
+    failCreates?: boolean
+    failComments?: boolean
+    isPrivate?: boolean
+    /** Cards that are no longer open: closed, deleted (`gone`), or one GitHub won't answer for. */
+    states?: Record<number, 'closed' | 'gone' | 'unreachable'>
+  } = {},
+) {
   const issues: CreatedIssue[] = []
   const comments: { issueNumber: number; body: string }[] = []
   const labelAdds: { issueNumber: number; labels: string[] }[] = []
@@ -46,6 +54,7 @@ function fakeGitHub(options: { failCreates?: boolean; isPrivate?: boolean } = {}
     if (!match) return null
     const issueNumber = Number(match[1])
     if (match[2] === 'comments') {
+      if (options.failComments) return json({ message: 'boom' }, 502)
       comments.push({ issueNumber, body: String(body['body']) })
       return json({ id: comments.length })
     }
@@ -53,13 +62,21 @@ function fakeGitHub(options: { failCreates?: boolean; isPrivate?: boolean } = {}
     return json([])
   }
 
+  /** A read: the privacy probe, or one card's state. */
+  const read = (url: string) => {
+    if (url.endsWith('/repos/getcmdr/cmdr-reports')) return json({ private: options.isPrivate ?? true })
+    const card = /\/issues\/(\d+)$/.exec(url)
+    if (!card) return json({}, 404)
+    const state = options.states?.[Number(card[1])] ?? 'open'
+    if (state === 'gone') return json({}, 410)
+    return state === 'unreachable' ? json({}, 502) : json({ state })
+  }
+
   // The outbox always passes the URL as a string.
   vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
     const url = input as string
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {}
-    if (init?.method !== 'POST') {
-      return url.endsWith('/repos/getcmdr/cmdr-reports') ? json({ private: options.isPrivate ?? true }) : json({}, 404)
-    }
+    if (init?.method !== 'POST') return read(url)
     if (url.endsWith('/repos/getcmdr/cmdr-reports/issues')) return createIssue(body)
     return writeToIssue(url, body) ?? json({ message: `unexpected POST ${url}` }, 404)
   })
@@ -521,5 +538,190 @@ describe('postAmendmentsToBoard', () => {
 
     expect(github.issues).toHaveLength(0)
     expect(boardDone()[0]).not.toBeNull()
+  })
+})
+
+describe('an automatic report of a kind of error that has a card', () => {
+  const A = 'e_aaaaaaaaaa'
+  const B = 'e_bbbbbbbbbb'
+
+  /** One auto-sent report about `signatures`, counted in the registry the way intake does. */
+  function insertSigned(
+    shortId: string,
+    signatures: string[],
+    fields: { unsigned?: number; kind?: string; note?: string | null; appVersion?: string } = {},
+  ) {
+    insertErrorReport({ shortId, kind: fields.kind ?? 'auto', note: fields.note ?? null })
+    const column = { entries: signatures.map((signature) => ({ signature, count: 2 })), unsigned: fields.unsigned ?? 0 }
+    db.sqlite
+      .prepare(`UPDATE error_reports SET signatures = ?, app_version = ? WHERE short_id = ?`)
+      .run(JSON.stringify(column), fields.appVersion ?? '0.52.0', shortId)
+    for (const signature of signatures) register(signature)
+  }
+
+  function register(signature: string, card: number | null = null) {
+    db.sqlite
+      .prepare(
+        `INSERT INTO error_signatures (signature, first_seen, last_seen, reports, errors, issue_number)
+           VALUES (?, '2026-10-01 10:00:00', '2026-10-01 10:00:00', 1, 2, ?)
+           ON CONFLICT (signature) DO UPDATE SET reports = reports + 1`,
+      )
+      .run(signature, card)
+  }
+
+  function cardOf(signature: string): number | null {
+    const row = db.sqlite.prepare(`SELECT issue_number FROM error_signatures WHERE signature = ?`).get(signature)
+    return (row as { issue_number: number | null }).issue_number
+  }
+
+  it('files one card for two reports of a new kind in one tick, and comments with the second', async () => {
+    const github = fakeGitHub()
+    insertSigned('ERR-AB222', [A])
+    insertSigned('ERR-AB333', [A], { note: 'auto-send: 2 errors within 60s' })
+
+    await fileErrorReportCards(testEnv())
+
+    expect(github.issues.map((issue) => issue.title)).toEqual([expect.stringContaining('ERR-AB222')])
+    expect(github.issues[0].body).toContain(`**Error signatures**: \`${A}\` ×2`)
+    const [comment] = github.comments
+    expect(github.comments).toHaveLength(1)
+    expect(comment.issueNumber).toBe(github.issues[0].number)
+    expect(comment.body).toContain('ERR-AB333')
+    expect(comment.body).toContain('**Reports so far**: 2,')
+    expect(comment.body).toContain('auto-send: 2 errors within 60s')
+    expect(personalCommentExpiry(comment.body), 'goes with the bundle').toBe('2026-12-30')
+    expect(issueNumbers('error_reports'), 'both rows point at the card').toEqual([100, 100])
+  })
+
+  it('stamps the comment for deletion even when the report brought no note', async () => {
+    const github = fakeGitHub()
+    register(A, 40)
+    insertSigned('ERR-AB222', [A])
+    await fileErrorReportCards(testEnv())
+    expect(personalCommentExpiry(github.comments[0].body)).toBe('2026-12-30')
+  })
+
+  it('does nothing more on the next tick', async () => {
+    const github = fakeGitHub()
+    register(A, 40)
+    insertSigned('ERR-AB222', [A])
+    await fileErrorReportCards(testEnv())
+    await fileErrorReportCards(testEnv())
+    expect(github.comments).toHaveLength(1)
+  })
+
+  it('gives a hand-written report its own card, whatever its row says', async () => {
+    const github = fakeGitHub()
+    register(A, 40)
+    insertSigned('ERR-AB222', [A], { kind: 'user' })
+    await fileErrorReportCards(testEnv())
+    expect(github.issues).toHaveLength(1)
+    expect(github.comments).toHaveLength(0)
+    expect(cardOf(A)).toBe(40)
+  })
+
+  it('files a card when a new kind comes with a known one, and leaves the known one on its card', async () => {
+    const github = fakeGitHub()
+    register(A, 40)
+    insertSigned('ERR-AB222', [A, B])
+    await fileErrorReportCards(testEnv())
+    expect(github.issues).toHaveLength(1)
+    expect([cardOf(A), cardOf(B)]).toEqual([40, 100])
+  })
+
+  it('files a card when an error without a signature comes with a known one', async () => {
+    const github = fakeGitHub()
+    register(A, 40)
+    insertSigned('ERR-AB222', [A], { unsigned: 1 })
+    await fileErrorReportCards(testEnv())
+    expect(github.issues[0].body).toContain('without one ×1')
+    expect(cardOf(A)).toBe(40)
+  })
+
+  it('comments on the first error’s card and links the others', async () => {
+    const github = fakeGitHub()
+    register(A, 40)
+    register(B, 41)
+    insertSigned('ERR-AB222', [B, A])
+    await fileErrorReportCards(testEnv())
+    expect(github.comments.map((comment) => comment.issueNumber)).toEqual([41])
+    expect(github.comments[0].body).toContain('**Also about**: #40')
+  })
+
+  it.each(['closed', 'gone'] as const)(
+    'files a new card when the old one is %s, and moves on to that',
+    async (state) => {
+      const github = fakeGitHub({ states: { 40: state } })
+      register(A, 40)
+      insertSigned('ERR-AB222', [A])
+      insertSigned('ERR-AB333', [A])
+      await fileErrorReportCards(testEnv())
+      expect(github.issues).toHaveLength(1)
+      expect(github.issues[0].body).toContain('**Earlier cards**: #40, no longer open')
+      expect(github.comments.map((comment) => comment.issueNumber)).toEqual([100])
+      expect(cardOf(A)).toBe(100)
+    },
+  )
+
+  it('leaves the report pending, loudly, when the card’s state or the comment fails', async () => {
+    register(A, 40)
+    insertSigned('ERR-AB222', [A])
+    fakeGitHub({ states: { 40: 'unreachable' } })
+    await expect(fileErrorReportCards(testEnv())).rejects.toThrow('1 error report card(s) failed')
+    vi.restoreAllMocks()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    fakeGitHub({ failComments: true })
+    await expect(fileErrorReportCards(testEnv())).rejects.toThrow('1 error report card(s) failed')
+    expect(issueNumbers('error_reports')).toEqual([null])
+  })
+
+  it('still comments once the day’s new cards are used up', async () => {
+    const github = fakeGitHub()
+    const env = testEnv()
+    await env.ERROR_REPORT_META.put(`gh_issue_count:error-report:${new Date().toISOString().slice(0, 10)}`, '20')
+    register(A, 40)
+    insertSigned('ERR-AB222', [B])
+    insertSigned('ERR-AB333', [A])
+    await fileErrorReportCards(env)
+    expect(github.issues).toHaveLength(0)
+    expect(github.comments.map((comment) => comment.issueNumber)).toEqual([40])
+    expect(issueNumbers('error_reports')).toEqual([null, 40])
+  })
+
+  it('never writes the comment to a repo that is not private', async () => {
+    const github = fakeGitHub({ isPrivate: false })
+    register(A, 40)
+    insertSigned('ERR-AB222', [A])
+    await expect(fileErrorReportCards(testEnv())).rejects.toThrow('failed to file')
+    expect(github.comments).toHaveLength(0)
+  })
+
+  it('keeps client-sent facts from becoming markup', async () => {
+    const github = fakeGitHub()
+    register(A, 40)
+    insertSigned('ERR-AB222', [A], { appVersion: '1.0`\n\n# Hi @someone #1 <!-- `' })
+    await fileErrorReportCards(testEnv())
+    const line = github.comments[0].body.split('\n').find((l) => l.startsWith('**App version**'))
+    expect(line).toBe('**App version**: `1.0 # Hi @someone #1 <!--`')
+  })
+
+  it('lands an amendment to a repeated report on the card it was put on', async () => {
+    const github = fakeGitHub()
+    register(A, 40)
+    insertSigned('ERR-AB222', [A])
+    await fileErrorReportCards(testEnv())
+    db.sqlite.exec(`INSERT INTO error_report_amendments (short_id, report_date, env, r2_key, amendment_count, note)
+                    VALUES ('ERR-AB222', '2026-10-01', 'prod', 'k', 1, 'it was my NAS')`)
+    await postAmendmentsToBoard(testEnv())
+    expect(github.comments.map((comment) => comment.issueNumber)).toEqual([40, 40])
+  })
+
+  it('files a card each while migration 0037 is missing', async () => {
+    db = createSqliteD1({ before: '0037' })
+    const github = fakeGitHub()
+    insertErrorReport({ shortId: 'ERR-AB222', kind: 'auto' })
+    insertErrorReport({ shortId: 'ERR-AB333', kind: 'auto' })
+    await fileErrorReportCards(testEnv())
+    expect(github.issues).toHaveLength(2)
   })
 })

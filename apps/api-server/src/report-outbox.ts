@@ -12,13 +12,23 @@
  */
 
 import {
+  readRegistered,
+  readSignaturesColumn,
+  rememberCard,
+  type ErrorSignatures,
+  type RegisteredSignature,
+} from './error-signatures'
+import {
   claimIssueSlot,
+  commentOnIssue,
   fileIssue,
+  readIssueState,
   recordAmendmentOnBoard,
   rememberIssueNumber,
   resolveIssueTarget,
   todayUtc,
   type FileIssueInput,
+  type IssueTarget,
 } from './github-issues'
 import {
   CRASH_EMAIL_RETENTION_DAYS,
@@ -29,6 +39,7 @@ import {
   buildErrorReportIssue,
   buildFeedbackIssue,
   buildPersonalComment,
+  buildRepeatReportComment,
   expiryAfter,
   type FeedbackLogs,
   type IssueSource,
@@ -48,12 +59,28 @@ const ROWS_PER_TICK = 25
 /** SQL that keeps debug builds out. A NULL `build_mode` is an old client, which means a release build. */
 const RELEASE_ONLY = `COALESCE(build_mode, 'release') != 'debug'`
 
-/** What one pending row turns into, once its source has said how to build it. */
+/** Where one row lands: a card of its own, or a comment on a card that's there already. */
+type Placement =
+  | {
+      on: 'new-card'
+      content: FileIssueInput
+      /** Runs after the card exists, for bookkeeping beyond the row's own `issue_number`. */
+      afterFiling?: (issueNumber: number) => Promise<void>
+    }
+  | {
+      on: 'existing-card'
+      issueNumber: number
+      comment: string
+      afterFiling?: (issueNumber: number) => Promise<void>
+    }
+
+/**
+ * One pending row. `place` runs when its turn comes, ❌ never up front: the row before it may have just filed the card
+ * this one belongs on.
+ */
 interface PendingCard {
   rowId: number
-  content: FileIssueInput
-  /** Runs after the card exists, for bookkeeping beyond the row's own `issue_number`. */
-  afterFiling?: (issueNumber: number) => Promise<void>
+  place: () => Placement | Promise<Placement>
 }
 
 /** Tally of one job's tick, turned into the throw that wakes someone when anything failed. */
@@ -63,8 +90,9 @@ interface FilingOutcome {
 }
 
 /**
- * File `cards` from one source in order, stopping when the day's allowance runs out. Each success
- * stamps its row's `issue_number`, so a crash between two cards never files the first one twice.
+ * File `cards` from one source in order. Once the day's allowance runs out, no more cards are filed, but comments on
+ * existing ones still go out. Each success stamps its row's `issue_number`, so a crash between two cards never files
+ * the first one twice. The stamp comes straight after the write, which keeps the window for a repeated one small.
  */
 async function fileCards(
   env: Bindings,
@@ -76,12 +104,24 @@ async function fileCards(
   const target = resolveIssueTarget(env)
   if (!target) return outcome
 
+  let capSpent = false
   for (const card of cards) {
-    if (!(await claimIssueSlot(env.ERROR_REPORT_META, source, todayUtc()))) {
-      console.log(`Report outbox: the daily ${source} cap is spent; the rest wait for tomorrow`)
-      break
+    let placement: Placement
+    try {
+      placement = await card.place()
+    } catch (e) {
+      console.error(`Report outbox: working out where a ${source} goes failed`, e)
+      outcome.failed++
+      continue
     }
-    const issueNumber = await fileIssue(target, card.content)
+    if (placement.on === 'new-card') {
+      if (!capSpent && !(await claimIssueSlot(env.ERROR_REPORT_META, source, todayUtc()))) {
+        console.log(`Report outbox: the daily ${source} cap is spent; the rest wait for tomorrow`)
+        capSpent = true
+      }
+      if (capSpent) continue
+    }
+    const issueNumber = await write(target, placement)
     if (issueNumber === null) {
       outcome.failed++
       continue
@@ -90,15 +130,22 @@ async function fileCards(
       .bind(issueNumber, card.rowId)
       .run()
     outcome.filed++
-    if (card.afterFiling) {
+    if (placement.afterFiling) {
       try {
-        await card.afterFiling(issueNumber)
+        await placement.afterFiling(issueNumber)
       } catch (e) {
         console.error(`Report outbox: bookkeeping after filing #${String(issueNumber)} failed`, e)
       }
     }
   }
   return outcome
+}
+
+/** Put one row on the board. The card it's on, or null when nothing was written. */
+async function write(target: IssueTarget, placement: Placement): Promise<number | null> {
+  if (placement.on === 'new-card') return fileIssue(target, placement.content)
+  const commented = await commentOnIssue(target, placement.issueNumber, placement.comment, [])
+  return commented ? placement.issueNumber : null
 }
 
 /** Throw when anything failed, after everything was tried. */
@@ -140,9 +187,8 @@ export async function fileCrashCards(env: Bindings): Promise<void> {
       backtrace: string | null
     }>()
 
-  const cards = results.map((row) => ({
-    rowId: row.id,
-    content: {
+  const cards = results.map((row) => {
+    const content = {
       ...buildCrashIssue({
         rowId: row.id,
         shortId: row.short_id,
@@ -165,21 +211,152 @@ export async function fileCrashCards(env: Bindings): Promise<void> {
         email: row.email,
         expiresOn: expiryAfter(row.created_at, CRASH_EMAIL_RETENTION_DAYS),
       }),
-    },
-  }))
+    }
+    return { rowId: row.id, place: () => ({ on: 'new-card' as const, content }) }
+  })
 
   raiseOnFailure('crash', await fileCards(env, 'crash-report', 'crash_reports', cards))
 }
 
-/** Release error reports, hand-written and auto-sent alike, still owed a card, oldest first. */
+/** An `error_reports` row, as the outbox reads it. */
+interface ErrorReportRow {
+  id: number
+  short_id: string
+  created_at: string
+  kind: string
+  app_version: string
+  os_version: string
+  arch: string
+  size_bytes: number
+  r2_key: string
+  user_note: string | null
+  email: string | null
+  log_watch: string | null
+  /** Absent while migration 0037 isn't in, which reads as "no signatures". */
+  signatures?: string | null
+  feedback_issue: number | null
+}
+
+/** Where the kinds of error in one report stand on the board. */
+interface SignatureCards {
+  /** The open cards, in the report's order, each once. */
+  open: number[]
+  /** Cards that were closed or deleted since. */
+  past: number[]
+  /** Signatures with no open card. The next new card becomes theirs. */
+  homeless: string[]
+  registered: RegisteredSignature[]
+}
+
+async function readSignatureCards(
+  env: Bindings,
+  target: IssueTarget,
+  signatures: ErrorSignatures,
+): Promise<SignatureCards> {
+  const registered = await readRegistered(
+    env.TELEMETRY_DB,
+    signatures.entries.map((entry) => entry.signature),
+  )
+  const isOpen = new Map<number, boolean>()
+  const homeless: string[] = []
+  for (const { signature, issueNumber } of registered) {
+    if (issueNumber !== null && !isOpen.has(issueNumber)) {
+      isOpen.set(issueNumber, (await readIssueState(target, issueNumber)) === 'open')
+    }
+    if (issueNumber === null || !isOpen.get(issueNumber)) homeless.push(signature)
+  }
+  const cards = [...isOpen.keys()]
+  return {
+    open: cards.filter((card) => isOpen.get(card)),
+    past: cards.filter((card) => !isOpen.get(card)),
+    homeless,
+    registered,
+  }
+}
+
+/**
+ * A card of its own for a report, or a comment on the one its error already has.
+ *
+ * - **Hand-written reports always get their own card**, and so does an automatic one from an older client.
+ * - **A comment only when EVERY error in the report has an open card.** One without (new, unsigned, or on a card since
+ *   closed or deleted) earns a new card, which becomes the card of each signature that had no open one. So a closed
+ *   card stays closed, and what came back stands on the board again, linking the old one.
+ */
+async function placeErrorReport(env: Bindings, target: IssueTarget, row: ErrorReportRow): Promise<Placement> {
+  const kind = row.kind === 'user' ? 'user' : 'auto'
+  const signatures = kind === 'auto' ? readSignaturesColumn(row.signatures) : null
+  const cards = signatures ? await readSignatureCards(env, target, signatures) : null
+  const logWatch = readLogWatchColumn(row.log_watch)
+  const personal = {
+    userNote: row.user_note,
+    downloadUrl: await presignQuietly(env, row.r2_key),
+    linkTtlHours: PRESIGN_TTL_HOURS,
+    expiresOn: expiryAfter(row.created_at, ERROR_REPORT_RETENTION_DAYS),
+  }
+  // The KV pointer is what an amendment to a report from before this table finds its card by.
+  const rememberReport = (issueNumber: number) => rememberIssueNumber(env.ERROR_REPORT_META, row.short_id, issueNumber)
+
+  const home = cards?.open.at(0)
+  if (signatures && cards && home !== undefined && cards.homeless.length === 0 && signatures.unsigned === 0) {
+    return {
+      on: 'existing-card',
+      issueNumber: home,
+      comment: buildRepeatReportComment({
+        id: row.short_id,
+        appVersion: row.app_version,
+        osVersion: row.os_version,
+        arch: row.arch,
+        sizeBytes: row.size_bytes,
+        r2Key: row.r2_key,
+        logWatch,
+        signatures,
+        reportsSoFar: cards.registered[0]?.reports ?? 0,
+        otherCards: cards.open.slice(1),
+        ...personal,
+      }),
+      afterFiling: rememberReport,
+    }
+  }
+
+  return {
+    on: 'new-card',
+    content: {
+      ...buildErrorReportIssue({
+        id: row.short_id,
+        kind,
+        buildMode: 'release',
+        appVersion: row.app_version,
+        osVersion: row.os_version,
+        arch: row.arch,
+        sizeBytes: row.size_bytes,
+        r2Key: row.r2_key,
+        uploadedUnixSeconds: Math.floor(Date.parse(`${row.created_at.replace(' ', 'T')}Z`) / 1000),
+        email: row.email,
+        feedbackCard: row.feedback_issue,
+        logWatch,
+        signatures,
+        earlierCards: cards?.past ?? [],
+      }),
+      personalComment: buildPersonalComment({ ...personal, email: row.email }),
+    },
+    afterFiling: async (issueNumber) => {
+      if (cards?.homeless.length) await rememberCard(env.TELEMETRY_DB, cards.homeless, issueNumber)
+      await rememberReport(issueNumber)
+    },
+  }
+}
+
+/** Release error reports, hand-written and auto-sent alike, still owed a place on the board, oldest first. */
 export async function fileErrorReportCards(env: Bindings): Promise<void> {
-  if (!resolveIssueTarget(env)) return
+  const target = resolveIssueTarget(env)
+  if (!target) return
 
   // Logs sent with a feedback message wait for that message's card and ride on it
   // (`fileFeedbackCards`), so a report whose feedback still owes a card is held back. Logs that
   // arrive after the feedback card was filed get their own card, pointing at it.
+  // `*` rather than names, so the query holds while the `signatures` column isn't there yet.
   const { results } = await env.TELEMETRY_DB.prepare(
-    `SELECT id, short_id, created_at, kind, app_version, os_version, arch, size_bytes, r2_key, user_note, email, log_watch,
+    `SELECT error_reports.*,
             (SELECT f.issue_number FROM feedback f WHERE f.error_report_id = error_reports.short_id ORDER BY f.id DESC LIMIT 1) AS feedback_issue
          FROM error_reports
          WHERE issue_number IS NULL AND build_mode = 'release'
@@ -192,54 +369,9 @@ export async function fileErrorReportCards(env: Bindings): Promise<void> {
          LIMIT ?`,
   )
     .bind(ROWS_PER_TICK)
-    .all<{
-      id: number
-      short_id: string
-      created_at: string
-      kind: string
-      app_version: string
-      os_version: string
-      arch: string
-      size_bytes: number
-      r2_key: string
-      user_note: string | null
-      email: string | null
-      log_watch: string | null
-      feedback_issue: number | null
-    }>()
+    .all<ErrorReportRow>()
 
-  const cards: PendingCard[] = []
-  for (const row of results) {
-    const downloadUrl = await presignQuietly(env, row.r2_key)
-    cards.push({
-      rowId: row.id,
-      content: {
-        ...buildErrorReportIssue({
-          id: row.short_id,
-          kind: row.kind === 'user' ? 'user' : 'auto',
-          buildMode: 'release',
-          appVersion: row.app_version,
-          osVersion: row.os_version,
-          arch: row.arch,
-          sizeBytes: row.size_bytes,
-          r2Key: row.r2_key,
-          uploadedUnixSeconds: Math.floor(Date.parse(`${row.created_at.replace(' ', 'T')}Z`) / 1000),
-          email: row.email,
-          feedbackCard: row.feedback_issue,
-          logWatch: readLogWatchColumn(row.log_watch),
-        }),
-        personalComment: buildPersonalComment({
-          userNote: row.user_note,
-          email: row.email,
-          downloadUrl,
-          linkTtlHours: PRESIGN_TTL_HOURS,
-          expiresOn: expiryAfter(row.created_at, ERROR_REPORT_RETENTION_DAYS),
-        }),
-      },
-      // The KV pointer is what an amendment to a report from before this table finds its card by.
-      afterFiling: (issueNumber) => rememberIssueNumber(env.ERROR_REPORT_META, row.short_id, issueNumber),
-    })
-  }
+  const cards = results.map((row) => ({ rowId: row.id, place: () => placeErrorReport(env, target, row) }))
 
   raiseOnFailure('error report', await fileCards(env, 'error-report', 'error_reports', cards))
 }
@@ -285,37 +417,40 @@ export async function fileFeedbackCards(env: Bindings): Promise<void> {
     const downloadUrl = logs?.arrived ? await presignQuietly(env, logs.r2Key) : null
     cards.push({
       rowId: row.id,
-      content: {
-        ...buildFeedbackIssue({
-          rowId: row.id,
-          buildMode: 'release' as const,
-          appVersion: row.app_version,
-          osVersion: row.os_version,
-          feedback: row.feedback,
-          email: row.email,
-          logs,
-        }),
-        // Only the reply-to address and the bundle link expire; the message itself lives in the
-        // body. The address sets the date when there is one, else the logs' 90 days do.
-        personalComment: buildPersonalComment({
-          email: row.email,
-          downloadUrl,
-          linkTtlHours: PRESIGN_TTL_HOURS,
-          expiresOn: expiryAfter(
-            row.created_at,
-            row.email?.trim() ? FEEDBACK_EMAIL_RETENTION_DAYS : ERROR_REPORT_RETENTION_DAYS,
-          ),
-        }),
-      },
-      afterFiling: async (issueNumber) => {
-        if (!logs?.arrived || row.report_row === null) return
-        await env.TELEMETRY_DB.prepare(
-          `UPDATE error_reports SET issue_number = ? WHERE id = ? AND issue_number IS NULL`,
-        )
-          .bind(issueNumber, row.report_row)
-          .run()
-        await rememberIssueNumber(env.ERROR_REPORT_META, logs.id, issueNumber)
-      },
+      place: () => ({
+        on: 'new-card',
+        content: {
+          ...buildFeedbackIssue({
+            rowId: row.id,
+            buildMode: 'release' as const,
+            appVersion: row.app_version,
+            osVersion: row.os_version,
+            feedback: row.feedback,
+            email: row.email,
+            logs,
+          }),
+          // Only the reply-to address and the bundle link expire; the message itself lives in the
+          // body. The address sets the date when there is one, else the logs' 90 days do.
+          personalComment: buildPersonalComment({
+            email: row.email,
+            downloadUrl,
+            linkTtlHours: PRESIGN_TTL_HOURS,
+            expiresOn: expiryAfter(
+              row.created_at,
+              row.email?.trim() ? FEEDBACK_EMAIL_RETENTION_DAYS : ERROR_REPORT_RETENTION_DAYS,
+            ),
+          }),
+        },
+        afterFiling: async (issueNumber) => {
+          if (!logs?.arrived || row.report_row === null) return
+          await env.TELEMETRY_DB.prepare(
+            `UPDATE error_reports SET issue_number = ? WHERE id = ? AND issue_number IS NULL`,
+          )
+            .bind(issueNumber, row.report_row)
+            .run()
+          await rememberIssueNumber(env.ERROR_REPORT_META, logs.id, issueNumber)
+        },
+      }),
     })
   }
 

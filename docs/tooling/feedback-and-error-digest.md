@@ -187,8 +187,9 @@ Each zip holds `manifest.json` plus `logs/cmdr.log` (and any rotated logs), all 
 `at`, `message`, `ctx`) that's the best triage trail. `logWatch` lists log storms (call sites the app's watchdog caught
 logging at a steady rate for an hour, or 600+ a minute for ten, with their suppressed-line counts) and per-target counts
 of third-party `error` lines; the digest and the card show the same as "Log storms" and "Third-party errors" lines, from
-the `error_reports.log_watch` column. For field semantics and the redaction rules, read
-`apps/desktop/src-tauri/src/error_reporter/CLAUDE.md` and its `DETAILS.md`.
+the `error_reports.log_watch` column. An auto-sent report's `errorSignatures` says which kinds of error it holds
+(`e_…`); the log's `Backtrace for […] (e_…)` line right after an error names that error's own. For field semantics and
+the redaction rules, read `apps/desktop/src-tauri/src/error_reporter/CLAUDE.md` and its `DETAILS.md`.
 
 **Check `activeSettings.fullDiskAccessChoice` and `.osFullDiskAccess` early on any macOS permission-shaped report.** A
 missing grant changes what a whole class of failures means, and the two fields answer different questions: the choice is

@@ -235,6 +235,13 @@ Bundles land in the `cmdr-error-reports-eu` R2 bucket (`eu` jurisdiction) (key:
 3. **R2 lifecycle rule.** 90-day expiration at the bucket level (third safety net if both layers above fail). This is
    also the retention the privacy policy states for error reports, so it's a promise now, not only a safety net.
 
+### Daily limits on automatic reports
+
+An auto-sent report also names its kinds of error, as hashes of constants from Cmdr's public source
+(`apps/desktop/src-tauri/src/logging/DETAILS.md` § "Error signatures"). The server keeps three full reports per kind and
+20 in all per install and UTC day, and only counts the rest. What it stores for that about the install is an HMAC that
+changes every day, deleted within two days (`apps/api-server/src/telemetry/DETAILS.md` § "Signatures and daily limits").
+
 ### Bundle download links
 
 The digest email and the triage card's personal comment each carry a presigned R2 GET URL for the bundle. **TTL: 24

@@ -97,6 +97,9 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   wiring, and `email-path-probe.test.ts` the daily liveness check, with the D1/env fakes in `cron-test-helpers.ts`.
 - **`user-agent.ts`**: `classifyUaFamily` / `resolveUaFamily`, shared by the download write path and the funnel read
   path so neither area imports the other. It judges a UA against the downloaded file's OS.
+- **`error-signatures.ts`**: the error report's `errorSignatures` section, the registry (`error_signatures`), and the
+  daily limits (`error_report_allowance`), migration `0037`. Read by the `/error-report` route and the outbox.
+  `src/telemetry/DETAILS.md` § Signatures and daily limits.
 - **`log-watch.ts`**: the error report's `logWatch` section (log storms and third-party error counts): `parseLogWatch`
   re-checks it field by field at intake (names must be code-shaped, else the entry drops), `logWatchColumn` /
   `readLogWatchColumn` store it on `error_reports.log_watch` (migration `0034`), and `logWatchLines` renders the "Log
@@ -173,30 +176,30 @@ Decisions.
 
 ### Configuration
 
-| Secret / var                       | `.dev.vars` (local dev)          | Wrangler secret (deployed worker)   |
-| ---------------------------------- | -------------------------------- | ----------------------------------- |
-| `PADDLE_ENVIRONMENT`               | `"sandbox"` (from wrangler.toml) | `"live"`                            |
-| `PADDLE_WEBHOOK_SECRET_SANDBOX`    | Sandbox secret                   | Sandbox secret (for safety)         |
-| `PADDLE_WEBHOOK_SECRET_LIVE`       | n/a                              | Live secret                         |
-| `PADDLE_API_KEY_SANDBOX`           | Sandbox API key                  | n/a                                 |
-| `PADDLE_API_KEY_LIVE`              | n/a                              | Live API key                        |
-| `PRICE_ID_COMMERCIAL_SUBSCRIPTION` | Sandbox price ID                 | Live price ID                       |
-| `PRICE_ID_COMMERCIAL_PERPETUAL`    | Sandbox price ID                 | Live price ID                       |
-| `ED25519_PRIVATE_KEY`              | DEV private key hex              | PRODUCTION private key hex          |
-| `ED25519_PRIVATE_KEY_K2`           | unset (the test key to rehearse) | Only after a rotation to `k2`       |
-| `LICENSE_SIGNING_KID`              | unset (`k1`)                     | unset (`k1`), a [vars] entry        |
-| `SMTP2GO_API_KEY`                  | SMTP2Go key (or unset)           | The narrow SMTP2Go key (below)      |
-| `CRASH_NOTIFICATION_EMAIL`         | `david@getcmdr.com`              | Report digest + ops alert recipient |
-| `FEEDBACK_NOTIFICATION_EMAIL`      | unset (falls back)               | Optional report digest recipient    |
-| `R2_ACCOUNT_ID`                    | Same account ID                  | For minting presigned R2 URLs       |
-| `R2_ACCESS_KEY_ID`                 | Same access key                  | R2 S3-compat access key (read OK)   |
-| `R2_SECRET_ACCESS_KEY`             | Same secret                      | Paired secret for R2 access key     |
-| `LISTMONK_API_URL`                 | `https://mail.getcmdr.com`       | Same base URL                       |
-| `LISTMONK_API_USER`                | Listmonk API user                | Funnel only (signups need none)     |
-| `LISTMONK_API_TOKEN`               | Listmonk API token               | Funnel only (signups need none)     |
-| `LISTMONK_*_LIST_ID` / `_UUID`     | Each list's id and UUID          | Same ([vars], not secrets)          |
-| `IP_HASH_PEPPER`                   | Any random string                | Makes every stored IP hash one-way  |
-| `HEALTHCHECKS_PING_URL`            | unset (skips the ping)           | healthchecks.io cron ping URL       |
+| Secret / var                       | `.dev.vars` (local dev)          | Wrangler secret (deployed worker)                                                        |
+| ---------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `PADDLE_ENVIRONMENT`               | `"sandbox"` (from wrangler.toml) | `"live"`                                                                                 |
+| `PADDLE_WEBHOOK_SECRET_SANDBOX`    | Sandbox secret                   | Sandbox secret (for safety)                                                              |
+| `PADDLE_WEBHOOK_SECRET_LIVE`       | n/a                              | Live secret                                                                              |
+| `PADDLE_API_KEY_SANDBOX`           | Sandbox API key                  | n/a                                                                                      |
+| `PADDLE_API_KEY_LIVE`              | n/a                              | Live API key                                                                             |
+| `PRICE_ID_COMMERCIAL_SUBSCRIPTION` | Sandbox price ID                 | Live price ID                                                                            |
+| `PRICE_ID_COMMERCIAL_PERPETUAL`    | Sandbox price ID                 | Live price ID                                                                            |
+| `ED25519_PRIVATE_KEY`              | DEV private key hex              | PRODUCTION private key hex                                                               |
+| `ED25519_PRIVATE_KEY_K2`           | unset (the test key to rehearse) | Only after a rotation to `k2`                                                            |
+| `LICENSE_SIGNING_KID`              | unset (`k1`)                     | unset (`k1`), a [vars] entry                                                             |
+| `SMTP2GO_API_KEY`                  | SMTP2Go key (or unset)           | The narrow SMTP2Go key (below)                                                           |
+| `CRASH_NOTIFICATION_EMAIL`         | `david@getcmdr.com`              | Report digest + ops alert recipient                                                      |
+| `FEEDBACK_NOTIFICATION_EMAIL`      | unset (falls back)               | Optional report digest recipient                                                         |
+| `R2_ACCOUNT_ID`                    | Same account ID                  | For minting presigned R2 URLs                                                            |
+| `R2_ACCESS_KEY_ID`                 | Same access key                  | R2 S3-compat access key (read OK)                                                        |
+| `R2_SECRET_ACCESS_KEY`             | Same secret                      | Paired secret for R2 access key                                                          |
+| `LISTMONK_API_URL`                 | `https://mail.getcmdr.com`       | Same base URL                                                                            |
+| `LISTMONK_API_USER`                | Listmonk API user                | Funnel only (signups need none)                                                          |
+| `LISTMONK_API_TOKEN`               | Listmonk API token               | Funnel only (signups need none)                                                          |
+| `LISTMONK_*_LIST_ID` / `_UUID`     | Each list's id and UUID          | Same ([vars], not secrets)                                                               |
+| `IP_HASH_PEPPER`                   | Any random string                | Makes every stored IP hash one-way, and the daily install key of the error-report limits |
+| `HEALTHCHECKS_PING_URL`            | unset (skips the ping)           | healthchecks.io cron ping URL                                                            |
 
 `ED25519_PRIVATE_KEY` is two different keys, unlike the rows marked "Same". The production signer can mint a license
 every shipped build accepts, so it exists only as a wrangler secret; `.dev.vars` gets its own pair, and the desktop app
@@ -347,6 +350,8 @@ feedback message came with, § The reports repo; `0025_feedback_answered_at.sql`
 reply, § Feedback replies; `0023_card_ratings.sql`, the triage comments the rating job has applied or flagged, § Card
 ratings; `0034_error_report_log_watch.sql`, `error_reports.log_watch` (`log-watch.ts`);
 `0037_license_updates_until.sql`, `license_issuance.updates_until` (`src/licensing/DETAILS.md` § Update window);
+`0037_error_signatures.sql`, the signature registry, the daily allowance, and `error_reports.signatures`
+(`error-signatures.ts`);
 `0036_pane_navigated_volume_kind_index.sql`, the partial index `/admin/feature-usage` reads `pane_navigated` through
 (`src/admin/DETAILS.md` § Feature usage); `0022_report_outbox.sql`, the report outbox: `error_reports`,
 `error_report_amendments`, `ops_events`, and `issue_number` on crashes and feedback, § The reports repo;
@@ -587,6 +592,12 @@ triage value live in the other columns, and there's no privacy reason to lose th
 - **`error_reports`** and **`error_report_amendments`**: rows DELETED at the bundle's 90 days, because they carry the
   same note and reply-to the bundle does. An amendment is aged by its report's `report_date`, never its own
   `created_at`. Pinned against a real SQLite by `report-retention.test.ts`.
+- **`error_report_allowance`** (migration `0037`): rows DELETED once their UTC day is before yesterday, so none lives
+  longer than two days. `install_key` is an HMAC of the `diag_` id and the day under `IP_HASH_PEPPER`: D1 alone can't
+  lead back to the id, and two days of one install can't be joined.
+- **`error_signatures`** (migration `0037`): hashes of constants from Cmdr's source, counts, and a card number; no
+  personal data. Kept, except the ones still `new` with no card, which go 90 days after they were last seen, since the
+  endpoint is public and anyone can post a made-up signature.
 - **`license_issuance`**: never swept. A fulfillment record with an end date is how a late redelivery mints a second set
   of licenses, and a manual row IS the license, so deleting it would revoke one by accident. It holds the buyer's or
   recipient's email and, for a hand-issued license, a free-text `note` naming who it's for; the privacy policy covers
@@ -696,9 +707,10 @@ predate the outbox), and a positive number is the card. Every three-hour tick ru
 
 **What earns a card.** Everything from a `release` build, hand-written and auto-sent alike. An auto-send flood is what
 the daily cap absorbs: 20 cards per source per UTC day (`gh_issue_count:{source}:{date}` keys in `ERROR_REPORT_META`),
-because `kind` and `buildMode` come from the client and a mislabelling build must cost a bounded amount. The morning
-triage agent marks duplicates. Debug builds are our own E2E traffic and never get a card; the queries filter them
-(`COALESCE(build_mode, 'release') != 'debug'`, since a NULL is an old release client).
+because `kind` and `buildMode` come from the client and a mislabelling build must cost a bounded amount. Comments on
+existing cards (below) don't count towards the 20. The morning triage agent marks duplicates. Debug builds are our own
+E2E traffic and never get a card; the queries filter them (`COALESCE(build_mode, 'release') != 'debug'`, since a NULL is
+an old release client).
 
 **Labels.** The source (`crash-report`, `error-report`, `in-app-feedback`), `unprocessed` on every new card, and
 `needs-reply` when the person attached an address (an amendment that brings one adds it). The triage agent
@@ -729,6 +741,23 @@ is the exception that proves the split, and it lives in the issue body, because 
 be acted on; only the address expires. A crash's technical facts (panic message, macOS exception, top frames, or the raw
 stack when no OS-named frames came: `src/telemetry/DETAILS.md` § Crash reports) also go in the body: the client redacts
 them and the policy keeps them indefinitely.
+
+**An auto-sent report of a known kind of error is a comment, not a card.** `placeErrorReport` (`report-outbox.ts`) looks
+the report's signatures up in the registry (`error-signatures.ts`) and checks each card's state on GitHub.
+
+- Every error in the report has an open card: the report becomes a comment on the first error's card, linking the
+  others', and its row points there, so the digest links that card and an amendment lands on it. The comment holds the
+  automatic note and the download link, so the WHOLE comment carries the `expires=` stamp and goes with the bundle.
+- Otherwise the report gets a card, as before: something in it is new, has no signature, or sits on a card since closed
+  or deleted. That card becomes the card of each signature without an open one, and links the old ones. Decision: ❌
+  never comment on a closed card. Why: closed cards are off the board, so a bug that came back would go unseen. The
+  price is one new card each time a card is closed while old versions still send the error, until releases mark
+  signatures fixed (`docs/specs/error-report-triage-plan.md`).
+- A hand-written report always gets its own card, and so does one from a client too old to send signatures.
+- Each row is placed when its turn comes, ❌ never up front, so two reports of one new kind in one tick make one card
+  and one comment. The row's stamp follows the write directly; a D1 failure exactly between them repeats that one write
+  next tick, for a comment as for a card.
+- A card two signatures share (they first came in one report) keeps both, even if triage narrows it down to one.
 
 **Feedback with logs is ONE card.** A feedback row's `error_report_id` names the logs the sender included, which the app
 uploads as an ordinary error report right after the feedback (`src/telemetry/DETAILS.md` § In-app feedback).

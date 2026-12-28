@@ -300,14 +300,14 @@ async function fileCardForAmendment(
 }
 
 /** Post one comment on an existing card, then add any labels. False when nothing was posted. */
-async function commentOnIssue(
+export async function commentOnIssue(
   target: IssueTarget,
   issueNumber: number,
   body: string,
   addLabels: string[],
 ): Promise<boolean> {
   if (!(await isRepoPrivate(target))) {
-    console.error(`GitHub issues: ${target.owner}/${target.repo} is not private; the amendment was not posted`)
+    console.error(`GitHub issues: ${target.owner}/${target.repo} is not private; the comment was not posted`)
     return false
   }
 
@@ -321,13 +321,11 @@ async function commentOnIssue(
       },
     )
     if (!response.ok) {
-      console.error(
-        `GitHub issues: amendment comment failed with ${String(response.status)} on #${String(issueNumber)}`,
-      )
+      console.error(`GitHub issues: a comment failed with ${String(response.status)} on #${String(issueNumber)}`)
       return false
     }
   } catch (e) {
-    console.error(`GitHub issues: amendment comment threw on #${String(issueNumber)}`, e)
+    console.error(`GitHub issues: a comment threw on #${String(issueNumber)}`, e)
     return false
   }
 
@@ -342,7 +340,7 @@ async function commentOnIssue(
  * and idempotent, so re-adding one is a no-op rather than an error.
  *
  * Failure is logged and swallowed. The comment it accompanies is already posted, and losing a label
- * must not read to the caller as losing the amendment.
+ * must not read to the caller as losing the comment.
  */
 async function addIssueLabels(target: IssueTarget, issueNumber: number, labels: string[]): Promise<void> {
   try {

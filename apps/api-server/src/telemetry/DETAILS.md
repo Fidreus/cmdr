@@ -17,8 +17,8 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   row) and `buildPresignedUrl`, which the cron uses for bundle links.
 - **`error-report-amend.ts`**: `POST /error-report/:id/amend`, plus the `report:{id}` KV index and the amend credential
   both routes share.
-- **`error-report-intake.ts`**: admission control — daily byte budget, intake pause flag, the once-a-day budget alert
-  claim.
+- **`error-report-intake.ts`**: global admission control — daily byte budget, intake pause flag, the once-a-day budget
+  alert claim.
 - **`error-report-eviction.ts`**: 8/6 GB watermarks, the 60-day age floor, the KV lock, `extractDateSegment`, and the
   recompute helper.
 - **`feedback.ts`**: `POST /feedback` (in-app feedback → the D1 `feedback` row, which is also its outbox entry).
@@ -34,7 +34,7 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 ```
 Crash report: POST /crash-report → rate-limit by IP (CRASH_REPORT_LIMITER, 429 if over) → validate payload (size + required fields + optional buildMode/appFate membership + diagId/email shape) → hash IP with daily salt → write to D1 incl. nullable diag_id + email + app_fate (fire-and-forget via waitUntil) → 204
 
-Error report: POST /error-report → rate-limit by IP (ERROR_REPORT_LIMITER, 429 if over) → global intake gates (intake_paused, then the day's byte budget; 503 + Retry-After if either trips, plus one ops alert the day the budget runs out) → read the body under MAX_BODY_BYTES, cancelling past it (413) → parse multipart, validate bundle + meta (400/413) → stream the bundle to R2 under error-reports/{prod|dev}/{date}/{id}-{uuid}.zip → AWAITED: mint an amend key and write report:{id} to KV, then the error_reports outbox row → in waitUntil: bump total_bytes, charge the daily budget, tryEvict (an ops alert when it evicted or paused) → 200 {id, amendKey} → the 3-hourly cron files the card and mails it in the report digest
+Error report: POST /error-report → rate-limit by IP (ERROR_REPORT_LIMITER, 429 if over) → global intake gates (intake_paused, then the day's byte budget; 503 + Retry-After if either trips, plus one ops alert the day the budget runs out) → read the body under MAX_BODY_BYTES, cancelling past it (413) → parse multipart, validate bundle + meta (400/413) → an auto-sent report with signatures: count them and apply the install's daily limits in one D1 batch (429 + Retry-After when it's only counted, 200 when this id is in already) → stream the bundle to R2 under error-reports/{prod|dev}/{date}/{id}-{uuid}.zip → AWAITED: mint an amend key and write report:{id} to KV, then the error_reports outbox row with its signatures → in waitUntil: bump total_bytes, charge the daily budget, tryEvict (an ops alert when it evicted or paused) → 200 {id, amendKey} → the 3-hourly cron files the card and mails it in the report digest
 
 Error report amendment: POST /error-report/:id/amend → rate-limit by IP (ERROR_REPORT_AMEND_LIMITER, 429 if over) → validate :id shape (400) → read the JSON body under 512 KB (400/413) → validate amendKey + note/email, at least one of the two (400) → read report:{id} from KV (404 if gone) → SHA-256 the presented key, constantTimeEqual against amendKeyHash (401) → read-modify-write the {bundle}.amend.json sidecar in R2 → in waitUntil: an amendment email on the shared DAILY_ERROR_REPORT_EMAIL_CAP allowance → 200 {id, amendments}
 
@@ -452,9 +452,36 @@ costs no parsing and no storage.
 - **Intake pause** (`intake_paused`): 503 while set. Written by eviction, cleared by the daily sweep, and settable by
   hand for an incident (`wrangler kv key put --binding ERROR_REPORT_META intake_paused 1`).
 
-Every counter here is a racy read-then-write (KV has no atomic increment), so a concurrent burst can overshoot by
+Every KV counter here is a racy read-then-write (KV has no atomic increment), so a concurrent burst can overshoot by
 roughly the in-flight amount. Deliberate: these are coarse circuit breakers, and the 10 MB bundle cap keeps a single
 overshoot small.
+
+### Signatures and daily limits (`../error-signatures.ts`)
+
+An auto-sent report's manifest says which kinds of error it's about:
+`errorSignatures: { entries: [{ signature, count }], unsigned }`. A signature is `e_` plus 10 hex characters, hashed in
+the app from constants in its source (`apps/desktop/src-tauri/src/logging/DETAILS.md` § "Error signatures"). Decision:
+the app sends no template and no target. Why: nothing here needs them, and what isn't sent can't leak or be forged into
+a card.
+
+- **The limits**, per install and UTC day: three full reports per signature, 20 full auto-sent reports in all. David's
+  numbers (2026-12-28). A report past them is counted in `error_signatures` and its bundle is dropped.
+- **One new kind saves the whole report.** It's stored while ANY of its signatures is under three, or when it holds an
+  unsigned error, which may be a new kind. So a flooding signature can ride along on more than three reports, but the 20
+  hold. A new kind that first shows up after the 20 is in the registry, and gets its card with its next stored report.
+- **Hand-written reports are never limited** and use up nothing. Neither do debug builds, or clients that send no
+  `errorSignatures` or no valid `diagId`: they work as they did before the limits.
+- **Over the limit answers 429 with an `error`, ❌ never a 200.** A 2xx makes the app show a "report sent" toast, keep
+  the id and amend key, and stamp the crash file as delivered (`auto_dispatcher.rs` `flush`). On a refusal it logs a
+  warn, drops the window, and doesn't retry; a survived panic's crash file stays for the next launch.
+- **Decided and counted in ONE D1 `batch`** (a transaction), so concurrent uploads can't share the last slot. KV
+  couldn't promise that. `error-report-runtime.test.ts` runs the statements on workerd's own D1.
+- **A report sent again** (same id, install, and day) counts once. One that's in already answers 200 with
+  `amendKey: null`; one that never reached R2 goes in. An R2 failure gives the slot back.
+- **Malformed input never costs the report**: a bad entry counts as an unsigned error, and a missing table, a D1 outage,
+  or a missing `IP_HASH_PEPPER` stores the report uncounted.
+- **`install_key`** is `HMAC(IP_HASH_PEPPER, day + diagId)`. Decision: the existing secret, with the day inside. Why:
+  the limits only ever ask about today, so nothing longer-lived needs storing, and there's no new secret to set.
 
 ## In-app feedback
 

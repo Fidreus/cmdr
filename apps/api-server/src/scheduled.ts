@@ -96,6 +96,12 @@ const feedbackEmailRetentionDays = 730
 const errorReportRetentionDays = 90
 
 /**
+ * How long an install's daily error-report allowance lives, in days: it's read on its own day only, and yesterday's
+ * rows stay one sweep longer for a request that crosses midnight.
+ */
+const allowanceRetentionDays = 1
+
+/**
  * How long raw heartbeat rows live. This is the one table keyed by a stable per-install id
  * (`anal_id`), so it's the one that needs an actual delete rather than a column clear: the id IS the
  * data. Two years covers every window the dashboard computes (DAU, new installs, D7 retention) with
@@ -251,6 +257,17 @@ async function handleRetentionSweep(env: Bindings): Promise<void> {
   // Relayed feature events are the same usage stats under the same promise. Aged by `received_at`,
   // OUR clock: `occurred_at` is the client's, and a wrong one could keep a row forever.
   await db.prepare(`DELETE FROM analytics_event WHERE received_at < ?1`).bind(cutoff(heartbeatRetentionDays)).run()
+
+  // Last, so the sweep has kept every other promise if migration 0037 isn't in yet and these throw.
+  await db
+    .prepare(`DELETE FROM error_report_allowance WHERE day || ' 00:00:00' < ?1`)
+    .bind(cutoff(allowanceRetentionDays))
+    .run()
+  // A kind of error nobody was ever told about. Anyone can post a made-up signature, so these can't pile up forever.
+  await db
+    .prepare(`DELETE FROM error_signatures WHERE status = 'new' AND issue_number IS NULL AND last_seen < ?1`)
+    .bind(cutoff(errorReportRetentionDays))
+    .run()
 }
 
 /**
