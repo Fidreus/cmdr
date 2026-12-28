@@ -27,6 +27,7 @@ mod must_scan_routing;
 mod non_utf8_names;
 mod replay;
 mod subtree;
+mod type_change;
 mod vanished_roots;
 
 fn make_event(path: &str, event_id: u64, flags: FsEventFlags) -> FsChangeEvent {

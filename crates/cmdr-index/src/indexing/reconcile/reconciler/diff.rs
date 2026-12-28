@@ -75,7 +75,7 @@ pub(crate) struct DirDiff<'a> {
 ///
 /// Writes NOTHING for an unchanged row (the no-op-cheap property the perf bench
 /// relied on): a matched row is re-UPSERTed only when its size/mtime (file) or
-/// mtime (dir/symlink) or its Finder tags actually differ, so a rescan over an unchanged tree
+/// mtime (dir/symlink), its type, or its Finder tags actually differ, so a rescan over an unchanged tree
 /// issues zero entry-row writes and never touches the catastrophic
 /// `INSERT OR REPLACE`/`platform_case` path. That holds for hardlinks too: a
 /// row the writer deduped to NULL sizes compares on mtime alone, so the pass
@@ -134,6 +134,11 @@ pub(crate) fn diff_dir_against_db<'a>(
                 (!is_deduped_hardlink && snap.logical_size != db_row.logical_size)
                     || snap.modified_at != db_row.modified_at
             };
+
+            // What it IS counts too: an mtime has one-second resolution and some devices
+            // report none, so a file swapped for a folder can carry the same one. Left
+            // unwritten, the walk below would hang the folder's contents under a file row.
+            let changed = changed || db_row.is_directory != is_dir || db_row.is_symlink != is_symlink;
 
             // Finder tags move neither the size nor the mtime.
             let changed = changed || child.tags.as_ref().is_some_and(|tags| *tags != db_row.tags);
