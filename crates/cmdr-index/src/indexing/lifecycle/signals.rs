@@ -25,8 +25,8 @@ use super::lifecycle_bus;
 /// (`state/reservation.rs`).
 #[derive(Clone)]
 pub(crate) struct VolumeSignals {
-    /// This volume's freshness signal (gray = absent instance; blue/green/yellow
-    /// = the `Freshness` variants). `Arc<Mutex<…>>` so scan-transition tasks and
+    /// This volume's freshness signal (off = absent instance, else one of
+    /// the `Freshness` variants). `Arc<Mutex<…>>` so scan-transition tasks and
     /// the live-watch layer can flip it without holding the registry lock.
     /// `None` means "not yet determined" (e.g. mid-initialization before the
     /// first scan transition); a `Running` volume always carries `Some`. The
@@ -89,9 +89,9 @@ pub(crate) fn apply_freshness_event_on(
     // drives its full-volume recompute off this, without `indexing/` depending on
     // it (plan Decision 4). We fire on the EVENT, not on a freshness change: a
     // Fresh→Fresh rescan completion still means new data to rescore, and it must
-    // notify the bus even though the badge didn't move.
+    // notify the bus even though the status didn't move.
     // An unwatched volume's completion is new data just the same, however its
-    // badge reads.
+    // status reads.
     if matches!(
         event,
         FreshnessEvent::ScanCompleted | FreshnessEvent::ScanCompletedUnwatched

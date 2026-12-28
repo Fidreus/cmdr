@@ -71,7 +71,7 @@ pub async fn get_index_disk_usage() -> Result<u64, String> {
 /// Every volume, not just `root`: a search walks the drive it's pointed at, so
 /// the disk this reclaims can belong to a share or an external drive the user
 /// never turned indexing on for. Per-drive clearing has its own action
-/// ([`forget_drive_index`], from the drive's badge menu). Which folders the user opened
+/// ([`forget_drive_index`], from the drive status menu). Which folders the user opened
 /// stays: that's their data, and an index is a cache.
 #[tauri::command]
 #[specta::specta]
@@ -92,9 +92,9 @@ pub async fn get_index_debug_status() -> Result<IndexDebugStatusResponse, String
     index().debug_status(&root_volume_id()).map_err(|e| e.to_string())
 }
 
-/// Per-volume index status keyed by volume id (the per-drive badge surface).
+/// Per-volume index status keyed by volume id (the drive status surface).
 ///
-/// The dropdown renders one badge per drive ROW, and the FE identifies drives by
+/// The dropdown renders one status per drive ROW, and the FE identifies drives by
 /// `volume.id` (`"root"`, `smb-…`, `mtp-…`), not by a path. A not-indexed volume
 /// reports `enabled: false`, `freshness: None` (gray).
 #[tauri::command]
@@ -196,7 +196,7 @@ pub async fn start_indexing_after_fda_decision(app: AppHandle) -> Result<(), Str
         .map_err(|e| e.to_string())
 }
 
-// ── Per-drive enable / disable / rescan (the per-drive badge menu) ───
+// ── Per-drive enable / disable / rescan (the drive status menu) ───
 //
 // These are the typed, per-volume controls the freshness UX drives: "Turn on
 // indexing for this drive", "Turn off indexing for this drive", and "Rescan
@@ -229,7 +229,7 @@ pub async fn enable_drive_index(volume_id: String) -> Result<EnableIndexingOutco
 /// Turn off indexing for a specific drive.
 ///
 /// Stops the scan and watcher and removes the volume's registry instance (so its
-/// badge goes gray / not-indexed), but PRESERVES the DB on disk, so re-enabling
+/// status goes gray / not-indexed), but PRESERVES the DB on disk, so re-enabling
 /// can resume rather than rescan from scratch. Also persists a sticky
 /// `user_disabled` marker so a later SMB reconnect doesn't auto-resume what the
 /// user turned off (`disable_drive_index_persist_intent`); re-enabling clears it,
@@ -247,7 +247,7 @@ pub async fn disable_drive_index(volume_id: String) -> Result<(), String> {
 
 /// Forget a drive's index entirely: stop it, DELETE its index DB and the
 /// folder-importance DB that scores it (each with its WAL/SHM sidecars), and
-/// drop its registry instance, so its badge goes gray and a future enable does a
+/// drop its registry instance, so its status goes gray and a future enable does a
 /// clean fresh scan rather than resuming a stale DB. How often the user opened its
 /// folders goes too, since this is the user forgetting the drive. The media index stays.
 ///
@@ -255,7 +255,7 @@ pub async fn disable_drive_index(volume_id: String) -> Result<(), String> {
 /// the user-facing "forget this drive" action for an external (SMB/MTP) index
 /// that's accumulating on disk. Unlike `disable_drive_index` (which preserves the
 /// DB for a fast resume), forget reclaims the disk. A no-op if not indexed. Since
-/// removal drops the instance, a Stale badge transitions to gray (not a dangling
+/// removal drops the instance, a Stale status transitions to gray (not a dangling
 /// Stale) automatically — `get_freshness` returns `None` once the key is gone.
 #[tauri::command]
 #[specta::specta]

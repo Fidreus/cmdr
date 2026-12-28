@@ -932,7 +932,7 @@ impl Volume for SmbVolume {
     }
 
     fn connection_state(&self) -> Option<cmdr_fs::volume::ConnectionState> {
-        // Always `Some`: the switcher dot and the reconnect manager both key off
+        // Always `Some`: the drive's status and the reconnect manager both key off
         // this value. The internal state machine is binary; the outer `OsMount`
         // variant is only attached by `enrich_from_volume_registry` for SMB
         // shares that have an OS mount but no Cmdr smb2 session at all.

@@ -202,8 +202,9 @@ by the stored handle. PTP events are device-wide but storages are separate names
   (`SCAN_CHANGE_BUFFER`, 50,000, overflow ⇒ Stale) replayed after aggregation, discard-on-interrupt.
 
 **Needs real-device QA** (no live MTP hardware in CI; the pure pieces are unit-tested): connect → scan → green badge;
-add/delete a file on the phone → index reflects it while connected; unplug → yellow; rescan → green; a same-port vs.
-different-port replug (serial id re-matches, location id rescans); a device that reports no serial (location fallback).
+add/delete a file on the phone → index reflects it while connected; unplug → outdated; rescan → up to date; a same-port
+vs. different-port replug (serial id re-matches, location id rescans); a device that reports no serial (location
+fallback).
 
 ## ADB (`adb.rs`)
 

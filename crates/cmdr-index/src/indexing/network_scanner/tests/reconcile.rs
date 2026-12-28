@@ -270,7 +270,7 @@ fn dirs_listed_at_epoch(conn: &Connection, epoch: u64) -> i64 {
 /// reconcile must recurse into it regardless.
 ///
 /// Pre-fix (recursion gated on a change/upsert) this stamped only the root
-/// and left every deep file missing — a green badge over an unscanned share.
+/// and left every deep file missing — an "Up to date" over an unscanned share.
 #[tokio::test]
 async fn reconcile_descends_into_existing_unchanged_child_dirs() {
     // Prior index: root + 3 top-level dirs, each EMPTY (the interrupted-scan
@@ -420,7 +420,7 @@ async fn reconcile_empty_root_does_not_complete() {
 /// ROOT_ID, but the index root IS `/Volumes/testshare` (mapped to ROOT_ID) — so the
 /// walk fails at the first component (`Volumes`) and resolves NOTHING. The
 /// reconcile then stops at the root and falsely "completes" with only the
-/// top-level entries (badge green, no real scan). Resolving by `(parent_id,
+/// top-level entries (status fresh, no real scan). Resolving by `(parent_id,
 /// name)` is correct for any root. Pre-fix this assertion fails: only the root
 /// and its immediate children are indexed, the subtrees are missing.
 #[tokio::test]

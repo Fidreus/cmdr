@@ -555,7 +555,7 @@ mod tests {
     /// `stop_indexing`, `clear_index`, and `fail_index` all read the window as
     /// "somebody is already tearing this volume down", reported success, and did
     /// nothing. The `fail_index` case left a volume registered as `Running` over a
-    /// DEAD writer, badge normal, dropping every write for the rest of the session,
+    /// DEAD writer, status normal, dropping every write for the rest of the session,
     /// with a one-shot signal that never fires twice.
     ///
     /// **Why a source scan.** The type system can't hold it: any new caller is free

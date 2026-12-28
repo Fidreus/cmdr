@@ -494,7 +494,7 @@ fn display_name(server: &SavedServer, host: Option<&NetworkHost>) -> String {
 ///
 /// ❗ Off the VOLUME LIST and the MOUNT TABLE, ❌ never off `SavedPlace.connected`: that
 /// flag is a snapshot from the moment the listing was built, while the volume list is
-/// what the switcher's dot and the pane both read.
+/// what the switcher's status and the pane both read.
 ///
 /// An SMB host is connected while a share from it is mounted (Cmdr's mount or the OS's,
 /// by `SmbServer::is`: address and port). Otherwise a host saved without contact reads
@@ -549,7 +549,7 @@ fn place_status(state: Option<ConnectionState>) -> ServerStatus {
         Some(ConnectionState::NeedsHostKeyApproval) => ServerStatus::WaitingForKey,
         // `Disconnected` says a backoff loop is running, which is a detail of HOW the
         // place gets back: to a person it's still one of their saved servers, and the
-        // switcher's dot is where liveness is spelled out.
+        // switcher's status is where liveness is spelled out.
         // `SwitchedOff` is the moment before the system mount takes over, or the row is
         // a saved one again.
         Some(ConnectionState::Disconnected | ConnectionState::Saved | ConnectionState::SwitchedOff) | None => {

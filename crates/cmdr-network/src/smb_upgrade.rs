@@ -456,7 +456,7 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
             }
             // And tell the person, once per server, if the caller says someone is
             // watching: this is the only path that leaves someone on the slow
-            // connection with nothing but a small yellow dot to notice it by. The
+            // connection with nothing but a quiet "Slow connection" to notice it by. The
             // reason rides along so the notice can drop its retry button for the one
             // failure repeating it cannot fix.
             //

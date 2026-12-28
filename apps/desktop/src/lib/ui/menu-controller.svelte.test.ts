@@ -283,7 +283,7 @@ describe('the open menu owns the keyboard', () => {
 })
 
 /**
- * A menu opened from INSIDE another one (a drive-index badge in a volume-switcher row).
+ * A menu opened from INSIDE another one (a control in a volume-switcher row).
  * Both hold a document-level capture listener, and `stopPropagation` doesn't stop a
  * listener on the same node, so without a rule every key would reach both: one Enter
  * would activate a row in each menu, and one Escape would close the pair.

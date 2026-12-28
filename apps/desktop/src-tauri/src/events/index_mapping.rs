@@ -191,7 +191,7 @@ pub struct IndexNeedsFreshScanEvent {
 /// Unlike `index-scan-complete`, this writes no completion facts (the partial
 /// isn't a finished index). It exists purely so the frontend clears the volume's
 /// live activity, so an aborted scan doesn't leave a stuck "scanning" row in the
-/// corner indicator or the breadcrumb badge tooltip.
+/// corner indicator or the drive status menu.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, Event)]
 #[tauri_specta(event_name = "index-scan-aborted")]
 #[serde(rename_all = "camelCase")]
@@ -316,9 +316,9 @@ pub struct IndexMemoryWarningEvent {
     pub action: MemoryWatchdogAction,
 }
 
-/// A volume's freshness changed to a NEW value (blue/green/yellow transitions).
+/// A volume's freshness changed to a NEW value (scanning/fresh/stale transitions).
 ///
-/// Drives the per-drive freshness UX: the always-visible badge refreshes, and the
+/// Drives the per-drive freshness UX: the always-visible status refreshes, and the
 /// frontend's one-time stale dialog fires on the exact Fresh→Stale edge. Emitted
 /// only when the value actually changes, so the frontend can subscribe rather
 /// than poll.
@@ -326,7 +326,7 @@ pub struct IndexMemoryWarningEvent {
 #[tauri_specta(event_name = "index-freshness-changed")]
 #[serde(rename_all = "camelCase")]
 pub struct IndexFreshnessChangedEvent {
-    /// The volume whose badge changes.
+    /// The volume whose status changes.
     #[serde(with = "cmdr_fs::volume::stored_volume_id")]
     #[specta(type = String)]
     pub volume_id: VolumeId,

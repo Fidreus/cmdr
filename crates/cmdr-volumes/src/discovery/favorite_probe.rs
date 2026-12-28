@@ -13,7 +13,7 @@
 //!    must never touch a disk. It decides the [`FavoriteReach`](cmdr_fs::volume::FavoriteReach).
 //!
 //! ❌ **Not `connection_state` on the favorite row.** A favorite is not a volume, and
-//! `connection_state` is read by volume-shaped consumers (the switcher dot, the reconnect banner,
+//! `connection_state` is read by volume-shaped consumers (the drive's status, the reconnect banner,
 //! "answers now"). A favorite carrying `saved` would make each of them a question about a volume
 //! that doesn't exist. The favorite's own vocabulary is [`FavoriteReach`](cmdr_fs::volume::FavoriteReach).
 

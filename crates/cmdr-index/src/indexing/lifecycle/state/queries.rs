@@ -205,11 +205,11 @@ pub(crate) fn is_initializing_for_test(volume_id: &VolumeId) -> bool {
 /// detached for a scan start).
 ///
 /// ⚠️ `Detached` counts, and it has to: nine callers ask this, including the drive
-/// badge, and a volume that reads inactive for the length of a rescan renders
-/// `enabled: false` next to a live freshness color — a shape the badge's own doc
+/// status, and a volume that reads inactive for the length of a rescan renders
+/// `enabled: false` next to a live freshness color — a shape the status's own doc
 /// comment says can't occur.
 ///
-/// A `Paused` volume does NOT count: nothing runs on it, and its badge reads off
+/// A `Paused` volume does NOT count: nothing runs on it, and its status reads off
 /// `Freshness::Paused` rather than `enabled`.
 pub fn is_active(volume_id: &VolumeId) -> bool {
     matches!(
@@ -221,7 +221,7 @@ pub fn is_active(volume_id: &VolumeId) -> bool {
 /// Whether a volume's index is active and STAYING active.
 ///
 /// The question a START has to ask, and ❌ not [`is_active`]. That one answers what
-/// the badge needs, so a `Detached` volume counts: its manager is momentarily out
+/// the status needs, so a `Detached` volume counts: its manager is momentarily out
 /// for a scan start and it is fully alive. A start reading the same answer
 /// short-circuits on "already indexing" even when a teardown has CLAIMED that
 /// window — and then the volume it was told about stops a millisecond later, with
@@ -287,7 +287,7 @@ pub(in crate::indexing::lifecycle) fn stays_paused_for_space(volume_id: &VolumeI
 
 /// Whether a volume's index is in the `Failed` phase (its DB died with a fatal
 /// storage error). Distinct from disabled/absent: a failed volume is still
-/// registered so the badge is honest. Used by the recovery commands to rebuild
+/// registered so the status is honest. Used by the recovery commands to rebuild
 /// from scratch instead of a no-op resume.
 pub fn is_failed(volume_id: &VolumeId) -> bool {
     matches!(

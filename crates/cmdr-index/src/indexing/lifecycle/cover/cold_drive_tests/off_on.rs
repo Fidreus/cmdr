@@ -181,7 +181,7 @@ fn a_start_that_meets_a_search_walk_gets_its_walk_when_the_search_ends() {
 }
 
 /// A drive with a journal loads as fresh, which is only true once the journal replays. One
-/// that waits for a walk instead reads as stale, in the badge and in its rows.
+/// that waits for a walk instead reads as stale, in the status and in its rows.
 #[test]
 fn a_journaled_drive_waiting_for_its_walk_reads_as_stale() {
     let drive = ColdDrive::new(test_volume_id("cover-off-on-journaled-test"));

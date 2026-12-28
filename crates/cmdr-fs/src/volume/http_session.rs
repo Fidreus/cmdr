@@ -89,7 +89,7 @@ impl ReportedState for HttpConnectionState {
 }
 
 impl HttpConnectionState {
-    /// What `Volume::connection_state` publishes, for the switcher dot and the
+    /// What `Volume::connection_state` publishes, for the drive's status and the
     /// pane's connect views.
     ///
     /// ❗ A method, ❌ not `From<HttpConnectionState> for ConnectionState`: that

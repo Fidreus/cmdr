@@ -2,7 +2,7 @@
 //! than as a sentence.
 //!
 //! The Servers list (`smb://` on the `network` volume) lists one folder row per
-//! server. The facts the row's Details cell, status dot, and row actions read ride on
+//! server. The facts the row's Details cell and row actions read ride on
 //! [`FileEntry::server_meta`](crate::entry::FileEntry::server_meta) as [`ServerMeta`],
 //! the way a share row's description rides on
 //! [`ShareMeta`](crate::share_meta::ShareMeta). The app decides the rows
@@ -44,7 +44,7 @@ pub enum ShareListAccount {
     },
 }
 
-/// How live a server's row is, for its status dot and the words beside it.
+/// How live a server's row is, for the words in its Details cell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ServerStatus {

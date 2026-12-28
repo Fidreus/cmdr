@@ -127,7 +127,7 @@ pub fn upgrade_existing_smb_mounts(app: &FromApp, let_go_if_unmounted: fn(&str))
             // since each volume's own 1.5 s mDNS wait reopens the window.
             //
             // Quiet: nobody asked about these shares, and a notice arriving
-            // unprompted at launch reads as something going wrong. The yellow dot
+            // unprompted at launch reads as something going wrong. "Slow connection"
             // still marks a share left on the kernel mount.
             smb_upgrade::resolve_and_register_smb_volume(
                 &app,
@@ -140,7 +140,7 @@ pub fn upgrade_existing_smb_mounts(app: &FromApp, let_go_if_unmounted: fn(&str))
             .await;
         }
 
-        // Notify frontend to refresh volume list so indicators update from yellow to green
+        // Notify frontend to refresh volume list so the drive's status updates to "Direct"
         app.live.news.volumes_changed();
     });
 }

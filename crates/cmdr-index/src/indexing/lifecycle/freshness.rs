@@ -82,7 +82,7 @@ pub enum Freshness {
     /// intact and its last-known sizes keep serving, as stale; nothing writes, and
     /// nothing watches. The volume restarts by itself once there's room, into a
     /// fresh freshness value (journaled: a replay to `Fresh`; anything else:
-    /// `Stale`, rescan from the badge). Red, like `Failed`, and sticky the same way:
+    /// `Stale`, rescan from the status). Red, like `Failed`, and sticky the same way:
     /// only `ScanStarted` leaves it, so a scan-completion handler or a watcher
     /// event unwinding as the writer stops can't move it.
     Paused,
@@ -132,7 +132,7 @@ pub enum FreshnessEvent {
     /// Fired by the LOCAL completion handler (`manager::start_scan`) on both the
     /// `Ok(Err(_))` (e.g. `ScanError::EmptyRoot`, or a `catch_unwind`-converted
     /// reconcile-walk `ScanError::Panicked`) and the `Err(_)` (thread-join panic)
-    /// arms. Without it, `ScanStarted` having already moved the badge to
+    /// arms. Without it, `ScanStarted` having already moved the status to
     /// `Scanning` would strand it on a perpetual spinner until relaunch.
     ScanFailed,
     /// The index DB died with a FATAL storage error and indexing has stopped for
@@ -188,7 +188,7 @@ impl Freshness {
             // watcher death is unusual (the scan path handles mid-scan disconnect
             // by discarding to gray), but a `ScanFailed` from Scanning is the
             // normal failure exit — `ScanStarted` already moved us here, so
-            // landing Stale keeps the badge honest and offers a rescan.
+            // landing Stale keeps the status honest and offers a rescan.
             FreshnessEvent::WatcherDied | FreshnessEvent::OverflowUnrecoverable | FreshnessEvent::ScanFailed => {
                 Freshness::Stale
             }
@@ -282,9 +282,9 @@ mod tests {
     #[test]
     fn scan_failure_always_goes_to_stale() {
         // A failed/panicked full scan or reconcile leaves the prior index visible
-        // but marks it Stale so the badge is honest and a rescan is offered — from
+        // but marks it Stale so the status is honest and a rescan is offered — from
         // any prior state. Critically Scanning→Stale: `ScanStarted` already moved
-        // the badge to Scanning, so without this it would stick on the spinner.
+        // the status to Scanning, so without this it would stick on the spinner.
         for from in [Freshness::Scanning, Freshness::Fresh, Freshness::Stale] {
             assert_eq!(
                 from.on(FreshnessEvent::ScanFailed),
@@ -332,7 +332,7 @@ mod tests {
     #[test]
     fn paused_is_sticky_except_an_explicit_rescan() {
         // The writer stopped: a completion handler or a watcher event unwinding as
-        // it goes must not paint the badge Fresh or Stale over a paused index.
+        // it goes must not paint the status Fresh or Stale over a paused index.
         for event in [
             FreshnessEvent::ScanCompleted,
             FreshnessEvent::ScanCompletedUnwatched,
@@ -381,7 +381,7 @@ mod tests {
     fn failed_is_terminal_except_an_explicit_rescan() {
         // The core stickiness guarantee: once the storage is dead, a concurrent
         // scan-completion handler firing ScanFailed/ScanCompleted (or another
-        // watcher-death) must NOT downgrade the badge off Failed — only the user's
+        // watcher-death) must NOT downgrade the status off Failed — only the user's
         // explicit rebuild (ScanStarted) leaves it.
         for event in [
             FreshnessEvent::ScanCompleted,

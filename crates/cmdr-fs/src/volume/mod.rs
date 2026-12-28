@@ -1079,7 +1079,7 @@ pub trait Volume: Send + Sync {
     /// speak of (a local disk, an archive, the git portal).
     ///
     /// Every connecting backend answers: SMB, SFTP, WebDAV, and ADB. The frontend
-    /// draws the switcher dot from it and the reconnect manager decides whether to
+    /// words the drive's status from it and the reconnect manager decides whether to
     /// run a backoff cycle.
     ///
     /// ❗ **`is_some()` is not an "is this SMB" test.** Four backends answer, so a

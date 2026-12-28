@@ -3,7 +3,7 @@
 //! A mounted disk image is a transient, app-install-style volume: indexing it,
 //! tracking its free space, or treating it as a copy target is meaningless. We
 //! flag it on `LocationInfo::is_disk_image` so the UI can suppress the index
-//! badge, the first-connect index prompt, and both free-space bars.
+//! status, the first-connect index prompt, and both free-space bars.
 //!
 //! The signal is DiskArbitration's `DADeviceModel` description value, which
 //! reports "Disk Image" for any `hdiutil`-attached image regardless of its

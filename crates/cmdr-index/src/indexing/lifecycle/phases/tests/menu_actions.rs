@@ -1,7 +1,7 @@
 //! What the drive menu's two actions do to a volume the machine is half way
 //! through covering.
 //!
-//! The badge offers **Stop** and **Forget** while a drive is scanning, and they
+//! The drive status menu offers **Stop** and **Forget** while a drive is scanning, and they
 //! sit either side of the one fact the launch table reads: the persisted branch
 //! set. Stop has to leave it, so the next launch ADDS to what this session bought
 //! (`LaunchRoute::CoverInPhases`); Forget has to take it with the database, so the
@@ -12,7 +12,7 @@
 //! ⚠️ These drive the MENU's calls (`Index::disable_volume`, `Index::forget_volume`),
 //! not the quit path (`stop_indexing`) the sibling routing tests use. They are
 //! different entry points: disable also persists the user's intent, and it is the
-//! one the badge invokes.
+//! one the menu invokes.
 
 use super::*;
 use cmdr_fs::testing::test_volume_id;
@@ -105,7 +105,7 @@ fn forgetting_a_half_covered_drive_takes_the_branch_set_with_the_database() {
 
 /// Stop cancels the queue as well as the walk. The call blocks on the manager's
 /// shutdown, so by the time it returns the volume must report no work left —
-/// otherwise the badge sits on "scanning" for a run nobody is doing, and the next
+/// otherwise the status sits on "scanning" for a run nobody is doing, and the next
 /// scan entry refuses against a machine that has stopped.
 ///
 /// It stops the drive with phases still queued, which is the interesting moment:
@@ -142,7 +142,7 @@ fn stopping_a_drive_ends_the_run_before_the_call_returns() {
     let status = drive.index.status(&drive.volume_id);
     assert!(
         !status.is_ok_and(|status| status.scanning),
-        "❌ Stop returning while the volume still reports work leaves a badge spinning for a run that is over"
+        "❌ Stop returning while the volume still reports work leaves a status spinning for a run that is over"
     );
     assert!(
         drive.meta(COVERED_BRANCHES_KEY).is_some(),
@@ -225,7 +225,7 @@ fn a_walk_that_lands_in_the_stops_drain_cant_bring_the_drive_back_either() {
     );
 }
 
-/// A sink that notes, at the moment the drive's badge is told it's scanning,
+/// A sink that notes, at the moment the drive's status is told it's scanning,
 /// whether the start was still standing its manager up.
 struct NotesWhenTheBadgeTurnsBlue {
     recorder: std::sync::Arc<crate::indexing::events::RecordingSink>,
@@ -250,10 +250,10 @@ impl crate::indexing::events::EventSink for NotesWhenTheBadgeTurnsBlue {
     }
 }
 
-/// "Turn on indexing for this drive" turns the badge blue as soon as the start is
+/// "Turn on indexing for this drive" says "Indexing…" as soon as the start is
 /// accepted, ❌ not once the launch work behind it is done. That work (opening the
 /// database, routing the launch, a rebuild's truncate) took 14 s on a real boot
-/// disk, and a gray dot for that long reads as a click that didn't land.
+/// disk, and "off" for that long reads as a click that didn't land.
 #[test]
 fn turning_a_drive_on_announces_scanning_before_the_launch_work() {
     use cmdr_fs::ignore_poison::IgnorePoison;
@@ -282,6 +282,6 @@ fn turning_a_drive_on_announces_scanning_before_the_launch_work() {
     assert_eq!(
         *sink.first_blue.lock_ignore_poison(),
         Some(true),
-        "❌ the badge heard `Scanning` only after the start had finished its launch work (or never)"
+        "❌ the status heard `Scanning` only after the start had finished its launch work (or never)"
     );
 }

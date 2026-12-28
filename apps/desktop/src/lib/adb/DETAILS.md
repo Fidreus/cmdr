@@ -11,7 +11,7 @@ the wire is `crates/cmdr-adb/DETAILS.md`. Neither is restated here, and neither 
 `VolumeInfo` carries both `connectionState` and `deviceReadiness`, and conflating them is the mistake this split exists
 to prevent.
 
-- **`connectionState`** answers "how live is this session". Its consumers are the reconnect manager, the switcher's dot,
+- **`connectionState`** answers "how live is this session". Its consumers are the reconnect manager, the drive's status,
   and the Disconnect predicate (`../file-explorer/navigation/connection-state.ts`).
 - **`deviceReadiness`** answers "is the device reachable at all". Only the device providers set it, and an ADB row's
   `connectionState` stays `null` forever.

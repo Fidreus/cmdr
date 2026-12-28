@@ -59,7 +59,7 @@ fn a_phone_with_photos() -> FakeTree {
     tree
 }
 
-/// Turns indexing on the way the badge menu does and waits out the first walk,
+/// Turns indexing on the way the drive status menu does and waits out the first walk,
 /// which on a phone ends Stale with its completion recorded.
 async fn index_it(index: &Index, volume_id: &VolumeId) {
     assert_eq!(

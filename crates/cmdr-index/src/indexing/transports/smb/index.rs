@@ -261,7 +261,7 @@ pub(crate) fn resume_smb_index_if_enabled(volume_id: VolumeId) {
 /// stop): that's a teardown, not a continuity break to surface as Stale.
 pub(crate) fn on_smb_watcher_died(volume_id: &VolumeId) {
     // Continuity broke: bump the epoch so the persisted dirs read stale (the
-    // honest-sizes model), then flip the badge Stale.
+    // honest-sizes model), then flip the status Stale.
     state::bump_current_epoch_for(volume_id);
     state::apply_freshness_event(volume_id, freshness::FreshnessEvent::WatcherDied);
 }
@@ -282,7 +282,7 @@ pub(crate) fn on_smb_watcher_died(volume_id: &VolumeId) {
 /// disconnect. No-op for an unindexed volume.
 pub(crate) fn on_smb_overflow(volume_id: &VolumeId) {
     // Continuity broke (the index may have drifted): bump the epoch so persisted
-    // dirs read stale, then flip the badge Stale.
+    // dirs read stale, then flip the status Stale.
     state::bump_current_epoch_for(volume_id);
     state::apply_freshness_event(volume_id, freshness::FreshnessEvent::OverflowUnrecoverable);
 }

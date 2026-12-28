@@ -619,8 +619,8 @@ impl IndexManager {
                     );
                     // Clear the FE's live activity: the scan ended without a
                     // completion event, so without this the corner indicator and
-                    // the breadcrumb badge tooltip would keep a stuck "scanning"
-                    // row for this volume. The dot still flips to yellow (Stale)
+                    // the drive status menu would keep a stuck "scanning"
+                    // row for this volume. The status still flips to Stale
                     // via the freshness change above.
                     events.emit(IndexEvent::ScanAborted {
                         volume_id: volume_id.clone(),
@@ -643,8 +643,8 @@ impl IndexManager {
                     discard_buffered_changes_for_kind(kind, &volume_id);
                     reset_to_not_indexed(&volume_id);
                     // Clear the FE's live activity (no completion event fired for
-                    // an aborted scan), so the corner indicator and badge tooltip
-                    // don't keep a stuck "scanning" row. The dot reverts to gray
+                    // an aborted scan), so the corner indicator and status menu
+                    // don't keep a stuck "scanning" row. The status reverts to off
                     // (not-indexed) via the freshness reset above.
                     events.emit(IndexEvent::ScanAborted {
                         volume_id: volume_id.clone(),

@@ -384,7 +384,7 @@ fn a_clear_during_the_extraction_window_really_clears() {
 /// holds the manager out of the registry still fails the volume.
 ///
 /// The failure signal is one-shot, so nothing retries: a trip the registry
-/// swallowed left the volume restored as `Running` over a dead writer, its badge
+/// swallowed left the volume restored as `Running` over a dead writer, its status
 /// showing a normal index, dropping every write for the rest of the session.
 #[test]
 fn a_storage_failure_during_the_extraction_window_still_fails_the_volume() {
@@ -403,7 +403,7 @@ fn a_storage_failure_during_the_extraction_window_still_fails_the_volume() {
 
     assert!(
         crate::indexing::lifecycle::state::is_failed(&drive.volume_id),
-        "the volume reached Failed, so the badge is honest and nothing goes on writing to a dead index"
+        "the volume reached Failed, so the status is honest and nothing goes on writing to a dead index"
     );
     assert!(
         !crate::indexing::lifecycle::state::is_active(&drive.volume_id),

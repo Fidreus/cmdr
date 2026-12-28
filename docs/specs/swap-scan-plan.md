@@ -249,7 +249,7 @@ outright by the variant choice.
   the abort paths and in `clear_index` / `forget` / retention eviction
   (`crates/cmdr-index/src/indexing/resources/retention.rs` `delete_index_db_files`, which must learn to also remove
   `.building.db` and `.swap`).
-- **Freshness / coverage-epoch continuity.** During the build, freshness is Scanning (blue badge), same as today; an
+- **Freshness / coverage-epoch continuity.** During the build, freshness is Scanning ("Indexing…"), same as today; an
   interrupt reverts to the old index's freshness (Fresh, since it was complete), because nothing permanent flipped.
   **Decision: do NOT bump the old writer's `current_epoch` at swap-scan start.** Today `start_scan` Step 0a' sends
   `BumpCurrentEpoch` to `self.writer` unconditionally (`crates/cmdr-index/src/indexing/lifecycle/manager/start.rs`). On

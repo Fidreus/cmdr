@@ -80,7 +80,7 @@ pub struct LocationInfo {
     /// read-only mount, and a read-only backend (`ArchiveVolume`) on a perfectly writable disk.
     pub mount_is_read_only: bool,
     /// Whether this volume is backed by a mounted disk image (a `.dmg`). Disk images are
-    /// transient install-style mounts: the UI suppresses indexing (badge + first-connect
+    /// transient install-style mounts: the UI suppresses indexing (status + first-connect
     /// prompt) and both free-space bars for them. Detected via DiskArbitration; see
     /// `disk_image::is_disk_image_mount`. Always `false` off macOS and for non-volume locations.
     pub is_disk_image: bool,
@@ -105,7 +105,7 @@ pub struct LocationInfo {
     /// `LOCAL_DISK_CASE_SENSITIVE`, and a share, a phone, and a server place each
     /// answer their own const beside `DEFAULT_VOLUME_ID`.
     pub case_sensitive: bool,
-    /// How live this volume's SESSION is: the switcher dot, the pane's connect
+    /// How live this volume's SESSION is: the drive's status, the pane's connect
     /// views, and the reconnect subscription all read it. Set for every volume a
     /// connecting backend serves (SMB, SFTP, WebDAV, ADB) plus a saved-but-not-
     /// connected server; `None` for a local disk, a favorite, and the `Servers` row.

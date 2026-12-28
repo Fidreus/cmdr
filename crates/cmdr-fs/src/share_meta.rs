@@ -9,7 +9,7 @@
 //!
 //! A share the person saved (an SMB share Cmdr mounted, `known_shares`) also carries
 //! [`SavedShareMeta`]: its place, how live it is, its account, and its pin, so the row
-//! draws a status dot and offers Pin and Forget share.
+//! says its status and offers Pin and Forget share.
 //!
 //! ❌ Never add a field that carries a sentence of Cmdr's own. The description is the
 //! server's text, shown as the server set it.

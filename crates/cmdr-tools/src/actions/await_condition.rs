@@ -273,7 +273,7 @@ fn index_status_params(params: &Value) -> Result<(VolumeId, String), ToolError> 
 
 /// Poll a volume's indexing freshness until it reaches the target status. Reads
 /// the single freshness store (`get_volume_index_status`) each tick — the same
-/// store the FE badge reads.
+/// store the FE status reads.
 async fn await_index_status(params: &Value, timeout_s: u64, views: Option<&GrantedViews<'_>>) -> ToolResult {
     let (volume_id, target) = index_status_params(params)?;
 

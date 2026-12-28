@@ -224,9 +224,9 @@ fn two_teardowns_and_a_start_during_the_first_index_end_with_a_rebuilt_index() {
 /// A start that meets a drive whose index DIED rebuilds it, instead of bouncing
 /// off the `Failed` instance still holding the volume's key.
 ///
-/// A `Failed` volume stays registered so the badge can say "indexing stopped", and
+/// A `Failed` volume stays registered so the status can say "indexing stopped", and
 /// the recovery for it is a rebuild — the database is dead, so there is nothing to
-/// resume. Answering a start with silence there leaves the red badge sitting until
+/// resume. Answering a start with silence there leaves "Index stopped" sitting until
 /// somebody relaunches the app. This drives the CHOKE POINT, which is where the
 /// automatic starts arrive (a launch, a share reconnect, a start recorded while
 /// the volume was still dying); the user's own flip clears it one call earlier, in

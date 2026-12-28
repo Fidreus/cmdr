@@ -5861,7 +5861,7 @@ export const commands = {
    *  Every volume, not just `root`: a search walks the drive it's pointed at, so
    *  the disk this reclaims can belong to a share or an external drive the user
    *  never turned indexing on for. Per-drive clearing has its own action
-   *  ([`forget_drive_index`], from the drive's badge menu). Which folders the user opened
+   *  ([`forget_drive_index`], from the drive status menu). Which folders the user opened
    *  stays: that's their data, and an index is a cache.
    */
   clearDriveIndex: () => typedError<null, string>(__TAURI_INVOKE('clear_drive_index')),
@@ -5933,9 +5933,9 @@ export const commands = {
   // Extended debug status for the debug window (dev only).
   getIndexDebugStatus: () => typedError<IndexDebugStatusResponse, string>(__TAURI_INVOKE('get_index_debug_status')),
   /**
-   *  Per-volume index status keyed by volume id (the per-drive badge surface).
+   *  Per-volume index status keyed by volume id (the drive status surface).
    *
-   *  The dropdown renders one badge per drive ROW, and the FE identifies drives by
+   *  The dropdown renders one status per drive ROW, and the FE identifies drives by
    *  `volume.id` (`"root"`, `smb-…`, `mtp-…`), not by a path. A not-indexed volume
    *  reports `enabled: false`, `freshness: None` (gray).
    */
@@ -5963,7 +5963,7 @@ export const commands = {
    *  Turn off indexing for a specific drive.
    *
    *  Stops the scan and watcher and removes the volume's registry instance (so its
-   *  badge goes gray / not-indexed), but PRESERVES the DB on disk, so re-enabling
+   *  status goes gray / not-indexed), but PRESERVES the DB on disk, so re-enabling
    *  can resume rather than rescan from scratch. Also persists a sticky
    *  `user_disabled` marker so a later SMB reconnect doesn't auto-resume what the
    *  user turned off (`disable_drive_index_persist_intent`); re-enabling clears it,
@@ -5978,7 +5978,7 @@ export const commands = {
   /**
    *  Forget a drive's index entirely: stop it, DELETE its index DB and the
    *  folder-importance DB that scores it (each with its WAL/SHM sidecars), and
-   *  drop its registry instance, so its badge goes gray and a future enable does a
+   *  drop its registry instance, so its status goes gray and a future enable does a
    *  clean fresh scan rather than resuming a stale DB. How often the user opened its
    *  folders goes too, since this is the user forgetting the drive. The media index stays.
    *
@@ -5986,7 +5986,7 @@ export const commands = {
    *  the user-facing "forget this drive" action for an external (SMB/MTP) index
    *  that's accumulating on disk. Unlike `disable_drive_index` (which preserves the
    *  DB for a fast resume), forget reclaims the disk. A no-op if not indexed. Since
-   *  removal drops the instance, a Stale badge transitions to gray (not a dangling
+   *  removal drops the instance, a Stale status transitions to gray (not a dangling
    *  Stale) automatically — `get_freshness` returns `None` once the key is gone.
    */
   forgetDriveIndex: (volumeId: string) => typedError<null, string>(__TAURI_INVOKE('forget_drive_index', { volumeId })),
@@ -13231,7 +13231,7 @@ export type ConnectionDiagnosticsDto = {
 export type ConnectionMode = 'guest' | 'credentials'
 
 /**
- *  How live a remote volume's SESSION is, for the switcher dot, the pane's
+ *  How live a remote volume's SESSION is, for the drive's status, the pane's
  *  connect views, and the reconnect manager. Every connecting backend answers it
  *  (SMB, SFTP, WebDAV, ADB); a local disk, an archive, and the git portal return
  *  `None` from [`Volume::connection_state`](super::Volume::connection_state).
@@ -13252,7 +13252,7 @@ export type ConnectionState =
   | 'direct'
   /**
    *  SMB only: the kernel mount is alive but Cmdr has no smb2 session of its
-   *  own, so I/O goes through the OS. The slower fallback (yellow indicator).
+   *  own, so I/O goes through the OS. The slower fallback ("Slow connection").
    */
   | 'os_mount'
   // The session dropped. The backoff loop is running, or it gave up.
@@ -16017,7 +16017,7 @@ export type Freshness =
    *  intact and its last-known sizes keep serving, as stale; nothing writes, and
    *  nothing watches. The volume restarts by itself once there's room, into a
    *  fresh freshness value (journaled: a replay to `Fresh`; anything else:
-   *  `Stale`, rescan from the badge). Red, like `Failed`, and sticky the same way:
+   *  `Stale`, rescan from the status). Red, like `Failed`, and sticky the same way:
    *  only `ScanStarted` leaves it, so a scan-completion handler or a watcher
    *  event unwinding as the writer stops can't move it.
    */
@@ -17239,15 +17239,15 @@ export type IndexFailure = {
 }
 
 /**
- *  A volume's freshness changed to a NEW value (blue/green/yellow transitions).
+ *  A volume's freshness changed to a NEW value (scanning/fresh/stale transitions).
  *
- *  Drives the per-drive freshness UX: the always-visible badge refreshes, and the
+ *  Drives the per-drive freshness UX: the always-visible status refreshes, and the
  *  frontend's one-time stale dialog fires on the exact Fresh→Stale edge. Emitted
  *  only when the value actually changes, so the frontend can subscribe rather
  *  than poll.
  */
 export type IndexFreshnessChangedEvent = {
-  // The volume whose badge changes.
+  // The volume whose status changes.
   volumeId: string
   // The new freshness.
   freshness: Freshness
@@ -17380,7 +17380,7 @@ export type IndexRescanNotificationEvent = {
  *  Unlike `index-scan-complete`, this writes no completion facts (the partial
  *  isn't a finished index). It exists purely so the frontend clears the volume's
  *  live activity, so an aborted scan doesn't leave a stuck "scanning" row in the
- *  corner indicator or the breadcrumb badge tooltip.
+ *  corner indicator or the drive status menu.
  */
 export type IndexScanAbortedEvent = {
   // The volume whose scan ended.
@@ -19440,7 +19440,7 @@ export type LocationInfo = {
   mountIsReadOnly: boolean
   /**
    *  Whether this volume is backed by a mounted disk image (a `.dmg`). Disk images are
-   *  transient install-style mounts: the UI suppresses indexing (badge + first-connect
+   *  transient install-style mounts: the UI suppresses indexing (status + first-connect
    *  prompt) and both free-space bars for them. Detected via DiskArbitration; see
    *  `disk_image::is_disk_image_mount`. Always `false` off macOS and for non-volume locations.
    */
@@ -19473,7 +19473,7 @@ export type LocationInfo = {
    */
   caseSensitive: boolean
   /**
-   *  How live this volume's SESSION is: the switcher dot, the pane's connect
+   *  How live this volume's SESSION is: the drive's status, the pane's connect
    *  views, and the reconnect subscription all read it. Set for every volume a
    *  connecting backend serves (SMB, SFTP, WebDAV, ADB) plus a saved-but-not-
    *  connected server; `None` for a local disk, a favorite, and the `Servers` row.
@@ -28449,7 +28449,7 @@ export type ServerSaveNote =
   // An SMB add saved the host but not its share row.
   'shareNotSaved'
 
-// How live a server's row is, for its status dot and the words beside it.
+// How live a server's row is, for the words in its Details cell.
 export type ServerStatus =
   /**
    *  A live session Cmdr owns, or an SMB share from it mounted (Cmdr's mount or
@@ -29792,8 +29792,8 @@ export type SmbDiagnosticsDto = {
  *  Typed `smb-fell-back-to-os-mount` Tauri event: a share Cmdr tried to take over
  *  with its own smb2 session is staying on the macOS kernel mount instead.
  *
- *  This is the one moment nothing else in the app announces. The yellow
- *  `connectionState` dot shows the resulting STATE, but a fallback that happens
+ *  This is the one moment nothing else in the app announces. The
+ *  drive's status shows the resulting STATE, but a fallback that happens
  *  while the user is elsewhere (the startup pass, an auto-remount) is otherwise
  *  silent, and the share keeps working at a fraction of the speed. The frontend
  *  raises a notice with a retry button.
@@ -34401,7 +34401,7 @@ export type VolumeCapabilities = {
   /**
    *  The same place can also be reached through the OS's own mount (SMB), so
    *  a live session here is the "direct" one of two ways in, and the
-   *  connection dot may say so. `BackendKind::has_os_mount_fallback` is the
+   *  drive status may say so. `BackendKind::has_os_mount_fallback` is the
    *  one decider.
    */
   hasOsMountFallback: boolean
@@ -35115,13 +35115,13 @@ export type VolumeHolder = {
 }
 
 /**
- *  Per-volume index status for the per-drive freshness badge.
+ *  Per-volume index status, what the drive status button says.
  *
  *  Unlike [`IndexStatusResponse`] (the local-disk scan-progress shape the debug
- *  window and scan overlay consume), this is the *per-volume* status the badge
+ *  window and scan overlay consume), this is the *per-volume* status the button
  *  renders for every drive, local included: the freshness color plus the
  *  last-completed-scan facts the tooltip/menu footer show. `enabled: false`
- *  with `freshness: None` is the gray / not-indexed state (no registered index
+ *  with `freshness: None` is the off / not-indexed state (no registered index
  *  for the volume); a registered index always carries a `freshness`.
  */
 export type VolumeIndexStatus = {
@@ -35129,7 +35129,7 @@ export type VolumeIndexStatus = {
   volumeId: string
   /**
    *  Whether an index is registered (and thus being kept live) for this
-   *  volume. `false` ⇒ gray / not-indexed.
+   *  volume. `false` ⇒ off / not-indexed.
    *
    *  ⚠️ Registered is NOT the same as indexed: a search's walk stands a
    *  writer-only instance up on a drive nothing has ever scanned, so this reads
@@ -35139,10 +35139,9 @@ export type VolumeIndexStatus = {
    */
   enabled: boolean
   /**
-   *  The volume's freshness (gray = `None`/disabled; blue = `scanning`; green
-   *  = `fresh`; yellow = `stale`; red = `failed` or `paused`). `Some(Failed)`
+   *  The volume's freshness (`None` = off). `Some(Failed)`
    *  for a dead index even though `enabled` is `false` (the instance stays
-   *  registered in the `Failed` phase so the badge is honest), likewise
+   *  registered in the `Failed` phase so the status is honest), likewise
    *  `Some(Paused)` for one paused for disk space (its last-scan facts below stay
    *  filled in, and its sizes keep serving, as stale), and `None` on a
    *  registered volume nothing has scanned, which is what a walk-built index
@@ -35152,7 +35151,7 @@ export type VolumeIndexStatus = {
   /**
    *  The typed fatal-storage reason, present ONLY when `freshness == Failed`.
    *  Carries the SQLite result codes so logs and any future detailed tooltip can
-   *  be specific; the badge itself branches on `freshness`, not this.
+   *  be specific; the status itself branches on `freshness`, not this.
    */
   failure: IndexFailure | null
   /**
@@ -35170,7 +35169,7 @@ export type VolumeIndexStatus = {
    *  COMPLETED SWEEP — the times the OS told us it lost track of changes and we
    *  deliberately didn't rescan (see `reconcile/reconciler/rescan/route.rs`). `0` means
    *  nothing was skipped. Feeds the tooltip's "macOS lost track of file system
-   *  changes N times" line; the badge itself does NOT branch on this, because
+   *  changes N times" line; the status itself does NOT branch on this, because
    *  once-a-day sweeping is the designed operating state, not a fault.
    *
    *  Deliberately NOT a lifetime total, which would only measure how long the
@@ -35193,7 +35192,7 @@ export type VolumeIndexStatus = {
   /**
    *  Whether any of that ground is the kind Cmdr comes back to on its own (a
    *  directory that stopped answering), rather than one it was refused or
-   *  declines to read. The badge says so, which is what keeps the line a
+   *  declines to read. The status says so, which is what keeps the line a
    *  footnote instead of a fault the reader has to act on.
    */
   unreadableRetried: boolean
@@ -35225,7 +35224,7 @@ export type VolumeIndexStatus = {
    *  volume (`ROOT_VOLUME_ID`), whose cache dir holds every volume's index. A
    *  pause for disk space reads the BOOT volume's free space whichever volume it
    *  pauses (`lifecycle/state/space_pause.rs`), so a paused external drive or
-   *  share is paused because a different disk is full. The badge picks between
+   *  share is paused because a different disk is full. The status picks between
    *  "this disk is nearly full" and "the disk Cmdr keeps its index on is nearly
    *  full" on this.
    */
@@ -35280,7 +35279,7 @@ export type VolumeNote = {
  *  Typed `volume-reconnect-requested` Tauri event: the backend asks the frontend's
  *  reconnect manager to take a registered volume whose session dropped, the move
  *  `servers/connect-flow.ts`'s arm 1 makes for a pane. Ask Cmdr's `connect_volume`
- *  emits it, so recovery keeps its one owner and the banner, the switcher dot,
+ *  emits it, so recovery keeps its one owner and the banner, the drive's status,
  *  and the backoff agree. ❌ Never a second reconnect loop in the backend.
  */
 export type VolumeReconnectRequested = {

@@ -247,7 +247,7 @@ pub struct VolumeConnectionChanged {
 /// Typed `volume-reconnect-requested` Tauri event: the backend asks the frontend's
 /// reconnect manager to take a registered volume whose session dropped, the move
 /// `servers/connect-flow.ts`'s arm 1 makes for a pane. Ask Cmdr's `connect_volume`
-/// emits it, so recovery keeps its one owner and the banner, the switcher dot,
+/// emits it, so recovery keeps its one owner and the banner, the drive's status,
 /// and the backoff agree. ❌ Never a second reconnect loop in the backend.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, Event)]
 #[serde(rename_all = "camelCase")]
@@ -260,8 +260,8 @@ pub struct VolumeReconnectRequested {
 /// Typed `smb-fell-back-to-os-mount` Tauri event: a share Cmdr tried to take over
 /// with its own smb2 session is staying on the macOS kernel mount instead.
 ///
-/// This is the one moment nothing else in the app announces. The yellow
-/// `connectionState` dot shows the resulting STATE, but a fallback that happens
+/// This is the one moment nothing else in the app announces. The
+/// drive's status shows the resulting STATE, but a fallback that happens
 /// while the user is elsewhere (the startup pass, an auto-remount) is otherwise
 /// silent, and the share keeps working at a fraction of the speed. The frontend
 /// raises a notice with a retry button.

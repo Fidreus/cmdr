@@ -336,7 +336,7 @@ fn disconnect_keeps_instance_stale_user_cancel_resets_to_gray() {
 
 /// Forgetting (`clear_index`) a Stale external index must transition the
 /// volume to gray/disabled, not leave a dangling Stale
-/// badge, AND delete the DB from disk. The badge goes gray because removal
+/// status, AND delete the DB from disk. The status goes gray because removal
 /// drops the registry instance, so `get_freshness` returns `None` (the
 /// absence-of-instance = gray model). Exercises the `Initializing`-phase
 /// `clear_index` path (a re-enabled-but-still-scanning Stale index): pre-fix,
@@ -378,7 +378,7 @@ fn forget_stale_index_transitions_to_gray_and_deletes_db() {
     // Forget it.
     clear_index(&volume_id, Removal::Forgotten).expect("clear_index must succeed");
 
-    // Badge goes gray (no instance ⇒ no freshness), and the DB is gone.
+    // Status goes gray (no instance ⇒ no freshness), and the DB is gone.
     assert_eq!(
         get_freshness(&volume_id),
         None,
@@ -473,7 +473,7 @@ fn disconnect_storm_two_volumes_never_wedges_the_registry() {
             } else {
                 stop_indexing(vid).expect("stop_indexing must not fail under churn");
             }
-            // Either way the badge must be gray: no instance ⇒ no freshness.
+            // Either way the status must be gray: no instance ⇒ no freshness.
             assert_eq!(
                 get_freshness(vid),
                 None,

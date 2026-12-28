@@ -3,7 +3,7 @@
 //!
 //! `lifecycle/failure.rs` owns the signal itself; this is the task that waits on
 //! it and the transition it runs, which tears the manager down and leaves the
-//! instance registered as `Failed` so the badge can be honest about it.
+//! instance registered as `Failed` so the status can be honest about it.
 
 use std::sync::Arc;
 
@@ -59,7 +59,7 @@ pub(crate) fn spawn_failure_supervisor(
 
 /// Transition a volume to the `Failed` phase after its writer detected a fatal
 /// storage error: tear the manager down, keep the instance registered as `Failed`
-/// (so the badge is honest), uninstall the read-path handles (reads skip cleanly),
+/// (so the status is honest), uninstall the read-path handles (reads skip cleanly),
 /// and fire the phase + freshness transitions ONCE.
 ///
 /// Same drop-the-registry-guard-before-the-blocking-drain discipline as
@@ -78,7 +78,7 @@ pub(crate) fn spawn_failure_supervisor(
 ///   happened.
 fn fail_index(events: &dyn crate::EventSink, volume_id: &VolumeId, reason: IndexFailure) {
     // Withdraw + invalidate the read-path handles BEFORE the phase flips to
-    // `Failed`. A `Failed` instance stays registered so the badge can be honest,
+    // `Failed`. A `Failed` instance stays registered so the status can be honest,
     // but its DB is dead, so reads must skip: withdrawing the handles here is what
     // makes them skip, and it's why a `Failed` phase needs no read-path special
     // case anywhere.
@@ -93,7 +93,7 @@ fn fail_index(events: &dyn crate::EventSink, volume_id: &VolumeId, reason: Index
         };
         // ⚠️ **The data-safety case.** A scan start has the manager out right now,
         // and the failure signal is ONE-SHOT: bouncing off the transient phase left
-        // the volume restored as `Running` over a dead writer, badge normal, every
+        // the volume restored as `Running` over a dead writer, status normal, every
         // write dropped for the rest of the session, with nothing to retry. So the
         // trip is RECORDED and the `Failed` transition runs as the manager comes
         // back.
@@ -173,7 +173,7 @@ pub(super) fn finish_failing(
     };
 
     // Fire the phase + freshness transitions through the canonical paths (never
-    // raw), so the debug timeline, the per-volume phase event, and the badge all
+    // raw), so the debug timeline, the per-volume phase event, and the status all
     // learn the volume stopped. Freshness `Failed` is terminal, so a late
     // scan-completion handler can't downgrade it.
     crate::indexing::events::set_phase_for(
@@ -203,7 +203,7 @@ pub(super) fn finish_failing(
     // Somebody asked for this volume back while its database was dying. The start
     // does the documented recovery for a `Failed` index — clear the dead one out of
     // the way, then rebuild — so a person who flipped the switch on gets an answer
-    // rather than a badge that never changes.
+    // rather than a status that never changes.
     if let Some(request) = restart {
         log::info!("fail_index('{volume_id}'): a start landed while it failed; rebuilding the index for it");
         if let Err(e) = request.start(volume_id) {

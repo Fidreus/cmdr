@@ -133,7 +133,7 @@ pub async fn direct_connection_enabled_within(
 /// direct session to the share now and lets the system mount serve it.
 ///
 /// Now, and not at the next mount, because a person who switches this off wants the
-/// connection gone: a dot that stays green reads as the switch not working. ❗ That cuts off
+/// connection gone: a status that stays "Direct" reads as the switch not working. ❗ That cuts off
 /// whatever is running on it, a copy included, which stops with the switch as its reason
 /// (`VolumeError::DirectConnectionOff`) and doesn't carry on over the mount.
 ///

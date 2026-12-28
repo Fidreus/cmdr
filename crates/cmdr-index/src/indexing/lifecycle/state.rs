@@ -180,7 +180,7 @@ pub(crate) enum IndexPhase {
     /// The index DB died with a FATAL storage error (`SQLITE_IOERR`, corruption, a
     /// full or read-only disk, …), so indexing STOPPED for this volume. Unlike
     /// every other non-running state, a `Failed` instance STAYS registered — that
-    /// is what lets the badge render a distinct "indexing stopped" state instead of
+    /// is what lets the status render a distinct "indexing stopped" state instead of
     /// the gray "disabled = no key" one. Its manager, writer thread, and watcher are
     /// torn down; its read-path handles are uninstalled (so reads skip cleanly, no
     /// per-navigation flood on a dead DB).
@@ -240,7 +240,7 @@ impl TeardownClaim {
     /// arrived last.
     ///
     /// A user asking to stop or clear outranks a storage failure: they asked for
-    /// the drive to go quiet, and a red "indexing stopped" badge on a drive
+    /// the drive to go quiet, and a red "Index stopped" on a drive
     /// somebody just turned off is a worse answer than a gray one. Clearing
     /// outranks stopping because it IS stopping, plus the database, and a clear
     /// that forgets the volume outranks one that only rebuilds its index, because

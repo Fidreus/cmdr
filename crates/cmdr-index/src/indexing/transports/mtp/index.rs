@@ -69,7 +69,7 @@ pub(crate) fn start_indexing_for_mtp(volume_id: VolumeId) -> Result<(), String> 
 /// still attached and reopens in seconds — but events fired while the session
 /// was dead are lost just the same, AND the object handles the scan stored in
 /// `inode` may no longer identify the same objects, so a later `ObjectRemoved`
-/// could resolve to the wrong row. A Fresh badge would lie in both cases.
+/// could resolve to the wrong row. A Fresh status would lie in both cases.
 ///
 /// Fired for EVERY MTP volume on the device (one device hosts N storages, each a
 /// separate index). A reconnect respawns the event loop, but continuity already
@@ -82,7 +82,7 @@ pub(crate) fn on_mtp_watch_continuity_lost(device_id: &str) {
     // serial device id via `cmdr_fs::volume::mtp_ids`).
     for volume_id in state::registered_mtp_volume_ids_for_device(device_id) {
         // Continuity broke for this storage: bump the epoch (persisted dirs read
-        // stale per the honest-sizes model), then flip the badge Stale.
+        // stale per the honest-sizes model), then flip the status Stale.
         state::bump_current_epoch_for(&volume_id);
         state::apply_freshness_event(&volume_id, freshness::FreshnessEvent::WatcherDied);
     }

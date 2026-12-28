@@ -156,7 +156,7 @@ impl EventReconciler {
     ///
     /// Inside the window we do NOT sweep, and the skipped signal is not forgotten:
     /// it's COUNTED and persisted, so the volume tooltip can say how many change
-    /// signals the OS lost and when the next sweep is due. The badge deliberately
+    /// signals the OS lost and when the next sweep is due. The status deliberately
     /// stays green — once-a-day sweeping is the DESIGNED operating state, not a
     /// fault, and a fault colour shown all day trains people to ignore it.
     ///

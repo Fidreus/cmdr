@@ -173,7 +173,7 @@ pub(super) fn try_reserve_initializing_phase_on(
         if let Some(pool) = displaced_pool {
             pool.invalidate();
         }
-        // The badge says paused, and nothing else would tell it otherwise: a seeded
+        // The status says paused, and nothing else would tell it otherwise: a seeded
         // value fires no transition. (A `None` seed announces `Scanning` itself,
         // `startup.rs`.)
         if let Some(freshness) = seeded {

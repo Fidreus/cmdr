@@ -288,7 +288,7 @@ fn stop_the_volume(volume_id: &VolumeId, persist: PersistDisable) -> Result<(), 
                 }
                 IndexPhase::Failed { .. } => {
                     // Its manager/writer are already torn down (nothing to drain).
-                    // Disabling a failed index removes the instance, so the badge
+                    // Disabling a failed index removes the instance, so the status
                     // goes gray/disabled instead of staying red. The DB file stays
                     // on disk for a future re-enable (or a Forget to reclaim it).
                     reg.remove(volume_id);
@@ -572,7 +572,7 @@ pub(crate) fn clear_index(volume_id: &VolumeId, why: Removal) -> Result<(), Stri
     // Take ownership of whatever the instance carries. `Running` hands back the
     // manager (needs a blocking drain before the files go); `Initializing` /
     // `ShuttingDown` carry no live writer to drain but MUST still be removed so
-    // the badge goes gray (not a dangling Stale) and the DB is reclaimed —
+    // the status goes gray (not a dangling Stale) and the DB is reclaimed —
     // forgetting a re-enabled-but-still-scanning Stale index has to work. Either
     // way we resolve the DB path before dropping the guard.
     enum ClearTarget {

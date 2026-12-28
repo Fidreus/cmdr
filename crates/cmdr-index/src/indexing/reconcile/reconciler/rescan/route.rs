@@ -50,7 +50,7 @@ pub(in crate::indexing) const SHALLOW_RESCAN_MAX_DEPTH: usize = 2;
 ///
 /// So a shallow anchor means "this index is now SUSPECT", not "rescan right now".
 /// The coalesced anchors are COUNTED (see [`SweepRecord`]) so the volume tooltip
-/// can say how many signals we skipped and when the next sweep is due; the badge
+/// can say how many signals we skipped and when the next sweep is due; the status
 /// deliberately stays green, because once-a-day sweeping is the designed operating
 /// state, not a fault.
 ///
@@ -248,7 +248,7 @@ fn record_sweep_completed_in(
     *record
 }
 
-/// This volume's current record, for the status surface the badge and tooltip read.
+/// This volume's current record, for the drive's status.
 pub(in crate::indexing) fn sweep_record(volume_id: &VolumeId) -> SweepRecord {
     SHALLOW_SWEEPS
         .lock_ignore_poison()

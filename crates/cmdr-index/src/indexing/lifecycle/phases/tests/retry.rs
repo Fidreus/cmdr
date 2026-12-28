@@ -26,7 +26,7 @@ use crate::indexing::writer::IndexWriter;
 /// another go.
 ///
 /// Before this the drive stayed unmarked for the whole session, however long that
-/// was: the `Fresh` badge, the scan calibration, the `dir_stats` ledger heal, the
+/// was: the `Fresh` status, the scan calibration, the `dir_stats` ledger heal, the
 /// sweep ledger, and rescan routing all wait on the marker, and nothing
 /// re-triggered the machine in-session.
 #[test]

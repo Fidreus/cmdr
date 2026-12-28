@@ -117,7 +117,7 @@ impl MtpConnectionManager {
 
         // Watch continuity broke exactly as it does on an unplug: events fired
         // while the session was dead are lost, and the handles the index stored
-        // per entry may no longer identify the same objects. A Fresh badge would
+        // per entry may no longer identify the same objects. A Fresh status would
         // lie, so every indexed storage on the device goes Stale.
         self.host
             .indexing()

@@ -3,7 +3,7 @@
 //! it would ask a person for.
 //!
 //! Split out of `types` because these five are one vocabulary rather than five
-//! unrelated payloads: the switcher dot, the pane's connect views, the reconnect
+//! unrelated payloads: the drive's status, the pane's connect views, the reconnect
 //! manager, the sign-in sheet, and the app's few transport-shaped decisions all
 //! read from exactly this set, and it is the set that grows when a backend does
 //! (S3's access keys, an OAuth provider, another device state). `mod.rs`
@@ -20,7 +20,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// How live a remote volume's SESSION is, for the switcher dot, the pane's
+/// How live a remote volume's SESSION is, for the drive's status, the pane's
 /// connect views, and the reconnect manager. Every connecting backend answers it
 /// (SMB, SFTP, WebDAV, ADB); a local disk, an archive, and the git portal return
 /// `None` from [`Volume::connection_state`](super::Volume::connection_state).
@@ -39,7 +39,7 @@ pub enum ConnectionState {
     /// server answering, a dialed ADB device. The fast path (green indicator).
     Direct,
     /// SMB only: the kernel mount is alive but Cmdr has no smb2 session of its
-    /// own, so I/O goes through the OS. The slower fallback (yellow indicator).
+    /// own, so I/O goes through the OS. The slower fallback ("Slow connection").
     OsMount,
     /// The session dropped. The backoff loop is running, or it gave up.
     Disconnected,
@@ -256,7 +256,7 @@ impl BackendKind {
     /// own mount, so a live session here is one of two ways in
     /// ([`ConnectionState::Direct`] versus [`ConnectionState::OsMount`]) and the
     /// UI may say which. Everywhere else "direct" is the only way there is, and a
-    /// green dot claiming "connected directly" would be naming a choice nobody has.
+    /// drive status saying "Direct" would be naming a choice nobody has.
     ///
     /// Exhaustive on purpose: a new backend doesn't compile until it answers.
     #[must_use]

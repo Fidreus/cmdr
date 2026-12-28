@@ -229,7 +229,7 @@ fn indexability_follows_the_backend_kind() {
 }
 
 /// Only an SMB share can also be reached through the OS's own mount, so only its
-/// green dot may say "connected directly": on any other server "direct" is the
+/// drive status may say "Direct": on any other server "direct" is the
 /// only way there is.
 #[test]
 fn only_smb_has_an_os_mount_fallback() {

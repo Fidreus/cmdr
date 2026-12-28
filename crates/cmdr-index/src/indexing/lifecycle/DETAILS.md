@@ -891,10 +891,10 @@ events. Neither moves the number, and that's expected: `manager/registry_rescan.
 
 Local disk gets freshness free from FSEvents' journal (replay from `last_event_id` → Fresh on launch). SMB/MTP/external
 have NO journal — events arrive only while connected and watching, and any gap loses them irrecoverably — so freshness
-is binary: continuously-watched-since-scan ⇒ Fresh, any break ⇒ Stale. UI colors: **gray** = no registered instance (the
-"disabled = no key" model, NOT a `Freshness` variant); **blue** = `Scanning`; **green** = `Fresh`; **yellow** = `Stale`;
-**red** = `Failed`, or `Paused` (out of disk space, sizes still serving). Both are sticky in `Freshness::on`: only
-`ScanStarted` leaves them, so a completion or watcher event unwinding as the writer stops can't repaint the badge.
+is binary: continuously-watched-since-scan ⇒ Fresh, any break ⇒ Stale. No registered instance is "off" (the "disabled =
+no key" model, NOT a `Freshness` variant), beside `Scanning`, `Fresh`, `Stale`, `Failed`, and `Paused` (out of disk
+space, sizes still serving). The last two are sticky in `Freshness::on`: only `ScanStarted` leaves them, so a completion
+or watcher event unwinding as the writer stops can't change the status.
 
 `Freshness::on(event)` is the single, total transition table (pure, exhaustively tested in `freshness::tests`). It lives
 on the `IndexInstance` as `Arc<Mutex<Option<Freshness>>>` so scan-transition tasks and the watcher layer can flip it

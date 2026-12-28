@@ -175,7 +175,7 @@ fn target_on(query: &SearchQuery, volume_id: &VolumeId) -> Target {
 /// Whether a drive index can serve the volume a scope routed to.
 ///
 /// A registered volume answers for itself (`Volume::capabilities`, the answer the
-/// switcher's index badge and `Index::start_volume` read too). A saved server
+/// switcher's index status and `Index::start_volume` read too). A saved server
 /// nobody has connected isn't registered, but its path still names its kind, so
 /// that answers instead. Any other unregistered volume (an unplugged phone, an
 /// ejected drive) may well have an index on disk, so it gets its chance.

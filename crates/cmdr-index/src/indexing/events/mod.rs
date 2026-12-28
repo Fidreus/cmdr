@@ -188,13 +188,13 @@ fn is_at_or_under(path: &str, ancestor: &str) -> bool {
     path.strip_prefix(ancestor).is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// Per-volume index status for the per-drive freshness badge.
+/// Per-volume index status, what the drive status button says.
 ///
 /// Unlike [`IndexStatusResponse`] (the local-disk scan-progress shape the debug
-/// window and scan overlay consume), this is the *per-volume* status the badge
+/// window and scan overlay consume), this is the *per-volume* status the button
 /// renders for every drive, local included: the freshness color plus the
 /// last-completed-scan facts the tooltip/menu footer show. `enabled: false`
-/// with `freshness: None` is the gray / not-indexed state (no registered index
+/// with `freshness: None` is the off / not-indexed state (no registered index
 /// for the volume); a registered index always carries a `freshness`.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -204,7 +204,7 @@ pub struct VolumeIndexStatus {
     #[specta(type = String)]
     pub volume_id: VolumeId,
     /// Whether an index is registered (and thus being kept live) for this
-    /// volume. `false` ⇒ gray / not-indexed.
+    /// volume. `false` ⇒ off / not-indexed.
     ///
     /// ⚠️ Registered is NOT the same as indexed: a search's walk stands a
     /// writer-only instance up on a drive nothing has ever scanned, so this reads
@@ -212,10 +212,9 @@ pub struct VolumeIndexStatus {
     /// asking "is this drive indexed?" (rather than "is there an instance?") must
     /// consult BOTH — the first-connect prompt does.
     pub enabled: bool,
-    /// The volume's freshness (gray = `None`/disabled; blue = `scanning`; green
-    /// = `fresh`; yellow = `stale`; red = `failed` or `paused`). `Some(Failed)`
+    /// The volume's freshness (`None` = off). `Some(Failed)`
     /// for a dead index even though `enabled` is `false` (the instance stays
-    /// registered in the `Failed` phase so the badge is honest), likewise
+    /// registered in the `Failed` phase so the status is honest), likewise
     /// `Some(Paused)` for one paused for disk space (its last-scan facts below stay
     /// filled in, and its sizes keep serving, as stale), and `None` on a
     /// registered volume nothing has scanned, which is what a walk-built index
@@ -223,7 +222,7 @@ pub struct VolumeIndexStatus {
     pub freshness: Option<super::lifecycle::freshness::Freshness>,
     /// The typed fatal-storage reason, present ONLY when `freshness == Failed`.
     /// Carries the SQLite result codes so logs and any future detailed tooltip can
-    /// be specific; the badge itself branches on `freshness`, not this.
+    /// be specific; the status itself branches on `freshness`, not this.
     pub failure: Option<IndexFailure>,
     /// Unix seconds of the last completed scan, for the "Last indexed: …"
     /// tooltip/footer. From `meta.scan_completed_at`; `None` if none completed.
@@ -235,7 +234,7 @@ pub struct VolumeIndexStatus {
     /// COMPLETED SWEEP — the times the OS told us it lost track of changes and we
     /// deliberately didn't rescan (see `reconcile/reconciler/rescan/route.rs`). `0` means
     /// nothing was skipped. Feeds the tooltip's "macOS lost track of file system
-    /// changes N times" line; the badge itself does NOT branch on this, because
+    /// changes N times" line; the status itself does NOT branch on this, because
     /// once-a-day sweeping is the designed operating state, not a fault.
     ///
     /// Deliberately NOT a lifetime total, which would only measure how long the
@@ -244,7 +243,7 @@ pub struct VolumeIndexStatus {
     /// The ground a rescan is queued or running for, or hasn't caught up on, as absolute
     /// app paths: the OS lost track of changes there and the index doesn't hold them yet, so an answer about
     /// a folder at, under, or above one may be wrong. The deep-anchor half of what
-    /// `coalesced_signals_since_sweep` counts for the whole volume. Rust-only: no badge
+    /// `coalesced_signals_since_sweep` counts for the whole volume. Rust-only: no status
     /// says it, so it never crosses IPC.
     #[serde(skip)]
     pub rescans_due: Vec<String>,
@@ -261,7 +260,7 @@ pub struct VolumeIndexStatus {
     pub unreadable_locations: u32,
     /// Whether any of that ground is the kind Cmdr comes back to on its own (a
     /// directory that stopped answering), rather than one it was refused or
-    /// declines to read. The badge says so, which is what keeps the line a
+    /// declines to read. The status says so, which is what keeps the line a
     /// footnote instead of a fault the reader has to act on.
     pub unreadable_retried: bool,
     /// Whether the two fields above describe the ground as it is now. `false`
@@ -285,7 +284,7 @@ pub struct VolumeIndexStatus {
     /// volume (`ROOT_VOLUME_ID`), whose cache dir holds every volume's index. A
     /// pause for disk space reads the BOOT volume's free space whichever volume it
     /// pauses (`lifecycle/state/space_pause.rs`), so a paused external drive or
-    /// share is paused because a different disk is full. The badge picks between
+    /// share is paused because a different disk is full. The status picks between
     /// "this disk is nearly full" and "the disk Cmdr keeps its index on is nearly
     /// full" on this.
     pub holds_index_storage: bool,

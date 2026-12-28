@@ -39,7 +39,7 @@ use crate::indexing::writer::WriteMessage;
 /// When home stopped needing a walk, so photo search and folder importance can
 /// start here rather than waiting for the rest of the drive.
 ///
-/// It drives that and NOTHING else: not freshness, not the badge, not rescan
+/// It drives that and NOTHING else: not freshness, not the status, not rescan
 /// routing, not the sweep, not `scan_completed_at`. Keeping its blast radius to
 /// one subscriber is what makes it cheap.
 pub(crate) const HOME_COVERED_AT_KEY: &str = "home_covered_at";

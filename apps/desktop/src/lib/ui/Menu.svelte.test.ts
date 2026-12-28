@@ -213,7 +213,7 @@ describe('closing on an outside pointer-down', () => {
 })
 
 /**
- * A menu opened from INSIDE another one: the drive-index badge sits in a volume-switcher row
+ * A menu opened from INSIDE another one: a control sits in a volume-switcher row
  * and opens its own menu. The inner menu portals to the body, so a pointer-down in it is not
  * inside the outer surface — and yet it never left the outer menu. Without this rule, clicking
  * the badge's menu closed the switcher out from under it.
@@ -235,7 +235,7 @@ describe('a menu opened from inside another', () => {
     return menu
   }
 
-  /** A trailing control in every row, the shape a switcher row's drive-index badge has. */
+  /** A trailing control in every row, the shape a switcher row's Eject has. */
   const badge = createRawSnippet<[MenuRowContext]>(() => ({
     render: () => '<button type="button" class="badge">•</button>',
   }))

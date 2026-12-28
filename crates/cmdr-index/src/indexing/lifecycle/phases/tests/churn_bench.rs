@@ -200,7 +200,7 @@ fn one_arm(dirs: usize, shape: ChurnShape) -> Arm {
     }
 
     // Relaunches, with whatever was writing still writing: the thing a user does
-    // when the badge won't settle.
+    // when the status won't settle.
     let mut relaunches = Vec::new();
     while relaunches.len() < RELAUNCHES && !last_take(&first_indexes, &relaunches).completed {
         drive.stop();

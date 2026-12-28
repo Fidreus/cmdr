@@ -322,7 +322,7 @@ async fn a_cancelled_scan_is_neither_a_completion_nor_a_failure() {
 }
 
 /// Failed is not cancelled and not complete: no marker, and freshness drops to
-/// Stale so the badge offers a rescan instead of spinning forever.
+/// Stale so the status offers a rescan instead of spinning forever.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_failed_scan_writes_no_marker_and_reports_stale() {
     let volume_id = test_volume_id("done-failed");

@@ -513,9 +513,9 @@ impl IndexManager {
         );
 
         // Freshness ⇒ Scanning (blue). For local `root` this also drives the
-        // per-drive badge; the clean-completion handler flips it back
+        // per-drive status; the clean-completion handler flips it back
         // to Fresh. (Root is journaled, so a restart re-seeds Fresh; this keeps
-        // the badge honest DURING a scan/rescan.) Fire through the manager's OWN
+        // the status honest DURING a scan/rescan.) Fire through the manager's OWN
         // freshness handle (`apply_freshness_event_on`), NOT the volume-id lookup:
         // the manager already holds the very `Arc` that lookup would fetch, so the
         // registry round trip buys nothing and puts a global lock on the scan

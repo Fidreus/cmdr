@@ -579,7 +579,7 @@ impl Volume for SftpVolume {
         });
     }
 
-    /// Where this session stands, for the switcher dot and the pane's connect
+    /// Where this session stands, for the drive's status and the pane's connect
     /// views. The two resting states (`NeedsSignIn`, `NeedsHostKeyApproval`) are
     /// the ones only a person moves forward.
     fn connection_state(&self) -> Option<cmdr_fs::volume::ConnectionState> {

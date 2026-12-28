@@ -1,7 +1,7 @@
 //! How many PLACES a set of directories amounts to.
 //!
 //! Both surfaces that report ground Cmdr couldn't read — the search coverage note
-//! and the per-drive index badge — have to answer "how much of the drive is this
+//! and the drive status button — have to answer "how much of the drive is this
 //! about?", and the honest unit is a place, not a folder. A mount that stops
 //! answering marks every directory a walk had reached inside it: 1,497 of them on
 //! one real machine, which the coverage descent already cuts to 76 shallowest

@@ -392,9 +392,9 @@ they had picked a custom format. `AppearanceSizesSection.svelte` carried a hand-
 - Subscribes to `onSettingChange()` and updates reactive values immediately
 - Provides derived getters like `getRowHeight()` based on current density
 - Also mirrors two MASTER switches whose "off" state other surfaces must render as overriding, not just as their own
-  value: `getDriveIndexingEnabled()` (`indexing.enabled`, read by the per-drive index badge menu) and
-  `getMediaIndexEnabled()` (`mediaIndex.enabled`). Both are hard gates in the backend, so a surface that ignores them
-  offers actions that get refused.
+  value: `getDriveIndexingEnabled()` (`indexing.enabled`, read by the drive status) and `getMediaIndexEnabled()`
+  (`mediaIndex.enabled`). Both are hard gates in the backend, so a surface that ignores them offers actions that get
+  refused.
 - `getShowVirtualGitPortal()` (`fileExplorer.git.showVirtualGitPortal`) is here for the same reason as those two, one
   step further: the frontend has to AGREE with a backend switch, not just render it. `capabilitiesForPane` reruns the
   backend's own portal-routing predicate to decide a pane's capability row, so the toggle has to reach a `$derived`

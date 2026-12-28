@@ -131,7 +131,7 @@ pub(in crate::indexing::lifecycle) fn split_save_and_compute(
 /// Shared between the local completion path above and `manager/network_scan.rs`, so the
 /// two-bucket calibration rule can't drift between them: a walk kind's own keys
 /// (so the next run of the same kind gets an ETA from a comparable run) AND the
-/// unsuffixed keys (the last-completed-scan facts the badge tooltip and the
+/// unsuffixed keys (the last-completed-scan facts the status menu and the
 /// any-kind fallback read).
 ///
 /// ⚠️ **Only on a walk that ran to the end**, for the reason

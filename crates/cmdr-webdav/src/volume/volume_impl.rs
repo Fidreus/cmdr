@@ -485,7 +485,7 @@ impl Volume for WebdavVolume {
         self.inner.unmount();
     }
 
-    /// Where this connection stands, for the switcher dot and the pane's connect
+    /// Where this connection stands, for the drive's status and the pane's connect
     /// views. HTTP has no session, so `Direct` means the last request that
     /// reached the wire came back.
     fn connection_state(&self) -> Option<cmdr_fs::volume::ConnectionState> {

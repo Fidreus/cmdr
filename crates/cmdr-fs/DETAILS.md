@@ -1700,9 +1700,9 @@ Conflating any two of these is the bug `src/volume/connection.rs` exists to prev
 what each variant means. The split itself is worth stating here, because the types are small enough to look
 interchangeable:
 
-- **How live is the SESSION?** `ConnectionState`, via `Volume::connection_state()`. The switcher dot, the pane's connect
-  views, and the reconnect manager read it. `SwitchedOff` is its one-way end (SMB only): no reconnect, no wait. Every
-  connecting backend answers; a local disk, an archive, and the git portal answer `None`. Its companion
+- **How live is the SESSION?** `ConnectionState`, via `Volume::connection_state()`. The drive's status, the pane's
+  connect views, and the reconnect manager read it. `SwitchedOff` is its one-way end (SMB only): no reconnect, no wait.
+  Every connecting backend answers; a local disk, an archive, and the git portal answer `None`. Its companion
   `Volume::connection_generation()` says WHICH session: a counter only a successful in-place rebuild bumps (`None` by
   default; SMB, SFTP, WebDAV, S3, and ADB answer it). A transfer reads "live on a newer generation than my call started
   on" as proof its error was the old session's (`crates/cmdr-operations/src/transfer/volume_outage.rs`).

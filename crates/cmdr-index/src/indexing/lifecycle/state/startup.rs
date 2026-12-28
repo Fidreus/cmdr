@@ -279,11 +279,11 @@ fn start_the_volume(volume_id: &VolumeId, request: StartRequest) -> Result<(), S
         return Ok(());
     }
     log::info!("start_indexing: begin for '{volume_id}' ({kind:?})");
-    // A `Failed` volume stays registered so the badge can be honest about it, and
+    // A `Failed` volume stays registered so the status can be honest about it, and
     // its database is dead: the documented recovery is a rebuild, so a start CLEARS
     // it out of the way rather than bouncing off the key it holds. ❌ Not a no-op —
     // a start is somebody asking for this drive, and answering nothing would leave
-    // the red badge sitting there with no way back but a relaunch. The
+    // "Index stopped" sitting there with no way back but a relaunch. The
     // user-initiated path already rebuilds one call earlier (`Index::start_volume`
     // forgets the volume before it records the enable, so the marker isn't written
     // into a database it's about to delete); this catches the automatic starts — a
@@ -416,7 +416,7 @@ fn start_the_volume(volume_id: &VolumeId, request: StartRequest) -> Result<(), S
     // A volume with no completed scan is about to be walked whole, so it's
     // `Scanning` from here, not from the walk's own announcement. Everything
     // between this line and that one (the launch route's reads, a rebuild's
-    // truncate) is seconds on a big disk, 14 s on one, and a gray badge for that
+    // truncate) is seconds on a big disk, 14 s on one, and "off" for that
     // long reads as an enable that didn't land. The walk's own `ScanStarted`
     // then changes nothing, so it emits nothing.
     let announced_scanning = activation == Activation::IndexTheVolume && initial_freshness.is_none();
@@ -570,8 +570,8 @@ fn start_the_volume(volume_id: &VolumeId, request: StartRequest) -> Result<(), S
         (true, Err(e)) => {
             drop(reg);
             remove_instance_and_handles(volume_id);
-            // The badge was told this volume is scanning; end that run so it
-            // refetches and goes gray, ❌ rather than pulsing blue for a start
+            // The status was told this volume is scanning; end that run so it
+            // refetches and goes gray, ❌ rather than spinning for a start
             // that's gone.
             if announced_scanning {
                 events.emit(IndexEvent::ScanAborted {

@@ -254,7 +254,7 @@ fn bump_current_epoch_persists_and_does_not_bump_global_generation() {
     writer.shutdown();
 }
 
-/// Freshness-layer consistency: the per-volume `Freshness` badge stays consistent with
+/// Freshness-layer consistency: the per-volume `Freshness` status stays consistent with
 /// `root.min_subtree_epoch == current_epoch ⇒ Fresh` (modulo Scanning). This
 /// pins the data-layer half of that invariant — that a clean scan leaves the
 /// root's coverage epoch EQUAL to `current_epoch` (Fresh-consistent), and a

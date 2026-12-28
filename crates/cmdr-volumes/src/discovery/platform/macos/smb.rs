@@ -19,7 +19,7 @@ use super::{ConnectionState, LocationInfo, SmbMountInfo, is_smb_fs_type};
 /// registration) keeps `capabilities: None`, and the frontend falls back to its
 /// per-kind defaults. SMB shares without a direct smb2 session (typical
 /// OS-mounted shares before auto-upgrade) are tagged `OsMount` so the picker can
-/// show the yellow indicator.
+/// say "Slow connection".
 ///
 /// Used by the `list_volumes` IPC call, the `volumes-changed` push, and the MCP
 /// `cmdr://state` resource — all three need the same enrichment, so it lives in
@@ -31,7 +31,7 @@ pub fn enrich_from_volume_registry(registry: &VolumeManager, volumes: &mut [Loca
             vol.connection_state = registered.connection_state();
         }
 
-        // SMB shares without a direct smb2 connection show as OsMount (yellow).
+        // SMB shares without a direct smb2 connection show as OsMount.
         // This covers pre-existing mounts registered as LocalPosixVolume at startup.
         if vol.connection_state.is_none() && is_smb_fs_type(vol.fs_type.as_deref()) {
             vol.connection_state = Some(ConnectionState::OsMount);

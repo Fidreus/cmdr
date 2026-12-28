@@ -52,7 +52,7 @@ fn a_cold_volume_bootstraps_and_claims_only_what_it_walked() {
 ///
 /// Fresh-on-launch is what a journal REPLAY earns, and a writer-only start
 /// doesn't replay: nothing has been watching this volume, so its rows are
-/// stale-but-visible. Claiming Fresh would make the badge say "authoritative"
+/// stale-but-visible. Claiming Fresh would make the status say "authoritative"
 /// over an index nobody has verified since the app was last open.
 #[test]
 fn a_walk_on_a_left_over_index_reads_it_as_stale() {

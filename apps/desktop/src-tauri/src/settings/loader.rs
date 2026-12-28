@@ -74,8 +74,8 @@ pub struct Settings {
     #[serde(alias = "indexing.askForEachDrive", default)]
     #[allow(dead_code, reason = "FE-gating setting; parsed for completeness/crash correlation")]
     pub indexing_ask_for_each_drive: Option<bool>,
-    /// Gates the one-time "a drive went stale" dialog (D2). The yellow stale
-    /// badge shows regardless of this toggle.
+    /// Gates the one-time "a drive went stale" dialog (D2). The amber clock
+    /// of an outdated index shows regardless of this toggle.
     #[serde(alias = "indexing.staleNotify", default)]
     #[allow(dead_code, reason = "FE-gating setting; parsed for completeness/crash correlation")]
     pub indexing_stale_notify: Option<bool>,

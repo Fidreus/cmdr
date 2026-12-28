@@ -551,7 +551,7 @@ async fn lost_events_scan_a_windows_system_drive_once_a_day_and_an_external_driv
         assert_eq!(
             sweep_record(&volume_id).coalesced_since_sweep,
             counted,
-            "{name}: signals counted for the badge"
+            "{name}: signals counted for the status"
         );
         writer.shutdown();
     }

@@ -2,7 +2,7 @@
 //! asks about, and the one sentence every read says so with.
 //!
 //! When the OS drops change events, it names a folder to look through again. Cmdr rescans a deep
-//! one within minutes and a near-root one at most once a day, and the drive's badge stays green
+//! one within minutes and a near-root one at most once a day, and the drive's status stays up to date
 //! meanwhile, on purpose (`crates/cmdr-index/src/indexing/reconcile/reconciler/rescan/DETAILS.md`). A person
 //! sees the folder they're in re-read; an agent acts on rows alone, so its reads say it.
 

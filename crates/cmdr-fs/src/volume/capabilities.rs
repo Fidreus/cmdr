@@ -59,7 +59,7 @@ pub struct VolumeCapabilities {
     pub renames_can_copy: bool,
     /// The same place can also be reached through the OS's own mount (SMB), so
     /// a live session here is the "direct" one of two ways in, and the
-    /// connection dot may say so. `BackendKind::has_os_mount_fallback` is the
+    /// drive status may say so. `BackendKind::has_os_mount_fallback` is the
     /// one decider.
     pub has_os_mount_fallback: bool,
     /// Finder tags can be stored here, because the backend stores extended

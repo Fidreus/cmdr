@@ -312,7 +312,7 @@ pub enum IndexEvent {
     },
     /// A volume's freshness moved to a new value.
     FreshnessChanged {
-        /// The volume whose badge changes.
+        /// The volume whose status changes.
         volume_id: VolumeId,
         /// The new freshness.
         freshness: Freshness,

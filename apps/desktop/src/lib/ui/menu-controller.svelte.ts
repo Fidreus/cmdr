@@ -48,8 +48,8 @@ const DRAG_THRESHOLD_PX = 4
 /**
  * Every open menu, in the order they opened, so the one on top owns the keyboard.
  *
- * ❗ A menu can be opened from INSIDE another (the drive-index badge sits in a volume-switcher
- * row and opens its own). Both hold a document-level CAPTURE listener, and `stopPropagation`
+ * ❗ A menu can be opened from INSIDE another (a control in a
+ * volume-switcher row, with a menu of its own). Both hold a document-level CAPTURE listener, and `stopPropagation`
  * never stops a listener on the same node, so without this stack one Enter would activate a
  * row in each menu and one Escape would close the pair. The topmost is also the only one that
  * should be swallowing keys; the one underneath is inert until it's on top again.

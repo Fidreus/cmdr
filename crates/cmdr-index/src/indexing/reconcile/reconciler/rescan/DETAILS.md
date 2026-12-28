@@ -460,9 +460,9 @@ word changing.
   installed). It rides `VolumeIndexStatus.coalesced_signals_since_sweep` alongside `next_sweep_due_at` (computed in
   `queries.rs`), feeding the volume tooltip's "macOS lost track of file system changes N times … next full check in N
   hours" line (worded per OS: Linux reaches it through an inotify queue overflow).
-- **The badge deliberately stays GREEN.** Once-a-day sweeping is the DESIGNED operating state, not a fault, so it must
-  not raise a fault signal; at the measured rate a Stale badge would sit yellow essentially all day. Yellow stays
-  reserved for a sweep that fails to happen when it was due. `StaleDriveDialog.svelte` also excludes `root`.
+- **The drive deliberately still reads as up to date.** Once-a-day sweeping is the DESIGNED operating state, not a
+  fault, so it must not raise a fault signal; at the measured rate an "outdated" clock would show essentially all day.
+  It's reserved for a sweep that fails to happen when it was due. `StaleDriveDialog.svelte` also excludes `root`.
 - **An agent's read is told instead.** A person sees the folder they open re-read; an agent acts on index rows alone, so
   the count and the queue below both reach it, and its reads stop vouching (`crates/cmdr-agent-tools/DETAILS.md` § "When
   a fresh index missed changes").

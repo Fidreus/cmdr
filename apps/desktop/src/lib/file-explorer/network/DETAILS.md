@@ -429,11 +429,10 @@ User presses F7, ⌘K, or "Add server…" → the sign-in sheet opens in add mod
 ## Connect directly
 
 `direct-connect.ts::connectDirectly({ volumeId, shareName })` is the single implementation behind every "turn this
-OS-mounted share into a direct smb2 session" affordance: the yellow-dot popup in
-`../navigation/VolumeBreadcrumb.svelte`, checking the switcher's "Use Cmdr's fast direct connection" row on an
-OS-mounted share (`../navigation/direct-connection-switch.svelte.ts`), the switcher's "Connect directly now" fix on a
-share whose switch is on but still OS-mounted (`../navigation/row-menu.ts`'s `runRowFix`), and the retry button on the
-OS-mount fallback notice.
+OS-mounted share into a direct smb2 session" affordance: checking the switcher's "Use Cmdr's fast direct connection" row
+on an OS-mounted share (`../navigation/direct-connection-switch.svelte.ts`), the "Connect directly" fix the drive status
+menu, the switcher, and the palette offer on an OS-mounted share (`../navigation/row-menu.ts`'s `runRowFix`), and the
+retry button on the OS-mount fallback notice.
 
 The sequence, and who speaks at each step:
 

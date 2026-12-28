@@ -102,7 +102,7 @@
 
     /**
      * The surface this menu hangs off, when its anchor lives inside ANOTHER menu — the
-     * drive-index badge in a volume-switcher row opens its own menu from there. The outer
+     * control in a volume-switcher row opens its own menu from there. The outer
      * menu reads it back to tell this popup from a pointer-down that really left it.
      */
     const nestedIn = $derived.by(() => {

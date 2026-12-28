@@ -227,7 +227,7 @@ impl Index {
     }
 
     /// A volume's freshness plus its last completed walk's facts: what a per-drive
-    /// status badge shows. A volume with no index reports as not indexed rather
+    /// drive status shows. A volume with no index reports as not indexed rather
     /// than as an error.
     pub fn volume_status(&self, volume_id: &VolumeId) -> VolumeIndexStatus {
         crate::indexing::read::queries::get_volume_index_status(volume_id)

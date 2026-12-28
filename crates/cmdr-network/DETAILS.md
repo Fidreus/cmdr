@@ -1445,9 +1445,8 @@ so a new trigger must answer the question at the type level rather than inherit 
   moment ago), `mount_network_share` (Cmdr's own connect), and the pane-open upgrade (`smb_pane_upgrade.rs`).
 - `StayQuiet`: nobody asked. The adopter pass (`cmdr_network::smb_launch_upgrade::upgrade_existing_smb_mounts`), at
   launch and on each networking intent. A notice arriving unprompted at launch read to an early user as Cmdr reaching
-  out to their NAS uninvited and something breaking, while the share worked all along (issue #128). The yellow
-  `os_mount` dot still marks the share, and its switcher row's direct-connection switch or the chip's dot still act on
-  it.
+  out to their NAS uninvited and something breaking, while the share worked all along (issue #128). The drive's status
+  still says "Slow connection", and its menu or the switcher row's direct-connection switch still act on it.
 - ❗ **A quiet caller never touches the ledger.** Claiming the server silently would mute a later `Announce` on it for
   the rest of the run: the same muting `clear_os_mount_notice` and `forget_unmounted_volume` exist to prevent, from the
   other direction. Pinned by `os_mount_notice_test.rs::a_quiet_caller_stays_silent_and_leaves_the_server_untold`.

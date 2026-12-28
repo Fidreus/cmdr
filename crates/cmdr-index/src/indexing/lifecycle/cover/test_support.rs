@@ -177,7 +177,7 @@ impl Share {
         IndexStore::update_meta(&conn, "volume_path", &self.root).expect("stamp volume_path");
     }
 
-    /// The share's badge status, as the app reads it.
+    /// The share's status, as the app reads it.
     pub(super) fn status(&self) -> crate::indexing::events::VolumeIndexStatus {
         self.index.volume_status(&self.volume_id)
     }

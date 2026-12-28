@@ -1,7 +1,7 @@
 //! Deciding when to tell someone a share is stuck on the macOS kernel mount.
 //!
 //! A direct-connect failure leaves the share working at kernel-mount speed, which
-//! nothing else in the app announces beyond a small yellow dot. The notice fills
+//! nothing else in the app announces beyond a quiet "Slow connection". The notice fills
 //! that gap, both halves of it: WHETHER to speak (once per server per run) and
 //! the `smb-fell-back-to-os-mount` event that carries the message.
 //!
@@ -18,7 +18,7 @@
 //! question rather than inherit an answer. The adopter pass over mounts macOS
 //! made at login stays quiet: a notice arriving unprompted at launch read to an
 //! early user as Cmdr reaching out to their NAS uninvited and something breaking,
-//! while the share worked the whole time and the yellow dot already said so.
+//! while the share worked the whole time and "Slow connection" already said so.
 //!
 //! **Except a dial this Mac blocked on the first launch after an update.** That's
 //! almost always macOS's Local Network permission still pinned to the replaced
@@ -52,7 +52,7 @@ pub enum FallbackNotice {
     Announce,
     /// Nobody asked about this share: a sweep over mounts macOS already made (the
     /// adopter pass at launch and on each networking intent). The share keeps
-    /// working on the kernel mount, and its yellow dot says so. ❗ Doesn't claim the
+    /// working on the kernel mount, and its status says so. ❗ Doesn't claim the
     /// "told this server" ledger entry either, or a later [`Self::Announce`] on the
     /// same server would stay muted for the rest of the run.
     StayQuiet,

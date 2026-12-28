@@ -30,17 +30,17 @@ use crate::indexing::store::{self, DirStats, IndexStore, StoredIndex};
 use crate::indexing::volume::{IndexVolumeKind, ROOT_VOLUME_ID};
 use cmdr_fs::firmlinks;
 
-/// Per-volume index status for the per-drive freshness badge.
+/// Per-volume index status, what the drive status button says.
 ///
 /// Carries the volume's freshness color plus the last completed scan's facts
 /// (`scan_completed_at`, `scan_duration_ms`) for the tooltip/menu footer. This
-/// is the shape the badge consumes for EVERY drive (local included). A volume with no
-/// registered instance is the gray / not-indexed state (`enabled: false`,
+/// is the shape the button consumes for EVERY drive (local included). A volume with no
+/// registered instance is the off / not-indexed state (`enabled: false`,
 /// `freshness: None`); a registered one always carries a `freshness`.
 ///
 /// Freshness is read from the registry; the scan facts come from the persisted
 /// `meta` surfaced by `get_status`. The two can briefly disagree during a
-/// transition, which is fine for a status badge.
+/// transition, which is fine for that button.
 pub fn get_volume_index_status(volume_id: &VolumeId) -> VolumeIndexStatus {
     let freshness = get_freshness(volume_id);
     let enabled = is_active(volume_id);
@@ -104,7 +104,7 @@ pub fn get_volume_index_status(volume_id: &VolumeId) -> VolumeIndexStatus {
     }
 }
 
-/// Ground a completed index holds no rows for, summarized for a badge.
+/// Ground a completed index holds no rows for, summarized for a status.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct UnreadableGround {
     /// How many PLACES that is, folders grouped by parent.
@@ -176,7 +176,7 @@ fn settled_unreadable_ground(
 /// complete index with no holes it answers at the volume root and returns
 /// immediately; with holes it walks only the ancestor chains leading to them (76
 /// cut points on a real machine). On an INCOMPLETE index the frontier is most of
-/// the drive, and this would be a full descent on a call the badge makes on every
+/// the drive, and this would be a full descent on a call the status makes on every
 /// scan and freshness event. ❌ Don't lift the gate, and ❌ don't call this while
 /// a walk holds ground ([`settled_unreadable_ground`] says why).
 fn unreadable_ground(volume_id: &VolumeId, root: &str) -> UnreadableGround {
@@ -187,7 +187,7 @@ fn unreadable_ground(volume_id: &VolumeId, root: &str) -> UnreadableGround {
     // Every cause counts toward the same sentence: whatever the reason, those
     // files aren't in the index and a search here is honestly narrow. Which of
     // them it was, and what (if anything) to do about it, is search's coverage
-    // note — a badge tooltip is not where somebody grants Full Disk Access.
+    // note — a drive's status is not where somebody grants Full Disk Access.
     let mut unread = map.permission_denied;
     unread.extend(map.off_limits.into_iter().chain(map.declined));
     unread.extend(map.abandoned);

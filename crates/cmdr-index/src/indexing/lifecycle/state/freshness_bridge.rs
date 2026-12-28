@@ -61,7 +61,7 @@ pub(crate) fn apply_freshness_event(volume_id: &VolumeId, event: FreshnessEvent)
 ///
 /// Fire-and-forget: the bump rides the writer channel in order behind any
 /// in-flight writes, so a subsequent read may briefly see the old epoch. That's
-/// benign — the freshness badge already flips Stale alongside this call, and the
+/// benign — the freshness status already flips Stale alongside this call, and the
 /// per-dir stale derivation self-corrects once the bump commits.
 pub(crate) fn bump_current_epoch_for(volume_id: &VolumeId) {
     if let Some((writer, _scanning)) = get_writer_and_flux_for(volume_id)

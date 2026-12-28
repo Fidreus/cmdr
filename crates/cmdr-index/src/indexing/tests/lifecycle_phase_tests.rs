@@ -263,7 +263,7 @@ fn stop_indexing_when_disabled_is_a_noop() {
 #[test]
 fn clear_index_from_initializing_removes_instance_and_deletes_db() {
     // Forgetting (`clear_index`) an Initializing volume (a re-enabled
-    // still-scanning Stale index) must remove the instance — so the badge goes
+    // still-scanning Stale index) must remove the instance — so the status goes
     // gray, not a dangling Stale — and delete its DB. This mirrors
     // `stop_indexing`'s Initializing arm (already removes the instance), and is
     // race-safe: an in-flight `start_indexing` post-`resume_or_scan` re-lock sees

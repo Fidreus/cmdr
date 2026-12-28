@@ -31,7 +31,7 @@ fn pause_for_low_disk(drive: &ColdDrive, host: &FakeHostPolicy) {
 }
 
 /// The headline of #1002: while paused, the drive's database keeps answering (its
-/// sizes serve as they were, stale), the badge reads `paused` with its last-scan
+/// sizes serve as they were, stale), the status reads `paused` with its last-scan
 /// facts intact, and once there's room it comes back. A `LocalExternal` drive has
 /// its own `.fseventsd`, but Cmdr doesn't replay it (`watch/DETAILS.md`, #808: a
 /// same-UUID journal can hide a hole), so it does what it does at every mount:
@@ -52,7 +52,7 @@ fn a_paused_external_drive_keeps_serving_its_sizes_and_rescans_itself_when_room_
 
     assert!(!state::is_active(&drive.volume_id), "paused is not active");
     let status = drive.index.volume_status(&drive.volume_id);
-    assert_eq!(status.freshness, Some(Freshness::Paused), "the badge says paused");
+    assert_eq!(status.freshness, Some(Freshness::Paused), "the status says paused");
     assert!(status.scan_completed_at.is_some(), "with its last-scan facts intact");
     assert!(
         !status.holds_index_storage,
@@ -78,7 +78,7 @@ fn a_paused_external_drive_keeps_serving_its_sizes_and_rescans_itself_when_room_
                 ..
             }
         )),
-        "the badge was told"
+        "the status was told"
     );
 
     host.note_index_storage_low(false);
@@ -107,7 +107,7 @@ fn a_paused_external_drive_keeps_serving_its_sizes_and_rescans_itself_when_room_
                 ..
             }
         )),
-        "the badge was told it's back, Fresh"
+        "the status was told it's back, Fresh"
     );
 }
 

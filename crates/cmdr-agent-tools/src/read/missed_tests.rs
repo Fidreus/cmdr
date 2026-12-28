@@ -248,7 +248,7 @@ async fn lost_signals_make_every_read_of_the_volume_uncertain_and_say_why() {
     ] {
         assert_eq!(coverage["authoritative"], false, "{coverage}");
         assert_eq!(coverage["note"], note);
-        assert_eq!(coverage["indexStatus"], "fresh", "the badge's own word stays");
+        assert_eq!(coverage["indexStatus"], "fresh", "the status's own word stays");
     }
     let found = searched(signals_lost(), CoverageKind::Covered, Some("/data")).await;
     assert_eq!(found["coverage"]["complete"], false, "{found}");

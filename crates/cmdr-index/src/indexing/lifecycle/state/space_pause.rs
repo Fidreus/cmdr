@@ -6,7 +6,7 @@
 //! `fail_index`. The database is fine, so the volume drains like a stop but stays
 //! registered as [`IndexPhase::Paused`] with its READ handles still installed:
 //! listings keep their last-known sizes (as stale) while nothing writes, and the
-//! badge says paused (`Freshness::Paused`). Per-drive intent is untouched.
+//! status says paused (`Freshness::Paused`). Per-drive intent is untouched.
 //!
 //! A waiter then rechecks the host and restarts the volume once there's room. The
 //! restart is an ordinary start that takes the paused slot over: a journaled
