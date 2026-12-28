@@ -67,6 +67,7 @@ mod fresh_validate;
 mod fresh_zip;
 mod fresh_zip_error;
 mod left_out;
+mod leftovers;
 mod move_out;
 mod off_thread;
 mod opened_zip;
@@ -84,7 +85,8 @@ mod zip_turns;
 
 pub use driver::ArchiveEditRequest;
 pub(crate) use edit_error::EditError as PlaceError;
-pub(crate) use engine::{EditLeftovers, show_the_edit};
+pub(crate) use engine::show_the_edit;
+pub(crate) use leftovers::EditLeftovers;
 pub(crate) use outage_wait::{StepError, rerun_through_outages};
 pub(crate) use own_archive::refuse_landing_on_its_own_archive;
 pub(crate) use place_file::place_local_file;

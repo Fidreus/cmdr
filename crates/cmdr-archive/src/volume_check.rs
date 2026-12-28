@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use cmdr_fs::archive_format::ArchiveFormat;
 use cmdr_fs::rt::time;
 use cmdr_fs::volume::{SourceCheckProgress, VolumeError};
 
@@ -14,12 +15,15 @@ use super::{ArchiveVolume, to_volume_error};
 const REPORT_EVERY: Duration = Duration::from_millis(100);
 
 impl ArchiveVolume {
-    /// Compares the image, and hands how far it is to `on_progress`. Dropping it stops the
-    /// check.
+    /// Compares a disk image, and hands how far it is to `on_progress`. Dropping it stops the
+    /// check. Every other format answers at once.
     pub(super) async fn check_image(
         &self,
         on_progress: &(dyn Fn(SourceCheckProgress) + Sync),
     ) -> Result<(), VolumeError> {
+        if self.format != ArchiveFormat::DiskImage {
+            return Ok(());
+        }
         let (index, source, lease) = self.load().await?;
         let (done, total) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
         let (counted, whole) = (Arc::clone(&done), Arc::clone(&total));

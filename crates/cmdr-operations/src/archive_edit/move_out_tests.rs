@@ -987,7 +987,7 @@ async fn move_out_whose_rewrite_is_refused_reports_the_sources_not_removed() {
 /// a Cancel while the edit waits for it: the partial upload's delete can't
 /// reach a share that's out, so the temp stays listed. The move's
 /// `write-cancelled` names it and hands it to the background cleanup, as every
-/// other archive edit's terminal does (`engine.rs::EditLeftovers`), ❌ never a
+/// other archive edit's terminal does (`leftovers.rs::EditLeftovers`), ❌ never a
 /// bare cancel that leaves it to the next launch (#1696's "other paths": the
 /// move-out was the one route that skipped the leftovers).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -11,7 +11,7 @@
 //! so the next queued job on that share starts as usual. A remote zip edit's
 //! or a compress's upload temp that its `StagedWrite::abandon` couldn't delete
 //! comes here the same way, from its terminal
-//! (`archive_edit/engine.rs::EditLeftovers`), on the parent's drive.
+//! (`archive_edit/leftovers.rs::EditLeftovers`), on the parent's drive.
 //!
 //! A temp a failed write's own delete DID take comes here too, on a destination
 //! where the cut-off upload may land after that delete
@@ -141,7 +141,7 @@ impl LeftBehind {
 /// Hands `left` to a background pass on `volume` and returns at once. `home` is
 /// the path space their records live in: a transfer's destination
 /// (`in_flight_temps::dest_home`), or the parent's drive for an archive edit,
-/// whose state names no destination (`archive_edit/engine.rs::EditLeftovers`).
+/// whose state names no destination (`archive_edit/leftovers.rs::EditLeftovers`).
 /// See the module docs.
 pub(crate) fn finish_in_background(
     volume: &Arc<dyn Volume>,

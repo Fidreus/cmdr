@@ -27,12 +27,11 @@ use cmdr_fs::metadata::Xattr;
 use cmdr_fs::rt::Runtime;
 
 use super::compressed::OuterFile;
-use super::disk_image::CheckProgress;
 use super::error::ArchiveError;
 use super::extract::{SubtreeExtractReader, SubtreeMember};
 use super::format::ArchiveFormat;
 use super::link_target::{LinkTarget, TargetsInData};
-use super::name::{QuarantineReason, SanitizedName, check_joined_path, sanitize_entry_name};
+use super::name::{QuarantineReason, SanitizedName, sanitize_entry_name};
 use super::raw::{PathBudget, RawEntry, TreeLimits, held_name};
 use super::reader::ArchiveEntryReader;
 use super::sidecars::{self, EntryRole, HeldXattrs, LazySidecar, SidecarLayout};
@@ -122,6 +121,7 @@ impl std::fmt::Debug for ArchiveIndex {
     }
 }
 
+mod disk_images;
 mod entry_store;
 mod tree;
 mod zip_entries;
@@ -201,18 +201,7 @@ impl ArchiveIndex {
                     EntryStore::Compressed(super::compressed::CompressedStore::new(compression, members, exact))
                 }))
             }
-            ArchiveFormat::DiskImage => {
-                let super::disk_image::Parsed {
-                    entries,
-                    folders,
-                    image,
-                } = super::disk_image::parse(source, TreeLimits::READER)?;
-                Ok(
-                    build_index_from(entries, SidecarLayout::None, TreeLimits::READER, check_joined_path)?.into_index(
-                        |files| EntryStore::DiskImage(super::disk_image::DiskImageStore::new(image, folders, files)),
-                    ),
-                )
-            }
+            ArchiveFormat::DiskImage => Self::from_disk_image(source),
             // A multi-volume set's later parts are named after the first.
             ArchiveFormat::Rar => Self::from_rar(super::rar::parse(source.as_ref(), archive_name, password)?),
         }
@@ -482,42 +471,6 @@ impl ArchiveIndex {
             EntryStore::DiskImage(store) => store.holds(key),
             _ => self.held_xattrs.contains_key(key) || self.lazy_sidecars.contains_key(key),
         }
-    }
-
-    /// [`item_xattrs`](Self::item_xattrs) for an item about to be copied, where a disk image's
-    /// that can't be read fail the read: they're the file system's own record of the item, and an
-    /// app without one of its own can stop working.
-    pub(crate) async fn copied_xattrs(
-        &self,
-        inner_path: &str,
-        source: Arc<dyn ArchiveByteSource>,
-        password: Option<&str>,
-        runtime: &Runtime,
-    ) -> Result<Vec<Xattr>, ArchiveError> {
-        match &self.store {
-            EntryStore::DiskImage(store) => store.xattrs(normalize_lookup(inner_path), source, runtime).await,
-            _ => Ok(self.item_xattrs(inner_path, source, password, runtime).await),
-        }
-    }
-
-    /// Compares a disk image with its own checksums, once for this index
-    /// (`Volume::check_before_copying_out`). Nothing to do for any other format, whose reads
-    /// check themselves, or for a `source` that isn't near.
-    pub(crate) async fn check_whole(
-        &self,
-        source: Arc<dyn ArchiveByteSource>,
-        runtime: &Runtime,
-        report: impl Fn(CheckProgress) + Send + 'static,
-    ) -> Result<(), ArchiveError> {
-        match &self.store {
-            EntryStore::DiskImage(store) if source.is_near() => store.check(source, runtime, report).await.map(drop),
-            _ => Ok(()),
-        }
-    }
-
-    /// Whether this is a disk image nobody has compared with its checksums.
-    pub(crate) fn goes_unchecked(&self) -> bool {
-        matches!(&self.store, EntryStore::DiskImage(store) if !store.is_known_whole())
     }
 
     /// The xattrs the archive carries for the item at `inner_path` (a file or a

@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::super::engine::EditLeftovers;
+use super::super::leftovers::EditLeftovers;
 use super::{EditError, pull_apply_upload_swap};
 use crate::in_flight_temps::Ledger;
 use crate::outage_slot::OutagePolicy;

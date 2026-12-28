@@ -93,3 +93,19 @@ pub(super) fn of_mutation(archive_path: &Path, err: MutationError) -> EditError 
         },
     })
 }
+
+/// A source at `path` that couldn't be read.
+pub(super) fn volume_read_error(path: &AppPath, error: VolumeError) -> EditError {
+    EditError::Op(WriteOperationError::ReadError {
+        path: failed_path_text(path),
+        message: cmdr_fs::error_detail::ErrorDetail::of(error),
+    })
+}
+
+/// A file of the edit's own at `path` that couldn't be written.
+pub(super) fn io_write_error(path: &AppPath, error: std::io::Error) -> EditError {
+    EditError::Op(super::super::error_classification::classify_io_error(
+        &error,
+        failed_path_text(path),
+    ))
+}

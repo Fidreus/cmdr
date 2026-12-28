@@ -1,7 +1,6 @@
 //! Managed fresh-archive creation: plan source entries, stream one seedless ZIP
 //! producer into a tracked destination stage, validate it, then publish it.
 
-use super::edit_error::source_check_failed;
 use crate::transfer::volume::check_source;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, PathKind};
 use std::borrow::Cow;
@@ -31,8 +30,8 @@ use super::super::types::{
     WriteOperationStartResult, WriteOperationType,
 };
 use super::super::unopenable_archive::may_ask;
-use super::edit_error::{EditError, terminal_status};
-use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal};
+use super::edit_error::{EditError, io_write_error, source_check_failed, terminal_status, volume_read_error};
+use super::engine::{MutatorHooks, emit_archive_terminal};
 use super::fresh_listing::PlanProgress;
 use super::fresh_openable::{Asker, settle};
 use super::fresh_pipeline::{ProducerRuns, continue_unless, operation_cancelled, pipeline_failure, volume_write_error};
@@ -43,13 +42,14 @@ use super::fresh_sidecars::{HeldXattrs, SidecarWork};
 use super::fresh_spool::PausableSpoolStream;
 use super::fresh_validate::{refuse_unholdable_folder_of, validate_stage};
 use super::left_out::LeftOut;
+use super::leftovers::EditLeftovers;
 use super::off_thread::off_thread;
 use super::outage_wait::{Next, StepError, clear_stage, first_or_again, wait_out};
 use super::sources_left::{Edit, sources_left};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
-    BackendKind, LaneKey, MutationEvent, StreamLength, StreamWriteProgress, Volume, VolumeError, VolumeId,
-    VolumeReadStream, WriteMode, path_volume_id, root_volume_id_ref,
+    BackendKind, LaneKey, MutationEvent, StreamLength, StreamWriteProgress, Volume, VolumeId, VolumeReadStream,
+    WriteMode, path_volume_id, root_volume_id_ref,
 };
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator};
 
@@ -773,20 +773,6 @@ fn begin_stage(
 ) -> StagedWrite {
     let archive = announce_app_on(state.scope().host(), dest_volume, archive_path);
     StagedWrite::begin_generated(state, dest_volume, archive, replace_existing, state.dest_volume_id())
-}
-
-fn volume_read_error(path: &AppPath, error: VolumeError) -> EditError {
-    EditError::Op(WriteOperationError::ReadError {
-        path: failed_path_text(path),
-        message: cmdr_fs::error_detail::ErrorDetail::of(error),
-    })
-}
-
-fn io_write_error(path: &AppPath, error: std::io::Error) -> EditError {
-    EditError::Op(super::super::error_classification::classify_io_error(
-        &error,
-        failed_path_text(path),
-    ))
 }
 
 /// The folder a new archive's change is told to: its parent, or for an archive at a scheme

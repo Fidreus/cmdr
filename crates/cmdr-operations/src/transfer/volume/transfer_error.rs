@@ -18,6 +18,7 @@ use super::super::super::types::{
 };
 use super::super::recovered_name::{FinalizeFailure, LandingAftermath};
 use super::super::volume_outage::{self, LostConnection, OutageFailure};
+use super::name_length::{leaf_bytes, over_every_name_limit};
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::volume::{VolumeError, VolumeId, git_error::FriendlyGitErrorKind};
 
@@ -756,33 +757,6 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
                 .into(),
         },
     }
-}
-
-/// `app`'s last name as the native bytes it spells, split by the app path: a POSIX
-/// volume's `a\b.txt` is one name on every host, where Windows' `Path` measured `b.txt`
-/// and missed a name the share refused for its length. Byte for byte `Path`'s name on
-/// macOS and Linux, a name that isn't UTF-8 included.
-fn leaf_of(app: &AppPath) -> Option<Vec<u8>> {
-    let name = cmdr_fs::app_path::PathArithmetic::file_name(app)?;
-    // An escape that isn't bytes (a Windows unpaired surrogate) counts as its app text.
-    Some(name.native_bytes().into_owned())
-}
-
-/// The byte length of `path`'s last name as the native bytes it spells.
-fn leaf_bytes(path: &AppPath) -> usize {
-    leaf_of(path).map_or(0, |name| name.len())
-}
-
-/// Whether `path`'s last component is longer than any filesystem Cmdr writes
-/// to can store (`cmdr_fs::validation::over_every_name_limit`). `path` is the failure's
-/// context text, a path the walk built, read as a listed row reads
-/// (`AppPath::from_listed_row`): for canonical text the `std::path` value byte for byte, so
-/// the name measured is the one the volume refused; a climbing text has no name to measure.
-fn over_every_name_limit(path: &str) -> bool {
-    AppPath::from_listed_row(path)
-        .ok()
-        .and_then(|app| leaf_of(&app))
-        .is_some_and(|name| cmdr_fs::validation::over_every_name_limit(&String::from_utf8_lossy(&name)))
 }
 
 /// What tier 2 reports when it ends a wait.

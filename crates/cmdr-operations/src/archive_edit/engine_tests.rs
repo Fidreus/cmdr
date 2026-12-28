@@ -3,9 +3,12 @@
 
 use super::*;
 use crate::event_sinks::CollectorEventSink;
+use crate::in_flight_temps::{self, VolumeHome};
 use crate::testing::TestOperations;
+use crate::types::{StagedLeftoverFate, StagedLeftovers};
 use cmdr_fs::app_path;
 use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::Volume;
 use std::path::PathBuf;
 
 #[test]

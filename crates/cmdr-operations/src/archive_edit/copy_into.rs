@@ -30,8 +30,9 @@ use super::super::types::{
 };
 use super::copy_into_plan::{CopyInto, Walked, build_copy_into_changeset, build_copy_into_changeset_interactive};
 use super::edit_error::{EditError, terminal_status};
-use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal, run_managed_edit, settle_copied_in};
+use super::engine::{MutatorHooks, emit_archive_terminal, run_managed_edit, settle_copied_in};
 use super::fresh_listing::PlanProgress;
+use super::leftovers::EditLeftovers;
 use super::opened_zip::{apply_edit, open_for_edit, still_the_same};
 use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
 use super::sources_left::{Edit, sources_left};

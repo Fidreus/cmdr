@@ -18,7 +18,7 @@ use crate::testing::TestOperations;
 use crate::types::{ArchiveNameRefusal, WriteOperationPhase};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{test_volume_id, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, ListingProgress, SpaceInfo, StreamWritten};
+use cmdr_fs::volume::{InMemoryVolume, ListingProgress, SpaceInfo, StreamWritten, VolumeError};
 
 struct RefuseAfterProducerProgress {
     inner: InMemoryVolume,

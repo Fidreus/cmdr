@@ -705,12 +705,7 @@ impl Volume for ArchiveVolume {
         &'a self,
         on_progress: &'a (dyn Fn(SourceCheckProgress) + Sync),
     ) -> Answering<'a, Result<(), VolumeError>> {
-        Box::pin(async move {
-            if self.format != ArchiveFormat::DiskImage {
-                return Ok(());
-            }
-            self.check_image(on_progress).await
-        })
+        Box::pin(self.check_image(on_progress))
     }
 
     /// A disk image nobody compared with its checksums.
