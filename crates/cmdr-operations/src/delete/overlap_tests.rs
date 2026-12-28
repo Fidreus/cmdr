@@ -290,7 +290,8 @@ async fn a_file_in_use_gets_one_more_turn_and_no_third() {
     assert_eq!(run.history, names(&went));
 }
 
-/// By that second turn somebody may have saved the file, which is what had it in use.
+/// By that second turn somebody may have saved the file, which is what had it in use. The person hears
+/// that, ❌ not of a connection that never dropped.
 #[tokio::test]
 async fn a_file_saved_while_it_was_in_use_stays() {
     let server = Server::with(&FILES, 4)
@@ -309,7 +310,7 @@ async fn a_file_saved_while_it_was_in_use_stays() {
     let run = delete.await.expect("ran");
 
     assert!(
-        matches!(&run.result, Err(WriteOperationError::ChangedWhileDisconnected { path, .. }) if path == FILES[1]),
+        matches!(&run.result, Err(WriteOperationError::FileInUse { path }) if path == FILES[1]),
         "{:?}",
         run.result
     );
@@ -334,7 +335,7 @@ async fn a_file_saved_at_the_same_length_while_it_was_in_use_stays() {
     let run = delete.await.expect("ran");
 
     assert!(
-        matches!(&run.result, Err(WriteOperationError::ChangedWhileDisconnected { path, .. }) if path == FILES[1]),
+        matches!(&run.result, Err(WriteOperationError::FileInUse { path }) if path == FILES[1]),
         "{:?}",
         run.result
     );
@@ -421,7 +422,7 @@ async fn a_folder_that_became_a_link_during_the_drop_keeps_what_it_leads_to() {
     let run = delete.await.expect("ran");
 
     assert!(
-        matches!(&run.result, Err(WriteOperationError::SourceChanged { path }) if path == "/docs/sub"),
+        matches!(&run.result, Err(WriteOperationError::ChangedWhileDisconnected { path, .. }) if path == "/docs/sub"),
         "{:?}",
         run.result
     );
@@ -447,7 +448,7 @@ async fn files_whose_folder_became_a_link_to_another_one_are_not_claimed() {
     let run = delete.await.expect("ran");
 
     assert!(
-        matches!(&run.result, Err(WriteOperationError::SourceChanged { path }) if path == "/docs/sub"),
+        matches!(&run.result, Err(WriteOperationError::ChangedWhileDisconnected { path, .. }) if path == "/docs/sub"),
         "{:?}",
         run.result
     );
@@ -658,7 +659,7 @@ async fn a_pause_after_the_drop_keeps_them_until_the_resume_and_asks_anew() {
     let run = delete.await.expect("ran");
 
     assert!(
-        matches!(&run.result, Err(WriteOperationError::SourceChanged { path }) if path == "/docs/sub"),
+        matches!(&run.result, Err(WriteOperationError::ChangedWhileDisconnected { path, .. }) if path == "/docs/sub"),
         "{:?}",
         run.result
     );

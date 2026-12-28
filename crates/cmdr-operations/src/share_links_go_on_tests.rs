@@ -234,7 +234,7 @@ async fn a_folder_that_became_a_link_during_a_wait_stops_the_delete() {
     let volumes = rig.engine.volumes();
     volumes.play_share(&test_volume_id(SHARE), &app_path_of(&rig.share), Ok(direct));
     let outcome = rig.delete(&test_volume_id(SHARE), "picked/sub", false).await;
-    let WriteOperationError::SourceChanged { path } = outcome.expect_err("stopped") else {
+    let WriteOperationError::ChangedWhileDisconnected { path, .. } = outcome.expect_err("stopped") else {
         panic!("expected the folder that changed");
     };
     assert_eq!(path, app_path_of(&rig.at("picked/sub")).wire());

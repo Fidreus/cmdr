@@ -6,11 +6,11 @@
 //! ❗ Once something ends the run, nothing more goes, and it still ends only when every delete that
 //! went out has answered: each that went is counted and in the history, whatever ended the run.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use cmdr_operation_log::types::OperationId;
 
 use super::super::endings::ItemEnding;
@@ -41,18 +41,17 @@ pub(super) struct FileDeletes<'r> {
 }
 
 /// Which turn of a request this is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum TurnOf {
     First,
-    /// The server was busy with a neighbor at the first one, so nothing is beside this one.
-    Alone,
+    /// The server refused the first one with this, busy with a neighbor, so nothing is beside this one.
+    Alone(VolumeError),
 }
 
 /// What came of one request: a file's delete, or a batch's.
 struct RequestEnd {
     /// Its place in the walk's order.
     place: usize,
-    turn: TurnOf,
+    was_alone: bool,
     /// One per file, in order.
     ends: Vec<Result<Removed, EntryStop>>,
 }
@@ -89,7 +88,7 @@ impl FileDeletes<'_> {
         let files_of = |place: usize| &files[place * batch..files.len().min((place + 1) * batch)];
         let mut window = Window::new();
         let mut next = 0;
-        let mut busy: BTreeSet<usize> = BTreeSet::new();
+        let mut busy: BTreeMap<usize, VolumeError> = BTreeMap::new();
         let mut one_goes_alone = false;
         let mut end = RunEnd::default();
         loop {
@@ -100,26 +99,25 @@ impl FileDeletes<'_> {
                         next += 1;
                     }
                 } else if window.len() == 0
-                    && let Some(place) = busy.pop_first()
+                    && let Some((place, refusal)) = busy.pop_first()
                 {
-                    window.send(take(run, place, files_of(place), TurnOf::Alone));
+                    window.send(take(run, place, files_of(place), TurnOf::Alone(refusal)));
                     one_goes_alone = true;
                 }
             }
             let Some(answered) = window.next().await else { break };
-            let RequestEnd { place, turn, ends } = answered.answer;
-            if turn == TurnOf::Alone {
+            let RequestEnd { place, was_alone, ends } = answered.answer;
+            if was_alone {
                 one_goes_alone = false;
             }
-            let earns_another =
-                turn == TurnOf::First && earns_a_turn_alone(volume, 1 + usize::from(answered.had_company));
+            let earns_another = !was_alone && earns_a_turn_alone(volume, 1 + usize::from(answered.had_company));
             for (at, (entry, ended)) in files_of(place).iter().zip(ends).enumerate() {
                 match ended {
                     Ok(removed) => self.count(entry, removed),
                     Err(EntryStop::Cancelled) => end.cancelled = true,
                     Err(EntryStop::RunOver) => {}
                     Err(EntryStop::Failed { error, lost: None }) if earns_another && may_be_a_busy_neighbor(&error) => {
-                        busy.insert(place);
+                        busy.insert(place, error);
                     }
                     Err(stop) => {
                         let place = place * batch + at;
@@ -207,19 +205,20 @@ impl FileDeletes<'_> {
 /// Asks what has to be asked about `files`, then sends their one request and sees it through.
 async fn take(run: &DeleteRun<'_>, place: usize, files: &[&VolumeDeleteEntry], turn: TurnOf) -> RequestEnd {
     let paths: Vec<&AppPath> = files.iter().map(|entry| &*entry.path).collect();
+    let was_alone = matches!(turn, TurnOf::Alone(_));
     let ends = match (run.clear_to_go(&paths).await, files) {
         // The first says why. The rest of its batch wasn't sent either.
         (Err(stop), _) => vec![Err(stop)],
         (Ok(()), [entry]) if run.volume.delete_batch_size().is_none() => {
             let start = match turn {
                 TurnOf::First => Start::Now,
-                TurnOf::Alone => Start::AskAgain,
+                TurnOf::Alone(refusal) => Start::AskAgain(refusal),
             };
             vec![run.delete_entry(&entry.path, entry.listed, start).await]
         }
         (Ok(()), batch) => delete_batch(run, batch).await,
     };
-    RequestEnd { place, turn, ends }
+    RequestEnd { place, was_alone, ends }
 }
 
 /// Deletes `batch` in one `delete_files` call, then takes each file the call

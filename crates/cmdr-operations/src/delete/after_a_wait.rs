@@ -65,6 +65,8 @@ pub(super) struct FoldersOnTheWay {
     /// The waits [`Self::sure`] has heard of.
     waits: u64,
     waited: bool,
+    /// One of those waits was for the server, so the person may read that its connection dropped.
+    dropped: bool,
     /// Asked since the last wait, and still folders.
     sure: HashSet<AppPathBuf>,
 }
@@ -76,16 +78,18 @@ impl FoldersOnTheWay {
             session: volume.connection_generation(),
             waits: waits.so_far(),
             waited: false,
+            dropped: false,
             sure: HashSet::new(),
         }
     }
 
     /// Forgets what's older than the last wait, or than the session.
     fn catch_up(&mut self, volume: &dyn Volume, waits: &Waits) {
-        let (session, waits) = (volume.connection_generation(), waits.so_far());
-        if session != self.session || waits != self.waits {
+        let (session, so_far) = (volume.connection_generation(), waits.so_far());
+        if session != self.session || so_far != self.waits {
+            self.dropped |= session != self.session || waits.for_the_server.load(Ordering::SeqCst) > 0;
             self.session = session;
-            self.waits = waits;
+            self.waits = so_far;
             self.waited = true;
             self.sure.clear();
         }
@@ -96,8 +100,7 @@ impl FoldersOnTheWay {
     ///
     /// # Errors
     ///
-    /// [`WayStop::Changed`] with a `SourceChanged` that names the folder on the way that's a link by
-    /// now, and [`WayStop::Unanswered`] with whatever the server answered instead.
+    /// [`WayStop::Changed`] that names the folder on the way that's a link by now, and [`WayStop::Unanswered`] with whatever the server answered instead.
     pub(super) async fn still_lead_to(
         &mut self,
         runtime: &Runtime,
@@ -137,8 +140,12 @@ impl FoldersOnTheWay {
                         // The item went with its folder, which its own delete settles.
                         Err(VolumeError::NotFound(_)) => return Ok(()),
                         Ok(EntryKind::Symlink | EntryKind::File) => {
-                            return Err(WayStop::Changed(WriteOperationError::SourceChanged {
-                                path: failed_path_text(&folder),
+                            let path = failed_path_text(&folder);
+                            return Err(WayStop::Changed(if self.dropped {
+                                let volume_name = volume.name().to_owned();
+                                WriteOperationError::ChangedWhileDisconnected { path, volume_name }
+                            } else {
+                                WriteOperationError::SourceChanged { path }
                             }));
                         }
                         Err(error) => return Err(WayStop::Unanswered { folder, error }),

@@ -260,7 +260,9 @@ its way already.** What it takes, all in `run.rs` and `outage.rs`:
 - **While one is unsettled, no new one goes** (`Unsettled`). One whose answer never came may turn out to be somebody
   else's file, which ends the delete, and one file at a time would never have got to the next.
 - **An answer about a folder is only as good as the last wait** (`Waits`). Any file's wait, and any pause, makes all of
-  them old at once, so a file never trusts what a neighbor learned before it.
+  them old at once, so a file never trusts what a neighbor learned before it. A folder that's a link by then stops the
+  delete as `ChangedWhileDisconnected` once any wait was for the server. After a pause alone it's still `SourceChanged`,
+  whose text speaks of a copy.
 - **One waits for the server, the rest wait for that** (`DeleteRun::wait`): the first in line does the dialing, and how
   it ended counts for all. N dials at once would be N sign-ins, and the person hears of one wait either way.
 - **Whatever ends the run, every delete that's out gets its answer first.** What went is counted, journaled, and says
@@ -269,9 +271,10 @@ its way already.** What it takes, all in `run.rs` and `outage.rs`:
   the answers came. A Cancel that comes in after a failure, with no file left to meet it, leaves the failure.
 - **A `423` from a server that locks as it deletes** says nothing about the file, so one refused as in use (`FileInUse`)
   beside others gets one more turn once nothing else is out. It counts as sent again: its kind, size, and date are asked
-  first, for whoever had it open may have saved it. The same goes for one that's being deleted (`DeletePending`): over
-  SMB, a file's delete takes its `._` file along, whose own may be beside it. Any other refusal is about the file, and
-  is final.
+  first, for whoever had it open may have saved it. One that isn't the same stays, reported with the refusal it got
+  ("File is in use"), ❌ never as changed while the connection was gone. The same goes for one that's being deleted
+  (`DeletePending`): over SMB, a file's delete takes its `._` file along, whose own may be beside it. Any other refusal
+  is about the file, and is final.
 - **What a drop cut off goes again one at a time** (`DeleteRun::goes_again`), and after each drop half as many go at
   once for the rest of the run (`DeleteRun::at_once`): 16, 8, 4, 2, 1. A server that hangs up for being asked so much at
   once takes them in the end, ❌ where asking the same again ended the delete as a lost connection.

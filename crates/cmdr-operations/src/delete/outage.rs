@@ -141,9 +141,9 @@ pub(super) enum Start {
     /// It was sent already, in a batch whose call started on the given session, and this is what the
     /// server's answer for it was. The loop starts at the wait instead of deleting blind.
     Answered(VolumeError, StartedOn),
-    /// The server refused it while others were on their way. Nothing went, and what's there
-    /// may be another file by now.
-    AskAgain,
+    /// The server refused it with this while others were on their way. Nothing went, and what's there
+    /// may be another file by now: then this is why it stays.
+    AskAgain(VolumeError),
 }
 
 /// What one try at an entry came to.
@@ -209,13 +209,17 @@ impl DeleteRun<'_> {
         let mut looks_first = false;
         let mut holds_back = None;
         let mut answered = None;
+        let mut refused = None;
         match start {
             Start::Now => {}
             Start::Answered(error, started_on) => {
                 *unanswered = error.transport_fault().is_some();
                 answered = Some((error, started_on));
             }
-            Start::AskAgain => looks_first = true,
+            Start::AskAgain(error) => {
+                looks_first = true;
+                refused = Some(error);
+            }
         }
         loop {
             let (error, started_on) = match answered.take() {
@@ -228,7 +232,12 @@ impl DeleteRun<'_> {
                     Tried::Stops(stop @ (EntryStop::RunOver | EntryStop::Cancelled)) => {
                         return self.ended(path, *unanswered, stop).await;
                     }
-                    Tried::Stops(stop) => return Err(stop),
+                    Tried::Stops(stop) => {
+                        return Err(match (stop, refused) {
+                            (EntryStop::Changed, Some(error)) => EntryStop::Failed { error, lost: None },
+                            (stop, _) => stop,
+                        });
+                    }
                     Tried::StillOut => {
                         *unanswered = true;
                         return self.ended(path, true, EntryStop::Cancelled).await;
@@ -256,7 +265,10 @@ impl DeleteRun<'_> {
                 holds_back = Some(self.unsettled());
             }
             match self.unless_over(self.wait(&error, &started_on, &budget)).await {
-                Some(OutageEnd::Back) => looks_first = true,
+                Some(OutageEnd::Back) => {
+                    looks_first = true;
+                    refused = None;
+                }
                 Some(OutageEnd::Cancelled) => return self.ended(path, *unanswered, EntryStop::Cancelled).await,
                 Some(ended @ (OutageEnd::GaveUp { .. } | OutageEnd::NotWaitable)) => {
                     let lost = lost_connection(ended, &error, &[self.volume]);
