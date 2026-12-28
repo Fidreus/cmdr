@@ -12,10 +12,15 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError, XattrNames};
+use cmdr_operation_log::types::Initiator;
 use tokio_util::sync::CancellationToken;
 
-use super::packed_sweep_tests::{ActOn, Cell, REMOTE, an_hour_ago, counts, posix, unix, went_and_kept};
+use super::packed_sweep_tests::{ActOn, Cell, LOCAL, REMOTE, an_hour_ago, counts, posix, unix, went_and_kept};
+use crate::VolumeCopyConfig;
+use crate::event_sinks::OperationEventSink;
 use crate::host::testing::FakeVolumes;
+use crate::remembering_phone_test_support::RememberingPhone;
+use crate::testing::app_path_of;
 
 /// How a server takes requests, and what its dates say.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -424,4 +429,52 @@ async fn a_phone_that_reconnects_while_they_go_is_judged_by_sizes_and_dates() {
     );
     assert_eq!(counts(done.appeared_during_move), (0, 0, 0));
     assert!(!phone.inner.exists(app_path!("/docs")).await);
+}
+
+/// The archive is on the phone, and somebody deletes it there or saves over it a moment before the originals
+/// go. ❗ They may be the only copies left, so all of them stay.
+#[tokio::test]
+async fn originals_stay_when_their_archive_on_a_phone_went_a_moment_ago() {
+    let archive = app_path!("/docs/out.zip");
+    for replaced in [Some(false), Some(true), None] {
+        let cell = Cell::new();
+        let inner = Arc::new(InMemoryVolume::new("Phone").with_space_info(10_000_000, 10_000_000));
+        inner.create_directory(app_path!("/docs")).await.expect("mkdir");
+        let phone = RememberingPhone::over(Arc::clone(&inner));
+        let volumes = cell.engine.volumes();
+        volumes.register(&test_volume_id(REMOTE), Arc::clone(&phone) as Arc<dyn Volume>);
+        let original = cell.write("a.txt", b"aaaa");
+        let sources = [app_path_of(&original)];
+        let packing = ActOn::quiet();
+        let packed_by = cell
+            .engine
+            .start_volume_compress(
+                Arc::clone(&packing) as Arc<dyn OperationEventSink>,
+                test_volume_id(LOCAL),
+                sources.to_vec(),
+                test_volume_id(REMOTE),
+                archive.wire().into_owned(),
+                VolumeCopyConfig {
+                    remember_originals: true,
+                    progress_interval_ms: 0,
+                    ..VolumeCopyConfig::default()
+                },
+                None,
+                Initiator::User,
+            )
+            .await
+            .expect("start the compress")
+            .operation_id;
+        packing.completed().await;
+        phone.remember(app_path!("/docs")).await;
+        match replaced {
+            Some(true) => inner.replace_file_from_outside(archive, b"another".to_vec(), 5),
+            Some(false) => inner.delete(archive).await.expect("somebody deletes it"),
+            None => {}
+        }
+
+        cell.delete(LOCAL, &sources, &packed_by).await;
+
+        assert_eq!(original.exists(), replaced.is_some(), "{replaced:?}");
+    }
 }

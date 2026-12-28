@@ -81,7 +81,8 @@ impl MadeArchive {
 
     /// Whether it's there now, as it was made. An `Err` is a volume that couldn't say.
     pub(crate) async fn is_in_place_on(&self, volume: &dyn Volume) -> Result<bool, VolumeError> {
-        match volume.get_metadata(&self.path).await {
+        // ❗ ❌ Never `get_metadata`, which a phone answers from a listing up to five seconds old.
+        match volume.fresh_metadata(&self.path).await {
             Ok(now) => Ok(!now.is_directory
                 && self
                     .snapshot
@@ -591,7 +592,7 @@ pub(crate) async fn judge_source_archive(
     packed: &PackedOriginals,
     archive: &AppPath,
 ) -> Verdict {
-    let Ok(entry) = parent.get_metadata(archive).await else {
+    let Ok(entry) = parent.fresh_metadata(archive).await else {
         return Verdict::Unproven;
     };
     match look_at(state, parent, archive, &entry).await {

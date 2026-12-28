@@ -216,3 +216,36 @@ fn an_archive_never_vouches_for_an_item_windows_cannot_open() {
     let dir = cmdr_fs::testing::TestDir::new("packed_unreadable");
     assert!(!archive_holds(&dir.join("missing.txt"), UserFlags::NONE, None));
 }
+
+/// The sources sit inside a zip on a phone, which answers a stat from what it remembered of the folder. A zip
+/// saved a moment ago is another one, and its entries aren't what was packed.
+#[tokio::test]
+async fn a_source_zip_saved_on_a_phone_a_moment_ago_is_a_change() {
+    use cmdr_fs::app_path;
+
+    use crate::remembering_phone_test_support::RememberingPhone;
+    use crate::testing::TestOperations;
+
+    let zip = app_path!("/docs/old.zip");
+    let inner = Arc::new(cmdr_fs::volume::InMemoryVolume::new("Phone"));
+    inner.create_directory(app_path!("/docs")).await.expect("mkdir");
+    inner.create_file(zip, b"zip!").await.expect("seed");
+    inner.set_modified_at(zip, Some(READ_AT - 3600));
+    let phone = RememberingPhone::over(Arc::clone(&inner));
+    let state = TestOperations::new().new_operation_state(Duration::ZERO);
+    let look = look_at_source_archive(&state, &*phone, zip).await;
+    let packed = PackedOriginals::of(
+        &*phone,
+        OsJunkFiles::Include,
+        ReadFrom::at(at(READ_AT)),
+        Some((zip.to_owned(), look)),
+        std::iter::empty(),
+    );
+    phone.remember(app_path!("/docs")).await;
+    let judged = || judge_source_archive(&state, &*phone, &packed, zip);
+    assert_eq!(judged().await, Verdict::Unchanged, "precondition");
+
+    inner.replace_file_from_outside(zip, b"ZIP!".to_vec(), READ_AT);
+
+    assert_eq!(judged().await, Verdict::Changed);
+}

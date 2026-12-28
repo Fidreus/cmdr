@@ -294,10 +294,11 @@ that grew between its listing and its look has a look that matches forever.
 
 **The archive must still be there.** While Cmdr waits for the yes, the originals are all in place, so undoing the
 compress from the history is allowed and removes the archive; a yes after that would delete the only copy left. So the
-delete first looks for the archive at its size and date (`MadeArchive`), once it holds the source's lane, which the undo
-needs too: neither runs inside the other. A dropped server is waited for. Gone, changed, or unreachable, everything
-stays and `archiveUnconfirmed` says why. The undo's half is `crates/cmdr-operation-log/DETAILS.md` § "A compress's
-originals must still be there". Pinned by `packed_archive_tests.rs`.
+delete first looks for the archive at its size and date (`MadeArchive`, through `Volume::fresh_metadata`: a phone may
+still list an archive that just went), once it holds the source's lane, which the undo needs too: neither runs inside
+the other. A dropped server is waited for. Gone, changed, or unreachable, everything stays and `archiveUnconfirmed` says
+why. The undo's half is `crates/cmdr-operation-log/DETAILS.md` § "A compress's originals must still be there". Pinned by
+`packed_archive_tests.rs`.
 
 - **Local disk**: an `lstat`'s size, nanosecond mtime, node, and ctime, asked again right before each file's own delete.
   The ctime catches a rewrite that puts the old date back (`rsync -t`, `cp -p`); it's left out for a hard-linked file
@@ -339,12 +340,12 @@ originals must still be there". Pinned by `packed_archive_tests.rs`.
   - **A phone over MTP** is asked about each file by its number (`Volume::fresh_metadata`, one `GetObjectInfo`), ❌
     never by `get_metadata`, which may answer from a listing five seconds old. That number is compared too, as long as
     the phone is on the connection the compress read it over (`PackedOriginals::counts_numbers`), so another file under
-    the name stays even at the same size and date. After a replug its files go by size and date. Pinned on a virtual phone by the app's
-    `mtp_last_look_test.rs`, a move's originals included.
+    the name stays even at the same size and date. After a replug its files go by size and date. Pinned on a virtual
+    phone by the app's `mtp_last_look_test.rs`, a move's originals included.
   - What it costs: `docs/notes/packed-delete-last-look.md`. Pinned by `packed_last_look_tests.rs`.
 - **Inside a zip**: a source with an entry whose `__MACOSX` sidecar a person would miss stays, and the others go. Then
-  the zip itself, right before the edit (`archive_edit/driver.rs`, after a remote one's pull). Its entries change only
-  when it does, and a changed zip can't say which, so all of them stay.
+  the zip itself, right before the edit (`archive_edit/driver.rs`, after a remote one's pull), asked the same fresh way.
+  Its entries change only when it does, and a changed zip can't say which, so all of them stay.
 
 **Unproven keeps.** A file whose date couldn't show a save stays: no date (or epoch 0), or, unlike in a move, one so
 close to the read that a later save could land on the same tick (10 seconds on a server or phone, 2 on a local disk with
