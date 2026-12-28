@@ -250,7 +250,7 @@ fn a_file_on_a_share_is_indexed_only_up_to_a_size() {
         let opened = viewer()
             .open_session(&path, &test_volume_id("viewer-vsrc-index"))
             .unwrap();
-        assert_eq!(opened.is_indexing, indexed, "{size} bytes");
+        assert_eq!(opened.is_indexing, indexed, "{size} B");
         viewer().close_session(&opened.session_id).unwrap();
     }
 }
@@ -365,7 +365,7 @@ async fn every_mix_of_cached_and_missing_blocks_reads_the_files_own_bytes() {
                 let expected = &file[offset..(offset + len).min(file.len())];
                 assert!(
                     buf[..filled] == *expected,
-                    "{len} bytes at {offset}, blocks {warm:05b} cached: {filled} came back"
+                    "{len} B at {offset}, blocks {warm:05b} cached: {filled} came back"
                 );
             };
             for index in (0..5).filter(|index| warm & (1 << index) != 0) {
