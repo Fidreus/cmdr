@@ -85,7 +85,7 @@ impl Ledger {
         // launch that dies in between leaves the next one everything that's still open.
         let contents = whole_log(&recorded);
         match open_holding(&path, &contents) {
-            Ok(log) => match self.writer_on(log, path.clone(), &contents) {
+            Ok(log) => match self.writer_on(log, path.clone()) {
                 Ok(writer) => {
                     let mut store = self.store();
                     store.log = Some(writer);
@@ -134,15 +134,12 @@ impl Ledger {
         }
     }
 
-    /// The writer of the log just opened at `path`, which holds `contents`.
-    #[cfg_attr(
-        not(feature = "fuzzing"),
-        expect(unused_variables, reason = "a tape has no file to read them from")
-    )]
-    fn writer_on(&self, log: File, path: PathBuf, contents: &[u8]) -> std::io::Result<LogWriter> {
+    /// The writer of the log just opened at `path`.
+    fn writer_on(&self, log: File, path: PathBuf) -> std::io::Result<LogWriter> {
         #[cfg(feature = "fuzzing")]
         if let Some(tape) = self.store().tape.take() {
-            tape.start_over(contents.to_vec());
+            // What the file really holds now, so the tape can't be better than it.
+            tape.start_over(cmdr_fs::disk::read(&path)?);
             return Ok(LogWriter::on_tape(tape));
         }
         LogWriter::spawn(log, path)
