@@ -5,6 +5,11 @@ use super::*;
 use cmdr_agent_tools::place::{IndexSources, VolumeKind};
 use cmdr_fs::testing::test_volume_id;
 
+/// The key every entry here is sealed with, unless a cell says another.
+fn key() -> EntryKey {
+    EntryKey::for_test("this-installation")
+}
+
 fn volume(id: &str, name: &str, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
         id: test_volume_id(id),
@@ -68,11 +73,11 @@ fn connected((id, root): (&str, &str)) -> VolumeFacts {
 
 fn carried(volume: (&str, &str), rows: &[&str], intent: ClipboardIntent) -> CarriedFiles {
     let rows: Vec<String> = rows.iter().map(|row| format!("{}/{row}", volume.1)).collect();
-    carry(&connected(volume), &test_volume_id(volume.0), &rows, intent).expect("carried")
+    carry(&key(), &connected(volume), &test_volume_id(volume.0), &rows, intent).expect("carried")
 }
 
 fn placed(facts: &VolumeFacts, entry: &[u8]) -> Result<PlacedFiles, ClipboardFilesError> {
-    place(facts, &read(entry)?)
+    place(&key(), facts, &read(&key(), entry)?)
 }
 
 #[test]
@@ -81,7 +86,7 @@ fn every_kinds_files_come_back_as_the_paths_they_went_as() {
         for intent in [ClipboardIntent::Copy, ClipboardIntent::Cut] {
             let files = carried((id, root), &["inbox/a.jpg", "inbox/Ünïcode 🦀"], intent);
             assert_eq!(files.names, ["a.jpg", "Ünïcode 🦀"], "{id}");
-            assert_eq!(read(&files.entry).expect("read").intent, intent, "{id}");
+            assert_eq!(read(&key(), &files.entry).expect("read").intent, intent, "{id}");
             assert_eq!(
                 placed(&connected((id, root)), &files.entry),
                 Ok(PlacedFiles {
@@ -116,7 +121,14 @@ fn two_copies_of_the_same_files_are_two_entries() {
 fn only_rows_of_the_volume_go_on_the_clipboard_and_all_of_them_or_none() {
     let carry_rows = |rows: &[&str]| {
         let rows: Vec<String> = rows.iter().map(|row| (*row).to_string()).collect();
-        carry(&connected(SFTP), &test_volume_id(SFTP.0), &rows, ClipboardIntent::Copy).map(|files| files.names)
+        carry(
+            &key(),
+            &connected(SFTP),
+            &test_volume_id(SFTP.0),
+            &rows,
+            ClipboardIntent::Copy,
+        )
+        .map(|files| files.names)
     };
     let fine = "sftp://test_user_1@testnas.local:22/srv/data/a";
     assert_eq!(carry_rows(&[fine]), Ok(vec!["a".to_string()]));
@@ -142,6 +154,7 @@ fn only_rows_of_the_volume_go_on_the_clipboard_and_all_of_them_or_none() {
 fn a_copy_off_an_unplugged_phone_says_it_is_gone() {
     let rows = vec!["mtp://mtp-1/65537/a".to_string()];
     let gone = carry(
+        &key(),
         &connected(SFTP),
         &test_volume_id("mtp-1:65537"),
         &rows,
@@ -211,16 +224,65 @@ fn a_share_the_os_has_mounted_since_is_refused() {
     assert_eq!(placed(&mounted, &entry), Err(ClipboardFilesError::UnreadableEntry));
 }
 
-/// An entry some other app made up, spelled by hand.
-fn forged(volume_id: &str, version: u32, paths: &[&str]) -> Vec<u8> {
+/// An entry's JSON, spelled by hand.
+fn json(volume_id: &str, version: u32, paths: &[&str]) -> Vec<u8> {
     serde_json::to_vec(&serde_json::json!({
         "version": version,
         "nonce": "0",
-        "volume": volume_tag(&test_volume_id(volume_id)),
+        "volume": volume_tag(&key(), &test_volume_id(volume_id)),
         "mode": "cut",
         "paths": paths,
     }))
     .expect("JSON")
+}
+
+/// A made-up entry by somebody who got hold of the key: what's inside has to hold on its own too.
+fn forged(volume_id: &str, version: u32, paths: &[&str]) -> Vec<u8> {
+    sealed(&key(), &json(volume_id, version, paths))
+}
+
+/// Any app can write the format, and read a real entry to learn how. Without the key, neither a new
+/// entry nor a changed one is read, so it names nothing and Cmdr asks no server about it.
+#[test]
+fn an_entry_this_installation_did_not_seal_is_refused() {
+    let fine = json(SFTP.0, 1, &["srv/data/a"]);
+    assert!(read(&key(), &sealed(&key(), &fine)).is_ok());
+
+    let unsealed = [&[b'0'; SEAL_LEN][..], fine.as_slice()].concat();
+    assert_eq!(
+        read(&key(), &unsealed).err(),
+        Some(ClipboardFilesError::UnreadableEntry)
+    );
+    assert_eq!(read(&key(), &fine).err(), Some(ClipboardFilesError::UnreadableEntry));
+
+    let real = carried(SFTP, &["inbox/a"], ClipboardIntent::Copy).entry;
+    let real = String::from_utf8(real).expect("text");
+    for (was, made) in [("inbox/a", "inbox/b"), (r#""copy""#, r#""cut""#)] {
+        let changed = real.replacen(was, made, 1);
+        assert_ne!(changed, real);
+        assert_eq!(
+            read(&key(), changed.as_bytes()).err(),
+            Some(ClipboardFilesError::UnreadableEntry),
+            "{was} made {made}"
+        );
+    }
+}
+
+/// A second Cmdr (a dev build, another Mac over Universal Clipboard) has a key of its own.
+#[test]
+fn another_installations_entry_is_refused() {
+    let entry = carried(SFTP, &["a"], ClipboardIntent::Cut).entry;
+    let other = EntryKey::for_test("another-installation");
+    assert_eq!(read(&other, &entry).err(), Some(ClipboardFilesError::UnreadableEntry));
+}
+
+/// A volume's id is made of a host and a user name by public code, so a digest anyone can compute
+/// would let any app check its guesses.
+#[test]
+fn the_volumes_digest_cannot_be_checked_without_the_key() {
+    let id = test_volume_id(SFTP.0);
+    let other = EntryKey::for_test("another-installation");
+    assert_ne!(volume_tag(&key(), &id), volume_tag(&other, &id));
 }
 
 #[test]
@@ -278,33 +340,39 @@ fn a_forged_entry_never_names_a_local_volume() {
 
 #[test]
 fn broken_bytes_and_other_versions_are_refused() {
-    let good = forged(SFTP.0, 1, &["srv/data/a"]);
-    assert!(read(&good).is_ok());
+    let good = json(SFTP.0, 1, &["srv/data/a"]);
+    assert!(read(&key(), &sealed(&key(), &good)).is_ok());
     let extra = String::from_utf8(good.clone())
         .expect("JSON")
         .replacen('{', r#"{"root":"/","#, 1);
-    let broken: [&[u8]; 8] = [
+    let broken: [&[u8]; 9] = [
         b"",
         b"null",
         b"{}",
         b"\xff\xfe",
         &good[..good.len() - 1],
         extra.as_bytes(),
-        &forged(SFTP.0, 0, &["srv/data/a"]),
-        &forged(SFTP.0, 2, &["srv/data/a"]),
+        &json(SFTP.0, 0, &["srv/data/a"]),
+        &json(SFTP.0, 2, &["srv/data/a"]),
+        &json(SFTP.0, 1, &[]),
     ];
     for bytes in broken {
-        assert_eq!(read(bytes).err(), Some(ClipboardFilesError::UnreadableEntry));
+        // Shorter than a seal, and well sealed.
+        for entry in [bytes.to_vec(), sealed(&key(), bytes)] {
+            assert_eq!(read(&key(), &entry).err(), Some(ClipboardFilesError::UnreadableEntry));
+        }
     }
-    assert!(read(&forged(SFTP.0, 1, &[])).is_err(), "no paths");
 }
 
 #[test]
 fn an_entry_past_the_limit_is_refused_before_it_is_parsed() {
-    let mut bytes = forged(SFTP.0, 1, &["srv/data/a"]);
+    let mut bytes = json(SFTP.0, 1, &["srv/data/a"]);
     // Trailing spaces are fine JSON, so only the size can refuse it.
-    bytes.resize(MAX_ENTRY_BYTES, b' ');
-    assert!(read(&bytes).is_ok());
+    bytes.resize(MAX_ENTRY_BYTES - SEAL_LEN, b' ');
+    assert!(read(&key(), &sealed(&key(), &bytes)).is_ok());
     bytes.push(b' ');
-    assert_eq!(read(&bytes).err(), Some(ClipboardFilesError::UnreadableEntry));
+    assert_eq!(
+        read(&key(), &sealed(&key(), &bytes)).err(),
+        Some(ClipboardFilesError::UnreadableEntry)
+    );
 }

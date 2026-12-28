@@ -6,16 +6,21 @@
 //! - [`read`]: bytes off the clipboard → the entry, or a typed refusal.
 //! - [`place`]: the entry → today's volume and app paths, or a typed refusal.
 //!
-//! ❗ **What [`read`] and [`place`] get is outside input**: any app can write this format. So the
-//! entry can't spell a local path or a volume at all: a path is a relative tail (`..` refused) put
-//! under the server or device Rust looks up and held to that volume's root, and the volume is a
-//! digest matched against the volumes the app knows. Nothing in the entry says who wrote it; [`EntryMark`] and `state.rs` answer that.
+//! ❗ **What [`read`] and [`place`] get is outside input**: any app can write this format. So:
+//!
+//! - It's sealed with this installation's [`EntryKey`]. [`read`] refuses what another app made up or
+//!   changed, and another Cmdr's. ❗ A seal says who wrote it, ❌ not when: an app can put an old entry
+//!   back, which is what [`EntryMark`] and `state.rs` tell apart.
+//! - It can't spell a local path or a volume at all, seal or no seal: a path is a relative tail (`..`
+//!   refused) put under the server or device Rust looks up and held to that volume's root, and the
+//!   volume is a keyed digest matched against the volumes the app knows.
 //!
 //! Pure: the facts are handed in, and the OS half is `platform/`.
 
 use cmdr_agent_tools::place::{VolumeFact, VolumeFacts};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathKind, RelativeAppPath};
 use cmdr_fs::volume::{VolumeId, VolumeScheme};
+use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -27,7 +32,38 @@ pub(crate) const MAX_ENTRY_BYTES: usize = 64 * 1024 * 1024;
 /// The entry's version. A build that changes [`Stored`]'s meaning raises it, and refuses the rest.
 const VERSION: u32 = 1;
 
-/// The entry on the clipboard, as JSON. ❗ Every app can read it: ❌ no more than the pane shows, so
+/// This installation's key: the entry's seal and its volume's digest are made with it. ❌ No `Debug`.
+#[derive(Clone)]
+pub(crate) struct EntryKey(String);
+
+impl EntryKey {
+    /// The key this installation keeps, made on first use. Blocks on its file then.
+    pub(crate) fn of_this_installation() -> Self {
+        Self(crate::install_id::clipboard_key())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn for_test(key: &str) -> Self {
+        Self(key.to_string())
+    }
+
+    /// The keyed digest of `data` as hex. `label` keeps one use's digest from passing for another's.
+    fn digest(&self, label: &[u8], data: &[u8]) -> String {
+        let mut mac = Hmac::<Sha256>::new_from_slice(self.0.as_bytes()).expect("HMAC takes a key of any length");
+        mac.update(label);
+        mac.update(data);
+        mac.finalize()
+            .into_bytes()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    }
+}
+
+/// The hex characters of an entry's seal, which comes before its JSON.
+const SEAL_LEN: usize = 64;
+
+/// The entry on the clipboard, as JSON behind its seal. ❗ Every app can read it: ❌ no more than the pane shows, so
 /// the volume is [`volume_tag`]'s digest (an id names a phone's serial, a server's account), and the
 /// paths leave the `scheme://…/` out (an S3 one names the access key id).
 ///
@@ -89,13 +125,10 @@ pub(crate) struct PlacedFiles {
 }
 
 /// The digest an entry names `id`'s volume by. The id is the volume's stable identity
-/// (`cmdr_fs::volume::ids`), so the digest is as well.
-fn volume_tag(id: &VolumeId) -> String {
-    let mut hasher = Sha256::new();
-    // So the digest of an id here is one nothing else computes.
-    hasher.update(b"cmdr clipboard volume\0");
-    hasher.update(id.as_str().as_bytes());
-    hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+/// (`cmdr_fs::volume::ids`), so the digest is as well. ❗ Keyed: an id is made of a host, a port, and
+/// a user name by public code, so anyone could check a guess against a plain digest.
+fn volume_tag(key: &EntryKey, id: &VolumeId) -> String {
+    key.digest(b"volume\0", id.as_str().as_bytes())
 }
 
 /// The root of a volume whose files travel as an entry, or `None` for one that has no part in it.
@@ -135,6 +168,7 @@ fn is_below(path: &AppPath, root: &AppPath) -> bool {
 /// results), `NothingToCopy` for rows that aren't files on such a volume, `TooMany` past
 /// [`MAX_ENTRY_BYTES`].
 pub(crate) fn carry(
+    key: &EntryKey,
     facts: &VolumeFacts,
     volume_id: &VolumeId,
     rows: &[String],
@@ -161,10 +195,10 @@ pub(crate) fn carry(
         // As the pane shows it, so without a phone's pick of one of two same-named files.
         names.push(path.shown().rsplit('/').next().unwrap_or_default().to_string());
     }
-    let entry = serde_json::to_vec(&Stored {
+    let json = serde_json::to_vec(&Stored {
         version: VERSION,
         nonce: uuid::Uuid::new_v4().simple().to_string(),
-        volume: volume_tag(&volume.id),
+        volume: volume_tag(key, &volume.id),
         mode: match intent {
             ClipboardIntent::Copy => Mode::Copy,
             ClipboardIntent::Cut => Mode::Cut,
@@ -174,23 +208,39 @@ pub(crate) fn carry(
     .map_err(|e| ClipboardFilesError::Unexpected {
         detail: format!("the clipboard entry didn't serialize: {e}"),
     })?;
+    let entry = sealed(key, &json);
     if entry.len() > MAX_ENTRY_BYTES {
         return Err(ClipboardFilesError::TooMany);
     }
     Ok(CarriedFiles { entry, names })
 }
 
+/// An entry's bytes: the seal over `json`, then `json` itself, so nothing has to be written the same
+/// way twice to check it.
+fn sealed(key: &EntryKey, json: &[u8]) -> Vec<u8> {
+    let mut entry = key.digest(b"seal\0", json).into_bytes();
+    entry.extend_from_slice(json);
+    entry
+}
+
+/// The JSON behind a seal this installation made, or `None` for any other bytes.
+fn unsealed<'a>(key: &EntryKey, bytes: &'a [u8]) -> Option<&'a [u8]> {
+    let (seal, json) = bytes.split_at_checked(SEAL_LEN)?;
+    (seal == key.digest(b"seal\0", json).as_bytes()).then_some(json)
+}
+
 /// `bytes` off the clipboard as an entry.
 ///
 /// # Errors
 ///
-/// `UnreadableEntry` for anything but a whole entry of this version. The reason stays out of the
-/// log's line too: serde's words quote the input.
-pub(crate) fn read(bytes: &[u8]) -> Result<RemoteEntry, ClipboardFilesError> {
+/// `UnreadableEntry` for anything but a whole entry of this version that this installation sealed.
+/// The reason stays out of the log's line too: serde's words quote the input.
+pub(crate) fn read(key: &EntryKey, bytes: &[u8]) -> Result<RemoteEntry, ClipboardFilesError> {
     if bytes.len() > MAX_ENTRY_BYTES {
         return Err(ClipboardFilesError::UnreadableEntry);
     }
-    let stored: Stored = serde_json::from_slice(bytes).map_err(|_| ClipboardFilesError::UnreadableEntry)?;
+    let json = unsealed(key, bytes).ok_or(ClipboardFilesError::UnreadableEntry)?;
+    let stored: Stored = serde_json::from_slice(json).map_err(|_| ClipboardFilesError::UnreadableEntry)?;
     if stored.version != VERSION || stored.paths.is_empty() {
         return Err(ClipboardFilesError::UnreadableEntry);
     }
@@ -212,11 +262,15 @@ pub(crate) fn read(bytes: &[u8]) -> Result<RemoteEntry, ClipboardFilesError> {
 /// `UnreadableEntry` for one whose files don't travel this way, or a path that's no plain tail or
 /// isn't below the volume's root (another folder of the same server, which no pane opens): one bad
 /// path refuses the whole entry, ❌ never a subset.
-pub(crate) fn place(facts: &VolumeFacts, entry: &RemoteEntry) -> Result<PlacedFiles, ClipboardFilesError> {
+pub(crate) fn place(
+    key: &EntryKey,
+    facts: &VolumeFacts,
+    entry: &RemoteEntry,
+) -> Result<PlacedFiles, ClipboardFilesError> {
     let volume = facts
         .volumes
         .iter()
-        .find(|volume| volume_tag(&volume.id) == entry.volume_tag)
+        .find(|volume| volume_tag(key, &volume.id) == entry.volume_tag)
         .ok_or(ClipboardFilesError::SourceNotConnected { name: None })?;
     let root = entry_root(volume).ok_or(ClipboardFilesError::UnreadableEntry)?;
     if !volume.live {

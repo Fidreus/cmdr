@@ -35,12 +35,12 @@ move-vs-copy decision happens at paste time: a cut is Cmdr's own flag on macOS (
   its cut must stay. `DETAILS.md` § Windows.
 - **Paths coming IN pass the plain-form rule too**: a plain `C:\x\a.` or `C:\x\CON` from another app refuses the whole
   paste (`UnreadablePath`), ❌ never a subset. A refused cut disarms the earlier one, so Ctrl+V never moves stale files.
-- **Cut state lives in Rust, not the frontend**. A clipboard that no longer matches the cut-state paths clears the
-  stale state and pastes as a copy, so the wrong files never move.
+- **Cut state lives in Rust, not the frontend**. A clipboard that no longer matches it clears it and pastes as a copy, so
+  the wrong files never move.
 - **A scheme path never becomes a file URL**: `native_rows` refuses it. A server's or a phone's rows go through
   `remote.rs`; the frontend refuses archives and other routed panes.
-- ❗ **An entry of `remote.rs` is outside input**: any app can write one. ❌ Never let it spell a volume, root, or who
-  wrote it, and ❌ never put more in it than the pane shows. A move of one this process didn't write asks first
+- ❗ **An entry of `remote.rs` is outside input**, seal or no seal: any app can put an old one back. ❌ Never let it
+  spell a volume or root, ❌ never put more in it than the pane shows. A move of any but this process's last asks first
   (`written_by_this_run`). `DETAILS.md` § "Files on a server or a phone".
 - **Paste-content-as-file uses a SEPARATE `ClipboardData` static from the file-URL `ClipboardEntry`.** Don't merge
   them: a content paste would clobber a pending file copy.

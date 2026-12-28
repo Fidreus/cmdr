@@ -31,7 +31,7 @@ pub(crate) mod remote;
 pub(crate) mod cut_paste;
 
 pub use state::{clear_cut_state, get_cut_state, set_cut_state};
-pub(crate) use state::{forget_entry, set_entry, wrote_entry};
+pub(crate) use state::{set_entry, still_holds_entry, use_up_entry};
 
 /// Whether files go on the clipboard to be copied or moved on paste.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,7 +80,7 @@ pub enum ClipboardFilesError {
         name: Option<String>,
     },
     /// Cmdr's own format holds something this build can't read, or names a place its files don't
-    /// come from: another version, or an entry some other app made up.
+    /// come from: another version, another Cmdr's entry, or one some other app made up.
     UnreadableEntry,
     /// More files on a server or a phone than one entry holds (`remote::MAX_ENTRY_BYTES`).
     TooMany,

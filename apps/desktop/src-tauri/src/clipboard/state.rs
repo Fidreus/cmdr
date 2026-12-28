@@ -3,7 +3,7 @@
 //! - **A cut of local files**: we write them as a copy and record the source paths here. On paste,
 //!   we check whether the clipboard still matches the cut set to decide between copy and move.
 //! - **An entry of files on a server or a phone** (`remote.rs`): its mark, so a paste can tell an
-//!   entry this very process wrote from one a second Cmdr, an earlier run, or another app did.
+//!   entry this very process wrote last from an earlier run's, or an old one another app put back.
 //!
 //! One value, so each write replaces the other kind, as on the clipboard itself.
 
@@ -41,16 +41,25 @@ pub(crate) fn set_entry(mark: EntryMark) {
     *LAST_WRITE.write_ignore_poison() = Some(LastWrite::Entry(mark));
 }
 
-/// Whether `mark` names the last thing this process wrote.
-pub(crate) fn wrote_entry(mark: &EntryMark) -> bool {
-    matches!(&*LAST_WRITE.read_ignore_poison(), Some(LastWrite::Entry(last)) if last == mark)
+/// Whether the clipboard, which holds `held` (`None` for no entry at all), still has the entry this
+/// process wrote last. ❗ If not, that entry is over: the same bytes turning up later are somebody's
+/// replay.
+pub(crate) fn still_holds_entry(held: Option<&EntryMark>) -> bool {
+    let mut last = LAST_WRITE.write_ignore_poison();
+    match &*last {
+        Some(LastWrite::Entry(ours)) if Some(ours) == held => true,
+        Some(LastWrite::Entry(_)) => {
+            *last = None;
+            false
+        }
+        _ => false,
+    }
 }
 
-/// The clipboard holds something else than the entry this process wrote, so that entry is over: the
-/// same bytes turning up later are somebody's replay.
-pub(crate) fn forget_entry() {
+/// A move took everything the entry `mark` names, so the entry is over. One written since stays.
+pub(crate) fn use_up_entry(mark: &EntryMark) {
     let mut last = LAST_WRITE.write_ignore_poison();
-    if matches!(&*last, Some(LastWrite::Entry(_))) {
+    if matches!(&*last, Some(LastWrite::Entry(ours)) if ours == mark) {
         *last = None;
     }
 }

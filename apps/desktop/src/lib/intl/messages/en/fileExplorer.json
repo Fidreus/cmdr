@@ -1449,7 +1449,7 @@
   },
   "fileExplorer.clipboard.unreadableEntry": "Cmdr can’t read the files on the clipboard, so nothing was pasted. Copy them again, then paste.",
   "@fileExplorer.clipboard.unreadableEntry": {
-    "description": "Warning toast when the user pastes files that were copied off a server or a phone, but what the clipboard holds isn't something this Cmdr can use: a different version of Cmdr wrote it, or it's damaged. Copying the files again fixes it."
+    "description": "Warning toast when the user pastes files that were copied off a server or a phone, but what the clipboard holds isn't something this Cmdr can use: another Cmdr wrote it (a different version, or the one on another computer), or it's damaged. Copying the files again fixes it."
   },
   "fileExplorer.clipboard.tooMany": "That’s too many items for the clipboard. Take fewer at a time, or the folder they’re in.",
   "@fileExplorer.clipboard.tooMany": {

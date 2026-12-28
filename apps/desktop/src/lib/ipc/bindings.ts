@@ -12474,7 +12474,7 @@ export type ClipboardFilesError =
     }
   /**
    *  Cmdr's own format holds something this build can't read, or names a place its files don't
-   *  come from: another version, or an entry some other app made up.
+   *  come from: another version, another Cmdr's entry, or one some other app made up.
    */
   | { type: 'unreadableEntry' }
   // More files on a server or a phone than one entry holds (`remote::MAX_ENTRY_BYTES`).
@@ -25091,9 +25091,9 @@ export type RemoteClipboardSource = {
   // Their volume, by the id it has now.
   volumeId: string
   /**
-   *  Whether this running Cmdr put them there. ❗ `false` for an earlier run's, a second Cmdr's,
-   *  and an entry another app made up, which look alike: a move of those starts only once the
-   *  person has seen what goes where.
+   *  Whether the clipboard still holds what this running Cmdr put there last. ❗ `false` for an
+   *  earlier run's and for an old one another app put back, which look alike: a move of those
+   *  starts only once the person has seen what goes where.
    */
   writtenByThisRun: boolean
 }

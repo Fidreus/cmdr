@@ -4,7 +4,7 @@ use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use crate::clipboard::remote::{self, CarriedFiles, EntryMark};
+use crate::clipboard::remote::{self, CarriedFiles, EntryKey, EntryMark};
 use crate::clipboard::{self, ClipboardFiles, ClipboardFilesError, ClipboardIntent};
 use cmdr_agent_tools::place::VolumeFacts;
 use cmdr_fs::app_path::NativeRefusal;
@@ -32,9 +32,9 @@ pub struct ClipboardReadResult {
 pub struct RemoteClipboardSource {
     /// Their volume, by the id it has now.
     volume_id: VolumeId,
-    /// Whether this running Cmdr put them there. ❗ `false` for an earlier run's, a second Cmdr's,
-    /// and an entry another app made up, which look alike: a move of those starts only once the
-    /// person has seen what goes where.
+    /// Whether the clipboard still holds what this running Cmdr put there last. ❗ `false` for an
+    /// earlier run's and for an old one another app put back, which look alike: a move of those
+    /// starts only once the person has seen what goes where.
     written_by_this_run: bool,
 }
 
@@ -196,11 +196,12 @@ async fn write_remote_rows(
 ) -> Result<usize, ClipboardFilesError> {
     let facts = crate::location::facts::now().await;
     let write = move |files| clipboard::platform::write_remote_entry(app, files);
-    write_remote(facts, volume_id, rows, intent, write).await
+    write_remote(EntryKey::of_this_installation, facts, volume_id, rows, intent, write).await
 }
 
-/// [`write_remote_rows`] over injected facts and an injected clipboard write.
+/// [`write_remote_rows`] over an injected key, injected facts, and an injected clipboard write.
 async fn write_remote(
+    key: fn() -> EntryKey,
     facts: VolumeFacts,
     volume_id: VolumeId,
     rows: Vec<String>,
@@ -209,7 +210,7 @@ async fn write_remote(
 ) -> Result<usize, ClipboardFilesError> {
     let count = rows.len();
     let written = off_runtime(move || {
-        let files = remote::carry(&facts, &volume_id, &rows, intent)?;
+        let files = remote::carry(&key(), &facts, &volume_id, &rows, intent)?;
         let mark = EntryMark::of(&files.entry);
         write(files)?;
         Ok(mark)
@@ -246,11 +247,11 @@ pub async fn read_clipboard_files(app: tauri::AppHandle) -> Result<ClipboardRead
     let reader = app.clone();
     let entry = off_runtime(move || clipboard::platform::read_remote_entry(reader)).await?;
     let Some(bytes) = entry else {
-        clipboard::forget_entry();
+        clipboard::still_holds_entry(None);
         return read_for_paste(move || clipboard::platform::read_file_urls(app)).await;
     };
     let facts = crate::location::facts::now().await;
-    read_remote_for_paste(facts, bytes, move |mark| {
+    read_remote_for_paste(EntryKey::of_this_installation, facts, bytes, move |mark| {
         clipboard::platform::clear_remote_entry(app, mark)
     })
     .await
@@ -259,27 +260,37 @@ pub async fn read_clipboard_files(app: tauri::AppHandle) -> Result<ClipboardRead
 /// The paste's read of an entry of files on a server or a phone: `bytes` as the clipboard held
 /// them, placed among `facts`. `use_up` takes a cut off the clipboard once a move took all of it.
 async fn read_remote_for_paste(
+    key: fn() -> EntryKey,
     facts: VolumeFacts,
     bytes: Vec<u8>,
     use_up: impl FnOnce(EntryMark) + Send + 'static,
 ) -> Result<ClipboardReadResult, ClipboardFilesError> {
     // Whatever cut was read before, this isn't it.
     clipboard::cut_paste::note_read(&[], None);
-    let (mark, intent, placed) = off_runtime(move || {
-        let entry = remote::read(&bytes)?;
-        Ok((EntryMark::of(&bytes), entry.intent, remote::place(&facts, &entry)?))
+    let (mark, read) = off_runtime(move || {
+        let key = key();
+        let read =
+            remote::read(&key, &bytes).and_then(|entry| Ok((entry.intent, remote::place(&key, &facts, &entry)?)));
+        Ok((EntryMark::of(&bytes), read))
     })
     .await?;
+    // ❗ Before a refusal returns: an entry nobody can paste ends the last one written too.
+    let written_by_this_run = clipboard::still_holds_entry(Some(&mark));
+    let (intent, placed) = read?;
     let is_cut = intent == ClipboardIntent::Cut;
     if is_cut {
-        clipboard::cut_paste::note_read(&placed.paths, Some(Box::new(move || use_up(mark))));
+        let owed = move || {
+            clipboard::use_up_entry(&mark);
+            use_up(mark);
+        };
+        clipboard::cut_paste::note_read(&placed.paths, Some(Box::new(owed)));
     }
     Ok(ClipboardReadResult {
         is_cut,
         is_directory: vec![None; placed.paths.len()],
         remote_source: Some(RemoteClipboardSource {
             volume_id: placed.volume_id,
-            written_by_this_run: clipboard::wrote_entry(&mark),
+            written_by_this_run,
         }),
         paths: placed.paths,
     })

@@ -1,6 +1,6 @@
 //! Per-install random identifiers, owned by Rust.
 //!
-//! Two ids that never meet, by construction (see `analytics/CLAUDE.md` § "Two ids that never
+//! Two ids that never meet, and a key. The ids, by construction (see `analytics/CLAUDE.md` § "Two ids that never
 //! meet"):
 //!
 //! - [`analytics_id`] (`anal_<uuid>`): the heartbeat and analytics-event key. Never
@@ -8,8 +8,11 @@
 //! - [`diagnostics_id`] (`diag_<uuid>`): attached only to crash and error reports so sequential
 //!   reports from one install can be grouped. Never sent through the analytics pipeline.
 //!
-//! Both are minted on first read and persisted to one Rust-owned JSON file (`install-ids.json`,
-//! keys `analId` / `diagId`) next to `settings.json`. Rust owns them (not `settings.json`) to
+//! - [`clipboard_key`]: a secret, ❌ never sent or logged. It seals what Cmdr puts on the clipboard in
+//!   its own format (`clipboard/remote.rs`).
+//!
+//! All are minted on first read and persisted to one Rust-owned JSON file (`install-ids.json`,
+//! keys `analId` / `diagId` / `clipKey`) next to `settings.json`. Rust owns them (not `settings.json`) to
 //! avoid a first-launch write-ownership race: the frontend owns every `settings.json` write, and
 //! Rust only reads it.
 //!
@@ -29,6 +32,7 @@ const INSTALL_IDS_FILE_NAME: &str = "install-ids.json";
 
 const ANALYTICS_PREFIX: &str = "anal_";
 const DIAGNOSTICS_PREFIX: &str = "diag_";
+const CLIPBOARD_PREFIX: &str = "clip_";
 
 /// In-memory cache of the file contents, so repeated reads don't touch disk. The first
 /// read-or-generate for either id loads (and lazily back-fills + persists) this.
@@ -39,15 +43,17 @@ static IDS: OnceLock<Mutex<InstallIds>> = OnceLock::new();
 /// hook path light.
 static DIAGNOSTICS_ID_SNAPSHOT: OnceLock<String> = OnceLock::new();
 
-/// On-disk shape of `install-ids.json`. Both fields optional so a file written by a future
-/// version that adds a third id still parses, and so a partial file (one id present) back-fills
-/// the other.
-#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+/// On-disk shape of `install-ids.json`. Every field optional so a file written by a future
+/// version that adds another still parses, and so a partial file (one id present) back-fills
+/// the rest. ❌ No `Debug`: it holds a key.
+#[derive(Default, Clone, Serialize, Deserialize)]
 struct InstallIds {
     #[serde(rename = "analId", skip_serializing_if = "Option::is_none")]
     analytics: Option<String>,
     #[serde(rename = "diagId", skip_serializing_if = "Option::is_none")]
     diagnostics: Option<String>,
+    #[serde(rename = "clipKey", skip_serializing_if = "Option::is_none")]
+    clipboard: Option<String>,
 }
 
 /// Resolves the install-ids file path without an `AppHandle`.
@@ -89,10 +95,17 @@ pub fn diagnostics_id() -> String {
     get_or_generate(IdKind::Diagnostics)
 }
 
+/// Returns the key of this installation's clipboard entries, minting + persisting it on first read.
+/// ❌ Never send or log it.
+pub(crate) fn clipboard_key() -> String {
+    get_or_generate(IdKind::Clipboard)
+}
+
 #[derive(Clone, Copy)]
 enum IdKind {
     Analytics,
     Diagnostics,
+    Clipboard,
 }
 
 impl IdKind {
@@ -100,6 +113,7 @@ impl IdKind {
         match self {
             IdKind::Analytics => ANALYTICS_PREFIX,
             IdKind::Diagnostics => DIAGNOSTICS_PREFIX,
+            IdKind::Clipboard => CLIPBOARD_PREFIX,
         }
     }
 }
@@ -112,6 +126,7 @@ fn get_or_generate(kind: IdKind) -> String {
     let slot = match kind {
         IdKind::Analytics => &mut guard.analytics,
         IdKind::Diagnostics => &mut guard.diagnostics,
+        IdKind::Clipboard => &mut guard.clipboard,
     };
     if let Some(existing) = slot {
         return existing.clone();
@@ -254,6 +269,19 @@ mod tests {
         clear_cache();
         let second = analytics_id();
         assert_ne!(first, second, "a fresh id should be minted when the file is gone");
+    }
+
+    /// A cut made before a restart still pastes after it, and an id that leaves the computer gives
+    /// nothing away about the key.
+    #[test]
+    fn the_clipboard_key_survives_a_restart_and_is_no_id() {
+        let _env = setup();
+        let ids = [analytics_id(), diagnostics_id()];
+        let key = clipboard_key();
+        reload_cache_from_disk();
+        assert_eq!(clipboard_key(), key);
+        let secret = key.strip_prefix("clip_").expect("prefix");
+        assert!(ids.iter().all(|id| !id.contains(secret)));
     }
 
     #[test]

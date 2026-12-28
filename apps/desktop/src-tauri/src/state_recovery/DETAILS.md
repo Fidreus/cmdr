@@ -43,8 +43,8 @@ Issue #461. Must-knows in `CLAUDE.md`. The flow, the unsaved-list notice, and mo
   one early check), `analytics-heartbeat.json` and the event spool (unsent telemetry and uptime, never the person's),
   `.window-state.json` and `viewer-window-state.json` (window geometry), `volume-roots.json` (each volume's last few roots and whether it was ever shared,
   `location/last_roots.rs`; losing it costs one rebase after a drive moved letters, and since the roots and the shared
-  marks go together, a lost file can't let a clone rebase either), and `install-ids.json` (two random ids; a lost one is minted again, which only
-  resets analytics continuity, and holding it would mint a new in-memory id every launch instead). The agent's
+  marks go together, a lost file can't let a clone rebase either), and `install-ids.json` (two random ids and the clipboard's key; a lost one is minted again, which only
+  resets analytics continuity and ends a server copy still on the clipboard, and holding it would mint a new in-memory id every launch instead). The agent's
   `outcomes.md` isn't JSON: `MemoryStore::record_outcome` skips a decision when the log is there but unreadable.
 
 ## A save that doesn't land

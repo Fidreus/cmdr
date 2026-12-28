@@ -73,10 +73,14 @@ fn row(name: &str) -> String {
     format!("{SFTP_ROOT}/{name}")
 }
 
+fn key() -> EntryKey {
+    EntryKey::for_test("this-installation")
+}
+
 /// ⌘C or ⌘X on `names` of the SFTP pane.
 async fn press(intent: ClipboardIntent, names: &[&str]) -> usize {
     let rows = names.iter().map(|name| row(name)).collect();
-    write_remote(sftp(true), test_volume_id(SFTP_ID), rows, intent, |files| {
+    write_remote(key, sftp(true), test_volume_id(SFTP_ID), rows, intent, |files| {
         store::write_remote(&files.entry, files.names.join("\n"));
         Ok(())
     })
@@ -87,7 +91,7 @@ async fn press(intent: ClipboardIntent, names: &[&str]) -> usize {
 /// ⌘V's read of the entry on the clipboard.
 async fn paste_read(facts: VolumeFacts) -> Result<ClipboardReadResult, ClipboardFilesError> {
     let bytes = store::read_remote().expect("an entry on the clipboard");
-    read_remote_for_paste(facts, bytes, |mark| store::clear_remote(&mark)).await
+    read_remote_for_paste(key, facts, bytes, |mark| store::clear_remote(&mark)).await
 }
 
 fn written_by_this_run(read: &ClipboardReadResult) -> bool {
@@ -124,8 +128,7 @@ async fn a_copy_reads_back_with_its_volume_and_replaces_an_earlier_local_cut() {
     );
 }
 
-/// Cmdr restarted, a second Cmdr, and another app's forgery all look alike, and none of them reads
-/// as this run's.
+/// After a restart, Cmdr's own cut reads as an earlier run's.
 #[tokio::test]
 async fn a_cut_this_run_did_not_write_says_so() {
     let _turn = TURN.lock().await;
@@ -151,8 +154,27 @@ async fn only_the_last_entry_written_counts_as_this_runs() {
 
     press(ClipboardIntent::Cut, &["a.jpg"]).await;
     // What `read_clipboard_files` does when the clipboard holds no entry.
-    clipboard::forget_entry();
+    clipboard::still_holds_entry(None);
     assert!(!written_by_this_run(&paste_read(sftp(true)).await.expect("a read")));
+}
+
+/// Another entry on the clipboard at a paste, readable or not, ends this run's: its bytes put back
+/// later are a replay too.
+#[tokio::test]
+async fn another_entry_on_the_clipboard_ends_this_runs() {
+    let _turn = TURN.lock().await;
+    press(ClipboardIntent::Cut, &["a.jpg"]).await;
+    let earlier_run = store::read_remote().expect("an entry");
+    for other in [earlier_run, b"made up".to_vec()] {
+        press(ClipboardIntent::Cut, &["a.jpg"]).await;
+        let ours = store::read_remote().expect("an entry");
+
+        store::write_remote(&other, String::new());
+        let _ = paste_read(sftp(true)).await;
+
+        store::write_remote(&ours, String::new());
+        assert!(!written_by_this_run(&paste_read(sftp(true)).await.expect("a read")));
+    }
 }
 
 #[tokio::test]
@@ -175,6 +197,7 @@ async fn a_refused_cut_disarms_the_earlier_one() {
     let _turn = TURN.lock().await;
     press(ClipboardIntent::Cut, &["a.jpg"]).await;
     let refused = write_remote(
+        key,
         sftp(true),
         test_volume_id(SFTP_ID),
         vec![row("b")],
@@ -244,12 +267,19 @@ async fn a_cut_that_moved_everything_leaves_the_clipboard() {
     press(ClipboardIntent::Cut, &["a.jpg", "b.jpg"]).await;
 
     let read = paste_read(sftp(true)).await.expect("a read");
-    assert!(store::read_remote().is_some(), "reading it uses nothing up");
+    let cut = store::read_remote().expect("reading it uses nothing up");
     assert!(move_read(&read, &dest_id).await);
 
     assert!(exists(&dest, "/a.jpg").await && exists(&dest, "/b.jpg").await);
     assert!(!exists(&source, &row("a.jpg")).await && !exists(&source, &row("b.jpg")).await);
     assert_eq!(store::read_remote(), None, "the cut is used up");
+
+    store::write_remote(&cut, String::new());
+    let replay = paste_read(sftp(true)).await.expect("a read");
+    assert!(
+        !written_by_this_run(&replay),
+        "put back, it asks before it moves whatever has those names now"
+    );
 }
 
 /// The person copied something else while the move ran: that copy is theirs.

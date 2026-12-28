@@ -18,11 +18,15 @@ in a format of Cmdr's own, with their names as text beside it for every other ap
 **Decision: the system clipboard, not one inside Cmdr.** Why: one clipboard has one newest copy, wherever it was made. An
 entry replaces files and text, any other write replaces it, and nothing has to compare timestamps.
 
-**What's in it**: JSON with a version, a nonce, a SHA-256 digest of the volume's id, copy or cut, and the paths. Any app
-can read it, so the parts the pane doesn't show stay out: the id (it carries a phone's serial or a server's account) and
-the `scheme://…/` every path starts with (an S3 one carries the access key id). The paths count from that root, ❌ not
+**What's in it**: 64 hex characters of seal, then JSON with a version, a nonce, a digest of the volume's id, copy or cut,
+and the paths. Any app can read it, so the parts the pane doesn't show stay out: the id (it carries a phone's serial or a
+server's account) and the `scheme://…/` every path starts with (an S3 one carries the access key id). The paths count from that root, ❌ not
 from the volume's own: editing a server's folder moves the volume's root under the same id, and the same tail would then
 name another file, which a cut deletes.
+
+**The key** (`install_id.rs::clipboard_key`, in `install-ids.json`) makes both the seal and the digest, HMAC-SHA256 each.
+The digest needs it because an id is a public function of a host, a port, and a user name, so anyone could check a guess
+against a plain SHA-256. An app that reads the person's own files can read the key too, and the server list beside it.
 
 | OS      | Type                                    | Written through                    |
 | ------- | --------------------------------------- | ---------------------------------- |
@@ -30,11 +34,15 @@ name another file, which a cut deletes.
 | Windows | `Cmdr remote files` (registered)        | the plain API, NUL-terminated      |
 | Linux   | `application/x-cmdr-remote-files`       | GTK (`arboard` has no custom type) |
 
-Every build shares the type, a dev build beside the installed one included. On Linux the copying app keeps the data, so
+Every build shares the type, a dev build beside the installed one included, so a paste replaces any Cmdr's entry and says
+why it can't use another's. On Linux the copying app keeps the data, so
 an entry ends with Cmdr unless a clipboard manager kept it.
 
-**What a paste believes.** Any app can write an entry too, so the format leaves nothing to believe:
+**What a paste believes.** Any app can write an entry too, so the format leaves little to believe:
 
+- The seal comes first. An entry another app made up or changed, and one of another Cmdr (a dev build, another Mac over
+  Universal Clipboard), is `UnreadableEntry` before anything in it is looked at. ❗ A seal says who wrote an entry, ❌ not
+  when: an old one can be put back. The rules below hold without it.
 - A path is a `RelativeAppPath`: no `..`, `.`, empty name, or leading `/`. It's joined under the server or device Rust
   looks up and has to land below that volume's root. So no text in it can name a local file.
 - The volume is matched by digest against `location::facts::now()`, the volumes the app knows. The kind has to be one of
@@ -46,11 +54,15 @@ an entry ends with Cmdr unless a clipboard manager kept it.
   volume that's registered but lost its session or needs a sign-in passes: the transfer then says and offers what F5's
   does.
 
-**A cut needs more.** It deletes, and nothing inside an entry can prove who wrote it. `state.rs` keeps the mark (a digest
+**A cut needs more.** It deletes, and nothing inside an entry can prove it's the latest. `state.rs` keeps the mark (a digest
 of the whole entry, nonce included) of the last thing THIS process wrote, and `written_by_this_run` says whether the
-clipboard still holds it. The frontend starts such a move at once, as for local files. Any other move of an entry, a copy
-pasted with "move here" included, opens F6's dialog first. A paste that finds something else on the clipboard forgets the
-mark, so old bytes put back later count as anyone's.
+clipboard still holds it. The frontend starts such a move at once, as for local files. Any other move of an entry (an
+earlier run's, or an old one put back), a copy pasted with "move here" included, opens F6's dialog first. The mark goes
+once a paste finds anything else on the clipboard, another entry included, and once a move used the cut up. Between two
+pastes nobody watches the clipboard: a cut put back before the next paste still counts as this run's.
+
+**On Linux a copy or cut of local files ends an entry** (`platform/linux.rs::write_file_urls`), though the files
+themselves can't go on the clipboard there yet: else the next paste would take the server's files in their place.
 
 **Using a cut up** goes through the ledger below: the move that takes every file empties the clipboard, if it still holds
 that very entry. A failure, a cancel, or a skip leaves the cut.

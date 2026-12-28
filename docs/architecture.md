@@ -310,7 +310,8 @@ All under `apps/desktop/src-tauri/src/`.
   the Local Network re-announce and the share notice. See `apps/desktop/src-tauri/src/updater/DETAILS.md` § Local
   Network after an update
 - `install_id.rs`: Two Rust-owned per-install random ids (`anal_` for analytics, `diag_` for diagnostics) that never
-  meet by construction. AppHandle-free accessors, one `install-ids.json`
+  meet by construction, and the clipboard's key, which never leaves the computer. AppHandle-free accessors, one
+  `install-ids.json`
 - `usage/`: The launch-day ledger: which local calendar days the app was opened on, appended once per launch to
   `usage.json`. On-device only, never telemetry, never a setting. The gate for usage-gated hints. See
   `apps/desktop/src-tauri/src/usage/CLAUDE.md`
