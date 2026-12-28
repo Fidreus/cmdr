@@ -112,7 +112,8 @@ Key files:
 - `tab-spring.ts`: the timer behind § "Holding a drag over a tab opens it"
 - `drag-auto-scroll.ts`: Pure edge-band math for native drag auto-scroll. Full mode passes `axis: 'vertical'`; Brief
   mode passes `axis: 'horizontal'`.
-- `DragOverlay.svelte` + `drag-overlay.svelte.ts`: Floating label near cursor
+- `DragOverlay.svelte` + `drag-overlay.svelte.ts`: Floating label near cursor. `placeOverlay` puts it left of the cursor
+  where the window's right edge would cut it
 - `../modifier-key-tracker.svelte.ts`: Alt/Cmd/Shift state (DragDropEvent doesn't include modifiers; lives in parent
   `file-explorer/` directory)
 - `drop-operation.ts`: Pure logic: resolves the `'move' | 'copy'` operation from source/target paths, the volumes list,

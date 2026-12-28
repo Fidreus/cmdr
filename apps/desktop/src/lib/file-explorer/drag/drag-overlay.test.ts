@@ -13,6 +13,7 @@ import {
   getOverlayCanDrop,
   buildOverlayNameLines,
   formatActionLine,
+  placeOverlay,
   type OverlayFileInfo,
 } from './drag-overlay.svelte.js'
 
@@ -95,11 +96,11 @@ describe('formatActionLine', () => {
   })
 
   it('shows cannot drop when canDrop is false', () => {
-    expect(formatActionLine('copy', 'Documents', false)).toBe("Can't drop here")
+    expect(formatActionLine('copy', 'Documents', false)).toBe('Can’t drop here')
   })
 
   it('shows cannot drop even with move operation when not allowed', () => {
-    expect(formatActionLine('move', null, false)).toBe("Can't drop here")
+    expect(formatActionLine('move', null, false)).toBe('Can’t drop here')
   })
 })
 
@@ -151,5 +152,29 @@ describe('overlay state management', () => {
     expect(getOverlayFileInfos()).toHaveLength(20)
     expect(getOverlayTotalCount()).toBe(30)
     hideOverlay()
+  })
+})
+
+describe('placeOverlay', () => {
+  const size = { width: 100, height: 60 }
+  const viewport = { width: 1000, height: 700 }
+
+  it('sits below and to the right of the cursor', () => {
+    expect(placeOverlay({ cursor: { x: 200, y: 43 }, size, viewport })).toEqual({ left: 216, top: 59 })
+  })
+
+  it('moves to the left of the cursor where the right edge would cut it, as over the last tab', () => {
+    expect(placeOverlay({ cursor: { x: 950, y: 43 }, size, viewport })).toEqual({ left: 834, top: 59 })
+  })
+
+  it('stays above the bottom edge', () => {
+    expect(placeOverlay({ cursor: { x: 200, y: 690 }, size, viewport })).toEqual({ left: 216, top: 640 })
+  })
+
+  it('never starts outside a window smaller than the label', () => {
+    expect(placeOverlay({ cursor: { x: 40, y: 30 }, size, viewport: { width: 80, height: 50 } })).toEqual({
+      left: 0,
+      top: 0,
+    })
   })
 })

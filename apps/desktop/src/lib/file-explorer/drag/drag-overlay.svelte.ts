@@ -117,6 +117,31 @@ export function getOverlayCanDrop(): boolean {
   return state.canDrop
 }
 
+const cursorOffset = 16
+
+/**
+ * Where the label goes: below and to the right of the cursor, or to its left where the window's
+ * right edge would cut it (a pane's last tabs). The label is part of the page, so it can't reach
+ * past the window. It's always beside the cursor, so keeping it above the bottom edge never
+ * covers the target.
+ */
+export function placeOverlay({
+  cursor,
+  size,
+  viewport,
+}: {
+  cursor: { x: number; y: number }
+  size: { width: number; height: number }
+  viewport: { width: number; height: number }
+}): { left: number; top: number } {
+  const right = cursor.x + cursorOffset
+  const fitsRight = right + size.width <= viewport.width
+  return {
+    left: Math.max(0, fitsRight ? right : cursor.x - cursorOffset - size.width),
+    top: Math.max(0, Math.min(cursor.y + cursorOffset, viewport.height - size.height)),
+  }
+}
+
 /**
  * Builds structured display lines for the overlay: file entries with icons, optional "and N more" line.
  * Separate from the action line which is rendered differently.
@@ -144,7 +169,7 @@ export function buildOverlayNameLines(fileInfos: OverlayFileInfo[], totalCount: 
 
 /** Formats the action line text shown at the bottom of the overlay. */
 export function formatActionLine(operation: DragOperation, targetName: string | null, canDrop: boolean): string {
-  if (!canDrop) return "Can't drop here"
+  if (!canDrop) return 'Can’t drop here'
 
   const verb = operation === 'move' ? 'Move' : 'Copy'
   if (targetName) {
