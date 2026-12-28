@@ -17,7 +17,7 @@ pub(crate) fn unlist_volume_temp(state: &WriteOperationState, temp: &AppPath) {
         .retain(|listed| **listed != *temp);
 }
 
-/// Where a producer holds what it recorded ([`TrackedRecord`]'s `A`), and the
+/// Where a producer holds what it recorded ([`TrackedRecord`](super::TrackedRecord)'s `A`), and the
 /// operation's in-memory temp list that spelling goes on: the local engine's
 /// native paths on `in_flight_temps`, a volume engine's app paths on
 /// `in_flight_volume_temps`.
