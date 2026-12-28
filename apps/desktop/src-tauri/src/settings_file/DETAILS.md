@@ -11,8 +11,8 @@ Issue #559. Must-knows in `CLAUDE.md`.
 - **In the file, but only named by an import**: AI, agents, the MCP server, reports and usage stats, update checks,
   networking, required SMB encryption, and keeping shares inside Cmdr, uploading a server's file on save, which folders
   photo search reads, apps for editing, terminals, and file types (`open-with-rules.json`, `send-to-apps.json`), the
-  `adb` program, an SFTP server's key file, and what protects files: the trash, the questions
-  before a delete or an overwrite, the sync limit, the undo history, and the kept originals.
+  `adb` program, an SFTP server's key file, and what protects files: the trash, the questions before a delete or an
+  overwrite, what happens to a move's originals without dates, the sync limit, the undo history, and the kept originals.
 - **Never in the file**: the secret store, trusted host keys and certificates, SMB link consents, agent grants, the
   license, chats, AI memory, and `CMDR.md`, histories and the operation log, indexes and caches, open tabs and window
   places, one-time notices, onboarding answers, the contact email, and AI consent.

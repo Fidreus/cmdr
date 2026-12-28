@@ -296,6 +296,7 @@ fn what_opens_or_protects_something_never_travels() {
         "network.enabled",
         "fileOperations.useTrash",
         "fileOperations.skipConfirmation",
+        "fileOperations.undatedOriginals",
         "sync.maxRemovalPercent",
         "operationLog.enabled",
     ] {
