@@ -442,3 +442,19 @@ fn a_disable_during_the_extraction_window_stops_the_drive_and_records_the_veto()
         "and the sticky veto is on the database, so a reconnect doesn't resume it"
     );
 }
+
+/// A search reads ground the index hasn't covered, but not under a full scan: that scan
+/// is listing the same ground, and a slow drive would serve the two half as fast each.
+#[test]
+fn a_search_reads_no_ground_of_its_own_while_a_full_scan_runs() {
+    use crate::indexing::lifecycle::state;
+    let drive = ColdDrive::new(test_volume_id("ground-read-under-a-scan"));
+    std::fs::create_dir_all(drive.tree.path().join("scope")).expect("dirs");
+    drive.cover(&drive.path("scope"));
+    let can_read = || state::ground_context_for(&drive.volume_id, &CancellationToken::new()).is_some();
+    assert!(can_read());
+
+    state::set_ground_in_flux_for_test(&drive.volume_id, true);
+    assert!(!can_read());
+    state::set_ground_in_flux_for_test(&drive.volume_id, false);
+}

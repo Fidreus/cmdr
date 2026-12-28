@@ -232,20 +232,21 @@ fn an_index_that_predates_the_exclusion_policy_is_dropped_before_the_next_walk()
     );
 }
 
-/// Opening a folder checks it: a file that appeared while nothing was watching is
-/// indexed without a rescan.
+/// Opening a folder checks it: a file the index lost track of is back without a rescan,
+/// and without anything happening to it on disk that a watcher could report.
 #[test]
-fn opening_a_folder_picks_up_a_file_nobody_reported() {
+fn opening_a_folder_picks_up_a_file_the_index_does_not_have() {
     let drive = an_indexed_drive(test_volume_id("cover-verify-on-open"));
-    std::fs::write(drive.tree.path().join("scope/unreported.txt"), "x").expect("file");
-    assert!(
-        !drive.is_indexed(&drive.path("scope/unreported.txt")),
-        "precondition: nothing said so"
-    );
+    let file = drive.path("scope/found.txt");
+    IndexStore::open_write_connection(&drive.db_path())
+        .expect("write connection")
+        .execute("DELETE FROM entries WHERE name = 'found.txt'", [])
+        .expect("lose the row");
+    assert!(!drive.is_indexed(&file));
 
     crate::indexing::lifecycle::state::trigger_verification(&drive.volume_id, &drive.path("scope"));
 
     cmdr_fs::testing::wait_until(std::time::Duration::from_secs(20), "the folder to be checked", || {
-        drive.is_indexed(&drive.path("scope/unreported.txt"))
+        drive.is_indexed(&file)
     });
 }

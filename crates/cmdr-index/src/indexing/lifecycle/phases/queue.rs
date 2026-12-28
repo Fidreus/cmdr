@@ -117,4 +117,17 @@ mod tests {
         queue.push(CoveragePhase::VisitedRoot, PathBuf::from("/home/me"));
         assert_eq!(queue.take_next(), None, "and a finished root doesn't come back");
     }
+
+    /// A folder the user opened runs outside the queue, so it's marked by hand. Unmarked,
+    /// a pane left on it would stop every later walk to cover it again.
+    #[test]
+    fn a_root_marked_done_is_done() {
+        let mut queue = PhaseQueue::new();
+        let visited = PathBuf::from("/opt");
+        assert!(!queue.already_done(&visited));
+        queue.mark_done(&visited);
+        assert!(queue.already_done(&visited));
+        queue.push(CoveragePhase::Home, visited);
+        assert_eq!(queue.take_next(), None);
+    }
 }

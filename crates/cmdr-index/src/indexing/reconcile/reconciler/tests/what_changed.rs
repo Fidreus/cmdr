@@ -117,9 +117,12 @@ fn a_changed_folder_keeps_its_row_and_what_is_below_it() {
     );
     writer.flush_blocking().unwrap();
 
+    let (untouched, _) = diff_the_root(&conn, &writer, &[live("folder", true, false)]);
+    assert_eq!(untouched, 0, "one that didn't change isn't written at all");
     let mut touched = live("folder", true, false);
     touched.snap.modified_at = Some(1_700_000_001);
-    diff_the_root(&conn, &writer, &[touched]);
+    let (changes, _) = diff_the_root(&conn, &writer, &[touched]);
+    assert_eq!(changes, 1, "its new time is");
 
     assert_eq!(
         IndexStore::resolve_component(&conn, ROOT_ID, "folder").unwrap(),
