@@ -375,6 +375,46 @@ fn what_a_replaced_folder_in_a_zip_held_goes_with_it() {
     assert!(!is_safe(&entries(&[("/box.zip!/a", None)])));
 }
 
+/// A folder that took a file's place is whole with a name in another Unicode form, as a server or a
+/// zip may spell it, ❌ and not with one missing.
+#[test]
+fn a_folder_in_a_files_place_is_whole_in_either_unicode_form() {
+    let held: Entries<'_> = vec![
+        (A, "/a", None),
+        (A, "/a/cafe\u{301}.txt", Some(b"a001|new")),
+        (B, "/dest", None),
+        (B, "/dest/a", Some(b"b001|old")),
+    ];
+    let CrashedAct::Step(StepAct::Transfer(copy)) = transfer(false, ConflictResolution::Stop) else {
+        unreachable!("a transfer")
+    };
+    let act = CrashedAct::Step(StepAct::Transfer(Transfer {
+        sources: vec!["/a".to_owned()],
+        answer: ConflictResolution::Overwrite,
+        ..copy
+    }));
+    let is_safe = |inside: Option<(&'static str, &'static [u8])>| {
+        let mut left = held.clone();
+        left.pop();
+        left.push((B, "/dest/a", None));
+        left.extend(inside.map(|(path, bytes)| (B, path, Some(bytes))));
+        let crash = Crash {
+            before: &snapshot(&held),
+            after: &snapshot(&left),
+            act: &act,
+            undone: &BTreeSet::new(),
+            notices: &[],
+            is_explained: &|_, _| false,
+            at: "a test's".to_owned(),
+        };
+        catch_unwind(AssertUnwindSafe(|| assert_crash_was_safe(&crash))).is_ok()
+    };
+    assert!(is_safe(Some(("/dest/a/cafe\u{301}.txt", b"a001|new"))));
+    assert!(is_safe(Some(("/dest/a/caf\u{e9}.txt", b"a001|new"))));
+    assert!(!is_safe(None));
+    assert!(!is_safe(Some(("/dest/a/cafe.txt", b"a001|new"))));
+}
+
 /// A scratch file somebody can see goes along with its folder, and it's no leftover where it lands.
 #[test]
 fn a_scratch_file_carried_with_its_folder_is_no_leftover() {

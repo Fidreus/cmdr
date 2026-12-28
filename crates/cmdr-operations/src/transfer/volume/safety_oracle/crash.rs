@@ -228,12 +228,13 @@ impl Crash<'_> {
                     .filter(|(root, source, node)| {
                         matches!(node, Node::Dir) && matches_place(transfer, (root, source), true, at, |_| false)
                     })
-                    .any(|(_, source, _)| {
+                    .any(|(root, source, _)| {
                         self.before.under(&transfer.source_volume, source).all(|(under, node)| {
-                            same(
-                                self.after.get(volume, &format!("{at}{}", &under[source.len()..])),
-                                Some(node),
-                            )
+                            let place = |landed: &str| {
+                                matches_place(transfer, (root, under), matches!(node, Node::Dir), landed, |_| false)
+                            };
+                            let mut landed = self.after.under(volume, at);
+                            landed.any(|(landed, now)| same(Some(now), Some(node)) && place(landed))
                         })
                     }),
                 None => self.undone.contains(&(volume.clone(), at.to_owned())) && !self.sits_elsewhere(volume, node),

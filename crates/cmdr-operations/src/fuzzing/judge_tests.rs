@@ -834,3 +834,13 @@ fn a_change_of_attributes_cut_off_mid_write_leaves_its_row_in_doubt() {
         "the write cut off keeps its row pending: {change:?}"
     );
 }
+
+/// A hand hunt's finding (#881), shrunk: a move into a zip on a server that answers the last look at
+/// the zip the swap set aside with a fault. That one stays, on record for the next sweep, as one
+/// whose delete is refused does.
+#[test]
+fn a_look_turned_down_at_a_swaps_aside_counts_as_its_delete_turned_down() {
+    run_program(&Program::decode(&[
+        0x03, 0x02, 0x00, 0x00, 0x00, 0xbb, 0x39, 0x22, 0xa3, 0x83, 0x01, 0x11, 0x31, 0x1d,
+    ]));
+}

@@ -236,7 +236,9 @@ impl Fired {
     /// (`cleanup.rs::remove_tree`), which asks `entry_kind` and lists before
     /// any delete, so one of those failing at an aside is that removal turned
     /// down too: the aside keeps its record for the share's next sweep, as a
-    /// refused delete's does. Only at an aside (`.cmdr-temp-`): nothing else
+    /// refused delete's does. So is a zip edit's last look at what its swap set
+    /// aside (`staged_write_landing_aside.rs::whats_aside`, `fresh_metadata`),
+    /// which comes right before that delete. Only at an aside (`.cmdr-temp-`): nothing else
     /// probes one that way, so a probe failing at a landing's temp still owes
     /// its report.
     pub(crate) fn refused_deletes(&self, interrupt: InterruptKind) -> &[AppPathBuf] {
@@ -244,7 +246,7 @@ impl Fired {
             self.method,
             "delete" | "delete_with_cancel" | "delete_directory" | "delete_files"
         );
-        let tree_sweep_probe = matches!(self.method, "entry_kind" | "list_directory")
+        let look_before_a_delete = matches!(self.method, "entry_kind" | "list_directory" | "fresh_metadata")
             && self.paths.iter().all(|path| {
                 path.wire()
                     .split('/')
@@ -254,7 +256,7 @@ impl Fired {
             interrupt,
             InterruptKind::Fail(_) | InterruptKind::SessionBlip | InterruptKind::SessionGone
         );
-        if (deletes || tree_sweep_probe) && refused {
+        if (deletes || look_before_a_delete) && refused {
             &self.paths
         } else {
             &[]
