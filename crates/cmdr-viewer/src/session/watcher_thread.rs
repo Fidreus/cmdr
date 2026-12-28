@@ -4,6 +4,7 @@ use super::super::byte_seek::ByteSeekBackend;
 use super::super::encoding::FileEncoding;
 use super::super::full_load::FullLoadBackend;
 use super::super::host::events::FileChange;
+use super::super::line_index::LineIndexBackend;
 use super::super::origin::SourceOrigin;
 use super::super::session_store::{BackendType, ViewerSession};
 use super::super::source::OpenedFile;
@@ -56,6 +57,19 @@ pub(super) fn coalesce_pending_grew(session: &ViewerSession, new_size: u64) {
         None => new_size,
     };
     *q = Some(next);
+}
+
+/// A finished index, grown to the EOF that queued up while it was being built. An EOF it
+/// already covers is old news, ❌ never a size to cut it back to.
+pub(super) fn grown_to_pending(
+    index: LineIndexBackend,
+    pending: Option<u64>,
+    cancel: &AtomicBool,
+) -> Box<dyn FileViewerBackend> {
+    let grown = pending
+        .filter(|eof| *eof > index.total_bytes())
+        .and_then(|eof| index.extend_to(eof, cancel).ok());
+    Box::new(grown.unwrap_or(index))
 }
 
 impl Viewer {

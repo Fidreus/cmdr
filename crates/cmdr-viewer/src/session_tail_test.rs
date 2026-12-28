@@ -666,6 +666,44 @@ fn a_file_replaced_during_an_encoding_rebuild_keeps_showing_its_new_content() {
     viewer().close_session(&sid).unwrap();
 }
 
+/// A size queued before the scan took in more of the file is old news: the fresh index keeps
+/// every row it found.
+#[test]
+fn a_queued_size_below_what_the_scan_covered_cuts_nothing_off() {
+    let dir = create_test_dir("stale_pending");
+    let file = write_test_file(
+        &dir,
+        "log.txt",
+        &"line\n".repeat(FULL_LOAD_THRESHOLD as usize / 5 + 500),
+    );
+    session::test_gate::UPGRADE_PRE_DRAIN.arm();
+    let opened = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap();
+    let sid = opened.session_id;
+    let total_after = |what: &str| {
+        wait_until(Duration::from_secs(5), what, || upgraded_to_line_index(&sid));
+        viewer()
+            .get_lines(&sid, super::SeekTarget::Row(0), 1, &AtomicBool::new(false))
+            .unwrap()
+            .total_bytes
+    };
+
+    session::test_gate::UPGRADE_PRE_DRAIN.wait_until_reached(GATE_TIMEOUT);
+    viewer().test_only_push_pending_grew(&sid, opened.total_bytes - 100);
+    session::test_gate::UPGRADE_PRE_DRAIN.release();
+    assert_eq!(total_after("the upgrade"), opened.total_bytes);
+
+    session::test_gate::REBUILD_PRE_DRAIN.arm();
+    viewer().set_encoding(&sid, super::FileEncoding::Utf8WithBom).unwrap();
+    session::test_gate::REBUILD_PRE_DRAIN.wait_until_reached(GATE_TIMEOUT);
+    viewer().test_only_push_pending_grew(&sid, opened.total_bytes - 100);
+    session::test_gate::REBUILD_PRE_DRAIN.release();
+    assert_eq!(total_after("the rebuild"), opened.total_bytes);
+
+    viewer().close_session(&sid).unwrap();
+}
+
 /// The open's indexing timer fires whether or not the index is long done. A rebuild running
 /// by then keeps the growth queued for it.
 #[test]

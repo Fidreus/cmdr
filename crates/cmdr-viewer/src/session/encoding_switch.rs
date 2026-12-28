@@ -7,6 +7,7 @@ use super::super::line_index::LineIndexBackend;
 use super::super::session_store::BackendType;
 use super::super::{FileViewerBackend, Viewer, ViewerError, worker};
 use super::BACKGROUND_SCANS;
+use super::watcher_thread::grown_to_pending;
 #[cfg(test)]
 use super::{RebuildExitGuard, test_gate};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -201,15 +202,7 @@ impl Viewer {
                         // Drain-and-swap critical section.
                         let mut pending_lock = session.pending_grew.lock_ignore_poison();
                         let pending = pending_lock.take();
-                        let final_backend: Box<dyn FileViewerBackend> = match pending {
-                            Some(eof) if eof > new_backend.total_bytes() => {
-                                match new_backend.extend_to(eof, &cancel_for_thread) {
-                                    Ok(extended) => Box::new(extended),
-                                    Err(_) => Box::new(new_backend),
-                                }
-                            }
-                            _ => Box::new(new_backend),
-                        };
+                        let final_backend = grown_to_pending(new_backend, pending, &cancel_for_thread);
                         session.backend.store(Arc::new(final_backend));
                         #[cfg(test)]
                         test_gate::note_rebuild_store();

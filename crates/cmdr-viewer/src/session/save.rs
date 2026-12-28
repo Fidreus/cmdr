@@ -101,15 +101,8 @@ impl<'a> SaveSource<'a> {
         let file = opened.as_ref().map_err(Clone::clone)?;
         let len = usize::try_from(end.saturating_sub(start)).map_err(|_| ViewerError::OutOfRange)?;
         let mut bytes = vec![0u8; len];
-        let mut filled = 0;
-        while filled < len {
-            let read = file.source.read_at(start + filled as u64, &mut bytes[filled..])?;
-            if read == 0 {
-                break;
-            }
-            filled += read;
-        }
-        bytes.truncate(filled);
+        let read = file.source.read_at(start, &mut bytes)?;
+        bytes.truncate(read);
         Ok(bytes)
     }
 }

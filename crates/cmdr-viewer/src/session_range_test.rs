@@ -728,6 +728,32 @@ fn a_lossy_utf16_range_saves_in_its_own_encoding_and_says_so() {
     viewer().close_session(&sid).unwrap();
 }
 
+/// The host watches a save by its byte count, and stops once it's done, whatever came of it.
+#[test]
+fn a_saves_progress_counts_its_bytes_and_ends_done() {
+    let dir = create_test_dir("write_range_progress");
+    let file = write_test_file(&dir, "test.txt", "alpha\nbeta\ngamma\n");
+    let sid = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap()
+        .session_id;
+    let progress = session::SaveProgress::new();
+    assert!(!progress.is_done());
+    viewer()
+        .write_range_to_file(&sid, 1, row(0, 0), RangeEnd::Eof, &dir.join("out.txt"), &progress)
+        .unwrap();
+    assert_eq!(progress.bytes_written(), 17);
+    assert!(progress.is_done());
+
+    let refused = session::SaveProgress::new();
+    viewer()
+        .write_range_to_file(&sid, 2, row(9, 0), RangeEnd::Eof, &dir.join("none.txt"), &refused)
+        .unwrap_err();
+    assert_eq!((refused.bytes_written(), refused.is_done()), (0, true));
+
+    viewer().close_session(&sid).unwrap();
+}
+
 /// Only the SELECTED text decides: a range that skips the lost character converts to
 /// UTF-8 as usual, with no note.
 #[test]

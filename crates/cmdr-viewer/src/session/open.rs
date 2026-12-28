@@ -17,6 +17,7 @@ use super::super::{
     FULL_LOAD_THRESHOLD, FileViewerBackend, SeekTarget, Viewer, ViewerError, markdown_session, media_session, worker,
 };
 use super::BACKGROUND_SCANS;
+use super::watcher_thread::grown_to_pending;
 #[cfg(test)]
 use super::{UpgradeExitGuard, test_gate};
 use cmdr_fs::app_path::AppPath;
@@ -408,15 +409,7 @@ impl Viewer {
                             // Drain-and-swap critical section.
                             let mut pending_lock = session.pending_grew.lock_ignore_poison();
                             let pending = pending_lock.take();
-                            let final_backend: Box<dyn FileViewerBackend> = match pending {
-                                Some(eof) if eof > new_backend.total_bytes() => {
-                                    match new_backend.extend_to(eof, &cancel_for_indexer) {
-                                        Ok(extended) => Box::new(extended),
-                                        Err(_) => Box::new(new_backend),
-                                    }
-                                }
-                                _ => Box::new(new_backend),
-                            };
+                            let final_backend = grown_to_pending(new_backend, pending, &cancel_for_indexer);
                             session.backend.store(Arc::new(final_backend));
                             *session.backend_type.lock_ignore_poison() = BackendType::LineIndex;
                             *session.upgrading.lock_ignore_poison() = None;
