@@ -335,3 +335,23 @@ fn a_refused_commit_leaves_no_transaction_open() {
 
     assert!(conn.is_autocommit());
 }
+
+/// Its other half: a subtree aggregated in the settle whose commit failed never landed,
+/// so it runs again, from its first folder.
+#[test]
+fn a_failed_commit_runs_the_subtree_it_finished_again() {
+    let (conn, _mids, _dir) = drifted_tree(2);
+    let signal = IndexFailureSignal::new(crate::NoopEventSink::shared());
+    let rollups = rollups();
+    let repairs = DeferredRepairs::new();
+    let settle = || settle_the_ledger(&conn, &rollups, &repairs, &signal, &|| false);
+    rollups.queue_subtree(10);
+
+    rollups.gauges.fail_commits.store(1, Ordering::Relaxed);
+    assert!(settle().owes_more);
+    assert_eq!(logical(&conn, 10), 0, "precondition: nothing landed");
+    settle();
+
+    assert!(rollups.is_empty());
+    check_db_consistency(&conn);
+}
