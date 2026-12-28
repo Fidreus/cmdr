@@ -27,9 +27,8 @@ fn copy_onto(to: u16, layout: Layout, files: u8, seed: u16, sources: u8, policy:
     }
 }
 
-/// The launch after the crash only: a second crash meets an open finding (`seeds_tests.rs`).
 fn crash_everywhere(program: &Program) {
-    let (failures, looked) = failing(program, Launched::Once);
+    let (failures, looked) = failing(program, Launched::Twice);
     if let Some(first) = failures.first() {
         panic!("{}", first.message);
     }

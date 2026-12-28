@@ -54,7 +54,7 @@ async fn settle_at<S: Surface>(ledger: &Ledger, host: &EngineHost, item: &Tracke
     let (now, outcome) = match name_again(&at.surface, path, [before.borrow(), onward.borrow()]).await {
         Named::At(0) => (before.clone(), Outcome::Restored),
         Named::At(_) => (onward.clone(), Outcome::Restored),
-        Named::BothTaken => match keep_beside(&at.surface, path, before.borrow(), Rescued::Parked).await {
+        Named::BothTaken => match keep_beside(&at.surface, path, before.borrow(), Rescued::Parked, None).await {
             Some(kept) => (kept, Outcome::Recovered),
             None => return Outcome::Deferred,
         },

@@ -12,7 +12,7 @@ use std::borrow::Borrow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 
 use super::Outcome;
 use crate::carry::{Beside, Carried, ToTheEnd, carry, carry_back, keep_beside};
@@ -65,6 +65,8 @@ pub(super) trait Surface {
     fn name_of(path: &Self::Path) -> Option<String>;
     /// The last name as the operation log spells it, `None` for one it can't.
     fn journal_name(path: &Self::Path) -> Option<String>;
+    /// The path beside `destination` whose last name [`Self::journal_name`] spelled as `name`.
+    fn beside(destination: &Self::Path, name: &str) -> Option<Self::Owned>;
     /// `path`'s text for a log line, which the caller marks (`LogPrivate::new`).
     fn log_text(path: &Self::Path) -> &Self::LogText;
     /// The bare ` (recovered)` sibling of `destination`, or `None` when it has none.
@@ -246,6 +248,11 @@ impl Surface for LocalSurface {
             .map(|name| name.wire().into_owned())
     }
 
+    fn beside(destination: &Path, name: &str) -> Option<PathBuf> {
+        let name = AppName::from_app_spelling(name).ok()?.to_native().ok()?;
+        Some(destination.with_file_name(name))
+    }
+
     fn log_text(path: &Path) -> &Path {
         path
     }
@@ -370,6 +377,11 @@ impl Surface for VolumeSurface {
 
     fn journal_name(path: &AppPath) -> Option<String> {
         path.file_name().map(|name| name.wire().into_owned())
+    }
+
+    fn beside(destination: &AppPath, name: &str) -> Option<AppPathBuf> {
+        let name = AppName::from_app_spelling(name).ok()?;
+        ListedFolder::new(destination.parent()?).join(name).ok()
     }
 
     fn log_text(path: &AppPath) -> &AppPath {

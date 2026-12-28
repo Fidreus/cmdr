@@ -366,6 +366,9 @@ impl OperationManager {
     /// terminal event like the old cache cleanup. Idempotent: a later `Drop`
     /// safety net for the same op is a no-op.
     pub(crate) fn on_settled(self: &Arc<Self>, operation_id: &OperationId) {
+        if let Some(state) = self.registry.get(operation_id) {
+            state.person_was_told();
+        }
         self.free_and_remove(operation_id);
         self.run_admission_pass();
         self.emit_changed();

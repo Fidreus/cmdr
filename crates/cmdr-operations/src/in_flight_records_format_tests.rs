@@ -31,6 +31,7 @@ fn item(kind: ItemKind<PathBuf>, home: ItemHome, path: &str) -> Record {
     Record::Tracked(TrackedItem {
         hidden_link: false,
         turn: 0,
+        kept_name: None,
         kind: kind.map_destination(|destination| in_home(destination.to_str().expect("text"))),
         path: in_home(path),
         home: home.clone(),
@@ -162,7 +163,7 @@ fn a_volume_record_line_is_byte_identical_and_decodes_to_itself() {
 /// What an aside's line says beside its kind is there only where there's something to say, so every
 /// other line reads as it always did.
 #[test]
-fn a_later_asides_line_holds_its_turn() {
+fn an_asides_line_holds_its_turn_and_the_name_it_was_going_to() {
     let kind = ItemKind::VolumeAside {
         destination: PathBuf::from("/srv/a.txt"),
     };
@@ -173,7 +174,8 @@ fn a_later_asides_line_holds_its_turn() {
         unreachable!("a tracked item")
     };
     later.turn = 2;
-    let line = r#"{"kind":"volume_aside","destination":"/srv/a.txt","home":{"volume_space":{"volume_id":"smb-testnas"}},"path":"/srv/a.txt.cmdr-temp-7","turn":2}"#;
+    later.kept_name = Some("a (recovered).txt".to_owned());
+    let line = r#"{"kind":"volume_aside","destination":"/srv/a.txt","home":{"volume_space":{"volume_id":"smb-testnas"}},"path":"/srv/a.txt.cmdr-temp-7","turn":2,"kept_name":"a (recovered).txt"}"#;
     assert_eq!(Record::Tracked(later.clone()).encode().as_deref(), Some(line));
     assert_eq!(serde_json::from_str::<TrackedItem>(line).expect("decodes"), later);
 }
@@ -188,6 +190,7 @@ fn a_volume_record_whose_name_is_not_text_round_trips_as_its_escaped_spelling() 
     let tracked = Record::Tracked(TrackedItem {
         hidden_link: false,
         turn: 0,
+        kept_name: None,
         kind: ItemKind::Temp,
         home: ItemHome::VolumeSpace {
             volume_id: test_volume_id("smb-testnas"),
@@ -218,6 +221,7 @@ fn a_line_this_build_writes_is_tagged_and_reads_its_escapes_live() {
     let record = Record::Tracked(TrackedItem {
         hidden_link: false,
         turn: 0,
+        kept_name: None,
         kind: ItemKind::Temp,
         home: ItemHome::VolumeSpace {
             volume_id: test_volume_id("sftp-testnas"),

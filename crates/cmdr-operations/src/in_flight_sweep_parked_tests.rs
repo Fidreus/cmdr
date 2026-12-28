@@ -35,6 +35,7 @@ impl Fixture {
         let item = TrackedItem {
             hidden_link: false,
             turn: 0,
+            kept_name: None,
             kind: ItemKind::Parked {
                 destination: native("Photos"),
                 onward: native("Trip"),
@@ -211,6 +212,7 @@ async fn it_waits_when_a_server_has_no_such_folder() {
     fixture.item = TrackedItem {
         hidden_link: false,
         turn: 0,
+        kept_name: None,
         kind: ItemKind::Parked {
             destination: app("/d/Photos"),
             onward: app("/d/Trip"),
@@ -255,6 +257,7 @@ async fn a_drive_that_cant_say_is_asked_again_later() {
         let record = Record::Tracked(TrackedItem {
             hidden_link: false,
             turn: 0,
+            kept_name: None,
             kind: ItemKind::Parked {
                 destination: app("/d/Photos"),
                 onward: app("/d/Trip"),

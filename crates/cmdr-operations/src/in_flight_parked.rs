@@ -98,17 +98,7 @@ impl ParkedItems {
             .get_or_init(|| self.space_of(volume_id, volume))
             .record(parked, (from, onward), hidden_link)
             .ok_or(NotOnDisk)?;
-        let (done, reached) = tokio::sync::oneshot::channel();
-        let answered = self.ledger.record_confirmed(&record, move |written| {
-            let _ = done.send(written);
-        });
-        let on_disk = match answered {
-            Some(on_disk) => on_disk,
-            None => match reached.await {
-                Ok(true) => OnDisk::Written,
-                Ok(false) | Err(_) => OnDisk::Missing,
-            },
-        };
+        let on_disk = self.ledger.record_and_wait(&record).await;
         self.unless_missing(record, on_disk)
     }
 

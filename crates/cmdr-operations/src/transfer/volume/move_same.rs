@@ -35,6 +35,7 @@ use super::super::super::types::{
     CancelRollback, SourceItemOutcome, VolumeCopyConfig, WriteCancelledEvent, WriteOperationError, WriteOperationPhase,
     WriteOperationStartResult, WriteOperationType, WriteSourceItemDoneEvent,
 };
+use super::super::recovered_name::take_kept_originals;
 use super::super::transfer_driver::{
     ConflictDecision, ConflictDecisionInput, DriverConfig, PostLoopIntent, PreSkips, ResolveFut, TransferContext,
     TransferFut, build_pre_skip_set, drive_transfer_serial_async,
@@ -714,7 +715,7 @@ pub async fn move_within_same_volume_with_progress(
         .into_values()
         .collect();
     for displaced in orphaned {
-        displaced.restore(&volume).await;
+        displaced.restore_or_name_it(&volume).await;
     }
 
     match outcome.intent {
@@ -730,7 +731,7 @@ pub async fn move_within_same_volume_with_progress(
                 operation_id: operation_id.to_string(),
                 operation_type: WriteOperationType::Move,
                 files_processed: state.endings.landed(),
-                rollback: CancelRollback::none(),
+                rollback: CancelRollback::none().with_recovered(take_kept_originals(state)),
             });
             Err(WriteOperationError::Cancelled {
                 message: "Operation cancelled by user".into(),

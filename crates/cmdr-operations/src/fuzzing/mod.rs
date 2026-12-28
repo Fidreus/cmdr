@@ -48,8 +48,8 @@ pub fn write_sequences(data: &[u8]) {
 /// [`write_sequences`], with the digest folder given.
 fn write_sequences_to(data: &[u8], digest_out: Option<&std::path::Path>) {
     let program = program::Program::decode(data);
-    let mut ran = run::run_program_keeping_crashes(&program, crash::kept_of(data));
-    crash::judge_the_hunted(&program, std::mem::take(&mut ran.crashes));
+    let ran = run::run_program_keeping_crashes(&program, crash::kept_of(data));
+    crash::judge(&program, &ran.crashes);
     if let Some(dir) = digest_out {
         use std::hash::{Hash, Hasher};
         // `DefaultHasher::new` is keyed alike in every process, so an input's

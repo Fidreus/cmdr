@@ -17,7 +17,7 @@
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::{Arc, Mutex};
 
-use super::super::super::in_flight_temps::{self, FileWas, ItemKind, NotOnDisk, TrackedRecord, VolumeHome};
+use super::super::super::in_flight_temps::{self, FileWas, ItemKind, Keeping, NotOnDisk, TrackedRecord, VolumeHome};
 use super::super::super::journal;
 use super::super::super::put_back::put_back_on_volume;
 use super::super::super::state::WriteOperationState;
@@ -250,18 +250,7 @@ pub(crate) async fn displace_destination_as(
 async fn settle_unfinished_aside(displaced: DisplacedDestination, volume: &Arc<dyn Volume>) {
     match volume.get_metadata(&displaced.aside_app).await {
         Err(VolumeError::NotFound(_)) => displaced.forget(),
-        Ok(_) => {
-            let state = Arc::clone(&displaced.state);
-            let original = displaced.original_app.clone();
-            if let Some(kept) = displaced.restore(volume).await {
-                log::warn!(
-                    target: "copy",
-                    "an Overwrite's aside couldn't go back to its name, so it's kept at {}",
-                    LogPrivate::file_path(&kept.at)
-                );
-                state.kept_originals.lock_ignore_poison().push(kept.of(&original));
-            }
-        }
+        Ok(_) => displaced.restore_or_name_it(volume).await,
         Err(_) => displaced.keep_for_arrival(),
     }
 }
@@ -481,13 +470,27 @@ impl DisplacedDestination {
     /// the aside with its record, for the volume's next sweep to keep the same way.
     pub(crate) async fn keep_newer_version(mut self, volume: &Arc<dyn Volume>) -> Option<AppPathBuf> {
         self.replaced = true;
-        let kept_at = rescue_out_of_temp_space(volume.as_ref(), &self.aside_app, &self.original_app).await;
+        let kept_at = self.rescue(volume).await;
         if kept_at == self.aside_app {
             self.keep_record_for_arrival();
             return None;
         }
-        self.retire_record();
+        self.retire_once_told();
         Some(kept_at)
+    }
+
+    /// Gives what's at the aside a ` (recovered)` name, its record saying which before it moves, and
+    /// answers where it is now: still at the aside when that couldn't happen.
+    async fn rescue(&mut self, volume: &Arc<dyn Volume>) -> AppPathBuf {
+        let keeping = self.record.as_mut().map(|record| Keeping::of(&self.state, record));
+        rescue_out_of_temp_space(volume.as_ref(), &self.aside_app, &self.original_app, keeping.as_ref()).await
+    }
+
+    /// It has the name its record gives, and the operation still has to say so.
+    fn retire_once_told(&mut self) {
+        if let Some(record) = self.record.take() {
+            in_flight_temps::retire_once_told(&self.state, record);
+        }
     }
 
     /// The rename back to its name, tried again while something else holds the file
@@ -592,20 +595,38 @@ impl DisplacedDestination {
                     });
                 }
                 self.state.endings.something_unaccounted();
-                let kept_at = rescue_out_of_temp_space(volume.as_ref(), &self.aside_app, &self.original_app).await;
+                let kept_at = self.rescue(volume).await;
                 // The rescue either gave the bytes a real name or left them on
                 // the aside. Still on the aside means the sweep is the next one
                 // to try, so the record stays.
                 if kept_at == self.aside_app {
                     self.keep_record_for_arrival();
                 } else {
-                    self.retire_record();
+                    self.retire_once_told();
                 }
                 Some(KeptAside {
                     at: kept_at,
                     reason: KeptAsideReason::FolderTookName,
                 })
             }
+        }
+    }
+}
+
+impl DisplacedDestination {
+    /// [`restore`](Self::restore) for a caller with no failure of its own to name the original in:
+    /// one that couldn't go home is named by the operation's last event
+    /// (`WriteOperationState::kept_originals`).
+    pub(super) async fn restore_or_name_it(self, volume: &Arc<dyn Volume>) {
+        let state = Arc::clone(&self.state);
+        let original = self.original_app.clone();
+        if let Some(kept) = self.restore(volume).await {
+            log::warn!(
+                target: "copy",
+                "an Overwrite's aside couldn't go back to its name, so it's kept at {}",
+                LogPrivate::file_path(&kept.at)
+            );
+            state.kept_originals.lock_ignore_poison().push(kept.of(&original));
         }
     }
 }

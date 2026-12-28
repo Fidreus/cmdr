@@ -358,6 +358,10 @@ pub(crate) struct TrackedItem {
     /// it (`Ledger::waits_for_a_later_aside`).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub(crate) turn: u32,
+    /// The ` (recovered)` name it was about to be moved to, beside its own
+    /// (`in_flight_keeping.rs`): the last name in the volume's own spelling (`Surface::journal_name`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) kept_name: Option<String>,
 }
 
 fn is_zero(count: &u32) -> bool {

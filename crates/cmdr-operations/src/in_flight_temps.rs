@@ -478,6 +478,7 @@ fn tracked_record(home: &RecordHome, kind: ItemKind<PathBuf>, absolute: &Path) -
         home: home.home.clone(),
         hidden_link: false,
         turn: 0,
+        kept_name: None,
     })
 }
 
@@ -492,6 +493,7 @@ fn volume_record(home: &VolumeHome, kind: ItemKind<AppPathBuf>, path: &AppPath) 
         home: home.home(),
         hidden_link: home.hidden_link,
         turn: 0,
+        kept_name: None,
     })
 }
 
@@ -781,6 +783,10 @@ mod log_writer;
 mod landing;
 pub(super) use landing::{NotOnDisk, back_to_temp, hold_aside, hold_for_landing};
 
+#[path = "in_flight_keeping.rs"]
+mod keeping;
+pub(super) use keeping::{Keeping, retire_once_told};
+
 #[path = "in_flight_parked.rs"]
 mod parked;
 pub(super) use parked::{Parked, ParkedItems};
@@ -825,6 +831,10 @@ mod tests;
 #[cfg(test)]
 #[path = "in_flight_temps_claim_tests.rs"]
 mod claim_tests;
+
+#[cfg(test)]
+#[path = "in_flight_keeping_tests.rs"]
+mod keeping_tests;
 
 #[cfg(test)]
 #[path = "in_flight_turns_tests.rs"]

@@ -11,15 +11,15 @@ an edited file, which no program step starts). The rules: `../../transfer/volume
 tape: `../../in_flight_log_tape.rs`; the other ledger seams: `../../in_flight_crash_seams.rs`.
 
 Tests: `seeds_tests.rs` (every seed at every point, on every land), `cells_tests.rs` (one per way a file reaches its
-name; the mutants' inputs), `freeze_tests.rs`, `finding_tests.rs` (open findings, red), `hunt_tests.rs` (by hand).
+name; the mutants' inputs), `freeze_tests.rs`, `finding_tests.rs` (the findings, an open one ignored), `hunt_tests.rs`
+(by hand).
 
 ## Must-knows
 
 - **A crash state is a COPY of the stores and the log**, ❌ never a flag that turns the old engine's calls down: a flag
   misses a stream already open, a cleanup on drop, or the next `Volume` method. `freeze_tests.rs` proves it.
-- **❌ Never loosen a rule to pass a crash** (`crash.rs`; that needs David's OK), and ❌ never raise a number in
-  `seeds_tests.rs`' `OPEN` before reading each failure it stands for. A failure is a finding or a harness fault, shown
-  to be one.
+- **❌ Never loosen a rule to pass a crash** (`crash.rs`; that needs David's OK). A failure is a finding or a harness
+  fault, shown to be one.
 - **An open finding goes by its number alone** in code, docs, and commits, ❌ never by what it does: this repo is
   public.
 - **A new way a volume leaves a write half done** (a new streaming method, a call that does two things) needs its

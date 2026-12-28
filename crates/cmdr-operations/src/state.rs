@@ -48,6 +48,9 @@ pub(super) use super::scan_cache::{CachedScanResult, FileInfo, ScanPreviewState,
 // Operation state
 // ============================================================================
 
+/// Something that waits until the person was told how an operation ended.
+type AfterTelling = Box<dyn FnOnce() + Send>;
+
 /// State for an in-progress write operation.
 pub struct WriteOperationState {
     /// What this operation reaches its engine through: the host's seams, the
@@ -241,6 +244,9 @@ pub struct WriteOperationState {
     /// [`journal_volumes`](Self::journal_volumes): a move out of a zip. Set by
     /// [`landing_on`](Self::landing_on), read through [`dest_volume_id`](Self::dest_volume_id).
     lands_on: Option<VolumeId>,
+    /// What waits until the person was told how the operation ended ([`once_told`](Self::once_told)).
+    /// Shared with a synchronize run's parts, whose end is the run's (`state/child.rs`).
+    after_telling: Arc<std::sync::Mutex<Vec<AfterTelling>>>,
     /// The two volumes this transfer runs between, captured when it started:
     /// `None` for an operation with no second side (a delete, a trash) and for
     /// the engine tests that drive an engine directly.
@@ -468,6 +474,7 @@ impl WriteOperationState {
             human_wait,
             journal_volumes: None,
             lands_on: None,
+            after_telling: Arc::default(),
             sides: None,
             target_names: super::target_names::TargetNames::default(),
             expected_targets: None,
@@ -674,6 +681,19 @@ impl WriteOperationState {
     /// along.
     pub(crate) fn started_by_a_person(&self) -> bool {
         self.started_by_a_person && self.answers.is_none()
+    }
+
+    /// Runs `then` once the operation's terminal event is out, ❌ never for one that ends without.
+    pub(crate) fn once_told(&self, then: impl FnOnce() + Send + 'static) {
+        self.after_telling.lock_ignore_poison().push(Box::new(then));
+    }
+
+    /// The operation's terminal event is out.
+    pub(crate) fn person_was_told(&self) {
+        let waiting = std::mem::take(&mut *self.after_telling.lock_ignore_poison());
+        for then in waiting {
+            then();
+        }
     }
 
     /// Names the volume the writes land on, with no journal target. Chained before wrapping the state

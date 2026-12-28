@@ -208,12 +208,13 @@ The full top-level inventory is here:
   code that opens, replays, and starts over a ledger file), `in_flight_log_writer.rs` (the thread that writes the log,
   so no record is file I/O on an async worker), `in_flight_sweep.rs` (what a launch and a returning drive DO with one),
   `in_flight_sweep_parked.rs` (the same for a parked item), `in_flight_sweep_put_back.rs` (how bytes get a name again,
-  their own or one beside a taken name), `in_flight_sweep_surface.rs` (the filesystem primitives those rules act
-  through), and `in_flight_sweep_notices.rs` (what they tell the person). Two more are the crash harness's alone
-  (`feature = "fuzzing"`, `src/fuzzing/crash/DETAILS.md`): `in_flight_log_tape.rs` (the log as a crash may leave it) and
-  `in_flight_crash_seams.rs`. § "What the sweep does with each kind" and § "Who claims the ledger" below hold the rules;
-  `src/transfer/DETAILS.md` § "Which path space a recorded partial lives in" holds the path-space decisions, and §
-  "Testing the in-flight temp ledger" below the rules it imposes on tests.
+  their own or one beside a taken name), `in_flight_keeping.rs` and `in_flight_sweep_kept.rs` (that name said in the
+  record first, and by the next launch where nobody was told), `in_flight_sweep_surface.rs` (the filesystem primitives
+  those rules act through), and `in_flight_sweep_notices.rs` (what they tell the person). Two more are the crash
+  harness's alone (`feature = "fuzzing"`, `src/fuzzing/crash/DETAILS.md`): `in_flight_log_tape.rs` (the log as a crash
+  may leave it) and `in_flight_crash_seams.rs`. § "What the sweep does with each kind" and § "Who claims the ledger"
+  below hold the rules; `src/transfer/DETAILS.md` § "Which path space a recorded partial lives in" holds the path-space
+  decisions, and § "Testing the in-flight temp ledger" below the rules it imposes on tests.
 - **`tests.rs` is the SHARED-vocabulary suite only**: the intent machine, the config the frontend sends, the `io::Error`
   conversion, and `no_spawn_async_sync_in_the_engine` — a fail-closed whole-tree scanner (the root must exist and at
   least 300 files must be scanned) that excludes itself by the filename `tests.rs`, so ❗ moving it to another file
@@ -5061,20 +5062,24 @@ plugged in at launch.
   provably complete, which for `FileAside` means a regular file of exactly the recorded size; in every other case its
   bytes keep a ` (recovered)` name beside where they belong (the same convention
   `DisplacedEntry::keep_as_recovered_sibling` and the volume engine's rescue use), and the sweep says so
-  (`KeptLeftover::OriginalKept`, silent on a Mac-internal path). ❗ A replacement that's complete isn't enough for a
-  `FileAside` that names the `only` file it may be: a size or date that differs is somebody's save, which went aside
-  with the file, and it's kept and said the same way (`KeptLeftover::NewerVersionKept`). A cross-volume swap's aside
-  (`transfer/staged_write_landing_aside.rs`) is a `FileAside` too, and ❗ a volume's records settle in `ItemKind`'s
-  variant order, so a landing that same swap left (its new bytes rescued onto a `Landing`) finishes first and the aside
-  then sees the replacement whole. The aside is read FIRST, as a landing's temp is: one that isn't there retires
-  (`AlreadyGone`). ❗ Several asides can wait for ONE name (a replaced file whose removal the drive refused, then
-  another replace there), so each record holds its `turn`, one past the others' on record: the last one taken held the
-  name last, so it settles first and an earlier one waits for it (`Ledger::waits_for_a_later_aside`). A record can name
-  an aside that never happened (a rename aside the transport cut off is recorded because it MAY have,
-  `transfer/volume/displaced_destination.rs`), and without the read its restore would refuse and defer at every arrival.
-  ❗ On a drive, "isn't there" counts only where its folder is there: a drive with no ID of its own goes by its mount
-  point, so another one can answer for it, and the record waits instead. So does a record whose path isn't under the
-  drive's root any more (`/Volumes/Backup 1`), in `locate`.
+  (`KeptLeftover::OriginalKept`, silent on a Mac-internal path). ❗ The name is in the record before the bytes get it
+  (`Keeping::at`, `kept_name`), and the record goes only once the person was told: right after the notice in a sweep,
+  and after its terminal event for an operation that couldn't put one back (`retire_once_told`, run by
+  `OperationManager::on_settled`). So a launch that finds the aside gone and that name there says it
+  (`in_flight_sweep_kept.rs`); one that finds the aside still there settles it by these rules, whatever holds the name.
+  ❗ A replacement that's complete isn't enough for a `FileAside` that names the `only` file it may be: a size or date
+  that differs is somebody's save, which went aside with the file, and it's kept and said the same way
+  (`KeptLeftover::NewerVersionKept`). A cross-volume swap's aside (`transfer/staged_write_landing_aside.rs`) is a
+  `FileAside` too, and ❗ a volume's records settle in `ItemKind`'s variant order, so a landing that same swap left (its
+  new bytes rescued onto a `Landing`) finishes first and the aside then sees the replacement whole. The aside is read
+  FIRST, as a landing's temp is: one that isn't there retires (`AlreadyGone`). ❗ Several asides can wait for ONE name
+  (a replaced file whose removal the drive refused, then another replace there), so each record holds its `turn`, one
+  past the others' on record: the last one taken held the name last, so it settles first and an earlier one waits for it
+  (`Ledger::waits_for_a_later_aside`). A record can name an aside that never happened (a rename aside the transport cut
+  off is recorded because it MAY have, `transfer/volume/displaced_destination.rs`), and without the read its restore
+  would refuse and defer at every arrival. ❗ On a drive, "isn't there" counts only where its folder is there: a drive
+  with no ID of its own goes by its mount point, so another one can answer for it, and the record waits instead. So does
+  a record whose path isn't under the drive's root any more (`/Volumes/Backup 1`), in `locate`.
 - **A parked item** (`.cmdr-bulk-rename-*`) is a whole file or folder a batch rename holds under a private name. ❌
   Never removed, and nothing replaces it: it gets a name back (§ "An item parked under a private name").
 - **An aside or a parked item recorded as a hidden link** waits while its share is on the OS's mount (`locate`, § "Links

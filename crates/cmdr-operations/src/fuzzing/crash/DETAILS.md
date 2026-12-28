@@ -80,18 +80,14 @@ into a zip.
 
 ## Findings
 
-Two are open, 3 and 5. `finding_tests.rs` keeps the shortest program of each, ignored until its fix; `OPEN` in
-`seeds_tests.rs` holds the seeds that meet one (3; none meets 5) to the exact number of points each rule turns down.
-After a fix: take the `#[ignore]` off, correct `OPEN`, and let the fuzz target judge what waited for it
-(`mod.rs::is_hunted`).
+`finding_tests.rs` keeps the shortest program of each. One is open, 5: its test is ignored, and its fix takes the
+`#[ignore]` off. A new one that waits for its fix goes there the same way, red and ignored.
 
 ## Hunting
 
-- **Every night, in part.** The `write_sequences` target judges crashes in the job that already runs it: four states per
-  input, drawn by the input, all of a committed seed's. Until the findings are fixed it leaves out whole areas, ❌ never
-  single failures: steps with an interrupt, and the launch after a launch (`mod.rs::is_hunted`). Otherwise each night
-  would stop at a known finding within seconds, the plain sequences' hunt with it. Finding 5 stays in reach: random
-  programs rarely meet it, so a night can stop at it before its fix lands.
+- **Every night.** The `write_sequences` target judges crashes in the job that already runs it, the launch after a
+  launch included: four states per input, drawn by the input, all of a committed seed's. Finding 5 stays in reach:
+  random programs rarely meet it, so a night can stop at it before its fix lands.
 - **What it costs the night**: about a third fewer programs a second (19 against 29 over the same 473 inputs with the
   lane's sanitizer build, four-core Linux box, 2026-12-28).
 - **By hand, everything**: from the repo root,

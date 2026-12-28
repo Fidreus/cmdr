@@ -758,7 +758,7 @@ async fn rename_onto_cleared(
 /// recorded.
 async fn rescue(dest_volume: &Arc<dyn Volume>, mut landing: Landing, error: VolumeError) -> FinalizeFailure {
     landing.state.endings.something_unaccounted();
-    let new_data_at = rescue_out_of_temp_space(dest_volume.as_ref(), landing.temp(), landing.final_path()).await;
+    let new_data_at = rescue_out_of_temp_space(dest_volume.as_ref(), landing.temp(), landing.final_path(), None).await;
     if *new_data_at == *landing.temp() {
         // ❗ All that holds the new bytes now. A swap's temp is still recorded
         // as a temp (its original went aside, never cleared), and a temp is

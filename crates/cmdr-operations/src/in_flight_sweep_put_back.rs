@@ -6,7 +6,7 @@ use std::borrow::Borrow;
 
 use super::notices::{announce_newer_version_kept, announce_original_kept};
 use super::surface::{Renaming, RescueNames, Surface};
-use super::{Outcome, Tell};
+use super::{Keeping, Outcome, Tell};
 use crate::unique_name::RESCUE_NAME_ATTEMPTS;
 use cmdr_fs::log_private::{LogKind, LogPrivate};
 
@@ -15,7 +15,7 @@ pub(super) async fn restore<S: Surface>(
     surface: &S,
     aside: &S::Path,
     destination: &S::Path,
-    tell: Tell<'_>,
+    tell: Tell<'_, '_>,
 ) -> Outcome {
     match surface.rename_no_replace(aside, destination).await {
         Renaming::Renamed => {
@@ -40,7 +40,7 @@ pub(super) async fn finish_landing<S: Surface>(
     surface: &S,
     temp: &S::Path,
     destination: &S::Path,
-    tell: Tell<'_>,
+    tell: Tell<'_, '_>,
 ) -> Outcome {
     match surface.rename_no_replace(temp, destination).await {
         Renaming::Renamed => {
@@ -87,9 +87,9 @@ pub(super) async fn recover<S: Surface>(
     aside: &S::Path,
     destination: &S::Path,
     rescued: Rescued,
-    tell: Tell<'_>,
+    tell: Tell<'_, '_>,
 ) -> Outcome {
-    let Some(kept) = keep_beside(surface, aside, destination, rescued).await else {
+    let Some(kept) = keep_beside(surface, aside, destination, rescued, tell.keeping).await else {
         return Outcome::Deferred;
     };
     match rescued {
@@ -109,17 +109,24 @@ pub(super) async fn recover<S: Surface>(
 /// volume's by the app path, so on Windows a POSIX server's `a\b.txt` stays one
 /// name (`std::path` read it as `b.txt` in `a`, and the rescue went into a
 /// folder `a`); the local disk's by the OS's own rules.
+///
+/// ❗ `keeping` writes each name down before it's tried, so a launch after one that ends right then
+/// still says where the item is.
 pub(super) async fn keep_beside<S: Surface>(
     surface: &S,
     aside: &S::Path,
     destination: &S::Path,
     rescued: Rescued,
+    keeping: Option<&Keeping<'_>>,
 ) -> Option<S::Owned> {
     let recovered = S::recovered(destination)?;
     let mut candidates = S::candidates(recovered.borrow());
     // The bare ` (recovered)` name first; the candidates start at ` (1)`.
     let mut candidate = recovered.clone();
     loop {
+        if let Some(keeping) = keeping {
+            keeping.at(S::journal_name(candidate.borrow())).await;
+        }
         match surface.rename_no_replace(aside, candidate.borrow()).await {
             Renaming::Renamed => {
                 match rescued {

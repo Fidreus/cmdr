@@ -1,7 +1,5 @@
-//! The open findings, each as the shortest program that meets it: red, and left out of the suite until
-//! its fix lands. Run them with `--run-ignored only`. A fix takes the `#[ignore]` off, lowers the
-//! seeds' numbers (`seeds_tests.rs`), and lets the fuzz target judge what waited for it
-//! (`mod.rs::is_hunted`).
+//! The findings, each as the shortest program that met it. An open one is red, and left out of the suite
+//! until its fix lands, which takes the `#[ignore]` off: run those with `--run-ignored only`.
 
 use super::check::Launched;
 use super::seeds_tests::failing;
@@ -36,7 +34,6 @@ fn finding_2() {
 }
 
 #[test]
-#[ignore = "finding 3 of the crash points (#881): red until its fix lands"]
 fn finding_3() {
     is_safe_everywhere(
         &[

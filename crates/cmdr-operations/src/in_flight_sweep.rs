@@ -67,7 +67,9 @@ use std::borrow::{Borrow, Cow};
 use std::path::Path;
 use std::sync::Arc;
 
-use super::{FileWas, ItemHome, ItemKind, Ledger, Record, RecordPath, RecordedTemp, SweepTally, TrackedItem, records};
+use super::{
+    FileWas, ItemHome, ItemKind, Keeping, Ledger, Record, RecordPath, RecordedTemp, SweepTally, TrackedItem, records,
+};
 use crate::host::EngineHost;
 use crate::transfer_sides::root_is_listed;
 use cmdr_fs::app_path::{AppPath, Namer, PathArithmetic};
@@ -201,7 +203,8 @@ async fn on_volume(ledger: &Ledger, host: &EngineHost, volume_id: &VolumeId, rec
 
 /// Retires every `Temp` record whose path the same batch also records under
 /// another kind, and every `HeldForFolder` one whose path it also records as a
-/// `VolumeAside` (the folder was complete when that was written), and answers the rest.
+/// `VolumeAside` (the folder was complete when that was written), and answers the rest. Of two
+/// that differ only in the name one was about to be moved to, nothing had moved yet, so one goes.
 ///
 /// ❗ A kind change writes its new record BEFORE it retires the `Temp` one
 /// (`in_flight_temps::hold_for_landing`), so a crash between the two leaves
@@ -220,7 +223,9 @@ fn without_superseded(ledger: &Ledger, records: Vec<Record>) -> Vec<Record> {
         };
         records.iter().any(|other| {
             matches!(other, Record::Tracked(item)
-                if replaced_by(&item.kind) && item.home == first.home && item.path == first.path)
+                if item.home == first.home
+                    && item.path == first.path
+                    && (replaced_by(&item.kind) || (item.kind == first.kind && item.kept_name < first.kept_name)))
         })
     });
     for record in &superseded {
@@ -242,6 +247,8 @@ fn in_settling_order(mut records: Vec<Record>) -> Vec<Record> {
 
 /// Settles one record and puts the ledger in step with what happened.
 async fn settle_and_record(ledger: &Ledger, host: &EngineHost, record: &Record, tally: &mut SweepTally) {
+    let mut current = record.clone();
+    let keeping = Keeping::new(ledger, &mut current);
     let outcome = match record {
         Record::Tracked(
             item @ TrackedItem {
@@ -250,8 +257,20 @@ async fn settle_and_record(ledger: &Ledger, host: &EngineHost, record: &Record, 
             },
         ) => parked::settle(ledger, host, item).await,
         Record::Tracked(item) if ledger.waits_for_a_later_aside(item) => Outcome::Deferred,
-        _ => settle(host, record).await,
+        Record::Tracked(
+            item @ TrackedItem {
+                kept_name: Some(name), ..
+            },
+        ) => match kept::settle(host, item, name).await {
+            Some(outcome) => outcome,
+            None => {
+                keeping.at(None).await;
+                settle(host, &keeping.record(), Some(&keeping)).await
+            }
+        },
+        _ => settle(host, record, Some(&keeping)).await,
     };
+    let record = &current;
     match outcome {
         Outcome::Deferred => {
             ledger.defer(vec![record.clone()]);
@@ -301,11 +320,12 @@ impl Outcome {
     }
 }
 
-/// Decides one record's fate without touching the ledger.
-async fn settle(host: &EngineHost, record: &Record) -> Outcome {
+/// Decides one record's fate, and puts nothing in the ledger but the names it tries for the item
+/// (`keeping`).
+async fn settle(host: &EngineHost, record: &Record, keeping: Option<&Keeping<'_>>) -> Outcome {
     match record {
         Record::Legacy(temp) => settle_legacy(host, temp).await,
-        Record::Tracked(item) => settle_tracked(host, item).await,
+        Record::Tracked(item) => settle_tracked(host, item, keeping).await,
     }
 }
 
@@ -355,10 +375,10 @@ fn is_a_staged_partial<S: Surface>(path: &S::Path) -> bool {
 }
 
 /// An `A` line: the kind decides.
-async fn settle_tracked(host: &EngineHost, item: &TrackedItem) -> Outcome {
+async fn settle_tracked(host: &EngineHost, item: &TrackedItem, keeping: Option<&Keeping<'_>>) -> Outcome {
     match locate(host, item).await {
-        Located::Local(at) => settle_at(host, &item.kind, at).await,
-        Located::Volume(at) => settle_at(host, &item.kind, at).await,
+        Located::Local(at) => settle_at(host, &item.kind, at, keeping).await,
+        Located::Volume(at) => settle_at(host, &item.kind, at, keeping).await,
         Located::Unreachable => Outcome::Deferred,
         Located::OutOfItsSpace => {
             log::warn!(
@@ -372,7 +392,12 @@ async fn settle_tracked(host: &EngineHost, item: &TrackedItem) -> Outcome {
 }
 
 /// [`settle_tracked`] once the record's thing is located on a surface `S`.
-async fn settle_at<S: Surface>(host: &EngineHost, kind: &ItemKind, at: At<S>) -> Outcome {
+async fn settle_at<S: Surface>(
+    host: &EngineHost,
+    kind: &ItemKind,
+    at: At<S>,
+    keeping: Option<&Keeping<'_>>,
+) -> Outcome {
     let path: &S::Path = at.path.borrow();
     if !name_matches_kind(kind, S::name_of(path)) {
         log::warn!(
@@ -384,7 +409,12 @@ async fn settle_at<S: Surface>(host: &EngineHost, kind: &ItemKind, at: At<S>) ->
         return Outcome::LeftAlone;
     }
     let destination = at.destination.as_ref().map(Borrow::borrow);
-    settle_kind(host, &at.surface, kind, path, destination, at.drive_name.as_deref()).await
+    let tell = Tell {
+        host,
+        drive_name: at.drive_name.as_deref(),
+        keeping,
+    };
+    settle_kind(tell, &at.surface, kind, path, destination).await
 }
 
 /// Where a record's thing is right now, and what may be pointed at it.
@@ -541,24 +571,29 @@ fn name_matches_kind(kind: &ItemKind, name: Option<String>) -> bool {
     }
 }
 
-/// Whom the sweep tells what it kept, and the drive it names. `None` for a Mac-internal path, which
-/// names no drive.
+/// Whom the sweep tells what it kept.
 #[derive(Clone, Copy)]
-struct Tell<'a> {
+struct Tell<'a, 'r> {
     host: &'a EngineHost,
+    /// The drive it names. `None` for a Mac-internal path, which names no drive.
     drive_name: Option<&'a str>,
+    /// Hears of a name before the item gets it.
+    keeping: Option<&'a Keeping<'r>>,
 }
 
 /// The rules themselves, one arm per kind.
 async fn settle_kind<S: Surface>(
-    host: &EngineHost,
+    tell: Tell<'_, '_>,
     surface: &S,
     kind: &ItemKind,
     path: &S::Path,
     destination: Option<&S::Path>,
-    drive_name: Option<&str>,
 ) -> Outcome {
-    let tell = Tell { host, drive_name };
+    let Tell {
+        host,
+        drive_name,
+        keeping,
+    } = tell;
     match kind {
         // `parked::settle` answers for it, with both its names. Here nothing may happen to it.
         ItemKind::Parked { .. } => Outcome::Deferred,
@@ -587,7 +622,8 @@ async fn settle_kind<S: Surface>(
                 // the file: they never take its name, and they don't stay on a
                 // scratch one either.
                 Standing::File { .. } | Standing::Other => {
-                    let Some(kept) = keep_beside(surface, path, destination, Rescued::UnprovenLanding).await else {
+                    let Some(kept) = keep_beside(surface, path, destination, Rescued::UnprovenLanding, keeping).await
+                    else {
                         return Outcome::Deferred;
                     };
                     announce_landing_kept::<S>(host, drive_name, destination, kept.borrow());
@@ -723,6 +759,8 @@ fn report(tally: &SweepTally) {
     );
 }
 
+#[path = "in_flight_sweep_kept.rs"]
+mod kept;
 #[path = "in_flight_sweep_notices.rs"]
 mod notices;
 #[path = "in_flight_sweep_parked.rs"]

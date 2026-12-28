@@ -19,6 +19,28 @@ use std::path::PathBuf;
 
 use super::super::RecordPath;
 
+/// The rules with nobody hearing of a name before an item gets it.
+async fn settle_kind<S: Surface>(
+    host: &EngineHost,
+    surface: &S,
+    kind: &ItemKind,
+    path: &S::Path,
+    destination: Option<&S::Path>,
+    drive_name: Option<&str>,
+) -> Outcome {
+    let tell = Tell {
+        host,
+        drive_name,
+        keeping: None,
+    };
+    super::settle_kind(tell, surface, kind, path, destination).await
+}
+
+/// [`settle_kind`], for a record.
+async fn settle(host: &EngineHost, record: &Record) -> Outcome {
+    super::settle(host, record, None).await
+}
+
 /// The host a cell's sweep runs on: a registry holding only the drives the
 /// cell registers, and the engine-wide facts the sweep reports, read back.
 struct SweepHost {
@@ -414,6 +436,7 @@ fn staging_record(drive: &ReturnedDrive) -> Record {
     Record::Tracked(TrackedItem {
         hidden_link: false,
         turn: 0,
+        kept_name: None,
         kind: ItemKind::StagingDir,
         home: ItemHome::Mount {
             volume_id: drive.volume_id.clone(),
@@ -503,6 +526,7 @@ async fn a_staging_folder_kept_on_the_mac_only_warns() {
     let record = Record::Tracked(TrackedItem {
         hidden_link: false,
         turn: 0,
+        kept_name: None,
         kind: ItemKind::StagingDir,
         home: ItemHome::Local,
         path: RecordPath::Native(staging.clone()),
@@ -522,6 +546,7 @@ async fn a_record_whose_drive_isnt_here_decides_nothing() {
     let record = Record::Tracked(TrackedItem {
         hidden_link: false,
         turn: 0,
+        kept_name: None,
         kind: ItemKind::StagingDir,
         home: ItemHome::Mount {
             volume_id: test_volume_id("in-flight-sweep-test-stick-absent"),
@@ -715,6 +740,7 @@ async fn a_landing_kept_aside_on_a_drive_raises_the_notice() {
     let record = Record::Tracked(TrackedItem {
         hidden_link: false,
         turn: 0,
+        kept_name: None,
         kind: ItemKind::Landing {
             destination: RecordPath::Native(PathBuf::from("notes.txt")),
             expected_size: 4096,
@@ -815,6 +841,7 @@ async fn a_volume_rescue_of_a_backslash_name_stays_in_its_folder() {
         app_path!("/dst/.cmdr-tmp-x"),
         app_path!("/dst/a\\b.txt"),
         Rescued::Landing,
+        None,
     )
     .await;
 

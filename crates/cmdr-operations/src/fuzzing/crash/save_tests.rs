@@ -5,11 +5,10 @@ use super::check::{Launched, assert_every_crash_was_safe};
 use super::save_run::{SaveTo, save};
 use crate::fuzzing::personality::Backend;
 
-/// The launch after the crash only: a second crash meets an open finding (`seeds_tests.rs`).
 fn crash_everywhere(to: SaveTo) {
     for backend in Backend::ALL.into_iter().filter(|backend| *backend != Backend::Local) {
         let (pair, steps) = save(backend, to);
-        let looked = assert_every_crash_was_safe(pair, &steps, Launched::Once);
+        let looked = assert_every_crash_was_safe(pair, &steps, Launched::Twice);
         // An object store takes the new version in one step, with nothing for a launch to settle.
         let publishes_whole = backend.row().publishes_whole;
         assert_eq!(looked.sweeps == 0, publishes_whole, "{backend:?}: {looked:?}");
