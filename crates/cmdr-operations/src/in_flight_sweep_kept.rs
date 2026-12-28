@@ -5,9 +5,10 @@
 use std::borrow::Borrow;
 
 use super::notices::{announce_landing_kept, announce_newer_version_kept, announce_original_kept};
-use super::surface::{Standing, Surface};
+use super::surface::{RescueNames, Standing, Surface};
 use super::{At, ItemKind, Located, Outcome, TrackedItem, locate, name_matches_kind};
 use crate::host::EngineHost;
+use crate::unique_name::RESCUE_NAME_ATTEMPTS;
 
 /// Settles `item`, on its way to `name`. `None` when it's still where its record says, so its kind's
 /// rule decides, with no name given any more.
@@ -32,7 +33,7 @@ async fn settle_at<S: Surface>(host: &EngineHost, item: &TrackedItem, at: At<S>,
         Standing::File { .. } | Standing::Other => return None,
     }
     let destination: &S::Path = at.destination.as_ref()?.borrow();
-    let kept = S::beside(destination, name)?;
+    let kept = rescue_name::<S>(destination, name)?;
     let kept: &S::Path = kept.borrow();
     let standing = surface.standing_at(kept).await;
     match (&item.kind, &standing) {
@@ -60,4 +61,22 @@ async fn settle_at<S: Surface>(host: &EngineHost, item: &TrackedItem, at: At<S>,
         _ => announce_original_kept::<S>(host, drive_name, destination, kept),
     }
     Some(Outcome::Recovered)
+}
+
+/// The one of the names a rescue tries for `destination` that a record spells as `name`. ❗ `None` for
+/// any other: a record can't point the look, or the notice, anywhere else.
+fn rescue_name<S: Surface>(destination: &S::Path, name: &str) -> Option<S::Owned> {
+    let is_it = |path: &S::Owned| S::journal_name(path.borrow()).as_deref() == Some(name);
+    let first = S::recovered(destination)?;
+    if is_it(&first) {
+        return Some(first);
+    }
+    let mut candidates = S::candidates(first.borrow());
+    while candidates.attempts() < RESCUE_NAME_ATTEMPTS {
+        let next = candidates.next_name()?;
+        if is_it(&next) {
+            return Some(next);
+        }
+    }
+    None
 }

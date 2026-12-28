@@ -8,6 +8,7 @@
 //! registration wakes only that engine's arrival listener.
 
 use super::*;
+use crate::sync_primitives::thread;
 use crate::testing::TestOperations;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;

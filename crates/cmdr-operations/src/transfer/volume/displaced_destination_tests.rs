@@ -18,6 +18,7 @@ use crate::in_flight_temps::Ledger;
 use crate::outage_slot::OutagePolicy;
 use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
+use crate::transfer::recovered_name::take_kept_originals;
 use crate::transfer::silent_server_test_support::SilentServer;
 use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume};
