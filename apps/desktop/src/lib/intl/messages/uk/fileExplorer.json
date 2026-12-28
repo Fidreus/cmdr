@@ -1023,6 +1023,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.diskImageTitle": "Образ диска тільки для читання",
+  "@fileExplorer.readOnly.diskImageTitle": {
+    "sourceHash": "a0573ec"
+  },
+  "fileExplorer.readOnly.diskImageMessage": "Cmdr не може змінювати вміст образу диска. Але файли з нього можна копіювати.",
+  "@fileExplorer.readOnly.diskImageMessage": {
+    "sourceHash": "556e453"
+  },
   "fileExplorer.readOnly.nestedArchiveTitle": "Архів усередині архіву",
   "@fileExplorer.readOnly.nestedArchiveTitle": {
     "sourceHash": "0ade5dc"
@@ -1725,6 +1733,14 @@
   "fileExplorer.fileIcon.packageBadgeNoKey": "Це документ або пакет програми з файлами всередині. Виберіть «{command}» у палітрі команд, щоб відкрити його як папку.",
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
+  },
+  "fileExplorer.fileIcon.diskImageBadge": "Це образ диска з файлами всередині. Натисніть {shortcut}, щоб відкрити його як папку.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "9a736a8"
+  },
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Це образ диска з файлами всередині. Виберіть «{command}» у палітрі команд, щоб відкрити його як папку.",
+  "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
+    "sourceHash": "b75c97f"
   },
   "fileExplorer.fileIcon.sync.synced": "Синхронізовано",
   "@fileExplorer.fileIcon.sync.synced": {

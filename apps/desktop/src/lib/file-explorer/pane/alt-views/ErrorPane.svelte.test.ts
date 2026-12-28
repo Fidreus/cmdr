@@ -133,6 +133,27 @@ describe('a share list with no tool to list it', () => {
   })
 })
 
+describe('a disk image Cmdr can’t read', () => {
+  const friendly: FriendlyError = { ...base, category: 'needs_action', retryHint: false, listingReason: 'diskImage' }
+
+  it('offers its own app, first in the row', async () => {
+    const onOpenInApp = vi.fn()
+    const target = mountPane({ friendly, onOpenInApp })
+    await tick()
+    expect(buttonTexts(target)[0]).toBe('Open in app')
+    target.querySelector<HTMLButtonElement>('.cta button')?.click()
+    expect(onOpenInApp).toHaveBeenCalledOnce()
+    target.remove()
+  })
+
+  it('offers it on no other screen', async () => {
+    const target = mountPane({ friendly: { ...friendly, listingReason: 'archiveUnreadable' }, onOpenInApp: vi.fn() })
+    await tick()
+    expect(buttonTexts(target)).not.toContain('Open in app')
+    target.remove()
+  })
+})
+
 describe('a share list that wants an account', () => {
   const friendly: FriendlyError = {
     ...base,

@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr no pudo comprobar si la imagen de disco está dañada.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} elemento está bloqueado por macOS, así que se ha quedado donde estaba.} many {{countText} elementos están bloqueados por macOS, así que se han quedado donde estaban.} other {{countText} elementos están bloqueados por macOS, así que se han quedado donde estaban.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

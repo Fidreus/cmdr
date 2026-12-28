@@ -1023,6 +1023,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.diskImageTitle": "Obraz disku jen ke čtení",
+  "@fileExplorer.readOnly.diskImageTitle": {
+    "sourceHash": "a0573ec"
+  },
+  "fileExplorer.readOnly.diskImageMessage": "Cmdr nemůže měnit obsah obrazu disku. Soubory z něj ale můžete kopírovat.",
+  "@fileExplorer.readOnly.diskImageMessage": {
+    "sourceHash": "556e453"
+  },
   "fileExplorer.readOnly.nestedArchiveTitle": "Archiv uvnitř archivu",
   "@fileExplorer.readOnly.nestedArchiveTitle": {
     "sourceHash": "0ade5dc"
@@ -1726,6 +1734,14 @@
   "fileExplorer.fileIcon.packageBadgeNoKey": "Toto je dokument nebo balíček aplikace se soubory uvnitř. Pokud ho chcete otevřít jako složku, vyberte v paletě příkazů „{command}“.",
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
+  },
+  "fileExplorer.fileIcon.diskImageBadge": "Toto je obraz disku se soubory uvnitř. Klávesou {shortcut} ho otevřete jako složku.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "9a736a8"
+  },
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Toto je obraz disku se soubory uvnitř. Pokud ho chcete otevřít jako složku, vyberte v paletě příkazů „{command}“.",
+  "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
+    "sourceHash": "b75c97f"
   },
   "fileExplorer.fileIcon.sync.synced": "Synchronizováno",
   "@fileExplorer.fileIcon.sync.synced": {

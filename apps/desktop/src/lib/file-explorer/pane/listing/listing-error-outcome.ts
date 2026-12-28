@@ -15,6 +15,11 @@ import type { ListingLoaderDeps } from './listing-loader-types'
 
 const log = getAppLogger('fileExplorer')
 
+type ListingReason = NonNullable<ListingErrorEvent['error']>['reason']['reason']
+
+/** The reasons that say the place is there, so nothing asks whether it's gone. */
+const ANSWERED_WITHOUT_A_PROBE: ReadonlySet<ListingReason> = new Set(['notConnected', 'archiveTooLarge', 'diskImage'])
+
 export interface ListingErrorHost {
   pane: Pick<
     ListingLoaderDeps,
@@ -106,9 +111,9 @@ export function settleListingError(payload: ListingErrorEvent, load: ListingLoad
   // existence probe below can only answer "couldn't tell" there, so it would
   // cost a round trip and end in this same refusal. Definitive, like the
   // password case above.
-  // An archive past Cmdr's limits is there, and the probe resolves inside it, so it
+  // An archive past Cmdr's limits, or a disk image that can't be read, is there, and the probe resolves inside it, so it
   // would read the whole archive a second time before this screen could say so.
-  if (reason?.reason === 'notConnected' || reason?.reason === 'archiveTooLarge') {
+  if (reason !== undefined && ANSWERED_WITHOUT_A_PROBE.has(reason.reason)) {
     showInPane()
     return
   }

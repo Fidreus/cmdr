@@ -968,6 +968,10 @@
   "@fileOperations.transferProgress.stageTransferringArchiveStep": {
     "sourceHash": "0d9a25c"
   },
+  "fileOperations.transferProgress.stageCheckingDiskImage": "Đang kiểm tra ảnh đĩa",
+  "@fileOperations.transferProgress.stageCheckingDiskImage": {
+    "sourceHash": "039296f"
+  },
   "fileOperations.transferProgress.stageFinishingTransferStep": "Bước {step, number}/{total, number}: Đang hoàn tất lần truyền…",
   "@fileOperations.transferProgress.stageFinishingTransferStep": {
     "sourceHash": "1f28724"

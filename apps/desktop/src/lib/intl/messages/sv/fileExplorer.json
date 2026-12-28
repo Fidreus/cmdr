@@ -1024,6 +1024,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.diskImageTitle": "Skrivskyddad skivavbild",
+  "@fileExplorer.readOnly.diskImageTitle": {
+    "sourceHash": "a0573ec"
+  },
+  "fileExplorer.readOnly.diskImageMessage": "Cmdr kan inte ändra innehållet i en skivavbild. Du kan kopiera filer från den.",
+  "@fileExplorer.readOnly.diskImageMessage": {
+    "sourceHash": "556e453"
+  },
   "fileExplorer.readOnly.nestedArchiveTitle": "Arkiv inuti ett arkiv",
   "@fileExplorer.readOnly.nestedArchiveTitle": {
     "sourceHash": "0ade5dc"
@@ -1726,6 +1734,14 @@
   "fileExplorer.fileIcon.packageBadgeNoKey": "Det här är ett dokument eller appaket med filer i. Välj ”{command}” i kommandopaletten för att öppna det som en mapp.",
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
+  },
+  "fileExplorer.fileIcon.diskImageBadge": "Det här är en skivavbild med filer i. Tryck på {shortcut} för att öppna den som en mapp.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "9a736a8"
+  },
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Det här är en skivavbild med filer i. Välj ”{command}” i kommandopaletten för att öppna den som en mapp.",
+  "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
+    "sourceHash": "b75c97f"
   },
   "fileExplorer.fileIcon.sync.synced": "Synkroniserad",
   "@fileExplorer.fileIcon.sync.synced": {

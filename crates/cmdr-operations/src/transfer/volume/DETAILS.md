@@ -2167,6 +2167,18 @@ off the index its own reads used. The two archive-edit routes carry it too: `mov
 `copy_into.rs` for a source that is another archive (a copy inside one archive leaves nothing behind). Tests:
 `archive_edit/unlisted_files_tests.rs`.
 
+## A disk image is checked before a copy
+
+A `.dmg` can hold a wrong byte that unpacks without a word, so a copy or move out of one asks
+`Volume::check_before_copying_out` first (`source_check.rs`): phase `CheckingSource` with bytes done and total, stopped
+by the operation's cancel, and a mismatch ends it as `WriteOperationError::DiskImage { fault: Damaged }` with nothing
+written. Every other source answers at once and shows no phase. It runs once per opened image, so the next copy starts
+right away. Compress asks the same way. A drag out and the viewer have no phase for it: the image's own reads hold them
+to the check (`crates/cmdr-archive/src/read/DETAILS.md` § "Disk images").
+
+Where no check ran (`Volume::copies_go_unchecked`: a server, a phone, an image without checksums),
+`WriteCompleteEvent::source_unchecked` says so, and the toast tells the person. Pinned by `copy_disk_image_tests.rs`.
+
 ## Copies keep the source's metadata
 
 **The rule: the source REPORTS what its file carries on the read stream, the destination WRITES the classes it can

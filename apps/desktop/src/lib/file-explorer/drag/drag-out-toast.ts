@@ -18,6 +18,8 @@ export interface DragOutSessionComplete {
   failures: string[]
   /** How many files the archive the items came from still holds that no pane shows; zero outside one. */
   unlistedInArchive: number
+  /** The items came out of a disk image nobody could check for damage. */
+  sourceUnchecked: boolean
 }
 
 /** A composed toast: the message string plus the level that fits its meaning. */
@@ -32,7 +34,7 @@ export interface DragOutToast {
  * - **Full success** → the standard transfer-complete wording via the shared
  *   `composeTransferCompleteToast` ("Copied 2 files and 1 folder."), level
  *   `success`. Counts are the top-level dragged items the session downloaded. Out of an archive that
- *   still holds files nobody could see, it says so too, level `warn`.
+ *   still holds files nobody could see, it says so too, level `warn`; out of a disk image nobody could check, it says that, level `info`.
  * - **Partial success** → the success sentence plus a second one naming what
  *   didn't make it ("Copied 2 files. Couldn’t copy “video.mov”."), level `warn`. Finder shows its OWN
  *   NSError alert per failed item, so our toast complements rather than
@@ -45,7 +47,7 @@ export interface DragOutToast {
  * `FriendlyError` pipeline on the backend.
  */
 export function composeDragOutCompleteToast(payload: DragOutSessionComplete): DragOutToast {
-  const { filesSucceeded, foldersSucceeded, failures, unlistedInArchive } = payload
+  const { filesSucceeded, foldersSucceeded, failures, unlistedInArchive, sourceUnchecked } = payload
   const succeededCount = filesSucceeded + foldersSucceeded
   const failedCount = failures.length
 
@@ -63,11 +65,13 @@ export function composeDragOutCompleteToast(payload: DragOutSessionComplete): Dr
     fileCount: filesSucceeded,
     folderCount: foldersSucceeded,
     unlistedInArchive,
+    sourceUnchecked,
   })
 
   // Full success.
   if (failedCount === 0) {
-    return { message: successPhrase, level: unlistedInArchive > 0 ? 'warn' : 'success' }
+    if (unlistedInArchive > 0) return { message: successPhrase, level: 'warn' }
+    return { message: successPhrase, level: sourceUnchecked ? 'info' : 'success' }
   }
 
   // Partial: the success sentence whole, then one naming the failures. Two

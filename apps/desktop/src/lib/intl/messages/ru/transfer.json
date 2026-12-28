@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr не удалось проверить, не поврежден ли образ диска.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} объект защищен самой macOS, поэтому остался на месте.} few {{countText} объекта защищены самой macOS, поэтому остались на месте.} many {{countText} объектов защищены самой macOS, поэтому остались на месте.} other {{countText} объекта защищены самой macOS, поэтому остались на месте.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

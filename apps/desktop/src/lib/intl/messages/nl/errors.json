@@ -779,6 +779,42 @@
   "@errors.listing.archiveTooLarge.suggestion": {
     "sourceHash": "f99fac9"
   },
+  "errors.listing.diskImageEncrypted.title": "Deze schijfkopie vereist een wachtwoord",
+  "@errors.listing.diskImageEncrypted.title": {
+    "sourceHash": "2c4edf9"
+  },
+  "errors.listing.diskImageEncrypted.explanation": "Deze schijfkopie is versleuteld, en Cmdr kan schijfkopieën niet ontgrendelen.",
+  "@errors.listing.diskImageEncrypted.explanation": {
+    "sourceHash": "71c1e69"
+  },
+  "errors.listing.diskImageEncrypted.suggestion": "Open de schijfkopie in de bijbehorende app, die om het wachtwoord vraagt.",
+  "@errors.listing.diskImageEncrypted.suggestion": {
+    "sourceHash": "04b5348"
+  },
+  "errors.listing.diskImageUnsupported.title": "Cmdr kan deze schijfkopie niet lezen",
+  "@errors.listing.diskImageUnsupported.title": {
+    "sourceHash": "2f35332"
+  },
+  "errors.listing.diskImageUnsupported.explanation": "Cmdr kent dit soort schijfkopie niet. Er is misschien niets mis mee.",
+  "@errors.listing.diskImageUnsupported.explanation": {
+    "sourceHash": "db7af3b"
+  },
+  "errors.listing.diskImageUnsupported.suggestion": "Open de schijfkopie in de bijbehorende app.",
+  "@errors.listing.diskImageUnsupported.suggestion": {
+    "sourceHash": "e59fcf2"
+  },
+  "errors.listing.diskImageDamaged.title": "Deze schijfkopie is beschadigd",
+  "@errors.listing.diskImageDamaged.title": {
+    "sourceHash": "10cb025"
+  },
+  "errors.listing.diskImageDamaged.explanation": "De inhoud klopt niet met de eigen controlegegevens, dus bestanden eruit kunnen beschadigd zijn.",
+  "@errors.listing.diskImageDamaged.explanation": {
+    "sourceHash": "e5cb894"
+  },
+  "errors.listing.diskImageDamaged.suggestion": "Zorg voor een nieuwe kopie: download het bestand opnieuw, of vraag de afzender om een nieuwe.",
+  "@errors.listing.diskImageDamaged.suggestion": {
+    "sourceHash": "44b06ab"
+  },
   "errors.listing.nestedArchive.title": "Dit archief zit te diep genest",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -3012,6 +3048,18 @@
   "errors.volume.archiveTooLarge": "Dit archief is te groot, dus Cmdr kan het niet lezen. Probeer het met een andere app uit te pakken.",
   "@errors.volume.archiveTooLarge": {
     "sourceHash": "829eac6"
+  },
+  "errors.volume.diskImageEncrypted": "Deze schijfkopie is versleuteld, en Cmdr kan schijfkopieën niet ontgrendelen. Open de schijfkopie in de bijbehorende app.",
+  "@errors.volume.diskImageEncrypted": {
+    "sourceHash": "163eef3"
+  },
+  "errors.volume.diskImageUnsupported": "Cmdr kan dit soort schijfkopie niet lezen. Open de schijfkopie in de bijbehorende app.",
+  "@errors.volume.diskImageUnsupported": {
+    "sourceHash": "c78453d"
+  },
+  "errors.volume.diskImageDamaged": "Deze schijfkopie is beschadigd, dus bestanden eruit kunnen beschadigd zijn. Zorg voor een nieuwe kopie.",
+  "@errors.volume.diskImageDamaged": {
+    "sourceHash": "0714a0e"
   },
   "errors.volume.nestedArchive": "‘{path}’ zit in te veel archieven om in Cmdr te openen.",
   "@errors.volume.nestedArchive": {

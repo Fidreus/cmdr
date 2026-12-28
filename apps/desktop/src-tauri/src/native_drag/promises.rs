@@ -110,6 +110,7 @@ impl SessionCompleteEvent {
             folders_succeeded: summary.folders_succeeded,
             failures: summary.failures,
             unlisted_in_archive: summary.unlisted_in_archive,
+            source_unchecked: summary.source_unchecked,
         }
     }
 }
@@ -411,6 +412,7 @@ define_class!(
                         is_dir: fulfilled.is_dir,
                         links_left_out: fulfilled.links_left_out,
                         unlisted_in_archive: fulfilled.unlisted_in_archive,
+                        source_unchecked: fulfilled.source_unchecked,
                     }
                 }
                 Err(err) => {
@@ -732,6 +734,7 @@ mod tests {
                 is_dir: false,
                 links_left_out: Vec::new(),
                 unlisted_in_archive: 0,
+                source_unchecked: false,
             },
         );
         assert!(
@@ -754,6 +757,7 @@ mod tests {
                 is_dir: false,
                 links_left_out: Vec::new(),
                 unlisted_in_archive: 0,
+                source_unchecked: false,
             },
         );
 

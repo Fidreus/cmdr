@@ -485,6 +485,7 @@ describe('an archive password, for a job with no dialog', () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })

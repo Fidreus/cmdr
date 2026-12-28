@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr không kiểm tra được ảnh đĩa có bị hỏng hay không.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, other {{countText} mục bị macOS khóa nên vẫn nằm nguyên chỗ cũ.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

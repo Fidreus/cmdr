@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr kunde inte kontrollera om skivavbilden är skadad.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} objekt är låst av macOS, så det stannade där det var.} other {{countText} objekt är låsta av macOS, så de stannade där de var.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

@@ -902,6 +902,47 @@ as text and exactly as stored. How a copy makes it, and why that's safe:
   file it points at is called now. With no such name to tell the encoding by, or when two names had to be numbered
   apart, it's unreadable: a guess would land a link that leads nowhere.
 
+## Disk images (`disk_image/`)
+
+A `.dmg` reads as the tree macOS shows on the mounted image: Apple's UDIF container (stored, zlib, bzip2, LZFSE, LZMA,
+ADC, or no container at all), an Apple, GUID, or no partition map, and HFS+, HFSX, or APFS inside. The parsers are the
+pure-Rust `atlas-*` crates. Why these, and what real downloads hold: `docs/specs/disk-image-plan.md`; how they compare
+with macOS file by file, and the six rules `facts.rs` and `check.rs` implement:
+`docs/notes/disk-image-proof-2026-12.md`. Each rule has a test in `rules_test.rs` or `check_test.rs`.
+
+- **One module names the libraries** (Decision): they're weeks old with one author, so `disk_image/` turns everything
+  into `RawEntry`, `ArchiveError`, and bytes at its edge, and another library can take their place. The one trait taken
+  from them is `BlockSource`, which `bytes.rs` implements.
+- **What's in the tree**: a lone volume's items sit at the root; several volumes get a folder each, by the volume's name
+  (`Name 2` for a second one). Partitions of other kinds are passed over, and one that claims HFS+ or APFS but can't be
+  read fails the image, ❌ never a list with a volume missing. Hidden files show as in other archives, except HFS+'s own
+  journal files, which macOS hides from every program. Pipes, sockets, and devices have no bytes to copy and are left
+  out.
+- **A library call goes through `ImageBytes::call`**: it contains a panic (the image is then `Damaged`), and a read that
+  faulted underneath is the answer whatever the library made of it, since some faults come back as a missing attribute.
+- **Whose reads they are** (`bytes.rs`): a mounted volume keeps its byte supply for good, but each operation has its own
+  source and its own cancel. So an operation binds its source to the thread it decodes on, and every read asks whether
+  the operation is still wanted.
+- **The check** (`check.rs`): the libraries don't compare checksums, and a wrong byte in a stored or LZFSE chunk comes
+  out without a word. So an image on a local disk is unpacked whole and compared with each partition's CRC-32 and the
+  master one before the first byte of any file leaves it, once per opened image. A copy asks first, with progress
+  (`Volume::check_before_copying_out`, `../../DETAILS.md` § "Disk images: the check before a copy"); a reader that
+  didn't ask waits for it in `DiskImageStore::open_read`. Far away (`ArchiveByteSource::is_near` is false) there's no
+  check: it would fetch the whole image. An image that records no checksums (`UDRW`, a raw disk) can't be checked
+  either. Both answer `ArchiveIndex::goes_unchecked`, and the copy says so.
+- **Sizes**: a file whose stream isn't as long as its listed size is `Damaged`, ❌ never short.
+- **Limits**, all held before or while the library reads: 8 MiB of property list (`atlas-dmg` allows 256 MiB, and hunts
+  for a trailer through 512 MiB when the last 512 bytes hold none, which `container.rs` refuses first), 32 MiB a chunk,
+  256 volumes, a set of visited folders per volume (one in two places is `Unsupported`, which is where a loop ends), the
+  shared depth, path, and node caps, 64 MiB and 4,096 attributes an item.
+- **What isn't read**: an encrypted image or volume (`Encrypted`); a sparse image, a sparse bundle, ASIF, another
+  filesystem, or a chunk packed in a way the libraries don't know (`Unsupported`); a mismatch, an impossible name, or
+  two items of one name (`Damaged`). These are `cmdr_fs::volume::DiskImageFault`, one text each.
+- **Tests**: `images.rs` holds three small `hdiutil` images, a UDIF writer whose every field a test can get wrong, and a
+  volume that answers whatever a test tells it to (`hostile_test.rs`). Fresh images in every packing, with a signed app
+  that has to pass `codesign`: `crates/cmdr-operations/src/transfer/volume/copy_disk_image_real_image.rs`
+  (`pnpm check disk-images`). Fuzzed by `disk_image` in `fuzz/`.
+
 ## LZH / LHA (`lha.rs`, `lha_header.rs`, `lha_codec.rs`)
 
 `.lzh` and `.lha` are `ArchiveFormat::Lha`, read-only. An LZH is a run of members, each a header followed by its stored

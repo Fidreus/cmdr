@@ -57,6 +57,7 @@ function completed(overrides: Partial<TransferCompletePayload> = {}): TransferCo
     outOfReach: null,
     keptAside: [],
     unlistedInArchive: 0,
+    sourceUnchecked: false,
     foldersRemoved: 0,
     nothingLeft: false,
     ...overrides,

@@ -853,6 +853,10 @@ pane can show, `unlistedInArchive` adds "2 files are still in the archive, becau
 the archive so you don’t lose them." to a copy's or move's toast, and to a drag out's (macOS). The toast turns into a
 warning and speaks whatever the done notifications say, beside a dialog kept open too, which doesn't say it.
 
+**A copy out of a disk image nobody checked says so** (`source-unchecked.ts`): `sourceUnchecked` adds "Cmdr couldn’t
+check the disk image for damage." It stays an info toast, since nothing is known to be wrong, and speaks whatever the
+done notifications say, as the one above does.
+
 **The question names the archive.** It can open minutes after the compress, when nothing is selected any more, so
 `archiveName` puts "They're in “qa1.zip” now." on top and drops "selected" from the title.
 

@@ -1023,6 +1023,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.diskImageTitle": "Csak olvasható lemezkép",
+  "@fileExplorer.readOnly.diskImageTitle": {
+    "sourceHash": "a0573ec"
+  },
+  "fileExplorer.readOnly.diskImageMessage": "A Cmdr nem tudja módosítani egy lemezkép tartalmát. Fájlokat kimásolhatsz belőle.",
+  "@fileExplorer.readOnly.diskImageMessage": {
+    "sourceHash": "556e453"
+  },
   "fileExplorer.readOnly.nestedArchiveTitle": "Archívumban lévő archívum",
   "@fileExplorer.readOnly.nestedArchiveTitle": {
     "sourceHash": "0ade5dc"
@@ -1726,6 +1734,14 @@
   "fileExplorer.fileIcon.packageBadgeNoKey": "Ez egy dokumentum vagy alkalmazáscsomag, amelyben fájlok vannak. Mappaként nyithatod meg, ha a parancspalettában ezt választod: „{command}”.",
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
+  },
+  "fileExplorer.fileIcon.diskImageBadge": "Ez egy lemezkép, amelyben fájlok vannak. Mappaként nyithatod meg ezzel a billentyűvel: {shortcut}.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "9a736a8"
+  },
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Ez egy lemezkép, amelyben fájlok vannak. Mappaként nyithatod meg, ha a parancspalettában ezt választod: „{command}”.",
+  "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
+    "sourceHash": "b75c97f"
   },
   "fileExplorer.fileIcon.sync.synced": "Szinkronizálva",
   "@fileExplorer.fileIcon.sync.synced": {

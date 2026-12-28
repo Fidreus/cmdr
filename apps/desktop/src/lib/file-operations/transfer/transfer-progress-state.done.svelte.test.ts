@@ -55,6 +55,7 @@ const PAYLOAD = {
   askedAboutArchive: null,
   keptAside: [],
   unlistedInArchive: 0,
+  sourceUnchecked: false,
   foldersRemoved: 0,
   nothingLeft: false,
 }

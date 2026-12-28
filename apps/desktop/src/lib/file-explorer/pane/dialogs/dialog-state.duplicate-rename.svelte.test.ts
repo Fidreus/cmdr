@@ -159,6 +159,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })
@@ -205,6 +206,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })
@@ -240,6 +242,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })

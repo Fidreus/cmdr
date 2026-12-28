@@ -972,6 +972,10 @@
   "@fileOperations.transferProgress.stageTransferringArchiveStep": {
     "sourceHash": "0d9a25c"
   },
+  "fileOperations.transferProgress.stageCheckingDiskImage": "Vérification de l’image disque",
+  "@fileOperations.transferProgress.stageCheckingDiskImage": {
+    "sourceHash": "039296f"
+  },
   "fileOperations.transferProgress.stageFinishingTransferStep": "Étape {step, number} sur {total, number} : finalisation du transfert…",
   "@fileOperations.transferProgress.stageFinishingTransferStep": {
     "sourceHash": "1f28724"

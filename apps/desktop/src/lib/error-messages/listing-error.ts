@@ -86,6 +86,8 @@ const REFUSALS: ReadonlySet<ListingErrorReason['reason']> = new Set([
   // Not refusals but known limits (the nesting depth, the room to unpack, the memory for one
   // archive): a report would only say what the screen does.
   'archiveTooLarge',
+  // A disk image that's locked, of another kind, or damaged: the file's own state.
+  'diskImage',
   'nestedArchive',
   'nestedArchiveTooLarge',
   // A multi-part archive missing a part: the screen names it; a report would add nothing.

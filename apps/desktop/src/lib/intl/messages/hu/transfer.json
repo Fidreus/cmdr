@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "A Cmdr nem tudta ellenőrizni, hogy sérült-e a lemezkép.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} elem a macOS zárolása miatt a helyén maradt.} other {{countText} elem a macOS zárolása miatt a helyén maradt.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

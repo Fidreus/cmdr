@@ -968,6 +968,10 @@
   "@fileOperations.transferProgress.stageTransferringArchiveStep": {
     "sourceHash": "0d9a25c"
   },
+  "fileOperations.transferProgress.stageCheckingDiskImage": "Проверка образа диска",
+  "@fileOperations.transferProgress.stageCheckingDiskImage": {
+    "sourceHash": "039296f"
+  },
   "fileOperations.transferProgress.stageFinishingTransferStep": "Шаг {step, number} из {total, number}: завершение передачи…",
   "@fileOperations.transferProgress.stageFinishingTransferStep": {
     "sourceHash": "1f28724"

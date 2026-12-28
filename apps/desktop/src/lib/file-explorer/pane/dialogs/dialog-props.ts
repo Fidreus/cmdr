@@ -215,6 +215,8 @@ export interface TransferCompletePayload {
   keptAside?: RecoveredOriginal[]
   /** How many files the archive the items came from still holds that no pane shows. Zero outside one. */
   unlistedInArchive: number
+  /** The items came out of a disk image nobody could check for damage. */
+  sourceUnchecked: boolean
   /** How many folders a delete removed. `0` on every other ending. */
   foldersRemoved: number
   /** Every item had left while the operation waited, and a notice said so already. */

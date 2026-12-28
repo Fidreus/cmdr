@@ -779,6 +779,42 @@
   "@errors.listing.archiveTooLarge.suggestion": {
     "sourceHash": "f99fac9"
   },
+  "errors.listing.diskImageEncrypted.title": "Для цього образу диска потрібен пароль",
+  "@errors.listing.diskImageEncrypted.title": {
+    "sourceHash": "2c4edf9"
+  },
+  "errors.listing.diskImageEncrypted.explanation": "Цей образ диска зашифровано, а Cmdr не вміє відмикати образи дисків.",
+  "@errors.listing.diskImageEncrypted.explanation": {
+    "sourceHash": "71c1e69"
+  },
+  "errors.listing.diskImageEncrypted.suggestion": "Відкрийте його в програмі для образів дисків: вона запитає пароль.",
+  "@errors.listing.diskImageEncrypted.suggestion": {
+    "sourceHash": "04b5348"
+  },
+  "errors.listing.diskImageUnsupported.title": "Cmdr не може прочитати цей образ диска",
+  "@errors.listing.diskImageUnsupported.title": {
+    "sourceHash": "2f35332"
+  },
+  "errors.listing.diskImageUnsupported.explanation": "Cmdr не знає образів дисків такого типу. Сам образ може бути справним.",
+  "@errors.listing.diskImageUnsupported.explanation": {
+    "sourceHash": "db7af3b"
+  },
+  "errors.listing.diskImageUnsupported.suggestion": "Відкрийте його в програмі для образів дисків.",
+  "@errors.listing.diskImageUnsupported.suggestion": {
+    "sourceHash": "e59fcf2"
+  },
+  "errors.listing.diskImageDamaged.title": "Цей образ диска пошкоджено",
+  "@errors.listing.diskImageDamaged.title": {
+    "sourceHash": "10cb025"
+  },
+  "errors.listing.diskImageDamaged.explanation": "Його вміст не збігається з його ж контрольними даними, тож файли з нього можуть бути пошкоджені.",
+  "@errors.listing.diskImageDamaged.explanation": {
+    "sourceHash": "e5cb894"
+  },
+  "errors.listing.diskImageDamaged.suggestion": "Потрібна нова копія: викачайте образ ще раз або попросіть відправника надіслати новий.",
+  "@errors.listing.diskImageDamaged.suggestion": {
+    "sourceHash": "44b06ab"
+  },
   "errors.listing.nestedArchive.title": "Цей архів вкладено надто глибоко",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -3012,6 +3048,18 @@
   "errors.volume.archiveTooLarge": "Цей архів завеликий, тому Cmdr не може його прочитати. Спробуйте розпакувати його іншою програмою.",
   "@errors.volume.archiveTooLarge": {
     "sourceHash": "829eac6"
+  },
+  "errors.volume.diskImageEncrypted": "Цей образ диска зашифровано, а Cmdr не вміє відмикати образи дисків. Відкрийте його в програмі для образів дисків.",
+  "@errors.volume.diskImageEncrypted": {
+    "sourceHash": "163eef3"
+  },
+  "errors.volume.diskImageUnsupported": "Cmdr не вміє читати образи дисків такого типу. Відкрийте його в програмі для образів дисків.",
+  "@errors.volume.diskImageUnsupported": {
+    "sourceHash": "c78453d"
+  },
+  "errors.volume.diskImageDamaged": "Цей образ диска пошкоджено, тож файли з нього можуть бути пошкоджені. Потрібна нова копія образу.",
+  "@errors.volume.diskImageDamaged": {
+    "sourceHash": "0714a0e"
   },
   "errors.volume.nestedArchive": "Архів «{path}» вкладено в забагато архівів, тому Cmdr не може його відкрити.",
   "@errors.volume.nestedArchive": {

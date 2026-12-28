@@ -144,6 +144,7 @@
         type ToolOpenAnswer,
         type ToolOpenGate,
     } from './opening/entry-activation'
+    import { openDiskImageInApp } from './opening/open-disk-image-in-app'
     import { createSelectionOpen } from './opening/selection-open'
     import { readSelectedEntries } from './opening/selected-entries'
     import { createPanePointer } from './input/pane-pointer'
@@ -2576,6 +2577,7 @@
                 canGoUp={hasParent}
                 onGoUp={() => void navigateToParent()}
                 onGoHome={() => onOpenHome?.()}
+                onOpenInApp={() => void openDiskImageInApp(volumeId, currentPath)}
                 onReviewLinkConsent={() => {
                     linkConsentPair = friendlyError.linkConsent ?? null
                 }}

@@ -969,6 +969,10 @@
   "@fileOperations.transferProgress.stageTransferringArchiveStep": {
     "sourceHash": "0d9a25c"
   },
+  "fileOperations.transferProgress.stageCheckingDiskImage": "Kontrola obrazu disku",
+  "@fileOperations.transferProgress.stageCheckingDiskImage": {
+    "sourceHash": "039296f"
+  },
   "fileOperations.transferProgress.stageFinishingTransferStep": "Krok {step, number} z {total, number}: Dokončování přenosu…",
   "@fileOperations.transferProgress.stageFinishingTransferStep": {
     "sourceHash": "1f28724"

@@ -1024,6 +1024,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.diskImageTitle": "Imagem de disco somente leitura",
+  "@fileExplorer.readOnly.diskImageTitle": {
+    "sourceHash": "a0573ec"
+  },
+  "fileExplorer.readOnly.diskImageMessage": "O Cmdr não pode alterar o conteúdo de uma imagem de disco. Você pode copiar arquivos dela.",
+  "@fileExplorer.readOnly.diskImageMessage": {
+    "sourceHash": "556e453"
+  },
   "fileExplorer.readOnly.nestedArchiveTitle": "Arquivo compactado dentro de outro",
   "@fileExplorer.readOnly.nestedArchiveTitle": {
     "sourceHash": "0ade5dc"
@@ -1731,6 +1739,14 @@
   "fileExplorer.fileIcon.packageBadgeNoKey": "Este é um documento ou pacote de app com arquivos dentro. Escolha “{command}” na paleta de comandos para abri-lo como pasta.",
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
+  },
+  "fileExplorer.fileIcon.diskImageBadge": "Esta é uma imagem de disco com arquivos dentro. Pressione {shortcut} para abri-la como pasta.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "9a736a8"
+  },
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Esta é uma imagem de disco com arquivos dentro. Escolha “{command}” na paleta de comandos para abri-la como pasta.",
+  "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
+    "sourceHash": "b75c97f"
   },
   "fileExplorer.fileIcon.sync.synced": "Sincronizado",
   "@fileExplorer.fileIcon.sync.synced": {

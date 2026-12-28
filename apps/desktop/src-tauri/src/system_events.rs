@@ -246,4 +246,7 @@ pub struct SessionCompleteEvent {
     /// How many files the archive the items came from holds that no listing shows, so they didn't
     /// come along (`WriteCompleteEvent::unlisted_in_archive`). Zero for every other source.
     pub unlisted_in_archive: usize,
+    /// The items came out of a disk image nobody could check for damage
+    /// (`WriteCompleteEvent::source_unchecked`).
+    pub source_unchecked: bool,
 }

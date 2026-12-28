@@ -45,6 +45,8 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
   '.lha',
   '.cab',
   '.rar',
+  // An Apple disk image: a read-only folder of its volume's files, or of its volumes.
+  '.dmg',
   // Comic book archives: a renamed RAR, 7z, tar, or zip.
   '.cbr',
   '.cb7',
@@ -78,7 +80,7 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
  * The WRITABLE archive suffixes: every zip. That's `.zip`, `.cbz` (a zip its owner
  * assembled from images), and the document containers and app packages (`.docx`,
  * `.epub`, `.jar`, …, the backend's `ArchiveFormat::Ooxml`), which are zips too and
- * editable since #1736. tar, 7z, LZH, cabinets, RAR, and a single `.gz` are browse +
+ * editable since #1736. tar, 7z, LZH, cabinets, RAR, disk images, and a single `.gz` are browse +
  * extract only, so a pane inside one gets the read-only archive capability. Mirrors
  * the backend write chokepoint (`archive_edit::ensure_zip_writable`); what keeps an
  * edited document intact is the backend's: `crates/cmdr-archive/DETAILS.md` §
@@ -291,6 +293,21 @@ export function pathInsideArchive(path: string): boolean {
   // A trailing slash leaves an empty segment, which is still the archive ROOT —
   // so ask for a non-empty inner component rather than just a longer array.
   return segments.slice(boundary + 1).some((segment) => segment.length > 0)
+}
+
+/** Whether `name` is a disk image's (`.dmg`), which several texts call by its own name. */
+export function isDiskImageName(name: string): boolean {
+  return nameHasSuffix(name, '.dmg')
+}
+
+/**
+ * The disk image `path` is at or inside, as its path, or `null`: the innermost one, which is
+ * the one a listing of `path` reads. Pure, no I/O.
+ */
+export function diskImageOf(path: string): string | null {
+  const segments = path.split('/')
+  const at = segments.findLastIndex(isDiskImageName)
+  return at === -1 ? null : segments.slice(0, at + 1).join('/')
 }
 
 /**

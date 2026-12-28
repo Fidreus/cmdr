@@ -1030,6 +1030,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.diskImageTitle": "Alleen-lezen schijfkopie",
+  "@fileExplorer.readOnly.diskImageTitle": {
+    "sourceHash": "a0573ec"
+  },
+  "fileExplorer.readOnly.diskImageMessage": "Cmdr kan de inhoud van een schijfkopie niet wijzigen. Je kunt er wel bestanden uit kopiëren.",
+  "@fileExplorer.readOnly.diskImageMessage": {
+    "sourceHash": "556e453"
+  },
   "fileExplorer.readOnly.nestedArchiveTitle": "Archief in een archief",
   "@fileExplorer.readOnly.nestedArchiveTitle": {
     "sourceHash": "0ade5dc"
@@ -1740,6 +1748,14 @@
   "fileExplorer.fileIcon.packageBadgeNoKey": "Dit is een document of app-pakket met bestanden erin. Kies ‘{command}’ in het opdrachtenpalet om het als map te openen.",
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
+  },
+  "fileExplorer.fileIcon.diskImageBadge": "Dit is een schijfkopie met bestanden erin. Druk op {shortcut} om het als map te openen.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "9a736a8"
+  },
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Dit is een schijfkopie met bestanden erin. Kies ‘{command}’ in het opdrachtenpalet om het als map te openen.",
+  "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
+    "sourceHash": "b75c97f"
   },
   "fileExplorer.fileIcon.sync.synced": "Gesynchroniseerd",
   "@fileExplorer.fileIcon.sync.synced": {

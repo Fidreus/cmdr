@@ -26,6 +26,7 @@ import {
   w,
   type FriendlyErrorMessage,
 } from './transfer-error-catalog'
+import { getListingErrorMessage } from '#lib/error-messages/listing-error-messages.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { volumeGoneMessage } from './transfer-error-volume-gone'
 import { keptAsideSentences, offTheirNames, replacementSentences } from './kept-aside-sentences'
@@ -501,6 +502,9 @@ function otherFieldDrivenMessage(error: WriteOperationError): FriendlyErrorMessa
         message: w('archiveEntryDamaged.message', { path: pathHtml(error.path) }),
         suggestion: w('archiveEntryDamaged.suggestion'),
       }
+    // The listing's own words: the whole image is the trouble, whichever file was next.
+    case 'disk_image':
+      return getListingErrorMessage({ reason: 'diskImage', fault: error.fault })
     // Worded like the listing's: the archive may be fine, and nobody should go
     // after a fresh copy of it.
     case 'archive_too_large':

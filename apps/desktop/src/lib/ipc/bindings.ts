@@ -2099,6 +2099,14 @@ export const commands = {
        */
       | { type: 'archive_entry_damaged'; path: string; message: string }
       /**
+       *  A copy out of a disk image whose image is encrypted, of a kind Cmdr can't read, or
+       *  damaged (`VolumeError::DiskImage`). Damage is usually found by comparing the image with
+       *  its own checksums before the first file is copied, so nothing landed. `path` is the
+       *  source being read; `message` is what was found, for the technical details. ❌ No Retry:
+       *  the image says the same again.
+       */
+      | { type: 'disk_image'; path: string; fault: DiskImageFault; message: string }
+      /**
        *  Reading a copy/move source needs an archive that's past what Cmdr spends on
        *  one: too many items, or too much memory to read
        *  (`VolumeError::ArchiveTooLarge`). The archive may be fine, and another app may
@@ -2894,6 +2902,14 @@ export const commands = {
        *  (cmdr-reports#142).
        */
       | { type: 'archive_entry_damaged'; path: string; message: string }
+      /**
+       *  A copy out of a disk image whose image is encrypted, of a kind Cmdr can't read, or
+       *  damaged (`VolumeError::DiskImage`). Damage is usually found by comparing the image with
+       *  its own checksums before the first file is copied, so nothing landed. `path` is the
+       *  source being read; `message` is what was found, for the technical details. ❌ No Retry:
+       *  the image says the same again.
+       */
+      | { type: 'disk_image'; path: string; fault: DiskImageFault; message: string }
       /**
        *  Reading a copy/move source needs an archive that's past what Cmdr spends on
        *  one: too many items, or too much memory to read
@@ -14457,6 +14473,22 @@ export type DiscoveryState =
   | 'active'
 
 /**
+ *  Why a disk image (`.dmg`), or an item in one, can't be read. Rides on
+ *  `VolumeError::DiskImage`, so the frontend words each on its own: one wants a password
+ *  macOS can ask for, one wants another app, and one wants a fresh download.
+ */
+export type DiskImageFault =
+  // It's encrypted, and Cmdr has no way to unlock one.
+  | 'encrypted'
+  /**
+   *  It's of a kind Cmdr doesn't read: a sparse image, a filesystem or a compression
+   *  nothing here knows.
+   */
+  | 'unsupported'
+  // Its bytes contradict themselves, or its own checksums.
+  | 'damaged'
+
+/**
  *  The OS display options the UI mirrors as classes on `<html>`: macOS's
  *  Accessibility > Display options, plus Windows' Underline access keys. Each is
  *  `false` where its OS doesn't have it. Read by `get_display_accessibility`.
@@ -19167,6 +19199,15 @@ export type ListingErrorReason =
    *  and may be perfectly fine. No retry hint: it meets the same limit again.
    */
   | { reason: 'archiveTooLarge' }
+  /**
+   *  `VolumeError::DiskImage`: a `.dmg` that's encrypted, of a kind Cmdr doesn't read, or
+   *  damaged. No retry hint: the same bytes say the same.
+   */
+  | {
+      reason: 'diskImage'
+      // Which of the three.
+      fault: DiskImageFault
+    }
   /**
    *  Listing needs a password: a HEADER-encrypted archive (a `-mhe=on` 7z)
    *  whose metadata is itself encrypted, or a locked restic repo. The FE
@@ -28760,6 +28801,11 @@ export type SessionCompleteEvent = {
    *  come along (`WriteCompleteEvent::unlisted_in_archive`). Zero for every other source.
    */
   unlistedInArchive: number
+  /**
+   *  The items came out of a disk image nobody could check for damage
+   *  (`WriteCompleteEvent::source_unchecked`).
+   */
+  sourceUnchecked: boolean
 }
 
 export type SessionDiagnosticsDto = {
@@ -35089,6 +35135,20 @@ export type VolumeError =
    */
   | { type: 'archiveTooLarge'; data: string }
   /**
+   *  A disk image can't be read, or an item in one can't: `fault` says why, and `message` what
+   *  was found, for the technical-details panel and the log. A fact about the data like
+   *  [`ArchiveDamaged`](Self::ArchiveDamaged), ❌ never a transport fault.
+   */
+  | {
+      type: 'diskImage'
+      data: {
+        // Encrypted, of a kind nothing here reads, or damaged.
+        fault: DiskImageFault
+        // What was found.
+        message: string
+      }
+    }
+  /**
    *  The destination can't hold this name, whatever it's asked to do with it.
    *
    *  Distinct from [`NotFound`](Self::NotFound): the backend never got as far as
@@ -36050,6 +36110,12 @@ export type WriteCompleteEvent = {
    */
   unlistedInArchive?: number
   /**
+   *  The files came out of a disk image nobody compared with its checksums: it's on a server,
+   *  where that means downloading all of it, or it has none. A damaged one can read wrong
+   *  without a word, so the completion says it. `false` for every other source.
+   */
+  sourceUnchecked?: boolean
+  /**
    *  How many folders a delete removed, for one that only took empty ones: `files_processed`
    *  counts none of them.
    */
@@ -36910,6 +36976,14 @@ export type WriteOperationError =
    */
   | { type: 'archive_entry_damaged'; path: string; message: string }
   /**
+   *  A copy out of a disk image whose image is encrypted, of a kind Cmdr can't read, or
+   *  damaged (`VolumeError::DiskImage`). Damage is usually found by comparing the image with
+   *  its own checksums before the first file is copied, so nothing landed. `path` is the
+   *  source being read; `message` is what was found, for the technical details. ❌ No Retry:
+   *  the image says the same again.
+   */
+  | { type: 'disk_image'; path: string; fault: DiskImageFault; message: string }
+  /**
    *  Reading a copy/move source needs an archive that's past what Cmdr spends on
    *  one: too many items, or too much memory to read
    *  (`VolumeError::ArchiveTooLarge`). The archive may be fine, and another app may
@@ -37097,6 +37171,11 @@ export type WriteOperationPhase =
   | 'preparing'
   // Scanning source files to calculate total size
   | 'scanning'
+  /**
+   *  Comparing the disk image the files come out of with its own checksums, once, before
+   *  the first is copied. `bytes_done` / `bytes_total` count the image's unpacked bytes; no files.
+   */
+  | 'checking_source'
   // Copying files (for copy and cross-filesystem move)
   | 'copying'
   // Reading uncompressed source bytes and writing compressed ZIP entries.

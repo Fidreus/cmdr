@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr nemohl zkontrolovat, jestli obraz disku není poškozený.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} položka je zamčená systémem macOS, takže zůstala na místě.} few {{countText} položky jsou zamčené systémem macOS, takže zůstaly na místě.} many {{countText} položky je zamčeno systémem macOS, takže zůstalo na místě.} other {{countText} položek je zamčeno systémem macOS, takže zůstaly na místě.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

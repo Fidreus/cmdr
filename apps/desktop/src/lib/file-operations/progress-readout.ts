@@ -45,7 +45,9 @@ export function isReversalPhase(phase: WriteOperationPhase | null): boolean {
 
 /** One phase's wording: the plain label, and the one that also says which step
  * it is ("Step 1 of 2: Compressing"). */
-const ARCHIVE_PHASE_KEYS: Partial<Record<WriteOperationPhase, { plain: MessageKey; stepped: MessageKey }>> = {
+const ARCHIVE_PHASE_KEYS: Partial<Record<WriteOperationPhase, { plain: MessageKey; stepped?: MessageKey }>> = {
+  // One stage of a copy out of a disk image, never a numbered step of one.
+  checking_source: { plain: 'fileOperations.transferProgress.stageCheckingDiskImage' },
   compressing: {
     plain: 'fileOperations.transferProgress.stageCompressing',
     stepped: 'fileOperations.transferProgress.stageCompressingStep',
@@ -70,8 +72,8 @@ export interface PhaseLabel {
   params?: { step: number; total: number }
 }
 
-/** Wording for the phases that make or move a whole archive: a fresh
- * compress, and the upload that ends any edit of a zip on a remote volume (a
+/** Wording for the phases that make, move, or check a whole archive: a fresh
+ * compress, the check of a disk image before copying out of it, and the upload that ends any edit of a zip on a remote volume (a
  * copy, move, or delete inside one). The phase alone decides, whatever the
  * operation type, and the backend's `step` (set only when a compress zips
  * locally and then uploads) adds "Step n of m". `null` leaves every other phase
@@ -82,7 +84,9 @@ export function archivePhaseLabel(
 ): PhaseLabel | null {
   const keys = phase === null ? undefined : ARCHIVE_PHASE_KEYS[phase]
   if (keys === undefined) return null
-  return step ? { key: keys.stepped, params: { step: step.number, total: step.total } } : { key: keys.plain }
+  return step && keys.stepped
+    ? { key: keys.stepped, params: { step: step.number, total: step.total } }
+    : { key: keys.plain }
 }
 
 /**

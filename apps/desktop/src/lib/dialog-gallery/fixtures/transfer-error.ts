@@ -645,6 +645,15 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
       message: 'Deflate: Failed to decompress due to invalid data.',
     },
   },
+  disk_image: {
+    operationType: 'copy',
+    error: {
+      type: 'disk_image',
+      path: '/Users/test_user_11/Downloads/test-app.dmg/Test.app',
+      fault: 'damaged',
+      message: 'a partition does not match its checksum',
+    },
+  },
   archive_too_large: {
     operationType: 'copy',
     error: {

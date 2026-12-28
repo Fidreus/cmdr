@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr n’a pas pu vérifier si l’image disque est endommagée.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} élément est verrouillé par macOS, il est donc resté à sa place.} many {{countText} éléments sont verrouillés par macOS, ils sont donc restés à leur place.} other {{countText} éléments sont verrouillés par macOS, ils sont donc restés à leur place.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

@@ -6,7 +6,13 @@
  * window and "5m 46s" in the other at the same moment.
  */
 import { describe, it, expect } from 'vitest'
-import { createEtaSmoother, ETA_SMOOTHING_FACTOR, progressCountKind } from './progress-readout'
+import {
+  archivePhaseLabel,
+  createEtaSmoother,
+  ETA_SMOOTHING_FACTOR,
+  isIndeterminateProgressPhase,
+  progressCountKind,
+} from './progress-readout'
 import { seconds } from '#lib/units/index.js'
 
 describe('progressCountKind', () => {
@@ -90,5 +96,14 @@ describe('createEtaSmoother', () => {
     for (const raw of [480, 470, 500, 460, 455, 450]) {
       expect(dialog.push(seconds(raw))).toBe(queueRow.push(seconds(raw)))
     }
+  })
+})
+
+describe('archivePhaseLabel', () => {
+  it('names the check of a disk image, with or without a step', () => {
+    const label = { key: 'fileOperations.transferProgress.stageCheckingDiskImage' }
+    expect(archivePhaseLabel('checking_source', null)).toEqual(label)
+    expect(archivePhaseLabel('checking_source', { number: 1, total: 2 })).toEqual(label)
+    expect(isIndeterminateProgressPhase('checking_source')).toBe(false)
   })
 })

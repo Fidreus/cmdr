@@ -61,6 +61,7 @@ import { attributeSkipSentences, attributesOutcome } from '../attributes/attribu
 import { keptAsideLine } from './kept-aside-lines'
 import { skipReasonSentences, unexplainedSkips } from './skip-reasons'
 import { unlistedInArchiveSentences } from './unlisted-in-archive'
+import { sourceUncheckedSentences } from './source-unchecked'
 
 export interface TransferCompleteToastInput {
   operationType: TransferOperationType
@@ -120,6 +121,8 @@ export interface TransferCompleteToastInput {
   /** How many files the archive the items came from still holds that no pane shows. Adds one sentence
    *  that says so and to keep the archive: whoever deletes it now loses them. */
   unlistedInArchive?: number
+  /** The items came out of a disk image nobody could check for damage. Adds one sentence. */
+  sourceUnchecked?: boolean
   /** How many folders a delete removed, for one that only took empty ones and so counts no files. */
   foldersRemoved?: number
   /** Every item had left while the operation waited its turn. The notice about that
@@ -135,7 +138,10 @@ export interface TransferCompleteToastInput {
  * list, ❌ never as one paragraph.
  */
 export function composeTransferCompleteToast(input: TransferCompleteToastInput): string {
-  const unlisted = unlistedInArchiveSentences(input.unlistedInArchive)
+  const unlisted = [
+    ...unlistedInArchiveSentences(input.unlistedInArchive),
+    ...sourceUncheckedSentences(input.sourceUnchecked),
+  ]
   // A synchronize's outcome ends without a period, so no sentence can follow it on its line.
   const ownLine = input.operationType === 'sync'
   const sentences = joinSentences([
@@ -224,7 +230,7 @@ function completionLevel(input: TransferCompleteToastInput, somethingUnsettled: 
   if (unlistedInArchiveSentences(input.unlistedInArchive).length > 0) return 'warn'
   // Theirs to know, and no news of a problem: they said yes to it.
   if (input.askedAboutArchive) return 'info'
-  if ((input.keptAside?.length ?? 0) > 0) return 'info'
+  if ((input.keptAside?.length ?? 0) > 0 || input.sourceUnchecked) return 'info'
   const { filesSkipped } = countsWithinReach(input)
   const didNothing = itemsDone(input) === 0 && (input.foldersRemoved ?? 0) === 0
   return didNothing && (filesSkipped > 0 || input.extractedArchive !== undefined) ? 'info' : 'success'
@@ -308,12 +314,18 @@ function everyItemWasAlreadyGone(alreadyGone: AlreadyGone | null | undefined): b
 function completionToastCarriesMore(
   input: Pick<
     TransferCompleteToastInput,
-    'operationType' | 'appearedDuringMove' | 'metadataLeftBehind' | 'keptAside' | 'unlistedInArchive'
+    | 'operationType'
+    | 'appearedDuringMove'
+    | 'metadataLeftBehind'
+    | 'keptAside'
+    | 'unlistedInArchive'
+    | 'sourceUnchecked'
   >,
 ): boolean {
   const { metadataLeftBehind } = input
   return (
     (input.keptAside?.length ?? 0) > 0 ||
+    input.sourceUnchecked === true ||
     leftBehindInCompletion(input).length > 0 ||
     unlistedInArchiveSentences(input.unlistedInArchive).length > 0 ||
     (metadataLeftBehind?.classes.length ?? 0) > 0

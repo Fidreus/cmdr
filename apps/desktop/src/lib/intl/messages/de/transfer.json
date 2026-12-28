@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr konnte das Image nicht auf Schäden prüfen.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} Objekt ist von macOS geschützt und deshalb geblieben, wo es war.} other {{countText} Objekte sind von macOS geschützt und deshalb geblieben, wo sie waren.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

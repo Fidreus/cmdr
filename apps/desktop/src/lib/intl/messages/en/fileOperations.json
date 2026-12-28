@@ -1579,6 +1579,12 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here on a plain copy. Your string is the line above its progress bar during a compress: Compressing, then Finishing compression, then Transferring the archive, then Finishing the transfer, each with \"Step 1 of 2\" or \"Step 2 of 2\" in front when the archive goes to a remote place."
   },
+  "fileOperations.transferProgress.stageCheckingDiskImage": "Checking the disk image",
+  "@fileOperations.transferProgress.stageCheckingDiskImage": {
+    "description": "Phase label while Cmdr compares a whole disk image with the checksums it carries, before copying files out of it. It appears in the progress dialog, operation queue row, and background operation chip, above a progress bar in bytes. Short present-continuous action, with no trailing punctuation. A disk image is one file (.dmg) that holds a whole disk, the way Mac apps are often downloaded; use the OS’s own term for it.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here on a plain copy. Your string is the line above its progress bar while the check runs."
+  },
   "fileOperations.transferProgress.stageFinishingTransferStep": "Step {step, number} of {total, number}: Finishing transfer…",
   "@fileOperations.transferProgress.stageFinishingTransferStep": {
     "description": "Indeterminate phase label at the end of step two of two: every byte of the zip is uploaded and Cmdr closes the upload, checks it on the remote, and puts it in place. Shown beside a spinner, never a percentage or ETA. Same wording as stageFinishingTransfer, plus the step; keep the trailing ellipsis. It appears in the progress dialog, operation queue row, and background operation chip. {step} is the current step number and {total} is how many steps there are; today always 1 or 2 of 2. Keep the \"Step {step} of {total}:\" framing so the two steps read as one sequence.",

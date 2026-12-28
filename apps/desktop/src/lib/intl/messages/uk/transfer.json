@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr не вдалося перевірити, чи не пошкоджено образ диска.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} елемент замкнено на рівні macOS, тож він залишився там, де був.} few {{countText} елементи замкнено на рівні macOS, тож вони залишилися там, де були.} many {{countText} елементів замкнено на рівні macOS, тож вони залишилися там, де були.} other {{countText} елемента замкнено на рівні macOS, тож вони залишилися там, де були.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

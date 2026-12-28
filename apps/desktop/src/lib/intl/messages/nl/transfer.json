@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr kon de schijfkopie niet op beschadiging controleren.",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, one {{countText} onderdeel is door macOS beveiligd en is daarom gebleven waar het was.} other {{countText} onderdelen zijn door macOS beveiligd en zijn daarom gebleven waar ze waren.}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

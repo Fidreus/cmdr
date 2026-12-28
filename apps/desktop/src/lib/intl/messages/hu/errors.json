@@ -779,6 +779,42 @@
   "@errors.listing.archiveTooLarge.suggestion": {
     "sourceHash": "f99fac9"
   },
+  "errors.listing.diskImageEncrypted.title": "Ehhez a lemezképhez jelszó kell",
+  "@errors.listing.diskImageEncrypted.title": {
+    "sourceHash": "2c4edf9"
+  },
+  "errors.listing.diskImageEncrypted.explanation": "Ez a lemezkép titkosított, és a Cmdr nem tud lemezképeket feloldani.",
+  "@errors.listing.diskImageEncrypted.explanation": {
+    "sourceHash": "71c1e69"
+  },
+  "errors.listing.diskImageEncrypted.suggestion": "Nyisd meg a saját appjában, az elkéri a jelszót.",
+  "@errors.listing.diskImageEncrypted.suggestion": {
+    "sourceHash": "04b5348"
+  },
+  "errors.listing.diskImageUnsupported.title": "A Cmdr nem tudja olvasni ezt a lemezképet",
+  "@errors.listing.diskImageUnsupported.title": {
+    "sourceHash": "2f35332"
+  },
+  "errors.listing.diskImageUnsupported.explanation": "Ez a fajta lemezkép ismeretlen a Cmdr számára. Lehet, hogy semmi baja.",
+  "@errors.listing.diskImageUnsupported.explanation": {
+    "sourceHash": "db7af3b"
+  },
+  "errors.listing.diskImageUnsupported.suggestion": "Nyisd meg inkább a saját appjában.",
+  "@errors.listing.diskImageUnsupported.suggestion": {
+    "sourceHash": "e59fcf2"
+  },
+  "errors.listing.diskImageDamaged.title": "Ez a lemezkép sérült",
+  "@errors.listing.diskImageDamaged.title": {
+    "sourceHash": "10cb025"
+  },
+  "errors.listing.diskImageDamaged.explanation": "A tartalma nem egyezik a saját ellenőrző adataival, ezért a belőle származó fájlok hibásak lehetnek.",
+  "@errors.listing.diskImageDamaged.explanation": {
+    "sourceHash": "e5cb894"
+  },
+  "errors.listing.diskImageDamaged.suggestion": "Szerezz friss másolatot: töltsd le újra, vagy kérj újat attól, akitől kaptad.",
+  "@errors.listing.diskImageDamaged.suggestion": {
+    "sourceHash": "44b06ab"
+  },
   "errors.listing.nestedArchive.title": "Ez az archívum túl mélyen van beágyazva",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -3012,6 +3048,18 @@
   "errors.volume.archiveTooLarge": "Ez az archívum túl nagy, ezért a Cmdr nem tudja elolvasni. Próbáld kicsomagolni egy másik appal.",
   "@errors.volume.archiveTooLarge": {
     "sourceHash": "829eac6"
+  },
+  "errors.volume.diskImageEncrypted": "Ez a lemezkép titkosított, és a Cmdr nem tud lemezképeket feloldani. Nyisd meg a saját appjában.",
+  "@errors.volume.diskImageEncrypted": {
+    "sourceHash": "163eef3"
+  },
+  "errors.volume.diskImageUnsupported": "A Cmdr nem tudja olvasni az ilyen lemezképet. Nyisd meg a saját appjában.",
+  "@errors.volume.diskImageUnsupported": {
+    "sourceHash": "c78453d"
+  },
+  "errors.volume.diskImageDamaged": "Ez a lemezkép sérült, ezért a belőle származó fájlok hibásak lehetnek. Szerezz belőle friss másolatot.",
+  "@errors.volume.diskImageDamaged": {
+    "sourceHash": "0714a0e"
   },
   "errors.volume.nestedArchive": "„{path}” túl sok archívumba van csomagolva ahhoz, hogy a Cmdr megnyissa.",
   "@errors.volume.nestedArchive": {

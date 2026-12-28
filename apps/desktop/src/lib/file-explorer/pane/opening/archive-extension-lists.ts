@@ -29,7 +29,7 @@ export const NO_DELTAS: DeltasByRow = Object.freeze({ zip: [], ooxml: [], bundle
 /**
  * Archive-based documents and app packages people mean as one thing, not a folder: Office files,
  * e-books, comic books (a renamed zip, RAR, 7z, or tar), Java/Android/iOS apps, browser and editor
- * extensions, and Python wheels. ❗ Each must be in the backend's archive suffix table (a test holds
+ * extensions, Python wheels, and disk images (Enter mounts one, as Finder does). ❗ Each must be in the backend's archive suffix table (a test holds
  * this), so Browse really steps inside; one the backend doesn't flag `isArchive` would make Browse
  * quietly launch the app instead.
  */
@@ -48,6 +48,7 @@ const OOXML_DEFAULTS: readonly string[] = [
   'xpi',
   'vsix',
   'whl',
+  'dmg',
 ]
 /** macOS bundle directory extensions (a folder macOS presents as one item). */
 const BUNDLE_DEFAULTS: readonly string[] = ['app', 'bundle', 'framework']

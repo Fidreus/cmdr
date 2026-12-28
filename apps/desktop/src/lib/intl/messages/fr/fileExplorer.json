@@ -1024,6 +1024,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.diskImageTitle": "Image disque en lecture seule",
+  "@fileExplorer.readOnly.diskImageTitle": {
+    "sourceHash": "a0573ec"
+  },
+  "fileExplorer.readOnly.diskImageMessage": "Cmdr ne peut pas modifier le contenu d’une image disque. Vous pouvez en copier des fichiers.",
+  "@fileExplorer.readOnly.diskImageMessage": {
+    "sourceHash": "556e453"
+  },
   "fileExplorer.readOnly.nestedArchiveTitle": "Archive dans une archive",
   "@fileExplorer.readOnly.nestedArchiveTitle": {
     "sourceHash": "0ade5dc"
@@ -1732,6 +1740,14 @@
   "fileExplorer.fileIcon.packageBadgeNoKey": "Ceci est un document ou un paquet d’app qui contient des fichiers. Choisissez « {command} » dans la palette de commandes pour l’ouvrir comme un dossier.",
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
+  },
+  "fileExplorer.fileIcon.diskImageBadge": "Ceci est une image disque qui contient des fichiers. Appuyez sur {shortcut} pour l’ouvrir comme un dossier.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "9a736a8"
+  },
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Ceci est une image disque qui contient des fichiers. Choisissez « {command} » dans la palette de commandes pour l’ouvrir comme un dossier.",
+  "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
+    "sourceHash": "b75c97f"
   },
   "fileExplorer.fileIcon.sync.synced": "Synchronisé",
   "@fileExplorer.fileIcon.sync.synced": {

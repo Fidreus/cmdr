@@ -58,6 +58,8 @@
         canGoUp?: boolean
         onGoUp?: () => void
         onGoHome?: () => void
+        /** Hands the disk image that couldn't be read (`diskImage`) to its own app, which can ask for a password. */
+        onOpenInApp?: () => void
         /** Asks the person about the sign-in `friendly.linkConsent` names. */
         onReviewLinkConsent?: () => void
         /**
@@ -79,6 +81,7 @@
         canGoUp = false,
         onGoUp,
         onGoHome,
+        onOpenInApp,
         onReviewLinkConsent,
         onConnectThroughServers,
         isFocused = false,
@@ -288,6 +291,10 @@
 
             {#if showRetryButton}
                 <Button variant="primary" onclick={handleRetry}>{tString('fileExplorer.errorPane.tryAgain')}</Button>
+            {/if}
+
+            {#if friendly.listingReason === 'diskImage' && onOpenInApp}
+                <Button variant="primary" onclick={onOpenInApp}>{tString('fileExplorer.archiveEnterMenu.open')}</Button>
             {/if}
 
             {#if friendly.linkConsent}

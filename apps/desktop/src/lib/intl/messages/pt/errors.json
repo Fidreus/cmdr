@@ -779,6 +779,42 @@
   "@errors.listing.archiveTooLarge.suggestion": {
     "sourceHash": "f99fac9"
   },
+  "errors.listing.diskImageEncrypted.title": "Esta imagem de disco precisa de uma senha",
+  "@errors.listing.diskImageEncrypted.title": {
+    "sourceHash": "2c4edf9"
+  },
+  "errors.listing.diskImageEncrypted.explanation": "Esta imagem de disco está criptografada, e o Cmdr não consegue desbloquear imagens de disco.",
+  "@errors.listing.diskImageEncrypted.explanation": {
+    "sourceHash": "71c1e69"
+  },
+  "errors.listing.diskImageEncrypted.suggestion": "Abra-a no app dela, que pede a senha.",
+  "@errors.listing.diskImageEncrypted.suggestion": {
+    "sourceHash": "04b5348"
+  },
+  "errors.listing.diskImageUnsupported.title": "O Cmdr não consegue ler esta imagem de disco",
+  "@errors.listing.diskImageUnsupported.title": {
+    "sourceHash": "2f35332"
+  },
+  "errors.listing.diskImageUnsupported.explanation": "É um tipo de imagem de disco que o Cmdr não conhece. Talvez não haja nada de errado com ela.",
+  "@errors.listing.diskImageUnsupported.explanation": {
+    "sourceHash": "db7af3b"
+  },
+  "errors.listing.diskImageUnsupported.suggestion": "Abra-a no app dela.",
+  "@errors.listing.diskImageUnsupported.suggestion": {
+    "sourceHash": "e59fcf2"
+  },
+  "errors.listing.diskImageDamaged.title": "Esta imagem de disco está danificada",
+  "@errors.listing.diskImageDamaged.title": {
+    "sourceHash": "10cb025"
+  },
+  "errors.listing.diskImageDamaged.explanation": "O conteúdo dela não corresponde aos próprios registros, então os arquivos copiados dela podem estar danificados.",
+  "@errors.listing.diskImageDamaged.explanation": {
+    "sourceHash": "e5cb894"
+  },
+  "errors.listing.diskImageDamaged.suggestion": "Obtenha uma cópia nova: baixe-a de novo ou peça uma nova para quem a enviou.",
+  "@errors.listing.diskImageDamaged.suggestion": {
+    "sourceHash": "44b06ab"
+  },
   "errors.listing.nestedArchive.title": "Este arquivo compactado está aninhado em níveis demais",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -3012,6 +3048,18 @@
   "errors.volume.archiveTooLarge": "Este arquivo compactado é muito grande para o Cmdr ler. Tente extraí-lo com outro aplicativo.",
   "@errors.volume.archiveTooLarge": {
     "sourceHash": "829eac6"
+  },
+  "errors.volume.diskImageEncrypted": "Esta imagem de disco está criptografada, e o Cmdr não consegue desbloquear imagens de disco. Abra-a no app dela.",
+  "@errors.volume.diskImageEncrypted": {
+    "sourceHash": "163eef3"
+  },
+  "errors.volume.diskImageUnsupported": "O Cmdr não consegue ler este tipo de imagem de disco. Abra-a no app dela.",
+  "@errors.volume.diskImageUnsupported": {
+    "sourceHash": "c78453d"
+  },
+  "errors.volume.diskImageDamaged": "Esta imagem de disco está danificada, então os arquivos copiados dela podem estar danificados. Obtenha uma cópia nova.",
+  "@errors.volume.diskImageDamaged": {
+    "sourceHash": "0714a0e"
   },
   "errors.volume.nestedArchive": "“{path}” está dentro de arquivos compactados demais para o Cmdr abrir.",
   "@errors.volume.nestedArchive": {

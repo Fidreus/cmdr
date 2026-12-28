@@ -151,6 +151,8 @@ pub struct FulfillOutcome {
     pub links_left_out: Vec<String>,
     /// How many files the archive it came from holds that no listing shows (`Volume::unlisted_files`).
     pub unlisted_in_archive: usize,
+    /// Whether it came out of a disk image nobody could check (`Volume::copies_go_unchecked`).
+    pub source_unchecked: bool,
 }
 
 /// Fulfills one dragged item: downloads `source_path` from the volume identified
@@ -252,6 +254,7 @@ pub(crate) async fn fulfill_with_resolver(
         is_dir,
         links_left_out,
         unlisted_in_archive: volume.unlisted_files(),
+        source_unchecked: volume.copies_go_unchecked(),
     })
 }
 

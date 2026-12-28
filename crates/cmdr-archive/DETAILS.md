@@ -311,6 +311,22 @@ freshness key for the remote index cache comes from the parent's `get_metadata` 
 per `load()`, so a Quick Look pays two (one round trip each, under 1% of a big entry's read); sharing one across calls
 would key the cache on a stat that may be stale.
 
+## Disk images: the check before a copy
+
+`Volume::check_before_copying_out` (`src/volume_check.rs`) compares a `.dmg` with its own checksums, once per opened
+image, and reports how far it is; dropping the future stops it. Every other format, and every other volume, answers at
+once. `Volume::copies_go_unchecked` says when nobody checked: a remote parent, or an image without checksums. A network
+share the OS mounted counts as remote too, since the check would fetch the whole image over it. What it compares and
+why: `src/read/DETAILS.md` § "Disk images". Who asks: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A disk
+image is checked before a copy".
+
+A `.dmg` is confirmed by its NAME alone: what says "disk image" is in the file's last 512 bytes, and a raw one says it
+nowhere, so there's no signature to sniff at the front. The parse decides, and a file that's no image at all answers
+`DiskImageFault`, so the pane explains it.
+
+**A parse nobody waits for stops** (`src/volume_wanted_source.rs`), for every format: it runs on the blocking pool,
+where dropping the future that asked for it stops nothing, so its source fails its next read once nobody waits.
+
 ## Password-protected archives (decryption)
 
 Browsing an encrypted archive USUALLY works (names live in the plaintext central directory / 7z header) and only

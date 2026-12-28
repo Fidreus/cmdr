@@ -20,7 +20,7 @@ import type { FriendlyErrorMessage } from './friendly-error-message'
 import { esc, expandSystemStrings } from './compose'
 import { getMessage } from '#lib/intl/messages.svelte.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
-import type { LockedContainer, NfsMountSource, ShareListError } from '#lib/ipc/bindings.js'
+import type { DiskImageFault, LockedContainer, NfsMountSource, ShareListError } from '#lib/ipc/bindings.js'
 import { shareListListingMessage } from '#lib/file-explorer/network/share-list-error-messages.js'
 
 /**
@@ -135,6 +135,8 @@ export type ListingErrorReason =
   | { reason: 'isADirectory'; path: string }
   // ── archive (browsing a `.zip` that can't be read) ──
   | { reason: 'archiveUnreadable' }
+  // ── a disk image (`.dmg`) that's locked, of a kind Cmdr doesn't read, or damaged ──
+  | { reason: 'diskImage'; fault: DiskImageFault }
   // ── an archive past what Cmdr spends on one, which may be fine ──
   | { reason: 'archiveTooLarge' }
   // ── an archive inside another archive, which isn't browsable yet (getcmdr/cmdr#1549) ──
@@ -147,6 +149,13 @@ export type ListingErrorReason =
   | { reason: 'archiveNeedsPassword'; container: LockedContainer; wrongAttempt: boolean }
   // ── empty-root hint ──
   | { reason: 'emptyRootICloud' }
+
+/** Each fault's words: one wants its own app, one a fresh copy. */
+const DISK_IMAGE_KEYS = {
+  encrypted: 'diskImageEncrypted',
+  unsupported: 'diskImageUnsupported',
+  damaged: 'diskImageDamaged',
+} as const satisfies Record<DiskImageFault, string>
 
 /**
  * Maps a classified listing reason to its user-facing message. The literal copy
@@ -162,6 +171,7 @@ export function getListingErrorMessage(r: ListingErrorReason): FriendlyErrorMess
   if (r.reason === 'archiveNeedsPassword' && r.container === 'resticRepo') {
     return compose('resticRepoNeedsPassword')
   }
+  if (r.reason === 'diskImage') return compose(DISK_IMAGE_KEYS[r.fault])
   // A share list's words are the share list's own, one source with the servers list.
   if (r.reason === 'shareListSignIn' || r.reason === 'shareListUnavailable') {
     return shareListListingMessage(r.reason, r.refusal, r.server)

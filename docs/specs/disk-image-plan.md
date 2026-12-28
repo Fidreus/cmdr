@@ -1,7 +1,8 @@
 # Disk images (`.dmg`), `.pkg`, and `.iso` as folders
 
 Plan for [#1563](https://github.com/getcmdr/cmdr/issues/1563), written 2026-12-28. David said go that day, and piece 0
-is done: `docs/notes/disk-image-proof-2026-12.md` has the verdict and the rules piece 1 has to follow.
+is done: `docs/notes/disk-image-proof-2026-12.md` has the verdict and the rules the reader follows. Pieces 1 and 2
+(`.dmg`, HFS+ and APFS) are built: `crates/cmdr-archive/src/read/DETAILS.md` § "Disk images".
 
 ## The short answer
 

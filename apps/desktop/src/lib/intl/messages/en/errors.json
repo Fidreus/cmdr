@@ -1182,6 +1182,60 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.listing.diskImageEncrypted.title": "This disk image needs a password",
+  "@errors.listing.diskImageEncrypted.title": {
+    "description": "Title of the listing error panel, and of the copy error dialog, for a disk image that’s encrypted. A disk image is one file (.dmg) that holds a whole disk, the way Mac apps are often downloaded; use the OS’s own term for it. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.diskImageEncrypted.explanation": "This disk image is encrypted, and Cmdr can’t unlock disk images.",
+  "@errors.listing.diskImageEncrypted.explanation": {
+    "description": "Body of the listing error panel for an encrypted disk image. Cmdr has no way to take its password, so it says so. Markdown. \"Cmdr\" is the app name; do NOT translate.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.diskImageEncrypted.suggestion": "Open it in its app, which asks for the password.",
+  "@errors.listing.diskImageEncrypted.suggestion": {
+    "description": "Recovery suggestion for an encrypted disk image: the operating system’s own app for disk images asks for the password. “Its app” = the app the computer opens this kind of file with. An “Open in app” button (fileExplorer.archiveEnterMenu.open) may sit below. Markdown.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.diskImageUnsupported.title": "Cmdr can’t read this disk image",
+  "@errors.listing.diskImageUnsupported.title": {
+    "description": "Title of the listing error panel, and of the copy error dialog, for a disk image of a kind Cmdr doesn’t know. A disk image is one file (.dmg) that holds a whole disk, the way Mac apps are often downloaded; use the OS’s own term for it. Plain text. \"Cmdr\" is the app name; do NOT translate.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.diskImageUnsupported.explanation": "It’s a kind of disk image Cmdr doesn’t know. There may be nothing wrong with it.",
+  "@errors.listing.diskImageUnsupported.explanation": {
+    "description": "Body of the listing error panel for a disk image of a kind Cmdr doesn’t know. It also says that the file is probably fine, so nobody goes looking for a fresh copy. Markdown. \"Cmdr\" is the app name; do NOT translate.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.diskImageUnsupported.suggestion": "Open it in its app instead.",
+  "@errors.listing.diskImageUnsupported.suggestion": {
+    "description": "Recovery suggestion for a disk image Cmdr can’t read. “Its app” = the app the computer opens this kind of file with. An “Open in app” button (fileExplorer.archiveEnterMenu.open) may sit below. Markdown.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.diskImageDamaged.title": "This disk image is damaged",
+  "@errors.listing.diskImageDamaged.title": {
+    "description": "Title of the listing error panel, and of the copy error dialog, for a disk image whose data is damaged. A disk image is one file (.dmg) that holds a whole disk, the way Mac apps are often downloaded; use the OS’s own term for it. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.diskImageDamaged.explanation": "What’s in it doesn’t match its own records, so files from it could be broken.",
+  "@errors.listing.diskImageDamaged.explanation": {
+    "description": "Body of the listing error panel, and of the copy error dialog, for a damaged disk image. “Its own records” = the checksums the image carries to prove it’s whole; say it in plain words. “Broken” = files that don’t open or hold wrong data. Markdown.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.diskImageDamaged.suggestion": "Get a fresh copy: download it again, or ask whoever sent it for a new one.",
+  "@errors.listing.diskImageDamaged.suggestion": {
+    "description": "Recovery suggestion for a damaged disk image. Trying again wouldn’t help, so it doesn’t offer that. Markdown.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.listing.nestedArchive.title": "This archive is nested too deeply",
   "errors.listing.nestedArchive.explanation": "This file is packed inside several other archives. Cmdr opens archives up to four levels deep, and this one is further in.",
   "errors.listing.nestedArchive.suggestion": "Copy it out of this archive to a folder, then open the copy.",
@@ -4946,6 +5000,24 @@
   "errors.volume.archiveTooLarge": "This archive is too large for Cmdr to read. Try unpacking it with another app.",
   "@errors.volume.archiveTooLarge": {
     "description": "Shown when a file operation reads from an archive (like a .zip or .7z) that is past the limits Cmdr sets on one archive: too many items inside, or too much memory needed to read it. The archive may be perfectly fine, so don’t suggest it’s damaged. Inline one-line message or a brief toast. Plain text, one or two short sentences, no markdown. \"Cmdr\" is the app name; do NOT translate. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "screenshot": "mkdir-confirmation-too-long.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
+  },
+  "errors.volume.diskImageEncrypted": "This disk image is encrypted, and Cmdr can’t unlock disk images. Open it in its app.",
+  "@errors.volume.diskImageEncrypted": {
+    "description": "Inline one-line message or a brief toast when an action needs to read an encrypted disk image. A disk image is one file (.dmg) that holds a whole disk, the way Mac apps are often downloaded; use the OS’s own term for it. “Its app” = the app the computer opens this kind of file with. Plain text, no markdown. \"Cmdr\" is the app name; do NOT translate.",
+    "screenshot": "mkdir-confirmation-too-long.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
+  },
+  "errors.volume.diskImageUnsupported": "Cmdr can’t read this kind of disk image. Open it in its app.",
+  "@errors.volume.diskImageUnsupported": {
+    "description": "Inline one-line message or a brief toast when an action needs to read a disk image of a kind Cmdr doesn’t know. “Its app” = the app the computer opens this kind of file with. Plain text, no markdown. \"Cmdr\" is the app name; do NOT translate.",
+    "screenshot": "mkdir-confirmation-too-long.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
+  },
+  "errors.volume.diskImageDamaged": "This disk image is damaged, so files from it could be broken. Get a fresh copy of it.",
+  "@errors.volume.diskImageDamaged": {
+    "description": "Inline one-line message or a brief toast when a disk image’s data is damaged. “Broken” = files that don’t open or hold wrong data. Plain text, no markdown.",
     "screenshot": "mkdir-confirmation-too-long.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
   },

@@ -135,6 +135,7 @@ function completed(over: Partial<TransferCompletePayload> = {}): TransferComplet
     askedAboutArchive: null,
     keptAside: [],
     unlistedInArchive: 0,
+    sourceUnchecked: false,
     foldersRemoved: 0,
     nothingLeft: false,
     ...over,

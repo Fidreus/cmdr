@@ -18,7 +18,7 @@ import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { getSetting } from '#lib/settings/index.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
-import { mayHoldSfxArchive } from '../volume/archive-paths'
+import { isDiskImageName, mayHoldSfxArchive } from '../volume/archive-paths'
 import { isConfirmedSfxArchive } from '../volume/confirmed-sfx-archives.svelte'
 import {
   enterBehaviorFromSettings,
@@ -46,6 +46,11 @@ export interface OpenableBadgeReads {
 const LIVE_READS: OpenableBadgeReads = {
   readEnterSetting: (id) => getSetting(id),
   shortcut: (commandId) => shortcutAsText(commandId, 'tooltip'),
+}
+
+const DISK_IMAGE_KEYS: { withKey: MessageKey; noKey: MessageKey } = {
+  withKey: 'fileExplorer.fileIcon.diskImageBadge',
+  noKey: 'fileExplorer.fileIcon.diskImageBadgeNoKey',
 }
 
 const TOOLTIP_KEYS: Record<OpenableBadgeKind, { withKey: MessageKey; noKey: MessageKey }> = {
@@ -101,7 +106,7 @@ export function openableBadgeTooltip(
   const context = { panePath, volumeId: '', isSearchResultsView: false, behavior }
   const enterBrowses = isConfirmedSfx(entry) || resolveActivation(entry, context) === 'browse'
   const shortcut = (enterBrowses ? reads.shortcut('nav.open') : undefined) ?? reads.shortcut('nav.browseInside')
-  const keys = TOOLTIP_KEYS[kind]
+  const keys = isDiskImageName(entry.name) ? DISK_IMAGE_KEYS : TOOLTIP_KEYS[kind]
   return shortcut === undefined
     ? tString(keys.noKey, { command: tString('commands.navBrowseInside.label') })
     : tString(keys.withKey, { shortcut })

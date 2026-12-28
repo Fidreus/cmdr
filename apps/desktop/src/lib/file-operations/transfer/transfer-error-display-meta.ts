@@ -201,6 +201,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // No Retry: reading the archive again decodes the same damaged bytes. A fresh
   // copy of the archive is the fix, which the suggestion spells out.
   archive_entry_damaged: { category: 'needs_action', retryHint: false },
+  // No Retry: the same image says the same. Its own app, or a fresh copy, is the way on.
+  disk_image: { category: 'needs_action', retryHint: false },
   // No Retry: the same archive meets the same limit. Another app, or copying the
   // inner one out first, is the way in.
   archive_too_large: { category: 'needs_action', retryHint: false },

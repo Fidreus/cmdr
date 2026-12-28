@@ -259,6 +259,7 @@ fn report(app: &AppHandle, end: DragOutEnd) {
             folders_succeeded: 0,
             failures: names.clone(),
             unlisted_in_archive: 0,
+            source_unchecked: false,
         };
         if let Err(e) = toast.emit_to(app, "main") {
             log::warn!(target: "native_drag", "couldn't send the refused drag's toast: {e}");

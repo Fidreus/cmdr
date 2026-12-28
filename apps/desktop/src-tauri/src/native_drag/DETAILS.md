@@ -71,6 +71,7 @@ is made beside Finder's placeholder and renamed over it, and only over that (an 
 
 **The session's toast also says what the archive still holds** that no pane shows
 (`FulfillOutcome::unlisted_in_archive`, #2240), once per session: every item comes from the one archive.
+`FulfillOutcome::source_unchecked` rides beside it, for a disk image nobody compared with its checksums.
 
 **"Last" holds for one dragged item, and a drag may hold several**, each fulfilled by itself: a link among them lands
 before the next item starts, and on a disk that takes `X` and `x` for one name the next may be headed for the same place

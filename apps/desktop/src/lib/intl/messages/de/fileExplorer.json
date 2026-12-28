@@ -1025,6 +1025,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.diskImageTitle": "Schreibgeschütztes Image",
+  "@fileExplorer.readOnly.diskImageTitle": {
+    "sourceHash": "a0573ec"
+  },
+  "fileExplorer.readOnly.diskImageMessage": "Cmdr kann den Inhalt eines Images nicht ändern. Du kannst aber Dateien daraus kopieren.",
+  "@fileExplorer.readOnly.diskImageMessage": {
+    "sourceHash": "556e453"
+  },
   "fileExplorer.readOnly.nestedArchiveTitle": "Archiv in einem Archiv",
   "@fileExplorer.readOnly.nestedArchiveTitle": {
     "sourceHash": "0ade5dc"
@@ -1732,6 +1740,14 @@
   "fileExplorer.fileIcon.packageBadgeNoKey": "Das ist ein Dokument oder App-Paket mit Dateien darin. Wähle „{command}“ in der Befehlspalette, um es als Ordner zu öffnen.",
   "@fileExplorer.fileIcon.packageBadgeNoKey": {
     "sourceHash": "da0877a"
+  },
+  "fileExplorer.fileIcon.diskImageBadge": "Das ist ein Image mit Dateien darin. Drücke {shortcut}, um es als Ordner zu öffnen.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "9a736a8"
+  },
+  "fileExplorer.fileIcon.diskImageBadgeNoKey": "Das ist ein Image mit Dateien darin. Wähle „{command}“ in der Befehlspalette, um es als Ordner zu öffnen.",
+  "@fileExplorer.fileIcon.diskImageBadgeNoKey": {
+    "sourceHash": "b75c97f"
   },
   "fileExplorer.fileIcon.sync.synced": "Synchronisiert",
   "@fileExplorer.fileIcon.sync.synced": {

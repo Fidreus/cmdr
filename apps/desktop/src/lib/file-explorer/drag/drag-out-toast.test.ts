@@ -2,7 +2,15 @@ import { describe, it, expect } from 'vitest'
 import { composeDragOutCompleteToast, type DragOutSessionComplete } from './drag-out-toast'
 
 function payload(over: Partial<DragOutSessionComplete>): DragOutSessionComplete {
-  return { sessionKey: 1, filesSucceeded: 0, foldersSucceeded: 0, failures: [], unlistedInArchive: 0, ...over }
+  return {
+    sessionKey: 1,
+    filesSucceeded: 0,
+    foldersSucceeded: 0,
+    failures: [],
+    unlistedInArchive: 0,
+    sourceUnchecked: false,
+    ...over,
+  }
 }
 
 describe('composeDragOutCompleteToast', () => {

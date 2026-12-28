@@ -123,6 +123,10 @@
   "@fileExplorer.fileIcon.packageBadge": {
     "sourceHash": "e312a1a"
   },
+  "fileExplorer.fileIcon.diskImageBadge": "Esto es una imagen de disco con archivos dentro. Presiona {shortcut} para abrirla como una carpeta.",
+  "@fileExplorer.fileIcon.diskImageBadge": {
+    "sourceHash": "4d9c92e"
+  },
   "fileExplorer.extensionChange.descriptionRemove": "{platform, select, macos {{kind, select, folder {¿Seguro que quieres quitar la extensión “.{oldExt}”? macOS lo mostrará como una carpeta normal en lugar de como un solo elemento.} other {¿Seguro que quieres quitar la extensión “.{oldExt}”? Sin ella, puede que tu Mac no sepa con qué app abrir el archivo.}}} windows {{kind, select, folder {¿Seguro que quieres quitar la extensión “.{oldExt}”?} other {¿Seguro que quieres quitar la extensión “.{oldExt}”? Sin ella, puede que Windows no sepa con qué app abrir el archivo.}}} other {{kind, select, folder {¿Seguro que quieres quitar la extensión “.{oldExt}”?} other {¿Seguro que quieres quitar la extensión “.{oldExt}”? Sin ella, puede que tu computadora no sepa con qué app abrir el archivo.}}}}",
   "@fileExplorer.extensionChange.descriptionRemove": {
     "sourceHash": "eb0a4fb"

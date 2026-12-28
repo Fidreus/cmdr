@@ -29,6 +29,8 @@ pub enum ItemOutcome {
         is_dir: bool,
         links_left_out: Vec<String>,
         unlisted_in_archive: usize,
+        /// Whether it came out of a disk image nobody could check (`Volume::copies_go_unchecked`).
+        source_unchecked: bool,
     },
     /// The item failed (device unplugged, read error, unwritable dest, …). The
     /// partial destination has already been cleaned up by the fulfillment
@@ -51,6 +53,8 @@ pub struct SessionSummary {
     /// How many files the archive the items came from holds that no listing shows. Every item of
     /// a session comes from one archive, so it's that archive's count, ❌ never a sum.
     pub unlisted_in_archive: usize,
+    /// Whether any item came out of a disk image nobody could check for damage.
+    pub source_unchecked: bool,
 }
 
 impl SessionSummary {
@@ -68,6 +72,7 @@ pub fn summarize(outcomes: &[ItemOutcome]) -> SessionSummary {
     let mut folders_succeeded = 0;
     let mut failures = Vec::new();
     let mut unlisted_in_archive = 0;
+    let mut source_unchecked = false;
 
     for outcome in outcomes {
         match outcome {
@@ -75,7 +80,9 @@ pub fn summarize(outcomes: &[ItemOutcome]) -> SessionSummary {
                 is_dir,
                 links_left_out,
                 unlisted_in_archive: unlisted,
+                source_unchecked: unchecked,
             } => {
+                source_unchecked |= *unchecked;
                 unlisted_in_archive = unlisted_in_archive.max(*unlisted);
                 if *is_dir {
                     folders_succeeded += 1;
@@ -93,6 +100,7 @@ pub fn summarize(outcomes: &[ItemOutcome]) -> SessionSummary {
         folders_succeeded,
         failures,
         unlisted_in_archive,
+        source_unchecked,
     }
 }
 
@@ -105,6 +113,7 @@ mod tests {
             is_dir,
             links_left_out: Vec::new(),
             unlisted_in_archive: 0,
+            source_unchecked: false,
         }
     }
     fn file() -> ItemOutcome {
@@ -173,6 +182,7 @@ mod tests {
             is_dir: true,
             links_left_out: vec!["current".to_string()],
             unlisted_in_archive: 0,
+            source_unchecked: false,
         }]);
         assert_eq!(summary.folders_succeeded, 1);
         assert_eq!(summary.failures, vec!["current".to_string()]);
@@ -184,9 +194,12 @@ mod tests {
             is_dir: false,
             links_left_out: Vec::new(),
             unlisted_in_archive: 2,
+            source_unchecked: true,
         };
         let summary = summarize(&[from_the_archive(), failed("a.jpg"), from_the_archive()]);
         assert_eq!(summary.unlisted_in_archive, 2);
+        assert!(summary.source_unchecked);
+        assert!(!summarize(&[file()]).source_unchecked);
         assert_eq!(summarize(&[file()]).unlisted_in_archive, 0);
     }
 }

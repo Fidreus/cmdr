@@ -23,7 +23,7 @@
  * NEVER the message: `technicalDetail()` returns them separately, for a details
  * disclosure or the log.
  */
-import type { MutationError, TrashRefusalKind, VolumeError } from '#lib/ipc/bindings.js'
+import type { DiskImageFault, MutationError, TrashRefusalKind, VolumeError } from '#lib/ipc/bindings.js'
 import { getMessage, tString } from '#lib/intl/messages.svelte.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
@@ -36,6 +36,13 @@ import { isSwitchedOff } from './transfer/share-link-error-messages'
 
 /** What is being named, so the reused validation copy agrees grammatically. */
 export type NamedKind = 'file' | 'folder'
+
+/** What each trouble with a disk image reads as. */
+const DISK_IMAGE_KEYS = {
+  encrypted: 'errors.volume.diskImageEncrypted',
+  unsupported: 'errors.volume.diskImageUnsupported',
+  damaged: 'errors.volume.diskImageDamaged',
+} as const satisfies Record<DiskImageFault, MessageKey>
 
 /** Substitutes `{token}` placeholders in a catalog value with runtime strings. */
 function interpolate(template: string, params: Record<string, string>): string {
@@ -90,6 +97,7 @@ const VOLUME_MESSAGE: { [K in VolumeError['type']]: (error: Extract<VolumeError,
   missingArchivePart: (e) => raw('errors.volume.missingArchivePart', { part: e.data }),
   archiveDamaged: () => raw('errors.volume.archiveDamaged'),
   archiveTooLarge: () => raw('errors.volume.archiveTooLarge'),
+  diskImage: (e) => raw(DISK_IMAGE_KEYS[e.data.fault]),
   invalidName: () => raw('errors.volume.invalidName'),
   deletePending: () => raw('errors.volume.deletePending'),
   fileInUse: () => raw('errors.volume.fileInUse'),

@@ -241,3 +241,14 @@ describe('an NFS server refusing this Mac', () => {
     expect(renderListingError(other).nfsRefusal).toBeUndefined()
   })
 })
+
+describe('a disk image Cmdr can’t read', () => {
+  it('says which of the three it is, and offers no report', () => {
+    const title = (fault: 'encrypted' | 'unsupported' | 'damaged') =>
+      getListingErrorMessage({ reason: 'diskImage', fault }).title
+    expect(title('encrypted')).toBe('This disk image needs a password')
+    expect(title('unsupported')).toBe('Cmdr can’t read this disk image')
+    expect(title('damaged')).toBe('This disk image is damaged')
+    expect(offersErrorReport('diskImage')).toBe(false)
+  })
+})

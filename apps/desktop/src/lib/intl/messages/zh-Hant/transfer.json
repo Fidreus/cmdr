@@ -131,6 +131,10 @@
   "@transfer.unlistedInArchive": {
     "sourceHash": "b31c272"
   },
+  "transfer.sourceUnchecked": "Cmdr 無法檢查磁碟映像檔是否損壞。",
+  "@transfer.sourceUnchecked": {
+    "sourceHash": "91a974f"
+  },
   "transfer.systemLockedKept": "{count, plural, other {有 {countText} 個項目被 macOS 鎖定，所以留在原處。}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"

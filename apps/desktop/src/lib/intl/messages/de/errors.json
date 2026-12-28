@@ -779,6 +779,42 @@
   "@errors.listing.archiveTooLarge.suggestion": {
     "sourceHash": "f99fac9"
   },
+  "errors.listing.diskImageEncrypted.title": "Dieses Image benötigt ein Passwort",
+  "@errors.listing.diskImageEncrypted.title": {
+    "sourceHash": "2c4edf9"
+  },
+  "errors.listing.diskImageEncrypted.explanation": "Dieses Image ist verschlüsselt, und Cmdr kann Images nicht entsperren.",
+  "@errors.listing.diskImageEncrypted.explanation": {
+    "sourceHash": "71c1e69"
+  },
+  "errors.listing.diskImageEncrypted.suggestion": "Öffne es in der zugehörigen App, die nach dem Passwort fragt.",
+  "@errors.listing.diskImageEncrypted.suggestion": {
+    "sourceHash": "04b5348"
+  },
+  "errors.listing.diskImageUnsupported.title": "Cmdr kann dieses Image nicht lesen",
+  "@errors.listing.diskImageUnsupported.title": {
+    "sourceHash": "2f35332"
+  },
+  "errors.listing.diskImageUnsupported.explanation": "Cmdr kennt diese Art von Image nicht. Das Image selbst kann in Ordnung sein.",
+  "@errors.listing.diskImageUnsupported.explanation": {
+    "sourceHash": "db7af3b"
+  },
+  "errors.listing.diskImageUnsupported.suggestion": "Öffne es stattdessen in der zugehörigen App.",
+  "@errors.listing.diskImageUnsupported.suggestion": {
+    "sourceHash": "e59fcf2"
+  },
+  "errors.listing.diskImageDamaged.title": "Dieses Image ist beschädigt",
+  "@errors.listing.diskImageDamaged.title": {
+    "sourceHash": "10cb025"
+  },
+  "errors.listing.diskImageDamaged.explanation": "Der Inhalt passt nicht zu den Prüfdaten im Image, daher können Dateien daraus beschädigt sein.",
+  "@errors.listing.diskImageDamaged.explanation": {
+    "sourceHash": "e5cb894"
+  },
+  "errors.listing.diskImageDamaged.suggestion": "Besorg dir eine neue Kopie: Lade es noch einmal herunter oder bitte die Person, die es dir geschickt hat, um eine neue.",
+  "@errors.listing.diskImageDamaged.suggestion": {
+    "sourceHash": "44b06ab"
+  },
   "errors.listing.nestedArchive.title": "Dieses Archiv ist zu tief verschachtelt",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -3012,6 +3048,18 @@
   "errors.volume.archiveTooLarge": "Dieses Archiv ist zu groß, daher kann Cmdr es nicht lesen. Versuch, es mit einer anderen App zu entpacken.",
   "@errors.volume.archiveTooLarge": {
     "sourceHash": "829eac6"
+  },
+  "errors.volume.diskImageEncrypted": "Dieses Image ist verschlüsselt, und Cmdr kann Images nicht entsperren. Öffne es in der zugehörigen App.",
+  "@errors.volume.diskImageEncrypted": {
+    "sourceHash": "163eef3"
+  },
+  "errors.volume.diskImageUnsupported": "Diese Art von Image kann Cmdr nicht lesen. Öffne es in der zugehörigen App.",
+  "@errors.volume.diskImageUnsupported": {
+    "sourceHash": "c78453d"
+  },
+  "errors.volume.diskImageDamaged": "Dieses Image ist beschädigt, daher können Dateien daraus beschädigt sein. Besorg dir eine neue Kopie.",
+  "@errors.volume.diskImageDamaged": {
+    "sourceHash": "0714a0e"
   },
   "errors.volume.nestedArchive": "Das Archiv „{path}“ steckt in zu vielen Archiven, als dass Cmdr es öffnen könnte.",
   "@errors.volume.nestedArchive": {

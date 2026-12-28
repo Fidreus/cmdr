@@ -311,6 +311,7 @@ describe("an adopted view's outcomes touch no pane", () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })
@@ -351,6 +352,7 @@ describe("an adopted view's outcomes touch no pane", () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })
@@ -375,6 +377,7 @@ describe("an adopted view's outcomes touch no pane", () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })
@@ -451,6 +454,7 @@ describe('a view whose pane has moved on since the operation was born', () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })
@@ -484,6 +488,7 @@ describe('a view whose pane has moved on since the operation was born', () => {
       askedAboutArchive: null,
       keptAside: [],
       unlistedInArchive: 0,
+      sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
     })

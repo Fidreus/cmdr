@@ -5,13 +5,13 @@ example**: writing `cmdr-ftp`? Read `DETAILS.md` § "The pattern, for the next b
 
 Two layers: a `Volume`-free **reading core** (`src/read/CLAUDE.md`) that parses an archive into a synthetic tree, and
 **`ArchiveVolume`** (`src/volume.rs`), the only place its archive-native types map onto `FileEntry` / `VolumeError`. Zip
-(`.docx`, `.epub`, `.jar` too) browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, a single
-`.gz`) is **read-only**.
+(`.docx`, `.epub`, `.jar` too) browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, `.dmg`, a
+single `.gz`) is **read-only**.
 
 ## Module map
 
-- `src/volume.rs` (+ `src/volume_{load,streams,remote_source,scan,paths,password,errors}.rs`): the only `Volume`-trait
-  code.
+- `src/volume.rs` (+ `src/volume_{load,streams,remote_source,wanted_source,check,scan,paths,password,errors}.rs`): the
+  only `Volume`-trait code.
 - `src/boundary.rs` (+ `src/confirmer.rs`, `src/detect.rs`): the SHARED boundary detector and confirm.
 - `src/apple_double.rs`: the AppleDouble sidecar codec (`__MACOSX/._x`), read on extract and written on compress.
 - `src/read/CLAUDE.md` (the reading engine: Zip Slip, DoS caps, sans-IO fsm, codecs), `src/mutation/CLAUDE.md` (the

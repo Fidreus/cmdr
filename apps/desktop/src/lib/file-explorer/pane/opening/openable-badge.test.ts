@@ -63,6 +63,13 @@ describe('openableBadgeTooltip', () => {
     expect(pkg).toBe('This is a document or app package with files inside. Press ⌘↓ to open it as a folder.')
   })
 
+  it('calls a disk image by its name', () => {
+    const dmg = file('Cmdr.dmg', { isArchive: true })
+    expect(openableBadgeTooltip(dmg, '/test', reads({ 'behavior.archiveEnter.ooxml': 'open' }))).toBe(
+      'This is a disk image with files inside. Press ⌘↓ to open it as a folder.',
+    )
+  })
+
   it('names Enter inside an archive, where Enter always browses', () => {
     const text = openableBadgeTooltip(docx, '/test/outer.zip', reads({ 'behavior.archiveEnter.ooxml': 'open' }))
     expect(text).toContain('Press ⏎')

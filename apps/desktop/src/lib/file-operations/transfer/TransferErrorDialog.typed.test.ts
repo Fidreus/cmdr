@@ -142,6 +142,17 @@ describe('TransferErrorDialog: typed-error rendering', () => {
     expect(Array.from(target.querySelectorAll('button')).map(buttonLabel)).not.toContain('Retry')
   })
 
+  it('says a disk image is damaged and offers no Retry', async () => {
+    const target = mountDialog({
+      error: { type: 'disk_image', path: '/tmp/test.dmg/a.txt', fault: 'damaged', message: 'a checksum differs' },
+      onRetry: () => {},
+      operationType: 'copy',
+    })
+    await tick()
+    expect(target.textContent).toContain('This disk image is damaged')
+    expect(Array.from(target.querySelectorAll('button')).map(buttonLabel)).not.toContain('Retry')
+  })
+
   // The connection to a server ended the copy: the dialog leads with the server, words
   // the wait, and offers a Retry for once it's back.
   it('renders a lost server connection with the server as the cause, and a Retry', async () => {
