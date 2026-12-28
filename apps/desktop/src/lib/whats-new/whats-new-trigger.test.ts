@@ -54,6 +54,7 @@ const sampleRelease = {
   sections: [{ title: 'Added', entriesHtml: ['A new thing'] }],
 }
 
+import { _resetOpenDialogsForTesting, markDialogClosed, markDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import { runWhatsNewStartupTrigger, openWhatsNew, whatsNewState, closeWhatsNew } from './whats-new-trigger.svelte'
 
 const openGates = { onboarded: true, onboardingShowing: false, otherStartupModalOpen: false }
@@ -70,6 +71,7 @@ describe('runWhatsNewStartupTrigger', () => {
     getSecurityAdvisoriesMock.mockReset()
     getSecurityAdvisoriesMock.mockResolvedValue([])
     setSettingMock.mockClear()
+    _resetOpenDialogsForTesting()
     closeWhatsNew()
     whatsNewState.releases = []
     whatsNewState.advisories = []
@@ -111,6 +113,21 @@ describe('runWhatsNewStartupTrigger', () => {
 
     expect(whatsNewState.open).toBe(false)
     expect(setSettingMock).not.toHaveBeenCalled()
+  })
+
+  it('waits for a dialog that is already up, and stamps only once it opens', async () => {
+    mockLastSeen = '0.20.0'
+    markDialogOpen('update-choice')
+    await runWhatsNewStartupTrigger(openGates)
+    expect(whatsNewState.open).toBe(false)
+    expect(setSettingMock).not.toHaveBeenCalled()
+
+    markDialogClosed('update-choice')
+    await vi.waitFor(() => {
+      expect(whatsNewState.open).toBe(true)
+    })
+    expect(whatsNewState.releases).toEqual([sampleRelease])
+    expect(setSettingMock).toHaveBeenCalledWith('whatsNew.lastSeenVersion', '0.26.0')
   })
 
   it('does not stamp when the changelog fetch throws on a show decision', async () => {

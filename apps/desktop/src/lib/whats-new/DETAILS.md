@@ -16,6 +16,9 @@ current version and acts on `decideWhatsNew`:
 - **Upgrade**: enabled → show `lastSeen < v <= current`, newest first, `max:5`, then stamp. Disabled → stamp silently,
   unless a security advisory was fixed in that range: then the notice shows alone (`changelog: false`), then stamps (§
   Security notice).
+- **A dialog already up when the slice arrives** (the first update check runs at the same time and may ask about a
+  version the license doesn't include): the popup opens, and stamps, once that dialog is gone. The gates above were read
+  before the fetch, so they can't know.
 - **Downgrade**: rewrite `lastSeenVersion` to current, no popup. **Unchanged**: nothing.
 
 The onboarded flag is the `onboarding.completed` setting. The trigger still takes it as a parameter rather than reading

@@ -9,7 +9,9 @@
  * onboarding close (mirroring the update-toast re-attempt in `updater.svelte.ts`).
  */
 
+import { tick } from 'svelte'
 import { getVersion } from '@tauri-apps/api/app'
+import { createWhenDialogsClear } from '#lib/file-explorer/pane/dialogs/when-dialogs-clear.svelte.js'
 import { getSetting, setSetting } from '#lib/settings/index.js'
 import {
   getSecurityAdvisories,
@@ -19,6 +21,7 @@ import {
   type WhatsNewRelease,
 } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
+import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import { decideWhatsNew } from './whats-new'
 
 const log = getAppLogger('whatsNew')
@@ -44,6 +47,10 @@ export const whatsNewState = $state<WhatsNewState>({
   advisories: [],
   allowEmpty: false,
 })
+
+const whenDialogsClear = createWhenDialogsClear(isAnySoftDialogOpen)
+/** Whether the automatic popup already waits for another dialog to go. */
+let waitsForDialogs = false
 
 export function closeWhatsNew(): void {
   whatsNewState.open = false
@@ -106,7 +113,7 @@ interface StartupGates {
  * onboarding / modals, and does NOT stamp, so every relaunch keeps showing it.
  */
 export async function runWhatsNewStartupTrigger(gates: StartupGates): Promise<void> {
-  if (whatsNewState.open) return
+  if (whatsNewState.open || waitsForDialogs) return
 
   let current: string
   try {
@@ -167,8 +174,15 @@ export async function runWhatsNewStartupTrigger(gates: StartupGates): Promise<vo
         stamp(current)
         return
       }
-      openWith(releases, advisories, false)
-      stamp(current)
+      // The first update check runs meanwhile and may have asked something (`update-question.svelte.ts`). Its dialog may
+      // still be on its way to the screen, hence the tick.
+      waitsForDialogs = true
+      await tick()
+      whenDialogsClear.run(() => {
+        waitsForDialogs = false
+        openWith(releases, advisories, false)
+        stamp(current)
+      })
       return
     }
   }
