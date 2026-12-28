@@ -10,6 +10,7 @@ function status(state: DriveStatusState, words: string | null): DriveStatus {
     words,
     glyph: 'info',
     tone: 'quiet',
+    clockBeside: false,
     tooltip: '',
     spokenState: state,
     spokenName: state,

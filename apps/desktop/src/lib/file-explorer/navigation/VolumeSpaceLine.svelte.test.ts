@@ -92,9 +92,19 @@ describe('VolumeSpaceLine', () => {
     const line = render(DISK, manager, outdated)
     expect(line.querySelectorAll('.volume-space-info')).toHaveLength(1)
     const said = line.querySelector('[data-drive-status="indexOutdated"]')
-    expect(said?.textContent?.trim()).toBe('Index outdated')
+    expect(said?.textContent.trim()).toBe('Index outdated')
     // The row's own name carries it for a screen reader.
     expect(said?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('keeps the outdated index’s clock beside a slow connection’s words', () => {
+    const manager = createVolumeSpaceManager()
+    manager.volumeSpaceMap.set(DISK.id, SPACE)
+    const slow = testDriveStatus('Disk', { index: outdatedIndex(2), usbSpeed: 'full' })
+    const said = render(DISK, manager, slow).querySelector('[data-drive-status="slowUsb"]')
+    expect(said?.textContent.trim()).toBe('Slow USB')
+    expect(said?.querySelectorAll('.glyph')).toHaveLength(2)
+    expect(said?.querySelectorAll('.glyph.is-clock')).toHaveLength(1)
   })
 
   it('says it with no figure to sit beside, on a phone or a drive that didn’t answer', () => {
@@ -105,5 +115,9 @@ describe('VolumeSpaceLine', () => {
     const line = render(DISK, manager, outdated)
     expect(line.textContent).toContain('Unavailable')
     expect(line.textContent).toContain('Index outdated')
+    if (mounted) void unmount(mounted)
+    // ❗ While it's asked again too: a drive that waits for the person can't go quiet for that.
+    manager.spaceRetryingSet.add(DISK.id)
+    expect(render(DISK, manager, outdated).textContent).toContain('Index outdated')
   })
 })

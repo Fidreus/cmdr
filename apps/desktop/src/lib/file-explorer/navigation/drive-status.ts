@@ -9,6 +9,8 @@
  *  3. Is it slower than it could be? (its connection, or its USB link)
  *
  * `RANKED_STATES` is that order, one state per rank, so there's never a tie; the menu lists the rest.
+ * One exception: an outdated index that has no words yet lets a slow connection speak, and keeps its
+ * clock beside it (`clockBeside`).
  *
  * Pure: no Svelte, no DOM, no clock of its own (`nowSecs` is a fact). Texts resolve through `tString`
  * here, so no surface can word a state its own way. `drive-statuses.svelte.ts` collects the facts,
@@ -162,6 +164,11 @@ export interface DriveStatus {
   /** The words beside the glyph, or `null` for a state that stays a glyph. */
   words: string | null
   tone: DriveStatusTone
+  /**
+   * The outdated index's clock stands before the glyph: it has no words of its own yet, so a slow
+   * connection speaks instead of waiting behind it.
+   */
+  clockBeside: boolean
   tooltip: string
   /** The state by itself, for a switcher row whose name is said already. */
   spokenState: string
@@ -261,11 +268,18 @@ export function driveStatus(facts: DriveStatusFacts): DriveStatus | null {
 
   const menu = readings.map((reading) => reading.fact)
   const states = RANKED_STATES.filter((state) => readings.some((reading) => reading.state === state))
-  const speaking = states.at(0)
-  if (speaking === undefined) return quietStatus(facts.name, menu)
+  const first = states.at(0)
+  if (first === undefined) return quietStatus(facts.name, menu)
+  const slow =
+    first === 'indexOutdated' && !showsWords(first, facts)
+      ? states.find((state) => state === 'slowConnection' || state === 'slowUsb')
+      : undefined
+  const speaking = slow ?? first
 
   const look = LOOKS[speaking]
-  const fact = menu.find((line) => line.kind === look.fact) ?? menu[0]
+  const factOf = (state: SpeakingState) => menu.find((line) => line.kind === LOOKS[state].fact) ?? menu[0]
+  const fact = factOf(speaking)
+  const explained = (state: SpeakingState) => [tString(LOOKS[state].wordsKey), ...factOf(state).notes.slice(0, 1)]
   const words = tString(look.wordsKey)
   const spokenState = withoutEllipsis(words)
   const firstAction = fact.actions.at(0)
@@ -274,13 +288,17 @@ export function driveStatus(facts: DriveStatusFacts): DriveStatus | null {
     glyph: look.glyph,
     words: showsWords(speaking, facts) ? words : null,
     tone: look.tone,
-    tooltip: speaking === 'indexOff' ? offTooltip(facts.index) : [words, ...fact.notes.slice(0, 1)].join('\n'),
+    clockBeside: slow !== undefined,
+    tooltip:
+      speaking === 'indexOff'
+        ? offTooltip(facts.index)
+        : [...explained(speaking), ...(slow === undefined ? [] : explained(first))].join('\n'),
     spokenState,
     // The person's own choice isn't worth a mention beside a state that speaks.
     spokenName: buttonName(
       facts.name,
       spokenState,
-      states.slice(1).filter((state) => state !== 'indexOff'),
+      states.filter((state) => state !== speaking && state !== 'indexOff'),
     ),
     menu,
     opensOn: { fact: fact.kind, action: firstAction !== undefined && FIXES.has(firstAction) ? firstAction : null },
@@ -294,6 +312,7 @@ function quietStatus(name: string, menu: DriveStatusFact[]): DriveStatus {
     glyph: 'info',
     words: null,
     tone: 'quiet',
+    clockBeside: false,
     tooltip: tString('fileExplorer.driveStatus.fineTooltip'),
     spokenState,
     spokenName: buttonName(name, spokenState, []),

@@ -106,7 +106,7 @@ describe('VolumeBreadcrumb server rows', () => {
     ] as const) {
       document.body.innerHTML = ''
       await openWith([serverRow({ connectionState: state })])
-      expect(document.querySelector('[data-drive-status]')?.textContent?.trim(), state).toBe(says)
+      expect(document.querySelector('[data-drive-status]')?.textContent.trim(), state).toBe(says)
       expect(volumeRows()[1].querySelector('.sr-only')?.textContent, state).toBeTruthy()
     }
   })
@@ -900,7 +900,7 @@ describe('VolumeBreadcrumb row controls do not activate their row', () => {
 
     // The status fetch is async, so the words arrive a beat after the row.
     await vi.waitFor(() => {
-      expect(document.querySelector('[data-drive-status="indexStopped"]')?.textContent?.trim()).toBe('Index stopped')
+      expect(document.querySelector('[data-drive-status="indexStopped"]')?.textContent.trim()).toBe('Index stopped')
     })
     volumeRows()[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
     await tick()
@@ -908,7 +908,7 @@ describe('VolumeBreadcrumb row controls do not activate their row', () => {
     await tick()
     await tick()
 
-    const labels = submenuActionRows().map((row) => row.textContent?.trim())
+    const labels = submenuActionRows().map((row) => row.textContent.trim())
     expect(labels).toContain('Rescan now')
     expect(labels).toContain('Forget this drive’s index')
     expect(onVolumeChange).not.toHaveBeenCalled()

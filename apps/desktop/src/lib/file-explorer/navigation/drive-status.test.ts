@@ -317,6 +317,23 @@ describe('an outdated index', () => {
     expect(statusOf({ index: outdated(7) }).words).toBe('Index outdated')
   })
 
+  it.each<['slowConnection' | 'slowUsb', string]>([
+    ['slowConnection', 'connect-directly'],
+    ['slowUsb', ''],
+  ])('lets %s speak while it has no words, and keeps its clock beside it', (slow, fix) => {
+    const status = statusOf({ ...PUTS_IN[slow], index: outdated(2) })
+    const alone = statusOf(PUTS_IN[slow])
+    expect(status).toMatchObject({ state: slow, glyph: 'gauge', words: alone.words, tone: 'news', clockBeside: true })
+    expect(status.tooltip).toBe(`${alone.tooltip}\n${statusOf({ index: outdated(2) }).tooltip}`)
+    expect(status.spokenName).toBe(`Backup SSD, drive status: ${alone.spokenState}. Also: Index outdated`)
+    expect(status.opensOn.action).toBe(fix === '' ? null : fix)
+    // Once it has words, it's its turn again.
+    expect(statusOf({ ...PUTS_IN[slow], index: outdated(7) })).toMatchObject({
+      state: 'indexOutdated',
+      clockBeside: false,
+    })
+  })
+
   it('stays a clock when nobody knows when the last scan was', () => {
     const status = statusOf({ index: index({ status: { freshness: 'stale', scanCompletedAt: null } }) })
     expect(status.words).toBeNull()

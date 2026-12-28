@@ -239,7 +239,9 @@ describe('what the palette is offered', () => {
     expect(focusedDriveOffer('rescan')).toBeNull()
     focusedDriveOffer('connect-directly')?.run()
     expect(runEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ entry: expect.objectContaining({ type: 'fix', fix: 'connect-directly' }) }),
+      expect.objectContaining({
+        entry: expect.objectContaining({ type: 'fix', fix: 'connect-directly' }) as unknown,
+      }),
       expect.anything(),
     )
   })

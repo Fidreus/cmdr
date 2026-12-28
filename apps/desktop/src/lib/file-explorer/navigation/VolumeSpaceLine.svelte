@@ -44,6 +44,9 @@
             data-drive-status={status.state}
             use:tooltip={status.tooltip}
         >
+            {#if status.clockBeside}
+                <span class="glyph is-clock"><DriveStatusGlyph glyph="clock" size={12} /></span>
+            {/if}
             <span class="glyph"><DriveStatusGlyph glyph={status.glyph} size={12} /></span>
             {#if status.words}{status.words}{/if}
         </span>
@@ -90,6 +93,7 @@
             >{tString('fileExplorer.navigation.spaceRetryingText')}</span
         >
     </div>
+    {@render statusLine()}
 {:else if spaceManager.spaceTimedOutSet.has(volume.id)}
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -156,11 +160,13 @@
         align-items: center;
     }
 
-    .is-outdated .glyph {
+    .is-outdated .glyph,
+    .glyph.is-clock {
         color: var(--color-warning);
     }
 
-    :global(html.increase-contrast) .is-outdated .glyph {
+    :global(html.increase-contrast) .is-outdated .glyph,
+    :global(html.increase-contrast) .glyph.is-clock {
         color: var(--color-warning-text);
     }
 

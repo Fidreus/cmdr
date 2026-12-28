@@ -155,6 +155,9 @@
         use:tooltip={menu.isOpen ? '' : shown.status.tooltip}
         onclick={toggle}
     >
+        {#if shown.status.clockBeside}
+            <span class="glyph is-clock"><DriveStatusGlyph glyph="clock" size={14} /></span>
+        {/if}
         <span class="glyph">
             <DriveStatusGlyph glyph={shown.status.glyph} size={14} />
         </span>
@@ -218,11 +221,13 @@
 
     /* The clock is amber from the first day; the words beside it are news. The brand amber, ❌ not
        the text one: that's a brick red in light mode, and a glyph needs 3:1, not 4.5:1. */
-    .is-outdated .glyph {
+    .is-outdated .glyph,
+    .glyph.is-clock {
         color: var(--color-warning);
     }
 
-    :global(html.increase-contrast) .is-outdated .glyph {
+    :global(html.increase-contrast) .is-outdated .glyph,
+    :global(html.increase-contrast) .glyph.is-clock {
         color: var(--color-warning-text);
     }
 

@@ -898,8 +898,10 @@ every pair.
   mentioned beside a state that speaks, yet it never looks like "all fine".
 - **`opensOn`** is where the menu's cursor opens: the speaking line's first action when that's a fix, else the line
   itself. ❗ `FIXES` never holds "Turn off", "Stop", or "Forget", so Enter, Enter can't throw an index away.
-- **"Slow connection" waits behind an outdated index**, as `RANKED_STATES` says: a share comes back stale on every
-  start, so there the clock shows, and the menu and the spoken name carry the slower connection.
+- **While the clock has no words, a slow connection or USB link speaks beside it** (`clockBeside`): amber clock, then
+  the gauge and "Slow connection". Decision/Why: shares and phones come back stale on every start, so waiting behind the
+  clock would hide it nearly always. Both glyphs show, since words right beside the clock read as its meaning. The menu
+  opens on the fix for the words. From day seven the clock's own words take over.
 
 **The facts** come from `createDriveStatuses` (`drive-statuses.svelte.ts`), one per pane, made by
 `../pane/chrome/LocationBar.svelte` and handed to everything that shows a status: one set of subscriptions and fetches,
@@ -915,7 +917,8 @@ different things, word them differently, or grey them apart.
   the corner indicator's own `IndexingDriveRow` checklist. Esc gives focus to the button; every other way out gives it
   back to whatever had it.
 - **The switcher** puts the glyph and words on the row's space line, so a row with a figure keeps its height. A drive
-  that's fine says nothing there. The drawn words are `aria-hidden` and the row's name carries `spokenState`.
+  that's fine says nothing there. It says so in every state of the space query, the retry included. The drawn words are
+  `aria-hidden` and the row's name carries `spokenState`.
 - **When words come and go** is `status-dwell.svelte.ts`: a state lasts a second before it gets words, words stay at
   least three seconds, a new drive's glyph shows at once, and nothing carries over from one drive to the next. ❌ No
   percentage in the bar: a number that ticks at the edge of the eye is exactly what the words replace.
