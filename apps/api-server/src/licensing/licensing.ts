@@ -52,6 +52,7 @@ import {
   scheduleBackground,
 } from '../types'
 import { countOpsEvent, rejectedWebhookMessage } from '../ops-events'
+import { utcDay } from './update-window'
 
 const licensing = new Hono<{ Bindings: Bindings }>()
 
@@ -301,18 +302,25 @@ async function handleValidation(
  * `custom_data`, truncated like fulfillment truncated it: that's exactly what those keys carry.
  *
  * Updates: a running subscription is entitled to them for as long as it runs, so it has no window of
- * its own (null). Anything else gets the ledger's window.
+ * its own (null). One that's over had them until the last day it paid for, or we don't know when, and
+ * then we say nothing. ❌ Never the ledger's window, which is the first year's and says nothing about
+ * the renewals. A one-time purchase gets the ledger's window.
  */
 function paddleValidationBody(
   result: NonNullable<Awaited<ReturnType<typeof getSubscriptionStatus>>>,
   ledger: PaddleLicenseFacts,
 ): ValidationResponse {
+  // Only a subscription ends, and Paddle can stop naming a billing period once it has. One canceled for
+  // the end of its period is still `active` in Paddle until then.
+  const hasEnded = result.status !== 'active'
+  const isSubscription = hasEnded || result.expiresAt !== null
+  const subscriptionWindow = hasEnded ? utcDay(result.expiresAt) : null
   return {
     status: result.status === 'canceled' ? 'expired' : result.status,
-    type: result.expiresAt !== null ? 'commercial_subscription' : 'commercial_perpetual',
+    type: isSubscription ? 'commercial_subscription' : 'commercial_perpetual',
     organizationName: ledger.organizationName ?? truncateOrgName(result.customData?.organizationName) ?? null,
     expiresAt: result.expiresAt,
-    updatesUntil: result.expiresAt !== null && result.status === 'active' ? null : ledger.updatesUntil,
+    updatesUntil: isSubscription ? subscriptionWindow : ledger.updatesUntil,
   }
 }
 

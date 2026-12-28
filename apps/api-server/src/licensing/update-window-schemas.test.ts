@@ -266,18 +266,40 @@ describe.each(schemas)('update windows $name', ({ before, migrated }) => {
     })
   })
 
-  it("falls back to the ledger's window once a subscription has ended", async () => {
+  it('keeps a canceled subscription entitled until its paid period is over, as Paddle does', async () => {
     const { env } = setUp(before)
     await deliverPurchase(env)
-    // Paddle can still name a billing period on one that no longer runs.
-    for (const ended of [
-      { status: 'canceled', endsAt: null },
-      { status: 'canceled', endsAt: '2027-01-28T10:00:00.000Z' },
-      { status: 'paused', endsAt: '2027-01-28T10:00:00.000Z' },
-    ]) {
-      subscription = ended
-      expect(await validate(env, 'txn_1')).toMatchObject({ status: 'expired', updatesUntil: '2027-12-28' })
+    // Canceling for the end of the period leaves it `active` in Paddle until that day.
+    subscription = { status: 'active', endsAt: '2028-01-28T10:00:00.000Z' }
+
+    expect(await validate(env, 'txn_1')).toMatchObject({ status: 'active', updatesUntil: null })
+  })
+
+  it('answers the last paid day once a subscription has ended, never the end of its first year', async () => {
+    const { env } = setUp(before)
+    await deliverPurchase(env)
+    // Renewed twice, so its updates ran well past the window the purchase got (2027-12-28).
+    for (const status of ['canceled', 'paused']) {
+      subscription = { status, endsAt: '2029-01-28T10:00:00.000Z' }
+      expect(await validate(env, 'txn_1')).toEqual({
+        status: 'expired',
+        type: 'commercial_subscription',
+        organizationName: null,
+        expiresAt: '2029-01-28T10:00:00.000Z',
+        updatesUntil: '2029-01-28',
+      })
     }
+  })
+
+  it('says nothing about updates for an ended subscription whose last period Paddle no longer names', async () => {
+    const { env } = setUp(before)
+    await deliverPurchase(env)
+    subscription = { status: 'canceled', endsAt: null }
+
+    const answer = await validate(env, 'txn_1')
+
+    expect(answer).toMatchObject({ status: 'expired', type: 'commercial_subscription' })
+    expect(answer).not.toHaveProperty('updatesUntil')
   })
 
   it('says nothing about updates for a purchase the ledger never saw or never dated', async () => {

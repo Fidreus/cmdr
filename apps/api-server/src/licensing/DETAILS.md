@@ -181,7 +181,8 @@ bindings: `../../DETAILS.md` § Configuration; pinned by `rate-limits.test.ts`.
 ## Update window
 
 Until when a license gets updates. `license_issuance.updates_until` (migration `0037`) keeps it per license, `/validate`
-sends it as `updatesUntil`, and `/admin/licenses` and the backup carry it. No app reads it yet, so nothing is enforced.
+sends it as `updatesUntil`, and `/admin/licenses` and the backup carry it. The app holds updates to it:
+`apps/desktop/src-tauri/src/licensing/DETAILS.md` § Update window.
 
 **In the column** (`resolveUpdatesUntil`):
 
@@ -229,10 +230,13 @@ nothing itself.
 `update-window-schemas.test.ts` runs every one of those paths against both schemas.
 
 **In `/validate`'s answer** (the plain body and both signed formats), `updatesUntil` is a UTC date, `null` for forever,
-or missing when we don't know it, and then a reader takes the issue date plus a year. An `invalid` answer never has it.
-A purchase whose subscription still runs in Paddle answers `null`: it's entitled for as long as it's active, and has no
-window of its own. Apps from before the field ignore it: `apps/desktop/src-tauri/src/licensing/DETAILS.md` § Signed
-validation answers.
+or missing when we don't know it, and the app then takes nothing away. An `invalid` answer never has it. Apps from
+before the field ignore it.
+
+**A subscription has no window of its own** (`paddleValidationBody`). While it runs it answers `null`, and one canceled
+for the end of its period still runs in Paddle until that day. Once it's over (canceled or paused), it answers the last
+day it paid for, or nothing when Paddle no longer names the period. ❌ Never the ledger's window there: that's the first
+year's, whatever was renewed since.
 
 **A late renewal** costs $39 for each started year since the old window ended (`quoteLateRenewal`; nothing calls it
 yet). At most two years are charged, and past that the new window runs a year from the day of renewal.

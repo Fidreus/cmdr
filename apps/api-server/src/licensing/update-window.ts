@@ -27,7 +27,7 @@ export function addYears(date: string, years: number): string {
 }
 
 /** The UTC day of a timestamp, or undefined when it can't be read. */
-function utcDay(timestamp: string | null | undefined): string | undefined {
+export function utcDay(timestamp: string | null | undefined): string | undefined {
   // `Date.parse` guesses at free text, so the day has to be a real one first.
   if (!timestamp || !isCalendarDate(timestamp.slice(0, 10))) return undefined
   const parsed = Date.parse(timestamp)
