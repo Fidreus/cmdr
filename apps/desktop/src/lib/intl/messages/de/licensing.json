@@ -425,9 +425,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Solange du nichts auswählst, ändert sich nichts, und du kannst es dir später in deinen Lizenzeinstellungen anders überlegen.",
+  "licensing.updates.changeLater": "Solange du nichts auswählst, ändert sich nichts. Du kannst es dir später in deinen Lizenzeinstellungen anders überlegen, aber eine Version, auf die du schon aktualisiert hast, bleibt für private Nutzung, bis die Lizenz verlängert wird.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "Später entscheiden",
   "@licensing.updates.later": {

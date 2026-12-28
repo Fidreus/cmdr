@@ -424,9 +424,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Inget ändras förrän du väljer, och du kan ändra dig senare i dina licensinställningar.",
+  "licensing.updates.changeLater": "Inget ändras förrän du väljer. Du kan ändra dig senare i dina licensinställningar, men en version du redan har uppdaterat till är för personligt bruk tills licensen förnyas.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "Bestäm senare",
   "@licensing.updates.later": {

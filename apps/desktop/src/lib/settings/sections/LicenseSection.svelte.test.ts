@@ -42,12 +42,13 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
       license.termsChanged = null
     })
   }),
+  validateLicenseWithServer: vi.fn(() => Promise.resolve(license.status)),
   openExternalUrl: vi.fn(() => Promise.resolve()),
   emitExecuteCommand: vi.fn(() => Promise.resolve()),
 }))
 
 import LicenseSection from './LicenseSection.svelte'
-import { chooseUpdates, openExternalUrl } from '#lib/tauri-commands/index.js'
+import { chooseUpdates, openExternalUrl, validateLicenseWithServer } from '#lib/tauri-commands/index.js'
 
 async function mountSection(): Promise<HTMLElement> {
   const target = document.createElement('div')
@@ -215,6 +216,10 @@ describe('LicenseSection', () => {
       return input
     }
 
+    function continueButton(target: HTMLElement): HTMLButtonElement | undefined {
+      return Array.from(target.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Continue')
+    }
+
     beforeEach(() => {
       license.info = { ...orgLicense, organizationName: null }
       license.status = {
@@ -248,6 +253,12 @@ describe('LicenseSection', () => {
 
       for (const choice of ['stayOnVersion', 'personalUse', 'stayOnVersion']) {
         radio(target, choice).click()
+        if (choice === 'personalUse') {
+          await vi.waitFor(() => {
+            expect(continueButton(target)).toBeDefined()
+          })
+          continueButton(target)?.click()
+        }
         await vi.waitFor(() => {
           expect(vi.mocked(chooseUpdates)).toHaveBeenLastCalledWith(choice)
           expect(radio(target, choice).checked).toBe(true)
@@ -258,6 +269,43 @@ describe('LicenseSection', () => {
         .find((a) => a.textContent === RENEW)
         ?.click()
       expect(openExternalUrl).toHaveBeenCalledWith('https://getcmdr.com/renew')
+      target.remove()
+    })
+
+    it('gives up the license for new versions only on Continue, since a stray arrow key picks a radio too', async () => {
+      license.terms = { ...terms, hasEnded: true, choice: 'stayOnVersion' }
+      vi.mocked(chooseUpdates).mockClear()
+      const target = await mountSection()
+
+      radio(target, 'personalUse').click()
+      await vi.waitFor(() => {
+        expect(continueButton(target)).toBeDefined()
+      })
+      expect(chooseUpdates).not.toHaveBeenCalled()
+
+      // Back before Continue: they stay, and nothing was ever said to the updater.
+      radio(target, 'stayOnVersion').click()
+      await vi.waitFor(() => {
+        expect(continueButton(target)).toBeUndefined()
+        expect(radio(target, 'stayOnVersion').checked).toBe(true)
+      })
+      expect(chooseUpdates).not.toHaveBeenCalled()
+      target.remove()
+    })
+
+    it('asks the server about a renewal when it opens after updates ended, and only then', async () => {
+      vi.mocked(validateLicenseWithServer).mockClear()
+      license.terms = terms
+      const covered = await mountSection()
+      expect(validateLicenseWithServer).not.toHaveBeenCalled()
+      covered.remove()
+
+      license.terms = { ...terms, hasEnded: true }
+      vi.mocked(validateLicenseWithServer).mockRejectedValueOnce(new Error('offline'))
+      const target = await mountSection()
+      // No id: it's about the license in force, and the backend decides whether it's too soon to ask again.
+      expect(validateLicenseWithServer).toHaveBeenCalledExactlyOnceWith()
+      expect(target.querySelector('.updates-ended')).not.toBeNull()
       target.remove()
     })
 

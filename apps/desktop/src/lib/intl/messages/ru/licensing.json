@@ -424,9 +424,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Пока вы не выберете, ничего не изменится, а передумать можно и позже, в настройках лицензии.",
+  "licensing.updates.changeLater": "Пока вы не выберете, ничего не изменится. Передумать можно и позже, в настройках лицензии, но версия, до которой вы уже обновились, остается для личного использования, пока лицензию не продлят.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "Решить позже",
   "@licensing.updates.later": {

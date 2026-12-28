@@ -424,9 +424,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Поки ви не оберете, нічого не зміниться, а передумати можна й пізніше, у параметрах ліцензії.",
+  "licensing.updates.changeLater": "Поки ви не оберете, нічого не зміниться. Передумати можна й пізніше, у параметрах ліцензії, але версія, до якої ви вже оновилися, залишається для особистого користування, поки ліцензію не поновлять.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "Вирішити пізніше",
   "@licensing.updates.later": {

@@ -424,9 +424,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "在你做出选择之前，一切照旧；以后也可以在许可证设置里改变主意。",
+  "licensing.updates.changeLater": "在你做出选择之前，一切照旧。以后也可以在许可证设置里改变主意，但已经更新到的版本在许可证续订之前仅限个人使用。",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "以后再决定",
   "@licensing.updates.later": {

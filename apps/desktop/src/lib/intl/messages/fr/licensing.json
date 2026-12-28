@@ -425,9 +425,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Rien ne change tant que vous n’avez pas choisi, et vous pourrez changer d’avis plus tard dans les réglages de votre licence.",
+  "licensing.updates.changeLater": "Rien ne change tant que vous n’avez pas choisi. Vous pourrez changer d’avis plus tard dans les réglages de votre licence, mais une version déjà installée par mise à jour reste réservée à un usage personnel jusqu’au renouvellement de la licence.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "Décider plus tard",
   "@licensing.updates.later": {

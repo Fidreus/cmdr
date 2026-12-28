@@ -10,6 +10,7 @@
         chooseUpdates,
         onManagedLicenseChanged,
         onUpdateTermsChanged,
+        validateLicenseWithServer,
         emitExecuteCommand,
         type LicenseInfo,
         type LicenseStatus,
@@ -35,6 +36,13 @@
     /** The organization manages the license when this isn't null, whatever its key is worth. */
     let managed = $state<ManagedLicenseState | null>(null)
     let updateTerms = $state<UpdateTerms | null>(null)
+    /** What the choice shows while it isn't what the backend keeps yet. */
+    let picked = $state<Choice | null>(null)
+    /**
+     * "Personal use" is picked and waits for Continue: the next version would then replace one the license covers, and
+     * picking a radio is one arrow key. "Stay" takes nothing away and counts at once.
+     */
+    let awaitsContinue = $state(false)
     let isLoading = $state(true)
     /** Only the newest read counts, so a slow one can't put an older answer back. */
     let newestRead = 0
@@ -55,6 +63,16 @@
         isLoading = false
     }
 
+    /** Someone who renewed looks here first, so ask about it now. A renewal comes back as `onUpdateTermsChanged`. */
+    async function askAboutRenewal() {
+        if (!updateTerms?.hasEnded) return
+        try {
+            await validateLicenseWithServer()
+        } catch {
+            // No answer changes nothing; the backend asks again.
+        }
+    }
+
     const scope = createMountScope()
     onDestroy(() => {
         scope.dispose()
@@ -66,7 +84,7 @@
         void onUpdateTermsChanged(() => void load()).then((unlisten) => {
             scope.add(unlisten)
         })
-        void load()
+        void load().then(askAboutRenewal)
     })
 
     const hasLicense = $derived(licenseInfo !== null)
@@ -84,7 +102,21 @@
     const statusText = $derived(getStatusText(licenseStatus))
     const updatesText = $derived(getUpdatesText(updateTerms))
 
+    function handlePick(choice: Choice) {
+        if (choice === 'personalUse' && updateTerms?.coversRunningVersion) {
+            picked = choice
+            awaitsContinue = true
+        } else if (awaitsContinue && updateTerms?.choice === choice) {
+            picked = null
+            awaitsContinue = false
+        } else {
+            void handleChoice(choice)
+        }
+    }
+
     async function handleChoice(choice: Choice) {
+        picked = choice
+        awaitsContinue = false
         try {
             await chooseUpdates(choice)
         } catch (error) {
@@ -92,6 +124,12 @@
         }
         // What the radio shows is what the backend kept.
         await load()
+        showWhatIsKept(choice)
+    }
+
+    /** Unless they picked something else meanwhile. */
+    function showWhatIsKept(choice: Choice) {
+        if (picked === choice && !awaitsContinue) picked = null
     }
 
     async function handleManageLicense() {
@@ -170,11 +208,18 @@
                     {/if}
                     <h3 class="type-small-heading">{tString('licensing.updates.choiceLabel')}</h3>
                     <UpdateChoice
-                        choice={updateTerms.choice}
+                        choice={picked ?? updateTerms.choice}
                         coversRunningVersion={updateTerms.coversRunningVersion}
                         ariaLabel={tString('licensing.updates.choiceLabel')}
-                        onChoose={(choice: Choice) => void handleChoice(choice)}
+                        onChoose={handlePick}
                     />
+                    {#if awaitsContinue}
+                        <div>
+                            <Button variant="primary" size="mini" onclick={() => void handleChoice('personalUse')}
+                                >{tString('licensing.dialog.continue')}</Button
+                            >
+                        </div>
+                    {/if}
                     <RenewOffer managed={updateTerms.managed} />
                 </div>
             {/if}

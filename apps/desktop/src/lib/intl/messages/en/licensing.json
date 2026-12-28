@@ -605,9 +605,9 @@
   "@licensing.updates.managedRenew": {
     "description": "Shown instead of licensing.updates.renewOffer when the company's IT team set up the license: the person at the computer can't renew it. No link. Same tone as licensing.section.managedNotWorking."
   },
-  "licensing.updates.changeLater": "Nothing changes until you choose, and you can change your mind later in your license settings.",
+  "licensing.updates.changeLater": "Nothing changes until you choose. You can change your mind later in your license settings, but a version you’ve updated to stays for personal use until your license is renewed.",
   "@licensing.updates.changeLater": {
-    "description": "Last line of the dialog. Reassures: Cmdr goes on as before while they don't answer, and the choice isn't final. \"Your license settings\" is ordinary prose for the License page in Cmdr's settings, not a quoted label."
+    "description": "Last line of the dialog. Reassures: Cmdr goes on as before while they don't answer, and the choice can be switched. Honest about what a switch can't undo: once licensing.updates.personalUse brought a newer version, that one is for personal use until somebody renews the license (they or their IT team, so keep it impersonal). \"Your license settings\" is ordinary prose for the License page in Cmdr's settings, not a quoted label."
   },
   "licensing.updates.later": "Decide later",
   "@licensing.updates.later": {

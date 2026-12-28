@@ -90,11 +90,13 @@ Update window) and answers them as `getUpdateTerms()`, null when there's nothing
 
 - **The question** (`UpdateChoiceDialog`) opens from an update check, at most once per version
   (`#lib/updates/DETAILS.md` § Held by the license). Nothing is preselected and Return presses nothing: a background
-  check can open it under someone's typing. Closing it changes nothing.
+  check can open it under someone's typing, so the keyboard waits too (`opensOnItsOwn`). Closing it changes nothing.
 - **Settings > License** shows until when updates are included, or that they're included forever, and nothing while it's
-  unknown. Once a version was held back it adds the same two choices, which switch both ways. When the version that runs
-  isn't covered, it says so, and "Stay on this version" doesn't promise the license back; `startsNext` names a version
-  that's already installed.
+  unknown. Once a version was held back it adds the same two choices, which switch both ways: "Stay" at once, "Update"
+  on Continue while the version that runs is covered, since a stray arrow key picks a radio, and macOS can't take an
+  installed version back. Opening it then asks the server about a renewal. When the version that runs isn't covered, it
+  says so, and "Stay on this version" doesn't promise the license back; `startsNext` names a version that's already
+  installed.
 - **The license details, About, and the monthly reminder** say when this version isn't covered. The reminder then offers
   a renewal instead of the price of a new license.
 - **Renewing** is `RENEW_URL`, next to the choices and wherever the license shows. The organization's license gets

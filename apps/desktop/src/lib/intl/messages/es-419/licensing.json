@@ -91,9 +91,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "9b1cb76"
   },
-  "licensing.updates.changeLater": "Nada cambia hasta que elijas, y puedes cambiar de idea más tarde en la configuración de tu licencia.",
+  "licensing.updates.changeLater": "Nada cambia hasta que elijas. Puedes cambiar de idea más tarde en la configuración de tu licencia, pero una versión a la que ya hayas actualizado queda para uso personal hasta que se renueve la licencia.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "bce1cb7"
+    "sourceHash": "7017e17"
   },
   "licensing.section.manageKey": "Administrar clave de licencia",
   "@licensing.section.manageKey": {

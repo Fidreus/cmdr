@@ -167,9 +167,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Nothing changes until you choose, and you can change your mind later in your licence settings.",
+  "licensing.updates.changeLater": "Nothing changes until you choose. You can change your mind later in your licence settings, but a version you’ve updated to stays for personal use until your licence is renewed.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.section.title": "Licence",
   "@licensing.section.title": {

@@ -425,9 +425,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Er verandert niets tot je kiest, en je kunt later van gedachten veranderen in je licentie-instellingen.",
+  "licensing.updates.changeLater": "Er verandert niets tot je kiest. Je kunt later van gedachten veranderen in je licentie-instellingen, maar een versie waarnaar je al hebt bijgewerkt, blijft voor persoonlijk gebruik tot de licentie wordt vernieuwd.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "Beslis later",
   "@licensing.updates.later": {

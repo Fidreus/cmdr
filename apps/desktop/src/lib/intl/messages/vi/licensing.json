@@ -425,9 +425,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Mọi thứ vẫn như cũ cho đến khi bạn chọn, và bạn có thể đổi ý sau trong phần cài đặt giấy phép.",
+  "licensing.updates.changeLater": "Mọi thứ vẫn như cũ cho đến khi bạn chọn. Bạn có thể đổi ý sau trong phần cài đặt giấy phép, nhưng phiên bản bạn đã cập nhật lên vẫn chỉ dùng cá nhân cho đến khi giấy phép được gia hạn.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "Quyết định sau",
   "@licensing.updates.later": {

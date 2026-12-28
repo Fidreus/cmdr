@@ -424,9 +424,9 @@
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Amíg nem választasz, semmi sem változik, és később is meggondolhatod magad a licencbeállításaidban.",
+  "licensing.updates.changeLater": "Amíg nem választasz, semmi sem változik. Később is meggondolhatod magad a licencbeállításaidban, de az a verzió, amelyre már frissítettél, személyes használatra szól, amíg a licenc meg nem újul.",
   "@licensing.updates.changeLater": {
-    "sourceHash": "6b5081f"
+    "sourceHash": "3cab8d7"
   },
   "licensing.updates.later": "Döntés később",
   "@licensing.updates.later": {
