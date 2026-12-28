@@ -312,7 +312,8 @@ fn a_search_in_slices_finds_what_one_call_finds() {
         }
         assert!(*sliced_progress.lock().unwrap() > 0, "a slice reports its progress");
     };
-    assert!(slices > 10, "slice count: {slices}");
+    // 14 KB in slices of a little over 1,000 bytes.
+    assert!((10..=16).contains(&slices), "slice count: {slices}");
     assert_eq!(sliced_scanned, scanned);
     assert_eq!(*sliced_progress.lock().unwrap(), *whole_progress.lock().unwrap());
     assert_eq!(

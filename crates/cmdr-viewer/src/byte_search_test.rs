@@ -20,15 +20,16 @@ use super::session_test_support::{create_test_dir, viewer};
 use super::source::{ByteSource, SharedSource};
 use super::{SearchMode, ViewerError};
 
-/// A file held in memory, read the way a session reads its held handle.
+/// A file held in memory, read the way a session reads its held handle. A read past its end
+/// fails the test: on a share it means "the file grew" and costs a fresh open.
 struct Bytes(Vec<u8>);
 
 impl ByteSource for Bytes {
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<usize, ViewerError> {
-        let start = (offset as usize).min(self.0.len());
-        let n = buf.len().min(self.0.len() - start);
-        buf[..n].copy_from_slice(&self.0[start..start + n]);
-        Ok(n)
+        let start = offset as usize;
+        assert!(start + buf.len() <= self.0.len(), "a read past the file's end");
+        buf.copy_from_slice(&self.0[start..start + buf.len()]);
+        Ok(buf.len())
     }
 }
 

@@ -18,7 +18,7 @@ use std::sync::atomic::AtomicBool;
 
 use super::ViewerError;
 use super::encoding::{FileEncoding, decode_line};
-use super::row_walk::{ChunkEnd, RowReader, RowSpan, collect_rows};
+use super::row_walk::{CHUNK_BUDGET_BYTES, ChunkEnd, RowReader, RowSpan, collect_rows};
 use super::rows::{FileSource, MAX_WINDOW_BYTES, RowRuler, RowSource, SEGMENT_BYTES, SliceSource};
 use cmdr_fs::pluralize::pluralize;
 use cmdr_fs::testing::TestDir;
@@ -1210,6 +1210,40 @@ fn the_walk_drops_what_it_has_passed() {
         }
         assert!(most < 200_000, "held {}", pluralize(most as u64, "byte"));
     }
+}
+
+/// A chunk that served every row asked for says so, even when the last of them also used up
+/// the byte budget.
+#[test]
+fn a_chunk_that_served_every_row_reached_its_count_not_its_budget() {
+    let row = [vec![b'x'; 16_000], b"\n".to_vec()].concat();
+    let rows_in_budget = (CHUNK_BUDGET_BYTES as usize).div_ceil(16_000);
+    let bytes = row.repeat(rows_in_budget + 5);
+    let ended = |count: usize| {
+        let mut reader = RowReader::new(SliceSource::new(&bytes), FileEncoding::Utf8, 0);
+        let chunk = collect_rows(&mut reader, None, count, &AtomicBool::new(false)).unwrap();
+        (chunk.rows.len(), chunk.end)
+    };
+    assert_eq!(ended(rows_in_budget), (rows_in_budget, ChunkEnd::CountReached));
+    assert_eq!(ended(rows_in_budget + 1), (rows_in_budget, ChunkEnd::BudgetReached));
+}
+
+/// A file that got shorter than the size the walk knows: a multiple whose segment didn't
+/// come back whole proves nothing, so no row starts where there are no bytes.
+#[test]
+fn no_row_starts_past_the_bytes_of_a_file_that_shrank() {
+    struct Shrunk(Vec<u8>, u64);
+    impl RowSource for Shrunk {
+        fn total_bytes(&self) -> u64 {
+            self.1
+        }
+        fn read_window(&mut self, start: u64, buf: &mut [u8]) -> Result<usize, ViewerError> {
+            SliceSource::new(&self.0).read_window(start, buf)
+        }
+    }
+    let mut ruler = RowRuler::new(Shrunk(vec![b'x'; 25_000], 50_000), FileEncoding::Utf8);
+    let start = ruler.row_start(45_000).unwrap();
+    assert!(start < 25_000, "a row at {start} of a file with 25,000 bytes");
 }
 
 /// The cursor alone can't tell "one empty row to come" from "done" on an empty file, so the

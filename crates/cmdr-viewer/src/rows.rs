@@ -469,34 +469,34 @@ pub(super) fn snap_back_to_char_start(bytes: &[u8], bytes_start: u64, pos: u64, 
             if idx < 2 {
                 return pos;
             }
-            let unit = if matches!(encoding, FileEncoding::Utf16Le) {
-                u16::from_le_bytes([bytes[idx - 2], bytes[idx - 1]])
+            let high_byte = if matches!(encoding, FileEncoding::Utf16Le) {
+                bytes[idx - 1]
             } else {
-                u16::from_be_bytes([bytes[idx - 2], bytes[idx - 1]])
+                bytes[idx - 2]
             };
             // A high surrogate right below `pos` means its low half starts AT
             // `pos`: one unit back keeps the pair in one row. Capped at one
             // step, because a RUN of lone high surrogates is malformed input
             // and an unbounded walk would break the row length bound.
-            if (0xD800..=0xDBFF).contains(&unit) {
+            if (0xD8..=0xDB).contains(&high_byte) {
                 pos - 2
             } else {
                 pos
             }
         }
         FileEncoding::Utf8 | FileEncoding::Utf8WithBom | FileEncoding::UsAscii => {
-            // Walk back over continuation bytes (at most three), then ask
-            // whether the lead byte below them covers `pos`.
-            let mut back = 0usize;
-            while back < 3 && idx >= back + 2 && is_utf8_continuation(bytes[idx - back - 1]) {
-                back += 1;
-            }
-            if idx < back + 1 {
+            // The nearest byte below `pos` that starts a character, and whether that
+            // character reaches past `pos`. Three bytes back is as far as one can start.
+            let below = &bytes[idx.saturating_sub(3)..idx];
+            let Some(lead) = below.iter().rposition(|byte| !is_utf8_continuation(*byte)) else {
                 return pos;
+            };
+            let back = (below.len() - lead) as u64;
+            if utf8_char_len(below[lead]) > back {
+                pos - back
+            } else {
+                pos
             }
-            let lead_pos = pos - back as u64 - 1;
-            let char_len = utf8_char_len(bytes[idx - back - 1]);
-            if lead_pos + char_len > pos { lead_pos } else { pos }
         }
         // The Western single-byte encodings map every byte to a character, so
         // no offset can split one.
@@ -528,7 +528,6 @@ fn is_utf8_continuation(byte: u8) -> bool {
 /// leaves the boundary where it was.
 fn utf8_char_len(lead: u8) -> u64 {
     match lead {
-        0x00..=0x7F => 1,
         0xC0..=0xDF => 2,
         0xE0..=0xEF => 3,
         0xF0..=0xF7 => 4,
