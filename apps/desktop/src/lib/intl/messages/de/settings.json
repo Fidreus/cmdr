@@ -4517,9 +4517,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "Die Änderungen sind übernommen. Deine Server fragen beim ersten Öffnen nach ihren Passwörtern. Eine Kopie deiner vorherigen Einstellungen liegt in diesem Ordner:",
+  "settings.settingsFile.imported.message": "Die Änderungen sind übernommen. Eine Kopie deiner vorherigen Einstellungen liegt in diesem Ordner:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Die neuen Server fragen beim ersten Öffnen nach ihren Passwörtern.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Deine Einstellungen ließen sich nicht exportieren",
   "@settings.settingsFile.problem.exportTitle": {

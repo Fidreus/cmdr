@@ -16,7 +16,7 @@ use crate::favorites::store as favorites;
 
 /// A key of `shortcuts.json` starts with this, then the command's id.
 pub const SHORTCUT_PREFIX: &str = "shortcut:";
-/// How much of the file themes may fill. The rest of a real one is a few kB.
+/// How much of the file themes may fill, as the JSON they become there. The rest of a real one is a few kB.
 const MAX_THEME_BYTES: usize = 1_000_000;
 
 /// Everything that goes in, and the themes that didn't.
@@ -129,6 +129,11 @@ fn saved_servers() -> Map<String, Value> {
     .collect()
 }
 
+/// What `text` takes as JSON, its quotes and escapes included.
+fn json_len(text: &str) -> usize {
+    Value::from(text).to_string().len()
+}
+
 /// The theme files in the data folder, by name, and the names of the ones that didn't read or fit.
 fn themes(data_dir: &std::path::Path) -> (Vec<Theme>, Vec<String>) {
     use crate::themes::{folder, read, selection};
@@ -144,12 +149,39 @@ fn themes(data_dir: &std::path::Path) -> (Vec<Theme>, Vec<String>) {
     let (mut themes, mut left_out, mut bytes) = (Vec::new(), Vec::new(), 0);
     for file in names {
         match folder::locate(&folder, &file).map(|path| read::read_source(&path)) {
-            Ok(Ok(text)) if bytes + text.len() <= MAX_THEME_BYTES => {
-                bytes += text.len();
+            Ok(Ok(text)) if bytes + json_len(&text) <= MAX_THEME_BYTES => {
+                bytes += json_len(&text);
                 themes.push(Theme { file, text });
             }
             _ => left_out.push(file),
         }
     }
     (themes, left_out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TestDir;
+
+    /// An import refuses a file past its limit, so an export mustn't write one: quotes and line breaks
+    /// take more room in JSON than in the theme file.
+    #[test]
+    fn themes_fill_no_more_than_their_share_once_theyre_json() {
+        let dir = TestDir::new("settings_file_themes");
+        let folder = crate::themes::folder::themes_folder(&dir);
+        std::fs::create_dir_all(&folder).expect("create");
+        let each = crate::themes::read::MAX_BYTES as usize;
+        let count = MAX_THEME_BYTES / each + 1;
+        for n in 0..count {
+            std::fs::write(folder.join(format!("t{n:03}.toml")), "\"".repeat(each)).expect("write");
+        }
+        let (themes, left_out) = themes(&dir);
+        assert_eq!(themes.len() + left_out.len(), count);
+        let written: usize = themes.iter().map(|theme| json_len(&theme.text)).sum();
+        assert!(
+            !themes.is_empty() && written <= MAX_THEME_BYTES,
+            "too much JSON: {written}"
+        );
+    }
 }

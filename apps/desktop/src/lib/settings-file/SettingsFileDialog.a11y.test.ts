@@ -60,6 +60,15 @@ describe('SettingsFileDialog behaviour', () => {
     target.remove()
   })
 
+  it('speaks of server passwords only when servers came in', async () => {
+    const without = await mountState('imported')
+    expect(without.target.textContent).not.toContain('password')
+    without.target.remove()
+    const withServers = await mountState('importedServers')
+    expect(withServers.target.textContent).toContain('The new servers ask for their passwords')
+    withServers.target.remove()
+  })
+
   it('marks no default button on the review, and focuses Cancel', async () => {
     const { target, buttons } = await mountState('review')
     await new Promise((resolve) => setTimeout(resolve))

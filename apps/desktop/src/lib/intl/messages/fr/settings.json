@@ -4516,9 +4516,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "Les changements sont en place. Vos serveurs demanderont leur mot de passe à la première ouverture. Une copie de vos réglages d’avant se trouve dans ce dossier :",
+  "settings.settingsFile.imported.message": "Les changements sont en place. Une copie de vos réglages d’avant se trouve dans ce dossier :",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Les nouveaux serveurs demanderont leur mot de passe à la première ouverture.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Exportation de vos réglages impossible",
   "@settings.settingsFile.problem.exportTitle": {

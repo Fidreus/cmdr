@@ -4502,9 +4502,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "更改已生效。第一次打开服务器时，它们会问你要密码。你之前的设置在这个文件夹里有一份副本：",
+  "settings.settingsFile.imported.message": "更改已生效。你之前的设置在这个文件夹里有一份副本：",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "第一次打开新服务器时，它们会问你要密码。",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "无法导出你的设置",
   "@settings.settingsFile.problem.exportTitle": {

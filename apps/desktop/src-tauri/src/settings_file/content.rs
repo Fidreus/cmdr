@@ -355,6 +355,8 @@ fn is_setting_value(id: &str, value: &Value) -> bool {
             Selection::parse(text),
             Selection::House | Selection::BuiltIn(_) | Selection::File(_)
         ),
+        // One record per provider, and nobody sees more of it than its name. The file's own limit holds.
+        Value::String(text) if id == AI_PROVIDER_SETUPS => !text.contains('\0'),
         Value::String(text) => text.len() <= MAX_TEXT && !text.contains('\0'),
         Value::Array(list) => {
             list.len() <= MAX_ENTRIES && list.iter().all(|item| item.as_str().is_some_and(is_plain_text))

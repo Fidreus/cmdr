@@ -4522,9 +4522,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "De wijzigingen zijn doorgevoerd. Je servers vragen om hun wachtwoord als je ze voor het eerst opent. Een kopie van je vorige instellingen staat in deze map:",
+  "settings.settingsFile.imported.message": "De wijzigingen zijn doorgevoerd. Een kopie van je vorige instellingen staat in deze map:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "De nieuwe servers vragen om hun wachtwoord als je ze voor het eerst opent.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Kon je instellingen niet exporteren",
   "@settings.settingsFile.problem.exportTitle": {

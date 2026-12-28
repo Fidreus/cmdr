@@ -4506,9 +4506,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "Los cambios ya están aplicados. Tus servidores pedirán la contraseña la primera vez que los abras. En esta carpeta hay una copia de tus ajustes de antes:",
+  "settings.settingsFile.imported.message": "Los cambios ya están aplicados. En esta carpeta hay una copia de tus ajustes de antes:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Los servidores nuevos pedirán la contraseña la primera vez que los abras.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "No se han podido exportar tus ajustes",
   "@settings.settingsFile.problem.exportTitle": {

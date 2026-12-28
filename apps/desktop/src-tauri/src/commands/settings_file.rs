@@ -1,4 +1,4 @@
-//! "Save settings to a file" and "Import settings" (Settings › Updates & privacy, and the command
+//! "Export settings" and "Import settings" (Settings › Updates & privacy, and the command
 //! palette). Pass-throughs to `crate::settings_file`.
 
 use std::path::PathBuf;

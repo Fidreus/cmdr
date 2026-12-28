@@ -5700,9 +5700,13 @@
   "@settings.settingsFile.imported.title": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Title after an import that worked."
   },
-  "settings.settingsFile.imported.message": "The changes are in place. Your servers ask for their passwords the first time you open them. A copy of your settings from before is in this folder:",
+  "settings.settingsFile.imported.message": "The changes are in place. A copy of your settings from before is in this folder:",
   "@settings.settingsFile.imported.message": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Text after an import that worked. The backup folder's path follows on its own line."
+  },
+  "settings.settingsFile.imported.servers": "The new servers ask for their passwords the first time you open them.",
+  "@settings.settingsFile.imported.servers": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Second paragraph after an import that worked, under the backup folder's path. Shows only when the import added servers."
   },
   "settings.settingsFile.problem.exportTitle": "Couldn’t export your settings",
   "@settings.settingsFile.problem.exportTitle": {

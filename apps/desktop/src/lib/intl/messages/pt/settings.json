@@ -4507,9 +4507,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "As mudanças já estão valendo. Seus servidores vão pedir a senha na primeira vez que você abrir cada um. Uma cópia dos seus ajustes de antes está nesta pasta:",
+  "settings.settingsFile.imported.message": "As mudanças já estão valendo. Uma cópia dos seus ajustes de antes está nesta pasta:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Os servidores novos vão pedir a senha na primeira vez que você abrir cada um.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Não foi possível exportar seus ajustes",
   "@settings.settingsFile.problem.exportTitle": {

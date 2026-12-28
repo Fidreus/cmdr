@@ -295,6 +295,24 @@ fn what_stays_here_never_goes_out() {
     assert_eq!(setting_out(AI_PROVIDER_SETUPS, &json!("not json hunter2")), None);
 }
 
+/// One record per AI provider is one long text, and only its name gets shown.
+#[test]
+fn many_ai_setups_still_read() {
+    let setups: Map<String, Value> = (0..100)
+        .map(|n| {
+            (
+                format!("provider-{n}"),
+                json!({ "model": "m", "baseUrl": "https://ai.example.test/v1" }),
+            )
+        })
+        .collect();
+    let text = Value::Object(setups).to_string();
+    assert!(text.len() > MAX_TEXT);
+    let (content, skipped) = read(json!({ "settings": { AI_PROVIDER_SETUPS: text } }));
+    assert!(skipped.is_empty(), "{skipped:?}");
+    assert_eq!(content.set_yourself.len(), 1);
+}
+
 /// Everything a full file holds comes back as it went out, and nothing in it goes unread.
 #[test]
 fn a_written_file_reads_back_whole() {

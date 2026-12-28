@@ -78,6 +78,9 @@
     {:else if view.kind === 'imported'}
         <p class="message" id={messageId}>{tString('settings.settingsFile.imported.message')}</p>
         <p class="path type-caption">{view.backupFolder}</p>
+        {#if view.newServers}
+            <p class="note">{tString('settings.settingsFile.imported.servers')}</p>
+        {/if}
     {:else if view.kind === 'problem'}
         <p class="message" id={messageId}>{problemText(view.problem)}</p>
     {:else if summary}

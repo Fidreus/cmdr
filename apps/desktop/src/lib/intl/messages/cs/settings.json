@@ -4504,9 +4504,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "Změny už platí. Každý server se při prvním otevření zeptá na heslo. Kopie vašich dřívějších nastavení je v této složce:",
+  "settings.settingsFile.imported.message": "Změny už platí. Kopie vašich dřívějších nastavení je v této složce:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Každý nový server se při prvním otevření zeptá na heslo.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Nastavení se nepodařilo exportovat",
   "@settings.settingsFile.problem.exportTitle": {

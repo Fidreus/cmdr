@@ -70,7 +70,8 @@ export const settingsFileFixtures: Record<string, SettingsFileFixture | undefine
   },
   nothing: { view: { kind: 'review', summary: { ...EMPTY, alreadyHere: 14 }, applying: false } },
   applying: { view: { kind: 'review', summary: FULL, applying: true } },
-  imported: { view: { kind: 'imported', backupFolder: BACKUP } },
+  imported: { view: { kind: 'imported', backupFolder: BACKUP, newServers: false } },
+  importedServers: { view: { kind: 'imported', backupFolder: BACKUP, newServers: true } },
   exported: {
     view: { kind: 'exported', path: '/Users/someone/Documents/cmdr-settings-2026-12-28.json', themesLeftOut: [] },
   },

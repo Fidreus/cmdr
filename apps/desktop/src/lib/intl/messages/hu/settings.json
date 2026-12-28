@@ -4506,9 +4506,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "A változások életbe léptek. A szervereid az első megnyitáskor kérik a jelszavukat. A korábbi beállításaid másolata ebben a mappában van:",
+  "settings.settingsFile.imported.message": "A változások életbe léptek. A korábbi beállításaid másolata ebben a mappában van:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Az új szerverek az első megnyitáskor kérik a jelszavukat.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Nem sikerült exportálni a beállításaidat",
   "@settings.settingsFile.problem.exportTitle": {

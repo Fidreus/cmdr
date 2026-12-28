@@ -792,6 +792,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'nothing', label: 'Review: nothing new' },
       { id: 'applying', label: 'Import in flight', note: 'Both buttons go dead, and Escape with them.' },
       { id: 'imported', label: 'Imported' },
+      { id: 'importedServers', label: 'Imported, with new servers' },
       { id: 'exported', label: 'Exported' },
       { id: 'exportedThemesLeftOut', label: 'Exported, two themes left out' },
       { id: 'problemFile', label: 'Not a settings file' },

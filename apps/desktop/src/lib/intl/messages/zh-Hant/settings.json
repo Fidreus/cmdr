@@ -4502,9 +4502,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "更改已生效。第一次開啟伺服器時，它們會詢問密碼。你先前的設定在這個資料夾裡有一份副本：",
+  "settings.settingsFile.imported.message": "更改已生效。你先前的設定在這個資料夾裡有一份副本：",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "第一次開啟新的伺服器時，它們會詢問密碼。",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "無法輸出你的設定",
   "@settings.settingsFile.problem.exportTitle": {

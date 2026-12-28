@@ -7107,6 +7107,7 @@ export type MessageKey =
   | 'settings.settingsFile.exported.title'
   | 'settings.settingsFile.importButton'
   | 'settings.settingsFile.imported.message'
+  | 'settings.settingsFile.imported.servers'
   | 'settings.settingsFile.imported.title'
   | 'settings.settingsFile.importing'
   | 'settings.settingsFile.problem.busy'

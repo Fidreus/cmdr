@@ -28,7 +28,8 @@ const log = getAppLogger('settings')
 export type SettingsFileView =
   | { kind: 'exported'; path: string; themesLeftOut: string[] }
   | { kind: 'review'; summary: SettingsImportSummary; applying: boolean }
-  | { kind: 'imported'; backupFolder: string }
+  /** `newServers`: the import added servers, which came without their passwords. */
+  | { kind: 'imported'; backupFolder: string; newServers: boolean }
   | { kind: 'problem'; during: 'export' | 'import'; problem: SettingsFileError }
 
 interface FlowState {
@@ -105,13 +106,14 @@ export async function startSettingsImport(): Promise<void> {
 export async function confirmSettingsImport(): Promise<void> {
   const view = settingsFileFlow.view
   if (view?.kind !== 'review' || view.applying) return
-  const { token } = view.summary
+  const { token, servers } = view.summary
   settingsFileFlow.view = { ...view, applying: true }
   // The answer that never came may have changed something, so the fallback is the one that says to restart.
   await attempt('import', { type: 'notUndone' }, async () => {
     // A change this window made a moment ago is the person's too, and belongs in the backup.
     await flushSettingsChanges()
-    settingsFileFlow.view = { kind: 'imported', backupFolder: await applySettingsImport(token) }
+    const backupFolder = await applySettingsImport(token)
+    settingsFileFlow.view = { kind: 'imported', backupFolder, newServers: servers.length > 0 }
   })
 }
 

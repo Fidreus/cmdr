@@ -4500,9 +4500,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "Изменения уже действуют. Когда вы впервые откроете свои серверы, они спросят пароль. Копия прежних настроек лежит в этой папке:",
+  "settings.settingsFile.imported.message": "Изменения уже действуют. Копия прежних настроек лежит в этой папке:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Когда вы впервые откроете новые серверы, они спросят пароль.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Не удалось экспортировать ваши настройки",
   "@settings.settingsFile.problem.exportTitle": {

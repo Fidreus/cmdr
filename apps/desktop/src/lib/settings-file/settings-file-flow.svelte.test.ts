@@ -132,7 +132,18 @@ describe('importing', () => {
     finish(SUMMARY.backupFolder)
     await Promise.all([first, second])
     expect(m.apply).toHaveBeenCalledTimes(1)
-    expect(settingsFileFlow.view).toEqual({ kind: 'imported', backupFolder: SUMMARY.backupFolder })
+    expect(settingsFileFlow.view).toEqual({
+      kind: 'imported',
+      backupFolder: SUMMARY.backupFolder,
+      newServers: false,
+    })
+  })
+
+  it('remembers that servers came in, since those ask for a password', async () => {
+    m.review.mockResolvedValue({ ...SUMMARY, servers: ['smb://testnas.local/public'] })
+    await startSettingsImport()
+    await confirmSettingsImport()
+    expect(settingsFileFlow.view).toMatchObject({ kind: 'imported', newServers: true })
   })
 
   it('imports nothing when the person walks away', async () => {

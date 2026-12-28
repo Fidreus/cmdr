@@ -4514,9 +4514,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "Ändringarna är på plats. Dina servrar frågar efter sina lösenord första gången du öppnar dem. En kopia av dina tidigare inställningar finns i den här mappen:",
+  "settings.settingsFile.imported.message": "Ändringarna är på plats. En kopia av dina tidigare inställningar finns i den här mappen:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "De nya servrarna frågar efter sina lösenord första gången du öppnar dem.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Det gick inte att exportera dina inställningar",
   "@settings.settingsFile.problem.exportTitle": {

@@ -663,9 +663,9 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "c50d791"
   },
-  "settings.settingsFile.imported.message": "Los cambios ya están aplicados. Tus servidores pedirán la contraseña la primera vez que los abras. En esta carpeta hay una copia de tu configuración de antes:",
+  "settings.settingsFile.imported.message": "Los cambios ya están aplicados. En esta carpeta hay una copia de tu configuración de antes:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "5e8dea9"
+    "sourceHash": "9daa9f6"
   },
   "settings.settingsFile.problem.exportTitle": "No se pudo exportar tu configuración",
   "@settings.settingsFile.problem.exportTitle": {

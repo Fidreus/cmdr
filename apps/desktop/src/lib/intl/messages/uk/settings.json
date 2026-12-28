@@ -4500,9 +4500,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "Зміни вже діють. Коли ви вперше відкриєте свої сервери, вони запитають пароль. Копія попередніх параметрів лежить у цій папці:",
+  "settings.settingsFile.imported.message": "Зміни вже діють. Копія попередніх параметрів лежить у цій папці:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Коли ви вперше відкриєте нові сервери, вони запитають пароль.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Не вдалося експортувати ваші параметри",
   "@settings.settingsFile.problem.exportTitle": {

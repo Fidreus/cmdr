@@ -4504,9 +4504,13 @@
   "@settings.settingsFile.imported.title": {
     "sourceHash": "fa521ee"
   },
-  "settings.settingsFile.imported.message": "Các thay đổi đã có hiệu lực. Máy chủ của bạn sẽ hỏi mật khẩu khi bạn mở lần đầu. Bản sao cài đặt trước đó của bạn nằm trong thư mục này:",
+  "settings.settingsFile.imported.message": "Các thay đổi đã có hiệu lực. Bản sao cài đặt trước đó của bạn nằm trong thư mục này:",
   "@settings.settingsFile.imported.message": {
-    "sourceHash": "0526e79"
+    "sourceHash": "b496279"
+  },
+  "settings.settingsFile.imported.servers": "Các máy chủ mới sẽ hỏi mật khẩu khi bạn mở lần đầu.",
+  "@settings.settingsFile.imported.servers": {
+    "sourceHash": "70446ec"
   },
   "settings.settingsFile.problem.exportTitle": "Không thể xuất cài đặt của bạn",
   "@settings.settingsFile.problem.exportTitle": {
