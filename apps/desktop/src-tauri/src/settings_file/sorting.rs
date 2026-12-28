@@ -129,6 +129,7 @@ pub const SETTINGS: &[Group] = &[
             "network.shareCacheDuration",
             "network.timeout",
             "network.smbConcurrency",
+            "network.deleteConcurrency",
         ],
     ),
     (
