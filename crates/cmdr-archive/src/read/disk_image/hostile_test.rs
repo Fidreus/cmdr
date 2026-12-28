@@ -105,7 +105,9 @@ fn a_property_list_past_the_cap_or_the_file_is_never_read() {
 fn a_chunk_table_that_lies_is_refused() {
     type Spoil = fn(&mut Vec<Chunk>);
     let lies: [(&str, Spoil); 6] = [
-        ("a hole", |chunks| drop(chunks.remove(1))),
+        ("a hole", |chunks| {
+            chunks.remove(1);
+        }),
         ("an overlap", |chunks| chunks[1].sector -= 1),
         ("past the end", |chunks| chunks[0].sectors = u64::MAX),
         ("a stored chunk cut short", |chunks| chunks[0].len -= 1),

@@ -162,7 +162,7 @@ fn chunk_table(table: &[u8], disk_sectors: u64) -> Result<ChunkTable, ArchiveErr
     }
     let mut runs = Vec::with_capacity(count);
     let mut next = 0;
-    for entry in entries.chunks_exact(TABLE_ENTRY).take(count) {
+    for entry in entries.as_chunks::<TABLE_ENTRY>().0.iter().take(count) {
         let kind = be32(entry, 0)?;
         if matches!(kind, CHUNK_COMMENT | CHUNK_END) {
             continue;

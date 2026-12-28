@@ -4,7 +4,7 @@
       "property": "fuzz:archive_index",
       "why": "the index builder skips the sanitizer, so a traversal name becomes a browsable node",
       "file": "crates/cmdr-archive/src/read/index.rs",
-      "find": "match sanitize_entry_name(&name) {",
+      "find": "match sanitize(&name) {",
       "replace": "match SanitizedName::Accepted(name.clone()) {",
       "input": "fuzz/seeds/archive_index/traversal.tar.bin",
       "expect": "the tree lists an unsafe path"

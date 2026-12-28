@@ -660,7 +660,7 @@ impl crate::Operations {
                     EditLeftovers::of(&state, &parent_volume_id, appeared_during_move)
                         .with_originals(still_in_place)
                         .with_unlisted_in_source(unlisted_in_source)
-                        .from_unchecked_source(source_volume.copies_go_unchecked())
+                        .with_source_unchecked(source_volume.copies_go_unchecked())
                         .without_reaching(
                             &state,
                             // A move that leaves anything out deletes no original.

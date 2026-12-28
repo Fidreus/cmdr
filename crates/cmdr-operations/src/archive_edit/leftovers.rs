@@ -141,7 +141,7 @@ impl EditLeftovers {
     }
 
     /// Carries whether its sources came out of a disk image nobody checked.
-    pub(super) fn from_unchecked_source(mut self, unchecked: bool) -> Self {
+    pub(super) fn with_source_unchecked(mut self, unchecked: bool) -> Self {
         self.source_unchecked = unchecked;
         self
     }

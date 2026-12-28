@@ -297,7 +297,7 @@ pub(super) async fn start(
                     .leaving_out(&left_out)
                     .without_reaching(&state, [])
                     .having_asked(asked)
-                    .from_unchecked_source(source_unchecked),
+                    .with_source_unchecked(source_unchecked),
                 &final_progress,
             );
             task_guard.disarm();

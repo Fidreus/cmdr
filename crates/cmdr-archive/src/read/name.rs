@@ -104,7 +104,8 @@ pub fn sanitize_entry_name(raw: &str) -> SanitizedName {
 /// (a disk image's), where `\` is a letter like any other. Nothing is mended: a part that's
 /// empty or `.` refuses the whole path, as `..` does.
 pub(super) fn check_joined_path(raw: &str) -> SanitizedName {
-    if raw.len() > MAX_ENTRY_PATH_BYTES {
+    let fits = raw.len() <= MAX_ENTRY_PATH_BYTES;
+    if !fits {
         return SanitizedName::Quarantined(QuarantineReason::TooLong);
     }
     for (depth, part) in raw.split('/').enumerate() {
