@@ -144,6 +144,10 @@
   "@updates.status.licenseAwaitingChoice": {
     "sourceHash": "2dc77d6"
   },
+  "updates.toast.openLicenseSettings": "Otevřít nastavení licence",
+  "@updates.toast.openLicenseSettings": {
+    "sourceHash": "5b1cd03"
+  },
   "updates.status.licenseStaying": "Vyšel Cmdr {version} a vy jste se rozhodli zůstat u verze, kterou máte. Změnit to můžete v nastavení licence.",
   "@updates.status.licenseStaying": {
     "sourceHash": "b9795c1"

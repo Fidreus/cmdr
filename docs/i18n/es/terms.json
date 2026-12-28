@@ -4739,5 +4739,11 @@
     "chosen": "Iniciar ahora",
     "confidence": "high",
     "sources": "macOS Iniciar dictado; Nautilus Iniciar"
+  },
+  "renew": {
+    "chosen": "renovar",
+    "accept": ["renov", "renuev"],
+    "sources": "MS TBX \"renew\" (extending a membership): renovar; the licensing.* catalog already says it",
+    "confidence": "high"
   }
 }

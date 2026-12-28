@@ -11,6 +11,10 @@
   "@updates.status.licenseAwaitingChoice": {
     "sourceHash": "2dc77d6"
   },
+  "updates.toast.openLicenseSettings": "Open licence settings",
+  "@updates.toast.openLicenseSettings": {
+    "sourceHash": "5b1cd03"
+  },
   "updates.status.licenseStaying": "Cmdr {version} is out, and you chose to stay on the version you have. You can change that in your licence settings.",
   "@updates.status.licenseStaying": {
     "sourceHash": "b9795c1"

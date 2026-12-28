@@ -9,17 +9,21 @@
         choice: UpdateChoice | null
         /** Whether the license covers the version that runs. When not, staying on it can't help the license. */
         coversRunningVersion: boolean
+        /** The organization manages the license, so IT renews it. */
+        managed: boolean
         ariaLabel: string
         onChoose: (choice: UpdateChoice) => void
     }
 
-    const { choice, coversRunningVersion, ariaLabel, onChoose }: Props = $props()
+    const { choice, coversRunningVersion, managed, ariaLabel, onChoose }: Props = $props()
 
     const items = $derived([
         {
             value: 'personalUse',
             label: tString('licensing.updates.personalUse'),
-            description: tString('licensing.updates.personalUseDetail'),
+            description: managed
+                ? tString('licensing.updates.personalUseDetailManaged')
+                : tString('licensing.updates.personalUseDetail'),
         },
         {
             value: 'stayOnVersion',

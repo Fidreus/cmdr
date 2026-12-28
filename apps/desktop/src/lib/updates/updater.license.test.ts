@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   markUpdateQuestionShown: vi.fn(() => Promise.resolve()),
   updateWriteBlocker: vi.fn((): Promise<string | null> => Promise.resolve(null)),
   autoCheck: false,
+  emitTo: vi.fn((_window: string, _event: string, _payload: unknown) => Promise.resolve()),
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
@@ -44,6 +45,7 @@ vi.mock('#lib/settings/settings-store.js', () => ({
   forceSave: vi.fn(() => Promise.resolve(true)),
   onSpecificSettingChange: vi.fn(() => () => {}),
 }))
+vi.mock('@tauri-apps/api/event', () => ({ emitTo: mocks.emitTo, listen: vi.fn(() => Promise.resolve(() => {})) }))
 vi.mock('@tauri-apps/api/app', () => ({ getVersion: vi.fn(() => Promise.resolve('0.69.0')) }))
 vi.mock('#lib/logging/logger.js', () => ({ getAppLogger: () => mocks.logger }))
 
@@ -64,6 +66,7 @@ import {
   watchOverlaysForUpdateQuestion,
 } from './update-question.svelte'
 import { followUpdateTerms } from './follow-update-terms'
+import { shareUpdateState } from './shared-update-state.svelte'
 import { formatUpdateStatus } from './update-status-text'
 import { UpdateDownloadFailure } from './update-download-failure'
 import { UpdateInstallFailure } from './update-install-failure'
@@ -283,6 +286,32 @@ describe('a version the license doesn’t include', () => {
     followUpdateTerms(true)
     await vi.waitFor(() => {
       expect(mocks.checkForUpdate).toHaveBeenCalledExactlyOnceWith('license_choice')
+    })
+  })
+
+  it('tells the Settings window how the update after a choice goes', async () => {
+    const statuses = () =>
+      mocks.emitTo.mock.calls.map(([window, event, state]) => {
+        expect([window, event]).toEqual(['settings', 'update-state'])
+        return (state as { status: string }).status
+      })
+    const stop = shareUpdateState()
+    flushSync()
+    mocks.emitTo.mockClear()
+    mocks.checkForUpdate.mockResolvedValueOnce({ kind: 'available', version: '0.70.0' })
+    followUpdateTerms(true)
+    await vi.waitFor(() => {
+      expect(statuses().at(-1)).toBe('ready')
+    })
+    expect(statuses()).toContain('downloading')
+    stop()
+
+    // With that one staged already, nothing changes on the way, and Settings still hears where it stands.
+    mocks.emitTo.mockClear()
+    mocks.checkForUpdate.mockResolvedValueOnce({ kind: 'available', version: '0.70.0' })
+    followUpdateTerms(true)
+    await vi.waitFor(() => {
+      expect(statuses()).toEqual(['ready'])
     })
   })
 

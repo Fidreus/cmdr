@@ -405,6 +405,18 @@
   "@licensing.updates.personalUseDetail": {
     "sourceHash": "0180792"
   },
+  "licensing.updates.personalUseDetailManaged": "Du bekommst weiterhin jede neue Version. Damit du sie bei der Arbeit nutzen kannst, muss dein IT-Team die Lizenz verlängern.",
+  "@licensing.updates.personalUseDetailManaged": {
+    "sourceHash": "00164f8"
+  },
+  "licensing.updates.updateForPersonalUse": "Für private Nutzung aktualisieren",
+  "@licensing.updates.updateForPersonalUse": {
+    "sourceHash": "0731492"
+  },
+  "licensing.updates.staysPersonal": "Eine Version, auf die du schon aktualisiert hast, bleibt für private Nutzung, bis die Lizenz verlängert wird.",
+  "@licensing.updates.staysPersonal": {
+    "sourceHash": "5f99bdc"
+  },
   "licensing.updates.stay": "Bei dieser Version bleiben",
   "@licensing.updates.stay": {
     "sourceHash": "7126ef7"
@@ -420,6 +432,10 @@
   "licensing.updates.renewOffer": "Möchtest du neue Versionen auch für die Arbeit? <renew>Verlängere deine Lizenz</renew>, und sie kommen weiterhin.",
   "@licensing.updates.renewOffer": {
     "sourceHash": "482a5ef"
+  },
+  "licensing.updates.renewOfferNotCovered": "Möchtest du diese Version bei der Arbeit nutzen? <renew>Verlängere deine Lizenz</renew>.",
+  "@licensing.updates.renewOfferNotCovered": {
+    "sourceHash": "762aff3"
   },
   "licensing.updates.managedRenew": "Deine Organisation verwaltet diese Lizenz, deshalb kann nur dein IT-Team sie verlängern.",
   "@licensing.updates.managedRenew": {

@@ -5,7 +5,6 @@
     import Trans from '#lib/intl/Trans.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getCachedUpdateTerms } from './licensing-store.svelte'
-    import RenewOffer from './RenewOffer.svelte'
     import { RENEW_URL } from './renew-url'
 
     interface Props {
@@ -43,8 +42,7 @@
 
     <div class="modal-body">
         {#if renews}
-            <p class="message">{tString('licensing.updates.notCovered')}</p>
-            <div class="info"><RenewOffer managed={false} /></div>
+            <p class="message last">{tString('licensing.updates.notCovered')}</p>
         {:else}
             <p class="message">{tString('licensing.commercialReminder.usingPersonal')}</p>
             <p class="message">{tString('licensing.commercialReminder.askCommercial')}</p>
@@ -71,6 +69,10 @@
         margin: 0 0 var(--spacing-sm);
         color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
+    }
+
+    .message.last {
+        margin-bottom: var(--spacing-xl);
     }
 
     .info {

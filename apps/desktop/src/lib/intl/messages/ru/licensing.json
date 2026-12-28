@@ -404,6 +404,18 @@
   "@licensing.updates.personalUseDetail": {
     "sourceHash": "0180792"
   },
+  "licensing.updates.personalUseDetailManaged": "Вы и дальше получаете каждую новую версию. Чтобы вы могли использовать их для работы, ваш ИТ-отдел должен продлить лицензию.",
+  "@licensing.updates.personalUseDetailManaged": {
+    "sourceHash": "00164f8"
+  },
+  "licensing.updates.updateForPersonalUse": "Обновить для личного использования",
+  "@licensing.updates.updateForPersonalUse": {
+    "sourceHash": "0731492"
+  },
+  "licensing.updates.staysPersonal": "Версия, до которой вы уже обновились, остается для личного использования, пока лицензию не продлят.",
+  "@licensing.updates.staysPersonal": {
+    "sourceHash": "5f99bdc"
+  },
   "licensing.updates.stay": "Остаться на этой версии",
   "@licensing.updates.stay": {
     "sourceHash": "7126ef7"
@@ -419,6 +431,10 @@
   "licensing.updates.renewOffer": "Хотите новые версии и для работы? <renew>Продлите лицензию</renew>, и они будут приходить дальше.",
   "@licensing.updates.renewOffer": {
     "sourceHash": "482a5ef"
+  },
+  "licensing.updates.renewOfferNotCovered": "Хотите использовать эту версию для работы? <renew>Продлите лицензию</renew>.",
+  "@licensing.updates.renewOfferNotCovered": {
+    "sourceHash": "762aff3"
   },
   "licensing.updates.managedRenew": "Этой лицензией управляет ваша организация, поэтому продлить ее может только ваш ИТ-отдел.",
   "@licensing.updates.managedRenew": {

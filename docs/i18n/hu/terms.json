@@ -5098,5 +5098,11 @@
     "chosen": "Indítás most",
     "confidence": "high",
     "sources": "macOS felvétel indítása; Nautilus, Double Commander Indítás"
+  },
+  "renew": {
+    "chosen": "megújítás",
+    "accept": ["megújít", "újítsd meg", "megújul", "meg nem újul", "újít"],
+    "sources": "MS TBX \"renew\" (extending a membership): megújítás; the licensing.* catalog already says it",
+    "confidence": "high"
   }
 }

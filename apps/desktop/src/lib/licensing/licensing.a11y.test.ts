@@ -411,6 +411,9 @@ describe('Updates that ended', () => {
     await tick()
     expect(target.textContent).toContain(NOT_COVERED)
     expect(target.textContent).not.toContain('$59')
+    // One way to renew, the button.
+    expect(linkUrls(target)).toEqual([])
+    expect(target.textContent).not.toContain('Want new versions')
     Array.from(target.querySelectorAll('button'))
       .find((button) => button.textContent.trim() === 'Renew license')
       ?.click()
@@ -425,7 +428,13 @@ describe('Updates that ended', () => {
       document.body.appendChild(target)
       mount(UpdateChoice, {
         target,
-        props: { choice: 'stayOnVersion', coversRunningVersion, ariaLabel: 'New versions', onChoose: vi.fn() },
+        props: {
+          choice: 'stayOnVersion',
+          coversRunningVersion,
+          managed: false,
+          ariaLabel: 'New versions',
+          onChoose: vi.fn(),
+        },
       })
       await tick()
       expect(target.querySelector('[role="radiogroup"]')?.getAttribute('aria-label')).toBe('New versions')
@@ -434,11 +443,16 @@ describe('Updates that ended', () => {
     },
   )
 
-  it.each([true, false])('the way to renew has no a11y violations, managed: %s', async (managed) => {
+  it.each([
+    [true, true, 'only your IT team can renew it'],
+    [false, true, 'Want new versions for work too? Renew your license and they’ll keep coming.'],
+    [false, false, 'Want to use this version for work? Renew your license.'],
+  ])('the way to renew, managed: %s, this version covered: %s', async (managed, coversRunningVersion, words) => {
     const target = document.createElement('div')
     document.body.appendChild(target)
-    mount(RenewOffer, { target, props: { managed } })
+    mount(RenewOffer, { target, props: { managed, coversRunningVersion } })
     await tick()
+    expect(target.textContent).toContain(words)
     expect(linkUrls(target)).toEqual(managed ? [] : ['https://getcmdr.com/renew'])
     await expectNoA11yViolations(target)
   })
@@ -457,6 +471,14 @@ describe('Updates that ended', () => {
       Array.from(target.querySelectorAll('button')).find((b) => b.textContent.trim() === label)
     return { target, onChoose, onClose, button }
   }
+
+  it.each([
+    [true, 'your IT team needs to renew the license'],
+    [false, 'you’ll need to renew'],
+  ])('the question says who renews, managed: %s', async (managed, words) => {
+    const { target } = await mountQuestion(managed)
+    expect(target.textContent).toContain(words)
+  })
 
   it('the question chooses nothing by itself, and hands over what was picked', async () => {
     const { target, onChoose, onClose, button } = await mountQuestion(false)

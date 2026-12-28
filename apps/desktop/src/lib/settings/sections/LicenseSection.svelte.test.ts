@@ -7,6 +7,7 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 import { withPlatform } from '#lib/platform/test-platform.js'
 import { mount, tick, unmount } from 'svelte'
+import type { UpdateStatusReadable } from '#lib/updates/update-status-text.js'
 import type { LicenseInfo, LicenseStatus, ManagedLicenseState, UpdateTerms } from '#lib/tauri-commands/index.js'
 
 const { license } = vi.hoisted(() => ({
@@ -16,6 +17,8 @@ const { license } = vi.hoisted(() => ({
     managed: null as ManagedLicenseState | null,
     terms: null as UpdateTerms | null,
     termsChanged: null as (() => void) | null,
+    /** What the main window's updater says, handed to the section's listener while it's mounted. */
+    updaterSays: null as ((state: UpdateStatusReadable) => void) | null,
     /** The section's listener for a changed organization license, while it's mounted. */
     changed: null as (() => void) | null,
   },
@@ -45,6 +48,19 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   validateLicenseWithServer: vi.fn(() => Promise.resolve(license.status)),
   openExternalUrl: vi.fn(() => Promise.resolve()),
   emitExecuteCommand: vi.fn(() => Promise.resolve()),
+}))
+
+vi.mock('@tauri-apps/api/event', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  listen: vi.fn((event: string, handler: (event: { payload: UpdateStatusReadable }) => void) => {
+    if (event !== 'update-state') return Promise.resolve(() => {})
+    license.updaterSays = (state) => {
+      handler({ payload: state })
+    }
+    return Promise.resolve(() => {
+      license.updaterSays = null
+    })
+  }),
 }))
 
 import LicenseSection from './LicenseSection.svelte'
@@ -209,6 +225,8 @@ describe('LicenseSection', () => {
     }
     const NOT_COVERED = 'This version of Cmdr came out after your updates ended'
     const RENEW = 'Renew your license'
+    const STAYS_PERSONAL = 'A version you’ve updated to stays for personal use until your license is renewed.'
+    const NEW_VERSIONS_FOR_WORK = 'Want new versions for work too?'
 
     function radio(target: HTMLElement, value: string): HTMLInputElement {
       const input = target.querySelector<HTMLInputElement>(`input[value="${value}"]`)
@@ -217,7 +235,9 @@ describe('LicenseSection', () => {
     }
 
     function continueButton(target: HTMLElement): HTMLButtonElement | undefined {
-      return Array.from(target.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Continue')
+      return Array.from(target.querySelectorAll('button')).find(
+        (b) => b.textContent.trim() === 'Update for personal use',
+      )
     }
 
     beforeEach(() => {
@@ -281,6 +301,7 @@ describe('LicenseSection', () => {
       await vi.waitFor(() => {
         expect(continueButton(target)).toBeDefined()
       })
+      expect(target.textContent).toContain(STAYS_PERSONAL)
       expect(chooseUpdates).not.toHaveBeenCalled()
 
       // Back before Continue: they stay, and nothing was ever said to the updater.
@@ -307,6 +328,95 @@ describe('LicenseSection', () => {
         expect(document.activeElement).toBe(radio(target, 'personalUse'))
       })
       target.remove()
+    })
+
+    describe('the update after the button', () => {
+      const idle: UpdateStatusReadable = {
+        status: 'idle',
+        failure: null,
+        managed: null,
+        license: null,
+        unwritable: null,
+        noBuild: false,
+        updatesElsewhere: null,
+        previousVersion: '0.69.0',
+        nextVersion: null,
+      }
+      const downloading: UpdateStatusReadable = { ...idle, status: 'downloading', nextVersion: '0.70.0' }
+
+      function button(target: HTMLElement, label: string): HTMLButtonElement | undefined {
+        return Array.from(target.querySelectorAll('button')).find((b) => b.textContent.trim() === label)
+      }
+
+      async function updating(): Promise<HTMLElement> {
+        license.terms = { ...terms, hasEnded: true }
+        const target = await mountSection()
+        radio(target, 'personalUse').click()
+        await vi.waitFor(() => {
+          expect(continueButton(target)).toBeDefined()
+        })
+        continueButton(target)?.click()
+        await settled()
+        return target
+      }
+
+      it('shows how the main window’s update goes, and only once they pressed it', async () => {
+        license.terms = { ...terms, hasEnded: true, choice: 'personalUse' }
+        const quiet = await mountSection()
+        license.updaterSays?.(downloading)
+        await settled()
+        expect(quiet.textContent).not.toContain('downloading')
+        quiet.remove()
+
+        const target = await updating()
+        license.updaterSays?.(downloading)
+        await settled()
+        expect(target.querySelector('[role="status"]')?.textContent).toContain(
+          'Update found, downloading v0.70.0 (current: v0.69.0)…',
+        )
+        license.updaterSays?.({ ...downloading, status: 'ready' })
+        await settled()
+        expect(target.textContent).toContain('Update v0.70.0 ready. Restart to apply.')
+        expect(button(target, 'Try again')).toBeUndefined()
+        target.remove()
+      })
+
+      it('says when it didn’t finish, and tries again on a press', async () => {
+        const target = await updating()
+        license.updaterSays?.({ ...idle, failure: { phase: 'download' } })
+        await settled()
+        expect(target.textContent).toContain('Cmdr couldn’t download the update.')
+
+        vi.mocked(chooseUpdates).mockClear()
+        button(target, 'Try again')?.click()
+        await settled()
+        // The main window checks again on every choice, the same one included.
+        expect(chooseUpdates).toHaveBeenCalledExactlyOnceWith('personalUse')
+        expect(target.textContent).not.toContain('Cmdr couldn’t download the update.')
+        expect(document.activeElement).toBe(radio(target, 'personalUse'))
+        target.remove()
+      })
+
+      it('offers no second try at an update that isn’t a genuine Cmdr', async () => {
+        const target = await updating()
+        license.updaterSays?.({ ...idle, failure: { phase: 'notGenuine' } })
+        await settled()
+        expect(target.textContent).toContain('it isn’t a genuine Cmdr release')
+        expect(button(target, 'Try again')).toBeUndefined()
+        target.remove()
+      })
+
+      it('goes away when they decide to stay after all', async () => {
+        const target = await updating()
+        license.updaterSays?.(downloading)
+        await settled()
+        radio(target, 'stayOnVersion').click()
+        await settled()
+        license.updaterSays?.(downloading)
+        await settled()
+        expect(target.textContent).not.toContain('downloading')
+        target.remove()
+      })
     })
 
     it('asks the server about a renewal when it opens after updates ended, and only then', async () => {
@@ -339,6 +449,8 @@ describe('LicenseSection', () => {
       expect(target.textContent).toContain('Cmdr 0.71.0 is already installed and starts the next time you open Cmdr.')
       expect(target.textContent).toContain('Your commercial license doesn’t include this version')
       expect(target.textContent).not.toContain('stays valid for this version')
+      expect(target.textContent).toContain('Want to use this version for work? Renew your license.')
+      expect(target.textContent).not.toContain(NEW_VERSIONS_FOR_WORK)
       expect(target.querySelector('.included')).toBeNull()
       target.remove()
     })
@@ -348,6 +460,8 @@ describe('LicenseSection', () => {
       license.terms = { ...terms, managed: true, hasEnded: true }
       const target = await mountSection()
       expect(target.textContent).toContain('only your IT team can renew it')
+      expect(target.textContent).toContain('To use them for work, your IT team needs to renew the license.')
+      expect(target.textContent).not.toContain('you’ll need to renew')
       expect(target.textContent).not.toContain(RENEW)
       expect(target.querySelector('a')).toBeNull()
       target.remove()

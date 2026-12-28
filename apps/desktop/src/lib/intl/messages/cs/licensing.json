@@ -404,6 +404,18 @@
   "@licensing.updates.personalUseDetail": {
     "sourceHash": "0180792"
   },
+  "licensing.updates.personalUseDetailManaged": "Dál dostáváte každou novou verzi. Abyste je mohli používat k práci, musí licenci prodloužit vaše IT oddělení.",
+  "@licensing.updates.personalUseDetailManaged": {
+    "sourceHash": "00164f8"
+  },
+  "licensing.updates.updateForPersonalUse": "Aktualizovat pro osobní použití",
+  "@licensing.updates.updateForPersonalUse": {
+    "sourceHash": "0731492"
+  },
+  "licensing.updates.staysPersonal": "Verze, na kterou už jste aktualizovali, zůstává pro osobní použití, dokud se licence neprodlouží.",
+  "@licensing.updates.staysPersonal": {
+    "sourceHash": "5f99bdc"
+  },
   "licensing.updates.stay": "Zůstat u této verze",
   "@licensing.updates.stay": {
     "sourceHash": "7126ef7"
@@ -420,11 +432,15 @@
   "@licensing.updates.renewOffer": {
     "sourceHash": "482a5ef"
   },
+  "licensing.updates.renewOfferNotCovered": "Chcete tuto verzi používat k práci? <renew>Prodlužte si licenci</renew>.",
+  "@licensing.updates.renewOfferNotCovered": {
+    "sourceHash": "762aff3"
+  },
   "licensing.updates.managedRenew": "Tuto licenci spravuje vaše organizace, takže ji může prodloužit jen vaše IT oddělení.",
   "@licensing.updates.managedRenew": {
     "sourceHash": "4687562"
   },
-  "licensing.updates.changeLater": "Dokud si nevyberete, nic se nezmění. Rozhodnutí můžete později změnit v nastavení licence, ale verze, na kterou už jste aktualizovali, zůstává pro osobní použití, dokud se licence neprodlouží.",
+  "licensing.updates.changeLater": "Dokud si nevyberete, nic se nezmění. Rozhodnutí můžete později změnit v nastavení licence, ale verze, na kterou už jste aktualizovali, zůstává pro osobní použití, dokud se licence neprodlouží.",
   "@licensing.updates.changeLater": {
     "sourceHash": "3cab8d7"
   },

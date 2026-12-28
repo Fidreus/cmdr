@@ -154,6 +154,8 @@ export type SettingsSurface =
   | 'favorite-toast'
   /** A security notice about a web page at the MCP server, deep-linking to AI > MCP server. */
   | 'security-notice-toast'
+  /** The manual update check's toast about a version the license doesn't include, deep-linking to License. */
+  | 'update-check-toast'
   /** The notice that Cmdr had to start `settings.json` fresh, deep-linking to Updates & privacy. */
   | 'state-recovery-toast'
   /** Settings > Indexing > Drive indexing's "paused for disk space" note, deep-linking to the index pause threshold. */

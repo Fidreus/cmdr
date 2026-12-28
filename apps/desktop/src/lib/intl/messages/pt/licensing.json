@@ -404,6 +404,18 @@
   "@licensing.updates.personalUseDetail": {
     "sourceHash": "0180792"
   },
+  "licensing.updates.personalUseDetailManaged": "Você continua recebendo cada nova versão. Para você usá-las no trabalho, sua equipe de TI precisa renovar a licença.",
+  "@licensing.updates.personalUseDetailManaged": {
+    "sourceHash": "00164f8"
+  },
+  "licensing.updates.updateForPersonalUse": "Atualizar para uso pessoal",
+  "@licensing.updates.updateForPersonalUse": {
+    "sourceHash": "0731492"
+  },
+  "licensing.updates.staysPersonal": "Uma versão para a qual você já atualizou continua sendo para uso pessoal até a licença ser renovada.",
+  "@licensing.updates.staysPersonal": {
+    "sourceHash": "5f99bdc"
+  },
   "licensing.updates.stay": "Ficar nesta versão",
   "@licensing.updates.stay": {
     "sourceHash": "7126ef7"
@@ -419,6 +431,10 @@
   "licensing.updates.renewOffer": "Quer as novas versões para o trabalho também? <renew>Renove sua licença</renew> e elas continuam chegando.",
   "@licensing.updates.renewOffer": {
     "sourceHash": "482a5ef"
+  },
+  "licensing.updates.renewOfferNotCovered": "Quer usar esta versão no trabalho? <renew>Renove sua licença</renew>.",
+  "@licensing.updates.renewOfferNotCovered": {
+    "sourceHash": "762aff3"
   },
   "licensing.updates.managedRenew": "Sua organização gerencia esta licença, então só a sua equipe de TI pode renová-la.",
   "@licensing.updates.managedRenew": {

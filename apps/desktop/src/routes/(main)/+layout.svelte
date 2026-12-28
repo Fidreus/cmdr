@@ -11,6 +11,7 @@
         updateBlockerNotice,
     } from '#lib/updates/updater.svelte.js'
     import { followUpdateTerms } from '#lib/updates/follow-update-terms.js'
+    import { shareUpdateState } from '#lib/updates/shared-update-state.svelte.js'
     import MoveToApplicationsDialog from '#lib/updates/MoveToApplicationsDialog.svelte'
     import UpdateChoiceDialog from '#lib/licensing/UpdateChoiceDialog.svelte'
     import {
@@ -382,7 +383,12 @@
                 // Start checking for updates
                 name: 'updateChecker',
                 run: () => {
-                    updateCleanup = startUpdateChecker()
+                    const stopChecker = startUpdateChecker()
+                    const stopSharing = shareUpdateState()
+                    updateCleanup = () => {
+                        stopSharing()
+                        stopChecker()
+                    }
                     updateTermsUnlistenPromise = onUpdateTermsChanged(({ chosen }) => {
                         followUpdateTerms(chosen)
                     })

@@ -258,6 +258,12 @@
     "screenshot": "settings-updates.png",
     "screenshotNote": "App-update messaging. The status line renders in the Settings > Updates & privacy panel pictured here, and the update toasts appear while that check runs. Version numbers are substituted, not translated."
   },
+  "updates.toast.openLicenseSettings": "Open license settings",
+  "@updates.toast.openLicenseSettings": {
+    "description": "Button in the menu-triggered update-check toast under updates.status.licenseAwaitingChoice. Opens the License page of Cmdr's settings. Name the settings with the same words as that sentence.",
+    "screenshot": "settings-updates.png",
+    "screenshotNote": "App-update messaging. The status line renders in the Settings > Updates & privacy panel pictured here, and the update toasts appear while that check runs. Version numbers are substituted, not translated."
+  },
   "updates.status.licenseStaying": "Cmdr {version} is out, and you chose to stay on the version you have. You can change that in your license settings.",
   "@updates.status.licenseStaying": {
     "description": "Status line in Settings > Updates & privacy and in the menu-triggered update-check toast. The person's commercial license doesn't include the new version, and they chose licensing.updates.stay, so Cmdr doesn't install it. \"Your license settings\" is ordinary prose for the License page in Cmdr's settings.",

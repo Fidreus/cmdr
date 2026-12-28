@@ -4873,5 +4873,11 @@
     "chosen": "Démarrer maintenant",
     "confidence": "high",
     "sources": "macOS Démarrer Dictée; Nautilus, Double Commander Démarrer"
+  },
+  "renew": {
+    "chosen": "renouveler",
+    "accept": ["renouvel"],
+    "sources": "MS TBX \"renew\" (extending a membership): renouveler; the licensing.* catalog already says it",
+    "confidence": "high"
   }
 }

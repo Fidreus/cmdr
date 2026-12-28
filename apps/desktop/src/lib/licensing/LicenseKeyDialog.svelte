@@ -523,7 +523,10 @@
                     {#if !updateTerms.coversRunningVersion}
                         <p>{tString('licensing.updates.notCovered')}</p>
                     {/if}
-                    <RenewOffer managed={updateTerms.managed} />
+                    <RenewOffer
+                        managed={updateTerms.managed}
+                        coversRunningVersion={updateTerms.coversRunningVersion}
+                    />
                 </div>
             {/if}
         {:else if !isLoading && isConfirmingReset}

@@ -144,6 +144,10 @@
   "@updates.status.licenseAwaitingChoice": {
     "sourceHash": "2dc77d6"
   },
+  "updates.toast.openLicenseSettings": "開啟授權設定",
+  "@updates.toast.openLicenseSettings": {
+    "sourceHash": "5b1cd03"
+  },
   "updates.status.licenseStaying": "Cmdr {version} 推出了，而你選擇留在目前的版本。你可以在授權設定裡更改。",
   "@updates.status.licenseStaying": {
     "sourceHash": "b9795c1"

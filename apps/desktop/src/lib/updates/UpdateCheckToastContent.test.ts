@@ -9,14 +9,16 @@ import { afterEach, beforeEach, describe, it, expect, onTestFinished, vi } from 
 import { mount, tick } from 'svelte'
 import { withPlatform } from '#lib/platform/test-platform.js'
 
-const { openErrorReportForMock } = vi.hoisted(() => ({
+const { openErrorReportForMock, openSettingsWindowMock } = vi.hoisted(() => ({
   openErrorReportForMock: vi.fn(),
+  openSettingsWindowMock: vi.fn(() => Promise.resolve()),
 }))
 
 vi.mock('#lib/error-reporter/error-report-flow.svelte.js', () => ({
   openErrorReportFor: openErrorReportForMock,
 }))
 
+vi.mock('#lib/settings/settings-window.js', () => ({ openSettingsWindow: openSettingsWindowMock }))
 vi.mock('#lib/ui/toast/index.js', () => ({
   addToast: vi.fn(),
   dismissToast: vi.fn(),
@@ -32,6 +34,7 @@ vi.mock('#lib/logging/logger.js', () => ({
 }))
 
 import UpdateCheckToastContent from './UpdateCheckToastContent.svelte'
+import { dismissToast } from '#lib/ui/toast/index.js'
 import { _resetUpdaterStateForTest, _setUpdateStatusForTest, updateState } from './updater.svelte'
 
 function render() {
@@ -116,6 +119,29 @@ describe('UpdateCheckToastContent', () => {
     expect(link).toBeTruthy()
     link?.click()
     expect(openErrorReportForMock).toHaveBeenCalledWith({ kind: 'message', from: 'updateFailure', text: shown })
+  })
+
+  it('opens the license settings it points to, and closes', async () => {
+    updateState.license = {
+      kind: 'heldByLicense',
+      available: '0.70.0',
+      lastDay: '2027-10-21',
+      reason: 'awaitingChoice',
+      managed: false,
+      ask: false,
+      stagedWithdrawn: false,
+    }
+    _setUpdateStatusForTest('idle')
+    const target = render()
+    await tick()
+    expect(target.textContent).toContain('Choose what to do in your license settings.')
+    const button = target.querySelector('button')
+    expect(button?.textContent.trim()).toBe('Open license settings')
+    button?.click()
+    expect(openSettingsWindowMock).toHaveBeenCalledExactlyOnceWith('update-check-toast', ['License'])
+    await vi.waitFor(() => {
+      expect(dismissToast).toHaveBeenCalledWith('update-check')
+    })
   })
 
   it('says the organization manages updates when it turned them off, with no report link', async () => {

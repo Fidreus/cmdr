@@ -53,8 +53,9 @@ idle ──invoke──► checking ──update found──► downloading ─�
 `updateState` carries `status`, `failure` (a typed `UpdateFailure` for the check, download, or install that didn't
 finish, cleared when a check starts), `previousVersion` (snapshot of `getVersion()` taken when entering `checking`),
 `nextVersion` (set when an update is found), `noBuild` (§ No build for this platform), and `securityNotice` (what the
-staged update fixes, § The security variant). Settings > Updates and `UpdateCheckToastContent.svelte` both read the
-singleton and format via `formatUpdateStatus()`, or `describeUpdateFailure()` while a failure stands.
+staged update fixes, § The security variant). Settings > Updates (`UpdateStatusLine.svelte`) and
+`UpdateCheckToastContent.svelte` both read the singleton and format via `formatUpdateStatus()`, or
+`describeUpdateFailure()` while a failure stands.
 
 An update refused for its signature (a minisign `signatureMismatch`, an `untrustedCodeSignature` bundle, or the
 backend's `notGenuineEarlier` for a version it won't fetch again this session) stands as `{ phase: 'notGenuine' }`,
@@ -254,6 +255,12 @@ haven't chosen yet or that they chose to stay, ❌ never "no updates found".
   toast down, which says the same in other words.
 - **An answer**, there or in Settings, reaches the main window as `update-terms-changed` with `chosen`, and it checks
   right away (`license_choice`): the update goes on, or a staged one is withdrawn.
+- **Settings > License shows how that update goes.** Each window has its own `updateState`, and the main window runs the
+  update because it outlives Settings, so it announces every change to Settings (`shared-update-state.svelte.ts`), and
+  once more when the check after a choice ends, since a build already staged changes nothing. Settings shows it with the
+  same `UpdateStatusLine.svelte` as Settings > Updates, from the press on. "Try again" there makes the same choice
+  again.
+- **The toast of a manual check** offers "Open license settings" while the choice is open.
 - **Settled elsewhere** (an answer in Settings, a renewal): `followUpdateTerms` closes the open or waiting question. A
   renewal also clears the sentence about the old end, and checks again when automatic checks are on.
 - **A staged build** stays `ready` unless `stagedWithdrawn` says the backend dropped it. While one waits, no question

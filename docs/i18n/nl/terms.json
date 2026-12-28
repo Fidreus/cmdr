@@ -4929,5 +4929,17 @@
     "chosen": "Start nu",
     "confidence": "high",
     "sources": "macOS Start dicteerfunctie (bare stem)"
+  },
+  "renew": {
+    "chosen": "vernieuwen",
+    "accept": ["vernieuw"],
+    "sources": "MS TBX \"renew\" (extending a membership): vernieuwen; the licensing.* catalog already says it",
+    "confidence": "high"
+  },
+  "it-team": {
+    "chosen": "IT-team",
+    "sources": "no source names it; the everyday word, and the licensing.* catalog already says it",
+    "confidence": "tentative",
+    "accept": ["IT-afdeling"]
   }
 }

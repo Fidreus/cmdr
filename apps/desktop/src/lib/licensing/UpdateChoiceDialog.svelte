@@ -50,10 +50,11 @@
         <UpdateChoice
             {choice}
             coversRunningVersion
+            {managed}
             ariaLabel={tString('licensing.updates.questionTitle')}
             onChoose={pick}
         />
-        <RenewOffer {managed} />
+        <RenewOffer {managed} coversRunningVersion />
         <p class="quiet">{tString('licensing.updates.changeLater')}</p>
     </div>
 

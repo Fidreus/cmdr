@@ -7,7 +7,7 @@ Frontend auto-update checker, restart toast, and the manual "Check for updates" 
 - `updater.svelte.ts`: orchestration. The poll loop, the `checkForUpdates()` state machine, `startUpdateChecker()`, the
   toast/onboarding gating, `runMenuTriggeredCheck()`.
 - `update-state.svelte.ts`: the `updateState` `$state` singleton, re-exported from `updater.svelte.ts`.
-- `update-status-text.ts`: pure `formatUpdateStatus()`, shared by Settings and both toasts.
+- `update-status-text.ts`: pure `formatUpdateStatus()`, shared by `UpdateStatusLine.svelte` and both toasts.
 - `update-analytics.ts`: the `update_check` event's vocabulary and its one emitter.
 - `update-download-failure.ts` / `update-install-failure.ts`: the typed download and install failures that pick the log
   level and spot a policy refusal (`DETAILS.md`).
@@ -16,8 +16,8 @@ Frontend auto-update checker, restart toast, and the manual "Check for updates" 
 - `picker-refused.ts` + `PickerRefusedToastContent.svelte` (`id: 'picker-refused'`): a picker macOS refused after the
   bundle was replaced asks for a restart. ❗ Call `noticeIfPickerRefused()` after EVERY picker's empty answer.
 - `update-refusals.ts`: a refused download's or install's typed reason. `update-question.svelte.ts`,
-  `follow-update-terms.ts`: the question about an update the license doesn't include (`DETAILS.md` § Held by the
-  license).
+  `follow-update-terms.ts`, `shared-update-state.svelte.ts`: the question about an update the license holds, and its
+  status in Settings (`DETAILS.md` § Held by the license).
 - `blocker-notices.ts`: what an install that can't write its bundle hears. `MoveToApplicationsDialog.svelte` for where
   it sits (translocated, read-only volume), `UpdateUnwritableToastContent.svelte` (`id: 'update-unwritable'`, persistent
   warn, once per version) for who may write it (a root-owned `.pkg` install).

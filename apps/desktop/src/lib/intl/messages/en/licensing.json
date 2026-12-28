@@ -582,6 +582,18 @@
   "@licensing.updates.personalUseDetail": {
     "description": "Smaller line under licensing.updates.personalUse, saying what it means: new versions go on, and using them at work needs a renewed license."
   },
+  "licensing.updates.personalUseDetailManaged": "You keep getting every new version. To use them for work, your IT team needs to renew the license.",
+  "@licensing.updates.personalUseDetailManaged": {
+    "description": "Smaller line under licensing.updates.personalUse, shown instead of licensing.updates.personalUseDetail when the company's IT team set up the license, so the person can't renew it. The first sentence is the same as there. Say \"IT team\" as in licensing.updates.managedRenew."
+  },
+  "licensing.updates.updateForPersonalUse": "Update for personal use",
+  "@licensing.updates.updateForPersonalUse": {
+    "description": "Button in Settings > License that appears once licensing.updates.personalUse is picked, and confirms it: Cmdr then downloads the new version. A verb, says what the press does. \"Personal use\" as in licensing.updates.personalUse."
+  },
+  "licensing.updates.staysPersonal": "A version you’ve updated to stays for personal use until your license is renewed.",
+  "@licensing.updates.staysPersonal": {
+    "description": "Note beside the licensing.updates.updateForPersonalUse button in Settings > License. Honest about what changing one's mind later can't undo: a newer version that's already installed is for personal use until somebody renews the license (the person or their IT team, so keep it impersonal). Says the same as the end of licensing.updates.changeLater: use the same words."
+  },
   "licensing.updates.stay": "Stay on this version",
   "@licensing.updates.stay": {
     "description": "Second choice of two (radio button), in the dialog and in Settings > License. Cmdr stops updating and the person keeps the version they have now."
@@ -596,10 +608,15 @@
   },
   "licensing.updates.renewOffer": "Want new versions for work too? <renew>Renew your license</renew> and they’ll keep coming.",
   "@licensing.updates.renewOffer": {
-    "description": "The third way out, under the two choices in the dialog, in Settings > License, and in the monthly license reminder. The text in <renew> is a link to the renewal page on getcmdr.com. \"They\" are the new versions. Inviting, not pushy.",
+    "description": "The third way out, under the two choices in the dialog and in Settings > License, and in the license details. The text in <renew> is a link to the renewal page on getcmdr.com. \"They\" are the new versions. Inviting, not pushy.",
     "placeholders": {
       "renew": "link tag around the words that open the renewal page"
     }
+  },
+  "licensing.updates.renewOfferNotCovered": "Want to use this version for work? <renew>Renew your license</renew>.",
+  "@licensing.updates.renewOfferNotCovered": {
+    "description": "Shown instead of licensing.updates.renewOffer, in Settings > License and in the license details, when the version they run already came out after their updates ended (licensing.updates.notCovered stands above it). The text in <renew> is a link to the renewal page on getcmdr.com. Inviting, not pushy.",
+    "placeholders": { "renew": "link tag around the words that open the renewal page" }
   },
   "licensing.updates.managedRenew": "Your organization manages this license, so only your IT team can renew it.",
   "@licensing.updates.managedRenew": {

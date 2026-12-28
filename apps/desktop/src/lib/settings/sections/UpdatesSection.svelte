@@ -8,12 +8,7 @@
     import Button from '#lib/ui/Button.svelte'
     import TextInput from '#lib/ui/TextInput.svelte'
     import { updateState, checkForUpdates } from '#lib/updates/updater.svelte.js'
-    import {
-        describeUpdateFailure,
-        formatUpdateStatus,
-        updateFailureOffersReport,
-    } from '#lib/updates/update-status-text.js'
-    import ReportOffer from '#lib/error-reporter/ReportOffer.svelte'
+    import UpdateStatusLine from '#lib/updates/UpdateStatusLine.svelte'
     import { createBetaEmailSignup } from './beta-email-signup.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getManagedPolicyView } from '#lib/managed-policy/managed-policy.svelte.js'
@@ -48,13 +43,7 @@
     // Under the organization's `DisableUpdates` a check could only say so, so the button stays off and
     // the status line says why up front. A build already staged keeps its own line: it still applies.
     const updatesOff = $derived(getManagedPolicyView().updates.kind === 'disabled')
-    const statusText = $derived(
-        updatesOff && updateState.status === 'idle' && updateState.failure === null
-            ? tString('updates.status.managedOff')
-            : formatUpdateStatus(updateState),
-    )
-    const failureText = $derived(updateState.failure === null ? null : describeUpdateFailure(updateState.failure))
-    const offersReport = $derived(updateState.failure !== null && updateFailureOffersReport(updateState.failure))
+    const saysUpdatesOff = $derived(updatesOff && updateState.status === 'idle' && updateState.failure === null)
     const buttonDisabled = $derived(updateState.status !== 'idle' || updatesOff)
     const statusId = 'updates-check-status'
 
@@ -100,19 +89,10 @@
                         {tString('settings.updates.checkForUpdates')}
                     </Button>
                     <div class="status" id={statusId}>
-                        {#if failureText !== null}
-                            <span class="failure-message">{failureText}</span>
-                            {#if offersReport}
-                                <!-- The note is the sentence the row showed; the raw detail is already in the
-                                     log the report bundles. This window doesn't host the dialog, so the
-                                     main window opens it (`error-report-flow.svelte.ts`). -->
-                                <ReportOffer
-                                    incident={{ kind: 'message', from: 'updateFailure', text: failureText }}
-                                    look="link"
-                                />
-                            {/if}
-                        {:else if statusText}
-                            <span class="status-text">{statusText}</span>
+                        {#if saysUpdatesOff}
+                            <span class="status-text">{tString('updates.status.managedOff')}</span>
+                        {:else}
+                            <UpdateStatusLine update={updateState} />
                         {/if}
                     </div>
                 </div>
@@ -312,10 +292,6 @@
         gap: var(--spacing-xs);
         color: var(--color-text-secondary);
         min-height: 1.4em;
-    }
-
-    .failure-message {
-        color: var(--color-text-primary);
     }
 
     .signup-feedback {

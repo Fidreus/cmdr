@@ -405,6 +405,18 @@
   "@licensing.updates.personalUseDetail": {
     "sourceHash": "0180792"
   },
+  "licensing.updates.personalUseDetailManaged": "Je blijft elke nieuwe versie krijgen. Wil je ze voor je werk gebruiken? Dan moet je IT-team de licentie vernieuwen.",
+  "@licensing.updates.personalUseDetailManaged": {
+    "sourceHash": "00164f8"
+  },
+  "licensing.updates.updateForPersonalUse": "Werk bij voor persoonlijk gebruik",
+  "@licensing.updates.updateForPersonalUse": {
+    "sourceHash": "0731492"
+  },
+  "licensing.updates.staysPersonal": "Een versie waarnaar je al hebt bijgewerkt, blijft voor persoonlijk gebruik tot de licentie wordt vernieuwd.",
+  "@licensing.updates.staysPersonal": {
+    "sourceHash": "5f99bdc"
+  },
   "licensing.updates.stay": "Bij deze versie blijven",
   "@licensing.updates.stay": {
     "sourceHash": "7126ef7"
@@ -420,6 +432,10 @@
   "licensing.updates.renewOffer": "Wil je nieuwe versies ook voor je werk? <renew>Vernieuw je licentie</renew> en ze blijven komen.",
   "@licensing.updates.renewOffer": {
     "sourceHash": "482a5ef"
+  },
+  "licensing.updates.renewOfferNotCovered": "Wil je deze versie voor je werk gebruiken? <renew>Vernieuw je licentie</renew>.",
+  "@licensing.updates.renewOfferNotCovered": {
+    "sourceHash": "762aff3"
   },
   "licensing.updates.managedRenew": "Je organisatie beheert deze licentie, dus alleen je IT-team kan die vernieuwen.",
   "@licensing.updates.managedRenew": {

@@ -4449,5 +4449,11 @@
     "chosen": "Bắt đầu ngay",
     "confidence": "tentative",
     "sources": "the catalog says Bắt đầu bởi for an operation"
+  },
+  "renew": {
+    "chosen": "gia hạn",
+    "accept": ["Gia hạn"],
+    "sources": "MS TBX \"renew\" (extending a membership): gia hạn; the licensing.* catalog already says it",
+    "confidence": "high"
   }
 }

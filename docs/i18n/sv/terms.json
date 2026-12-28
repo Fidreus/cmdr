@@ -4642,5 +4642,11 @@
     "chosen": "Starta nu",
     "confidence": "tentative",
     "sources": "the catalog says Startad av for an operation"
+  },
+  "it-team": {
+    "chosen": "IT-avdelning",
+    "sources": "no source names it; the everyday word, and the licensing.* catalog already says it",
+    "confidence": "tentative",
+    "accept": ["IT-team"]
   }
 }

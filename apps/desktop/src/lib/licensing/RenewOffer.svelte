@@ -9,9 +9,11 @@
     interface Props {
         /** The organization manages the license, so the person can't renew it. */
         managed: boolean
+        /** When not, what renewing brings first is this very version. */
+        coversRunningVersion: boolean
     }
 
-    const { managed }: Props = $props()
+    const { managed, coversRunningVersion }: Props = $props()
 
     function handleRenew(event: MouseEvent) {
         event.preventDefault()
@@ -27,7 +29,10 @@
     {#if managed}
         {tString('licensing.updates.managedRenew')}
     {:else}
-        <Trans key="licensing.updates.renewOffer" snippets={{ renew }} />
+        <Trans
+            key={coversRunningVersion ? 'licensing.updates.renewOffer' : 'licensing.updates.renewOfferNotCovered'}
+            snippets={{ renew }}
+        />
     {/if}
 </p>
 

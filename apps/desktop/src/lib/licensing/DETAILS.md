@@ -93,14 +93,15 @@ Update window) and answers them as `getUpdateTerms()`, null when there's nothing
   check can open it under someone's typing, so the keyboard waits too (`opensOnItsOwn`). Closing it changes nothing.
 - **Settings > License** shows until when updates are included, or that they're included forever, and nothing while it's
   unknown. Once a version was held back it adds the same two choices, which switch both ways: "Stay" at once, "Update"
-  on Continue while the version that runs is covered, since a stray arrow key picks a radio, and macOS can't take an
-  installed version back. Opening it then asks the server about a renewal. When the version that runs isn't covered, it
-  says so, and "Stay on this version" doesn't promise the license back; `startsNext` names a version that's already
-  installed.
+  on its own button while the version that runs is covered, since a stray arrow key picks a radio, and macOS can't take
+  an installed version back. Then the update's status shows under the choice (`#lib/updates/DETAILS.md` § Held by the
+  license). Opening it asks the server about a renewal. When the version that runs isn't covered, it says so, and "Stay
+  on this version" doesn't promise the license back; `startsNext` names a version that's already installed.
 - **The license details, About, and the monthly reminder** say when this version isn't covered. The reminder then offers
-  a renewal instead of the price of a new license.
-- **Renewing** is `RENEW_URL`, next to the choices and wherever the license shows. The organization's license gets
-  `licensing.updates.managedRenew` and no link: only IT can renew it.
+  a renewal instead of the price of a new license, by its button alone.
+- **Renewing** is `RENEW_URL`, next to the choices and wherever the license shows. `RenewOffer` asks about this version
+  once it isn't covered, and about new ones before. The organization's license gets `licensing.updates.managedRenew` and
+  no link, and the choice says the same: only IT can renew it.
 - **The last day is a day, not an instant**: format it with `formatLastDay`, ❌ never `new Date(day)`, which reads as
   the day before west of Greenwich.
 - **After an activation** the dialog reads the status again: the server's answer says the key is good, and only the

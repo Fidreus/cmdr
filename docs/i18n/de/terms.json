@@ -5105,5 +5105,17 @@
     "chosen": "Jetzt starten",
     "confidence": "high",
     "sources": "macOS Diktat starten; Nautilus, Double Commander Starten"
+  },
+  "renew": {
+    "chosen": "verlängern",
+    "accept": ["verlänger"],
+    "sources": "MS TBX \"renew\" (extending a membership): Verlängern; the licensing.* catalog already says it",
+    "confidence": "high"
+  },
+  "it-team": {
+    "chosen": "IT-Team",
+    "sources": "no source names it; the everyday word, and the licensing.* catalog already says it",
+    "confidence": "tentative",
+    "accept": ["IT-Abteilung"]
   }
 }

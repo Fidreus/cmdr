@@ -4521,5 +4521,16 @@
     "chosen": "Iniciar agora",
     "confidence": "high",
     "sources": "Microsoft, Nautilus, Double Commander Iniciar"
+  },
+  "renew": {
+    "chosen": "renovar",
+    "accept": ["renov"],
+    "sources": "MS TBX \"renew\" (extending a membership): renovar; the licensing.* catalog already says it",
+    "confidence": "high"
+  },
+  "it-team": {
+    "chosen": "equipe de TI",
+    "sources": "no source names it; the everyday word, and the licensing.* catalog already says it",
+    "confidence": "tentative"
   }
 }
