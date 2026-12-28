@@ -7,6 +7,69 @@ use notify_debouncer_full::notify::event::Flag;
 
 use super::*;
 
+/// What the watch makes of the file as it is now, after a batch of events about it.
+fn answer_for(sub: &ViewerSubscription) -> WatcherEvent {
+    let state = Arc::clone(&VIEWER_WATCHER_MANAGER.inner.lock_ignore_poison().states[sub.path()]);
+    classify_and_emit(&state);
+    sub.try_recv().expect("every look is answered")
+}
+
+/// The four answers, each against what the last look saw.
+#[test]
+fn a_look_at_the_file_answers_what_became_of_it() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let log = dir.path().join("app.log");
+    fs::write(&log, b"one\n").unwrap();
+    let sub = VIEWER_WATCHER_MANAGER.subscribe(&log).expect("subscribe");
+
+    assert_eq!(answer_for(&sub), WatcherEvent::MetadataOnly);
+    fs::write(&log, b"one\ntwo\n").unwrap();
+    assert_eq!(answer_for(&sub), WatcherEvent::Grew(8));
+    assert_eq!(answer_for(&sub), WatcherEvent::MetadataOnly);
+    fs::write(&log, b"new\n").unwrap();
+    assert_eq!(answer_for(&sub), WatcherEvent::Shrunk);
+    let staged = dir.path().join("staged");
+    fs::write(&staged, b"swapped in, and longer\n").unwrap();
+    fs::rename(&staged, &log).unwrap();
+    // Without a file id to go by, the size decides.
+    let swapped = answer_for(&sub);
+    assert!(
+        swapped == WatcherEvent::Replaced || (!cfg!(unix) && swapped == WatcherEvent::Grew(23)),
+        "got {swapped:?}"
+    );
+    fs::remove_file(&log).unwrap();
+    assert_eq!(answer_for(&sub), WatcherEvent::Replaced);
+}
+
+/// The watch sits on the folder, so it hears about every neighbor too.
+#[test]
+fn a_neighbors_change_is_none_of_the_viewers() {
+    use notify_debouncer_full::notify::event::{CreateKind, RemoveKind};
+
+    let folder = Path::new("logs");
+    let log = folder.join("app.log");
+    let event = |kind: EventKind, path: &Path| Event::new(kind).add_path(path.to_path_buf());
+    let (removed, created) = (EventKind::Remove(RemoveKind::Any), EventKind::Create(CreateKind::Any));
+
+    assert!(concerns(&event(created, &log), &log));
+    assert!(concerns(&event(removed, folder), &log));
+    assert!(!concerns(&event(removed, &folder.join("other.log")), &log));
+    assert!(!concerns(&event(created, folder), &log));
+}
+
+/// Two windows on one file: closing one leaves the other listening.
+#[test]
+fn one_window_letting_go_keeps_the_others_watch() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let log = dir.path().join("app.log");
+    fs::write(&log, b"one\n").unwrap();
+    let closed = VIEWER_WATCHER_MANAGER.subscribe(&log).expect("subscribe");
+    let open = VIEWER_WATCHER_MANAGER.subscribe(&log).expect("subscribe");
+    drop(closed);
+    assert_eq!(test_only_emit(open.path(), WatcherEvent::Shrunk), 1);
+    assert_eq!(open.try_recv(), Some(WatcherEvent::Shrunk));
+}
+
 /// A folder holding `app.log` and what the watch says about it.
 struct Tailed {
     folders: Folders,

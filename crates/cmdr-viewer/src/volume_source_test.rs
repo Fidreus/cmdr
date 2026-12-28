@@ -241,6 +241,20 @@ fn a_multi_gigabyte_file_on_a_share_opens_and_jumps_through_one_held_reader() {
     viewer().close_session(&opened.session_id).unwrap();
 }
 
+/// The background index reads the whole file, which over a link only a file of moderate size
+/// is worth: past 32 MiB it would compete with the window's own reads and be cut off anyway.
+#[test]
+fn a_file_on_a_share_is_indexed_only_up_to_a_size() {
+    for (size, indexed) in [(20 * 1024 * 1024, true), (40 * 1024 * 1024, false)] {
+        let (path, _share, _state) = a_share("viewer-vsrc-index", size, false);
+        let opened = viewer()
+            .open_session(&path, &test_volume_id("viewer-vsrc-index"))
+            .unwrap();
+        assert_eq!(opened.is_indexing, indexed, "{size} bytes");
+        viewer().close_session(&opened.session_id).unwrap();
+    }
+}
+
 /// A scrollbar drag on a share with a 200 ms round trip: fetches fire every 100 ms,
 /// overlapping, and every one answers inside the 2 s fetch deadline. Over a live mount
 /// this used to be an OS open plus 64 KiB reads per fetch, which ran out of time.

@@ -13,7 +13,9 @@ use cmdr_fs::testing::{app_path_of_native, test_volume_id, wait_until};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, VolumeError, VolumeId, root_volume_id};
 
+use super::content_kind::ViewerContentKind;
 use super::host::ViewerHost;
+use super::host::analytics::ViewerAnalytics;
 use super::host::events::{FileChange, ViewerEvents};
 use super::host::pulls::{PreviewTemp, TempRemoval, ViewerPulls};
 use super::pending_open::{AbandonReason, PendingOpen};
@@ -160,6 +162,78 @@ async fn a_failed_volume_read_is_the_answer_only_without_local_files() {
     }
 }
 
+/// A picture on a phone or a server renders through ranged reads, with nothing pulled. "View
+/// as text" on the same file asks for its text, so it pulls the copy text needs.
+#[tokio::test(flavor = "multi_thread")]
+async fn view_as_text_on_a_far_picture_opens_text() {
+    const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+    let volume = InMemoryVolume::new("Phone");
+    volume
+        .import_file(Path::new("/pixel.png"), PNG.to_vec(), None)
+        .await
+        .unwrap();
+    let volumes = Arc::new(TestVolumes::default());
+    volumes.register("viewer-phone", Arc::new(volume));
+    let dir = create_test_dir("as_text");
+    let copy = dir.join("copy.png");
+    std::fs::write(&copy, PNG).unwrap();
+    let copies = Arc::new(Copies::of(&copy, |_| {}));
+    let viewer = viewer_over(ViewerHost {
+        volumes,
+        pulls: Arc::clone(&copies) as Arc<dyn ViewerPulls>,
+        ..ViewerHost::detached()
+    });
+    let path = AppPath::from_normalized("/pixel.png")
+        .expect("a canonical path")
+        .to_owned();
+    tokio::task::spawn_blocking(move || {
+        let id = test_volume_id("viewer-phone");
+        let pulled = || copies.pulled.load(Ordering::SeqCst);
+        let picture = viewer.open_session(&path, &id).unwrap();
+        assert_eq!((picture.kind, pulled()), (ViewerContentKind::Image, 0));
+        let text = viewer.open_session_as_text(&path, &id).unwrap();
+        assert_eq!((text.kind, pulled()), (ViewerContentKind::Text, 1));
+        viewer.close_session(&picture.session_id).unwrap();
+        viewer.close_session(&text.session_id).unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+// ─── What the host counts ─────────────────
+
+#[derive(Default)]
+struct Counted(Mutex<Vec<(bool, bool, bool)>>);
+
+impl ViewerAnalytics for Counted {
+    fn viewer_opened(&self, result: &Result<ViewerOpenResult, ViewerError>, from_archive: bool, force_text: bool) {
+        self.0
+            .lock_ignore_poison()
+            .push((result.is_ok(), from_archive, force_text));
+    }
+}
+
+/// Every open counts once, a failed one too, and says whether it was inside an archive (the
+/// archive itself isn't) and whether the user asked for text.
+#[test]
+fn every_open_is_counted_once_with_where_it_was() {
+    let counted = Arc::new(Counted::default());
+    let viewer = viewer_over(ViewerHost {
+        analytics: Arc::clone(&counted) as Arc<dyn ViewerAnalytics>,
+        ..ViewerHost::detached()
+    });
+    let dir = create_test_dir("counted");
+    let zip = app_path_of_native(&write_test_file(&dir, "pack.zip", "PK"));
+    let inside = app_path_of_native(&dir.join("pack.zip").join("notes.txt"));
+    let sid = viewer.open_session(&zip, &root_volume_id()).unwrap().session_id;
+    viewer.open_session_as_text(&inside, &root_volume_id()).unwrap_err();
+    assert_eq!(
+        *counted.0.lock_ignore_poison(),
+        [(true, false, false), (false, true, true)]
+    );
+    viewer.close_session(&sid).unwrap();
+}
+
 // ─── What the window hears ─────────────────
 
 #[derive(Default)]
@@ -254,13 +328,19 @@ impl ViewerPulls for Copies {
     }
 }
 
+impl Copies {
+    fn of(copy: &Path, during: impl Fn(&PendingOpen) + Send + Sync + 'static) -> Self {
+        Self {
+            copy: copy.to_path_buf(),
+            pulled: AtomicUsize::new(0),
+            removed: Arc::default(),
+            during: Box::new(during),
+        }
+    }
+}
+
 fn over_copies(copy: &Path, during: impl Fn(&PendingOpen) + Send + Sync + 'static) -> (Viewer, Arc<Copies>) {
-    let copies = Arc::new(Copies {
-        copy: copy.to_path_buf(),
-        pulled: AtomicUsize::new(0),
-        removed: Arc::default(),
-        during: Box::new(during),
-    });
+    let copies = Arc::new(Copies::of(copy, during));
     let viewer = viewer_over(ViewerHost {
         pulls: Arc::clone(&copies) as Arc<dyn ViewerPulls>,
         ..ViewerHost::detached()

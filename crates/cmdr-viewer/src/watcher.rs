@@ -89,12 +89,6 @@ impl ViewerSubscription {
         self.rx.recv_timeout(timeout).ok()
     }
 
-    /// Blocks until the next event arrives or the watcher disconnects.
-    /// Returns `None` on disconnect.
-    pub fn recv(&self) -> Option<WatcherEvent> {
-        self.rx.recv().ok()
-    }
-
     pub fn path(&self) -> &Path {
         &self.path
     }
