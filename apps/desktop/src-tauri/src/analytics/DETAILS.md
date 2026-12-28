@@ -333,7 +333,7 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   `file-explorer/tabs/tab-analytics.ts`, called from `file-explorer/tabs/tab-operations.ts`): `source` (`new` /
   `reopened` / `folder`, or `single` / `others` on a close), `outcome` (`opened` / `atCap` / `nothingToReopen`; `closed` /
   `cancelled` / `lastTab`), `open_tabs`, a `pinned` bool on the close and the pin toggle, and `method` (`cycle` /
-  `pick`) on the switch. A move (a tab drag, or the MCP `tab` tool) carries `scope` (`samePane` / `otherPane`),
+  `pick` / `spring`, a tab that opened under a drag held over it) on the switch. A move (a tab drag, or the MCP `tab` tool) carries `scope` (`samePane` / `otherPane`),
   `outcome` (`moved`, or the refusal: `pinned` / `onlyTab` / `atCap`), and the `open_tabs` of the pane the tab was
   headed for; a drop back on the tab's own slot reports nothing. Never a path, which is a tab's whole identity.
   **`open_tabs` is a RAW count, the one documented exception to `item_count_bucket`**: a pane caps at ten tabs, and
@@ -353,11 +353,11 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
 - `editor_opened` (frontend, same file, `file.edit`): no props. F4 hands the file to the OS's text editor (`open -t`),
   so nothing downstream can count it, and the file's name and extension are exactly what must never cross.
 - `drop_received` (frontend, `file-explorer/drag/drag-analytics.ts`, from `drag/drag-drop-controller.svelte.ts`
-  `handleDrop`): `origin` (`self` / `external`), `outcome` (`transfer` / `noTarget` / `samePane` / `selfDescendant` / `cancelled`, a right-button drop whose Copy here / Move here menu was cancelled (Windows) / `promise`, another app's file promises whose Copy dialog opens once they land / `nothingUsable`, an external drop with nothing to make a file from),
+  `handleDrop`): `origin` (`self` / `external`), `outcome` (`transfer` / `noTarget` / `samePane`, back in the tab the drag started in / `refusedTab`, a tab whose folder can't take files / `selfDescendant` / `cancelled`, a right-button drop whose Copy here / Move here menu was cancelled (Windows) / `promise`, another app's file promises whose Copy dialog opens once they land / `nothingUsable`, an external drop with nothing to make a file from),
   `op` (`move` / `copy`), `item_count` bucket. **This is what makes drag readable as an INPUT PATH**:
   `file_transfer_completed` can't say how an operation was started, because by the time it settles nothing remembers,
   so `drop_received{outcome: transfer}` against the transfer total is the split between dragging and the keyboard.
-  All three refusals report, because a drop that lands nowhere feels identical to one that works.
+  Every refusal reports, because a drop that lands nowhere feels identical to one that works.
 - `drag_out_completed` (frontend, same module, from `drag/drag-out-event-bridge.ts`): `item_count` bucket + `outcome`
   (`done` / `partial`). Per drag SESSION, matching the toast — one gesture is one drag however many files it carried.
   Counted at the drain rather than at the start, because a promise-backed drag (MTP, a NAS) can be abandoned before

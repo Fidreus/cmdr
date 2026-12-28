@@ -682,6 +682,14 @@
   "@commands.navOpenInNewTab.description": {
     "description": "Help text for the “Open in new tab” command (commands.navOpenInNewTab.label) in the command palette and keyboard-shortcuts list. “A middle click” is pressing the mouse's middle button (or scroll wheel) on a folder row; “in the background” means the new tab opens without switching to it."
   },
+  "commands.navOpenInNewTabInOtherPane.label": "Open in new tab in other pane",
+  "@commands.navOpenInNewTabInOtherPane.label": {
+    "description": "Command name (an action, imperative) that opens the folder under the cursor in a new tab of the OTHER file pane (the app shows two side by side) and switches that pane to the tab, while the keyboard stays in the current pane. Appears in the command palette and the keyboard-shortcuts list. Use the same words for “pane” and “tab” as in commands.navOpenInNewTab.label and the other pane commands."
+  },
+  "commands.navOpenInNewTabInOtherPane.description": "Opens the folder under the cursor in a new tab of the other pane, and keeps you where you are.",
+  "@commands.navOpenInNewTabInOtherPane.description": {
+    "description": "Help text for the “Open in new tab in other pane” command (commands.navOpenInNewTabInOtherPane.label) in the command palette and keyboard-shortcuts list. “Keeps you where you are” means keyboard focus stays in the current pane; only the other pane changes."
+  },
   "commands.navOpenInDefaultApp.label": "Open in app",
   "@commands.navOpenInDefaultApp.label": {
     "description": "Command name (an action, imperative) that opens the item under the cursor in its app, even for an archive that Enter would step into. \"Its app\" is the app the user's own Cmdr rule names for that file type, else the one the operating system picks, so the name says neither \"default\" nor a specific app. Appears in the command palette and the keyboard-shortcuts list. Keep it short. Make it differ from your Open With submenu's label (menu.context.openWith), and don't let \"app\" read as \"inside Cmdr\".",

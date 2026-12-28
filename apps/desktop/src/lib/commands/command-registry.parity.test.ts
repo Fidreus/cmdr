@@ -170,6 +170,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'nav.browseInside': 'Browse inside',
   'nav.openInDefaultApp': 'Open in app',
   'nav.openInNewTab': 'Open in new tab',
+  'nav.openInNewTabInOtherPane': 'Open in new tab in other pane',
   'nav.parent': 'Go to parent folder',
   'nav.home': 'Go to first file',
   'nav.end': 'Go to last file',
@@ -335,6 +336,8 @@ const EXPECTED_NAMES: Record<string, string> = {
 const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
   'nav.openInNewTab':
     'Opens the folder under the cursor in a new tab. A middle click on a folder does the same in the background.',
+  'nav.openInNewTabInOtherPane':
+    'Opens the folder under the cursor in a new tab of the other pane, and keeps you where you are.',
   'nav.browseInside':
     'Steps inside the archive, document, or app bundle under the cursor, whatever Enter is set to do. Opens anything else like Enter.',
   'nav.openInDefaultApp':

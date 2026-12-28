@@ -22,7 +22,7 @@ import { withConventions } from '#lib/platform/test-platform.js'
 // Finder's keys: these cells hold Option for a forced copy.
 beforeEach(() => withConventions('macos'))
 import type { DropTarget } from './drop-target-hit-testing'
-import type { DragFileInfo } from './drag-drop'
+import type { DragFileInfo, SelfDragIdentity } from './drag-drop'
 import type { VolumeInfo } from '../types'
 import {
   type DragDropPayload,
@@ -37,6 +37,9 @@ import {
   SMB_VOLUME,
   buildAccess,
   buildDialogs,
+  buildTabs,
+  dropInto,
+  selfDrag,
   flushDrop,
   paneTarget,
   folderTarget,
@@ -68,14 +71,7 @@ const {
   askDropChoiceSpy: vi.fn<(at: { x: number; y: number }, suggested: 'copy' | 'move') => Promise<unknown>>(),
   resolveDropTargetSpy: vi.fn<() => DropTarget | null>(),
   getIsDraggingFromSelfSpy: vi.fn<() => boolean>(),
-  getSelfDragIdentitySpy: vi.fn<
-    () => {
-      sourceVolumeId: string
-      sourcePaths: string[]
-      fileInfos?: DragFileInfo[]
-      startedAt: number
-    } | null
-  >(),
+  getSelfDragIdentitySpy: vi.fn<() => SelfDragIdentity | null>(),
   clearSelfDragIdentitySpy: vi.fn(),
   setSelfDragResolvedOperationSpy: vi.fn<() => Promise<void>>(),
   statPathsKindsSpy: vi.fn<(paths: string[]) => Promise<(boolean | null)[]>>(),
@@ -221,6 +217,7 @@ describe('drag-drop-controller', () => {
         dialogs,
         pendingPressKeys: createPendingPressKeys(),
         getPaneWrapperEls: () => paneWrapperEls ?? { left: undefined, right: undefined },
+        ...buildTabs(config),
         resolvePathVolume,
         homeDir: () => Promise.resolve(home),
       })
@@ -278,9 +275,9 @@ describe('drag-drop-controller', () => {
     it('shows the rows of our own drag with the icons the pane shows', () => {
       const paths = ['/a/a.txt', '/a/sub', '/a/painted']
       dragOwn(paths, [
-        { name: 'a.txt', isDirectory: false, iconId: 'ext:txt' },
-        { name: 'sub', isDirectory: true, iconId: 'dir' },
-        { name: 'painted', isDirectory: true, iconId: 'dir' },
+        { path: '/a/a.txt', name: 'a.txt', isDirectory: false, iconId: 'ext:txt' },
+        { path: '/a/sub', name: '~/a/sub', isDirectory: true, iconId: 'dir' }, // as search results name rows
+        { path: '/a/painted', name: 'painted', isDirectory: true, iconId: 'dir' },
       ])
       getCachedCustomFolderIconSpy.mockImplementation((path) => (path === '/a/painted' ? 'icon:custom' : undefined))
       const { controller } = create()
@@ -293,7 +290,7 @@ describe('drag-drop-controller', () => {
 
     // The pane knows only the rows it has loaded, and it read them on the press.
     it('names what is dragged, never a row the pane noted that is not in the drag', () => {
-      dragOwn(['/a/not-loaded.png'], [{ name: 'gone', isDirectory: true, iconId: 'dir' }])
+      dragOwn(['/a/not-loaded.png'], [{ path: '/a/gone', name: 'gone', isDirectory: true, iconId: 'dir' }])
       const { controller } = create()
       expect(controller.buildOverlayFileInfos(['/a/not-loaded.png'])).toEqual([
         { name: 'not-loaded.png', iconUrl: 'icon:ext:png', isDirectory: false },
@@ -301,7 +298,7 @@ describe('drag-drop-controller', () => {
     })
 
     it("ignores our last drag's rows when another app drags the same name in", () => {
-      dragOwn(['/a/sub'], [{ name: 'sub', isDirectory: true, iconId: 'dir' }])
+      dragOwn(['/a/sub'], [{ path: '/a/sub', name: 'sub', isDirectory: true, iconId: 'dir' }])
       getIsDraggingFromSelfSpy.mockReturnValue(false)
       const { controller } = create()
       expect(controller.buildOverlayFileInfos(['/b/sub'])[0].isDirectory).toBe(false)
@@ -353,7 +350,7 @@ describe('drag-drop-controller', () => {
     it('picks Move for a same-disk drop onto a `~` pane', async () => {
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       const { controller, showTransfer } = create(
-        { focusedPane: 'left', paths: { right: '~/Downloads' }, volumes: [ROOT_VOLUME] },
+        { paths: { right: '~/Downloads' }, volumes: [ROOT_VOLUME] },
         undefined,
         undefined,
         '/Users/x',
@@ -368,17 +365,17 @@ describe('drag-drop-controller', () => {
   describe('resolveTargetDisplayName', () => {
     it('returns null for a null target', () => {
       const { controller } = create()
-      expect(controller.resolveTargetDisplayName(null, null)).toBeNull()
+      expect(controller.resolveTargetDisplayName(null)).toBeNull()
     })
 
     it('returns the folder basename for a folder target with a path', () => {
       const { controller } = create()
-      expect(controller.resolveTargetDisplayName(folderTarget('/a/b'), '/a/b')).toBe('b')
+      expect(controller.resolveTargetDisplayName(folderTarget('/a/b'))).toBe('b')
     })
 
     it("returns the pane path's basename for a pane target", () => {
       const { controller } = create({ paths: { left: '/Users/x/Downloads' } })
-      expect(controller.resolveTargetDisplayName(paneTarget('left'), null)).toBe('Downloads')
+      expect(controller.resolveTargetDisplayName(paneTarget('left'))).toBe('Downloads')
     })
   })
 
@@ -407,7 +404,8 @@ describe('drag-drop-controller', () => {
     it('suppresses the highlight when a self-drag targets the source pane', () => {
       resolveDropTargetSpy.mockReturnValue(paneTarget('left'))
       getIsDraggingFromSelfSpy.mockReturnValue(true)
-      const { controller } = create({ focusedPane: 'left' })
+      getSelfDragIdentitySpy.mockReturnValue(selfDrag('left', '/left/dir'))
+      const { controller } = create()
 
       controller.handleDragOver({ x: 5, y: 5 })
 
@@ -419,8 +417,9 @@ describe('drag-drop-controller', () => {
     it('highlights the source pane for an Option-held self-drag, which duplicates', () => {
       resolveDropTargetSpy.mockReturnValue(paneTarget('left'))
       getIsDraggingFromSelfSpy.mockReturnValue(true)
+      getSelfDragIdentitySpy.mockReturnValue(selfDrag('left', '/left/dir'))
       getModifierStateSpy.mockReturnValue({ altHeld: true, cmdHeld: false, ctrlHeld: false, shiftHeld: false })
-      const { controller } = create({ focusedPane: 'left' })
+      const { controller } = create()
 
       controller.handleDragOver({ x: 5, y: 5 })
 
@@ -445,9 +444,9 @@ describe('drag-drop-controller', () => {
     it('runs for a same-pane self-drag even though the pane-level drop is a no-op', () => {
       resolveDropTargetSpy.mockReturnValue(paneTarget('left'))
       getIsDraggingFromSelfSpy.mockReturnValue(true)
+      getSelfDragIdentitySpy.mockReturnValue(selfDrag('left', '/left/dir'))
       const autoScrollDuringDrag = vi.fn(() => ({ active: false, scrolled: false }))
       const { controller } = create({
-        focusedPane: 'left',
         paneRefs: { left: { autoScrollDuringDrag } },
       })
 
@@ -663,10 +662,10 @@ describe('drag-drop-controller', () => {
       function dropFromLeftPane(opts: { onto: 'left' | 'right'; optionHeld?: boolean; volumes?: VolumeInfo[] }) {
         resolveDropTargetSpy.mockReturnValue(paneTarget(opts.onto))
         getIsDraggingFromSelfSpy.mockReturnValue(true)
+        getSelfDragIdentitySpy.mockReturnValue(selfDrag('left', SOURCE_FOLDER, { sourcePaths: [DRAGGED] }))
         if (opts.optionHeld)
           getModifierStateSpy.mockReturnValue({ altHeld: true, cmdHeld: false, ctrlHeld: false, shiftHeld: false })
         const created = create({
-          focusedPane: 'left',
           paths: { left: SOURCE_FOLDER, right: SOURCE_FOLDER },
           volumes: opts.volumes ?? [ROOT_VOLUME],
         })
@@ -742,7 +741,6 @@ describe('drag-drop-controller', () => {
     it('opens the transfer dialog with a copy op for a cross-volume pane drop', async () => {
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         paths: { right: EXT_VOL_PATH },
         volumes: [ROOT_VOLUME, EXT_VOLUME],
       })
@@ -764,7 +762,6 @@ describe('drag-drop-controller', () => {
     it('picks move for a same-volume drop into a folder target', async () => {
       resolveDropTargetSpy.mockReturnValue(folderTarget(SAME_VOL_PATH_B, 'left'))
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumes: [ROOT_VOLUME],
       })
 
@@ -778,6 +775,22 @@ describe('drag-drop-controller', () => {
       const props = showTransfer.mock.calls[0][0]
       expect(props.operationType).toBe('move')
       expect(props.destinationPath).toBe(SAME_VOL_PATH_B)
+    })
+
+    it.each([
+      ['a drag from the right pane, dropped on a folder there, on the right one', true, 'right'],
+      ['a drop from another app on no pane', false, null],
+    ] as const)('works the selection of %s', async (_, fromSelf, expected) => {
+      resolveDropTargetSpy.mockReturnValue(folderTarget(SAME_VOL_PATH_B, 'right'))
+      getIsDraggingFromSelfSpy.mockReturnValue(fromSelf)
+      getSelfDragIdentitySpy.mockReturnValue(fromSelf ? selfDrag('right', '/right/dir') : null)
+      const { controller, showTransfer } = create()
+      controller.handleDrop([SAME_VOL_PATH_A], { x: 1, y: 1 })
+      await flushDrop()
+
+      const props = showTransfer.mock.calls[0][0]
+      expect(props.direction).toBe('right')
+      expect(props.sourcePaneSide).toBe(expected)
     })
 
     it('uses the freshly resolved folder path on drop, not stale highlight state', async () => {
@@ -809,17 +822,17 @@ describe('drag-drop-controller', () => {
   describe('handleFileDrop', () => {
     it('no-ops on an empty path list', async () => {
       const { controller, showTransfer } = create()
-      await controller.handleFileDrop([], 'left')
+      await dropInto(controller, [], 'left')
       expect(showTransfer).not.toHaveBeenCalled()
     })
 
     it('targets the folder path when one is supplied, else the pane path', async () => {
       const { controller, showTransfer } = create({ paths: { right: '/right/dir' } })
 
-      await controller.handleFileDrop(['/a/f'], 'right', '/right/dir/sub', 'copy')
+      await dropInto(controller, ['/a/f'], 'right', '/right/dir/sub')
       expect(showTransfer.mock.calls[0][0].destinationPath).toBe('/right/dir/sub')
 
-      await controller.handleFileDrop(['/a/f'], 'right', undefined, 'move')
+      await dropInto(controller, ['/a/f'], 'right', undefined, { operation: 'move' })
       expect(showTransfer.mock.calls[1][0].destinationPath).toBe('/right/dir')
       expect(showTransfer.mock.calls[1][0].operationType).toBe('move')
     })
@@ -828,7 +841,7 @@ describe('drag-drop-controller', () => {
       statPathsKindsSpy.mockResolvedValue([true, true, true])
       const { controller, showTransfer } = create({ paths: { right: '/right/dir' } })
 
-      await controller.handleFileDrop(['/a/one', '/a/two', '/a/three'], 'right', undefined, 'copy')
+      await dropInto(controller, ['/a/one', '/a/two', '/a/three'], 'right')
 
       expect(statPathsKindsSpy).toHaveBeenCalledWith(['/a/one', '/a/two', '/a/three'])
       const props = showTransfer.mock.calls[0][0]
@@ -840,7 +853,7 @@ describe('drag-drop-controller', () => {
       statPathsKindsSpy.mockRejectedValue(new Error('stat failed'))
       const { controller, showTransfer } = create({ paths: { right: '/right/dir' } })
 
-      await controller.handleFileDrop(['/a/x', '/a/y'], 'right', undefined, 'copy')
+      await dropInto(controller, ['/a/x', '/a/y'], 'right')
 
       const props = showTransfer.mock.calls[0][0]
       expect(props.fileCount).toBe(2)
@@ -851,14 +864,13 @@ describe('drag-drop-controller', () => {
   describe('shared destination guard (a drop must hit the same read-only guard F5 does)', () => {
     it('refuses a drop onto a read-only volume with the exact "Read-only device" alert and no transfer dialog', async () => {
       const { controller, showTransfer, showAlert } = create({
-        focusedPane: 'left',
         // Dropping onto the right pane, which is the read-only MTP SD card.
         volumeIds: { left: 'root', right: 'mtp-dev:65538' },
         paths: { right: 'mtp://dev/65538/DCIM' },
         volumes: [ROOT_VOLUME, SD_CARD_VOLUME],
       })
 
-      await controller.handleFileDrop(['/Users/x/photo.jpg'], 'right', undefined, 'copy')
+      await dropInto(controller, ['/Users/x/photo.jpg'], 'right')
 
       expect(showAlert).toHaveBeenCalledWith(
         'Read-only device',
@@ -871,13 +883,12 @@ describe('drag-drop-controller', () => {
 
     it('allows a drop onto a writable volume (guard passes, dialog opens)', async () => {
       const { controller, showTransfer, showAlert } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'root', right: 'ext' },
         paths: { right: EXT_VOL_PATH },
         volumes: [ROOT_VOLUME, EXT_VOLUME],
       })
 
-      await controller.handleFileDrop(['/Users/x/photo.jpg'], 'right', undefined, 'copy')
+      await dropInto(controller, ['/Users/x/photo.jpg'], 'right')
 
       expect(showAlert).not.toHaveBeenCalled()
       expect(showTransfer).toHaveBeenCalledTimes(1)
@@ -893,7 +904,7 @@ describe('drag-drop-controller', () => {
         volumes: [ROOT_VOLUME, EXT_VOLUME],
       })
 
-      await controller.handleFileDrop(['/Users/x/photo.jpg'], 'right', undefined, 'copy')
+      await dropInto(controller, ['/Users/x/photo.jpg'], 'right')
 
       // The gate announces (a toast, and an MCP reply when there's a request id);
       // stacking a second dialog under the one on screen is the bug being closed.
@@ -909,7 +920,7 @@ describe('drag-drop-controller', () => {
         volumes: [ROOT_VOLUME, EXT_VOLUME],
       })
 
-      await controller.handleFileDrop(['/Users/x/photo.jpg'], 'right', undefined, 'copy')
+      await dropInto(controller, ['/Users/x/photo.jpg'], 'right')
 
       expect(showTransfer).toHaveBeenCalledTimes(1)
     })
@@ -917,7 +928,7 @@ describe('drag-drop-controller', () => {
     it('asks the gate at the drop and again before the dialog, never per dropped path', async () => {
       const { controller } = create({ volumes: [ROOT_VOLUME] })
 
-      await controller.handleFileDrop(['/a/one', '/a/two', '/a/three'], 'left', undefined, 'copy')
+      await dropInto(controller, ['/a/one', '/a/two', '/a/three'], 'left')
 
       expect(operationStartIsBlockedSpy).toHaveBeenCalledTimes(2)
     })
@@ -930,13 +941,12 @@ describe('drag-drop-controller', () => {
       // `sourceVolumeId = destVolumeId` placeholder reported the local dest and
       // the counters came back empty.
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'root', right: 'root' },
         paths: { right: '/Users/x/dest' },
         volumes: [ROOT_VOLUME, MTP_VOLUME],
       })
 
-      await controller.handleFileDrop(['mtp://dev/65537/DCIM/IMG_0001.JPG'], 'right', undefined, 'copy')
+      await dropInto(controller, ['mtp://dev/65537/DCIM/IMG_0001.JPG'], 'right')
 
       expect(showTransfer).toHaveBeenCalledTimes(1)
       const props = showTransfer.mock.calls[0][0]
@@ -946,13 +956,12 @@ describe('drag-drop-controller', () => {
 
     it('resolves a local source dropped onto an MTP dest to the local volume', async () => {
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'root', right: 'mtp-dev:65537' },
         paths: { right: 'mtp://dev/65537/DCIM' },
         volumes: [ROOT_VOLUME, MTP_VOLUME],
       })
 
-      await controller.handleFileDrop(['/Users/x/photo.jpg'], 'right', undefined, 'copy')
+      await dropInto(controller, ['/Users/x/photo.jpg'], 'right')
 
       const props = showTransfer.mock.calls[0][0]
       expect(props.sourceVolumeId).toBe('root')
@@ -963,7 +972,6 @@ describe('drag-drop-controller', () => {
       const resolvePathVolume = vi.fn(() => Promise.resolve({ volume: EXT_VOLUME, timedOut: false }))
       const { controller, showTransfer } = create(
         {
-          focusedPane: 'left',
           volumeIds: { left: 'root', right: 'root' },
           paths: { right: '/Users/x/dest' },
           // No `/`-rooted volume registered, so the FE longest-prefix can't match
@@ -974,7 +982,7 @@ describe('drag-drop-controller', () => {
         resolvePathVolume,
       )
 
-      await controller.handleFileDrop(['smb://server/share/file.txt'], 'right', undefined, 'copy')
+      await dropInto(controller, ['smb://server/share/file.txt'], 'right')
 
       expect(resolvePathVolume).toHaveBeenCalledWith('smb://server/share')
       expect(showTransfer.mock.calls[0][0].sourceVolumeId).toBe('ext')
@@ -982,14 +990,13 @@ describe('drag-drop-controller', () => {
 
     it('reports the honest unknown (root) when sources span volumes', async () => {
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'root', right: 'root' },
         paths: { right: '/Users/x/dest' },
         volumes: [ROOT_VOLUME, EXT_VOLUME],
       })
 
       // One path on Ext, one on root → spanning → honest-unknown source (root).
-      await controller.handleFileDrop(['/Volumes/Ext/a.txt', '/Users/x/b.txt'], 'right', undefined, 'copy')
+      await dropInto(controller, ['/Volumes/Ext/a.txt', '/Users/x/b.txt'], 'right')
 
       expect(showTransfer.mock.calls[0][0].sourceVolumeId).toBe('root')
     })
@@ -1011,7 +1018,6 @@ describe('drag-drop-controller', () => {
       })
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'mtp-dev:65537', right: 'root' },
         paths: { right: '/Users/x/dest' },
         volumes: [ROOT_VOLUME, MTP_VOLUME],
@@ -1040,7 +1046,6 @@ describe('drag-drop-controller', () => {
       })
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'smb-server-share', right: 'root' },
         paths: { right: '/Users/x/dest' },
         volumes: [ROOT_VOLUME, SMB_VOLUME],
@@ -1068,7 +1073,6 @@ describe('drag-drop-controller', () => {
       })
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'search-results', right: 'root' },
         paths: { right: '/Users/y/dest' },
         volumes: [ROOT_VOLUME], // no 'search-results' volume registered
@@ -1094,7 +1098,6 @@ describe('drag-drop-controller', () => {
       })
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'root', right: 'ext' },
         paths: { right: EXT_VOL_PATH },
         volumes: [ROOT_VOLUME, EXT_VOLUME],
@@ -1116,7 +1119,6 @@ describe('drag-drop-controller', () => {
       getSelfDragIdentitySpy.mockReturnValue(null)
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'root', right: 'root' },
         paths: { right: '/Users/x/dest' },
         volumes: [ROOT_VOLUME, MTP_VOLUME],
@@ -1143,7 +1145,6 @@ describe('drag-drop-controller', () => {
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       storedSpellingsSpy.mockResolvedValue(['/Volumes/Ext/fot\u00f3k.jpg'])
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'root', right: 'root' },
         paths: { right: '/Users/x/dest' },
         volumes: [ROOT_VOLUME, EXT_VOLUME],
@@ -1169,7 +1170,6 @@ describe('drag-drop-controller', () => {
       })
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
       const { controller, showTransfer } = create({
-        focusedPane: 'left',
         volumeIds: { left: 'root', right: 'root' },
         paths: { right: '/Users/x/dest' },
         volumes: [ROOT_VOLUME, EXT_VOLUME],

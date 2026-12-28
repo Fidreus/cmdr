@@ -93,6 +93,26 @@ fn a_command_row_sends_execute_command() {
     assert_eq!(menu.context_click("file_copy"), Click::Nothing);
 }
 
+/// A folder row's "Open in other pane" points away from the pane the click landed in, read off the
+/// page's own `pane` payload, and its pick runs that direction's command.
+#[test]
+fn a_folder_row_opens_in_the_other_pane() {
+    let menu = DemoMenu::new();
+    for (side, id, command_id) in [
+        ("left", "ctx:open_in_other_pane_from_left", "pane.copyPathLeftToRight"),
+        ("right", "ctx:open_in_other_pane_from_right", "pane.copyPathRightToLeft"),
+    ] {
+        let mut args = file_args();
+        args["isDirectory"] = json!(true);
+        args["pane"]["folderOpensFrom"] = json!(side);
+        let drawn = popup(&menu, "show_file_context_menu", args);
+        assert!(find(&drawn.rows, id).is_some(), "{side}");
+        let (event, payload, to) = emitted(menu.context_click(id));
+        assert_eq!((event.as_str(), to.as_str()), ("execute-command", "main"));
+        assert_eq!(payload, json!({ "commandId": command_id, "road": "contextMenu" }));
+    }
+}
+
 /// A greyed row, or one the last popup didn't offer, does nothing.
 #[test]
 fn a_row_the_popup_did_not_offer_live_does_nothing() {

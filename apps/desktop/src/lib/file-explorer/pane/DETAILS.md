@@ -1391,6 +1391,15 @@ funnels through (F5/F6/F8, the F-key bar, the palette, the menus, drag and drop)
   on either side (the cost line), and anything a person didn't start. The list and the why live in
   `confirmation-skip.ts`'s module doc; pinned by `confirmation-skip.test.ts` and
   `dialog-state.confirmation-skip.svelte.test.ts`.
+- **A drop into a folder nobody can vouch for shows its dialog**, which says a missing one will be created. An inactive
+  tab has no watcher, so it can name a folder renamed or trashed long ago, and a skipped dialog would have the engine
+  create it again. `../drag/drop-transfer.ts` probes while the drop still waits (`mayCreateUnseen`, only with
+  confirmations skipped) and hands `showTransfer` a `confirmDestination`. "Couldn't tell" (a slow mount, a dropped
+  connection) asks too, since a move there could create the folder unseen. So does a drop on a folder the drag's label
+  didn't name (`../drag/DETAILS.md` § "The label's promise"). An Enter or F2 typed during that wait is dropped, or it
+  would confirm the dialog unread. F5/F6 don't probe: they aim at a folder a pane is showing, which
+  `listing/deleted-dir-poll.ts` walks away from within seconds, so only that gap is open there. Paste has the same gap,
+  with no dialog at all. Pinned by `../drag/drop-transfer.skip-confirmation.svelte.test.ts`.
 - **Only `initiator: 'user'` skips, and it fails closed.** `initiator` is required from the `file.*` command payloads
   down to the dialog props. Only the command handlers read an absent payload as a person (`PRESSED_BY_A_PERSON` in
   `file-handlers.ts`), so a new entry point that names nobody is a compile error, and an untyped payload still gets the
@@ -1536,6 +1545,12 @@ NOW; a plain transfer whose source pane navigated away mid-copy is the same shap
 `adjustSelectionAfterCancel` ask `sourcePaneStillShowsBirthFolder()` first — the pane's current folder against the one
 the operation was born in. Refreshing a listing is harmless whatever the answer and still happens; changing a selection
 the user made somewhere else is not.
+
+**The source pane is named, and may be nobody.** `TransferDialogPropsData.direction` is where the transfer lands, and
+the source defaults to the pane across from it. A drop breaks that guess twice: inside one pane both sides are the same
+pane, and files from another app come from no pane. So a drop sets `sourcePaneSide` itself (`null` for the latter), and
+every reader asks `sourcePaneSideOf(props)`. Guessing took the selection of a pane showing the same folder that had
+nothing to do with the drop. Listing top-ups go by `direction` instead: refreshing one pane too many is harmless.
 
 A snapshot pane is outside this rule rather than an exception to it: its `search-results://<id>` can never equal an
 operation's `sourceFolderPath`, so neither selection tail ever runs there. Its selection is kept honest by the entries
@@ -2086,12 +2101,12 @@ passing through any of the others.
   DOES, and gets named as `archive-password` rather than `transfer-progress`, since telling an agent to close a dialog
   that isn't on screen strands it.
 - **The command entry points** (`operation-start-gate.ts`, called from `file-operation-commands.ts`,
-  `clipboard-operations.ts`, and `drag-drop-controller.svelte.ts`) refuse while any blocking dialog is open, so a
-  confirmation never stacks over what the user is reading. In practice this catches the native menu, whose items stay
-  clickable whatever is on screen, and the DROP: dragging files onto a pane starts an operation like any other actor
-  does, and nothing about the mouse earns it an exemption. The drop's gate sits in `handleFileDrop`, after the drag
-  lifecycle has been torn down and before any stat or volume-resolution work, so the refusal costs one toast and no
-  syscalls. `triggerFileDrop` (the E2E entry) goes through the same function, so the gate is on that path too.
+  `clipboard-operations.ts`, and `../drag/drop-transfer.ts`) refuse while any blocking dialog is open, so a confirmation
+  never stacks over what the user is reading. In practice this catches the native menu, whose items stay clickable
+  whatever is on screen, and the DROP: dragging files onto a pane starts an operation like any other actor does, and
+  nothing about the mouse earns it an exemption. The drop's gate sits in `handleFileDrop`, after the drag lifecycle has
+  been torn down and before any stat or volume-resolution work, so the refusal costs one toast and no syscalls.
+  `triggerFileDrop` (the E2E entry) goes through the same function, so the gate is on that path too.
 - **The home-folder guard** (`home-folder-guard.ts`) runs after those gates and before any confirm UI: the delete and
   move openers, a drag-and-drop move, and a folder's rename editor (`rename-flow.svelte.ts`, through FilePane's
   `passesHomeFolderGuard` prop) ask the engine, and a refusal opens the error dialog in the confirm dialog's place
@@ -2791,6 +2806,24 @@ and `sameKindIndices(target, entries)` asks a listing snapshot which rows match.
     is exactly when a label a frame behind would be read as truth.
 - ❗ **The command itself never reads any of this.** It re-reads the cursor row and the listing snapshot when it runs,
   so a stale label can't change what gets selected. This is a label, not a decision.
+
+## Mirroring into the other pane
+
+⌘→ / ⌘← (`pane.copyPathLeftToRight` / `RightToLeft`), a folder row's "Open in other pane", and Clone pane all go through
+`pane-mirror.ts`, whose header holds the per-row rules. What isn't visible from the rules:
+
+- **A right-click needs no extra wiring**: the row's own `contextmenu` handler selects it (cursor) and claims focus
+  before the menu opens, so the command then reads the clicked pane and row, whichever pane had focus. The menu id
+  carries the direction (`PaneFacts::folder_opens_from`). With several rows selected it still acts on the clicked one.
+- **Everything goes through `navigate()`** with `source: 'mirror'`, so a pinned target tab forks, and a target leaving
+  search results keeps its snapshot in history, released by the usual eviction.
+- **The cursor-row path is async** (the row re-read, then a search result's volume resolve), so a stale answer is
+  dropped: one a later mirror overtook, or one whose target pane went elsewhere meanwhile (landing a load it had already
+  started doesn't count). A refused re-read has already toasted, so it mirrors nothing, ❌ never the pane's own folder
+  instead. Focus is restored to wherever it is when the navigation starts, ❌ never to where it was when the command
+  ran.
+- **A search result's file** reveals through `moveCursorByName`, ❌ not `navigateToFileInPane`, which navigates as the
+  user and would move focus to the target pane.
 
 ## Pane divider from the keyboard
 

@@ -23,13 +23,14 @@ import {
   receivingMessage,
   someMissingMessage,
   type PromiseDropAction,
-  type PromiseDropTarget,
 } from './promise-drop'
+import type { DropDestination } from './drop-destination'
 
 /** A drop's files in hand, ready for the Copy dialog. */
 export interface ReceivedDrop {
   paths: string[]
-  target: PromiseDropTarget
+  /** The folder they were dropped on, as it was at the drop. */
+  destination: DropDestination
   /** The drop folder's id, released if the dialog never starts a copy. */
   dropId: string
   /** The dialog's source line (`dropSourceLabel`), shown in place of a path. */
@@ -82,7 +83,7 @@ export function createPromiseDropController(deps: { openTransfer: (drop: Receive
           if (action.failedCount > 0) addToast(someMissingMessage(action.failedCount), { level: 'warn' })
           deps.openTransfer({
             paths: action.paths,
-            target: action.target,
+            destination: action.destination,
             dropId: action.dropId,
             sourceDisplay: dropSourceLabel(action.source, action.paths),
           })
@@ -139,8 +140,8 @@ export function createPromiseDropController(deps: { openTransfer: (drop: Receive
     },
 
     /** wry's drop of a promised drag: where it goes, or `null` when it hit no target. */
-    dropped(target: PromiseDropTarget | null): void {
-      run(pairing.dropped(target))
+    dropped(destination: DropDestination | null): void {
+      run(pairing.dropped(destination))
     },
   }
 }

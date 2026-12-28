@@ -37,6 +37,10 @@
  *   unsigned.
  * - A move of files this run didn't put on the clipboard itself (`alwaysAsk`): nothing vouches for
  *   what the clipboard names.
+ * - A drop into a folder nobody can vouch for (`confirmDestination`). One that's gone, or that
+ *   couldn't be checked: the transfer would create it, which only the dialog says, and a tab nobody
+ *   is looking at has no watcher, so it can name a folder that was renamed or trashed long ago. Or
+ *   one the drag's label didn't name: only the dialog says where the files go then.
  * - Anything a person didn't start: only a `user` initiator skips, so a new
  *   initiator, or a payload that names none, gets the dialog.
  */
@@ -46,7 +50,7 @@ import { toVolumeRelativePath } from '#lib/file-operations/transfer/transfer-dia
 import { validateDirectoryPath } from '#lib/utils/filename-validation.js'
 import { capabilitiesFor, capabilitiesForInfo } from '../volume/volume-capabilities'
 import { isInsideSignedPackage } from '../volume/archive-paths'
-import type { Initiator } from '#lib/tauri-commands/index.js'
+import { destinationExists, type Initiator, type Location } from '#lib/tauri-commands/index.js'
 import type { DeleteDialogPropsData, TransferConfirmPayload } from './dialog-props'
 import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
 import type { VolumeInfo } from '../../types'
@@ -80,6 +84,30 @@ function asksWhateverTheSetting(props: TransferDialogPropsData): boolean {
   return props.newName !== undefined || props.alwaysAsk === true || isFromAgent(props)
 }
 
+/** Whether the dialog would say something nobody hears otherwise: a folder to look at, a signature it breaks. */
+function warnsInDialog(props: TransferDialogPropsData): boolean {
+  return props.confirmDestination === true || changesSignedPackage(props)
+}
+
+/**
+ * Whether the folder a drop aims at is known to exist, for `confirmDestination`. Asked while the
+ * drop still waits, ❌ not in `showTransfer`: that one is synchronous, and a key pressed during a
+ * probe there would reach the pane. "Couldn't tell" (a timeout, a lost connection) is `false`, so
+ * the dialog shows: a move into a folder that may be gone would create it unseen.
+ */
+export async function isDestinationThere(destination: Location, volumes: readonly VolumeInfo[]): Promise<boolean> {
+  const { volumeId, path } = destination
+  // The spelling the skipped dialog would have probed and answered with.
+  const relative = toVolumeRelativePath(path, volumes.find((v) => v.id === volumeId)?.path ?? '/')
+  if (validateDirectoryPath(relative).severity === 'error') return false
+  try {
+    const found = await destinationExists(relative, volumeId)
+    return !found.timedOut && found.data
+  } catch {
+    return false
+  }
+}
+
 /** The confirm a skipped transfer dialog gives, or `null` when the dialog must show. */
 export function skippedTransferConfirmation(
   props: TransferDialogPropsData,
@@ -100,7 +128,7 @@ export function skippedTransferConfirmation(
     destinationVolumePath: volumePath,
   }
   if (getPathValidationError(sourcePaths, destination, operationType, roots) !== null) return null
-  if (changesSignedPackage(props)) return null
+  if (warnsInDialog(props)) return null
 
   return {
     destination,

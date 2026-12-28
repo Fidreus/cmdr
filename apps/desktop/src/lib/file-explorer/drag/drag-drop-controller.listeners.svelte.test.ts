@@ -32,6 +32,8 @@ import {
   SAME_VOL_PATH_A,
   buildAccess,
   buildDialogs,
+  buildTabs,
+  dropInto,
   paneTarget,
   flushDrop,
 } from './drag-drop-controller.test-fixtures'
@@ -233,6 +235,7 @@ describe('drag-drop-controller — native listeners', () => {
         dialogs,
         pendingPressKeys,
         getPaneWrapperEls: () => paneWrapperEls ?? { left: undefined, right: undefined },
+        ...buildTabs(config),
         resolvePathVolume,
       })
     })
@@ -284,7 +287,7 @@ describe('drag-drop-controller — native listeners', () => {
 
     it('drives a full enter → over → drop drag cycle through the webview listener', async () => {
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
-      const { controller, showTransfer } = create({ focusedPane: 'left', paths: { right: '/right/dir' } })
+      const { controller, showTransfer } = create({ paths: { right: '/right/dir' } })
       await controller.init()
       const fire = dragDropHandler()
 
@@ -306,7 +309,7 @@ describe('drag-drop-controller — native listeners', () => {
       // #1311: the door crossed one Explorer path and refused another (a device namespace).
       // Copying the rest would quietly transfer fewer items than were dragged.
       resolveDropTargetSpy.mockReturnValue(paneTarget('right'))
-      const { controller, showTransfer } = create({ focusedPane: 'left', paths: { right: '/right/dir' } })
+      const { controller, showTransfer } = create({ paths: { right: '/right/dir' } })
       await controller.init()
       const fire = dragDropHandler()
 
@@ -497,7 +500,7 @@ describe('drag-drop-controller — native listeners', () => {
 
     it('ends on an Escape: no dialog', async () => {
       const { controller, showTransfer, pendingPressKeys } = create()
-      const dropping = controller.handleFileDrop(['/a/f'], 'right')
+      const dropping = dropInto(controller, ['/a/f'], 'right')
       expect(pendingPressKeys.hold(key('Escape'))).toBe(true)
       await dropping
       expect(showTransfer).not.toHaveBeenCalled()
@@ -505,7 +508,7 @@ describe('drag-drop-controller — native listeners', () => {
 
     it('hands an Enter and an F6 to the dialog, as F5 does', async () => {
       const { controller, showTransfer, pendingPressKeys } = create()
-      const dropping = controller.handleFileDrop(['/a/f'], 'right')
+      const dropping = dropInto(controller, ['/a/f'], 'right')
       expect(pendingPressKeys.holdOperation('move')).toBe(true)
       expect(pendingPressKeys.hold(key('Enter'))).toBe(true)
       await dropping
@@ -517,7 +520,7 @@ describe('drag-drop-controller — native listeners', () => {
     it('keeps an Enter from promised files, whose arrival nobody can time a key to', async () => {
       const { controller, showTransfer, pendingPressKeys } = create()
       const promised = { dropId: 'd1', sourceDisplay: 'cat.jpg' }
-      const dropping = controller.handleFileDrop(['/a/f'], 'right', undefined, 'copy', undefined, promised)
+      const dropping = dropInto(controller, ['/a/f'], 'right', undefined, { promised })
       expect(pendingPressKeys.hold(key('Enter'))).toBe(true)
       await dropping
       expect(showTransfer).toHaveBeenCalledTimes(1)
@@ -527,7 +530,7 @@ describe('drag-drop-controller — native listeners', () => {
     it('starts nothing, and presses no key in the dialog, while a press already waits', async () => {
       const { controller, showTransfer, pendingPressKeys } = create()
       const finish = pendingPressKeys.begin({ opens: 'transfer' })
-      await controller.handleFileDrop(['/a/f'], 'right')
+      await dropInto(controller, ['/a/f'], 'right')
       expect(showTransfer).not.toHaveBeenCalled()
       expect(finish().operations).toEqual([])
     })

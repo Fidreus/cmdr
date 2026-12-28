@@ -86,6 +86,9 @@ A finger can't arm a drag on the press: a press and a swipe start the same way, 
   where a scroll would turn into a `pointercancel`). Why one listener from the start: a browser decides whether a touch
   may scroll before any hold exists, and a `preventDefault` from a listener added mid-gesture is ignored (iOS Safari;
   dnd-kit's `TouchSensor` registers the same no-op listener for this reason). It blocks nothing until a hold is active.
+  The pressed element gets the same blocker for as long as the press lasts, since a drag held over a tab unmounts it: a
+  touch's events keep going to the element it started on, and from outside the page they never bubble to the window. Not
+  tried on iOS Safari.
 - **Hold and move drags; hold still opens the menu**, as iPadOS Files does. 300 ms is under every OS long press, so the
   menu only wins when the finger stays put past it.
 - The native desktop app never sees a touch, so this serves touch browsers (the browser demo, `../../demo/DETAILS.md` §
@@ -102,11 +105,15 @@ before the controller sees them (#1311). An external drop holding a path no app 
 Key files:
 
 - `drop-target-hit-testing.ts`: Pure logic: `document.elementsFromPoint()` (past the pane divider's unpainted grab
-  areas) + `data-drop-target-path` walk
+  areas) + `data-drop-target-path` / `data-drop-tab-id` walk
+- `drop-destination.ts`: Pure logic: where a drop lands and whether it may (`judgeDrop`), for hover and drop alike
 - `drop-target-validation.ts`: Pure logic: blocks drops onto the source itself or into a descendant
+- `drop-transfer.ts`: opens the transfer dialog for a settled drop (gate, destination guard, source resolution)
+- `tab-spring.ts`: the timer behind § "Holding a drag over a tab opens it"
 - `drag-auto-scroll.ts`: Pure edge-band math for native drag auto-scroll. Full mode passes `axis: 'vertical'`; Brief
   mode passes `axis: 'horizontal'`.
-- `DragOverlay.svelte` + `drag-overlay.svelte.ts`: Floating label near cursor
+- `DragOverlay.svelte` + `drag-overlay.svelte.ts`: Floating label near cursor. `placeOverlay` puts it left of the cursor
+  where the window's right edge would cut it
 - `../modifier-key-tracker.svelte.ts`: Alt/Cmd/Shift state (DragDropEvent doesn't include modifiers; lives in parent
   `file-explorer/` directory)
 - `drop-operation.ts`: Pure logic: resolves the `'move' | 'copy'` operation from source/target paths, the volumes list,
@@ -138,23 +145,25 @@ The fix: record the drag's **true identity** at drag start and consume it on our
 round-trip entirely.
 
 - **Record (drag start).** Each `perform{SingleFile,Selection,Paths}Drag` in `drag-drop.ts` calls
-  `recordSelfDragIdentity(sourceVolumeId, sourcePaths, fileInfos)`, storing them with `startedAt` in module state.
-  `sourcePaths` are the paths AS THE SOURCE VOLUME KNOWS THEM: the single path for a `single` drag, the FE-resolved
-  paths for a `paths` drag, and the revision-checked snapshot's paths (the SAME set the drag itself carries) for a
-  `selection` drag. `sourceVolumeId` is threaded as a prop into `FullList` / `BriefList` (`'root'` for a local pane, the
-  `mtp-*` / SMB id for a virtual one, `'search-results'` for a snapshot pane).
+  `recordSelfDragIdentity(sourceVolumeId, sourcePaths, { fileInfos, origin })`, storing it in module state. `origin` is
+  the pane, tab, and folder the drag started in (`FilePane`'s `tabId`, passed to the lists as `sourceTab`), for the
+  no-op rule below. `sourcePaths` are the paths AS THE SOURCE VOLUME KNOWS THEM: the single path for a `single` drag,
+  the FE-resolved paths for a `paths` drag, and the revision-checked snapshot's paths (the SAME set the drag itself
+  carries) for a `selection` drag. `sourceVolumeId` is threaded as a prop into `FullList` / `BriefList` (`'root'` for a
+  local pane, the `mtp-*` / SMB id for a virtual one, `'search-results'` for a snapshot pane).
 - **Consume (drop).** `drag-drop-controller.svelte.ts::handleDrop` reads the recorded identity via
   `consumableSelfDragIdentity()` — but ONLY when `getIsDraggingFromSelf()` is true (the existing self-drag detection,
   NOT a parallel one) AND the recorded `sourceVolumeId` is a REGISTERED backend-real volume (present in `getVolumes()`).
   When trusted, `handleFileDrop` builds the transfer from `{ sourceVolumeId, sourcePaths }` and skips both the resolver
-  and the local kind probe (a volume-relative path can't be stat'd locally — the approximate count shape is the honest
-  fallback). The recorded source-volume ROOT also feeds `pickDropOperation`, so a same-volume MTP/SMB self-drag resolves
-  to Move, not Copy.
+  and the local kind probe (a volume-relative path can't be stat'd locally). The file and folder counts come from the
+  identity's `fileInfos`; with one row unknown, the whole drag gets the approximate count shape. The recorded
+  source-volume ROOT also feeds `pickDropOperation`, so a same-volume MTP/SMB self-drag resolves to Move, not Copy.
 - **Why the registry-membership gate.** It's what makes a `search-results` self-drag (virtual `'search-results'` id, but
   real ABSOLUTE paths that span volumes, with no single dispatchable source id) fall through to the resolver — which
   matches each absolute path to its real volume. That's a membership check, not a virtual-id string compare.
 - **Overlay icons.** `buildOverlayFileInfos` takes each row's kind and icon from the identity's `fileInfos`, matched by
-  name, and the names from the dragged paths: the infos cover only the rows the pane had loaded on the press.
+  path (a search result's row name is its whole path), and the names from the dragged paths: the infos cover only the
+  rows the pane had loaded on the press.
 - **Clear (every termination).** `clearSelfDragIdentity()` runs on `cancelDragTracking` (ESC / mouseup-before-threshold)
   and on the webview 'drop' branch. It does NOT run on 'leave': the self-drag flag is reset there, so a lingering record
   can't be consumed unless re-entry restores the flag via the fingerprint — same lifecycle as the fingerprint, which
@@ -191,7 +200,7 @@ are recorded in `docs/notes/drag-out-promises-spike.md`.
 
 Drop preparation runs through the shared transfer entry seam (`pane/file-operations/transfer-entry.ts`), the SAME path
 F5/F6 and clipboard paste use, so all three entry points prepare a transfer identically. On drop,
-`drag-drop-controller.svelte.ts::handleFileDrop`:
+`drop-transfer.ts::handleFileDrop`:
 
 - **Runs the shared destination guard** (`checkTransferDestinationGuard`) FIRST. Dropping onto a read-only volume shows
   the same "Read-only device" alert F5 shows (not a copy dialog the backend would later reject); dropping onto a
@@ -216,6 +225,67 @@ F5/F6 and clipboard paste use, so all three entry points prepare a transfer iden
   store them composed and match bytes exactly. The paste path does the same. Rule and rationale:
   `crates/cmdr-listing/DETAILS.md` § "A pane path the volume stores another way".
 
+### Dropping onto a tab
+
+Files dropped onto an INACTIVE tab, in either pane, go into its folder; the tab is neither opened nor navigated.
+
+- **Hit test** (`drop-target-hit-testing.ts`): `TabBar.svelte` puts `data-drop-tab-id` on each tab. The active tab
+  resolves to its pane, whose folder it is. `data-no-drop-target` (the "+" button) resolves to nothing. The rest of the
+  bar (gaps between tabs, the trailing strip and its controls) is the pane.
+- **One verdict** (`drop-destination.ts::judgeDrop`), asked by every hover and by the drop: `accepted` with the
+  `DropDestination`, or why not. `~` is spelled out here (`canonicalDropPath`), so Move or Copy and the self-descendant
+  check compare one spelling.
+- **What a tab takes** (`canTabTakeDrop`): its volume is listed and answers now, its folder's capabilities say
+  `canWrite`, and `checkTransferDestinationGuard` passes. So these refuse, with none of them named here: search results,
+  an unreachable tab, a disk that's gone, a server that isn't connected, the Servers and share lists, the `.git` portal,
+  restic, tar and 7z insides, and anything read-only.
+- **Stricter than a pane on purpose.** Over a read-only pane the hover still says yes and the drop answers with F5's
+  alert. A tab says "Can't drop here" up front, and a drop there anyway does nothing but report `refusedTab`: an alert
+  about a folder nobody is looking at would have to explain which one.
+- **Its folder may be gone**: nothing watches an inactive tab. The drop's dialog says the folder will be created, and
+  shows for that even with confirmations skipped (`../pane/DETAILS.md` § "Skipping a confirmation").
+- **The look**: `TabBar`'s `dropTargetTabId` (the controller's `getDropTargetTabId`) sets `.tab-drop-target`, the folder
+  row's own (`.folder-drop-target`), with an `outline` so contrast themes keep it. The pane doesn't light up. The
+  overlay names the tab as its bar does (`tabLabelFor`).
+- **No auto-scroll over a tab**: its folder isn't the list below.
+
+### The label's promise
+
+The label names a folder and an operation, and the drop goes there. Both come from one verdict, but the label is as old
+as the last hover, and Windows' drop target sends no `over` for a still cursor (`drop_target.rs`; macOS repeats it).
+
+- **Tabs and drives judge the hover again themselves**: an `$effect` in the controller follows every tab's place and the
+  volume list, so a tab that closes, moves, or goes elsewhere under a still cursor changes the label, the highlight, and
+  the tab about to open.
+- **Rows can still shift or land under a still cursor**, as in a tab that opened a moment ago. The drop judges afresh,
+  and when it differs from what the label last said (`isOffLabel`), its dialog shows even with confirmations skipped,
+  and an Enter typed meanwhile doesn't confirm it.
+
+### Holding a drag over a tab opens it
+
+After `TAB_SPRING_DELAY_MS` over one inactive tab, in either pane, the tab opens (`tab-spring.ts`), so a folder inside
+it can take the drop. `switchToTab(…, 'spring')` leaves the pane focus alone. The tab stays open, a cancelled drag
+included.
+
+- **Counted from reaching the tab, not from the last event.** Whether the OS sends `over` for a still cursor differs, so
+  a repeat over the same tab changes nothing, and leaving the tab restarts it. Leaving also covers the gap to its
+  neighbor, a drop, `leave`, and `cleanup()`.
+- **The controller hovers again right after** (`springOpen`), at the last position: the tab under the cursor is now its
+  pane's own, and no event may come to say so.
+- **What opens** (`canTabSpringOpen`): wider than what takes a drop. Search results and read-only folders open. ❌ Never
+  the Servers list, a share list, an unreachable tab, or one whose volume is gone or not connected: opening one could
+  start a connection mid-drag. Nothing opens under a dialog, or for a drag that carries nothing droppable.
+- **The switch unmounts the pane the drag started from** (`{#key activeTabId}`), and the native drag survives it, read
+  from the code (2026-12-26), not yet seen with a real drag. Tracking's listeners sit on `document` and are gone once
+  the threshold is crossed; the paths are read before the OS drag starts; the flag, identity, and fingerprint are module
+  state that only `cancelDragTracking`, `endNativeDrag`, and the drop clear, and no unmount calls those; `FilePane`'s
+  `onDestroy` ends its listing, watcher, and polls; auto-scroll asks `getPaneRef(paneId)` on every frame, so it never
+  holds a dead pane. A touch (the browser demo) would lose its scroll blocker with the row, so the pressed element
+  carries its own (§ "Touch drags"). The source tab's selection goes, as on any tab switch.
+- **So the source pane may show other rows at the drop.** The transfer names a source pane only while the drag's own tab
+  is the one showing there (`sourcePaneOf`), else `null`: deselecting would hit the new tab's rows (`../pane/DETAILS.md`
+  § "The source pane is named, and may be nobody").
+
 ### Drops from other apps
 
 A drag from an app that has no file on disk to offer (an image in Chrome or Safari, a Mail attachment, a Photos item)
@@ -232,10 +302,11 @@ How it works now (backend: `apps/desktop/src-tauri/src/drop_in/CLAUDE.md`; front
   highlight, "Can't drop here".
 - **Drop**: for `promises` / `imageData` the swizzle receives the files into a fresh drop folder and emits
   `promise-drop-started` before wry's drop. `handleDrop` sees empty paths, reports `promise` (or `nothingUsable` for
-  anything else, ❌ never `transfer`), and hands the resolved target (pane + folder row) to the pairing. When
-  `promise-drop-ready` lands, the normal external path (`handleFileDrop`) opens the Copy dialog with the drop folder's
-  files and a source line from `dropSourceLabel` ("cat.jpg from Google Chrome (example.com)"), ❌ never the folder path.
-  A drop that takes over 400 ms shows a "Getting the dropped file…" toast meanwhile.
+  anything else, ❌ never `transfer`), and hands the `DropDestination` (volume, folder, pane) captured there to the
+  pairing, so the files land where they were dropped even if the tab has moved on since. When `promise-drop-ready`
+  lands, the normal external path (`handleFileDrop`) opens the Copy dialog with the drop folder's files and a source
+  line from `dropSourceLabel` ("cat.jpg from Google Chrome (example.com)"), ❌ never the folder path. A drop that takes
+  over 400 ms shows a "Getting the dropped file…" toast meanwhile.
 - **Cleanup**: a cancelled dialog, a refused drop, or a drop that hit no target releases the folder
   (`release_promise_drop`); a started copy owns it until it completes or is cancelled. Detail: `drop_in/DETAILS.md`.
 
@@ -302,13 +373,17 @@ Key files:
 
 - **Decision**: Always show confirmation dialog on drop
   - **Why**: Drag-and-drop is imprecise. The dialog is the safety net regardless of which operation is preselected.
-- **Decision**: A background drop in the pane the drag started in does nothing unless Option forces a copy
-  - **Why**: three cases, one rule. A plain drag that starts and ends inside its own pane is most often an aborted drag,
+- **Decision**: A drop back in the tab the drag started in does nothing unless Option forces a copy
+  - **Why**: three cases, one rule. A plain drag that starts and ends inside its own tab is most often an aborted drag,
     so it stays silent, the way Finder does. An Option-held drag says the user meant it, so it duplicates the selection
-    in place. A drop that crosses into the OTHER pane is deliberate by itself and always dispatches, even when both
-    panes show the same folder: with no modifier the same-volume rule preselects Move there, which the backend counts as
+    in place. A drop on any OTHER tab, in either pane, is deliberate by itself and always dispatches, even when both
+    tabs show the same folder: with no modifier the same-volume rule preselects Move there, which the backend counts as
     done and writes nothing for an item already in its destination. What the backend does with a copy that lands on its
     own source: `crates/cmdr-operations/src/transfer/DETAILS.md` § "Self-collision (duplicating in place)".
+  - **The tab, ❌ not the focused pane or the pane**: a drag can open other tabs on its way. Started in A, over B's
+    background: transfers. Back over A's background, or onto A's tab while B shows: nothing. The folder counts too
+    (`DragOrigin.path`): a source tab that went elsewhere mid-drag is a real destination, and a closed one matches
+    nothing, so both transfer the recorded paths behind the usual dialog.
   - **Gotcha**: the verdict keys on the FORCED copy (`drop-operation.ts::isForcedCopyDrag`), never on the operation
     `pickDropOperation` resolved. Copy is also that function's fallback when the source path matches no registered
     volume root, so reading the resolved operation as intent would turn a slip into a duplicate.
@@ -318,7 +393,8 @@ Key files:
     with the mouse. The split between the gestures that ask for a name and the ones that don't lives in
     `#lib/file-operations/transfer/DETAILS.md`.
   - No E2E covers the verdict, and the adjacent infrastructure only looks like it does: `triggerFileDrop` /
-    `triggerSelfFileDrop` enter at `handleFileDrop`, downstream of the hit test, the modifier read, and this gate.
+    `triggerSelfFileDrop` enter at `handleFileDrop` (`drop-transfer.ts`), downstream of the hit test, the modifier read,
+    and this gate.
 - **Decision**: Native drag auto-scroll is controller-driven and list-executed
   - **Why**: The controller owns drag lifecycle (`enter` / `over` / `drop` / `leave`) and can stop the
     `requestAnimationFrame` loop on every terminal path. The list owns layout-specific scroll state. FullList scrolls
@@ -367,21 +443,21 @@ Key files:
     gesture meant different things inside vs. outside the app. Matching Finder removes that surprise. The confirmation
     dialog still catches mistakes, so we don't lose the safety net.
   - The same `pickDropOperation` runs for both the live overlay (`handleDragOver`) and the actual drop (`handleDrop`),
-    fed by ONE source reader (`dropSource`: the recorded self-drag identity when there is one, else the pasteboard
+    fed by ONE source reader (`readDragSource`: the recorded self-drag identity when there is one, else the pasteboard
     paths), so the two can't diverge. **Gotcha**: the overlay once read the pasteboard path while the drop read the
     recorded volume's root, so a drag out of a zip showed Copy and then opened the Move dialog; and an MTP self-drag the
     reverse.
   - **Out of an archive defaults to Copy** (`sourceInsideArchive`, by the recorded paths: a pasteboard path of an
     archive entry names no archive). The archive's drive is the target's, but taking a file out isn't a move on one
     disk, and only a zip can give one up. Cmd or Shift still forces Move.
-  - **Into an archive defaults to Copy** too (`targetInsideArchive`, `dropTarget`: the WIDE
-    `pathCrossesArchiveBoundary`, so a drop onto a `.zip` row counts as well as one inside an open zip). A Move would
-    take the original off the disk, which Finder never does when adding to an archive. Cmd or Shift still forces Move.
+  - **Into an archive defaults to Copy** too (`targetInsideArchive`: the WIDE `pathCrossesArchiveBoundary`, so a drop
+    onto a `.zip` row counts as well as one inside an open zip). A Move would take the original off the disk, which
+    Finder never does when adding to an archive. Cmd or Shift still forces Move.
   - **Gotcha**: a pane can sit at `~` or `~/Downloads` (a first run, the Home shortcut), which no volume root matches,
     so a same-disk drop onto such a pane read as cross-volume and preselected Copy, and the descendant guard compared
-    two spellings of one folder. `targetPathOf` spells a `~` pane path out from the home folder (`toCanonical`, home
-    fetched once by the controller, injectable as `homeDir`, the backend's app-path `getHomeFolder` by default) before
-    either rule reads it. Found on the browser demo, whose panes start at `~` (2026-11-04).
+    two spellings of one folder. `dropDestinationOf` spells a `~` pane or tab path out from the home folder
+    (`toCanonical`, home fetched once by the controller, injectable as `homeDir`, the backend's app-path `getHomeFolder`
+    by default) before either rule reads it. Found on the browser demo, whose panes start at `~` (2026-11-04).
 - **Decision**: Internal-drop modifier semantics align with the outgoing arbitration macOS does for us
   - **Why**: For drags out to other apps, AppKit arbitrates the operation from the source mask plus modifiers (Alt →
     Copy, Cmd → Move, Ctrl-Alt → Link). We own the choice for internal drops, so we replicate the same Alt/Cmd
@@ -605,11 +681,12 @@ it, and Cmdr drags nothing out there).
 
 ## Tests
 
-- **The drag-drop controller suite is split in two on purpose**: `drag-drop-controller.svelte.test.ts` (handler
+- **The drag-drop controller suite is split in three on purpose**: `drag-drop-controller.svelte.test.ts` (handler
   contracts, including the self-drag-identity scenarios) and `drag-drop-controller.listeners.svelte.test.ts` (Tauri
-  listener registration + the enter→over→drop cycle), sharing volume constants and builders from
-  `drag-drop-controller.test-fixtures.ts` (scaffolding, no tests of its own). The `vi.mock` blocks stay DUPLICATED per
-  file: vitest hoists them per module, so they can't move into the shared fixtures.
+  listener registration + the enter→over→drop cycle), and `drag-drop-controller.tabs.svelte.test.ts` (tabs as targets,
+  and tabs opening under a drag), sharing volume constants and builders from `drag-drop-controller.test-fixtures.ts`
+  (scaffolding, no tests of its own). The `vi.mock` blocks stay DUPLICATED per file: vitest hoists them per module, so
+  they can't move into the shared fixtures.
 
 The drag-drop controller owns native drag auto-scroll lifecycle because it sees every terminal drag path (`drop`,
 `leave`, `cleanup`). `FilePane.autoScrollDuringDrag` forwards one animation-frame scroll request to the active list; the

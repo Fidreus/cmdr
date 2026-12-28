@@ -55,6 +55,7 @@ export interface PanePointerDeps {
   getListingId: () => string
   getIncludeHidden: () => boolean
   getVolumeId: () => string
+  getPaneSide: () => 'left' | 'right'
   /** The pane's selected indices, for the "right-clicked inside the selection" test. */
   getSelectedIndices: () => number[]
   /** The pane's applied listing revision, which the selected indices belong to. */
@@ -213,8 +214,8 @@ export function createPanePointer(deps: PanePointerDeps): PanePointer {
         canShareLink: rowCanShareLink(volumeId, entry),
         // Nothing in the trash can be moved to it, so the menu offers the permanent delete instead.
         alreadyInTrash: isTrashFolder(parentOrRoot(entry.path)),
-        // The row opens in a new tab of this pane (`../../tabs/open-folder-in-tab.ts` decides which rows can).
-        canOpenInNewTab: volumeId !== 'network',
+        // The row opens in a new tab of this pane or in the other one (`../../tabs/open-folder-in-tab.ts`).
+        folderOpensFrom: volumeId !== 'network' ? deps.getPaneSide() : null,
         // Change attributes reads THIS pane's selection, on a volume that can change attributes.
         canChangeAttributes: rowCanChangeAttributes(volumeId, entry.path),
       },

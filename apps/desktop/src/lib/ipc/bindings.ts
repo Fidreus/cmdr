@@ -23370,10 +23370,11 @@ export type PaneContextMenuFacts = {
    */
   alreadyInTrash: boolean
   /**
-   *  Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
-   *  folder rows a tab can show (not the Servers list, not the Search dialog).
+   *  The pane the right-click landed in, when its folder rows can open somewhere else: "Open in
+   *  new tab" and "Open in other pane" show on a folder row. `None` on the Servers list and on
+   *  surfaces with no pane, like the Search dialog.
    */
-  canOpenInNewTab: boolean
+  folderOpensFrom: PaneSide | null
   /**
    *  Whether "Change attributes…" appears: the row's volume can change attributes, and the row
    *  isn't one a route serves. ❗ The start still checks; this only spares a dead item.

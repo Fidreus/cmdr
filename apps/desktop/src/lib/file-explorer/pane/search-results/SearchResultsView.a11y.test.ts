@@ -124,6 +124,7 @@ describe('SearchResultsView a11y', () => {
       target,
       props: {
         path: 'search-results://nonexistent',
+        paneSide: 'left',
         cursorIndex: 0,
         isFocused: false,
         onNavigate: () => {},
@@ -145,6 +146,7 @@ describe('SearchResultsView a11y', () => {
       target,
       props: {
         path: `search-results://${id}`,
+        paneSide: 'left',
         cursorIndex: 0,
         isFocused: true,
         onNavigate: () => {},

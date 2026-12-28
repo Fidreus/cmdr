@@ -544,6 +544,14 @@
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },
+  "commands.navOpenInNewTabInOtherPane.label": "Ouvrir dans un nouvel onglet de l’autre panneau",
+  "@commands.navOpenInNewTabInOtherPane.label": {
+    "sourceHash": "e704afe"
+  },
+  "commands.navOpenInNewTabInOtherPane.description": "Ouvre le dossier sous le curseur dans un nouvel onglet de l’autre panneau, et vous restez où vous êtes.",
+  "@commands.navOpenInNewTabInOtherPane.description": {
+    "sourceHash": "16a6361"
+  },
   "commands.navOpenInDefaultApp.label": "Ouvrir dans l’app",
   "@commands.navOpenInDefaultApp.label": {
     "sourceHash": "7100b12"

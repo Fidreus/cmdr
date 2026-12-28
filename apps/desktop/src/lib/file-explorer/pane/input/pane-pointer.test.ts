@@ -86,6 +86,7 @@ describe('createPanePointer', () => {
     hasParent: boolean
     listingId: string
     volumeId: string
+    paneSide: 'left' | 'right'
     selected: number[]
     selectedFilesTotalSize: number | null
   }
@@ -102,6 +103,7 @@ describe('createPanePointer', () => {
       hasParent: true,
       listingId: 'listing-1',
       volumeId: 'root',
+      paneSide: 'left',
       selected: [],
       selectedFilesTotalSize: null,
     }
@@ -123,6 +125,7 @@ describe('createPanePointer', () => {
       getHasParent: () => state.hasParent,
       getListingId: () => state.listingId,
       getIncludeHidden: () => true,
+      getPaneSide: () => state.paneSide,
       getVolumeId: () => state.volumeId,
       getSelectedIndices: () => state.selected,
       getRowSequence: () => 9,
@@ -272,8 +275,8 @@ describe('createPanePointer', () => {
           canTag: true,
           canFavorite: true,
           canShareLink: false,
-          canOpenInNewTab: true,
           alreadyInTrash: false,
+          folderOpensFrom: 'left',
           canChangeAttributes: true,
         },
         { countText: '2 items', sizeText: undefined, holdsArchive: false },
@@ -281,6 +284,16 @@ describe('createPanePointer', () => {
         null,
         sameKindOfEntry,
       )
+    })
+
+    it('names the clicked pane for the folder rows, and no pane on the Servers list', async () => {
+      state.paneSide = 'right'
+      await createPanePointer(deps).handleContextMenu(entryOf({ isDirectory: true }))
+      expect(ipc.showFileContextMenu.mock.calls[0][4]).toMatchObject({ folderOpensFrom: 'right' })
+
+      state.volumeId = 'network'
+      await createPanePointer(deps).handleContextMenu(entryOf({ isDirectory: true }))
+      expect(ipc.showFileContextMenu.mock.calls[1][4]).toMatchObject({ folderOpensFrom: null })
     })
 
     it('reads the selection in backend rows, against the revision the pane applied it in', async () => {
@@ -306,8 +319,8 @@ describe('createPanePointer', () => {
           canTag: true,
           canFavorite: true,
           canShareLink: false,
-          canOpenInNewTab: true,
           alreadyInTrash: false,
+          folderOpensFrom: 'left',
           canChangeAttributes: true,
         },
         { countText: undefined, sizeText: undefined, holdsArchive: false },
@@ -372,8 +385,8 @@ describe('createPanePointer', () => {
           canTag: false,
           canFavorite: true,
           canShareLink: false,
-          canOpenInNewTab: true,
           alreadyInTrash: false,
+          folderOpensFrom: 'left',
           canChangeAttributes: false,
         },
         { countText: undefined, sizeText: undefined, holdsArchive: false },
@@ -402,8 +415,8 @@ describe('createPanePointer', () => {
           // file, so it shares, but it isn't a folder that will still be there next launch.
           canFavorite: false,
           canShareLink: false,
-          canOpenInNewTab: true,
           alreadyInTrash: false,
+          folderOpensFrom: 'left',
           canChangeAttributes: false,
         },
         { countText: undefined, sizeText: undefined, holdsArchive: false },
@@ -429,8 +442,8 @@ describe('createPanePointer', () => {
           canTag: false,
           canFavorite: false,
           canShareLink: false,
-          canOpenInNewTab: true,
           alreadyInTrash: false,
+          folderOpensFrom: 'left',
           canChangeAttributes: false,
         },
         { countText: undefined, sizeText: undefined, holdsArchive: false },
@@ -494,8 +507,8 @@ describe('createPanePointer', () => {
         canTag: true,
         canFavorite: true,
         canShareLink: false,
-        canOpenInNewTab: true,
         alreadyInTrash: false,
+        folderOpensFrom: 'left',
         canChangeAttributes: true,
       })
       expect(ipc.showFileContextMenu.mock.calls[0][3]).toEqual(['/dir/a.txt', '/dir/b.txt'])

@@ -56,7 +56,7 @@ func TestAnalyzeOpacity_UnavailableExempt(t *testing.T) {
 func TestAnalyzeOpacity_DraggingFeedbackExempt(t *testing.T) {
 	cases := []Rule{
 		{File: "VolumeBreadcrumb.svelte", Line: 1336, Selector: ".favorite-item.is-dragging", Classes: []string{"favorite-item", "is-dragging"}, Opacity: 0.5, HasOpacity: true},
-		{File: "DragOverlay.svelte", Line: 79, Selector: ".drag-overlay.cannot-drop", Classes: []string{"drag-overlay", "cannot-drop"}, Opacity: 0.5, HasOpacity: true},
+		{File: "ReorderDragOverlay.svelte", Line: 89, Selector: ".ghost.cannot-drop", Classes: []string{"ghost", "cannot-drop"}, Opacity: 0.3, HasOpacity: true},
 	}
 	a := NewAnalyzer(NewVarTable())
 	for _, rule := range cases {

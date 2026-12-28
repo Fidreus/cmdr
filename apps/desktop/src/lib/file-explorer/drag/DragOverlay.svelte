@@ -11,9 +11,13 @@
         getOverlayCanDrop,
         buildOverlayNameLines,
         formatActionLine,
+        placeOverlay,
     } from './drag-overlay.svelte.js'
 
-    const cursorOffset = 16
+    let width = $state(0)
+    let height = $state(0)
+    let viewportWidth = $state(0)
+    let viewportHeight = $state(0)
 
     const visible = $derived(getOverlayVisible())
     const x = $derived(getOverlayX())
@@ -25,14 +29,25 @@
     const canDrop = $derived(getOverlayCanDrop())
 
     const nameLines = $derived(buildOverlayNameLines(fileInfos, totalCount))
+    const place = $derived(
+        placeOverlay({
+            cursor: { x, y },
+            size: { width, height },
+            viewport: { width: viewportWidth, height: viewportHeight },
+        }),
+    )
     const actionLine = $derived(formatActionLine(operation, targetName, canDrop))
 </script>
+
+<svelte:window bind:innerWidth={viewportWidth} bind:innerHeight={viewportHeight} />
 
 {#if visible}
     <div
         class="drag-overlay"
         class:cannot-drop={!canDrop}
-        style="left: {String(x + cursorOffset)}px; top: {String(y + cursorOffset)}px;"
+        style="left: {String(place.left)}px; top: {String(place.top)}px;"
+        bind:offsetWidth={width}
+        bind:offsetHeight={height}
         aria-hidden="true"
     >
         <div class="name-list">
@@ -60,6 +75,8 @@
         position: fixed;
         z-index: var(--z-notification);
         pointer-events: none;
+        /* Its own width, ❌ never what's left of the window: near the right edge it would wrap and shrink. */
+        width: max-content;
         max-width: 320px;
         padding: var(--spacing-md) var(--spacing-md);
         border-radius: var(--radius-lg);
@@ -71,13 +88,12 @@
         backdrop-filter: blur(8px);
         /* Fade edges via CSS mask-image */
         mask-image: linear-gradient(to bottom, transparent 0%, black 8px, black calc(100% - 8px), transparent 100%);
-        /* Fade transition */
-        opacity: 1;
-        transition: opacity 0.15s ease-out;
     }
 
-    .drag-overlay.cannot-drop {
-        opacity: 0.5;
+    /* A refusal steps the names back and leaves its own line bright: that line is the one to read.
+       ❌ Never an `opacity` on the whole label, which took the text under 2:1. */
+    .drag-overlay.cannot-drop .name-list {
+        color: color-mix(in srgb, white, transparent 45%);
     }
 
     /* When the OS asks for reduced transparency, drop the blur and go fully
@@ -138,6 +154,6 @@
     }
 
     .action-line.is-warning {
-        color: color-mix(in srgb, white, transparent 60%);
+        color: color-mix(in srgb, white, transparent 15%);
     }
 </style>

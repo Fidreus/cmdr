@@ -682,3 +682,6 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
     per family. Eight translators scripted `values.json` for keys that come in server, device, and zip versions: a
     template form in `i18n:apply` would replace that. A guide line should send working files to the run directory, since
     the shared scratchpad got overwritten again. (all)
+- Open-in-other-pane batch (#2094, `--lang all`, cloud container): the brief's header prints one `i18n:check-locale`
+  call per language, though one call takes several tags; print the combined one. "Indexing" (a settings section and a
+  drive status) reads as a divergent term in six languages, so it wants an allowlist reason. (all)

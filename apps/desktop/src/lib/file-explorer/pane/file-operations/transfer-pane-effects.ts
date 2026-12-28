@@ -39,7 +39,9 @@ export function createTransferPaneEffects(
   getBirthProps: () => TransferProgressPropsData | null,
 ) {
   function getSourcePaneRef(): FilePaneAPI | undefined {
-    return getBirthProps()?.sourcePaneSide === 'left' ? deps.getLeftPaneRef() : deps.getRightPaneRef()
+    const side = getBirthProps()?.sourcePaneSide
+    if (!side) return undefined
+    return side === 'left' ? deps.getLeftPaneRef() : deps.getRightPaneRef()
   }
 
   /**
@@ -62,20 +64,25 @@ export function createTransferPaneEffects(
     return paneRef.getCurrentPath() === props.sourceFolderPath
   }
 
-  /** A copy's or move's half of `refreshPanesAfterTransfer`: the destination, plus the source when it changed. */
+  /**
+   * A copy's or move's half of `refreshPanesAfterTransfer`: the pane it landed in, plus the other
+   * one when it may show a folder the operation changed. By side, not by `sourcePaneSide`: an extra
+   * top-up is harmless, and a missed one leaves stale rows where the watcher is late. Asking the
+   * other pane whether it shows a changed folder would miss one spelled another way (`~`, a link).
+   */
   function refreshCopyOrMovePanes(props: TransferProgressPropsData | null, sourceUnchanged: boolean): void {
     const destPaneRef = props?.direction === 'right' ? deps.getRightPaneRef() : deps.getLeftPaneRef()
-    const sourcePaneRef = props?.direction === 'right' ? deps.getLeftPaneRef() : deps.getRightPaneRef()
+    const otherPaneRef = props?.direction === 'right' ? deps.getLeftPaneRef() : deps.getRightPaneRef()
 
     // Force backend to re-read directories and emit diffs. The file watcher may
     // not have fired yet (common for instant renames on Linux), leaving stale cache.
     refreshPaneListing(destPaneRef)
-    // A same-folder copy changes the source listing too; its rename follow-up
+    // A copy into the folder the other pane shows changes that listing too; its rename follow-up
     // must not depend on a watcher that may still be arming after navigation.
     const opType = props?.operationType
-    const copiedIntoSource = opType === 'copy' && sourcePaneRef?.getCurrentPath() === props?.destinationPath
-    if ((opType === 'move' && !sourceUnchanged) || copiedIntoSource) {
-      refreshPaneListing(sourcePaneRef)
+    const copiedIntoOther = opType === 'copy' && otherPaneRef?.getCurrentPath() === props?.destinationPath
+    if ((opType === 'move' && !sourceUnchanged) || copiedIntoOther) {
+      refreshPaneListing(otherPaneRef)
     }
   }
 

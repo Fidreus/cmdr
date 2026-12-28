@@ -544,6 +544,14 @@
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },
+  "commands.navOpenInNewTabInOtherPane.label": "Megnyitás új lapon a másik panelen",
+  "@commands.navOpenInNewTabInOtherPane.label": {
+    "sourceHash": "e704afe"
+  },
+  "commands.navOpenInNewTabInOtherPane.description": "Megnyitja a kurzor alatti mappát egy új lapon a másik panelen, te pedig ott maradsz, ahol vagy.",
+  "@commands.navOpenInNewTabInOtherPane.description": {
+    "sourceHash": "16a6361"
+  },
   "commands.navOpenInDefaultApp.label": "Megnyitás appban",
   "@commands.navOpenInDefaultApp.label": {
     "sourceHash": "7100b12"

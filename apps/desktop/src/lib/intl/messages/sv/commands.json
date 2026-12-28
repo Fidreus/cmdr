@@ -544,6 +544,14 @@
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },
+  "commands.navOpenInNewTabInOtherPane.label": "Öppna i ny flik i andra panelen",
+  "@commands.navOpenInNewTabInOtherPane.label": {
+    "sourceHash": "e704afe"
+  },
+  "commands.navOpenInNewTabInOtherPane.description": "Öppnar mappen under markören i en ny flik i den andra panelen, medan du stannar kvar där du är.",
+  "@commands.navOpenInNewTabInOtherPane.description": {
+    "sourceHash": "16a6361"
+  },
   "commands.navOpenInDefaultApp.label": "Öppna i tillhörande app",
   "@commands.navOpenInDefaultApp.label": {
     "sourceHash": "7100b12"

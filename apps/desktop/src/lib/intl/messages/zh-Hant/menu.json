@@ -564,6 +564,10 @@
   "@menu.context.openInNewTab": {
     "sourceHash": "e0af5c0"
   },
+  "menu.context.openInOtherPane": "在另一個窗格中開啟",
+  "@menu.context.openInOtherPane": {
+    "sourceHash": "3d3500d"
+  },
   "menu.context.openInDefaultApp": "用預設 App 開啟",
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"

@@ -41,11 +41,14 @@
     import { boundShortcuts } from '#lib/shortcuts/index.js'
     import type { SearchResultEntry } from '#lib/ipc/bindings.js'
     import type { ListViewAPI } from '../types'
+    import type { DragTab } from '../../drag/drag-drop'
     import type { SelectionReader } from '../../selection/index-selection.svelte'
 
     interface Props {
         /** Full pane path, expected shape `search-results://<id>`. */
         path: string
+        /** The pane this view sits in, which the folder rows' "other pane" points away from. */
+        paneSide: 'left' | 'right'
         cursorIndex: number
         isFocused?: boolean
         /**
@@ -71,10 +74,13 @@
         onCursorRowLanded?: () => void
         /** Opens the header's Sort by popup over this pane (passed through). */
         onSortMenu?: OpenSortMenu
+        /** The tab this list shows, which a drag from it starts in (passed through). */
+        sourceTab?: DragTab
     }
 
     const {
         path,
+        paneSide,
         cursorIndex,
         isFocused = false,
         selectedIndices = new Set<number>(),
@@ -85,6 +91,7 @@
         listLabel,
         onCursorRowLanded,
         onSortMenu,
+        sourceTab,
     }: Props = $props()
 
     /** The snapshot id in `search-results://<id>`. `null` for any other path shape. */
@@ -273,6 +280,7 @@
         {listLabel}
         {onCursorRowLanded}
         {onSortMenu}
+        {sourceTab}
         staticEntries={entries}
         onContextMenu={(entry: FileEntry) => {
             // Route through the standard native context menu but ask Rust to
@@ -306,7 +314,7 @@
                 {
                     restrictDestinationActions: !caps.canWrite,
                     canShowInFolder: true,
-                    canOpenInNewTab: true,
+                    folderOpensFrom: paneSide,
                     ...SEARCH_HIT_MENU_FACTS,
                 },
                 {

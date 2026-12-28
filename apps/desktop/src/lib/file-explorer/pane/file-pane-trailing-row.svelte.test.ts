@@ -199,6 +199,14 @@ describe('FilePane with a trailing action row (stub kind)', () => {
     await unmount(component)
   })
 
+  it('names no entry, without waiting for one, to a command that reads the cursor row', async () => {
+    const { component, pane } = await mountStubPane()
+    await pane.setCursorIndex(3)
+    expect(await pane.refreshCursorEntry()).toBeNull()
+    expect(await pane.getCursorFolderTabLocation()).toBeNull()
+    await unmount(component)
+  })
+
   it('no selection gesture takes it: Space, Insert, ⇧↓ onto it, ⌘A', async () => {
     const { component, pane } = await mountStubPane()
     await pane.setCursorIndex(2)

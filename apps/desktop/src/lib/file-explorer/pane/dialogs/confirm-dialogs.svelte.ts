@@ -9,12 +9,12 @@
 
 import { getSetting } from '#lib/settings/index.js'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
-import { releasePromiseDrop } from '#lib/tauri-commands/index.js'
+import { releasePromiseDrop, type Location } from '#lib/tauri-commands/index.js'
 import { deleteItemCount } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { startsFor } from '../file-operations/extract-starts'
 import { renameInSourcePane } from '../file-operations/rename-in-place'
-import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
-import { skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
+import { sourcePaneSideOf, type TransferDialogPropsData } from '../file-operations/transfer-operations'
+import { isDestinationThere, skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
 import type {
   ConfirmOrigin,
   DeleteDialogPropsData,
@@ -39,6 +39,12 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
 
   let showDeleteDialog = $state(false)
   let deleteDialogProps = $state.raw<DeleteDialogPropsData | null>(null)
+
+  /** Whether a drop's folder needs its dialog (`TransferDialogPropsData.confirmDestination`): probed
+   *  only when confirmations are skipped, since the dialog tells otherwise. */
+  async function mayCreateUnseen(destination: Location): Promise<boolean> {
+    return deps.skipsConfirmations() && !(await isDestinationThere(destination, getVolumes()))
+  }
 
   /** Opens the copy/move/compress confirmation, or, with confirmations skipped
    *  (`confirmation-skip.ts`), answers it the way the dialog would have. */
@@ -137,7 +143,7 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
       sourcePaths: transferDialogProps.sourcePaths,
       sourceFolderPath: transferDialogProps.sourceFolderPath,
       sourceDisplay: transferDialogProps.sourceDisplay,
-      sourcePaneSide: transferDialogProps.direction === 'right' ? 'left' : 'right',
+      sourcePaneSide: sourcePaneSideOf(transferDialogProps),
       destinationPath: destination,
       destinationName,
       direction: transferDialogProps.direction,
@@ -241,6 +247,7 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
     get deleteDialogProps() {
       return deleteDialogProps
     },
+    mayCreateUnseen,
     showTransfer,
     showDeleteConfirmation,
     handleTransferConfirm,

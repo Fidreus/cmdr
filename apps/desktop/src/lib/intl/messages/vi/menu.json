@@ -565,6 +565,10 @@
   "@menu.context.openInNewTab": {
     "sourceHash": "e0af5c0"
   },
+  "menu.context.openInOtherPane": "Mở trong khung kia",
+  "@menu.context.openInOtherPane": {
+    "sourceHash": "3d3500d"
+  },
   "menu.context.openInDefaultApp": "Mở bằng ứng dụng mặc định",
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"

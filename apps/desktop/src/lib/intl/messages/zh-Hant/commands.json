@@ -544,6 +544,14 @@
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },
+  "commands.navOpenInNewTabInOtherPane.label": "在另一個窗格的新分頁中開啟",
+  "@commands.navOpenInNewTabInOtherPane.label": {
+    "sourceHash": "e704afe"
+  },
+  "commands.navOpenInNewTabInOtherPane.description": "在另一個窗格的新分頁中開啟游標所在的資料夾，你仍會留在目前的窗格。",
+  "@commands.navOpenInNewTabInOtherPane.description": {
+    "sourceHash": "16a6361"
+  },
   "commands.navOpenInDefaultApp.label": "用 App 開啟",
   "@commands.navOpenInDefaultApp.label": {
     "sourceHash": "7100b12"

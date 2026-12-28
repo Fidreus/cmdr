@@ -111,6 +111,7 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'nav.browseInside',
   'nav.openInDefaultApp',
   'nav.openInNewTab',
+  'nav.openInNewTabInOtherPane',
   'nav.parent',
   'nav.home',
   'nav.end',

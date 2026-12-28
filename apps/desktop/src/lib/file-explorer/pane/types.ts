@@ -362,6 +362,8 @@ export interface FilePaneAPI {
   toggleOpenWithMenu(): Promise<void>
   /** Open the cursor's folder in a new tab of this pane and switch to it. No-op on anything but a folder. */
   openCursorFolderInNewTab(): Promise<void>
+  /** Where the cursor folder's new tab would land (`..` is the parent), or `null` for a row with none. */
+  getCursorFolderTabLocation(): Promise<Location | null>
   toggleSelectionAtCursor(): void
   toggleSelectionAndMoveDownAtCursor(): void
   selectRange(startIndex: number, endIndex: number): void
