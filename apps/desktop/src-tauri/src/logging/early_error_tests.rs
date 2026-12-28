@@ -18,7 +18,7 @@ fn an_error_logged_before_anything_listens_still_reaches_the_log() {
     assert!(
         logs[1]
             .message
-            .starts_with("Backtrace for [early] couldn't open test_folder_1:\n"),
+            .starts_with("Backtrace for [early] (e_55c21f3dc9) couldn't open test_folder_1:\n"),
         "{}",
         logs[1].message
     );

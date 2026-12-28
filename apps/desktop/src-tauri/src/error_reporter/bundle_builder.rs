@@ -14,8 +14,8 @@
 use super::bundle_capper::{CountingCursor, ENTRY_OVERHEAD_BYTES, MIN_TAIL_LINES_OF_NEWEST_FILE, NewestFirstFit};
 use super::tail_walker;
 use super::{
-    AttachedEmail, BuildMode, BuiltBundle, BundleKind, BundleManifest, BundleScope, FLOW_A_BUNDLE_CAP_MB, breadcrumbs,
-    build_log_level_snapshot, cached_active_settings,
+    AttachedEmail, BuildMode, BuiltBundle, BundleKind, BundleManifest, BundleScope, ErrorSignatures,
+    FLOW_A_BUNDLE_CAP_MB, breadcrumbs, build_log_level_snapshot, cached_active_settings,
 };
 use crate::logging;
 use crate::redact;
@@ -76,6 +76,8 @@ pub struct BundleRequest {
     /// The reply-to address, present only when someone attached one to this very report.
     /// See [`AttachedEmail`] for why the type, not a `String`.
     pub email: Option<AttachedEmail>,
+    /// Which kinds of error the report is about. Flow B's own; a report a person sends names none.
+    pub error_signatures: Option<ErrorSignatures>,
 }
 
 /// Build an error report bundle in memory. No network. No disk writes (except reading logs).
@@ -104,6 +106,7 @@ pub async fn build_bundle<R: tauri::Runtime>(
         id,
         user_note,
         email,
+        error_signatures,
     } = request;
     let id = resolve_bundle_id(id);
     let now_utc = Timestamp::now();
@@ -131,6 +134,7 @@ pub async fn build_bundle<R: tauri::Runtime>(
         breadcrumbs: breadcrumbs::snapshot(),
         state_history: super::state_history::for_report(&redaction),
         log_watch: logging::storm_watch::report(),
+        error_signatures,
         user_note: user_note.and_then(|n| prepare_user_note(&n, kind, &redaction)),
         // The diag id (full stdlib here, safe to mint/lock). NEVER the `anal_` analytics id.
         diag_id: crate::install_id::diagnostics_id(),

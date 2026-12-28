@@ -221,7 +221,7 @@ pub fn pending_json(path: &Path) -> Option<String> {
 fn to_json<T: Serialize>(list: SavedList, value: &T) -> Result<String, UnsavedReason> {
     serde_json::to_string_pretty(value).map_err(|e| {
         // Our own store types always serialize, so this is a bug, not the disk.
-        host::tell(|host| (host.report_bug)(&format!("Couldn't serialize the {list:?} list: {e}")));
+        host::report_bug!("Couldn't serialize the {list:?} list: {e}");
         UnsavedReason::Other
     })
 }

@@ -66,6 +66,7 @@ fn manifest(id: &str) -> BundleManifest {
         breadcrumbs: Vec::new(),
         state_history: Vec::new(),
         log_watch: Default::default(),
+        error_signatures: None,
         user_note: None,
         diag_id: "diag_test".to_string(),
         email: None,

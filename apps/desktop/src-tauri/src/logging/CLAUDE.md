@@ -6,23 +6,22 @@ filtering**: the file is locked at Debug, the terminal defaults to Info.
 ## Module map
 
 - **`mod.rs`**: log-dir and keep-count state, debug-log path, log-file listing and pruning, `warn_once`
-- **`log_error.rs`**: `log_error!` and its one listener
+- **`log_error.rs`**: `log_error!` and its one listener. **`signature.rs`**: `ErrorSignature`
 - **`startup.rs`**: `init`, the one startup call
 - **`dispatch.rs`**: builds + installs the fern tree, the stdout threshold, both line formats
 - **`provenance.rs`**: the `·` own-code tag on file lines, read back by error reports
-- **`coalesce.rs`**: `CoalescingWriter`, the file chain's writer; collapses identical-line floods
+- **`coalesce.rs`**: `CoalescingWriter`, the file chain's writer
 - **`storm_watch.rs`**: `StormGuard`, the per-call-site log-storm watchdog, and the third-party error tally
 - **`target_style.rs`**: the terminal target column. **`ram_gauge.rs`**: optional per-line RAM prefix
 - **`live_storage.rs`**: follows the live cap. **`rotating_file.rs`**: `RotatingFile`, size rotation
 
-Dispatch-tree shape, why fern, timestamp formats, and decisions: `DETAILS.md`.
+The rest: `DETAILS.md`.
 
 ## Adding log calls
 
-- **Use `log::*!` macros only.** `eprintln!` / `println!` / `dbg!` bypass the pipeline (no level filter, no file output,
-  not in error-report bundles); clippy denies them crate-wide.
+- **Use `log::*!` macros only.** `eprintln!` / `println!` / `dbg!` bypass the pipeline; clippy denies them.
 - **Always pass a scoped `target:`** so logs filter via `RUST_LOG` (`log::debug!(target: "open_with", …)` →
-  `RUST_LOG=open_with=debug pnpm dev`) and earn their own terminal color. One short stable `target:` per subsystem.
+  `RUST_LOG=open_with=debug pnpm dev`). One short stable `target:` per subsystem.
 - **Wrap each path, name, volume, host, or account in `cmdr_fs::log_private::LogPrivate`** so a report hashes it
   exactly (`docs/tooling/logging.md` § "Usage in Rust").
 - **A per-event line with a varying payload (`attempt=27`) is a flood the coalescer can't catch** (its key is the exact
@@ -30,6 +29,8 @@ Dispatch-tree shape, why fern, timestamp formats, and decisions: `DETAILS.md`.
 
 ## Must-knows
 
+- **An `ErrorSignature` hashes source constants only, ❌ never a message**: it ships in reports, and a hashed path can be
+  guessed. A crate's error hook hands its literal over too. DETAILS § "Error signatures".
 - **Two independent chains; don't collapse them into a shared level.** The terminal (`stderr`) defaults to Info under
   `RUST_LOG`; the file is Debug always, for error reports, holding back only `mdns_sd`, `exacl`, and `PROXY_ADDRESS_LOGGERS`.
 - **`never_logged` drops `rmcp` (passwords), `jiff` (deadlocks), and genai's streamers (raw bodies) above both
@@ -41,15 +42,14 @@ Dispatch-tree shape, why fern, timestamp formats, and decisions: `DETAILS.md`.
 - **The terminal hides log markers; the file keeps them.** `write_terminal_line` shows each marked value as itself
   (`crate::redact::display_line`), and so does Help > View debug log; the error reporter reads the markers from the
   file, so ❌ never strip them there. `../redact/DETAILS.md` § "Marked spans".
-- **The verbose toggle is an AtomicU8 read per record, NOT a dispatch rebuild** (a rebuild drops records mid-swap),
-  terminal chain only.
+- **The verbose toggle is an AtomicU8 read per record, NOT a dispatch rebuild** (a rebuild drops records), terminal only.
 - **The file chain's ISO timestamp is prepended by `CoalescingWriter`, NOT the fern `.format()` closure.** ❌ Don't move
-  `file_timestamp()` back: the dedup key must stay timestamp-free or identical lines a millisecond apart never coalesce.
+  `file_timestamp()` back: the dedup key must stay timestamp-free.
 - **ANSI is terminal-only, resolved once.** ❌ Not `is_terminal()` alone: `pnpm dev` pipes stderr (`CLICOLOR_FORCE`).
 - **The storage cap applies live, 0 included** (`LiveStorage` reads it per write). ❌ No restart-to-apply path.
-- **`RotatingFile` never panics or caches the directory's state**: other processes change the files (CRASH-EC4QS
-  killed the index writer). It renames only the file its fd still holds (#812). ❌ `keep_count()` never means "this session writes a file":
-  `debug_log_path()` does.
+- **`RotatingFile` never panics or caches the directory's state**: other processes change the files (CRASH-EC4QS killed
+  the index writer). It renames only the file its fd still holds (#812). ❌ `keep_count()` never means "this session
+  writes a file": `debug_log_path()` does.
 - **Trust mtime, not the filename, for log ordering.** `eager_prune(dir, 0)` wipes the live file too.
 - **`startup::init` runs after the instance-lock claim**: a refused instance never touches `cmdr.log` (#812).
 - **The default log dir follows the build's identifier** (`config::app_log_dir`), ❌ never the hardcoded release one.

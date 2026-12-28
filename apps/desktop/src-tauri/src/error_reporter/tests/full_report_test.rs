@@ -151,6 +151,7 @@ async fn a_report_carries_every_field_of_the_running_app() {
         id: Some(REPORT_ID.to_string()),
         user_note: Some("It stopped".to_string()),
         email: None,
+        error_signatures: None,
     };
     let bundle = build_bundle(app.handle(), request).await.expect("a report");
     let entries = read_zip_entries(&bundle.zip_bytes);
@@ -333,6 +334,7 @@ async fn a_report_before_the_state_is_connected_goes_out_without_it() {
         id: Some(REPORT_ID.to_string()),
         user_note: Some("It stopped early".to_string()),
         email: None,
+        error_signatures: None,
     };
     let bundle = build_bundle(app.handle(), request).await.expect("a report");
     let entries = read_zip_entries(&bundle.zip_bytes);
@@ -341,4 +343,8 @@ async fn a_report_before_the_state_is_connected_goes_out_without_it() {
     assert_eq!(manifest["stateHistory"], json!([]));
     assert_eq!(manifest["id"], REPORT_ID);
     assert_eq!(manifest["userNote"], "It stopped early");
+    assert!(
+        manifest.get("errorSignatures").is_none(),
+        "a report a person sends names no kinds, so no limit applies"
+    );
 }

@@ -4,6 +4,8 @@
 
 use std::sync::OnceLock;
 
+use super::ErrorSignature;
+
 /// Log an error and tell the error listener, which is the error reporter's auto-dispatcher: it
 /// opens a report window if Flow B is opted in.
 ///
@@ -24,6 +26,12 @@ use std::sync::OnceLock;
 /// path-redactor every other log line goes through, so build-machine paths embedded in
 /// symbol metadata don't leak.
 ///
+/// The message has to open with a string literal, as `format!` asks anyway. That literal, before
+/// anything is filled in, and the target are what [`ErrorSignature`] tells kinds of error apart by,
+/// so both have to be `'static`. ❌ Don't forward somebody else's message as `"{message}"`: every
+/// error passing there would be one without a signature. Hand the template along with it, as the
+/// crates' `ErrorSite`s do.
+///
 /// The macro evaluates its arguments exactly once. The `format!()` and backtrace capture
 /// happen whether or not the auto-dispatcher is enabled; `force_capture` runs ~0.1–1 ms,
 /// negligible at error-event rates. The dispatcher's hot path bails out on a single
@@ -36,28 +44,22 @@ use std::sync::OnceLock;
 /// ```
 #[macro_export]
 macro_rules! log_error {
-    (target: $target:expr, $($arg:tt)+) => {{
+    (target: $target:expr, $template:literal $($arg:tt)*) => {{
+        let target: &'static str = $target;
         $crate::logging::report_error(
-            $target,
+            target,
             $crate::logging::LogSite {
                 module: module_path!(),
                 line: line!(),
+                signature: $crate::logging::ErrorSignature::of_template(target, $template),
             },
-            &format!($($arg)+),
+            &format!($template $($arg)*),
             &::std::backtrace::Backtrace::force_capture(),
         );
     }};
-    ($($arg:tt)+) => {{
-        $crate::logging::report_error(
-            module_path!(),
-            $crate::logging::LogSite {
-                module: module_path!(),
-                line: line!(),
-            },
-            &format!($($arg)+),
-            &::std::backtrace::Backtrace::force_capture(),
-        );
-    }};
+    ($template:literal $($arg:tt)*) => {
+        $crate::log_error!(target: module_path!(), $template $($arg)*)
+    };
 }
 
 /// An error that just went into the log.
@@ -66,6 +68,8 @@ pub struct LoggedError<'a> {
     /// The call site's log target.
     pub target: &'a str,
     pub message: &'a str,
+    /// Which kind of error, or `None` when nothing constant names it.
+    pub signature: Option<ErrorSignature>,
 }
 
 /// Lock-free to read, since a survived panic reports through here too.
@@ -80,10 +84,11 @@ pub fn listen_for_errors(listener: fn(LoggedError<'_>)) {
 /// The body of [`log_error!`], as a function so a caller holding a backtrace that ISN'T
 /// its own can reuse the exact same three steps.
 ///
-/// The one such caller is the crash reporter's panic courier
+/// The main such caller is the crash reporter's panic courier
 /// (`crate::crash_reporter::panic_courier`): it delivers a survived panic, whose backtrace
 /// was captured on the *panicking* thread, so a `force_capture()` here would describe the
-/// courier's stack instead of the fault. Everything else goes through the macro.
+/// courier's stack instead of the fault. The others forward a line from the frontend or from a crate
+/// that can't reach the macro, with that line's own signature. Everything else goes through the macro.
 ///
 /// `target` is passed explicitly rather than read from `module_path!()` here, so the log
 /// record still carries the CALL SITE's target (the dispatch tree's per-chain filters and
@@ -100,13 +105,22 @@ pub fn report_error(target: &str, site: LogSite, message: &str, backtrace: &dyn 
             .args(format_args!("{message}"))
             .build(),
     );
+    // The signature is on this line so a triager can tell which of a report's errors it belongs to.
+    let signature = site
+        .signature
+        .map(|signature| format!(" ({signature})"))
+        .unwrap_or_default();
     log::debug!(
         target: super::BACKTRACE_TARGET,
         // allowed-log-private: `target` is the log target, not a user value
-        "Backtrace for [{target}] {message}:\n{backtrace}",
+        "Backtrace for [{target}]{signature} {message}:\n{backtrace}",
     );
     if let Some(listener) = LISTENER.get() {
-        listener(LoggedError { target, message });
+        listener(LoggedError {
+            target,
+            message,
+            signature: site.signature,
+        });
     }
 }
 
@@ -115,4 +129,6 @@ pub fn report_error(target: &str, site: LogSite, message: &str, backtrace: &dyn 
 pub struct LogSite {
     pub module: &'static str,
     pub line: u32,
+    /// Which kind of error the line reports ([`ErrorSignature`]).
+    pub signature: Option<ErrorSignature>,
 }

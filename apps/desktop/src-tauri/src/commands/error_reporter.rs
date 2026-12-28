@@ -278,6 +278,7 @@ fn flow_a_request(
         // Flow A IS the dialog: whoever reached this command typed the address and pressed the
         // button in the same interaction. That's the per-report consent `AttachedEmail` carries.
         email: AttachedEmail::from_flow_a_dialog(email),
+        error_signatures: None,
     })
 }
 
@@ -310,6 +311,7 @@ pub async fn send_crash_log_report(
         id: None,
         user_note: Some(crash_log_note(&crash_short_id)),
         email: None,
+        error_signatures: None,
     };
     build_and_upload(&app, request).await
 }

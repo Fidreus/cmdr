@@ -18,6 +18,7 @@ interface PendingEntry {
   level: FrontendLogEntry['level']
   category: string
   message: string
+  template: string | null
   count: number
 }
 
@@ -96,13 +97,22 @@ function getCategory(record: LogRecord): string {
   return parts.join('.')
 }
 
+/**
+ * An error's message before its values went in, which the backend matches against the literals in our source to tell
+ * which kind of error it is (`error-templates.json`). ❗ `rawMessage` is whatever string the call passed, so with
+ * JavaScript's own interpolation it holds values too: only that match makes it safe to use.
+ */
+function getTemplate({ level, rawMessage }: LogRecord): string | null {
+  return level === 'error' && typeof rawMessage === 'string' ? rawMessage : null
+}
+
 function mapLevel(level: string): FrontendLogEntry['level'] {
   // LogTape uses "warning", Rust log uses "warn"
   if (level === 'warning') return 'warn'
   return level as FrontendLogEntry['level']
 }
 
-function addEntry(level: FrontendLogEntry['level'], category: string, message: string): void {
+function addEntry({ level, category, message, template }: FrontendLogEntry): void {
   // Check throttle
   if (entriesThisSecond >= MAX_ENTRIES_PER_SECOND) {
     droppedCount++
@@ -114,6 +124,7 @@ function addEntry(level: FrontendLogEntry['level'], category: string, message: s
         level: 'warn',
         category: 'log-bridge',
         message: `Excessive frontend logging detected: entries are being dropped (>${String(MAX_ENTRIES_PER_SECOND)}/s). This may indicate a bug (infinite loop, runaway effect).`,
+        template: null,
         count: 1,
       })
     }
@@ -124,12 +135,18 @@ function addEntry(level: FrontendLogEntry['level'], category: string, message: s
 
   // Deduplication: check if last entry in pending batch is identical
   const last = pendingEntries.at(-1)
-  if (last && last.level === level && last.category === category && last.message === message) {
+  if (
+    last &&
+    last.level === level &&
+    last.category === category &&
+    last.message === message &&
+    last.template === template
+  ) {
     last.count++
     return
   }
 
-  pendingEntries.push({ level, category, message, count: 1 })
+  pendingEntries.push({ level, category, message, template, count: 1 })
   scheduleBatch()
 }
 
@@ -170,6 +187,7 @@ async function flush(): Promise<void> {
     level: e.level,
     category: e.category,
     message: e.count > 1 ? `${e.message} (×${String(e.count)}, deduplicated)` : e.message,
+    template: e.template,
   }))
 
   try {
@@ -185,7 +203,7 @@ export function getTauriBridgeSink(): Sink {
     const level = mapLevel(record.level)
     const category = getCategory(record)
     const message = formatMessage(record)
-    addEntry(level, category, message)
+    addEntry({ level, category, message, template: getTemplate(record) })
   }
 }
 

@@ -29,11 +29,13 @@ pub mod log_level_overrides;
 pub(crate) mod provenance;
 pub mod ram_gauge;
 pub(crate) mod rotating_file;
+mod signature;
 pub mod startup;
 pub mod storm_watch;
 mod target_style;
 
 pub use log_error::{LogSite, LoggedError, listen_for_errors, report_error};
+pub use signature::ErrorSignature;
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;

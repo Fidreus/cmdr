@@ -15,9 +15,20 @@ pub struct RecoveryHost {
     pub recovery_queued: fn(),
     /// [`super::unsaved::unsaved_lists`] answers something new.
     pub unsaved_lists_changed: fn(),
-    /// A bug of ours to log as an error: the message.
-    pub report_bug: fn(&str),
+    /// A bug of ours to log as an error: the message as it stands in the source, before anything is
+    /// filled in (what the app tells kinds of error apart by), then the message itself.
+    pub report_bug: fn(&'static str, &str),
 }
+
+/// Tells the host about a bug of ours: a string literal, then what `format!` takes.
+macro_rules! report_bug {
+    ($template:literal $($arg:tt)*) => {
+        $crate::host::tell(|host| {
+            (host.report_bug)($template, &format!($template $($arg)*))
+        })
+    };
+}
+pub(crate) use report_bug;
 
 static HOST: OnceLock<RecoveryHost> = OnceLock::new();
 
@@ -118,7 +129,7 @@ pub(super) mod testing {
             file_recovered: |file| RECOVERED.with_borrow_mut(|heard| heard.push(file)),
             recovery_queued: || {},
             unsaved_lists_changed: || {},
-            report_bug: |_| {},
+            report_bug: |_, _| {},
         });
         RECOVERED.with_borrow_mut(Vec::clear);
         Told(())

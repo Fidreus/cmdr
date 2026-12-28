@@ -175,6 +175,7 @@ pub fn logs_request(id: Option<String>) -> BundleRequest {
         id,
         user_note: Some(LOGS_NOTE.to_string()),
         email: None,
+        error_signatures: None,
     }
 }
 

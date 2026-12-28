@@ -36,6 +36,7 @@ fn notice() -> PanicNotice {
         thread_name: Some("mtp-poll".to_string()),
         backtrace_frames: vec!["cmdr_lib::mtp::poll".to_string(), "std::sys::thread".to_string()],
         crash_file_short_id: Some("CRASH-A2345".to_string()),
+        location: Some(("crates/cmdr-mtp/src/poll.rs".to_string(), 42)),
     }
 }
 
@@ -154,6 +155,7 @@ fn the_headline_names_placeholders_when_the_hook_had_nothing() {
         thread_name: None,
         backtrace_frames: Vec::new(),
         crash_file_short_id: None,
+        location: None,
     };
     let headline = headline_for_test(&bare);
     assert_eq!(headline, "Panic on thread `<unnamed>`: (no panic message)");

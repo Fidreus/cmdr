@@ -57,8 +57,22 @@ pub fn install() {
         file_recovered: |file| security_log::record(SecurityEvent::StateFileRecovered { file }),
         recovery_queued: || nudge(StateRecoveryQueued, "A recovery notice"),
         unsaved_lists_changed: || nudge(UnsavedListsChanged, "An unsaved-list notice"),
-        report_bug: |message| crate::log_error!(target: LOG_TARGET, "{message}"),
+        report_bug,
     });
+}
+
+/// [`log_error!`](crate::log_error), for a bug the crate found.
+fn report_bug(template: &'static str, message: &str) {
+    crate::logging::report_error(
+        LOG_TARGET,
+        crate::logging::LogSite {
+            module: module_path!(),
+            line: line!(),
+            signature: crate::logging::ErrorSignature::of_template(LOG_TARGET, template),
+        },
+        message,
+        &std::backtrace::Backtrace::force_capture(),
+    );
 }
 
 /// Sends `event` to the windows, once there's an app to send it through.
@@ -171,6 +185,13 @@ mod tests {
             .expect("an error line");
         assert_eq!(logged.target, LOG_TARGET);
         assert_eq!(logged.message, "Couldn't serialize the Favorites list: no such luck");
+        let template = "Couldn't serialize the {list:?} list: {e}";
+        let kind = crate::logging::ErrorSignature::of_template(LOG_TARGET, template).expect("a kind");
+        let backtrace = &logs.last().expect("a backtrace line").message;
+        assert!(
+            backtrace.contains(&format!("({kind})")),
+            "the crate's own words name it: {backtrace}"
+        );
     }
 
     /// A state file set aside before this misses the security log, so `lib.rs` connects it ahead of

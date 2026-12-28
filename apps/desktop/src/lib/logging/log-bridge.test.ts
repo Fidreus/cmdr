@@ -62,7 +62,7 @@ describe('log-bridge', () => {
 
     expect(invoke).toHaveBeenCalledOnce()
     expect(invoke).toHaveBeenCalledWith('batch_fe_logs', {
-      entries: [{ level: 'info', category: 'test', message: 'test message' }],
+      entries: [{ level: 'info', category: 'test', message: 'test message', template: null }],
     })
   })
 
@@ -78,7 +78,7 @@ describe('log-bridge', () => {
 
     expect(invoke).toHaveBeenCalledOnce()
     expect(invoke).toHaveBeenCalledWith('batch_fe_logs', {
-      entries: [{ level: 'info', category: 'test', message: 'test message (×5, deduplicated)' }],
+      entries: [{ level: 'info', category: 'test', message: 'test message (×5, deduplicated)', template: null }],
     })
   })
 
@@ -96,9 +96,9 @@ describe('log-bridge', () => {
     expect(invoke).toHaveBeenCalledOnce()
     expect(invoke).toHaveBeenCalledWith('batch_fe_logs', {
       entries: [
-        { level: 'info', category: 'test', message: 'message A' },
-        { level: 'info', category: 'test', message: 'message B' },
-        { level: 'info', category: 'test', message: 'message A' },
+        { level: 'info', category: 'test', message: 'message A', template: null },
+        { level: 'info', category: 'test', message: 'message B', template: null },
+        { level: 'info', category: 'test', message: 'message A', template: null },
       ],
     })
   })
@@ -161,6 +161,31 @@ describe('log-bridge', () => {
     expect(invoke).not.toHaveBeenCalled()
   })
 
+  it('hands the backend an error’s own words beside the message, and only an error’s', async () => {
+    const sink = getTauriBridgeSink()
+    const rawMessage = 'Failed to save {file}'
+    const message = ['Failed to save ', 'a.txt', '']
+    sink(makeRecord({ level: 'error', rawMessage, message }))
+    sink(makeRecord({ level: 'warning', rawMessage, message }))
+    // A tagged template is no literal the backend could look up.
+    const tagged = Object.assign(['Failed ', ''], { raw: ['Failed ', ''] })
+    sink(makeRecord({ level: 'error', rawMessage: tagged, message: ['Failed ', 1, ''] }))
+    await vi.advanceTimersByTimeAsync(100)
+
+    const [, { entries }] = vi.mocked(invoke).mock.calls[0] as [string, { entries: { template: string | null }[] }]
+    expect(entries.map((entry) => entry.template)).toEqual([rawMessage, null, null])
+  })
+
+  it('keeps two errors apart that read the same but were written differently', async () => {
+    const sink = getTauriBridgeSink()
+    sink(makeRecord({ level: 'error', rawMessage: 'Broke: {error}', message: ['Broke: ', 'x', ''] }))
+    sink(makeRecord({ level: 'error', rawMessage: 'Broke: x', message: ['Broke: x'] }))
+    await vi.advanceTimersByTimeAsync(100)
+
+    const [, { entries }] = vi.mocked(invoke).mock.calls[0] as [string, { entries: unknown[] }]
+    expect(entries).toHaveLength(2)
+  })
+
   it('maps LogTape "warning" level to "warn"', async () => {
     const sink = getTauriBridgeSink()
     sink(makeRecord({ level: 'warning' }))
@@ -168,7 +193,7 @@ describe('log-bridge', () => {
     await vi.advanceTimersByTimeAsync(100)
 
     expect(invoke).toHaveBeenCalledWith('batch_fe_logs', {
-      entries: [{ level: 'warn', category: 'test', message: 'test message' }],
+      entries: [{ level: 'warn', category: 'test', message: 'test message', template: null }],
     })
   })
 

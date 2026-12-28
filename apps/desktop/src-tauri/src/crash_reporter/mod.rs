@@ -488,6 +488,7 @@ fn handle_panic(
         thread_name: report.thread_name.clone(),
         backtrace_frames: report.backtrace_frames.clone(),
         crash_file_short_id: wrote_crash_file.then(|| report.short_id.clone()).flatten(),
+        location: info.location().map(|at| (at.file().to_string(), at.line())),
     });
     PanicDisposition::Reported
 }

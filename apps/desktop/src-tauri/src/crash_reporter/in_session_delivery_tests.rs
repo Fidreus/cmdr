@@ -81,6 +81,15 @@ fn a_crash_file_is_stamped_only_once_the_report_landed() {
         assert_eq!(refused, [false]);
         assert!(!is_stamped(&crash_file), "a refused upload delivered nothing");
 
+        // Past the day's limits, the server counts the errors and keeps no bundle.
+        let over_limit =
+            ResponseTemplate::new(429).set_body_json(serde_json::json!({ "error": "counted, not stored" }));
+        assert_eq!(send_a_window(&app, &crash_file, over_limit).await, [false]);
+        assert!(
+            !is_stamped(&crash_file),
+            "nobody can read a report that was only counted"
+        );
+
         // Lands on the server, but the answer names no report.
         let unreadable = send_a_window(&app, &crash_file, ResponseTemplate::new(200)).await;
         assert_eq!(unreadable, [false]);

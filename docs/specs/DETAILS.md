@@ -19,8 +19,8 @@ Read this before adding, wiping, or reorganizing a spec.
   helper. Issues: [#107](https://github.com/getcmdr/cmdr/issues/107),
   [#280](https://github.com/getcmdr/cmdr/issues/280).
 - `error-report-triage-plan.md`: **Auto-sent error reports arrive one by one, and nothing says whether one is fixed,
-  known, or new.** Stable signatures, a D1 registry, and fix trailers, on the reports board's pipeline. Issue:
-  [#108](https://github.com/getcmdr/cmdr/issues/108).
+  known, or new.** Signatures, the registry, and the daily limits are built; fix trailers, regressions, and the triage
+  agent's part are open. Issue: [#108](https://github.com/getcmdr/cmdr/issues/108).
 - `search-arena-snapshot.md`: **Opening search waits ~1 s on every reopen past the idle window, and seconds on a
   session's first open.** Map a journaled columnar arena in place. Issue:
   [#114](https://github.com/getcmdr/cmdr/issues/114).

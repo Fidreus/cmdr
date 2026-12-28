@@ -12,13 +12,18 @@
 
 use super::BundleKind;
 use super::auto_dispatcher::{
-    TEST_LOCK, flush_spawned_for_test, jitter_window, note_for_test, pick_jitter_offset_for_test,
-    record_error_for_test, reset_for_test, set_enabled, simulate_late_app_handle_for_test, snapshot_for_test,
-    take_window_to_send_for_test,
+    ErrorReportAutoSent, TEST_LOCK, flush_for_test, flush_spawned_for_test, jitter_window, note_for_test,
+    pick_jitter_offset_for_test, record_error_for_test, record_signed_error_for_test, reset_for_test, set_enabled,
+    signatures_for_test, simulate_late_app_handle_for_test, snapshot_for_test, take_window_to_send_for_test,
 };
 use super::bundle_builder::prepare_user_note;
-use crate::test_support::place_in_lib_rs;
+use crate::logging::ErrorSignature;
+use crate::test_support::{isolate_secrets, place_in_lib_rs};
 use std::time::{Duration, Instant};
+use tauri::Listener as _;
+use tauri_specta::Event as _;
+use wiremock::matchers::method;
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 fn lock_and_reset() -> std::sync::MutexGuard<'static, ()> {
     let guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -399,4 +404,110 @@ fn a_window_goes_out_without_a_policy() {
     assert!(block_on(take_window_to_send_for_test()).is_some());
 
     reset_for_test();
+}
+
+/// A `log_error!` through the real listener, the kind it is told apart by, and one without.
+#[test]
+fn a_window_counts_its_errors_by_kind_in_the_order_they_came() {
+    let _guard = lock_and_reset();
+    set_enabled(true);
+
+    for host in ["testnas.local", "testnas2.local"] {
+        crate::log_error!(target: "test_target", "couldn't mount {}", host);
+    }
+    crate::log_error!(target: "test_target", "couldn't eject");
+    let forwarded = "whatever a caller said";
+    crate::log_error!(target: "test_target", "{forwarded}");
+
+    let kinds = signatures_for_test().expect("a window");
+    let expected = [("couldn't mount {}", 2), ("couldn't eject", 1)].map(|(template, count)| {
+        (
+            ErrorSignature::of_template("test_target", template)
+                .expect("a kind")
+                .to_string(),
+            count,
+        )
+    });
+    let entries: Vec<_> = kinds.entries.iter().map(|e| (e.signature.clone(), e.count)).collect();
+    assert_eq!(entries, expected);
+    assert_eq!(kinds.unsigned, 1);
+
+    reset_for_test();
+}
+
+#[test]
+fn a_window_tells_twenty_kinds_apart_and_counts_the_rest_as_unsigned() {
+    let _guard = lock_and_reset();
+    set_enabled(true);
+
+    for line in 0..25 {
+        let kind = ErrorSignature::of_panic("panic", "crates/cmdr-fs/src/lib.rs", line);
+        record_signed_error_for_test("panic", "it broke", kind);
+    }
+    let kinds = signatures_for_test().expect("a window");
+    assert_eq!((kinds.entries.len(), kinds.unsigned), (20, 5));
+
+    reset_for_test();
+}
+
+/// What the server hears of an error: its kind and how often, ❌ never what it's about. And a report that
+/// the server only counted (429) leaves nothing behind that says it was sent.
+#[test]
+fn an_automatic_report_names_its_kinds_and_one_over_the_limit_never_reads_as_sent() {
+    let _guard = lock_and_reset();
+    let _data = isolate_secrets();
+    let app = tauri::test::mock_app();
+    tauri_specta::Builder::<tauri::test::MockRuntime>::new()
+        .events(tauri_specta::collect_events![ErrorReportAutoSent])
+        .mount_events(app.handle());
+    let announced = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let heard = std::sync::Arc::clone(&announced);
+    app.listen_any(ErrorReportAutoSent::NAME, move |_| {
+        heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    });
+    set_enabled(true);
+
+    let send = |answer: ResponseTemplate| {
+        crate::log_error!(target: "test_target", "couldn't open {}", "/Users/test_user_1/secret-plan.txt");
+        block_on(async {
+            let server = MockServer::start().await;
+            Mock::given(method("POST")).respond_with(answer).mount(&server).await;
+            flush_for_test(app.handle(), &format!("{}/error-report", server.uri())).await;
+            let requests = server.received_requests().await.expect("recorded requests");
+            assert_eq!(requests.len(), 1, "one try, no retry");
+            meta_part(&requests[0].body)
+        })
+    };
+
+    let refusal = serde_json::json!({ "error": "counted, not stored" });
+    let meta = send(ResponseTemplate::new(429).set_body_json(refusal));
+    let kind = ErrorSignature::of_template("test_target", "couldn't open {}").expect("a kind");
+    assert_eq!(
+        meta["errorSignatures"],
+        serde_json::json!({ "entries": [{ "signature": kind.to_string(), "count": 1 }], "unsigned": 0 })
+    );
+    assert!(meta["diagId"].as_str().is_some_and(|id| id.starts_with("diag_")));
+    assert!(
+        super::auto_sent::snapshot().is_none(),
+        "there is no report to show or amend"
+    );
+    assert_eq!(announced.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+    send(ResponseTemplate::new(200).set_body_json(serde_json::json!({ "id": "ERR-AB23X", "amendKey": null })));
+    assert_eq!(
+        announced.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "the next one that lands says so"
+    );
+
+    reset_for_test();
+}
+
+/// The `meta` part of an upload's multipart body.
+fn meta_part(body: &[u8]) -> serde_json::Value {
+    let text = String::from_utf8_lossy(body);
+    let after = text.split("name=\"meta\"").nth(1).expect("a meta part");
+    let json = after.split_once("\r\n\r\n").expect("a part body").1;
+    let end = json.find("\r\n--").expect("a boundary");
+    serde_json::from_str(&json[..end]).expect("the manifest")
 }

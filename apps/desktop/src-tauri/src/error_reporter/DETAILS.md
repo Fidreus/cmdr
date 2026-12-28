@@ -78,6 +78,11 @@ Manifest fields (`BundleManifest`):
   `<other>`. Read straight from `logging::storm_watch::report()`, so it's empty after a relaunch. The API server keeps a
   re-checked copy on the `error_reports` row for the digest and the card (`apps/api-server/src/log-watch.ts`).
   Mechanism and thresholds: `../logging/DETAILS.md` § "Log-storm watchdog".
+- `errorSignatures` (Flow B only): `{ entries: [{ signature, count }], unsigned }`, the window's errors by kind, in the
+  order each kind first came (`error_signatures.rs`, at most 20 kinds; more count as `unsigned`). A signature is a hash
+  of constants from our public source, so it carries nothing about the person and can't be worked back to a path or a
+  name: `../logging/DETAILS.md` § "Error signatures" says how that's guaranteed. The template itself isn't sent, since
+  nothing needs it: the `Backtrace for […] (e_…)` line in the log ties each signature to its error. See "Daily limits".
 - `breadcrumbs`: rolling window of the most recent 50 diagnostic-safe events (oldest
   first). Each entry is `{ at, event }`, where `event` is a closed tagged enum. Populated via the
   `record_breadcrumb` Tauri command (FE wrapper:
@@ -160,6 +165,7 @@ recognize. Those older records still ship as-is: early beta, and new logs are wh
 - **`tail_walker.rs`**: Reads a log file from the END backward in 64 KB chunks, yields lines newest-first, stops at the timestamp cutoff. Handles long lines that span multiple chunks, lines without leading timestamps (panic continuations), and CRLF defensively. Also owns the leading-timestamp parser shared by the walker and the legacy window filter.
 - **`tests.rs`**: Unit tests: zip structure, redaction, ID format/uniqueness, capping, streaming pipeline
 - **`auto_dispatcher.rs`**: Flow B: opt-in auto-send on user-visible errors (60 s ± 10 s debounce, 1 MB tail, no retry on failure)
+- **`error_signatures.rs`**: `ErrorSignatures`, a window's errors by kind, as the manifest names them.
 - **`auto_dispatcher_tests.rs`**: Unit tests: debounce, opt-in flag, first-call wins, jitter band, crash-loop interaction
 - **`auto_sent.rs`**: the stash of what the last Flow B send shipped, plus `amend` (`POST /error-report/{id}/amend`). See "Amending an auto-sent report" below.
 - **`auto_sent_tests.rs`**: Unit tests: stash contents, overwrite-on-second-send, `can_amend`, the two ways an amend gives up before the network
@@ -401,6 +407,17 @@ Without jitter, a global outage (DNS, an upstream API) triggers thousands of use
 auto-send at the same `now + 60 s` instant. The ±10 s uniform spread costs nothing on
 the client and smears the load over a 20 s window server-side.
 
+### Daily limits
+
+The server keeps three full reports per signature and 20 automatic ones in all, per install and UTC day, and only counts
+the rest (`apps/api-server/src/telemetry/DETAILS.md` § "Signatures and daily limits"). It answers those with a 429, which
+is a refused upload like any other here: a warn in the log with the server's reason, no stash, no toast, no crash-file
+stamp, no retry. So nothing ever shows an id no report was filed under, and a survived panic's crash file still goes out
+at the next launch.
+
+The app still builds and uploads the bundle past the limit, since it doesn't know the server's count. A report a person
+sends names no signatures and has no limit.
+
 ### Why no retry on upload failure?
 
 We're already debounced at 60 s. If the network's flaky, the user will hit other errors
@@ -429,7 +446,7 @@ bridge's `beforeunload` semantics: best-effort, no durability guarantees).
 ### Panics as a Flow B source
 
 `crash_reporter`'s panic courier is the one caller that reaches Flow B without going
-through `log_error!`. It calls `report_error(target, site, message, backtrace)` directly, the
+through `log_error!`. It calls `report_error(target, site, message, backtrace)` directly, signed by the line that panicked, the
 same `logging` function the macro expands to, because the backtrace it has to log belongs to the
 thread that panicked; a `force_capture()` inside the macro would describe the courier's own
 stack instead. Target is `cmdr_lib::crash_reporter::panic`, so a survived panic shows up as

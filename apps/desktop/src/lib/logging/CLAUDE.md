@@ -28,9 +28,9 @@ Usage (adding logging, `RUST_LOG` recipes, the verbose toggle): `docs/tooling/lo
   logs at info, and a failure that can repeat per event goes through `LogOnceGate`. ❗ The `debugCategories` children
   need `parentSinks: 'override'`, or each line reaches each sink twice (`logger.test.ts` pins the counts). Dev sends
   debug+ to Rust for `RUST_LOG` to filter; the devtools console keeps its own gate, which only the verbose toggle lifts.
-- **The bridge forwards the rendered message and nothing else, so every property must appear in the template.**
-  `FrontendLogEntry` is level + category + message; nothing reads `record.properties`, so a field the message never
-  names reaches neither the log file nor a bundle. `cmdr/no-unrendered-log-fields` enforces it at every level.
+- **The bridge logs the rendered message and nothing else, so every property must appear in the template.** Nothing
+  reads `record.properties`, so a field the message never names reaches neither the log file nor a bundle.
+  `cmdr/no-unrendered-log-fields` enforces it at every level.
 - **Pass logged values raw: `describeForLog` is the one place a value becomes text** (cause chains, `TypedFailure`
   payloads, compact JSON with identity-keyed values marked). `cmdr/no-stringified-log-values` autofixes `String(x)`.
 - **Name a path or identity placeholder from `redactor-placeholders.json`** (`{path}`, `{name}`, `{volumeId}`, …): it
@@ -39,7 +39,7 @@ Usage (adding logging, `RUST_LOG` recipes, the verbose toggle): `docs/tooling/lo
 - **The markers mirror Rust exactly**, pinned by `src-tauri/src/redact/fe_bridge_tests.rs` against
   `bridge-redaction-cases.json` (a bridge output change updates that golden). ❌ A marked string is log text: never
   show, store, or send it.
-- **The bridge dedups and throttles to protect against infinite-loop log floods.** Consecutive identical messages get
+- **The bridge dedups and throttles to protect against infinite-loop log floods.** Repeats collapse to
   ` (×N, deduplicated)`; above 200 FE logs/s the excess drops with an "Excessive frontend logging detected" warning.
   Don't remove these guards.
 - **An uncaught frontend throw is only visible because `uncaught-errors.ts` forwards it.** The console is unread under
@@ -47,9 +47,10 @@ Usage (adding logging, `RUST_LOG` recipes, the verbose toggle): `docs/tooling/lo
   Crashes SvelteKit catches). It never calls `preventDefault` (that would blind `hmr-recovery`). The thrown value rides
   `{detail}` raw, the frames `{stack}`: ❗ WebKit's `error.stack` is FRAMES ONLY, so ❌ never log a stack as the
   message.
-- **`beforeunload` flush is best-effort (async)**, so logs right before a page unload may not all reach Rust.
+- **Changed a `log.error` line? Run `error-templates.test.ts` with `-u`**: automatic reports name an error only by a
+  literal in `error-templates.json`.
+- **`beforeunload` flush is best-effort (async)**: the last logs may not reach Rust.
 - **Error-report bundles (Help > Send error report…) include the file target's recent debug logs**, the same logs the
   cap setting governs. Keep the file chain at Debug.
 
-Architecture and decisions: `DETAILS.md`. Read it before any non-trivial work here: editing, planning, reorganizing, or
-advising.
+Architecture and decisions: `DETAILS.md`. Read it before any non-trivial work here.

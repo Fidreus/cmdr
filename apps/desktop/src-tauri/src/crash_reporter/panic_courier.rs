@@ -82,6 +82,9 @@ pub(super) struct PanicNotice {
     /// this in-session error report can be matched up during triage. `None` when no file
     /// was written for it (no data dir, or keep-first kept an earlier panic's report).
     pub crash_file_short_id: Option<String>,
+    /// The file and line that panicked, as the compiler wrote them. Only for the signature, and ❌ never for the
+    /// log: outside our own source it's an absolute path on the build machine.
+    pub location: Option<(String, u32)>,
 }
 
 impl PanicNotice {
@@ -158,6 +161,10 @@ fn deliver(notice: &PanicNotice) {
         crate::logging::LogSite {
             module: module_path!(),
             line: line!(),
+            signature: notice
+                .location
+                .as_ref()
+                .and_then(|(file, line)| crate::logging::ErrorSignature::of_panic(PANIC_LOG_TARGET, file, *line)),
         },
         &notice.headline(),
         &notice.backtrace_frames.join("\n"),

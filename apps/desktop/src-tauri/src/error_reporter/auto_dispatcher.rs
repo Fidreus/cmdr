@@ -37,7 +37,7 @@
 //! orphaned window and spawns the flush task with the remaining time. If the deadline
 //! has already elapsed, [`sleep_until`] is a no-op and `flush` runs immediately.
 
-use crate::error_reporter::{self, BundleKind, BundleScope, FLOW_B_BUNDLE_CAP_MB, auto_sent};
+use crate::error_reporter::{self, BundleKind, BundleScope, ErrorSignatures, FLOW_B_BUNDLE_CAP_MB, auto_sent};
 use crate::logging::LoggedError;
 use jiff::Timestamp;
 use rand::RngExt;
@@ -91,6 +91,8 @@ struct DebounceState {
     /// bundle's report pass redacts and caps like any external text.
     first_message: String,
     error_count: usize,
+    /// Every error of the window by kind, for the server's daily limits.
+    signatures: ErrorSignatures,
     /// Wall-clock target for the flush. Read by the late-spawn path in
     /// [`set_app_handle`] to compute the remaining delay when a window opened before
     /// the AppHandle was ready, and by tests to assert jitter bounds.
@@ -155,14 +157,14 @@ pub fn set_app_handle(handle: AppHandle<Wry>, on_delivered: OnDelivered) {
 /// Hot-path constraint: the disabled fast-path must do no work and no allocation. The
 /// `format!()` in the macro happens regardless (cheap for short error strings; the
 /// macro user controls the size), but everything past the `ENABLED` check is gated.
-pub fn on_error_logged(LoggedError { target, message }: LoggedError<'_>) {
+pub fn on_error_logged(error: LoggedError<'_>) {
     // State capture fires regardless of the Flow B opt-in: a user who later runs the manual
     // flow needs the history too. It's process-local, throttled internally, and never in a log.
     super::state_history::capture_if_due();
     if !ENABLED.load(Ordering::Relaxed) {
         return;
     }
-    let scheduled_send_at = match record_error(target, message) {
+    let scheduled_send_at = match record_error(error) {
         Some(t) => t,
         None => return, // Already had an active debounce; only the counter changed.
     };
@@ -208,20 +210,24 @@ fn mark_flush_spawned() -> bool {
 ///
 /// Split out of [`on_error_logged`] so tests can drive the state machine without
 /// needing a Tauri runtime.
-fn record_error(category: &str, message: &str) -> Option<Instant> {
+fn record_error(error: LoggedError<'_>) -> Option<Instant> {
     let mut guard = match STATE.lock() {
         Ok(g) => g,
         Err(poisoned) => poisoned.into_inner(),
     };
     if let Some(state) = guard.as_mut() {
         state.error_count = state.error_count.saturating_add(1);
+        state.signatures.add(error.signature);
         return None;
     }
     let scheduled_send_at = Instant::now() + DEBOUNCE_BASE - JITTER + jitter_offset();
+    let mut signatures = ErrorSignatures::default();
+    signatures.add(error.signature);
     *guard = Some(DebounceState {
-        first_category: category.to_string(),
-        first_message: message.to_string(),
+        first_category: error.target.to_string(),
+        first_message: error.message.to_string(),
         error_count: 1,
+        signatures,
         scheduled_send_at,
         first_error_at: Timestamp::now(),
         flush_spawned: false,
@@ -252,6 +258,7 @@ async fn flush<R: Runtime>(app: AppHandle<R>, on_delivered: OnDelivered, report_
         id: None,
         user_note: Some(note),
         email: None,
+        error_signatures: Some(state.signatures),
     };
     let bundle = match error_reporter::build_bundle(&app, request).await {
         Ok(b) => b,
@@ -302,6 +309,8 @@ async fn flush<R: Runtime>(app: AppHandle<R>, on_delivered: OnDelivered, report_
                 );
             }
         }
+        // A 429 past the day's limits lands here too: the server counted the errors and kept no bundle, so
+        // nothing went out that a toast, an amend, or the crash file could point at.
         Err(e) => {
             log::warn!(
                 target: "cmdr_lib::error_reporter",
@@ -376,11 +385,33 @@ async fn sleep_until(deadline: Instant) {
 pub static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 #[cfg(test)]
-pub fn record_error_for_test(category: &str, message: &str) -> Option<Instant> {
+pub fn record_error_for_test(target: &str, message: &str) -> Option<Instant> {
+    record_signed_error_for_test(target, message, None)
+}
+
+#[cfg(test)]
+pub fn record_signed_error_for_test(
+    target: &str,
+    message: &str,
+    signature: Option<crate::logging::ErrorSignature>,
+) -> Option<Instant> {
     if !ENABLED.load(Ordering::Relaxed) {
         return None;
     }
-    record_error(category, message)
+    record_error(LoggedError {
+        target,
+        message,
+        signature,
+    })
+}
+
+#[cfg(test)]
+pub fn signatures_for_test() -> Option<ErrorSignatures> {
+    let guard = match STATE.lock() {
+        Ok(g) => g,
+        Err(p) => p.into_inner(),
+    };
+    guard.as_ref().map(|s| s.signatures.clone())
 }
 
 #[cfg(test)]

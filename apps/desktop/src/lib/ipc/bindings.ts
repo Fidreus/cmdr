@@ -16148,6 +16148,11 @@ export type FrontendLogEntry = {
   level: LogLevel
   category: string
   message: string
+  /**
+   *  An error's message as the code wrote it, where the logger was handed one: `None` below error level.
+   *  ❗ It may hold a value all the same, so it's for [`ErrorSignature::of_frontend`] only: ❌ never log it.
+   */
+  template: string | null
 }
 
 // A Full-view column the user shows or hides. Wire words are the frontend's (`"tags"`, …).

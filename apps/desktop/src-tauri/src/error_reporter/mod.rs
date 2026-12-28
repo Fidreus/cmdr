@@ -49,6 +49,7 @@ pub mod auto_sent;
 pub mod breadcrumbs;
 pub(crate) mod bundle_builder;
 pub(crate) mod bundle_capper;
+mod error_signatures;
 pub mod preview_file;
 pub(crate) mod state_history;
 mod tail_walker;
@@ -61,6 +62,7 @@ mod auto_sent_tests;
 
 pub use bundle_builder::{BundleRequest, build_bundle, resolve_bundle_id};
 pub use bundle_capper::cap_bundle_to_mb;
+pub use error_signatures::ErrorSignatures;
 pub use state_history::DiagnosticStateSnapshot;
 pub(crate) use state_history::set_state_provider;
 
@@ -304,6 +306,11 @@ pub struct BundleManifest {
     /// third-party line carries no `LogPrivate` markers. Absent from older clients.
     #[serde(default)]
     pub log_watch: logging::storm_watch::LogWatchReport,
+    /// Which kinds of error an automatic report is about. Hashes of constants from our own source,
+    /// ❌ never the words of an error. Absent from a report a person sent, which the server's daily
+    /// limits leave alone, and from older clients.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_signatures: Option<ErrorSignatures>,
     /// Omitted from the wire when absent rather than sent as `null`: the api server treats
     /// a missing and a `null` optional field alike, but omitting keeps the payload clean.
     #[serde(skip_serializing_if = "Option::is_none")]

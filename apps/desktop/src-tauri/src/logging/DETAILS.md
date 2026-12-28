@@ -227,6 +227,39 @@ the word to the one listener (`listen_for_errors`). **Decision: the listener is 
 reporter's auto-dispatcher, so logging an error needs nothing above `logging`. An error before that is in the log all
 the same (`early_error_tests.rs`). When to use the macro: `../error_reporter/DETAILS.md` § "Convention".
 
+### Error signatures
+
+`signature.rs` gives each error an `ErrorSignature`: `e_` plus the first 10 hex characters of
+`SHA-256(target, NUL, template)`. An automatic report sends the ones it holds (`../error_reporter/DETAILS.md` § "Daily
+limits"). The template is the message as it stands in the source, `couldn't open {path}`.
+
+**It can't be worked back to a path or a name, because neither ever goes in.** A hash alone wouldn't do: anyone could
+hash paths and compare. Each constructor takes only what's constant in our public source:
+
+- **`of_template`**: two `&'static str`s. `log_error!` takes the template as a `$template:literal`, the text before
+  `format!` fills it in, and binds the target to a `&'static str`, so a target built at run time doesn't compile.
+- **`of_panic`**: file and line, for a survived panic. Only files under `apps/` or `crates/`, as the compiler writes our
+  own; a dependency's place is an absolute path on the build machine, so it goes unsigned. The line moves with edits
+  above it, so a panic can get a new signature with a release.
+- **`of_frontend`**: signed only when the category AND the template are in `src/lib/logging/error-templates.json`, which
+  is compiled in and holds the string literals of the frontend's own source. LogTape's `rawMessage` is no proof:
+  `` log.error(`Couldn't open ${path}`) `` arrives rendered. Such a line isn't in the list, so it goes unsigned, and so
+  does a variable, a concatenation, a tagged template, or a console bridge. `error-templates.test.ts` pins the list to
+  the source; behind it, a line is unsigned, never wrong.
+
+**Lines from the crates** come through hooks, since a crate can't reach `log_error!`: `cmdr-tools`' own `log_error!`,
+`report_error!` in `cmdr-agent` and `cmdr-drives`, and `report_bug!` in `cmdr-state-recovery`. Each hands its literal
+over beside the message, so it's signed by its own words, not by the line that forwards it. `cmdr-operations` and
+`cmdr-index` hand over typed facts, which the app words with `log_error!`.
+
+**What goes unsigned**: a template of placeholders alone (`{message}`), which would make everything raised there one
+kind, and the frontend's catch-alls (uncaught errors, the pane, dialog, and window boundaries), for the same reason. The
+server takes an unsigned error as possibly new.
+
+Known limits: a reworded message or a renamed target is a new kind, and one line with two causes
+(`Couldn't copy: {error}`) is one kind. Split the line when that hides something. ❗ Changing the hash itself gives every
+error in the field a new signature; the pinned values in `signature_tests.rs` go red.
+
 ### Backtrace capture
 
 Every `log_error!` call captures a backtrace via `Backtrace::force_capture()` and emits

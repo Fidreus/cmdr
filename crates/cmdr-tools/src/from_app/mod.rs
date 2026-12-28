@@ -372,18 +372,22 @@ pub struct ErrorSite {
     pub target: &'static str,
     pub module: &'static str,
     pub line: u32,
+    /// The message as it stands in the source, before anything is filled in: what the app tells kinds of
+    /// error apart by.
+    pub template: &'static str,
 }
 
 /// Logs an error that can raise an error report, from the line it's written on, the way the app's `log_error!` does.
 macro_rules! log_error {
-    (target: $target:expr, $($arg:tt)+) => {
+    (target: $target:expr, $template:literal $($arg:tt)*) => {
         ($crate::from_app::from_app().logs.report_error)(
             $crate::from_app::ErrorSite {
                 target: $target,
                 module: module_path!(),
                 line: line!(),
+                template: $template,
             },
-            &format!($($arg)+),
+            &format!($template $($arg)*),
         )
     };
 }
@@ -493,6 +497,7 @@ fn connected(slot: &'static OnceLock<FromApp>, report: Option<ReportError>) -> &
                     target: "agent::tools",
                     module: module_path!(),
                     line: line!(),
+                    template: missing,
                 },
                 missing,
             ),
