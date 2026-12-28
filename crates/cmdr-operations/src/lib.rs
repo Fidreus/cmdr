@@ -207,6 +207,8 @@ mod raised_totals;
 mod refused_destination;
 mod refused_name;
 mod refused_names_latch;
+#[cfg(test)]
+mod remembering_phone_test_support;
 mod removal;
 mod rename;
 mod rename_probe;

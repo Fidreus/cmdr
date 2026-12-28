@@ -19,7 +19,7 @@ use cmdr_mtp::virtual_device::rescan_virtual_device;
 use cmdr_operation_log::store::FileLook;
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::testing::CollectorEventSink;
-use cmdr_operations::{OperationEventSink, VolumeCopyConfig, WriteOperationConfig};
+use cmdr_operations::{OperationEventSink, TargetExpectation, VolumeCopyConfig, WriteOperationConfig};
 
 use super::super::adb_transfer_test::{RegisteredLocal, registered_local};
 use crate::mtp::test_support::{ConnectedDevice, connect_virtual_device, device_lock, teardown, volume_for};
@@ -318,5 +318,25 @@ async fn virtual_mtp_an_undos_look_sees_what_the_phone_just_saved() {
     happens(Meanwhile::Saved, &rig.phone.other);
 
     assert!(!before.is_still(&FileLook::at(phone, other).await));
+    rig.unplugged().await;
+}
+
+/// The look that decides whether a synchronize deletes a file on the phone, or writes over it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn virtual_mtp_a_synchronizes_look_sees_what_the_phone_just_saved() {
+    let _guard = device_lock().await;
+    let rig = Rig::new(Meanwhile::Nothing).await;
+    let other = app_path!("/Documents/report.txt");
+    let phone = &*rig.phone.phone;
+    phone
+        .list_directory(app_path!("/Documents"), None)
+        .await
+        .expect("listed");
+    let reviewed = TargetExpectation::read(phone, other).await.expect("answers");
+
+    happens(Meanwhile::Saved, &rig.phone.other);
+
+    let now = TargetExpectation::read(phone, other).await.expect("answers");
+    assert!(!reviewed.is_met_by(&now), "{reviewed:?}, {now:?}");
     rig.unplugged().await;
 }

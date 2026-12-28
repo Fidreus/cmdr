@@ -3477,8 +3477,9 @@ can't be read as "the binding does nothing".
 against both trees as the person confirmed them, and runs later, item by item; meanwhile the file it would overwrite can
 be edited, or something can appear where the plan saw nothing.
 
-**`TargetExpectation` is `Absent`, `File { size, modified }`, or `Directory`**, read through the volume (`get_metadata`,
-a link reported as a link), so a local disk and a share answer in one set of units: bytes and whole Unix seconds, the
+**`TargetExpectation` is `Absent`, `File { size, modified }`, or `Directory`**, read through the volume
+(`Volume::fresh_metadata`, since a phone answers a plain stat from a listing up to five seconds old; a link reported as a
+link), so a local disk and a share answer in one set of units: bytes and whole Unix seconds, the
 units the listing that built the plan gives. A field the expectation leaves `None` isn't compared (MTP has no times);
 one it names that the live entry can't answer is a mismatch, ❌ never a match. A folder is only "still a folder", for
 the reason `LocalContent::Directory` is; that's safe for a synchronize run's folder delete only because the run never
@@ -3520,8 +3521,14 @@ per-item re-check, and one queue row, progress stream, pause, and cancel. It wri
 (per-file streaming, cancel and pause inside a file, conflict handling, the temp+rename overwrite, the volume delete's
 walk and mount wall, the OS trash's refusal vocabulary), and a second copy of any of them would drift. Copies run
 through `copy_volumes_with_progress` (for EVERY pair, both-local included: the cross-volume engine reads any volume),
-permanent file deletes through `delete_volume_files_with_progress_inner`, trashes through `trash_files_with_progress` on
+permanent file deletes through `delete_volume_file_read_as`, trashes through `trash_files_with_progress` on
 the blocking pool, and a set-aside through `move_within_same_volume_with_progress`.
+
+**❗ Nothing comes between a file's re-check and its delete on a volume without links** (a phone, an object store):
+`delete_volume_file_read_as` hands the walk what the re-check read, so the walk asks nothing again. **Why**: on a phone
+that question lists the whole folder, seconds in which somebody can save the file. A file of a replaced entry gets a
+look of its own where it was set aside (`run_replacement.rs::remove_old_file`). Pinned by
+`src/synchronize/remembering_phone_tests.rs`.
 
 **Decision/Why: a run never deletes recursively.** A delete step is a FILE (or link), which goes by its route, or a
 FOLDER (`TargetExpectation::Directory`), which goes only once it's empty, through `Volume::delete_directory` whatever

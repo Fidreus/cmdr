@@ -483,7 +483,7 @@ impl Runner {
         item: &DeleteItem,
         at: &AppPath,
     ) -> Result<bool, Ending> {
-        let entry = match volume.get_metadata(at).await {
+        let entry = match volume.fresh_metadata(at).await {
             Ok(entry) => entry,
             Err(VolumeError::NotFound(_)) => {
                 self.settle_unrun(&item.path, SourceItemOutcome::Done, true, None, item.size, PHASE);

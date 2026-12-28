@@ -211,9 +211,9 @@ engine's (`crates/cmdr-operations/DETAILS.md` § "Saving an edited file back").
   (`connection/mutation_ops.rs::object_now`), a fresh listing when it names something else. `get_metadata` may answer
   from a listing five seconds old, which would let a save go over one just made on the phone. It also spares a file in
   `DCIM/Camera` the listing of thousands, several times per save. A twin is asked about the same way, by the handle its
-  row path picks. Every delete of an original after a move or a compress rests on it too, one look per file
-  (`crates/cmdr-operations`, `transfer/volume/DETAILS.md` § "Each original is asked about right before it goes"), so it
-  uses the kept storage handle, as a read does: ❌ no `GetStorageInfo` per look.
+  row path picks. Every delete of an original after a move or a compress rests on it too, and so do an undo's and a
+  synchronize's, one look per file (`crates/cmdr-operations`, `transfer/volume/DETAILS.md` § "Each original is asked
+  about right before it goes"), so it uses the kept storage handle, as a read does: ❌ no `GetStorageInfo` per look.
 - **A look has no handle in it** (`cmdr-operations`' `OriginalLook::of`): every connection numbers objects anew, so with
   one, each replug would read as a change by somebody else.
 - **What a real phone should do** (read in AOSP `main`, `MtpStorageManager.java`, 2026-12-27; not tried on one): size

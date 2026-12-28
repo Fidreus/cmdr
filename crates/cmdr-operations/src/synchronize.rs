@@ -235,6 +235,8 @@ mod refused_by_rules_tests;
 #[cfg(test)]
 mod refused_folder_tests;
 #[cfg(test)]
+mod remembering_phone_tests;
+#[cfg(test)]
 mod replacement_guard_tests;
 #[cfg(test)]
 mod replacement_moment_tests;

@@ -388,7 +388,7 @@ impl Runner {
         if self.left_behind_a_link(&volume, item, phase).await {
             return None;
         }
-        match TargetExpectation::read(&*volume, &item.path).await {
+        let live = match TargetExpectation::read(&*volume, &item.path).await {
             Err(_) => {
                 self.settle_left(&item.path, item.size, phase);
                 return None;
@@ -412,8 +412,8 @@ impl Runner {
                 );
                 return None;
             }
-            Ok(_) => {}
-        }
+            Ok(live) => live,
+        };
         if item.is_folder() {
             self.remove_empty_folder(&volume, item, phase).await;
             return None;
@@ -436,13 +436,14 @@ impl Runner {
                     progress_interval_ms: self.progress_interval_ms,
                     ..WriteOperationConfig::default()
                 };
-                Box::pin(crate::delete::delete_volume_files_with_progress_inner(
+                Box::pin(crate::delete::delete_volume_file_read_as(
                     Arc::clone(&volume),
                     self.volume_id(item.side),
                     &*sink,
                     &self.id,
                     &part,
-                    std::slice::from_ref(&start_key(&item.path)),
+                    &start_key(&item.path),
+                    &live,
                     &config,
                 ))
                 .await

@@ -55,14 +55,15 @@ pub enum TargetExpectation {
 }
 
 impl TargetExpectation {
-    /// What is at `path` on `volume` now.
+    /// What is at `path` on `volume` now, by the file itself: a phone answers a plain stat from a listing
+    /// up to five seconds old, and this answer decides what's deleted or written over.
     ///
     /// # Errors
     ///
     /// [`SourceUnread::Unreadable`] when the stat didn't answer. A `NotFound` is
     /// an answer: [`Self::Absent`].
     pub async fn read(volume: &dyn Volume, path: &AppPath) -> Result<Self, SourceUnread> {
-        match volume.get_metadata(path).await {
+        match volume.fresh_metadata(path).await {
             Ok(entry) => Ok(Self::of_entry(&entry)),
             Err(VolumeError::NotFound(_)) => Ok(Self::Absent),
             Err(_) => Err(SourceUnread::Unreadable),
@@ -73,7 +74,8 @@ impl TargetExpectation {
     /// hold reads as [`Self::Absent`], since nothing can be there under it. The copy then runs
     /// into the name itself and asks the person about it (`refused_name.rs`).
     ///
-    /// ❌ Never for an item to delete, where absent means "already gone, all done".
+    /// ❌ Never for an item to delete, where absent means "already gone, all done", nor for the last word
+    /// before a file is written over: a clash asks [`Self::read`] again ([`ExpectedTargets::gate_on`]).
     ///
     /// # Errors
     ///

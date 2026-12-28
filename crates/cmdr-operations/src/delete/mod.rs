@@ -33,6 +33,8 @@ mod volume_walker;
 mod walker;
 
 pub(crate) use checked_file::{delete_checked_file, first_locked_path};
+pub(crate) use volume_walker::delete_volume_file_read_as;
+#[cfg(any(test, feature = "testing"))]
 pub(crate) use volume_walker::delete_volume_files_with_progress_inner;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use walker::delete_files_with_progress_inner;

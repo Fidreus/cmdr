@@ -10,6 +10,7 @@ use std::sync::Arc;
 use super::super::endings::ItemEnding;
 use super::super::event_sinks::OperationEventSink;
 use super::super::state::WriteOperationState;
+use super::super::target_binding::TargetExpectation;
 use super::super::transfer::volume::{failed_path_text, label_of};
 use super::super::transfer::volume_outage::StartedOn;
 use super::super::types::{
@@ -218,10 +219,9 @@ fn emit_cancelled_if_aborted(
 }
 
 /// [`delete_volume_files_with_progress_probed`] with no pre-check answers: the
-/// entry tests drive the walk through, and a synchronize run deletes each item
-/// through, having re-checked it itself (`synchronize/run.rs`). The volume
-/// delete's own start comes through `volume_start.rs`, which runs the
-/// already-gone pre-check first.
+/// entry tests drive the walk through. The volume delete's own start comes
+/// through `volume_start.rs`, which runs the already-gone pre-check first.
+#[cfg(any(test, feature = "testing"))]
 #[allow(
     clippy::too_many_arguments,
     reason = "Matches the parameter pattern of other write operation functions"
@@ -248,6 +248,38 @@ pub(crate) async fn delete_volume_files_with_progress_inner(
     .await
 }
 
+/// [`delete_volume_files_with_progress_probed`] for the one file at `source`, which the caller
+/// read as `live` a moment ago: a synchronize run's own re-check (`synchronize/run.rs`).
+///
+/// ❗ The walk then asks the volume nothing before the delete. On a phone its question lists the whole
+/// folder, seconds in which somebody can save the file. A volume that holds links is still asked, since
+/// `live` doesn't tell a link from a file.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Matches the parameter pattern of other write operation functions"
+)]
+pub(crate) async fn delete_volume_file_read_as(
+    volume: Arc<dyn Volume>,
+    volume_id: &VolumeId,
+    events: &dyn OperationEventSink,
+    operation_id: &OperationId,
+    state: &Arc<WriteOperationState>,
+    source: &AppPathBuf,
+    live: &TargetExpectation,
+    config: &WriteOperationConfig,
+) -> Result<(), WriteOperationError> {
+    let mut probed = HashMap::new();
+    if let TargetExpectation::File { size, .. } = live
+        && !volume.backend_kind().has_symlinks()
+    {
+        let kind = EntryKind::File;
+        probed.insert(source.clone(), Listed { kind, size: *size });
+    }
+    let sources = std::slice::from_ref(source);
+    delete_volume_files_with_progress_probed(volume, volume_id, events, operation_id, state, sources, config, &probed)
+        .await
+}
+
 /// Deletes files on a non-local volume (like MTP) with progress reporting.
 ///
 /// Uses `volume.list_directory()` for scanning, and `volume.delete()` per file or
@@ -257,7 +289,7 @@ pub(crate) async fn delete_volume_files_with_progress_inner(
 /// dialog works unchanged.
 ///
 /// `probed` is what the already-gone pre-check's probe learned of each
-/// top-level source (`already_gone::split_on`), so the walk asks the volume
+/// top-level source (`already_gone::split_on`), or the caller's own check, so the walk asks the volume
 /// nothing twice.
 #[allow(
     clippy::too_many_arguments,
