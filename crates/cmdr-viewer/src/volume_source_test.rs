@@ -412,6 +412,65 @@ fn a_read_up_to_a_blocks_edge_fetches_one_block() {
     assert_eq!(state.bytes_read.load(Ordering::SeqCst), BLOCK_BYTES);
 }
 
+/// Blocks at hand on either side of the missing ones aren't fetched again.
+#[test]
+fn only_the_missing_blocks_are_fetched() {
+    let (_path, share, state) = a_share("viewer-vsrc-missing-only", 8 * BLOCK_BYTES, false);
+    let (source, _) = VolumeSource::open(share.clone(), &share.file, PositionedRead::Held, viewer().runtime()).unwrap();
+    let fetched = |offset: u64, len: u64| {
+        let before = state.bytes_read.load(Ordering::SeqCst);
+        source.read_at(offset, &mut vec![0u8; len as usize]).unwrap();
+        state.bytes_read.load(Ordering::SeqCst) - before
+    };
+    assert_eq!(fetched(0, 8), BLOCK_BYTES);
+    assert_eq!(fetched(3 * BLOCK_BYTES, 8), BLOCK_BYTES);
+    assert_eq!(fetched(0, 4 * BLOCK_BYTES), 2 * BLOCK_BYTES);
+}
+
+/// A server holds a handle for every reader, so a source that goes gives its own back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_source_that_goes_closes_its_handle() {
+    let volume = InMemoryVolume::new("Share").with_random_readers();
+    volume
+        .import_file(std::path::Path::new("/held.txt"), b"text".to_vec(), None)
+        .await
+        .unwrap();
+    let volume = Arc::new(volume);
+    let on_volume = Arc::clone(&volume);
+    tokio::task::spawn_blocking(move || {
+        let path = AppPath::from_normalized("/held.txt")
+            .expect("a canonical path")
+            .to_owned();
+        let shared: Arc<dyn Volume> = on_volume.clone();
+        let (source, _) = VolumeSource::open(shared, &path, PositionedRead::Held, viewer().runtime()).unwrap();
+        assert_eq!(on_volume.random_reader_log().closed, 0);
+        drop(source);
+        wait_until(Duration::from_secs(5), "the handle to close", || {
+            on_volume.random_reader_log().closed == 1
+        });
+    })
+    .await
+    .unwrap();
+    assert_eq!(volume.random_reader_log().opened, 1);
+}
+
+/// No watch follows a file whose share isn't mounted, so switching tail mode on asks the
+/// share how long the file is by now.
+#[test]
+fn switching_tail_mode_on_catches_up_with_a_file_on_a_share() {
+    let (path, _share, state) = a_share("viewer-vsrc-tail", 100 * ROW_BYTES, false);
+    let sid = viewer()
+        .open_session(&path, &test_volume_id("viewer-vsrc-tail"))
+        .unwrap()
+        .session_id;
+    state.size.store(200 * ROW_BYTES, Ordering::SeqCst);
+    viewer().set_tail_mode(&sid, true).unwrap();
+    wait_until(Duration::from_secs(5), "the new rows", || {
+        viewer().get_session_status(&sid).unwrap().total_lines == Some(200)
+    });
+    viewer().close_session(&sid).unwrap();
+}
+
 /// Only a read PAST the size the reader knows means the file grew. One that ends right at it
 /// (every read of a file's last rows) goes through the handle that's open.
 #[test]
