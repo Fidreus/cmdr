@@ -23,8 +23,7 @@ pub(crate) struct Recorded {
 
 /// What a ledger file holding `contents` still claims.
 pub(crate) fn recorded_in(contents: &[u8]) -> Vec<Recorded> {
-    let text = std::str::from_utf8(contents).expect("a ledger's lines are text");
-    claim::replay(text)
+    claim::replay(contents)
         .into_iter()
         .map(|record| match record {
             Record::Tracked(

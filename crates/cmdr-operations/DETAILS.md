@@ -5164,6 +5164,13 @@ ledger file:
   the log is written anew with what still waits (`Ledger::start_log_over`). A log with nothing open is emptied by its
   own truncating open (`log_writer::open_emptied`), ❌ never by `set_len(0)` on the append handle, which Windows refuses
   on an append-only one.
+- **A log on a full disk still opens** (`log_writer::open_as_it_is`): where the new one can't be written, the old one
+  takes the appends, and nothing is written at the open. The first append goes on a line of its own, whatever half line
+  the log stops in (tried on a full HFS+ image, 2026-12-28).
+- **A line that's cut short costs only itself.** The replay splits the bytes and reads each line's text on its own
+  (`in_flight_claim.rs::replay`), ❌ never the whole file as text: a full disk can cut a name inside a letter. ❗ A log
+  that's there and won't read at all is no empty one: this session appends to it and never rewrites it
+  (`Store::holds_unread_records`), and the next launch tries again.
 - **The app claims through `operations_host::claim_ledger`**, which goes through `operations()`, so only the `OnceLock`
   winner can be claimed. It runs where the launch sweep always ran: after the instance lock (`instance_lock.rs` keeps a
   second process off the data dir whenever its lock can be taken), before `register_volumes`, unconditionally.

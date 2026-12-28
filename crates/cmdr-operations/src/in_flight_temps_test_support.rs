@@ -136,7 +136,7 @@ impl Ledger {
     /// lines the writer thread has already written, with no flush first, so a
     /// cell can ask what was on disk at a given moment.
     pub(crate) fn replay_log(data_dir: &Path) -> Vec<Record> {
-        super::read_recorded(&data_dir.join(STORE_FILENAME))
+        super::read_recorded(&data_dir.join(STORE_FILENAME)).expect("the log reads")
     }
 
     /// The paths waiting for their volume's next arrival or reconnect.

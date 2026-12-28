@@ -70,6 +70,23 @@ pub(super) struct LogWriter {
     tape: Option<LogTape>,
 }
 
+/// A log open for appends.
+pub(super) struct OpenLog {
+    file: File,
+    /// Its last line may be half a one, so the next goes on a line of its own ([`append_line`]).
+    may_stop_mid_line: bool,
+}
+
+impl From<File> for OpenLog {
+    /// One that ends with a whole line.
+    fn from(file: File) -> Self {
+        Self {
+            file,
+            may_stop_mid_line: false,
+        }
+    }
+}
+
 /// Opens the log at `path` emptied, in the append mode [`LogWriter::spawn`]
 /// takes, creating it when it's missing.
 ///
@@ -88,23 +105,32 @@ pub(super) fn open_emptied(path: &Path) -> std::io::Result<File> {
 ///
 /// ❗ The old log goes only for a whole new one ([`swap_in`]), ❌ never emptied first: a process that
 /// dies at any moment leaves one that names every record. Where the new one can't be written, the old
-/// one stays and takes the appends, after a newline that ends whatever half line it may stop in.
-pub(super) fn open_holding(path: &Path, contents: &[u8]) -> std::io::Result<File> {
+/// one stays and takes the appends.
+pub(super) fn open_holding(path: &Path, contents: &[u8]) -> std::io::Result<OpenLog> {
     if contents.is_empty() {
-        return open_emptied(path);
+        return open_emptied(path).map(OpenLog::from);
     }
-    swap_in(path, contents).or_else(|e| {
+    swap_in(path, contents).map(OpenLog::from).or_else(|e| {
         log::debug!(target: "copy", "couldn't start the in-flight temp ledger over, keeping it whole: {e}");
-        let mut log = cmdr_fs::disk::open_with(File::options().append(true), path)?;
-        log.write_all(b"\n")?;
-        Ok(log)
+        open_as_it_is(path)
+    })
+}
+
+/// Opens the log at `path` for appends, with all it holds. ❗ Writes nothing itself: a disk that's full
+/// at the launch would refuse that, and the whole session would have no log.
+pub(super) fn open_as_it_is(path: &Path) -> std::io::Result<OpenLog> {
+    let file = cmdr_fs::disk::open_with(File::options().append(true), path)?;
+    Ok(OpenLog {
+        file,
+        may_stop_mid_line: true,
     })
 }
 
 impl LogWriter {
     /// Starts the writer thread for `log`, which must be open at the end of
     /// `path`.
-    pub(super) fn spawn(log: File, path: PathBuf) -> std::io::Result<Self> {
+    pub(super) fn spawn(log: impl Into<OpenLog>, path: PathBuf) -> std::io::Result<Self> {
+        let log = log.into();
         let (queue, ops) = mpsc::channel();
         let thread = thread::Builder::new()
             .name("cmdr-temp-ledger".to_string())
@@ -186,8 +212,11 @@ impl Drop for LogWriter {
 }
 
 /// The writer thread's body: every op, in order, until the queue closes.
-fn write_all_queued(mut log: File, path: &Path, ops: &mpsc::Receiver<Op>) {
-    let mut cut_short = false;
+fn write_all_queued(log: OpenLog, path: &Path, ops: &mpsc::Receiver<Op>) {
+    let OpenLog {
+        file: mut log,
+        may_stop_mid_line: mut cut_short,
+    } = log;
     for op in ops {
         match op {
             Op::Append { line, written } => {

@@ -211,6 +211,9 @@ struct Store {
     /// Bytes queued since the log last started over, tracked here so the compaction
     /// check costs no syscall.
     logged_bytes: u64,
+    /// The log's file holds records the claim couldn't read. ❗ It's never rewritten then, since that
+    /// would forget them.
+    holds_unread_records: bool,
     /// Every record the log currently claims exists: this session's in-flight
     /// leftovers plus the deferred orphans below. Compaction rewrites the log
     /// from exactly this set, so anything missing here is forgotten on disk.
@@ -667,6 +670,9 @@ fn compact_if_large(store: &mut Store) {
 
 /// Rewrites the log down to just what's recorded.
 fn compact(store: &mut Store) {
+    if store.holds_unread_records {
+        return;
+    }
     let Some(log) = &store.log else {
         return;
     };

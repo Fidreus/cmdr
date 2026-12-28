@@ -235,7 +235,7 @@ fn a_line_this_build_writes_is_tagged_and_reads_its_escapes_live() {
     let dir = cmdr_fs::testing::TestDir::new("tagged_line");
     let log = dir.join(STORE_FILENAME);
     std::fs::write(&log, &line).expect("the ledger");
-    assert_eq!(read_recorded(&log), vec![record]);
+    assert_eq!(read_recorded(&log).expect("the log reads"), vec![record]);
 }
 
 /// ❗ An untagged line (an earlier build's) holding an escape-range code point keeps it as
@@ -253,7 +253,7 @@ fn an_untagged_line_keeps_an_escape_range_code_point_literal() {
     let dir = cmdr_fs::testing::TestDir::new("untagged_line");
     let log = dir.join(STORE_FILENAME);
     std::fs::write(&log, format!("A{json}\n")).expect("the ledger");
-    let records = read_recorded(&log);
+    let records = read_recorded(&log).expect("the log reads");
     let [record @ Record::Tracked(item)] = records.as_slice() else {
         panic!("one tracked record: {records:?}");
     };

@@ -137,6 +137,66 @@ fn a_log_that_cant_start_over_keeps_every_record_and_takes_new_ones() {
     );
 }
 
+/// ❗ A full disk can cut a line in the middle of a letter. The half line reads as nothing, and every
+/// record around it still counts.
+#[test]
+fn a_line_cut_inside_a_letter_costs_no_other_record() {
+    let dir = TestDir::new("ledger-cut-letter");
+    let temp = dir.join("a.bin.cmdr-tmp-88888888-8888-8888-8888-888888888888");
+    let whole = crashed_run_with_a_live_temp(&dir, &temp);
+    let later = String::from_utf8(whole.clone())
+        .expect("text")
+        .replace("a.bin", "b.bin");
+    let cut = "A2{\"kind\":\"volume_aside\",\"destination\":\"/é".as_bytes();
+    let cut = &cut[..cut.len() - 1];
+    assert!(std::str::from_utf8(cut).is_err(), "cut inside the last letter");
+    let log = [&whole[..], cut, b"\n", later.as_bytes()].concat();
+    std::fs::write(dir.join(STORE_FILENAME), log).expect("the log");
+
+    assert_eq!(Ledger::replay_log(&dir).len(), 2);
+}
+
+/// ❗ Opening a log that can't start over needs no room on the disk: a full one would otherwise leave
+/// the whole session with no ledger, long after there's room again.
+#[test]
+fn a_log_that_cant_start_over_opens_without_a_write() {
+    let dir = TestDir::new("ledger-opens-on-a-full-disk");
+    let temp = dir.join("a.bin.cmdr-tmp-99999999-9999-9999-9999-999999999999");
+    let whole = crashed_run_with_a_live_temp(&dir, &temp);
+    let path = dir.join(STORE_FILENAME);
+    std::fs::create_dir(dir.join(format!("{STORE_FILENAME}.compacting"))).expect("the folder in the way");
+
+    let log = super::log_writer::open_holding(&path, &whole);
+
+    assert!(log.is_ok());
+    assert_eq!(std::fs::read(&path).expect("the log"), whole);
+}
+
+/// ❗ A log that's there and won't read isn't an empty one: a launch adds to it, and never writes it
+/// anew, so what it holds is still there for one that can read it.
+#[cfg(unix)]
+#[test]
+fn a_log_that_wont_read_keeps_what_it_holds() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let dir = TestDir::new("ledger-wont-read");
+    let temp = dir.join("a.bin.cmdr-tmp-88888888-8888-8888-8888-888888888888");
+    crashed_run_with_a_live_temp(&dir, &temp);
+    let path = dir.join(STORE_FILENAME);
+    let allow = |mode| std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).expect("a mode");
+    allow(0o200);
+
+    let engine = TestOperations::new();
+    engine.claim_ledger(Some(&*dir)).expect("the claim").wait();
+    let state = engine.new_operation_state(Duration::from_millis(50));
+    let own = dir.join("b.bin.cmdr-tmp-77777777-7777-7777-7777-777777777777");
+    register(&state, &own, Some(TempHome::LocalFs));
+    engine.flush_in_flight_temps();
+
+    allow(0o600);
+    assert!(temp.exists(), "nothing was swept unread");
+    assert_eq!(Ledger::replay_log(&dir).len(), 2);
+}
+
 #[test]
 fn an_engine_that_never_claims_leaves_another_runs_ledger_and_its_temps_alone() {
     let dir = TestDir::new("ledger-unclaimed-engine");

@@ -85,7 +85,7 @@ fn a_recorded_orphan_is_swept_at_startup_however_fresh_it_is() {
     );
     next_run.flush_log();
     assert!(
-        !read_recorded(&data_dir.join(STORE_FILENAME)).contains(&Record::Legacy(RecordedTemp::Local(orphan.clone()))),
+        !Ledger::replay_log(&data_dir).contains(&Record::Legacy(RecordedTemp::Local(orphan.clone()))),
         "the swept record must be retired on disk too, so the next launch has nothing to redo"
     );
 }
@@ -155,7 +155,7 @@ fn a_record_whose_volume_isnt_reachable_survives_for_the_next_launch() {
     );
     next_run.flush_log();
     assert!(
-        read_recorded(&data_dir.join(STORE_FILENAME)).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
+        Ledger::replay_log(&data_dir).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
             volume_id: test_volume_id(volume_id),
             path: app(&orphan),
         }))),
@@ -294,7 +294,7 @@ async fn a_delete_the_volume_refuses_leaves_the_record_to_retry() {
     assert_eq!(tally.deferred, 1, "so the record has to be waiting again: {tally:?}");
     next_run.flush_log();
     assert!(
-        read_recorded(&data_dir.join(STORE_FILENAME)).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
+        Ledger::replay_log(&data_dir).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
             volume_id: test_volume_id(volume_id),
             path: app(&orphan),
         }))),
@@ -399,7 +399,7 @@ fn a_landed_temp_is_retired_from_the_log() {
 
     ledger.flush_log();
     assert!(
-        !read_recorded(&data_dir.join(STORE_FILENAME)).contains(&Record::Legacy(RecordedTemp::Local(temp))),
+        !Ledger::replay_log(&data_dir).contains(&Record::Legacy(RecordedTemp::Local(temp))),
         "a temp that came and went must replay as nothing in flight"
     );
 }
@@ -437,6 +437,7 @@ fn compaction_shrinks_the_log_without_forgetting_what_is_still_in_flight() {
         "the log must stay bounded while a long transfer churns through it"
     );
     let replayed: Vec<PathBuf> = read_recorded(&log_path)
+        .expect("the log reads")
         .iter()
         .map(|record| record.path().to_path_buf())
         .collect();
@@ -498,6 +499,7 @@ fn compaction_swaps_in_a_whole_new_log_rather_than_emptying_the_old_one() {
         "the path now reads the compacted log, without the churn that already landed"
     );
     let replayed: Vec<PathBuf> = read_recorded(&log_path)
+        .expect("the log reads")
         .iter()
         .map(|record| record.path().to_path_buf())
         .collect();
@@ -550,10 +552,12 @@ fn compaction_keeps_the_records_waiting_for_a_volume() {
 
     next_run.flush_log();
     assert!(
-        read_recorded(&log_path).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
-            volume_id: test_volume_id(volume_id),
-            path: app(&waiting),
-        }))),
+        read_recorded(&log_path)
+            .expect("the log reads")
+            .contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
+                volume_id: test_volume_id(volume_id),
+                path: app(&waiting),
+            }))),
         "a compaction mid-session must not forget the orphan waiting for its volume"
     );
 }
@@ -570,7 +574,10 @@ fn a_torn_last_line_doesnt_cost_the_records_before_it() {
     contents.push_str("+\"/half-a-pa"); // the process died here
     std::fs::write(&log, contents).unwrap();
 
-    assert_eq!(read_recorded(&log), vec![Record::Legacy(RecordedTemp::Local(good))]);
+    assert_eq!(
+        read_recorded(&log).expect("the log reads"),
+        vec![Record::Legacy(RecordedTemp::Local(good))]
+    );
 }
 
 /// A temp that landed under its real name before the crash leaves a
@@ -701,7 +708,7 @@ fn the_sweep_refuses_a_recorded_path_that_isnt_one_of_our_scratch_files() {
     );
     next_run.flush_log();
     assert!(
-        read_recorded(&data_dir.join(STORE_FILENAME)).is_empty(),
+        Ledger::replay_log(&data_dir).is_empty(),
         "and neither is left to be retried forever"
     );
 }
@@ -753,7 +760,7 @@ async fn the_sweep_refuses_a_volume_path_that_isnt_one_of_our_scratch_files() {
     );
     next_run.flush_log();
     assert!(
-        read_recorded(&data_dir.join(STORE_FILENAME)).is_empty(),
+        Ledger::replay_log(&data_dir).is_empty(),
         "and the refused record is settled, not left to be retried forever"
     );
 }
@@ -785,7 +792,7 @@ fn retiring_a_temp_clears_both_ledgers() {
     assert!(ledger.live_paths().is_empty());
     ledger.flush_log();
     assert!(
-        read_recorded(&data_dir.join(STORE_FILENAME)).is_empty(),
+        Ledger::replay_log(&data_dir).is_empty(),
         "the log must replay as nothing in flight"
     );
 }
@@ -888,7 +895,7 @@ fn a_leftover_on_a_removable_drive_waits_for_that_drive_rather_than_being_forgot
         "a drive that isn't here decides nothing, rather than resolving against an empty mount point"
     );
     next_run.flush_log();
-    let replayed = read_recorded(&data_dir.join(STORE_FILENAME));
+    let replayed = Ledger::replay_log(&data_dir);
     let [kept] = replayed.as_slice() else {
         panic!("the record survives the launch, alone: {replayed:?}");
     };
@@ -918,7 +925,7 @@ fn a_leftover_on_the_mac_stays_local_homed() {
     track(&state, ItemKind::Temp, &temp);
 
     ledger.flush_log();
-    let replayed = read_recorded(&data_dir.join(STORE_FILENAME));
+    let replayed = Ledger::replay_log(&data_dir);
     let [recorded] = replayed.as_slice() else {
         panic!("the temp is recorded, alone: {replayed:?}");
     };
@@ -983,7 +990,7 @@ fn an_aside_is_on_disk_before_track_returns_while_a_temp_only_queues() {
     returned
         .recv_timeout(Duration::from_secs(5))
         .expect("track to return once written");
-    let on_disk = read_recorded(&log_path);
+    let on_disk = read_recorded(&log_path).expect("the log reads");
     assert!(
         on_disk.iter().any(|record| record.path().to_path_buf() == aside),
         "the aside's record was on disk when track returned, with no flush: {on_disk:?}"

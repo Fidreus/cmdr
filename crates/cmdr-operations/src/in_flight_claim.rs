@@ -3,13 +3,12 @@
 //! just that, and hands the leftovers to the sweep. The only code that reads a ledger file.
 
 use std::collections::BTreeSet;
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::super::host::{EngineHost, OperationErrorReport};
 use super::super::sync_primitives::thread;
-use super::log_writer::{LogWriter, open_holding};
+use super::log_writer::{LogWriter, OpenLog, open_as_it_is, open_holding};
 use super::records::LineSpelling;
 use super::{Ledger, Record, RecordedTemp, STORE_FILENAME, SweepHandle, TrackedItem, append, sweep, whole_log};
 use cmdr_fs::log_private::LogPrivate;
@@ -75,21 +74,33 @@ impl Ledger {
     pub(super) fn init_and_sweep(&self, data_dir: &Path, host: &Arc<EngineHost>) -> SweepHandle {
         // allowed-std-join: the app's own data dir
         let path = data_dir.join(STORE_FILENAME);
-        let recorded = read_recorded(&path);
+        let read = read_recorded(&path);
         // Before the open: a log that won't open is a ledger that couldn't
         // keep its records, ❌ never one that didn't mean to.
         self.store().keeps_a_log = true;
+        let (recorded, unread) = match read {
+            Ok(recorded) => (recorded, false),
+            Err(e) => {
+                log::warn!(target: "copy", "couldn't read the in-flight temp ledger, so the next launch tries again: {e}");
+                (Vec::new(), true)
+            }
+        };
 
         // Started over, so a log never only grows. ❗ With every record still in it, ❌ never
         // empty: each goes once the sweep has settled it (`Ledger::retire_record`), so a
         // launch that dies in between leaves the next one everything that's still open.
         let contents = whole_log(&recorded);
-        match open_holding(&path, &contents) {
+        let opened = match unread {
+            true => open_as_it_is(&path),
+            false => open_holding(&path, &contents),
+        };
+        match opened {
             Ok(log) => match self.writer_on(log, path.clone()) {
                 Ok(writer) => {
                     let mut store = self.store();
                     store.log = Some(writer);
                     store.logged_bytes = contents.len() as u64;
+                    store.holds_unread_records = unread;
                 }
                 Err(e) => log::warn!(
                     target: "copy",
@@ -135,7 +146,7 @@ impl Ledger {
     }
 
     /// The writer of the log just opened at `path`.
-    fn writer_on(&self, log: File, path: PathBuf) -> std::io::Result<LogWriter> {
+    fn writer_on(&self, log: OpenLog, path: PathBuf) -> std::io::Result<LogWriter> {
         #[cfg(feature = "fuzzing")]
         if let Some(tape) = self.store().tape.take() {
             // What the file really holds now, so the tape can't be better than it.
@@ -166,24 +177,27 @@ impl Ledger {
 
 /// Replays the log and returns what an earlier session left behind.
 ///
-/// Every failure means "nothing recorded": a missing file is the normal
-/// clean-exit case, and an unreadable one is not worth failing a launch over. A
+/// A missing file is the normal clean-exit case. ❗ One that's there and won't read is an error, ❌
+/// never an empty log: what it holds is unknown, so nothing may write over it. A
 /// line that doesn't parse is skipped rather than aborting the replay — the
 /// last one can be a torn `write` from the process dying, which is exactly the
 /// case this whole ledger exists for. An op byte from a NEWER build is skipped
 /// the same way, which is what lets a rollback forget those records instead of
 /// acting on them with the wrong rules.
-pub(super) fn read_recorded(path: &Path) -> Vec<Record> {
-    match cmdr_fs::disk::read_to_string(path) {
-        Ok(contents) => replay(&contents),
-        Err(_) => Vec::new(),
+pub(super) fn read_recorded(path: &Path) -> std::io::Result<Vec<Record>> {
+    match cmdr_fs::disk::read(path) {
+        Ok(contents) => Ok(replay(&contents)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(e),
     }
 }
 
-/// The records a log holding `contents` still claims.
-pub(super) fn replay(contents: &str) -> Vec<Record> {
+/// The records a log holding `contents` still claims. ❗ Text line by line, ❌ never as a whole: a line
+/// a full disk cut inside a letter is no text, and would take every other record with it.
+pub(super) fn replay(contents: &[u8]) -> Vec<Record> {
     let mut live: BTreeSet<Record> = BTreeSet::new();
-    for line in contents.lines() {
+    let lines = contents.split(|byte| *byte == b'\n');
+    for line in lines.filter_map(|line| std::str::from_utf8(line).ok()) {
         let Some((op, encoded)) = line.split_at_checked(1) else {
             continue;
         };

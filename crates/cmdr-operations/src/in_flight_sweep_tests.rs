@@ -986,7 +986,7 @@ async fn a_pre_flip_ledger_line_sweeps_the_literally_named_file_and_a_live_one_t
             "A{tag}{{\"kind\":\"temp\",\"home\":{{\"volume_space\":{{\"volume_id\":\"sftp-testnas\"}}}},\"path\":\"{TEXT}\"}}\n"
         );
         std::fs::write(&log, line).expect("the ledger");
-        let records = super::super::read_recorded(&log);
+        let records = super::super::read_recorded(&log).expect("the log reads");
         assert_eq!(records.len(), 1, "{tag:?}: {records:?}");
 
         let host = sweep_host();
