@@ -14,6 +14,7 @@ use std::path::PathBuf;
 
 use objc2::MainThreadMarker;
 
+use super::remote::EntryMark;
 use super::store;
 use super::store::ClipboardData;
 
@@ -41,6 +42,22 @@ pub fn read_text_from_clipboard(_mtm: MainThreadMarker) -> Option<String> {
 pub fn write_text_to_clipboard(text: String) {
     store::write_text(text);
     log::info!(target: "clipboard", "[mock] wrote text to in-process clipboard");
+}
+
+/// Stores an entry of files on a server or a phone, with its text.
+pub fn write_remote_entry_to_clipboard(_mtm: MainThreadMarker, entry: &[u8], text: String) -> Result<(), String> {
+    store::write_remote(entry, text);
+    Ok(())
+}
+
+/// Returns the entry of files on a server or a phone, or `None` when the store holds something else.
+pub fn read_remote_entry_from_clipboard(_mtm: MainThreadMarker) -> Option<Vec<u8>> {
+    store::read_remote()
+}
+
+/// Clears the store if it still holds the very entry `mark` names.
+pub fn clear_remote_entry_from_clipboard(_mtm: MainThreadMarker, mark: &EntryMark) {
+    store::clear_remote(mark);
 }
 
 /// Returns the injected raw clipboard flavors. Mirrors

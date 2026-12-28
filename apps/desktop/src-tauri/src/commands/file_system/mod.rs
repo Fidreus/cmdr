@@ -19,7 +19,7 @@ mod stat;
 mod stored_spelling;
 mod tag_editor;
 mod unlock;
-mod volume_copy;
+pub(super) mod volume_copy;
 mod write_ops;
 
 pub use archive_writability::*;

@@ -9,10 +9,14 @@
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
+use super::remote::EntryMark;
+
 #[derive(Clone, Debug, Default)]
 pub struct ClipboardEntry {
     pub paths: Vec<PathBuf>,
     pub text: String,
+    /// Cmdr's own format: files on a server or a phone (`super::remote`).
+    pub remote: Option<Vec<u8>>,
 }
 
 static STORE: LazyLock<Mutex<Option<ClipboardEntry>>> = LazyLock::new(|| Mutex::new(None));
@@ -25,6 +29,7 @@ pub fn write_paths(paths: &[PathBuf]) {
     let entry = ClipboardEntry {
         paths: paths.to_vec(),
         text,
+        remote: None,
     };
     let mut guard = STORE.lock().unwrap_or_else(|e| e.into_inner());
     *guard = Some(entry);
@@ -38,7 +43,33 @@ pub fn write_text(text: String) {
     *guard = Some(ClipboardEntry {
         paths: Vec::new(),
         text,
+        remote: None,
     });
+}
+
+/// Replaces the store with an entry of files on a server or a phone, its text beside it.
+pub fn write_remote(entry: &[u8], text: String) {
+    let mut guard = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    *guard = Some(ClipboardEntry {
+        paths: Vec::new(),
+        text,
+        remote: Some(entry.to_vec()),
+    });
+}
+
+/// Returns the entry of files on a server or a phone, if the store holds one.
+pub fn read_remote() -> Option<Vec<u8>> {
+    let guard = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    guard.as_ref().and_then(|e| e.remote.clone())
+}
+
+/// Clears the store if it still holds the very entry `mark` names.
+pub fn clear_remote(mark: &EntryMark) {
+    let mut guard = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    let held = guard.as_ref().and_then(|e| e.remote.as_deref()).map(EntryMark::of);
+    if held.as_ref() == Some(mark) {
+        *guard = None;
+    }
 }
 
 /// Returns the stored file URLs, or an empty Vec when the store is empty.
@@ -66,6 +97,10 @@ pub(crate) fn clear() {
 /// payload picker (`super::payload::pick_clipboard_payload`). Kept in a separate
 /// static from the file-URL `ClipboardEntry` so the copy/cut/paste-files flow
 /// and this content-paste flow never clobber each other.
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, reason = "only macOS pastes content as a file")
+)]
 #[derive(Clone, Debug, Default)]
 pub struct ClipboardData {
     pub png: Option<Vec<u8>>,
@@ -75,6 +110,10 @@ pub struct ClipboardData {
     pub text: Option<String>,
 }
 
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, reason = "only macOS pastes content as a file")
+)]
 static DATA_STORE: LazyLock<Mutex<ClipboardData>> = LazyLock::new(|| Mutex::new(ClipboardData::default()));
 
 /// Replaces the injected clipboard flavors. The unit-test injection entry point
@@ -83,12 +122,20 @@ static DATA_STORE: LazyLock<Mutex<ClipboardData>> = LazyLock::new(|| Mutex::new(
 /// compile-time proof that no prod / E2E build includes it — no prod caller
 /// exists (the E2E mock and env-mock only READ, via `read_clipboard_data`).
 #[cfg(test)]
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, reason = "only macOS pastes content as a file")
+)]
 pub fn write_clipboard_data(data: ClipboardData) {
     *DATA_STORE.lock().unwrap_or_else(|e| e.into_inner()) = data;
 }
 
 /// Returns the injected clipboard flavors (default/empty when none set). Read by
 /// the E2E mock backend and the prod backend's `CMDR_CLIPBOARD_BACKEND=mock` override.
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, reason = "only macOS pastes content as a file")
+)]
 pub fn read_clipboard_data() -> ClipboardData {
     DATA_STORE.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -96,6 +143,10 @@ pub fn read_clipboard_data() -> ClipboardData {
 /// Clears the injected clipboard flavors. Unit-test-only reset (see
 /// `write_clipboard_data`).
 #[cfg(test)]
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, reason = "only macOS pastes content as a file")
+)]
 pub fn clear_clipboard_data() {
     *DATA_STORE.lock().unwrap_or_else(|e| e.into_inner()) = ClipboardData::default();
 }
@@ -136,6 +187,37 @@ mod tests {
         write_text("a link".to_string());
         assert_eq!(read_text().as_deref(), Some("a link"));
         assert!(read_paths().is_empty());
+    }
+
+    /// The store keeps what the real clipboard does: the newest write is all there is, whichever
+    /// kind came before it.
+    #[test]
+    fn a_remote_entry_and_every_other_write_replace_each_other() {
+        let _g = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        clear();
+        write_paths(&[PathBuf::from("/tmp/a")]);
+        write_remote(b"entry", "a.jpg".to_string());
+        assert!(read_paths().is_empty(), "the file URLs went");
+        assert_eq!(read_text().as_deref(), Some("a.jpg"));
+        assert_eq!(read_remote().as_deref(), Some(b"entry".as_slice()));
+
+        write_paths(&[PathBuf::from("/tmp/a")]);
+        assert_eq!(read_remote(), None, "a local copy replaces it");
+
+        write_remote(b"entry", "a.jpg".to_string());
+        write_text("a link".to_string());
+        assert_eq!(read_remote(), None, "so does plain text");
+    }
+
+    #[test]
+    fn a_used_up_cut_clears_only_its_own_entry() {
+        let _g = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        clear();
+        write_remote(b"newer", "b.jpg".to_string());
+        clear_remote(&EntryMark::of(b"older"));
+        assert_eq!(read_remote().as_deref(), Some(b"newer".as_slice()));
+        clear_remote(&EntryMark::of(b"newer"));
+        assert!(snapshot().is_none());
     }
 
     #[test]

@@ -31,8 +31,9 @@ use windows::Win32::System::Ole::{CF_HDROP, CF_UNICODETEXT, OleGetClipboard, Ole
 use windows::Win32::UI::Shell::{
     CFSTR_PASTESUCCEEDED, CFSTR_PERFORMEDDROPEFFECT, CFSTR_PREFERREDDROPEFFECT, DragQueryFileW, HDROP,
 };
-use windows::core::PCWSTR;
+use windows::core::{PCWSTR, w};
 
+use super::super::remote::{CarriedFiles, EntryMark};
 use super::super::{ClipboardFiles, ClipboardFilesError, ClipboardIntent};
 use super::shell_formats::{self, DROPEFFECT_COPY, DROPEFFECT_MOVE, DROPEFFECT_NONE};
 
@@ -243,6 +244,57 @@ fn read_marked_files(open: &OpenClipboardGuard, effect_format: u32) -> Result<Cl
     Ok(ClipboardFiles { paths, marked_cut })
 }
 
+/// The registered format of an entry of files on a server or a phone (`clipboard::remote`). Every
+/// Cmdr build shares it, so they paste each other's.
+const REMOTE_ENTRY_FORMAT: PCWSTR = w!("Cmdr remote files");
+
+/// Puts the entry on the clipboard in Cmdr's own format, and the names as text for every other app.
+pub(crate) fn write_remote_entry(_app: AppHandle, files: CarriedFiles) -> Result<(), ClipboardFilesError> {
+    write_entry(&files)
+}
+
+fn write_entry(files: &CarriedFiles) -> Result<(), ClipboardFilesError> {
+    let names: Vec<Vec<u16>> = files.names.iter().map(|name| name.encode_utf16().collect()).collect();
+    let entry_format = registered_format(REMOTE_ENTRY_FORMAT)?;
+    let open = OpenClipboardGuard::acquire()?;
+    // SAFETY: the clipboard is open on this thread (`open`); emptying it makes us its writer.
+    unsafe { EmptyClipboard() }.map_err(|e| unexpected("EmptyClipboard", &e))?;
+    set_format(&open, entry_format, &shell_formats::entry_block(&files.entry))?;
+    set_format(&open, u32::from(CF_UNICODETEXT.0), &shell_formats::paths_text(&names))
+}
+
+/// The entry on the clipboard, or `None` when it holds something else.
+pub(crate) fn read_remote_entry(_app: AppHandle) -> Result<Option<Vec<u8>>, ClipboardFilesError> {
+    let entry_format = registered_format(REMOTE_ENTRY_FORMAT)?;
+    let open = OpenClipboardGuard::acquire()?;
+    Ok(read_format(&open, entry_format).map(shell_formats::entry_of_block))
+}
+
+/// Empties the clipboard on a thread of its own if it still holds that entry.
+pub(crate) fn clear_remote_entry(_app: AppHandle, mark: EntryMark) {
+    let spawned = std::thread::Builder::new()
+        .name("clipboard-entry-clear".into())
+        .spawn(move || {
+            if let Err(error) = clear_entry(&mark) {
+                log::warn!(target: "clipboard", "Couldn't take the used-up cut off the clipboard: {error:?}");
+            }
+        });
+    if let Err(error) = spawned {
+        log::warn!(target: "clipboard", "Couldn't start the clipboard clear thread: {error}");
+    }
+}
+
+fn clear_entry(mark: &EntryMark) -> Result<(), ClipboardFilesError> {
+    let entry_format = registered_format(REMOTE_ENTRY_FORMAT)?;
+    let open = OpenClipboardGuard::acquire()?;
+    let held = read_format(&open, entry_format).map(|block| EntryMark::of(&shell_formats::entry_of_block(block)));
+    if held.as_ref() == Some(mark) {
+        // SAFETY: the clipboard is open on this thread (`open`).
+        unsafe { EmptyClipboard() }.map_err(|e| unexpected("EmptyClipboard", &e))?;
+    }
+    Ok(())
+}
+
 /// The app path for a path another app put in `CF_HDROP`, or `None` when it names no file for
 /// certain: the crossing refuses a device, a drive-relative `C:foo`, a relative path, and a name
 /// needing an escape; `shell_formats::names_its_file` refuses a plain path Win32 reads as another.
@@ -449,5 +501,27 @@ mod tests {
         write_files(&paths, ClipboardIntent::Cut).expect("cut");
         settle_cut(&paths).expect("settled");
         assert!(read_back().paths.is_empty(), "the cut went");
+
+        // Cmdr's own format, in the same test for the same reason: it and the files replace each
+        // other, and only the very entry is taken off.
+        let files = CarriedFiles {
+            entry: br#"{"version":1}"#.to_vec(),
+            names: vec!["a.jpg".into(), "b 🦀.jpg".into()],
+        };
+        let entry_back = || {
+            let format = registered_format(REMOTE_ENTRY_FORMAT).expect("registered");
+            read_format(&OpenClipboardGuard::acquire().expect("open"), format).map(shell_formats::entry_of_block)
+        };
+        write_files(&paths, ClipboardIntent::Copy).expect("copy");
+        write_entry(&files).expect("entry");
+        assert!(read_back().paths.is_empty(), "the files went");
+        assert_eq!(entry_back(), Some(files.entry.clone()));
+        clear_entry(&EntryMark::of(b"another")).expect("cleared");
+        assert_eq!(entry_back(), Some(files.entry.clone()), "another entry's end leaves it");
+        clear_entry(&EntryMark::of(&files.entry)).expect("cleared");
+        assert_eq!(entry_back(), None);
+        write_entry(&files).expect("entry");
+        write_files(&paths, ClipboardIntent::Copy).expect("copy");
+        assert_eq!(entry_back(), None, "a copy of files replaces it");
     }
 }

@@ -4,7 +4,9 @@ use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
+use crate::clipboard::remote::{self, CarriedFiles, EntryMark};
 use crate::clipboard::{self, ClipboardFiles, ClipboardFilesError, ClipboardIntent};
+use cmdr_agent_tools::place::VolumeFacts;
 use cmdr_fs::app_path::NativeRefusal;
 use cmdr_operations::MutationError;
 
@@ -17,14 +19,29 @@ pub struct ClipboardReadResult {
     /// directory, `Some(false)` = file, `None` = unknown (stat failed). Lets the
     /// paste path split the completion toast into files vs. folders without
     /// walking trees. Clipboard file URLs are always real local paths, so in
-    /// practice these resolve; `None` falls back to the flattened wording.
+    /// practice these resolve; `None` falls back to the flattened wording, and is
+    /// every answer for files on a server or a phone, which aren't asked about.
     is_directory: Vec<Option<bool>>,
+    /// Set for files on a server or a phone (`clipboard::remote`), `None` for local ones.
+    remote_source: Option<RemoteClipboardSource>,
+}
+
+/// Where the clipboard's files on a server or a phone come from.
+#[derive(Debug, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteClipboardSource {
+    /// Their volume, by the id it has now.
+    volume_id: VolumeId,
+    /// Whether this running Cmdr put them there. ❗ `false` for an earlier run's, a second Cmdr's,
+    /// and an entry another app made up, which look alike: a move of those starts only once the
+    /// person has seen what goes where.
+    written_by_this_run: bool,
 }
 
 /// The rows as the clipboard names them, each crossed at the edge to its PLAIN native path (no
 /// `\\?\` on Windows: other apps read `CF_HDROP` as plain paths; macOS and Linux have one form).
 /// A row with no native form (a phone, a server path, a `..`) refuses the WHOLE set, as the
-/// frontend's own gate does (`clipboard-operations.ts`): a partial copy would put a subset on the
+/// frontend sorts them (`clipboard-operations.ts`; those go through [`write_remote`]): a partial copy would put a subset on the
 /// clipboard under a toast saying the copy happened. So does a row whose plain form would name a
 /// different file (Windows: a long path, a trailing dot, `CON`), naming it.
 fn native_rows(rows: &[String]) -> Result<Vec<PathBuf>, ClipboardFilesError> {
@@ -74,10 +91,12 @@ fn app_texts(
 /// so does the clipboard's move mark while it still holds that earlier cut of Cmdr's, so the next
 /// paste copies (or finds the clipboard empty) instead of moving files the person moved on from.
 async fn disarm_earlier_cut() {
-    let Some(earlier) = clipboard::get_cut_state() else {
+    let earlier = clipboard::get_cut_state();
+    // An entry's cut goes with it: its next paste asks first, as one this run didn't write.
+    clipboard::clear_cut_state();
+    let Some(earlier) = earlier else {
         return;
     };
-    clipboard::clear_cut_state();
     if let Err(error) = off_runtime(move || clipboard::platform::drop_cut_mark(earlier)).await {
         log::warn!(target: "clipboard", "Couldn't drop the earlier cut's mark: {error:?}");
     }
@@ -146,16 +165,124 @@ pub async fn cut_paths_to_clipboard(app: tauri::AppHandle, paths: Vec<String>) -
     write_rows(app, &paths, ClipboardIntent::Cut).await
 }
 
+/// Puts files on a server or a phone on the clipboard, for a paste within Cmdr; other apps get their
+/// names. By volume and app path, as the pane holds them.
+#[tauri::command]
+#[specta::specta]
+pub async fn copy_remote_paths_to_clipboard(
+    app: tauri::AppHandle,
+    volume_id: String,
+    paths: Vec<String>,
+) -> Result<usize, ClipboardFilesError> {
+    write_remote_rows(app, volume_id, paths, ClipboardIntent::Copy).await
+}
+
+/// [`copy_remote_paths_to_clipboard`] as a cut: the paste moves them.
+#[tauri::command]
+#[specta::specta]
+pub async fn cut_remote_paths_to_clipboard(
+    app: tauri::AppHandle,
+    volume_id: String,
+    paths: Vec<String>,
+) -> Result<usize, ClipboardFilesError> {
+    write_remote_rows(app, volume_id, paths, ClipboardIntent::Cut).await
+}
+
+async fn write_remote_rows(
+    app: tauri::AppHandle,
+    volume_id: String,
+    rows: Vec<String>,
+    intent: ClipboardIntent,
+) -> Result<usize, ClipboardFilesError> {
+    let facts = crate::location::facts::now().await;
+    let write = move |files| clipboard::platform::write_remote_entry(app, files);
+    write_remote(facts, volume_id, rows, intent, write).await
+}
+
+/// [`write_remote_rows`] over injected facts and an injected clipboard write.
+async fn write_remote(
+    facts: VolumeFacts,
+    volume_id: String,
+    rows: Vec<String>,
+    intent: ClipboardIntent,
+    write: impl FnOnce(CarriedFiles) -> Result<(), ClipboardFilesError> + Send + 'static,
+) -> Result<usize, ClipboardFilesError> {
+    let count = rows.len();
+    let written = off_runtime(move || {
+        let files = remote::carry(&facts, &volume_id, &rows, intent)?;
+        let mark = EntryMark::of(&files.entry);
+        write(files)?;
+        Ok(mark)
+    })
+    .await;
+    match written {
+        Ok(mark) => {
+            // ❗ In place of the cut state of local files, which this write took off the clipboard.
+            clipboard::set_entry(mark);
+            log::info!(target: "clipboard", "Put {count} item(s) of a server or phone on the clipboard ({intent:?})");
+            Ok(count)
+        }
+        Err(refused) => {
+            if intent == ClipboardIntent::Cut {
+                disarm_earlier_cut().await;
+            }
+            Err(refused)
+        }
+    }
+}
+
 /// Reads file URLs from the system clipboard and checks whether they were cut: marked so by the
 /// clipboard itself (Windows' `Preferred DropEffect`, an Explorer Ctrl+X), or by Cmdr's own cut
 /// state.
 ///
 /// If the clipboard contents no longer match the recorded cut state (the user copied
 /// something else), the stale cut state is automatically cleared.
+///
+/// Files on a server or a phone come first: a clipboard holds one or the other, since every write
+/// replaces all of it.
 #[tauri::command]
 #[specta::specta]
 pub async fn read_clipboard_files(app: tauri::AppHandle) -> Result<ClipboardReadResult, ClipboardFilesError> {
-    read_for_paste(move || clipboard::platform::read_file_urls(app)).await
+    let reader = app.clone();
+    let entry = off_runtime(move || clipboard::platform::read_remote_entry(reader)).await?;
+    let Some(bytes) = entry else {
+        clipboard::forget_entry();
+        return read_for_paste(move || clipboard::platform::read_file_urls(app)).await;
+    };
+    let facts = crate::location::facts::now().await;
+    read_remote_for_paste(facts, bytes, move |mark| {
+        clipboard::platform::clear_remote_entry(app, mark)
+    })
+    .await
+}
+
+/// The paste's read of an entry of files on a server or a phone: `bytes` as the clipboard held
+/// them, placed among `facts`. `use_up` takes a cut off the clipboard once a move took all of it.
+async fn read_remote_for_paste(
+    facts: VolumeFacts,
+    bytes: Vec<u8>,
+    use_up: impl FnOnce(EntryMark) + Send + 'static,
+) -> Result<ClipboardReadResult, ClipboardFilesError> {
+    // Whatever cut was read before, this isn't it.
+    clipboard::cut_paste::note_read(&[], None);
+    let (mark, intent, placed) = off_runtime(move || {
+        let entry = remote::read(&bytes)?;
+        Ok((EntryMark::of(&bytes), entry.intent, remote::place(&facts, &entry)?))
+    })
+    .await?;
+    let is_cut = intent == ClipboardIntent::Cut;
+    if is_cut {
+        clipboard::cut_paste::note_read(&placed.paths, Some(Box::new(move || use_up(mark))));
+    }
+    Ok(ClipboardReadResult {
+        is_cut,
+        is_directory: vec![None; placed.paths.len()],
+        remote_source: Some(RemoteClipboardSource {
+            volume_id: placed.volume_id,
+            written_by_this_run: clipboard::wrote_entry(&mark),
+        }),
+        paths: placed.paths,
+    })
 }
 
 /// [`read_clipboard_files`] over an injected clipboard read.
@@ -190,7 +317,10 @@ async fn read_for_paste(
 
     let paths = app_texts(&clipboard_paths, clipboard::platform::app_text)?;
     // A cut the clipboard marks owes its source a word once a move takes it all.
-    clipboard::cut_paste::note_read(&paths, &clipboard_paths, marked_cut);
+    let owed = marked_cut.then(|| -> Box<dyn FnOnce() + Send> {
+        Box::new(move || clipboard::platform::after_cut_paste(clipboard_paths))
+    });
+    clipboard::cut_paste::note_read(&paths, owed);
 
     // Resolve each path's top-level kind so the paste completion toast can split
     // files vs. folders. One batched stat off the main thread (the pasteboard
@@ -206,6 +336,7 @@ async fn read_for_paste(
         paths,
         is_cut,
         is_directory,
+        remote_source: None,
     })
 }
 
@@ -242,7 +373,7 @@ async fn used_up_cut(natives: Vec<PathBuf>, cut_by_cmdr: bool) -> ClipboardReadR
         "The clipboard's cut of {} item(s) was already pasted elsewhere: its files are gone",
         natives.len()
     );
-    clipboard::cut_paste::note_read(&[], &[], false);
+    clipboard::cut_paste::note_read(&[], None);
     if cut_by_cmdr {
         clipboard::clear_cut_state();
         if let Err(error) = off_runtime(move || clipboard::platform::drop_cut_mark(natives)).await {
@@ -253,6 +384,7 @@ async fn used_up_cut(natives: Vec<PathBuf>, cut_by_cmdr: bool) -> ClipboardReadR
         paths: Vec::new(),
         is_cut: false,
         is_directory: Vec::new(),
+        remote_source: None,
     }
 }
 
@@ -295,6 +427,10 @@ pub async fn paste_clipboard_as_file(
 pub fn clear_clipboard_cut_state() {
     clipboard::clear_cut_state();
 }
+
+#[cfg(test)]
+#[path = "clipboard_remote_test.rs"]
+mod clipboard_remote_test;
 
 #[cfg(test)]
 mod tests {

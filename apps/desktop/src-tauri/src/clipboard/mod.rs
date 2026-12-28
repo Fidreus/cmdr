@@ -6,8 +6,8 @@
 //! `CMDR_CLIPBOARD_BACKEND=mock` env opt-out in the prod path delegates to
 //! the same data the mock module reads. See `CLAUDE.md` for the rationale.
 
-#[cfg(target_os = "macos")]
-mod store;
+#[cfg(any(target_os = "macos", test))]
+pub(crate) mod store;
 
 /// Payload picking, markdown sniffing, and content mapping. Compiled for both
 /// the prod and E2E backends (both feed it an already-read `ClipboardData`).
@@ -24,10 +24,14 @@ mod mock;
 pub(crate) mod platform;
 mod state;
 
+// Files on a server or a phone, in a clipboard format of Cmdr's own.
+pub(crate) mod remote;
+
 // A paste-as-move of files the clipboard marks cut, followed to the move's end.
 pub(crate) mod cut_paste;
 
 pub use state::{clear_cut_state, get_cut_state, set_cut_state};
+pub(crate) use state::{forget_entry, set_entry, wrote_entry};
 
 /// Whether files go on the clipboard to be copied or moved on paste.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,10 +73,21 @@ pub enum ClipboardFilesError {
         /// The path as the clipboard held it, for the toast to name.
         path: String,
     },
-    /// Another app held the clipboard open through every retry.
+    /// The files' server or phone isn't connected, or Cmdr doesn't know it: a paste of an entry
+    /// (`remote.rs`), or a copy out of search results whose phone was unplugged.
+    SourceNotConnected {
+        /// What the switcher calls it, or `None` for one Cmdr doesn't know.
+        name: Option<String>,
+    },
+    /// Cmdr's own format holds something this build can't read, or names a place its files don't
+    /// come from: another version, or an entry some other app made up.
+    UnreadableEntry,
+    /// More files on a server or a phone than one entry holds (`remote::MAX_ENTRY_BYTES`).
+    TooMany,
+    /// Another app held the clipboard open through every retry, or didn't answer in time.
     #[allow(
         dead_code,
-        reason = "made by Windows' arm only: its clipboard is a lock another app holds"
+        reason = "macOS' pasteboard never answers so: Windows' is a lock another app holds, and Linux' is another app's to answer"
     )]
     Busy,
     /// Files on the clipboard aren't supported on this OS yet.
@@ -192,11 +207,14 @@ pub(crate) use paste_file::write_payload_replying;
 
 #[cfg(all(target_os = "macos", not(feature = "playwright-e2e")))]
 pub use pasteboard::{
-    read_file_urls_from_clipboard, read_pasteboard_data, read_text_from_clipboard, write_file_urls_to_clipboard,
+    clear_remote_entry_from_clipboard, read_file_urls_from_clipboard, read_pasteboard_data,
+    read_remote_entry_from_clipboard, read_text_from_clipboard, write_file_urls_to_clipboard,
+    write_remote_entry_to_clipboard,
 };
 
 #[cfg(all(target_os = "macos", feature = "playwright-e2e"))]
 pub use mock::{
-    read_file_urls_from_clipboard, read_pasteboard_data, read_text_from_clipboard, write_file_urls_to_clipboard,
-    write_text_to_clipboard,
+    clear_remote_entry_from_clipboard, read_file_urls_from_clipboard, read_pasteboard_data,
+    read_remote_entry_from_clipboard, read_text_from_clipboard, write_file_urls_to_clipboard,
+    write_remote_entry_to_clipboard, write_text_to_clipboard,
 };

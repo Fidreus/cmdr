@@ -24,8 +24,9 @@ use objc2::runtime::AnyObject;
 use objc2_app_kit::{
     NSPasteboard, NSPasteboardReadingOptionKey, NSPasteboardTypeString, NSPasteboardURLReadingFileURLsOnlyKey,
 };
-use objc2_foundation::{NSArray, NSDictionary, NSString, NSURL};
+use objc2_foundation::{NSArray, NSData, NSDictionary, NSString, NSURL};
 
+use super::remote::{EntryMark, MAX_ENTRY_BYTES};
 use super::store;
 use super::store::ClipboardData;
 
@@ -164,6 +165,55 @@ pub fn read_file_urls_from_clipboard(_mtm: MainThreadMarker) -> Result<Vec<PathB
     }
 
     Ok(paths)
+}
+
+/// The pasteboard type of an entry of files on a server or a phone (`super::remote`): reverse-DNS,
+/// as Apple asks for a type of an app's own. Every Cmdr build shares it, so they paste each other's.
+const REMOTE_ENTRY_TYPE: &str = "com.veszelovszki.cmdr.remote-files";
+
+/// Puts `entry` on the pasteboard in Cmdr's own type, and `text` for every other app. No file URL:
+/// one to a path no app can open would paste as a broken file.
+pub fn write_remote_entry_to_clipboard(_mtm: MainThreadMarker, entry: &[u8], text: String) -> Result<(), String> {
+    if use_mock() {
+        store::write_remote(entry, text);
+        return Ok(());
+    }
+    let pasteboard = NSPasteboard::generalPasteboard();
+    pasteboard.clearContents();
+    let data = NSData::with_bytes(entry);
+    if !pasteboard.setData_forType(Some(&data), &NSString::from_str(REMOTE_ENTRY_TYPE)) {
+        return Err("NSPasteboard setData:forType: returned false".to_string());
+    }
+    // SAFETY: reading the AppKit-exported `NSPasteboardTypeString` global (a `&'static NSString`
+    // constant the framework initializes at load).
+    let text_type = unsafe { NSPasteboardTypeString };
+    pasteboard.setString_forType(&NSString::from_str(&text), text_type);
+    Ok(())
+}
+
+/// The entry of files on a server or a phone the pasteboard holds, or `None` when it holds
+/// something else. One over the limit comes back empty, which no reader takes for an entry.
+pub fn read_remote_entry_from_clipboard(_mtm: MainThreadMarker) -> Option<Vec<u8>> {
+    if use_mock() {
+        return store::read_remote();
+    }
+    let data = NSPasteboard::generalPasteboard().dataForType(&NSString::from_str(REMOTE_ENTRY_TYPE))?;
+    if data.length() > MAX_ENTRY_BYTES {
+        return Some(Vec::new());
+    }
+    Some(data.to_vec())
+}
+
+/// Clears the pasteboard if it still holds the very entry `mark` names.
+pub fn clear_remote_entry_from_clipboard(mtm: MainThreadMarker, mark: &EntryMark) {
+    if use_mock() {
+        store::clear_remote(mark);
+        return;
+    }
+    let held = read_remote_entry_from_clipboard(mtm).map(|bytes| EntryMark::of(&bytes));
+    if held.as_ref() == Some(mark) {
+        NSPasteboard::generalPasteboard().clearContents();
+    }
 }
 
 /// Reads plain text from the system pasteboard.

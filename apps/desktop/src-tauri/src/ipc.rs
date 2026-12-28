@@ -654,6 +654,8 @@ macro_rules! ipc_command_manifest {
                     crate::commands::e2e::is_force_onboarding,
                     crate::commands::clipboard::copy_paths_to_clipboard,
                     crate::commands::clipboard::cut_paths_to_clipboard,
+                    crate::commands::clipboard::copy_remote_paths_to_clipboard,
+                    crate::commands::clipboard::cut_remote_paths_to_clipboard,
                     crate::commands::clipboard::read_clipboard_files,
                     crate::commands::clipboard::read_clipboard_text,
                     crate::commands::clipboard::paste_clipboard_as_file,

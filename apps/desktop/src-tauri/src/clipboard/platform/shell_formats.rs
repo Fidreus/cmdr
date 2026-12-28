@@ -86,6 +86,23 @@ pub(crate) fn paths_text(paths: &[Vec<u16>]) -> Vec<u8> {
     out
 }
 
+/// An entry of files on a server or a phone (`clipboard::remote`) as a clipboard block: its JSON,
+/// NUL-terminated, since a global block can be larger than what was asked for.
+pub(crate) fn entry_block(entry: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(entry.len() + 1);
+    out.extend_from_slice(entry);
+    out.push(0);
+    out
+}
+
+/// The entry in a block: everything before the first NUL (JSON text holds none).
+pub(crate) fn entry_of_block(mut block: Vec<u8>) -> Vec<u8> {
+    if let Some(end) = block.iter().position(|byte| *byte == 0) {
+        block.truncate(end);
+    }
+    block
+}
+
 fn push_units(out: &mut Vec<u8>, units: &[u16]) {
     for unit in units {
         out.extend_from_slice(&unit.to_le_bytes());
@@ -180,6 +197,14 @@ mod tests {
         // Explorer's Ctrl+C: copy and link.
         assert!(!effect_is_cut(&effect_bytes(DROPEFFECT_COPY | 4)));
         assert!(!effect_is_cut(&effect_bytes(DROPEFFECT_COPY | DROPEFFECT_MOVE)));
+    }
+
+    #[test]
+    fn an_entry_reads_back_out_of_a_block_the_system_rounded_up() {
+        let mut block = entry_block(b"{}");
+        block.extend_from_slice(&[0xAA; 13]);
+        assert_eq!(entry_of_block(block), b"{}");
+        assert_eq!(entry_of_block(b"no terminator".to_vec()), b"no terminator");
     }
 
     #[test]

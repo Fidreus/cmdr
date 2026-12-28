@@ -1,7 +1,179 @@
 //! Linux: the clipboard's plain text through `arboard` (`arboard_text.rs`); no file reader or
-//! writer yet (`text/uri-list` is the one to add).
+//! writer yet (`text/uri-list` is the one to add). Files on a server or a phone go through GTK's
+//! own clipboard, which takes any MIME type, where `arboard` takes only the ones it knows.
+//!
+//! ❗ On X11 and Wayland the app that copied keeps the data and answers each paste, so an entry is
+//! gone once Cmdr quits, unless the desktop runs a clipboard manager that kept it.
+
+use std::sync::mpsc::Sender;
+use std::time::Duration;
+
+use gtk::{Clipboard, TargetEntry, TargetFlags};
+use tauri::AppHandle;
+
+use super::super::ClipboardFilesError;
+use super::super::remote::{CarriedFiles, EntryMark};
 
 pub(crate) use super::arboard_text::{read_text, write_text};
 pub(crate) use super::unsupported::{
     after_cut_paste, app_text, drop_cut_mark, paste_as_file, read_file_urls, write_file_urls,
 };
+
+/// The entry's MIME type (`clipboard::remote`). Every Cmdr build shares it.
+const REMOTE_ENTRY_TYPE: &str = "application/x-cmdr-remote-files";
+/// The types a text field asks for, on X11 and on Wayland.
+const TEXT_TYPES: [&str; 4] = ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "STRING"];
+/// Which of the two a paste asked for.
+const ENTRY_INFO: u32 = 0;
+const TEXT_INFO: u32 = 1;
+/// How long the app that owns the clipboard gets to hand its data over.
+const ANSWER_BUDGET: Duration = Duration::from_secs(5);
+
+fn unexpected(detail: impl std::fmt::Display) -> ClipboardFilesError {
+    ClipboardFilesError::Unexpected {
+        detail: detail.to_string(),
+    }
+}
+
+/// Runs `work` on GTK's main thread and waits for what it sends, bounded: the data can be another
+/// app's to answer.
+fn on_main<T: Send + 'static>(
+    app: &AppHandle,
+    work: impl FnOnce(Sender<T>) + Send + 'static,
+) -> Result<T, ClipboardFilesError> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || work(tx)).map_err(unexpected)?;
+    rx.recv_timeout(ANSWER_BUDGET).map_err(|_| ClipboardFilesError::Busy)
+}
+
+fn clipboard() -> Clipboard {
+    Clipboard::get(&gtk::gdk::SELECTION_CLIPBOARD)
+}
+
+/// Offers the entry and the names, and answers each paste from the closure until something else is
+/// copied. Whether GTK took the clipboard.
+fn offer(clipboard: &Clipboard, files: CarriedFiles) -> bool {
+    let mut targets = vec![TargetEntry::new(REMOTE_ENTRY_TYPE, TargetFlags::empty(), ENTRY_INFO)];
+    targets.extend(TEXT_TYPES.map(|mime| TargetEntry::new(mime, TargetFlags::empty(), TEXT_INFO)));
+    let (entry, text) = (files.entry, files.names.join("\n"));
+    clipboard.set_with_data(&targets, move |_, selection, info| {
+        if info == ENTRY_INFO {
+            selection.set(&selection.target(), 8, &entry);
+        } else {
+            selection.set_text(&text);
+        }
+    })
+}
+
+/// Hands `then` the entry on the clipboard, or `None` when it holds something else.
+fn request(clipboard: &Clipboard, then: impl FnOnce(&Clipboard, Option<Vec<u8>>) + 'static) {
+    clipboard.request_contents(
+        &gtk::gdk::Atom::intern(REMOTE_ENTRY_TYPE),
+        move |clipboard, selection| {
+            // A type nobody offers answers with a length of -1.
+            let entry = (selection.length() >= 0).then(|| selection.data());
+            then(clipboard, entry);
+        },
+    );
+}
+
+/// Empties the clipboard if it still holds the entry `mark` names. Empty text, since GTK's `clear`
+/// ends only an offer of its own process, and the entry can be another Cmdr's.
+fn clear_if_held(clipboard: &Clipboard, mark: EntryMark) {
+    request(clipboard, move |clipboard, held| {
+        if held.map(|bytes| EntryMark::of(&bytes)) == Some(mark) {
+            clipboard.set_text("");
+        }
+    });
+}
+
+/// Takes the clipboard for the entry and the names, on GTK's main thread.
+pub(crate) fn write_remote_entry(app: AppHandle, files: CarriedFiles) -> Result<(), ClipboardFilesError> {
+    let taken = on_main(&app, move |tx| {
+        let _ = tx.send(offer(&clipboard(), files));
+    })?;
+    if taken {
+        Ok(())
+    } else {
+        Err(unexpected("GTK didn't take the clipboard"))
+    }
+}
+
+/// Asks the clipboard's owner for the entry, on GTK's main thread.
+pub(crate) fn read_remote_entry(app: AppHandle) -> Result<Option<Vec<u8>>, ClipboardFilesError> {
+    on_main(&app, move |tx| {
+        request(&clipboard(), move |_, entry| {
+            let _ = tx.send(entry);
+        });
+    })
+}
+
+/// Empties the clipboard on GTK's main thread if it still holds that entry.
+pub(crate) fn clear_remote_entry(app: AppHandle, mark: EntryMark) {
+    if let Err(error) = app.run_on_main_thread(move || clear_if_held(&clipboard(), mark)) {
+        log::warn!(target: "clipboard", "Couldn't take the used-up cut off the clipboard: {error}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Runs GTK's loop until `ask`'s answer lands.
+    fn answer<T: 'static>(ask: impl FnOnce(Sender<T>)) -> T {
+        let (tx, rx) = std::sync::mpsc::channel();
+        ask(tx);
+        loop {
+            if let Ok(answer) = rx.try_recv() {
+                return answer;
+            }
+            gtk::main_iteration();
+        }
+    }
+
+    fn entry_on(clipboard: &Clipboard) -> Option<Vec<u8>> {
+        answer(|tx| {
+            request(clipboard, move |_, entry| {
+                let _ = tx.send(entry);
+            })
+        })
+    }
+
+    fn text_on(clipboard: &Clipboard) -> Option<String> {
+        answer(|tx| {
+            clipboard.request_text(move |_, text| {
+                let _ = tx.send(text.map(str::to_string));
+            })
+        })
+    }
+
+    /// GTK's real clipboard, end to end. It clobbers the clipboard and needs a display, so it runs
+    /// where `CI` is set and there is one: `CI=1 xvfb-run cargo nextest run -p cmdr gtk_clipboard`.
+    #[test]
+    fn an_entry_round_trips_through_the_gtk_clipboard() {
+        if std::env::var_os("CI").is_none() || gtk::init().is_err() {
+            return;
+        }
+        let clipboard = clipboard();
+        let files = CarriedFiles {
+            entry: br#"{"version":1}"#.to_vec(),
+            names: vec!["a.jpg".into(), "b 🦀.jpg".into()],
+        };
+        assert!(offer(&clipboard, files.clone()));
+        assert_eq!(entry_on(&clipboard), Some(files.entry.clone()));
+        assert_eq!(text_on(&clipboard).as_deref(), Some("a.jpg\nb 🦀.jpg"));
+
+        clear_if_held(&clipboard, EntryMark::of(b"another"));
+        assert_eq!(
+            entry_on(&clipboard),
+            Some(files.entry.clone()),
+            "another entry's end leaves it"
+        );
+        clear_if_held(&clipboard, EntryMark::of(&files.entry));
+        assert_eq!(entry_on(&clipboard), None);
+
+        assert!(offer(&clipboard, files));
+        clipboard.set_text("a link");
+        assert_eq!(entry_on(&clipboard), None, "plain text replaces it");
+    }
+}

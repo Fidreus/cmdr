@@ -8,6 +8,7 @@ use cmdr_operations::MutationError;
 use objc2::MainThreadMarker;
 use tauri::{AppHandle, Runtime};
 
+use super::super::remote::{CarriedFiles, EntryMark};
 use super::super::{ClipboardFiles, ClipboardFilesError, ClipboardIntent, PasteClipboardReply};
 
 /// The OS's words as the typed error's log detail.
@@ -53,6 +54,45 @@ pub(crate) fn read_file_urls(app: AppHandle) -> Result<ClipboardFiles, Clipboard
         paths,
         marked_cut: false,
     })
+}
+
+/// Runs `work` on the main thread and waits for its answer.
+fn on_main<T: Send + 'static>(
+    app: &AppHandle,
+    work: impl FnOnce(MainThreadMarker) -> T + Send + 'static,
+) -> Result<T, ClipboardFilesError> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let mtm = MainThreadMarker::new().expect("run_on_main_thread runs on the main thread");
+        let _ = tx.send(work(mtm));
+    })
+    .map_err(|e| unexpected(format!("Couldn't run on main thread: {e}")))?;
+    rx.recv()
+        .map_err(|e| unexpected(format!("Couldn't receive pasteboard result: {e}")))
+}
+
+/// Writes the entry in Cmdr's own type and the names as text, on the main thread.
+pub(crate) fn write_remote_entry(app: AppHandle, files: CarriedFiles) -> Result<(), ClipboardFilesError> {
+    on_main(&app, move |mtm| {
+        super::super::write_remote_entry_to_clipboard(mtm, &files.entry, files.names.join("\n"))
+    })?
+    .map_err(unexpected)
+}
+
+/// Reads Cmdr's own type on the main thread.
+pub(crate) fn read_remote_entry(app: AppHandle) -> Result<Option<Vec<u8>>, ClipboardFilesError> {
+    on_main(&app, super::super::read_remote_entry_from_clipboard)
+}
+
+/// Clears the pasteboard on the main thread if it still holds that entry.
+pub(crate) fn clear_remote_entry(app: AppHandle, mark: EntryMark) {
+    let cleared = app.run_on_main_thread(move || {
+        let mtm = MainThreadMarker::new().expect("run_on_main_thread runs on the main thread");
+        super::super::clear_remote_entry_from_clipboard(mtm, &mark);
+    });
+    if let Err(error) = cleared {
+        log::warn!(target: "clipboard", "Couldn't take the used-up cut off the clipboard: {error}");
+    }
 }
 
 /// Nothing to tell: the pasteboard never marks files cut, so no paste claims one.

@@ -125,7 +125,7 @@ pub async fn move_between_volumes(
     clippy::too_many_arguments,
     reason = "the command's own arguments plus its engine and sink"
 )]
-pub(super) async fn move_between_volumes_on(
+pub(crate) async fn move_between_volumes_on(
     engine: Result<&'static Operations, NotInstalled>,
     events: Arc<dyn OperationEventSink>,
     source_volume_id: VolumeId,
