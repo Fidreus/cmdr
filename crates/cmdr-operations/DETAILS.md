@@ -309,8 +309,9 @@ The full top-level inventory is here:
   `transfer_sides.rs` (the two volumes a transfer runs between, the mount-table question, and the one boundary that
   words a stop; tests in `transfer_sides_tests.rs`), `carry.rs` (moving one entry on its own volume, file by file where
   the volume renames no folder: the asides' and the sweep's), `target_names.rs` (the new NAME a renamed source takes in
-  a move, § "Renames that run as moves"), `carry_on.rs` (what goes on past a failed item, and the list of them, §
-  "Carrying on past a file that fails"; its wire types are `src/types/not_transferred.rs`), `mutation_error.rs` (the typed refusal an instant mutation returns),
+  a move, § "Renames that run as moves"), `carry_on.rs` (+ `not_sure.rs`: what goes on past a failed item, and the list
+  of them, § "Carrying on past a file that fails"; its wire types are `src/types/not_transferred.rs`),
+  `mutation_error.rs` (the typed refusal an instant mutation returns),
   `instant_outage.rs` (an instant op's wait for a share that drops under its call, § "Managed instant ops"),
   `name_rules.rs` (which names a folder's filesystem takes, and the create and rename check by it, § "Names the
   destination takes"), `mutation_reply.rs` (its reply within the deadline, and the late settle, § "A slow instant
@@ -4126,12 +4127,27 @@ yet): without it the first failure ends the operation. `carry_on.rs` holds the s
   - A preview that met one failed, so the operation walks for itself (`await_claimed_preview`).
 - **Never judged, so always a stop**: the rest of the scan, the destination folder and the first look at a picked
   source's name there, a barrier, and the removal of an original.
+- **An item nobody can tell about is on a list of its own** (`NotTransferred::not_sure`, kept by `not_sure.rs`), apart
+  from what failed and in neither count: the step that names the file went out, and a lost server never said whether it
+  did it. ❗ The job always stops on it, whatever the item's own error says, so a move keeps the original. Several files
+  that were asking for their name at that moment are each on it.
+  - The step marks the place: a landing's rename (`Landing`'s `Drop`), a write at its final name or in the one request
+    that lands it (`StagedWrite::in_the_air`), and a rename inside one volume that nothing settled (`CutOff::in_doubt`).
+    The item's route reads the mark as it ends (`UntilSure`), dropped futures included. A file that rode out the outage
+    has landed and takes its mark back.
+  - ❗ A server lost while a scratch file was still filling leaves no doubt: that file isn't there, and it's the job's
+    own failure as ever.
+  - A move that renames takes the original itself, so there it's at one end or the other, and the item names both.
+  - The local engines have it on a share the OS mounted, by the class of the rename's error (`note_unanswered_rename`).
+    Over a lost connection a look at the old name proves nothing, since the OS may answer it from memory.
+  - A phone that took every byte and never confirmed them (`WriteNotConfirmed`) counts too: the person is told to look.
 - **A refused name goes on the list without a question** (§ "A name the destination refuses" is for an engine that
   stops): asking about each would hold up the rest.
 - **The list is `NotTransferred`** on `write-complete`, `write-error`, and `write-cancelled`: the first 500 items, each
   with its typed reason and whether what it was to replace still stands, and the count of every file. A folder that
   fails after a file in it did takes that file along, listed or only counted, so nothing counts twice. A
-  `write-complete` can have a list, so ❌ don't read that event alone as "all of it arrived".
+  `write-complete` can have a list, so ❌ don't read that event alone as "all of it arrived". `files` is 0 when it has
+  only items it isn't sure of.
 - ❗ **The history counts every one of them as skipped**, an empty folder (or one nobody could count) as one: it has no
   status of its own for a job like that yet, so the count is all that tells it from one that did everything.
 - **An archive read as one stream** that breaks has everything after that point on the list, and the operation ends as
@@ -4142,7 +4158,8 @@ yet): without it the first failure ends the operation. `carry_on.rs` holds the s
 Held by the safety oracle too (clauses 13 and 14, `src/transfer/volume/DETAILS.md` § "The step oracle"), over generated
 programs with failures scripted into both engines (`src/fuzzing/DETAILS.md`). Pinned by `carry_on_tests.rs` (the
 decision), `carry_on_volume_tests.rs`, `carry_on_local_tests.rs`, `carry_on_drive_tests.rs` (what a drive can't read),
-`carry_on_unreadable_tests.rs` (folders that won't open), and `carry_on_archive_tests.rs`.
+`carry_on_unreadable_tests.rs` (folders that won't open), `carry_on_unsure_tests.rs` (items nobody can tell about), and
+`carry_on_archive_tests.rs`.
 
 ## Archive edits
 
