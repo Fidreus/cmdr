@@ -114,6 +114,8 @@ server; not a `.git` blob, see the stamp below) for two minutes after its last h
 - **One timer, aimed at the next deadline** (subscribe, don't poll). Quit removes every copy, leased or not
   (`copy_cache::forget_all`, from `app_lifecycle.rs`'s `Exit`, on every OS, after Quick Look lets go of the copy it
   shows); a crash leaves them to the `.cmdr-viewer-*` startup reaper.
+- **Mutation score**: the core `CopyCache` catches all 28 mutants that build (`cargo-mutants` 27.1.0 on Linux,
+  2026-12-28). Nothing else in this folder has a full run: a mutant costs 40 to 80 s here.
 - **Open-with copies stay out**: another temp family (`open_with_extract.rs`, up to 2 GiB, handed to another app that
   may save into it).
 - **Nested-archive copies stay out too, and share only the budget's rule**: an archive inside an archive is unpacked by

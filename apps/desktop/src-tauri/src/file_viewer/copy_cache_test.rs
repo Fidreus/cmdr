@@ -204,6 +204,25 @@ fn a_held_copy_is_never_evicted_for_room() {
     assert!(!probe_a.is_removed(), "a held copy stays over the budget");
 }
 
+/// The budget is what may be kept, to the byte: a copy that fills it stays, and two that fill
+/// it together both do.
+#[test]
+fn copies_that_fill_the_budget_exactly_all_stay() {
+    let mut cache = CopyCache::default();
+    let now = Instant::now();
+    for (path, size) in [("/DCIM/a.jpg", 40), ("/DCIM/b.jpg", 60)] {
+        let (temp, _probe) = a_copy();
+        let (held, released) = cache.insert(key(path), temp, size, 100).expect("fits");
+        assert!(released.is_empty());
+        assert!(cache.release(&key(path), held.id, now).is_empty());
+    }
+    assert_eq!(cache.total_bytes(), 100);
+
+    let mut whole = CopyCache::default();
+    let (temp, _probe) = a_copy();
+    assert!(whole.insert(key("/DCIM/c.jpg"), temp, 100, 100).is_ok());
+}
+
 #[test]
 fn a_copy_bigger_than_the_whole_budget_isnt_kept() {
     let mut cache = CopyCache::default();
