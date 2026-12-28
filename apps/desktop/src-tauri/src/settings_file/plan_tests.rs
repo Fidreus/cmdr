@@ -288,3 +288,16 @@ fn an_import_lands_whole_or_not_at_all() {
         "the backup is from before, where the dialog says"
     );
 }
+
+#[test]
+fn a_full_disk_sends_nobody_to_restart_cmdr() {
+    let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+    assert_eq!(
+        unsaved(&tauri_plugin_store::Error::Io(full)),
+        SettingsFileError::NoBackup
+    );
+    let not_loaded = tauri_plugin_store::Error::LoadFailed {
+        path: "settings.json".into(),
+    };
+    assert_eq!(unsaved(&not_loaded), SettingsFileError::NotReady);
+}

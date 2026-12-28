@@ -303,6 +303,18 @@ pub struct Live<R: Runtime> {
     pub data_dir: PathBuf,
 }
 
+/// Why the shared copy couldn't go to disk before the backup: no room (or no way to write there), which
+/// a restart doesn't help, or a store that didn't load, which it can.
+fn unsaved(e: &tauri_plugin_store::Error) -> SettingsFileError {
+    match e {
+        tauri_plugin_store::Error::Io(e) => {
+            log::warn!(target: "settings_file", "couldn't save the settings before an import: {:?}", e.kind());
+            SettingsFileError::NoBackup
+        }
+        _ => SettingsFileError::NotReady,
+    }
+}
+
 impl Plan {
     /// Does it, and answers itself back for whoever hears about it.
     pub fn apply<R: Runtime>(mut self, live: Live<R>) -> Result<Self, SettingsFileError> {
@@ -323,7 +335,7 @@ impl Plan {
         live.settings
             .save()
             .and_then(|()| live.shortcuts.save())
-            .map_err(|_| SettingsFileError::NotReady)?;
+            .map_err(|e| unsaved(&e))?;
         let data_dir = live.data_dir.clone();
         let files = self.files();
         let mut steps = self.steps(live);
