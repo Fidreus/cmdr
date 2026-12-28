@@ -223,6 +223,21 @@ fn chunked_match_spans_boundary() {
     assert_eq!(matches[0], (prefix_len, prefix_len + needle.len()));
 }
 
+/// The chunk edges of a line in another script fall inside characters. The scan still sees
+/// whole ones, on both sides of every edge.
+#[test]
+fn chunk_edges_inside_a_character_lose_no_match() {
+    let row = "漢".repeat(1000) + "ß";
+    let line = "a".to_string() + &row.repeat(800);
+    let m = Matcher::build("漢ß", literal_mode(true)).unwrap();
+    let expected: Vec<(usize, usize)> = line
+        .match_indices("漢ß")
+        .map(|(at, hit)| (at, at + hit.len()))
+        .collect();
+    assert_eq!(expected.len(), 800);
+    assert_eq!(collect_matches(&m, &line), expected);
+}
+
 #[test]
 fn chunked_overlap_match_not_duplicated() {
     // A match landing exactly in the overlap region should be reported by the

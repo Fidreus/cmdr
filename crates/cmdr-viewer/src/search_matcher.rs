@@ -256,26 +256,15 @@ impl Matcher {
     where
         F: FnMut(usize, usize) -> ControlFlow<()>,
     {
-        let total_len = line.len();
         let mut chunk_start = 0;
-        while chunk_start < total_len {
+        loop {
             // Pick a chunk window of up to HUGE_LINE_THRESHOLD bytes ending at a
             // char boundary, with HUGE_LINE_OVERLAP extra bytes on the right.
-            let chunk_end_raw = (chunk_start + HUGE_LINE_THRESHOLD).min(total_len);
-            let chunk_end = floor_char_boundary(line, chunk_end_raw);
-            let scan_end_raw = (chunk_end + HUGE_LINE_OVERLAP).min(total_len);
-            let scan_end = floor_char_boundary(line, scan_end_raw);
+            let chunk_end = line.floor_char_boundary(chunk_start + HUGE_LINE_THRESHOLD);
+            let scan_end = line.floor_char_boundary(chunk_end + HUGE_LINE_OVERLAP);
 
-            // Cutoff: matches starting at or past this absolute offset belong to the next chunk.
-            // For the last chunk (chunk_end == total_len), keep matches up to the end.
-            let cutoff = if chunk_end == total_len { total_len } else { chunk_end };
-
-            let slice = &line[chunk_start..scan_end];
-            let base = chunk_start;
-            let cutoff_local = cutoff;
-
-            let cf = self.find_in_slice(slice, base, &mut |start, end| {
-                if start >= cutoff_local {
+            let cf = self.find_in_slice(&line[chunk_start..scan_end], chunk_start, &mut |start, end| {
+                if start >= chunk_end {
                     // This match starts in the overlap; the next chunk will report it.
                     ControlFlow::Continue(())
                 } else {
@@ -283,14 +272,10 @@ impl Matcher {
                 }
             });
 
-            if let ControlFlow::Break(()) = cf {
+            if cf.is_break() || chunk_end == line.len() {
                 return;
             }
-
-            if chunk_end == total_len {
-                break;
-            }
-            // Advance by one chunk window (without the overlap), but at least one byte.
+            // Advance by one chunk window (without the overlap).
             chunk_start = chunk_end;
         }
     }
@@ -327,20 +312,6 @@ impl<'a> LowercaseWalk<'a> {
         }
         self.lowered == lowered
     }
-}
-
-/// Round `index` down to the previous char boundary in `s`. Cheaper than
-/// `str::floor_char_boundary` (which is unstable) and good enough since we only
-/// chunk at large indices.
-fn floor_char_boundary(s: &str, index: usize) -> usize {
-    if index >= s.len() {
-        return s.len();
-    }
-    let mut i = index;
-    while i > 0 && !s.is_char_boundary(i) {
-        i -= 1;
-    }
-    i
 }
 
 /// True if the regex pattern would force a cross-newline match in our streaming
