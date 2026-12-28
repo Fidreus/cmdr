@@ -1,5 +1,5 @@
-//! The answers of an OS with no clipboard to reach yet: Linux's file clipboard says it isn't
-//! supported here, and paste-content-as-file on Linux and Windows finds nothing to paste.
+//! The answers of an OS with no clipboard to reach yet: Linux's clipboard has no local files to
+//! read, and paste-content-as-file on Linux and Windows finds nothing to paste.
 
 use cmdr_fs::volume::VolumeId;
 use cmdr_operations::MutationError;
@@ -7,17 +7,7 @@ use tauri::{AppHandle, Runtime};
 
 use super::super::PasteClipboardReply;
 #[cfg(target_os = "linux")]
-use super::super::{ClipboardFiles, ClipboardFilesError, ClipboardIntent};
-
-/// Not supported yet.
-#[cfg(target_os = "linux")]
-pub(crate) fn write_file_urls(
-    _app: AppHandle,
-    _paths: Vec<std::path::PathBuf>,
-    _intent: ClipboardIntent,
-) -> Result<(), ClipboardFilesError> {
-    Err(ClipboardFilesError::NotSupported)
-}
+use super::super::{ClipboardFiles, ClipboardFilesError};
 
 /// Not supported yet.
 #[cfg(target_os = "linux")]

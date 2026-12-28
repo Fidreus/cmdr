@@ -5,19 +5,18 @@
 //! ❗ On X11 and Wayland the app that copied keeps the data and answers each paste, so an entry is
 //! gone once Cmdr quits, unless the desktop runs a clipboard manager that kept it.
 
+use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use gtk::{Clipboard, TargetEntry, TargetFlags};
 use tauri::AppHandle;
 
-use super::super::ClipboardFilesError;
 use super::super::remote::{CarriedFiles, EntryMark};
+use super::super::{ClipboardFilesError, ClipboardIntent};
 
 pub(crate) use super::arboard_text::{read_text, write_text};
-pub(crate) use super::unsupported::{
-    after_cut_paste, app_text, drop_cut_mark, paste_as_file, read_file_urls, write_file_urls,
-};
+pub(crate) use super::unsupported::{after_cut_paste, app_text, drop_cut_mark, paste_as_file, read_file_urls};
 
 /// The entry's MIME type (`clipboard::remote`). Every Cmdr build shares it.
 const REMOTE_ENTRY_TYPE: &str = "application/x-cmdr-remote-files";
@@ -85,6 +84,31 @@ fn clear_if_held(clipboard: &Clipboard, mark: EntryMark) {
             clipboard.set_text("");
         }
     });
+}
+
+/// Empties the clipboard if it holds an entry, whoever wrote it, then calls `then`.
+fn drop_entry(clipboard: &Clipboard, then: impl FnOnce() + 'static) {
+    request(clipboard, move |clipboard, held| {
+        if held.is_some() {
+            clipboard.set_text("");
+        }
+        then();
+    });
+}
+
+/// Local files don't go on the clipboard yet. ❗ But a copy or cut of them ends an entry that's still
+/// there: the next paste would transfer those files in place of the ones the person just took.
+pub(crate) fn write_file_urls(
+    app: AppHandle,
+    _paths: Vec<PathBuf>,
+    _intent: ClipboardIntent,
+) -> Result<(), ClipboardFilesError> {
+    on_main(&app, move |tx| {
+        drop_entry(&clipboard(), move || {
+            let _ = tx.send(());
+        });
+    })?;
+    Err(ClipboardFilesError::NotSupported)
 }
 
 /// Takes the clipboard for the entry and the names, on GTK's main thread.
@@ -172,8 +196,25 @@ mod tests {
         clear_if_held(&clipboard, EntryMark::of(&files.entry));
         assert_eq!(entry_on(&clipboard), None);
 
-        assert!(offer(&clipboard, files));
+        assert!(offer(&clipboard, files.clone()));
         clipboard.set_text("a link");
         assert_eq!(entry_on(&clipboard), None, "plain text replaces it");
+
+        let copy_local_files = || {
+            answer(|tx| {
+                drop_entry(&clipboard, move || {
+                    let _ = tx.send(());
+                })
+            })
+        };
+        copy_local_files();
+        assert_eq!(text_on(&clipboard).as_deref(), Some("a link"), "text isn't an entry");
+        assert!(offer(&clipboard, files));
+        copy_local_files();
+        assert_eq!(
+            entry_on(&clipboard),
+            None,
+            "a copy of local files ends an earlier entry"
+        );
     }
 }
