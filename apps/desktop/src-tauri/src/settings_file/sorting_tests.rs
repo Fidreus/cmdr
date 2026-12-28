@@ -39,9 +39,12 @@ const NOT_STORES: &[(&str, &[&str])] = &[
             "Packages",
             ".hidden",
             ".git",
+            "Google/DriveFS",
+            "Library/CloudStorage",
         ],
     ),
     ("compiled in", &["policies.json"]),
+    ("the app itself, where Homebrew or the command's link has it", &["cmdr"]),
     (
         "in the cache, log, or temp folder, or in a test's",
         &[
@@ -50,6 +53,9 @@ const NOT_STORES: &[(&str, &[&str])] = &[
             "cmdr-holder",
             "cmdr-update",
             "downloads",
+            "multi-rename",
+            ".cmdr-open-with-types",
+            ".cmdr-quick-look-no-preview",
             "sample-file",
             "probe.db",
             "test-index.db",
@@ -127,6 +133,46 @@ fn shipped_rust() -> Vec<(PathBuf, String)> {
         .collect()
 }
 
+/// What's joined onto a data folder by a constant's name (`data_dir.join(store::FOLDER)`): the
+/// constant's text, from the same file, else from the module the name says, else every one of that name.
+fn joined_by_constant(files: &[(PathBuf, String)]) -> BTreeSet<String> {
+    let constant = Regex::new(r#"const (\w+): &(?:'static )?str\s*=\s*"([^"]*)""#).expect("a valid pattern");
+    let joined =
+        Regex::new(r"\w*dir\w*(?:\([^()]*\))?\??\)?\s*\.join\(\s*&?(?:(?:\w+::)*(\w+)::)?([A-Z][A-Z0-9_]+)\s*\)")
+            .expect("a valid pattern");
+    let constants: Vec<(&Path, String, String)> = files
+        .iter()
+        .flat_map(|(path, code)| {
+            constant
+                .captures_iter(code)
+                .map(|hit| (path.as_path(), hit[1].to_string(), hit[2].to_string()))
+        })
+        .collect();
+    let is_module = |path: &Path, module: &str| {
+        let folder = path.parent().and_then(Path::file_name);
+        path.file_stem().is_some_and(|name| name == module) || folder.is_some_and(|name| name == module)
+    };
+    let mut found = BTreeSet::new();
+    for (path, code) in files {
+        for hit in joined.captures_iter(code) {
+            let named: Vec<_> = constants.iter().filter(|(_, name, _)| *name == hit[2]).collect();
+            assert!(!named.is_empty(), "what is {} in {}?", &hit[2], path.display());
+            let module = hit.get(1).map(|module| module.as_str());
+            let texts = |fits: &dyn Fn(&Path) -> bool| -> Vec<String> {
+                let fitting = named.iter().filter(|(at, _, _)| fits(at));
+                fitting.map(|(_, _, text)| text.clone()).collect()
+            };
+            let nearest = [
+                texts(&|at| at == path),
+                texts(&|at| module.is_some_and(|module| is_module(at, module))),
+                texts(&|_| true),
+            ];
+            found.extend(nearest.into_iter().find(|texts| !texts.is_empty()).unwrap_or_default());
+        }
+    }
+    found
+}
+
 fn sorted_names(groups: &[Group]) -> Vec<&'static str> {
     groups.iter().flat_map(|(_, _, names)| names.iter().copied()).collect()
 }
@@ -179,13 +225,14 @@ fn every_store_is_sorted_once() {
     // A data file's name, and a folder or file joined straight onto a data folder.
     let file = Regex::new(r#""([^"\s/\\]+\.(?:json|jsonl|db|enc|sqlite|dat))""#).expect("a valid pattern");
     let joined = Regex::new(r#"\w*dir\w*(?:\(\))?(?:\?|\))?\s*\.join\(\s*"([^"/\\]+)""#).expect("a valid pattern");
-    let mut found = BTreeSet::new();
-    for (_, code) in shipped_rust() {
+    let files = shipped_rust();
+    let mut found = joined_by_constant(&files);
+    for (_, code) in &files {
         for pattern in [&file, &joined] {
-            found.extend(pattern.captures_iter(&code).map(|hit| hit[1].to_string()));
+            found.extend(pattern.captures_iter(code).map(|hit| hit[1].to_string()));
         }
     }
-    for expected in ["settings.json", "favorites.json", "main.db", "drops"] {
+    for expected in ["settings.json", "favorites.json", "main.db", "drops", "remote-edits"] {
         assert!(found.contains(expected), "the scan misses {expected}");
     }
     let stores = sorted_names(STORES);
