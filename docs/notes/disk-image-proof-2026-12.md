@@ -78,3 +78,10 @@ Memory is the peak.
 ## Not covered
 
 Encrypted images, a journal that needs replay, folder hard links, HFS wrappers, snapshots, and Gatekeeper.
+
+## Does Cmdr's own check call a good image damaged?
+
+No. `check.rs` is stricter than the libraries (every sector covered once, each partition's CRC-32, the master one), so
+13 downloads were read whole through `ArchiveIndex` with it on: Alacritty, Firefox, HandBrake, IINA, KeePassXC, kitty,
+OBS Studio, Rectangle, Stats, Transmission, VLC 3.0.21 and 0.8.6, and Zed, all but the VLC ones the version current on
+2026-12-28. All 7,223 files came out at their listed size and none was refused (release build, macOS 27.0.1).
