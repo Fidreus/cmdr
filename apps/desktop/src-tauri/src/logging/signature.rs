@@ -27,10 +27,10 @@ impl ErrorSignature {
     /// The signature of a line written in our Rust source: its log target and the format string as it
     /// stands there, `couldn't open {path}` and not the path.
     ///
-    /// `None` for a template that's nothing but placeholders (`{message}`). It says nothing about the
-    /// error, so everything raised there would look like one kind.
+    /// `None` for a template that opens with a placeholder (`{message}`, `{what} failed: {error}`). It
+    /// leaves what broke to be filled in, so many different bugs would look like one kind.
     pub fn of_template(target: &'static str, template: &'static str) -> Option<Self> {
-        has_words(template).then(|| Self::hash(target, template))
+        names_a_kind(template).then(|| Self::hash(target, template))
     }
 
     /// The signature of a panic: the line in our source it came from. The line moves with edits above
@@ -50,7 +50,7 @@ impl ErrorSignature {
     pub fn of_frontend(category: &str, template: &str) -> Option<Self> {
         let ours = FrontendLiterals::read();
         let (category, template) = (ours.categories.get(category)?, ours.templates.get(template)?);
-        has_words(template).then(|| Self::hash(&format!("FE:{category}"), template))
+        names_a_kind(template).then(|| Self::hash(&format!("FE:{category}"), template))
     }
 
     /// ❗ A change here gives every kind of error a new signature, and a new card with it. The pinned
@@ -80,17 +80,17 @@ impl fmt::Debug for ErrorSignature {
     }
 }
 
-/// Whether anything is left of `template` without its `{placeholders}` and punctuation.
-fn has_words(template: &str) -> bool {
-    let mut inside = false;
-    template.chars().any(|c| {
+/// Whether the source's own words open `template`, before any placeholder. `{{` and `}}` are braces it writes out.
+fn names_a_kind(template: &str) -> bool {
+    let mut rest = template.chars().peekable();
+    while let Some(c) = rest.next() {
         match c {
-            '{' => inside = true,
-            '}' => inside = false,
+            '{' if rest.next_if_eq(&'{').is_none() => return false,
+            _ if c.is_alphanumeric() => return true,
             _ => {}
         }
-        !inside && c.is_alphanumeric()
-    })
+    }
+    false
 }
 
 /// The string literals of the frontend's error lines, and its log categories. `error-templates.test.ts`

@@ -1,4 +1,4 @@
-use super::{ErrorSignature, FrontendLiterals, has_words};
+use super::{ErrorSignature, FrontendLiterals, names_a_kind};
 use crate::test_support::capture_logs;
 
 fn text(signature: Option<ErrorSignature>) -> Option<String> {
@@ -74,11 +74,39 @@ fn a_signature_survives_the_reports_redaction() {
 #[test]
 fn a_template_of_placeholders_alone_is_no_kind_of_error() {
     for bare in ["{}", "{message}", "{}: {error:?}", "", "[{a}] {b}\n", "{0:>width$}"] {
-        assert!(!has_words(bare), "{bare:?}");
+        assert!(!names_a_kind(bare), "{bare:?}");
         assert_eq!(ErrorSignature::of_template("ai", bare), None);
     }
-    for worded in ["{what} failed: {error}", "too early", "日本 {}", "{{literal}} x"] {
-        assert!(has_words(worded), "{worded:?}");
+    for worded in [
+        "too early",
+        "日本 {}",
+        "{{literal}} x",
+        "[copy] {what} failed",
+        "Viewer {op} failed",
+    ] {
+        assert!(names_a_kind(worded), "{worded:?}");
+    }
+}
+
+/// `{what} failed` takes many different bugs. As one kind, a new one would look known, and an install
+/// that sent three of the others today would lose its only report.
+#[test]
+fn a_template_that_opens_with_a_placeholder_is_no_kind_of_error() {
+    for open in ["{what} failed: {error}", "[{target}] {op} broke", "{{{what}}} failed"] {
+        assert_eq!(ErrorSignature::of_template("ai", open), None, "{open:?}");
+    }
+    // The frontend's own ones, each logged for a whole family of actions.
+    for (category, template) in [
+        ("viewer", "{action} failed: {error}"),
+        ("fileExplorer", "{what} failed: {error}"),
+        ("transferProgress", "{op} error: op={operationId} {error}"),
+    ] {
+        let ours = FrontendLiterals::read();
+        assert!(
+            ours.categories.contains(category) && ours.templates.contains(template),
+            "{template:?}"
+        );
+        assert_eq!(ErrorSignature::of_frontend(category, template), None, "{template:?}");
     }
 }
 

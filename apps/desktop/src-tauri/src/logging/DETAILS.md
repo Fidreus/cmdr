@@ -252,9 +252,10 @@ hash paths and compare. Each constructor takes only what's constant in our publi
 over beside the message, so it's signed by its own words, not by the line that forwards it. `cmdr-operations` and
 `cmdr-index` hand over typed facts, which the app words with `log_error!`.
 
-**What goes unsigned**: a template of placeholders alone (`{message}`), which would make everything raised there one
-kind, and the frontend's catch-alls (uncaught errors, the pane, dialog, and window boundaries), for the same reason. The
-server takes an unsigned error as possibly new.
+**What goes unsigned**: a template that opens with a placeholder (`{message}`, `{what} failed: {error}`), since it leaves
+what broke to be filled in, and the frontend's catch-alls (uncaught errors, the pane, dialog, and window boundaries).
+Signed, each would make many bugs one kind, and a new one could lose its only report to that kind's daily limit. The
+server takes an unsigned error as possibly new. So open an error line with what broke, in words.
 
 Known limits: a reworded message or a renamed target is a new kind, and one line with two causes
 (`Couldn't copy: {error}`) is one kind. Split the line when that hides something. ❗ Changing the hash itself gives every
