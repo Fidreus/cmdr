@@ -121,6 +121,22 @@ fn one_nul_doesnt_make_plain_text_utf16() {
     }
 }
 
+/// Detection reads a fixed head, which can end inside a character. That's no sign of another
+/// encoding: a character is only cut short where the head is.
+#[test]
+fn a_head_ending_inside_a_character_is_still_utf8() {
+    let dir = cmdr_fs::testing::TestDir::new("viewer_enc_cut");
+    for text in ["é", "漢", "🦀"] {
+        for shift in 0..4 {
+            let file = dir.join("long.txt");
+            std::fs::write(&file, "a".repeat(shift) + &text.repeat(40_000)).unwrap();
+            assert_eq!(detect(&file).unwrap(), FileEncoding::Utf8, "{text} after {shift}");
+        }
+    }
+    // A whole file that ends inside a character has a byte no UTF-8 reader can read.
+    assert_eq!(detect_from_head(b"caf\xC3"), FileEncoding::Windows1252);
+}
+
 /// The first byte that isn't UTF-8 can sit well into the file.
 #[test]
 fn detection_reads_well_past_the_first_lines() {

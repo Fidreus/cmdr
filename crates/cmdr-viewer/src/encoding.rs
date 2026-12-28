@@ -161,13 +161,14 @@ pub fn same_byte_layout(a: FileEncoding, b: FileEncoding) -> bool {
 ///
 /// 1. **BOM match** (4 bytes): UTF-8 → `Utf8WithBom`, LE / BE → `Utf16Le` /
 ///    `Utf16Be`. Wins outright.
-/// 2. **Valid UTF-8 in the first 64 KB** → `Utf8`.
-/// 3. **UTF-16 parity heuristic** on the first 64 KB: ASCII text encoded as
+/// 2. **UTF-16 parity heuristic** on the first 64 KB: ASCII text encoded as
 ///    UTF-16 LE has its `0x00` high byte at every **odd** offset; BE puts the
 ///    `0x00` at every **even** offset. ≥30% of pairs matching either pattern,
 ///    AND the decoded code units being mostly text (not NUL / control), is
 ///    enough confidence. The text-quality gate keeps binaries (which also park
 ///    30%+ of bytes in one parity slot) out of UTF-16.
+/// 3. **Valid UTF-8 in the first 64 KB** → `Utf8`. A character the end of the 64 KB
+///    cuts short is no fault.
 /// 4. **Fallback** → `Windows1252` (the right default for high-bit Latin-1
 ///    bytes; ISO-8859-1 is a strict subset).
 ///
@@ -209,10 +210,13 @@ pub fn detect_from_head(head: &[u8]) -> FileEncoding {
     if let Some(utf16) = detect_utf16_parity(head) {
         return utf16;
     }
-    if std::str::from_utf8(head).is_ok() {
-        return FileEncoding::Utf8;
+    match std::str::from_utf8(head) {
+        Ok(_) => FileEncoding::Utf8,
+        // A full head may end inside a character (no `error_len`), which says nothing about
+        // the encoding. A shorter one is the whole file, so there it's a byte UTF-8 can't read.
+        Err(e) if e.error_len().is_none() && head.len() >= DETECT_HEAD_BYTES => FileEncoding::Utf8,
+        Err(_) => FileEncoding::Windows1252,
     }
-    FileEncoding::Windows1252
 }
 
 /// UTF-16 parity heuristic (no-BOM case).
