@@ -16,6 +16,7 @@ use rusqlite::Connection;
 use super::super::watcher;
 use crate::indexing::IndexPathSpace;
 use crate::indexing::metadata;
+use crate::indexing::reconcile::reconciler::MatchedRename;
 use crate::indexing::store::{self, IndexStore};
 use crate::indexing::writer::{IndexWriter, WriteMessage};
 
@@ -23,7 +24,7 @@ use crate::indexing::writer::{IndexWriter, WriteMessage};
 /// exists on disk and has an inode that already maps to a DB entry at a
 /// *different* `(parent_id, name)`, send `MoveEntryV2` and remove the event.
 ///
-/// Returns the NEW paths of the renames it handled, so the caller can decide
+/// Returns the renames it handled, by their NEW paths, so the caller can decide
 /// whether to flush before Phase 2 and can report them as renames.
 ///
 /// ⚠️ **The paths, ❌ not a bare count.** A matched event is `retain`ed out of
@@ -42,8 +43,8 @@ pub(super) fn detect_renames_by_inode(
     writer: &IndexWriter,
     pending_origins: &mut HashSet<String>,
     max_event_id: &mut u64,
-) -> Vec<String> {
-    let mut handled: Vec<String> = Vec::new();
+) -> Vec<MatchedRename> {
+    let mut handled: Vec<MatchedRename> = Vec::new();
 
     events.retain(|(path, event)| {
         if !event.flags.item_renamed {
@@ -140,8 +141,24 @@ pub(super) fn detect_renames_by_inode(
             log::warn!(target: "indexing::event_loop", "rename pre-pass: MoveEntryV2 send failed: {e}");
             return true;
         }
-        // FSEvents folds a rename and a tag change into one event, and this one ends here.
-        if let Ok(tags) = finder_tags::try_read_tags(&native) {
+        // One event can carry a rename and more, and this one ends here. A file saved by
+        // writing a temporary one and renaming it was written since its row was, so its
+        // size goes along; FSEvents folds in a tag change too.
+        let tags = finder_tags::try_read_tags(&native).ok();
+        if !is_dir {
+            let _ = writer.send(WriteMessage::UpsertEntryV2 {
+                parent_id: new_parent_id,
+                name: new_name.clone(),
+                is_directory: false,
+                is_symlink,
+                logical_size: snap.logical_size,
+                physical_size: snap.physical_size,
+                modified_at: snap.modified_at,
+                inode: snap.inode,
+                nlink: snap.nlink,
+                tags,
+            });
+        } else if let Some(tags) = tags {
             let _ = writer.send(WriteMessage::SetEntryTags { entry_id: existing_id, tags });
         }
 
@@ -159,7 +176,10 @@ pub(super) fn detect_renames_by_inode(
         // `node_modules` still flip its whole subtree's floor status.
         pending_origins.insert(new_parent_path);
         *max_event_id = (*max_event_id).max(event.event_id);
-        handled.push(path.clone());
+        handled.push(MatchedRename {
+            path: path.clone(),
+            is_dir,
+        });
         false
     });
 

@@ -646,6 +646,14 @@ cross-batch state, no Cmdr-vs-external rename detection. Just `stat()` + a DB lo
 kernel preserves directory inodes across rename on APFS, HFS+, ext4/btrfs/XFS, and NTFS, which covers every internal
 Mac/Linux disk and most external drives.
 
+**A matched rename carries the size along, and settles the per-file throttle.** A file saved by writing a temporary one
+and renaming it over the real one was written since its row was, and no later event says so, so a file's move is
+followed by an upsert from the pre-pass's own stat. The throttle (`../reconcile/reconciler/throttle.rs`) may still hold
+an older size back for the file that was replaced, or for files under a renamed folder's old path: `settle_renames`
+drops the first and applies the second at once. Everything it applies later only refreshes a file the index still holds
+(`apply_held_back`), since a deleted one would otherwise come back for good. Pinned in
+`event_loop/tests/suppressed_writes.rs`.
+
 **Inode is NOT trusted on FAT/exFAT.** A derived `st_ino` there is unstable and a delete+create aliases a fresh file
 onto a freed inode, so the pre-pass would FALSE-MATCH it as a move and re-home the deleted entry's `dir_stats` onto an
 unrelated file. Every local write path stores `inode: None` on such a `LocalExternal` volume, making

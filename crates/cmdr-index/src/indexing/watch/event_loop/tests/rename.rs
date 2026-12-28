@@ -9,6 +9,8 @@ use std::sync::atomic::Ordering;
 
 use crate::indexing::reconcile::reconciler::EventReconciler;
 #[cfg(unix)]
+use crate::indexing::reconcile::reconciler::MatchedRename;
+#[cfg(unix)]
 use crate::indexing::store::DirStatsById;
 use crate::indexing::store::ROOT_ID;
 use crate::indexing::watch::activity_monitor;
@@ -333,7 +335,10 @@ fn detect_renames_by_inode_same_parent_uses_move_and_preserves_stats() {
 
     assert_eq!(
         handled,
-        vec![native_text(&new_dir_path).to_string()],
+        vec![MatchedRename {
+            path: native_text(&new_dir_path).to_string(),
+            is_dir: true,
+        }],
         "should detect the rename, emit one MoveEntryV2, and hand the matched path back"
     );
     assert_eq!(events.len(), 0, "matched event should be removed from the batch");

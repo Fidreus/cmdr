@@ -634,7 +634,7 @@ fn process_live_batch_blocking(
     // Pass 1.5: rename detection by inode. Removes matched events from
     // `other_events` and replaces the create/delete dance with a single
     // `MoveEntryV2`, preserving the entry's `dir_stats`.
-    let renamed_paths = super::rename_detect::detect_renames_by_inode(
+    let renames = super::rename_detect::detect_renames_by_inode(
         &mut other_events,
         space,
         conn,
@@ -646,10 +646,11 @@ fn process_live_batch_blocking(
     // `other_events`. Only the FAILED matches survive into Pass 2, so a tap
     // reading the corrected stream alone would count the noise and drop every
     // real rename — and a rename-only batch would report nothing at all.
-    for path in &renamed_paths {
-        observers.activity().record(path, ChangeKind::Renamed);
+    for rename in &renames {
+        observers.activity().record(&rename.path, ChangeKind::Renamed);
     }
-    if !renamed_paths.is_empty() {
+    if !renames.is_empty() {
+        reconciler.settle_renames(&renames, writer);
         // Flush so Phase 2's `resolve_path` calls see the moved rows. Without
         // this, the OLD-path event of a matched rename could see the row at
         // its original `(parent_id, name)` and try to delete it.

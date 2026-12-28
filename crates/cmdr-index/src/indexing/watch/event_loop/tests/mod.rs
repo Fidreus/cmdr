@@ -11,6 +11,8 @@
 //! - `replay_chunks`: the replay's chunk boundary, its resume, and its deferred
 //!   rescans, read from outside the way a crash would leave them.
 //! - `split_parent`: the `split_parent_and_name` pure-helper tests.
+//! - `suppressed_writes`: a rewrite the throttle held back, whose file is then deleted,
+//!   renamed, or replaced.
 //!
 //! Production items resolve through `use super::*` (this module's `super` is
 //! `event_loop`, so the root's re-exports and imports — `watcher`,
@@ -35,6 +37,7 @@ mod rename;
 mod replay;
 mod replay_chunks;
 mod split_parent;
+mod suppressed_writes;
 mod watch_lost;
 
 /// Shared across the `merge` and `rename` clusters.

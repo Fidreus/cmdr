@@ -33,7 +33,7 @@ fn any_one_flag_brings_a_file_into_the_index() {
     for flags in alone {
         let (writer, _dir, conn) = setup_test_writer();
         let test_dir = non_excluded_tempdir();
-        let folder = space.absolute(&crate::indexing::paths::app_text::native_text(test_dir.path()));
+        let folder = space.absolute(&native_text(test_dir.path()));
         ensure_path_in_db(&writer.db_path(), &folder, &writer);
         std::fs::write(test_dir.path().join("note.txt"), "x").unwrap();
         let path = format!("{folder}/note.txt");

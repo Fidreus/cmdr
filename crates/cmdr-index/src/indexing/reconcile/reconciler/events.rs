@@ -327,6 +327,9 @@ fn handle_removal(
         Err(_) => return Some(origins),
     }
 
+    if let Some(throttle) = throttle {
+        throttle.forget(normalized);
+    }
     // Path is truly gone; resolve (mount-strip for a mount-rooted drive) and delete.
     let entry_id = match space.resolve_abs(conn, normalized) {
         Ok(Some(id)) => id,
@@ -401,6 +404,9 @@ fn handle_creation_or_modification(
         // We never got to look at it: ❌ not evidence that it went away.
         Err(e) if !child_is_absent(&e) => return Some(origins.clone()),
         Err(_) => {
+            if let Some(throttle) = throttle {
+                throttle.forget(normalized);
+            }
             // Path doesn't exist (deleted since event was generated).
             // Treat as a removal: resolve to entry ID and gather an integer-keyed delete.
             // Use DeleteSubtreeById for directories to also remove child entries;
@@ -480,6 +486,11 @@ fn handle_creation_or_modification(
     let is_regular_file = !is_dir && !is_symlink;
     let suppress = match throttle {
         Some(t) if is_regular_file && !t.is_exempt(normalized) => {
+            // Without a row there's no rewrite to hold back, whatever the throttle
+            // remembers under this path: a rescan took the file it knew away.
+            if !holds_a_file_row(conn, parent_id, &name) {
+                t.forget(normalized);
+            }
             let payload = PendingUpsert {
                 parent_id,
                 name: name.clone(),
@@ -556,6 +567,20 @@ fn holds_directory_row(conn: &Connection, parent_id: i64, name: &str) -> bool {
         return false;
     };
     matches!(IndexStore::get_entry_by_id(conn, id), Ok(Some(entry)) if entry.is_directory)
+}
+
+/// Whether `parent_id` holds a plain FILE row named `name`. A failed read says yes: it's
+/// what the caller believed, and acting on "gone" would drop a file's last size.
+pub(super) fn holds_a_file_row(conn: &Connection, parent_id: i64, name: &str) -> bool {
+    match IndexStore::resolve_component(conn, parent_id, name) {
+        Ok(Some(id)) => match IndexStore::get_entry_by_id(conn, id) {
+            Ok(Some(row)) => !row.is_directory && !row.is_symlink,
+            Ok(None) => false,
+            Err(_) => true,
+        },
+        Ok(None) => false,
+        Err(_) => true,
+    }
 }
 
 /// The directory whose OWN listing a change at `path` alters: its immediate

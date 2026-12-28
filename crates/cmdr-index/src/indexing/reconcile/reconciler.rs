@@ -77,7 +77,7 @@ pub(in crate::indexing) use subtree::{ReconcileSummary, reconcile_subtree};
 /// The portable read, reached only by the tests that pin it against the batched one.
 #[cfg(test)]
 use dir_read::read_fs_children_via_read_dir;
-use events::origin_dir;
+use events::{holds_a_file_row, origin_dir};
 
 use rescan::due::StillOwed;
 /// The shallow-anchor sweep window, re-exported for its out-of-module users:
@@ -580,23 +580,20 @@ impl EventReconciler {
     /// them to the ancestor closure).
     pub(crate) fn sweep_throttle(&mut self, writer: &IndexWriter, now: Instant) -> Vec<String> {
         let flushes = self.throttle.sweep(now);
-        let mut origins: Vec<String> = Vec::new();
-        for (path, upsert) in flushes {
-            let _ = writer.send(WriteMessage::UpsertEntryV2 {
-                parent_id: upsert.parent_id,
-                name: upsert.name,
-                is_directory: false,
-                is_symlink: false,
-                logical_size: upsert.logical_size,
-                physical_size: upsert.physical_size,
-                modified_at: upsert.modified_at,
-                inode: upsert.inode,
-                nlink: upsert.nlink,
-                tags: upsert.tags,
-            });
-            origins.extend(origin_dir(&path));
+        apply_held_back(flushes, writer)
+    }
+
+    /// Settle the throttle after `renamed` moved rows to new places, whose sizes the
+    /// rename wrote. What it held back for a replaced file describes the old one. Under a
+    /// renamed folder it holds sizes for paths no event will name again, so everything
+    /// held back is applied now, by row, rather than later over a newer size.
+    pub(in crate::indexing) fn settle_renames(&mut self, renamed: &[MatchedRename], writer: &IndexWriter) {
+        for rename in renamed {
+            self.throttle.forget(&rename.path);
         }
-        origins
+        if renamed.iter().any(|rename| rename.is_dir) {
+            apply_held_back(self.throttle.release_all(), writer);
+        }
     }
 
     /// Whether the reconciler's event buffer overflowed during the scan.
@@ -617,7 +614,46 @@ impl EventReconciler {
     }
 }
 
+/// A rename the live loop matched to the row it moved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(in crate::indexing) struct MatchedRename {
+    /// Where the entry is now.
+    pub path: String,
+    pub is_dir: bool,
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────
+
+/// Send what the throttle held back, and return the dirs whose listings it changes.
+///
+/// ⚠️ Each upsert only refreshes a file the index still holds, asked on the WRITER, in
+/// order behind whatever was sent before it. The file may have been deleted, with its
+/// folder or alone, or renamed since the throttle last saw it, and a plain upsert would
+/// put it back for good: nothing on disk will ever report it gone again.
+fn apply_held_back(held_back: Vec<(String, PendingUpsert)>, writer: &IndexWriter) -> Vec<String> {
+    let mut origins: Vec<String> = Vec::new();
+    for (path, upsert) in held_back {
+        let _ = writer.send(WriteMessage::ResolveThenWrite(Box::new(move |conn| {
+            if !holds_a_file_row(conn, upsert.parent_id, &upsert.name) {
+                return Vec::new();
+            }
+            vec![WriteMessage::UpsertEntryV2 {
+                parent_id: upsert.parent_id,
+                name: upsert.name,
+                is_directory: false,
+                is_symlink: false,
+                logical_size: upsert.logical_size,
+                physical_size: upsert.physical_size,
+                modified_at: upsert.modified_at,
+                inode: upsert.inode,
+                nlink: upsert.nlink,
+                tags: upsert.tags,
+            }]
+        })));
+        origins.extend(origin_dir(&path));
+    }
+    origins
+}
 
 /// Resolve the user's Downloads directory to a normalized prefix, so the live
 /// throttle can exempt it (active downloads want a live size). Resolved once at

@@ -16,8 +16,9 @@
 //!   payload is remembered as `pending`.
 //! - **Trailing edge (window end):** [`Throttle::sweep`] applies the last-seen
 //!   payload — never re-stats (the sweep is a timer that must not block the live
-//!   loop on a dead mount, and re-statting adds a phantom-apply-on-deleted-file
-//!   case). Under sustained change this fires once per window forever (the
+//!   loop on a dead mount). It applies only to a file the index still holds, which
+//!   the writer asks when its turn comes: the file can be gone by now, by its own
+//!   removal or with its folder. Under sustained change this fires once per window forever (the
 //!   throttle guarantee); a debounce would starve, so we don't debounce.
 //!
 //! ## Significant-change bypass
@@ -235,16 +236,26 @@ impl<P> Throttle<P> {
                 );
                 self.hard_cap_warned = true;
             }
-            for (key, entry) in self.entries.drain() {
-                if let Some(pending) = entry.pending {
-                    flushes.push((key, pending.payload));
-                }
-            }
+            flushes.extend(self.release_all());
         } else {
             self.hard_cap_warned = false;
         }
 
         flushes
+    }
+
+    /// Forget `key`: its file is gone, or is another one now, so what's held back for it
+    /// describes nothing and the next change to it is a first one.
+    pub(super) fn forget(&mut self, key: &str) {
+        self.entries.remove(key);
+    }
+
+    /// Give up everything held back, as [`sweep`](Self::sweep) does, and start over.
+    pub(super) fn release_all(&mut self) -> Vec<(String, P)> {
+        self.entries
+            .drain()
+            .filter_map(|(key, entry)| entry.pending.map(|pending| (key, pending.payload)))
+            .collect()
     }
 
     #[cfg(test)]
