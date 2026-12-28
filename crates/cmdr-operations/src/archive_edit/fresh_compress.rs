@@ -14,7 +14,7 @@ use cmdr_archive::mutator::{MutationHooks, MutationProgress};
 use super::super::OperationEventSink;
 use super::super::Operations;
 use super::super::manager::{Footprint, ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
-use super::super::packed_originals::{MadeArchive, PackedOriginals, look_at_archive_holding_the_sources};
+use super::super::packed_originals::{MadeArchive, PackedOriginals, ReadFrom, look_at_archive_holding_the_sources};
 use super::super::scratch_dir::ScratchDir;
 use super::super::state::{WriteOperationState, WriteSettledGuard};
 use super::super::summary::volume_items_at;
@@ -319,7 +319,7 @@ async fn run(
     let state = Arc::clone(&asker.state);
     refuse_unholdable_folder_of(&target.archive_path, &target.volume, &state).await?;
     let report_walk = |tick: PlanProgress<'_>| hooks.emit_scan_progress(tick, Some(tick.current_dir), false);
-    let read_from = crate::rt::wall_now();
+    let read_from = ReadFrom::now(&state, settings.remember_originals_on.as_ref());
     let source_archive =
         look_at_archive_holding_the_sources(&state, settings.remember_originals_on.as_ref(), &source_paths).await;
     let plan = plan_sources(

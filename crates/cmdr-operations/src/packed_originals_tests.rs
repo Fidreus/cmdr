@@ -138,17 +138,19 @@ fn an_answer_with_something_missing_never_lets_a_file_go() {
         modified: None,
         look: Some(&look),
     };
+    let volume = cmdr_fs::volume::InMemoryVolume::new("Test");
+    let state = crate::testing::TestOperations::new().new_operation_state(Duration::ZERO);
     let record = PackedOriginals::of(
-        &cmdr_fs::volume::InMemoryVolume::new("Test"),
+        &volume,
         OsJunkFiles::Include,
-        at(READ_AT),
+        ReadFrom::at(at(READ_AT)),
         None,
         std::iter::once((original, None)),
     );
     let judged = |change: fn(&mut FileEntry)| {
         let mut now = packed.clone();
         change(&mut now);
-        record.judge_last_look(&path, &now)
+        record.judge_last_look(&state, &volume, &path, &now)
     };
     assert_eq!(judged(|_| {}), Verdict::Unchanged);
     assert_eq!(judged(|now| now.node_id = None), Verdict::Unchanged);
@@ -178,7 +180,7 @@ fn record_of(files: usize) -> PackedOriginals {
     PackedOriginals::of(
         &volume,
         OsJunkFiles::Include,
-        at(READ_AT),
+        ReadFrom::at(at(READ_AT)),
         None,
         originals.map(|original| (original, None)),
     )

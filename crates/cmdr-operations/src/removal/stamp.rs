@@ -122,7 +122,7 @@ pub(crate) struct ListedStamp {
     /// Unix seconds, whole ones.
     modified_at: Option<u64>,
     node: Option<ListedNode>,
-    /// `FileEntry::inode`, where the caller compares it ([`Stamp::of_source`]).
+    /// `FileEntry::inode`, where the caller compares it ([`Stamp::of_source`], [`Stamp::numbered`]).
     inode: Option<u64>,
     /// When the file was made, of an original without a date of its own alone ([`Stamp::of_source`]): a
     /// camera may say when it took a photo and nothing else. It shows another file, ❌ never a save.
@@ -162,7 +162,8 @@ impl Stamp {
     /// hard-linked local file has too. A local disk always has a date, so its epoch 0 is one, and a
     /// row without one means a date before 1970, which no row can hold: a save would bring a later one.
     ///
-    /// ❌ Not for a look kept past the operation: a phone numbers its files anew each time it connects.
+    /// ❌ Not for a look kept past the operation: a phone numbers its files anew each time it connects,
+    /// so there it takes [`Self::numbered`], which can be let go of again.
     pub(crate) fn of_source(volume: &dyn Volume, entry: &FileEntry) -> Self {
         let modified_at = if volume.supports_local_fs_access() {
             Some(entry.modified_at.unwrap_or_default())
@@ -178,6 +179,29 @@ impl Stamp {
             created_at: entry.created_at.filter(|_| modified_at.is_none()),
             on_disk: None,
         })
+    }
+
+    /// This row's look with the number that `entry`, the row it's of, has on this connection to a phone.
+    /// ❗ It says nothing on another one ([`super::SameConnection`]): there, [`Self::unnumbered`] on both
+    /// sides. A local file keeps its look as it is: its row has a number only while it has several names.
+    #[must_use]
+    pub(crate) fn numbered(self, volume: &dyn Volume, entry: &FileEntry) -> Self {
+        match self {
+            Self::Listed(row) if !volume.supports_local_fs_access() => Self::Listed(ListedStamp {
+                inode: entry.inode,
+                ..row
+            }),
+            _ => self,
+        }
+    }
+
+    /// This look without the number of [`Self::numbered`].
+    #[must_use]
+    pub(crate) fn unnumbered(self) -> Self {
+        match self {
+            Self::Listed(row) => Self::Listed(ListedStamp { inode: None, ..row }),
+            Self::Local(_) => self,
+        }
     }
 
     /// This row's look with the date that the file's own `lstat` gives. ❗ Without it a local file

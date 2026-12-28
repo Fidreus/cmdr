@@ -169,7 +169,7 @@ async fn a_source_zip_that_wont_open_vouches_for_nothing() {
 
     use cmdr_fs::os_junk_files::OsJunkFiles;
 
-    use crate::packed_originals::{Look, PackedOriginals, Verdict, judge_source_archive};
+    use crate::packed_originals::{Look, PackedOriginals, ReadFrom, Verdict, judge_source_archive};
 
     let dir = TestDir::new("mounted_dates_source_zip");
     let zip = dir.join("a.zip");
@@ -184,7 +184,7 @@ async fn a_source_zip_that_wont_open_vouches_for_nothing() {
     let packed = PackedOriginals::of(
         &*volume,
         OsJunkFiles::Include,
-        SystemTime::now(),
+        ReadFrom::at(SystemTime::now()),
         Some((path.clone(), Some(look))),
         std::iter::empty(),
     );
@@ -213,7 +213,9 @@ async fn a_source_zip_that_wont_open_vouches_for_nothing() {
 /// wasn't looked at isn't vouched for.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cancel_ends_a_look_at_a_file_that_wont_open() {
-    use crate::packed_originals::{PackedOriginal, PackedOriginals, Verdict, judge_file, look_at_planned_file};
+    use crate::packed_originals::{
+        PackedOriginal, PackedOriginals, ReadFrom, Verdict, judge_file, look_at_planned_file,
+    };
 
     let dir = TestDir::new("mounted_dates_cancel");
     let file = dir.join("a.txt");
@@ -238,7 +240,7 @@ async fn a_cancel_ends_a_look_at_a_file_that_wont_open() {
     let packed = PackedOriginals::of(
         &*volume,
         cmdr_fs::os_junk_files::OsJunkFiles::Include,
-        SystemTime::now() + Duration::from_secs(60),
+        ReadFrom::at(SystemTime::now() + Duration::from_secs(60)),
         None,
         [(original, None)].into_iter(),
     );

@@ -43,7 +43,7 @@ use super::mounted_dates::{MountedDates, Settled};
 #[cfg(test)]
 use super::removal::SidecarStamp;
 pub(crate) use super::removal::Stamp as Look;
-use super::removal::{LocalStamp, StillThe};
+use super::removal::{LocalStamp, SameConnection, StillThe};
 use super::state::WriteOperationState;
 pub(crate) use super::wire_paths::local_file;
 
@@ -108,6 +108,16 @@ impl Stamp {
         }
     }
 
+    /// This stamp, and `now`, as they may be compared: by the number a phone gives its files only while
+    /// `by_number`.
+    fn against(self, now: Look, by_number: bool) -> (Self, Look) {
+        if by_number {
+            return (self, now);
+        }
+        let look = self.look.unnumbered();
+        (Self { look, ..self }, now.unnumbered())
+    }
+
     fn judge(&self, now: &Look) -> Verdict {
         match self.look.compare(now) {
             StillThe::Same if self.shows_saves => Verdict::Unchanged,
@@ -133,14 +143,37 @@ pub(crate) enum Verdict {
     Gone,
 }
 
+/// The moment a compress begins to read its sources, before it looks at any.
+pub(crate) struct ReadFrom {
+    /// This computer's clock.
+    at: SystemTime,
+    /// The connection to the sources' volume, `None` when nothing serves it: the numbers in the looks count
+    /// only on this one. ❗ A phone's new connection has other numbers for the same files.
+    over: Option<SameConnection>,
+}
+
+impl ReadFrom {
+    /// Now, from `source`, the volume whose originals the compress remembers, if it does.
+    pub(crate) fn now(state: &WriteOperationState, source: Option<&VolumeId>) -> Self {
+        Self {
+            at: crate::rt::wall_now(),
+            over: source.and_then(|source| SameConnection::now(state, source)),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn at(at: SystemTime) -> Self {
+        Self { at, over: None }
+    }
+}
+
 /// Everything one compress packed, as it looked before its bytes were read, and the
 /// archive it went into.
 pub(crate) struct PackedOriginals {
     /// The device it read from: a delete on another one that happens to use the
     /// same paths (two phones) is vouched for by nothing here.
     lane: LaneKey,
-    /// This computer's clock when the compress began to read.
-    read_from: SystemTime,
+    read_from: ReadFrom,
     /// Keyed by app path, as the plan's walk named each file.
     files: HashMap<AppPathBuf, (Option<Stamp>, u64)>,
     folders: HashSet<AppPathBuf>,
@@ -161,16 +194,17 @@ pub(crate) struct PackedOriginals {
 }
 
 impl PackedOriginals {
-    /// `originals` as the plan captured them from `source`. `read_from`: this computer's
-    /// clock when the walk began, before every look.
+    /// `originals` as the plan captured them from `source`. `read_from`: when the walk
+    /// began, before every look.
     pub(crate) fn of<'a>(
         source: &dyn Volume,
         os_junk: OsJunkFiles,
-        read_from: SystemTime,
+        read_from: ReadFrom,
         source_archive: Option<(AppPathBuf, Option<Look>)>,
         originals: impl Iterator<Item = (PackedOriginal<'a>, Option<AttributesPrint>)>,
     ) -> Self {
-        let stamp = |look: Look| Stamp::new(look, read_from);
+        let began = read_from.at;
+        let stamp = |look: Look| Stamp::new(look, began);
         let mut files = HashMap::new();
         let mut folders = HashSet::new();
         let mut held_xattrs = HashMap::new();
@@ -220,13 +254,30 @@ impl PackedOriginals {
         }
     }
 
-    /// Judges the contents of `file`, on a server, by `now`: what the server said right before the
-    /// file's delete, after [`judge_file`] had cleared it.
-    pub(crate) fn judge_last_look(&self, file: &AppPath, now: &FileEntry) -> Verdict {
+    /// Whether the numbers a phone gave its files still count. ❗ Ask it once the phone has answered: one
+    /// that connected anew in between answered with other numbers.
+    fn counts_numbers(&self, state: &WriteOperationState) -> bool {
+        self.read_from
+            .over
+            .as_ref()
+            .is_some_and(|connection| connection.still_serves(state))
+    }
+
+    /// Judges the contents of `file`, on `volume`, a server or a phone, by `now`: what it said right
+    /// before the file's delete, after [`judge_file`] had cleared it.
+    pub(crate) fn judge_last_look(
+        &self,
+        state: &WriteOperationState,
+        volume: &dyn Volume,
+        file: &AppPath,
+        now: &FileEntry,
+    ) -> Verdict {
         let Some((Some(stamp), _)) = self.files.get(file) else {
             return Verdict::Unproven;
         };
-        let still = stamp.look.compare_with_a_stat(&Look::of_listed(now));
+        let look = Look::of_listed(now).numbered(volume, now);
+        let (stamp, look) = stamp.against(look, self.counts_numbers(state));
+        let still = stamp.look.compare_with_a_stat(&look);
         if now.is_directory || now.is_symlink || still == StillThe::Changed {
             Verdict::Changed
         } else if still == StillThe::CantTell || !stamp.shows_saves {
@@ -287,7 +338,7 @@ impl PackedOriginals {
         let walked = sidecar.parent().is_some_and(|folder| self.walked(folder));
         if walked && !self.left_out_as_junk(listed) {
             Verdict::Changed
-        } else if Look::of_listed(listed).shows_a_save_after(self.read_from) {
+        } else if Look::of_listed(listed).shows_a_save_after(self.read_from.at) {
             Verdict::Unchanged
         } else {
             Verdict::Unproven
@@ -301,9 +352,12 @@ impl PackedOriginals {
 
     /// Whether the zip at `archive` is still the one the sources were read from.
     /// Blocking when `volume` is local.
-    fn judge_archive(&self, archive: &AppPath, now: &Look) -> Verdict {
+    fn judge_archive(&self, state: &WriteOperationState, archive: &AppPath, now: Look) -> Verdict {
         match &self.source_archive {
-            Some((packed, Some(stamp))) if &**packed == archive => stamp.judge(now),
+            Some((packed, Some(stamp))) if &**packed == archive => {
+                let (stamp, now) = stamp.against(now, self.counts_numbers(state));
+                stamp.judge(&now)
+            }
             _ => Verdict::Unproven,
         }
     }
@@ -332,7 +386,7 @@ async fn look_at(
                 .await
                 .unwrap_or((Settled::Refused, None))
         }
-        None => (Settled::AsShown, Some(Look::of_listed(listed))),
+        None => (Settled::AsShown, Some(Look::of_listed(listed).numbered(volume, listed))),
     }
 }
 
@@ -394,7 +448,9 @@ pub(crate) async fn judge_file(
     let (stamp, held) = (*stamp, packed.held.get(path).copied());
     let dates = Arc::clone(&packed.mounted_dates);
     let Some(file) = local_file(volume, path) else {
-        return match stamp.judge(&Look::of_listed(listed)) {
+        let look = Look::of_listed(listed).numbered(volume, listed);
+        let (stamp, look) = stamp.against(look, packed.counts_numbers(state));
+        return match stamp.judge(&look) {
             Verdict::Unchanged if !missed_listed_flags(listed).is_empty() => Verdict::NotHeld,
             verdict => verdict,
         };
@@ -539,7 +595,7 @@ pub(crate) async fn judge_source_archive(
         return Verdict::Unproven;
     };
     match look_at(state, parent, archive, &entry).await {
-        (Settled::AsShown | Settled::Opened, Some(now)) => packed.judge_archive(archive, &now),
+        (Settled::AsShown | Settled::Opened, Some(now)) => packed.judge_archive(state, archive, now),
         // One that won't open may hide a save.
         (Settled::Refused, _) | (_, None) => Verdict::Unproven,
     }

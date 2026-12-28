@@ -4,6 +4,7 @@
 use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path;
@@ -14,6 +15,7 @@ use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError, Xatt
 use tokio_util::sync::CancellationToken;
 
 use super::packed_sweep_tests::{ActOn, Cell, REMOTE, an_hour_ago, counts, posix, unix, went_and_kept};
+use crate::host::testing::FakeVolumes;
 
 /// How a server takes requests, and what its dates say.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +39,8 @@ enum Numbers {
     InListings,
     /// As NFS does.
     Everywhere,
+    /// As a phone does: another number for every file each time it connects.
+    OnEachConnection,
 }
 
 /// The moment of a delete at which someone else saves `saved.txt`.
@@ -58,7 +62,14 @@ struct SharedServer {
     numbers: Numbers,
     due: Mutex<Option<(Moment, u64)>>,
     saved: Mutex<bool>,
+    /// How often it has connected before.
+    connection: AtomicU64,
+    /// It's plugged in again once the first file is gone.
+    replug: Mutex<Option<Replug>>,
 }
+
+/// The registry, and the volume that serves the phone's id from then on.
+type Replug = (Arc<FakeVolumes>, Arc<dyn Volume>);
 
 impl SharedServer {
     /// Every file in `/docs` holds `old!` since an hour ago.
@@ -80,11 +91,26 @@ impl SharedServer {
             numbers,
             due: Mutex::default(),
             saved: Mutex::default(),
+            connection: AtomicU64::new(0),
+            replug: Mutex::default(),
         });
         cell.engine
             .volumes()
             .register(&test_volume_id(REMOTE), Arc::clone(&server) as Arc<dyn Volume>);
         server
+    }
+
+    /// The volume that serves it once it's unplugged and plugged in again.
+    fn connected_anew(&self) -> Arc<Self> {
+        Arc::new(Self {
+            inner: Arc::clone(&self.inner),
+            kind: self.kind,
+            numbers: self.numbers,
+            due: Mutex::default(),
+            saved: Mutex::default(),
+            connection: AtomicU64::new(self.connection.load(Ordering::SeqCst) + 1),
+            replug: Mutex::default(),
+        })
     }
 
     fn save_at(&self, moment: Moment, later: u64) {
@@ -105,6 +131,10 @@ impl SharedServer {
 
     fn numbered(&self, mut row: FileEntry, says: bool) -> FileEntry {
         let replaced = *self.saved.lock_ignore_poison() && &*row.name.wire() == "saved.txt";
+        if self.numbers == Numbers::OnEachConnection {
+            row.inode = Some(1_000 * self.connection.load(Ordering::SeqCst) + if replaced { 2 } else { 1 });
+            return row;
+        }
         row.node_id = says.then_some(ListedNode::InFolder(if replaced { 2 } else { 1 }));
         row
     }
@@ -180,6 +210,11 @@ crate::forward_volume_methods!(impl Volume for SharedServer, inner => every_othe
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let gone = self.inner.delete(path).await;
+            // The volume the delete holds goes on to answer for the new connection.
+            if let Some((volumes, anew)) = self.replug.lock_ignore_poison().take() {
+                self.connection.fetch_add(1, Ordering::SeqCst);
+                volumes.register(&test_volume_id(REMOTE), anew);
+            }
             self.reached(Moment::FirstDelete).await;
             gone
         })
@@ -209,6 +244,7 @@ async fn a_file_saved_after_its_folder_was_listed_stays() {
         (Kind::OneByOne, Numbers::Nowhere, 1),
         (Kind::OneByOne, Numbers::Everywhere, 0),
         (Kind::Phone, Numbers::Nowhere, 1),
+        (Kind::Phone, Numbers::OnEachConnection, 0),
         (Kind::ObjectStore, Numbers::Nowhere, 1),
     ] {
         for moment in [Moment::Listed, Moment::AskedWhatTheyWear] {
@@ -319,7 +355,12 @@ async fn a_file_its_server_wont_answer_for_stays() {
 #[tokio::test]
 async fn an_untouched_folder_goes_whole_on_every_kind_of_server() {
     for kind in [Kind::SideBySide, Kind::OneByOne, Kind::Phone, Kind::ObjectStore] {
-        for numbers in [Numbers::Nowhere, Numbers::InListings, Numbers::Everywhere] {
+        for numbers in [
+            Numbers::Nowhere,
+            Numbers::InListings,
+            Numbers::Everywhere,
+            Numbers::OnEachConnection,
+        ] {
             let cell = Cell::new();
             let server = SharedServer::on(&cell, kind, numbers).await;
             let sources = [posix("/docs")];
@@ -333,4 +374,54 @@ async fn an_untouched_folder_goes_whole_on_every_kind_of_server() {
             assert_eq!(counts(done.appeared_during_move), (0, 0, 0), "{what}");
         }
     }
+}
+
+/// A phone's file number says which file it is only until the phone is unplugged. After that the untouched
+/// ones still go by their size and date, and one saved since still stays.
+#[tokio::test]
+async fn a_phone_connected_anew_is_judged_by_sizes_and_dates() {
+    for saved_later in [None, Some(1)] {
+        let cell = Cell::new();
+        let phone = SharedServer::on(&cell, Kind::Phone, Numbers::OnEachConnection).await;
+        let sources = [posix("/docs")];
+        let packed_by = cell.compress(REMOTE, &sources, &ActOn::quiet()).await;
+        let phone = phone.connected_anew();
+        let volumes = cell.engine.volumes();
+        volumes.register(&test_volume_id(REMOTE), Arc::clone(&phone) as Arc<dyn Volume>);
+        if let Some(later) = saved_later {
+            phone.save_at(Moment::Listed, later);
+        }
+
+        let done = cell.delete(REMOTE, &sources, &packed_by).await;
+
+        let stayed = u32::from(saved_later.is_some());
+        assert_eq!(counts(done.appeared_during_move), (0, stayed, 0), "{saved_later:?}");
+        assert_eq!(phone.content("saved.txt").await.is_some(), saved_later.is_some());
+        assert_eq!(
+            phone.content("a.txt").await,
+            None,
+            "{saved_later:?}: an untouched file goes"
+        );
+    }
+}
+
+/// The phone is unplugged and plugged in again while the originals go. The files it numbers anew are the same
+/// ones, so none of them is said to have changed.
+#[tokio::test]
+async fn a_phone_that_reconnects_while_they_go_is_judged_by_sizes_and_dates() {
+    let cell = Cell::new();
+    let phone = SharedServer::on(&cell, Kind::Phone, Numbers::OnEachConnection).await;
+    let sources = [posix("/docs")];
+    let packed_by = cell.compress(REMOTE, &sources, &ActOn::quiet()).await;
+    let anew = phone.connected_anew();
+    *phone.replug.lock_ignore_poison() = Some((Arc::clone(cell.engine.volumes()), anew));
+
+    let done = cell.delete(REMOTE, &sources, &packed_by).await;
+
+    assert!(
+        phone.replug.lock_ignore_poison().is_none(),
+        "precondition: it reconnected"
+    );
+    assert_eq!(counts(done.appeared_during_move), (0, 0, 0));
+    assert!(!phone.inner.exists(app_path!("/docs")).await);
 }

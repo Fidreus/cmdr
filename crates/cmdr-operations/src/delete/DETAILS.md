@@ -337,7 +337,9 @@ originals must still be there". Pinned by `packed_archive_tests.rs`.
     another one (`LandedModified`). `Volume::list_files_again` lists only the stretch of names the batch covers, and a
     folder's files go by name, so that's about one request a batch, whatever the folder's size.
   - **A phone over MTP** is asked about each file by its number (`Volume::fresh_metadata`, one `GetObjectInfo`), ❌
-    never by `get_metadata`, which may answer from a listing five seconds old. Pinned on a virtual phone by the app's
+    never by `get_metadata`, which may answer from a listing five seconds old. That number is compared too, as long as
+    the phone is on the connection the compress read it over (`PackedOriginals::counts_numbers`), so another file under
+    the name stays even at the same size and date. After a replug its files go by size and date. Pinned on a virtual phone by the app's
     `mtp_last_look_test.rs`, a move's originals included.
   - What it costs: `docs/notes/packed-delete-last-look.md`. Pinned by `packed_last_look_tests.rs`.
 - **Inside a zip**: a source with an entry whose `__MACOSX` sidecar a person would miss stays, and the others go. Then

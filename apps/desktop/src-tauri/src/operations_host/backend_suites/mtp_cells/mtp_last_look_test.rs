@@ -38,6 +38,8 @@ enum Meanwhile {
     Saved,
     /// Another file as long as the old one took its name.
     Replaced,
+    /// The same, and its date is the old one's too: only the phone's number for it is another.
+    Swapped,
     Taken,
 }
 
@@ -93,7 +95,10 @@ cmdr_operations::forward_volume_methods!(impl Volume for InUse, phone => every_o
 });
 
 fn dated(file: &std::path::Path, hours_ago: u64) {
-    let when = SystemTime::now() - Duration::from_secs(hours_ago * 3_600);
+    date(file, SystemTime::now() - Duration::from_secs(hours_ago * 3_600));
+}
+
+fn date(file: &std::path::Path, when: SystemTime) {
     std::fs::File::options()
         .write(true)
         .open(file)
@@ -103,18 +108,21 @@ fn dated(file: &std::path::Path, hours_ago: u64) {
 
 fn happens(meanwhile: Meanwhile, file: &std::path::Path) {
     let as_long = "x".repeat(std::fs::read(file).expect("it's still there").len());
+    let old_date = std::fs::metadata(file).and_then(|old| old.modified()).expect("dated");
     match meanwhile {
         Meanwhile::Nothing => return,
         Meanwhile::Saved => std::fs::write(file, as_long).expect("saves"),
-        Meanwhile::Replaced => {
+        Meanwhile::Replaced | Meanwhile::Swapped => {
             std::fs::remove_file(file).expect("the old one goes");
             rescan_virtual_device();
             std::fs::write(file, as_long).expect("another");
         }
         Meanwhile::Taken => std::fs::remove_file(file).expect("goes"),
     }
-    if meanwhile != Meanwhile::Taken {
-        dated(file, 1);
+    match meanwhile {
+        Meanwhile::Taken => {}
+        Meanwhile::Swapped => date(file, old_date),
+        _ => dated(file, 1),
     }
     rescan_virtual_device();
 }
@@ -231,7 +239,7 @@ async fn changed(events: &CollectorEventSink) -> u32 {
 
 async fn a_changed_original_stays(way: Way) {
     let _guard = device_lock().await;
-    for meanwhile in [Meanwhile::Saved, Meanwhile::Replaced] {
+    for meanwhile in [Meanwhile::Saved, Meanwhile::Replaced, Meanwhile::Swapped] {
         let rig = Rig::new(meanwhile).await;
         let new_bytes = "x".repeat(std::fs::read(&rig.phone.other).expect("there").len());
 

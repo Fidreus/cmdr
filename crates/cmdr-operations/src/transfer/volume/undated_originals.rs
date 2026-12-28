@@ -9,7 +9,7 @@
 //! "Originals without a date".
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -21,7 +21,7 @@ use futures_util::future::join_all;
 
 use super::super::super::journal::TransferRoots;
 use super::super::super::mounted_dates::Settled;
-use super::super::super::removal::{Stamp, StillThe};
+use super::super::super::removal::{SameConnection, Stamp, StillThe};
 use super::super::super::state::WriteOperationState;
 use super::super::super::wire_paths::local_file;
 use super::held_source::HeldSource;
@@ -32,32 +32,6 @@ pub(super) const LOOKED_AT_TOGETHER: usize = 16;
 
 /// How many files the waiting records may hold together. The newest one always stays.
 const MAX_WAITING_FILES: usize = 200_000;
-
-/// One volume, on the connection the move had to it. A phone numbers its files anew each time it
-/// connects, and another device can take the same volume id, so a new connection vouches for nothing.
-struct SameConnection {
-    volume_id: VolumeId,
-    volume: Weak<dyn Volume>,
-    generation: Option<u64>,
-}
-
-impl SameConnection {
-    /// `None` when `volume` isn't what serves `volume_id`: nothing could tell later that it still is.
-    fn of(state: &WriteOperationState, volume_id: &VolumeId, volume: &Arc<dyn Volume>) -> Option<Self> {
-        let connection = Self {
-            volume_id: volume_id.clone(),
-            volume: Arc::downgrade(volume),
-            generation: volume.connection_generation(),
-        };
-        connection.still_serves(state).then_some(connection)
-    }
-
-    fn still_serves(&self, state: &WriteOperationState) -> bool {
-        state.scope().host().volumes().get(&self.volume_id).is_some_and(|now| {
-            std::ptr::addr_eq(Arc::as_ptr(&now), self.volume.as_ptr()) && now.connection_generation() == self.generation
-        })
-    }
-}
 
 /// Where one original's copy landed, and how it looked there.
 struct LandedCopy {
@@ -88,11 +62,11 @@ impl UndatedOriginals {
     }
 
     pub(crate) fn source_volume_id(&self) -> &VolumeId {
-        &self.from.volume_id
+        self.from.volume_id()
     }
 
     pub(crate) fn destination_volume_id(&self) -> &VolumeId {
-        &self.to.volume_id
+        self.to.volume_id()
     }
 
     pub(crate) fn sources(&self) -> &[(AppPathBuf, CarriedSource)] {
@@ -282,15 +256,10 @@ impl UndatedNotes {
         if copies.is_empty() || state.metadata_losses.lost_attributes() {
             return None;
         }
-        let again = |connection: &SameConnection| SameConnection {
-            volume_id: connection.volume_id.clone(),
-            volume: connection.volume.clone(),
-            generation: connection.generation,
-        };
         let same = self.from.still_serves(state) && self.to.still_serves(state);
         same.then(|| UndatedOriginals {
-            from: again(&self.from),
-            to: again(&self.to),
+            from: self.from.clone(),
+            to: self.to.clone(),
             sources,
             copies,
             started_by_a_person: state.started_by_a_person(),

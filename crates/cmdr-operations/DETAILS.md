@@ -280,15 +280,16 @@ The full top-level inventory is here:
   whether an Overwrite would destroy what the incoming link leads to; rule in `src/transfer/DETAILS.md` § "A link never
   replaces what it leads to"; `removal/placeholder.rs`: whether the file holding a name for "Keep both" is still Cmdr's
   own empty one, and clearing it; same doc, "One rule clears a held name"; `removal/stamp.rs`: whether a file is still
-  the one somebody looked at before, § "One answer to 'is this still the same file?'"; `removal/side_by_side.rs`: how
-  many originals go together on a server, and what their turns add up to, `src/delete/DETAILS.md` § "Originals a
-  compress packed"). `mounted_dates.rs`: has a mounted share show a file's real date before either look (same section).
-  `endings.rs` records how each item ended (§ "One ending per item"; the event's types are in `src/types/skipped.rs`).
-  Cancellation and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`. `rollback.rs` wears two hats: the
-  history dialog's reversal, and the executor the operation-log engine injects (its two in-place acts, a tag undo's
-  xattr write and an attributes undo, in `rollback/in_place_acts.rs`). `put_back.rs` (+ `put_back_waits.rs`) tries again
-  when something holds an original this operation set aside (`src/transfer/DETAILS.md` § "Putting an original back that
-  something holds"). `trash_landing.rs` says where a trashed item is, as far as the OS told (`src/delete/DETAILS.md`).
+  the one somebody looked at before, § "One answer to 'is this still the same file?'"; `removal/same_connection.rs`:
+  whether the numbers a phone gave its files still count, same section; `removal/side_by_side.rs`: how many originals go
+  together on a server, and what their turns add up to, `src/delete/DETAILS.md` § "Originals a compress packed").
+  `mounted_dates.rs`: has a mounted share show a file's real date before either look (same section). `endings.rs`
+  records how each item ended (§ "One ending per item"; the event's types are in `src/types/skipped.rs`). Cancellation
+  and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`. `rollback.rs` wears two hats: the history dialog's
+  reversal, and the executor the operation-log engine injects (its two in-place acts, a tag undo's xattr write and an
+  attributes undo, in `rollback/in_place_acts.rs`). `put_back.rs` (+ `put_back_waits.rs`) tries again when something
+  holds an original this operation set aside (`src/transfer/DETAILS.md` § "Putting an original back that something
+  holds"). `trash_landing.rs` says where a trashed item is, as far as the OS told (`src/delete/DETAILS.md`).
   `dispatch_rollback` takes the Operation log tree's `RollbackSelection` (`None` = the whole operation, which MCP and
   undo always pass) and hands it to the log's gate and its executor, which normalize it and only drop rows from the
   stream (`crates/cmdr-operation-log/DETAILS.md` § "The selection"). `save_back.rs` saves a file edited in the person's
@@ -2276,6 +2277,12 @@ before 1970 (`Stamp::of_source`). A link needs no size: a local disk gives it no
 leads. A missing node number is none of this: most servers have none, so it only counts when one look has it.
 `compare_with_a_stat` allows for a stat that has none where the listing did (SMB).
 
+**A phone's number for a file counts only on the connection that gave it** (`Stamp::numbered`,
+`src/removal/same_connection.rs`): another file of the same size and date has another one, but every connection numbers
+the files anew, and another device can come up under the same volume id. A look kept past its operation (a compress's
+originals) is compared with the number while `SameConnection::still_serves`, and by size and date alone after that. ❌
+Never by the number on both sides of a replug: every untouched file would read as changed.
+
 A local row gives a file's inode only while the file has several names. So once a move has deleted the others, the last
 one's row has lost it, and `Stamp::of_source_since` asks the disk which file is there. ❌ Never let the missing inode
 pass by itself: a save by rename takes it away too.
@@ -3478,13 +3485,13 @@ against both trees as the person confirmed them, and runs later, item by item; m
 be edited, or something can appear where the plan saw nothing.
 
 **`TargetExpectation` is `Absent`, `File { size, modified }`, or `Directory`**, read through the volume
-(`Volume::fresh_metadata`, since a phone answers a plain stat from a listing up to five seconds old; a link reported as a
-link), so a local disk and a share answer in one set of units: bytes and whole Unix seconds, the
-units the listing that built the plan gives. A field the expectation leaves `None` isn't compared (MTP has no times);
-one it names that the live entry can't answer is a mismatch, ❌ never a match. A folder is only "still a folder", for
-the reason `LocalContent::Directory` is; that's safe for a synchronize run's folder delete only because the run never
-deletes a folder recursively: it removes one only once it's empty (§ "Synchronize"), so a file that appeared inside
-since the review keeps it.
+(`Volume::fresh_metadata`, since a phone answers a plain stat from a listing up to five seconds old; a link reported as
+a link), so a local disk and a share answer in one set of units: bytes and whole Unix seconds, the units the listing
+that built the plan gives. A field the expectation leaves `None` isn't compared (MTP has no times); one it names that
+the live entry can't answer is a mismatch, ❌ never a match. A folder is only "still a folder", for the reason
+`LocalContent::Directory` is; that's safe for a synchronize run's folder delete only because the run never deletes a
+folder recursively: it removes one only once it's empty (§ "Synchronize"), so a file that appeared inside since the
+review keeps it.
 
 **Decision: the check sits INSIDE the cross-volume conflict resolver, right after the policy is reduced and before any
 write.** **Why**: a clash is the only moment a landing can be destroyed, and the resolver is the last code that runs
@@ -3521,8 +3528,8 @@ per-item re-check, and one queue row, progress stream, pause, and cancel. It wri
 (per-file streaming, cancel and pause inside a file, conflict handling, the temp+rename overwrite, the volume delete's
 walk and mount wall, the OS trash's refusal vocabulary), and a second copy of any of them would drift. Copies run
 through `copy_volumes_with_progress` (for EVERY pair, both-local included: the cross-volume engine reads any volume),
-permanent file deletes through `delete_volume_file_read_as`, trashes through `trash_files_with_progress` on
-the blocking pool, and a set-aside through `move_within_same_volume_with_progress`.
+permanent file deletes through `delete_volume_file_read_as`, trashes through `trash_files_with_progress` on the blocking
+pool, and a set-aside through `move_within_same_volume_with_progress`.
 
 **❗ Nothing comes between a file's re-check and its delete on a volume without links** (a phone, an object store):
 `delete_volume_file_read_as` hands the walk what the re-check read, so the walk asks nothing again. **Why**: on a phone

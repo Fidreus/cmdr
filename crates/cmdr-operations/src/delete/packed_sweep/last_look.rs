@@ -152,7 +152,7 @@ impl Sweep<'_> {
     /// What `now` says of `file` and of the `._name` files its delete may take along.
     fn judge_by(&self, now: &HashMap<&AppPath, Now>, file: &AppPath, rows: &Rows) -> Verdict {
         let verdict = match now.get(file) {
-            Some(Now::Row(row)) => self.packed.judge_last_look(file, row),
+            Some(Now::Row(row)) => self.packed.judge_last_look(self.state, &**self.volume, file, row),
             Some(Now::Gone) => Verdict::Gone,
             Some(Now::Unanswered) | None => Verdict::Unproven,
         };
