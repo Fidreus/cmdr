@@ -593,3 +593,137 @@ fn test_session_close_stops_watcher() {
         || super::watcher::test_only_emit(&canonical, super::watcher::WatcherEvent::MetadataOnly) == 0,
     );
 }
+
+/// Swaps the open file for another one, the way an atomic save or a log rotation does.
+fn replace_file(path: &std::path::Path, content: &str) {
+    let staged = path.with_extension("new");
+    fs::write(&staged, content).unwrap();
+    fs::rename(&staged, path).unwrap();
+}
+
+fn first_row(sid: &str) -> String {
+    viewer()
+        .get_lines(sid, super::SeekTarget::Row(0), 1, &AtomicBool::new(false))
+        .unwrap()
+        .texts()[0]
+        .to_string()
+}
+
+/// The upgrade reads the file that was open when it started. A reload that lands first
+/// (the file was replaced) keeps showing the new file once that scan finishes.
+#[test]
+fn a_file_replaced_while_it_was_indexing_keeps_showing_its_new_content() {
+    let dir = create_test_dir("reload_during_upgrade");
+    let file = write_test_file(&dir, "log.txt", &"old\n".repeat(FULL_LOAD_THRESHOLD as usize / 4 + 500));
+    let exits_before = session::test_gate::upgrade_exit_count();
+    session::test_gate::UPGRADE_PRE_DRAIN.arm();
+    let sid = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap()
+        .session_id;
+    session::test_gate::UPGRADE_PRE_DRAIN.wait_until_reached(GATE_TIMEOUT);
+
+    replace_file(&file, "new\n");
+    viewer().reload(&sid).unwrap();
+    session::test_gate::UPGRADE_PRE_DRAIN.release();
+    wait_until(Duration::from_secs(5), "the upgrade to exit", || {
+        session::test_gate::upgrade_exit_count() > exits_before
+    });
+
+    assert_eq!(first_row(&sid), "new");
+    let status = viewer().get_session_status(&sid).unwrap();
+    assert!(matches!(status.backend_type, BackendType::FullLoad), "got {status:?}");
+    assert!(!status.is_indexing);
+    viewer().close_session(&sid).unwrap();
+}
+
+/// The same for the scan an encoding switch started.
+#[test]
+fn a_file_replaced_during_an_encoding_rebuild_keeps_showing_its_new_content() {
+    let dir = create_test_dir("reload_during_rebuild");
+    let file = write_test_file(&dir, "log.txt", &"old\n".repeat(FULL_LOAD_THRESHOLD as usize / 4 + 500));
+    let sid = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap()
+        .session_id;
+    wait_until(Duration::from_secs(5), "the initial upgrade", || {
+        upgraded_to_line_index(&sid)
+    });
+    let exits_before = session::test_gate::rebuild_exit_count();
+    session::test_gate::REBUILD_PRE_DRAIN.arm();
+    viewer().set_encoding(&sid, super::FileEncoding::Utf8WithBom).unwrap();
+    session::test_gate::REBUILD_PRE_DRAIN.wait_until_reached(GATE_TIMEOUT);
+
+    replace_file(&file, "new\n");
+    viewer().reload(&sid).unwrap();
+    session::test_gate::REBUILD_PRE_DRAIN.release();
+    wait_until(Duration::from_secs(5), "the rebuild to exit", || {
+        session::test_gate::rebuild_exit_count() > exits_before
+    });
+
+    assert_eq!(first_row(&sid), "new");
+    assert!(!viewer().get_session_status(&sid).unwrap().is_indexing);
+    viewer().close_session(&sid).unwrap();
+}
+
+/// The open's indexing timer fires whether or not the index is long done. A rebuild running
+/// by then keeps the growth queued for it.
+#[test]
+fn the_indexing_timeout_leaves_a_later_rebuilds_queued_growth_alone() {
+    let dir = create_test_dir("timeout_during_rebuild");
+    let file = write_test_file(
+        &dir,
+        "log.txt",
+        &"line\n".repeat(FULL_LOAD_THRESHOLD as usize / 5 + 500),
+    );
+    let sid = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap()
+        .session_id;
+    wait_until(Duration::from_secs(5), "the initial upgrade", || {
+        upgraded_to_line_index(&sid)
+    });
+    session::test_gate::REBUILD_PRE_DRAIN.arm();
+    viewer().set_encoding(&sid, super::FileEncoding::Utf8WithBom).unwrap();
+    session::test_gate::REBUILD_PRE_DRAIN.wait_until_reached(GATE_TIMEOUT);
+    let grown = append_test_file(&file, "more\n");
+    viewer().test_only_push_pending_grew(&sid, grown);
+
+    viewer().give_up_on_index(&sid);
+    let queued = viewer().test_only_pending_grew(&sid);
+    session::test_gate::REBUILD_PRE_DRAIN.release();
+
+    assert_eq!(queued, Some(grown));
+    viewer().close_session(&sid).unwrap();
+}
+
+/// An index that takes too long is given up: the session says it's done indexing, stays on
+/// ByteSeek, and the scan stores nothing when it does finish.
+#[test]
+fn an_index_given_up_on_never_lands() {
+    let dir = create_test_dir("index_given_up");
+    let file = write_test_file(
+        &dir,
+        "log.txt",
+        &"line\n".repeat(FULL_LOAD_THRESHOLD as usize / 5 + 500),
+    );
+    let exits_before = session::test_gate::upgrade_exit_count();
+    session::test_gate::UPGRADE_PRE_DRAIN.arm();
+    let sid = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap()
+        .session_id;
+    session::test_gate::UPGRADE_PRE_DRAIN.wait_until_reached(GATE_TIMEOUT);
+    assert!(viewer().get_session_status(&sid).unwrap().is_indexing);
+
+    viewer().give_up_on_index(&sid);
+    assert!(!viewer().get_session_status(&sid).unwrap().is_indexing);
+    session::test_gate::UPGRADE_PRE_DRAIN.release();
+    wait_until(Duration::from_secs(5), "the upgrade to exit", || {
+        session::test_gate::upgrade_exit_count() > exits_before
+    });
+
+    let status = viewer().get_session_status(&sid).unwrap();
+    assert!(matches!(status.backend_type, BackendType::ByteSeek), "got {status:?}");
+    viewer().close_session(&sid).unwrap();
+}

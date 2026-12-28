@@ -240,14 +240,8 @@ impl Viewer {
             if let Some(search) = &session.search {
                 search.cancel.store(true, Ordering::Relaxed);
             }
-            // Cancel any ongoing upgrade
-            if let Some(upgrade_cancel) = session.upgrading.lock_ignore_poison().as_ref() {
-                upgrade_cancel.store(true, Ordering::Relaxed);
-            }
-            // Cancel any ongoing encoding rebuild
-            if let Some(rebuild_cancel) = session.rebuilding.lock_ignore_poison().as_ref() {
-                rebuild_cancel.store(true, Ordering::Relaxed);
-            }
+            // The index build and an encoding rebuild.
+            session.stop_background_scans();
             // Stop the watcher manager thread; dropping the Arc<ViewerSubscription>
             // when `session` falls out of scope unregisters the underlying path.
             session.watcher_stop.store(true, Ordering::Relaxed);

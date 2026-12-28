@@ -98,7 +98,7 @@ impl Viewer {
         let file;
         let was_full_load;
         let current_encoding;
-        let prev_cancel: Option<Arc<AtomicBool>>;
+        let was_scanning;
         {
             let sessions = self.sessions();
             let session = sessions.get(session_id).ok_or_else(|| ViewerError::SessionNotFound {
@@ -107,15 +107,12 @@ impl Viewer {
             file = session.file_at_backend_size()?;
             was_full_load = matches!(*session.backend_type.lock_ignore_poison(), BackendType::FullLoad);
             current_encoding = *session.encoding.lock_ignore_poison();
-            // Cancel any in-flight rebuild from a previous set_encoding call. The earlier
-            // rebuild observes the flag and exits; the new rebuild owns the swap.
-            prev_cancel = session.rebuilding.lock_ignore_poison().clone();
-        }
-        if current_encoding == new_encoding {
-            return Ok(());
-        }
-        if let Some(cancel) = prev_cancel {
-            cancel.store(true, Ordering::Relaxed);
+            if current_encoding == new_encoding {
+                return Ok(());
+            }
+            // A scan in flight (the open's upgrade, or an earlier switch's rebuild) reads
+            // under the old encoding. It exits; the rebuild below owns the swap.
+            was_scanning = session.stop_background_scans();
         }
 
         // FullLoad path: reopen + atomic swap. Fast enough on <1 MB files that no
@@ -134,7 +131,8 @@ impl Viewer {
         // ASCII-newline-compatible), the existing LineIndex / ByteSeek is still
         // valid. We swap only the encoding field via `with_encoding`. No
         // background rebuild; the viewport stays unchanged except per-line decode.
-        if same_byte_layout(current_encoding, new_encoding) {
+        // Not with a scan just called off: the session would stay on ByteSeek for good.
+        if !was_scanning && same_byte_layout(current_encoding, new_encoding) {
             debug!(
                 target: "cmdr_viewer::session",
                 "set_encoding: instant swap {:?} -> {:?} (same byte layout)",

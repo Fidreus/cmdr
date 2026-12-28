@@ -307,3 +307,85 @@ fn test_set_encoding_ascii_compatible_is_instant() {
 
     viewer().close_session(&sid).unwrap();
 }
+
+/// Over 1 MB of `caf\xE9` lines, so it opens on ByteSeek as Windows-1252 with an upgrade
+/// behind it.
+fn big_latin1_file(dir: &std::path::Path) -> std::path::PathBuf {
+    let file = dir.join("latin1.txt");
+    fs::write(&file, b"caf\xE9\n".repeat(FULL_LOAD_THRESHOLD as usize / 5 + 500)).unwrap();
+    file
+}
+
+fn first_row(sid: &str) -> String {
+    viewer()
+        .get_lines(sid, super::SeekTarget::Row(0), 1, &AtomicBool::new(false))
+        .unwrap()
+        .texts()[0]
+        .to_string()
+}
+
+/// The upgrade that opened with the file scans in the encoding detected at open. A switch
+/// made while it runs has to win: the index that lands is in the encoding the user picked.
+#[test]
+fn an_encoding_picked_while_the_file_is_still_indexing_stays_picked() {
+    for picked in [FileEncoding::MacRoman, FileEncoding::Utf16Le] {
+        let dir = create_test_dir("enc_during_upgrade");
+        let file = big_latin1_file(&dir);
+        let exits_before = session::test_gate::upgrade_exit_count();
+        session::test_gate::UPGRADE_PRE_DRAIN.arm();
+        let sid = viewer()
+            .open_session(&app_path_of_native(&file), &root_volume_id())
+            .unwrap()
+            .session_id;
+        session::test_gate::UPGRADE_PRE_DRAIN.wait_until_reached(GATE_TIMEOUT);
+
+        viewer().set_encoding(&sid, picked).unwrap();
+        let shown = first_row(&sid);
+        session::test_gate::UPGRADE_PRE_DRAIN.release();
+        wait_until(Duration::from_secs(5), "the first upgrade to exit", || {
+            session::test_gate::upgrade_exit_count() > exits_before
+        });
+        wait_until(Duration::from_secs(5), "the index in the picked encoding", || {
+            upgraded_to_line_index(&sid)
+        });
+
+        assert_ne!(shown, "café", "the switch shows at once ({picked:?})");
+        assert_eq!(first_row(&sid), shown, "and it stays ({picked:?})");
+        viewer().close_session(&sid).unwrap();
+    }
+}
+
+/// A switch that needs no rescan still replaces the rebuild before it, so the session ends
+/// up indexed instead of saying it's indexing for good.
+#[test]
+fn a_decoder_only_switch_during_a_rebuild_still_ends_indexed() {
+    let dir = create_test_dir("enc_instant_during_rebuild");
+    let file = big_latin1_file(&dir);
+    let sid = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap()
+        .session_id;
+    wait_until(Duration::from_secs(5), "the initial upgrade", || {
+        upgraded_to_line_index(&sid)
+    });
+    viewer().set_encoding(&sid, FileEncoding::Utf16Le).unwrap();
+    wait_until(Duration::from_secs(5), "the UTF-16 rebuild", || {
+        upgraded_to_line_index(&sid)
+    });
+
+    let exits_before = session::test_gate::rebuild_exit_count();
+    session::test_gate::REBUILD_PRE_DRAIN.arm();
+    viewer().set_encoding(&sid, FileEncoding::Utf8).unwrap();
+    session::test_gate::REBUILD_PRE_DRAIN.wait_until_reached(GATE_TIMEOUT);
+    viewer().set_encoding(&sid, FileEncoding::MacRoman).unwrap();
+    session::test_gate::REBUILD_PRE_DRAIN.release();
+    wait_until(Duration::from_secs(5), "the superseded rebuild to exit", || {
+        session::test_gate::rebuild_exit_count() > exits_before
+    });
+
+    wait_until(Duration::from_secs(5), "the last switch to end indexed", || {
+        upgraded_to_line_index(&sid)
+    });
+    assert_eq!(first_row(&sid), "caf\u{C8}");
+    viewer().close_session(&sid).unwrap();
+}

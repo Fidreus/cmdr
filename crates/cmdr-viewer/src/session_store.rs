@@ -7,7 +7,7 @@
 //! dispatcher in `session/open.rs` can call the media path without a module cycle.
 
 use std::collections::HashMap;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use arc_swap::ArcSwap;
@@ -233,6 +233,21 @@ impl ViewerSession {
             inner: current,
             rows: self.rows,
         }))
+    }
+
+    /// Calls off the index build behind the open and the rebuild behind an encoding switch,
+    /// and says whether one was running. Whatever replaces the backend calls this under the
+    /// `SESSIONS` lock, where both swaps re-check, so a scan of the old file or encoding
+    /// never lands on top of it.
+    pub(super) fn stop_background_scans(&self) -> bool {
+        let running = [
+            self.upgrading.lock_ignore_poison().take(),
+            self.rebuilding.lock_ignore_poison().take(),
+        ];
+        for cancel in running.iter().flatten() {
+            cancel.store(true, Ordering::Relaxed);
+        }
+        running.iter().any(Option::is_some)
     }
 
     /// The session's open file, opening it on first use.

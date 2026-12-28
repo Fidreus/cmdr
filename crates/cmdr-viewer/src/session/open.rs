@@ -18,7 +18,7 @@ use super::super::{
 };
 use super::BACKGROUND_SCANS;
 #[cfg(test)]
-use super::test_gate;
+use super::{UpgradeExitGuard, test_gate};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
@@ -365,31 +365,13 @@ impl Viewer {
         if let Some(cancel_flag) = upgrade_cancel {
             let session_id_clone = session_id.clone();
             let opened_for_indexer = opened;
-            let cancel_for_indexer = cancel_flag.clone();
-            let cancel_for_timeout = cancel_flag.clone();
+            let cancel_for_indexer = cancel_flag;
 
             // Spawn timeout thread that cancels indexing after INDEXING_TIMEOUT_SECS
             let session_id_for_timeout = session_id.clone();
             let viewer = self.clone();
             worker::after(Duration::from_secs(INDEXING_TIMEOUT_SECS), move || {
-                // If still indexing (flag not already set), cancel it
-                if !cancel_for_timeout.load(Ordering::Relaxed) {
-                    debug!(
-                        target: "cmdr_viewer::session",
-                        "Indexing timeout reached for session {}, cancelling",
-                        session_id_for_timeout
-                    );
-                    cancel_for_timeout.store(true, Ordering::Relaxed);
-                    // Mark session as no longer indexing
-                    if let Some(sessions) = viewer.sessions_if_healthy()
-                        && let Some(session) = sessions.get(&session_id_for_timeout)
-                    {
-                        *session.upgrading.lock_ignore_poison() = None;
-                        // Drop any pending tail-append: ByteSeek has no line index to
-                        // extend, so a queued EOF is no-op until next FS event.
-                        *session.pending_grew.lock_ignore_poison() = None;
-                    }
-                }
+                viewer.give_up_on_index(&session_id_for_timeout);
             });
 
             // Spawn indexing thread.
@@ -403,6 +385,8 @@ impl Viewer {
             let encoding_for_upgrade = detected_encoding;
             let viewer = self.clone();
             worker::spawn(move || {
+                #[cfg(test)]
+                let _exit_guard = UpgradeExitGuard;
                 match LineIndexBackend::open_source(&opened_for_indexer, encoding_for_upgrade, &cancel_for_indexer) {
                     Ok(new_backend) => {
                         // Test-only gate: park with the scan finished but the swap
@@ -410,31 +394,33 @@ impl Viewer {
                         // survive. Holds no lock. No-op unless a test armed it.
                         #[cfg(test)]
                         test_gate::UPGRADE_PRE_DRAIN.wait_if_armed();
-                        if !cancel_for_indexer.load(Ordering::Relaxed) {
-                            let sessions = viewer.sessions();
-                            if let Some(session) = sessions.get(&session_id_clone) {
-                                debug!(
-                                    target: "cmdr_viewer::session",
-                                    "Indexing completed for session {}, upgrading to LineIndex",
-                                    session_id_clone
-                                );
-                                // Drain-and-swap critical section.
-                                let mut pending_lock = session.pending_grew.lock_ignore_poison();
-                                let pending = pending_lock.take();
-                                let final_backend: Box<dyn FileViewerBackend> = match pending {
-                                    Some(eof) if eof > new_backend.total_bytes() => {
-                                        match new_backend.extend_to(eof, &cancel_for_indexer) {
-                                            Ok(extended) => Box::new(extended),
-                                            Err(_) => Box::new(new_backend),
-                                        }
+                        let sessions = viewer.sessions();
+                        // Checked under the lock: whatever calls this scan off (a reload,
+                        // an encoding switch) installs its own backend under it.
+                        if let Some(session) = sessions.get(&session_id_clone)
+                            && !cancel_for_indexer.load(Ordering::Relaxed)
+                        {
+                            debug!(
+                                target: "cmdr_viewer::session",
+                                "Indexing completed for session {}, upgrading to LineIndex",
+                                session_id_clone
+                            );
+                            // Drain-and-swap critical section.
+                            let mut pending_lock = session.pending_grew.lock_ignore_poison();
+                            let pending = pending_lock.take();
+                            let final_backend: Box<dyn FileViewerBackend> = match pending {
+                                Some(eof) if eof > new_backend.total_bytes() => {
+                                    match new_backend.extend_to(eof, &cancel_for_indexer) {
+                                        Ok(extended) => Box::new(extended),
+                                        Err(_) => Box::new(new_backend),
                                     }
-                                    _ => Box::new(new_backend),
-                                };
-                                session.backend.store(Arc::new(final_backend));
-                                *session.backend_type.lock_ignore_poison() = BackendType::LineIndex;
-                                *session.upgrading.lock_ignore_poison() = None;
-                                drop(pending_lock);
-                            }
+                                }
+                                _ => Box::new(new_backend),
+                            };
+                            session.backend.store(Arc::new(final_backend));
+                            *session.backend_type.lock_ignore_poison() = BackendType::LineIndex;
+                            *session.upgrading.lock_ignore_poison() = None;
+                            drop(pending_lock);
                         }
                     }
                     Err(e) => {
@@ -450,5 +436,25 @@ impl Viewer {
         }
 
         Ok(result)
+    }
+
+    /// Calls off the open's index build if it's still running, leaving the session on
+    /// ByteSeek. Does nothing once the build finished or something else called it off: a
+    /// rebuild that runs by then owns the queued growth.
+    pub(crate) fn give_up_on_index(&self, session_id: &str) {
+        let Some(sessions) = self.sessions_if_healthy() else {
+            return;
+        };
+        let Some(session) = sessions.get(session_id) else {
+            return;
+        };
+        let Some(cancel) = session.upgrading.lock_ignore_poison().take() else {
+            return;
+        };
+        debug!(target: "cmdr_viewer::session", "Indexing timeout reached for session {}, cancelling", session_id);
+        cancel.store(true, Ordering::Relaxed);
+        // Drop any pending tail-append: ByteSeek has no line index to extend, so a queued
+        // EOF is no-op until next FS event.
+        *session.pending_grew.lock_ignore_poison() = None;
     }
 }

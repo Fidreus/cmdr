@@ -793,6 +793,14 @@ via `Arc::ptr_eq` on `rebuilding`. Only removing all three lets a stale backend 
 `test_set_encoding_during_rebuild_serialization` then catches via `test_gate::rebuild_store_count`. Don't "simplify" one
 away on the grounds that tests stay green: they stay green because the other two cover it.
 
+**Whatever installs a backend first calls off the scans in flight** (`ViewerSession::stop_background_scans`): a reload
+and an encoding switch both do, under the `SESSIONS` lock, and both swaps re-check under that lock. Otherwise the index
+of the replaced file, or of the encoding just left, lands on top of the new backend. A switch that called a scan off
+always rebuilds, even when only the decoder changes, or the session would stay on ByteSeek. Pinned by
+`an_encoding_picked_while_the_file_is_still_indexing_stays_picked`,
+`a_file_replaced_while_it_was_indexing_keeps_showing_its_new_content`, and their neighbors. The indexing timeout
+(`give_up_on_index`) touches nothing once the open's own build is over: the queue may be a rebuild's by then.
+
 **Every `pending_grew` write goes through `coalesce_pending_grew`, including the test hook.** The rule (keep the LARGER
 EOF, never shrink the queue) lived in five copies, one of them inside `test_only_push_pending_grew`, so the drain tests
 exercised a duplicate and a bug in the real rule sailed past them (mutation-confirmed: flipping production's `max` to

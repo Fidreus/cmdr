@@ -34,6 +34,17 @@ impl Drop for RebuildExitGuard {
     }
 }
 
+/// Counts an index upgrade thread's exit on every path, by running on drop.
+#[cfg(test)]
+pub struct UpgradeExitGuard;
+
+#[cfg(test)]
+impl Drop for UpgradeExitGuard {
+    fn drop(&mut self) {
+        test_gate::note_upgrade_exit();
+    }
+}
+
 impl Viewer {
     /// Test-only hook: simulates a watcher `Grew(eof)` event by writing into the session's
     /// `pending_grew` queue. Drives `test_append_during_encoding_rebuild_not_dropped`
@@ -426,12 +437,21 @@ pub mod test_gate {
     /// late stale store.
     static REBUILD_STORES: AtomicUsize = AtomicUsize::new(0);
     static REBUILD_EXITS: AtomicUsize = AtomicUsize::new(0);
+    /// Counts index upgrade threads that exited, so a test asserting that a dropped
+    /// upgrade stored nothing looks only once it can't store anymore.
+    static UPGRADE_EXITS: AtomicUsize = AtomicUsize::new(0);
 
     pub fn note_rebuild_store() {
         REBUILD_STORES.fetch_add(1, Ordering::SeqCst);
     }
     pub fn note_rebuild_exit() {
         REBUILD_EXITS.fetch_add(1, Ordering::SeqCst);
+    }
+    pub fn note_upgrade_exit() {
+        UPGRADE_EXITS.fetch_add(1, Ordering::SeqCst);
+    }
+    pub fn upgrade_exit_count() -> usize {
+        UPGRADE_EXITS.load(Ordering::SeqCst)
     }
     pub fn rebuild_store_count() -> usize {
         REBUILD_STORES.load(Ordering::SeqCst)

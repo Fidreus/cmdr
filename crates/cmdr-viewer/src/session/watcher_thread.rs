@@ -110,8 +110,8 @@ impl Viewer {
     /// Reopen the active backend from scratch with the session's current encoding.
     /// Called by the FE's reload toast or by the watcher's rotation handler.
     /// Choice of backend mirrors `open_session`: FullLoad under the threshold,
-    /// otherwise ByteSeek (an in-flight LineIndex upgrade isn't restarted here;
-    /// the next `get_lines` settles into the right backend).
+    /// otherwise ByteSeek. An index build or encoding rebuild in flight is called off, not
+    /// restarted.
     pub fn reload(&self, session_id: &str) -> Result<(), ViewerError> {
         let origin;
         let encoding;
@@ -128,6 +128,8 @@ impl Viewer {
 
         let sessions = self.sessions();
         if let Some(session) = sessions.get(session_id) {
+            // A scan in flight reads the handle this replaces.
+            session.stop_background_scans();
             *session.file.lock_ignore_poison() = Some(opened);
             session.backend.store(Arc::new(new_backend));
             *session.backend_type.lock_ignore_poison() = new_type;
