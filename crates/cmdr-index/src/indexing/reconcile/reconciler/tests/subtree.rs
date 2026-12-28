@@ -586,3 +586,50 @@ fn a_subtree_walk_reads_tags_on_what_it_finds() {
     }
     writer.shutdown();
 }
+
+/// A level can end on a folder the walk can't list, here one deleted while the walk
+/// was on its way to it. The new folders found beside it still get walked: skipped,
+/// they'd sit in the index with no contents and no size until something else changed
+/// in them.
+#[test]
+fn new_folders_are_walked_when_the_last_known_one_is_gone() {
+    let (writer, dir, conn) = setup_test_writer();
+    let db_path = dir.path().join("test-reconciler.db");
+    let space = IndexPathSpace::root();
+    let test_dir = non_excluded_tempdir();
+    let top = PathBuf::from(space.absolute(&native_text(test_dir.path())));
+    let doomed = top.join("doomed");
+    std::fs::create_dir(&doomed).unwrap();
+    ensure_path_in_db(&db_path, &native_text(&doomed), &writer);
+    let arrived = top.join("arrived");
+    std::fs::create_dir(&arrived).unwrap();
+    std::fs::write(arrived.join("payload.bin"), "12345").unwrap();
+
+    let gate = rescan::gate::GateHandle::arm_after_listing(&top);
+    let summary = std::thread::scope(|scope| {
+        let walk = scope.spawn(|| {
+            let work = VolumeWork::for_test(&root_volume_id());
+            let conn = IndexStore::open_write_connection(&db_path).unwrap();
+            reconcile_subtree(&top, &space, &conn, &writer, &work, None).unwrap()
+        });
+        let held = gate.wait_until_held(Duration::from_secs(30));
+        std::fs::remove_dir(&doomed).unwrap();
+        gate.open();
+        let summary = walk.join().unwrap();
+        assert!(held, "the walk listed the folder with `doomed` still in it");
+        summary
+    });
+    writer.flush_blocking().unwrap();
+
+    assert_eq!(summary.unreadable_dirs, 1, "`doomed` was gone when the walk reached it");
+    let id = store::resolve_path(&conn, &native_text(&arrived)).unwrap().unwrap();
+    let names: Vec<String> = IndexStore::list_children_on(id, &conn)
+        .unwrap()
+        .into_iter()
+        .map(|row| row.name)
+        .collect();
+    assert_eq!(names, ["payload.bin"]);
+    let size = IndexStore::get_dir_stats_by_id(&conn, id).unwrap().unwrap();
+    assert_eq!(size.recursive_logical_size, 5);
+    writer.shutdown();
+}

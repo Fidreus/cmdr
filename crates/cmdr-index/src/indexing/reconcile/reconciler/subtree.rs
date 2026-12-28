@@ -301,7 +301,26 @@ pub(in crate::indexing) fn reconcile_subtree(
     // see the field's doc on `ReconcileSummary`.
     let mut unreadable_dirs: u64 = 0;
 
-    while let Some((dir_path, dir_id)) = queue.pop_front() {
+    loop {
+        // ❌ Refill only here, never at the end of the loop body: a level can end on a
+        // directory the body `continue`s past (one that's gone by now), and the walk
+        // would finish without descending into the new directories it found.
+        let Some((dir_path, dir_id)) = queue.pop_front() else {
+            if new_dir_paths.is_empty() {
+                break;
+            }
+            // Flush, so the read connection can resolve the ids the new rows got.
+            if let Err(e) = writer.flush_blocking() {
+                log::warn!("reconcile_subtree: flush failed: {e}");
+            }
+            for new_dir in new_dir_paths.drain(..) {
+                let path_str = space.absolute(&native_text(&new_dir));
+                if let Ok(Some(id)) = space.resolve_abs(conn, &path_str) {
+                    queue.push_back((new_dir, id));
+                }
+            }
+            continue;
+        };
         if work.cancel.is_cancelled() {
             break;
         }
@@ -392,20 +411,6 @@ pub(in crate::indexing) fn reconcile_subtree(
         }
         for child_name in diff.new_child_dir_names {
             new_dir_paths.push(native_child(&dir_path, &child_name));
-        }
-
-        // If we found new directories and the queue is empty (current level done),
-        // flush the writer so the read connection can resolve the new IDs.
-        if !new_dir_paths.is_empty() && queue.is_empty() {
-            if let Err(e) = writer.flush_blocking() {
-                log::warn!("reconcile_subtree: flush failed: {e}");
-            }
-            for new_dir in new_dir_paths.drain(..) {
-                let path_str = space.absolute(&native_text(&new_dir));
-                if let Ok(Some(id)) = space.resolve_abs(conn, &path_str) {
-                    queue.push_back((new_dir, id));
-                }
-            }
         }
     }
 
