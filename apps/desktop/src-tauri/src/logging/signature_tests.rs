@@ -20,11 +20,11 @@ fn the_hash_never_changes() {
     assert_eq!(
         text(ErrorSignature::of_panic(
             "cmdr_lib::crash_reporter::panic",
-            "crates/cmdr-fs/src/lib.rs",
+            "crates/cmdr-fs/src/example.rs",
             12
         ))
         .as_deref(),
-        Some("e_769a64905f")
+        Some("e_bb93f52e59")
     );
     assert_eq!(
         text(ErrorSignature::of_frontend(
@@ -116,14 +116,14 @@ fn a_panic_outside_our_source_tree_has_no_signature() {
         "/Users/test_user_1/.cargo/registry/src/index/serde/src/lib.rs",
         "/rustc/0123abcd/library/core/src/option.rs",
         r"C:\Users\test_user_1\.cargo\registry\src\serde\lib.rs",
-        "/Users/test_user_1/cmdr/crates/cmdr-fs/src/lib.rs",
+        "/Users/test_user_1/cmdr/crates/cmdr-fs/src/example.rs",
         "library/core/src/option.rs",
     ] {
         assert_eq!(ErrorSignature::of_panic("panic", foreign, 1), None, "{foreign}");
     }
     assert_eq!(
-        ErrorSignature::of_panic("panic", r"crates\cmdr-fs\src\lib.rs", 1),
-        ErrorSignature::of_panic("panic", "crates/cmdr-fs/src/lib.rs", 1),
+        ErrorSignature::of_panic("panic", r"crates\cmdr-fs\src\example.rs", 1),
+        ErrorSignature::of_panic("panic", "crates/cmdr-fs/src/example.rs", 1),
         "a Windows build says the same place its own way"
     );
 }

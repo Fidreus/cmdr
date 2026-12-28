@@ -303,6 +303,8 @@ var rustTestScopeRules = []rustScopeRule{
 		Why: "the app's IPC tests compare against the generated bindings (`ipc.rs`), and the browser listing engine's event drift guard embeds them (`cmdr-demo/src/events_test.rs`)"},
 	{Glob: "apps/desktop/src/lib/logging/bridge-redaction-cases.json", Effect: scopeReaders, Readers: []string{"cmdr"},
 		Why: "the frontend-bridge redaction test embeds the shared case table (`redact/fe_bridge_tests.rs`)"},
+	{Glob: "apps/desktop/src/lib/logging/error-templates.json", Effect: scopeReaders, Readers: []string{"cmdr"},
+		Why: "the backend embeds the frontend's own error texts to know which lines may be signed (`logging/signature.rs`)"},
 	{Glob: "apps/desktop/src/lib/logging/log-markers.json", Effect: scopeReaders, Readers: []string{"cmdr"},
 		Why: "the frontend-bridge redaction test embeds the marker vocabulary (`redact/fe_bridge_tests.rs`)"},
 	{Glob: "scripts/release-assets/testdata/v0.61.0/latest.json", Effect: scopeReaders, Readers: []string{"cmdr-update-manifest"},

@@ -441,7 +441,7 @@ fn a_window_tells_twenty_kinds_apart_and_counts_the_rest_as_unsigned() {
     set_enabled(true);
 
     for line in 0..25 {
-        let kind = ErrorSignature::of_panic("panic", "crates/cmdr-fs/src/lib.rs", line);
+        let kind = ErrorSignature::of_panic("panic", "crates/cmdr-fs/src/example.rs", line);
         record_signed_error_for_test("panic", "it broke", kind);
     }
     let kinds = signatures_for_test().expect("a window");
