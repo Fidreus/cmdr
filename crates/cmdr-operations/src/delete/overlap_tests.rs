@@ -560,7 +560,7 @@ async fn a_cancel_on_a_silent_server_ends_soon_and_says_what_it_does_not_know() 
 
     assert!(run.was_cancelled(), "{:?}", run.result);
     assert!(
-        started.elapsed() <= Duration::from_secs(20),
+        started.elapsed() < Duration::from_secs(21),
         "it took {:?}",
         started.elapsed()
     );

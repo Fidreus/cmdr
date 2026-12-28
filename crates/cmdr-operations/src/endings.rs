@@ -227,7 +227,6 @@ struct Totals {
     is_removal: bool,
     /// [`Endings::something_unaccounted`].
     unaccounted: bool,
-    /// [`Endings::delete_unanswered`].
     deletes_unanswered: usize,
 }
 
@@ -504,7 +503,6 @@ impl Endings {
         self.something_unaccounted();
     }
 
-    /// How many items [`Self::delete_unanswered`] was said of.
     pub(crate) fn deletes_unanswered(&self) -> usize {
         self.0.lock_ignore_poison().deletes_unanswered
     }
@@ -523,7 +521,6 @@ impl Endings {
         }
     }
 
-    /// Whether [`Self::something_unaccounted`] was said.
     pub(crate) fn has_unaccounted(&self) -> bool {
         self.0.lock_ignore_poison().unaccounted
     }

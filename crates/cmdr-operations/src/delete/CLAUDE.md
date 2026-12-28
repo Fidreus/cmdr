@@ -9,8 +9,8 @@ Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move:
 
 - **`walker.rs`** (local) and **`volume_walker.rs`** (any `Volume`, its scan in `volume_scan.rs`), routed by
   `../local_start.rs`. DETAILS § "Volume-delete internals".
-- **`volume_files.rs`**, **`run.rs`**: a few files at once. ❗ Ask in a file's own turn, right before its delete; ❌
-  never drop one that's out. DETAILS § "A few files on their way at once".
+- **`volume_files.rs`**, **`run.rs`**: a few files at once. ❗ Ask in a file's own turn, right before its delete; only a
+  Cancel drops one that's out. DETAILS § "A few files on their way at once".
 - **`outage.rs`**: waits out a dropped share. ❗ A delete sent again is new: ask its folders, kind, size, and date
   first. ❌ No `through_outages` around a delete. DETAILS § "Waiting out a dropped share".
 - **`trash.rs`**: the batch (a refused item emits `Failed`); the OS arms in `trash/platform/` (❌ keep macOS's
@@ -29,7 +29,7 @@ Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move:
 - **Both walkers reuse the scan-preview cache via `config.preview_id`** and emit identical events; on a hit an initial
   `phase: Deleting` event keeps the FE's denominator right.
 - **A `preview_id` alone authorizes nothing.** The LOCAL walker deletes `scan_result.files` as is, so bind with
-  `take_cached_delete_scan` (sources AND a delete-purpose walk); ❌ never skip it.
+  `take_cached_delete_scan` (sources AND a delete-purpose walk).
 - **A symlink is a LEAF to the volume walker**: descend only an `EntryKind::Directory` (`EntryKind::of`,
   `Volume::entry_kind`), ❌ never `is_directory` or a preview's word (both follow links); ❌ nor a listing that hides
   links (`../share_links.rs`). DETAILS § "A link is a leaf".
