@@ -96,6 +96,19 @@ fn a_local_path_outside_every_privacy_gate_is_the_files_own_permissions() {
 /// A local file this account can't read opens with the typed refusal, never the generic
 /// read failure.
 #[cfg(unix)]
+/// The same from the OS's answer alone, since a test running as root is refused nothing.
+#[test]
+fn only_a_permission_refusal_reads_as_one() {
+    use std::io::ErrorKind;
+    let path = std::path::Path::new("/cmdr-test-nowhere/notes.txt");
+    let read_as = |kind: ErrorKind| crate::source::local_open_error(path, kind.into());
+    assert!(matches!(
+        read_as(ErrorKind::PermissionDenied),
+        ViewerError::PermissionDenied { .. }
+    ));
+    assert!(matches!(read_as(ErrorKind::Interrupted), ViewerError::Io { .. }));
+}
+
 #[test]
 fn a_local_file_without_read_permission_opens_as_a_permission_refusal() {
     use std::os::unix::fs::PermissionsExt as _;

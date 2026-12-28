@@ -116,7 +116,7 @@ impl From<std::convert::Infallible> for ViewerError {
 
 /// An `std::fs` refusal to open `path`: a permission refusal names who can lift it, the
 /// same way a volume's does (`volume_error::read_refusal`); the rest read as `From` says.
-fn local_open_error(path: &Path, e: std::io::Error) -> ViewerError {
+pub(super) fn local_open_error(path: &Path, e: std::io::Error) -> ViewerError {
     if e.kind() == std::io::ErrorKind::PermissionDenied {
         return ViewerError::PermissionDenied {
             refusal: super::volume_error::read_refusal(&path.to_string_lossy(), Some(path)),

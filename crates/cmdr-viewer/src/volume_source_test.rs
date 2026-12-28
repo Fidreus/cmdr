@@ -17,7 +17,7 @@ use super::{SeekTarget, ViewerError};
 use crate::session_test_support::viewer;
 use crate::testing::test_volumes;
 use cmdr_fs::testing::{test_volume_id, wait_until};
-use cmdr_fs::volume::{ListingProgress, Volume, VolumeError, VolumeRandomReader};
+use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError, VolumeRandomReader};
 
 /// Every synthetic row is 15 digits plus a newline.
 const ROW_BYTES: u64 = 16;
@@ -323,6 +323,91 @@ fn rereading_nearby_bytes_costs_no_round_trip() {
     source.read_at(10 * BLOCK_BYTES, &mut buf).unwrap();
     source.read_at(10 * BLOCK_BYTES + 5000, &mut buf).unwrap();
     assert_eq!(state.reads.load(Ordering::SeqCst), reads);
+}
+
+/// Whatever the cache holds of a span, the bytes are the file's: cached blocks before, after,
+/// and between the missing ones, reads up to the end, and reads running past it.
+#[tokio::test(flavor = "multi_thread")]
+async fn every_mix_of_cached_and_missing_blocks_reads_the_files_own_bytes() {
+    let file: Vec<u8> = (0..(5 * BLOCK_BYTES as u32 + 1600) / 4)
+        .flat_map(u32::to_le_bytes)
+        .collect();
+    let volume = InMemoryVolume::new("Share").with_random_readers();
+    let on_volume = std::path::Path::new("/mix.bin");
+    volume.import_file(on_volume, file.clone(), None).await.unwrap();
+    let volume: Arc<dyn Volume> = Arc::new(volume);
+    let path = AppPath::from_normalized("/mix.bin")
+        .expect("a canonical path")
+        .to_owned();
+
+    tokio::task::spawn_blocking(move || {
+        let block = |index: usize| index * BLOCK_BYTES as usize;
+        for warm in 0..32 {
+            let (source, _) =
+                VolumeSource::open(Arc::clone(&volume), &path, PositionedRead::Held, viewer().runtime()).unwrap();
+            let read = |offset: usize, len: usize| {
+                let mut buf = vec![0u8; len];
+                let filled = source.read_at(offset as u64, &mut buf).unwrap();
+                let expected = &file[offset..(offset + len).min(file.len())];
+                assert!(
+                    buf[..filled] == *expected,
+                    "{len} bytes at {offset}, blocks {warm:05b} cached: {filled} came back"
+                );
+            };
+            for index in (0..5).filter(|index| warm & (1 << index) != 0) {
+                read(block(index) + 7, 9);
+            }
+            // Every block but its edges, then to the end, then past it.
+            read(5, block(5) - 10);
+            read(block(4) + 3, file.len() - block(4) - 3);
+            read(block(3) + 3, file.len());
+        }
+    })
+    .await
+    .unwrap();
+}
+
+/// The cache holds sixteen blocks and lets the oldest go first, so a viewport and the rows
+/// around it stay put however far a jump went in between.
+#[test]
+fn the_cache_keeps_the_last_sixteen_blocks() {
+    let (_path, share, state) = a_share("viewer-vsrc-sixteen", 64 * BLOCK_BYTES, false);
+    let (source, _) = VolumeSource::open(share.clone(), &share.file, PositionedRead::Held, viewer().runtime()).unwrap();
+    let round_trips = |blocks: std::ops::Range<u64>| {
+        let before = state.reads.load(Ordering::SeqCst);
+        for index in blocks {
+            source.read_at(index * BLOCK_BYTES, &mut [0u8; 8]).unwrap();
+        }
+        state.reads.load(Ordering::SeqCst) - before
+    };
+    assert_eq!(round_trips(0..16), 16);
+    assert_eq!(round_trips(0..16), 0);
+    assert_eq!(round_trips(16..17), 1);
+    assert_eq!(round_trips(1..17), 0, "one more block pushed out one");
+    assert_eq!(round_trips(0..1), 1, "the oldest");
+}
+
+/// A read that ends at a block's edge fetches that block and nothing after it.
+#[test]
+fn a_read_up_to_a_blocks_edge_fetches_one_block() {
+    let (_path, share, state) = a_share("viewer-vsrc-edge", 4 * BLOCK_BYTES, false);
+    let (source, _) = VolumeSource::open(share.clone(), &share.file, PositionedRead::Held, viewer().runtime()).unwrap();
+    source
+        .read_at(BLOCK_BYTES, &mut vec![0u8; BLOCK_BYTES as usize])
+        .unwrap();
+    assert_eq!(state.bytes_read.load(Ordering::SeqCst), BLOCK_BYTES);
+}
+
+/// Only a read PAST the size the reader knows means the file grew. One that ends right at it
+/// (every read of a file's last rows) goes through the handle that's open.
+#[test]
+fn reading_up_to_the_end_opens_nothing_again() {
+    let (_path, share, state) = a_share("viewer-vsrc-end", 100 * ROW_BYTES, false);
+    let (source, size) =
+        VolumeSource::open(share.clone(), &share.file, PositionedRead::Held, viewer().runtime()).unwrap();
+    let mut buf = vec![0u8; ROW_BYTES as usize];
+    assert_eq!(source.read_at(size - ROW_BYTES, &mut buf).unwrap(), buf.len());
+    assert_eq!(state.opens.load(Ordering::SeqCst), 1);
 }
 
 /// The errors a test double hands back still map to the viewer's typed errors.
