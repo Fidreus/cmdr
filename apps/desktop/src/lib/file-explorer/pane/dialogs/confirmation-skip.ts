@@ -75,6 +75,11 @@ function changesSignedPackage(props: TransferDialogPropsData): boolean {
   return props.operationType === 'move' && isInsideSignedPackage(props.sourceFolderPath)
 }
 
+/** Whether what it carries, or who started it, calls for the dialog wherever the files go. */
+function asksWhateverTheSetting(props: TransferDialogPropsData): boolean {
+  return props.newName !== undefined || props.alwaysAsk === true || isFromAgent(props)
+}
+
 /** The confirm a skipped transfer dialog gives, or `null` when the dialog must show. */
 export function skippedTransferConfirmation(
   props: TransferDialogPropsData,
@@ -82,7 +87,7 @@ export function skippedTransferConfirmation(
 ): TransferConfirmPayload | null {
   const { operationType, sourcePaths } = props
   if (operationType !== 'copy' && operationType !== 'move') return null
-  if (props.newName !== undefined || props.alwaysAsk === true || isFromAgent(props)) return null
+  if (asksWhateverTheSetting(props)) return null
   if (isS3(props.sourceVolumeId, volumes) || isS3(props.currentVolumeId, volumes)) return null
 
   const volumePath = volumes.find((v) => v.id === props.currentVolumeId)?.path ?? '/'

@@ -1,6 +1,6 @@
 # Clipboard
 
-File clipboard (Cmd+C/X/V, Ctrl+C/X/V) with Finder's NSPasteboard on macOS and Explorer's `CF_HDROP` on Windows. The
+File clipboard (⌘/Ctrl+C/X/V) with Finder's NSPasteboard on macOS and Explorer's `CF_HDROP` on Windows. The
 move-vs-copy decision happens at paste time: a cut is Cmdr's own flag on macOS (`state.rs`), and the clipboard's
 `Preferred DropEffect` on Windows, so Explorer and Cmdr move each other's cuts.
 
@@ -39,7 +39,7 @@ move-vs-copy decision happens at paste time: a cut is Cmdr's own flag on macOS (
   stale state and pastes as a copy, so the wrong files never move.
 - **A scheme path never becomes a file URL**: `native_rows` refuses it. A server's or a phone's rows go through
   `remote.rs`; the frontend refuses archives and other routed panes.
-- ❗ **An entry of `remote.rs` is outside input**: any app can write one. ❌ Never let it spell a volume, a root, or who
+- ❗ **An entry of `remote.rs` is outside input**: any app can write one. ❌ Never let it spell a volume, root, or who
   wrote it, and ❌ never put more in it than the pane shows. A move of one this process didn't write asks first
   (`written_by_this_run`). `DETAILS.md` § "Files on a server or a phone".
 - **Paste-content-as-file uses a SEPARATE `ClipboardData` static from the file-URL `ClipboardEntry`.** Don't merge

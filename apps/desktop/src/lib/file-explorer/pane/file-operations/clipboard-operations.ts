@@ -19,6 +19,7 @@ import { isPlainFilesystemPath } from '#lib/path/canonical.js'
 import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
+import type { ClipboardReadResult } from '#lib/tauri-commands/index.js'
 import type { TransferOperationType } from '../../types'
 import { buildTransferPropsFromDroppedPaths, getCommonParentPath } from './transfer-operations'
 import { checkTransferDestinationGuard, checkTransferSourceGuard, sourceVolumeIdOrToast } from './transfer-entry'
@@ -34,6 +35,13 @@ import type { PendingPressKeys, WaitingPress } from './pending-press-keys'
 const log = getAppLogger('fileExplorer')
 
 type DialogState = ReturnType<typeof createDialogState>
+
+/** The pane a paste was pressed in, as it stood then. */
+interface PasteDestination {
+  pane: 'left' | 'right'
+  path: string
+  volumeId: string
+}
 
 /**
  * The key that runs a transfer command right now, formatted for display, for a
@@ -381,7 +389,7 @@ export function createClipboardOperations(
   async function askToMove(
     paths: string[],
     sourceVolumeId: string,
-    dest: { pane: 'left' | 'right'; path: string; volumeId: string },
+    dest: PasteDestination,
     waiting: WaitingPress,
   ): Promise<boolean> {
     if (pasteWouldMoveNothing('move', paths, dest.path)) return false
@@ -396,6 +404,26 @@ export function createClipboardOperations(
       alwaysAsk: true,
     })
     return true
+  }
+
+  /** The volume the pasted files sit on and their paths on it, or `null` after saying nobody could tell. */
+  async function pastedSources(
+    result: ClipboardReadResult,
+  ): Promise<{ sourceVolumeId: string; sourcePaths: string[] } | null> {
+    // A server's or a phone's files came with their volume, spelled as it stores them.
+    if (result.remoteSource) return { sourceVolumeId: result.remoteSource.volumeId, sourcePaths: result.paths }
+    // The volume the sources really sit on, resolved through the same seam the
+    // drop path runs. Everything keyed on the source volume depends on it: the
+    // busy set that keeps Eject disabled while the paste reads off a stick, a
+    // DMG, or a mounted share; the operation's lane; the operation log; and the
+    // progress dialog's source label. `resolveSourceVolumeId` answers root when
+    // the sources span volumes or can't be placed, the honest unknown.
+    const sourceVolumeId = await sourceVolumeIdOrToast(result.paths, access.getVolumes(), resolvePathVolume)
+    if (sourceVolumeId === null) return null
+    // Files copied in Finder carry the macOS kernel mount's spelling, which a
+    // direct SMB connection may store another way. Asked once, here, so every
+    // step after this (the move-nothing check included) sees the stored one.
+    return { sourceVolumeId, sourcePaths: await storedSpellings(sourceVolumeId, result.paths) }
   }
 
   /** Answers whether a paste started (or made its file), or its dialog opened. */
@@ -422,40 +450,33 @@ export function createClipboardOperations(
     }
 
     const operationType: TransferOperationType = result.isCut || forceMove ? 'move' : 'copy'
+    return pasteFiles(result, operationType, { pane: focused, path: destPath, volumeId: destVolId }, waiting)
+  }
 
+  /** The paste of `result`'s files into `dest`. Answers whether it started, or its dialog opened. */
+  async function pasteFiles(
+    result: ClipboardReadResult,
+    operationType: TransferOperationType,
+    dest: PasteDestination,
+    waiting: WaitingPress,
+  ): Promise<boolean> {
     // A server's or a phone's files move unasked only when this running Cmdr put them on the
     // clipboard. Anyone can write that format, and nothing in it proves who did, so the rest (an
     // earlier run, a second Cmdr, a forgery) go through F6's own dialog.
     const remoteSource = result.remoteSource
     if (remoteSource && operationType === 'move' && !remoteSource.writtenByThisRun) {
-      return askToMove(
-        result.paths,
-        remoteSource.volumeId,
-        { pane: focused, path: destPath, volumeId: destVolId },
-        waiting,
-      )
+      return askToMove(result.paths, remoteSource.volumeId, dest, waiting)
     }
 
-    // The volume the sources really sit on, resolved through the same seam the
-    // drop path runs. Everything keyed on the source volume depends on it: the
-    // busy set that keeps Eject disabled while the paste reads off a stick, a
-    // DMG, or a mounted share; the operation's lane; the operation log; and the
-    // progress dialog's source label. `resolveSourceVolumeId` answers root when
-    // the sources span volumes or can't be placed, the honest unknown.
-    // A server's or a phone's files came with theirs.
-    const sourceVolumeId =
-      remoteSource?.volumeId ?? (await sourceVolumeIdOrToast(result.paths, access.getVolumes(), resolvePathVolume))
-    if (sourceVolumeId === null) return false
-    // Files copied in Finder carry the macOS kernel mount's spelling, which a
-    // direct SMB connection may store another way. Asked once, here, so every
-    // step after this (the move-nothing check included) sees the stored one.
-    const sourcePaths = remoteSource ? result.paths : await storedSpellings(sourceVolumeId, result.paths)
+    const sources = await pastedSources(result)
+    if (sources === null) return false
+    const { sourceVolumeId, sourcePaths } = sources
 
     // A move of items that are ALL already here does nothing at all: no
     // dialog, no transfer, no "Moved 0 files". The clipboard survives, so a
     // paste somewhere that matters still works. A copy takes the opposite
     // route and duplicates them.
-    if (pasteWouldMoveNothing(operationType, sourcePaths, destPath)) return false
+    if (pasteWouldMoveNothing(operationType, sourcePaths, dest.path)) return false
 
     const sourceFolderPath = getCommonParentPath(sourcePaths)
 
@@ -476,12 +497,12 @@ export function createClipboardOperations(
       // only clears a selection while the named pane still shows the folder
       // the paste came from (`dialog-state` § "Birth context"), so a pane
       // showing something else is left alone.
-      sourcePaneSide: focused === 'left' ? 'right' : 'left',
-      destinationPath: destPath,
-      direction: focused === 'left' ? 'left' : 'right',
+      sourcePaneSide: dest.pane === 'left' ? 'right' : 'left',
+      destinationPath: dest.path,
+      direction: dest.pane === 'left' ? 'left' : 'right',
       previewId: null,
       sourceVolumeId,
-      destVolumeId: destVolId,
+      destVolumeId: dest.volumeId,
       fileCount: split?.fileCount,
       folderCount: split?.folderCount,
       // Paste is one of the two gestures that end a single-item duplicate in

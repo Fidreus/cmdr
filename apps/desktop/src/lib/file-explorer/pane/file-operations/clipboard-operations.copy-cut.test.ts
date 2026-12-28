@@ -18,7 +18,6 @@ import {
   logErrorSpy,
   readClipboardFilesSpy,
   resolveSnapshotPathsSpy,
-  volumeStore,
 } from './test-clipboard-operations-harness'
 
 describe('clipboard refusals a person can act on', () => {
