@@ -283,3 +283,60 @@ fn engine_version_is_nonempty_stable_and_shaped() {
         "engine stamp should carry the Vision revision: {v1}"
     );
 }
+
+/// The fixture picture in another container, made by the OS's own converter.
+fn fixture_as(format: &str, dir: &std::path::Path) -> Vec<u8> {
+    let out = dir.join(format!("fixture.{format}"));
+    let status = std::process::Command::new("/usr/bin/sips")
+        .args(["-s", "format", format])
+        .arg(fixture_path())
+        .arg("--out")
+        .arg(&out)
+        .stdout(std::process::Stdio::null())
+        .status()
+        .expect("sips runs");
+    assert!(status.success(), "sips converts the fixture to {format}");
+    std::fs::read(out).expect("the converted fixture reads")
+}
+
+/// The type hint goes by the name, and a name can be wrong: a JPEG, PNG, or TIFF called
+/// `.pef` still reads as the picture it is, at the same size as under its own name.
+#[test]
+fn a_picture_with_a_raws_name_reads_like_under_its_own() {
+    use objc2_core_graphics::CGImage;
+    let dir = tempfile::tempdir().expect("tempdir");
+    let size_of = |name: &str, bytes: &[u8]| {
+        objc2::rc::autoreleasepool(|_| {
+            let image = super::decode_thumbnail(name, Some(bytes)).unwrap_or_else(|e| panic!("{name}: {e}"));
+            (CGImage::width(Some(&image)), CGImage::height(Some(&image)))
+        })
+    };
+    let raws: Vec<&str> = cmdr_image_formats::IMAGE_FORMATS
+        .iter()
+        .filter(|format| format.indexed && format.family == cmdr_image_formats::ImageFamily::CameraRaw)
+        .map(|format| format.extension)
+        .collect();
+    for format in ["jpeg", "png", "tiff"] {
+        let bytes = fixture_as(format, dir.path());
+        let own = size_of(&format!("a.{format}"), &bytes);
+        for raw in &raws {
+            assert_eq!(size_of(&format!("a.{raw}"), &bytes), own, "a {format} named .{raw}");
+        }
+        let input = ImageInput {
+            path: "a.pef".to_string(),
+            kind: MediaKind::Image,
+            bytes: Some(bytes),
+        };
+        let text = VisionOcrBackend::new().ocr(&input).expect("reads").text.to_uppercase();
+        assert!(text.contains("CMDR"), "a {format} named .pef: {text:?}");
+    }
+}
+
+/// Bytes that are no picture stay a typed failure when a RAW's name brings a hint along.
+#[test]
+fn junk_with_a_raws_name_is_a_decode_error() {
+    for bytes in [&b""[..], b"plainly not an image", b"II*\0\x08\0\0\0\0\0"] {
+        let result = objc2::rc::autoreleasepool(|_| super::decode_thumbnail("a.pef", Some(bytes)).map(|_| ()));
+        assert!(matches!(result, Err(VisionError::Decode(_))), "{bytes:?}: {result:?}");
+    }
+}

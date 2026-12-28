@@ -29,25 +29,48 @@ to four places. Now a format is one row, and what a consumer can do with it is a
 
 ## What the index decodes
 
-The index's Vision backend decodes with `CGImageSource::with_data` and no type hint, then a thumbnail at index 0. So
-ImageIO picks the decoder from the bytes alone, and a TIFF-shaped RAW reads as plain TIFF: at best its small embedded
-thumbnail, at worst nothing.
+The index's Vision backend decodes with `CGImageSource::with_data`, then a thumbnail at index 0 (long edge at most 3,072
+px). With no hint, ImageIO picks the decoder from the bytes alone, and many a TIFF-shaped RAW reads as plain TIFF: its
+small embedded thumbnail, or nothing. For those formats the index names the type (`kCGImageSourceTypeIdentifierHint`),
+and falls back to the bytes when that yields nothing. Which formats, and the identifiers:
+`crates/cmdr-index/src/media_index/raw_types.rs`.
 
-Measured on macOS 27.2.1 with one raw.pixls.us sample per format, through a Swift harness doing exactly that decode
-(thumbnail at max 1,600 px), 2026-12-17:
+Measured on macOS 27.0.1 (M1), 2026-12-28, over raw.pixls.us samples through the index's own decode
+(`crates/cmdr-index/src/media_index/backend/vision/raw_formats_bench.rs`, which says how to run it again). "Full" is the
+whole picture, up to the 3,072 px cap; the MB are the test process's peak memory in the decode that counts.
 
-- **Full decode, no hint**: CR3 (EOS M50), RAF (X-T30), ORF (E-M10), RW2 (DC-GH5), RWL (Leica C), 3FR (CF132).
-- **Only the embedded TIFF thumbnail, no hint** (96–1,168 px wide): DCR, ERF, FFF, KDC, MEF.
-- **Failed, no hint**: NRW (B700), SR2 (DSC-R1), SRF (DSC-F828), GPR (HERO8), and also two the index already enriches,
-  PEF (645D) and SRW (EK-GN120).
-- **With the extension's UTI as `kCGImageSourceTypeIdentifierHint`**: NRW, PEF, SR2, SRF, ERF, FFF, RWL, 3FR all decode
-  full size; SRW, DCR, and GPR still fail (camera or codec not supported), KDC and MEF stay thumbnails.
+Indexed, and needs the hint:
 
-**Decision**: `indexed` stays exactly the 20 formats the index enriched before (pinned by
-`the_index_enriches_exactly_its_measured_formats`). **Why**: the new RAWs mostly don't decode through the index's
-hint-less path, and AVIF (macOS 13) and JPEG XL (macOS 14) aren't decodable on every macOS Cmdr supports (10.15 and up),
-even though ImageIO on 27.2 decodes an AVIF fine. Passing the extension's UTI as a type hint would fix PEF and most new
-RAWs; that's an index change of its own, measured and argued there first.
+- **NEF**: D40 160 px → full (96 MB), Z6 III fails → full (134 MB).
+- **ARW**: A100 fails → full (869 MB), FX3 fails → full (1,314 MB).
+- **PEF**: K10D and K-x fail → full (140 and 161 MB).
+- **SRW**: NX10 fails → full (209 MB). NX500 fails either way, as did an EK-GN120 (Galaxy NX) on macOS 27.2.1.
+- **NRW**: P7000 and B700 fail → full (147 and 259 MB).
+- **SR2**: DSC-R1 fails → full (896 MB). **SRF**: DSC-F828 fails → full (760 MB). One camera each is all there is.
+- **ERF**: R-D1 and R-D1s 160 px → full (605 and 569 MB).
+
+Indexed, and full without a hint (the hint changes nothing, so they get none):
+
+- **DNG**: Galaxy S10 (84 MB), EOS 5D Mark III (a 1.6-megapixel crop, 204 MB).
+- **CR2**: EOS 30D (1,025 MB). **CR3**: EOS M50 (255 MB), EOS R8 (2,024 MB).
+- **RAF**: X-S10 (1,067 MB). FinePix F700 fails either way.
+- **ORF**: E-520 (783 MB). **RW2**: FZ28 (1,113 MB), LX3 (796 MB). **RWL**: D-LUX 5 (751 MB), C Typ 112 (1,038 MB).
+- **3FR**: CFV-50c (1,316 MB), X2D 100C (593 MB; with the hint 2,450–3,260 MB, one more reason to leave it off).
+
+Not indexed:
+
+- **FFF**: 1,217–1,295 px without the hint. With it, full, but the 100-megapixel X2D 100C peaks at 2,570–2,770 MB, above
+  the 2,024 MB of the costliest format above; the H5D-40 takes 1,290–1,370 MB. `kCGImageSourceShouldCache` off and
+  `kCGImageSourceSubsampleFactor` don't lower that peak.
+- **DCR**: DCS Pro SLR/n fails → full, but DCS760C gives 380 px without the hint and fails with it.
+- **MEF** (ZD): 192 px either way. **KDC** (P712, Z981) and **GPR** (HERO8, HERO11): fail either way. macOS has no type
+  for these three, so the hint tried was Kodak's for KDC and DNG's for MEF and GPR.
+
+**Decision**: `indexed` is what decodes at full size on the macOS it was measured on, for at least one camera, without a
+sample that yields only its thumbnail, and within the memory the index's costliest format takes (pinned by
+`the_index_enriches_exactly_its_measured_formats`). **Why**: a camera or an older macOS that can't decode a file records
+it as failed, which costs nothing, but a thumbnail stores text and labels read off a postage stamp. A picture format has
+the stricter rule, every macOS Cmdr supports: AVIF (macOS 13) and JPEG XL (macOS 14) aren't decodable on 10.15.
 
 ## The viewer is not a consumer
 

@@ -38,8 +38,9 @@ pub struct ImageFormat {
     /// (`read_photo`), and a test there holds every such format to one.
     pub exif: bool,
     /// The image index decodes it through macOS ImageIO for text and labels.
-    /// Narrower than [`exif`](Self::exif): only formats measured to decode on
-    /// every macOS Cmdr supports (`DETAILS.md` § What the index decodes).
+    /// Narrower than [`exif`](Self::exif): a picture format has to decode on every
+    /// macOS Cmdr supports, a RAW at full size on the one it was measured on
+    /// (`DETAILS.md` § What the index decodes).
     pub indexed: bool,
     /// The size the file states (its frame, or its EXIF) is the photo's. False for
     /// a RAW that states only a thumbnail's, whose size `cmdr-media-meta` and
@@ -103,7 +104,8 @@ pub const IMAGE_FORMATS: &[ImageFormat] = &[
     ImageFormat::picture("jxl").exif(),
     ImageFormat::picture("ico"),
     ImageFormat::picture("psd"),
-    // Camera RAW the index has always enriched.
+    // Camera RAW the index reads at full size (measured: `DETAILS.md` § What the index
+    // decodes).
     ImageFormat::raw("dng").exif().indexed(),
     ImageFormat::raw("cr2").exif().indexed(),
     ImageFormat::raw("cr3").exif().indexed(),
@@ -114,17 +116,17 @@ pub const IMAGE_FORMATS: &[ImageFormat] = &[
     ImageFormat::raw("rw2").exif().indexed(),
     ImageFormat::raw("srw").exif().indexed(),
     ImageFormat::raw("pef").exif().indexed(),
-    // Camera RAW whose EXIF we read but whose pixels the index's decode (from
-    // bytes, with no type hint) doesn't reliably reach (`DETAILS.md`).
-    ImageFormat::raw("nrw").exif(),
+    ImageFormat::raw("nrw").exif().indexed(),
     // SR2 (DSC-R1) and MEF (Mamiya ZD) state only a thumbnail's size
     // (`crates/cmdr-media-meta/DETAILS.md` § The readers).
-    ImageFormat::raw("sr2").exif().thumbnail_sized(),
-    ImageFormat::raw("srf").exif(),
-    ImageFormat::raw("rwl").exif(),
-    ImageFormat::raw("3fr").exif(),
+    ImageFormat::raw("sr2").exif().indexed().thumbnail_sized(),
+    ImageFormat::raw("srf").exif().indexed(),
+    ImageFormat::raw("rwl").exif().indexed(),
+    ImageFormat::raw("3fr").exif().indexed(),
+    ImageFormat::raw("erf").exif().indexed(),
+    // Camera RAW whose EXIF we read but whose full picture the index doesn't reach, or not
+    // within its memory (`DETAILS.md`).
     ImageFormat::raw("fff").exif(),
-    ImageFormat::raw("erf").exif(),
     ImageFormat::raw("dcr").exif(),
     ImageFormat::raw("kdc").exif(),
     ImageFormat::raw("mef").exif().thumbnail_sized(),

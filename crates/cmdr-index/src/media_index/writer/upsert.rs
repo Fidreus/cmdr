@@ -5,6 +5,7 @@
 use rusqlite::Connection;
 
 use crate::media_index::backend::Tag;
+use crate::media_index::raw_types::row_stamp;
 use crate::media_index::store::{MediaStatusRow, MediaStoreError, encode_embedding};
 
 /// The enrichment outputs one successful upsert persists for an image: the
@@ -71,7 +72,7 @@ pub(super) fn apply_upsert(
                 row.size.map(|v| v as i64),
                 row.media_kind.as_token(),
                 row.state.as_token(),
-                row.engine_version,
+                row_stamp(&row.path, &row.engine_version),
             ],
         )?;
         // Clear every prior derived row for this file (one `WHERE file_id = ?` each).
@@ -172,7 +173,7 @@ pub(super) fn apply_upsert_clip(
         if let Some(file_id) = lookup_file_id(&tx, path)? {
             let updated = tx.execute(
                 "UPDATE media_status SET clip_stamp = ?2 WHERE file_id = ?1",
-                rusqlite::params![file_id, clip_stamp],
+                rusqlite::params![file_id, row_stamp(path, clip_stamp)],
             )?;
             tx.execute(
                 "DELETE FROM media_clip_embedding WHERE file_id = ?1",

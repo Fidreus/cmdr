@@ -70,6 +70,7 @@ pub(crate) use connection::open_read_connection;
 pub(crate) use connection::open_write_connection;
 
 use super::predicate::MediaKind;
+use super::raw_types::row_stamp;
 
 /// Bump to invalidate on-disk `media.db` files. A mismatch deletes the file and
 /// recreates it fresh (disposable cache, no migrations). Start at 1; bump on any
@@ -222,6 +223,9 @@ pub struct MediaStatusRow {
 /// stored row at the same identity+engine is covered whether it succeeded or failed,
 /// so a bad file isn't re-hammered every completed scan; a genuine change to the
 /// file (mtime/size) re-tries it.
+///
+/// The stamp is compared as a row for this path carries it (`raw_types::row_stamp`), so a
+/// camera RAW read before the index named its type to ImageIO is stale once.
 pub fn needs_enrichment(
     stored: Option<&MediaStatusRow>,
     mtime: Option<u64>,
@@ -230,7 +234,9 @@ pub fn needs_enrichment(
 ) -> bool {
     match stored {
         None => true,
-        Some(row) => row.mtime != mtime || row.size != size || row.engine_version != engine_version,
+        Some(row) => {
+            row.mtime != mtime || row.size != size || row.engine_version != row_stamp(&row.path, engine_version)
+        }
     }
 }
 
@@ -251,7 +257,7 @@ pub(crate) fn needs_clip(stored: Option<&MediaStatusRow>, clip_stamp: Option<&st
     };
     match stored {
         None => true,
-        Some(row) => row.clip_stamp != current,
+        Some(row) => row.clip_stamp != row_stamp(&row.path, current),
     }
 }
 

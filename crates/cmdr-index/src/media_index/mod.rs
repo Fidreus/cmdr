@@ -22,6 +22,7 @@ pub mod network;
 pub(crate) mod paths;
 pub mod predicate;
 pub(crate) mod progress;
+pub(crate) mod raw_types;
 pub mod read;
 pub mod scheduler;
 pub mod store;

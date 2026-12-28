@@ -5,14 +5,13 @@ MTP never runs, external drives are parked. A PORT of `importance/`'s patterns (
 
 ## Areas (routing map)
 
-Eight area subdirs, each with its own `CLAUDE.md` + `DETAILS.md`; read the area's before non-trivial work there:
-`scheduler/` (the passes), `network/` (SMB fetch + opt-in config), `backend/` (the `VisionBackend` seam), `clip/`,
-`ann/`, `store/` (`media.db`), `read/` (`MediaIndex`, the ONLY consumer entry), `vector/`. What each owns: `DETAILS.md`
-§ Area map.
+Eight area subdirs, each with its own `CLAUDE.md` + `DETAILS.md`; read the area's before working there: `scheduler/`
+(the passes), `network/` (SMB fetch + opt-in config), `backend/` (the `VisionBackend` seam), `clip/`, `ann/`, `store/`
+(`media.db`), `read/` (`MediaIndex`, the ONLY consumer entry), `vector/`. What each owns: `DETAILS.md` § Area map.
 
 This file owns the leaves: `coverage/`, `gate.rs` (the settings' atomics), `paths.rs`, `writer/` + `writer_registry.rs`
 (ONE writer thread per volume), `events.rs`, `progress.rs`, `thermal.rs`, `predicate.rs` (`qualify_dir` stays PURE),
-`look.rs` (`ImageLook`).
+`look.rs` (`ImageLook`), `raw_types.rs` (RAW type hints).
 
 ## Subsystem-wide must-knows
 

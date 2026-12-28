@@ -36,8 +36,9 @@ cache on next launch (Vision recompute only, no re-download — an accepted disp
 
 The `needs_enrichment` staleness predicate is `(path, mtime, size)` + the analyze stamp: stale when there's no row, or
 when `(mtime, size)` changed, or when the stamp changed. State is deliberately excluded from the key so a failed file
-isn't re-hammered every completed scan; a real file change re-tries it. A successful `upsert` resolves the path to its
-`media_file` id (creating it if new), then writes `media_status` + the OCR/tag FTS rows + `media_tags` +
+isn't re-hammered every completed scan; a real file change re-tries it. The stamp of a camera RAW that needs a type hint
+carries a marker (`../backend/DETAILS.md` § The analyze provenance stamp). A successful `upsert` resolves the path to
+its `media_file` id (creating it if new), then writes `media_status` + the OCR/tag FTS rows + `media_tags` +
 `media_embedding` in ONE transaction (clearing each prior row first, so a re-enrichment leaves nothing stale); a failure
 clears them all and records only the `Failed` status. GC/prune delete every `file_id`-keyed child plus the `media_file`
 row.

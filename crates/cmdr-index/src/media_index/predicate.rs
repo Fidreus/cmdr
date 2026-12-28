@@ -230,8 +230,7 @@ mod tests {
         }
     }
 
-    /// The table's `indexed` set is exactly what the index has enriched since the
-    /// RAW+JPEG pairing landed: widening it is a decision measured against ImageIO
+    /// The table's `indexed` set is exactly what was measured to decode: widening it is a decision measured against ImageIO
     /// (`crates/cmdr-image-formats/DETAILS.md`), never a side effect of a new row.
     #[test]
     fn the_index_enriches_exactly_its_measured_formats() {
@@ -244,7 +243,7 @@ mod tests {
             indexed,
             [
                 "jpg", "jpeg", "png", "heic", "heif", "webp", "tif", "tiff", "gif", "bmp", "dng", "cr2", "cr3", "nef",
-                "arw", "raf", "orf", "rw2", "srw", "pef"
+                "arw", "raf", "orf", "rw2", "srw", "pef", "nrw", "sr2", "srf", "rwl", "3fr", "erf"
             ]
         );
     }

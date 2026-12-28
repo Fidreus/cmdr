@@ -47,7 +47,7 @@ use objc2_core_graphics::{CGColorSpace, CGContext, CGImage, CGImageAlphaInfo, CG
 use objc2_foundation::{NSArray, NSDictionary, NSProcessInfo};
 use objc2_image_io::{
     CGImageSource, kCGImageSourceCreateThumbnailFromImageAlways, kCGImageSourceCreateThumbnailWithTransform,
-    kCGImageSourceThumbnailMaxPixelSize,
+    kCGImageSourceThumbnailMaxPixelSize, kCGImageSourceTypeIdentifierHint,
 };
 use objc2_vision::{
     VNClassifyImageRequest, VNElementType, VNFeaturePrintObservation, VNGenerateImageFeaturePrintRequest,
@@ -57,6 +57,7 @@ use objc2_vision::{
 
 use super::{Analysis, ImageInput, MediaAnalysis, OcrResult, Tag, VisionBackend, VisionError};
 use crate::media_index::backend::platform::local_read::{ImageFiles, read_local_image};
+use crate::media_index::raw_types::type_hint_for;
 
 /// The longest-edge pixel size the in-memory decode downscales to before OCR. Vision
 /// text recognition gains little above a few thousand pixels while a full-resolution
@@ -544,18 +545,54 @@ fn decode_thumbnail(path: &str, prefetched: Option<&[u8]>) -> Result<CFRetained<
     let data = unsafe { CFData::new(None, bytes.as_ptr(), bytes.len() as isize) }
         .ok_or_else(|| VisionError::Decode(format!("CFData allocation failed for '{path}'")))?;
 
-    // SAFETY: `data` is a valid `CFData`; a null options dictionary is allowed.
-    // Returns a +1 `CFRetained` (Create rule), or `None` for undecodable data.
-    let source = unsafe { CGImageSource::with_data(&data, None) }
-        .ok_or_else(|| VisionError::Decode(format!("no image source for '{path}'")))?;
+    // The name is only a hint: a file that isn't what its extension says (a JPEG named
+    // `.pef`) decodes by its bytes, as it would with no hint at all.
+    type_hint_for(path)
+        .and_then(|hint| thumbnail_of(&data, Some(hint)))
+        .or_else(|| thumbnail_of(&data, None))
+        .ok_or_else(|| VisionError::Decode(format!("no decodable image in '{path}'")))
+}
 
-    let options = thumbnail_options();
-    // SAFETY: `source` is a valid `CGImageSource`; index 0 is the primary image (a
-    // decodable source has count >= 1, and an out-of-range index yields `None`, not
-    // UB); `options` is a valid CFDictionary of the documented ImageIO keys. Returns a
-    // +1 `CFRetained<CGImage>` (Create rule), or `None` if the image can't be decoded.
-    unsafe { source.thumbnail_at_index(0, Some(&options)) }
-        .ok_or_else(|| VisionError::Decode(format!("thumbnail decode failed for '{path}'")))
+/// One ImageIO decode of `data`: downscaled, upright, from the full image. `type_hint` is
+/// the type identifier ImageIO is told to expect; `None` lets it go by the bytes alone.
+/// Everything the attempt held is released on return, so a second one doesn't add to it.
+fn thumbnail_of(data: &CFData, type_hint: Option<&'static str>) -> Option<CFRetained<CGImage>> {
+    autoreleasepool(|_| {
+        let source_options = type_hint.map(source_options);
+        // SAFETY: `data` is a valid `CFData`; the options are null or a valid CFDictionary
+        // of the documented ImageIO key. Returns a +1 `CFRetained` (Create rule), or `None`
+        // for undecodable data.
+        let source = unsafe { CGImageSource::with_data(data, source_options.as_deref()) }?;
+        let options = thumbnail_options();
+        // SAFETY: `source` is a valid `CGImageSource`; index 0 is the primary image (a
+        // decodable source has count >= 1, and an out-of-range index yields `None`, not
+        // UB); `options` is a valid CFDictionary of the documented ImageIO keys. Returns a
+        // +1 `CFRetained<CGImage>` (Create rule), or `None` if the image can't be decoded.
+        unsafe { source.thumbnail_at_index(0, Some(&options)) }
+    })
+}
+
+/// The source options that carry a type hint (`kCGImageSourceTypeIdentifierHint`).
+fn source_options(type_hint: &'static str) -> CFRetained<CFDictionary> {
+    let hint = CFString::from_static_str(type_hint);
+    // SAFETY: reading an extern static is `unsafe`; this one is an immutable, non-null
+    // ImageIO `CFString` constant, valid for the whole run.
+    let mut key: *const core::ffi::c_void = unsafe { (kCGImageSourceTypeIdentifierHint as *const CFString).cast() };
+    let mut value: *const core::ffi::c_void = (&raw const *hint).cast();
+    // SAFETY: `key` and `value` each point at one CF object pointer, matching the count of
+    // 1; the standard CF type callbacks retain both, so `hint` needn't outlive this call; a
+    // null allocator selects the default. Returns a +1 `CFRetained` (Create rule).
+    unsafe {
+        CFDictionary::new(
+            None,
+            &raw mut key,
+            &raw mut value,
+            1,
+            &raw const kCFTypeDictionaryKeyCallBacks,
+            &raw const kCFTypeDictionaryValueCallBacks,
+        )
+    }
+    .expect("CFDictionaryCreate never returns null for valid inputs")
 }
 
 /// Build the ImageIO thumbnail options: always synthesize from the full image,
@@ -737,6 +774,9 @@ mod tests;
 
 #[cfg(test)]
 mod spike;
+
+#[cfg(test)]
+mod raw_formats_bench;
 
 /// Decode `path` the way enrichment does and pack the CLIP image-tower input, for the
 /// compute-unit measurement in `clip::macos` (it times the encode alone, so it decodes

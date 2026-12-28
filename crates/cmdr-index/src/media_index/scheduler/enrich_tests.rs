@@ -283,7 +283,7 @@ fn enrich_over_fake_backend_populates_ocr_for_images_only() {
 
 // ── Importance-prioritized enrichment ──────────────────────────────────
 
-fn image(path: &str) -> ImageEntry {
+pub(super) fn image(path: &str) -> ImageEntry {
     ImageEntry {
         path: path.to_string(),
         mtime: Some(1),

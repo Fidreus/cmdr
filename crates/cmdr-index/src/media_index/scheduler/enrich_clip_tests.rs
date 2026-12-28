@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use cmdr_fs::testing::test_volume_id;
 
 use super::enrich::{EnrichGates, GcScope, ImageEntry, enrich_and_gc_scoped, load_statuses, walk_image_entries};
-use super::enrich_tests::{build_index, media_writer, no_op_hooks};
+use super::enrich_tests::{build_index, image, media_writer, no_op_hooks};
 use crate::indexing::store::IndexStore;
 use crate::media_index::backend::fake::FakeVisionBackend;
 use crate::media_index::predicate::MediaKind;
@@ -292,4 +292,51 @@ fn delete_clip_model_removes_the_model_and_every_volumes_embeddings() {
             "{vid}: Vision OCR survives the CLIP-model delete"
         );
     }
+}
+
+/// A camera RAW the index read before it named the type to ImageIO is read once more, for text
+/// and embedding both, whether that read failed or stored its tiny embedded picture. Every
+/// other photo keeps its entry, a failed one too: nobody's library is read again.
+#[test]
+fn a_raw_read_without_its_type_is_read_once_more_and_nothing_else_is() {
+    use crate::media_index::backend::VisionBackend as _;
+    let dir = tempfile::tempdir().expect("temp");
+    let db_path = media_db_path(dir.path(), &test_volume_id("root"));
+    let writer = media_writer(dir.path(), &test_volume_id("root"));
+    let backend = FakeVisionBackend::new();
+    let stamp = backend.analysis_stamp();
+    let paths = ["/p/failed.pef", "/p/tiny.NEF", "/p/failed.jpg", "/p/good.cr3"];
+    let images: Vec<ImageEntry> = paths.iter().map(|path| image(path)).collect();
+    // The rows as an older build left them: the plain stamps, on every format.
+    let older: HashMap<String, MediaStatusRow> = images
+        .iter()
+        .map(|image| {
+            let state = if image.path.contains("failed") {
+                EnrichmentState::Failed
+            } else {
+                EnrichmentState::Done
+            };
+            let mut row = super::enrich::status_row(image, state, &stamp);
+            row.clip_stamp = "clip-v1".to_string();
+            (image.path.clone(), row)
+        })
+        .collect();
+
+    let summary = clip_pass(&images, &older, &backend, &writer, Some("clip-v1"));
+    writer.flush_blocking().expect("flush");
+    assert_eq!(summary.enriched, 2, "the two RAWs that need their type, and only those");
+
+    let statuses = load_statuses(dir.path(), &test_volume_id("root"));
+    let mut read_again: Vec<&str> = statuses.keys().map(String::as_str).collect();
+    read_again.sort_unstable();
+    assert_eq!(read_again, ["/p/failed.pef", "/p/tiny.NEF"]);
+    for path in read_again {
+        assert_eq!(statuses[path].state, EnrichmentState::Done, "{path}");
+        assert_eq!(clip_state(&db_path, path).0, 1, "{path} has its embedding");
+    }
+
+    let raws = &images[..2];
+    let summary = clip_pass(raws, &statuses, &backend, &writer, Some("clip-v1"));
+    assert_eq!(summary.enriched, 0, "once is enough");
+    writer.shutdown();
 }

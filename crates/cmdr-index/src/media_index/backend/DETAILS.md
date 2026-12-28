@@ -26,7 +26,10 @@ same decode to the CLIP worker (`../clip/DETAILS.md` § One decode, two writer p
    open a `CGImageSource`, and `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceThumbnailMaxPixelSize` = 3072
    (long edge) + `…FromImageAlways` + `…WithTransform` (EXIF-upright). This caps the decoded bitmap (~36 MB worst case)
    instead of letting Vision decode a 48-megapixel original (~190 MB). The compressed read is bounded; the decoded
-   bitmap is the memory hazard the cap defends.
+   bitmap is the memory hazard the cap defends. A camera RAW in `raw_types.rs` is opened with its type named
+   (`kCGImageSourceTypeIdentifierHint`), since its bytes alone lead ImageIO to a thumbnail or nothing. The hint goes by
+   the extension, which can be wrong, so a hinted attempt that yields nothing is followed by one without: a JPEG named
+   `.pef` reads as the JPEG it is. Each attempt frees what it held before the next.
 2. **Recognize.** `VNImageRequestHandler(cgImage:)` + `VNRecognizeTextRequest` (`.accurate`, language correction on),
    `performRequests`, then the top candidate per `VNRecognizedTextObservation`, newline-joined.
 
@@ -67,6 +70,12 @@ taxonomy-version component bumps → the row goes stale → analyze re-runs → 
 **`engine_version`** is `vision-ocr;os={major}.{minor}.{patch};rev={N}`: the macOS version (`NSProcessInfo`) plus the
 current `VNRecognizeTextRequest` revision (read off a fresh instance). The `analyze` path additionally computes
 `taxonomy_version` (the `VNClassifyImageRequest` revision) and folds all three revisions into `analysis_stamp`.
+
+**A hinted RAW's row carries a marked stamp.** `raw_types::row_stamp` adds a marker to the Vision and the CLIP stamp of
+the formats in `raw_types.rs`, where a row is written (`writer/upsert.rs`) and where it's compared (`needs_enrichment`,
+`needs_clip`). So a row from before the hint is stale once and that photo is read again, the failed ones and the ones
+that stored their thumbnail. ❌ Don't put such a change into `analysis_stamp`: it would read every image of every user
+again. CLIP needs the marker too: a failed decode stamps the CLIP side as done, with no embedding.
 
 ## FFI discipline and hostile input
 
@@ -113,6 +122,9 @@ feature print, and a real feature print's self-cosine is ~1.0; hostile inputs (n
 typed `VisionError` with no panic. `platform/local_read_test.rs`: no open of a photo whose bytes aren't here, and a
 prompt refusal of a FIFO, a symlink, and a file over the cap. `fake.rs` tests its own determinism (tags + feature
 prints).
+
+`vision/raw_formats_bench.rs` (`#[ignore]`d, wants a folder of samples) measures each camera RAW with and without its
+hint; results and how they decide `indexed`: `crates/cmdr-image-formats/DETAILS.md` § What the index decodes.
 
 `vision/spike.rs` is the M2 throughput harness: its decode-vs-full-analyze scaling numbers and what they mean for the
 worker pool are in `../scheduler/DETAILS.md` § Parallel enrichment.
