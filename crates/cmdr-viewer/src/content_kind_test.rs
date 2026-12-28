@@ -181,6 +181,20 @@ fn a_text_file_that_mentions_a_pdf_header_stays_text() {
 }
 
 /// A container that stores a PDF as it is has the whole header inside its own first bytes.
+/// With only a blank line in front, what follows the header has to be a PDF object.
+#[test]
+fn a_note_below_a_pdf_header_stays_text() {
+    for next in ["is how every PDF starts", "1 2 three", "1 x obj", "one 0 obj", "1 0"] {
+        let note = format!("\n%PDF-1.7\n{next}\n");
+        assert_eq!(
+            classify(note.as_bytes(), Some("txt")),
+            ViewerContentKind::Text,
+            "{next}"
+        );
+    }
+    assert_eq!(classify(b"\n%PDF-1.7\n1 0 obj\n", None), ViewerContentKind::Pdf);
+}
+
 #[test]
 fn a_container_holding_a_pdf_is_not_the_pdf() {
     let body = [b"%PDF-1.4\n", BINARY_MARK, b"1 0 obj\n"].concat();
@@ -240,6 +254,18 @@ fn svg_root_after_bom_and_comment_classifies_as_image() {
     let mut s = vec![0xEF, 0xBB, 0xBF];
     s.extend_from_slice(b"  <!-- a comment --> <svg>");
     assert_eq!(classify(&s, Some("svg")), ViewerContentKind::Image);
+}
+
+#[test]
+fn only_the_svg_element_itself_is_an_svg_root() {
+    for root in ["<svg/>", "<svg>", "<svg width=\"1\">", "<svg\n>"] {
+        assert_eq!(
+            classify(root.as_bytes(), Some("svg")),
+            ViewerContentKind::Image,
+            "{root}"
+        );
+    }
+    assert_eq!(classify(b"<svgish>", Some("svg")), ViewerContentKind::Text);
 }
 
 #[test]

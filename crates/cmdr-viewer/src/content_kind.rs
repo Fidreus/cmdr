@@ -334,10 +334,7 @@ fn skip_ascii_whitespace(mut s: &[u8]) -> &[u8] {
     s
 }
 
-/// Returns the index of the first occurrence of `needle` in `haystack`, or `None`.
+/// Returns the index of the first occurrence of `needle` (never empty) in `haystack`, or `None`.
 fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    if needle.is_empty() || haystack.len() < needle.len() {
-        return None;
-    }
     haystack.windows(needle.len()).position(|w| w == needle)
 }
