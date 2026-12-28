@@ -31,10 +31,10 @@ model. A host builds one `Viewer` over its `host::ViewerHost`: the desktop app
   half must keep native behavior byte-identical. `DETAILS.md` § "The browser build".
 - **The FSEvents subscribe runs on the manager thread, NOT inline in `open_session`**. A test injecting watcher events
   calls `wait_for_watcher_subscribed()` first. `DETAILS.md` § "Gotchas (tail mode)".
-- **Drain-and-swap-under-lock** for the ByteSeek→LineIndex upgrade and the encoding rebuild: a mid-rebuild `Grew` queues
+- **Drain-and-swap-under-lock** for the ByteSeek→LineIndex upgrade and the encoding rebuild: a mid-scan `Grew` queues
   into `session.pending_grew`; the tail extend discards a stale backend via `Arc::ptr_eq`. Any other install calls
   `stop_background_scans` first.
-- **`close_session` is the one choke point** freeing a session, its media tokens, and its temp; a host covers both close
+- **`close_session` is the one choke point** freeing a session, its media tokens, and its temp; hosts cover both close
   paths (the app: `viewer_close` and the window's `Destroyed`).
 - **`search_cancel` must not null `session.search`**: the search thread writes `Cancelled` there.
 - **ISO-8859-1 uses a manual 1:1 table, NOT `encoding_rs::WINDOWS_1252`**, and UTF-16 detection runs its parity
