@@ -547,6 +547,12 @@ commit tree.
 unresolvable SHA is not the same shape of miss, and the friendly kinds (`ShallowBoundary`, `MissingObject`) carry repair
 copy a bare `NotFound` would drop.
 
+**An object read that fails goes through `object_error.rs`, ❌ never straight to `CorruptRepo`.** By gix's class, one
+that isn't in the repo is `MissingObject`, and anything else is damage. A missing COMMIT of a shallow clone is
+`ShallowBoundary`; a missing tree or blob there is still `MissingObject`, since a shallow clone has those of every
+commit it has. gix gives an unknown typed SHA no class (verified on gix 0.91, 2026-12-28), so `sha_error` asks the
+object database whether anything starts with it.
+
 ## Honest blob streaming
 
 gix 0.81 returns whole-blob `Vec<u8>` for `Object::data` – there's no chunked loose-object reader exposed at the public

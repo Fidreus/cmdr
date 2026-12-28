@@ -49,6 +49,7 @@ use crate::path::Cat;
 use crate::row_path::RowPath;
 
 use crate::column_meta::files_changed_count;
+use crate::object_error::{commit_error, sha_error};
 use crate::repo::RepoHandle;
 use cmdr_fs::git_meta::{GitCountKind, GitEntryMeta};
 use cmdr_fs::volume::git_error::{FriendlyGitError, FriendlyGitErrorKind};
@@ -103,13 +104,9 @@ impl WalkControl {
 /// the prefix is ambiguous or the object doesn't exist or isn't a commit.
 pub fn resolve_commit_id(handle: &RepoHandle, prefix: &str) -> Result<ObjectId, FriendlyGitError> {
     let repo = handle.to_thread_local();
-    let rev = repo
-        .rev_parse_single(prefix)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let rev = repo.rev_parse_single(prefix).map_err(|e| sha_error(&repo, prefix, e))?;
     let id = rev.detach();
-    let obj = repo
-        .find_object(id)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let obj = repo.find_object(id).map_err(|e| commit_error(&repo, e))?;
     if obj.kind != gix::object::Kind::Commit {
         return Err(FriendlyGitError::new(
             FriendlyGitErrorKind::CorruptRepo,
@@ -231,9 +228,7 @@ fn commit_row(
 }
 
 fn decode_commit_meta(repo: &gix::Repository, id: ObjectId) -> Result<(String, i64), FriendlyGitError> {
-    let commit = repo
-        .find_commit(id)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let commit = repo.find_commit(id).map_err(|e| commit_error(&repo, e))?;
     let message = commit
         .message_raw()
         .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;

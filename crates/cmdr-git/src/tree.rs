@@ -20,6 +20,7 @@ use cmdr_fs::entry::FileEntry;
 
 use crate::Lookup;
 use crate::column_meta::recursive_tree_size;
+use crate::object_error::{commit_error, object_error};
 use crate::repo::RepoHandle;
 use crate::snapshot_dates;
 use cmdr_fs::volume::git_error::{FriendlyGitError, FriendlyGitErrorKind};
@@ -120,18 +121,11 @@ pub fn get_tree_entry(
         return Ok(Some(fe));
     }
 
-    let commit = repo
-        .find_commit(commit_id)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
-    let mut tree = commit
-        .tree()
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let commit = repo.find_commit(commit_id).map_err(|e| commit_error(&repo, e))?;
+    let mut tree = commit.tree().map_err(object_error)?;
 
     // Use peel_to_entry_by_path so any intermediate trees walk via the same gix path.
-    let Some(entry) = tree
-        .peel_to_entry(tree_names(sub_path))
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?
-    else {
+    let Some(entry) = tree.peel_to_entry(tree_names(sub_path)).map_err(object_error)? else {
         return Ok(None);
     };
 
@@ -184,19 +178,12 @@ pub(crate) fn resolve_tree_at<'r>(
     commit_id: gix::ObjectId,
     sub_path: &str,
 ) -> Lookup<gix::Tree<'r>> {
-    let commit = repo
-        .find_commit(commit_id)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
-    let mut tree = commit
-        .tree()
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let commit = repo.find_commit(commit_id).map_err(|e| commit_error(&repo, e))?;
+    let mut tree = commit.tree().map_err(object_error)?;
     if sub_path.is_empty() {
         return Ok(Some(tree));
     }
-    let Some(entry) = tree
-        .peel_to_entry(tree_names(sub_path))
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?
-    else {
+    let Some(entry) = tree.peel_to_entry(tree_names(sub_path)).map_err(object_error)? else {
         return Ok(None);
     };
     // A blob where a directory was asked for is the same miss as a name that
@@ -204,27 +191,21 @@ pub(crate) fn resolve_tree_at<'r>(
     if !matches!(entry.mode().kind(), EntryKind::Tree) {
         return Ok(None);
     }
-    let obj = entry
-        .object()
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let obj = entry.object().map_err(object_error)?;
     Ok(Some(obj.into_tree()))
 }
 
 /// Returns the blob's bytes (or a friendly error for too-large blobs).
 pub fn read_blob(handle: &RepoHandle, blob_id: gix::ObjectId) -> Result<Vec<u8>, FriendlyGitError> {
     let repo = handle.to_thread_local();
-    let header = repo
-        .find_header(blob_id)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let header = repo.find_header(blob_id).map_err(object_error)?;
     if header.size() > MAX_BLOB_BYTES {
         return Err(FriendlyGitError::new(
             FriendlyGitErrorKind::BlobTooLarge,
             blob_id.to_string(),
         ));
     }
-    let blob = repo
-        .find_blob(blob_id)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let blob = repo.find_blob(blob_id).map_err(object_error)?;
     Ok(blob.data.clone())
 }
 
@@ -240,16 +221,9 @@ pub struct BlobEntry {
 /// Resolves the blob at a path inside a commit's tree.
 pub fn lookup_blob(handle: &RepoHandle, commit_id: gix::ObjectId, sub_path: &str) -> Lookup<BlobEntry> {
     let repo = handle.to_thread_local();
-    let commit = repo
-        .find_commit(commit_id)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
-    let mut tree = commit
-        .tree()
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
-    let Some(entry) = tree
-        .peel_to_entry(tree_names(sub_path))
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?
-    else {
+    let commit = repo.find_commit(commit_id).map_err(|e| commit_error(&repo, e))?;
+    let mut tree = commit.tree().map_err(object_error)?;
+    let Some(entry) = tree.peel_to_entry(tree_names(sub_path)).map_err(object_error)? else {
         return Ok(None);
     };
     // A directory has no bytes to open, which reads the same way as a name

@@ -26,6 +26,7 @@ use crate::column_meta::{
     ahead_behind_for_branch, commit_meta, files_changed_count, head_commit_secs, newest_branch_tip_secs,
     newest_tag_secs, tag_or_commit_secs,
 };
+use crate::object_error::commit_error;
 use crate::path::{Cat, strip_ref_prefix};
 use crate::repo::RepoHandle;
 use crate::row_path::{RowPath, redirect_text};
@@ -521,15 +522,10 @@ pub fn resolve_ref_commit(handle: &RepoHandle, cat: Cat, name: &str) -> Lookup<g
             ));
         }
     };
-    let id = reference
-        .peel_to_id()
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?
-        .detach();
+    let id = reference.peel_to_id().map_err(|e| commit_error(&repo, e))?.detach();
     // Annotated tags peel through to the commit object specifically.
     if matches!(cat, Cat::Tags) {
-        let obj = repo
-            .find_object(id)
-            .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+        let obj = repo.find_object(id).map_err(|e| commit_error(&repo, e))?;
         if obj.kind == gix::object::Kind::Tag {
             let tag = obj.into_tag();
             // Walk through nested annotated tags.
@@ -538,9 +534,7 @@ pub fn resolve_ref_commit(handle: &RepoHandle, cat: Cat, name: &str) -> Lookup<g
                 .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?
                 .detach();
             loop {
-                let cur_obj = repo
-                    .find_object(cur_id)
-                    .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+                let cur_obj = repo.find_object(cur_id).map_err(|e| commit_error(&repo, e))?;
                 if cur_obj.kind == gix::object::Kind::Tag {
                     let t = cur_obj.into_tag();
                     cur_id = t

@@ -17,6 +17,7 @@
 use gix::ObjectId;
 use gix::object::tree::EntryKind;
 
+use crate::object_error::commit_error;
 use crate::repo::{RepoHandle, count_ahead_behind};
 use cmdr_fs::volume::git_error::{FriendlyGitError, FriendlyGitErrorKind};
 
@@ -94,9 +95,7 @@ pub struct CommitMeta {
 
 /// Reads `id`'s committer time. Cheap (one cached object lookup).
 pub fn commit_meta(repo: &gix::Repository, id: ObjectId) -> Result<CommitMeta, FriendlyGitError> {
-    let commit = repo
-        .find_commit(id)
-        .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+    let commit = repo.find_commit(id).map_err(|e| commit_error(repo, e))?;
     let committer = commit
         .committer()
         .map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
