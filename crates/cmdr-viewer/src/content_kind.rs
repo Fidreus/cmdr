@@ -243,8 +243,7 @@ fn raster_image_mime(head: &[u8]) -> Option<&'static str> {
     if head.len() >= 12 && head.starts_with(b"RIFF") && &head[8..12] == b"WEBP" {
         return Some("image/webp");
     }
-    // BMP: "BM"
-    if head.starts_with(b"BM") {
+    if is_bmp(head) {
         return Some("image/bmp");
     }
     // TIFF: "II*\0" (little-endian) or "MM\0*" (big-endian)
@@ -256,6 +255,15 @@ fn raster_image_mime(head: &[u8]) -> Option<&'static str> {
         return Some("image/heic");
     }
     None
+}
+
+/// BMP detection: "BM", and the size of the info header at offset 14, one of the few there
+/// are. Two letters alone would make a picture of any text that starts with "BMW".
+fn is_bmp(head: &[u8]) -> bool {
+    head.starts_with(b"BM")
+        && head
+            .get(14..18)
+            .is_some_and(|size| matches!(size, [12 | 16 | 40 | 52 | 56 | 64 | 108 | 124, 0, 0, 0]))
 }
 
 /// HEIC detection: an ISO base media file (`ftyp` box at offset 4) whose major brand

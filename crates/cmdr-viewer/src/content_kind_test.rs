@@ -10,6 +10,31 @@ fn head(prefix: &[u8]) -> Vec<u8> {
     v
 }
 
+/// A BMP's first bytes: "BM", the file's size, two reserved fields, where the pixels start,
+/// and the size of the info header that follows.
+fn bmp_head(info_header: u8) -> Vec<u8> {
+    head(&[
+        b'B',
+        b'M',
+        0x46,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0x36,
+        0,
+        0,
+        0,
+        info_header,
+        0,
+        0,
+        0,
+    ])
+}
+
 fn classify(bytes: &[u8], ext: Option<&str>) -> ViewerContentKind {
     classify_viewer_content(bytes, ext)
 }
@@ -51,7 +76,22 @@ fn riff_without_webp_is_not_an_image() {
 
 #[test]
 fn bmp_magic_classifies_as_image() {
-    assert_eq!(classify(&head(b"BM"), Some("bmp")), ViewerContentKind::Image);
+    // From OS/2's 12-byte info header to Windows 98's 124.
+    for info_header in [12, 40, 124] {
+        assert_eq!(classify(&bmp_head(info_header), Some("bmp")), ViewerContentKind::Image);
+    }
+}
+
+/// Two letters are no signature: plenty of text starts with them.
+#[test]
+fn a_text_that_starts_with_bm_stays_text() {
+    for text in [
+        &b"BMW registrations by month\n2026-01,12\n"[..],
+        b"BM",
+        b"BMI calculator notes",
+    ] {
+        assert_eq!(classify(text, Some("txt")), ViewerContentKind::Text);
+    }
 }
 
 #[test]
@@ -233,7 +273,7 @@ fn media_mime_maps_each_kind() {
     let png = head(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
     assert_eq!(media_mime(&png, ViewerContentKind::Image), Some("image/png"));
     assert_eq!(media_mime(b"GIF89a", ViewerContentKind::Image), Some("image/gif"));
-    assert_eq!(media_mime(b"BM\x00\x00", ViewerContentKind::Image), Some("image/bmp"));
+    assert_eq!(media_mime(&bmp_head(40), ViewerContentKind::Image), Some("image/bmp"));
     let mut webp = b"RIFF\x00\x00\x00\x00WEBP".to_vec();
     webp.resize(16, 0);
     assert_eq!(media_mime(&webp, ViewerContentKind::Image), Some("image/webp"));
