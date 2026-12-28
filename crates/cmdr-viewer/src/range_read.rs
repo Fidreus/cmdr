@@ -41,13 +41,6 @@ pub enum RangeEnd {
     Eof,
 }
 
-impl RangeEnd {
-    /// True if this endpoint is `Eof`.
-    fn is_eof(&self) -> bool {
-        matches!(self, Self::Eof)
-    }
-}
-
 /// Compares two endpoints under the assumption that `Eof` is greater than every
 /// `Row { ... }`. Returns `std::cmp::Ordering`.
 fn compare_ends(a: &RangeEnd, b: &RangeEnd) -> std::cmp::Ordering {
@@ -459,9 +452,8 @@ pub(crate) fn read_range_streamed<S: FnMut(&[u8]) -> Result<(), ViewerError>>(
         return Err(ViewerError::OutOfRange);
     }
 
-    // Resolve end. `Eof` means "to the last line, all of it"; otherwise we have an
-    // explicit `Row { row, offset }`.
-    let end_is_eof = end.is_eof();
+    // Resolve end. `Eof` means "to the last line, all of it": a row number past every row,
+    // so the walk never meets it and runs to the end of the file.
     let (end_row, end_offset_utf16) = match end {
         RangeEnd::Row { row, offset } => (row as usize, offset),
         RangeEnd::Eof => (usize::MAX, 0),
@@ -469,7 +461,7 @@ pub(crate) fn read_range_streamed<S: FnMut(&[u8]) -> Result<(), ViewerError>>(
 
     let mut emit = ChunkedSink::new(sink, chunk_bytes);
 
-    if start_row == end_row && !end_is_eof {
+    if start_row == end_row {
         // Single-row read: fetch the one row, clamp both offsets, slice between them.
         let chunk = backend.get_lines(&SeekTarget::Row(start_row), 1, cancel)?;
         let row = chunk.rows.first().ok_or(ViewerError::OutOfRange)?;
@@ -577,14 +569,14 @@ pub(crate) fn read_range_streamed<S: FnMut(&[u8]) -> Result<(), ViewerError>>(
 
             // For explicit-end ranges, stop past the end line. The newline owed to the
             // last line emitted is part of the range here, so it's paid out.
-            if !end_is_eof && line_number > end_row {
+            if line_number > end_row {
                 return emit.finish(/*keep_trailing_newline=*/ true);
             }
 
             let from = if is_first_overall {
                 // First line of the whole selection: take from start_offset to end of line.
                 clamp_utf16_offset_to_byte(line, start_offset_utf16)
-            } else if !end_is_eof && line_number == end_row {
+            } else if line_number == end_row {
                 // Last line of an explicit range: take from offset 0 up to end_offset, and
                 // no trailing delimiter (the range is half-open). Exits the walk here, so
                 // it never reaches the `end_line()` below.

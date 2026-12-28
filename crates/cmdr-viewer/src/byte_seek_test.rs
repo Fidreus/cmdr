@@ -8,7 +8,7 @@ use std::sync::atomic::AtomicBool;
 use super::byte_seek::ByteSeekBackend;
 use super::search_cancel_test_support::{assert_search_stops_on_per_match_cancel, many_matches_corpus};
 use super::search_matcher::{Matcher, SearchMode};
-use super::{FileViewerBackend, MAX_SEARCH_MATCHES, SearchMatch, SeekTarget, ViewerError};
+use super::{FileEncoding, FileViewerBackend, MAX_SEARCH_MATCHES, SearchMatch, SeekTarget, ViewerError};
 use cmdr_fs::testing::TestDir;
 
 /// Build a literal matcher for tests. Mirrors the pre-mode "lowercase substring"
@@ -165,6 +165,79 @@ fn get_lines_row_target_rides_the_sampled_bytes_per_row() {
         .unwrap();
     assert_eq!(chunk3.byte_offset, 4);
     assert_eq!(chunk3.texts(), vec!["c"]);
+}
+
+/// The bytes per row the open sampled, read back out of the row estimate: exact when the
+/// file is a whole number of average rows long.
+fn sampled_bytes_per_row(content: &[u8]) -> u64 {
+    let dir = create_test_dir("bytes_per_row");
+    let file = dir.join("test.txt");
+    fs::write(&file, content).unwrap();
+    let backend = ByteSeekBackend::open(&file).unwrap();
+    backend.total_bytes().div_ceil(backend.total_rows().rows() as u64)
+}
+
+/// A long row that runs past the sampled head says nothing about the rows before it.
+#[test]
+fn a_row_running_past_the_sample_doesnt_count_toward_the_average() {
+    let mut content = b"123456789\n".repeat(6553);
+    content.extend(b"x".repeat(19_000));
+    content.push(b'\n');
+    content.extend(b"123456789\n".repeat(100_000));
+    let dir = create_test_dir("sample_straddle");
+    let file = dir.join("test.txt");
+    fs::write(&file, content).unwrap();
+
+    let backend = ByteSeekBackend::open(&file).unwrap();
+    let chunk = backend
+        .get_lines(&SeekTarget::Row(100), 1, &AtomicBool::new(false))
+        .unwrap();
+    assert_eq!(chunk.byte_offset, 1000);
+}
+
+/// A row that ends right at the end of what's sampled counts, the file's last one included.
+#[test]
+fn a_row_ending_where_the_sample_ends_counts_toward_the_average() {
+    // Rows of 2 and 6 bytes: four on average.
+    assert_eq!(sampled_bytes_per_row(b"a\nbbbbb\n"), 4);
+}
+
+/// The BOM is no row's bytes, so it doesn't stretch the average.
+#[test]
+fn a_bom_doesnt_count_toward_the_average() {
+    assert_eq!(sampled_bytes_per_row(b"\xEF\xBB\xBFaaaa\nbbbb\ncccc\n"), 5);
+}
+
+/// A file whose head has much shorter rows than the rest: the sample reads far enough past
+/// the head to see both.
+#[test]
+fn the_sample_looks_past_a_short_head() {
+    let mut content = b"\n".repeat(1100);
+    content.extend(b"123456789\n".repeat(20_000));
+    let dir = create_test_dir("sample_head");
+    let file = dir.join("test.txt");
+    fs::write(&file, content).unwrap();
+
+    let backend = ByteSeekBackend::open(&file).unwrap();
+    let rows = backend.total_rows().rows();
+    assert!((20_000..30_000).contains(&rows), "21,100 rows estimated as {rows}");
+}
+
+/// A decoder-only switch keeps the backend and shows the bytes in the new encoding; one that
+/// moves the row boundaries is declined.
+#[test]
+fn only_an_encoding_with_the_same_byte_layout_swaps_in_place() {
+    let dir = create_test_dir("with_encoding");
+    let file = dir.join("test.txt");
+    fs::write(&file, b"caf\xE9\n").unwrap();
+    let backend = ByteSeekBackend::open_with_encoding(&file, FileEncoding::Windows1252).unwrap();
+
+    let swapped = backend.with_encoding(FileEncoding::MacRoman).expect("the same layout");
+    let chunk = swapped
+        .get_lines(&SeekTarget::Row(0), 1, &AtomicBool::new(false))
+        .unwrap();
+    assert_eq!(chunk.texts(), vec!["caf\u{C8}"]);
+    assert!(backend.with_encoding(FileEncoding::Utf16Le).is_none());
 }
 
 #[test]

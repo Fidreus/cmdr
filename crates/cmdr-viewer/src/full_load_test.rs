@@ -7,7 +7,7 @@ use std::sync::atomic::AtomicBool;
 
 use super::full_load::FullLoadBackend;
 use super::search_matcher::{Matcher, SearchMode};
-use super::{FileViewerBackend, MAX_SEARCH_MATCHES, SearchMatch, SeekTarget, ViewerError};
+use super::{ChunkEnd, FileViewerBackend, MAX_SEARCH_MATCHES, SearchMatch, SeekTarget, ViewerError};
 use cmdr_fs::testing::TestDir;
 
 fn literal_matcher(query: &str, case_sensitive: bool) -> Matcher {
@@ -94,6 +94,25 @@ fn get_lines_from_middle() {
         .unwrap();
     assert_eq!(chunk.texts(), vec!["d", "e"]);
     assert_eq!(chunk.first_row_number, 3);
+}
+
+/// The rows asked for were served and more follow: that's a full answer, not one cut short
+/// by the chunk budget.
+#[test]
+fn a_chunk_says_whether_the_count_or_the_budget_ended_it() {
+    let backend = FullLoadBackend::from_content(&"line\n".repeat(20), "test.txt");
+    let chunk = backend
+        .get_lines(&SeekTarget::Row(10), 3, &AtomicBool::new(false))
+        .unwrap();
+    assert_eq!((chunk.rows.len(), chunk.end), (3, ChunkEnd::CountReached));
+
+    let long = "x".repeat(15_000) + "\n";
+    let rows_in_budget = (super::CHUNK_BUDGET_BYTES as usize).div_ceil(15_000);
+    let backend = FullLoadBackend::from_content(&long.repeat(400), "test.txt");
+    let chunk = backend
+        .get_lines(&SeekTarget::Row(200), 160, &AtomicBool::new(false))
+        .unwrap();
+    assert_eq!((chunk.rows.len(), chunk.end), (rows_in_budget, ChunkEnd::BudgetReached));
 }
 
 #[test]

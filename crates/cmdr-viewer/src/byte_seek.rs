@@ -176,13 +176,13 @@ fn sample_bytes_per_row(
     let mut consumed = content_start;
     while consumed < limit {
         let Some(span) = reader.next_span()? else { break };
-        if span.end > limit || span.end == span.start {
+        if span.end > limit {
             break;
         }
         rows += 1;
         consumed = span.end;
     }
-    if rows == 0 || consumed <= content_start {
+    if rows == 0 {
         return Ok(SEGMENT_BYTES);
     }
     Ok(((consumed - content_start) / rows).max(1))
