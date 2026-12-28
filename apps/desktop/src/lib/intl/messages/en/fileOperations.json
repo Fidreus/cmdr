@@ -1191,7 +1191,7 @@
   "@fileOperations.transferProgress.canceledAlertMessage": {
     "description": "Body of the alert that appears over the progress dialog once an operation the user canceled has fully stopped. Says what happened to the files already handled, so the user knows nothing was undone. A copy, a move, a move to the trash, and a permanent delete have texts of their own (fileOperations.transferProgress.canceledCopyMessage, canceledMoveMessage, canceledTrashMessage, and canceledDeleteMessage).",
     "placeholders": {
-      "type": "the operation that was canceled: compress, sync (synchronize folders), or attributes (Change attributes: permissions and attributes)"
+      "type": "the operation that was canceled: compress, sync (synchronize folders), or attributes (Change attributes: permissions and attributes). Also delete, in the general text, when a server never said whether it deleted some of the files"
     },
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."

@@ -59,7 +59,7 @@ export function doneTitle(
 
 /** What the alert after a cancel needs from the event. */
 export type CancelAcknowledgement = Pick<WriteCancelledEvent, 'operationType' | 'filesProcessed'> &
-  Partial<Pick<WriteCancelledEvent['rollback'], 'originalsStillInPlace'>>
+  Partial<Pick<WriteCancelledEvent['rollback'], 'originalsStillInPlace' | 'deletesUnanswered'>>
 
 /** The operations whose alert after a cancel says how many items it had done, and the text each has. */
 const COUNTED_CANCEL_KEYS: Partial<Record<CancelAcknowledgement['operationType'], MessageKey>> = {
@@ -80,11 +80,13 @@ export function canceledTitle(event: CancelAcknowledgement, { extracted = false 
 /** What the alert after a cancel says became of the items. What a copy, a move, a trash, or a delete did
  *  stays done, so each says how many: the number the operation log has too.
  *  ❗ A move that copies first and stopped while clearing its originals has items in BOTH places, so
- *  "the rest are where they were" would hide them: it says how many originals are left instead. */
+ *  "the rest are where they were" would hide them: it says how many originals are left instead.
+ *  ❗ A delete with files the server never answered for can't say "the rest are still there", nor
+ *  "No files were deleted": it only says that it stopped. */
 export function canceledMessage(event: CancelAcknowledgement, { extracted = false } = {}): string {
   if (event.originalsStillInPlace) return landedMoveHeadline(event.originalsStillInPlace)
   const counted = extracted ? 'fileOperations.extract.canceledMessage' : COUNTED_CANCEL_KEYS[event.operationType]
-  if (counted !== undefined) {
+  if (counted !== undefined && (event.deletesUnanswered ?? 0) === 0) {
     return tString(counted, { count: event.filesProcessed, countText: formatInteger(event.filesProcessed) })
   }
   return tString('fileOperations.transferProgress.canceledAlertMessage', { type: event.operationType })

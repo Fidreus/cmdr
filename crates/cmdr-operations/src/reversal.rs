@@ -540,6 +540,7 @@ impl<P> ReversalTally<P> {
             // attaches any fallback names after the ledger walk.
             recovered: Vec::new(),
             may_be_deleted: None,
+            deletes_unanswered: 0,
         }
     }
 }

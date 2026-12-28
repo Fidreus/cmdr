@@ -1036,7 +1036,8 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     get cancelAcknowledgement(): CancelAcknowledgement | null {
       if (pendingCancelAck === null) return null
       const { operationType, filesProcessed, rollback } = pendingCancelAck.event
-      return { operationType, filesProcessed, originalsStillInPlace: rollback.originalsStillInPlace }
+      const { originalsStillInPlace, deletesUnanswered } = rollback
+      return { operationType, filesProcessed, originalsStillInPlace, deletesUnanswered }
     },
     get operationSettled(): boolean {
       return session()?.settled ?? false

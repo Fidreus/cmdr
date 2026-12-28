@@ -12,7 +12,7 @@
 //!   removed it). It counts as deleted. A first try's `NotFound`, with no wait
 //!   before it, is someone else's doing: [`Removed::AlreadyGone`], done but
 //!   unjournaled, and only once the link-aware probe agrees (`already_gone.rs`).
-//! - **Not what the walk listed** (another kind, or a file of another size, or
+//! - **Not what the walk listed** (another kind, or a file of another size or date, or
 //!   a size the walk never learned): someone else's file. It stays, and the
 //!   delete stops on [`WriteOperationError::ChangedWhileDisconnected`].
 //! - **The same**: deleted again with the same non-recursive `delete` (a
@@ -25,6 +25,7 @@
 use cmdr_fs::app_path::AppPath;
 use std::future::Future;
 use std::sync::Arc;
+use std::time::Duration;
 
 use super::super::state::WriteOperationState;
 use super::super::transfer::retry::WaitBudget;
@@ -37,6 +38,7 @@ use super::super::types::WriteOperationError;
 use super::after_a_wait::WayStop;
 use super::run::DeleteRun;
 use crate::removal::ends_the_sweep;
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{ConnectionState, EntryKind, Volume, VolumeError};
 
@@ -49,6 +51,31 @@ pub(super) struct Listed {
     /// then a re-run after a wait can't prove the file is the same one: it's
     /// left and reported, ❌ never deleted on its name alone.
     pub(super) size: Option<u64>,
+    /// A file's date as listed, in Unix seconds, where the walk learned one.
+    pub(super) modified_at: Option<u64>,
+}
+
+impl Listed {
+    /// What `entry`, a row or a stat, says of itself. A size and a date only of a file: a link's are
+    /// its target's on some servers.
+    pub(super) fn of(entry: &FileEntry) -> Self {
+        let kind = EntryKind::of(entry);
+        let file = (kind == EntryKind::File).then_some(entry);
+        Self {
+            kind,
+            size: file.and_then(|file| file.size),
+            modified_at: file.and_then(|file| file.modified_at),
+        }
+    }
+
+    /// `kind`, with nothing else known.
+    pub(super) fn only(kind: EntryKind) -> Self {
+        Self {
+            kind,
+            size: None,
+            modified_at: None,
+        }
+    }
 }
 
 /// Why one entry's delete stopped the operation.
@@ -119,30 +146,73 @@ pub(super) enum Start {
     AskAgain,
 }
 
+/// What one try at an entry came to.
+enum Tried {
+    /// This try's delete took it.
+    Went,
+    /// Nothing was there any more.
+    Gone,
+    /// It didn't go this time, and it mustn't any more.
+    Stops(EntryStop),
+    /// It was sent, and the work stopped before the server said anything.
+    StillOut,
+    /// The server refused it, or didn't answer, from a call that started on the given session.
+    /// `sent`: that call was the delete itself.
+    Failed {
+        error: VolumeError,
+        started_on: StartedOn,
+        sent: bool,
+    },
+}
+
+/// How long a delete that's out may still answer once the work has stopped. A disk that has to spin
+/// up first does within it, while a backend's own limit can be ten minutes (WebDAV).
+const ANSWERS_AFTER_A_STOP: Duration = Duration::from_secs(15);
+
 impl DeleteRun<'_> {
     /// Deletes the entry at `path`, which the walk listed as `listed`, waiting out any outage of
     /// the volume on the way.
     ///
     /// ❗ A delete sent AGAIN is a new one, so it's asked everything first: whether the run is
     /// over, stopped, or paused, whether the folders on its way are still folders, and whether it's
-    /// still what the walk listed. ❌ And one that's out is never dropped, whatever happens
-    /// around it: only its answer says whether the entry is gone.
+    /// still what the walk listed. ❌ And one that's out isn't dropped for what happens around it:
+    /// only its answer says whether the entry is gone. A Cancel alone puts a limit on the wait
+    /// ([`Self::answer_in_time`]), and then the person hears that some never answered.
     pub(super) async fn delete_entry(
         &self,
         path: &AppPath,
         listed: Listed,
         start: Start,
     ) -> Result<Removed, EntryStop> {
-        let budget = WaitBudget::new();
         // A delete went out and its answer never came, so the entry may be gone by this run's hand.
         let mut unanswered = false;
+        let ended = self.see_through(path, listed, start, &mut unanswered).await;
+        if ended.is_err() && unanswered {
+            self.state.endings.delete_unanswered();
+            log::warn!(
+                target: "delete",
+                "{} was sent and never answered, and the delete ended before the server could say whether it went",
+                LogPrivate::path(path)
+            );
+        }
+        ended
+    }
+
+    async fn see_through(
+        &self,
+        path: &AppPath,
+        listed: Listed,
+        start: Start,
+        unanswered: &mut bool,
+    ) -> Result<Removed, EntryStop> {
+        let budget = WaitBudget::new();
         let mut looks_first = false;
         let mut holds_back = None;
         let mut answered = None;
         match start {
             Start::Now => {}
             Start::Answered(error, started_on) => {
-                unanswered = error.transport_fault().is_some();
+                *unanswered = error.transport_fault().is_some();
                 answered = Some((error, started_on));
             }
             Start::AskAgain => looks_first = true,
@@ -150,58 +220,91 @@ impl DeleteRun<'_> {
         loop {
             let (error, started_on) = match answered.take() {
                 Some(answer) => answer,
-                None => {
-                    let look = if looks_first {
-                        self.unless_over(self.look_again(path, listed)).await
-                    } else {
-                        Some(Ok(Recheck::Same))
-                    };
-                    match look {
-                        None => return self.ended(path, unanswered, EntryStop::RunOver).await,
-                        Some(Err(LookStop::Cancelled)) => {
-                            return self.ended(path, unanswered, EntryStop::Cancelled).await;
-                        }
-                        Some(Err(LookStop::Kept(error))) => return Err(EntryStop::Kept(error)),
-                        Some(Err(LookStop::Failed(error, started_on))) => (error, started_on),
-                        Some(Ok(Recheck::Changed)) => return Err(EntryStop::Changed),
-                        Some(Ok(Recheck::Gone)) => return Ok(Removed::gone(unanswered)),
-                        Some(Ok(Recheck::Same)) => {
-                            let started_on = StartedOn::now(&[self.volume]);
-                            match self.send(path, listed).await {
-                                Ok(()) => return Ok(Removed::Deleted),
-                                // The look saw it a moment ago, so the delete that took it is the
-                                // unanswered one, or someone else's.
-                                Err(VolumeError::NotFound(_)) if looks_first => {
-                                    return Ok(Removed::gone(unanswered));
-                                }
-                                Err(error) => {
-                                    unanswered |= error.transport_fault().is_some();
-                                    (error, started_on)
-                                }
-                            }
-                        }
+                None => match self.try_once(path, listed, looks_first).await {
+                    Tried::Went => return Ok(Removed::Deleted),
+                    // The look saw it a moment ago, so the delete that took it is the
+                    // unanswered one, or someone else's.
+                    Tried::Gone => return Ok(Removed::gone(*unanswered)),
+                    Tried::Stops(stop @ (EntryStop::RunOver | EntryStop::Cancelled)) => {
+                        return self.ended(path, *unanswered, stop).await;
                     }
-                }
+                    Tried::Stops(stop) => return Err(stop),
+                    Tried::StillOut => {
+                        *unanswered = true;
+                        return self.ended(path, true, EntryStop::Cancelled).await;
+                    }
+                    Tried::Failed {
+                        error,
+                        started_on,
+                        sent,
+                    } => {
+                        if sent && !matches!(error, VolumeError::Cancelled(_)) {
+                            // A refusal is about an entry that's still there, whatever went out before.
+                            *unanswered = error.transport_fault().is_some();
+                        }
+                        (error, started_on)
+                    }
+                },
             };
             if !looks_first && matches!(error, VolumeError::NotFound(_)) && is_gone(self.volume.as_ref(), path).await {
                 return Ok(Removed::AlreadyGone);
             }
             if matches!(error, VolumeError::Cancelled(_)) {
-                return self.ended(path, unanswered, EntryStop::Cancelled).await;
+                return self.ended(path, *unanswered, EntryStop::Cancelled).await;
             }
             if error.transport_fault().is_some() && holds_back.is_none() {
                 holds_back = Some(self.unsettled());
             }
             match self.unless_over(self.wait(&error, &started_on, &budget)).await {
                 Some(OutageEnd::Back) => looks_first = true,
-                Some(OutageEnd::Cancelled) => return self.ended(path, unanswered, EntryStop::Cancelled).await,
+                Some(OutageEnd::Cancelled) => return self.ended(path, *unanswered, EntryStop::Cancelled).await,
                 Some(ended @ (OutageEnd::GaveUp { .. } | OutageEnd::NotWaitable)) => {
                     let lost = lost_connection(ended, &error, &[self.volume]);
                     return Err(EntryStop::Failed { error, lost });
                 }
                 None if error.transport_fault().is_none() => return Err(EntryStop::Failed { error, lost: None }),
-                None => return self.ended(path, unanswered, EntryStop::RunOver).await,
+                None => return self.ended(path, *unanswered, EntryStop::RunOver).await,
             }
+        }
+    }
+
+    /// One try: the delete, after a look when it goes again (`looks_first`).
+    ///
+    /// ❗ Those that go again do so one at a time. A server that hung up on so many at once would do it
+    /// again, and one that turns out to be somebody else's file ends the run before the next one goes.
+    async fn try_once(&self, path: &AppPath, listed: Listed, looks_first: bool) -> Tried {
+        let _turn;
+        if looks_first {
+            let Some(turn) = self.unless_over(self.goes_again.lock()).await else {
+                return Tried::Stops(EntryStop::RunOver);
+            };
+            _turn = turn;
+            match self.unless_over(self.look_again(path, listed)).await {
+                None => return Tried::Stops(EntryStop::RunOver),
+                Some(Err(LookStop::Cancelled)) => return Tried::Stops(EntryStop::Cancelled),
+                Some(Err(LookStop::Kept(error))) => return Tried::Stops(EntryStop::Kept(error)),
+                Some(Err(LookStop::Failed(error, started_on))) => {
+                    return Tried::Failed {
+                        error,
+                        started_on,
+                        sent: false,
+                    };
+                }
+                Some(Ok(Recheck::Changed)) => return Tried::Stops(EntryStop::Changed),
+                Some(Ok(Recheck::Gone)) => return Tried::Gone,
+                Some(Ok(Recheck::Same)) => {}
+            }
+        }
+        let started_on = StartedOn::now(&[self.volume]);
+        match self.answer_in_time(self.send(path, listed)).await {
+            None => Tried::StillOut,
+            Some(Ok(())) => Tried::Went,
+            Some(Err(VolumeError::NotFound(_))) if looks_first => Tried::Gone,
+            Some(Err(error)) => Tried::Failed {
+                error,
+                started_on,
+                sent: true,
+            },
         }
     }
 
@@ -215,6 +318,26 @@ impl DeleteRun<'_> {
             self.volume.delete_directory(path, cancel).await
         } else {
             self.volume.delete_with_cancel(path, cancel).await
+        }
+    }
+
+    /// The answer to a request that's `out`. `None` when the work stopped and a server still hasn't
+    /// said anything [`ANSWERS_AFTER_A_STOP`] later: it may do what it was asked all the same.
+    ///
+    /// ❗ Only for a server. A phone's or a disk's call answers by itself, and one dropped halfway can
+    /// leave a phone's session broken.
+    pub(super) async fn answer_in_time<T>(&self, out: impl Future<Output = T>) -> Option<T> {
+        if !self.volume.backend_kind().is_server() {
+            return Some(out.await);
+        }
+        let too_late = async {
+            self.state.stop_work.cancelled().await;
+            crate::rt::time::sleep(ANSWERS_AFTER_A_STOP).await;
+        };
+        tokio::select! {
+            biased;
+            answer = out => Some(answer),
+            () = too_late => None,
         }
     }
 
@@ -266,11 +389,6 @@ impl DeleteRun<'_> {
                 return Ok(Removed::Deleted);
             }
         }
-        log::warn!(
-            target: "delete",
-            "{} was sent and never answered, and the delete ended before the server could say whether it went",
-            LogPrivate::path(path)
-        );
         Err(stop)
     }
 }
@@ -318,10 +436,22 @@ async fn still_as_listed(volume: &dyn Volume, path: &AppPath, listed: Listed) ->
         return Ok(Recheck::Changed);
     };
     match volume.get_metadata(path).await {
-        Ok(entry) if entry.size == Some(listed_size) => Ok(Recheck::Same),
+        Ok(entry) if entry.size == Some(listed_size) && may_be_of_that_date(volume, listed, &entry) => {
+            Ok(Recheck::Same)
+        }
         Ok(_) => Ok(Recheck::Changed),
         Err(VolumeError::NotFound(_)) => Ok(Recheck::Gone),
         Err(error) => Err(error),
+    }
+}
+
+/// Whether nothing says that `now` was saved since the walk `listed` it. A missing date says nothing,
+/// and epoch 0 is a server without one. Nor does an object store's: its listing gives another date than its stat.
+fn may_be_of_that_date(volume: &dyn Volume, listed: Listed, now: &FileEntry) -> bool {
+    let dated = |seconds: Option<u64>| seconds.filter(|seconds| *seconds > 0);
+    match (dated(listed.modified_at), dated(now.modified_at)) {
+        (Some(before), Some(now)) => before == now || volume.delete_batch_size().is_some(),
+        _ => true,
     }
 }
 

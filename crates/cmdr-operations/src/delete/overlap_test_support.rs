@@ -51,6 +51,8 @@ struct Wire {
     generation: u64,
     /// Whether deletes wait for [`Server::let_go`].
     holds: bool,
+    /// Whether questions are heard and never answered.
+    silent: bool,
     let_go: BTreeSet<String>,
 }
 
@@ -61,6 +63,8 @@ pub(super) struct Server {
     comes: Mutex<BTreeMap<String, Vec<Comes>>>,
     /// Refuses a delete as in use while another is on its way, as a server that locks to delete does.
     one_at_a_time: bool,
+    /// Drops the connection when more deletes than this are on their way.
+    carries: Option<usize>,
     /// How long a delete takes to answer.
     round_trip: Duration,
     /// Every delete that reached it, in order.
@@ -116,10 +120,12 @@ impl Server {
                 reachable: false,
                 generation: 1,
                 holds: false,
+                silent: false,
                 let_go: BTreeSet::new(),
             }),
             comes: Mutex::default(),
             one_at_a_time: false,
+            carries: None,
             round_trip: Duration::ZERO,
             sent: Mutex::default(),
             asked: Mutex::default(),
@@ -142,6 +148,12 @@ impl Server {
 
     pub(super) fn one_at_a_time(mut self) -> Self {
         self.one_at_a_time = true;
+        self
+    }
+
+    /// Hangs up on more than `most` deletes at once, with none of them done.
+    pub(super) fn carrying(mut self, most: usize) -> Self {
+        self.carries = Some(most);
         self
     }
 
@@ -169,6 +181,11 @@ impl Server {
 
     pub(super) fn let_all_go(&self) {
         self.wire.send_modify(|wire| wire.holds = false);
+    }
+
+    /// Hears every question from here on, and answers none.
+    pub(super) fn fall_silent(&self) {
+        self.wire.send_modify(|wire| wire.silent = true);
     }
 
     /// Cuts everything that's on its way.
@@ -226,6 +243,14 @@ impl Server {
         *self.first_refusal.lock_ignore_poison()
     }
 
+    /// Another client saves `bytes` over the file at `path`, a day after it was made.
+    pub(super) fn save_over(&self, path: &str, bytes: &[u8]) {
+        let tomorrow = std::time::SystemTime::now() + Duration::from_secs(24 * 60 * 60);
+        let modified_at = tomorrow.duration_since(std::time::UNIX_EPOCH).expect("after 1970");
+        self.inner
+            .replace_file_from_outside(&at(path), bytes.to_vec(), modified_at.as_secs());
+    }
+
     pub(super) async fn put(&self, path: &str, bytes: &[u8]) {
         self.inner.create_file(&at(path), bytes).await.expect("a free name");
     }
@@ -275,7 +300,7 @@ impl Server {
         at(&led.unwrap_or(text))
     }
 
-    fn question(&self, path: &AppPath) -> Result<(), VolumeError> {
+    async fn question(&self, path: &AppPath) -> Result<(), VolumeError> {
         let text = path.wire().into_owned();
         self.asked.lock_ignore_poison().push(text.clone());
         let act = {
@@ -288,6 +313,9 @@ impl Server {
         if let Some((_, act)) = act {
             act();
         }
+        if self.wire.borrow().silent {
+            std::future::pending::<()>().await;
+        }
         if self.is_up() { Ok(()) } else { Err(dropped()) }
     }
 
@@ -298,6 +326,11 @@ impl Server {
         let cut = |wire: &Wire| !wire.up || wire.generation != ran_on;
         // On the wire, where the others are too.
         tokio::task::yield_now().await;
+        let too_many = |most: usize| self.on_its_way.load(Ordering::SeqCst) > most;
+        // One that comes late mustn't take down the session after its own.
+        if !cut(&self.wire.borrow()) && self.carries.is_some_and(too_many) {
+            self.drop_connection();
+        }
         if !self.round_trip.is_zero() {
             // allowed-test-sleep: a server's distance, on a clock that only a `start_paused` cell moves
             tokio::time::sleep(self.round_trip).await;
@@ -385,13 +418,13 @@ crate::forward_volume_methods!(impl Volume for Server, inner => every_other_meth
     }
     fn entry_kind<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<EntryKind, VolumeError>> {
         Box::pin(async move {
-            self.question(path)?;
+            self.question(path).await?;
             self.inner.entry_kind(&self.led(path)).await
         })
     }
     fn get_metadata<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<FileEntry, VolumeError>> {
         Box::pin(async move {
-            self.question(path)?;
+            self.question(path).await?;
             self.inner.get_metadata(&self.led(path)).await
         })
     }

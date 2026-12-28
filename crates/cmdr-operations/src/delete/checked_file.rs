@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::super::state::WriteOperationState;
 use super::super::types::WriteOperationError;
@@ -61,10 +61,7 @@ pub(crate) async fn delete_checked_file(
     named: &AppPath,
     entry: &cmdr_fs::entry::FileEntry,
 ) -> Result<(), WriteOperationError> {
-    let listed = Listed {
-        kind: EntryKind::of(entry),
-        size: entry.size,
-    };
+    let listed = Listed::of(entry);
     // What's on the way to `at` is its caller's to know, so it's a run of this one item.
     let run = DeleteRun::before_the_walk(volume, state, std::slice::from_ref(&at.to_owned()));
     match run.delete_entry(at, listed, Start::Now).await {

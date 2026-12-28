@@ -307,6 +307,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
                         listed: Listed {
                             kind: EntryKind::File,
                             size: Some(size),
+                            modified_at: per_path_scan.top_level_modified_at,
                         },
                     });
                 }

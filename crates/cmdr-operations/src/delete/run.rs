@@ -24,6 +24,7 @@ use super::super::types::WriteOperationError;
 use super::after_a_wait::{FoldersOnTheWay, Waits, WayStop};
 use super::checked_file::first_locked_path;
 use super::outage::EntryStop;
+use crate::removal::deletes_at_once;
 
 /// One run of deletes on `volume`.
 pub(super) struct DeleteRun<'r> {
@@ -38,8 +39,10 @@ pub(super) struct DeleteRun<'r> {
     /// Fires once something ended the run: nothing goes any more, sent before or not.
     over: CancellationToken,
     line: Mutex<LastWait>,
-    /// [`LastWait::round`], for a reader that isn't in line.
+    /// [`LastWait::round`], for a reader that isn't in line: how often the connection dropped so far.
     round: AtomicU64,
+    /// Whose turn it is to go again, of those a drop cut off (`outage.rs`).
+    pub(super) goes_again: Mutex<()>,
 }
 
 /// How the last wait for a server that went away ended, for those who stood in line behind it.
@@ -78,7 +81,16 @@ impl<'r> DeleteRun<'r> {
                 ended: OutageEnd::Back,
             }),
             round: AtomicU64::new(0),
+            goes_again: Mutex::new(()),
         }
+    }
+
+    /// How many go at once from here on: what the volume takes, and half as many after each drop.
+    /// ❗ The server may have hung up for being asked so much at once, and one at a time is what every
+    /// server can take.
+    pub(super) fn at_once(&self) -> usize {
+        let drops = u32::try_from(self.round.load(Ordering::SeqCst)).unwrap_or(u32::MAX);
+        deletes_at_once(&**self.volume).checked_shr(drops).unwrap_or(0).max(1)
     }
 
     /// Nothing goes from here on, and nobody goes on waiting. What was sent still gets its answer.
@@ -121,9 +133,15 @@ impl<'r> DeleteRun<'r> {
     ///
     /// What keeps them. Nothing was sent.
     pub(super) async fn clear_to_go(&self, files: &[&AppPath]) -> Result<(), EntryStop> {
-        self.unless_over(self.ask_before(files))
-            .await
-            .unwrap_or(Err(EntryStop::RunOver))
+        let asking = async {
+            tokio::select! {
+                biased;
+                // Nothing was sent, so there's no answer to wait for.
+                () = self.state.stop_work.cancelled() => Err(EntryStop::Cancelled),
+                asked = self.ask_before(files) => asked,
+            }
+        };
+        self.unless_over(asking).await.unwrap_or(Err(EntryStop::RunOver))
     }
 
     async fn ask_before(&self, files: &[&AppPath]) -> Result<(), EntryStop> {

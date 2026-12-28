@@ -1765,9 +1765,11 @@ skip it, since each is already a way out. The copy says what happened to the fil
 (`transfer-done-summary.ts::canceledMessage`): a copy, a move, a trash, and a delete each say how many items they had
 done, the number the operation log has, and any other goes without one (`canceledAlertMessage`). A move that stopped
 while clearing its originals has items in both places, so the alert says how many originals are left
-(`originalsStillInPlace`), and the toast after OK leaves that line out. A move that FAILED partway says it at the end of
-its error dialog (`transfer-error-so-far.ts`). Pinned by `transfer-progress-state.svelte.test.ts` § cancel and
-`TransferProgressDialog.cancel-settle.test.ts`; E2E specs press Cancel through `cancelTransferFromDialog`.
+(`originalsStillInPlace`), and the toast after OK leaves that line out. A delete with files the server never answered
+for (`deletesUnanswered`) can't say what's still there, so it takes the text without a count too. A move that FAILED
+partway says it at the end of its error dialog (`transfer-error-so-far.ts`). Pinned by
+`transfer-progress-state.svelte.test.ts` § cancel and `TransferProgressDialog.cancel-settle.test.ts`; E2E specs press
+Cancel through `cancelTransferFromDialog`.
 
 **Teardown stops nothing.** A close is a detach: `ModalDialog`'s `onclose` (× and MCP close) goes to `detach()`, which
 hands a still-running operation to the queue window (exactly as the Queue button does) and otherwise just stops

@@ -689,6 +689,10 @@ pub struct CancelRollback {
     /// `WriteCompleteEvent::may_be_deleted` says for one that ran through.
     #[serde(default)]
     pub may_be_deleted: Option<MayBeDeletedItems>,
+    /// How many of a stopped delete's requests the server never answered: each of these items may be
+    /// gone or still there, and `files_processed` counts none of them.
+    #[serde(default)]
+    pub deletes_unanswered: u32,
 }
 
 impl CancelRollback {
@@ -702,6 +706,7 @@ impl CancelRollback {
             originals_still_in_place: None,
             recovered: Vec::new(),
             may_be_deleted: None,
+            deletes_unanswered: 0,
         }
     }
 
@@ -725,6 +730,13 @@ impl CancelRollback {
     #[must_use]
     pub fn with_may_be_deleted(mut self, items: Option<MayBeDeletedItems>) -> Self {
         self.may_be_deleted = items;
+        self
+    }
+
+    /// Say how many deletes a stopped one never got an answer for.
+    #[must_use]
+    pub const fn with_deletes_unanswered(mut self, items: u32) -> Self {
+        self.deletes_unanswered = items;
         self
     }
 

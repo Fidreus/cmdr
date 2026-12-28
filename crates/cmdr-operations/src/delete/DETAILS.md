@@ -196,12 +196,13 @@ A volume delete on a server (SMB, SFTP, WebDAV, S3) or a phone over ADB waits fo
   twice blind: the drop may have swallowed the reply of a delete that went through, and during the outage another client
   may have put a different file at that path. So every attempt after a wait first asks whether the folders on its way
   are still folders (`after_a_wait.rs`), and then re-checks the entry against what the walk listed (`Listed`: its
-  `EntryKind`, and a file's size). Gone means done: the cut-off delete went through, and it counts as deleted. A first
-  try's `NotFound` is someone else's doing: § "An item that's already gone is done". Another kind, another size, or a
-  size the walk never learned means someone else's file: it stays, and the delete stops on
+  `EntryKind`, and a file's size and date). Gone means done: the cut-off delete went through, and it counts as deleted.
+  A first try's `NotFound` is someone else's doing: § "An item that's already gone is done". Another kind, another size
+  or date, or a size the walk never learned means someone else's file: it stays, and the delete stops on
   `WriteOperationError::ChangedWhileDisconnected` (stopping rather than carrying on, since the evidence says someone is
   changing that tree right now, and a delete has no rollback). The same entry is deleted again with the same
-  non-recursive `delete`, ❌ never a recursive one.
+  non-recursive `delete`, ❌ never a recursive one. A date that either look is missing says nothing, and nor does an
+  object store's, whose listing gives another one than its stat.
 - **A batch** (`delete_files`, S3) is one call, so its answer for a file the drop cut off goes into that file's loop as
   an error already in hand (with the batch's `StartedOn`), which starts at the wait.
 - **The size the re-check needs** comes from the listing (a pane's, for a top-level source), or from the scan preview
@@ -221,10 +222,15 @@ A volume delete on a server (SMB, SFTP, WebDAV, S3) or a phone over ADB waits fo
   and everything is asked anew after the resume. When the run ends there, a server that reads live is asked once whether
   the entry is gone (`DeleteRun::ended`, five seconds at most), the folders on its way first: gone was this run's
   delete, so it's counted and in the history. ❌ Not when a folder on the way is a link by now: a name missing there
-  says nothing about the file. A server that's still away can't say either. Then the file isn't counted, and the log
-  names it.
-- **A delete that went out again is waited for**, however long the server takes, as the first one is. The looks before
-  it are what a Cancel cuts short.
+  says nothing about the file. A server that's still away can't say either. Then the file isn't counted, the log names
+  it, and `Endings::delete_unanswered` notes it: the `write-cancelled` carries how many (`deletes_unanswered`), so the
+  dialog says neither "the rest are still there" nor "No files were deleted" over files nobody knows about.
+- **A Cancel waits 15 seconds for the deletes that are out** (`ANSWERS_AFTER_A_STOP`), first ones and repeated ones
+  alike, and 5 more for that last look: 20 at worst. Without it a silent server held a Cancel until its backend gave up,
+  which is 30 seconds on SFTP and SMB, minutes on S3, and ten minutes on WebDAV. ❌ Not shorter: a disk that spins up
+  first answers after ten or so, and its deletes count. ❌ Not on a phone, whose session a dropped call can break. What
+  hasn't gone yet (`clear_to_go`) stops at once. A pause and another file's failure wait for the answers however long
+  they take, and a Cancel is still there to press.
 
 Pinned by `delete_outage_tests.rs` and `overlap_tests.rs`.
 
@@ -262,8 +268,13 @@ its way already.** What it takes, all in `run.rs` and `outage.rs`:
 - **Which end is reported**: a Cancel that any file met, else the first failure in the WALK's order, ❌ not in the order
   the answers came. A Cancel that comes in after a failure, with no file left to meet it, leaves the failure.
 - **A `423` from a server that locks as it deletes** says nothing about the file, so one refused as in use (`FileInUse`)
-  beside others gets one more turn once nothing else is out. It counts as sent again: its kind and size are asked first,
-  for whoever had it open may have saved it. Any other refusal is about the file, and is final.
+  beside others gets one more turn once nothing else is out. It counts as sent again: its kind, size, and date are asked
+  first, for whoever had it open may have saved it. The same goes for one that's being deleted (`DeletePending`): over
+  SMB, a file's delete takes its `._` file along, whose own may be beside it. Any other refusal is about the file, and
+  is final.
+- **What a drop cut off goes again one at a time** (`DeleteRun::goes_again`), and after each drop half as many go at
+  once for the rest of the run (`DeleteRun::at_once`): 16, 8, 4, 2, 1. A server that hangs up for being asked so much at
+  once takes them in the end, ❌ where asking the same again ended the delete as a lost connection.
 
 **Decision**: the window polls its deletes in the order they went in, ❌ not by which woke. **Why**: the same answers
 then give the same run, which the generated-sequence seeds rely on (`../fuzzing/DETAILS.md`).

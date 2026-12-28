@@ -561,6 +561,18 @@ describe('createTransferProgressState: cancel + settle close-out', () => {
     expect(vi.mocked(addToast)).toHaveBeenCalledTimes(1)
   })
 
+  it('hands the alert how many deletes the server never answered', async () => {
+    const { state } = await startedState()
+    void state.handleCancel(false)
+    await settle()
+    if (!listeners.cancelled || !listeners.settled) throw new Error('cancel/settle subscribers never registered')
+    listeners.cancelled(cancelledEvent(3, { deletesUnanswered: 16 }))
+    listeners.settled({ operationId: 'op-1', operationType: 'copy' })
+    flushSync()
+    vi.advanceTimersByTime(450)
+    expect(state.cancelAcknowledgement?.deletesUnanswered).toBe(16)
+  })
+
   it('hands the alert the originals still in place, and no toast repeats them after OK', async () => {
     const { state } = await startedState()
     void state.handleCancel(false)

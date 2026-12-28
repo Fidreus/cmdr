@@ -24,7 +24,7 @@ use super::outage::{EntryStop, Removed, Start};
 use super::run::DeleteRun;
 use super::volume_scan::VolumeDeleteEntry;
 use super::volume_walker::SourceCountdown;
-use crate::removal::{Window, deletes_at_once, earns_a_turn_alone, may_be_a_busy_neighbor};
+use crate::removal::{Window, earns_a_turn_alone, may_be_a_busy_neighbor};
 
 /// The file part of one volume delete.
 pub(super) struct FileDeletes<'r> {
@@ -95,7 +95,7 @@ impl FileDeletes<'_> {
         loop {
             if !end.has_come() && !one_goes_alone {
                 if busy.is_empty() {
-                    while next < requests && window.len() < deletes_at_once(volume) {
+                    while next < requests && window.len() < run.at_once() {
                         window.send(take(run, next, files_of(next), TurnOf::First));
                         next += 1;
                     }
@@ -230,7 +230,9 @@ async fn take(run: &DeleteRun<'_>, place: usize, files: &[&VolumeDeleteEntry], t
 async fn delete_batch(run: &DeleteRun<'_>, batch: &[&VolumeDeleteEntry]) -> Vec<Result<Removed, EntryStop>> {
     let paths: Vec<_> = batch.iter().map(|entry| entry.path.clone()).collect();
     let started_on = StartedOn::now(&[run.volume]);
-    let answers = run.volume.delete_files(&paths).await;
+    let Some(answers) = run.answer_in_time(run.volume.delete_files(&paths)).await else {
+        return batch.iter().map(|_| still_out(run)).collect();
+    };
     let mut results = Vec::with_capacity(batch.len());
     let mut stopped = false;
     for (entry, answer) in batch.iter().zip(answers) {
@@ -246,6 +248,12 @@ async fn delete_batch(run: &DeleteRun<'_>, batch: &[&VolumeDeleteEntry]) -> Vec<
         results.push(result);
     }
     results
+}
+
+/// One file of a batch that the server never answered for.
+fn still_out(run: &DeleteRun<'_>) -> Result<Removed, EntryStop> {
+    run.state.endings.delete_unanswered();
+    Err(EntryStop::Cancelled)
 }
 
 /// Journals a deleted leaf under the REAL volume id so "when did I delete

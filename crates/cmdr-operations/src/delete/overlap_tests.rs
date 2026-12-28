@@ -316,6 +316,31 @@ async fn a_file_saved_while_it_was_in_use_stays() {
     assert!(rig.server.holds(FILES[1]).await, "the new version stays");
 }
 
+/// ❗ And a save of the same length is a new version just the same.
+#[tokio::test]
+async fn a_file_saved_at_the_same_length_while_it_was_in_use_stays() {
+    let server = Server::with(&FILES, 4)
+        .await
+        .holding()
+        .comes(FILES[1], Comes::To(in_use(FILES[1])));
+    let rig = Rig::on(server);
+    let delete = rig.start(&["/docs"]);
+    rig.server.has_sent(4).await;
+    rig.server.let_go(FILES[1]);
+    rig.server.let_go(FILES[2]);
+    wait_until_async(WAIT, "a neighbor to go", || rig.state.endings.removed() == 1).await;
+    rig.server.save_over(FILES[1], b"five");
+    rig.server.let_all_go();
+    let run = delete.await.expect("ran");
+
+    assert!(
+        matches!(&run.result, Err(WriteOperationError::ChangedWhileDisconnected { path, .. }) if path == FILES[1]),
+        "{:?}",
+        run.result
+    );
+    assert!(rig.server.holds(FILES[1]).await, "the new version stays");
+}
+
 /// Any other refusal is about the file itself, so asking once more would only ask twice.
 #[tokio::test]
 async fn a_file_we_may_not_delete_gets_no_second_turn() {
@@ -459,6 +484,44 @@ async fn a_file_put_there_during_the_drop_stays_and_is_named() {
     );
 }
 
+/// ❗ The same length says nothing about whose file it is: a typo put right keeps it.
+#[tokio::test]
+async fn a_file_of_the_same_length_put_there_during_the_drop_stays() {
+    let rig = Rig::on(Server::with(&FILES, 4).await.holding());
+    let delete = rig.start(&["/docs"]);
+    rig.server.has_sent(4).await;
+    rig.server.drop_connection();
+    rig.waits_for_the_server().await;
+    rig.server.save_over(FILES[2], b"five");
+    rig.server.let_all_go();
+    rig.server.come_back();
+    let run = delete.await.expect("ran");
+
+    assert!(
+        matches!(&run.result, Err(WriteOperationError::ChangedWhileDisconnected { path, .. }) if path == FILES[2]),
+        "{:?}",
+        run.result
+    );
+    assert!(rig.server.holds(FILES[2]).await);
+}
+
+/// A server that hangs up on so many at once still gets all of them deleted: fewer go at once from
+/// then on, and what a drop cut off goes again one at a time.
+#[tokio::test]
+async fn a_server_that_hangs_up_on_so_many_at_once_gets_fewer() {
+    let files: Vec<String> = (0..60).map(|n| format!("/docs/{n:02}")).collect();
+    let files: Vec<&str> = files.iter().map(String::as_str).collect();
+    let server = Server::with(&files, 16).await.carrying(3);
+    server.come_back();
+    let rig = Rig::on(server);
+    let run = rig.delete(&["/docs"]).await;
+
+    assert!(run.result.is_ok(), "{:?}", run.result);
+    assert_eq!(run.history, names(&files));
+    let dials = rig.server.dials.load(Ordering::SeqCst);
+    assert_eq!(dials, 3, "16, 8, and 4 were too many, and 2 aren't");
+}
+
 /// A Cancel during the drop: nothing goes again, though the server comes right back.
 #[tokio::test]
 async fn a_cancel_during_the_drop_sends_nothing_again() {
@@ -476,6 +539,76 @@ async fn a_cancel_during_the_drop_sends_nothing_again() {
     assert_eq!(rig.server.sent().len(), 4);
     assert_eq!(rig.server.left_of(&FILES).await, FILES);
     assert_eq!((run.history, run.counted), (Vec::new(), 0));
+    let cancelled = run.sink.cancelled.lock_ignore_poison();
+    assert_eq!(
+        cancelled[0].rollback.deletes_unanswered, 4,
+        "nobody can say of these whether they went"
+    );
+}
+
+/// ❗ A server that takes the deletes and says nothing more holds up a Cancel for seconds, ❌ never
+/// until its backend gives up on it (ten minutes on WebDAV). On tokio's own clock.
+#[tokio::test(start_paused = true)]
+async fn a_cancel_on_a_silent_server_ends_soon_and_says_what_it_does_not_know() {
+    let rig = Rig::on(Server::with(&FILES, 4).await.holding());
+    let delete = rig.start(&["/docs"]);
+    rig.server.has_sent(4).await;
+    rig.server.fall_silent();
+    let started = tokio::time::Instant::now();
+    rig.cancel();
+    let run = delete.await.expect("ran");
+
+    assert!(run.was_cancelled(), "{:?}", run.result);
+    assert!(
+        started.elapsed() <= Duration::from_secs(20),
+        "it took {:?}",
+        started.elapsed()
+    );
+    assert_eq!((run.history, run.counted), (Vec::new(), 0));
+    let cancelled = run.sink.cancelled.lock_ignore_poison();
+    assert_eq!(cancelled[0].rollback.deletes_unanswered, 4);
+}
+
+/// Files that haven't gone yet don't hold up a Cancel at all, though the server never says what their
+/// folder is.
+#[tokio::test(start_paused = true)]
+async fn a_cancel_while_the_server_never_says_what_the_folder_is_ends_at_once() {
+    let rig = Rig::on(Server::with(&FILES, 4).await.holding());
+    let delete = rig.start(&["/docs"]);
+    rig.server.has_sent(4).await;
+    rig.pause();
+    rig.server.let_all_go();
+    wait_until_async(WAIT, "the four to be counted", || rig.state.endings.removed() == 4).await;
+    rig.server.forget_questions();
+    rig.server.fall_silent();
+    rig.resume();
+    wait_until_async(WAIT, "the question", || !rig.server.asked().is_empty()).await;
+    let started = tokio::time::Instant::now();
+    rig.cancel();
+    let run = delete.await.expect("ran");
+
+    assert!(run.was_cancelled(), "{:?}", run.result);
+    assert!(
+        started.elapsed() < Duration::from_secs(1),
+        "it took {:?}",
+        started.elapsed()
+    );
+    assert_eq!(rig.server.sent(), FILES[..4]);
+    let cancelled = run.sink.cancelled.lock_ignore_poison();
+    assert_eq!(cancelled[0].rollback.deletes_unanswered, 0, "none of them was sent");
+}
+
+/// One the server is still busy deleting for a neighbor (SMB takes a file's `._` twin along) is asked
+/// about again, ❌ never the end of the delete.
+#[tokio::test]
+async fn a_file_a_neighbor_is_taking_along_gets_one_more_turn() {
+    let pending = VolumeError::DeletePending(FILES[1].to_owned());
+    let server = Server::with(&FILES, 4).await.comes(FILES[1], Comes::To(pending));
+    let rig = Rig::on(server);
+    let run = rig.delete(&["/docs"]).await;
+
+    assert!(run.result.is_ok(), "{:?}", run.result);
+    assert_eq!(run.history, names(&FILES));
 }
 
 /// A Cancel while a file is asked about once more: it doesn't go, and the ones the server had done

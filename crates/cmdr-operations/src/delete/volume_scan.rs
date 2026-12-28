@@ -225,7 +225,7 @@ pub(super) async fn scan_volume_recursive(
                 is_dir: false,
                 listed: Listed {
                     kind: child_kind,
-                    size: child.size,
+                    ..Listed::of(&child)
                 },
             });
         }
@@ -244,10 +244,7 @@ pub(super) async fn scan_volume_recursive(
                     path: dir.clone(),
                     progress_bytes: 0,
                     is_dir: true,
-                    listed: Listed {
-                        kind: EntryKind::Directory,
-                        size: None,
-                    },
+                    listed: Listed::only(EntryKind::Directory),
                 });
                 scan.snapshot(&dir);
             }
@@ -420,13 +417,7 @@ pub(super) fn listed_in_parent_listing(
     volume_id: &VolumeId,
     source: &AppPath,
 ) -> Option<Listed> {
-    entry_in_parent_listing(state.scope().host().listings(), volume, volume_id, source).map(|entry| {
-        let kind = EntryKind::of(&entry);
-        Listed {
-            kind,
-            size: if kind == EntryKind::File { entry.size } else { None },
-        }
-    })
+    entry_in_parent_listing(state.scope().host().listings(), volume, volume_id, source).map(|entry| Listed::of(&entry))
 }
 
 /// What a top-level entry is, with a link reported AS a link, in ONE request:
@@ -439,12 +430,9 @@ pub(super) fn listed_in_parent_listing(
 /// [`BackendKind::has_symlinks`]: cmdr_fs::volume::BackendKind::has_symlinks
 pub(super) async fn top_level_entry(volume: &dyn Volume, path: &AppPath) -> Result<Listed, VolumeError> {
     if volume.backend_kind().has_symlinks() {
-        return volume.entry_kind(path).await.map(|kind| Listed { kind, size: None });
+        return volume.entry_kind(path).await.map(Listed::only);
     }
-    volume.get_metadata(path).await.map(|entry| Listed {
-        kind: EntryKind::of(&entry),
-        size: if entry.is_directory { None } else { entry.size },
-    })
+    volume.get_metadata(path).await.map(|entry| Listed::of(&entry))
 }
 
 /// What a top-level file or link is, for a delete re-run after an outage to
@@ -458,10 +446,7 @@ async fn listed_top_level(volume: &dyn Volume, path: &AppPath, probed: Listed) -
         return probed;
     }
     match volume.get_metadata(path).await {
-        Ok(entry) => Listed {
-            kind: EntryKind::of(&entry),
-            size: entry.size,
-        },
+        Ok(entry) => Listed::of(&entry),
         Err(_) => probed,
     }
 }

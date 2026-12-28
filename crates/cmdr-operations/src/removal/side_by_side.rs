@@ -219,9 +219,10 @@ pub(crate) fn earns_a_turn_alone(volume: &dyn Volume, together: usize) -> bool {
     together > 1 && volume.delete_batch_size().is_none()
 }
 
-/// Whether a server may say `error` of a file only for being busy with the one beside it.
+/// Whether a server may say `error` of a file only for being busy with the one beside it: a lock it
+/// takes to delete, or, over SMB, a `._` file that goes along with its own.
 pub(crate) fn may_be_a_busy_neighbor(error: &VolumeError) -> bool {
-    matches!(error, VolumeError::FileInUse(_))
+    matches!(error, VolumeError::FileInUse(_) | VolumeError::DeletePending(_))
 }
 
 /// Whether `error` is about the connection or a Cancel, and so about no single file.

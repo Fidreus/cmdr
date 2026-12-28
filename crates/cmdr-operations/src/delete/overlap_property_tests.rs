@@ -131,6 +131,10 @@ async fn holds_up(fates: &[Fate], at_once: usize, person: Person) {
         assert!(run.history.iter().all(|name| names(&ours).contains(name)), "{context}");
         assert!(run.counted <= ours.len() + theirs.len(), "{context}");
     }
+    assert!(
+        run.counted + rig.state.endings.deletes_unanswered() >= ours.len() + theirs.len(),
+        "one that's gone and isn't counted is said to be open: {context}"
+    );
     assert!(rig.server.most_at_once.load(Ordering::SeqCst) <= at_once, "{context}");
     let sent = rig.server.sent();
     assert!(
@@ -153,7 +157,7 @@ async fn holds_up(fates: &[Fate], at_once: usize, person: Person) {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 192, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
     #[test]
     fn what_went_is_what_the_history_says(

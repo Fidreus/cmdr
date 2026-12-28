@@ -40,7 +40,9 @@ pub(super) fn emit_stopped(
         operation_id: operation_id.to_string(),
         operation_type,
         files_processed: state.endings.removed(),
-        rollback: CancelRollback::none().with_may_be_deleted(may_be_deleted),
+        rollback: CancelRollback::none()
+            .with_may_be_deleted(may_be_deleted)
+            .with_deletes_unanswered(u32::try_from(state.endings.deletes_unanswered()).unwrap_or(u32::MAX)),
     });
     WriteOperationError::Cancelled {
         message: "Operation cancelled by user".into(),

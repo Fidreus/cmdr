@@ -227,6 +227,8 @@ struct Totals {
     is_removal: bool,
     /// [`Endings::something_unaccounted`].
     unaccounted: bool,
+    /// [`Endings::delete_unanswered`].
+    deletes_unanswered: usize,
 }
 
 impl Totals {
@@ -494,6 +496,17 @@ impl Endings {
     /// hears of it (each has its own words); it only keeps the history from saying that nothing changed.
     pub(crate) fn something_unaccounted(&self) {
         self.0.lock_ignore_poison().unaccounted = true;
+    }
+
+    /// A delete of one item went out, and the operation ends with nobody knowing whether it went.
+    pub(crate) fn delete_unanswered(&self) {
+        self.0.lock_ignore_poison().deletes_unanswered += 1;
+        self.something_unaccounted();
+    }
+
+    /// How many items [`Self::delete_unanswered`] was said of.
+    pub(crate) fn deletes_unanswered(&self) -> usize {
+        self.0.lock_ignore_poison().deletes_unanswered
     }
 
     /// A rename or a create failed as `failed`, whose change may have been made all the same.

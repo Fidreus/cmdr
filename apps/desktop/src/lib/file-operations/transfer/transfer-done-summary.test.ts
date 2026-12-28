@@ -39,6 +39,14 @@ describe('canceledMessage', () => {
     expect(said(1_234)).toBe('You’ve canceled this delete. 1,234 files are already gone, and the rest are still there.')
   })
 
+  it('says nothing of what’s gone and what’s still there when the server never answered for some of a delete', () => {
+    const said = (filesProcessed: number, deletesUnanswered: number) =>
+      canceledMessage({ operationType: 'delete', filesProcessed, deletesUnanswered })
+    expect(said(0, 16)).toBe('You’ve canceled this operation.')
+    expect(said(1_234, 1)).toBe('You’ve canceled this operation.')
+    expect(said(1, 0)).toBe('You’ve canceled this delete. 1 file is already gone, and the rest are still there.')
+  })
+
   it('says how many items a stopped move took, which stay in their new place', () => {
     const said = (filesProcessed: number) => canceledMessage({ operationType: 'move', filesProcessed })
     expect(said(0)).toBe('You’ve canceled this move. Nothing was moved.')

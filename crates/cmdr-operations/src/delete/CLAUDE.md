@@ -11,8 +11,8 @@ Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move:
   `../local_start.rs`. DETAILS § "Volume-delete internals".
 - **`volume_files.rs`**, **`run.rs`**: a few files at once. ❗ Ask in a file's own turn, right before its delete; ❌
   never drop one that's out. DETAILS § "A few files on their way at once".
-- **`outage.rs`**: waits out a dropped share. ❗ A delete sent again is new: ask its folders, kind, and size first. ❌
-  No `through_outages` around a delete. DETAILS § "Waiting out a dropped share".
+- **`outage.rs`**: waits out a dropped share. ❗ A delete sent again is new: ask its folders, kind, size, and date
+  first. ❌ No `through_outages` around a delete. DETAILS § "Waiting out a dropped share".
 - **`trash.rs`**: the batch (a refused item emits `Failed`); the OS arms in `trash/platform/` (❌ keep macOS's
   `trash_dir_for_path` ancestor walk, DETAILS § Where a trash is).
 - **`cloud_trash.rs`**: `routing_for_selection()` behind the `trash_routing_for_paths` command. DETAILS § "A trash of

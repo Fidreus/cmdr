@@ -113,6 +113,7 @@ fn a_cancelled_event_carries_what_the_reversal_managed() {
             originals_still_in_place: None,
             recovered: Vec::new(),
             may_be_deleted: None,
+            deletes_unanswered: 0,
         },
     };
 

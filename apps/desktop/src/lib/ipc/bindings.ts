@@ -12145,6 +12145,11 @@ export type CancelRollback = {
    *  `WriteCompleteEvent::may_be_deleted` says for one that ran through.
    */
   mayBeDeleted?: MayBeDeletedItems | null
+  /**
+   *  How many of a stopped delete's requests the server never answered: each of these items may be
+   *  gone or still there, and `files_processed` counts none of them.
+   */
+  deletesUnanswered?: number
 }
 
 /**
