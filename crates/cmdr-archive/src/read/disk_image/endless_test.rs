@@ -61,7 +61,8 @@ fn endless_catalog() -> Vec<u8> {
         leaf[9] = 1;
         leaf[NODE - 2..].copy_from_slice(&14_u16.to_be_bytes());
     }
-    Udif::stored(&disk).build()
+    // Compressed, so the chunk the ring is in is read from the file once.
+    Udif::zlib(&disk).build()
 }
 
 /// An index node of the file system's tree, whose entries lead to `children`.

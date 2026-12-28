@@ -2,7 +2,7 @@
 //! get wrong, and a volume that answers whatever a test tells it to.
 
 use std::collections::HashMap;
-use std::io;
+use std::io::{self, Write};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -12,6 +12,8 @@ use atlas_fs_core::fs::{
     XattrInfo,
 };
 use atlas_fs_core::io::block::{BlockSource, check_range};
+use flate2::Compression;
+use flate2::write::ZlibEncoder;
 
 use super::super::raw::TreeLimits;
 use super::super::source::{ArchiveByteSource, BytesSource};
@@ -161,6 +163,25 @@ impl Udif {
             segments: 1,
             list_claim: None,
         }
+    }
+
+    /// The same disk with its chunks compressed. The library keeps such a chunk once it's
+    /// unpacked, where a stored one is read from the file each time.
+    pub(super) fn zlib(disk: &[u8]) -> Self {
+        let mut image = Self::stored(disk);
+        image.data.clear();
+        for chunk in &mut image.tables[0].chunks {
+            let plain = &disk[chunk.offset as usize..][..chunk.len as usize];
+            chunk.offset = image.data.len() as u64;
+            if chunk.kind == RAW {
+                let mut packer = ZlibEncoder::new(&mut image.data, Compression::default());
+                packer.write_all(plain).expect("packs");
+                packer.finish().expect("packs");
+                chunk.kind = ZLIB;
+            }
+            chunk.len = image.data.len() as u64 - chunk.offset;
+        }
+        image
     }
 
     pub(super) fn build(&self) -> Vec<u8> {
