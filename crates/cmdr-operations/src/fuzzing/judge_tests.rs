@@ -844,3 +844,17 @@ fn a_look_turned_down_at_a_swaps_aside_counts_as_its_delete_turned_down() {
         0x03, 0x02, 0x00, 0x00, 0x00, 0xbb, 0x39, 0x22, 0xa3, 0x83, 0x01, 0x11, 0x31, 0x1d,
     ]));
 }
+
+/// A hand hunt's finding (#881), shrunk: a move out of a zip, cancelled where an original it had set
+/// aside couldn't go back to its name. The move's own summary says where that one is.
+#[test]
+fn a_cancelled_move_out_of_a_zip_names_the_original_it_kept_aside() {
+    let ran = run_program(&Program::decode(&[
+        0x03, 0x02, 0x01, 0x00, 0x00, 0x83, 0xcd, 0x6c, 0x06, 0x00, 0x06, 0x11, 0x00, 0x00, 0x05, 0x04, 0x1e, 0x08,
+        0x00, 0x00, 0xa5, 0x00, 0x06, 0x01, 0x03, 0x15,
+    ]));
+    let Some(super::Terminal::Cancelled(cancelled)) = &ran.steps[2].terminal else {
+        panic!("not cancelled: {:?}", ran.steps[2]);
+    };
+    assert_eq!(cancelled.rollback.recovered.len(), 1, "{:?}", cancelled.rollback);
+}

@@ -324,7 +324,13 @@ impl crate::Operations {
                         (moved.landed() > 0).then(|| OriginalsStillInPlace::counted(inner_by_source.len(), 0, None));
                     if cancelled {
                         moved.only_went(0);
-                        let rollback = CancelRollback::none();
+                        // What the extract's own summary names: an original it couldn't put back, and
+                        // what it couldn't take off the destination.
+                        let left = suppress.captured_cancel.lock_ignore_poison().take();
+                        let left = left.unwrap_or_else(CancelRollback::none);
+                        let rollback = CancelRollback::none()
+                            .with_staged_leftovers(left.staged_leftovers)
+                            .with_recovered(left.recovered);
                         events.emit_cancelled(WriteCancelledEvent {
                             operation_id: op_id.to_string(),
                             operation_type: WriteOperationType::Move,
@@ -524,10 +530,12 @@ impl crate::Operations {
 /// forwards every non-terminal event (progress, conflict prompts, scan) to the FE
 /// but WITHHOLDS the copy's terminal events (`write-complete` / `write-cancelled`
 /// / `write-error`) — the compound move op emits the single Move terminal itself.
-/// The completion is captured so the driver can pass on how each item ended.
+/// The completion is captured so the driver can pass on how each item ended, and a
+/// cancel's summary so the move names what the extract left.
 pub(super) struct SuppressTerminalsSink {
     inner: Arc<dyn OperationEventSink>,
     captured_complete: Mutex<Option<WriteCompleteEvent>>,
+    captured_cancel: Mutex<Option<CancelRollback>>,
     /// Top-level sources that extracted in FULL (every file durably written,
     /// nothing left out), collected via `note_source_landed_clean`. The compound
     /// op deletes exactly these from the archive.
@@ -540,6 +548,7 @@ impl SuppressTerminalsSink {
         Self {
             inner,
             captured_complete: Mutex::new(None),
+            captured_cancel: Mutex::new(None),
             landed_clean: Mutex::new(Vec::new()),
         }
     }
@@ -552,7 +561,9 @@ impl SinkDecorator for SuppressTerminalsSink {
     fn emit_complete(&self, event: WriteCompleteEvent) {
         *self.captured_complete.lock_ignore_poison() = Some(event);
     }
-    fn emit_cancelled(&self, _event: WriteCancelledEvent) {}
+    fn emit_cancelled(&self, event: WriteCancelledEvent) {
+        *self.captured_cancel.lock_ignore_poison() = Some(event.rollback);
+    }
     fn emit_error(&self, _event: WriteErrorEvent) {}
     fn note_source_landed_clean(&self, source: &AppPath) {
         self.landed_clean.lock_ignore_poison().push(source.to_owned());
