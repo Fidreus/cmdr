@@ -4354,9 +4354,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Tudo o que você configurou no Cmdr está neste arquivo:",
+  "settings.settingsFile.exported.message": "Seus ajustes, atalhos, favoritos e servidores estão neste arquivo:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "Suas senhas, suas chaves e sua licença não estão nele. Mas ele tem endereços de servidores e caminhos de pastas, então tenha cuidado com quem recebe o arquivo.",
   "@settings.settingsFile.exported.note": {
@@ -4443,9 +4443,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Estes itens deixam algo entrar, enviam algo para fora ou escolhem um app para abrir, então um arquivo não pode mudá-los.",
+  "settings.settingsFile.setYourself.note": "Estes itens deixam algo entrar, enviam algo para fora, escolhem um app para abrir ou protegem seus arquivos, então um arquivo não pode mudá-los.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Qual app abre quais arquivos ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4511,9 +4511,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "Os servidores novos vão pedir a senha na primeira vez que você abrir cada um.",
+  "settings.settingsFile.imported.servers": "As senhas não vêm no arquivo, então um servidor novo pode pedir uma na primeira vez que você o abrir.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Não foi possível exportar seus ajustes",
   "@settings.settingsFile.problem.exportTitle": {

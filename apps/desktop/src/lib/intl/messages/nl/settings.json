@@ -4369,9 +4369,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Alles wat je in Cmdr hebt ingesteld, staat in dit bestand:",
+  "settings.settingsFile.exported.message": "Je instellingen, sneltoetsen, favorieten en servers staan in dit bestand:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "Je wachtwoorden, sleutels en licentie staan er niet in. Serveradressen en mappaden staan er wel in, dus let op aan wie je het geeft.",
   "@settings.settingsFile.exported.note": {
@@ -4458,9 +4458,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Deze laten iets binnen, sturen iets naar buiten of kiezen een app die wordt gestart. Een bestand kan ze daarom niet veranderen.",
+  "settings.settingsFile.setYourself.note": "Deze laten iets binnen, sturen iets naar buiten, kiezen een app die wordt gestart of beschermen je bestanden. Een bestand kan ze daarom niet veranderen.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Welke app welke bestanden opent ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4526,9 +4526,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "De nieuwe servers vragen om hun wachtwoord als je ze voor het eerst opent.",
+  "settings.settingsFile.imported.servers": "Wachtwoorden zitten niet in het bestand, dus een nieuwe server kan erom vragen als je hem voor het eerst opent.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Kon je instellingen niet exporteren",
   "@settings.settingsFile.problem.exportTitle": {

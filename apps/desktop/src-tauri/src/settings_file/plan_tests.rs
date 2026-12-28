@@ -6,6 +6,7 @@ use tauri_plugin_store::StoreExt;
 
 use super::*;
 use crate::settings_file::transaction::StepFailed;
+use crate::settings_file::wire::FileSettingValue;
 
 fn content(sections: Value) -> (Content, Skipped) {
     let mut file = json!({ "format": "cmdr-settings", "formatVersion": 1, "system": std::env::consts::OS });
@@ -73,7 +74,8 @@ fn only_what_a_registry_agreed_to_is_planned() {
     assert_eq!(
         summary.set_yourself,
         [SetYourself::Setting {
-            id: "agents.enabled".to_string()
+            id: "agents.enabled".to_string(),
+            value: FileSettingValue::Bool(true),
         }]
     );
     let mut skipped: Vec<_> = summary
@@ -132,7 +134,10 @@ fn a_second_one_of_the_same_counts_as_here_already() {
         &[],
         &[],
     );
-    assert_eq!(summary.favorites, ["A", "B"]);
+    assert_eq!(
+        summary.favorites,
+        ["A (sftp://testnas.local/a)", "B (sftp://testnas.local/b)"]
+    );
     assert_eq!(summary.already_here, 1);
 }
 

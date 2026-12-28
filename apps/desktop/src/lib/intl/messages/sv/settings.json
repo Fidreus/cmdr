@@ -4361,9 +4361,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Allt du har ställt in i Cmdr finns i den här filen:",
+  "settings.settingsFile.exported.message": "Dina inställningar, genvägar, favoriter och servrar finns i den här filen:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "Dina lösenord, nycklar och din licens finns inte med. Däremot finns serveradresser och mappsökvägar i den, så tänk efter vem du ger den till.",
   "@settings.settingsFile.exported.note": {
@@ -4450,9 +4450,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Det här släpper in något, skickar ut något eller väljer en app som ska köras, så en fil kan inte ändra det.",
+  "settings.settingsFile.setYourself.note": "Det här släpper in något, skickar ut något, väljer en app som ska köras eller skyddar dina filer, så en fil kan inte ändra det.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Vilken app som öppnar vilka filer ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4518,9 +4518,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "De nya servrarna frågar efter sina lösenord första gången du öppnar dem.",
+  "settings.settingsFile.imported.servers": "Lösenord följer inte med filen, så en ny server kan fråga efter ett första gången du öppnar den.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Det gick inte att exportera dina inställningar",
   "@settings.settingsFile.problem.exportTitle": {

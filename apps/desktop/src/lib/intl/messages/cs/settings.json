@@ -4351,9 +4351,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Všechno, co jste si v Cmdru nastavili, je v tomto souboru:",
+  "settings.settingsFile.exported.message": "Vaše nastavení, zkratky, oblíbené položky a servery jsou v tomto souboru:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "Vaše hesla, klíče ani licence v něm nejsou. Jsou v něm ale adresy serverů a cesty ke složkám, takže si rozmyslete, komu ho dáte.",
   "@settings.settingsFile.exported.note": {
@@ -4440,9 +4440,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Tyto položky něco pouštějí dovnitř, něco posílají ven nebo vybírají aplikaci ke spuštění, takže je soubor změnit nemůže.",
+  "settings.settingsFile.setYourself.note": "Tyto položky něco pouštějí dovnitř, něco posílají ven, vybírají aplikaci ke spuštění nebo chrání vaše soubory, takže je soubor změnit nemůže.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Která aplikace otevírá které soubory ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4508,9 +4508,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "Každý nový server se při prvním otevření zeptá na heslo.",
+  "settings.settingsFile.imported.servers": "Hesla v souboru nejsou, takže se nový server může při prvním otevření zeptat na heslo.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Nastavení se nepodařilo exportovat",
   "@settings.settingsFile.problem.exportTitle": {

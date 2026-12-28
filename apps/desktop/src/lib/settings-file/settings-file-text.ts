@@ -36,10 +36,14 @@ function commandName(id: string): string {
   return commands.find((command) => command.id === id)?.name ?? id
 }
 
+function optionOf(id: string, value: FileSetting['value']) {
+  return getSettingDefinition(id)?.constraints?.options?.find((candidate) => candidate.value === value)
+}
+
 /** A value as Settings shows it: an option by its name, a time with its unit, the rest as it is. */
 function valueText(id: string, value: FileSetting['value']): string {
   const definition = getSettingDefinition(id)
-  const option = definition?.constraints?.options?.find((candidate) => candidate.value === value)
+  const option = optionOf(id, value)
   if (option !== undefined) return option.label
   if (typeof value === 'number') {
     if (definition?.type === 'duration') return formatMilliseconds(value)
@@ -87,10 +91,15 @@ export function changeGroups(summary: SettingsImportSummary): SummaryGroup[] {
   return groups.filter((group) => group.items.length > 0)
 }
 
+/** Whether a value reads as a word or two. A list, or free text like a path or an AI setup, doesn't. */
+function hasShortValue(id: string, value: FileSetting['value']): boolean {
+  return typeof value !== 'object' && (typeof value !== 'string' || optionOf(id, value) !== undefined)
+}
+
 function setYourselfText(item: SetYourself): string {
   switch (item.type) {
     case 'setting':
-      return settingName(item.id)
+      return hasShortValue(item.id, item.value) ? settingChange(item) : settingName(item.id)
     case 'openRules':
       return tString('settings.settingsFile.setYourself.openRules', { countText: formatInteger(item.count) })
     case 'sendToApps':

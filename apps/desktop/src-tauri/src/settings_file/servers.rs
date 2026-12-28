@@ -240,11 +240,11 @@ fn without_secrets(provider: S3ProviderChoice) -> Option<S3ProviderChoice> {
 }
 
 // ---------------------------------------------------------------------------
-// What the summary calls each. ❗ Always with the address: a name alone could pass for a server the
-// person knows.
+// What the summary calls each. ❗ Always with the address: a name alone could pass for a server or a
+// folder the person knows.
 // ---------------------------------------------------------------------------
 
-fn label(name: &str, address: &str) -> String {
+pub fn label(name: &str, address: &str) -> String {
     match name.trim() {
         "" => shown(address),
         name => format!("{} ({})", shown(name), shown(address)),
@@ -261,13 +261,14 @@ pub fn webdav_label(server: &KnownWebdavServer) -> String {
 }
 
 pub fn s3_label(named: &Named<KnownS3Place>) -> String {
-    let host = named
-        .place
-        .params()
-        .map_or_else(|_| String::new(), |params| params.host().to_string());
+    let endpoint = match &named.place.provider {
+        // As typed: a port or a bare `http` says something too.
+        S3ProviderChoice::Other { endpoint, .. } => endpoint.trim_end_matches('/').to_string(),
+        _ => (named.place.params()).map_or_else(|_| String::new(), |params| params.host().to_string()),
+    };
     match &named.place.bucket {
-        Some(bucket) => label(bucket, &host),
-        None => label(&named.name, &host),
+        Some(bucket) => label(&named.name, &format!("{endpoint}/{bucket}")),
+        None => label(&named.name, &endpoint),
     }
 }
 
@@ -283,7 +284,11 @@ pub fn smb_host_label(host: &SmbHost) -> String {
 }
 
 pub fn smb_share_label(share: &SmbShare) -> String {
-    label("", &format!("smb://{}/{}", share.row.server_name, share.row.share_name))
+    let port = share.row.port.map_or_else(String::new, |port| format!(":{port}"));
+    label(
+        "",
+        &format!("smb://{}{port}/{}", share.row.server_name, share.row.share_name),
+    )
 }
 
 // ---------------------------------------------------------------------------

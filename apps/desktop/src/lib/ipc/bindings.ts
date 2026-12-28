@@ -28640,8 +28640,8 @@ export type SetShortcutError =
 
 // Something in the file an import leaves to the person.
 export type SetYourself =
-  // The setting `id`.
-  | { type: 'setting'; id: string }
+  // The setting `id`, and what the file has for it.
+  | { type: 'setting'; id: string; value: FileSettingValue }
   // Rules for which app opens which files.
   | { type: 'openRules'; count: number }
   // Apps in the "Send to" list.
@@ -28758,7 +28758,7 @@ export type SettingsImportSummary = {
   settings: FileSetting[]
   // The commands whose keys change, and to which.
   shortcuts: FileShortcut[]
-  // What's added, by name.
+  // What's added, each with its path.
   favorites: string[]
   // How many places get a picker letter.
   letters: number

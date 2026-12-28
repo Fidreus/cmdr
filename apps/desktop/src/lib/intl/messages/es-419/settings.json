@@ -623,9 +623,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "a2a5bcb"
   },
-  "settings.settingsFile.exported.message": "Todo lo que configuraste en Cmdr está en este archivo:",
+  "settings.settingsFile.exported.message": "Tu configuración, atajos, favoritos y servidores están en este archivo:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "2bce781"
+    "sourceHash": "7c436b8"
   },
   "settings.settingsFile.exported.themesLeftOut": "Temas que no se incluyeron porque son demasiado grandes o Cmdr no pudo leerlos",
   "@settings.settingsFile.exported.themesLeftOut": {

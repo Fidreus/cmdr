@@ -107,8 +107,15 @@ pub fn setting_out(id: &str, value: &Value) -> Option<Value> {
     }
     match value {
         Value::String(text) if id == AI_PROVIDER_SETUPS => Some(Value::String(ai_setups_out(text)?)),
-        Value::String(text) if text.contains("://") => Some(Value::String(address::name(text))),
-        value => Some(value.clone()),
+        value => Some(without_passwords(value)),
+    }
+}
+
+fn without_passwords(value: &Value) -> Value {
+    match value {
+        Value::String(text) if text.contains("://") => Value::String(address::name(text)),
+        Value::Array(list) => list.iter().map(without_passwords).collect(),
+        value => value.clone(),
     }
 }
 

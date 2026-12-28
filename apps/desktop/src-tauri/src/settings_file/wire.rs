@@ -111,11 +111,11 @@ pub struct CheckedFileValue {
 }
 
 /// Something in the file an import leaves to the person.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SetYourself {
-    /// The setting `id`.
-    Setting { id: String },
+    /// The setting `id`, and what the file has for it.
+    Setting { id: String, value: FileSettingValue },
     /// Rules for which app opens which files.
     OpenRules { count: u32 },
     /// Apps in the "Send to" list.
@@ -157,7 +157,7 @@ pub struct SettingsImportSummary {
     pub settings: Vec<FileSetting>,
     /// The commands whose keys change, and to which.
     pub shortcuts: Vec<FileShortcut>,
-    /// What's added, by name.
+    /// What's added, each with its path.
     pub favorites: Vec<String>,
     /// How many places get a picker letter.
     pub letters: u32,

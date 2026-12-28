@@ -15,9 +15,10 @@ One dialog id (`settings-file`) for every view, so an answer replaces the questi
 
 ## The review
 
-It lists what changes and to what (`Use the trash: off`), what's added, what the person has to set themselves, what's
-skipped and why, and where the backup goes. Settings and commands show their own labels; any other name comes from the
-file, cleaned by the backend. A server always shows its address, since a name alone could pass for one the person knows.
+It lists what changes and to what (`Striped rows: on`), what's added, what the person has to set themselves (with the
+file's value when it's a word or two), what's skipped and why, and where the backup goes. Settings and commands show
+their own labels; any other name comes from the file, cleaned by the backend. A server always shows its address and a
+favorite its path, since a name alone could pass for one the person knows.
 
 ## Shortcut verdicts
 

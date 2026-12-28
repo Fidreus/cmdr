@@ -198,7 +198,10 @@ pub fn settle(
         match verdict(verdicts.settings, &id) {
             _ if refuses_write(policy, &id, &value) => skipped.add(&id, SettingsSkipReason::Managed),
             FileValueVerdict::Same => {}
-            FileValueVerdict::Changes => set_yourself.push(SetYourself::Setting { id }),
+            FileValueVerdict::Changes => {
+                let shown = FileSetting::new(&id, &shown_value(&value));
+                set_yourself.extend(shown.map(|FileSetting { id, value }| SetYourself::Setting { id, value }));
+            }
             FileValueVerdict::Invalid => skipped.add(&id, SettingsSkipReason::Invalid),
         }
     }
@@ -242,7 +245,9 @@ pub fn settle(
                     .collect(),
             })
             .collect(),
-        favorites: content.favorites.iter().map(|favorite| shown(&favorite.name)).collect(),
+        favorites: (content.favorites.iter())
+            .map(|favorite| servers::label(&favorite.name, &favorite.path))
+            .collect(),
         letters: u32::try_from(content.letters.len()).unwrap_or(u32::MAX),
         servers,
         presets: (content.multi_rename_presets.iter().map(|preset| &preset.name))

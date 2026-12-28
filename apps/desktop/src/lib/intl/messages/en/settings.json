@@ -5499,7 +5499,7 @@
   "@settings.settingsFile.exported.title": {
     "description": "Dialog title after the settings were saved to a file."
   },
-  "settings.settingsFile.exported.message": "Everything you set up in Cmdr is in this file:",
+  "settings.settingsFile.exported.message": "Your settings, shortcuts, favorites, and servers are in this file:",
   "@settings.settingsFile.exported.message": {
     "description": "Dialog text after the settings were saved. The file's path follows on its own line."
   },
@@ -5608,9 +5608,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of things in the file that Cmdr doesn't change, but the user can."
   },
-  "settings.settingsFile.setYourself.note": "These let something in, send something out, or pick an app to run, so a file can’t change them.",
+  "settings.settingsFile.setYourself.note": "These let something in, send something out, pick an app to run, or keep your files safe, so a file can’t change them.",
   "@settings.settingsFile.setYourself.note": {
-    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Why the items under \"Set these yourself\" aren't imported."
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Why the items under \"Set these yourself\" aren't imported. \"Keep your files safe\" covers things like the trash, the question before a delete, and the history that lets the user undo. \"A file\" is the settings file."
   },
   "settings.settingsFile.setYourself.openRules": "Which app opens which files ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -5704,7 +5704,7 @@
   "@settings.settingsFile.imported.message": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Text after an import that worked. The backup folder's path follows on its own line."
   },
-  "settings.settingsFile.imported.servers": "The new servers ask for their passwords the first time you open them.",
+  "settings.settingsFile.imported.servers": "Passwords don’t come with the file, so a new server may ask for one when you first open it.",
   "@settings.settingsFile.imported.servers": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Second paragraph after an import that worked, under the backup folder's path. Shows only when the import added servers."
   },

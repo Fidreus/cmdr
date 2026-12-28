@@ -4364,9 +4364,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Alles, was du in Cmdr eingerichtet hast, ist in dieser Datei:",
+  "settings.settingsFile.exported.message": "Deine Einstellungen, Kurzbefehle, Favoriten und Server sind in dieser Datei:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "Deine Passwörter, Schlüssel und deine Lizenz sind nicht darin. Serveradressen und Ordnerpfade stehen aber drin, also überlege dir, wem du die Datei gibst.",
   "@settings.settingsFile.exported.note": {
@@ -4453,9 +4453,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Diese Punkte lassen etwas herein, schicken etwas hinaus oder wählen eine App, die gestartet wird. Deshalb kann eine Datei sie nicht ändern.",
+  "settings.settingsFile.setYourself.note": "Diese Punkte lassen etwas herein, schicken etwas hinaus, wählen eine App, die gestartet wird, oder schützen deine Dateien. Deshalb kann eine Datei sie nicht ändern.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Welche App welche Dateien öffnet ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4521,9 +4521,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "Die neuen Server fragen beim ersten Öffnen nach ihren Passwörtern.",
+  "settings.settingsFile.imported.servers": "Passwörter sind nicht in der Datei. Deshalb fragt ein neuer Server beim ersten Öffnen vielleicht nach einem.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Deine Einstellungen ließen sich nicht exportieren",
   "@settings.settingsFile.problem.exportTitle": {

@@ -11,8 +11,8 @@
 pub enum Sort {
     /// In the file, and an import applies it.
     Travels,
-    /// In the file, but an import only names it: it lets something in, sends something out, or picks
-    /// an app to run, so the person sets it themselves.
+    /// In the file, but an import only names it: it lets something in, sends something out, picks an
+    /// app to run, or protects files, so the person sets it themselves.
     SetYourself,
     /// Never in the file, and an import that finds it skips it.
     StaysHere,
@@ -93,18 +93,10 @@ pub const SETTINGS: &[Group] = &[
             "fileOperations.allowFileExtensionChanges",
             "fileOperations.pasteClipboardAsFile",
             "fileOperations.osJunkFiles",
-            "fileOperations.skipConfirmation",
-            "fileOperations.useTrash",
-            "fileOperations.defaultConflictPolicy",
             "fileOperations.keepProgressOpenWhenDone",
-            "fileOperations.trashThroughFinder",
             "fileOperations.progressUpdateInterval",
             "fileOperations.maxConflictsToShow",
             "fileOperations.showAlreadyGoneToast",
-            "sync.noTrashTarget",
-            "sync.maxRemovalPercent",
-            "remoteEdits.keepOriginalsUpToMb",
-            "remoteEdits.keepOriginalsForHours",
         ],
     ),
     (
@@ -122,9 +114,6 @@ pub const SETTINGS: &[Group] = &[
             "behavior.fileSystemWatching.globalGoToLatestShortcut.binding",
             "behavior.fileSystemWatching.lowDiskSpaceNotifications",
             "behavior.fileSystemWatching.lowDiskSpaceThresholdPercent",
-            "operationLog.enabled",
-            "operationLog.maxAge",
-            "operationLog.maxSize",
             "search.autoApply",
             "search.recentSearches.maxCount",
             "selection.recentSelections.maxCount",
@@ -135,7 +124,6 @@ pub const SETTINGS: &[Group] = &[
         "how Cmdr talks to servers the person already uses",
         &[
             "network.directSmbConnection",
-            "network.smbInAppOnly",
             "network.showShareParentRow",
             "network.showServerParentRow",
             "network.shareCacheDuration",
@@ -175,6 +163,24 @@ pub const SETTINGS: &[Group] = &[
             "advanced.indexPauseFreeSpacePercent",
             "advanced.quickLookSizeLimitMb",
             "advanced.maxLogStorageMb",
+        ],
+    ),
+    (
+        Sort::SetYourself,
+        "asks before files go, or gets them back: each is harmless alone, but no trash, no question, and \
+         a wrong key together lose files",
+        &[
+            "fileOperations.skipConfirmation",
+            "fileOperations.useTrash",
+            "fileOperations.trashThroughFinder",
+            "fileOperations.defaultConflictPolicy",
+            "sync.noTrashTarget",
+            "sync.maxRemovalPercent",
+            "operationLog.enabled",
+            "operationLog.maxAge",
+            "operationLog.maxSize",
+            "remoteEdits.keepOriginalsUpToMb",
+            "remoteEdits.keepOriginalsForHours",
         ],
     ),
     (
@@ -219,6 +225,7 @@ pub const SETTINGS: &[Group] = &[
             "developer.mcpEnabled",
             "developer.mcpPort",
             "network.enabled",
+            "network.smbInAppOnly",
             "network.requireSmbEncryption",
         ],
     ),

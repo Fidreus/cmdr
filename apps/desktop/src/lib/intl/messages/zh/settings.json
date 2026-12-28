@@ -4350,9 +4350,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "你在 Cmdr 中设置的内容都在这个文件里：",
+  "settings.settingsFile.exported.message": "你的设置、快捷键、个人收藏和服务器都在这个文件里：",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "文件里没有你的密码、密钥和许可证，但有服务器地址和文件夹路径，所以请留意把它交给谁。",
   "@settings.settingsFile.exported.note": {
@@ -4438,9 +4438,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "这些项目会放进或发出一些东西，或者选择要运行的 App，所以文件不能更改它们。",
+  "settings.settingsFile.setYourself.note": "这些项目会放进或发出一些东西、选择要运行的 App，或者保护你的文件，所以文件不能更改它们。",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "哪个 App 打开哪些文件（{countText}）",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4506,9 +4506,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "第一次打开新服务器时，它们会问你要密码。",
+  "settings.settingsFile.imported.servers": "文件里没有密码，所以第一次打开新服务器时，它可能会问你要密码。",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "无法导出你的设置",
   "@settings.settingsFile.problem.exportTitle": {

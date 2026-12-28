@@ -4364,9 +4364,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Tout ce que vous avez configuré dans Cmdr est dans ce fichier :",
+  "settings.settingsFile.exported.message": "Vos réglages, raccourcis, favoris et serveurs sont dans ce fichier :",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "Vos mots de passe, vos clés et votre licence n’y sont pas. Il contient en revanche des adresses de serveurs et des chemins de dossiers, faites donc attention à qui vous le donnez.",
   "@settings.settingsFile.exported.note": {
@@ -4452,9 +4452,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Ces éléments laissent entrer quelque chose, envoient quelque chose ou choisissent une app à lancer. Un fichier ne peut donc pas les changer.",
+  "settings.settingsFile.setYourself.note": "Ces éléments laissent entrer quelque chose, envoient quelque chose, choisissent une app à lancer ou protègent vos fichiers. Un fichier ne peut donc pas les changer.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Quelle app ouvre quels fichiers ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4520,9 +4520,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "Les nouveaux serveurs demanderont leur mot de passe à la première ouverture.",
+  "settings.settingsFile.imported.servers": "Le fichier ne contient pas de mots de passe : un nouveau serveur peut donc en demander un à la première ouverture.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Exportation de vos réglages impossible",
   "@settings.settingsFile.problem.exportTitle": {

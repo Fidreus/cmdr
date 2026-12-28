@@ -4353,9 +4353,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Todo lo que has configurado en Cmdr está en este archivo:",
+  "settings.settingsFile.exported.message": "Tus ajustes, atajos, favoritos y servidores están en este archivo:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "No incluye tus contraseñas, tus claves ni tu licencia. Sí incluye direcciones de servidores y rutas de carpetas, así que piensa bien a quién se lo das.",
   "@settings.settingsFile.exported.note": {
@@ -4442,9 +4442,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Son cosas que dejan entrar algo, envían algo o eligen qué app abrir, así que un archivo no puede cambiarlas.",
+  "settings.settingsFile.setYourself.note": "Son cosas que dejan entrar algo, envían algo, eligen qué app abrir o protegen tus archivos, así que un archivo no puede cambiarlas.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Qué app abre qué archivos ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4510,9 +4510,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "Los servidores nuevos pedirán la contraseña la primera vez que los abras.",
+  "settings.settingsFile.imported.servers": "El archivo no trae contraseñas, así que un servidor nuevo puede pedirte una la primera vez que lo abras.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "No se han podido exportar tus ajustes",
   "@settings.settingsFile.problem.exportTitle": {

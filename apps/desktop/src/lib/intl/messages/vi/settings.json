@@ -4351,9 +4351,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Mọi thứ bạn đã thiết lập trong Cmdr nằm trong tệp này:",
+  "settings.settingsFile.exported.message": "Cài đặt, phím tắt, mục ưa thích và máy chủ của bạn nằm trong tệp này:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "Mật khẩu, khóa và giấy phép của bạn không có trong đó. Tệp có địa chỉ máy chủ và đường dẫn thư mục, nên hãy cân nhắc bạn đưa tệp cho ai.",
   "@settings.settingsFile.exported.note": {
@@ -4440,9 +4440,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Những mục này cho thứ gì đó vào, gửi thứ gì đó đi hoặc chọn ứng dụng để chạy, nên một tệp không thể thay đổi chúng.",
+  "settings.settingsFile.setYourself.note": "Những mục này cho thứ gì đó vào, gửi thứ gì đó đi, chọn ứng dụng để chạy hoặc bảo vệ tệp của bạn, nên một tệp không thể thay đổi chúng.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Ứng dụng nào mở tệp nào ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4508,9 +4508,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "Các máy chủ mới sẽ hỏi mật khẩu khi bạn mở lần đầu.",
+  "settings.settingsFile.imported.servers": "Tệp không kèm mật khẩu, nên một máy chủ mới có thể hỏi mật khẩu khi bạn mở lần đầu.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Không thể xuất cài đặt của bạn",
   "@settings.settingsFile.problem.exportTitle": {

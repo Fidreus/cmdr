@@ -50,22 +50,25 @@ describe('SettingsFileDialog behaviour', () => {
       'Backup (sftp://test_user_1@testnas.local:22)',
       'Letters for 2 locations',
       'Set these yourself',
+      'Use the trash: off',
       'Which app opens which files (3)',
+      'The key file for Backup (sftp://test_user_1@testnas.local:22)',
       'listing.futureSetting: this version of Cmdr doesn’t know it',
       'And 12 more',
       'settings-backups/2026-12-28_10-00-00',
     ]) {
       expect(text).toContain(expected)
     }
+    expect(text).not.toContain('TextEdit.app')
     target.remove()
   })
 
   it('speaks of server passwords only when servers came in', async () => {
     const without = await mountState('imported')
-    expect(without.target.textContent).not.toContain('password')
+    expect(without.target.textContent).not.toContain('assword')
     without.target.remove()
     const withServers = await mountState('importedServers')
-    expect(withServers.target.textContent).toContain('The new servers ask for their passwords')
+    expect(withServers.target.textContent).toContain('a new server may ask for one')
     withServers.target.remove()
   })
 

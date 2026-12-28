@@ -304,7 +304,7 @@ fn only_caches_live_in_local_storage() {
 }
 
 #[test]
-fn what_lets_something_in_or_out_never_travels() {
+fn what_opens_or_protects_something_never_travels() {
     for id in [
         "ai.provider",
         "agents.enabled",
@@ -314,6 +314,10 @@ fn what_lets_something_in_or_out_never_travels() {
         "behavior.textEditorApp",
         "fileOperations.adbBinaryPath",
         "network.enabled",
+        "fileOperations.useTrash",
+        "fileOperations.skipConfirmation",
+        "sync.maxRemovalPercent",
+        "operationLog.enabled",
     ] {
         assert_eq!(setting(id), Some(Sort::SetYourself), "{id}");
     }

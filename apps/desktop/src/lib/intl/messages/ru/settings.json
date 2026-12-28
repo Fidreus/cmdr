@@ -4347,9 +4347,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Все, что вы настроили в Cmdr, теперь в этом файле:",
+  "settings.settingsFile.exported.message": "Ваши настройки, сочетания клавиш, избранное и серверы теперь в этом файле:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "Паролей, ключей и лицензии в нем нет. Зато в нем есть адреса серверов и пути к папкам, поэтому подумайте, кому его давать.",
   "@settings.settingsFile.exported.note": {
@@ -4436,9 +4436,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Эти параметры что-то впускают, что-то отправляют или выбирают приложение для запуска, поэтому файл не может их изменить.",
+  "settings.settingsFile.setYourself.note": "Эти параметры что-то впускают, что-то отправляют, выбирают приложение для запуска или защищают ваши файлы, поэтому файл не может их изменить.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Какое приложение открывает какие файлы ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4504,9 +4504,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "Когда вы впервые откроете новые серверы, они спросят пароль.",
+  "settings.settingsFile.imported.servers": "Паролей в файле нет, поэтому новый сервер может спросить пароль, когда вы впервые его откроете.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Не удалось экспортировать ваши настройки",
   "@settings.settingsFile.problem.exportTitle": {

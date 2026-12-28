@@ -4353,9 +4353,9 @@
   "@settings.settingsFile.exported.title": {
     "sourceHash": "5bfca92"
   },
-  "settings.settingsFile.exported.message": "Minden, amit a Cmdrben beállítottál, ebben a fájlban van:",
+  "settings.settingsFile.exported.message": "A beállításaid, billentyűparancsaid, kedvenceid és szervereid ebben a fájlban vannak:",
   "@settings.settingsFile.exported.message": {
-    "sourceHash": "4bfefa8"
+    "sourceHash": "3a1c67b"
   },
   "settings.settingsFile.exported.note": "A jelszavaid, a kulcsaid és a licenced nincsenek benne. Szervercímek és mappák útvonalai viszont igen, ezért gondold meg, kinek adod oda.",
   "@settings.settingsFile.exported.note": {
@@ -4442,9 +4442,9 @@
   "@settings.settingsFile.setYourself.heading": {
     "sourceHash": "2b0be76"
   },
-  "settings.settingsFile.setYourself.note": "Ezek beengednek vagy kiküldenek valamit, vagy egy elindítandó appot választanak ki, ezért egy fájl nem változtathatja meg őket.",
+  "settings.settingsFile.setYourself.note": "Ezek beengednek vagy kiküldenek valamit, kiválasztanak egy elindítandó appot, vagy a fájljaidat védik, ezért egy fájl nem változtathatja meg őket.",
   "@settings.settingsFile.setYourself.note": {
-    "sourceHash": "7172a5a"
+    "sourceHash": "a98abb6"
   },
   "settings.settingsFile.setYourself.openRules": "Melyik app milyen fájlokat nyit meg ({countText})",
   "@settings.settingsFile.setYourself.openRules": {
@@ -4510,9 +4510,9 @@
   "@settings.settingsFile.imported.message": {
     "sourceHash": "b496279"
   },
-  "settings.settingsFile.imported.servers": "Az új szerverek az első megnyitáskor kérik a jelszavukat.",
+  "settings.settingsFile.imported.servers": "A fájlban nincsenek jelszavak, ezért egy új szerver az első megnyitáskor kérhet egyet.",
   "@settings.settingsFile.imported.servers": {
-    "sourceHash": "70446ec"
+    "sourceHash": "a6521dc"
   },
   "settings.settingsFile.problem.exportTitle": "Nem sikerült exportálni a beállításaidat",
   "@settings.settingsFile.problem.exportTitle": {

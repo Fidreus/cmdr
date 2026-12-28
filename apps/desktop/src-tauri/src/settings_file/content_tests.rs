@@ -169,6 +169,30 @@ fn a_server_comes_in_without_what_a_file_may_not_say() {
     }
 }
 
+/// The name alone could pass for a place the person knows.
+#[test]
+fn a_server_is_named_with_where_it_really_is() {
+    let (content, _) = read(json!({ "servers": {
+        "s3": [
+            { "provider": { "kind": "other", "endpoint": "http://192.0.2.80:9000/", "region": null, "pathStyle": true },
+              "accessKeyId": "12345678", "bucket": "photos", "name": "AWS" },
+            { "provider": { "kind": "aws", "region": "eu-west-1" }, "accessKeyId": "12345678", "name": "Work" },
+        ],
+        "smbShares": [{ "server": "Test NAS", "share": "public", "port": 4450 }, { "server": "Test NAS", "share": "public" }],
+    }}));
+    let s3: Vec<_> = content.servers.s3.iter().map(super::super::servers::s3_label).collect();
+    assert_eq!(
+        s3,
+        [
+            "AWS (http://192.0.2.80:9000/photos)",
+            "Work (s3.eu-west-1.amazonaws.com)"
+        ]
+    );
+    let shares = content.servers.smb_shares.iter();
+    let shares: Vec<_> = shares.map(super::super::servers::smb_share_label).collect();
+    assert_eq!(shares, ["smb://Test NAS:4450/public", "smb://Test NAS/public"]);
+}
+
 #[test]
 fn a_favorite_is_an_absolute_place_on_its_volume() {
     let (content, skipped) = read(json!({ "favorites": [
@@ -275,6 +299,13 @@ fn a_name_from_the_file_cant_play_tricks_on_the_reader() {
 fn what_stays_here_never_goes_out() {
     assert_eq!(setting_out("theme.mode", &json!("dark")), Some(json!("dark")));
     assert_eq!(setting_out("agents.enabled", &json!(true)), Some(json!(true)));
+    assert_eq!(
+        setting_out(
+            "mediaIndex.excludedFolders",
+            &json!(["/a:b@c", "sftp://test_user_1:hunter2@testnas.local/a"])
+        ),
+        Some(json!(["/a:b@c", "sftp://test_user_1@testnas.local/a"]))
+    );
     for id in [
         "analytics.email",
         "ai.cloudConsentRevokePending",
