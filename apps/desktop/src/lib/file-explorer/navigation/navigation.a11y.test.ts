@@ -85,6 +85,7 @@ vi.mock('#lib/icon-cache.js', async (importOriginal) => {
 
 import DriveStatusButton from './DriveStatusButton.svelte'
 import DriveStatusFactLine from './DriveStatusFactLine.svelte'
+import DriveStatusGlyph from './DriveStatusGlyph.svelte'
 import DetachButton from './DetachButton.svelte'
 import FavoritesMenu from './FavoritesMenu.svelte'
 import VolumeBreadcrumb from './VolumeBreadcrumb.svelte'
@@ -200,6 +201,7 @@ describe('DriveStatusButton a11y', () => {
           getCurrentPath: () => volume.path,
           enter: () => Promise.resolve(),
         },
+        isFocused: () => true,
         onOpenChange: () => {},
       },
     })
@@ -211,6 +213,16 @@ describe('DriveStatusButton a11y', () => {
     await tick()
     expect(document.querySelector('[data-menu]')).not.toBeNull()
     await expectNoA11yViolations(document.body)
+  })
+
+  it('a glyph alone, still or spinning, has no violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(DriveStatusGlyph, { target, props: { glyph: 'clock', size: 12 } })
+    mount(DriveStatusGlyph, { target, props: { glyph: 'spinner', size: 12 } })
+    await tick()
+    expect(target.childElementCount).toBeGreaterThan(0)
+    await expectNoA11yViolations(target)
   })
 
   it('a fact line alone has no violations', async () => {
