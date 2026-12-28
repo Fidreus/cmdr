@@ -854,6 +854,7 @@ pub fn run() {
             // Before the first status check: an older version may have left the license key in
             // license.json in plain text; this moves it into the secret store.
             licensing::move_license_key_into_secret_store(app.handle());
+            licensing::start_update_record(app.handle());
 
             // Set the window title from the licence status. The same call runs again on every
             // status change, so activating a licence mid-session clears "Personal use only"

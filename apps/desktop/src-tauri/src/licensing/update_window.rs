@@ -175,9 +175,9 @@ impl UpdateRecord {
         !is_past || self.installed_unasked.as_deref() == Some(version)
     }
 
-    /// Whether an update released on `released` may be installed. `covers_running`: whether the
-    /// license covers the version that runs; when not, a newer one changes nothing about it.
-    pub fn gate(&self, released: Option<UtcDay>, covers_running: bool) -> UpdateGate {
+    /// Whether the update `version`, released on `released`, may be installed. `covers_running`: whether
+    /// the license covers the version that runs; when not, a newer one changes nothing about it.
+    pub fn gate(&self, version: &str, released: Option<UtcDay>, covers_running: bool) -> UpdateGate {
         let last_day = match self.window {
             UpdateWindow::Forever => return UpdateGate::Included,
             UpdateWindow::Unknown => return UpdateGate::Unknown,
@@ -191,6 +191,8 @@ impl UpdateRecord {
             // ❗ Before asking whether the date is known: they said no updates, so one nobody can date
             // waits too.
             Some(UpdateChoice::StayOnVersion) => held(HoldReason::StayingOnVersion),
+            // Already installed, and the license covers it, so there's nothing left to ask.
+            _ if self.installed_unasked.as_deref() == Some(version) => UpdateGate::Included,
             Some(UpdateChoice::PersonalUse) => UpdateGate::PersonalUse,
             None if !covers_running => UpdateGate::PersonalUse,
             None if released.is_none() => UpdateGate::Unknown,

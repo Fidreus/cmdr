@@ -125,7 +125,8 @@ clock-guarded time. The principle (David, 2026-10-05): **unreachability alone ne
   only subscriptions (no longer sold) reach it.
 
 The server is still asked every seven days (`VALIDATION_INTERVAL_SECS`), and that's how a revocation, expiry, or
-renewal arrives.
+renewal arrives. Nothing runs on a timer: a launch and every update check ask `needs_validation`, so a Cmdr that stays
+open for weeks asks too. Once updates ended it's due at every one of those (§ Update window).
 
 Hostile cases, each deliberate:
 
@@ -160,9 +161,14 @@ waits, and nobody loses the license. An answer that doesn't say leaves what's kn
 
 - Published inside the window, or a window that never ends: yes, whatever was chosen.
 - After it: it waits until the person chooses. `PersonalUse` installs it, and that version runs as Personal.
-  `StayOnVersion` keeps holding, a release nobody can date included.
+  `StayOnVersion` keeps holding, a release nobody can date included. Before the answer is "wait", the updater asks the
+  license server, so nobody who renewed is asked about an old end.
 - Window or release date unknown: yes. `installed_unasked` then remembers the version, so an answer that comes later
-  can't take the license from someone Cmdr updated without asking.
+  can't take the license from someone Cmdr updated without asking. While that version waits for its restart, it's not
+  asked about either.
+- A Cmdr from before update windows installed everything and asked nobody. So a license nothing is remembered about at
+  launch (`start_update_record`) keeps the version that runs, as if `installed_unasked`. `commit_license` starts a record,
+  so a key entered in this Cmdr doesn't get that.
 - The running version is already past the window and nothing was chosen: yes, there's nothing more to lose.
 
 **What the running version is worth** (`UpdateRecord::covers`, applied by `get_app_status`): Personal when it came out
@@ -182,8 +188,9 @@ time. ❌ Never the build date: a rebuild or a re-signed build would come out "n
 removing one drops the rest. The organization's sits in its `managed_license` record, so it goes with its `KeyBinding`.
 
 **A renewal wins without a click**: a window that changed drops the choice and the held version, so updates go on, the
-status is Commercial again, and the end of the next year asks anew. It arrives with the weekly check. Entering the key
-again asks at once.
+status is Commercial again, and the end of the next year asks anew. While updates are ended the app asks at each launch,
+at each update check, and when Settings > License opens, at most once a minute, so it shows within a day or at a glance.
+The organization's license waits for its seven days (`/trust` promises that rhythm), or for a changed key.
 
 **The question comes once per version**: `note_held_update` answers `ask` until `mark_update_question_shown`. A window
 hears of every change through `update-terms-changed`; `chosen` makes the main one check for updates right away.

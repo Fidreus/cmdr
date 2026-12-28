@@ -1,6 +1,7 @@
 //! The license at every step of an update, with licensing itself faked.
 
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use super::*;
@@ -23,6 +24,9 @@ struct Said {
     asked_about: Vec<Option<i64>>,
     learned: Vec<(String, Option<i64>)>,
     installed_unasked: Vec<String>,
+    held: bool,
+    /// What the gate says once the license server was asked. `None`: no news.
+    server_says: Option<UpdateGate>,
 }
 
 impl FakeLicense {
@@ -34,6 +38,8 @@ impl FakeLicense {
             asked_about: Vec::new(),
             learned: Vec::new(),
             installed_unasked: Vec::new(),
+            held: false,
+            server_says: None,
         })))
     }
 
@@ -47,7 +53,7 @@ impl FakeLicense {
 }
 
 impl LicenseTerms for FakeLicense {
-    fn gate(&self, published_at: Option<i64>) -> UpdateGate {
+    fn gate(&self, _version: &Version, published_at: Option<i64>) -> UpdateGate {
         let mut said = self.0.lock_ignore_poison();
         said.asked_about.push(published_at);
         said.gate
@@ -60,8 +66,21 @@ impl LicenseTerms for FakeLicense {
             .push((version.to_string(), published_at));
     }
 
+    fn hear_from_server(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(async {
+            let mut said = self.0.lock_ignore_poison();
+            // Like the real one, which only asks this early once an update was held.
+            if said.held
+                && let Some(gate) = said.server_says.take()
+            {
+                said.gate = gate;
+            }
+        })
+    }
+
     fn note_held(&self, _version: &Version) -> HeldUpdateNote {
-        let said = self.0.lock_ignore_poison();
+        let mut said = self.0.lock_ignore_poison();
+        said.held = true;
         HeldUpdateNote {
             ask: said.ask,
             managed: said.managed,
@@ -146,12 +165,28 @@ async fn a_held_update_is_named_and_not_offered() {
             offer_to_download(&state).await.expect_err("nothing offered"),
             UpdateDownloadError::NothingOffered
         );
-        assert_eq!(
-            license.0.lock_ignore_poison().asked_about,
-            [Some(PUBLISHED_UNIX)],
-            "about when it was published"
+        let asked_about = license.0.lock_ignore_poison().asked_about.clone();
+        assert!(
+            asked_about.iter().all(|published| *published == Some(PUBLISHED_UNIX)) && !asked_about.is_empty(),
+            "about when it was published: {asked_about:?}"
         );
     }
+}
+
+/// They renewed since the last weekly answer: the question would name an end that's no longer true.
+#[tokio::test]
+async fn a_renewal_the_server_knows_of_comes_before_the_question() {
+    let license = FakeLicense::saying(held(HoldReason::AwaitingChoice));
+    license.0.lock_ignore_poison().server_says = Some(UpdateGate::Included);
+    let state = UpdateState::with_license(license);
+
+    assert_eq!(
+        check(&state, "0.70.0").await,
+        UpdateCheckOutcome::Available {
+            version: "0.70.0".into()
+        }
+    );
+    assert!(offer_to_download(&state).await.is_ok());
 }
 
 #[tokio::test]

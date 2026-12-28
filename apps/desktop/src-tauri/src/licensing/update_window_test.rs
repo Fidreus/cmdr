@@ -88,11 +88,14 @@ fn what_is_not_known_takes_nothing_away() {
         (until(LAST_DAY), None),
     ] {
         assert!(record(window).covers("0.70.0", released), "{window:?} {released:?}");
-        assert_eq!(record(window).gate(released, true), UpdateGate::Unknown);
+        assert_eq!(record(window).gate("0.70.0", released, true), UpdateGate::Unknown);
     }
     for released in [Some(day("2099-01-01")), None] {
         assert!(record(UpdateWindow::Forever).covers("0.70.0", released));
-        assert_eq!(record(UpdateWindow::Forever).gate(released, true), UpdateGate::Included);
+        assert_eq!(
+            record(UpdateWindow::Forever).gate("0.70.0", released, true),
+            UpdateGate::Included
+        );
     }
 }
 
@@ -104,21 +107,21 @@ fn an_update_from_after_the_window_waits_for_the_persons_choice() {
         reason,
         last_day: day(LAST_DAY),
     };
-    assert_eq!(record.gate(Some(day(LAST_DAY)), true), UpdateGate::Included);
-    assert_eq!(record.gate(after, true), held(HoldReason::AwaitingChoice));
+    assert_eq!(record.gate("0.70.0", Some(day(LAST_DAY)), true), UpdateGate::Included);
+    assert_eq!(record.gate("0.70.0", after, true), held(HoldReason::AwaitingChoice));
 
     record.choice = Some(UpdateChoice::PersonalUse);
-    assert_eq!(record.gate(after, true), UpdateGate::PersonalUse);
+    assert_eq!(record.gate("0.70.0", after, true), UpdateGate::PersonalUse);
 
     record.choice = Some(UpdateChoice::StayOnVersion);
-    assert_eq!(record.gate(after, true), held(HoldReason::StayingOnVersion));
+    assert_eq!(record.gate("0.70.0", after, true), held(HoldReason::StayingOnVersion));
     assert_eq!(
-        record.gate(Some(day(LAST_DAY)), true),
+        record.gate("0.70.0", Some(day(LAST_DAY)), true),
         UpdateGate::Included,
         "paid for, whatever they chose about the others"
     );
     assert_eq!(
-        record.gate(None, true),
+        record.gate("0.70.0", None, true),
         held(HoldReason::StayingOnVersion),
         "they said no updates, so one nobody can date waits too"
     );
@@ -130,15 +133,15 @@ fn an_update_from_after_the_window_waits_for_the_persons_choice() {
 fn a_version_the_license_never_covered_updates_like_any_personal_install() {
     let mut record = record(until(LAST_DAY));
     let after = Some(day("2027-12-01"));
-    assert_eq!(record.gate(after, false), UpdateGate::PersonalUse);
+    assert_eq!(record.gate("0.70.0", after, false), UpdateGate::PersonalUse);
     assert_eq!(
-        record.gate(None, false),
+        record.gate("0.70.0", None, false),
         UpdateGate::PersonalUse,
         "not unknown, which would give the next version a license this one doesn't have"
     );
 
     record.choice = Some(UpdateChoice::StayOnVersion);
-    assert!(matches!(record.gate(after, false), UpdateGate::Held { .. }));
+    assert!(matches!(record.gate("0.70.0", after, false), UpdateGate::Held { .. }));
 }
 
 /// Cmdr installed it by itself while the window was unknown, so nobody agreed to losing the license.
@@ -152,9 +155,19 @@ fn a_version_installed_without_asking_keeps_the_license() {
     let after = Some(day("2027-12-01"));
     assert!(record.covers("0.70.0", after));
     assert!(!record.covers("0.71.0", after), "only that one");
+    assert_eq!(
+        record.gate("0.70.0", after, true),
+        UpdateGate::Included,
+        "it waits for the restart, so there's nothing left to ask about it"
+    );
     assert!(
-        matches!(record.gate(after, true), UpdateGate::Held { .. }),
+        matches!(record.gate("0.71.0", after, true), UpdateGate::Held { .. }),
         "the next one asks"
+    );
+    record.choice = Some(UpdateChoice::StayOnVersion);
+    assert!(
+        matches!(record.gate("0.70.0", after, true), UpdateGate::Held { .. }),
+        "no updates means that one too, where it never got installed"
     );
 }
 
@@ -173,7 +186,7 @@ fn a_later_window_lets_updates_go_on_and_forgets_the_choice() {
             assert!(record.learn(renewed));
 
             assert!(record.covers("0.70.0", Some(included)));
-            assert_eq!(record.gate(Some(included), true), UpdateGate::Included);
+            assert_eq!(record.gate("0.70.0", Some(included), true), UpdateGate::Included);
             assert_eq!((record.choice, record.held.clone()), (None, None));
         }
     }

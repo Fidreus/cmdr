@@ -339,6 +339,8 @@ where
     state
         .license
         .learn_release_date(&manifest.version, manifest.published_at);
+    // Cmdr can stay open for weeks, and nothing but a launch asks otherwise.
+    state.license.hear_from_server().await;
     // A refusal here is required data gone wrong (this install's entry doesn't read): the same
     // "couldn't read the server's answer" a manifest that doesn't parse gets, never "up to date".
     let answer = manifest::check_manifest(&manifest, current_version, platform_keys).map_err(|refusal| {
@@ -357,7 +359,14 @@ where
     let version = update.version.to_string();
     match policy.update_to(&update.version) {
         Ok(()) => {
-            if let UpdateGate::Held { reason, last_day } = state.license.gate(update.published_at) {
+            let gate = || state.license.gate(&update.version, update.published_at);
+            if matches!(gate(), UpdateGate::Held { .. }) {
+                // Noted as held, the license is asked about sooner than weekly: they may have renewed since,
+                // and the question would name an end that isn't true anymore.
+                state.license.note_held(&update.version);
+                state.license.hear_from_server().await;
+            }
+            if let UpdateGate::Held { reason, last_day } = gate() {
                 log::info!("Update {version} is out, but the license includes updates until {last_day} ({reason:?})");
                 let note = state.license.note_held(&update.version);
                 return Ok(UpdateCheckOutcome::HeldByLicense {

@@ -85,6 +85,10 @@ impl Setup {
 
     /// The server's word on updates from now on. `None`: the answer has no such field.
     async fn server_says(&self, license_type: &'static str, updates_until: Option<Value>) {
+        self.server_answers("active", license_type, updates_until).await;
+    }
+
+    async fn server_answers(&self, status: &'static str, license_type: &'static str, updates_until: Option<Value>) {
         self.server.reset().await;
         Mock::given(path("/validate"))
             .respond_with(move |request: &Request| {
@@ -92,7 +96,7 @@ impl Setup {
                 let mut answer = json!({
                     "transactionId": asked["transactionId"],
                     "nonce": asked["nonce"],
-                    "status": "active",
+                    "status": status,
                     "type": license_type,
                     "organizationName": "Test Org",
                     "expiresAt": null,
@@ -135,7 +139,7 @@ impl Setup {
     }
 
     fn gate(&self) -> UpdateGate {
-        update_gate(self.app(), NEXT_RELEASE)
+        update_gate(self.app(), &next_version(), NEXT_RELEASE)
     }
 
     fn push_managed_key(&self, key: Option<&str>) {
@@ -319,7 +323,10 @@ async fn a_renewal_brings_the_license_and_the_updates_back_with_no_click() {
         assert!(is_commercial(&get_app_status(setup.app())));
         let terms = setup.terms().expect("a license");
         assert_eq!((terms.choice, terms.has_ended), (None, false));
-        assert_eq!(update_gate(setup.app(), Some(1_900_000_000)), UpdateGate::Included);
+        assert_eq!(
+            update_gate(setup.app(), &next_version(), Some(1_900_000_000)),
+            UpdateGate::Included
+        );
     }
 }
 
@@ -443,6 +450,103 @@ async fn a_version_cmdr_installed_without_asking_stays_commercial() {
         Some(HoldReason::AwaitingChoice),
         "the next one asks"
     );
+}
+
+/// The Cmdr they had knew nothing of windows, so it updated itself past one and asked nobody. This is
+/// the first launch of what it installed, and the date comes later.
+#[tokio::test]
+async fn a_version_an_older_cmdr_installed_stays_commercial() {
+    let mut setup = setup().await;
+    setup.server_says(PERPETUAL, None).await;
+    setup.activate(PERPETUAL, OWN).await;
+    let store = license_store(setup.app()).expect("the store");
+    store.delete("update_windows");
+    store.save().expect("saved");
+
+    for _ in 0..2 {
+        setup.app = launch();
+        start_update_record(setup.app());
+        setup.server_says(PERPETUAL, Some(json!(LONG_AGO))).await;
+        assert!(is_commercial(&setup.weekly_check().await));
+    }
+    assert_eq!(
+        holds_for(setup.gate()),
+        Some(HoldReason::AwaitingChoice),
+        "the next one asks"
+    );
+}
+
+/// A key entered in this Cmdr is about the version that was already here, so a relaunch before the
+/// server answers doesn't make that version part of the license.
+#[tokio::test]
+async fn entering_a_key_offline_does_not_add_the_running_version_to_the_license() {
+    let mut setup = setup().await;
+    commit_license(setup.app(), &license(PERPETUAL, OWN), None).expect("stored");
+    setup.app = launch();
+    start_update_record(setup.app());
+    assert!(is_commercial(&get_app_status(setup.app())), "nobody knows yet");
+
+    setup.server_says(PERPETUAL, Some(json!(LONG_AGO))).await;
+    assert!(!is_commercial(&setup.weekly_check().await));
+}
+
+/// Someone who just paid shouldn't wait a week for it to count, nor be asked about an old end.
+#[tokio::test]
+async fn once_updates_ended_a_renewal_is_asked_about_sooner_than_weekly() {
+    let setup = setup().await;
+    let app = setup.app();
+    let answered_ago = |seconds: u64| {
+        let store = license_store(app).expect("the store");
+        store.set("last_validation_timestamp", app_status::current_timestamp() - seconds);
+    };
+    setup.server_says(PERPETUAL, Some(json!(COVERS_IT))).await;
+    setup.activate(PERPETUAL, OWN).await;
+    answered_ago(2 * 24 * 60 * 60);
+    assert!(!needs_validation(app), "weekly while nothing ended");
+
+    note_held_update(app, &next_version());
+    assert!(needs_validation(app));
+    answered_ago(5);
+    assert!(!needs_validation(app), "not at every glance");
+}
+
+/// The clock ran ahead when the server last answered. Fixed now, that stamp is years off.
+#[tokio::test]
+async fn an_answer_stamped_in_the_future_does_not_keep_a_renewal_away() {
+    let setup = setup().await;
+    let app = setup.app();
+    setup.server_says(PERPETUAL, Some(json!(COVERS_IT))).await;
+    setup.activate(PERPETUAL, OWN).await;
+    assert!(!needs_validation(app));
+
+    let store = license_store(app).expect("the store");
+    store.set(
+        "last_validation_timestamp",
+        app_status::current_timestamp() + 1_000_000_000,
+    );
+
+    assert!(needs_validation(app));
+}
+
+/// The windows hear of an answer that changes what the license is worth while Cmdr runs.
+#[tokio::test]
+async fn an_answer_that_ends_the_license_reaches_the_windows() {
+    use tauri::Listener as _;
+    let setup = setup().await;
+    let app = setup.app();
+    setup.server_says(PERPETUAL, Some(json!(COVERS_IT))).await;
+    setup.activate(PERPETUAL, OWN).await;
+    let heard = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = heard.clone();
+    app.listen_any("update-terms-changed", move |_| {
+        counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    });
+    setup.weekly_check().await;
+    assert_eq!(heard.load(std::sync::atomic::Ordering::SeqCst), 0, "nothing new");
+
+    setup.server_answers("invalid", PERPETUAL, None).await;
+    assert!(!is_commercial(&setup.weekly_check().await));
+    assert_eq!(heard.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
 
 /// macOS writes the update into the bundle, so it starts at the next launch whatever they choose now.

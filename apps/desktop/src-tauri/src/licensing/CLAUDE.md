@@ -1,7 +1,7 @@
 # Licensing subsystem (backend)
 
-Signed license keys, verified offline against compiled-in public keys. The server is asked every seven days, only for a
-signed verdict. Frontend counterpart: `src/lib/licensing/CLAUDE.md`.
+Signed license keys, verified offline against compiled-in public keys. The server is asked every seven days (sooner once
+updates ended), only for a signed verdict. Frontend counterpart: `src/lib/licensing/CLAUDE.md`.
 
 ## Module map
 

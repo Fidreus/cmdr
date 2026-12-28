@@ -85,7 +85,7 @@ export const networkConnections: NetworkConnection[] = [
     id: 'license',
     name: 'License check',
     destination: '<code>api.getcmdr.com</code> (older versions use <code>license.getcmdr.com</code>)',
-    when: 'Only when a commercial license is installed: at activation, then once every seven days.',
+    when: 'Only when a commercial license is installed: at activation, then once every seven days. After its updates end, also at launch, with each update check, and when someone opens the license settings, so a renewal counts right away. A license IT manages keeps to the seven days.',
     sends:
       "The license's transaction id, and a device id that's a one-way hash (SHA-256) of the Mac's hardware UUID. Activation sends the short license code. Both also send the ids of the signing keys the app trusts, which are the same for every install of a version.",
     control:

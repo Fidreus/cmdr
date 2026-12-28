@@ -42,7 +42,7 @@ pub use status_listeners::on_status_changed;
 pub use update_slot::UpdateTermsChanged;
 pub use update_terms::{
     HeldUpdateNote, UpdateTerms, choose_updates, learn_release_date, mark_update_question_shown, note_held_update,
-    note_installed_unasked, update_gate, update_terms,
+    note_installed_unasked, start_update_record, update_gate, update_terms,
 };
 pub use update_window::{HoldReason, UpdateChoice, UpdateGate, UpdateWindow, UtcDay};
 pub use verification::LicenseActivationError;

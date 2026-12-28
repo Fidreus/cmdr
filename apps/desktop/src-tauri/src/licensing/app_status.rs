@@ -34,6 +34,10 @@ use tauri::{Manager, Runtime};
 /// How often to re-validate license (7 days in seconds).
 const VALIDATION_INTERVAL_SECS: u64 = 7 * 24 * 60 * 60;
 
+/// The same once updates ended: someone who just renewed is waiting for it. Nothing asks on a timer, so
+/// it's one question per launch, update check, or look at the license settings (`needs_validation`).
+const ENDED_UPDATES_VALIDATION_INTERVAL_SECS: u64 = 60;
+
 /// Don't re-attempt a failed periodic revalidation more often than this (seconds).
 const FAILED_VALIDATION_RETRY_COOLDOWN_SECS: u64 = 60;
 
@@ -165,6 +169,12 @@ pub(super) fn covers_running<R: Runtime>(app: &tauri::AppHandle<R>, record: &Upd
     record.covers(release_date::running(), release_date::of_running(app))
 }
 
+/// Whether a version came out that the license `record` is about doesn't include. ❗ Told by the versions,
+/// never the clock.
+pub(super) fn updates_have_ended<R: Runtime>(app: &tauri::AppHandle<R>, record: &UpdateRecord) -> bool {
+    !covers_running(app, record) || record.held.is_some() || record.choice.is_some()
+}
+
 /// Where the updates of the license in force are remembered. `None`: it has no window to ask about.
 pub(super) fn update_slot<R: Runtime>(app: &tauri::AppHandle<R>) -> Option<UpdateSlot> {
     update_slot_of(app, &license_worth(app))
@@ -245,9 +255,17 @@ fn own_needs_validation<R: Runtime>(app: &tauri::AppHandle<R>) -> bool {
     let last_validation: Option<u64> = store.get(STORE_KEY_LAST_VALIDATION).and_then(|v| v.as_u64());
     let now = current_timestamp();
 
+    let updates_ended = update_slot(app).is_some_and(|slot| updates_have_ended(app, &slot.read(app)));
+    let interval = if updates_ended {
+        ENDED_UPDATES_VALIDATION_INTERVAL_SECS
+    } else {
+        VALIDATION_INTERVAL_SECS
+    };
     match last_validation {
-        Some(ts) => now.saturating_sub(ts) > VALIDATION_INTERVAL_SECS,
-        None => true,
+        // An answer from the future came while the clock was wrong. Waiting for that day to pass could
+        // keep a renewal away for years.
+        Some(ts) if ts <= now => now - ts > interval,
+        _ => true,
     }
 }
 
@@ -333,6 +351,7 @@ pub async fn validate_license_async<R: Runtime>(
             }
             let license_type = answer.license_type.as_deref().and_then(string_to_license_type);
 
+            let worth_before = std::mem::discriminant(&get_app_status(app));
             let window = UpdateWindow::from_answer(answer.updates_until.as_ref());
             let slot = UpdateSlot::Own(LicenseBinding::of(&resolved_transaction_id));
             let window_changed = window != UpdateWindow::Unknown && slot.change(app, |record| record.learn(window));
@@ -349,7 +368,11 @@ pub async fn validate_license_async<R: Runtime>(
             if let Some(server_now) = offline_policy::parse_timestamp(&answer.signed_at) {
                 set_clock_high_water(app, server_now);
             }
-            if window_changed {
+            // Cmdr also asks while it runs, so an end of the license has to reach the open windows too. Not
+            // about a key being entered: whoever enters it reads the status again.
+            let worth_changed =
+                transaction_id.is_none() && worth_before != std::mem::discriminant(&get_app_status(app));
+            if window_changed || worth_changed {
                 update_slot::tell_windows(app, false);
             }
 

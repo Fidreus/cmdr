@@ -126,11 +126,23 @@ fn write_own<R: Runtime>(app: &AppHandle<R>, binding: &LicenseBinding, record: U
     }
 }
 
-/// Forgets every license of the person's but `keep`: the one they just entered, or none at all.
+/// Remembers `record` about `binding`, unless something is remembered about it already.
+pub(super) fn start_own<R: Runtime>(app: &AppHandle<R>, binding: &LicenseBinding, record: UpdateRecord) {
+    let is_new = key_storage::license_store(app).is_ok_and(|store| !records(&store).contains_key(&binding.0));
+    if is_new {
+        write_own(app, binding, record);
+    }
+}
+
+/// Forgets every license of the person's but `keep`: the one they just entered, or none at all. The
+/// one kept has a record from now on, which tells it from one an older Cmdr stored.
 pub(super) fn forget_own_but<R: Runtime>(app: &AppHandle<R>, keep: Option<&LicenseBinding>) {
     if let Ok(store) = key_storage::license_store(app) {
         let mut records = records(&store);
         records.retain(|binding, _| keep.is_some_and(|keep| *binding == keep.0));
+        if let Some(keep) = keep {
+            records.entry(keep.0.clone()).or_default();
+        }
         if records.is_empty() {
             store.delete(STORE_KEY);
         } else {

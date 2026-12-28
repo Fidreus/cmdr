@@ -61,11 +61,12 @@ Anything else in production, including employment, contract work, and business a
 
 **Two license types exist in the code**: `commercial_subscription` and `commercial_perpetual`
 (`apps/api-server/src/licensing/license.ts`). Only the perpetual one is sold now; the subscription type stays because
-existing subscribers still validate against it. The app checks in with the server every 7 days when it can, only to
-learn a revocation, expiry, or renewal (answers are signed, so nobody else can forge one). **A perpetual license stays
-valid offline forever** and drops to Personal only on a verified revocation, never because the server is unreachable. A
-time-limited license runs to a date: one signed into the key, or for a renewing subscription the last reported period
-end plus 30 days. Rules and hostile cases: `apps/desktop/src-tauri/src/licensing/DETAILS.md` § Offline policy.
+existing subscribers still validate against it. The app checks in with the server every 7 days when it can (more often
+once a license's updates ended, so a renewal counts soon), only to learn a revocation, expiry, or renewal (answers are
+signed, so nobody else can forge one). **A perpetual license stays valid offline forever** and drops to Personal only on
+a verified revocation, never because the server is unreachable. A time-limited license runs to a date: one signed into
+the key, or for a renewing subscription the last reported period end plus 30 days. Rules and hostile cases:
+`apps/desktop/src-tauri/src/licensing/DETAILS.md` § Offline policy.
 
 ## How commercial use is encouraged in-app
 
