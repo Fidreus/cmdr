@@ -3248,6 +3248,8 @@ pub use source_version::{HttpEntityVersion, SourceVersion};
 pub use supported_dates::SupportedDates;
 // The app-path schemes live beside the translation they feed; re-exported here
 // so callers keep `volume::sftp_app_root` and friends.
+#[cfg(any(test, feature = "testing"))]
+pub use in_memory::HeldImage;
 pub use in_memory::{
     AttributeWriteLie, HeldAt, InMemoryContent, InMemoryVolume, RandomReaderLog, SavedAccess, SubtreeTotals, TaggedBy,
 };

@@ -64,8 +64,9 @@ the next section.
   `in_memory/knobs.rs` bends its answers, `in_memory/volume_impl.rs` is its `impl Volume`;
   `src/volume/in_memory/keys.rs` the store's keys, § "App paths"; `src/volume/in_memory/imports.rs` its door for outside
   bytes, the browser demo's dropped files, stored as real bytes beside the synthetic ones, no clobber, each door with an
-  app-path `_at` twin, plus the `testing`-only `replace_file_from_outside`, another client changing a file in place);
-  `conformance.rs` (+ `conformance/directory_creation.rs`, the three `create_directory_all` promises, and
+  app-path `_at` twin, plus the `testing`-only `replace_file_from_outside`, another client changing a file in place;
+  `src/volume/in_memory/held_image.rs`, `testing` only, everything the store holds at one moment, to build another
+  from); `conformance.rs` (+ `conformance/directory_creation.rs`, the three `create_directory_all` promises, and
   `conformance/modification_date.rs`, the two date ones, `src/volume/conformance/xattrs.rs`, the xattr one, and
   `src/volume/conformance/link_landing.rs`, what `can_hold_links` promises); and `host/` (what a backend needs from the
   app, as named traits; read `src/volume/host/CLAUDE.md` before writing a backend).

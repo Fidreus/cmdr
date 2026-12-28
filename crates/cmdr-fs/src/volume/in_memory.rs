@@ -28,6 +28,8 @@ use std::sync::{Arc, RwLock};
 pub use attributes::AttributeWriteLie;
 pub use device::InMemoryContent;
 use device::{Bandwidth, Yielder};
+#[cfg(any(test, feature = "testing"))]
+pub use held_image::HeldImage;
 use keys::{join_tail, listed_row, row_text, shown, slash};
 pub use random_reader::RandomReaderLog;
 pub use saves::{SavedAccess, TaggedBy};
@@ -38,6 +40,8 @@ mod attributes;
 mod carry_on;
 mod deletes;
 mod device;
+#[cfg(any(test, feature = "testing"))]
+mod held_image;
 mod imports;
 mod keys;
 mod knobs;
@@ -56,6 +60,7 @@ mod volume_impl;
 mod xattrs;
 
 /// Entry in the in-memory file system.
+#[derive(Clone)]
 struct InMemoryEntry {
     metadata: FileEntry,
     /// `None` for a folder, and for a file built from a listing alone (it reads
