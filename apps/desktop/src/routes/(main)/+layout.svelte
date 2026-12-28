@@ -6,17 +6,16 @@
      */
     import { onMount, onDestroy } from 'svelte'
     import {
-        checkForUpdates,
         dismissMoveToApplicationsNudge,
         startUpdateChecker,
         updateBlockerNotice,
     } from '#lib/updates/updater.svelte.js'
+    import { followUpdateTerms } from '#lib/updates/follow-update-terms.js'
     import MoveToApplicationsDialog from '#lib/updates/MoveToApplicationsDialog.svelte'
     import UpdateChoiceDialog from '#lib/licensing/UpdateChoiceDialog.svelte'
     import {
         answerUpdateQuestion,
         dismissUpdateQuestion,
-        dropOutdatedUpdateQuestion,
         updateQuestion,
     } from '#lib/updates/update-question.svelte.js'
     import { initSettingsApplier, cleanupSettingsApplier } from '#lib/settings/settings-applier.js'
@@ -384,10 +383,8 @@
                 name: 'updateChecker',
                 run: () => {
                     updateCleanup = startUpdateChecker()
-                    // Whichever window they chose in, the answer acts here: an update goes on now, or stops waiting.
                     updateTermsUnlistenPromise = onUpdateTermsChanged(({ chosen }) => {
-                        dropOutdatedUpdateQuestion()
-                        if (chosen) void checkForUpdates('license_choice')
+                        followUpdateTerms(chosen)
                     })
                 },
             },

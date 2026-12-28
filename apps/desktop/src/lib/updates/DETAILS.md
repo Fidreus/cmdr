@@ -245,14 +245,16 @@ how the backend tells a background check from a person asking.
 status `idle`, `updateState.license` set, nothing above info, and `formatUpdateStatus` says which it is, that they
 haven't chosen yet or that they chose to stay, ❌ never "no updates found".
 
-- **The question** opens when the backend says `ask`, through `raiseUpdateQuestion`, which waits out the onboarding and
-  reports `markUpdateQuestionShown` when it's really on screen. Only the main window opens it: a check from the Settings
-  window never has the screen free (nothing there sets `onboarded`), so it leaves the question to the main window's next
-  check, and its status line points at the license settings.
+- **The question** opens when the backend says `ask`, through `raiseUpdateQuestion`. It waits out the onboarding and
+  anything on screen: every dialog, the palette, and the panes' overlays (`watchOverlaysForUpdateQuestion`). It counts
+  as asked (`markUpdateQuestionShown`) after a second on screen, since an Escape meant for the panes can close it.
+  Someone who can't replace an IT-installed Cmdr (`notWritableStandardUser`) isn't asked. Only the main window opens it:
+  a check from the Settings window never has the screen free (nothing there sets `onboarded`), so it leaves the question
+  to the main window's next check, and its status line points at the license settings.
 - **An answer**, there or in Settings, reaches the main window as `update-terms-changed` with `chosen`, and it checks
   right away (`license_choice`): the update goes on, or a staged one is withdrawn.
-- **Settled elsewhere** (an answer in Settings, a renewal): `dropOutdatedUpdateQuestion` closes the open or waiting
-  question.
+- **Settled elsewhere** (an answer in Settings, a renewal): `followUpdateTerms` closes the open or waiting question. A
+  renewal also clears the sentence about the old end, and checks again when automatic checks are on.
 - **A staged build** stays `ready` unless `stagedWithdrawn` says the backend dropped it. While one waits, no question
   opens: the check after the restart asks.
 - A download or install refused with `heldByLicense` is as quiet as `blockedByPolicy`. `updater.license.test.ts`.

@@ -32,6 +32,7 @@
         acknowledgementsState,
         closeAcknowledgements,
     } from '#lib/licensing/acknowledgements-trigger.svelte.js'
+    import { watchOverlaysForUpdateQuestion } from '#lib/updates/update-question.svelte.js'
     import { closeWhatsNew, whatsNewState } from '#lib/whats-new/whats-new-trigger.svelte.js'
     import OperationLogDialog from '#lib/operation-log/OperationLogDialog.svelte'
     import { closeOperationLog, operationLogState } from '#lib/operation-log/operation-log-trigger.svelte.js'
@@ -417,6 +418,9 @@
         // they're window-wide singletons, so a late start would land on the next mount's.
         if (mountScope.isDisposed()) return
         startEarlyWindowServices(mountScope)
+
+        // Its dialog lives in the layout, which can't see the palette or the panes' overlays.
+        mountScope.add(watchOverlaysForUpdateQuestion(() => showCommandPalette || isExplorerOverlayOpen()))
 
         // Before the first read, so no change slips between the two.
         mountScope.add(await licensing.followLicense())

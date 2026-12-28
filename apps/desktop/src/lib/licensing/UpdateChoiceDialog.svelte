@@ -1,7 +1,8 @@
 <script lang="ts">
     /**
      * Asks what to do about a new version the license doesn't include. Opens once per version, from a background check
-     * too, so nothing is preselected and Return presses nothing: a stray key must not choose.
+     * too, so the keyboard waits until nobody types (`opensOnItsOwn`), nothing is preselected, and Return presses
+     * nothing: a stray key must not choose.
      */
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import Button from '#lib/ui/Button.svelte'
@@ -37,6 +38,7 @@
 <ModalDialog
     titleId="update-choice-title"
     blur
+    opensOnItsOwn
     dialogId="update-choice"
     onclose={onClose}
     containerStyle="min-width: 440px; max-width: 520px"

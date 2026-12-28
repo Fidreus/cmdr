@@ -3,7 +3,9 @@
  * these pin that nothing installs, that the question opens once, and that the words are honest.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushSync, tick } from 'svelte'
+import { SvelteMap } from 'svelte/reactivity'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   onboarded: true,
@@ -15,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   trackEvent: vi.fn(),
   chooseUpdates: vi.fn(() => Promise.resolve()),
   markUpdateQuestionShown: vi.fn(() => Promise.resolve()),
+  updateWriteBlocker: vi.fn((): Promise<string | null> => Promise.resolve(null)),
+  autoCheck: false,
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
@@ -22,7 +26,8 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   checkForUpdate: mocks.checkForUpdate,
   downloadUpdate: mocks.downloadUpdate,
   installUpdate: mocks.installUpdate,
-  updateWriteBlocker: vi.fn(() => Promise.resolve(null)),
+  updateWriteBlocker: mocks.updateWriteBlocker,
+  updateBundlePath: vi.fn(() => Promise.resolve(null)),
   updateCheckDueIn: vi.fn(() => Promise.resolve(null)),
   recordUpdateCheck: vi.fn(() => Promise.resolve()),
   trackEvent: mocks.trackEvent,
@@ -31,7 +36,10 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
 }))
 vi.mock('#lib/ui/toast/index.js', () => ({ addToast: mocks.addToast, dismissToast: mocks.dismissToast }))
 vi.mock('#lib/settings/settings-store.js', () => ({
-  getSetting: vi.fn((id: string) => (id === 'onboarding.completed' ? mocks.onboarded : false)),
+  getSetting: vi.fn((id: string) => {
+    if (id === 'onboarding.completed') return mocks.onboarded
+    return id === 'updates.autoCheck' && mocks.autoCheck
+  }),
   setSetting: vi.fn(),
   forceSave: vi.fn(() => Promise.resolve(true)),
   onSpecificSettingChange: vi.fn(() => () => {}),
@@ -50,12 +58,16 @@ import {
   answerUpdateQuestion,
   dismissUpdateQuestion,
   dropOutdatedUpdateQuestion,
+  QUESTION_SEEN_AFTER_MS,
   updateQuestion,
+  watchOverlaysForUpdateQuestion,
 } from './update-question.svelte'
+import { followUpdateTerms } from './follow-update-terms'
 import { formatUpdateStatus } from './update-status-text'
 import { UpdateDownloadFailure } from './update-download-failure'
 import { UpdateInstallFailure } from './update-install-failure'
 import type { LicenseHold } from './update-state.svelte'
+import { _resetOpenDialogsForTesting, markDialogClosed, markDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 
 const HOLD: LicenseHold = {
   kind: 'heldByLicense',
@@ -65,6 +77,26 @@ const HOLD: LicenseHold = {
   managed: false,
   ask: true,
   stagedWithdrawn: false,
+}
+
+/** What `+page.svelte` holds in `$state`: whether the palette or a pane's own overlay is up. */
+function overlayFlag(open: boolean): { open: boolean } {
+  const flags = new SvelteMap([['open', open]])
+  return {
+    get open() {
+      return flags.get('open') === true
+    },
+    set open(value: boolean) {
+      flags.set('open', value)
+    },
+  }
+}
+
+/** The question opens a moment after the screen is free, behind whatever waited for it too. */
+async function settled(): Promise<void> {
+  flushSync()
+  await tick()
+  await tick()
 }
 
 function lastReport(): Record<string, string> | undefined {
@@ -77,10 +109,17 @@ function expectNothingLoggedAsAProblem(): void {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers()
   _resetUpdaterStateForTest()
+  _resetOpenDialogsForTesting()
   vi.clearAllMocks()
   mocks.onboarded = true
+  mocks.autoCheck = false
   startUpdateChecker()()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('a version the license doesn’t include', () => {
@@ -91,7 +130,9 @@ describe('a version the license doesn’t include', () => {
 
     expect(mocks.downloadUpdate).not.toHaveBeenCalled()
     expect(updateState.status).toBe('idle')
+    await settled()
     expect(updateQuestion.hold).toEqual(HOLD)
+    vi.advanceTimersByTime(QUESTION_SEEN_AFTER_MS)
     expect(mocks.markUpdateQuestionShown).toHaveBeenCalledExactlyOnceWith('0.70.0')
     expect(lastReport()).toEqual({
       trigger: 'poll',
@@ -132,8 +173,103 @@ describe('a version the license doesn’t include', () => {
 
     await notifyOnboardingComplete()
 
+    await settled()
     expect(updateQuestion.hold).toEqual(HOLD)
+    vi.advanceTimersByTime(QUESTION_SEEN_AFTER_MS)
     expect(mocks.markUpdateQuestionShown).toHaveBeenCalledOnce()
+  })
+
+  it('waits for whatever dialog is open, and asks once it’s gone', async () => {
+    markDialogOpen('transfer-progress')
+    mocks.checkForUpdate.mockResolvedValueOnce(HOLD)
+    await checkForUpdates('poll')
+    vi.advanceTimersByTime(QUESTION_SEEN_AFTER_MS)
+    expect(updateQuestion.hold).toBeNull()
+    expect(mocks.markUpdateQuestionShown).not.toHaveBeenCalled()
+
+    // The transfer's own question comes up over its progress, so there's no gap to slip into.
+    markDialogOpen('operation-conflict')
+    markDialogClosed('transfer-progress')
+    await settled()
+    expect(updateQuestion.hold).toBeNull()
+
+    markDialogClosed('operation-conflict')
+    await settled()
+    expect(updateQuestion.hold).toEqual(HOLD)
+  })
+
+  it('waits for the command palette and the panes’ own overlays too', async () => {
+    const overlay = overlayFlag(true)
+    const stop = watchOverlaysForUpdateQuestion(() => overlay.open)
+    mocks.checkForUpdate.mockResolvedValueOnce(HOLD)
+    await checkForUpdates('poll')
+    expect(updateQuestion.hold).toBeNull()
+
+    overlay.open = false
+    await settled()
+    expect(updateQuestion.hold).toEqual(HOLD)
+    stop()
+  })
+
+  it('asks nothing once the reason went away while it waited', async () => {
+    markDialogOpen('transfer-progress')
+    mocks.checkForUpdate.mockResolvedValueOnce(HOLD)
+    await checkForUpdates('poll')
+    dropOutdatedUpdateQuestion()
+
+    markDialogClosed('transfer-progress')
+    await settled()
+
+    expect(updateQuestion.hold).toBeNull()
+  })
+
+  it('doesn’t count as asked when a stray Escape closes it at once', async () => {
+    mocks.checkForUpdate.mockResolvedValueOnce(HOLD)
+    await checkForUpdates('poll')
+    await settled()
+    dismissUpdateQuestion()
+    vi.advanceTimersByTime(QUESTION_SEEN_AFTER_MS)
+    expect(mocks.markUpdateQuestionShown).not.toHaveBeenCalled()
+  })
+
+  it('asks nobody whose install only their IT team can update', async () => {
+    mocks.updateWriteBlocker.mockResolvedValueOnce('notWritableStandardUser')
+    mocks.checkForUpdate.mockResolvedValueOnce(HOLD)
+
+    await checkForUpdates('poll')
+
+    expect(updateQuestion.hold).toBeNull()
+    expect(updateState.license).toEqual(HOLD)
+    vi.advanceTimersByTime(QUESTION_SEEN_AFTER_MS)
+    expect(mocks.markUpdateQuestionShown).not.toHaveBeenCalled()
+  })
+
+  it('stops naming the old end of updates once a renewal arrived, and checks if checks are on', async () => {
+    mocks.checkForUpdate.mockResolvedValueOnce({ ...HOLD, ask: false })
+    await checkForUpdates('poll')
+    followUpdateTerms(false)
+    expect(updateState.license).toBeNull()
+    expect(formatUpdateStatus(updateState)).toBe('')
+    expect(mocks.checkForUpdate).toHaveBeenCalledOnce()
+
+    mocks.autoCheck = true
+    mocks.checkForUpdate.mockResolvedValueOnce({ ...HOLD, ask: false })
+    await checkForUpdates('poll')
+    mocks.checkForUpdate.mockResolvedValueOnce({ kind: 'available', version: '0.70.0' })
+    followUpdateTerms(false)
+    await vi.waitFor(() => {
+      expect(updateState.status).toBe('ready')
+    })
+    // Not a person asking, so an organization that turned automatic checks off still has its say.
+    expect(mocks.checkForUpdate).toHaveBeenLastCalledWith('poll')
+  })
+
+  it('checks right away after a choice', async () => {
+    mocks.checkForUpdate.mockResolvedValueOnce({ kind: 'upToDate' })
+    followUpdateTerms(true)
+    await vi.waitFor(() => {
+      expect(mocks.checkForUpdate).toHaveBeenCalledExactlyOnceWith('license_choice')
+    })
   })
 
   it('drops the question, open or waiting, once it was settled elsewhere', async () => {
@@ -154,11 +290,13 @@ describe('a version the license doesn’t include', () => {
   it('changes nothing when dismissed, and saves an answer', async () => {
     mocks.checkForUpdate.mockResolvedValue(HOLD)
     await checkForUpdates('poll')
+    await settled()
     dismissUpdateQuestion()
     expect(updateQuestion.hold).toBeNull()
     expect(mocks.chooseUpdates).not.toHaveBeenCalled()
 
     await checkForUpdates('poll')
+    await settled()
     await answerUpdateQuestion('personalUse')
     expect(updateQuestion.hold).toBeNull()
     expect(mocks.chooseUpdates).toHaveBeenCalledExactlyOnceWith('personalUse')

@@ -262,7 +262,7 @@ async function runUpdateFlow(
   checkFailureLog.clear()
 
   if (outcome.kind !== 'available') {
-    finishCheckWithoutUpdate({ trigger, outcome, currentVersion, staged })
+    await finishCheckWithoutUpdate({ trigger, outcome, currentVersion, staged })
     return
   }
   const update: UpdateInfo = { version: outcome.version }
@@ -353,7 +353,11 @@ function dropWithdrawnBuild(staged: string | null): void {
  * a managed answer, and ❌ never "up to date": Settings and a manual check's toast read the sentence off `license`. A
  * staged build the backend kept stays staged, and the question waits until it's in.
  */
-function finishCheckHeldByLicense(trigger: UpdateCheckTrigger, hold: LicenseHold, staged: string | null): void {
+async function finishCheckHeldByLicense(
+  trigger: UpdateCheckTrigger,
+  hold: LicenseHold,
+  staged: string | null,
+): Promise<void> {
   log.info('v{version} is out, but the license doesn’t include it ({reason})', {
     version: hold.available,
     reason: hold.reason,
@@ -365,7 +369,8 @@ function finishCheckHeldByLicense(trigger: UpdateCheckTrigger, hold: LicenseHold
   }
   dropWithdrawnBuild(staged)
   updateState.license = hold
-  if (hold.ask) raiseUpdateQuestion(hold, screenFree())
+  // An install only an administrator can replace (IT's `.pkg`) has nothing to ask this person: whoever replaces it decides.
+  if (hold.ask && (await readWriteBlocker()) !== 'notWritableStandardUser') raiseUpdateQuestion(hold, screenFree())
 }
 
 /**
@@ -504,7 +509,7 @@ function finishCheckWithNoBuild(trigger: UpdateCheckTrigger, staged: string | nu
 }
 
 /** Every answer but `available`: each one ends the check its own way. */
-function finishCheckWithoutUpdate({
+async function finishCheckWithoutUpdate({
   trigger,
   outcome,
   currentVersion,
@@ -514,7 +519,7 @@ function finishCheckWithoutUpdate({
   outcome: Exclude<UpdateCheckOutcome, { kind: 'available' }>
   currentVersion: string
   staged: string | null
-}): void {
+}): Promise<void> {
   switch (outcome.kind) {
     case 'upToDate':
       finishCheckWithNoUpdate(trigger, currentVersion, staged)
@@ -524,7 +529,7 @@ function finishCheckWithoutUpdate({
       finishCheckWithManagedOutcome(trigger, outcome, staged)
       return
     case 'heldByLicense':
-      finishCheckHeldByLicense(trigger, outcome, staged)
+      await finishCheckHeldByLicense(trigger, outcome, staged)
       return
     case 'automaticChecksDisabledByPolicy':
       finishRefusedAutomaticCheck(trigger, staged)

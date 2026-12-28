@@ -14,7 +14,7 @@
  * a block that never stubbed one still sees its un-stubbed exports.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest'
 import { mount, tick } from 'svelte'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
 import AboutWindow from './AboutWindow.svelte'
@@ -478,6 +478,23 @@ describe('Updates that ended', () => {
 
     button('Decide later')?.click()
     expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('the question takes no key press meant for what was under it', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    const { target, onChoose, onClose } = await mountQuestion(false)
+    expect(document.activeElement?.closest('[role="dialog"]')).toBeNull()
+    for (const key of [' ', 'ArrowDown', 'Enter', 'a']) {
+      const press = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      document.activeElement?.dispatchEvent(press)
+      expect(press.defaultPrevented, key).toBe(true)
+    }
+    expect(target.querySelectorAll('input:checked')).toHaveLength(0)
+    expect(onChoose).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('the question points to IT when the organization manages the license', async () => {
