@@ -853,6 +853,20 @@ depends on: (1) a test must NEVER `INDEX_REGISTRY.clear()` (it wipes every concu
 `stress_test_helpers::TestInstanceGuard::register_identity_paths` uses an `mtp-` id so `get_dir_stats_on_volume` /
 `enrich_*_on_volume` map plain `/paths` identically (identity read-side routing) while staying private.
 
+## Mutation score
+
+`cargo mutants` over the ledger files, viable mutants caught (measured on Linux, 2026-12-28, cargo-mutants 27.1.0):
+`delta.rs` 92%, `entries.rs` 83%, `entries/moves.rs` 93%, `pending_rollups.rs` 91%, `repair/mod.rs` 88%,
+`repair/deferred.rs` 65%. `accumulator.rs`, `aggregation.rs`, `subtree_jobs.rs`, and the rest of the area had no run.
+
+Left on purpose:
+
+- **Only a log line changes**: the skipped-row sample and the slow-batch line in `entries.rs`, `note_stretch` and the
+  step and leftover counts in `pending_rollups.rs`, and every survivor in `repair/deferred.rs`.
+- **Nothing changes**: `pid != 0` read as always true (the id `0` it lets through ends the same loop one step later, or
+  names no row), the step bound of the two flag walks and the repair (they stop once a value settles, a loop included),
+  and the move's `conflicting_id != entry_id` (the same place and name returned earlier).
+
 ## Maintenance: vacuum (`vacuum.rs`) and WAL checkpoint (`maintenance.rs`)
 
 Free pages are reclaimed on a 30 s background timer that sends `IncrementalVacuum` plus `WalCheckpoint`.

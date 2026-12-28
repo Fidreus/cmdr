@@ -434,3 +434,10 @@ stitch not working. The stamp's own precondition carries across as `entry_count 
 "only after a truncate" it never stamps a fresh install, read as "always" it blesses rows written under an older policy,
 and both misreadings are silent. A STALE fingerprint gets its own arm: truncate once, re-stamp, and drop the completion
 markers and the branch set with the rows they describe.
+
+## Mutation score
+
+`cargo mutants`, viable mutants caught (measured on Linux, 2026-12-28, cargo-mutants 27.1.0): `mod.rs` 88%,
+`completion.rs` 100%, `queue.rs` 100%. `stitch.rs`, `grouping.rs`, and `visits.rs` had no run. Left on purpose: the
+deferred home folder (macOS only, so nothing on Linux), a log line, a test guard, `is_walking` (the verifier's
+`listed_epoch` bail is the durable half), and whether a visited root's own walk may give way to another visit.

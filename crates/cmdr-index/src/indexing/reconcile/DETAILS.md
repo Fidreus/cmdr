@@ -612,3 +612,18 @@ folders somebody actually visits. Against that, the bail's own doc comment above
 wrong: writing children under a directory nothing marked is precisely the non-virgin node that sends a later cover walk
 down the serial repair path. A walk that degrades silently is worse than an answer that is wrong, because nothing
 reports it. ❌ Don't revisit without abandoned ground showing up in a real report.
+
+## Mutation score
+
+`cargo mutants`, viable mutants caught (measured on Linux, 2026-12-28, cargo-mutants 27.1.0): `reconciler.rs` 87%,
+`reconciler/diff.rs` 96%, `reconciler/events.rs` 85%, `reconciler/subtree.rs` 85%, `reconciler/rescan/mod.rs` 89%,
+`local_reconcile.rs` 64%. `verifier.rs`, `cost_budget.rs`, and the rest of `rescan/` had no run.
+
+Left on purpose:
+
+- **Only a log line or a debug counter changes**: all of `local_reconcile.rs`'s survivors but the thread's stack size
+  and its dev-only QoS switch, `events.rs`'s `skip_aggregator`, the replay's and the walks' summary counts, and
+  `writer_wait`.
+- **Nothing changes**: a folder or link compared like a file in `diff.rs` (neither has a size), an empty hand-over in
+  `hand_rows_over`, and one offered to the per-file throttle in `events.rs` (`holds_a_file_row` keeps it out).
+- **It asks the OS**: `resolve_downloads_prefix`. What a found prefix does is pinned in `tests/what_is_held_back.rs`.

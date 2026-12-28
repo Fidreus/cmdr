@@ -198,6 +198,17 @@ copies the workspace and rebuilds per mutant (~10-15 minutes per file on this ha
 preview the mutant set, then triage manually if a full run is too slow. Aim for ~80-90% mutation score per module; 100%
 chases equivalent mutants and isn't worth it.
 
+Four traps, each of which makes a run say less than it seems to (seen on `cmdr-index`, Linux, 2026-12-28, 27.1.0):
+
+- **Pass `--cap-lints=true`.** `#[deny(unused)]` otherwise makes "replace the body" mutants fail to build, and they
+  count as unviable: a quarter of the writer's, the most telling ones.
+- **On Linux the copy lands in `/tmp`, which the index excludes**, so the baseline fails. Use `--in-place` in a git
+  worktree outside `/tmp`; it also keeps the build warm across runs.
+- **With `--test-tool nextest` a hang counts as caught, ❌ never as a timeout**: nextest kills the test at 8 s first.
+  Search the run's `log/` for `TIMEOUT` and check that the test waits for what the mutant took away.
+- **Run it without root's permission bypass** (`setpriv --bounding-set -dac_override,-dac_read_search …`), or the
+  unreadable-folder tests fail the baseline.
+
 ### `criterion` (benchmarks)
 
 Three bench targets: `apps/desktop/src-tauri/benches/icon_benchmarks.rs` (icon fetching),

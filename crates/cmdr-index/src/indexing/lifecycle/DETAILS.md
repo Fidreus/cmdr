@@ -1488,6 +1488,14 @@ The registry / phase / freshness state-machine tests and their serialize-on-a-de
 `force_rescan_routes_smb_and_mtp_to_the_trait_scanner_not_the_local_walker`,
 `forget_stale_index_transitions_to_gray_and_deletes_db`, and the two disconnect-storm tests.
 
+**Mutation score** (`cargo mutants`, viable mutants caught, measured on Linux, 2026-12-28, cargo-mutants 27.1.0):
+`state.rs` 96%, `state/scan_control.rs` 91%, `state/startup.rs` 84%, `state/teardown.rs` 97%, `completion_retry.rs` 87%.
+`manager/`, `cover/`, and the rest had no run. Left on purpose: log lines, the one-line start wrappers for root and MTP,
+`BACKOFF`'s bound (held at both ends, so either alone does it), a verification asked for mid-scan (the verifier's own
+`listed_epoch` bail covers it), a pulled drive whose database is gone too, the launch's epoch bump (the rescan such a
+launch runs bumps it again), a start cancelled and replaced within its own last lines, and the guard for a panic inside
+a phase start: the last two need a hook in the middle of `start_the_volume` that nothing else would use.
+
 ## The tag pass (`tag_pass.rs`)
 
 Reads every row's Finder tags into `entries.tags`, for `tag:` in search. macOS only, and only drives the local scanner

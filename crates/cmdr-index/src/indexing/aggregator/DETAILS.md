@@ -124,3 +124,9 @@ phased first index plus reconcile on a 7.2M-entry boot volume logged `1597 dirs 
 36 minutes, #1296). The COMPUTE still runs every pass: skipping it would need per-subtree dirty tracking across every
 mutation message, a much wider surface. A `0` is what lets the writer skip the pane refresh (`../writer/DETAILS.md` §
 "Partial aggregation (writer side)").
+
+## Mutation score
+
+`cargo mutants` on `mod.rs`: 98% of the viable mutants caught (measured on Linux, 2026-12-28, cargo-mutants 27.1.0);
+`readers.rs` and `sliced.rs` had no run. Left on purpose: the two survivors move how often progress is reported, and
+only from 100,000 directories up.
