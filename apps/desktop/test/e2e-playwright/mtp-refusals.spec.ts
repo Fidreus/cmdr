@@ -1,7 +1,7 @@
 /**
- * E2E tests for what an MTP device refuses: the clipboard (⌘C / ⌘X), which
- * can't carry files off a device, opening a read-only card's file in another app,
- * and a read-only storage, which turns every write away.
+ * E2E tests for what an MTP device limits: files copied or cut there (⌘C / ⌘X)
+ * paste within Cmdr only, a read-only card's file opens in no other app, and a
+ * read-only storage turns every write away.
  *
  * Requires the app to be built with `--features playwright-e2e,virtual-mtp`.
  * Shared setup and vocabulary: `mtp-helpers.ts`.
@@ -36,8 +36,8 @@ import { INTERNAL_STORAGE, SD_CARD, installMtpSpecSetup } from './mtp-helpers.js
 
 installMtpSpecSetup()
 
-test.describe('MTP clipboard rejection', () => {
-  test('Cmd+C on MTP file shows rejection toast', async ({ tauriPage }) => {
+test.describe('MTP clipboard', () => {
+  test('Cmd+C on an MTP folder says it pastes within Cmdr only', async ({ tauriPage }) => {
     await ensureAppReady(tauriPage)
 
     // Navigate left pane to MTP Internal Storage
@@ -59,12 +59,12 @@ test.describe('MTP clipboard rejection', () => {
     // Press Cmd+C (copy to clipboard). Toast appears asynchronously; the
     // helper polls for the message and dismisses it after asserting.
     await pressKey(tauriPage, `${CTRL_OR_META}+c`)
-    await expectAndDismissToast(tauriPage, 'The clipboard can’t carry files from this device. Use F5 to copy them.', {
+    await expectAndDismissToast(tauriPage, 'Copied 1 item. You can paste it within Cmdr only.', {
       timeout: waitBudget(5000),
     })
   })
 
-  test('Cmd+X on MTP file shows rejection toast', async ({ tauriPage }) => {
+  test('Cmd+X on an MTP folder says it pastes within Cmdr only', async ({ tauriPage }) => {
     await ensureAppReady(tauriPage)
 
     // Navigate left pane to MTP Internal Storage
@@ -86,7 +86,7 @@ test.describe('MTP clipboard rejection', () => {
     // Press Cmd+X (cut to clipboard). Toast appears asynchronously; the
     // helper polls for the message and dismisses it after asserting.
     await pressKey(tauriPage, `${CTRL_OR_META}+x`)
-    await expectAndDismissToast(tauriPage, 'The clipboard can’t carry files from this device. Use F6 to move them.', {
+    await expectAndDismissToast(tauriPage, '1 item ready to move. Paste within Cmdr to complete.', {
       timeout: waitBudget(5000),
     })
   })

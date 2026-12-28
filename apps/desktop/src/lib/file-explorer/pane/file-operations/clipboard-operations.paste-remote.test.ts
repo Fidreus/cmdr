@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import type { VolumeInfo } from '#lib/file-explorer/types.js'
 import {
+  REMOTE_PANES,
   addToastSpy,
   buildAccess,
   buildDialogs,
@@ -18,16 +19,7 @@ import {
 
 const ROOT = { id: 'root', name: 'Macintosh HD', path: '/' }
 
-const DESTINATIONS = [
-  { kind: 'mtp', id: 'mtp-0-1:65537', root: 'mtp://mtp-0-1/65537', category: 'mobile_device' },
-  { kind: 'adb', id: 'adb-12345678', root: 'adb://12345678', category: 'mobile_device' },
-  { kind: 'sftp', id: 'sftp-nas-22-test_user_1', root: 'sftp://test_user_1@testnas.local:22', category: 'network' },
-  { kind: 'webdav', id: 'webdav-nc-test_user_1', root: 'webdav://test_user_1@testnas.local', category: 'network' },
-  { kind: 's3', id: 's3-r2-photos-1a2b', root: 's3://r2-photos-1a2b/bucket', category: 'network' },
-  { kind: 'nfs', id: 'nfs-testnas-export', root: 'nfs://testnas.local/export', category: 'network' },
-]
-
-describe.each(DESTINATIONS)('pasting into a $kind pane', ({ kind, id, root, category }) => {
+describe.each(REMOTE_PANES)('pasting into a $kind pane', ({ kind, id, root, category }) => {
   const folder = `${root}/inbox`
 
   /** The pane on `folder`, with its volume in the list as the backend reports it. */

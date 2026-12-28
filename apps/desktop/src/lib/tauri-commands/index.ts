@@ -1147,6 +1147,8 @@ export { showFunctionKeyBarContextMenu, onFunctionKeyBarHideRequested } from './
 export {
   copyPathsToClipboard,
   cutPathsToClipboard,
+  copyRemotePathsToClipboard,
+  cutRemotePathsToClipboard,
   readClipboardFiles,
   readClipboardText,
   clearClipboardCutState,

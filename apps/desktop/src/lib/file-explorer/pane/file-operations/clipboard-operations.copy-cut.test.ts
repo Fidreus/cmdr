@@ -1,7 +1,6 @@
 /** Copy and cut: what a pane puts on the clipboard, and what it refuses, in whose words. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { VolumeInfo } from '#lib/file-explorer/types.js'
 import type { FilePaneAPI } from '../types'
 import {
   addToastSpy,
@@ -21,9 +20,6 @@ import {
   resolveSnapshotPathsSpy,
   volumeStore,
 } from './test-clipboard-operations-harness'
-// The real classifier (volume store is mocked to empty; virtual ids short-circuit,
-// MTP ids classify via `volumeScheme`), used by the equivalence pin below.
-import { capabilitiesFor as capabilitiesForReal } from '../volume/volume-capabilities'
 
 describe('clipboard refusals a person can act on', () => {
   it('names the file whose path other apps can’t read (Windows: long path, trailing dot, CON)', async () => {
@@ -102,30 +98,6 @@ describe('copyToClipboard', () => {
     expect(addToastSpy).toHaveBeenCalledWith('Copied 1 item.', expect.objectContaining({ level: 'info' }))
   })
 
-  it('refuses a snapshot copy whose rows sit on an MTP storage, with the pane refusal wording', async () => {
-    // A search covers any volume with a persisted index, MTP storages included,
-    // so an `mtp://…` row path can reach `NSURL::fileURLWithPath` and come back
-    // mangled. The snapshot pane's own id is virtual, so the kind has to come
-    // from the volume the snapshot's search covered.
-    resolveSnapshotPathsSpy.mockReturnValue(['mtp://0-5/65537/DCIM/a.jpg'])
-    getSnapshotSpy.mockReturnValue({ volumeId: 'mtp-0-5:65537' })
-    const paneRef = buildPaneRef({ currentPath: 'search-results://sr-1' })
-    const access = buildAccess({
-      paneRef,
-      volumeId: 'search-results',
-      volumes: [{ id: 'mtp-0-5:65537', name: 'Pixel', path: 'mtp://0-5/65537' }],
-    })
-
-    await createClipboardOperations(access, buildDialogs()).copyToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this device. Use F5 to copy them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
-    expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
-  })
-
   it('copies a snapshot whose rows sit on an ordinary volume, so the refusal stays narrow', async () => {
     resolveSnapshotPathsSpy.mockReturnValue(['/Volumes/Stick/a.txt'])
     getSnapshotSpy.mockReturnValue({ volumeId: 'stick' })
@@ -142,43 +114,6 @@ describe('copyToClipboard', () => {
     expect(copyPathsToClipboardSpy).toHaveBeenCalledWith(['/Volumes/Stick/a.txt'])
   })
 
-  it('refuses a snapshot copy of a device row after the device is unplugged, and still names the device', async () => {
-    // The device went away under an open snapshot pane, so the volume list no
-    // longer holds it. The row path is still `mtp://…`, which
-    // `NSURL::fileURLWithPath` reads as RELATIVE, so the scheme itself refuses
-    // ahead of any volume lookup. The snapshot still remembers WHICH volume its
-    // search covered, so the toast keeps the right noun.
-    resolveSnapshotPathsSpy.mockReturnValue(['mtp://0-5/65537/DCIM/a.jpg'])
-    getSnapshotSpy.mockReturnValue({ volumeId: 'mtp-0-5:65537' })
-    const paneRef = buildPaneRef({ currentPath: 'search-results://sr-1' })
-    const access = buildAccess({ paneRef, volumeId: 'search-results', volumes: [] })
-
-    await createClipboardOperations(access, buildDialogs()).copyToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this device. Use F5 to copy them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses a snapshot copy when only SOME rows carry a scheme, so a mixed set never half-copies', async () => {
-    // The snapshot's own volume is the boot disk, which refuses nothing, so
-    // there's no device or server to name: the toast says "these files" rather
-    // than guessing where the `adb://` row came from.
-    resolveSnapshotPathsSpy.mockReturnValue(['/Users/x/a.txt', 'adb://serial/sdcard/b.jpg'])
-    const paneRef = buildPaneRef({ currentPath: 'search-results://sr-1' })
-    const access = buildAccess({ paneRef, volumeId: 'search-results', volumes: [] })
-
-    await createClipboardOperations(access, buildDialogs()).copyToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('These files can’t go on the clipboard. Use F5 to copy them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
-  })
-
   it('falls back to the listing-id path when a snapshot resolves to no paths', async () => {
     resolveSnapshotPathsSpy.mockReturnValue([])
     getSelectionSnapshotSpy.mockResolvedValue({ paths: [], fileCount: 0, folderCount: 0 })
@@ -189,99 +124,6 @@ describe('copyToClipboard', () => {
 
     expect(getSelectionSnapshotSpy).toHaveBeenCalled()
     expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses MTP copy with a toast pointing at the copy key and never touches the clipboard IPC', async () => {
-    const access = buildAccess({ volumeId: 'mtp-device-1' })
-
-    await createClipboardOperations(access, buildDialogs()).copyToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this device. Use F5 to copy them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses an SFTP copy as a SERVER, not as a device', async () => {
-    // A server pane's paths mean nothing to the OS clipboard, exactly like MTP's,
-    // but a phone-worded refusal on a server is what ERR-HGGU3 reported: the user
-    // read "MTP devices" on an SSH server and took it for a bug.
-    const access = buildAccess({
-      volumeId: 'sftp-nas-22-test_user_1',
-      volumes: [{ id: 'sftp-nas-22-test_user_1', name: 'photos' }],
-    })
-    volumeStore.list = [{ id: 'sftp-nas-22-test_user_1', fsType: 'sftp', category: 'network' } as unknown as VolumeInfo]
-
-    await createClipboardOperations(access, buildDialogs()).copyToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this server. Use F5 to copy them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
-    expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses a copy or cut from a share kept inside Cmdr, whose paths no other app can open', async () => {
-    // `network.smbInAppOnly`: an ordinary `smb` volume, where only the path says there's no macOS
-    // mount. Unrefused, the press did nothing: the backend turned the path away and nobody said so.
-    const access = buildAccess({ volumeId: 'smb-testnas-share', path: 'smb-in-app://testnas.local:445/share' })
-    volumeStore.list = [{ id: 'smb-testnas-share', fsType: 'smbfs', category: 'network' } as unknown as VolumeInfo]
-    const ops = createClipboardOperations(access, buildDialogs())
-
-    await ops.copyToClipboard()
-    await ops.cutToClipboard()
-
-    expect(addToastSpy.mock.calls.map(([message]) => message as string)).toEqual([
-      'The clipboard can’t carry files from this server. Use F5 to copy them.',
-      'The clipboard can’t carry files from this server. Use F6 to move them.',
-    ])
-    expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
-    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
-  })
-
-  it('names the key the user actually bound, so a rebound copy command is what the toast says', async () => {
-    // The whole point of reading the binding live: someone who moved copy off F5
-    // must not be told to press F5.
-    getLiveShortcutsSpy.mockImplementation((commandId) => (commandId === 'file.copy' ? ['⌘⇧C'] : ['F6']))
-    const access = buildAccess({ volumeId: 'mtp-device-1' })
-
-    await createClipboardOperations(access, buildDialogs()).copyToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith(
-      'The clipboard can’t carry files from this device. Use ⌘⇧C to copy them.',
-      { level: 'info', id: 'clipboard-copy' },
-    )
-  })
-
-  it('names the Copy command instead of a key once no key runs it', async () => {
-    // A default the user removed runs nothing, so naming it would send them to a dead key.
-    getLiveShortcutsSpy.mockReturnValue([])
-    const access = buildAccess({ volumeId: 'mtp-device-1' })
-
-    await createClipboardOperations(access, buildDialogs()).copyToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith(
-      'The clipboard can’t carry files from this device. Copy them with the Copy command instead.',
-      { level: 'info', id: 'clipboard-copy' },
-    )
-  })
-
-  it('names the Move command instead of a key once no key runs it', async () => {
-    getLiveShortcutsSpy.mockReturnValue([])
-    const access = buildAccess({
-      volumeId: 'webdav-nc-test_user_1',
-      volumes: [{ id: 'webdav-nc-test_user_1', name: 'Nextcloud' }],
-    })
-    volumeStore.list = [{ id: 'webdav-nc-test_user_1', fsType: 'webdav', category: 'network' } as unknown as VolumeInfo]
-
-    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith(
-      'The clipboard can’t carry files from this server. Move them with the Move command instead.',
-      { level: 'info', id: 'clipboard-copy' },
-    )
   })
 
   it("copies the selection read under the revision guard, in backend rows, with the pane's settings", async () => {
@@ -433,99 +275,6 @@ describe('cutToClipboard', () => {
     )
   })
 
-  it('refuses a snapshot cut whose rows sit on an MTP storage, pointing at the move key', async () => {
-    resolveSnapshotPathsSpy.mockReturnValue(['mtp://0-5/65537/DCIM/a.jpg'])
-    getSnapshotSpy.mockReturnValue({ volumeId: 'mtp-0-5:65537' })
-    const paneRef = buildPaneRef({ currentPath: 'search-results://sr-1' })
-    const access = buildAccess({
-      paneRef,
-      volumeId: 'search-results',
-      volumes: [{ id: 'mtp-0-5:65537', name: 'Pixel', path: 'mtp://0-5/65537' }],
-    })
-
-    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this device. Use F6 to move them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
-    expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses a snapshot cut of a device row after the device is unplugged, and still names the device', async () => {
-    resolveSnapshotPathsSpy.mockReturnValue(['mtp://0-5/65537/DCIM/a.jpg'])
-    getSnapshotSpy.mockReturnValue({ volumeId: 'mtp-0-5:65537' })
-    const paneRef = buildPaneRef({ currentPath: 'search-results://sr-1' })
-    const access = buildAccess({ paneRef, volumeId: 'search-results', volumes: [] })
-
-    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this device. Use F6 to move them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses a snapshot cut with no noun when the snapshot names no refusing volume', async () => {
-    resolveSnapshotPathsSpy.mockReturnValue(['sftp://nas/home/test_user_1/a.txt'])
-    const paneRef = buildPaneRef({ currentPath: 'search-results://sr-1' })
-    const access = buildAccess({ paneRef, volumeId: 'search-results', volumes: [] })
-
-    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('These files can’t go on the clipboard. Use F6 to move them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses MTP cut with a toast pointing at the move key', async () => {
-    const access = buildAccess({ volumeId: 'mtp-device-1' })
-
-    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this device. Use F6 to move them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses a WebDAV cut as a SERVER, with the move key', async () => {
-    const access = buildAccess({
-      volumeId: 'webdav-nc-test_user_1',
-      volumes: [{ id: 'webdav-nc-test_user_1', name: 'Nextcloud' }],
-    })
-    volumeStore.list = [{ id: 'webdav-nc-test_user_1', fsType: 'webdav', category: 'network' } as unknown as VolumeInfo]
-
-    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this server. Use F6 to move them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
-  })
-
-  it('refuses an S3 cut as a SERVER too: an `s3://` path is nothing another app can open', async () => {
-    const access = buildAccess({
-      volumeId: 's3-r2-akia-photos-1a2b',
-      volumes: [{ id: 's3-r2-akia-photos-1a2b', name: 'photos' }],
-    })
-    volumeStore.list = [{ id: 's3-r2-akia-photos-1a2b', fsType: 's3', category: 'network' } as unknown as VolumeInfo]
-
-    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this server. Use F6 to move them.', {
-      level: 'info',
-      id: 'clipboard-copy',
-    })
-    expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
-  })
-
   it('cuts via listing id on a regular pane and toasts the singular move-ready wording', async () => {
     getSelectionSnapshotSpy.mockResolvedValue({ paths: ['/d/a'], fileCount: 1, folderCount: 0 })
     cutPathsToClipboardSpy.mockResolvedValue(1)
@@ -656,39 +405,7 @@ describe('getSnapshotClipboardPaths', () => {
   })
 })
 
-/**
- * The MTP arm of the scheme-path clipboard refusal reads the capability record's
- * `kind === 'mtp'` rather than a `volumeId.startsWith('mtp-')` string compare.
- * Pin that the two agree across every volumeId a focused pane can hold when a
- * clipboard op fires, so no user-visible toast changes.
- *
- * The capability MTP arm (`volumeScheme(id) === 'mtp' || category === 'mobile_device'`)
- * reads the same `mtp-` prefix: real MTP panes carry `mtp-{location}` /
- * `mtp-{device}:{storage}` ids, both `startsWith('mtp-')`.
- * And `network` / `search-results` (which also lack a system clipboard) must
- * NOT be MTP-refused — `kind === 'mtp'` keeps them out, unlike a generalized
- * "no system clipboard" capability would.
- */
-describe('MTP clipboard-refusal equivalence', () => {
-  // The live set of volumeIds a focused pane can hold when copy/cut/paste fires.
-  const liveClipboardPaneIds = [
-    'root', // local main volume
-    'attached-1', // attached local volume
-    'smb-host-share', // mounted SMB share
-    'mtp-1234', // MTP device (location-id form)
-    'mtp-1234:0x00010001', // MTP storage (device:storage form)
-    'network', // the synthetic network browser (paste reaches this; copy/cut bail earlier)
-    'search-results', // the snapshot pane (clipboard blocked upstream by dispatch)
-  ]
-
-  it('matches the old startsWith("mtp-") gate on the live pane-id set', () => {
-    for (const id of liveClipboardPaneIds) {
-      const oldGate = id.startsWith('mtp-')
-      const newGate = capabilitiesForReal(id).kind === 'mtp'
-      expect(newGate, `gate mismatch for ${id}`).toBe(oldGate)
-    }
-  })
-
+describe('a share list', () => {
   it('refuses a share list both ways: no paste lands there, no copy or cut leaves it', async () => {
     const ops = createClipboardOperations(buildAccess({ volumeId: 'network', path: 'smb://host' }), buildDialogs())
 

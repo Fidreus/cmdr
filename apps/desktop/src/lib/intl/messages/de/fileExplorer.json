@@ -865,53 +865,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "Die Zwischenablage kann keine Dateien von diesem Gerät aufnehmen. Nutze {copyKey}, um sie zu kopieren.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "{countText} {count, plural, one {Objekt} other {Objekte}} kopiert. Du kannst {count, plural, one {es} other {sie}} nur in Cmdr einsetzen.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "Die Zwischenablage kann keine Dateien von diesem Gerät aufnehmen. Kopiere sie stattdessen mit dem Befehl „Kopieren“.",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{countText} {count, plural, one {Objekt} other {Objekte}} bereit zum Bewegen. Zum Abschließen in Cmdr einsetzen.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "Die Zwischenablage kann keine Dateien von diesem Gerät aufnehmen. Nutze {moveKey}, um sie zu bewegen.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "„{name}“ ist nicht verbunden. Öffne den Ort in einem Bereich und versuche es dann erneut.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "Die Zwischenablage kann keine Dateien von diesem Gerät aufnehmen. Bewege sie stattdessen mit dem Befehl „Bewegen“.",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "Der Server oder das Gerät mit diesen Dateien ist nicht verbunden. Stelle die Verbindung her und versuche es dann erneut.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "Die Zwischenablage kann keine Dateien von diesem Server aufnehmen. Nutze {copyKey}, um sie zu kopieren.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr kann die Dateien in der Zwischenablage nicht lesen, deshalb wurde nichts eingesetzt. Kopiere sie noch einmal und setze sie dann ein.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "Die Zwischenablage kann keine Dateien von diesem Server aufnehmen. Kopiere sie stattdessen mit dem Befehl „Kopieren“.",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "Die Zwischenablage kann keine Dateien von diesem Server aufnehmen. Nutze {moveKey}, um sie zu bewegen.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "Die Zwischenablage kann keine Dateien von diesem Server aufnehmen. Bewege sie stattdessen mit dem Befehl „Bewegen“.",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "Diese Dateien lassen sich nicht in die Zwischenablage legen. Nutze {copyKey}, um sie zu kopieren.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "Diese Dateien lassen sich nicht in die Zwischenablage legen. Kopiere sie stattdessen mit dem Befehl „Kopieren“.",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "Diese Dateien lassen sich nicht in die Zwischenablage legen. Nutze {moveKey}, um sie zu bewegen.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "Diese Dateien lassen sich nicht in die Zwischenablage legen. Bewege sie stattdessen mit dem Befehl „Bewegen“.",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "Das sind zu viele Objekte für die Zwischenablage. Nimm weniger auf einmal oder den Ordner, in dem sie liegen.",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr kann diese Datei noch nicht in einem Editor öffnen, weil sie keine normale Datei auf deinem Mac ist. Drücke {viewKey}, um sie anzusehen.} windows {Cmdr kann diese Datei noch nicht in einem Editor öffnen, weil sie keine normale Datei auf deinem PC ist. Drücke {viewKey}, um sie anzusehen.} other {Cmdr kann diese Datei noch nicht in einem Editor öffnen, weil sie keine normale Datei auf deinem Computer ist. Drücke {viewKey}, um sie anzusehen.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

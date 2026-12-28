@@ -1420,71 +1420,40 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "description": "Toast after the user pasted files or folders into a Cmdr pane, or dropped them there from another app, and Cmdr couldn’t tell which drive they come from. Cmdr stops rather than guess, so no file was touched. The same text covers copying and moving. \"Drive\" means a storage volume like a hard disk, a USB stick, or a network share. Trying again usually works."
   },
-  "fileExplorer.clipboard.copyFromDevice": "The clipboard can’t carry files from this device. Use {copyKey} to copy them.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "description": "Info toast shown when the user presses the copy shortcut on a pane showing a connected phone, e-reader, or camera. The system clipboard can't hold that kind of path, so the toast says why and points at Cmdr's own copy command. \"device\" is deliberately broader than \"phone\": the same message covers e-readers and cameras. When no key runs that command (the user removed it), the text reads \"fileExplorer.clipboard.copyFromDeviceWithoutKey\" instead.",
+  "fileExplorer.clipboard.copiedWithinCmdr": "Copied {countText} {count, plural, one {item} other {items}}. You can paste {count, plural, one {it} other {them}} within Cmdr only.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "description": "Toast confirming files were copied off a server (SFTP, WebDAV, S3, NFS) or a phone, e.g. \"Copied 3 items. You can paste them within Cmdr only.\" Other apps can't open files that sit there, so a paste in Finder or File Explorer gets nothing but the names. The sibling of fileExplorer.clipboard.copied, which is for files any app can paste; keep the first sentence worded alike, and the whole thing short.",
     "placeholders": {
-      "copyKey": "the key currently bound to Cmdr's copy command, e.g. \"F5\". The user can rebind it, so it isn't always F5."
+      "countText": "how many items, already formatted for display",
+      "count": "the same number of items (drives the singular/plural form)"
     }
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "The clipboard can’t carry files from this device. Copy them with the Copy command instead.",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "description": "Info toast shown when the user presses the copy shortcut on a connected phone, e-reader, or camera, and no key runs the Cmdr command it points at (the user removed it), so it names the command instead of a key. The keyless sibling of fileExplorer.clipboard.copyFromDevice; keep the two worded alike. \"Copy\" is the name of Cmdr’s file copy command as the command palette and the menu show it (commands.fileCopy.label); use the same name."
-  },
-  "fileExplorer.clipboard.moveFromDevice": "The clipboard can’t carry files from this device. Use {moveKey} to move them.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "description": "Info toast shown when the user presses the cut shortcut on a pane showing a connected phone, e-reader, or camera. The sibling of fileExplorer.clipboard.copyFromDevice, for moving instead of copying; keep the two worded alike. \"device\" is deliberately broader than \"phone\": the same message covers e-readers and cameras. When no key runs that command (the user removed it), the text reads \"fileExplorer.clipboard.moveFromDeviceWithoutKey\" instead.",
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{countText} {count, plural, one {item} other {items}} ready to move. Paste within Cmdr to complete.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "description": "Toast confirming files on a server or a phone were cut and are ready to be moved on paste, e.g. \"3 items ready to move. Paste within Cmdr to complete.\" Other apps can't open files that sit there. The sibling of fileExplorer.clipboard.cutReady; keep the first sentence worded alike.",
     "placeholders": {
-      "moveKey": "the key currently bound to Cmdr's move command, e.g. \"F6\". The user can rebind it, so it isn't always F6."
+      "countText": "how many items, already formatted for display",
+      "count": "the same number of items (drives the singular/plural form)"
     }
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "The clipboard can’t carry files from this device. Move them with the Move command instead.",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "description": "Info toast shown when the user presses the cut shortcut on a connected phone, e-reader, or camera, and no key runs the Cmdr command it points at (the user removed it), so it names the command instead of a key. The keyless sibling of fileExplorer.clipboard.moveFromDevice; keep the two worded alike. \"Move\" is the name of Cmdr’s file move command as the command palette and the menu show it (commands.fileMove.label); use the same name."
-  },
-  "fileExplorer.clipboard.copyFromServer": "The clipboard can’t carry files from this server. Use {copyKey} to copy them.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "description": "Info toast shown when the user presses the copy shortcut on a pane showing a server reached over SFTP or WebDAV. The system clipboard can't hold that kind of path, so the toast says why and points at Cmdr's own copy command. Same sentence as fileExplorer.clipboard.copyFromDevice with \"server\" in place of \"device\"; keep the pair worded alike. When no key runs that command (the user removed it), the text reads \"fileExplorer.clipboard.copyFromServerWithoutKey\" instead.",
+  "fileExplorer.clipboard.sourceNotConnected": "“{name}” isn’t connected. Open it in a pane, then try again.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "description": "Warning toast when the user pastes files they copied off a server or a phone, and Cmdr knows that place but has no connection to it right now (it may also need a sign-in, which opening it asks for). Nothing was copied or moved. \"Pane\" is one of Cmdr's two file lists.",
     "placeholders": {
-      "copyKey": "the key currently bound to Cmdr's copy command, e.g. \"F5\". The user can rebind it, so it isn't always F5."
+      "name": "what Cmdr calls the server or phone, e.g. “photos on testnas”"
     }
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "The clipboard can’t carry files from this server. Copy them with the Copy command instead.",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "description": "Info toast shown when the user presses the copy shortcut on a server reached over SFTP or WebDAV, and no key runs the Cmdr command it points at (the user removed it), so it names the command instead of a key. The keyless sibling of fileExplorer.clipboard.copyFromServer; keep the two worded alike. \"Copy\" is the name of Cmdr’s file copy command as the command palette and the menu show it (commands.fileCopy.label); use the same name."
+  "fileExplorer.clipboard.sourceNotFound": "The server or device these files are on isn’t connected. Connect it, then try again.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "description": "Warning toast when the user pastes files they copied off a server or a phone that Cmdr no longer finds, so it can't name it: the phone was unplugged, or the server was removed from Cmdr. Also shown when the user copies files from search results whose phone was unplugged. \"Device\" covers phones, e-readers, and cameras. Nothing was copied or moved."
   },
-  "fileExplorer.clipboard.moveFromServer": "The clipboard can’t carry files from this server. Use {moveKey} to move them.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "description": "Info toast shown when the user presses the cut shortcut on a pane showing a server reached over SFTP or WebDAV. The sibling of fileExplorer.clipboard.copyFromServer, for moving instead of copying; keep the two worded alike. When no key runs that command (the user removed it), the text reads \"fileExplorer.clipboard.moveFromServerWithoutKey\" instead.",
-    "placeholders": {
-      "moveKey": "the key currently bound to Cmdr's move command, e.g. \"F6\". The user can rebind it, so it isn't always F6."
-    }
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr can’t read the files on the clipboard, so nothing was pasted. Copy them again, then paste.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "description": "Warning toast when the user pastes files that were copied off a server or a phone, but what the clipboard holds isn't something this Cmdr can use: a different version of Cmdr wrote it, or it's damaged. Copying the files again fixes it."
   },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "The clipboard can’t carry files from this server. Move them with the Move command instead.",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "description": "Info toast shown when the user presses the cut shortcut on a server reached over SFTP or WebDAV, and no key runs the Cmdr command it points at (the user removed it), so it names the command instead of a key. The keyless sibling of fileExplorer.clipboard.moveFromServer; keep the two worded alike. \"Move\" is the name of Cmdr’s file move command as the command palette and the menu show it (commands.fileMove.label); use the same name."
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "These files can’t go on the clipboard. Use {copyKey} to copy them.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "description": "Info toast shown when the user presses the copy shortcut on search results whose files sit somewhere the clipboard can't reach, and Cmdr can no longer tell whether that was a device or a server (the phone was unplugged, or the server disconnected, while the results stayed on screen). Says \"these files\" precisely because naming the place would be a guess. The noun-carrying versions are fileExplorer.clipboard.copyFromDevice and copyFromServer. When no key runs that command (the user removed it), the text reads \"fileExplorer.clipboard.copyFromUnknownWithoutKey\" instead.",
-    "placeholders": {
-      "copyKey": "the key currently bound to Cmdr's copy command, e.g. \"F5\". The user can rebind it, so it isn't always F5."
-    }
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "These files can’t go on the clipboard. Copy them with the Copy command instead.",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "description": "Info toast shown when the user presses the copy shortcut on search results whose files sit somewhere the clipboard can’t reach, and no key runs the Cmdr command it points at (the user removed it), so it names the command instead of a key. The keyless sibling of fileExplorer.clipboard.copyFromUnknown; keep the two worded alike. \"Copy\" is the name of Cmdr’s file copy command as the command palette and the menu show it (commands.fileCopy.label); use the same name."
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "These files can’t go on the clipboard. Use {moveKey} to move them.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "description": "Info toast shown when the user presses the cut shortcut on search results whose files sit somewhere the clipboard can't reach, and Cmdr can no longer tell whether that was a device or a server. The sibling of fileExplorer.clipboard.copyFromUnknown, for moving instead of copying; keep the two worded alike. When no key runs that command (the user removed it), the text reads \"fileExplorer.clipboard.moveFromUnknownWithoutKey\" instead.",
-    "placeholders": {
-      "moveKey": "the key currently bound to Cmdr's move command, e.g. \"F6\". The user can rebind it, so it isn't always F6."
-    }
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "These files can’t go on the clipboard. Move them with the Move command instead.",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "description": "Info toast shown when the user presses the cut shortcut on search results whose files sit somewhere the clipboard can’t reach, and no key runs the Cmdr command it points at (the user removed it), so it names the command instead of a key. The keyless sibling of fileExplorer.clipboard.moveFromUnknown; keep the two worded alike. \"Move\" is the name of Cmdr’s file move command as the command palette and the menu show it (commands.fileMove.label); use the same name."
+  "fileExplorer.clipboard.tooMany": "That’s too many items for the clipboard. Take fewer at a time, or the folder they’re in.",
+  "@fileExplorer.clipboard.tooMany": {
+    "description": "Warning toast when the user copies or cuts hundreds of thousands of files off a server or a phone at once, more than Cmdr puts on the clipboard. Nothing went on it. \"Take\" covers both copying and cutting."
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr can’t open this file in an editor yet, because it isn’t a regular file on your Mac. Press {viewKey} to view it.} windows {Cmdr can’t open this file in an editor yet, because it isn’t a regular file on your PC. Press {viewKey} to view it.} other {Cmdr can’t open this file in an editor yet, because it isn’t a regular file on your computer. Press {viewKey} to view it.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

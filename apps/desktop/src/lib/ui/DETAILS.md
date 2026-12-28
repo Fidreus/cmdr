@@ -2023,7 +2023,7 @@ Five levels. Pick by what kind of feedback the toast carries, not by how the mes
   carry some signal.
 - **`info`** (blue): notices the user should attend to, including action confirmations. Restart hints
   (`Restart Cmdr to apply…`), instructional cues triggered by a wrong move
-  (`The clipboard can't carry files from this device. Use F5 to copy them.`), soft explanations of unexpected UI state
+  (`To copy files out of an archive, use F5 to copy or F6 to move.`), soft explanations of unexpected UI state
   (`Your file disappeared from view because hidden files aren't shown.`), background activity the user opted into
   (`Error report sent`), routine action confirmations (`Copied N items`, `N items ready to move`), the Quick Look
   Space-key educational hint, and "operation completed but nothing actually changed" outcomes

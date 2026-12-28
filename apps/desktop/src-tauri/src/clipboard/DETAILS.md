@@ -9,6 +9,52 @@ cut state is Cmdr-internal only, so pasting Cmdr-cut files in Finder does a copy
 This matches third-party file managers (Path Finder, ForkLift). On Windows the clipboard itself carries the cut
 (below), so Explorer moves a Cmdr cut and Cmdr moves an Explorer cut.
 
+## Files on a server or a phone
+
+An `sftp://…` or `mtp://…` path means nothing to another app, and as a file URL it would name a file that doesn't exist.
+So SFTP, WebDAV, S3, NFS, MTP, and ADB rows, and those of an SMB share kept inside Cmdr, go on the clipboard as an ENTRY
+in a format of Cmdr's own, with their names as text beside it for every other app (`remote.rs`, issue #116).
+
+**Decision: the system clipboard, not one inside Cmdr.** Why: one clipboard has one newest copy, wherever it was made. An
+entry replaces files and text, any other write replaces it, and nothing has to compare timestamps.
+
+**What's in it**: JSON with a version, a nonce, a BLAKE3 digest of the volume's id, copy or cut, and the paths. Any app
+can read it, so the parts the pane doesn't show stay out: the id (it carries a phone's serial or a server's account) and
+the `scheme://…/` every path starts with (an S3 one carries the access key id). The paths count from that root, ❌ not
+from the volume's own: editing a server's folder moves the volume's root under the same id, and the same tail would then
+name another file, which a cut deletes.
+
+| OS      | Type                                    | Written through                    |
+| ------- | --------------------------------------- | ---------------------------------- |
+| macOS   | `com.veszelovszki.cmdr.remote-files`    | `NSPasteboard setData:forType:`    |
+| Windows | `Cmdr remote files` (registered)        | the plain API, NUL-terminated      |
+| Linux   | `application/x-cmdr-remote-files`       | GTK (`arboard` has no custom type) |
+
+Every build shares the type, a dev build beside the installed one included. On Linux the copying app keeps the data, so
+an entry ends with Cmdr unless a clipboard manager kept it.
+
+**What a paste believes.** Any app can write an entry too, so the format leaves nothing to believe:
+
+- A path is a `RelativeAppPath`: no `..`, `.`, empty name, or leading `/`. It's joined under the server or device Rust
+  looks up and has to land below that volume's root. So no text in it can name a local file.
+- The volume is matched by digest against `location::facts::now()`, the volumes the app knows. The kind has to be one of
+  the seven, and the root a scheme path. The second half matters for SMB, whose id stays the same once the OS mounts the
+  share and its files get local paths.
+- One bad path, an unknown field, another version, or more than 64 MiB refuses the whole entry (`UnreadableEntry`).
+- A volume that isn't connected, or that nobody knows, is `SourceNotConnected`, and the cut stays for later. A server at
+  a new address and a serial-less phone in another port have a new id, which proves nothing, so they read as unknown. A
+  volume that's registered but lost its session or needs a sign-in passes: the transfer then says and offers what F5's
+  does.
+
+**A cut needs more.** It deletes, and nothing inside an entry can prove who wrote it. `state.rs` keeps the mark (a digest
+of the whole entry, nonce included) of the last thing THIS process wrote, and `written_by_this_run` says whether the
+clipboard still holds it. The frontend starts such a move at once, as for local files. Any other move of an entry, a copy
+pasted with "move here" included, opens F6's dialog first. A paste that finds something else on the clipboard forgets the
+mark, so old bytes put back later count as anyone's.
+
+**Using a cut up** goes through the ledger below: the move that takes every file empties the clipboard, if it still holds
+that very entry. A failure, a cancel, or a skip leaves the cut.
+
 ## Windows
 
 What goes on the clipboard (`platform/windows.rs`, the bytes in `platform/shell_formats.rs`):
@@ -38,7 +84,7 @@ What goes on the clipboard (`platform/windows.rs`, the bytes in `platform/shell_
   formats through the real clipboard is pinned by `platform/windows.rs`'s test on the Windows CI lane. Explorer itself
   honoring a plain-API cut is unverified on a real machine as of 2026-11-24 (issue #942, task 42a's checklist).
 
-**The handshake after Cmdr pastes an Explorer cut** (`cut_paste.rs`): the read notes a marked cut, the move that
+**The handshake after Cmdr pastes an Explorer cut** (`cut_paste.rs`): the read notes a marked cut and what its end owes, the move that
 starts on exactly those paths claims it (`move_between_volumes`), and `terminal_effects` settles it. A
 completion with nothing skipped (`files_skipped == 0`, no Locked item kept) runs `settle_cut` on its own thread:
 

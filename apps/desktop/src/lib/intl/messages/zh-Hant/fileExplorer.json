@@ -861,53 +861,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "這個裝置上的檔案不能放到剪貼板。請用 {copyKey} 複製。",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "已複製 {countText} {count, plural, other {個項目}}。只能在 Cmdr 中貼上。",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "這個裝置上的檔案不能放到剪貼板。請改用「複製」指令。",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{countText} {count, plural, other {個項目}}已準備好移動。在 Cmdr 中貼上即可完成。",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "這個裝置上的檔案不能放到剪貼板。請用 {moveKey} 移動。",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "「{name}」沒有連線。請在窗格中開啟它，然後再試一次。",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "這個裝置上的檔案不能放到剪貼板。請改用「移動」指令。",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "這些檔案所在的伺服器或裝置沒有連線。請連線後再試一次。",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "這個伺服器上的檔案不能放到剪貼板。請用 {copyKey} 複製。",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr 無法讀取剪貼板上的檔案，所以沒有貼上任何內容。請重新複製，然後貼上。",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "這個伺服器上的檔案不能放到剪貼板。請改用「複製」指令。",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "這個伺服器上的檔案不能放到剪貼板。請用 {moveKey} 移動。",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "這個伺服器上的檔案不能放到剪貼板。請改用「移動」指令。",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "這些檔案不能放到剪貼板。請用 {copyKey} 複製。",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "這些檔案不能放到剪貼板。請改用「複製」指令。",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "這些檔案不能放到剪貼板。請用 {moveKey} 移動。",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "這些檔案不能放到剪貼板。請改用「移動」指令。",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "項目太多，剪貼板放不下。請每次少複製一些，或者選擇它們所在的資料夾。",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr 還不能用編輯器開啟這個檔案，因為它不是你 Mac 上的一般檔案。請按 {viewKey} 檢視。} windows {Cmdr 還不能用編輯器開啟這個檔案，因為它不是你電腦上的一般檔案。請按 {viewKey} 檢視。} other {Cmdr 還不能用編輯器開啟這個檔案，因為它不是你電腦上的一般檔案。請按 {viewKey} 檢視。}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

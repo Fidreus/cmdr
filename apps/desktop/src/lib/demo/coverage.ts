@@ -156,6 +156,8 @@ export const notInDemo = {
   // The file clipboard
   copyPathsToClipboard: OS_CLIPBOARD,
   cutPathsToClipboard: OS_CLIPBOARD,
+  copyRemotePathsToClipboard: OS_CLIPBOARD,
+  cutRemotePathsToClipboard: OS_CLIPBOARD,
   readClipboardFiles: OS_CLIPBOARD,
   readClipboardText: CLIPBOARD_READ,
   pasteClipboardAsFile: OS_CLIPBOARD,

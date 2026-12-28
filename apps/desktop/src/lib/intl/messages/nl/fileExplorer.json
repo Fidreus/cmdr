@@ -870,53 +870,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "Bestanden van dit apparaat kunnen niet op het klembord. Gebruik {copyKey} om ze te kopiëren.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "{countText} {count, plural, one {onderdeel} other {onderdelen}} gekopieerd. Je kunt {count, plural, one {het} other {ze}} alleen in Cmdr plakken.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "Bestanden van dit apparaat kunnen niet op het klembord. Kopieer ze in plaats daarvan met de opdracht ‘Kopieer’.",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{countText} {count, plural, one {onderdeel} other {onderdelen}} klaar om te verplaatsen. Plak in Cmdr om te voltooien.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "Bestanden van dit apparaat kunnen niet op het klembord. Gebruik {moveKey} om ze te verplaatsen.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "‘{name}’ is niet verbonden. Open de locatie in een paneel en probeer het opnieuw.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "Bestanden van dit apparaat kunnen niet op het klembord. Verplaats ze in plaats daarvan met de opdracht ‘Verplaats’.",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "De server of het apparaat met deze bestanden is niet verbonden. Maak verbinding en probeer het opnieuw.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "Bestanden van deze server kunnen niet op het klembord. Gebruik {copyKey} om ze te kopiëren.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr kan de bestanden op het klembord niet lezen, dus er is niets geplakt. Kopieer ze opnieuw en plak ze dan.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "Bestanden van deze server kunnen niet op het klembord. Kopieer ze in plaats daarvan met de opdracht ‘Kopieer’.",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "Bestanden van deze server kunnen niet op het klembord. Gebruik {moveKey} om ze te verplaatsen.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "Bestanden van deze server kunnen niet op het klembord. Verplaats ze in plaats daarvan met de opdracht ‘Verplaats’.",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "Deze bestanden kunnen niet op het klembord. Gebruik {copyKey} om ze te kopiëren.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "Deze bestanden kunnen niet op het klembord. Kopieer ze in plaats daarvan met de opdracht ‘Kopieer’.",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "Deze bestanden kunnen niet op het klembord. Gebruik {moveKey} om ze te verplaatsen.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "Deze bestanden kunnen niet op het klembord. Verplaats ze in plaats daarvan met de opdracht ‘Verplaats’.",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "Dat zijn te veel onderdelen voor het klembord. Neem er minder tegelijk, of de map waarin ze staan.",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr kan dit bestand nog niet in een editor bewerken, omdat het geen gewoon bestand op je Mac is. Druk op {viewKey} om het te tonen.} windows {Cmdr kan dit bestand nog niet in een editor bewerken, omdat het geen gewoon bestand op je pc is. Druk op {viewKey} om het te tonen.} other {Cmdr kan dit bestand nog niet in een editor bewerken, omdat het geen gewoon bestand op je computer is. Druk op {viewKey} om het te tonen.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

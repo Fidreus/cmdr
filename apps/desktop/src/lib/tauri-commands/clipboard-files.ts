@@ -3,7 +3,7 @@ import { TypedFailure } from '#lib/ipc/typed-failure.js'
 import { forwardIpc, unwrapIpc } from './ipc-types'
 import { awaitClipboardPaste, type MutationWaitOptions } from './mutation-reply'
 
-export type { ClipboardFilesError, PastedClipboardFile } from '#lib/ipc/bindings.js'
+export type { ClipboardFilesError, ClipboardReadResult, PastedClipboardFile } from '#lib/ipc/bindings.js'
 
 /** Files that couldn't go on, or come off, the clipboard, still carrying the backend's typed reason. */
 export class ClipboardFilesFailure extends TypedFailure<ClipboardFilesError> {
@@ -16,15 +16,6 @@ export class ClipboardFilesFailure extends TypedFailure<ClipboardFilesError> {
 /** The typed refusal behind a caught value, or `null` when it isn't one. */
 export function asClipboardFilesError(error: unknown): ClipboardFilesError | null {
   return error instanceof ClipboardFilesFailure ? error.failure : null
-}
-
-export interface ClipboardReadResult {
-  paths: string[]
-  isCut: boolean
-  /** Per-path top-level kind, index-aligned with `paths`: `true` = directory,
-   *  `false` = file, `null` = unknown (stat failed). Lets the paste completion
-   *  toast split files vs. folders without walking trees. */
-  isDirectory: (boolean | null)[]
 }
 
 function throwClipboardFilesError(error: ClipboardFilesError): never {
@@ -40,6 +31,15 @@ export const copyPathsToClipboard = unwrapIpc(() => commands.copyPathsToClipboar
 
 /** Writes the given paths to the system clipboard and marks them as cut. */
 export const cutPathsToClipboard = unwrapIpc(() => commands.cutPathsToClipboard, throwClipboardFilesError)
+
+/**
+ * Puts files on a server or a phone on the clipboard, by their volume and app paths. They paste
+ * within Cmdr only; every other app gets their names.
+ */
+export const copyRemotePathsToClipboard = unwrapIpc(() => commands.copyRemotePathsToClipboard, throwClipboardFilesError)
+
+/** `copyRemotePathsToClipboard` as a cut: the paste moves them. */
+export const cutRemotePathsToClipboard = unwrapIpc(() => commands.cutRemotePathsToClipboard, throwClipboardFilesError)
 
 /** The files on the clipboard, and whether they were cut (in Cmdr, or in Explorer on Windows). */
 export const readClipboardFiles = unwrapIpc(() => commands.readClipboardFiles, throwClipboardFilesError)

@@ -864,53 +864,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "A área de transferência não consegue levar arquivos deste dispositivo. Use {copyKey} para copiá-los.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "{count, plural, one {{countText} item copiado} many {{countText} itens copiados} other {{countText} itens copiados}}. Só dá para {count, plural, one {colá-lo} many {colá-los} other {colá-los}} no Cmdr.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "A área de transferência não consegue levar arquivos deste dispositivo. Copie-os com o comando “Copiar”.",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{count, plural, one {{countText} item pronto} many {{countText} itens prontos} other {{countText} itens prontos}} para mover. Cole no Cmdr para concluir.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "A área de transferência não consegue levar arquivos deste dispositivo. Use {moveKey} para movê-los.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "Não conectado a “{name}”. Abra o local em um painel e tente novamente.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "A área de transferência não consegue levar arquivos deste dispositivo. Mova-os com o comando “Mover”.",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "O servidor ou dispositivo onde estes arquivos estão não está conectado. Conecte-o e tente novamente.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "A área de transferência não consegue levar arquivos deste servidor. Use {copyKey} para copiá-los.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "O Cmdr não consegue ler os arquivos na área de transferência, então nada foi colado. Copie-os novamente e depois cole.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "A área de transferência não consegue levar arquivos deste servidor. Copie-os com o comando “Copiar”.",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "A área de transferência não consegue levar arquivos deste servidor. Use {moveKey} para movê-los.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "A área de transferência não consegue levar arquivos deste servidor. Mova-os com o comando “Mover”.",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "Estes arquivos não podem ir para a área de transferência. Use {copyKey} para copiá-los.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "Estes arquivos não podem ir para a área de transferência. Copie-os com o comando “Copiar”.",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "Estes arquivos não podem ir para a área de transferência. Use {moveKey} para movê-los.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "Estes arquivos não podem ir para a área de transferência. Mova-os com o comando “Mover”.",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "São itens demais para a área de transferência. Pegue menos de cada vez, ou a pasta em que eles estão.",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {O Cmdr ainda não consegue editar este arquivo no editor, porque ele não é um arquivo comum do seu Mac. Pressione {viewKey} para visualizá-lo.} windows {O Cmdr ainda não consegue editar este arquivo no editor, porque ele não é um arquivo comum do seu PC. Pressione {viewKey} para visualizá-lo.} other {O Cmdr ainda não consegue editar este arquivo no editor, porque ele não é um arquivo comum do seu computador. Pressione {viewKey} para visualizá-lo.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

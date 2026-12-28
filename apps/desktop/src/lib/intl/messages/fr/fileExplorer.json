@@ -864,53 +864,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "Le presse-papiers ne peut pas transporter les fichiers de cet appareil. Utilisez {copyKey} pour les copier.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "{countText} {count, plural, one {élément copié} many {éléments copiés} other {éléments copiés}}. Vous ne pouvez {count, plural, one {le} many {les} other {les}} coller que dans Cmdr.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "Le presse-papiers ne peut pas transporter les fichiers de cet appareil. Copiez-les plutôt avec la commande « Copier ».",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{countText} {count, plural, one {élément prêt} many {éléments prêts} other {éléments prêts}} à déplacer. Collez dans Cmdr pour terminer.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "Le presse-papiers ne peut pas transporter les fichiers de cet appareil. Utilisez {moveKey} pour les déplacer.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "Pas de connexion à « {name} ». Ouvrez cet emplacement dans un panneau, puis réessayez.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "Le presse-papiers ne peut pas transporter les fichiers de cet appareil. Déplacez-les plutôt avec la commande « Déplacer ».",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "Le serveur ou l’appareil où se trouvent ces fichiers n’est pas connecté. Connectez-le, puis réessayez.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "Le presse-papiers ne peut pas transporter les fichiers de ce serveur. Utilisez {copyKey} pour les copier.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr ne peut pas lire les fichiers du presse-papiers, donc rien n’a été collé. Copiez-les à nouveau, puis collez-les.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "Le presse-papiers ne peut pas transporter les fichiers de ce serveur. Copiez-les plutôt avec la commande « Copier ».",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "Le presse-papiers ne peut pas transporter les fichiers de ce serveur. Utilisez {moveKey} pour les déplacer.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "Le presse-papiers ne peut pas transporter les fichiers de ce serveur. Déplacez-les plutôt avec la commande « Déplacer ».",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "Ces fichiers ne peuvent pas aller dans le presse-papiers. Utilisez {copyKey} pour les copier.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "Ces fichiers ne peuvent pas aller dans le presse-papiers. Copiez-les plutôt avec la commande « Copier ».",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "Ces fichiers ne peuvent pas aller dans le presse-papiers. Utilisez {moveKey} pour les déplacer.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "Ces fichiers ne peuvent pas aller dans le presse-papiers. Déplacez-les plutôt avec la commande « Déplacer ».",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "Cela fait trop d’éléments pour le presse-papiers. Prenez-en moins à la fois, ou le dossier où ils se trouvent.",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr ne peut pas encore ouvrir ce fichier dans un éditeur, car ce n’est pas un fichier ordinaire de votre Mac. Appuyez sur {viewKey} pour le visualiser.} windows {Cmdr ne peut pas encore ouvrir ce fichier dans un éditeur, car ce n’est pas un fichier ordinaire de votre PC. Appuyez sur {viewKey} pour le visualiser.} other {Cmdr ne peut pas encore ouvrir ce fichier dans un éditeur, car ce n’est pas un fichier ordinaire de votre ordinateur. Appuyez sur {viewKey} pour le visualiser.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

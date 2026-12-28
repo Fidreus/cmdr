@@ -829,10 +829,10 @@ The `search-results` row of the per-kind capability defaults (`lib/file-explorer
 no `Volume` to publish for and the frontend defaults stand. `SearchResultsView.svelte` reads it directly via
 `capabilitiesForKind('search-results')` (the row context menu's `restrict` flag reads `!caps.canWrite`). Every
 capability-GUARD consumer reads the record for a PANE via `capabilitiesForPane`: the F-bar + keyboard dispatch
-(destination-op guards), clipboard (snapshot-clip `kind`, MTP refusal `kind === 'mtp'`), transfer/delete
-(`!hasBackendListing` source routing + the `search-results`-kind-scoped dest block), `pane-commands` (`isSnapshotPane`
-off `!hasBackendListing`), MCP sync (`!syncsToMcp`), and `has-parent` (`hasParentRow`). See
-`lib/file-explorer/pane/DETAILS.md` § "Volume capabilities" for the per-site breakdown. Consumers:
+(destination-op guards), clipboard (snapshot-clip `kind`), transfer/delete (`!hasBackendListing` source routing + the
+`search-results`-kind-scoped dest block), `pane-commands` (`isSnapshotPane` off `!hasBackendListing`), MCP sync
+(`!syncsToMcp`), and `has-parent` (`hasParentRow`). See `lib/file-explorer/pane/DETAILS.md` § "Volume capabilities" for
+the per-site breakdown. Consumers:
 
 - **F-key bar** (`lib/file-explorer/pane/chrome/FunctionKeyBar.svelte` mounted in `routes/(main)/+page.svelte`): derives
   its `canMkdir` / `canMkfile` / `canRename` (all = `caps.canWrite`) and `canSourceOps` (= `caps.canBeSource`) off
@@ -935,9 +935,9 @@ cursor row alone for a while, so Cmd+A then delete took one file (ERR-Q373S). Wi
   via `getSnapshotClipboardPaths` and call `copy_paths_to_clipboard` / `cut_paths_to_clipboard`, the paths-by-value IPCs
   every pane's copy and cut end in. The Rust commands reuse `clipboard::write_file_urls_to_clipboard` and
   `set_cut_state` / `clear_cut_state`, so the system clipboard contract (file URLs + newline-separated text) is
-  identical. Both first run the same MTP refusal a live MTP pane gets, against the volume the snapshot's search covered
-  rather than the pane's virtual id: an `mtp://…` path can't go on the OS clipboard, and `NSURL::fileURLWithPath` would
-  take it for a relative path. `file-explorer/pane/DETAILS.md` § "Volume capabilities" carries the mechanism.
+  identical. Rows on a server or a phone go on it in Cmdr's own format, as from a live pane there, by the volume the
+  snapshot's search covered rather than the pane's virtual id. `file-explorer/pane/DETAILS.md` § "Volume capabilities"
+  carries the mechanism.
 - **F5 / F6** route through `openUnifiedTransferDialog`, which routes off the kind's `hasBackendListing` capability and
   calls `transfer-operations::buildTransferPropsFromSnapshot` instead of the listing-id-driven builders. The resolved
   entries feed the same `TransferDialogPropsData` shape every transfer uses, and the existing transfer IPCs run with

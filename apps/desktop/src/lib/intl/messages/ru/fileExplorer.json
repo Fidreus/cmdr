@@ -863,53 +863,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "Буфер обмена не поддерживает файлы с этого устройства. Для копирования используйте {copyKey}.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "{count, plural, one {Скопирован {countText} объект} few {Скопированы {countText} объекта} many {Скопировано {countText} объектов} other {Скопировано {countText} объекта}}. Вставить {count, plural, one {его} few {их} many {их} other {их}} можно только в Cmdr.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "Буфер обмена не поддерживает файлы с этого устройства. Для копирования используйте команду «Скопировать».",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "Готово к перемещению: {countText} {count, plural, one {объект} few {объекта} many {объектов} other {объекта}}. Вставьте в Cmdr, чтобы завершить.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "Буфер обмена не поддерживает файлы с этого устройства. Для перемещения используйте {moveKey}.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "Нет подключения: «{name}». Откройте это место в панели и повторите попытку.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "Буфер обмена не поддерживает файлы с этого устройства. Для перемещения используйте команду «Переместить».",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "Сервер или устройство, где находятся эти файлы, не подключены. Подключите нужное и повторите попытку.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "Буфер обмена не поддерживает файлы с этого сервера. Для копирования используйте {copyKey}.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr не может прочитать файлы в буфере обмена, поэтому ничего не вставлено. Скопируйте их снова, затем вставьте.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "Буфер обмена не поддерживает файлы с этого сервера. Для копирования используйте команду «Скопировать».",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "Буфер обмена не поддерживает файлы с этого сервера. Для перемещения используйте {moveKey}.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "Буфер обмена не поддерживает файлы с этого сервера. Для перемещения используйте команду «Переместить».",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "Эти файлы нельзя поместить в буфер обмена. Для копирования используйте {copyKey}.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "Эти файлы нельзя поместить в буфер обмена. Для копирования используйте команду «Скопировать».",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "Эти файлы нельзя поместить в буфер обмена. Для перемещения используйте {moveKey}.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "Эти файлы нельзя поместить в буфер обмена. Для перемещения используйте команду «Переместить».",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "Это слишком много объектов для буфера обмена. Возьмите меньше за раз или папку, в которой они лежат.",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr пока не может открыть этот файл в редакторе: это не обычный файл на вашем Mac. Нажмите {viewKey} для просмотра.} windows {Cmdr пока не может открыть этот файл в редакторе: это не обычный файл на вашем компьютере. Нажмите {viewKey} для просмотра.} other {Cmdr пока не может открыть этот файл в редакторе: это не обычный файл на вашем компьютере. Нажмите {viewKey} для просмотра.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

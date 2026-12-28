@@ -142,7 +142,7 @@ and auto-queue". Only the layout facts that none of those carry live here:
   3 folders"), never interior counts. It omits zero parts, and the skip suffix stays file-worded (the backend counts
   skipped LEAVES). When a top-level kind probe comes back partial it falls back to flattened file-count wording. F5/F6
   feed it the split from real selection stats; drag-and-drop and clipboard paste feed it from a batched
-  `stat_paths_kinds` / `read_clipboard_files` probe.
+  `stat_paths_kinds` / `read_clipboard_files` probe, which never asks about files on a server or a phone.
 - ❗ **Each selection count is reduced by the skips of ITS OWN kind**, from `WriteCompleteEvent.topLevelSkipped`
   (`{files, folders}`). `filesSkipped` cannot stand in for it: that counts leaves, nested ones included, so subtracting
   it from `fileCount` only held while every skip was a top-level file. Once a folder's child could be skipped, a
@@ -566,7 +566,8 @@ can't drift:
   `TransferDialog`. See `file-explorer/drag/CLAUDE.md`.
 - **Clipboard paste** (`pane/file-operations/clipboard-operations.ts::pasteFromClipboard`) — skips `TransferDialog` and
   goes straight to the progress dialog (paste has no destination picker, that's by design), but still runs the same
-  guard.
+  guard. The one exception opens it: a move of files on a server or a phone that this run didn't put on the clipboard
+  (`../../file-explorer/pane/DETAILS.md` § "Volume capabilities").
 
 `transfer-entry.ts` exposes two pure functions every path calls:
 

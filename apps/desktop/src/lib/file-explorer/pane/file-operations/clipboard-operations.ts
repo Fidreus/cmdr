@@ -2,6 +2,8 @@ import {
   getSelectionSnapshot,
   copyPathsToClipboard,
   cutPathsToClipboard,
+  copyRemotePathsToClipboard,
+  cutRemotePathsToClipboard,
   readClipboardFiles,
   clearClipboardCutState,
   resolvePathVolume,
@@ -18,12 +20,13 @@ import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.
 import { tString } from '#lib/intl/messages.svelte.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
 import type { TransferOperationType } from '../../types'
-import { getCommonParentPath } from './transfer-operations'
+import { buildTransferPropsFromDroppedPaths, getCommonParentPath } from './transfer-operations'
 import { checkTransferDestinationGuard, checkTransferSourceGuard, sourceVolumeIdOrToast } from './transfer-entry'
 import { operationStartIsBlocked } from './operation-start-gate'
 import { readPressedRows } from '../listing/pressed-rows'
 import { capabilitiesFor, capabilitiesForPane } from '../volume/volume-capabilities'
 import { pasteClipboardContentAsFile } from './paste-clipboard-as-file'
+import { passesHomeFolderGuard } from '../navigate/home-folder-guard'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
 import type { PendingPressKeys, WaitingPress } from './pending-press-keys'
@@ -33,62 +36,8 @@ const log = getAppLogger('fileExplorer')
 type DialogState = ReturnType<typeof createDialogState>
 
 /**
- * Which NOUN the refusal toasts call this volume. `null` means it isn't one of
- * the kinds that refuse at all.
- *
- * Two families, because that's where the right word splits: MTP covers phones,
- * e-readers, and cameras, so "device" is the only honest noun for it, while SFTP,
- * WebDAV, and S3 are all a "server". ❌ Don't collapse them back into one word: the
- * toasts said "MTP devices" for every kind once, and an SFTP user read a
- * phone message and reported it as a bug (ERR-HGGU3).
- */
-type ClipboardRefusalFamily = 'device' | 'server'
-
-/**
- * The family whose paths can't go on the system clipboard — the copy/cut
- * refusal that points the user at the copy/move keys instead — or `null` when
- * this volume has no such trouble. ❌ Never asked of a paste: what's on the
- * clipboard is a local file, and Cmdr writes it to any of these itself.
- *
- * Six kinds qualify, and every one of them hands out a scheme path no other app
- * can open: `mtp://`, `adb://`, `sftp://`, `webdav://`, `s3://`, `nfs://`. ❌ Don't
- * generalize this to a "no system clipboard" capability: `network` and
- * `search-results` lack one too, and their panes answer with words of their own.
- *
- * ❗ A positive list, and the union it reads from doesn't check it: a new
- * scheme-path kind that isn't added here silently puts an unusable path on the
- * user's clipboard.
- *
- * Reads the kind off the capability record rather than a `startsWith('mtp-')`
- * string compare. On the live clipboard-time pane id set the MTP half is
- * byte-equivalent to the old `volumeId.startsWith('mtp-')` gate — live MTP panes
- * carry `mtp-{…}` ids, which classify to `kind === 'mtp'`; nothing else does
- * (pinned by the equivalence test in `clipboard-operations.copy-cut.test.ts`).
- */
-function schemePathClipboardFamily(volumeId: string): ClipboardRefusalFamily | null {
-  const kind = capabilitiesFor(volumeId).kind
-  if (kind === 'mtp' || kind === 'adb') return 'device'
-  if (kind === 'sftp' || kind === 'webdav' || kind === 's3' || kind === 'nfs') return 'server'
-  return null
-}
-
-/**
- * The family a copy or cut OUT of this pane is refused as, or `null` when its paths can
- * go on the system clipboard.
- *
- * `schemePathClipboardFamily` plus the one share its kind can't tell apart: an SMB share
- * kept inside Cmdr (`network.smbInAppOnly`) is an ordinary `smb` volume with no macOS
- * mount, so only its `smb-in-app://` path says so.
- */
-function copyOutRefusalFamily(volumeId: string, path: string): ClipboardRefusalFamily | null {
-  const family = schemePathClipboardFamily(volumeId)
-  if (family !== null) return family
-  return capabilitiesFor(volumeId).kind === 'smb' && !isPlainFilesystemPath(path) ? 'server' : null
-}
-
-/**
  * The key that runs a transfer command right now, formatted for display, for a
- * refusal toast to name, or `undefined` once no key runs it.
+ * toast to name, or `undefined` once no key runs it.
  *
  * ❗ Read live, ❌ never a literal "F5", and ❌ never a fall back to the default: both
  * are rebindable in Settings > Shortcuts, and a default the user removed runs
@@ -110,32 +59,6 @@ export function noFilesOnClipboardMessage(): string {
     : tString('fileExplorer.clipboard.noFilesWithKey', { combo: copyKey })
 }
 
-/** The "use the copy key instead" toast for a source-side (⌘C) refusal. */
-function copyOutRefusalToast(family: ClipboardRefusalFamily | null): string {
-  const copyKey = transferShortcut('file.copy')
-  if (copyKey === undefined) {
-    if (family === 'device') return tString('fileExplorer.clipboard.copyFromDeviceWithoutKey')
-    if (family === 'server') return tString('fileExplorer.clipboard.copyFromServerWithoutKey')
-    return tString('fileExplorer.clipboard.copyFromUnknownWithoutKey')
-  }
-  if (family === 'device') return tString('fileExplorer.clipboard.copyFromDevice', { copyKey })
-  if (family === 'server') return tString('fileExplorer.clipboard.copyFromServer', { copyKey })
-  return tString('fileExplorer.clipboard.copyFromUnknown', { copyKey })
-}
-
-/** The "use the move key instead" toast for a source-side (⌘X) refusal. */
-function moveOutRefusalToast(family: ClipboardRefusalFamily | null): string {
-  const moveKey = transferShortcut('file.move')
-  if (moveKey === undefined) {
-    if (family === 'device') return tString('fileExplorer.clipboard.moveFromDeviceWithoutKey')
-    if (family === 'server') return tString('fileExplorer.clipboard.moveFromServerWithoutKey')
-    return tString('fileExplorer.clipboard.moveFromUnknownWithoutKey')
-  }
-  if (family === 'device') return tString('fileExplorer.clipboard.moveFromDevice', { moveKey })
-  if (family === 'server') return tString('fileExplorer.clipboard.moveFromServer', { moveKey })
-  return tString('fileExplorer.clipboard.moveFromUnknown', { moveKey })
-}
-
 /**
  * The toast for a clipboard refusal a person can act on, or `null` for one only the log needs
  * (nothing to copy, which the gates above already explain; an OS without a file clipboard; an
@@ -150,6 +73,13 @@ function clipboardFilesRefusalMessage(error: unknown): string | null {
   if (refusal?.type === 'unreadablePath') {
     return tString('fileExplorer.clipboard.unreadablePath', { path: refusal.path })
   }
+  if (refusal?.type === 'sourceNotConnected') {
+    return refusal.name === null
+      ? tString('fileExplorer.clipboard.sourceNotFound')
+      : tString('fileExplorer.clipboard.sourceNotConnected', { name: refusal.name })
+  }
+  if (refusal?.type === 'unreadableEntry') return tString('fileExplorer.clipboard.unreadableEntry')
+  if (refusal?.type === 'tooMany') return tString('fileExplorer.clipboard.tooMany')
   if (refusal?.type === 'busy') return tString('fileExplorer.clipboard.busy')
   return null
 }
@@ -228,7 +158,7 @@ export function splitClipboardKinds(
 
 /**
  * System-clipboard copy / cut / paste for the focused pane. Lifted out of
- * `DualPaneExplorer` so the scheme-path refusal, snapshot-pane, and cut-vs-copy
+ * `DualPaneExplorer` so the server-and-phone, snapshot-pane, and cut-vs-copy
  * branches are headless-testable. Reads pane state through `PaneAccess`; opens the paste
  * transfer through the explorer's dialog state.
  */
@@ -284,7 +214,7 @@ export function createClipboardOperations(
    * isn't one. The system clipboard can't carry a routed path — an archive-inner
    * entry, a virtual `.git` snapshot entry, and a file in a restic backup are none
    * of them OS-resolvable files — so ⌘C/⌘X are refused and the user is pointed at the copy (and
-   * move) keys. Same shape as the scheme-path refusal, but a different reason and hint per kind.
+   * move) keys, with a hint per kind.
    * A backup can't be moved out of, so its hint names copy only; a copy key the user removed
    * drops the hint to the command names, since naming move alone would hide the safe road.
    */
@@ -334,144 +264,66 @@ export function createClipboardOperations(
   }
 
   /**
-   * Whether a SEARCH-RESULTS pane's rows can go on the system clipboard, and if
-   * not, which noun the refusal should use — the same refusal
-   * `schemePathClipboardFamily` gives a live phone or server pane.
-   *
-   * Two gates, and the ORDER matters. The scheme gate runs first and answers
-   * from the row path alone: anything that isn't a plain absolute filesystem
-   * path can't be handed to `NSURL::fileURLWithPath` (`clipboard/pasteboard.rs`),
-   * which reads an unknown scheme as a RELATIVE path and returns a file URL under
-   * the process working directory. It holds when the volume gate can't: unplug a
-   * phone under an open snapshot pane and the device drops off the volume list,
-   * so nothing can classify its volume, while the rows still read `mtp://…`.
-   *
-   * The volume gate then asks about the volume the snapshot's search covered
-   * (`SearchSnapshot.volumeId`), because the pane's own volume id is the virtual
-   * `search-results`: a search covers any volume with a persisted index, MTP
-   * storages and ADB devices included.
-   *
-   * ANY offending row refuses the whole set. A partial copy would put a subset on
-   * the clipboard under a toast that says the copy happened, which is worse than
-   * refusing.
-   *
-   * `family: null` on a refusal is the honest answer, ❌ never a guessed noun: it
-   * is exactly the unplugged-device case, where the volume that would name it has
-   * left the list. Its toast says "these files" and skips the noun.
+   * Puts `paths` on the clipboard and says so. Files on a server or a phone (and on a share kept
+   * inside Cmdr) go by their volume, in Cmdr's own format: no other app can open their paths, so
+   * the toast says where they paste. ❗ The PATH tells them apart, ❌ not a list of kinds: a kind
+   * missing from one would put a file URL to nowhere on the person's clipboard, and a phone
+   * unplugged under its search results has left the volume list while the rows still read `mtp://…`.
    */
-  function snapshotClipboardRefusal({ paths, snapshotId }: { paths: string[]; snapshotId: string }): {
-    refused: boolean
-    family: ClipboardRefusalFamily | null
-  } {
-    const volumeId = getSnapshot(snapshotId)?.volumeId
-    const family = volumeId === undefined ? null : schemePathClipboardFamily(volumeId)
-    if (paths.some((path) => !isPlainFilesystemPath(path))) return { refused: true, family }
-    // The rows came out of this snapshot a moment ago, so it's there. If it somehow
-    // isn't, refusing beats guessing which volume they're on.
-    return { refused: volumeId === undefined || family !== null, family }
+  async function putOnClipboard(intent: 'copy' | 'cut', volumeId: string, paths: string[]): Promise<void> {
+    const withinCmdr = paths.some((path) => !isPlainFilesystemPath(path))
+    let count: number
+    if (withinCmdr) {
+      const write = intent === 'copy' ? copyRemotePathsToClipboard : cutRemotePathsToClipboard
+      count = await write(volumeId, paths)
+    } else {
+      const write = intent === 'copy' ? copyPathsToClipboard : cutPathsToClipboard
+      count = await write(paths)
+    }
+    const counts = { countText: formatNumber(count), count }
+    let message: string
+    if (intent === 'copy') {
+      message = withinCmdr
+        ? tString('fileExplorer.clipboard.copiedWithinCmdr', counts)
+        : tString('fileExplorer.clipboard.copied', counts)
+    } else {
+      message = withinCmdr
+        ? tString('fileExplorer.clipboard.cutReadyWithinCmdr', counts)
+        : tString('fileExplorer.clipboard.cutReady', counts)
+    }
+    addToast(message, { level: 'info', id: COPY_TOAST_ID })
   }
 
-  /** Copies selected files (or cursor file) to the system clipboard. */
-  async function copyToClipboard() {
-    // Search-results pane: paths are already absolute on the snapshot. The
-    // regular listing-id path can't apply because there's no backend listing.
-    const snapshotClip = getSnapshotClipboardPaths()
-    if (snapshotClip) {
-      const refusal = snapshotClipboardRefusal(snapshotClip)
-      if (refusal.refused) {
-        addToast(copyOutRefusalToast(refusal.family), { level: 'info', id: COPY_TOAST_ID })
+  /** Copies or cuts the selected files (or the cursor's) to the system clipboard. */
+  async function takeToClipboard(intent: 'copy' | 'cut'): Promise<void> {
+    try {
+      // Search-results pane: its rows are absolute paths on the volume its search covered, and
+      // there's no backend listing to ask.
+      const snapshotClip = getSnapshotClipboardPaths()
+      if (snapshotClip) {
+        await putOnClipboard(intent, getSnapshot(snapshotClip.snapshotId)?.volumeId ?? '', snapshotClip.paths)
         return
       }
-      try {
-        const count = await copyPathsToClipboard(snapshotClip.paths)
-        addToast(tString('fileExplorer.clipboard.copied', { countText: formatNumber(count), count }), {
-          level: 'info',
-          id: COPY_TOAST_ID,
-        })
-      } catch (error) {
-        reportClipboardFailure('Clipboard copy from snapshot', error)
-      }
-      return
-    }
 
-    const state = getClipboardPaneState()
-    if (!state) return
-    if (refusedAsSource(state)) return
+      const state = getClipboardPaneState()
+      if (!state) return
+      if (refusedAsSource(state)) return
 
-    const copyOutHint = routedCopyOutHint(state.volumeId, state.path)
-    if (copyOutHint) {
-      addToast(copyOutHint, { level: 'info', id: COPY_TOAST_ID })
-      return
-    }
-
-    const copyFamily = copyOutRefusalFamily(state.volumeId, state.path)
-    if (copyFamily) {
-      addToast(copyOutRefusalToast(copyFamily), { level: 'info', id: COPY_TOAST_ID })
-      return
-    }
-
-    try {
-      const paths = await readClipboardSourcePaths(state)
-      if (!paths) return
-      const count = await copyPathsToClipboard(paths)
-      addToast(tString('fileExplorer.clipboard.copied', { countText: formatNumber(count), count }), {
-        level: 'info',
-        id: COPY_TOAST_ID,
-      })
-    } catch (error) {
-      reportClipboardFailure('Clipboard copy', error)
-    }
-  }
-
-  /** Cuts selected files (or cursor file) to the system clipboard. */
-  async function cutToClipboard() {
-    const snapshotClip = getSnapshotClipboardPaths()
-    if (snapshotClip) {
-      const refusal = snapshotClipboardRefusal(snapshotClip)
-      if (refusal.refused) {
-        addToast(moveOutRefusalToast(refusal.family), { level: 'info', id: COPY_TOAST_ID })
+      const copyOutHint = routedCopyOutHint(state.volumeId, state.path)
+      if (copyOutHint) {
+        addToast(copyOutHint, { level: 'info', id: COPY_TOAST_ID })
         return
       }
-      try {
-        const count = await cutPathsToClipboard(snapshotClip.paths)
-        addToast(tString('fileExplorer.clipboard.cutReady', { countText: formatNumber(count), count }), {
-          level: 'info',
-          id: COPY_TOAST_ID,
-        })
-      } catch (error) {
-        reportClipboardFailure('Clipboard cut from snapshot', error)
-      }
-      return
-    }
 
-    const state = getClipboardPaneState()
-    if (!state) return
-    if (refusedAsSource(state)) return
-
-    const copyOutHint = routedCopyOutHint(state.volumeId, state.path)
-    if (copyOutHint) {
-      addToast(copyOutHint, { level: 'info', id: COPY_TOAST_ID })
-      return
-    }
-
-    const cutFamily = copyOutRefusalFamily(state.volumeId, state.path)
-    if (cutFamily) {
-      addToast(moveOutRefusalToast(cutFamily), { level: 'info', id: COPY_TOAST_ID })
-      return
-    }
-
-    try {
       const paths = await readClipboardSourcePaths(state)
-      if (!paths) return
-      const count = await cutPathsToClipboard(paths)
-      addToast(tString('fileExplorer.clipboard.cutReady', { countText: formatNumber(count), count }), {
-        level: 'info',
-        id: COPY_TOAST_ID,
-      })
+      if (paths) await putOnClipboard(intent, state.volumeId, paths)
     } catch (error) {
-      reportClipboardFailure('Clipboard cut', error)
+      reportClipboardFailure(intent === 'copy' ? 'Clipboard copy' : 'Clipboard cut', error)
     }
   }
+
+  const copyToClipboard = () => takeToClipboard('copy')
+  const cutToClipboard = () => takeToClipboard('cut')
 
   /**
    * The no-file-URLs branch of paste: gathers the pressed pane's destination
@@ -521,7 +373,32 @@ export function createClipboardOperations(
     return false
   }
 
-  /** Answers whether a paste started (or made its file). */
+  /**
+   * Opens the move's confirmation on `paths`, even with confirmations skipped. Answers whether it
+   * opened. ❗ An Enter pressed while the clipboard was read is dropped with the rest of what was
+   * held: it would confirm a move nobody has seen.
+   */
+  async function askToMove(
+    paths: string[],
+    sourceVolumeId: string,
+    dest: { pane: 'left' | 'right'; path: string; volumeId: string },
+    waiting: WaitingPress,
+  ): Promise<boolean> {
+    if (pasteWouldMoveNothing('move', paths, dest.path)) return false
+    const request = { sources: paths, volumeId: sourceVolumeId, action: 'move' as const }
+    if (!(await passesHomeFolderGuard(dialogs, request))) return false
+    if (!waiting.goOn()) return false
+    retireNextStepToast(PASTE_TOAST_ID)
+    dialogs.showTransfer({
+      ...buildTransferPropsFromDroppedPaths('move', paths, dest.path, dest.pane, dest.volumeId, sourceVolumeId),
+      duplicateFollowUp: 'openRenameEditor',
+      initiator: 'user',
+      alwaysAsk: true,
+    })
+    return true
+  }
+
+  /** Answers whether a paste started (or made its file), or its dialog opened. */
   async function startPaste(forceMove: boolean, waiting: WaitingPress): Promise<boolean> {
     // Nothing new starts behind a dialog. Paste reaches us from Edit > Paste as
     // well as ⌘V, and a menu item stays clickable whatever is on screen.
@@ -546,18 +423,33 @@ export function createClipboardOperations(
 
     const operationType: TransferOperationType = result.isCut || forceMove ? 'move' : 'copy'
 
+    // A server's or a phone's files move unasked only when this running Cmdr put them on the
+    // clipboard. Anyone can write that format, and nothing in it proves who did, so the rest (an
+    // earlier run, a second Cmdr, a forgery) go through F6's own dialog.
+    const remoteSource = result.remoteSource
+    if (remoteSource && operationType === 'move' && !remoteSource.writtenByThisRun) {
+      return askToMove(
+        result.paths,
+        remoteSource.volumeId,
+        { pane: focused, path: destPath, volumeId: destVolId },
+        waiting,
+      )
+    }
+
     // The volume the sources really sit on, resolved through the same seam the
     // drop path runs. Everything keyed on the source volume depends on it: the
     // busy set that keeps Eject disabled while the paste reads off a stick, a
     // DMG, or a mounted share; the operation's lane; the operation log; and the
     // progress dialog's source label. `resolveSourceVolumeId` answers root when
     // the sources span volumes or can't be placed, the honest unknown.
-    const sourceVolumeId = await sourceVolumeIdOrToast(result.paths, access.getVolumes(), resolvePathVolume)
+    // A server's or a phone's files came with theirs.
+    const sourceVolumeId =
+      remoteSource?.volumeId ?? (await sourceVolumeIdOrToast(result.paths, access.getVolumes(), resolvePathVolume))
     if (sourceVolumeId === null) return false
     // Files copied in Finder carry the macOS kernel mount's spelling, which a
     // direct SMB connection may store another way. Asked once, here, so every
     // step after this (the move-nothing check included) sees the stored one.
-    const sourcePaths = await storedSpellings(sourceVolumeId, result.paths)
+    const sourcePaths = remoteSource ? result.paths : await storedSpellings(sourceVolumeId, result.paths)
 
     // A move of items that are ALL already here does nothing at all: no
     // dialog, no transfer, no "Moved 0 files". The clipboard survives, so a
@@ -600,7 +492,9 @@ export function createClipboardOperations(
       initiator: 'user',
     })
 
-    if (result.isCut) {
+    // A cut from a server or a phone is used up by the move that takes all of it, in Rust
+    // (`clipboard/cut_paste.rs`), so one that fails or is canceled can be pasted again.
+    if (result.isCut && !remoteSource) {
       void clearClipboardCutState()
     }
     return true

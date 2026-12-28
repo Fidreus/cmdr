@@ -7236,12 +7236,24 @@ export const commands = {
   cutPathsToClipboard: (paths: string[]) =>
     typedError<number, ClipboardFilesError>(__TAURI_INVOKE('cut_paths_to_clipboard', { paths })),
   /**
+   *  Puts files on a server or a phone on the clipboard, for a paste within Cmdr; other apps get their
+   *  names. By volume and app path, as the pane holds them.
+   */
+  copyRemotePathsToClipboard: (volumeId: string, paths: string[]) =>
+    typedError<number, ClipboardFilesError>(__TAURI_INVOKE('copy_remote_paths_to_clipboard', { volumeId, paths })),
+  // [`copy_remote_paths_to_clipboard`] as a cut: the paste moves them.
+  cutRemotePathsToClipboard: (volumeId: string, paths: string[]) =>
+    typedError<number, ClipboardFilesError>(__TAURI_INVOKE('cut_remote_paths_to_clipboard', { volumeId, paths })),
+  /**
    *  Reads file URLs from the system clipboard and checks whether they were cut: marked so by the
    *  clipboard itself (Windows' `Preferred DropEffect`, an Explorer Ctrl+X), or by Cmdr's own cut
    *  state.
    *
    *  If the clipboard contents no longer match the recorded cut state (the user copied
    *  something else), the stale cut state is automatically cleared.
+   *
+   *  Files on a server or a phone come first: a clipboard holds one or the other, since every write
+   *  replaces all of it.
    */
   readClipboardFiles: () =>
     typedError<ClipboardReadResult, ClipboardFilesError>(__TAURI_INVOKE('read_clipboard_files')),
@@ -12451,7 +12463,23 @@ export type ClipboardFilesError =
       // The path as the clipboard held it, for the toast to name.
       path: string
     }
-  // Another app held the clipboard open through every retry.
+  /**
+   *  The files' server or phone isn't connected, or Cmdr doesn't know it: a paste of an entry
+   *  (`remote.rs`), or a copy out of search results whose phone was unplugged.
+   */
+  | {
+      type: 'sourceNotConnected'
+      // What the switcher calls it, or `None` for one Cmdr doesn't know.
+      name: string | null
+    }
+  /**
+   *  Cmdr's own format holds something this build can't read, or names a place its files don't
+   *  come from: another version, or an entry some other app made up.
+   */
+  | { type: 'unreadableEntry' }
+  // More files on a server or a phone than one entry holds (`remote::MAX_ENTRY_BYTES`).
+  | { type: 'tooMany' }
+  // Another app held the clipboard open through every retry, or didn't answer in time.
   | { type: 'busy' }
   // Files on the clipboard aren't supported on this OS yet.
   | { type: 'notSupported' }
@@ -12496,9 +12524,12 @@ export type ClipboardReadResult = {
    *  directory, `Some(false)` = file, `None` = unknown (stat failed). Lets the
    *  paste path split the completion toast into files vs. folders without
    *  walking trees. Clipboard file URLs are always real local paths, so in
-   *  practice these resolve; `None` falls back to the flattened wording.
+   *  practice these resolve; `None` falls back to the flattened wording, and is
+   *  every answer for files on a server or a phone, which aren't asked about.
    */
   isDirectory: (boolean | null)[]
+  // Set for files on a server or a phone (`clipboard::remote`), `None` for local ones.
+  remoteSource: RemoteClipboardSource | null
 }
 
 // `close-about`: dismiss the about dialog overlay (MCP `dialog close about`).
@@ -25054,6 +25085,18 @@ export type RejectResultView =
   | { kind: 'alreadyAnswered'; found: ProposalStatus }
   // No group with that id, which usually means the list on screen is stale.
   | { kind: 'unknown' }
+
+// Where the clipboard's files on a server or a phone come from.
+export type RemoteClipboardSource = {
+  // Their volume, by the id it has now.
+  volumeId: string
+  /**
+   *  Whether this running Cmdr put them there. ❗ `false` for an earlier run's, a second Cmdr's,
+   *  and an entry another app made up, which look alike: a move of those starts only once the
+   *  person has seen what goes where.
+   */
+  writtenByThisRun: boolean
+}
 
 // One server file being edited in the person's own app.
 export type RemoteEdit = {

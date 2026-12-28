@@ -241,7 +241,7 @@ All under `apps/desktop/src-tauri/src/`.
   live in `crates/cmdr-network`. Below `commands/servers.rs` and Ask Cmdr, which both go through it. See
   `apps/desktop/src-tauri/src/saved_servers/CLAUDE.md`
 - `clipboard/`: File clipboard (Cmd+C/X/V) with NSPasteboard (macOS) and `CF_HDROP` (Windows) interop; tracks cut state
-  and validates at paste
+  and validates at paste; files on a server or a phone travel in a format of Cmdr's own, on Linux too
 - `drop_in/`: drops from other apps with no file URLs (a browser image, a Mail attachment): what a drag carries, file
   promises received into a per-drop folder, and that folder's lifetime. See
   `apps/desktop/src-tauri/src/drop_in/CLAUDE.md`

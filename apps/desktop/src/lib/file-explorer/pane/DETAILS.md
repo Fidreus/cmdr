@@ -807,14 +807,12 @@ whole design:
     after the ordinary open went out; a selection with a folder, or a cursor row no app got, leaves it unspent. Toasts
     never take focus.
 - **❗ Nothing switches exhaustively over `VolumeKind`.** Every consumer is a positive-list comparison, so a new member
-  compiles clean everywhere and silently falls out of each list. The five to walk when you add one:
-  `pane/file-operations/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme
-  path on the OS clipboard), `volume-tint.svelte.ts::tintForKind` (falls through to `'none'`),
-  `search/search-target-volume.ts` (a missed remote kind gets the LOCAL coverage voice),
-  `open-terminal/terminal-target.ts::canOpenTerminalIn`, and `rowIsOsVisible` (a missed kind offers `Share` on a row
-  with no file behind it).
+  compiles clean everywhere and silently falls out of each list. The four to walk when you add one:
+  `volume-tint.svelte.ts::tintForKind` (falls through to `'none'`), `search/search-target-volume.ts` (a missed remote
+  kind gets the LOCAL coverage voice), `open-terminal/terminal-target.ts::canOpenTerminalIn`, and `rowIsOsVisible` (a
+  missed kind offers `Share` on a row with no file behind it).
 - **To add virtual volume #3:** add a `VolumeKind` member, a table row, and a `volumeKindOf` branch, then walk those
-  five.
+  four.
 - **To add a real backend:** override `is_writable` and answer `BackendKind::can_be_indexed` in Rust, then give its
   `VolumeKind` row the same `canBeIndexed` for the window before it registers.
 
@@ -830,42 +828,31 @@ There's no Search-specific capabilities shim — `lib/search/capabilities.ts` ke
   answer for the wrong thing. What differs between them is the ANSWER to a refusal, and deliberately: the F-bar disables
   the button, while dispatch blocks (with its toast) only on the `search-results` kind and leaves the routed kinds to
   `readOnlyRefusal`'s kind-worded alert, which is the last line for a shortcut bound outside the bar.
-- **Clipboard** (`clipboard-operations.ts`): the snapshot-clip path gate off `kind === 'search-results'`; the routed
+- **Clipboard** (`clipboard-operations.ts`): the snapshot-clip path gate off `kind === 'search-results'`, and the routed
   copy-out refusals off `routedCopyOutHint`, which maps `kind === 'archive'` / `'git-portal'` / `'restic'` to their own
-  "use F5" toast (a routed path isn't OS-resolvable, so the system clipboard can't carry it); the scheme-path copy/cut
-  refusals off `caps.kind` being one of `mtp` / `adb` / `sftp` / `webdav` / `s3` / `nfs`, via
-  `schemePathClipboardFamily`. Those six all hand out a path (`mtp://`, `sftp://`, …) no other app can open. Paste INTO
-  one isn't refused: the clipboard holds local files, so it starts the transfer F5 and F6 start, and content with no
-  files becomes a new file there. ❌ Don't generalize that gate into a "no system clipboard" capability: `network` +
-  `search-results` lack one too, and their panes answer in words of their own. Its MTP half is byte-equivalent, on the
-  live clipboard-time pane id set, to the old `startsWith('mtp-')` gate, pinned by the equivalence test in
-  `clipboard-operations.copy-cut.test.ts`. An SMB share kept inside Cmdr (`network.smbInAppOnly`) is kind `smb` with no
-  OS mount, so `copyOutRefusalFamily` reads its path scheme and refuses copy and cut as a server.
+  "use F5" toast (a routed path isn't OS-resolvable, so the system clipboard can't carry it).
 
-  **The gate answers a FAMILY, not a boolean, and the family picks the NOUN**: `device` for `mtp` + `adb`, `server` for
-  `sftp` + `webdav` + `s3` + `nfs`. One wording for all is what ERR-HGGU3 reported — an SFTP user read "MTP devices" and
-  took it for a bug — so ❌ don't collapse the two families back into one string. MTP covers phones, e-readers, and
-  cameras, so "device" is the only honest noun on that side. A refusal that can't name a family (`null`, the snapshot
-  branch's unplugged-device case) gets the noun-free "These files…" pair rather than a guess.
+  **Every other row goes on the clipboard, one of two ways, and its PATH decides which** (`putOnClipboard`,
+  `#lib/path/canonical.ts::isPlainFilesystemPath`): a plain filesystem path as a file any app pastes, anything else
+  (`mtp://`, `sftp://`, a share kept inside Cmdr) in Cmdr's own format, by its volume, under a toast saying it pastes
+  within Cmdr. ❌ Not a list of kinds: a kind missing from one would hand `sftp://…` to `NSURL::fileURLWithPath`
+  (`clipboard/pasteboard.rs`), which reads an unknown scheme as a RELATIVE path and answers a file URL under the process
+  working directory. The path also still says so for a phone unplugged under its search results, which has left the
+  volume list. A search-results pane passes the volume its search covered (`SearchSnapshot.volumeId`), since its own id
+  is virtual. What the format holds and refuses: `apps/desktop/src-tauri/src/clipboard/DETAILS.md` § "Files on a server
+  or a phone".
 
-  **The key each toast names is read LIVE off `file.copy` / `file.move`** (`transferShortcut`), ❌ never spelled `F5` in
+  **A paste of those files** is the transfer F5 and F6 start, on the volume id Rust answers with them. ❗ A MOVE starts
+  unasked only when `remoteSource.writtenByThisRun` says this running Cmdr put them there. Any other (an earlier run, a
+  second Cmdr, an app's forgery) opens F6's dialog on the pasted files with `alwaysAsk`, which "Skip confirmation"
+  doesn't skip, and without the Enter pressed while the clipboard was read. `clipboard-operations.copy-out.test.ts` pins
+  both per kind. Rust uses the cut up, so ❌ no `clearClipboardCutState` for it.
+
+  **The key each hint names is read LIVE off `file.copy` / `file.move`** (`transferShortcut`), ❌ never spelled `F5` in
   the catalog: both are rebindable in Settings > Shortcuts, and a hardcoded name starts lying the moment someone moves
   one. It’s a snapshot at toast-build time (a toast isn’t a live-updating surface). ❌ Never a fall back to the default:
-  a default the user removed runs nothing, so each toast has a `…WithoutKey` sibling that names the command instead, the
-  same contract `transfer-error-messages.ts` uses for `file.deletePermanently` and `file.rename`.
-
-  **The snapshot-clip branch gates TWICE, in this order** (`snapshotClipboardIsRefused`). First the PATH SCHEME:
-  `#lib/path/canonical.ts::isPlainFilesystemPath` refuses any row that isn't a plain absolute filesystem path, from the
-  path alone. Then the VOLUME the snapshot's search covered (`SearchSnapshot.volumeId` →
-  `isSchemePathClipboardRefusal`), because the pane's own volume id is the virtual `search-results` and a search covers
-  any volume with a persisted index, MTP storages and ADB phones included. Either gate refuses the WHOLE set if any row
-  offends; a partial copy under a toast claiming success is worse than a refusal.
-
-  **Why the scheme gate leads:** the volume gate reads a volume's kind through the live volume list, and a device
-  unplugged while its snapshot pane stays open has left that list, while the rows still read `mtp://…`. Such a path
-  reaches `NSURL::fileURLWithPath` (`clipboard/pasteboard.rs`), which reads an unknown scheme as a RELATIVE path and
-  hands back a file URL under the process working directory. The scheme gate holds with no volume registered at all,
-  which is the case it exists for.
+  a default the user removed runs nothing, so each has a `…WithoutKey` sibling that names the command instead, the same
+  contract `transfer-error-messages.ts` uses for `file.deletePermanently` and `file.rename`.
 
 - **Transfer / delete** (`file-operation-commands.ts`): source routing (snapshot builder) off `!hasBackendListing`.
   `readOnlyRefusal` turns rename / mkdir / mkfile / delete away up front on a read-only routed pane, worded per kind
@@ -2103,8 +2090,9 @@ passing through any of the others.
 - **The home-folder guard** (`home-folder-guard.ts`) runs after those gates and before any confirm UI: the delete and
   move openers, a drag-and-drop move, and a folder's rename editor (`rename-flow.svelte.ts`, through FilePane's
   `passesHomeFolderGuard` prop) ask the engine, and a refusal opens the error dialog in the confirm dialog's place
-  (`DialogState.showHomeFolderRefusal`) or answers MCP with a typed `homeFolder`. A clipboard paste has no confirm UI;
-  its start refuses typed. `../../file-operations/delete/DETAILS.md` § "The home folder refuses up front".
+  (`DialogState.showHomeFolderRefusal`) or answers MCP with a typed `homeFolder`. A clipboard paste has no confirm UI
+  (but for a move of files another run or app put there, which asks here too); its start refuses typed.
+  `../../file-operations/delete/DETAILS.md` § "The home folder refuses up front".
 - **MCP** is refused in Rust before dispatching (`crates/cmdr-tools/src/actions/mod.rs::refuse_while_dialog_blocks`),
   which is what turns a ten-second round-trip timeout into an immediate answer. The blocking dialog's id rides in the
   JSON-RPC error's `data.blockingDialog`, a TYPED field: an agent acts on it to decide what to close, so it's a

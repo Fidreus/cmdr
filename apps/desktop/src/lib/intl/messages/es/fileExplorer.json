@@ -864,53 +864,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "El portapapeles no puede llevar archivos de este dispositivo. Usa {copyKey} para copiarlos.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "{count, plural, one {{countText} elemento copiado} many {{countText} elementos copiados} other {{countText} elementos copiados}}. Solo {count, plural, one {puedes pegarlo} many {puedes pegarlos} other {puedes pegarlos}} en Cmdr.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "El portapapeles no puede llevar archivos de este dispositivo. Usa el comando Copiar para copiarlos.",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{count, plural, one {{countText} elemento listo para mover} many {{countText} elementos listos para mover} other {{countText} elementos listos para mover}}. Pega en Cmdr para completar.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "El portapapeles no puede llevar archivos de este dispositivo. Usa {moveKey} para moverlos.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "Sin conexión con “{name}”. Ábrelo en un panel y vuelve a intentarlo.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "El portapapeles no puede llevar archivos de este dispositivo. Usa el comando Mover para moverlos.",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "El servidor o dispositivo donde están estos archivos no está conectado. Conéctalo y vuelve a intentarlo.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "El portapapeles no puede llevar archivos de este servidor. Usa {copyKey} para copiarlos.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr no puede leer los archivos del portapapeles, así que no se ha pegado nada. Vuelve a copiarlos y pégalos.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "El portapapeles no puede llevar archivos de este servidor. Usa el comando Copiar para copiarlos.",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "El portapapeles no puede llevar archivos de este servidor. Usa {moveKey} para moverlos.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "El portapapeles no puede llevar archivos de este servidor. Usa el comando Mover para moverlos.",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "Estos archivos no pueden ir al portapapeles. Usa {copyKey} para copiarlos.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "Estos archivos no pueden ir al portapapeles. Usa el comando Copiar para copiarlos.",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "Estos archivos no pueden ir al portapapeles. Usa {moveKey} para moverlos.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "Estos archivos no pueden ir al portapapeles. Usa el comando Mover para moverlos.",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "Son demasiados elementos para el portapapeles. Toma menos a la vez, o la carpeta en la que están.",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr aún no puede abrir este archivo en un editor, porque no es un archivo normal de tu Mac. Pulsa {viewKey} para verlo.} windows {Cmdr aún no puede abrir este archivo en un editor, porque no es un archivo normal de tu PC. Pulsa {viewKey} para verlo.} other {Cmdr aún no puede abrir este archivo en un editor, porque no es un archivo normal de tu ordenador. Pulsa {viewKey} para verlo.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

@@ -49,11 +49,10 @@ relative and `handleConfirm` refused to dispatch, so Copy silently did nothing o
 volume rooted at a subfolder carries no trailing slash and worked fine, which made it look intermittent.
 
 `isPlainFilesystemPath` is that guard. It answers false for every virtual-volume URL and for `~`-rooted and relative
-paths, since none of them resolves without a base the OS API lacks. Its live caller is the search-results clipboard
-refusal (`file-explorer/pane/file-operations/clipboard-operations.ts::snapshotClipboardRefusal`), where a snapshot row
-can name a file on an MTP storage or an ADB device: `NSURL::fileURLWithPath` reads an unknown scheme as a RELATIVE path
-and returns a file URL under the process working directory, so a missing check ships a mangled path rather than a
-refusal.
+paths, since none of them resolves without a base the OS API lacks. The clipboard asks it of every row
+(`file-explorer/pane/file-operations/clipboard-operations.ts::putOnClipboard`), to put files on a server or a phone
+there in Cmdr's own format: `NSURL::fileURLWithPath` reads an unknown scheme as a RELATIVE path and returns a file URL
+under the process working directory, so a missing check ships a mangled path.
 
 ## The app-path grammar
 

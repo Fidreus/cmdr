@@ -8,13 +8,18 @@ import type { VolumeInfo } from '#lib/file-explorer/types.js'
 import type { PaneAccess } from '../pane-access'
 import type { FilePaneAPI } from '../types'
 import type { TransferProgressPropsData } from '../dialogs/dialog-props'
+import type { TransferDialogPropsData } from './transfer-operations'
 import type { ToastContent, ToastOptions } from '#lib/ui/toast/toast-store.svelte.js'
-import type { ClipboardFilesError } from '#lib/ipc/bindings.js'
+import type { ClipboardFilesError, ClipboardReadResult } from '#lib/ipc/bindings.js'
 
 const hoistedSpies = vi.hoisted(() => ({
   copyPathsToClipboardSpy: vi.fn<(paths: string[]) => Promise<number>>(),
   cutPathsToClipboardSpy: vi.fn<(paths: string[]) => Promise<number>>(),
-  readClipboardFilesSpy: vi.fn<() => Promise<{ paths: string[]; isCut: boolean; isDirectory?: (boolean | null)[] }>>(),
+  copyRemotePathsToClipboardSpy: vi.fn<(volumeId: string, paths: string[]) => Promise<number>>(),
+  cutRemotePathsToClipboardSpy: vi.fn<(volumeId: string, paths: string[]) => Promise<number>>(),
+  readClipboardFilesSpy:
+    vi.fn<() => Promise<Pick<ClipboardReadResult, 'paths' | 'isCut'> & Partial<ClipboardReadResult>>>(),
+  checkHomeFolderGuardSpy: vi.fn<() => Promise<null>>(),
   clearClipboardCutStateSpy: vi.fn<() => Promise<void>>(),
   resolvePathVolumeSpy: vi.fn<(path: string) => Promise<{ volume: { id: string } | null }>>(),
   storedSpellingsSpy: vi.fn<(volumeId: string, paths: string[]) => Promise<string[]>>(),
@@ -38,6 +43,9 @@ const hoistedSpies = vi.hoisted(() => ({
 export const {
   copyPathsToClipboardSpy,
   cutPathsToClipboardSpy,
+  copyRemotePathsToClipboardSpy,
+  cutRemotePathsToClipboardSpy,
+  checkHomeFolderGuardSpy,
   readClipboardFilesSpy,
   clearClipboardCutStateSpy,
   resolvePathVolumeSpy,
@@ -65,6 +73,9 @@ vi.mock('#lib/tauri-commands/index.js', async () => ({
   getSelectionSnapshot: hoistedSpies.getSelectionSnapshotSpy,
   copyPathsToClipboard: hoistedSpies.copyPathsToClipboardSpy,
   cutPathsToClipboard: hoistedSpies.cutPathsToClipboardSpy,
+  copyRemotePathsToClipboard: hoistedSpies.copyRemotePathsToClipboardSpy,
+  cutRemotePathsToClipboard: hoistedSpies.cutRemotePathsToClipboardSpy,
+  checkHomeFolderGuard: hoistedSpies.checkHomeFolderGuardSpy,
   readClipboardFiles: hoistedSpies.readClipboardFilesSpy,
   clearClipboardCutState: hoistedSpies.clearClipboardCutStateSpy,
   resolvePathVolume: hoistedSpies.resolvePathVolumeSpy,
@@ -99,7 +110,10 @@ vi.mock('#lib/search/snapshot-store.svelte.js', () => ({
 // from here too, so the mock must export it. Keep it a thin lookup matching the
 // real one so the read-only paste guard exercises real behavior off the
 // per-test volumes list.
-vi.mock('./transfer-operations', () => ({
+vi.mock('./transfer-operations', async () => ({
+  buildTransferPropsFromDroppedPaths: (
+    await vi.importActual<typeof import('./transfer-operations')>('./transfer-operations')
+  ).buildTransferPropsFromDroppedPaths,
   getCommonParentPath: hoistedSpies.getCommonParentPathSpy,
   getDestinationVolumeInfo: (volumeId: string, volumes: { id: string; name: string; mountIsReadOnly?: boolean }[]) => {
     const v = volumes.find((vol) => vol.id === volumeId)
@@ -183,6 +197,7 @@ export function buildAccess(config: AccessConfig = {}): PaneAccess {
 
 export const dialogsStub = {
   startTransferProgress: vi.fn<(props: TransferProgressPropsData) => void>(),
+  showTransfer: vi.fn<(props: TransferDialogPropsData) => void>(),
   // `showAlert(title, message)` mirrors the real (unconverted) `DialogState.showAlert`
   // (`dialog-state.svelte.ts`): title and message are both `string` in production too,
   // and every real call site passes them in this fixed order. Converting this stub to
@@ -200,6 +215,7 @@ export function buildDialogs() {
 beforeEach(() => {
   vi.clearAllMocks()
   volumeStore.list = []
+  checkHomeFolderGuardSpy.mockResolvedValue(null)
   // An unplaceable path is the default: the paste resolves to `root`, the honest unknown.
   resolvePathVolumeSpy.mockResolvedValue({ volume: null })
   // Every pasted path is already its volume's own spelling unless a test says otherwise.
@@ -209,6 +225,16 @@ beforeEach(() => {
   // The shipped defaults, unless a test rebinds one.
   getLiveShortcutsSpy.mockImplementation((commandId) => (commandId === 'file.move' ? ['F6'] : ['F5']))
 })
+
+/** The kinds whose files travel in Cmdr's own clipboard format, as their panes hold them. */
+export const REMOTE_PANES = [
+  { kind: 'mtp', id: 'mtp-0-1:65537', root: 'mtp://mtp-0-1/65537', category: 'mobile_device' },
+  { kind: 'adb', id: 'adb-12345678', root: 'adb://12345678', category: 'mobile_device' },
+  { kind: 'sftp', id: 'sftp-nas-22-test_user_1', root: 'sftp://test_user_1@testnas.local:22', category: 'network' },
+  { kind: 'webdav', id: 'webdav-nc-test_user_1', root: 'webdav://test_user_1@testnas.local', category: 'network' },
+  { kind: 's3', id: 's3-r2-photos-1a2b', root: 's3://r2-photos-1a2b/bucket', category: 'network' },
+  { kind: 'nfs', id: 'nfs-testnas-export', root: 'nfs://testnas.local/export', category: 'network' },
+]
 
 /** What the clipboard commands reject with when they refuse, built from the real class. */
 export async function failure(error: ClipboardFilesError) {

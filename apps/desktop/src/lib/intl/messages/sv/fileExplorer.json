@@ -864,53 +864,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "Filer från den här enheten kan inte läggas i urklipp. Använd {copyKey} för att kopiera dem.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "Kopierade {countText} {count, plural, one {objekt} other {objekt}}. Du kan bara klistra in {count, plural, one {det} other {dem}} i Cmdr.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "Filer från den här enheten kan inte läggas i urklipp. Kopiera dem med kommandot Kopiera i stället.",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{countText} {count, plural, one {objekt} other {objekt}} redo att flyttas. Klistra in i Cmdr för att slutföra.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "Filer från den här enheten kan inte läggas i urklipp. Använd {moveKey} för att flytta dem.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "Inte ansluten till ”{name}”. Öppna platsen i en panel och försök sedan igen.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "Filer från den här enheten kan inte läggas i urklipp. Flytta dem med kommandot Flytta i stället.",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "Servern eller enheten där filerna finns är inte ansluten. Anslut den och försök sedan igen.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "Filer från den här servern kan inte läggas i urklipp. Använd {copyKey} för att kopiera dem.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr kan inte läsa filerna i urklipp, så inget blev inklistrat. Kopiera dem igen och klistra sedan in.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "Filer från den här servern kan inte läggas i urklipp. Kopiera dem med kommandot Kopiera i stället.",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "Filer från den här servern kan inte läggas i urklipp. Använd {moveKey} för att flytta dem.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "Filer från den här servern kan inte läggas i urklipp. Flytta dem med kommandot Flytta i stället.",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "De här filerna kan inte läggas i urklipp. Använd {copyKey} för att kopiera dem.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "De här filerna kan inte läggas i urklipp. Kopiera dem med kommandot Kopiera i stället.",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "De här filerna kan inte läggas i urklipp. Använd {moveKey} för att flytta dem.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "De här filerna kan inte läggas i urklipp. Flytta dem med kommandot Flytta i stället.",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "Det är för många objekt för urklipp. Ta färre åt gången, eller mappen de ligger i.",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr kan inte öppna den här filen i redigeraren än, eftersom den inte är en vanlig fil på din Mac. Tryck på {viewKey} för att visa den.} windows {Cmdr kan inte öppna den här filen i redigeraren än, eftersom den inte är en vanlig fil på din dator. Tryck på {viewKey} för att visa den.} other {Cmdr kan inte öppna den här filen i redigeraren än, eftersom den inte är en vanlig fil på din dator. Tryck på {viewKey} för att visa den.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

@@ -251,7 +251,7 @@ const CAPABILITY_TABLE: Readonly<Record<VolumeKind, VolumeCapabilities>> = Objec
     // A server: a real backend listing over a session Cmdr owns, with `..` and a
     // sort like any folder. Split from `smb` because there is no OS mount behind
     // it: its paths carry an `sftp://` scheme the system clipboard and a shell
-    // can't use, which `clipboard-operations.ts` and `canOpenTerminalIn` gate on.
+    // can't use, which `clipboard-operations.ts` and `canOpenTerminalIn` tell apart.
     // Write and export come from the backend's published answer, laid over these.
     kind: 'sftp',
     hasBackendListing: true,
@@ -681,7 +681,7 @@ export function capabilitiesForInfo(info: VolumeInfo): VolumeCapabilities {
  *    row is gone: an unplugged phone's pane keeps its `adb://` path, and a removed
  *    server's stale id classifies as `local`, so without it the boot disk answers
  *    "gone" for a path it can't see and the walk-up re-lists a vanished place.
- *    Same reasoning as the snapshot clipboard's scheme gate.
+ *    Same reasoning as the clipboard's (`clipboard-operations.ts::putOnClipboard`).
  */
 export function paneFolderIsPolledForDeletion(volumeId: string, path: string): boolean {
   return isPlainFilesystemPath(path) && capabilitiesForPane(volumeId, path).pollsForDeletedFolder

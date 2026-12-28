@@ -35,6 +35,8 @@
  * - A change to a signed app or code package (`.jar`, `.apk`, …): a copy or
  *   move into one, or a move out of one. The dialog says it leaves the package
  *   unsigned.
+ * - A move of files this run didn't put on the clipboard itself (`alwaysAsk`): nothing vouches for
+ *   what the clipboard names.
  * - Anything a person didn't start: only a `user` initiator skips, so a new
  *   initiator, or a payload that names none, gets the dialog.
  */
@@ -80,7 +82,7 @@ export function skippedTransferConfirmation(
 ): TransferConfirmPayload | null {
   const { operationType, sourcePaths } = props
   if (operationType !== 'copy' && operationType !== 'move') return null
-  if (props.newName !== undefined || isFromAgent(props)) return null
+  if (props.newName !== undefined || props.alwaysAsk === true || isFromAgent(props)) return null
   if (isS3(props.sourceVolumeId, volumes) || isS3(props.currentVolumeId, volumes)) return null
 
   const volumePath = volumes.find((v) => v.id === props.currentVolumeId)?.path ?? '/'

@@ -864,53 +864,29 @@
   "@fileExplorer.clipboard.sourceDriveUnknown": {
     "sourceHash": "0de8da4"
   },
-  "fileExplorer.clipboard.copyFromDevice": "Bảng nhớ tạm không mang được tệp từ thiết bị này. Dùng {copyKey} để sao chép chúng.",
-  "@fileExplorer.clipboard.copyFromDevice": {
-    "sourceHash": "ba69ee7"
+  "fileExplorer.clipboard.copiedWithinCmdr": "Đã sao chép {countText} {count, plural, other {mục}}. Bạn chỉ có thể dán {count, plural, other {chúng}} trong Cmdr.",
+  "@fileExplorer.clipboard.copiedWithinCmdr": {
+    "sourceHash": "4f35cd7"
   },
-  "fileExplorer.clipboard.copyFromDeviceWithoutKey": "Bảng nhớ tạm không mang được tệp từ thiết bị này. Dùng lệnh Sao chép để sao chép chúng.",
-  "@fileExplorer.clipboard.copyFromDeviceWithoutKey": {
-    "sourceHash": "ec9f6a4"
+  "fileExplorer.clipboard.cutReadyWithinCmdr": "{countText} {count, plural, other {mục}} sẵn sàng để di chuyển. Dán trong Cmdr để hoàn tất.",
+  "@fileExplorer.clipboard.cutReadyWithinCmdr": {
+    "sourceHash": "e469a39"
   },
-  "fileExplorer.clipboard.moveFromDevice": "Bảng nhớ tạm không mang được tệp từ thiết bị này. Dùng {moveKey} để di chuyển chúng.",
-  "@fileExplorer.clipboard.moveFromDevice": {
-    "sourceHash": "e7da049"
+  "fileExplorer.clipboard.sourceNotConnected": "“{name}” chưa được kết nối. Hãy mở vị trí đó trong một khung, rồi thử lại.",
+  "@fileExplorer.clipboard.sourceNotConnected": {
+    "sourceHash": "ab137e8"
   },
-  "fileExplorer.clipboard.moveFromDeviceWithoutKey": "Bảng nhớ tạm không mang được tệp từ thiết bị này. Dùng lệnh Di chuyển để di chuyển chúng.",
-  "@fileExplorer.clipboard.moveFromDeviceWithoutKey": {
-    "sourceHash": "3e1a8d6"
+  "fileExplorer.clipboard.sourceNotFound": "Máy chủ hoặc thiết bị chứa những tệp này chưa được kết nối. Hãy kết nối rồi thử lại.",
+  "@fileExplorer.clipboard.sourceNotFound": {
+    "sourceHash": "96d1de8"
   },
-  "fileExplorer.clipboard.copyFromServer": "Bảng nhớ tạm không mang được tệp từ máy chủ này. Dùng {copyKey} để sao chép chúng.",
-  "@fileExplorer.clipboard.copyFromServer": {
-    "sourceHash": "12cb39f"
+  "fileExplorer.clipboard.unreadableEntry": "Cmdr không đọc được các tệp trong bảng nhớ tạm, nên chưa dán gì cả. Hãy sao chép lại, rồi dán.",
+  "@fileExplorer.clipboard.unreadableEntry": {
+    "sourceHash": "7e879be"
   },
-  "fileExplorer.clipboard.copyFromServerWithoutKey": "Bảng nhớ tạm không mang được tệp từ máy chủ này. Dùng lệnh Sao chép để sao chép chúng.",
-  "@fileExplorer.clipboard.copyFromServerWithoutKey": {
-    "sourceHash": "a0b8b71"
-  },
-  "fileExplorer.clipboard.moveFromServer": "Bảng nhớ tạm không mang được tệp từ máy chủ này. Dùng {moveKey} để di chuyển chúng.",
-  "@fileExplorer.clipboard.moveFromServer": {
-    "sourceHash": "4ae83d7"
-  },
-  "fileExplorer.clipboard.moveFromServerWithoutKey": "Bảng nhớ tạm không mang được tệp từ máy chủ này. Dùng lệnh Di chuyển để di chuyển chúng.",
-  "@fileExplorer.clipboard.moveFromServerWithoutKey": {
-    "sourceHash": "958bc4b"
-  },
-  "fileExplorer.clipboard.copyFromUnknown": "Không thể đưa những tệp này lên bảng nhớ tạm. Dùng {copyKey} để sao chép chúng.",
-  "@fileExplorer.clipboard.copyFromUnknown": {
-    "sourceHash": "7aaabdb"
-  },
-  "fileExplorer.clipboard.copyFromUnknownWithoutKey": "Không thể đưa những tệp này lên bảng nhớ tạm. Dùng lệnh Sao chép để sao chép chúng.",
-  "@fileExplorer.clipboard.copyFromUnknownWithoutKey": {
-    "sourceHash": "eef58a6"
-  },
-  "fileExplorer.clipboard.moveFromUnknown": "Không thể đưa những tệp này lên bảng nhớ tạm. Dùng {moveKey} để di chuyển chúng.",
-  "@fileExplorer.clipboard.moveFromUnknown": {
-    "sourceHash": "7fed360"
-  },
-  "fileExplorer.clipboard.moveFromUnknownWithoutKey": "Không thể đưa những tệp này lên bảng nhớ tạm. Dùng lệnh Di chuyển để di chuyển chúng.",
-  "@fileExplorer.clipboard.moveFromUnknownWithoutKey": {
-    "sourceHash": "9148b09"
+  "fileExplorer.clipboard.tooMany": "Quá nhiều mục cho bảng nhớ tạm. Hãy lấy ít hơn mỗi lần, hoặc lấy cả thư mục chứa chúng.",
+  "@fileExplorer.clipboard.tooMany": {
+    "sourceHash": "f4357b6"
   },
   "fileExplorer.edit.notOnThisMacWithKey": "{platform, select, macos {Cmdr chưa thể mở tệp này bằng trình soạn thảo, vì đây không phải là tệp thông thường trên máy Mac của bạn. Nhấn {viewKey} để xem tệp.} windows {Cmdr chưa thể mở tệp này bằng trình soạn thảo, vì đây không phải là tệp thông thường trên PC của bạn. Nhấn {viewKey} để xem tệp.} other {Cmdr chưa thể mở tệp này bằng trình soạn thảo, vì đây không phải là tệp thông thường trên máy tính của bạn. Nhấn {viewKey} để xem tệp.}}",
   "@fileExplorer.edit.notOnThisMacWithKey": {

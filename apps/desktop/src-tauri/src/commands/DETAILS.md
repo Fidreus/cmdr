@@ -422,9 +422,10 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   typed kind, failure-silent by contract, into `visits_host`'s store. Rationale: `crates/cmdr-index/src/importance/DETAILS.md` § "The visit signal".
 - **`clipboard.rs`**: `copy_paths_to_clipboard` / `cut_paths_to_clipboard` (paths by value: the frontend resolves a
   pane selection through the revision-checked `get_selection_snapshot` first, never sends row numbers),
-  `read_clipboard_files`, `clear_clipboard_cut_state`, each refusing with `ClipboardFilesError`. Each OS's clipboard is
-  `clipboard::platform` (NSPasteboard on macOS, `CF_HDROP` on Windows, unsupported on Linux), called in
-  `spawn_blocking`. `read_clipboard_files` returns `ClipboardReadResult { paths, is_cut, is_directory }` (app paths;
+  `copy_remote_paths_to_clipboard` / `cut_remote_paths_to_clipboard` (the same for a server's or a phone's rows, with
+  their volume), `read_clipboard_files`, `clear_clipboard_cut_state`, each refusing with `ClipboardFilesError`. Each OS's clipboard is
+  `clipboard::platform` (NSPasteboard on macOS, `CF_HDROP` on Windows; on Linux only a server's or a phone's files), called in
+  `spawn_blocking`. `read_clipboard_files` returns `ClipboardReadResult { paths, is_cut, is_directory, remote_source }` (app paths;
   `is_cut` from Cmdr's cut state or the clipboard's own cut mark) where
   `is_directory` is an index-aligned `Vec<Option<bool>>` from a batched off-main-thread `stat_paths_kinds_blocking`, so
   the paste toast can split files vs. folders without walking trees.
