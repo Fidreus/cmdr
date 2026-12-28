@@ -77,7 +77,6 @@ pub enum BulkRenameBlockReason {
     UnknownRow,
     DuplicateDestination,
     SourceMissing,
-    SourceChanged,
     TargetExists,
     VolumeUnavailable,
     /// The folder's filesystem refuses the new name (`cmdr_fs::validation::NameRules`): too

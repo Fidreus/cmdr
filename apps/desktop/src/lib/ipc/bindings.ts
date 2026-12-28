@@ -11743,7 +11743,6 @@ export type BulkRenameBlockReason =
   | 'unknownRow'
   | 'duplicateDestination'
   | 'sourceMissing'
-  | 'sourceChanged'
   | 'targetExists'
   | 'volumeUnavailable'
   /**
