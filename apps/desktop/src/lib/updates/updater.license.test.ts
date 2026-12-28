@@ -46,7 +46,12 @@ import {
   startUpdateChecker,
   updateState,
 } from './updater.svelte'
-import { answerUpdateQuestion, dismissUpdateQuestion, updateQuestion } from './update-question.svelte'
+import {
+  answerUpdateQuestion,
+  dismissUpdateQuestion,
+  dropOutdatedUpdateQuestion,
+  updateQuestion,
+} from './update-question.svelte'
 import { formatUpdateStatus } from './update-status-text'
 import { UpdateDownloadFailure } from './update-download-failure'
 import { UpdateInstallFailure } from './update-install-failure'
@@ -129,6 +134,21 @@ describe('a version the license doesn’t include', () => {
 
     expect(updateQuestion.hold).toEqual(HOLD)
     expect(mocks.markUpdateQuestionShown).toHaveBeenCalledOnce()
+  })
+
+  it('drops the question, open or waiting, once it was settled elsewhere', async () => {
+    mocks.checkForUpdate.mockResolvedValueOnce(HOLD)
+    await checkForUpdates('poll')
+    dropOutdatedUpdateQuestion()
+    expect(updateQuestion.hold).toBeNull()
+
+    _resetUpdaterStateForTest()
+    mocks.checkForUpdate.mockResolvedValueOnce(HOLD)
+    await checkForUpdates('startup')
+    dropOutdatedUpdateQuestion()
+    await notifyOnboardingComplete()
+    expect(updateQuestion.hold).toBeNull()
+    expect(mocks.chooseUpdates).not.toHaveBeenCalled()
   })
 
   it('changes nothing when dismissed, and saves an answer', async () => {

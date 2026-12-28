@@ -251,6 +251,8 @@ haven't chosen yet or that they chose to stay, ❌ never "no updates found".
   check, and its status line points at the license settings.
 - **An answer**, there or in Settings, reaches the main window as `update-terms-changed` with `chosen`, and it checks
   right away (`license_choice`): the update goes on, or a staged one is withdrawn.
+- **Settled elsewhere** (an answer in Settings, a renewal): `dropOutdatedUpdateQuestion` closes the open or waiting
+  question.
 - **A staged build** stays `ready` unless `stagedWithdrawn` says the backend dropped it. While one waits, no question
   opens: the check after the restart asks.
 - A download or install refused with `heldByLicense` is as quiet as `blockedByPolicy`. `updater.license.test.ts`.

@@ -16,6 +16,7 @@
     import {
         answerUpdateQuestion,
         dismissUpdateQuestion,
+        dropOutdatedUpdateQuestion,
         updateQuestion,
     } from '#lib/updates/update-question.svelte.js'
     import { initSettingsApplier, cleanupSettingsApplier } from '#lib/settings/settings-applier.js'
@@ -385,6 +386,7 @@
                     updateCleanup = startUpdateChecker()
                     // Whichever window they chose in, the answer acts here: an update goes on now, or stops waiting.
                     updateTermsUnlistenPromise = onUpdateTermsChanged(({ chosen }) => {
+                        dropOutdatedUpdateQuestion()
                         if (chosen) void checkForUpdates('license_choice')
                     })
                 },

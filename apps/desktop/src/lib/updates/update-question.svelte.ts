@@ -38,6 +38,15 @@ export function dismissUpdateQuestion(): void {
   updateQuestion.hold = null
 }
 
+/**
+ * The license's updates changed elsewhere (an answer in Settings, a renewal), so a question about how they were is moot,
+ * open or waiting. The next check asks again if there's still something to ask.
+ */
+export function dropOutdatedUpdateQuestion(): void {
+  pending = null
+  updateQuestion.hold = null
+}
+
 /** The answer. The backend tells every window, and the main one then checks for updates. */
 export async function answerUpdateQuestion(choice: UpdateChoice): Promise<void> {
   updateQuestion.hold = null
