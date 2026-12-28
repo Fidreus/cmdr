@@ -189,9 +189,13 @@ impl ArchiveVolume {
                             .map_err(|e| VolumeError::from_io_at(&e, &native))?,
                     ),
                 );
-                let open = || Ok(while_waiting.of(Arc::clone(&source)));
                 let index = cache
-                    .index_for_local_set(&native, format, password.as_deref().map(String::as_str), &open)
+                    .index_for_opened(
+                        &native,
+                        while_waiting.of(Arc::clone(&source)),
+                        format,
+                        password.as_deref().map(String::as_str),
+                    )
                     .map_err(to_volume_error)?;
                 Ok((index, source, SourceLease::default()))
             })

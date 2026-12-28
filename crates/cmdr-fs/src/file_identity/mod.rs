@@ -31,8 +31,10 @@
 
 mod platform;
 mod seen_nodes;
+mod stamp;
 
 pub use seen_nodes::{SeenNodes, SizedNode};
+pub use stamp::FileStamp;
 
 #[cfg(any(test, feature = "testing"))]
 mod hidden;

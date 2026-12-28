@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex};
 #[cfg(not(target_family = "wasm"))]
 use positioned_io::{RandomAccessFile, ReadAt, Size};
 
+use cmdr_fs::file_identity::FileStamp;
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 /// Default tail window a [`TailCachedSource`] prefetches: enough that a typical
@@ -65,6 +66,22 @@ pub trait ArchiveByteSource: Send + Sync {
     /// checks a later part against before trusting a parse that read it.
     fn modified_nanos(&self) -> Option<i128> {
         None
+    }
+
+    /// The state the file was in when this source opened it, for a LOCAL one: the index cache
+    /// keeps a parse under the file it read, ❌ never under whatever has the name by then.
+    fn stamp(&self) -> Option<FileStamp> {
+        None
+    }
+
+    /// Fails when the file was written to since this source opened it, so what was read may be
+    /// part old and part new. A source that can't tell says nothing.
+    ///
+    /// # Errors
+    ///
+    /// `SourceWrittenTo`, a fault of the source like [`SourceCameUpShort`], or the look's own.
+    fn still_as_opened(&self) -> io::Result<()> {
+        Ok(())
     }
 
     /// Whether the file is on this machine, so reading all of it to check it costs nobody a
@@ -112,6 +129,12 @@ impl<T: ArchiveByteSource + ?Sized> ArchiveByteSource for Arc<T> {
     fn modified_nanos(&self) -> Option<i128> {
         (**self).modified_nanos()
     }
+    fn stamp(&self) -> Option<FileStamp> {
+        (**self).stamp()
+    }
+    fn still_as_opened(&self) -> io::Result<()> {
+        (**self).still_as_opened()
+    }
     fn is_near(&self) -> bool {
         (**self).is_near()
     }
@@ -140,6 +163,13 @@ impl From<SourceCameUpShort> for io::Error {
     }
 }
 
+/// A local file somebody wrote to while it was read. A fault of the source for the same reason:
+/// a Retry reads the file as it is now.
+#[cfg(not(target_family = "wasm"))]
+#[derive(Debug, thiserror::Error)]
+#[error("the file was written to while it was read")]
+pub(crate) struct SourceWrittenTo;
+
 /// A local-file archive source: a `pread` over the real file via
 /// `positioned-io`. Opened read-only; holds the file handle for the source's
 /// lifetime.
@@ -150,6 +180,11 @@ impl From<SourceCameUpShort> for io::Error {
 pub struct LocalFileSource {
     #[cfg(not(target_family = "wasm"))]
     file: RandomAccessFile,
+    /// The same open file, to look at again: `file` doesn't give its own out.
+    #[cfg(not(target_family = "wasm"))]
+    look: std::fs::File,
+    #[cfg(not(target_family = "wasm"))]
+    stamp: FileStamp,
     size: u64,
 }
 
@@ -157,11 +192,18 @@ impl LocalFileSource {
     /// Opens `path` read-only and records its size.
     #[cfg(not(target_family = "wasm"))]
     pub fn open(path: &Path) -> io::Result<Self> {
-        let file = RandomAccessFile::open(cmdr_fs::disk::openable(path)?)?;
+        let look = cmdr_fs::disk::open(path)?;
+        let stamp = FileStamp::of(&look.metadata()?);
+        let file = RandomAccessFile::try_new(look.try_clone()?)?;
         let size = file
             .size()?
             .ok_or_else(|| io::Error::other("archive file has no known size"))?;
-        Ok(Self { file, size })
+        Ok(Self {
+            file,
+            look,
+            stamp,
+            size,
+        })
     }
 
     /// The browser build has no local files to open.
@@ -189,6 +231,17 @@ impl ArchiveByteSource for LocalFileSource {
             .into());
         }
         Ok(read)
+    }
+    #[cfg(not(target_family = "wasm"))]
+    fn stamp(&self) -> Option<FileStamp> {
+        Some(self.stamp)
+    }
+    #[cfg(not(target_family = "wasm"))]
+    fn still_as_opened(&self) -> io::Result<()> {
+        match self.stamp.was_written_by(&FileStamp::of(&self.look.metadata()?)) {
+            true => Err(io::Error::other(SourceWrittenTo)),
+            false => Ok(()),
+        }
     }
     #[cfg(target_family = "wasm")]
     fn read_at(&self, _offset: u64, _buf: &mut [u8]) -> io::Result<usize> {
@@ -445,6 +498,12 @@ impl TailCachedSource {
 }
 
 impl ArchiveByteSource for TailCachedSource {
+    fn stamp(&self) -> Option<FileStamp> {
+        self.inner.stamp()
+    }
+    fn still_as_opened(&self) -> io::Result<()> {
+        self.inner.still_as_opened()
+    }
     fn is_near(&self) -> bool {
         self.inner.is_near()
     }

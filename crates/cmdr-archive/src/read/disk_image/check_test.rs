@@ -252,3 +252,67 @@ impl ArchiveByteSource for Gone {
         true
     }
 }
+
+/// An image on a real disk somebody writes to while it's read, with bytes of the same size.
+struct WrittenTo {
+    file: crate::read::source::LocalFileSource,
+    path: std::path::PathBuf,
+    /// How many reads until the write.
+    after: AtomicU64,
+}
+
+impl ArchiveByteSource for WrittenTo {
+    fn size(&self) -> u64 {
+        self.file.size()
+    }
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.after.fetch_sub(1, Ordering::SeqCst) == 1 {
+            write_into(&self.path)?;
+        }
+        self.file.read_at(offset, buf)
+    }
+    fn is_near(&self) -> bool {
+        self.file.is_near()
+    }
+    fn still_as_opened(&self) -> std::io::Result<()> {
+        self.file.still_as_opened()
+    }
+}
+
+fn write_into(image: &std::path::Path) -> std::io::Result<()> {
+    use std::io::Write as _;
+    let mut file = std::fs::File::options().write(true).open(image)?;
+    file.write_all(b"koly")?;
+    file.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(5))
+}
+
+/// Neither "whole" nor "damaged" is true of a file that changed under the check, and a file read
+/// out of it may be half old and half new.
+#[tokio::test]
+async fn an_image_written_to_while_its_read_gives_no_verdict_and_no_file() {
+    let dir = cmdr_fs::testing::TestDir::new("dmg-written-to");
+    let path = dir.join("app.dmg");
+    let opened = |after: u64| -> Arc<dyn ArchiveByteSource> {
+        std::fs::write(&path, HFS_LZFSE).expect("write the image");
+        Arc::new(WrittenTo {
+            file: crate::read::source::LocalFileSource::open(&path).expect("opens"),
+            path: path.clone(),
+            after: AtomicU64::new(after),
+        })
+    };
+    let index = ArchiveIndex::parse(opened(u64::MAX), ArchiveFormat::DiskImage, None).expect("opens");
+    let runtime = Runtime::current();
+
+    let checked = index.check_whole(opened(1), &runtime, |_| {}).await;
+    assert!(matches!(checked, Err(ArchiveError::Io { .. })), "{checked:?}");
+
+    index
+        .check_whole(opened(u64::MAX), &runtime, |_| {})
+        .await
+        .expect("nothing was kept of the check before");
+    let source = opened(u64::MAX);
+    write_into(&path).expect("writes");
+    let given = read(&index, source, "hello.txt").await;
+    assert!(matches!(given, Err(ArchiveError::Io { .. })), "{given:?}");
+    read(&index, opened(u64::MAX), "hello.txt").await.expect("reads");
+}

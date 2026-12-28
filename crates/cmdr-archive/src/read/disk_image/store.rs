@@ -166,6 +166,10 @@ impl Image {
             let mut chunk = vec![0; step];
             self.bytes.call(|| content.read_at(at, &mut chunk))?;
             at += step as u64;
+            if at == size {
+                // Before the last bytes: whoever has them all takes the file for whole.
+                source.still_as_opened()?;
+            }
             if !tx.send(chunk) {
                 return Ok(());
             }

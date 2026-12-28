@@ -63,6 +63,14 @@ impl ArchiveByteSource for WantedSource {
         self.inner.modified_nanos()
     }
 
+    fn stamp(&self) -> Option<cmdr_fs::file_identity::FileStamp> {
+        self.inner.stamp()
+    }
+
+    fn still_as_opened(&self) -> io::Result<()> {
+        self.inner.still_as_opened()
+    }
+
     fn is_near(&self) -> bool {
         self.inner.is_near()
     }

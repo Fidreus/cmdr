@@ -53,3 +53,7 @@ pub(crate) fn read_node(path: &Path, follow: Follow) -> std::io::Result<super::s
     let (id, links) = (file_id(&metadata), link_count(&metadata));
     Ok((metadata, id, links))
 }
+
+pub(crate) fn recorded_nanos(metadata: &Metadata) -> Option<i128> {
+    Some(i128::from(metadata.ctime()) * 1_000_000_000 + i128::from(metadata.ctime_nsec()))
+}

@@ -1,10 +1,12 @@
-//! Parsed-index cache, keyed by `(path, size, mtime)`.
+//! Parsed-index cache, keyed by the archive's path and its [`FileStamp`].
 //!
 //! Parsing a central directory is real I/O plus allocation, and browsing hits
 //! `list`/`get` constantly, so the parsed [`ArchiveIndex`] is cached. The key
-//! includes the file's size and mtime, so an external edit to the archive
-//! (which changes at least one of them) is a natural cache miss and forces a
-//! re-parse — no explicit invalidation needed. Indexes are shared as `Arc`, so
+//! includes the file's size, its mtime, and for a local file when its record last
+//! changed, so an external edit to the archive (which changes at least one of
+//! them) is a natural cache miss and forces a re-parse, with no explicit
+//! invalidation. What a check of the archive found is kept with its index, so a
+//! file swapped in with the old one's size and date must ❌ never meet it. Indexes are shared as `Arc`, so
 //! a hit is a cheap clone.
 //!
 //! This is a plain content cache with no eviction policy of its own; the volume
@@ -16,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::file_identity::FileStamp;
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 use super::error::ArchiveError;
@@ -23,15 +26,12 @@ use super::format::ArchiveFormat;
 use super::index::ArchiveIndex;
 use super::source::{ArchiveByteSource, LocalFileSource, PartStamp};
 
-/// Identity of a cached archive: its path plus the size and mtime that were
-/// current when it was parsed. Any change to size or mtime misses the cache.
+/// Identity of a cached archive: its path plus the state its file was in when it
+/// was parsed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct CacheKey {
     path: CachedAt,
-    size: u64,
-    /// Modification time as nanoseconds since the Unix epoch, or `None` if the
-    /// platform/file doesn't report one (then only size guards freshness).
-    mtime_nanos: Option<i128>,
+    stamp: FileStamp,
 }
 
 /// Where a cached archive lives: a local file by its native path, a remote one
@@ -58,7 +58,7 @@ impl ArchiveIndexCache {
     }
 
     /// Returns the parsed index for the local archive at `path`, parsing on a
-    /// miss and caching the result under `(path, size, mtime)`.
+    /// miss and caching the result.
     ///
     /// Blocking: stats the file and (on a miss) reads and parses the central
     /// directory. Call from a blocking context (`spawn_blocking`), not directly
@@ -90,6 +90,27 @@ impl ArchiveIndexCache {
         let key = cache_key_for(path)?;
         let name = path.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
         self.lookup(key, &name, format, password, open, LaterParts::Check)
+    }
+
+    /// [`index_for_local`](Self::index_for_local) for whoever reads on from `source`, open
+    /// already: the index is that very file's, whatever has its name by now.
+    pub(crate) fn index_for_opened(
+        &self,
+        path: &Path,
+        source: Arc<dyn ArchiveByteSource>,
+        format: ArchiveFormat,
+        password: Option<&str>,
+    ) -> Result<Arc<ArchiveIndex>, ArchiveError> {
+        let key = match source.stamp() {
+            Some(stamp) => CacheKey {
+                path: CachedAt::Local(path.to_path_buf()),
+                stamp,
+            },
+            None => cache_key_for(path)?,
+        };
+        let name = path.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
+        let open = || Ok(Arc::clone(&source));
+        self.lookup(key, &name, format, password, &open, LaterParts::Check)
     }
 
     /// Returns the parsed index for a remote archive, parsing from `source` on a
@@ -154,8 +175,7 @@ impl ArchiveIndexCache {
     ) -> Result<Arc<ArchiveIndex>, ArchiveError> {
         let key = CacheKey {
             path: CachedAt::Remote(at.path.to_owned()),
-            size: at.size,
-            mtime_nanos: at.mtime_nanos,
+            stamp: FileStamp::as_listed(at.size, at.mtime_nanos),
         };
         // The app spelling escapes a name that isn't text natively; read it as
         // its native text, the way the format was picked from it.
@@ -170,7 +190,7 @@ impl ArchiveIndexCache {
     /// one changed or went away (the re-parse then says which is missing).
     fn lookup(
         &self,
-        key: CacheKey,
+        mut key: CacheKey,
         name: &str,
         format: ArchiveFormat,
         password: Option<&str>,
@@ -197,7 +217,11 @@ impl ArchiveIndexCache {
             Some(source) => source,
             None => open()?,
         };
-        let modified = unix_seconds(key.mtime_nanos);
+        if let Some(stamp) = source.stamp() {
+            // Another file may have taken the name since the key was read.
+            key.stamp = stamp;
+        }
+        let modified = unix_seconds(key.stamp.modified_nanos());
         let index = Arc::new(ArchiveIndex::parse_named(source, format, password, name, modified)?);
         self.insert(key, Arc::clone(&index));
         Ok(answer(index))
@@ -277,17 +301,10 @@ fn unix_seconds(mtime_nanos: Option<i128>) -> Option<i64> {
     mtime_nanos.and_then(|nanos| i64::try_from(nanos.div_euclid(1_000_000_000)).ok())
 }
 
-/// Builds the `(path, size, mtime)` key by stat-ing `path`.
+/// Builds the key by stat-ing `path`.
 fn cache_key_for(path: &Path) -> Result<CacheKey, ArchiveError> {
-    let meta = cmdr_fs::disk::metadata(path)?;
-    let mtime_nanos = meta
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_nanos() as i128);
     Ok(CacheKey {
         path: CachedAt::Local(path.to_path_buf()),
-        size: meta.len(),
-        mtime_nanos,
+        stamp: FileStamp::of(&cmdr_fs::disk::metadata(path)?),
     })
 }

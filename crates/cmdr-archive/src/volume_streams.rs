@@ -266,7 +266,6 @@ pub(super) struct LocalArchiveFile {
     file: LocalFileSource,
     /// The file's app path, which its siblings' paths derive from.
     path: AppPathBuf,
-    modified_nanos: Option<i128>,
     /// Whether it's on a disk of this machine, ❌ not on a share macOS mounted.
     is_near: bool,
 }
@@ -275,15 +274,9 @@ impl LocalArchiveFile {
     /// Opens the file at `path` (app spelling) through its `native` path.
     pub(super) fn open(path: &AppPath, native: &Path) -> std::io::Result<Self> {
         let file = LocalFileSource::open(native)?;
-        let modified_nanos = cmdr_fs::disk::metadata(native)
-            .ok()
-            .and_then(|meta| meta.modified().ok())
-            .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-            .map(|since| since.as_nanos() as i128);
         Ok(Self {
             file,
             path: path.to_owned(),
-            modified_nanos,
             is_near: !cmdr_fs::tcc_paths::is_network_volume_path(native),
         })
     }
@@ -323,6 +316,14 @@ impl ArchiveByteSource for LocalArchiveFile {
     }
 
     fn modified_nanos(&self) -> Option<i128> {
-        self.modified_nanos
+        self.file.stamp().and_then(|stamp| stamp.modified_nanos())
+    }
+
+    fn stamp(&self) -> Option<cmdr_fs::file_identity::FileStamp> {
+        self.file.stamp()
+    }
+
+    fn still_as_opened(&self) -> std::io::Result<()> {
+        self.file.still_as_opened()
     }
 }

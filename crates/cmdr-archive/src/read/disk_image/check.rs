@@ -7,7 +7,8 @@
 //! `container.rs` holds the tables' shape, which no checksum covers.
 //!
 //! The verdict is kept for the life of the opened image, so one image is checked once. A
-//! check that was given up, or whose reads failed, keeps none.
+//! check that was given up, whose reads failed, or whose file was written to meanwhile keeps
+//! none. Another file under the image's name is another opened image (`read/cache.rs`).
 
 use std::sync::{Arc, OnceLock};
 
@@ -115,7 +116,8 @@ impl Checksums {
     ///
     /// # Errors
     ///
-    /// `Damaged` for a mismatch; a read's own error, or once `wanted` says no.
+    /// `Damaged` for a mismatch; a read's own error, the file written to during the check
+    /// included, or once `wanted` says no.
     pub(super) fn check(
         &self,
         bytes: &Arc<ImageBytes>,
@@ -128,6 +130,8 @@ impl Checksums {
         }
         let _bound = bytes.bind(Arc::clone(source), wanted);
         let verdict = self.compare(bytes, report);
+        // What was found holds for a file nobody wrote to meanwhile, and for no other.
+        source.still_as_opened()?;
         if matches!(verdict, Ok(_) | Err(ArchiveError::DiskImage { .. })) {
             // Two readers may have checked at once; they found the same.
             let _ = self.verdict.set(verdict.clone());

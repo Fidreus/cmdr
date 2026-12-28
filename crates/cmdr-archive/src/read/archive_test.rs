@@ -655,6 +655,30 @@ fn cache_reuses_index_then_invalidates_on_change() {
     assert!(cache.is_empty());
 }
 
+/// A sync or a download can put another archive in place with the size and the date of the one
+/// before. A reader that opened the old one goes on with the old one's index.
+#[test]
+fn a_swapped_in_archive_of_the_same_size_and_date_gets_its_own_index() {
+    let dir = TestDir::new("archive-cache-swapped");
+    let (path, other) = (dir.join("archive.zip"), dir.join("other.zip"));
+    let date = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+    for (at, name) in [(&path, "old.txt"), (&other, "new.txt")] {
+        std::fs::write(at, build_zip(&[stored(name, "1")])).unwrap();
+        let file = std::fs::File::options().write(true).open(at).unwrap();
+        file.set_modified(date).unwrap();
+    }
+    let cache = ArchiveIndexCache::new();
+    let opened: Arc<dyn ArchiveByteSource> = Arc::new(LocalFileSource::open(&path).unwrap());
+    let known = cache.index_for_local(&path, ArchiveFormat::Zip, None).unwrap();
+    assert_eq!(names(&known, ""), vec!["old.txt"]);
+
+    std::fs::rename(&other, &path).unwrap();
+    let swapped = cache.index_for_local(&path, ArchiveFormat::Zip, None).unwrap();
+    assert_eq!(names(&swapped, ""), vec!["new.txt"]);
+    let still = cache.index_for_opened(&path, opened, ArchiveFormat::Zip, None).unwrap();
+    assert_eq!(names(&still, ""), vec!["old.txt"]);
+}
+
 #[test]
 fn cache_reports_a_typed_error_for_a_non_archive_file() {
     let dir = TestDir::new("archive-bad");

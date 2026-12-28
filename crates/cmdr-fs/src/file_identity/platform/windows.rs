@@ -19,7 +19,7 @@
 //!   another program holding the file.
 
 use std::fs::{Metadata, OpenOptions};
-use std::os::windows::fs::OpenOptionsExt as _;
+use std::os::windows::fs::{MetadataExt as _, OpenOptionsExt as _};
 use std::os::windows::io::AsRawHandle as _;
 use std::path::Path;
 
@@ -35,6 +35,11 @@ use super::super::{DeviceId, FileId, Follow};
 
 pub(crate) fn file_id(_metadata: &Metadata) -> Option<FileId> {
     None
+}
+
+/// The creation date, in its 100 ns steps: `Metadata` doesn't carry the change time here.
+pub(crate) fn recorded_nanos(metadata: &Metadata) -> Option<i128> {
+    Some(i128::from(metadata.creation_time()) * 100)
 }
 
 pub(crate) fn file_id_at(path: &Path, follow: Follow) -> std::io::Result<Option<FileId>> {

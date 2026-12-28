@@ -23,6 +23,7 @@ const _: fn(&std::fs::File) -> Option<DeviceId> = device_of_open;
 const _: fn(&Path) -> Option<DeviceId> = device_at;
 const _: fn(&Metadata) -> Option<u64> = link_count;
 const _: fn(&Path, Follow) -> std::io::Result<super::NodeParts> = read_node;
+const _: fn(&Metadata) -> Option<i128> = recorded_nanos;
 
 /// The node `metadata` describes, or `None` where this OS's metadata carries no id.
 pub(super) use imp::file_id;
@@ -56,3 +57,7 @@ pub(super) use imp::link_count;
 /// A path's metadata with its node's id and link count, read in one open, links followed or
 /// not per `Follow`: `Err` exactly when `metadata` / `symlink_metadata` would fail.
 pub(super) use imp::read_node;
+
+/// When the node's record last changed, in nanoseconds since the Unix epoch, or since another
+/// fixed moment: only ever compared. `None` where this OS's metadata doesn't say.
+pub(super) use imp::recorded_nanos;
