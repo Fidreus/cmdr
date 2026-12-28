@@ -65,6 +65,9 @@ pub(crate) struct Row {
     pub(crate) remote: bool,
     /// `max_concurrent_ops`.
     pub(crate) window: RowWindow,
+    /// `max_concurrent_deletes` is the window too, ❌ not one: SFTP takes the person's own number for
+    /// deletes, which draws from the same widths here.
+    pub(crate) overlaps_deletes: bool,
     /// `supports_atomic_replace_rename`.
     pub(crate) atomic_replace_rename: bool,
     /// `supports_copy_within` (the same instance only).
@@ -105,6 +108,7 @@ const BASE: Row = Row {
     kind: BackendKind::Local,
     remote: true,
     window: RowWindow::Setting,
+    overlaps_deletes: false,
     atomic_replace_rename: false,
     copy_within: false,
     publishes_whole: false,
@@ -160,6 +164,7 @@ impl Backend {
             // cmdr-smb/src/volume/volume_impl.rs
             Self::Smb => Row {
                 kind: BackendKind::Smb,
+                overlaps_deletes: true,
                 atomic_replace_rename: true,
                 copy_within: true,
                 composed_new_names: true,
@@ -173,6 +178,7 @@ impl Backend {
             // cmdr-sftp/src/volume/volume_impl.rs
             Self::Sftp => Row {
                 kind: BackendKind::Sftp,
+                overlaps_deletes: true,
                 copy_within: true,
                 composed_new_names: true,
                 unknown_length_writes: true,
@@ -183,6 +189,7 @@ impl Backend {
             // cmdr-webdav/src/volume/volume_impl.rs
             Self::Webdav => Row {
                 kind: BackendKind::Webdav,
+                overlaps_deletes: true,
                 copy_within: true,
                 late_landing: true,
                 composed_new_names: true,
@@ -378,6 +385,9 @@ impl Personality {
             .with_attribute_model_under("/", row.attributes);
         if let Some(window) = self.remote_window() {
             store = store.with_remote_window(window);
+            if row.overlaps_deletes {
+                store = store.with_concurrent_deletes(window);
+            }
         }
         let knobs: [(bool, Knob); 11] = [
             // The servers that replace in one step (SMB, NFS) name their nodes too, which is what

@@ -794,6 +794,10 @@ impl Volume for InMemoryVolume {
         self.server.remote_window.unwrap_or(32)
     }
 
+    fn max_concurrent_deletes(&self) -> std::num::NonZeroUsize {
+        self.server.deletes_at_once.unwrap_or(std::num::NonZeroUsize::MIN)
+    }
+
     fn supports_atomic_replace_rename(&self) -> bool {
         self.server.replaces_atomically
     }

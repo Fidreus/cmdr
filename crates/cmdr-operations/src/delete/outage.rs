@@ -17,6 +17,10 @@
 //!   delete stops on [`WriteOperationError::ChangedWhileDisconnected`].
 //! - **The same**: deleted again with the same non-recursive `delete` (a
 //!   folder's `delete_directory`), ❌ never escalated to a recursive one.
+//!
+//! Before that, the folders on its way are asked about (`after_a_wait.rs`), since the wait is where one
+//! of them can have become a link. Several entries can be at this at once; what they share is
+//! `run.rs`.
 
 use cmdr_fs::app_path::AppPath;
 use std::future::Future;
@@ -26,11 +30,15 @@ use super::super::state::WriteOperationState;
 use super::super::transfer::retry::WaitBudget;
 use super::super::transfer::volume::{PathRole, failed_path_text, map_failure_after_wait};
 use super::super::transfer::volume_outage::{
-    LostConnection, OutageEnd, OutageFailure, StartedOn, cancelled, lost_connection, run_again, through_outages,
-    wait_after_failure,
+    LostConnection, OutageEnd, OutageFailure, StartedOn, cancelled, last_look, lost_connection, run_again,
+    through_outages,
 };
 use super::super::types::WriteOperationError;
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use super::after_a_wait::WayStop;
+use super::run::DeleteRun;
+use crate::removal::ends_the_sweep;
+use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::{ConnectionState, EntryKind, Volume, VolumeError};
 
 /// What the walk saw of an entry, which a delete re-run after a wait must
 /// still see before it deletes again.
@@ -56,13 +64,19 @@ pub(super) enum EntryStop {
         error: VolumeError,
         lost: Option<LostConnection>,
     },
+    /// Something asked right before it went keeps it: a folder on its way that's a link by now, or
+    /// a lock.
+    Kept(WriteOperationError),
+    /// Another entry ended the run, so this one didn't go, or not again. Nothing to report.
+    RunOver,
 }
 
 impl EntryStop {
     /// The typed error the delete reports for this stop at `path` on `volume`.
     pub(super) fn into_error(self, path: &AppPath, volume: &dyn Volume) -> WriteOperationError {
         match self {
-            Self::Cancelled => WriteOperationError::Cancelled {
+            Self::Kept(error) => error,
+            Self::Cancelled | Self::RunOver => WriteOperationError::Cancelled {
                 message: "Operation cancelled by user".into(),
             },
             Self::Changed => WriteOperationError::ChangedWhileDisconnected {
@@ -86,57 +100,188 @@ pub(super) enum Removed {
     AlreadyGone,
 }
 
-/// Deletes the entry at `path`, which the walk listed as `listed`, waiting out
-/// any outage of `volume` on the way.
-///
-/// `cut_off` is a failure this entry already met with no attempt of its own (a
-/// batch's `delete_files` answer, from a call that started on the given
-/// session): the loop starts at the wait instead of deleting blind.
-pub(super) async fn delete_entry(
-    volume: &Arc<dyn Volume>,
-    state: &Arc<WriteOperationState>,
-    path: &AppPath,
-    listed: Listed,
-    cut_off: Option<(VolumeError, StartedOn)>,
-) -> Result<Removed, EntryStop> {
-    let volumes = [volume];
-    let budget = WaitBudget::new();
-    let mut pending = cut_off;
-    loop {
-        let (error, started_on) = match pending.take() {
-            Some(failure) => failure,
-            None => {
-                let started_on = StartedOn::now(&volumes);
-                let after_wait = budget.runs_again() > 0;
-                let trying = attempt(volume, state, path, listed, after_wait);
-                let tried = if after_wait {
-                    run_again(state, trying).await.ok_or(EntryStop::Cancelled)?
-                } else {
-                    trying.await
-                };
-                match tried {
-                    Ok(()) => return Ok(Removed::Deleted),
-                    Err(AttemptStop::Changed) => return Err(EntryStop::Changed),
-                    Err(AttemptStop::Failed(error)) => (error, started_on),
-                }
+impl Removed {
+    /// An entry a look found gone: deleted when a delete of ours is still `unanswered`.
+    fn gone(unanswered: bool) -> Self {
+        if unanswered { Self::Deleted } else { Self::AlreadyGone }
+    }
+}
+
+/// Where one entry's delete starts.
+pub(super) enum Start {
+    /// It was never sent, and whoever asks has cleared it (`DeleteRun::clear_to_go`).
+    Now,
+    /// It was sent already, in a batch whose call started on the given session, and this is what the
+    /// server's answer for it was. The loop starts at the wait instead of deleting blind.
+    Answered(VolumeError, StartedOn),
+    /// The server refused it while others were on their way. Nothing went, and what's there
+    /// may be another file by now.
+    AskAgain,
+}
+
+impl DeleteRun<'_> {
+    /// Deletes the entry at `path`, which the walk listed as `listed`, waiting out any outage of
+    /// the volume on the way.
+    ///
+    /// ❗ A delete sent AGAIN is a new one, so it's asked everything first: whether the run is
+    /// over, stopped, or paused, whether the folders on its way are still folders, and whether it's
+    /// still what the walk listed. ❌ And one that's out is never dropped, whatever happens
+    /// around it: only its answer says whether the entry is gone.
+    pub(super) async fn delete_entry(
+        &self,
+        path: &AppPath,
+        listed: Listed,
+        start: Start,
+    ) -> Result<Removed, EntryStop> {
+        let budget = WaitBudget::new();
+        // A delete went out and its answer never came, so the entry may be gone by this run's hand.
+        let mut unanswered = false;
+        let mut looks_first = false;
+        let mut holds_back = None;
+        let mut answered = None;
+        match start {
+            Start::Now => {}
+            Start::Answered(error, started_on) => {
+                unanswered = error.transport_fault().is_some();
+                answered = Some((error, started_on));
             }
-        };
-        if budget.runs_again() == 0 && matches!(error, VolumeError::NotFound(_)) && is_gone(volume.as_ref(), path).await
-        {
-            return Ok(Removed::AlreadyGone);
+            Start::AskAgain => looks_first = true,
         }
-        if matches!(error, VolumeError::Cancelled(_)) {
-            return Err(EntryStop::Cancelled);
-        }
-        match wait_after_failure(state, &error, &volumes, &started_on, &budget).await {
-            OutageEnd::Back => {}
-            OutageEnd::Cancelled => return Err(EntryStop::Cancelled),
-            ended @ (OutageEnd::GaveUp { .. } | OutageEnd::NotWaitable) => {
-                let lost = lost_connection(ended, &error, &volumes);
-                return Err(EntryStop::Failed { error, lost });
+        loop {
+            let (error, started_on) = match answered.take() {
+                Some(answer) => answer,
+                None => {
+                    let look = if looks_first {
+                        self.unless_over(self.look_again(path, listed)).await
+                    } else {
+                        Some(Ok(Recheck::Same))
+                    };
+                    match look {
+                        None => return self.ended(path, unanswered, EntryStop::RunOver).await,
+                        Some(Err(LookStop::Cancelled)) => {
+                            return self.ended(path, unanswered, EntryStop::Cancelled).await;
+                        }
+                        Some(Err(LookStop::Kept(error))) => return Err(EntryStop::Kept(error)),
+                        Some(Err(LookStop::Failed(error, started_on))) => (error, started_on),
+                        Some(Ok(Recheck::Changed)) => return Err(EntryStop::Changed),
+                        Some(Ok(Recheck::Gone)) => return Ok(Removed::gone(unanswered)),
+                        Some(Ok(Recheck::Same)) => {
+                            let started_on = StartedOn::now(&[self.volume]);
+                            match self.send(path, listed).await {
+                                Ok(()) => return Ok(Removed::Deleted),
+                                // The look saw it a moment ago, so the delete that took it is the
+                                // unanswered one, or someone else's.
+                                Err(VolumeError::NotFound(_)) if looks_first => {
+                                    return Ok(Removed::gone(unanswered));
+                                }
+                                Err(error) => {
+                                    unanswered |= error.transport_fault().is_some();
+                                    (error, started_on)
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            if !looks_first && matches!(error, VolumeError::NotFound(_)) && is_gone(self.volume.as_ref(), path).await {
+                return Ok(Removed::AlreadyGone);
+            }
+            if matches!(error, VolumeError::Cancelled(_)) {
+                return self.ended(path, unanswered, EntryStop::Cancelled).await;
+            }
+            if error.transport_fault().is_some() && holds_back.is_none() {
+                holds_back = Some(self.unsettled());
+            }
+            match self.unless_over(self.wait(&error, &started_on, &budget)).await {
+                Some(OutageEnd::Back) => looks_first = true,
+                Some(OutageEnd::Cancelled) => return self.ended(path, unanswered, EntryStop::Cancelled).await,
+                Some(ended @ (OutageEnd::GaveUp { .. } | OutageEnd::NotWaitable)) => {
+                    let lost = lost_connection(ended, &error, &[self.volume]);
+                    return Err(EntryStop::Failed { error, lost });
+                }
+                None if error.transport_fault().is_none() => return Err(EntryStop::Failed { error, lost: None }),
+                None => return self.ended(path, unanswered, EntryStop::RunOver).await,
             }
         }
     }
+
+    /// One delete, sent now.
+    async fn send(&self, path: &AppPath, listed: Listed) -> Result<(), VolumeError> {
+        let cancel = Some(&self.state.backend_cancel);
+        // ❗ A walked folder goes as a folder: on an object store a markerless one
+        // is gone with its last child, and a plain delete of its path would take
+        // the file of its name instead (#510).
+        if listed.kind == EntryKind::Directory {
+            self.volume.delete_directory(path, cancel).await
+        } else {
+            self.volume.delete_with_cancel(path, cancel).await
+        }
+    }
+
+    /// What a delete about to go AGAIN finds at `path`, once a Cancel or a Pause is through:
+    /// first whether the way there still leads through folders, then the entry itself.
+    /// ❗ On [`Recheck::Same`], send it before anything else is awaited.
+    async fn look_again(&self, path: &AppPath, listed: Listed) -> Result<Recheck, LookStop> {
+        loop {
+            if self.state.stop_or_park_async().await {
+                return Err(LookStop::Cancelled);
+            }
+            let started_on = StartedOn::now(&[self.volume]);
+            let looking = async {
+                match self.still_leads_to(path).await {
+                    Ok(()) => {}
+                    Err(WayStop::Changed(error)) => return Err(LookStop::Kept(error)),
+                    Err(WayStop::Unanswered { error, .. }) if ends_the_sweep(&error) => {
+                        return Err(LookStop::Failed(error, started_on.clone()));
+                    }
+                    Err(WayStop::Unanswered { folder, error }) => {
+                        let error = map_failure_after_wait(&folder, PathRole::Source, error, None);
+                        return Err(LookStop::Kept(error));
+                    }
+                }
+                still_as_listed(self.volume.as_ref(), path, listed)
+                    .await
+                    .map_err(|error| LookStop::Failed(error, started_on.clone()))
+            };
+            let look = run_again(self.state, looking).await.ok_or(LookStop::Cancelled)??;
+            // A Cancel or a Pause that came while it looked holds this delete too.
+            if look == Recheck::Same && self.state.is_stopping_or_paused() {
+                continue;
+            }
+            return Ok(look);
+        }
+    }
+
+    /// The end of a delete that `stop` keeps from going (again). When it was sent and never
+    /// answered, a server that's there says whether it went: a file this run deleted is
+    /// counted and in the history, ❌ never left out because something else ended the run.
+    async fn ended(&self, path: &AppPath, unanswered: bool, stop: EntryStop) -> Result<Removed, EntryStop> {
+        if !unanswered {
+            return Err(stop);
+        }
+        if self.volume.connection_state().is_some_and(ConnectionState::is_live) {
+            // The folders first: below one that's a link by now, "nothing there" is the target's word.
+            let look = async { self.still_leads_to(path).await.is_ok() && is_gone(self.volume.as_ref(), path).await };
+            if last_look(self.state, OutageEnd::Cancelled, look).await == Some(true) {
+                return Ok(Removed::Deleted);
+            }
+        }
+        log::warn!(
+            target: "delete",
+            "{} was sent and never answered, and the delete ended before the server could say whether it went",
+            LogPrivate::path(path)
+        );
+        Err(stop)
+    }
+}
+
+/// Why a look at an entry that's about to go again settled nothing.
+enum LookStop {
+    Cancelled,
+    /// The way there changed, or the server wouldn't say what's on it.
+    Kept(WriteOperationError),
+    /// The server didn't answer, from a call that started on the given session.
+    Failed(VolumeError, StartedOn),
 }
 
 /// Whether a first try's `NotFound` is a POSITIVE absence: the link-aware
@@ -147,45 +292,7 @@ async fn is_gone(volume: &dyn Volume, path: &AppPath) -> bool {
     matches!(volume.entry_kind(path).await, Err(VolumeError::NotFound(_)))
 }
 
-enum AttemptStop {
-    Changed,
-    Failed(VolumeError),
-}
-
-/// One try at the delete. `after_wait`: an outage came between this try and
-/// the walk, so the entry is re-checked first and a `NotFound` means done.
-async fn attempt(
-    volume: &Arc<dyn Volume>,
-    state: &Arc<WriteOperationState>,
-    path: &AppPath,
-    listed: Listed,
-    after_wait: bool,
-) -> Result<(), AttemptStop> {
-    if after_wait {
-        match still_as_listed(volume.as_ref(), path, listed).await {
-            Ok(Recheck::Same) => {}
-            Ok(Recheck::Gone) => return Ok(()),
-            Ok(Recheck::Changed) => return Err(AttemptStop::Changed),
-            Err(error) => return Err(AttemptStop::Failed(error)),
-        }
-    }
-    // ❗ A walked folder goes as a folder: on an object store a markerless one
-    // is gone with its last child, and a plain delete of its path would take
-    // the file of its name instead (#510).
-    let deleted = if listed.kind == EntryKind::Directory {
-        volume.delete_directory(path, Some(&state.backend_cancel)).await
-    } else {
-        volume.delete_with_cancel(path, Some(&state.backend_cancel)).await
-    };
-    match deleted {
-        Ok(()) => Ok(()),
-        // The re-check saw it a moment ago, so the delete that took it is ours
-        // or someone else's: either way, what the person asked for is done.
-        Err(VolumeError::NotFound(_)) if after_wait => Ok(()),
-        Err(error) => Err(AttemptStop::Failed(error)),
-    }
-}
-
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Recheck {
     Same,
     Gone,

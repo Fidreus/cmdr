@@ -201,6 +201,9 @@ impl Volume for OutageVolume {
     fn max_concurrent_ops(&self) -> usize {
         self.inner.max_concurrent_ops()
     }
+    fn max_concurrent_deletes(&self) -> std::num::NonZeroUsize {
+        self.inner.max_concurrent_deletes()
+    }
     fn connection_generation(&self) -> Option<u64> {
         Some(self.generation())
     }

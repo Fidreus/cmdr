@@ -34,6 +34,7 @@ use cmdr_fs::volume::{
 };
 use cmdr_fs::volume::{ListingProgress, ListingWatch, Presence, Retirement};
 use log::debug;
+use std::num::NonZeroUsize;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -751,6 +752,16 @@ impl Volume for SmbVolume {
             // copy engine handed zero slots does nothing at all.
             capacity => requested.clamp(1, capacity),
         }
+    }
+
+    /// Under [`Self::max_concurrent_ops`], so the person's SMB number and the credit window both
+    /// hold. One at a time until a session has measured that window.
+    fn max_concurrent_deletes(&self) -> NonZeroUsize {
+        if self.inner.credit_copy_capacity.load(Ordering::Relaxed) == 0 {
+            return NonZeroUsize::MIN;
+        }
+        let carried = NonZeroUsize::new(self.max_concurrent_ops()).unwrap_or(NonZeroUsize::MIN);
+        self.inner.host().settings().max_concurrent_deletes().min(carried)
     }
 
     fn open_read_stream<'a>(

@@ -286,7 +286,7 @@ The full top-level inventory is here:
   replaces what it leads to"; `removal/placeholder.rs`: whether the file holding a name for "Keep both" is still Cmdr's
   own empty one, and clearing it; same doc, "One rule clears a held name"; `removal/stamp.rs`: whether a file is still
   the one somebody looked at before, § "One answer to 'is this still the same file?'"; `removal/same_connection.rs`:
-  whether the numbers a phone gave its files still count, same section; `removal/side_by_side.rs`: how many originals go
+  whether the numbers a phone gave its files still count, same section; `removal/side_by_side.rs`: how many files go
   together on a server, and what their turns add up to, `src/delete/DETAILS.md` § "Originals a compress packed").
   `mounted_dates.rs`: has a mounted share show a file's real date before either look (same section). `endings.rs`
   records how each item ended (§ "One ending per item"; the event's types are in `src/types/skipped.rs`). Cancellation

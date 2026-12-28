@@ -340,6 +340,10 @@ impl<V: Volume + 'static> Volume for FaultyVolume<V> {
         self.concurrency.unwrap_or_else(|| self.inner.max_concurrent_ops())
     }
 
+    fn max_concurrent_deletes(&self) -> std::num::NonZeroUsize {
+        self.inner.max_concurrent_deletes()
+    }
+
     fn create_symlink<'a>(
         &'a self,
         path: &'a AppPath,

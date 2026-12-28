@@ -27,6 +27,10 @@ use cmdr_smb::volume::SmbVolume;
 /// (`operations_host/backend_suites/suite_host.rs`).
 pub(crate) const APP_SMB_WIDTH: usize = 10;
 
+/// How many deletes the app has under way at once on a server that takes several, until the
+/// person moves the setting. Held to the app's the same way.
+pub(crate) const APP_DELETES_AT_ONCE: usize = 16;
+
 /// Connects to the fixture container's `public` share, wired to this suite's host.
 ///
 /// Shadows the crate's detached-host builder of the same name, so a suite on

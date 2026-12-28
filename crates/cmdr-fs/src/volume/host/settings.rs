@@ -11,6 +11,8 @@
 //! settings, applies its own defaults and clamps, and answers a question. ❌ No
 //! backend reads a config file, an environment variable, or a preferences store.
 
+use std::num::NonZeroUsize;
+
 /// The settings namespace a backend reads under.
 ///
 /// One short lowercase word per backend, the crate name without its `cmdr-`
@@ -36,6 +38,14 @@ pub trait BackendSettings: Send + Sync {
     /// clamp to something sane, and a backend may clamp further to what its
     /// protocol can actually sustain.
     fn max_concurrent_operations(&self, backend: BackendName) -> usize;
+
+    /// The most deletes one volume may have under way at once, whatever the
+    /// backend: an upper limit. ❗ A backend whose connection carries fewer answers
+    /// fewer (`Volume::max_concurrent_deletes`), so it takes no [`BackendName`].
+    ///
+    /// Read as each delete goes out, like
+    /// [`max_concurrent_operations`](Self::max_concurrent_operations).
+    fn max_concurrent_deletes(&self) -> NonZeroUsize;
 }
 
 /// The built-in defaults, for a host that has no stored settings to offer.
@@ -51,5 +61,9 @@ const DEFAULT_MAX_CONCURRENT_OPERATIONS: usize = 4;
 impl BackendSettings for DefaultBackendSettings {
     fn max_concurrent_operations(&self, _backend: BackendName) -> usize {
         DEFAULT_MAX_CONCURRENT_OPERATIONS
+    }
+
+    fn max_concurrent_deletes(&self) -> NonZeroUsize {
+        NonZeroUsize::MIN.saturating_add(DEFAULT_MAX_CONCURRENT_OPERATIONS - 1)
     }
 }

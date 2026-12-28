@@ -24,15 +24,15 @@ level. A recursive one overflowed the 2 MiB tokio worker on a 400-level tree (#1
 `volume_deep_tree_tests.rs`, red on the recursive walk.
 
 **Files go in the backend's batches where it has them.** A backend that answers `Volume::delete_batch_size` (S3:
-`DeleteObjects`, 1,000 keys a request) gets the scanned files in chunks of that size through `delete_files`, with the
-pause and Cancel point between chunks; everyone else gets one `delete_with_cancel` per file, as before. Decision/Why:
-`delete` on an object store re-proves each path is a file (a capped listing, then a HEAD) before deleting it, so a
-1,005-object folder cost 3,021 requests and minutes on R2 and GCS; the scan already listed these as files, which is the
-`delete_files` contract. Every file a batch removed is journaled and counted even when another in it failed; the first
-failure ends the delete, reported against its own path (S3 reads each key's failure out of the answer body). A throttled
-or cut-off batch is the backend's to send again (`cmdr-s3`'s `batch.rs`). Pinned by
-`crates/cmdr-operations/tests/backend_suites/s3_engine_integration_test.rs::a_folder_of_1005_objects_deletes` (two
-`DeleteObjects`, no per-object request).
+`DeleteObjects`, 1,000 keys a request) gets the scanned files in chunks of that size through `delete_files`, one batch
+at a time, with the pause and Cancel point between them; everyone else gets one `delete_with_cancel` per file (§ "A few
+files on their way at once"). Decision/Why: `delete` on an object store re-proves each path is a file (a capped listing,
+then a HEAD) before deleting it, so a 1,005-object folder cost 3,021 requests and minutes on R2 and GCS; the scan
+already listed these as files, which is the `delete_files` contract. Every file a batch removed is journaled and counted
+even when another in it failed; the first failure ends the delete, reported against its own path (S3 reads each key's
+failure out of the answer body). A throttled or cut-off batch is the backend's to send again (`cmdr-s3`'s `batch.rs`).
+Pinned by `crates/cmdr-operations/tests/backend_suites/s3_engine_integration_test.rs::a_folder_of_1005_objects_deletes`
+(two `DeleteObjects`, no per-object request).
 
 ## A link is a leaf
 
@@ -194,10 +194,11 @@ A volume delete on a server (SMB, SFTP, WebDAV, S3) or a phone over ADB waits fo
   they are.
 - **Each delete, file or folder, waits on its own loop** (`outage::delete_entry`), because a delete isn't safe to run
   twice blind: the drop may have swallowed the reply of a delete that went through, and during the outage another client
-  may have put a different file at that path. So every attempt after a wait first re-checks the entry against what the
-  walk listed (`Listed`: its `EntryKind`, and a file's size). Gone means done: the cut-off delete went through, and it
-  counts as deleted. A first try's `NotFound` is someone else's doing: § "An item that's already gone is done". Another
-  kind, another size, or a size the walk never learned means someone else's file: it stays, and the delete stops on
+  may have put a different file at that path. So every attempt after a wait first asks whether the folders on its way
+  are still folders (`after_a_wait.rs`), and then re-checks the entry against what the walk listed (`Listed`: its
+  `EntryKind`, and a file's size). Gone means done: the cut-off delete went through, and it counts as deleted. A first
+  try's `NotFound` is someone else's doing: § "An item that's already gone is done". Another kind, another size, or a
+  size the walk never learned means someone else's file: it stays, and the delete stops on
   `WriteOperationError::ChangedWhileDisconnected` (stopping rather than carrying on, since the evidence says someone is
   changing that tree right now, and a delete has no rollback). The same entry is deleted again with the same
   non-recursive `delete`, ❌ never a recursive one.
@@ -216,7 +217,59 @@ A volume delete on a server (SMB, SFTP, WebDAV, S3) or a phone over ADB waits fo
   (`LostConnection`) to `transfer::volume::map_failure_after_wait`, so the person reads "Lost the connection to
   {server}" (`ServerConnectionLost`, the delete's own verb in the FE), the file as context only.
 
-Pinned by `delete_outage_tests.rs`.
+- **A Cancel, a Pause, or another file's failure during the wait** keeps the delete from going again: a pause parks it,
+  and everything is asked anew after the resume. When the run ends there, a server that reads live is asked once whether
+  the entry is gone (`DeleteRun::ended`, five seconds at most), the folders on its way first: gone was this run's
+  delete, so it's counted and in the history. ❌ Not when a folder on the way is a link by now: a name missing there
+  says nothing about the file. A server that's still away can't say either. Then the file isn't counted, and the log
+  names it.
+- **A delete that went out again is waited for**, however long the server takes, as the first one is. The looks before
+  it are what a Cancel cuts short.
+
+Pinned by `delete_outage_tests.rs` and `overlap_tests.rs`.
+
+## A few files on their way at once
+
+Each delete is a small request that waits for its answer, so one after another the round trip sets the speed. So
+`volume_files.rs` keeps several under way: as many as `Volume::max_concurrent_deletes` says, the next one as soon as any
+has answered (`../removal/side_by_side.rs`, `Window`). Folders still go one by one after all files, deepest first. With
+a limit of one it's the same code, and the requests, events, and history rows come in the walk's order. What it brings:
+`docs/notes/overlapping-deletes.md`.
+
+**How many** is the person's number (`network.deleteConcurrency`, 16 by default), under the backend's own ceiling:
+
+- **SFTP**: the number itself. Every request goes out on the one channel.
+- **SMB**: at most `max_concurrent_ops`, so the SMB setting and the session's credit window both hold. One until a
+  session has measured that window.
+- **WebDAV**: at most `max_concurrent_ops` (4), since each request in flight holds a connection.
+- **S3**: one batch at a time. **Everything else** (NFS, MTP, ADB, a local disk, a mounted share): one, the trait's
+  default, so a new backend overlaps its deletes only once somebody opts it in.
+
+❗ **The rule: nothing goes that a delete of one file at a time would have left alone at that moment, beyond what was on
+its way already.** What it takes, all in `run.rs` and `outage.rs`:
+
+- **A file is asked everything in its own turn, right before its own delete** (`DeleteRun::clear_to_go`): Cancel and
+  Pause, the folders on its way, a lock. ❌ Not when its turn is handed out. Nothing is awaited between the last check
+  and the request, and a stop that came while it asked sends it around again.
+- **While one is unsettled, no new one goes** (`Unsettled`). One whose answer never came may turn out to be somebody
+  else's file, which ends the delete, and one file at a time would never have got to the next.
+- **An answer about a folder is only as good as the last wait** (`Waits`). Any file's wait, and any pause, makes all of
+  them old at once, so a file never trusts what a neighbor learned before it.
+- **One waits for the server, the rest wait for that** (`DeleteRun::wait`): the first in line does the dialing, and how
+  it ended counts for all. N dials at once would be N sign-ins, and the person hears of one wait either way.
+- **Whatever ends the run, every delete that's out gets its answer first.** What went is counted, journaled, and says
+  its source is done, and only then does the run end.
+- **Which end is reported**: a Cancel that any file met, else the first failure in the WALK's order, ❌ not in the order
+  the answers came. A Cancel that comes in after a failure, with no file left to meet it, leaves the failure.
+- **A `423` from a server that locks as it deletes** says nothing about the file, so one refused as in use (`FileInUse`)
+  beside others gets one more turn once nothing else is out. It counts as sent again: its kind and size are asked first,
+  for whoever had it open may have saved it. Any other refusal is about the file, and is final.
+
+**Decision**: the window polls its deletes in the order they went in, ❌ not by which woke. **Why**: the same answers
+then give the same run, which the generated-sequence seeds rely on (`../fuzzing/DETAILS.md`).
+
+Pinned by `overlap_tests.rs` (each rule on a server that holds its answers) and `overlap_property_tests.rs` (any mix of
+answers, a Cancel or a Pause at any delete: the history is exactly what went).
 
 ## The volume delete's own lifecycle
 

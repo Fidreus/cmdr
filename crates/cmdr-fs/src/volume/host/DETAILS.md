@@ -291,6 +291,9 @@ on it, on either side; the app resolves it through a namespace-keyed table (§ "
 Connection parameters (address, port, region, passive mode) go through the backend's own constructor, typed as that
 backend wants them.
 
+`max_concurrent_deletes` takes no namespace: it's one number for every server (`network.deleteConcurrency`), and an
+upper limit. A backend that can't carry that many answers fewer (`Volume::max_concurrent_deletes`).
+
 ### `UserActivity`
 
 ⇐ `priority::foreground::global()`, via `crates/cmdr-smb/src/volume/foreground_yield.rs`. The seam reports three raw

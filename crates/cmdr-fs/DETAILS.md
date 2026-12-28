@@ -2257,6 +2257,22 @@ file's size and date for the rename's cost estimate (default `server_side::tally
 and `delete_files(paths)`, the batch delete a move's source sweep calls per folder level (default: `delete` per path, a
 gone path answering `Ok`).
 
+## How many deletes go at once: `max_concurrent_deletes`
+
+What a volume answers is the person's number (`BackendSettings::max_concurrent_deletes`) under the backend's own
+ceiling.
+
+- **Its own answer, ❌ never `max_concurrent_ops`**: that one is chosen for copies, which fill a connection, while a
+  delete is a small request that waits for its answer.
+- **❌ Never a reason to open more connections or to sign in again**: a backend where each request in flight holds a
+  connection answers at most the number it opens anyway.
+- **One by default**, so a new backend overlaps its deletes only once somebody knows it may.
+- **Read as each delete goes out**, so a moved setting counts at once. A backend that batches (`delete_batch_size`) is
+  never asked.
+
+What each backend answers, and what a delete does with it: `crates/cmdr-operations/src/delete/DETAILS.md` § "A few files
+on their way at once".
+
 ## `root_anchored`: the one rule for turning a caller's path into a backend's
 
 Cmdr's UI speaks two path dialects — a pane sends the absolute path it displays, the transfer dialog's destination box
@@ -2791,6 +2807,7 @@ off by default:
   name even with `with_continuable_writes`.
 - **`with_remote_window(n)`**: `operations_are_local` answers `false` and `max_concurrent_ops` answers `n`: one is MTP's
   serial transport, more is SMB's `network.smbConcurrency`.
+- **`with_concurrent_deletes(n)`**: `max_concurrent_deletes` answers `n`, as SFTP does with the person's setting.
 - **`with_object_store_renames()`**: renames as S3 does (`cmdr-s3`'s `mutation.rs::rename_impl`): a file in one call, a
   server copy and then a delete of the source, so a refused delete (`with_delete_failing`) fails the rename with both
   names holding the bytes; a folder is `NotSupported`, and its `rename_work` answers `CopyThenDelete`, the bucket's top

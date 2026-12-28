@@ -1,16 +1,20 @@
-//! Originals that go a few at a time, so the round trips to a server overlap: a move's
-//! (`transfer/volume/source_sweep.rs`) and a compress's (`delete/packed_sweep.rs`). How many go
-//! together, what one file's turn can come to, and what a group's turns add up to.
-//! `delete/DETAILS.md` § "Originals a compress packed".
+//! Files that go a few at a time, so the round trips to a server overlap ([`Window`]).
 //!
-//! ❗ Each file goes right after its own answer ([`side_by_side`]), ❌ never once its whole group has
+//! A volume delete (`delete/volume_files.rs`) keeps its window full: the next file goes as soon as any
+//! has answered. The originals of a move (`transfer/volume/source_sweep.rs`) and of a compress
+//! (`delete/packed_sweep.rs`) go in groups ([`side_by_side`]): how many go together, what one file's
+//! turn can come to, and what a group's turns add up to. `delete/DETAILS.md` § "Originals a compress
+//! packed" and § "A few files on their way at once".
+//!
+//! ❗ In a group, each file goes right after its own answer ([`side_by_side`]), ❌ never once its whole group has
 //! answered: a slow answer would age all the others, and a save in that time would be lost.
 
-use std::future::Future;
+use std::future::{Future, poll_fn};
+use std::pin::Pin;
+use std::task::Poll;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::{Volume, VolumeError};
-use futures_util::future::join_all;
 
 /// The most files that go together on a server that takes requests side by side: enough to hide
 /// the round trips, few enough that a Cancel waits for a handful of deletes.
@@ -25,6 +29,93 @@ pub(crate) fn going_together(volume: &dyn Volume) -> usize {
     match volume.delete_batch_size() {
         Some(batch) => batch.get(),
         None => volume.max_concurrent_ops().clamp(1, GOING_TOGETHER),
+    }
+}
+
+/// How many deletes a volume delete keeps under way on `volume`: what it takes at a time
+/// (`Volume::max_concurrent_deletes`), and one request where a request is a whole batch.
+pub(crate) fn deletes_at_once(volume: &dyn Volume) -> usize {
+    match volume.delete_batch_size() {
+        Some(_) => 1,
+        None => volume.max_concurrent_deletes().get(),
+    }
+}
+
+/// Calls under way together, each answering when it's through, whatever the others do. Of several
+/// that are through, the one that went in first answers first, so a run is the same every time.
+///
+/// ❗ Dropping one that holds calls drops them, and with them the word on what they did: ask
+/// [`Self::next`] until it's `None`.
+pub(crate) struct Window<F: Future> {
+    under_way: Vec<Placed<F>>,
+    /// How many calls went in, so also the next one's place.
+    sent: usize,
+    /// The last call that went in beside another one.
+    last_beside_another: Option<usize>,
+}
+
+/// One call's answer.
+pub(crate) struct Answered<T> {
+    /// Which call it was, counted from 0 in the order they went in.
+    pub(crate) place: usize,
+    /// Whether another call was under way at any time while this one was.
+    pub(crate) had_company: bool,
+    pub(crate) answer: T,
+}
+
+/// A call that remembers its place.
+struct Placed<F> {
+    place: usize,
+    call: Pin<Box<F>>,
+}
+
+impl<F: Future> Window<F> {
+    pub(crate) fn new() -> Self {
+        Self {
+            under_way: Vec::new(),
+            sent: 0,
+            last_beside_another: None,
+        }
+    }
+
+    /// How many calls are under way.
+    pub(crate) fn len(&self) -> usize {
+        self.under_way.len()
+    }
+
+    /// Puts `call` beside the others. It starts at the next [`Self::next`].
+    pub(crate) fn send(&mut self, call: F) {
+        if !self.under_way.is_empty() {
+            self.last_beside_another = Some(self.sent);
+        }
+        self.under_way.push(Placed {
+            place: self.sent,
+            call: Box::pin(call),
+        });
+        self.sent += 1;
+    }
+
+    /// Runs them all until one answers; `None` once none is left.
+    pub(crate) async fn next(&mut self) -> Option<Answered<F::Output>> {
+        if self.under_way.is_empty() {
+            return None;
+        }
+        // All of them each time: a handful, and what woke this may be any.
+        let (place, answer) = poll_fn(|context| {
+            for at in 0..self.under_way.len() {
+                if let Poll::Ready(answer) = self.under_way[at].call.as_mut().poll(context) {
+                    return Poll::Ready((self.under_way.remove(at).place, answer));
+                }
+            }
+            Poll::Pending
+        })
+        .await;
+        Some(Answered {
+            place,
+            // One that went in at `place` or later met it: it hadn't answered by then.
+            had_company: self.last_beside_another.is_some_and(|last| last >= place),
+            answer,
+        })
     }
 }
 
@@ -64,7 +155,16 @@ pub(crate) async fn side_by_side<'f, K, F>(files: &'f [AppPathBuf], take: impl F
 where
     F: Future<Output = Turn<K>>,
 {
-    join_all(files.iter().map(|file| take(file))).await
+    let mut window = Window::new();
+    for file in files {
+        window.send(take(file));
+    }
+    let mut turns: Vec<Answered<Turn<K>>> = Vec::with_capacity(files.len());
+    while let Some(turn) = window.next().await {
+        turns.push(turn);
+    }
+    turns.sort_unstable_by_key(|turn| turn.place);
+    turns.into_iter().map(|turn| turn.answer).collect()
 }
 
 /// Why no further file goes for now.
@@ -117,6 +217,11 @@ pub(crate) fn settle_group<'f, K>(
 /// locks as it deletes). A batch is one request, so nothing was beside it.
 pub(crate) fn earns_a_turn_alone(volume: &dyn Volume, together: usize) -> bool {
     together > 1 && volume.delete_batch_size().is_none()
+}
+
+/// Whether a server may say `error` of a file only for being busy with the one beside it.
+pub(crate) fn may_be_a_busy_neighbor(error: &VolumeError) -> bool {
+    matches!(error, VolumeError::FileInUse(_))
 }
 
 /// Whether `error` is about the connection or a Cancel, and so about no single file.

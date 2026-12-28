@@ -81,6 +81,8 @@ async fn assert_stack_answers_as_its_row(p: Personality) {
     assert_eq!(answers.operations_are_local, !row.remote, "{p:?}");
     if let Some(window) = p.remote_window() {
         assert_eq!(answers.max_concurrent_ops, window, "{p:?}");
+        let deletes = if row.overlaps_deletes { window } else { 1 };
+        assert_eq!(answers.max_concurrent_deletes.get(), deletes, "{p:?}");
     }
     assert_eq!(answers.atomic_replace_rename, row.atomic_replace_rename, "{p:?}");
     assert_eq!(answers.copy_within, row.copy_within, "{p:?}");

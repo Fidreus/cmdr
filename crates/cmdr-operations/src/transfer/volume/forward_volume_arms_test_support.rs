@@ -319,6 +319,9 @@ macro_rules! forward_volume_arm {
     ($i:ident $w:tt, is_writable) => { $crate::forward_volume_methods!(@sync $i $w, is_writable() -> bool); };
     ($i:ident $w:tt, mount_class) => { $crate::forward_volume_methods!(@sync $i $w, mount_class() -> Option<::cmdr_fs::volume::MountClass>); };
     ($i:ident $w:tt, capabilities) => { $crate::forward_volume_methods!(@sync $i $w, capabilities() -> ::cmdr_fs::volume::VolumeCapabilities); };
+    ($i:ident $w:tt, max_concurrent_deletes) => {
+        $crate::forward_volume_methods!(@sync $i $w, max_concurrent_deletes() -> ::std::num::NonZeroUsize);
+    };
     ($i:ident $w:tt, max_concurrent_ops) => { $crate::forward_volume_methods!(@sync $i $w, max_concurrent_ops() -> usize); };
     ($i:ident $w:tt, operations_are_local) => { $crate::forward_volume_methods!(@sync $i $w, operations_are_local() -> bool); };
 

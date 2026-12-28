@@ -100,6 +100,8 @@ mod copy_bench;
 mod copy_concurrency_bench;
 // What the delete after "Move into the archive" costs on SMB, SFTP, and WebDAV, run by hand.
 mod packed_delete_bench;
+// How long a delete on SFTP takes, by how many files go at once and the distance, run by hand.
+mod overlapping_delete_bench;
 
 // NFS, on the knfsd fixture.
 mod nfs_save_back_test;

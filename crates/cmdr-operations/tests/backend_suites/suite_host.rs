@@ -15,6 +15,7 @@
 //! backend suites".
 
 use cmdr_fs::testing::test_volume_id;
+use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 
@@ -30,6 +31,7 @@ use cmdr_operations::host::testing::{FakeVolumes, PaneListings, RecordingEngineE
 use cmdr_operations::host::{OperationVolumes, VolumeAnswer};
 use cmdr_operations::testing::TestOperationLog;
 
+pub(crate) use super::smb_test_support::APP_DELETES_AT_ONCE;
 use super::smb_test_support::APP_SMB_WIDTH;
 
 /// The registry every engine here resolves its volume ids in.
@@ -99,6 +101,17 @@ pub(crate) fn volume_lookup() -> &'static SuiteVolumes {
 /// The host to hand a backend a cell builds.
 pub(crate) fn volume_host() -> VolumeHost {
     HOST.clone()
+}
+
+/// How many deletes a server has under way at once here: the app's default, or what a bench sets.
+static DELETES_AT_ONCE: AtomicUsize = AtomicUsize::new(APP_DELETES_AT_ONCE);
+
+pub(crate) fn set_delete_concurrency(value: usize) {
+    DELETES_AT_ONCE.store(value, Ordering::Relaxed);
+}
+
+pub(crate) fn delete_concurrency() -> NonZeroUsize {
+    NonZeroUsize::new(DELETES_AT_ONCE.load(Ordering::Relaxed)).unwrap_or(NonZeroUsize::MIN)
 }
 
 /// Sets how many operations an SMB volume runs at once, clamped as the app's setting is.
@@ -171,7 +184,7 @@ impl VolumeEventSink for ArrivalOnReconnect {
 /// The widths the app runs its backends at. SMB's is the one that's a setting, and the
 /// other servers' four is `cmdr-fs`' built-in answer too. The app holds both to its own
 /// table (`operations_host/backend_suites/suite_host.rs`).
-struct AppWidths;
+pub(crate) struct AppWidths;
 
 impl BackendSettings for AppWidths {
     fn max_concurrent_operations(&self, backend: BackendName) -> usize {
@@ -179,5 +192,9 @@ impl BackendSettings for AppWidths {
             "smb" => smb_concurrency(),
             _ => VolumeHost::detached().settings().max_concurrent_operations(backend),
         }
+    }
+
+    fn max_concurrent_deletes(&self) -> NonZeroUsize {
+        delete_concurrency()
     }
 }

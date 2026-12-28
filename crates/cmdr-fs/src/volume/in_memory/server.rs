@@ -42,6 +42,8 @@ pub(super) struct ServerAnswers {
     /// `Some(n)`: a remote transport whose window is `n`
     /// (`Volume::operations_are_local` false, `Volume::max_concurrent_ops` n).
     pub(super) remote_window: Option<usize>,
+    /// What `Volume::max_concurrent_deletes` answers; `None` is the trait's one.
+    pub(super) deletes_at_once: Option<std::num::NonZeroUsize>,
     /// `Some(secs)`: the server's clock reads `secs` for every date it stamps
     /// (a write, a new folder, a parent's change).
     pub(super) frozen_clock: Option<u64>,
@@ -217,6 +219,17 @@ impl InMemoryVolume {
     pub fn with_remote_window(mut self, window: usize) -> Self {
         assert!(window > 0, "a transport carries at least one operation");
         self.server.remote_window = Some(window);
+        self
+    }
+
+    /// Makes [`Volume::max_concurrent_deletes`](crate::volume::Volume::max_concurrent_deletes)
+    /// answer `deletes`, as SFTP does with the person's setting.
+    ///
+    /// # Panics
+    ///
+    /// On zero, which would delete nothing at all.
+    pub fn with_concurrent_deletes(mut self, deletes: usize) -> Self {
+        self.server.deletes_at_once = Some(std::num::NonZeroUsize::new(deletes).expect("at least one delete at once"));
         self
     }
 

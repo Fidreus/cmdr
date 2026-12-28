@@ -7,6 +7,7 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
+use std::num::NonZeroUsize;
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
@@ -92,6 +93,13 @@ impl Volume for WebdavVolume {
 
     fn max_concurrent_ops(&self) -> usize {
         self.inner.host.settings().max_concurrent_operations(BACKEND)
+    }
+
+    /// ❗ Never past [`Self::max_concurrent_ops`]: each request in flight holds a
+    /// connection of its own, and that's how many a transfer opens.
+    fn max_concurrent_deletes(&self) -> NonZeroUsize {
+        let connections = NonZeroUsize::new(self.max_concurrent_ops()).unwrap_or(NonZeroUsize::MIN);
+        self.inner.host.settings().max_concurrent_deletes().min(connections)
     }
 
     /// The protocol has no number for a file.

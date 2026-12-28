@@ -13,6 +13,8 @@
 //! backend up is adding a row; leaving one out is a conservative default, never
 //! another backend's number.
 
+use std::num::NonZeroUsize;
+
 use cmdr_fs::volume::host::settings::{BackendName, BackendSettings};
 
 /// Concurrent SMB ops per session: the `SmbVolume::max_concurrent_ops()` value.
@@ -39,6 +41,34 @@ pub fn set_smb_concurrency(value: usize) {
 /// dispatch by `SmbVolume::max_concurrent_ops()`.
 pub fn smb_concurrency() -> usize {
     SMB_CONCURRENCY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The most deletes one server volume has under way at once: the `network.deleteConcurrency`
+/// setting, default [`DEFAULT_DELETE_CONCURRENCY`], clamped to `1..=`[`MAX_DELETE_CONCURRENCY`].
+///
+/// One number for every backend, and an upper limit: each backend keeps its own ceiling under it
+/// (`Volume::max_concurrent_deletes`), so it can never open a connection too many.
+static DELETE_CONCURRENCY: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(DEFAULT_DELETE_CONCURRENCY);
+
+/// An educated guess: enough to hide a home or office network's round trips, and what a sweep of
+/// originals already caps itself at (`cmdr-operations`' `removal/side_by_side.rs`).
+const DEFAULT_DELETE_CONCURRENCY: usize = 16;
+
+/// Under the hundred requests the SFTP client queues before it flushes on its own, so a full
+/// window never waits for one.
+const MAX_DELETE_CONCURRENCY: usize = 64;
+
+/// Sets how many deletes may be under way at once. Call from app setup after loading settings, and
+/// when the setting changes: a running delete goes by it from its next file on.
+pub fn set_delete_concurrency(value: usize) {
+    let clamped = value.clamp(1, MAX_DELETE_CONCURRENCY);
+    DELETE_CONCURRENCY.store(clamped, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The most deletes that may be under way at once on one volume.
+fn delete_concurrency() -> NonZeroUsize {
+    NonZeroUsize::new(DELETE_CONCURRENCY.load(std::sync::atomic::Ordering::Relaxed)).unwrap_or(NonZeroUsize::MIN)
 }
 
 /// Answers a backend's live knobs from the app's stored settings.
@@ -173,6 +203,10 @@ impl BackendSettings for AppBackendSettings {
             .find(|(namespace, _)| *namespace == backend)
             .map_or(UNREGISTERED_MAX_CONCURRENT_OPERATIONS, |(_, read)| read())
     }
+
+    fn max_concurrent_deletes(&self) -> NonZeroUsize {
+        delete_concurrency()
+    }
 }
 
 #[cfg(test)]
@@ -199,6 +233,23 @@ mod tests {
         );
 
         set_smb_concurrency(previous);
+    }
+
+    /// Deletes have a number of their own: moving it leaves every transfer as it was.
+    #[test]
+    fn the_delete_number_is_live_and_clamped_and_moves_no_transfer() {
+        let _turn = one_writer_at_a_time();
+        let previous = delete_concurrency();
+        assert_eq!(previous.get(), 16, "the default");
+        let sftp = AppBackendSettings.max_concurrent_operations("sftp");
+
+        for (asked, answered) in [(1, 1), (40, 40), (0, 1), (9_000, 64)] {
+            set_delete_concurrency(asked);
+            assert_eq!(AppBackendSettings.max_concurrent_deletes().get(), answered, "{asked}");
+            assert_eq!(AppBackendSettings.max_concurrent_operations("sftp"), sftp);
+        }
+
+        set_delete_concurrency(previous.get());
     }
 
     /// SFTP's row is a constant rather than a setting, and it still has to be a

@@ -109,6 +109,9 @@ Every side gets its own lane (`with_lane_key(name)`; the outage double owns the 
 plain double reports `ConnectionState::Direct` as its backend always does. Under the outage double the session's state
 shows instead (`../transfer/DETAILS.md`, the outage double).
 
+A volume delete keeps as many files on their way as the window is wide on SMB, SFTP, and WebDAV (`overlaps_deletes`),
+and one everywhere else, as the backends' `max_concurrent_deletes` say.
+
 Decision: the windows vary on every row whose backend reads `max_concurrent_operations(BACKEND)` (SFTP, WebDAV, S3, NFS,
 ADB too), not only SMB's slider. Why: each of those backends sizes its window from the same host setting.
 

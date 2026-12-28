@@ -308,6 +308,10 @@ impl cmdr_fs::volume::host::settings::BackendSettings for FixedConcurrency {
     fn max_concurrent_operations(&self, _backend: cmdr_fs::volume::host::settings::BackendName) -> usize {
         self.0
     }
+
+    fn max_concurrent_deletes(&self) -> NonZeroUsize {
+        NonZeroUsize::new(16).expect("not zero")
+    }
 }
 
 /// A volume whose setting says `requested` and whose connection last measured
@@ -351,6 +355,22 @@ fn a_roomy_window_never_raises_the_users_setting() {
 fn concurrency_never_falls_below_one() {
     assert_eq!(volume_with_credit_capacity(10, 1).max_concurrent_ops(), 1);
     assert_eq!(volume_with_credit_capacity(1, 8).max_concurrent_ops(), 1);
+}
+
+/// Deletes share the session's window with everything else, so an unmeasured one carries one at a
+/// time, and neither the window nor the person's SMB number is ever passed.
+#[test]
+fn deletes_stay_within_the_credit_window_and_the_smb_setting() {
+    let deletes = |requested, capacity| {
+        volume_with_credit_capacity(requested, capacity)
+            .max_concurrent_deletes()
+            .get()
+    };
+    assert_eq!(deletes(10, 0), 1, "nothing measured yet");
+    assert_eq!(deletes(10, 3), 3, "a small window");
+    assert_eq!(deletes(10, 64), 10, "the SMB number");
+    assert_eq!(deletes(32, 64), 16, "the delete number");
+    assert_eq!(deletes(1, 64), 1);
 }
 
 /// ❗ **The share is the identity, so the username is a FIELD on it.** SMB's

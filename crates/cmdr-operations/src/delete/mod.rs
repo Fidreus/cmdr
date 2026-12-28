@@ -19,12 +19,14 @@ mod outage;
 mod packed_sweep;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod packed_trash;
+mod run;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod trash;
 pub(crate) mod trash_routing;
 mod undated_originals;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod unwritable_folders;
+mod volume_files;
 mod volume_loops;
 mod volume_scan;
 mod volume_start;
@@ -83,6 +85,13 @@ mod link_delete_tests;
 /// The local walker removes a folder link as the link and never walks into it (#1386).
 #[cfg(test)]
 mod local_link_delete_tests;
+/// Several files of a volume delete on their way at once: what stops it, and what it counts.
+#[cfg(test)]
+mod overlap_property_tests;
+#[cfg(test)]
+mod overlap_test_support;
+#[cfg(test)]
+mod overlap_tests;
 #[cfg(test)]
 mod preview_binding_tests;
 /// A delete the OS stops partway counts what it already removed.

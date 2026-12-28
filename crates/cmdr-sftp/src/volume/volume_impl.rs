@@ -15,6 +15,7 @@ use cmdr_fs::metadata::{
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
+use std::num::NonZeroUsize;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -108,6 +109,12 @@ impl Volume for SftpVolume {
     /// cautious 2.
     fn max_concurrent_ops(&self) -> usize {
         self.inner.host.settings().max_concurrent_operations(BACKEND)
+    }
+
+    /// The person's number as it is: every request goes out on the one channel,
+    /// each with its own id, and a delete of a file is one small request.
+    fn max_concurrent_deletes(&self) -> NonZeroUsize {
+        self.inner.host.settings().max_concurrent_deletes()
     }
 
     fn list_directory<'a>(

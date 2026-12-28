@@ -47,6 +47,7 @@
     reason = "a macOS-only native harness timing wall-clock runs; it never builds for the browser, where `std`'s clock panics"
 )]
 
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
@@ -89,6 +90,11 @@ struct AppDefaults;
 impl BackendSettings for AppDefaults {
     fn max_concurrent_operations(&self, _backend: BackendName) -> usize {
         10
+    }
+
+    /// The app's default `network.deleteConcurrency`.
+    fn max_concurrent_deletes(&self) -> NonZeroUsize {
+        NonZeroUsize::MIN.saturating_add(15)
     }
 }
 

@@ -1068,6 +1068,10 @@ Beyond the four required methods, `volume_impl.rs` states these deliberately:
 - **`max_concurrent_ops` reads `settings()` per batch dispatch.** The trait default is **1**. ❗ A namespace with no row
   in `MAX_CONCURRENT_OPERATIONS_SOURCES` silently gets a cautious 2, which is why `"sftp"` has a row with a constant
   accessor even though it is not a user-facing knob.
+- **`max_concurrent_deletes` → the person's number** (`network.deleteConcurrency`, 16 by default, 64 at most), ❌ not
+  through the 4 above: that one is chosen for transfers, which fill the channel, while a delete of a file is one small
+  `SSH_FXP_REMOVE`. They pipeline on the same channel, so more of them open no session and ask for no sign-in, and 64
+  stays under the 100 requests the client queues before it flushes on its own (`max_pending_requests`).
 - **`listing_watch_coverage` → `None`** and there is no watcher, so ❌ nothing here may call `authoritative_listing`.
   Claiming freshness we can't keep is how a pre-flight scan reuses a stale cache and overwrites a file it thought wasn't
   there.

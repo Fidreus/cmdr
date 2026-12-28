@@ -1,30 +1,27 @@
 //! The volume-aware delete (MTP, SMB, a `LocalVolume` folder, anything
-//! behind a `Volume`): an oracle-aware recursive listing, then `Volume::delete`
-//! per file or `delete_files` per batch. The local-FS twin is `walker.rs`.
+//! behind a `Volume`): an oracle-aware recursive listing, then the files
+//! (`volume_files.rs`), then the folders. The local-FS twin is `walker.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::super::endings::ItemEnding;
 use super::super::event_sinks::OperationEventSink;
 use super::super::state::WriteOperationState;
 use super::super::target_binding::TargetExpectation;
-use super::super::transfer::volume::{failed_path_text, label_of};
-use super::super::transfer::volume_outage::StartedOn;
+use super::super::transfer::volume::failed_path_text;
 use super::super::types::{
     DryRunResult, SourceItemOutcome, WriteOperationConfig, WriteOperationError, WriteOperationPhase,
     WriteOperationType, WriteProgressEvent, WriteSourceItemDoneEvent,
 };
-use super::after_a_wait::FoldersOnTheWay;
-use super::checked_file::first_locked_path;
 use super::completed::{emit_deleted, emit_stopped};
 use super::folder_stayed::{folder_stayed, still_holds_items};
-use super::outage::{EntryStop, Listed, Removed, delete_entry};
+use super::outage::{EntryStop, Listed, Removed, Start};
+use super::run::DeleteRun;
+use super::volume_files::FileDeletes;
 use super::volume_loops;
 use super::volume_scan::{VolumeDeleteEntry, VolumeScanTracker, listed_in_parent_listing, scan_volume_recursive};
-use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 
 /// Counts each top-level source's entries down as the delete removes them, so
@@ -36,7 +33,7 @@ use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 /// ❗ Without it a volume delete reported no source at all, and a caller that
 /// tracks outcomes per source (an approved AI suggestion's ops) read every one
 /// as never reached.
-struct SourceCountdown {
+pub(super) struct SourceCountdown {
     /// Each source still counting down, keyed by its text, with the source itself.
     remaining: HashMap<String, (AppPathBuf, usize)>,
     /// Sources a folder of which the delete left standing: one still holding
@@ -85,7 +82,7 @@ impl SourceCountdown {
 
     /// One entry of a source is done (`removed` false: a folder that stayed).
     /// Emits the source's event when that was its last entry.
-    fn entry_done(
+    pub(super) fn entry_done(
         &mut self,
         events: &dyn OperationEventSink,
         operation_id: &OperationId,
@@ -123,76 +120,6 @@ impl SourceCountdown {
             skip_reason: None,
         });
     }
-}
-
-/// Deletes `batch` in one `delete_files` call, then takes each file the call
-/// couldn't delete into its own outage loop (`outage::delete_entry`), starting
-/// at the wait: a file the drop cut off is re-checked and deleted once the
-/// share is back. After the first failure for good, the rest keep the batch's
-/// own answer: the delete ends there anyway.
-async fn delete_batch(
-    volume: &Arc<dyn Volume>,
-    state: &Arc<WriteOperationState>,
-    batch: &[&VolumeDeleteEntry],
-) -> Vec<Result<Removed, EntryStop>> {
-    let paths: Vec<AppPathBuf> = batch.iter().map(|entry| entry.path.clone()).collect();
-    let started_on = StartedOn::now(&[volume]);
-    let answers = volume.delete_files(&paths).await;
-    let mut results = Vec::with_capacity(batch.len());
-    let mut stopped = false;
-    for (entry, answer) in batch.iter().zip(answers) {
-        let result = match answer {
-            Ok(()) => Ok(Removed::Deleted),
-            Err(error) if stopped => Err(EntryStop::Failed { error, lost: None }),
-            Err(error) => {
-                delete_entry(
-                    volume,
-                    state,
-                    &entry.path,
-                    entry.listed,
-                    Some((error, started_on.clone())),
-                )
-                .await
-            }
-        };
-        stopped |= result.is_err();
-        results.push(result);
-    }
-    results
-}
-
-/// The first file of `batch` wearing a lock the OS would otherwise delete through
-/// (`local_disk::locked_against_removal`), on a volume backed by the local filesystem:
-/// each asked at the file the volume removes (`wire_paths::os_key_under`, anchored
-/// under the volume's root). `None` straight away where no lock needs asking (macOS,
-/// Linux, a backend's paths).
-async fn first_locked_file(
-    volume: &Arc<dyn Volume>,
-    state: &Arc<WriteOperationState>,
-    batch: &[&VolumeDeleteEntry],
-) -> Option<AppPathBuf> {
-    if !crate::local_disk::ASKS_ABOUT_LOCKS {
-        return None;
-    }
-    first_locked_path(volume, state, batch.iter().map(|entry| entry.path.clone())).await
-}
-
-/// Journals a deleted leaf under the REAL volume id so "when did I delete
-/// dog.jpg" is searchable for SMB / MTP too. Delete is never rollbackable (the
-/// op finalizes `permanent_delete`), so these rows exist purely for search —
-/// one per leaf, deliberately.
-fn record_deleted_leaf(state: &Arc<WriteOperationState>, volume_id: &VolumeId, entry: &VolumeDeleteEntry) {
-    super::super::journal::record_volume_leaf(
-        state.scope(),
-        cmdr_operation_log::types::EntryType::File,
-        volume_id,
-        &entry.path,
-        None,
-        Some(entry.progress_bytes as i64),
-        None,
-        false,
-        cmdr_operation_log::types::ItemOutcome::Done,
-    );
 }
 
 /// Emits `write-cancelled` when `result` is `Err(Cancelled)`. Use this after
@@ -308,8 +235,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
     use std::sync::atomic::Ordering;
 
     // Phase 1: Scan. Recursively enumerate the tree via volume.list_directory().
-    // Before the walk, so a session lost during it counts as a wait too.
-    let mut folders = FoldersOnTheWay::walked(&*volume);
+    let run = DeleteRun::before_the_walk(&volume, state, sources);
     // Fast path: if the scan preview already enumerated the top-level shape (file
     // vs dir + size per source), reuse it. The per-source `top_level_is_directory`
     // and `total_bytes` flags come from `CachedScanResult::per_path` populated by
@@ -568,147 +494,22 @@ pub(super) async fn delete_volume_files_with_progress_probed(
     // Phase 2: Delete. Files first, then directories deepest-first.
     // entries are already in order: children before parents (due to recursive scan).
     // We process files first, then dirs in reverse order.
-    let mut files_done = 0;
-    let mut bytes_done = 0u64;
-    let mut last_progress_time = crate::rt::now();
     let mut countdown = SourceCountdown::new(sources, &entries);
-
-    // Delete files: one at a time, or in the backend's own batches
-    // (`Volume::delete_batch_size`, an object store's `DeleteObjects`). A batch
-    // goes by key with no per-file stat: these are files the scan just listed.
     let files: Vec<&VolumeDeleteEntry> = entries.iter().filter(|e| !e.is_dir).collect();
-    let batch_size = volume.delete_batch_size();
-    for batch in files.chunks(batch_size.map_or(1, std::num::NonZeroUsize::get)) {
-        // The cooperative boundary, between files (or batches) in the
-        // destructive phase. The scan recursion above is NOT gated, so pausing
-        // mid-enumeration can't freeze a half-counted "Scanning…".
-        if state.is_stopping_or_paused() {
-            folders.note_a_wait();
-        }
-        if state.stop_or_park_async().await {
-            return Err(emit_stopped(
-                events,
-                state,
-                operation_id,
-                WriteOperationType::Delete,
-                None,
-            ));
-        }
-
-        // E2E throttle so cancel-during-delete tests on fast virtual MTP have a
-        // deterministic window in which to click Cancel before all files are
-        // gone. Reuses the copy throttle knob (`set_test_throttle` exposes a
-        // generic per-step throttle). Zero-cost outside E2E.
-        if let Some(pause) = state.scope().host().pacing().copy_throttle() {
-            crate::rt::time::sleep(pause).await;
-        }
-
-        for entry in batch {
-            folders
-                .still_lead_to(&state.scope().host().runtime(), &*volume, sources, &entry.path)
-                .await?;
-        }
-
-        // A lock the OS would delete through (Windows' read-only file) stops the delete
-        // here, as Locked, on every drive the way the local walker stops it on the boot one.
-        if let Some(locked) = first_locked_file(&volume, state, batch).await {
-            return Err(WriteOperationError::FileLocked {
-                path: failed_path_text(&locked),
-            });
-        }
-
-        let results = match batch_size {
-            Some(_) => delete_batch(&volume, state, batch).await,
-            None => {
-                let mut one = Vec::with_capacity(batch.len());
-                for entry in batch {
-                    one.push(delete_entry(&volume, state, &entry.path, entry.listed, None).await);
-                }
-                one
-            }
-        };
-
-        // Every file the batch removed is journaled and counted, even when
-        // another in the same batch failed; the FIRST failure then ends the
-        // delete, reported against its own path.
-        let mut first_failure: Option<WriteOperationError> = None;
-        for (entry, result) in batch.iter().zip(results) {
-            match result {
-                Ok(Removed::Deleted) => record_deleted_leaf(state, volume_id, entry),
-                // Gone between the scan and its delete: its absence is what this
-                // delete is for, so it counts as done (`already_gone.rs`), with no
-                // journal row: we removed nothing.
-                Ok(Removed::AlreadyGone) => log::info!(
-                    target: "already_gone",
-                    "op={operation_id}: {} vanished before its delete; counting it as done",
-                    LogPrivate::path(&entry.path)
-                ),
-                // Cancel landed mid-iteration (during the throttle sleep, an
-                // outage wait, or inside delete_with_cancel itself). The
-                // top-of-loop cancel check only catches cancels that land
-                // between iterations; without this arm, the `?` propagation
-                // would surface as a Cancelled error with no `write-cancelled`
-                // event, breaking the settle contract (see the module
-                // CLAUDE.md § "Settle contract").
-                Err(EntryStop::Cancelled) => {
-                    return Err(emit_stopped(
-                        events,
-                        state,
-                        operation_id,
-                        WriteOperationType::Delete,
-                        None,
-                    ));
-                }
-                Err(stop) => {
-                    if first_failure.is_none() {
-                        first_failure = Some(stop.into_error(&entry.path, volume.as_ref()));
-                    }
-                    continue;
-                }
-            }
-
-            files_done += 1;
-            // `progress_bytes` (not `size`) so the numerator stays in lockstep
-            // with the dedup'd `total_bytes` denominator. See
-            // `VolumeDeleteEntry::progress_bytes` for the contract.
-            bytes_done += entry.progress_bytes;
-            let bytes = entry.progress_bytes;
-            state.settle(ItemEnding::Removed { bytes }, 1);
-            countdown.entry_done(events, operation_id, &entry.path, true);
-        }
-        if let Some(failure) = first_failure {
-            return Err(failure);
-        }
-
-        if crate::rt::since(last_progress_time) >= state.progress_interval
-            && let Some(entry) = batch.last()
-        {
-            let current_file = label_of(&entry.path);
-            state.emit_progress_via_sink(
-                events,
-                WriteProgressEvent::new(
-                    operation_id,
-                    WriteOperationType::Delete,
-                    WriteOperationPhase::Deleting,
-                    current_file.clone(),
-                    files_done,
-                    file_count,
-                    bytes_done,
-                    total_bytes,
-                ),
-            );
-            state.scope().status().update(
-                operation_id,
-                WriteOperationPhase::Deleting,
-                current_file,
-                files_done,
-                file_count,
-                bytes_done,
-                total_bytes,
-            );
-            last_progress_time = crate::rt::now();
-        }
+    FileDeletes {
+        run: &run,
+        volume_id,
+        events,
+        operation_id,
+        countdown: &mut countdown,
+        files_total: file_count,
+        bytes_total: total_bytes,
+        files_done: 0,
+        bytes_done: 0,
+        last_progress: crate::rt::now(),
     }
+    .delete(&files)
+    .await?;
 
     // The first folder that stayed for a reason nothing has told the person yet.
     let mut first_kept: Option<WriteOperationError> = None;
@@ -725,7 +526,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
             ));
         }
 
-        match delete_entry(&volume, state, &entry.path, entry.listed, None).await {
+        match run.delete_entry(&entry.path, entry.listed, Start::Now).await {
             // A folder already gone is as removed as one we took.
             Ok(removed @ (Removed::Deleted | Removed::AlreadyGone)) => {
                 if removed == Removed::Deleted {

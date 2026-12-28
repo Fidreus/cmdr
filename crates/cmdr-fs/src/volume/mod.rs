@@ -1021,6 +1021,12 @@ pub trait Volume: Send + Sync {
         None
     }
 
+    /// How many deletes go at once here, on the connection the volume has: one until a backend opts in. ❌ Never
+    /// [`max_concurrent_ops`](Self::max_concurrent_ops), a number for copies. `cmdr-fs` DETAILS § "How many deletes".
+    fn max_concurrent_deletes(&self) -> std::num::NonZeroUsize {
+        std::num::NonZeroUsize::MIN
+    }
+
     /// The rows `dir`'s listing gives `files` now, for a caller that listed them before and must
     /// know they're still the same right before it deletes them. One that's gone has no row, and
     /// rows nobody asked for may come along.

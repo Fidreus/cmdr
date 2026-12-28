@@ -1783,6 +1783,10 @@ the transfer driver to budget slots by size rather than by count.
 Only the transfer driver reads `max_concurrent_ops` (`crates/cmdr-operations/src/transfer/volume/copy.rs`), so this
 clamp never slows a listing, a stat, or the watcher; those share the same window and are better off for the headroom.
 
+**`max_concurrent_deletes` stays under it**: the person's number for deletes, at most `max_concurrent_ops`, so neither
+their SMB number nor the window is passed. One while nothing has measured the window, where a transfer takes the
+setting: a delete lists first, which measures it.
+
 ## Junctions and symlinks
 
 A Windows share holds junctions (`mklink /J`, relocated game libraries, Dropbox folders, build caches) and symlinks; a

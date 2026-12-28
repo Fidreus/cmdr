@@ -8,7 +8,8 @@ use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 
 use super::super::state::WriteOperationState;
 use super::super::types::WriteOperationError;
-use super::outage::{Listed, Removed, delete_entry};
+use super::outage::{Listed, Removed, Start};
+use super::run::DeleteRun;
 
 /// The first of `paths` wearing a lock the OS would otherwise delete through
 /// (`local_disk::locked_against_removal`), on a volume backed by the local filesystem: each asked at
@@ -64,7 +65,9 @@ pub(crate) async fn delete_checked_file(
         kind: EntryKind::of(entry),
         size: entry.size,
     };
-    match delete_entry(volume, state, at, listed, None).await {
+    // What's on the way to `at` is its caller's to know, so it's a run of this one item.
+    let run = DeleteRun::before_the_walk(volume, state, std::slice::from_ref(&at.to_owned()));
+    match run.delete_entry(at, listed, Start::Now).await {
         Ok(Removed::Deleted) => super::super::journal::record_volume_leaf(
             state.scope(),
             cmdr_operation_log::types::EntryType::File,

@@ -3,7 +3,7 @@
 //! held for "Keep both" is still Cmdr's own empty one. `stamp.rs`: whether a file is still the one
 //! somebody looked at before. `same_connection.rs`: whether the numbers a phone gave its files still
 //! count. `listing_age.rs`: how long a listing may speak for its files.
-//! `side_by_side.rs`: how originals on a server go a few at a time.
+//! `side_by_side.rs`: how files on a server go a few at a time.
 
 mod listing_age;
 pub(crate) mod placeholder;
@@ -18,7 +18,8 @@ pub(crate) use replace::{
 };
 pub(crate) use same_connection::SameConnection;
 pub(crate) use side_by_side::{
-    GroupEnd, Stop, Turn, earns_a_turn_alone, ends_the_sweep, going_together, settle_group, side_by_side,
+    GroupEnd, Stop, Turn, Window, deletes_at_once, earns_a_turn_alone, ends_the_sweep, going_together,
+    may_be_a_busy_neighbor, settle_group, side_by_side,
 };
 #[cfg(test)]
 pub(crate) use stamp::SidecarStamp;
