@@ -5,7 +5,7 @@
 
 import { summarizeDeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { isDestinationGone, skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
+import { isDestinationThere, skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
 import type { DeleteDialogPropsData } from './dialog-props'
 import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
 import type { Initiator } from '#lib/tauri-commands/index.js'
@@ -105,9 +105,9 @@ describe('skippedTransferConfirmation', () => {
     expect(skippedTransferConfirmation(transferProps({ operationType: 'move', newName: 'b' }), VOLUMES)).toBeNull()
   })
 
-  it('shows the dialog for a drop into a folder that is gone, which the transfer would create', () => {
-    expect(skippedTransferConfirmation(transferProps({ destinationIsGone: true }), VOLUMES)).toBeNull()
-    expect(skippedTransferConfirmation(transferProps({ destinationIsGone: false }), VOLUMES)).not.toBeNull()
+  it('shows the dialog for a drop into a folder nobody can vouch for', () => {
+    expect(skippedTransferConfirmation(transferProps({ confirmDestination: true }), VOLUMES)).toBeNull()
+    expect(skippedTransferConfirmation(transferProps({ confirmDestination: false }), VOLUMES)).not.toBeNull()
   })
 
   it.each(NON_USER_INITIATORS)('shows the dialog when %s started it', (initiator) => {
@@ -228,24 +228,24 @@ describe('skippedDeleteConfirmation', () => {
   })
 })
 
-describe('isDestinationGone', () => {
+describe('isDestinationThere', () => {
   beforeEach(() => {
     destinationExists.mockReset()
   })
 
   it.each([
-    ['is there', { data: true, timedOut: false }, false],
-    ['is gone', { data: false, timedOut: false }, true],
+    ['is there', { data: true, timedOut: false }, true],
+    ['is gone', { data: false, timedOut: false }, false],
     ['couldn’t be checked in time', { data: false, timedOut: true }, false],
   ])('a folder that %s', async (_, answer, expected) => {
     destinationExists.mockResolvedValue(answer)
-    expect(await isDestinationGone({ volumeId: 'stick', path: '/Volumes/Stick/old' }, VOLUMES)).toBe(expected)
+    expect(await isDestinationThere({ volumeId: 'stick', path: '/Volumes/Stick/old' }, VOLUMES)).toBe(expected)
     expect(destinationExists).toHaveBeenCalledWith('/old', 'stick')
   })
 
   it('reads a probe that couldn’t run as not knowing', async () => {
     destinationExists.mockRejectedValue(new Error('no answer'))
-    expect(await isDestinationGone({ volumeId: 'root', path: '/Users/me/old' }, VOLUMES)).toBe(false)
+    expect(await isDestinationThere({ volumeId: 'root', path: '/Users/me/old' }, VOLUMES)).toBe(false)
   })
 })
 

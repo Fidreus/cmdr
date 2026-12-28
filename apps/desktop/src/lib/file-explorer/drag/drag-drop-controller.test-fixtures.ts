@@ -116,14 +116,17 @@ export function tabAt(
   return { id, volumeId: 'root', path: '/other/dir', unreachable: null, ...location } as TabState
 }
 
-/** Both panes' tab managers, plus a `switchToTab` that really switches. */
-export function buildTabs(config: AccessConfig = {}) {
+/**
+ * Both panes' tab managers, plus a `switchToTab` that really switches. `reactive` wraps them in
+ * `$state`, which only a `.svelte.` file can do, for a test of what follows a tab's change.
+ */
+export function buildTabs(config: AccessConfig = {}, reactive: <T extends object>(value: T) => T = (value) => value) {
   const access = buildAccess(config)
   const manager = (pane: 'left' | 'right'): TabManager => {
     const active = tabAt(activeTabId(pane), { path: access.getPanePath(pane), volumeId: access.getPaneVolumeId(pane) })
     return { tabs: [active, ...(config.otherTabs?.[pane] ?? [])], activeTabId: active.id, closedStack: [] }
   }
-  const managers = { left: manager('left'), right: manager('right') }
+  const managers = reactive({ left: manager('left'), right: manager('right') })
   const switchToTab = vi.fn((pane: 'left' | 'right', tabId: string) => {
     managers[pane].activeTabId = tabId
   })
@@ -175,7 +178,7 @@ export function buildDialogs(): {
   dialogs: DialogState
   showTransfer: ShowTransferSpy
   showAlert: ReturnType<typeof vi.fn>
-  isUnseenDestinationGone: Mock<() => Promise<boolean>>
+  mayCreateUnseen: Mock<() => Promise<boolean>>
 } {
   const showTransfer = vi.fn<(props: TransferDialogPropsData) => void>()
   // `showAlert(title, message)` mirrors the real (unconverted) `DialogState.showAlert`
@@ -185,9 +188,9 @@ export function buildDialogs(): {
   // misrepresent the positional shape that code actually calls.
   // eslint-disable-next-line cmdr/no-confusable-callback-params -- fixed, well-known pair mirroring real showAlert(title, message), never reordered; see comment above
   const showAlert = vi.fn<(title: string, message: string) => void>()
-  const isUnseenDestinationGone = vi.fn(() => Promise.resolve(false))
-  const dialogs = { showTransfer, showAlert, isUnseenDestinationGone } as unknown as DialogState
-  return { dialogs, showTransfer, showAlert, isUnseenDestinationGone }
+  const mayCreateUnseen = vi.fn(() => Promise.resolve(false))
+  const dialogs = { showTransfer, showAlert, mayCreateUnseen } as unknown as DialogState
+  return { dialogs, showTransfer, showAlert, mayCreateUnseen }
 }
 
 /**

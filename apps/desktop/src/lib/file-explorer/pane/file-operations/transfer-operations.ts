@@ -42,9 +42,9 @@ export interface TransferDialogPropsData {
   isWholeFolder?: boolean
   sourceVolumeId: string
   destVolumeId: string
-  /** A drop's folder is known not to exist, so the transfer would create it: the dialog shows even with
-   *  confirmations skipped (`dialogs/confirmation-skip.ts`). */
-  destinationIsGone?: boolean
+  /** Nobody can vouch for a drop's folder: it's gone, it couldn't be checked, or the drag's label named another.
+   *  The dialog then shows even with confirmations skipped (`dialogs/confirmation-skip.ts`). */
+  confirmDestination?: boolean
   /** An MCP caller's `onConflict`: the policy the dialog opens on, as a preset. */
   presetOnConflict?: string
   /** Who started this operation. Carried into the progress dialog's write config so

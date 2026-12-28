@@ -247,6 +247,18 @@ Files dropped onto an INACTIVE tab, in either pane, go into its folder; the tab 
   overlay names the tab as its bar does (`tabLabelFor`).
 - **No auto-scroll over a tab**: its folder isn't the list below.
 
+### The label's promise
+
+The label names a folder and an operation, and the drop goes there. Both come from one verdict, but the label is as old
+as the last hover, and Windows' drop target sends no `over` for a still cursor (`drop_target.rs`; macOS repeats it).
+
+- **Tabs and drives judge the hover again themselves**: an `$effect` in the controller follows every tab's place and the
+  volume list, so a tab that closes, moves, or goes elsewhere under a still cursor changes the label, the highlight, and
+  the tab about to open.
+- **Rows can still shift or land under a still cursor**, as in a tab that opened a moment ago. The drop judges afresh,
+  and when it differs from what the label last said (`isOffLabel`), its dialog shows even with confirmations skipped,
+  and an Enter typed meanwhile doesn't confirm it.
+
 ### Holding a drag over a tab opens it
 
 After `TAB_SPRING_DELAY_MS` over one inactive tab, in either pane, the tab opens (`tab-spring.ts`), so a folder inside

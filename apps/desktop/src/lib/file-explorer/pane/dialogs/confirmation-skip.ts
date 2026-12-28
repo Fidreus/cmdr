@@ -37,9 +37,10 @@
  *   unsigned.
  * - A move of files this run didn't put on the clipboard itself (`alwaysAsk`): nothing vouches for
  *   what the clipboard names.
- * - A drop into a folder that's gone (`destinationIsGone`): the transfer would create it, which
- *   only the dialog says. A tab nobody is looking at has no watcher, so it can name a folder that
- *   was renamed or trashed long ago.
+ * - A drop into a folder nobody can vouch for (`confirmDestination`). One that's gone, or that
+ *   couldn't be checked: the transfer would create it, which only the dialog says, and a tab nobody
+ *   is looking at has no watcher, so it can name a folder that was renamed or trashed long ago. Or
+ *   one the drag's label didn't name: only the dialog says where the files go then.
  * - Anything a person didn't start: only a `user` initiator skips, so a new
  *   initiator, or a payload that names none, gets the dialog.
  */
@@ -83,25 +84,25 @@ function asksWhateverTheSetting(props: TransferDialogPropsData): boolean {
   return props.newName !== undefined || props.alwaysAsk === true || isFromAgent(props)
 }
 
-/** Whether the dialog would say something nobody hears otherwise: a folder it creates, a signature it breaks. */
+/** Whether the dialog would say something nobody hears otherwise: a folder to look at, a signature it breaks. */
 function warnsInDialog(props: TransferDialogPropsData): boolean {
-  return props.destinationIsGone === true || changesSignedPackage(props)
+  return props.confirmDestination === true || changesSignedPackage(props)
 }
 
 /**
- * Whether the folder a drop aims at is known not to exist, for `destinationIsGone`. Asked while the
+ * Whether the folder a drop aims at is known to exist, for `confirmDestination`. Asked while the
  * drop still waits, ❌ not in `showTransfer`: that one is synchronous, and a key pressed during a
- * probe there would reach the pane. "Couldn't tell" (a timeout, a lost connection) is `false`: the
- * skip goes ahead as if nobody had asked.
+ * probe there would reach the pane. "Couldn't tell" (a timeout, a lost connection) is `false`, so
+ * the dialog shows: a move into a folder that may be gone would create it unseen.
  */
-export async function isDestinationGone(destination: Location, volumes: readonly VolumeInfo[]): Promise<boolean> {
+export async function isDestinationThere(destination: Location, volumes: readonly VolumeInfo[]): Promise<boolean> {
   const { volumeId, path } = destination
   // The spelling the skipped dialog would have probed and answered with.
   const relative = toVolumeRelativePath(path, volumes.find((v) => v.id === volumeId)?.path ?? '/')
   if (validateDirectoryPath(relative).severity === 'error') return false
   try {
     const found = await destinationExists(relative, volumeId)
-    return !found.timedOut && !found.data
+    return !found.timedOut && found.data
   } catch {
     return false
   }

@@ -1,4 +1,4 @@
-import { tick } from 'svelte'
+import { tick, untrack } from 'svelte'
 import {
   onDragImageSize,
   getHomeFolder,
@@ -97,6 +97,13 @@ export interface DragDropControllerDeps {
   homeDir?: () => Promise<string>
 }
 
+/** What a drop does, as its label says it: where the files go, and whether they move. */
+interface DropPromise {
+  /** `null`: "Can't drop here". */
+  destination: DropDestination | null
+  operation: 'move' | 'copy'
+}
+
 /** What each refusal reports. A drop that lands nowhere is counted by why. */
 const REFUSAL_OUTCOMES: Record<Exclude<DropVerdict['kind'], 'accepted'>, DropOutcome> = {
   noTarget: 'noTarget',
@@ -163,6 +170,9 @@ export function createDragDropController(deps: DragDropControllerDeps) {
   // update via setSelfDragResolvedOperation even when the cursor is still), and
   // after auto-scroll reveals a different row under a stationary cursor.
   let lastDragPosition: { x: number; y: number } | null = null
+
+  // What the drag's label last said, so a drop can tell when it does something else (`isOffLabel`).
+  let lastPromise: DropPromise | null = null
 
   // Last resolved op pushed to the native side. Dedupe for IPC traffic.
   let lastPushedSelfDragOp: 'move' | 'copy' | 'none' | null = null
@@ -420,13 +430,34 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     const source = readDragSource(currentDragSourcePaths)
     // A drag carrying nothing droppable (plain text, a bare link) lights nothing
     // up: same treatment as a drop onto its own source.
-    const canDrop = canAcceptDrag(promiseDrops.payloadKind()) && judge(target, source, modifiers).kind === 'accepted'
+    const verdict = judge(target, source, modifiers)
+    const canDrop = canAcceptDrag(promiseDrops.payloadKind()) && verdict.kind === 'accepted'
     highlight(canDrop ? target : null)
 
     const operation = operationFor(target, source, currentDragSourcePaths, modifiers)
     updateOverlay(position.x, position.y, resolveTargetDisplayName(target), canDrop, operation)
+    lastPromise = { destination: canDrop ? verdict.destination : null, operation }
 
     pushSelfDragOpIfChanged(canDrop ? operation : 'none')
+  }
+
+  /** Reads all of what a target's verdict and label rest on, so the effect calling it runs when any changes. */
+  function followTargets(): unknown[] {
+    const managers = [getTabMgr('left'), getTabMgr('right')]
+    const tabs = managers.flatMap((mgr) => mgr.tabs.map((tab) => [tab.id, tab.volumeId, tab.path, tab.unreachable]))
+    return [access.getVolumes(), managers.map((mgr) => mgr.activeTabId), tabs]
+  }
+
+  /**
+   * Whether a drop does something other than the drag's label last said. The drop judges afresh, and
+   * rows can land or shift under a still cursor, which sends no `over` on Windows. It still runs, but
+   * never without its dialog.
+   */
+  function isOffLabel({ destination, operation }: { destination: DropDestination; operation: 'move' | 'copy' }) {
+    if (lastPromise === null) return false
+    const named = lastPromise.destination
+    const isSameFolder = named?.volumeId === destination.volumeId && named.path === destination.path
+    return !isSameFolder || lastPromise.operation !== operation
   }
 
   /**
@@ -458,6 +489,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     const modifiers = getModifierState()
     const operation = operationFor(target, source, paths, modifiers)
     const verdict = judge(target, source, modifiers)
+    const offLabel = verdict.kind === 'accepted' && isOffLabel({ destination: verdict.destination, operation })
 
     endHover()
 
@@ -487,7 +519,8 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     const sourcePaneSide = sourcePaneOf(source.origin)
     const transfer = (op: 'move' | 'copy') => {
       reportDropReceived(origin, 'transfer', op, paths.length)
-      void handleFileDrop({ paths, destination, operation: op, identity: source.identity, sourcePaneSide })
+      const { identity } = source
+      void handleFileDrop({ paths, destination, operation: op, identity, sourcePaneSide, isOffLabel: offLabel })
     }
     // A right-button drop asks first where the platform does (Explorer's Copy here, Move here,
     // Cancel), offering the keys' and volumes' answer first. The identity is consumed above, so
@@ -562,6 +595,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
   /** Ends everything a drag over the window shows or has pending: it dropped, or it left. */
   function endHover() {
     clearDropTargets()
+    lastPromise = null
     tabSpring.cancel()
     stopDragAutoScroll()
     hideOverlay()
@@ -579,6 +613,16 @@ export function createDragDropController(deps: DragDropControllerDeps) {
         el.classList.remove('folder-drop-target')
       }
     }
+  })
+
+  // A tab can close, move, or go elsewhere under a still cursor, and a drive can leave, while Windows
+  // sends no `over` until the cursor moves. So their changes judge the hover again, once the bar
+  // shows them: the label, the highlight, and the spring always speak of the tab that's there now.
+  $effect(() => {
+    followTargets()
+    untrack(() => {
+      if (lastDragPosition !== null) handleDragOver(lastDragPosition)
+    })
   })
 
   /** Registers the three native-drag Tauri listeners. Called from the component's `onMount`. */

@@ -1,6 +1,6 @@
 /**
- * A drop with "Skip confirmation" on, through the real dialog state: a folder that's gone gets its
- * dialog, so nobody's files land in one the transfer had to create. An inactive tab has no watcher,
+ * A drop with "Skip confirmation" on, through the real dialog state: a folder nobody can vouch for gets
+ * its dialog, so nobody's files land in one the transfer had to create. An inactive tab has no watcher,
  * so it can name such a folder for as long as nobody opens it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -50,12 +50,13 @@ function setup(isSkipping: boolean) {
     getVolumes: () => [ROOT_VOLUME],
     resolvePathVolume: () => Promise.resolve({ volume: null, timedOut: false }),
   })
-  const drop = () =>
+  const drop = (rest: { isOffLabel?: boolean } = {}) =>
     handleFileDrop({
       paths: ['/Users/x/source/a.txt'],
       destination: { pane: 'left', volumeId: 'root', path: FOLDER },
       operation: 'move',
       sourcePaneSide: null,
+      ...rest,
     })
   return { dialogs, drop, pendingPressKeys }
 }
@@ -65,8 +66,12 @@ beforeEach(() => {
 })
 
 describe('a drop with confirmations skipped', () => {
-  it('shows the dialog when the folder is gone, and moves nothing', async () => {
-    destinationExists.mockResolvedValue({ data: false, timedOut: false })
+  it.each([
+    ['is gone', () => Promise.resolve({ data: false, timedOut: false })],
+    ['couldn’t be checked in time', () => Promise.resolve({ data: false, timedOut: true })],
+    ['couldn’t be asked about', () => Promise.reject(new Error('no answer'))],
+  ])('shows the dialog when the folder %s, and moves nothing', async (_, answer) => {
+    destinationExists.mockImplementation(answer)
     const { dialogs, drop } = setup(true)
     await drop()
     expect(dialogs.showTransferDialog).toBe(true)
@@ -74,11 +79,16 @@ describe('a drop with confirmations skipped', () => {
     expect(dialogs.showTransferProgressDialog).toBe(false)
   })
 
-  it.each([
-    ['is there', { data: true, timedOut: false }],
-    ['couldn’t be checked in time', { data: false, timedOut: true }],
-  ])('starts right away when the folder %s', async (_, answer) => {
-    destinationExists.mockResolvedValue(answer)
+  it('shows the dialog when the drag’s label named another folder', async () => {
+    destinationExists.mockResolvedValue({ data: true, timedOut: false })
+    const { dialogs, drop } = setup(true)
+    await drop({ isOffLabel: true })
+    expect(dialogs.showTransferDialog).toBe(true)
+    expect(dialogs.showTransferProgressDialog).toBe(false)
+  })
+
+  it('starts right away when the folder is there', async () => {
+    destinationExists.mockResolvedValue({ data: true, timedOut: false })
     const { dialogs, drop } = setup(true)
     await drop()
     expect(dialogs.showTransferDialog).toBe(false)

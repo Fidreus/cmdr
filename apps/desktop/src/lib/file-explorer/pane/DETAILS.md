@@ -1388,13 +1388,15 @@ funnels through (F5/F6/F8, the F-key bar, the palette, the menus, drag and drop)
   on either side (the cost line), and anything a person didn't start. The list and the why live in
   `confirmation-skip.ts`'s module doc; pinned by `confirmation-skip.test.ts` and
   `dialog-state.confirmation-skip.svelte.test.ts`.
-- **A drop into a folder that's gone shows its dialog**, which says the folder will be created. An inactive tab has no
-  watcher, so it can name a folder renamed or trashed long ago, and a skipped dialog would have the engine create it
-  again. `../drag/drop-transfer.ts` probes while the drop still waits (`isUnseenDestinationGone`, only with
-  confirmations skipped) and hands `showTransfer` a `destinationIsGone`; "couldn't tell" skips as usual. An Enter or F2
-  typed during that wait is dropped, or it would confirm the dialog unread. F5/F6 don't probe: they aim at a folder a
-  pane is showing, which `listing/deleted-dir-poll.ts` walks away from within seconds, so only that gap is open there.
-  Paste has the same gap, with no dialog at all. Pinned by `../drag/drop-transfer.skip-confirmation.svelte.test.ts`.
+- **A drop into a folder nobody can vouch for shows its dialog**, which says a missing one will be created. An inactive
+  tab has no watcher, so it can name a folder renamed or trashed long ago, and a skipped dialog would have the engine
+  create it again. `../drag/drop-transfer.ts` probes while the drop still waits (`mayCreateUnseen`, only with
+  confirmations skipped) and hands `showTransfer` a `confirmDestination`. "Couldn't tell" (a slow mount, a dropped
+  connection) asks too, since a move there could create the folder unseen. So does a drop on a folder the drag's label
+  didn't name (`../drag/DETAILS.md` § "The label's promise"). An Enter or F2 typed during that wait is dropped, or it
+  would confirm the dialog unread. F5/F6 don't probe: they aim at a folder a pane is showing, which
+  `listing/deleted-dir-poll.ts` walks away from within seconds, so only that gap is open there. Paste has the same gap,
+  with no dialog at all. Pinned by `../drag/drop-transfer.skip-confirmation.svelte.test.ts`.
 - **Only `initiator: 'user'` skips, and it fails closed.** `initiator` is required from the `file.*` command payloads
   down to the dialog props. Only the command handlers read an absent payload as a person (`PRESSED_BY_A_PERSON` in
   `file-handlers.ts`), so a new entry point that names nobody is a compile error, and an untyped payload still gets the

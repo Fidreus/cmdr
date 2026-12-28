@@ -14,7 +14,7 @@ import { deleteItemCount } from '#lib/file-operations/delete/delete-dialog-utils
 import { startsFor } from '../file-operations/extract-starts'
 import { renameInSourcePane } from '../file-operations/rename-in-place'
 import { sourcePaneSideOf, type TransferDialogPropsData } from '../file-operations/transfer-operations'
-import { isDestinationGone, skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
+import { isDestinationThere, skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
 import type {
   ConfirmOrigin,
   DeleteDialogPropsData,
@@ -40,9 +40,10 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
   let showDeleteDialog = $state(false)
   let deleteDialogProps = $state.raw<DeleteDialogPropsData | null>(null)
 
-  /** `TransferDialogPropsData.destinationIsGone`, probed only when no dialog would tell. */
-  async function isUnseenDestinationGone(destination: Location): Promise<boolean> {
-    return deps.skipsConfirmations() && (await isDestinationGone(destination, getVolumes()))
+  /** Whether a drop's folder needs its dialog (`TransferDialogPropsData.confirmDestination`): probed
+   *  only when confirmations are skipped, since the dialog tells otherwise. */
+  async function mayCreateUnseen(destination: Location): Promise<boolean> {
+    return deps.skipsConfirmations() && !(await isDestinationThere(destination, getVolumes()))
   }
 
   /** Opens the copy/move/compress confirmation, or, with confirmations skipped
@@ -246,7 +247,7 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
     get deleteDialogProps() {
       return deleteDialogProps
     },
-    isUnseenDestinationGone,
+    mayCreateUnseen,
     showTransfer,
     showDeleteConfirmation,
     handleTransferConfirm,

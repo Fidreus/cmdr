@@ -136,7 +136,10 @@ async function setup(config: AccessConfig = {}) {
     ...config,
   }
   mocks.volumes = full.volumes as VolumeInfo[]
-  const tabs = buildTabs(full)
+  const tabs = buildTabs(full, (value) => {
+    const live = $state(value)
+    return live
+  })
   const { dialogs, showTransfer, showAlert } = buildDialogs()
   let controller!: ReturnType<typeof createDragDropController>
   dispose = $effect.root(() => {
@@ -494,6 +497,96 @@ describe('a drag held over a tab', () => {
     mocks.updateOverlay.mockClear()
     await vi.advanceTimersByTimeAsync(TAB_SPRING_DELAY_MS)
     expect(mocks.updateOverlay).not.toHaveBeenCalled()
+  })
+})
+
+describe('the label over a still cursor', () => {
+  // Windows sends no `over` until the cursor moves, so the tabs' own changes have to redo the label.
+  const TAB_C = tabAt('tab-c', { path: '/Users/x/third' })
+  const threeTabs = { otherTabs: { left: [tabAt(TAB_B, { path: B_FOLDER }), TAB_C] } }
+
+  it('follows a tab that goes to another folder, and the drop goes where it says', async () => {
+    const { showTransfer, managers } = await setup()
+    startDragFrom('left', A_FOLDER)
+    hover(tabTarget(TAB_B))
+    managers.left.tabs[1].path = '/Volumes/Ext/elsewhere'
+    managers.left.tabs[1].volumeId = 'ext'
+    flushSync()
+    expect(overlay()).toEqual({ name: 'elsewhere', canDrop: true, operation: 'copy' })
+    await dropOn(tabTarget(TAB_B))
+    expect(showTransfer.mock.calls[0][0]).toMatchObject({
+      operationType: 'copy',
+      destinationPath: '/Volumes/Ext/elsewhere',
+      confirmDestination: false,
+    })
+  })
+
+  it('says no as soon as the tab stops taking files', async () => {
+    const { controller, managers } = await setup()
+    startDragFrom('left', A_FOLDER)
+    hover(tabTarget(TAB_B))
+    managers.left.tabs[1].unreachable = { originalPath: B_FOLDER, retrying: false } as never
+    flushSync()
+    expect(overlay().canDrop).toBe(false)
+    expect(controller.getDropTargetTabId()).toBeNull()
+  })
+
+  it('names the tab that slid under it when one closed, which then waits its own time to open', async () => {
+    const { managers, switchToTab } = await setup(threeTabs)
+    startDragFrom('left', A_FOLDER)
+    hover(tabTarget(TAB_B))
+    await vi.advanceTimersByTimeAsync(TAB_SPRING_DELAY_MS - 1)
+    mocks.target = tabTarget('tab-c')
+    managers.left.tabs.splice(1, 1)
+    flushSync()
+    expect(overlay().name).toBe('third')
+    await vi.advanceTimersByTimeAsync(TAB_SPRING_DELAY_MS - 1)
+    expect(switchToTab).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(switchToTab.mock.calls).toEqual([['left', 'tab-c', 'spring']])
+  })
+
+  it('stays gone when a tab changes after the drag ended', async () => {
+    const { managers } = await setup()
+    startDragFrom('left', A_FOLDER)
+    hover(tabTarget(TAB_B))
+    send({ type: 'leave' })
+    mocks.updateOverlay.mockClear()
+    managers.left.tabs[1].path = '/Users/x/elsewhere'
+    flushSync()
+    expect(mocks.updateOverlay).not.toHaveBeenCalled()
+  })
+})
+
+describe('a drop the label didn’t announce', () => {
+  it.each([
+    ['another folder', () => tabTarget(TAB_B), () => folderTarget(`${B_FOLDER}/inner`)],
+    ['a target after none', () => null, () => tabTarget(TAB_B)],
+  ])('asks, even with confirmations skipped: %s', async (_, named, landed) => {
+    const { showTransfer } = await setup()
+    startDragFrom('left', A_FOLDER)
+    hover(named())
+    await dropOn(landed())
+    expect(showTransfer.mock.calls[0][0].confirmDestination).toBe(true)
+  })
+
+  it('asks when it would move and the label said copy', async () => {
+    const { showTransfer } = await setup()
+    startDragFrom('left', A_FOLDER)
+    mocks.modifiers = { ...mocks.modifiers, altHeld: true }
+    hover(tabTarget(TAB_B))
+    expect(overlay().operation).toBe('copy')
+    mocks.modifiers = { ...mocks.modifiers, altHeld: false }
+    await dropOn(tabTarget(TAB_B))
+    expect(showTransfer.mock.calls[0][0]).toMatchObject({ operationType: 'move', confirmDestination: true })
+  })
+
+  it('needs no question when the label named it', async () => {
+    const { showTransfer } = await setup()
+    startDragFrom('left', A_FOLDER)
+    hover(tabTarget(TAB_B))
+    await dropOn(tabTarget(TAB_B))
+    expect(showTransfer.mock.calls[0][0].confirmDestination).toBe(false)
   })
 })
 

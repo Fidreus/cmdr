@@ -64,6 +64,8 @@ export interface DropTransferRequest {
   identity?: SelfDragIdentity
   /** The pane whose selection the transfer works on, `null` when none does (`TransferDialogPropsData`). */
   sourcePaneSide?: 'left' | 'right' | null
+  /** The drag's label named another folder or operation, so the person has to see where this one goes. */
+  isOffLabel?: boolean
   /**
    * Files another app handed over into a drop folder (`promise-drop-controller.ts`). The dialog
    * shows `sourceDisplay` instead of the folder.
@@ -179,11 +181,11 @@ export function createDropTransfer(deps: DropTransferDeps) {
       return false
     }
     // Before `goOn`, so keys pressed meanwhile are still held for this drop.
-    const destinationIsGone = await dialogs.isUnseenDestinationGone(destination)
+    const confirmDestination = request.isOffLabel === true || (await dialogs.mayCreateUnseen(destination))
     const pressed = waiting.goOn()
     if (!pressed) return false
-    // An Enter typed blind would create the folder before anyone read that it's gone.
-    const held = destinationIsGone ? { ...pressed, key: undefined } : pressed
+    // An Enter typed blind would confirm the folder before anyone read which one it is, or that it's gone.
+    const held = confirmDestination ? { ...pressed, key: undefined } : pressed
 
     retireNextStepToast('drop-refused')
     dialogs.showTransfer({
@@ -197,7 +199,7 @@ export function createDropTransfer(deps: DropTransferDeps) {
         source.isDirectoryFlags,
       ),
       sourcePaneSide: request.sourcePaneSide,
-      destinationIsGone,
+      confirmDestination,
       duplicateFollowUp: DROP_DUPLICATE_FOLLOW_UP,
       initiator: 'user',
       ...dropExtras(held, request.promised),
