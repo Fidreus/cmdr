@@ -127,12 +127,10 @@ impl DisplacedEntry {
                         error: e.to_string(),
                     });
                 in_flight_temps::keep_for_arrival(&self.state, self.record.clone());
-                let reason = if is_in_use(&e) {
-                    KeptAsideReason::InUse
-                } else {
-                    KeptAsideReason::FolderTookName
-                };
-                fs::symlink_metadata(aside).is_ok().then(|| {
+                let reason = why_it_waits(&e, aside, &self.original);
+                // ❗ Over a lost connection nobody can look, and it's there all the same.
+                let is_there = reason == KeptAsideReason::ReplaceInterrupted || fs::symlink_metadata(aside).is_ok();
+                is_there.then(|| {
                     self.state.endings.something_unaccounted();
                     RecoveredOriginal::new(&self.original, aside, reason)
                 })
@@ -182,11 +180,7 @@ impl DisplacedEntry {
                             error: e.to_string(),
                         });
                     in_flight_temps::keep_for_arrival(&self.state, self.record.clone());
-                    let reason = if is_in_use(&e) {
-                        KeptAsideReason::InUse
-                    } else {
-                        KeptAsideReason::FolderTookName
-                    };
+                    let reason = why_it_waits(&e, self.aside.path(), &candidate);
                     return RecoveredOriginal::new(&self.original, self.aside.path(), reason);
                 }
             }
@@ -215,7 +209,10 @@ impl DisplacedEntry {
         if kept.kept_at == aside && kept.reason != KeptAsideReason::InUse {
             kept.reason = KeptAsideReason::ReplaceInterrupted;
         }
-        name_in_the_failure(&state, Some(kept));
+        name_in_the_failure(
+            &state,
+            Some(no_folder_took_it(kept, KeptAsideReason::ReplaceUnanswered)),
+        );
     }
 
     /// Drops the entry for good, the operation having committed the thing that
@@ -241,6 +238,30 @@ impl DisplacedEntry {
             }
         }
     }
+}
+
+/// Why an original stays at its aside after its rename to `name` ended in `refused`.
+fn why_it_waits(refused: &std::io::Error, aside: &Path, name: &Path) -> KeptAsideReason {
+    if is_in_use(refused) {
+        KeptAsideReason::InUse
+    } else if may_have_happened(refused, aside, name) {
+        KeptAsideReason::ReplaceInterrupted
+    } else {
+        KeptAsideReason::FolderTookName
+    }
+}
+
+/// `kept` with `reason` for an original that went beside its name, where no folder of this operation's
+/// has it.
+pub(super) fn no_folder_took_it(mut kept: RecoveredOriginal, reason: KeptAsideReason) -> RecoveredOriginal {
+    if kept.reason == KeptAsideReason::FolderTookName && !waits_at_its_aside(&kept) {
+        kept.reason = reason;
+    }
+    kept
+}
+
+fn waits_at_its_aside(kept: &RecoveredOriginal) -> bool {
+    kept.kept_at.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER)
 }
 
 /// Settles the record of the rename of `original` to `aside` that failed with `error`: there's no
@@ -317,7 +338,7 @@ pub(super) fn name_in_the_failure(state: &WriteOperationState, kept: Option<Reco
         matches!(
             kept.reason,
             KeptAsideReason::InUse | KeptAsideReason::ReplaceInterrupted
-        ) || !kept.kept_at.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER)
+        ) || !waits_at_its_aside(kept)
     };
     if let Some(kept) = kept.filter(told) {
         state.kept_originals.lock_ignore_poison().push(kept);

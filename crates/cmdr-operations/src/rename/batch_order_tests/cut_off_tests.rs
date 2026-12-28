@@ -3,6 +3,7 @@
 //! lost or replaced, and the person was told which one got its name back. Undoing the rename
 //! afterwards takes home what the history knows, and claims nothing else.
 
+use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
@@ -13,7 +14,7 @@ use cmdr_operation_log::rollback::execute_rollback;
 use cmdr_operation_log::store::read_operation_items;
 use cmdr_operation_log::types::OperationId;
 
-use super::dying_drive::DyingDrive;
+use super::dying_drive::{DyingDrive, no_answer};
 use super::stuck_undo_tests::{assert_each_is_findable, case_changes, cycles, swaps};
 use super::*;
 use crate::Operations;
@@ -405,14 +406,26 @@ async fn a_drive_that_goes_in_a_cycle_and_comes_back_hides_nothing_and_undo_goes
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_rename_whose_answer_was_lost_is_never_called_a_taken_name() {
     let log = TestOperationLog::opened("cut-off");
+    // The second is a server asked again after the drop, the third a share the OS mounted.
+    let answers: [fn() -> VolumeError; 3] = [
+        no_answer,
+        || VolumeError::NotFound("a".into()),
+        || VolumeError::IoError {
+            message: "the host is down".into(),
+            raw_os_error: OsErrorClass::HostDown
+                .host_code()
+                .or(OsErrorClass::TimedOut.host_code()),
+        },
+    ];
     // (the new name, which of its renames is the last one)
-    for (to, last) in [("b", 1), ("A", CASE + 1)] {
+    let names = [("b", 1), ("A", CASE + 1)];
+    for ((to, last), reads_as) in names.into_iter().flat_map(|name| answers.map(|answer| (name, answer))) {
         let volume = seeded(Renames::InOneCall, &["a"]).await;
         let drive = Arc::new(DyingDrive::over(&volume));
         let app = FirstApp::on(&drive, &log);
         let rows = rows(volume.as_ref(), &[("a", to)]).await;
         let events = Arc::new(CollectorEventSink::new());
-        drive.blinks_at(last);
+        drive.blinks_at(last, reads_as);
         app.start(rows, &events).await;
         settled(&events).await;
         assert_eq!(holds(&volume).await, [format!("{to}=a")]);

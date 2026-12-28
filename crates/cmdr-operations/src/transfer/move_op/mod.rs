@@ -423,7 +423,7 @@ fn move_resolved_into_place(
                 if may_have_happened(&e, &source_path, target) {
                     return NotMade::CantTell(classify_io_error(&e, path));
                 }
-                NotMade::Nothing(WriteOperationError::IoError {
+                NotMade::Refused(WriteOperationError::IoError {
                     path,
                     message: format!("Failed to rename across types: {}", e).into(),
                 })

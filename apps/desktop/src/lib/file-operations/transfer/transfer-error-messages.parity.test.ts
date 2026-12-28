@@ -2014,6 +2014,40 @@ const cases: Case[] = [
     },
   },
   {
+    // Whether the new item has the name can't be told, and Cmdr won't move the old one back.
+    name: 'originals_kept_aside (one, the replacing rename unanswered)',
+    error: {
+      type: 'originals_kept_aside',
+      cause: { type: 'source_not_found', path: '/src/thing' },
+      recovered: [{ path: '/nas/thing', keptAt: '/nas/thing (recovered)', reason: 'replaceUnanswered' }],
+    },
+    expected: {
+      title: 'Your file is under a new name',
+      message:
+        'The connection dropped while Cmdr was replacing /nas/thing, so what was there before is now at /nas/thing (recovered). Nothing was thrown away. The file or folder you tried to copy no longer exists.',
+      suggestion:
+        'Once the share is back, check whether the new item arrived. If it didn’t, you can rename /nas/thing (recovered) back. It may have been moved, renamed, or deleted. Try refreshing the file list.',
+    },
+  },
+  {
+    name: 'originals_kept_aside (many, the replacing renames unanswered)',
+    error: {
+      type: 'originals_kept_aside',
+      cause: { type: 'source_not_found', path: '/src/thing' },
+      recovered: [
+        { path: '/nas/one', keptAt: '/nas/one (recovered)', reason: 'replaceUnanswered' },
+        { path: '/nas/two', keptAt: '/nas/two (recovered)', reason: 'replaceUnanswered' },
+      ],
+    },
+    expected: {
+      title: 'Your file is under a new name',
+      message:
+        'The connection dropped while Cmdr was replacing 2 items, so what was there before is now under new names. Nothing was thrown away; the technical details below list every one. The file or folder you tried to copy no longer exists.',
+      suggestion:
+        'Once the share is back, check which of the new items arrived. Where one didn’t, you can rename the old one back; the technical details below say where it is. It may have been moved, renamed, or deleted. Try refreshing the file list.',
+    },
+  },
+  {
     // The original has its name again, so why the run stopped is the news.
     name: 'originals_kept_aside (a replacement that wasn’t finished)',
     error: {

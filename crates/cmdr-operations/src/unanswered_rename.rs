@@ -10,20 +10,113 @@
 use std::path::Path;
 
 use cmdr_fs::os_error::OsErrorClass;
+use cmdr_fs::volume::VolumeError;
+
+/// What the error a rename ended in says about whether it was done.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Says {
+    /// It wasn't: the filesystem or the server refused it.
+    Refused,
+    /// The item isn't at its old name, which is also what a server answers that is asked a second
+    /// time after a drop, the first having done it.
+    NotThere,
+    /// Nothing: the connection went, or the call was broken off, before the answer came. No local
+    /// disk ends a rename so.
+    Unanswered,
+    /// It depends on where: a disk of this computer that says so can be asked. A share says so for
+    /// a drop too (Linux's soft NFS mount), and for anything the OS has no code for.
+    AskTheDisk,
+}
+
+/// ❗ Exhaustive on purpose: a new class decides here.
+fn says(class: OsErrorClass) -> Says {
+    use OsErrorClass as Class;
+    match class {
+        Class::NotPermitted
+        | Class::AccessDenied
+        | Class::Busy
+        | Class::InUseByAnotherApp
+        | Class::AlreadyExists
+        | Class::CrossDevice
+        | Class::NotADirectory
+        | Class::IsADirectory
+        | Class::NotEmpty
+        | Class::InvalidArgument
+        | Class::InappropriateIoctl
+        | Class::NotImplemented
+        | Class::Unsupported
+        | Class::OperationNotSupported
+        | Class::FileTooLarge
+        | Class::NoSpace
+        | Class::QuotaExceeded
+        | Class::ReadOnlyFilesystem
+        | Class::TooManyLinks
+        | Class::NameTooLong
+        | Class::NameNotStorable
+        | Class::LinkLoop
+        | Class::NoAttribute => Says::Refused,
+        Class::NotFound => Says::NotThere,
+        Class::BrokenPipe
+        | Class::NetworkDown
+        | Class::NetworkUnreachable
+        | Class::NetworkReset
+        | Class::ConnectionAborted
+        | Class::ConnectionReset
+        | Class::NotConnected
+        | Class::ConnectionRefused
+        | Class::TimedOut
+        | Class::HostDown
+        | Class::HostUnreachable
+        | Class::Stale
+        | Class::Remote
+        // The connection came back, and the server wouldn't have us again.
+        | Class::AuthFailed
+        | Class::AuthNeeded
+        // Linux's SMB client says EAGAIN for a request a reconnect took down with it.
+        | Class::WouldBlock
+        | Class::Interrupted
+        | Class::Canceled => Says::Unanswered,
+        Class::Io
+        | Class::NoDevice
+        | Class::DeviceNotConfigured
+        | Class::DevicePoweredOff
+        | Class::DeviceError
+        | Class::Protocol
+        | Class::BadMessage
+        | Class::OutOfMemory
+        | Class::NoLocks
+        | Class::Other => Says::AskTheDisk,
+    }
+}
 
 /// Whether the rename of `from` onto `to` that ended in `failed_with` may have been done all the
 /// same.
 ///
-/// ❗ Over a lost connection a look at `from` proves nothing: the OS may answer it from what it
-/// remembers of the share. A drive that merely couldn't is asked.
+/// ❗ On a share a look at `from` proves nothing: the OS may answer it from what it remembers. Too wide
+/// costs a ` (recovered)` name, too narrow can cost the only copy.
 pub(crate) fn may_have_happened(failed_with: &std::io::Error, from: &Path, to: &Path) -> bool {
-    match OsErrorClass::of_io_at(failed_with, &to.to_string_lossy()) {
-        Some(class) if class.is_transport() => true,
-        Some(OsErrorClass::HostDown | OsErrorClass::NetworkReset | OsErrorClass::Stale) => true,
-        Some(OsErrorClass::Io | OsErrorClass::NoDevice | OsErrorClass::DeviceNotConfigured) => {
-            cmdr_fs::disk::symlink_metadata(from).is_err()
+    // One Rust made itself has no code: a name found taken, a path the OS was never asked about.
+    let Some(class) = OsErrorClass::of_io_at(failed_with, &to.to_string_lossy()) else {
+        return false;
+    };
+    let is_there = |path: &Path| cmdr_fs::disk::symlink_metadata(path).is_ok();
+    let on_a_share = || to.parent().is_some_and(crate::mounted_dates::is_on_a_mounted_share);
+    match says(class) {
+        Says::Refused => false,
+        Says::NotThere => is_there(to) && on_a_share(),
+        Says::Unanswered => true,
+        Says::AskTheDisk => !is_there(from) || on_a_share(),
+    }
+}
+
+/// [`may_have_happened`] for a volume's rename, which a share the OS mounted can be behind as well.
+/// Nothing is looked at: one that isn't surely a refusal counts.
+pub(crate) fn a_volumes_may_have_happened(failed_with: &VolumeError) -> bool {
+    match failed_with {
+        VolumeError::NotFound(_) => true,
+        failed => {
+            failed.transport_fault().is_some() || failed.os_class().is_some_and(|class| says(class) != Says::Refused)
         }
-        _ => false,
     }
 }
 
@@ -97,25 +190,102 @@ pub(crate) mod lost {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mounted_dates::played::PlayedMount;
+    use cmdr_fs::testing::TestDir;
 
-    #[test]
-    fn a_failed_rename_is_in_doubt_by_its_code_and_a_look() {
-        let dir = cmdr_fs::testing::TestDir::new("unanswered-rename");
+    fn error(class: OsErrorClass) -> Option<std::io::Error> {
+        class.host_code().map(std::io::Error::from_raw_os_error)
+    }
+
+    /// Whether a rename that ended in `class` is in doubt, with the item still at its old name, and
+    /// with it gone. `None` for a class this OS has no code for.
+    fn in_doubt(dir: &TestDir, class: OsErrorClass) -> Option<(bool, bool)> {
         let (there, gone, to) = (dir.join("there"), dir.join("gone"), dir.join("to"));
         std::fs::write(&there, "there").expect("write");
-        // (what the OS says, in doubt with the item still at its old name, and with it gone)
+        let error = error(class)?;
+        Some((
+            may_have_happened(&error, &there, &to),
+            may_have_happened(&error, &gone, &to),
+        ))
+    }
+
+    #[test]
+    fn a_failed_rename_on_this_computers_disk_is_in_doubt_by_its_code_and_a_look() {
+        let dir = TestDir::new("unanswered-rename-disk");
         let cells = [
-            (OsErrorClass::TimedOut, true, true),
-            (OsErrorClass::NotConnected, true, true),
-            (OsErrorClass::Io, false, true),
-            (OsErrorClass::AccessDenied, false, false),
-            (OsErrorClass::NotFound, false, false),
-            (OsErrorClass::NoSpace, false, false),
+            (OsErrorClass::TimedOut, (true, true)),
+            (OsErrorClass::NotConnected, (true, true)),
+            (OsErrorClass::Io, (false, true)),
+            (OsErrorClass::NoDevice, (false, true)),
+            (OsErrorClass::AccessDenied, (false, false)),
+            (OsErrorClass::NotFound, (false, false)),
+            (OsErrorClass::NoSpace, (false, false)),
         ];
-        for (class, if_there, if_gone) in cells {
-            let error = std::io::Error::from_raw_os_error(class.host_code().expect("a code"));
-            assert_eq!(may_have_happened(&error, &there, &to), if_there, "{class:?}, there");
-            assert_eq!(may_have_happened(&error, &gone, &to), if_gone, "{class:?}, gone");
+        for (class, expected) in cells {
+            assert_eq!(in_doubt(&dir, class), Some(expected), "{class:?}");
         }
+    }
+
+    /// ❗ On a share the look at the old name is one the OS can answer from memory, so only a refusal
+    /// counts as one. What each system says for a request a drop took with it is in here.
+    #[test]
+    fn a_failed_rename_on_a_share_is_in_doubt_unless_it_was_refused() {
+        let dir = TestDir::new("unanswered-rename-share");
+        let _mount = PlayedMount::at(&dir);
+        for class in [
+            OsErrorClass::TimedOut,
+            OsErrorClass::NotConnected,
+            OsErrorClass::ConnectionRefused,
+            OsErrorClass::HostDown,
+            OsErrorClass::Stale,
+            OsErrorClass::WouldBlock,
+            OsErrorClass::Interrupted,
+            OsErrorClass::Canceled,
+            OsErrorClass::Io,
+            OsErrorClass::NoDevice,
+            OsErrorClass::DeviceNotConfigured,
+        ] {
+            assert!(
+                matches!(in_doubt(&dir, class), None | Some((true, true))),
+                "{class:?}: {:?}",
+                in_doubt(&dir, class)
+            );
+        }
+        for class in [
+            OsErrorClass::NotPermitted,
+            OsErrorClass::AccessDenied,
+            OsErrorClass::Busy,
+            OsErrorClass::InUseByAnotherApp,
+            OsErrorClass::AlreadyExists,
+            OsErrorClass::NotEmpty,
+            OsErrorClass::NoSpace,
+            OsErrorClass::QuotaExceeded,
+            OsErrorClass::ReadOnlyFilesystem,
+            OsErrorClass::NameTooLong,
+            OsErrorClass::Unsupported,
+        ] {
+            assert!(
+                matches!(in_doubt(&dir, class), None | Some((false, false))),
+                "{class:?}: {:?}",
+                in_doubt(&dir, class)
+            );
+        }
+        // Codes no table names: ERROR_UNEXP_NET_ERR on Windows, and made-up ones elsewhere.
+        let unnamed = std::io::Error::from_raw_os_error(if cfg!(windows) { 59 } else { 9_999 });
+        assert!(may_have_happened(&unnamed, &dir.join("there"), &dir.join("to")));
+    }
+
+    /// A server that did it, lost the connection, and is asked again finds nothing at the old name.
+    #[test]
+    fn an_item_not_found_on_a_share_is_in_doubt_once_something_has_the_new_name() {
+        let dir = TestDir::new("unanswered-rename-not-found");
+        let (from, to) = (dir.join("from"), dir.join("to"));
+        let not_found = error(OsErrorClass::NotFound).expect("every OS has it");
+        let mount = PlayedMount::at(&dir);
+        assert!(!may_have_happened(&not_found, &from, &to), "nothing went anywhere");
+        std::fs::write(&to, "the moved").expect("write");
+        assert!(may_have_happened(&not_found, &from, &to));
+        drop(mount);
+        assert!(!may_have_happened(&not_found, &from, &to), "a local disk answers once");
     }
 }

@@ -7,9 +7,11 @@
  * a folder that took the name needs the person to rename it back, while one the
  * share interrupted, or something else still held, is put back by Cmdr's own sweep
  * (the in-flight ledger, on the share's next arrival, a listing of its folder, or the
- * next launch). A list with several reasons says each one's sentences in turn.
+ * next launch). One beside a replacement the server never answered for stays there: the
+ * person looks whether the new item arrived. A list with several reasons says each one's sentences in turn.
  *
- * What a synchronize run keeps of a type replacement (`replacementSentences`) reads the other way
+ * What a synchronize run keeps of a type replacement, and a local original whose name something
+ * took meanwhile (`replacementSentences`), reads the other way
  * round: the original is under its name, or its full replacement is, or something else took it, so
  * the news is why the run stopped, and where the rest is comes after it.
  */
@@ -34,6 +36,7 @@ type OffItsName = Exclude<KeptAsideReason, 'replacementUnfinished' | 'nameTaken'
  *  the person has to act on first. */
 const REASON_FAMILIES: Record<OffItsName, string> = {
   folderTookName: 'originalsKeptAside',
+  replaceUnanswered: 'originalsKeptAside.replaceUnanswered',
   inUse: 'originalsKeptAside.inUse',
   replaceInterrupted: 'originalsKeptAside.replaceInterrupted',
 }

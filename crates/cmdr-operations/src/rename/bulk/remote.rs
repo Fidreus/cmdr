@@ -14,6 +14,7 @@ use cmdr_fs::volume::{Volume, VolumeId};
 use super::super::super::host::EngineHost;
 use super::super::super::in_flight_temps::Parked;
 use super::super::super::state::WriteOperationState;
+use super::super::super::unanswered_rename::a_volumes_may_have_happened;
 use super::plan::{RenamePlanStep, build_execution_plan, settle_remote_conflicts};
 use super::recorder::BulkRenameRecorder;
 use super::{
@@ -107,7 +108,7 @@ impl OnVolume<'_> {
         match self.volume.rename(from, to, false).await {
             Ok(()) => Hop::Went,
             Err(e) => {
-                if e.transport_fault().is_none() {
+                if !a_volumes_may_have_happened(&e) {
                     return Hop::Refused;
                 }
                 self.state.endings.something_unaccounted();

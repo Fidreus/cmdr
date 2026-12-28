@@ -33,18 +33,17 @@ use cmdr_fs::metadata::{LandedMetadata, Unblock, apply_landed, clear_blockers};
 
 use super::conflict::Onto;
 use super::error_classification::classify_io_error;
-use super::host::{Announced, AsideAttempt, OperationErrorReport};
+use super::host::{Announced, AsideAttempt};
 use super::in_flight_temps::{self, ItemKind, TrackedRecord};
 use super::mount_boundary::refuse_a_mount_inside;
-use super::put_back::{is_in_use, put_back_local};
 use super::removal::placeholder::{Cleared, clear_locally};
 use super::share_links::FolderRemoval;
 use super::state::WriteOperationState;
-use super::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
-use super::unanswered_rename::asked;
+use super::types::{KeptAsideReason, WriteOperationError};
+use super::unanswered_rename::{asked, may_have_happened};
 use cmdr_fs::staging::StagingTemp;
 
-use super::displaced_entry::{DisplacedEntry, name_in_the_failure, wasnt_set_aside};
+use super::displaced_entry::{DisplacedEntry, name_in_the_failure, no_folder_took_it, wasnt_set_aside};
 pub(super) use super::displaced_entry::{displace_with_directory, rename_no_replace};
 use one_step::{OneStep, goes_in_one_step, replace_in_one_step};
 
@@ -332,8 +331,13 @@ where
             let attempt = AsideAttempt::LandingRestore {
                 original: dest.to_path_buf(),
             };
+            let took_it = if may_have_happened(&e, temp_path, dest) {
+                KeptAsideReason::ReplaceUnanswered
+            } else {
+                KeptAsideReason::NameTaken
+            };
             let kept = DisplacedEntry::new(aside, dest, record, state).restore_reporting(attempt);
-            name_in_the_failure(state, kept);
+            name_in_the_failure(state, kept.map(|kept| no_folder_took_it(kept, took_it)));
         }
         discard_temp(state, &temp_record);
         return Err(landing_failure(&e, dest));
@@ -424,7 +428,7 @@ fn put_on_landed(dest: &Path, bytes: u64, landed: LandedMetadata, post_landing: 
 /// Lands a symlink at `dest` over the file or link standing there, or on a held name:
 /// `make_link` creates it under a `.cmdr-tmp-*` sibling, and one same-directory rename puts
 /// it at `dest`, over what's there only for [`Onto::Replaced`]. A folder in the way of an
-/// Overwrite goes through [`safe_overwrite_dir`] instead.
+/// Overwrite is set aside first ([`safe_overwrite_dir`]), and the link then takes the free name this way.
 ///
 /// ❗ The point is the refusal: a drive that holds no links (a share with no link
 /// operation, Windows today) or a folder that refuses the write refuses at `make_link`, before anything
@@ -454,7 +458,9 @@ where
         return Err(e.on_item_instead(temp_path, dest));
     }
     onto.make_way(dest);
-    if let Err(e) = land_temp(temp_path, dest, onto == Onto::Replaced) {
+    if let Err(e) = asked(state, temp_path, dest, || {
+        land_temp(temp_path, dest, onto == Onto::Replaced)
+    }) {
         discard_temp(state, &temp_record);
         let path = crate::wire_paths::engine_text(dest);
         return Err(match e.kind() {
@@ -572,13 +578,12 @@ fn land_temp(temp: &Path, dest: &Path, replacing: bool) -> std::io::Result<()> {
     }
 }
 
-/// A `materialize` of [`safe_overwrite_dir`] that failed, by what may be at the name now.
+/// A `materialize` of [`safe_overwrite_dir`] that failed, by what may be at the name now. ❗ Neither lets
+/// anything there be removed: it's the moved item, or somebody else's.
 #[derive(Debug)]
 pub(super) enum NotMade {
-    /// Only what it began to make there, a copy whose source stands: it goes.
-    Partial(WriteOperationError),
-    /// Nothing of its own: the one rename it is was refused.
-    Nothing(WriteOperationError),
+    /// Nothing of its own: the one rename it ends with was refused.
+    Refused(WriteOperationError),
     /// Maybe the item it renamed there, which is the only copy of it
     /// (`unanswered_rename.rs`).
     CantTell(WriteOperationError),
@@ -589,6 +594,8 @@ pub(super) enum NotMade {
 /// closure to land the new content at `dest`. On materialize failure or
 /// cancellation the aside is rolled back, restoring the original entry.
 ///
+/// ❗ `materialize` lands with ONE rename, so a failed one left no part of anything at `dest`.
+///
 /// For a landing that ISN'T finished when the closure returns, reach for
 /// [`displace_with_directory`] instead.
 ///
@@ -596,14 +603,11 @@ pub(super) enum NotMade {
 /// the call, and `materialize` may create either a file or a directory. The
 /// two cmdr-cross-type cases that motivated it:
 ///
-/// - **Folder→file overwrite (copy/move):** source is a directory whose
-///   contents will be materialized at `dest`, which currently holds a file.
-///   The closure creates a fresh directory and populates it; on success the
-///   blocking file is removed via `remove_file`.
-/// - **File→folder overwrite (copy/move):** source is a file whose bytes
-///   will be materialized at `dest`, which currently holds a directory. The
-///   closure writes the file; on success the existing folder is removed via
-///   `remove_dir_all`.
+/// - **Folder→file overwrite (move):** the closure renames the folder to `dest`,
+///   which held a file; on success that file is removed via `remove_file`.
+/// - **File→folder overwrite (move, a copied link):** the closure renames the file,
+///   or a link it staged beside it, to `dest`, which held a directory; on success
+///   that folder is removed via `remove_dir_all`.
 ///
 /// Steps:
 /// 1. Sets aside the existing `dest` as `dest.cmdr-temp-{uuid}` via a single
@@ -613,15 +617,13 @@ pub(super) enum NotMade {
 /// 3. On `Ok`, removes the aside (`remove_dir_all` for directory asides,
 ///    `remove_file` for file asides).
 /// 4. On `Err`, renames the aside back to `dest`, then propagates the error. What's
-///    at `dest` by then goes first only where the closure says that it made it
-///    ([`NotMade::Partial`]): else it stays, and the original goes beside it.
+///    at `dest` by then stays, and the original goes beside it.
 ///
 /// **Atomicity guarantee:** at every observable moment after this function
-/// is called and before it returns, `dest` is either the original
-/// (untouched) or the new materialized content. The closure may briefly
-/// leave a half-written entry at `dest`, but the original is recoverable
-/// from the aside even on a crash — the aside has the recognizable
-/// `cmdr-temp-` prefix so a user can restore it by hand.
+/// is called and before it returns, `dest` is the original (untouched), nothing,
+/// or the whole new content. In between, the original is recoverable
+/// from the aside even on a crash: its record puts it back, and the recognizable
+/// `cmdr-temp-` name lets a person do it by hand.
 pub(super) fn safe_overwrite_dir<F>(
     state: &Arc<WriteOperationState>,
     dest: &Path,
@@ -674,72 +676,25 @@ where
             Ok(())
         }
         Err(failed) => {
-            // Failure or cancellation: rename the aside back, over nothing.
-            let (restored, e) = match failed {
-                NotMade::Partial(e) => (
-                    restore_after_materialize_failure(state, aside_path, dest, |path| fs::symlink_metadata(path)),
-                    e,
-                ),
-                NotMade::Nothing(e) => (put_back_local(state, aside_path, dest), e),
+            let displaced = DisplacedEntry::new(aside, dest, record, state);
+            match failed {
                 NotMade::CantTell(e) => {
-                    DisplacedEntry::new(aside, dest, record, state).keep_beside_a_rename_in_doubt();
-                    return Err(e);
+                    displaced.keep_beside_a_rename_in_doubt();
+                    Err(e)
                 }
-            };
-            // Something took the name meanwhile: the original goes beside it.
-            if restored
-                .as_ref()
-                .is_err_and(|e| e.kind() == std::io::ErrorKind::AlreadyExists)
-            {
-                let kept = DisplacedEntry::new(aside, dest, record, state).keep_as_recovered_sibling();
-                name_in_the_failure(state, Some(kept));
-                return Err(e);
+                // Back to its name, over nothing: what took it meanwhile stays.
+                NotMade::Refused(e) => {
+                    let attempt = AsideAttempt::DirOverwriteRestore {
+                        original: dest.to_path_buf(),
+                    };
+                    let kept = displaced.restore_reporting(attempt);
+                    let kept = kept.map(|kept| no_folder_took_it(kept, KeptAsideReason::NameTaken));
+                    name_in_the_failure(state, kept);
+                    Err(e)
+                }
             }
-            if let Err(restore_err) = &restored {
-                let kept =
-                    is_in_use(restore_err).then(|| RecoveredOriginal::new(dest, aside_path, KeptAsideReason::InUse));
-                name_in_the_failure(state, kept);
-                state
-                    .scope()
-                    .host()
-                    .events()
-                    .error_report(OperationErrorReport::AsideStranded {
-                        attempt: AsideAttempt::DirOverwriteRestore {
-                            original: dest.to_path_buf(),
-                        },
-                        aside: aside_path.to_path_buf(),
-                        error: restore_err.to_string(),
-                    });
-            }
-            settle_aside_record(state, record, restored, aside_path);
-            Err(e)
         }
     }
-}
-
-/// Removes what a failed materializer left behind and restores the original.
-///
-/// The metadata read is injected so a test can model a transient stat failure:
-/// on a real filesystem, permissions that make this read fail generally make
-/// the adjacent remove and rename fail too.
-///
-/// Only `NotFound` proves the name is free. Any other failed stat leaves the
-/// original aside for the in-flight sweep rather than risking a rename over an
-/// entry the filesystem would not describe. The exclusive rename closes the
-/// separate race in which something takes the name after cleanup.
-fn restore_after_materialize_failure(
-    state: &WriteOperationState,
-    aside: &Path,
-    dest: &Path,
-    metadata: impl FnOnce(&Path) -> std::io::Result<fs::Metadata>,
-) -> std::io::Result<()> {
-    match metadata(dest) {
-        Ok(metadata) if metadata.is_dir() => cmdr_fs::dir_read::remove_dir_all(dest)?,
-        Ok(_) => fs::remove_file(dest)?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(e),
-    }
-    put_back_local(state, aside, dest)
 }
 
 /// Retires an aside's record when the thing that was meant to happen to it

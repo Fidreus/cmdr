@@ -17772,6 +17772,12 @@ export type KeptAsideReason =
    */
   | 'replaceInterrupted'
   /**
+   *  The connection dropped before the replacing rename was answered, so nobody knows whether the
+   *  new item has the name (`unanswered_rename.rs`). The original is beside it under a
+   *  ` (recovered)` name, and stays there: whether to rename it back is the person's to see.
+   */
+  | 'replaceUnanswered'
+  /**
    *  Something else still held the original (another app has it open) after the tries to
    *  put it back (`put_back.rs`). It waits at its `.cmdr-temp-*` aside with its record, and
    *  the same sweep puts it back.

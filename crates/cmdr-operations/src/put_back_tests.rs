@@ -20,6 +20,7 @@ use crate::transfer::volume::held_volume::{HeldVolume, busy_error};
 use crate::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::InMemoryVolume;
 
@@ -84,18 +85,11 @@ impl Op {
     }
 
     /// Somebody's new file has the name, and the person's own is beside it, settled and named.
-    fn assert_beside_theirs(&self, kept: &[RecoveredOriginal]) {
+    fn assert_beside_theirs(&self, kept: &[RecoveredOriginal], reason: KeptAsideReason) {
         assert_eq!(std::fs::read_to_string(self.name()).unwrap(), "theirs");
         let beside = self.dir.join("notes (recovered).txt");
         assert_eq!(std::fs::read_to_string(&beside).unwrap(), "mine");
-        assert_eq!(
-            kept,
-            [RecoveredOriginal::new(
-                &self.name(),
-                &beside,
-                KeptAsideReason::FolderTookName
-            )]
-        );
+        assert_eq!(kept, [RecoveredOriginal::new(&self.name(), &beside, reason)]);
         assert_eq!(self.asides(), Vec::<PathBuf>::new());
         assert_eq!(self.ledger.live_paths(), Vec::<PathBuf>::new());
     }
@@ -178,7 +172,7 @@ fn a_new_file_at_a_displaced_entrys_name_stays_and_the_entry_goes_beside_it() {
     let name = op.name();
     op.held_for(1, move || std::fs::write(&name, "theirs").unwrap());
     let kept = op.undo_a_folder_over_it();
-    op.assert_beside_theirs(&kept);
+    op.assert_beside_theirs(&kept, KeptAsideReason::FolderTookName);
 }
 
 /// A refusal no wait cures leaves it at its aside, which the person hears too.
@@ -194,6 +188,21 @@ fn a_displaced_entry_refused_for_another_reason_is_named_where_it_waits() {
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0].kept_at, crate::wire_paths::engine_text(&asides[0]));
     assert_ne!(kept[0].reason, KeptAsideReason::InUse);
+}
+
+/// ❗ One a lost connection kept from going back waits for the sweep, and the person reads that Cmdr
+/// puts it back.
+#[test]
+fn a_displaced_entry_whose_way_back_got_no_answer_is_named_as_interrupted() {
+    let op = Op::new("put_back_entry_unanswered");
+    let timed_out = OsErrorClass::TimedOut.host_code().expect("a code");
+    op.state
+        .put_back_waits
+        .script_local(move |_| Some(io::Error::from_raw_os_error(timed_out)));
+    let kept = op.undo_a_folder_over_it();
+    assert_eq!(op.ledger.live_paths(), op.asides(), "its record waits for the sweep");
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].reason, KeptAsideReason::ReplaceInterrupted);
 }
 
 /// A stopped copy keeps the half folder, so the file goes beside it. Held throughout, it
@@ -255,7 +264,7 @@ fn a_new_file_at_the_name_of_a_failed_landing_stays_and_the_original_goes_beside
     let name = op.name();
     op.held_for(1, move || std::fs::write(&name, "theirs").unwrap());
     op.land_over_it_and_fail();
-    op.assert_beside_theirs(&op.kept());
+    op.assert_beside_theirs(&op.kept(), KeptAsideReason::NameTaken);
 }
 
 #[test]
@@ -264,7 +273,7 @@ fn an_original_a_folder_was_moved_over_is_tried_again_too() {
         let op = Op::new("put_back_dir_landing");
         op.held_for(tries, || {});
         let failed = safe_overwrite_dir(&op.state, &op.name(), |_| {
-            Err(crate::overwrite::NotMade::Partial(WriteOperationError::Cancelled {
+            Err(crate::overwrite::NotMade::Refused(WriteOperationError::Cancelled {
                 message: "".into(),
             }))
         });

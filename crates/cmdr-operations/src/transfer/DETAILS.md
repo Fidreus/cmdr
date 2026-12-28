@@ -691,21 +691,28 @@ route it through `overwrite::safe_overwrite_dir`; the copy's folder→file case 
 - **A local rename whose answer never came** (`../unanswered_rename.rs`): on a share the OS mounted, the server may have
   done it before the connection went, so what's at the new name can be the moved item, the only copy.
   `may_have_happened` tells such an error from a refusal, and every local move's rename runs through `asked`, which
-  keeps the history from saying that nothing changed. What follows from one:
+  keeps the history from saying that nothing changed. On a share only a proven refusal counts as one: a look at the old
+  name can come from the OS's memory, Linux's soft NFS mount says `EIO` for a drop and its SMB client `EAGAIN`, and
+  Windows has codes no table names. "Not found" is in doubt once something has the new name, since a server that did it
+  answers so when it's asked again. (What each client says for a drop is from what's known of them, 2026-12-28, ❌ not
+  tried on a real share.) The price is a ` (recovered)` name after a share's odd refusal. What follows from one:
   - **Across types**: the closure answers `NotMade::CantTell`, and `safe_overwrite_dir` leaves the name alone. The old
     entry goes beside it under its ` (recovered)` name, ❌ never home first: smbfs has no no-replace rename, so that one
-    is a look and then a plain rename. With the server still gone it stays at its aside with its record, and the failure
-    names it there (`KeptAsideReason::ReplaceInterrupted`). After a refusal (`NotMade::Nothing`) nothing at the name is
-    removed either: only a landing that says it left something of its own there (`NotMade::Partial`) has it cleared.
+    is a look and then a plain rename. The failure says to look whether the new item arrived
+    (`KeptAsideReason::ReplaceUnanswered`). With the server still gone it stays at its aside with its record, and the
+    failure names it there (`ReplaceInterrupted`). After a refusal (`NotMade::Refused`) it goes home, and nothing at the
+    name is removed on the way: a landing here is one rename, so nothing there can be a part of it. What took the name
+    meanwhile stays, with the original beside it (`NameTaken`).
   - **The step that sets the old entry aside**: its record stays for the sweep (`displaced_entry.rs::wasnt_set_aside`),
     and the failure names the aside.
   - **A free name** (`same_fs.rs`): what's there is no clash, so nobody is asked and nothing reads as skipped. The move
     stops.
   - **"Keep both", a file over a file, a merge's child, and a rename back home** are one rename each, with nothing to
     clear up after it. Pinned by `move_op/move_unanswered_tests.rs`.
-- The symlink branch's file→folder overwrite goes through `safe_overwrite_dir`, correctly: a symlink is complete the
-  moment its closure creates it, and a refused link puts the folder back. Over a file or link it stages instead
-  (`overwrite::stage_and_land_link`; `../../DETAILS.md` § "Key patterns and gotchas (shared)").
+- The symlink branch's file→folder overwrite goes through `safe_overwrite_dir`, and a refused link puts the folder back.
+  The link is made beside the name and takes it with a rename that refuses a taken one, so nothing at the name is ever
+  cleared for it. Over a file or link it stages the same way, without the aside (`overwrite::stage_and_land_link`;
+  `../../DETAILS.md` § "Key patterns and gotchas (shared)").
 - Local move `move_with_rename` / `merge_move_directory`: when `resolve_conflict` returns Overwrite for a
   type-mismatched pair, the closure does `fs::rename(source, target)`.
 - Volume copy/move via `volume::conflict::apply_volume_conflict_resolution`: a type swap can't temp-rename across
@@ -3144,12 +3151,14 @@ something else held through every try (§ "Putting an original back that somethi
 Cmdr puts it back by itself; `ReplaceInterrupted` for every original left at its aside for the sweep
 (`keep_for_arrival`, and `DisplacedDestination::restore` when the share doesn't answer), whose copy says Cmdr puts it
 back by itself; `FolderTookName` for one kept beside a taken name under ` (recovered)` (the local
-`keep_as_recovered_sibling`, and `restore`'s refused rename), whose copy says to rename it back. Decision/Why: the
-auto-restore claim holds on every route (the Overwrite swap, the zip edit's remote swap, and the MTP-safe publish all
-set aside through `DisplacedDestination`, recorded with a home in the app's ledger), and the sweep never clobbers: a
-name taken meanwhile keeps the original beside it under ` (recovered)`. ❗ One sub-case reads "the connection dropped"
-though the share answered: a name that refuses both the landing and the put-back (`put_the_original_back`, the
-safe-replace grid's `OrigTakesNothing` arm); its auto-restore advice still holds. Pinned by
+`keep_as_recovered_sibling`, and `restore`'s refused rename), whose copy says to rename it back; `ReplaceUnanswered` for
+one kept so after a local rename in doubt (§ "Cross-type overwrites"), whose copy says to look first whether the new
+item arrived; `NameTaken` for one kept so where something else took the name. Decision/Why: the auto-restore claim holds
+on every route (the Overwrite swap, the zip edit's remote swap, and the MTP-safe publish all set aside through
+`DisplacedDestination`, recorded with a home in the app's ledger), and the sweep never clobbers: a name taken meanwhile
+keeps the original beside it under ` (recovered)`. ❗ One sub-case reads "the connection dropped" though the share
+answered: a name that refuses both the landing and the put-back (`put_the_original_back`, the safe-replace grid's
+`OrigTakesNothing` arm); its auto-restore advice still holds. Pinned by
 `volume/displaced_destination_tests.rs::{an_original_the_dropped_share_kept_at_its_aside_is_named_as_an_interrupted_replace, an_original_whose_name_a_folder_took_is_named_as_folder_took_name}`,
 `swap_outage_tests.rs`, `archive_edit/remote_outage_tests.rs`, and `copy/copy_failure_tests.rs`. ❌ Don't loosen any
 proof to "something is at the name": a file claimed by mistake enters the rollback ledger as ours, and an undo deletes

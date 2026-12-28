@@ -64,13 +64,20 @@ impl MountedDates {
         {
             return *answer;
         }
-        #[cfg(test)]
-        let answer = played::is_on_one(folder) || crate::local_disk::is_on_network_mount(folder);
-        #[cfg(not(test))]
-        let answer = crate::local_disk::is_on_network_mount(folder);
+        let answer = is_on_a_mounted_share(folder);
         *last = Some((folder.to_path_buf(), answer));
         answer
     }
+}
+
+/// Whether `folder` is on a share the OS mounted, or on one a test plays. One `statfs`, which can wait as long
+/// as the server does.
+pub(crate) fn is_on_a_mounted_share(folder: &Path) -> bool {
+    #[cfg(test)]
+    if played::is_on_one(folder) {
+        return true;
+    }
+    crate::local_disk::is_on_network_mount(folder)
 }
 
 /// A folder that plays a mounted share.

@@ -4484,6 +4484,48 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "The connection dropped while Cmdr was replacing {path}, so what was there before is now at {keptAt}. Nothing was thrown away.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "description": "Body of the copy or move error dialog (title: errors.write.originalsKeptAside.title) when the network share dropped at the very moment Cmdr was giving a new file or folder the name of an old one. The server never said whether it did that, so the new item can be under the name or still where it came from. The old item is kept whole under a name of its own, and Cmdr does NOT move it back by itself. The old item can be a file or a folder, and so can the new one, so use words that fit both. Same first half as errors.write.originalsKeptAside.replaceInterrupted.message.one. Plain text. It has to be clear that the old item still exists and where it is.",
+    "placeholders": {
+      "path": {
+        "description": "The full path the old item had, inserted verbatim. Do not translate or reformat it."
+      },
+      "keptAt": {
+        "description": "The full path where the old item is now (its name with \" (recovered)\" added, always in English), inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {The connection dropped while Cmdr was replacing # item, so what was there before is now under a new name. Nothing was thrown away; the technical details below say where it is.} other {The connection dropped while Cmdr was replacing # items, so what was there before is now under new names. Nothing was thrown away; the technical details below list every one.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "description": "The same message as errors.write.originalsKeptAside.replaceUnanswered.message.one, for several items. Plain text. Raw errors.* string with a plural block on {count}: write one whole sentence per plural category your language uses, with # where the number goes (Cmdr formats it). It’s used for two or more items, but write every category your language has: some languages’ \"one\" also covers 21 or 31.",
+    "placeholders": {
+      "count": {
+        "description": "How many items were being replaced, a raw number that picks the plural branch and shows as #. Always two or more."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Once the share is back, check whether the new item arrived. If it didn’t, you can rename {keptAt} back.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "description": "Recovery suggestion under errors.write.originalsKeptAside.replaceUnanswered.message.one. \"The new item\" is the file or folder that was to replace the old one, and \"arrived\" means it’s under the old one’s name now. \"Rename back\" is something the user does: Cmdr doesn’t do it by itself here. Plain text.",
+    "placeholders": {
+      "keptAt": {
+        "description": "The full path where the old item is now (its name with \" (recovered)\" added, always in English), inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Once the share is back, check which of the new items arrived. Where one didn’t, you can rename the old one back; the technical details below say where it is.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "description": "The same suggestion as errors.write.originalsKeptAside.replaceUnanswered.suggestion.one, for several items. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} is back, because its replacement wasn’t finished. The part of the folder that had arrived is now at {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "description": "Last sentences of the error dialog’s body when a synchronize run stopped partway (a full disk, a file that couldn’t be read). The sentences before it say what stopped the run. The run was replacing a FILE with a FOLDER of the same name, and not all of the folder arrived, so Cmdr put the old file back under its own name and moved the part of the folder that had arrived to a name ending in \"(unfinished)\", always in English. Same words as fileOperations.replacement.unfinished. Plain text. It has to be clear that nothing was lost.",

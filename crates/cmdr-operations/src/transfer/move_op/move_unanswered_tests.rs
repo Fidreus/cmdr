@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use super::*;
+use crate::mounted_dates::played::PlayedMount;
 use crate::testing::TestOperations;
 use crate::transfer::conflict_responder_test_support::ConflictResponderSink;
 use crate::types::{ConflictResolution, KeptAsideReason, WriteOperationConfig};
@@ -16,6 +17,8 @@ use cmdr_fs::testing::TestDir;
 use cmdr_operation_log::types::OperationId;
 
 struct Share {
+    /// `None` for a disk of this computer.
+    _mount: Option<PlayedMount>,
     dir: TestDir,
     engine: TestOperations,
     state: Arc<WriteOperationState>,
@@ -23,12 +26,23 @@ struct Share {
 
 impl Share {
     fn new() -> Self {
+        let mut share = Self::a_disk();
+        share._mount = Some(PlayedMount::at(&share.dir));
+        share
+    }
+
+    fn a_disk() -> Self {
         let dir = TestDir::new("move-unanswered");
         let engine = TestOperations::new();
         let state = test_support::make_state(&engine, 0);
         fs::create_dir_all(dir.join("from")).unwrap();
         fs::create_dir_all(dir.join("to")).unwrap();
-        Self { dir, engine, state }
+        Self {
+            _mount: None,
+            dir,
+            engine,
+            state,
+        }
     }
 
     /// `path` as a file that says `text`, its folders made.
@@ -143,7 +157,10 @@ struct Crossing {
 
 impl Crossing {
     fn on_a_share(self) -> Share {
-        let share = Share::new();
+        self.on(Share::new())
+    }
+
+    fn on(self, share: Share) -> Share {
         share.file(&format!("from/{}{}", self.name, self.moved_under), "the moved");
         share.file(&format!("to/{}{}", self.name, self.old_under), "the old");
         share
@@ -178,7 +195,7 @@ fn a_file_and_a_folder_both_stay_when_the_replacing_rename_gets_no_answer() {
                 matches!(failed, WriteOperationError::ConnectionInterrupted { .. }),
                 "{what}: {failed:?}"
             );
-            let [(kept_at, KeptAsideReason::FolderTookName)] = &share.told()[..] else {
+            let [(kept_at, KeptAsideReason::ReplaceUnanswered)] = &share.told()[..] else {
                 panic!("{what}: {:?}", share.told());
             };
             assert!(kept_at.ends_with("it (recovered)"), "{what}: {kept_at}");
@@ -205,17 +222,68 @@ fn whats_at_the_name_stays_whatever_the_replacing_rename_answers() {
     }
 }
 
+/// A staged file that replaces a folder, its landing unanswered: the folder goes home when nothing has
+/// the name, and beside the new file when it landed.
+#[test]
+fn a_folder_a_staged_file_replaces_is_kept_when_the_landing_gets_no_answer() {
+    for happened in [true, false] {
+        let share = Share::new();
+        share.file("to/it/inside", "the old");
+        let name = share.dir.join("to/it");
+        let lands_on = name.clone();
+        share.state.scope().lost_answers().set(move |from, to| {
+            let lands = to == lands_on && from.to_string_lossy().contains(cmdr_fs::staging::STAGING_TEMP_MARKER);
+            lands.then_some(LostAnswer {
+                happened,
+                reads_as: OsErrorClass::TimedOut,
+            })
+        });
+        crate::overwrite::stage_and_land_file(
+            &share.state,
+            Announced::assumed(&name),
+            true,
+            crate::overwrite::PostLanding::Apply,
+            |temp| {
+                fs::write(temp, "the new").unwrap();
+                Ok(crate::overwrite::Staged::bytes(7))
+            },
+        )
+        .err()
+        .expect("no answer");
+        if happened {
+            assert_eq!(share.at("the new"), "to/it");
+            assert_eq!(share.at("the old"), "to/it (recovered)/inside");
+            let told = share.told();
+            assert!(
+                matches!(&told[..], [(_, KeptAsideReason::ReplaceUnanswered)]),
+                "{told:?}"
+            );
+        } else {
+            assert_eq!(
+                share.files(),
+                BTreeMap::from([("the old".into(), "to/it/inside".into())])
+            );
+            assert_eq!(share.told(), []);
+        }
+    }
+}
+
 /// A refusal is an answer: the old one goes home, and nothing is told.
 #[test]
 fn a_refused_replacing_rename_puts_the_old_one_back() {
     for crossing in CROSSINGS {
-        for reads_as in [OsErrorClass::AccessDenied, OsErrorClass::NoSpace, OsErrorClass::Io] {
-            let share = crossing.on_a_share();
+        for (reads_as, share) in [
+            (OsErrorClass::AccessDenied, Share::new()),
+            (OsErrorClass::NoSpace, Share::new()),
+            (OsErrorClass::Io, Share::a_disk()),
+        ] {
+            let share = crossing.on(share);
             let before = share.files();
             share.loses(&format!("to/{}", crossing.name), false, reads_as);
             share.moves(crossing.picked, ConflictResolution::Overwrite);
             assert_eq!(share.files(), before, "{crossing:?}, {reads_as:?}");
             assert_eq!(share.told(), [], "{crossing:?}, {reads_as:?}");
+            assert!(!share.state.endings.has_unaccounted(), "{crossing:?}, {reads_as:?}");
         }
     }
 }
@@ -279,22 +347,33 @@ fn an_old_one_set_aside_without_an_answer_keeps_its_record() {
 /// about it, and it's never reported as skipped.
 #[test]
 fn an_item_that_took_a_free_name_unanswered_is_no_clash() {
-    for answer in [
+    let answers = [
         ConflictResolution::Skip,
         ConflictResolution::Overwrite,
         ConflictResolution::Rename,
-    ] {
+    ];
+    // The second is a server asked again after a drop, the third an NFS mount that gave up.
+    let read_as = [OsErrorClass::TimedOut, OsErrorClass::NotFound, OsErrorClass::Io];
+    for (answer, reads_as) in answers
+        .into_iter()
+        .flat_map(|answer| read_as.map(|class| (answer, class)))
+    {
         for moved in ["it", "it/inside"] {
             let share = Share::new();
             share.file(&format!("from/{moved}"), "the moved");
-            share.loses("to/it", true, OsErrorClass::TimedOut);
+            share.loses("to/it", true, reads_as);
             let (failed, events) = share.moves("it", answer);
-            assert_eq!(share.at("the moved"), format!("to/{moved}"), "{answer:?}");
-            assert!(
+            assert_eq!(share.at("the moved"), format!("to/{moved}"), "{answer:?}, {reads_as:?}");
+            assert_eq!(
                 matches!(failed, WriteOperationError::ConnectionInterrupted { .. }),
+                reads_as == OsErrorClass::TimedOut,
                 "{failed:?}"
             );
             assert!(events.inner.conflicts.lock_ignore_poison().is_empty(), "{answer:?}");
+            assert!(
+                share.state.endings.has_unaccounted(),
+                "its history can't say that nothing changed"
+            );
             assert!(
                 events.inner.source_items_done.lock_ignore_poison().is_empty(),
                 "{answer:?}"

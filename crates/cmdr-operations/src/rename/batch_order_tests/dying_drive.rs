@@ -10,14 +10,15 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{ConnectionState, InMemoryVolume, VolumeError};
 
 /// What the drive does at its last rename.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy)]
 enum End {
     /// The app dies: nothing answers any more.
     Dies,
     /// The drive is gone: every call is refused until it's back.
     Leaves,
-    /// The connection drops and is back at once: only that rename's answer is lost.
-    Blinks,
+    /// The connection drops and is back at once: only that rename's answer is lost, and this is
+    /// what comes instead.
+    Blinks(fn() -> VolumeError),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -61,9 +62,9 @@ impl DyingDrive {
     }
 
     /// The answer to the `at`th rename from now is lost, though it's made, and the drive is here
-    /// for the next call.
-    pub(super) fn blinks_at(&self, at: usize) {
-        self.ends_at(at, true, End::Blinks);
+    /// for the next call. `reads_as` comes instead.
+    pub(super) fn blinks_at(&self, at: usize, reads_as: fn() -> VolumeError) {
+        self.ends_at(at, true, End::Blinks(reads_as));
     }
 
     fn ends_at(&self, left: usize, made: bool, end: End) {
@@ -101,7 +102,7 @@ impl DyingDrive {
     }
 }
 
-fn no_answer() -> VolumeError {
+pub(super) fn no_answer() -> VolumeError {
     VolumeError::DeviceDisconnected("gone".into())
 }
 
@@ -142,10 +143,10 @@ crate::forward_volume_methods!(impl Volume for DyingDrive, inner => every_other_
             if plan.made {
                 self.inner.rename(from, to, force).await?;
             }
-            if plan.end == End::Blinks {
-                return Err(no_answer());
+            if let End::Blinks(reads_as) = plan.end {
+                return Err(reads_as());
             }
-            if plan.end == End::Leaves {
+            if matches!(plan.end, End::Leaves) {
                 *self.gone.lock_ignore_poison() = true;
                 return Err(no_answer());
             }

@@ -1,5 +1,4 @@
-//! A link to a folder in the way of a landing, or left by one that stopped: it goes as the link, and
-//! nothing stays set aside. A broken one looks like no folder, and Windows still removes it only as
+//! A link to a folder in the way of a landing: it goes as the link, and nothing stays set aside. A broken one looks like no folder, and Windows still removes it only as
 //! one.
 
 use std::fs;
@@ -105,31 +104,5 @@ fn a_folder_over_a_folder_link_leaves_nothing_set_aside() {
         transaction.commit();
         assert!(rig.thing().is_dir() && !is_link(&rig.thing()));
         rig.assert_nothing_left("a folder that filled leaf by leaf");
-    }
-}
-
-/// The landing put a link down and then stopped: the link goes, and the original has its name back.
-#[test]
-fn a_link_a_stopped_landing_left_makes_way_for_the_original() {
-    if skip_without_symlinks() {
-        return;
-    }
-    for broken in [false, true] {
-        let rig = Rig::new("stopped", broken);
-        cmdr_fs::disk::rename(rig.thing(), rig.dir.join("spare")).expect("the link is the incoming one here");
-        fs::write(rig.thing(), b"original").expect("write");
-        safe_overwrite_dir(&rig.state, &rig.thing(), |target| {
-            fs::rename(rig.dir.join("spare"), target).expect("the link lands");
-            Err(NotMade::Partial(WriteOperationError::Cancelled {
-                message: "stopped".into(),
-            }))
-        })
-        .expect_err("it stopped");
-        assert_eq!(
-            fs::read(rig.thing()).expect("it's back"),
-            b"original",
-            "broken: {broken}"
-        );
-        rig.assert_nothing_left("a stopped landing");
     }
 }

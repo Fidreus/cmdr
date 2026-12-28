@@ -222,6 +222,61 @@ fn an_overwrite_of_a_folder_with_a_refused_link_puts_the_folder_back() {
     assert_eq!(names_in(&dst), ["note.txt"], "no aside is left beside it");
 }
 
+/// ❗ What another app puts at the name while the folder is set aside is never cleared for the link,
+/// and neither is the link itself when its rename lost its answer. The folder goes beside it.
+#[test]
+fn what_took_a_folders_name_from_a_link_stays_and_the_folder_goes_beside_it() {
+    if cmdr_fs::testing::skip_without_symlinks() {
+        return;
+    }
+    for link_landed_unanswered in [false, true] {
+        let engine = TestOperations::new();
+        let dir = temp("folder-name-taken");
+        let link = plant_source_link(&dir);
+        let dst = dir.join("dst");
+        let name = dst.join("note.txt");
+        fs::create_dir_all(&name).unwrap();
+        fs::write(name.join("inside.txt"), USER_BYTES).unwrap();
+        let state = Arc::new(engine.new_operation_state(Duration::from_millis(0)));
+        let landing_on = name.clone();
+        state.scope().lost_answers().set(move |from, to| {
+            let lands = to == landing_on && from.to_string_lossy().contains(cmdr_fs::staging::STAGING_TEMP_MARKER);
+            if lands && !link_landed_unanswered {
+                fs::write(to, "another app's").unwrap();
+            }
+            (lands && link_landed_unanswered).then_some(crate::unanswered_rename::lost::LostAnswer {
+                happened: true,
+                reads_as: cmdr_fs::os_error::OsErrorClass::TimedOut,
+            })
+        });
+        let events = ConflictResponderSink::new(&state, ConflictResolution::Overwrite, false);
+
+        let result = copy_files_with_progress_inner(
+            &events,
+            &OperationId::from_wire("op-link-over-a-folder-name-taken"),
+            &state,
+            std::slice::from_ref(&link),
+            &dst,
+            &WriteOperationConfig {
+                conflict_resolution: ConflictResolution::Stop,
+                ..Default::default()
+            },
+        );
+
+        assert!(result.is_err(), "{link_landed_unanswered}");
+        assert_eq!(names_in(&dst), ["note (recovered).txt", "note.txt"]);
+        assert_eq!(
+            fs::read_to_string(dst.join("note (recovered).txt/inside.txt")).unwrap(),
+            USER_BYTES
+        );
+        if link_landed_unanswered {
+            assert!(name.is_symlink(), "the link stays");
+        } else {
+            assert_eq!(fs::read_to_string(&name).unwrap(), "another app's");
+        }
+    }
+}
+
 /// The same Overwrite on a drive that holds links: the link replaces the file,
 /// and the staging temp is gone.
 #[test]

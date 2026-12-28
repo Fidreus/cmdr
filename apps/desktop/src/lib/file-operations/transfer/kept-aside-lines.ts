@@ -14,6 +14,7 @@ const LINE_KEYS: Record<KeptAsideReason, MessageKey> = {
   // It goes back by itself later, so its line says that too.
   inUse: 'fileOperations.cancelRollback.recoveredOriginalInUse',
   replaceInterrupted: 'fileOperations.cancelRollback.recoveredOriginal',
+  replaceUnanswered: 'fileOperations.cancelRollback.recoveredOriginal',
   replacementUnfinished: 'fileOperations.replacement.unfinished',
   nameTaken: 'fileOperations.cancelRollback.recoveredOriginal',
   leftOfReplaced: 'fileOperations.replacement.leftOver',

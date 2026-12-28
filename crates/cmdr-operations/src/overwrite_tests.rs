@@ -8,8 +8,9 @@
 use super::super::ledger::CopyTransaction;
 use super::super::state::WriteOperationState;
 use super::super::testing::TestOperations;
-use super::super::types::WriteOperationError;
+use super::super::types::{RecoveredOriginal, WriteOperationError};
 use super::*;
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use std::fs;
 use std::sync::Arc;
@@ -327,19 +328,19 @@ fn test_safe_overwrite_dir_materializes_folder_over_existing_file() {
 
     let result = safe_overwrite_dir(&overwrite_state(), &dest, |target| {
         fs::create_dir_all(target).map_err(|e| {
-            NotMade::Partial(WriteOperationError::IoError {
+            NotMade::Refused(WriteOperationError::IoError {
                 path: target.display().to_string(),
                 message: format!("create_dir_all: {e}").into(),
             })
         })?;
         fs::write(target.join("a.txt"), "a").map_err(|e| {
-            NotMade::Partial(WriteOperationError::IoError {
+            NotMade::Refused(WriteOperationError::IoError {
                 path: target.display().to_string(),
                 message: format!("write a: {e}").into(),
             })
         })?;
         fs::write(target.join("b.txt"), "b").map_err(|e| {
-            NotMade::Partial(WriteOperationError::IoError {
+            NotMade::Refused(WriteOperationError::IoError {
                 path: target.display().to_string(),
                 message: format!("write b: {e}").into(),
             })
@@ -374,10 +375,8 @@ fn test_safe_overwrite_dir_restores_original_on_materialize_failure() {
     fs::write(dest.join("also-keep.txt"), "also important").unwrap();
 
     let result: Result<(), WriteOperationError> = safe_overwrite_dir(&overwrite_state(), &dest, |target| {
-        // Pretend the caller got partway through and then was cancelled.
-        fs::create_dir_all(target).ok();
-        fs::write(target.join("partial.txt"), "half-written").ok();
-        Err(NotMade::Partial(WriteOperationError::Cancelled {
+        assert!(!target.exists(), "the name is free for the one rename");
+        Err(NotMade::Refused(WriteOperationError::Cancelled {
             message: "user cancelled".into(),
         }))
     });
@@ -399,11 +398,6 @@ fn test_safe_overwrite_dir_restores_original_on_materialize_failure() {
         fs::read_to_string(dest.join("also-keep.txt")).unwrap(),
         "also important"
     );
-    assert!(
-        !dest.join("partial.txt").exists(),
-        "partial materialize artifact should be gone after restore"
-    );
-
     // No cmdr-temp aside remains
     for entry in cmdr_fs::dir_read::read_dir(&temp_dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().to_string();
@@ -414,45 +408,40 @@ fn test_safe_overwrite_dir_restores_original_on_materialize_failure() {
     }
 }
 
-/// A transiently unreadable destination has not proved that the name is free.
-/// The original must stay aside rather than replacing an entry the failed stat
-/// could not see.
+/// ❗ Whatever has the name after a failed landing stays, a folder with things in it included: it can
+/// be another app's, or the moved item itself.
 #[test]
-fn failed_destination_stat_stops_the_restore_without_replacing_anything() {
-    let temp_dir = create_temp_dir("restore_stat_failure");
-    let aside = temp_dir.join("dest.cmdr-temp-original");
-    let dest = temp_dir.join("dest");
-    fs::write(&aside, "the original").unwrap();
-    fs::write(&dest, "a new arrival").unwrap();
+fn whatever_has_the_name_after_a_failed_landing_stays_and_the_original_goes_beside_it() {
+    for theirs_is_a_folder in [false, true] {
+        let temp_dir = create_temp_dir("safe_overwrite_dir_taken");
+        let dest = temp_dir.join("dest");
+        fs::create_dir(&dest).unwrap();
+        fs::write(dest.join("mine.txt"), "mine").unwrap();
+        let theirs = match theirs_is_a_folder {
+            true => dest.join("theirs.txt"),
+            false => dest.clone(),
+        };
 
-    let err = restore_after_materialize_failure(&overwrite_state(), &aside, &dest, |_| {
-        Err(std::io::Error::from_raw_os_error(libc::EIO))
-    })
-    .expect_err("a stat that could not answer must stop the restore");
+        let state = overwrite_state();
+        safe_overwrite_dir(&state, &dest, |target| {
+            if theirs_is_a_folder {
+                fs::create_dir(target).unwrap();
+            }
+            fs::write(&theirs, "theirs").unwrap();
+            Err(NotMade::Refused(WriteOperationError::Cancelled { message: "".into() }))
+        })
+        .expect_err("it didn't land");
 
-    assert_eq!(err.raw_os_error(), Some(libc::EIO), "the stat refusal must surface");
-    assert_eq!(fs::read_to_string(&dest).unwrap(), "a new arrival");
-    assert_eq!(fs::read_to_string(&aside).unwrap(), "the original");
-}
-
-/// A name can become occupied after the stat says `NotFound`. The restore's
-/// rename must still refuse rather than replace the new arrival.
-#[test]
-fn restore_refuses_a_name_that_became_occupied_after_the_stat() {
-    let temp_dir = create_temp_dir("restore_race");
-    let aside = temp_dir.join("dest.cmdr-temp-original");
-    let dest = temp_dir.join("dest");
-    fs::write(&aside, "the original").unwrap();
-    fs::write(&dest, "a new arrival").unwrap();
-
-    let err = restore_after_materialize_failure(&overwrite_state(), &aside, &dest, |_| {
-        Err(std::io::Error::from(std::io::ErrorKind::NotFound))
-    })
-    .expect_err("an occupied name must stop the restore despite the stale stat");
-
-    assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
-    assert_eq!(fs::read_to_string(&dest).unwrap(), "a new arrival");
-    assert_eq!(fs::read_to_string(&aside).unwrap(), "the original");
+        assert_eq!(fs::read_to_string(&theirs).unwrap(), "theirs");
+        let beside = temp_dir.join("dest (recovered)");
+        assert_eq!(fs::read_to_string(beside.join("mine.txt")).unwrap(), "mine");
+        let kept = state.kept_originals.lock_ignore_poison().clone();
+        assert_eq!(
+            kept,
+            [RecoveredOriginal::new(&dest, &beside, KeptAsideReason::NameTaken)],
+            "no folder of this move's took it"
+        );
+    }
 }
 
 #[test]
@@ -468,13 +457,13 @@ fn test_safe_overwrite_dir_over_folder_dest_replaces_contents() {
 
     let result = safe_overwrite_dir(&overwrite_state(), &dest, |target| {
         fs::create_dir_all(target).map_err(|e| {
-            NotMade::Partial(WriteOperationError::IoError {
+            NotMade::Refused(WriteOperationError::IoError {
                 path: target.display().to_string(),
                 message: format!("create_dir_all: {e}").into(),
             })
         })?;
         fs::write(target.join("new.txt"), "new").map_err(|e| {
-            NotMade::Partial(WriteOperationError::IoError {
+            NotMade::Refused(WriteOperationError::IoError {
                 path: target.display().to_string(),
                 message: format!("write new: {e}").into(),
             })

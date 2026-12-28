@@ -531,9 +531,11 @@ pub(in crate::transfer) fn copy_single_item(
         let made = if onto == Onto::Replaced && fs::is_dir(&actual_dest) {
             // File→folder overwrite for the symlink branch: route the existing
             // dest folder through `safe_overwrite_dir`, which puts the folder
-            // back when the link is refused and keeps it findable across a crash.
+            // back when the link is refused and keeps it findable across a crash. The
+            // link is made beside the name too, so nothing there is ever cleared for it.
             safe_overwrite_dir(state, &actual_dest, |target| {
-                create_symlink(target).map_err(NotMade::Partial)
+                let landing = state.scope().host().announce(target);
+                stage_and_land_link(state, landing, Onto::FreeName, create_symlink).map_err(NotMade::Refused)
             })
         } else if onto != Onto::FreeName {
             // Over a file or a link, or on a held name: made beside it, then renamed
