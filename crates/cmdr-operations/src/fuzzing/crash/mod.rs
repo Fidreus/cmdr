@@ -36,7 +36,7 @@ pub(crate) fn kept_of(data: &[u8]) -> Keep {
 /// Whether the fuzz target judges crashes in step `at` of `program`. Not everything yet: a hunt that
 /// meets an open finding on every other input finds nothing else. So whole areas wait for the fixes,
 /// ❌ never single failures: a step with an interrupt, and the launch after a
-/// launch that died too ([`Launched::Twice`]). Findings 4 and 5 are too rare for that and stay in reach.
+/// launch that died too ([`Launched::Twice`]). Finding 5 is too rare for that and stays in reach.
 /// The committed seeds' replay judges them all
 /// (`seeds_tests.rs`), and so does the hunt by hand (`hunt_tests.rs`).
 fn is_hunted(program: &Program, at: usize) -> bool {

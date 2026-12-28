@@ -5067,11 +5067,14 @@ plugged in at launch.
   (`transfer/staged_write_landing_aside.rs`) is a `FileAside` too, and ❗ a volume's records settle in `ItemKind`'s
   variant order, so a landing that same swap left (its new bytes rescued onto a `Landing`) finishes first and the aside
   then sees the replacement whole. The aside is read FIRST, as a landing's temp is: one that isn't there retires
-  (`AlreadyGone`). A record can name an aside that never happened (a rename aside the transport cut off is recorded
-  because it MAY have, `transfer/volume/displaced_destination.rs`), and without the read its restore would refuse and
-  defer at every arrival. ❗ On a drive, "isn't there" counts only where its folder is there: a drive with no ID of its
-  own goes by its mount point, so another one can answer for it, and the record waits instead. So does a record whose
-  path isn't under the drive's root any more (`/Volumes/Backup 1`), in `locate`.
+  (`AlreadyGone`). ❗ Several asides can wait for ONE name (a replaced file whose removal the drive refused, then
+  another replace there), so each record holds its `turn`, one past the others' on record: the last one taken held the
+  name last, so it settles first and an earlier one waits for it (`Ledger::waits_for_a_later_aside`). A record can name
+  an aside that never happened (a rename aside the transport cut off is recorded because it MAY have,
+  `transfer/volume/displaced_destination.rs`), and without the read its restore would refuse and defer at every arrival.
+  ❗ On a drive, "isn't there" counts only where its folder is there: a drive with no ID of its own goes by its mount
+  point, so another one can answer for it, and the record waits instead. So does a record whose path isn't under the
+  drive's root any more (`/Volumes/Backup 1`), in `locate`.
 - **A parked item** (`.cmdr-bulk-rename-*`) is a whole file or folder a batch rename holds under a private name. ❌
   Never removed, and nothing replaces it: it gets a name back (§ "An item parked under a private name").
 - **An aside or a parked item recorded as a hidden link** waits while its share is on the OS's mount (`locate`, § "Links

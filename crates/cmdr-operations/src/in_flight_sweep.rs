@@ -27,7 +27,9 @@
 //!   own name when that name is free; it is removed ONLY when the replacement
 //!   that displaced it is provably complete, which for a file means a regular
 //!   file of exactly the recorded size; and in every other case it keeps the
-//!   bytes under a ` (recovered)` name beside where they belong.
+//!   bytes under a ` (recovered)` name beside where they belong. Of several
+//!   asides taken from one name, the last one taken settles first
+//!   ([`TrackedItem::turn`]).
 //! - A file **held for a folder** (`HeldForFolder`) is an aside whose replacement is
 //!   a folder that provably didn't finish: the run changes the record's kind once it
 //!   did. A folder at the name moves beside it as ` (unfinished)`, ❌ never removed,
@@ -82,7 +84,7 @@ pub(super) fn persisted_orphans(ledger: &Ledger, host: &EngineHost, locals: &[Re
     // worker, so `block_on` parks nothing the app shares.
     let runtime = host.runtime();
     let mut tally = SweepTally::default();
-    for record in &without_superseded(ledger, locals.to_vec()) {
+    for record in &in_settling_order(without_superseded(ledger, locals.to_vec())) {
         runtime.block_on(settle_and_record(ledger, host, record, &mut tally));
     }
 
@@ -189,9 +191,7 @@ pub(super) fn settle_in_background(
 /// it over.
 async fn on_volume(ledger: &Ledger, host: &EngineHost, volume_id: &VolumeId, records: Vec<Record>) -> SweepTally {
     let mut tally = SweepTally::default();
-    let records = without_superseded(ledger, records);
-    // ❗ In the set's order: a landing before the aside its swap left
-    // (`in_flight_records.rs::ItemKind`).
+    let records = in_settling_order(without_superseded(ledger, records));
     for record in &records {
         settle_and_record(ledger, host, record, &mut tally).await;
     }
@@ -229,6 +229,17 @@ fn without_superseded(ledger: &Ledger, records: Vec<Record>) -> Vec<Record> {
     kept
 }
 
+/// `records` in the order they settle: ❗ the set's, a landing before the aside its swap left
+/// (`in_flight_records.rs::ItemKind`), and of the asides the ones taken last first, since those held
+/// their names last ([`TrackedItem::turn`]).
+fn in_settling_order(mut records: Vec<Record>) -> Vec<Record> {
+    records.sort_by_key(|record| match record {
+        Record::Tracked(item) if item.kind.is_an_aside() => (1, std::cmp::Reverse(item.turn)),
+        _ => (0, std::cmp::Reverse(0)),
+    });
+    records
+}
+
 /// Settles one record and puts the ledger in step with what happened.
 async fn settle_and_record(ledger: &Ledger, host: &EngineHost, record: &Record, tally: &mut SweepTally) {
     let outcome = match record {
@@ -238,6 +249,7 @@ async fn settle_and_record(ledger: &Ledger, host: &EngineHost, record: &Record, 
                 ..
             },
         ) => parked::settle(ledger, host, item).await,
+        Record::Tracked(item) if ledger.waits_for_a_later_aside(item) => Outcome::Deferred,
         _ => settle(host, record).await,
     };
     match outcome {

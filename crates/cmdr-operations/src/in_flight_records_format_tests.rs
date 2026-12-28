@@ -30,6 +30,7 @@ fn item(kind: ItemKind<PathBuf>, home: ItemHome, path: &str) -> Record {
     };
     Record::Tracked(TrackedItem {
         hidden_link: false,
+        turn: 0,
         kind: kind.map_destination(|destination| in_home(destination.to_str().expect("text"))),
         path: in_home(path),
         home: home.clone(),
@@ -158,6 +159,25 @@ fn a_volume_record_line_is_byte_identical_and_decodes_to_itself() {
     }
 }
 
+/// What an aside's line says beside its kind is there only where there's something to say, so every
+/// other line reads as it always did.
+#[test]
+fn a_later_asides_line_holds_its_turn() {
+    let kind = ItemKind::VolumeAside {
+        destination: PathBuf::from("/srv/a.txt"),
+    };
+    let home = ItemHome::VolumeSpace {
+        volume_id: test_volume_id("smb-testnas"),
+    };
+    let Record::Tracked(mut later) = item(kind, home, "/srv/a.txt.cmdr-temp-7") else {
+        unreachable!("a tracked item")
+    };
+    later.turn = 2;
+    let line = r#"{"kind":"volume_aside","destination":"/srv/a.txt","home":{"volume_space":{"volume_id":"smb-testnas"}},"path":"/srv/a.txt.cmdr-temp-7","turn":2}"#;
+    assert_eq!(Record::Tracked(later.clone()).encode().as_deref(), Some(line));
+    assert_eq!(serde_json::from_str::<TrackedItem>(line).expect("decodes"), later);
+}
+
 /// A volume record whose name isn't Unicode text gets a line holding its escaped spelling
 /// (escapes live), and the ledger reads that line back to the same app path, so the sweep
 /// finds the very file: lossless, ❌ never a missing record or a lossy look-alike.
@@ -167,6 +187,7 @@ fn a_volume_record_whose_name_is_not_text_round_trips_as_its_escaped_spelling() 
     let path = AppPathBuf::from_native_posix(b"/srv/caf\xE9.cmdr-tmp-7", PathFlavor::Posix).expect("a POSIX path");
     let tracked = Record::Tracked(TrackedItem {
         hidden_link: false,
+        turn: 0,
         kind: ItemKind::Temp,
         home: ItemHome::VolumeSpace {
             volume_id: test_volume_id("smb-testnas"),
@@ -196,6 +217,7 @@ fn a_line_this_build_writes_is_tagged_and_reads_its_escapes_live() {
     let path = AppPathBuf::from_native_posix(b"/srv/caf\xE9.cmdr-tmp-8", PathFlavor::Posix).expect("a POSIX path");
     let record = Record::Tracked(TrackedItem {
         hidden_link: false,
+        turn: 0,
         kind: ItemKind::Temp,
         home: ItemHome::VolumeSpace {
             volume_id: test_volume_id("sftp-testnas"),

@@ -442,10 +442,11 @@ fn record<A: Listed>(state: &WriteOperationState, record: Record, absolute: A, i
 }
 
 /// [`record`] for anything but a temp, with the writer telling `written`
-/// whether the line reached the log ([`Ledger::record_confirmed`]).
+/// whether the line reached the log ([`Ledger::record_confirmed`]). An aside gets its
+/// [turn](TrackedItem::turn).
 fn record_confirmed<A: Listed>(
     state: &WriteOperationState,
-    record: Record,
+    mut record: Record,
     absolute: A,
     written: impl FnOnce(bool) + Send + 'static,
 ) -> (TrackedRecord<A>, Option<OnDisk>) {
@@ -459,7 +460,11 @@ fn record_confirmed<A: Listed>(
     if is_temp {
         absolute.clone().list(state);
     }
-    let answered = Ledger::of(state).record_confirmed(&record, written);
+    let ledger = Ledger::of(state);
+    if let Record::Tracked(item) = &mut record {
+        item.turn = ledger.next_turn(item);
+    }
+    let answered = ledger.record_confirmed(&record, written);
     (TrackedRecord { record, absolute }, answered)
 }
 
@@ -472,6 +477,7 @@ fn tracked_record(home: &RecordHome, kind: ItemKind<PathBuf>, absolute: &Path) -
         path: RecordPath::Native(home.record_path(absolute)),
         home: home.home.clone(),
         hidden_link: false,
+        turn: 0,
     })
 }
 
@@ -485,6 +491,7 @@ fn volume_record(home: &VolumeHome, kind: ItemKind<AppPathBuf>, path: &AppPath) 
         path: RecordPath::App(path.to_owned()),
         home: home.home(),
         hidden_link: home.hidden_link,
+        turn: 0,
     })
 }
 
@@ -602,6 +609,38 @@ impl Ledger {
                 }
             }
         }
+    }
+
+    /// The [turn](TrackedItem::turn) `item` gets if it's recorded now: past that of every other aside
+    /// taken from its name, 0 where there's none, and for whatever is no aside.
+    fn next_turn(&self, item: &TrackedItem) -> u32 {
+        if !item.kind.is_an_aside() {
+            return 0;
+        }
+        self.turns_beside(item)
+            .into_iter()
+            .max()
+            .map_or(0, |turn| turn.saturating_add(1))
+    }
+
+    /// Whether another aside was taken from `item`'s name after it, and is still on record. ❗ That one
+    /// held the name last, so it's the one an empty name goes to, and until it's settled nothing says
+    /// what the name should hold.
+    fn waits_for_a_later_aside(&self, item: &TrackedItem) -> bool {
+        self.turns_beside(item).into_iter().any(|turn| turn > item.turn)
+    }
+
+    /// The turns of the other asides taken from `item`'s name.
+    fn turns_beside(&self, item: &TrackedItem) -> Vec<u32> {
+        let store = self.store();
+        store
+            .recorded
+            .iter()
+            .filter_map(|record| match record {
+                Record::Tracked(other) if item.shares_its_name_with(other) => Some(other.turn),
+                _ => None,
+            })
+            .collect()
     }
 
     /// Waits, at most [`FLUSH_WAIT`], for everything queued so far to reach the
@@ -786,6 +825,10 @@ mod tests;
 #[cfg(test)]
 #[path = "in_flight_temps_claim_tests.rs"]
 mod claim_tests;
+
+#[cfg(test)]
+#[path = "in_flight_turns_tests.rs"]
+mod turns_tests;
 
 #[cfg(test)]
 #[path = "in_flight_records_format_tests.rs"]

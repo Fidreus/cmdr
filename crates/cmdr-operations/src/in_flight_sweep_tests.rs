@@ -413,6 +413,7 @@ fn returned_drive(name: &str, volume_id: &VolumeId, staged: Option<&[u8]>) -> Re
 fn staging_record(drive: &ReturnedDrive) -> Record {
     Record::Tracked(TrackedItem {
         hidden_link: false,
+        turn: 0,
         kind: ItemKind::StagingDir,
         home: ItemHome::Mount {
             volume_id: drive.volume_id.clone(),
@@ -501,6 +502,7 @@ async fn a_staging_folder_kept_on_the_mac_only_warns() {
     std::fs::write(staging.join("footage.mov"), b"a whole staged file").expect("stage a file");
     let record = Record::Tracked(TrackedItem {
         hidden_link: false,
+        turn: 0,
         kind: ItemKind::StagingDir,
         home: ItemHome::Local,
         path: RecordPath::Native(staging.clone()),
@@ -519,6 +521,7 @@ async fn a_staging_folder_kept_on_the_mac_only_warns() {
 async fn a_record_whose_drive_isnt_here_decides_nothing() {
     let record = Record::Tracked(TrackedItem {
         hidden_link: false,
+        turn: 0,
         kind: ItemKind::StagingDir,
         home: ItemHome::Mount {
             volume_id: test_volume_id("in-flight-sweep-test-stick-absent"),
@@ -711,6 +714,7 @@ async fn a_landing_kept_aside_on_a_drive_raises_the_notice() {
     std::fs::write(root.join(&temp_name), b"a short temp").expect("write the temp");
     let record = Record::Tracked(TrackedItem {
         hidden_link: false,
+        turn: 0,
         kind: ItemKind::Landing {
             destination: RecordPath::Native(PathBuf::from("notes.txt")),
             expected_size: 4096,

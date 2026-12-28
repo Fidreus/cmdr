@@ -137,6 +137,8 @@ pub(super) struct StoredItem {
     path: PathBuf,
     #[serde(default)]
     hidden_link: bool,
+    #[serde(default)]
+    turn: u32,
 }
 
 impl TrackedItem {
@@ -151,6 +153,7 @@ impl TrackedItem {
             home,
             path,
             hidden_link,
+            turn,
         } = stored;
         let in_home = |path: &Path| match home {
             ItemHome::VolumeSpace { .. } => stored_volume_path(path, spelling),
@@ -163,6 +166,7 @@ impl TrackedItem {
             home,
             path,
             hidden_link,
+            turn,
         })
     }
 }

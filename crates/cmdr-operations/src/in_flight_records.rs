@@ -353,9 +353,27 @@ pub(crate) struct TrackedItem {
     /// leads to, so a sweep waits for the direct connection it was recorded over (#2298).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) hidden_link: bool,
+    /// For an aside: how many earlier asides waited for the same name when this one was taken from
+    /// it. ❗ The one with the most held the name last, so it settles first, and the others wait for
+    /// it (`Ledger::waits_for_a_later_aside`).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub(crate) turn: u32,
+}
+
+fn is_zero(count: &u32) -> bool {
+    *count == 0
 }
 
 impl TrackedItem {
+    /// Whether this and `other` are two asides taken from one name.
+    pub(crate) fn shares_its_name_with(&self, other: &Self) -> bool {
+        self.kind.is_an_aside()
+            && other.kind.is_an_aside()
+            && self.path != other.path
+            && self.home == other.home
+            && self.kind.destination() == other.kind.destination()
+    }
+
     /// Whether a path this item holds is still a pre-flip line's text, which only its
     /// volume's namer reads ([`RecordPath::PreFlip`]).
     pub(crate) fn holds_pre_flip_text(&self) -> bool {
@@ -479,6 +497,18 @@ impl<P> ItemKind<P> {
             | Self::Parked { .. }
             | Self::Landing { .. } => true,
             Self::Temp | Self::StagingDir => false,
+        }
+    }
+
+    /// Whether this item was moved off its name so something else could take it.
+    pub(crate) fn is_an_aside(&self) -> bool {
+        match self {
+            Self::FileAside { .. }
+            | Self::DisplacedFile { .. }
+            | Self::DirOverwriteAside { .. }
+            | Self::VolumeAside { .. }
+            | Self::HeldForFolder { .. } => true,
+            Self::Temp | Self::Landing { .. } | Self::Parked { .. } | Self::StagingDir => false,
         }
     }
 

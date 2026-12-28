@@ -34,6 +34,7 @@ impl Fixture {
         let native = |name: &str| RecordPath::Native(dir.join(name));
         let item = TrackedItem {
             hidden_link: false,
+            turn: 0,
             kind: ItemKind::Parked {
                 destination: native("Photos"),
                 onward: native("Trip"),
@@ -209,6 +210,7 @@ async fn it_waits_when_a_server_has_no_such_folder() {
         .register(&test_volume_id("share"), share as Arc<dyn Volume>);
     fixture.item = TrackedItem {
         hidden_link: false,
+        turn: 0,
         kind: ItemKind::Parked {
             destination: app("/d/Photos"),
             onward: app("/d/Trip"),
@@ -252,6 +254,7 @@ async fn a_drive_that_cant_say_is_asked_again_later() {
         let app = |path: &str| RecordPath::App(at(path));
         let record = Record::Tracked(TrackedItem {
             hidden_link: false,
+            turn: 0,
             kind: ItemKind::Parked {
                 destination: app("/d/Photos"),
                 onward: app("/d/Trip"),

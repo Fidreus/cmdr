@@ -47,7 +47,6 @@ fn finding_3() {
 }
 
 #[test]
-#[ignore = "finding 4 of the crash points (#881): red until its fix lands"]
 fn finding_4() {
     is_safe_everywhere(
         &[
