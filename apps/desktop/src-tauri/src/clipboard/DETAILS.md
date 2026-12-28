@@ -18,7 +18,7 @@ in a format of Cmdr's own, with their names as text beside it for every other ap
 **Decision: the system clipboard, not one inside Cmdr.** Why: one clipboard has one newest copy, wherever it was made. An
 entry replaces files and text, any other write replaces it, and nothing has to compare timestamps.
 
-**What's in it**: JSON with a version, a nonce, a BLAKE3 digest of the volume's id, copy or cut, and the paths. Any app
+**What's in it**: JSON with a version, a nonce, a SHA-256 digest of the volume's id, copy or cut, and the paths. Any app
 can read it, so the parts the pane doesn't show stay out: the id (it carries a phone's serial or a server's account) and
 the `scheme://…/` every path starts with (an S3 one carries the access key id). The paths count from that root, ❌ not
 from the volume's own: editing a server's folder moves the volume's root under the same id, and the same tail would then

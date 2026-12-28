@@ -174,7 +174,7 @@ pub async fn copy_remote_paths_to_clipboard(
     volume_id: String,
     paths: Vec<String>,
 ) -> Result<usize, ClipboardFilesError> {
-    write_remote_rows(app, volume_id, paths, ClipboardIntent::Copy).await
+    write_remote_rows(app, VolumeId::from_wire(volume_id), paths, ClipboardIntent::Copy).await
 }
 
 /// [`copy_remote_paths_to_clipboard`] as a cut: the paste moves them.
@@ -185,12 +185,12 @@ pub async fn cut_remote_paths_to_clipboard(
     volume_id: String,
     paths: Vec<String>,
 ) -> Result<usize, ClipboardFilesError> {
-    write_remote_rows(app, volume_id, paths, ClipboardIntent::Cut).await
+    write_remote_rows(app, VolumeId::from_wire(volume_id), paths, ClipboardIntent::Cut).await
 }
 
 async fn write_remote_rows(
     app: tauri::AppHandle,
-    volume_id: String,
+    volume_id: VolumeId,
     rows: Vec<String>,
     intent: ClipboardIntent,
 ) -> Result<usize, ClipboardFilesError> {
@@ -202,7 +202,7 @@ async fn write_remote_rows(
 /// [`write_remote_rows`] over injected facts and an injected clipboard write.
 async fn write_remote(
     facts: VolumeFacts,
-    volume_id: String,
+    volume_id: VolumeId,
     rows: Vec<String>,
     intent: ClipboardIntent,
     write: impl FnOnce(CarriedFiles) -> Result<(), ClipboardFilesError> + Send + 'static,

@@ -68,7 +68,7 @@ fn connected((id, root): (&str, &str)) -> VolumeFacts {
 
 fn carried(volume: (&str, &str), rows: &[&str], intent: ClipboardIntent) -> CarriedFiles {
     let rows: Vec<String> = rows.iter().map(|row| format!("{}/{row}", volume.1)).collect();
-    carry(&connected(volume), volume.0, &rows, intent).expect("carried")
+    carry(&connected(volume), &test_volume_id(volume.0), &rows, intent).expect("carried")
 }
 
 fn placed(facts: &VolumeFacts, entry: &[u8]) -> Result<PlacedFiles, ClipboardFilesError> {
@@ -116,7 +116,7 @@ fn two_copies_of_the_same_files_are_two_entries() {
 fn only_rows_of_the_volume_go_on_the_clipboard_and_all_of_them_or_none() {
     let carry_rows = |rows: &[&str]| {
         let rows: Vec<String> = rows.iter().map(|row| (*row).to_string()).collect();
-        carry(&connected(SFTP), SFTP.0, &rows, ClipboardIntent::Copy).map(|files| files.names)
+        carry(&connected(SFTP), &test_volume_id(SFTP.0), &rows, ClipboardIntent::Copy).map(|files| files.names)
     };
     let fine = "sftp://test_user_1@testnas.local:22/srv/data/a";
     assert_eq!(carry_rows(&[fine]), Ok(vec!["a".to_string()]));
@@ -141,7 +141,12 @@ fn only_rows_of_the_volume_go_on_the_clipboard_and_all_of_them_or_none() {
 #[test]
 fn a_copy_off_an_unplugged_phone_says_it_is_gone() {
     let rows = vec!["mtp://mtp-1/65537/a".to_string()];
-    let gone = carry(&connected(SFTP), "mtp-1:65537", &rows, ClipboardIntent::Copy);
+    let gone = carry(
+        &connected(SFTP),
+        &test_volume_id("mtp-1:65537"),
+        &rows,
+        ClipboardIntent::Copy,
+    );
     assert!(matches!(
         gone,
         Err(ClipboardFilesError::SourceNotConnected { name: None })

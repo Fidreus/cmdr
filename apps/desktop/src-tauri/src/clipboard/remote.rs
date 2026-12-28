@@ -17,6 +17,7 @@ use cmdr_agent_tools::place::{VolumeFact, VolumeFacts};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathKind, RelativeAppPath};
 use cmdr_fs::volume::{VolumeId, VolumeScheme};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use super::{ClipboardFilesError, ClipboardIntent};
 
@@ -61,12 +62,12 @@ pub(crate) struct RemoteEntry {
 
 /// Which entry this is: a digest of its bytes, which the nonce makes one of a kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct EntryMark(blake3::Hash);
+pub(crate) struct EntryMark([u8; 32]);
 
 impl EntryMark {
     /// The mark of the entry `bytes` spell.
     pub(crate) fn of(bytes: &[u8]) -> Self {
-        Self(blake3::hash(bytes))
+        Self(Sha256::digest(bytes).into())
     }
 }
 
@@ -90,9 +91,11 @@ pub(crate) struct PlacedFiles {
 /// The digest an entry names `id`'s volume by. The id is the volume's stable identity
 /// (`cmdr_fs::volume::ids`), so the digest is as well.
 fn volume_tag(id: &VolumeId) -> String {
-    let mut hasher = blake3::Hasher::new_derive_key("com.veszelovszki.cmdr clipboard volume");
+    let mut hasher = Sha256::new();
+    // So the digest of an id here is one nothing else computes.
+    hasher.update(b"cmdr clipboard volume\0");
     hasher.update(id.as_str().as_bytes());
-    hasher.finalize().to_hex().to_string()
+    hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// The root of a volume whose files travel as an entry, or `None` for one that has no part in it.
@@ -133,12 +136,12 @@ fn is_below(path: &AppPath, root: &AppPath) -> bool {
 /// [`MAX_ENTRY_BYTES`].
 pub(crate) fn carry(
     facts: &VolumeFacts,
-    volume_id: &str,
+    volume_id: &VolumeId,
     rows: &[String],
     intent: ClipboardIntent,
 ) -> Result<CarriedFiles, ClipboardFilesError> {
     let volume = facts
-        .get(volume_id)
+        .get(volume_id.as_str())
         .ok_or(ClipboardFilesError::SourceNotConnected { name: None })?;
     let root = entry_root(volume).ok_or(ClipboardFilesError::NothingToCopy)?;
     if rows.is_empty() {

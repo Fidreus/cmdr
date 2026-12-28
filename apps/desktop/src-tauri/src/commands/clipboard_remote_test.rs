@@ -1,8 +1,7 @@
-//! Files on a server or a phone over the clipboard, through the command bodies: the in-process
-//! store stands in for the OS clipboard, and the app's own engine moves the files.
+//! Files on a server or a phone over the clipboard, through the command bodies: a clipboard in
+//! memory stands in for the OS one, and the app's own engine moves the files.
 
 use super::*;
-use crate::clipboard::store;
 use crate::commands::file_system::volume_copy::move_between_volumes_on;
 use crate::operations_host::app_engine;
 use crate::volume_registry::get_volume_manager;
@@ -21,6 +20,34 @@ const SETTLE_BUDGET: Duration = Duration::from_secs(10);
 
 /// The clipboard, its cut state, and the cut ledger are one per process: cells take turns.
 static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// The clipboard: an entry and the text beside it, the newest write only.
+mod store {
+    use crate::clipboard::remote::EntryMark;
+    use cmdr_fs::ignore_poison::IgnorePoison;
+    use std::sync::Mutex;
+
+    static HELD: Mutex<Option<(Vec<u8>, String)>> = Mutex::new(None);
+
+    pub(super) fn write_remote(entry: &[u8], text: String) {
+        *HELD.lock_ignore_poison() = Some((entry.to_vec(), text));
+    }
+
+    pub(super) fn read_remote() -> Option<Vec<u8>> {
+        HELD.lock_ignore_poison().as_ref().map(|(entry, _)| entry.clone())
+    }
+
+    pub(super) fn read_text() -> Option<String> {
+        HELD.lock_ignore_poison().as_ref().map(|(_, text)| text.clone())
+    }
+
+    pub(super) fn clear_remote(mark: &EntryMark) {
+        let mut held = HELD.lock_ignore_poison();
+        if held.as_ref().is_some_and(|(entry, _)| EntryMark::of(entry) == *mark) {
+            *held = None;
+        }
+    }
+}
 
 const SFTP_ID: &str = "sftp-testnas-local-22-clip-0123456789abcdef";
 const SFTP_ROOT: &str = "sftp://test_user_1@testnas.local:22/clip";
@@ -49,7 +76,7 @@ fn row(name: &str) -> String {
 /// ⌘C or ⌘X on `names` of the SFTP pane.
 async fn press(intent: ClipboardIntent, names: &[&str]) -> usize {
     let rows = names.iter().map(|name| row(name)).collect();
-    write_remote(sftp(true), SFTP_ID.to_string(), rows, intent, |files| {
+    write_remote(sftp(true), test_volume_id(SFTP_ID), rows, intent, |files| {
         store::write_remote(&files.entry, files.names.join("\n"));
         Ok(())
     })
@@ -149,7 +176,7 @@ async fn a_refused_cut_disarms_the_earlier_one() {
     press(ClipboardIntent::Cut, &["a.jpg"]).await;
     let refused = write_remote(
         sftp(true),
-        SFTP_ID.to_string(),
+        test_volume_id(SFTP_ID),
         vec![row("b")],
         ClipboardIntent::Cut,
         |_| Err(ClipboardFilesError::Busy),

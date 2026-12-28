@@ -6,8 +6,8 @@
 //! `CMDR_CLIPBOARD_BACKEND=mock` env opt-out in the prod path delegates to
 //! the same data the mock module reads. See `CLAUDE.md` for the rationale.
 
-#[cfg(any(target_os = "macos", test))]
-pub(crate) mod store;
+#[cfg(target_os = "macos")]
+mod store;
 
 /// Payload picking, markdown sniffing, and content mapping. Compiled for both
 /// the prod and E2E backends (both feed it an already-read `ClipboardData`).

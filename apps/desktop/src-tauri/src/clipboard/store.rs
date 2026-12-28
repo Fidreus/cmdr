@@ -97,10 +97,6 @@ pub(crate) fn clear() {
 /// payload picker (`super::payload::pick_clipboard_payload`). Kept in a separate
 /// static from the file-URL `ClipboardEntry` so the copy/cut/paste-files flow
 /// and this content-paste flow never clobber each other.
-#[cfg_attr(
-    not(target_os = "macos"),
-    allow(dead_code, reason = "only macOS pastes content as a file")
-)]
 #[derive(Clone, Debug, Default)]
 pub struct ClipboardData {
     pub png: Option<Vec<u8>>,
@@ -110,10 +106,6 @@ pub struct ClipboardData {
     pub text: Option<String>,
 }
 
-#[cfg_attr(
-    not(target_os = "macos"),
-    allow(dead_code, reason = "only macOS pastes content as a file")
-)]
 static DATA_STORE: LazyLock<Mutex<ClipboardData>> = LazyLock::new(|| Mutex::new(ClipboardData::default()));
 
 /// Replaces the injected clipboard flavors. The unit-test injection entry point
@@ -122,20 +114,12 @@ static DATA_STORE: LazyLock<Mutex<ClipboardData>> = LazyLock::new(|| Mutex::new(
 /// compile-time proof that no prod / E2E build includes it — no prod caller
 /// exists (the E2E mock and env-mock only READ, via `read_clipboard_data`).
 #[cfg(test)]
-#[cfg_attr(
-    not(target_os = "macos"),
-    allow(dead_code, reason = "only macOS pastes content as a file")
-)]
 pub fn write_clipboard_data(data: ClipboardData) {
     *DATA_STORE.lock().unwrap_or_else(|e| e.into_inner()) = data;
 }
 
 /// Returns the injected clipboard flavors (default/empty when none set). Read by
 /// the E2E mock backend and the prod backend's `CMDR_CLIPBOARD_BACKEND=mock` override.
-#[cfg_attr(
-    not(target_os = "macos"),
-    allow(dead_code, reason = "only macOS pastes content as a file")
-)]
 pub fn read_clipboard_data() -> ClipboardData {
     DATA_STORE.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -143,10 +127,6 @@ pub fn read_clipboard_data() -> ClipboardData {
 /// Clears the injected clipboard flavors. Unit-test-only reset (see
 /// `write_clipboard_data`).
 #[cfg(test)]
-#[cfg_attr(
-    not(target_os = "macos"),
-    allow(dead_code, reason = "only macOS pastes content as a file")
-)]
 pub fn clear_clipboard_data() {
     *DATA_STORE.lock().unwrap_or_else(|e| e.into_inner()) = ClipboardData::default();
 }

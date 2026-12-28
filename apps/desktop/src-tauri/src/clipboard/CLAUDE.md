@@ -10,8 +10,8 @@ move-vs-copy decision happens at paste time: a cut is Cmdr's own flag on macOS (
   switch between the prod NSPasteboard backend and the E2E mock.
 - `platform/`: each OS's seam. `macos.rs` (main-thread hop), `windows.rs` (`CF_HDROP` + drop effect),
   `linux.rs`/`unsupported.rs`, `arboard_text.rs` (plain text on Linux and Windows), and `shell_formats.rs` (pure bytes
-  of the Windows formats: `DROPFILES`, `DROPEFFECT`, the text; tested on every OS).
-- `remote.rs`: files on a server or a phone, in a format of Cmdr's own: what goes on, and what's believed coming off.
+  of the Windows formats; tested on every OS).
+- `remote.rs`: files on a server or a phone, in Cmdr's own format.
 - `cut_paste.rs`: follows a paste of a clipboard-marked cut from the read to the move's end.
 - `pasteboard.rs` / `mock.rs` / `store.rs`: macOS FFI, its E2E mock, and their shared statics.
 - `payload.rs` / `paste_file.rs`: paste content (text, image, PDF) as a new file. `state.rs`: what this process wrote
@@ -46,5 +46,5 @@ move-vs-copy decision happens at paste time: a cut is Cmdr's own flag on macOS (
   them: a content paste would clobber a pending file copy.
 - **Runtime `CMDR_CLIPBOARD_BACKEND=mock`** lives in `pasteboard.rs` (macOS): `docs/tooling/instance-isolation.md`.
 
-Full details (why `objc2` over a Tauri plugin, why the plain Windows clipboard API over `OleSetClipboard`, the E2E mock
+Full details (why `objc2`, why the plain Windows clipboard API over `OleSetClipboard`, the E2E mock
 as a `cfg` swap, the cut handshake): `DETAILS.md`.
