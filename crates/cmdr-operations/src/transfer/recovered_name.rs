@@ -25,7 +25,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 
-use super::super::in_flight_temps::Keeping;
+use super::super::carry::SayFirst;
 use super::super::state::WriteOperationState;
 use super::super::types::{RecoveredOriginal, StagedLeftoverFate, StagedLeftovers, WriteOperationError};
 use super::super::unique_name::{AppNameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling_app};
@@ -100,18 +100,18 @@ impl From<VolumeError> for FinalizeFailure {
 /// eight timeouts to an error path the user is waiting on. A name that is merely
 /// TAKEN is the one answer a different name fixes.
 ///
-/// ❗ `keeping`, for an original: each name is in its record before the bytes get it, since the
-/// person hears of it only later.
+/// ❗ `names` hears of each name before the bytes get it: an original's is in its record by then
+/// (`Keeping`), since the person hears of it only later.
 pub(crate) async fn rescue_out_of_temp_space(
     dest_volume: &dyn Volume,
     temp: &AppPath,
     orig: &AppPath,
-    keeping: Option<&Keeping<'_>>,
+    names: &dyn SayFirst,
 ) -> AppPathBuf {
     let rename_to = async |name: &AppPath| {
-        if let Some(keeping) = keeping {
-            keeping.at(name.file_name().map(|leaf| leaf.wire().into_owned())).await;
-        }
+        names
+            .say_first(name.file_name().map(|leaf| leaf.wire().into_owned()))
+            .await;
         dest_volume.rename(temp, name, false).await
     };
     // Split and joined by the app path: on Windows `Path` put a POSIX server's

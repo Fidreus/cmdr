@@ -11,6 +11,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
+use super::super::super::carry::NobodyToTell;
 use super::super::super::in_flight_temps::{self, TrackedRecord};
 use super::super::super::journal;
 use super::super::super::state::WriteOperationState;
@@ -758,7 +759,8 @@ async fn rename_onto_cleared(
 /// recorded.
 async fn rescue(dest_volume: &Arc<dyn Volume>, mut landing: Landing, error: VolumeError) -> FinalizeFailure {
     landing.state.endings.something_unaccounted();
-    let new_data_at = rescue_out_of_temp_space(dest_volume.as_ref(), landing.temp(), landing.final_path(), None).await;
+    let (temp, name) = (landing.temp(), landing.final_path());
+    let new_data_at = rescue_out_of_temp_space(dest_volume.as_ref(), temp, name, &NobodyToTell).await;
     if *new_data_at == *landing.temp() {
         // ❗ All that holds the new bytes now. A swap's temp is still recorded
         // as a temp (its original went aside, never cleared), and a temp is

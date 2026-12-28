@@ -3,6 +3,7 @@
 //! yet, or another one is in its place. ❗ The sweep may only take apart a folder that isn't
 //! complete, and says where everything is.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::PathArithmetic;
@@ -11,7 +12,7 @@ use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::Volume;
 
 use super::replacement_test_support::{PLACE, Shape, Swap, WORLDS, World};
-use super::test_support::{WAIT, in_memory};
+use super::test_support::{WAIT, in_memory, settled};
 use crate::in_flight_temps::{ItemKind, Ledger};
 use crate::testing::TestOperations;
 use crate::transfer::volume::displace_destination_as;
@@ -111,6 +112,64 @@ async fn what_a_quit_left_of_an_old_folder_is_named() {
 
     swap.assert_new_is_there("the clean-up").await;
     assert_eq!(notices(&next), [original_kept()]);
+}
+
+/// ❗ The old folder's ` (recovered)` name is in the log by the time the folder is moved there, for the
+/// folder something took the name of, and for what's left of one that was replaced. A quit before the
+/// run could say so leaves it to the next launch, and a run that said so leaves nothing to say.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_kept_old_folder_is_named_whether_or_not_the_run_gets_to_say_so() {
+    for world in WORLDS {
+        for replaced in [false, true] {
+            for quits in [false, true] {
+                let what = format!("{world:?}, replaced: {replaced}, quits: {quits}");
+                let mut swap = Swap::new(world, Shape::FileForAFolder).await;
+                let data_dir = TestDir::new("synchronize_sweep_said_first");
+                let ledger = swap.rig.engine.stores().ledger().clone();
+                let _ = ledger.launch_in(&data_dir, &swap.rig.engine).wait();
+                let old_side = swap.stage(swap.to, |staged, _| staged);
+                let last_file = swap.hold_the_last_file();
+                let (events, _) = swap.rig.start(swap.steps.clone()).await;
+                last_file.reached().await;
+                let names = swap.names().await;
+                let aside = names.iter().find(|name| name.contains(".cmdr-temp-"));
+                let aside = aside.unwrap_or_else(|| panic!("{what}: nothing is aside: {names:?}"));
+                let (kept, bytes) = if replaced {
+                    let new = format!("{aside}/deep/new.txt");
+                    swap.rig.file(swap.to, &new, b"nobody reviewed me").await;
+                    ("photos (recovered)/deep/new.txt", &b"nobody reviewed me"[..])
+                } else {
+                    swap.rig.file(swap.to, PLACE, b"somebody else's").await;
+                    ("photos (recovered)/one.jpg", &b"old one"[..])
+                };
+                old_side.hold_rename_of(aside);
+                last_file.release();
+                old_side.reached().await;
+                if !replaced && world != World::ObjectStore {
+                    // The way home comes first, where one rename does it.
+                    old_side.hold_rename_of(aside);
+                    old_side.release();
+                    old_side.reached().await;
+                }
+                if quits {
+                    ledger.clone().die();
+                }
+                old_side.release();
+                settled(&events).await;
+
+                swap.assert_reads(kept, bytes, &what).await;
+                assert_eq!(ledger.live_paths(), Vec::<PathBuf>::new(), "{what}");
+                ledger.die();
+                let (next, _) = launch(
+                    &[(swap.rig.left_id, &swap.rig.left), (swap.rig.right_id, &swap.rig.right)],
+                    &data_dir,
+                );
+                swap.assert_reads(kept, bytes, &what).await;
+                let said: &[KeptLeftover] = if quits { &[original_kept()] } else { &[] };
+                assert_eq!(notices(&next), said, "{what}");
+            }
+        }
+    }
 }
 
 /// The drive isn't there at launch, or another one answers to its ID (a drive with no ID of its own

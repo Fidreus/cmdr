@@ -29,7 +29,7 @@ use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError};
 use cmdr_operation_log::types::SkipReason;
 use futures_util::FutureExt as _;
 
-use super::super::super::carry::{Beside, Carried, carry, carry_back, holds_something, keep_beside};
+use super::super::super::carry::{Beside, Carried, NobodyToTell, carry, carry_back, holds_something, keep_beside};
 use super::super::super::delete::delete_checked_file;
 use super::super::super::in_flight_temps::ItemKind;
 use super::super::super::state::WriteOperationState;
@@ -461,16 +461,15 @@ impl Runner {
         }
         let frame = self.rebase.lock_ignore_poison().frame(&self.id, PHASE);
         let shown = Shown::going_aside(&self.state, &self.events, frame);
-        let kept = keep_beside(&*volume, old.held.aside_app(), &unit.place, Beside::Recovered, &shown).await;
+        let kept = old.held.keep_beside(&*volume, &shown).await;
         let kept_at = kept.clone().unwrap_or_else(|| old.held.aside_app().to_owned());
         self.kept_aside.push(RecoveredOriginal::at(
             &unit.place,
             &kept_at,
             KeptAsideReason::LeftOfReplaced,
         ));
-        match kept {
-            Some(_) => old.held.forget(),
-            None => old.held.keep_record_for_arrival(),
+        if kept.is_none() {
+            old.held.keep_record_for_arrival();
         }
         ended
     }
@@ -564,7 +563,15 @@ impl Runner {
             // An empty folder holds nothing worth keeping. ❗ This refuses one that holds anything.
             let empty = volume.delete_directory(&unit.place, None).await.is_ok();
             if !empty {
-                unfinished = keep_beside(&*volume, &unit.place, &unit.place, Beside::Unfinished, &shown).await;
+                unfinished = keep_beside(
+                    &*volume,
+                    &unit.place,
+                    &unit.place,
+                    Beside::Unfinished,
+                    &shown,
+                    &NobodyToTell,
+                )
+                .await;
             }
         }
         // Files that move one by one would go in among whatever holds the name.
@@ -610,18 +617,16 @@ impl Runner {
     async fn keep_old_beside(
         &mut self,
         unit: &Replacement,
-        old: OldEntry,
+        mut old: OldEntry,
         volume: &Arc<dyn Volume>,
         shown: &Option<Shown>,
     ) {
-        let Some(kept) = keep_beside(&**volume, old.held.aside_app(), &unit.place, Beside::Recovered, shown).await
-        else {
+        let Some(kept) = old.held.keep_beside(&**volume, shown).await else {
             old.held.keep_for_arrival();
             return;
         };
         let reason = KeptAsideReason::NameTaken;
         self.kept_aside.push(RecoveredOriginal::at(&unit.place, &kept, reason));
-        old.held.forget();
     }
 
     /// Brings an entry that moves file by file back together at its name, and says whether all of

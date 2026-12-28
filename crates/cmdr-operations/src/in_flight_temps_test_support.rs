@@ -204,3 +204,13 @@ fn record_for(temp: &Path, home: Option<TempHome<'_>>) -> Option<Record> {
     };
     Some(Record::Legacy(temp))
 }
+
+impl Record {
+    /// The ` (recovered)` name it gives, when its item is on its way to one.
+    pub(crate) fn kept_name(&self) -> Option<String> {
+        match self {
+            Self::Tracked(item) => item.kept_name.clone(),
+            Self::Legacy(_) => None,
+        }
+    }
+}

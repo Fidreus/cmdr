@@ -5067,9 +5067,11 @@ plugged in at launch.
   bytes keep a ` (recovered)` name beside where they belong (the same convention
   `DisplacedEntry::keep_as_recovered_sibling` and the volume engine's rescue use), and the sweep says so
   (`KeptLeftover::OriginalKept`, silent on a Mac-internal path). ❗ The name is in the record before the bytes get it
-  (`Keeping::at`, `kept_name`), and the record goes only once the person was told: right after the notice in a sweep,
-  and after its terminal event for an operation that couldn't put one back (`retire_once_told`, run by
-  `OperationManager::on_settled`). So a launch that finds the aside gone and that name there says it
+  (`Keeping::at`, `kept_name`; `at_local` for the local engine), and the record goes only once the person was told:
+  right after the notice in a sweep, and after its terminal event for an operation that couldn't put one back
+  (`retire_once_told`, run by `OperationManager::on_settled`). That holds for every way an operation gives an original
+  such a name: the volume engine's rescue, `DisplacedEntry::keep_as_recovered_sibling`, and a synchronize run's old
+  entry (`DisplacedDestination::keep_beside`). So a launch that finds the aside gone and that name there says it
   (`in_flight_sweep_kept.rs`); one that finds the aside still there settles it by these rules, whatever holds the name.
   ❗ A replacement that's complete isn't enough for a `FileAside` that names the `only` file it may be: a size or date
   that differs is somebody's save, which went aside with the file, and it's kept and said the same way

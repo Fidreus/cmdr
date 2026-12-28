@@ -12,10 +12,10 @@ use std::borrow::Borrow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 
-use super::Outcome;
-use crate::carry::{Beside, Carried, ToTheEnd, carry, carry_back, keep_beside};
+use super::{Outcome, local_name};
+use crate::carry::{Beside, Carried, NobodyToTell, ToTheEnd, carry, carry_back, keep_beside};
 use crate::local_disk::rename_exclusive as rename_local_exclusive;
 use crate::unique_name::{AppNameCandidates, NameCandidates, recovered_sibling, recovered_sibling_app};
 use cmdr_fs::log_error::LogError;
@@ -241,9 +241,7 @@ impl Surface for LocalSurface {
     }
 
     fn journal_name(path: &Path) -> Option<String> {
-        Self::Path::file_name(path)
-            .and_then(|name| AppNameBuf::from_native_os(name).ok())
-            .map(|name| name.wire().into_owned())
+        local_name(path)
     }
 
     fn log_text(path: &Path) -> &Path {
@@ -359,7 +357,7 @@ impl Surface for VolumeSurface {
         if !matches!(self.0.entry_kind(path).await, Ok(EntryKind::Directory)) {
             return None;
         }
-        keep_beside(&*self.0, path, path, Beside::Unfinished, &ToTheEnd).await
+        keep_beside(&*self.0, path, path, Beside::Unfinished, &ToTheEnd, &NobodyToTell).await
     }
 
     /// The name as a person reads it: each escape as U+FFFD, what its `std::path` value's

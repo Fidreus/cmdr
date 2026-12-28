@@ -508,3 +508,37 @@ async fn a_move_aside_refused_whole_leaves_no_record() {
     assert!(ledger.live_paths().is_empty());
     assert_eq!(read_all(&*volume, Path::new(ORIGINAL)).await.as_deref(), Some(BYTES));
 }
+
+/// ❗ A log that takes no more keeps the record it has: one that isn't on the disk can't stand in for
+/// one that is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_kind_the_log_refuses_changes_no_record() {
+    let data_dir = cmdr_fs::testing::TestDir::new("displaced-kind-refused");
+    let ledger = Ledger::recording_into_a_log_that_refuses_writes(&data_dir);
+    let engine = TestOperations::new();
+    let nas_id = test_volume_id(NAS_ID);
+    let state = engine
+        .new_operation_state(Duration::from_millis(50))
+        .with_journal_volumes(nas_id.clone(), nas_id)
+        .with_in_flight_ledger(ledger.clone());
+    let nas: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Testnas"));
+    let destination = AppPath::from_normalized(ORIGINAL).expect("a canonical path").to_owned();
+    let kind = ItemKind::VolumeAside {
+        destination: destination.clone(),
+    };
+    let mut displaced = DisplacedDestination::recorded(&Arc::new(state), &nas, &destination, false, kind).await;
+    let before = ledger.live_paths();
+
+    displaced
+        .record_as(ItemKind::FileAside {
+            destination: destination.clone(),
+            expected_size: 7,
+            only: None,
+        })
+        .await;
+
+    assert_eq!(ledger.recorded_asides(), Vec::<PathBuf>::new());
+    assert_eq!((before.len(), ledger.live_paths()), (1, before));
+    displaced.forget();
+    assert_eq!(ledger.live_paths(), Vec::<PathBuf>::new());
+}

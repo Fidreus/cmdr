@@ -14,11 +14,12 @@ use std::future::Future;
 use std::ops::ControlFlow;
 use std::pin::Pin;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::{EntryKind, ServerCopyProgress, Volume, VolumeError, WriteMode};
+use futures_util::future::BoxFuture;
 
 use super::unique_name::{AppNameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling_app, unfinished_sibling_app};
 
@@ -235,6 +236,31 @@ pub(crate) enum Beside {
     Unfinished,
 }
 
+/// Hears of each name an entry may get in place of its own, right before it may get it.
+pub(crate) trait SayFirst: Sync {
+    /// `name` is next; `None` for one a record can't spell.
+    fn say_first(&self, name: Option<String>) -> BoxFuture<'_, ()>;
+}
+
+/// For an entry no ledger has on record.
+pub(crate) struct NobodyToTell;
+
+impl SayFirst for NobodyToTell {
+    fn say_first(&self, _name: Option<String>) -> BoxFuture<'_, ()> {
+        Box::pin(std::future::ready(()))
+    }
+}
+
+/// An entry that may have no record.
+impl<T: SayFirst> SayFirst for Option<T> {
+    fn say_first(&self, name: Option<String>) -> BoxFuture<'_, ()> {
+        match self {
+            Some(record) => record.say_first(name),
+            None => NobodyToTell.say_first(name),
+        }
+    }
+}
+
 /// Moves the entry at `from` to a name of its own beside `name`, and answers which. `None` when
 /// it stays at `from`: the volume refused, or every name it tried was taken.
 pub(crate) async fn keep_beside(
@@ -243,6 +269,7 @@ pub(crate) async fn keep_beside(
     name: &AppPath,
     beside: Beside,
     along: &dyn Along,
+    names: &dyn SayFirst,
 ) -> Option<AppPathBuf> {
     let first = match beside {
         Beside::Recovered => recovered_sibling_app(name)?,
@@ -254,6 +281,9 @@ pub(crate) async fn keep_beside(
     };
     let mut candidate = first.clone();
     loop {
+        names
+            .say_first(candidate.file_name().map(|leaf| leaf.wire().into_owned()))
+            .await;
         match carry(volume, from, &candidate, along).await {
             Ok(_) => return Some(candidate),
             Err(VolumeError::AlreadyExists(_)) if numbered.attempts() < RESCUE_NAME_ATTEMPTS => {

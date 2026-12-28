@@ -4,10 +4,15 @@
 //! person was told ([`retire_once_told`]). A launch that finds such a record with its item moved
 //! tells them (`in_flight_sweep_kept.rs`).
 
-use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::ignore_poison::IgnorePoison;
+use std::path::Path;
 
+use cmdr_fs::app_path::AppNameBuf;
+use cmdr_fs::ignore_poison::IgnorePoison;
+use futures_util::future::BoxFuture;
+
+use super::super::carry::SayFirst;
 use super::super::state::WriteOperationState;
+use super::super::sync_primitives::mpsc;
 use super::records::Listed;
 use super::{ItemKind, Ledger, OnDisk, Record, Store, TrackedItem, TrackedRecord};
 
@@ -27,7 +32,7 @@ impl<'a> Keeping<'a> {
     }
 
     /// For the item `state`'s operation holds as `tracked`.
-    pub(crate) fn of(state: &'a WriteOperationState, tracked: &'a mut TrackedRecord<AppPathBuf>) -> Self {
+    pub(crate) fn of<A>(state: &'a WriteOperationState, tracked: &'a mut TrackedRecord<A>) -> Self {
         Self::new(Ledger::of(state), &mut tracked.record)
     }
 
@@ -35,23 +40,48 @@ impl<'a> Keeping<'a> {
     /// nothing left there of the name tried before. A ledger that can't write it changes nothing,
     /// and the move goes ahead all the same.
     pub(crate) async fn at(&self, name: Option<String>) {
+        let Some((was, now)) = self.renamed(name) else {
+            return;
+        };
+        // The new line first, so no moment has neither.
+        let on_disk = self.ledger.record_and_wait(&now).await;
+        if self.replace(was, now, on_disk) {
+            self.ledger.written().await;
+        }
+    }
+
+    /// [`Self::at`] for the local engine, whose `name` is the whole path. Blocks until it's on disk.
+    pub(crate) fn at_local(&self, name: &Path) {
+        let Some((was, now)) = self.renamed(local_name(name)) else {
+            return;
+        };
+        let on_disk = self.ledger.record_and_block(&now);
+        if self.replace(was, now, on_disk) {
+            self.ledger.flush_log();
+        }
+    }
+
+    /// The record as it was, and as it is with `name`. `None` where that's the same.
+    fn renamed(&self, name: Option<String>) -> Option<(Record, Record)> {
         let was = self.record();
         let mut now = was.clone();
         let Record::Tracked(item) = &mut now else {
-            return;
+            return None;
         };
         item.kept_name = name;
-        if now == was {
-            return;
-        }
-        // The new line first, so no moment has neither.
-        if self.ledger.record_and_wait(&now).await == OnDisk::Missing {
+        (now != was).then_some((was, now))
+    }
+
+    /// Puts `now` in `was`' place, its line being `on_disk`. `false` when that's not so, and `was`
+    /// stays.
+    fn replace(&self, was: Record, now: Record, on_disk: OnDisk) -> bool {
+        if on_disk == OnDisk::Missing {
             self.ledger.retire_record(&now);
-            return;
+            return false;
         }
         **self.record.lock_ignore_poison() = now;
         self.ledger.retire_record(&was);
-        self.ledger.written().await;
+        true
     }
 
     /// The record as it is now.
@@ -60,12 +90,24 @@ impl<'a> Keeping<'a> {
     }
 }
 
+impl SayFirst for Keeping<'_> {
+    fn say_first(&self, name: Option<String>) -> BoxFuture<'_, ()> {
+        Box::pin(self.at(name))
+    }
+}
+
 /// The item has the name its record gives, and `state`'s operation names it in its last event: the
 /// record goes once that's out.
-pub(crate) fn retire_once_told(state: &WriteOperationState, tracked: TrackedRecord<AppPathBuf>) {
+pub(crate) fn retire_once_told<A: Listed>(state: &WriteOperationState, tracked: TrackedRecord<A>) {
     tracked.absolute.unlist(state);
     let ledger = Ledger::of(state).clone();
     state.once_told(move || ledger.retire_record(&tracked.record));
+}
+
+/// The last name of a path on this machine, as a record gives it. `None` for one it can't spell.
+pub(super) fn local_name(path: &Path) -> Option<String> {
+    let name = AppNameBuf::from_native_os(path.file_name()?).ok()?;
+    Some(name.wire().into_owned())
 }
 
 impl Store {
@@ -92,6 +134,19 @@ impl Store {
 }
 
 impl Ledger {
+    /// Records `record`, and blocks until the writer has tried its line.
+    pub(super) fn record_and_block(&self, record: &Record) -> OnDisk {
+        let (done, reached) = mpsc::sync_channel(1);
+        let answered = self.record_confirmed(record, move |written| {
+            let _ = done.send(written);
+        });
+        answered.unwrap_or_else(|| match reached.recv() {
+            Ok(true) => OnDisk::Written,
+            // An Err means the writer is gone with the line still queued.
+            Ok(false) | Err(_) => OnDisk::Missing,
+        })
+    }
+
     /// Records `record`, and waits until the writer has tried its line.
     pub(super) async fn record_and_wait(&self, record: &Record) -> OnDisk {
         let (done, reached) = tokio::sync::oneshot::channel();

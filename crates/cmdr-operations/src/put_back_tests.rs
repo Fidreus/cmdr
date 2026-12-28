@@ -10,7 +10,7 @@ use std::time::Duration;
 use super::*;
 use crate::displaced_entry::displace_with_directory;
 use crate::host::Announced;
-use crate::in_flight_temps::Ledger;
+use crate::in_flight_temps::{Ledger, Record};
 use crate::ledger::CopyTransaction;
 use crate::operation_intent::StopRequest;
 use crate::overwrite::{PostLanding, Staged, safe_overwrite_dir, stage_and_land_file};
@@ -35,7 +35,10 @@ struct Op {
 
 impl Op {
     fn new(tag: &str) -> Self {
-        let ledger = Ledger::for_test();
+        Self::recording(tag, Ledger::for_test())
+    }
+
+    fn recording(tag: &str, ledger: Ledger) -> Self {
         let state = TestOperations::new()
             .new_operation_state(Duration::from_millis(50))
             .with_journal_volumes(test_volume_id("put-back-source"), test_volume_id("put-back-dest"))
@@ -84,13 +87,16 @@ impl Op {
         );
     }
 
-    /// Somebody's new file has the name, and the person's own is beside it, settled and named.
+    /// Somebody's new file has the name, and the person's own is beside it and named. Its record
+    /// goes only once the person was told that name.
     fn assert_beside_theirs(&self, kept: &[RecoveredOriginal], reason: KeptAsideReason) {
         assert_eq!(std::fs::read_to_string(self.name()).unwrap(), "theirs");
         let beside = self.dir.join("notes (recovered).txt");
         assert_eq!(std::fs::read_to_string(&beside).unwrap(), "mine");
         assert_eq!(kept, [RecoveredOriginal::new(&self.name(), &beside, reason)]);
         assert_eq!(self.asides(), Vec::<PathBuf>::new());
+        assert_eq!(self.ledger.live_paths().len(), 1, "nobody was told yet");
+        self.state.person_was_told();
         assert_eq!(self.ledger.live_paths(), Vec::<PathBuf>::new());
     }
 
@@ -173,6 +179,45 @@ fn a_new_file_at_a_displaced_entrys_name_stays_and_the_entry_goes_beside_it() {
     op.held_for(1, move || std::fs::write(&name, "theirs").unwrap());
     let kept = op.undo_a_folder_over_it();
     op.assert_beside_theirs(&kept, KeptAsideReason::FolderTookName);
+}
+
+/// ❗ The ` (recovered)` name is in the log by the time the entry is moved there, so a launch after a
+/// quit right then knows where it went. That launch takes nothing away.
+#[test]
+fn the_name_an_entry_is_kept_under_is_on_disk_before_the_entry_has_it() {
+    let data_dir = TestDir::new("put_back_named_first_data");
+    let ledger = Ledger::recording_in(&data_dir);
+    let op = Op::recording("put_back_named_first", ledger.clone());
+    std::fs::write(op.dir.join("notes (recovered).txt"), "an earlier one").unwrap();
+    let mut transaction = CopyTransaction::new();
+    transaction.record_displaced(displace_with_directory(&op.state, &op.name()).unwrap());
+    let (seen, at_each_try) = std::sync::mpsc::channel();
+    let log = data_dir.to_path_buf();
+    op.state.put_back_waits.script_local(move |_| {
+        let names: Vec<_> = Ledger::replay_log(&log).iter().map(Record::kept_name).collect();
+        seen.send(names).unwrap();
+        None
+    });
+
+    let kept = transaction.commit_keeping_displaced_aside();
+
+    let named = |name: &str| vec![Some(name.to_owned())];
+    let at_each_try: Vec<_> = at_each_try.try_iter().collect();
+    assert_eq!(
+        at_each_try,
+        [named("notes (recovered).txt"), named("notes (recovered) (1).txt")]
+    );
+    let beside = op.dir.join("notes (recovered) (1).txt");
+    assert_eq!(kept[0].kept_at, crate::wire_paths::engine_text(&beside));
+
+    // The app quits before anybody was told.
+    ledger.die();
+    let next = Ledger::for_test();
+    let _ = next.launch_in(&data_dir, &TestOperations::new()).wait();
+    assert_eq!(next.live_paths(), Vec::<PathBuf>::new());
+    assert_eq!(std::fs::read_to_string(&beside).unwrap(), "mine");
+    let earlier = std::fs::read_to_string(op.dir.join("notes (recovered).txt")).unwrap();
+    assert_eq!(earlier, "an earlier one");
 }
 
 /// A refusal no wait cures leaves it at its aside, which the person hears too.

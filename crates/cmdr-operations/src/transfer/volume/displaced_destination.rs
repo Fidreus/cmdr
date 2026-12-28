@@ -17,7 +17,9 @@
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::Arc;
 
-use super::super::super::in_flight_temps::{self, FileWas, ItemKind, Keeping, NotOnDisk, TrackedRecord, VolumeHome};
+use super::super::super::in_flight_temps::{
+    self, FileWas, ItemKind, Keeping, NotOnDisk, OnDisk, TrackedRecord, VolumeHome,
+};
 use super::super::super::put_back::put_back_on_volume;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
@@ -29,6 +31,7 @@ use super::super::volume_outage::{
 };
 use super::cleanup::{TreeRemoval, remove_tree};
 use super::transfer_error::{FailedAt, PathRole, PathedVolumeError, failed_path_text};
+use crate::carry::{self, Along, Beside};
 use crate::hidden_links::may_be_a_hidden_link;
 use crate::share_links::{WayIn, may_hide_links, way_into};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -390,13 +393,18 @@ impl DisplacedDestination {
     }
 
     /// Records this aside as `kind` from here on: the new line first, then the old one retires,
-    /// so a crash in between leaves both, never neither.
+    /// so a crash in between leaves both, never neither. ❗ One that doesn't reach the disk changes
+    /// nothing: the old record still says where the entry is.
     pub(crate) async fn record_as(&mut self, kind: ItemKind<AppPathBuf>) {
         let Some(volume_id) = self.state.dest_volume_id() else {
             return;
         };
         let home = VolumeHome::new(volume_id).of_a_hidden_link(self.hidden_link);
-        let (record, _) = in_flight_temps::track_in(&self.state, home, kind, &self.aside_app).await;
+        let (record, on_disk) = in_flight_temps::track_in(&self.state, home, kind, &self.aside_app).await;
+        if on_disk == OnDisk::Missing {
+            in_flight_temps::retire(&self.state, &record);
+            return;
+        }
         self.retire_record();
         self.record = Some(record);
     }
@@ -533,7 +541,19 @@ impl DisplacedDestination {
     /// answers where it is now: still at the aside when that couldn't happen.
     async fn rescue(&mut self, volume: &Arc<dyn Volume>) -> AppPathBuf {
         let keeping = self.record.as_mut().map(|record| Keeping::of(&self.state, record));
-        rescue_out_of_temp_space(volume.as_ref(), &self.aside_app, &self.original_app, keeping.as_ref()).await
+        rescue_out_of_temp_space(volume.as_ref(), &self.aside_app, &self.original_app, &keeping).await
+    }
+
+    /// [`rescue`](Self::rescue) for an entry that may only move file by file (`carry.rs`), over
+    /// `volume`, which may be its [way out](Self::way_out). `None` when it's still at the aside, whose
+    /// record then waits for the caller to hand it on. ❗ The caller names the place in the
+    /// operation's last event, and the record goes once that's out.
+    pub(crate) async fn keep_beside(&mut self, volume: &dyn Volume, along: &dyn Along) -> Option<AppPathBuf> {
+        let keeping = self.record.as_mut().map(|record| Keeping::of(&self.state, record));
+        let (from, name) = (&self.aside_app, &self.original_app);
+        let kept = carry::keep_beside(volume, from, name, Beside::Recovered, along, &keeping).await?;
+        self.retire_once_told();
+        Some(kept)
     }
 
     /// It has the name its record gives, and the operation still has to say so.

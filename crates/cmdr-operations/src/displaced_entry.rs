@@ -13,7 +13,7 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::staging::StagingTemp;
 
 use super::host::{AsideAttempt, OperationErrorReport};
-use super::in_flight_temps::{self, ItemKind, TrackedRecord};
+use super::in_flight_temps::{self, ItemKind, Keeping, TrackedRecord};
 use super::put_back::{is_in_use, put_back_local};
 use super::state::WriteOperationState;
 use super::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
@@ -156,16 +156,20 @@ impl DisplacedEntry {
     /// THAT, the same shape the volume engine's rescue takes
     /// (`transfer/recovered_name.rs::rescue_out_of_temp_space`). One something else
     /// holds is tried again first (`put_back.rs`).
-    pub(crate) fn keep_as_recovered_sibling(self) -> RecoveredOriginal {
+    ///
+    /// ❗ Each name is in the entry's record before the entry gets it, and the record goes once the
+    /// operation's last event is out, since the person hears of the name only there (`Keeping`).
+    pub(crate) fn keep_as_recovered_sibling(mut self) -> RecoveredOriginal {
         self.state.endings.something_unaccounted();
         let recovered = recovered_sibling(&self.original);
         let mut candidates = NameCandidates::for_file(&recovered);
         // The bare ` (recovered)` name first; `NameCandidates` starts at ` (1)`.
         let mut candidate = recovered.clone();
         loop {
+            Keeping::of(&self.state, &mut self.record).at_local(&candidate);
             match put_back_local(&self.state, self.aside.path(), &candidate) {
                 Ok(()) => {
-                    in_flight_temps::retire(&self.state, &self.record);
+                    in_flight_temps::retire_once_told(&self.state, self.record.clone());
                     return RecoveredOriginal::new(&self.original, &candidate, KeptAsideReason::FolderTookName);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}

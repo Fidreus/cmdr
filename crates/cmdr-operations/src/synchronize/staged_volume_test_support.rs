@@ -113,8 +113,13 @@ impl StagedVolume {
 
     /// The first rename of an item named `name` waits until [`Self::release`].
     pub(super) fn holding_rename_of(self, name: &str) -> Self {
-        *self.rename.lock_ignore_poison() = Some((name.to_string(), Meets::Hold));
+        self.hold_rename_of(name);
         self
+    }
+
+    /// [`Self::holding_rename_of`], for a name the run makes up on its way.
+    pub(super) fn hold_rename_of(&self, name: &str) {
+        *self.rename.lock_ignore_poison() = Some((name.to_string(), Meets::Hold));
     }
 
     /// The first question about its room answers `error`.

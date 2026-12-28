@@ -18,7 +18,6 @@ use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 use super::super::hidden_links::may_be_a_hidden_link;
 use super::super::host::EngineHost;
 use super::super::scope::OpScope;
-use super::super::sync_primitives::mpsc;
 use super::super::transfer_sides::root_is_listed;
 use super::super::wire_paths::{os_key_under, os_root_key};
 use super::{
@@ -69,17 +68,7 @@ impl ParkedItems {
             onward: onward.to_path_buf(),
         };
         let record = tracked_record(&RecordHome::local(), kind, parked);
-        let (done, reached) = mpsc::sync_channel(1);
-        let on_disk = self
-            .ledger
-            .record_confirmed(&record, move |written| {
-                let _ = done.send(written);
-            })
-            .unwrap_or_else(|| match reached.recv() {
-                Ok(true) => OnDisk::Written,
-                // An Err means the writer is gone with the line still queued.
-                Ok(false) | Err(_) => OnDisk::Missing,
-            });
+        let on_disk = self.ledger.record_and_block(&record);
         self.unless_missing(record, on_disk)
     }
 
