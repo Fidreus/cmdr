@@ -52,7 +52,7 @@ import {
 } from '../pane/listing/moved-listing.test-fixtures'
 
 /** What the pane knew of its rows on the press, for the drag label's icons. */
-const PANE_ROWS = [{ name: 'photos', isDirectory: true, iconId: 'dir' }]
+const PANE_ROWS = [{ path: '/Users/test_user_1/photos', name: 'photos', isDirectory: true, iconId: 'dir' }]
 
 /** Presses on a selected row and moves past the drag threshold. */
 function dragSelection(pane: ReturnType<typeof createMovedPane>) {

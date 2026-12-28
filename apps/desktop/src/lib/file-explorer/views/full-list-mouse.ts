@@ -69,6 +69,10 @@ export interface RowMouseDownInput {
   rightButtonDrags?: boolean
 }
 
+function dragFileInfo({ path, name, isDirectory, iconId }: FileEntry): DragFileInfo {
+  return { path, name, isDirectory, iconId }
+}
+
 /** The drag preview needs a name + kind + icon per file, for the cached rows we have. Brief shares it. */
 export function collectFileInfos(
   selectedIndices: SelectionReader,
@@ -77,7 +81,7 @@ export function collectFileInfos(
   const infos: DragFileInfo[] = []
   for (const index of selectedIndices) {
     const entry = getEntryAt(index)
-    if (entry) infos.push({ name: entry.name, isDirectory: entry.isDirectory, iconId: entry.iconId })
+    if (entry) infos.push(dragFileInfo(entry))
   }
   return infos
 }
@@ -108,7 +112,7 @@ export function planRowMouseDown(input: RowMouseDownInput): RowMouseDownPlan {
   const startClickToRename = !rightPress && armsClickToRename(input)
 
   if (selectedIndices.size === 0) {
-    const fileInfo: DragFileInfo = { name: entry.name, isDirectory: entry.isDirectory, iconId: entry.iconId }
+    const fileInfo = dragFileInfo(entry)
     return {
       kind: 'drag',
       startClickToRename,

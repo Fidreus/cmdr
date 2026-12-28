@@ -91,6 +91,9 @@ async function uniqueTempDragImagePath(): Promise<string> {
 
 /** Info for a file being dragged, used to render the drag image and overlay icons. */
 export interface DragFileInfo {
+  /** The row's own path, as its volume knows it: what ties the info to a dragged item. */
+  path: string
+  /** As the row shows it, which in search results is the whole path. */
   name: string
   isDirectory: boolean
   iconId: string
@@ -261,7 +264,8 @@ export interface SelfDragIdentity {
   /** The source paths AS THE VOLUME KNOWS THEM (volume-relative for MTP). */
   sourcePaths: string[]
   /**
-   * What the pane knew of its rows on the press, for the overlay's icons. ❗ Never the dragged
+   * What the pane knew of its rows on the press, for the overlay's icons and the dialog's file and
+   * folder counts. ❗ Never the dragged
    * set: rows it hasn't loaded are missing, and a row may have moved since.
    */
   fileInfos?: DragFileInfo[]

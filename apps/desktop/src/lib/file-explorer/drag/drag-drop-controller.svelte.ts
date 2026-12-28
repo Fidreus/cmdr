@@ -247,7 +247,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
 
     return paths.slice(0, 20).map((p) => {
       const name = p.split('/').pop() || p
-      const own = ownInfos.find((info) => info.name === name)
+      const own = ownInfos.find((info) => info.path === p)
       if (own) {
         const customIcon = own.isDirectory ? getCachedCustomFolderIcon(p) : undefined
         return {

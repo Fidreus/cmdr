@@ -155,14 +155,15 @@ round-trip entirely.
   `consumableSelfDragIdentity()` — but ONLY when `getIsDraggingFromSelf()` is true (the existing self-drag detection,
   NOT a parallel one) AND the recorded `sourceVolumeId` is a REGISTERED backend-real volume (present in `getVolumes()`).
   When trusted, `handleFileDrop` builds the transfer from `{ sourceVolumeId, sourcePaths }` and skips both the resolver
-  and the local kind probe (a volume-relative path can't be stat'd locally — the approximate count shape is the honest
-  fallback). The recorded source-volume ROOT also feeds `pickDropOperation`, so a same-volume MTP/SMB self-drag resolves
-  to Move, not Copy.
+  and the local kind probe (a volume-relative path can't be stat'd locally). The file and folder counts come from the
+  identity's `fileInfos`; with one row unknown, the whole drag gets the approximate count shape. The recorded
+  source-volume ROOT also feeds `pickDropOperation`, so a same-volume MTP/SMB self-drag resolves to Move, not Copy.
 - **Why the registry-membership gate.** It's what makes a `search-results` self-drag (virtual `'search-results'` id, but
   real ABSOLUTE paths that span volumes, with no single dispatchable source id) fall through to the resolver — which
   matches each absolute path to its real volume. That's a membership check, not a virtual-id string compare.
 - **Overlay icons.** `buildOverlayFileInfos` takes each row's kind and icon from the identity's `fileInfos`, matched by
-  name, and the names from the dragged paths: the infos cover only the rows the pane had loaded on the press.
+  path (a search result's row name is its whole path), and the names from the dragged paths: the infos cover only the
+  rows the pane had loaded on the press.
 - **Clear (every termination).** `clearSelfDragIdentity()` runs on `cancelDragTracking` (ESC / mouseup-before-threshold)
   and on the webview 'drop' branch. It does NOT run on 'leave': the self-drag flag is reset there, so a lingering record
   can't be consumed unless re-entry restores the flag via the fingerprint — same lifecycle as the fingerprint, which

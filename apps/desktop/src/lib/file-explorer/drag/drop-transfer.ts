@@ -28,7 +28,7 @@ import {
 } from '../pane/file-operations/transfer-operations'
 import { passesHomeFolderGuard } from '../pane/navigate/home-folder-guard'
 import type { VolumeInfo } from '../types'
-import type { SelfDragIdentity } from './drag-drop'
+import type { DragFileInfo, SelfDragIdentity } from './drag-drop'
 import type { DropDestination } from './drop-destination'
 import type { DropOperation } from './drop-operation'
 
@@ -73,6 +73,12 @@ export interface DropTransferRequest {
   promised?: { dropId: string; sourceDisplay: string }
 }
 
+/** Each path's kind (`true` is a folder) as the pane noted it on the press, `null` for a row it hadn't loaded. */
+function kindsSeen(paths: string[], fileInfos: DragFileInfo[] = []): (boolean | null)[] {
+  const kinds = new Map(fileInfos.map((info) => [info.path, info.isDirectory]))
+  return paths.map((path) => kinds.get(path) ?? null)
+}
+
 export function createDropTransfer(deps: DropTransferDeps) {
   const { dialogs, pendingPressKeys, getVolumes } = deps
 
@@ -100,10 +106,10 @@ export function createDropTransfer(deps: DropTransferDeps) {
    *   volume-relative paths (`/photos/sunset.jpg`) round-trip through wry's drop
    *   event looking exactly like local absolute paths, defeating the resolver.
    *   (Direct SMB paths are absolute `/Volumes/…` mount paths and would resolve
-   *   either way; it takes this path for consistency.) The kind probe is
-   *   skipped: a relative path can't be stat'd locally (it would either
-   *   all-unknown or, worse, coincidentally stat a same-named local path), so we
-   *   use the approximate count shape — honest beats half-right.
+   *   either way; it takes this path for consistency.) The kinds are what the
+   *   pane saw on the press. ❌ Never the local kind probe: a relative path can't
+   *   be stat'd locally (it would either all-unknown or, worse, coincidentally
+   *   stat a same-named local path).
    * - **External drop** (`identity` absent): the dropped `paths` are
    *   genuine local absolute paths from Finder et al. We resolve the REAL source
    *   volume via `resolveSourceVolumeId` (frontend longest-prefix, backend
@@ -141,7 +147,10 @@ export function createDropTransfer(deps: DropTransferDeps) {
     request: DropTransferRequest,
   ): Promise<{ volumeId: string; paths: string[]; isDirectoryFlags?: (boolean | null)[] } | null> {
     // Trust the recorded identity wholesale: no resolver, and no local kind probe.
-    if (request.identity) return { volumeId: request.identity.sourceVolumeId, paths: request.identity.sourcePaths }
+    if (request.identity) {
+      const { sourceVolumeId, sourcePaths, fileInfos } = request.identity
+      return { volumeId: sourceVolumeId, paths: sourcePaths, isDirectoryFlags: kindsSeen(sourcePaths, fileInfos) }
+    }
 
     const volumeId = await sourceVolumeIdOrToast(request.paths, getVolumes(), deps.resolvePathVolume)
     if (volumeId === null) return null

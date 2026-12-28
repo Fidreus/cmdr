@@ -275,9 +275,9 @@ describe('drag-drop-controller', () => {
     it('shows the rows of our own drag with the icons the pane shows', () => {
       const paths = ['/a/a.txt', '/a/sub', '/a/painted']
       dragOwn(paths, [
-        { name: 'a.txt', isDirectory: false, iconId: 'ext:txt' },
-        { name: 'sub', isDirectory: true, iconId: 'dir' },
-        { name: 'painted', isDirectory: true, iconId: 'dir' },
+        { path: '/a/a.txt', name: 'a.txt', isDirectory: false, iconId: 'ext:txt' },
+        { path: '/a/sub', name: '~/a/sub', isDirectory: true, iconId: 'dir' }, // as search results name rows
+        { path: '/a/painted', name: 'painted', isDirectory: true, iconId: 'dir' },
       ])
       getCachedCustomFolderIconSpy.mockImplementation((path) => (path === '/a/painted' ? 'icon:custom' : undefined))
       const { controller } = create()
@@ -290,7 +290,7 @@ describe('drag-drop-controller', () => {
 
     // The pane knows only the rows it has loaded, and it read them on the press.
     it('names what is dragged, never a row the pane noted that is not in the drag', () => {
-      dragOwn(['/a/not-loaded.png'], [{ name: 'gone', isDirectory: true, iconId: 'dir' }])
+      dragOwn(['/a/not-loaded.png'], [{ path: '/a/gone', name: 'gone', isDirectory: true, iconId: 'dir' }])
       const { controller } = create()
       expect(controller.buildOverlayFileInfos(['/a/not-loaded.png'])).toEqual([
         { name: 'not-loaded.png', iconUrl: 'icon:ext:png', isDirectory: false },
@@ -298,7 +298,7 @@ describe('drag-drop-controller', () => {
     })
 
     it("ignores our last drag's rows when another app drags the same name in", () => {
-      dragOwn(['/a/sub'], [{ name: 'sub', isDirectory: true, iconId: 'dir' }])
+      dragOwn(['/a/sub'], [{ path: '/a/sub', name: 'sub', isDirectory: true, iconId: 'dir' }])
       getIsDraggingFromSelfSpy.mockReturnValue(false)
       const { controller } = create()
       expect(controller.buildOverlayFileInfos(['/b/sub'])[0].isDirectory).toBe(false)

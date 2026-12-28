@@ -155,7 +155,7 @@ describe('with nothing selected', () => {
         index: 2,
         sourceVolumeId: 'root',
         sourcePath: '/dir',
-        fileInfo: { name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' },
+        fileInfo: { path: '/dir/b.txt', name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' },
       },
     })
   })
@@ -179,8 +179,8 @@ describe('with a selection', () => {
         // The preview icon comes from the FIRST selected row, not the pressed one.
         iconId: 'icon-a.txt',
         fileInfos: [
-          { name: 'a.txt', isDirectory: false, iconId: 'icon-a.txt' },
-          { name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' },
+          { path: '/dir/a.txt', name: 'a.txt', isDirectory: false, iconId: 'icon-a.txt' },
+          { path: '/dir/b.txt', name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' },
         ],
       },
     })
@@ -192,7 +192,7 @@ describe('with a selection', () => {
     expect(result.kind === 'drag' && result.context).toMatchObject({
       iconId: 'icon-b.txt',
       // Uncached rows contribute nothing to the drag preview.
-      fileInfos: [{ name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' }],
+      fileInfos: [{ path: '/dir/b.txt', name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' }],
     })
   })
 
@@ -210,8 +210,8 @@ describe('with a selection', () => {
         sourcePath: '/dir',
         iconId: 'icon-a.txt',
         fileInfos: [
-          { name: 'a.txt', isDirectory: false, iconId: 'icon-a.txt' },
-          { name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' },
+          { path: '/dir/a.txt', name: 'a.txt', isDirectory: false, iconId: 'icon-a.txt' },
+          { path: '/dir/b.txt', name: 'b.txt', isDirectory: false, iconId: 'icon-b.txt' },
         ],
       },
     })
