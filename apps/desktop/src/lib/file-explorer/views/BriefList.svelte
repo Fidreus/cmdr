@@ -3,7 +3,7 @@
     import { dependOn } from '#lib/utils/reactivity.js'
     import { useScrollBoxSize, type ScrollBoxSize } from '#lib/utils/scroll-box-size-action.js'
     import type { FileEntry, SelectPayload, SortColumn, SortOrder, SyncStatus, VisibleRangePayload } from '../types'
-    import type { FileIndexState, FolderCoverage, MenuAnchor } from '#lib/tauri-commands/index.js'
+    import type { FileIndexState, FolderCoverage } from '#lib/tauri-commands/index.js'
     import { calculateVirtualWindowVariable, getScrollToPositionVariable } from './virtual-scroll'
     import { handleNavigationShortcut } from '../navigation/keyboard-shortcuts'
     import { rowSelectPayload } from './row-click'
@@ -18,6 +18,7 @@
     } from '../drag/drag-auto-scroll'
     import { startClickToRename, cancelClickToRename } from '../rename/rename-activation'
     import SortableHeader from '../selection/SortableHeader.svelte'
+    import { clickedSortColumn, type OpenSortMenu } from './sort-menu-request'
     import EmptyFolderState from './EmptyFolderState.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import FileIcon from '../selection/FileIcon.svelte'
@@ -118,6 +119,8 @@
         currentPath: string
         sortBy: SortColumn
         sortOrder: SortOrder
+        /** The folder keeps this sort, which the sorted column's header says (`SortableHeader`). */
+        sortPinned?: boolean
         /**
          * The column the backend ordered the rows by, paired with `listingId`: `sortBy`, or
          * Modified for a date the location doesn't record. Brief rows show no date, so it only
@@ -136,7 +139,7 @@
         onFolderCoverageRequest?: (folderPaths: string[]) => void
         onSortChange?: (column: SortColumn) => void
         /** Opens the header's Sort by popup (the three dates) at the pointer, on a right-click. */
-        onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
+        onSortMenu?: OpenSortMenu
         onVisibleRangeChange?: (args: VisibleRangePayload) => void
         /** Called when rename input value changes */
         onRenameInput?: (value: string) => void
@@ -198,6 +201,7 @@
         currentPath,
         sortBy,
         sortOrder,
+        sortPinned = false,
         effectiveSortBy,
         renameState = null,
         onSelect,
@@ -793,7 +797,7 @@
         data-pane-chrome
         oncontextmenu={(e: MouseEvent) => {
             e.preventDefault()
-            void onSortMenu?.(null)
+            void onSortMenu?.({ anchor: null, column: clickedSortColumn(e) })
         }}
     >
         <!-- Dead space standing in for the rows' icon cell, the same trick `FullList`'s
@@ -806,6 +810,7 @@
             label={tString('fileExplorer.columns.name')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
         <SortableHeader
@@ -814,6 +819,7 @@
             label={tString('fileExplorer.columns.ext')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
         <SortableHeader
@@ -822,6 +828,7 @@
             label={tString('fileExplorer.columns.size')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
         <SortableHeader
@@ -830,6 +837,7 @@
             label={tString('fileExplorer.columns.modified')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
         <SortableHeader
@@ -838,6 +846,7 @@
             label={tString('fileExplorer.columns.created')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             fallbackNote={fallbackNoteFor('created')}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
@@ -847,6 +856,7 @@
             label={tString('fileExplorer.columns.added')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             fallbackNote={fallbackNoteFor('added')}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
@@ -856,6 +866,7 @@
             label={tString('fileExplorer.columns.tags')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
         <SortableHeader
@@ -864,6 +875,7 @@
             label={tString('fileExplorer.columns.attributes')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
     </div>

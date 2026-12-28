@@ -146,6 +146,7 @@ fn test_command_id_to_menu_id_roundtrip() {
         "tab.prev",
         "tab.togglePin",
         "tab.closeOthers",
+        "sort.toggleFolderPin",
         "servers.connect",
         "servers.show",
         "search.open",

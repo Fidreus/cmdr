@@ -198,6 +198,11 @@ rows in the desktop would drift from the demo's on the first new row, and a TS o
   bar's own Settings, Keyboard shortcuts, and About rows.
 - **View > Filter by tag…** (`FILTER_BY_TAG_ID`, `macos_only`): a plain tracked row with no key, after Sort by. Windows
   and Linux have no Finder tags, so no row there. The focused-pane gate greys it on a volume that can't store tags.
+- **View > Sort by > Always sort this folder like this** (`SORT_PIN_FOLDER_ID`): a plain tracked row that runs
+  `sort.toggleFolderPin`, reworded by `labels::folder_sort_pin_label` while the folder has a sort of its own
+  (`BarInputs::folder_sort_pinned`). The header popup's row (`header_sort_menu`'s `folder_sort`) names a column and a
+  direction instead: each of the 16 pairs is a whole sentence in the catalog, since a column name dropped into a shared
+  one can't be inflected.
 - **View > Automatic column widths** (`AUTO_COLUMN_WIDTHS_ID`, `CheckRole::AutoColumnWidths`): a tracked check whose
   click is the plain command `view.toggleAutoColumnWidths` on every lane; its state is `BarInputs::auto_column_widths`,
   the focused tab's (pushed by the frontend).

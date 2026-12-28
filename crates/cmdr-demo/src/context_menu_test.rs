@@ -176,7 +176,7 @@ fn a_pick_goes_to_the_window_its_menu_answers_to() {
 #[test]
 fn every_popup_opens_and_every_pick_matches_the_bindings() {
     let menu = DemoMenu::new();
-    let opens: [(&str, Value, &str); 8] = [
+    let opens: [(&str, Value, &str); 9] = [
         ("show_file_context_menu", file_args(), "ctx:file_copy"),
         (
             "show_breadcrumb_context_menu",
@@ -197,6 +197,11 @@ fn every_popup_opens_and_every_pick_matches_the_bindings() {
             "show_header_sort_menu",
             json!({ "pane": "right", "requested": "modified", "anchor": null }),
             "date_sort_menu_right_added",
+        ),
+        (
+            "show_header_sort_menu",
+            json!({ "pane": "left", "requested": "size", "folderSort": { "kind": "unpin" }, "anchor": null }),
+            "folder_sort_left_unpin",
         ),
         ("show_function_key_bar_context_menu", json!({}), "function_key_bar_hide"),
         (

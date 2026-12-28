@@ -91,6 +91,9 @@ function makeDeps(
   const deps: SortOperationsDeps = {
     getPaneRef: () => paneRef as unknown as FilePaneAPI,
     getPaneSort: () => sort,
+    getTabSort: () => sort,
+    // No folder: these tests are about the sort itself (the pins have their own suite).
+    getPaneLocation: () => ({ volumeId: 'network', path: '/' }),
     setPaneSort,
     getShowHiddenFiles: () => false,
     getFocusedPane: () => 'left',
@@ -467,10 +470,19 @@ describe('createSortOperations', () => {
     showHeaderSortMenuSpy.mockResolvedValue(undefined)
     const { deps } = makeDeps(makePaneRef(), { sortBy: 'added', sortOrder: 'descending' })
 
-    await createSortOperations(deps).openHeaderSortMenu('right', { x: 10, y: 20 })
+    await createSortOperations(deps).openHeaderSortMenu('right', {
+      anchor: { x: 10, y: 20 },
+      column: 'added',
+    })
 
     // No `getHeaderColumns`: the popup carries no column rows.
-    expect(showHeaderSortMenuSpy).toHaveBeenCalledWith('right', 'added', null, { x: 10, y: 20 })
+    expect(showHeaderSortMenuSpy).toHaveBeenCalledWith({
+      pane: 'right',
+      requested: 'added',
+      folderSort: null,
+      columns: null,
+      anchor: { x: 10, y: 20 },
+    })
   })
 
   it('hands the popup the pane’s column state for its column rows', async () => {
@@ -479,10 +491,15 @@ describe('createSortOperations', () => {
     const columns = { autoWidths: true, visible: ['size' as const, 'date' as const] }
     const getHeaderColumns = vi.fn((pane: 'left' | 'right') => (pane === 'right' ? columns : null))
 
-    await createSortOperations({ ...deps, getHeaderColumns }).openHeaderSortMenu('right', null)
+    await createSortOperations({ ...deps, getHeaderColumns }).openHeaderSortMenu('right', {
+      anchor: null,
+      column: null,
+    })
 
     expect(getHeaderColumns).toHaveBeenCalledWith('right')
-    expect(showHeaderSortMenuSpy).toHaveBeenCalledWith('right', 'name', columns, null)
+    expect(showHeaderSortMenuSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ pane: 'right', requested: 'name', columns }),
+    )
   })
 
   it('opens the menu with a snapshot pane’s own column, or none in the ranked order', async () => {
@@ -491,13 +508,13 @@ describe('createSortOperations', () => {
     const ops = createSortOperations(deps)
 
     getSnapshotSpy.mockReturnValue({ sort: { column: 'created', order: 'ascending' } })
-    await ops.openHeaderSortMenu('left', null)
+    await ops.openHeaderSortMenu('left', { anchor: null, column: null })
     getSnapshotSpy.mockReturnValue({ sort: null })
-    await ops.openHeaderSortMenu('left', null)
+    await ops.openHeaderSortMenu('left', { anchor: null, column: null })
 
-    expect(showHeaderSortMenuSpy.mock.calls).toEqual([
-      ['left', 'created', null, null],
-      ['left', null, null, null],
+    expect(showHeaderSortMenuSpy.mock.calls.map(([menu]) => (menu as { requested: unknown }).requested)).toEqual([
+      'created',
+      null,
     ])
   })
 

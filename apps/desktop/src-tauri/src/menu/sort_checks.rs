@@ -1,16 +1,20 @@
-//! Writes View > Sort by's checkmarks onto the native items, from `MenuState.requested_sort`.
+//! Writes View > Sort by's checkmarks onto the native items, from `MenuState.requested_sort`, and the
+//! label of its folder-sort row, from `MenuState.folder_sort_pinned`.
 //!
 //! The state, the predicate, and which row is checked for a given sort are `cmdr_menu::sort`
 //! (`RequestedSort`, `SortCheck::is_on`, `sort_check_states`), shared with the browser demo. A
 //! date sort the location can't honor falls back to Modified in the backend, and that ❌ never
 //! reaches here: the menu shows the request, like the pane's header and MCP's `sort`.
 
+use std::sync::atomic::Ordering;
+
+use cmdr_menu::ids::SORT_PIN_FOLDER_ID;
 use cmdr_menu::sort::sort_check_states;
 use tauri::Runtime;
 
 use crate::ignore_poison::IgnorePoison as _;
 
-use super::{MenuState, cloned_handle};
+use super::{MenuState, cloned_handle, folder_sort_pin_label};
 
 /// Sets every Sort by check from `MenuState.requested_sort`, the one writer of their checked state.
 ///
@@ -37,4 +41,11 @@ pub(crate) fn sync_sort_check_states<R: Runtime>(menu_state: &MenuState<R>) {
             None => log::warn!(target: "menu", "View > Sort by's `{id}` isn't a check item"),
         }
     }
+}
+
+/// Labels the folder-sort row from `MenuState.folder_sort_pinned`: "Always sort this folder like
+/// this", or, while the focused pane's folder has a sort of its own, the way back.
+pub(crate) fn sync_folder_sort_pin_label<R: Runtime>(menu_state: &MenuState<R>) -> Result<(), String> {
+    let pinned = menu_state.folder_sort_pinned.load(Ordering::Relaxed);
+    menu_state.set_item_label(SORT_PIN_FOLDER_ID, folder_sort_pin_label(pinned))
 }

@@ -103,6 +103,7 @@ function deps(overrides: Partial<PaneMcpSyncDeps> = {}): PaneMcpSyncDeps {
     getSelection: () => ({ kind: 'rows', indices: [] }),
     getSortBy: () => 'name',
     getSortOrder: () => 'ascending',
+    getSortPinned: () => false,
     getEffectiveSortBy: () => 'name',
     getShowHiddenFiles: () => true,
     getTypeToJump: () => ({ buffer: '', indicatorVisible: false, indicatorStale: false }),
@@ -559,8 +560,18 @@ describe('the sort fallback', () => {
 
   async function pushed(overrides: Partial<PaneMcpSyncDeps>) {
     await createPaneMcpSync(deps(overrides)).syncPaneStateToMcp()
-    return updateLeftPaneState.mock.calls[0][0] as { sortField: string; sortFallback: string | null }
+    return updateLeftPaneState.mock.calls[0][0] as {
+      sortField: string
+      sortFallback: string | null
+      sortPinned: boolean
+    }
   }
+
+  it('says whether the folder keeps that sort', async () => {
+    expect((await pushed({ getSortPinned: () => true })).sortPinned).toBe(true)
+    updateLeftPaneState.mockClear()
+    expect((await pushed({})).sortPinned).toBe(false)
+  })
 
   it('reports the requested column and the one the rows follow', async () => {
     const state = await pushed({

@@ -288,6 +288,7 @@ fn test_build_pane_yaml() {
         sort_field: "name".to_string(),
         sort_order: "asc".to_string(),
         sort_fallback: None,
+        sort_pinned: false,
         displayed_date: Default::default(),
         total_files: 2,
         loaded_start: 0,
@@ -429,6 +430,7 @@ fn test_brief_cursor_detail_respects_loaded_window() {
         sort_field: "name".to_string(),
         sort_order: "asc".to_string(),
         sort_fallback: None,
+        sort_pinned: false,
         displayed_date: Default::default(),
         total_files: 50_000,
         loaded_start: 100,
@@ -948,6 +950,26 @@ fn a_date_sort_in_a_fallback_reports_the_column_the_rows_follow() {
     assert!(yaml.contains("  sortFallback: modified\n"), "{yaml}");
 }
 
+/// An agent reads that the folder keeps its own sort, and only then: the common case stays clean.
+#[test]
+fn a_folder_with_its_own_sort_says_so() {
+    let mut state = PaneState {
+        path: "/Users/test/Downloads".to_string(),
+        view_mode: "full".to_string(),
+        sort_field: "added".to_string(),
+        sort_order: "desc".to_string(),
+        sort_pinned: true,
+        ..Default::default()
+    };
+
+    let pinned = build_pane_yaml_with_options(&state, "  ", &StateOptions::default());
+    assert!(pinned.contains("  sortPinned: true\n"), "{pinned}");
+
+    state.sort_pinned = false;
+    let plain = build_pane_yaml_with_options(&state, "  ", &StateOptions::default());
+    assert!(!plain.contains("sortPinned"), "{plain}");
+}
+
 #[test]
 fn a_sort_the_location_honors_has_no_fallback_line() {
     let state = PaneState {
@@ -989,6 +1011,7 @@ fn full_pane_sorted(field: &str, fallback: Option<&str>, displayed_date: Display
         sort_field: field.to_string(),
         sort_order: "desc".to_string(),
         sort_fallback: fallback.map(str::to_string),
+        sort_pinned: false,
         displayed_date,
         ..Default::default()
     }

@@ -53,7 +53,8 @@ here.
 - **Selection cleared on tab switch.** A v1 simplification; preserving it would need a `Set<number>` per tab plus index
   remapping after re-sort. Not worth it without a concrete need.
 - **Sort is per-tab, no global per-column memory.** Users browse different directories with different sort needs
-  (Downloads by date, projects by name); per-tab sort avoids surprising column changes on switch.
+  (Downloads by date, projects by name); per-tab sort avoids surprising column changes on switch. A folder the user
+  pinned a sort to shows that one in every tab (`../DETAILS.md` § "A folder's own sort").
 - **Full-view columns are per-tab too, and a new tab inherits them.** `TabState.columnWidths` is auto or manual
   (`../views/DETAILS.md` § "Resizable columns (#804)"), and `TabState.visibleColumns` is the set of toggled-on columns
   (§ "Column model", a `Set` replaced whole on every change, never mutated), and `TabState.columnOrder` is the order of

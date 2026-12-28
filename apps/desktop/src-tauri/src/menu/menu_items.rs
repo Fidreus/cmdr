@@ -35,6 +35,11 @@ pub fn pin_tab_label(is_pinned: bool) -> String {
     resolve(&cmdr_menu::labels::pin_tab_label(is_pinned))
 }
 
+/// View > Sort by's folder-sort row (`cmdr_menu::labels::folder_sort_pin_label`), resolved here.
+pub fn folder_sort_pin_label(is_pinned: bool) -> String {
+    resolve(&cmdr_menu::labels::folder_sort_pin_label(is_pinned))
+}
+
 /// The "Select all of the same kind" label (`cmdr_menu::labels::same_kind_label`), resolved here.
 ///
 /// ❗ Rendered HERE, from a typed payload, ❌ never as a literal the frontend composes: the menu's

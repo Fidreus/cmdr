@@ -136,7 +136,11 @@ impl DemoMenu {
                 let a: AcceleratorArgs = parse(command, args)?;
                 m.rebind(&a.command_id, &a.shortcut, self.platform);
             }
-            "update_sort_menu" => m.requested_sort = parse::<SortArgs>(command, args)?.sort,
+            "update_sort_menu" => {
+                let a: SortArgs = parse(command, args)?;
+                m.requested_sort = a.sort;
+                m.folder_sort_pinned = a.folder_pinned;
+            }
             "update_view_mode_menu" => {
                 let a: ViewModeArgs = parse(command, args)?;
                 m.active_pane = match a.active_pane.as_str() {
@@ -301,8 +305,10 @@ struct AcceleratorArgs {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct SortArgs {
     sort: Option<cmdr_menu::sort::RequestedSort>,
+    folder_pinned: bool,
 }
 
 #[derive(Deserialize)]

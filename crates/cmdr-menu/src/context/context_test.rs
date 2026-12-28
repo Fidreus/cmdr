@@ -52,7 +52,7 @@ fn shortcut(shortcut: Shortcut, id: &str) -> String {
 }
 
 /// `kind id label [shortcut] state`, nested submenus indented under their row.
-fn render(rows: &[ContextRow]) -> String {
+pub(super) fn render(rows: &[ContextRow]) -> String {
     let mut out = String::new();
     render_into(rows, 0, &mut out);
     out
@@ -473,6 +473,7 @@ fn every_menu() -> Vec<Vec<ContextRow>> {
         menus.push(header_sort_menu(
             pane,
             None,
+            Some(super::popups::FolderSortPick::Unpin),
             Some(full_columns(true, FullColumnSet::DEFAULT)),
         ));
     }
@@ -741,7 +742,12 @@ item viewer_context_select_all menu.select.all [Ctrl+A]
 #[test]
 fn the_date_popup_checks_the_requested_date_only() {
     assert_eq!(
-        render(&header_sort_menu(PaneSide::Right, Some(SortColumn::Created), None)),
+        render(&header_sort_menu(
+            PaneSide::Right,
+            Some(SortColumn::Created),
+            None,
+            None
+        )),
         "\
 check date_sort_menu_right_modified menu.sort.dateModified
 check date_sort_menu_right_created menu.sort.dateCreated checked
@@ -750,7 +756,7 @@ check date_sort_menu_right_added menu.sort.dateAdded
     );
     // A Name sort, or a search pane in its ranked order, asked for no date.
     for requested in [Some(SortColumn::Name), Some(SortColumn::Size), None] {
-        assert!(!render(&header_sort_menu(PaneSide::Left, requested, None)).contains("checked"));
+        assert!(!render(&header_sort_menu(PaneSide::Left, requested, None, None)).contains("checked"));
     }
 }
 
@@ -760,7 +766,7 @@ check date_sort_menu_right_added menu.sort.dateAdded
 fn every_date_id_reads_back_as_its_pane_and_never_a_bar_id() {
     for pane in [PaneSide::Left, PaneSide::Right] {
         let mut ids = Vec::new();
-        item_ids(&header_sort_menu(pane, None, None), &mut ids);
+        item_ids(&header_sort_menu(pane, None, None, None), &mut ids);
         for id in ids {
             assert!(![SORT_BY_MODIFIED_ID, SORT_BY_CREATED_ID, SORT_BY_ADDED_ID].contains(&id.as_str()));
             assert_eq!(menu_id_to_command(&id), None, "{id}");
@@ -784,6 +790,7 @@ fn the_header_popup_carries_the_column_rows_where_asked() {
         render(&header_sort_menu(
             PaneSide::Left,
             None,
+            None,
             Some(full_columns(true, visible))
         )),
         "\
@@ -802,10 +809,11 @@ check auto_column_widths_left menu.view.autoColumnWidths checked
     let manual = render(&header_sort_menu(
         PaneSide::Left,
         None,
+        None,
         Some(full_columns(false, visible)),
     ));
     assert!(!manual.contains("autoColumnWidths checked"));
-    let brief = render(&header_sort_menu(PaneSide::Left, None, None));
+    let brief = render(&header_sort_menu(PaneSide::Left, None, None, None));
     assert!(!brief.contains("auto_column_widths") && !brief.contains("header_column"));
 }
 
@@ -814,7 +822,7 @@ check auto_column_widths_left menu.view.autoColumnWidths checked
 #[test]
 fn every_header_column_row_picks_its_pane_and_action() {
     for pane in [PaneSide::Left, PaneSide::Right] {
-        let rows = header_sort_menu(pane, None, Some(full_columns(true, FullColumnSet::DEFAULT)));
+        let rows = header_sort_menu(pane, None, None, Some(full_columns(true, FullColumnSet::DEFAULT)));
         let mut ids = Vec::new();
         item_ids(&rows, &mut ids);
         let picks: Vec<_> = ids.iter().filter_map(|id| header_column_pick(id)).collect();

@@ -918,19 +918,20 @@ breathing room, but an equal negative margin (`margin: 0 calc(-1 * var(--spacing
 still lines up with the data cells below. Only gap+caret count toward the track width. **Why**: If you change those CSS
 values or the caret size/markup, update the two constants or column widths drift. The values aren't derived from the
 live DOM because pretext measurement runs without a reference element. Everything is computed from the pre-known chrome
-formula. `HEADER_FALLBACK_GLYPH` (18px: 4px gap, `StatusGlyph`'s 2px margin, 12px icon) mirrors the date header's
-fallback glyph the same way, and `HEADER_DATE_SORT_MENU_BUTTON` (20px: `DateSortMenuButton`'s 12px icon, its padding
-canceled by an equal negative margin, plus `.header-date`'s 8px gap) the Sort by menu button that always shares the date
-track.
+formula. `HEADER_STATUS_GLYPH` (18px: 4px gap, `StatusGlyph`'s 2px margin, 12px icon) mirrors the date header's fallback
+glyph and the sorted header's pin the same way, and `HEADER_DATE_SORT_MENU_BUTTON` (20px: `DateSortMenuButton`'s 12px
+icon, its padding canceled by an equal negative margin, plus `.header-date`'s 8px gap) the Sort by menu button that
+always shares the date track.
 
 **Decision**: The Full date header carries a Sort by menu button (`DateSortMenuButton.svelte`), left of the caret in a
 `.header-date` wrapper so the grid keeps its tracks. It opens the native date popup
 (`src-tauri/src/menu/header_sort_menu.rs`) anchored under itself on click, Enter, or Space; a right-click anywhere on
-either view's `.header-row` opens the same popup at the pointer (`onSortMenu(null)`). The menu button comes BEFORE the
-date header in DOM order, so pane chrome's ←/→ walk the row left to right, and it's a plain button (❌ no `tabindex`,
-`pane/DETAILS.md` § Pane chrome). Its Enter / Space open the menu in `keydown` with `preventDefault`, ❌ never a
-synthesized click, which would bubble to the pane and pull focus back to the list. `aria-expanded` holds while the show
-command is in flight (`popup()` blocks in Rust until the menu closes). Opening and picking go through
+either view's `.header-row` opens the same popup at the pointer (`anchor: null`). Each open carries the clicked column
+(`sort-menu-request.ts` reads the header's `data-sort-column`), which the popup's folder-sort row names. The menu button
+comes BEFORE the date header in DOM order, so pane chrome's ←/→ walk the row left to right, and it's a plain button (❌
+no `tabindex`, `pane/DETAILS.md` § Pane chrome). Its Enter / Space open the menu in `keydown` with `preventDefault`, ❌
+never a synthesized click, which would bubble to the pane and pull focus back to the list. `aria-expanded` holds while
+the show command is in flight (`popup()` blocks in Rust until the menu closes). Opening and picking go through
 `pane/sorting/sort-operations.ts` (`openHeaderSortMenu`, `pickSortColumn`): the menu checks the pane's REQUESTED column,
 and picking it does nothing. **Why native**: like every row, tab, and breadcrumb menu, a muda popup is OS-native,
 VoiceOver-ready, and keyboard-anchored through `MenuAnchor`. **Why the menu button is Full's only**: Brief already shows

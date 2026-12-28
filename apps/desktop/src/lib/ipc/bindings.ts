@@ -4744,9 +4744,10 @@ export const commands = {
   /**
    *  Shows a file list header's popup over `pane` (fire-and-forget): the three dates, the
    *  `requested` column's checked. At the pointer for a right-click, under the Full date header's
-   *  chevron (`anchor`) for its click or key. `columns` is a Full file pane's column state, which adds
+   *  chevron (`anchor`) for its click or key. `folder_sort` is the row that pins the folder's sort or drops
+   *  the pin (`None` where a folder can't have one). `columns` is a Full file pane's column state, which adds
    *  the column checks and "Automatic column widths" below the dates (`None` leaves them out). A pick
-   *  comes back as `DateSortMenuPick` or `FullColumnsPick`, carrying `pane`, from `on_menu_event`,
+   *  comes back as `DateSortMenuPick`, `FolderSortMenuPick`, or `FullColumnsPick`, carrying `pane`, from `on_menu_event`,
    *  same shape as [`show_tab_context_menu`].
    */
   showHeaderSortMenu: (
@@ -4776,6 +4777,12 @@ export const commands = {
        */
       | 'attributes'
       | null,
+    folderSort:
+      // "Always sort this folder by size, descending": the column whose header was clicked.
+      | { kind: 'pin'; column: SortColumn; order: SortOrder }
+      // "Sort this folder like any other folder".
+      | { kind: 'unpin' }
+      | null,
     columns: {
       autoWidths: boolean
       visible: FullColumn[]
@@ -4784,7 +4791,8 @@ export const commands = {
       x: number
       y: number
     } | null,
-  ) => typedError<null, string>(__TAURI_INVOKE('show_header_sort_menu', { pane, requested, columns, anchor })),
+  ) =>
+    typedError<null, string>(__TAURI_INVOKE('show_header_sort_menu', { pane, requested, folderSort, columns, anchor })),
   /**
    *  Shows the function key bar's context menu (fire-and-forget): a single "Hide
    *  function key bar" item. The click is delivered asynchronously via the
@@ -7320,14 +7328,16 @@ export const commands = {
    *  Checks View > Sort by's column and order for the sort the focused pane ASKED for, or nothing for
    *  `None` (a search pane in its ranked order). ❗ The requested sort, never a fallback's effective
    *  column. The only writer is `pane/sorting/sort-menu-sync.svelte.ts`, which pushes on every change of
-   *  focus, tab, or sort, deduped. Not generic over the runtime, so specta types it.
+   *  focus, tab, or sort, deduped. `folder_pinned` says the pane's folder has a sort of its own, which
+   *  flips the submenu's last row. Not generic over the runtime, so specta types it.
    */
   updateSortMenu: (
     sort: {
       column: SortColumn
       order: SortOrder
     } | null,
-  ) => __TAURI_INVOKE<void>('update_sort_menu', { sort }),
+    folderPinned: boolean,
+  ) => typedError<null, string>(__TAURI_INVOKE('update_sort_menu', { sort, folderPinned })),
   /**
    *  The main menu bar for a page that draws it (off macOS, the in-window bar): every menu and row,
    *  at its revision. From the first call on, every move of the bar emits `menu-bar-changed` with
@@ -9279,6 +9289,7 @@ export const events = {
   focusConfirmation: makeEvent<FocusConfirmation>('focus-confirmation'),
   focusFileViewer: makeEvent<FocusFileViewer>('focus-file-viewer'),
   foregroundOperation: makeEvent<ForegroundOperation>('foreground-operation'),
+  folderSortMenuPick: makeEvent<FolderSortMenuPick>('folder-sort-menu-pick'),
   fullColumnsPick: makeEvent<FullColumnsPick>('full-columns-pick'),
   functionKeyBarHideRequested: makeEvent<FunctionKeyBarHideRequested>('function-key-bar-hide-requested'),
   gitStateChanged: makeEvent<GitStateChangedPayload>('git-state-changed'),
@@ -16063,6 +16074,26 @@ export type FolderSizes = {
 }
 
 /**
+ *  `folder-sort-menu-pick`: the header popup's folder-sort row was picked ("Always sort this folder by
+ *  …" or "Sort this folder like any other folder"). Emitted to the main window, which pins or unpins
+ *  the folder `pane` shows.
+ */
+export type FolderSortMenuPick = {
+  pane: PaneSide
+  pick: FolderSortPick
+}
+
+/**
+ *  What a header popup's folder-sort row does to the folder the pane shows: give it a sort of its own,
+ *  or go back to the tab's.
+ */
+export type FolderSortPick =
+  // "Always sort this folder by size, descending": the column whose header was clicked.
+  | { kind: 'pin'; column: SortColumn; order: SortOrder }
+  // "Sort this folder like any other folder".
+  | { kind: 'unpin' }
+
+/**
  *  Why a selected item can't be deleted whole. The first two are a folder nothing can be taken out of, which
  *  also keeps the folder itself from the Trash (`delete/unwritable_folders.rs`).
  */
@@ -17253,6 +17284,7 @@ export type InPageContextMenuRequest =
       menu: 'headerSort'
       pane: PaneSide
       requested: SortColumn | null
+      folderSort: FolderSortPick | null
       columns: HeaderColumns | null
       anchor: MenuAnchor | null
     }
@@ -23518,6 +23550,8 @@ export type PaneState = {
    *  the column the user asked for.
    */
   sortFallback?: string | null
+  // Whether the pane's folder has a sort of its own, which it opens with whatever the tab sorts by.
+  sortPinned?: boolean
   /**
    *  The date the pane's file list shows: the frontend's `displayedDateColumn`
    *  answer, pushed as is so the row lines never derive it a second way.

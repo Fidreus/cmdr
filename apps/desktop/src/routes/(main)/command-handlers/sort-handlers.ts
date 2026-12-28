@@ -52,6 +52,10 @@ export const sortHandlers = {
     explorerRef?.setSortOrder('toggle')
   },
 
+  'sort.toggleFolderPin': ({ explorerRef }) => {
+    detached(explorerRef?.toggleFolderSortPin())
+  },
+
   'sort.set': ({ explorerRef, dispatchArgs }) => {
     // Per-pane sort from the MCP `sort` tool: an explicit column + order on a
     // SPECIFIC pane (the `sort.by*` / `sort.ascending` commands act on the

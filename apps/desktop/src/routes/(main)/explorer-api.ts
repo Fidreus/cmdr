@@ -4,7 +4,7 @@
  */
 
 import type { CompareDirectoriesMode } from '#lib/tauri-commands/index.js'
-import type { ListingError } from '#lib/ipc/bindings.js'
+import type { FolderSortPick, ListingError } from '#lib/ipc/bindings.js'
 import type { ViewMode } from '#lib/app-status-store.js'
 import type { ToggleableColumn } from '#lib/file-explorer/views/full-list-column-model.js'
 import type {
@@ -237,6 +237,10 @@ export interface ExplorerAPI {
     pane: 'left' | 'right',
     column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags' | 'attributes',
   ) => Promise<void>
+  /** The same popup's folder-sort row: gives the folder that pane shows its own sort, or drops it. */
+  applyFolderSortPick: (pane: 'left' | 'right', pick: FolderSortPick) => Promise<void>
+  /** `sort.toggleFolderPin`: the focused pane's folder keeps the sort it shows, or goes back to the tab's. */
+  toggleFolderSortPin: () => Promise<void>
   getFocusedPane: () => 'left' | 'right'
   /**
    * Flips "Automatic column widths" for a pane's active tab (the focused pane by default): the

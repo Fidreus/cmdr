@@ -21,6 +21,15 @@ afterEach(() => {
 })
 
 describe('computeFullListMinWidths', () => {
+  it('keeps the pin’s room on the column that shows it', () => {
+    const plain = computeFullListMinWidths({ dateColumn: 'modified' })
+    const pinned = computeFullListMinWidths({ dateColumn: 'modified', pinnedColumn: 'size' })
+    expect(pinned).toEqual({ ...plain, size: plain.size + 18 })
+    // The date header takes a pin by any of the three dates.
+    const byDate = computeFullListMinWidths({ dateColumn: 'modified', pinnedColumn: 'added' })
+    expect(byDate.date).toBe(plain.date + 18)
+  })
+
   it('floors each column at its label plus the caret allowance (12) and the safety pad (2)', () => {
     const min = computeFullListMinWidths({ dateColumn: 'modified' })
     expect(min.name).toBe(4 * 7 + 14) // "Name"

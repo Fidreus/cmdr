@@ -136,6 +136,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'sort.ascending': 'Sort ascending',
   'sort.descending': 'Sort descending',
   'sort.toggleOrder': 'Toggle sort order',
+  'sort.toggleFolderPin': 'Always sort this folder like this',
   'sort.set': 'Set pane sort',
   'pane.switch': 'Switch pane',
   'pane.swap': 'Swap panes',
@@ -424,6 +425,7 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
   'tags.edit': 'Adds, removes, or renames Finder tags on the selected files',
   'selection.toggleAndDown': 'Selects or deselects the file under the cursor, then moves down (Total Commander style)',
   'selection.invert': 'Selects every unselected file and deselects every selected one',
+  'sort.toggleFolderPin': 'Keep the current sort for this folder only, or go back to the sort your other folders use',
   'selection.selectSameKind': 'Adds every entry like the one under the cursor to the selection, without clearing it',
   'file.openWith': 'Shows apps to open the selected files with. Press a digit or an app’s letter to pick one.',
   'file.viewInApp':

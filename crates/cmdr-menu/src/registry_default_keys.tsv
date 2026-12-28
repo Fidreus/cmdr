@@ -85,6 +85,7 @@ macos	sort.byName	⌘3
 macos	sort.byExtension	⌘4
 macos	sort.byModified	⌘5
 macos	sort.bySize	⌘6
+macos	sort.toggleFolderPin	
 macos	nav.back	⌘[
 macos	nav.forward	⌘]
 macos	nav.parent	Backspace
@@ -177,6 +178,7 @@ windows	sort.byName	Ctrl+3
 windows	sort.byExtension	Ctrl+4
 windows	sort.byModified	Ctrl+5
 windows	sort.bySize	Ctrl+6
+windows	sort.toggleFolderPin	
 windows	nav.back	Alt+←
 windows	nav.forward	Alt+→
 windows	nav.parent	Backspace
@@ -268,6 +270,7 @@ linux	sort.byName	Ctrl+3
 linux	sort.byExtension	Ctrl+4
 linux	sort.byModified	Ctrl+5
 linux	sort.bySize	Ctrl+6
+linux	sort.toggleFolderPin	
 linux	nav.back	Alt+←
 linux	nav.forward	Alt+→
 linux	nav.parent	Backspace

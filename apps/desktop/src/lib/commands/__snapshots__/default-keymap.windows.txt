@@ -57,6 +57,7 @@ sort.byAttributes
 sort.ascending	
 sort.descending	
 sort.toggleOrder	
+sort.toggleFolderPin	
 sort.set	
 pane.switch	Tab, Ctrl+I
 pane.swap	Ctrl+U

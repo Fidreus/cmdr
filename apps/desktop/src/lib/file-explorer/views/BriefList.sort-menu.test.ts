@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fileEntry } from './test-full-list'
 import { mountBriefList } from './test-brief-list'
-import type { MenuAnchor } from '#lib/tauri-commands/index.js'
+import type { SortMenuRequest } from './sort-menu-request'
 
 vi.mock('#lib/tauri-commands/index.js', async () =>
   (await import('./test-file-list-mocks')).tauriCommandsMock({
@@ -29,12 +29,12 @@ vi.mock('#lib/settings/settings-store.js', async () =>
 
 describe('BriefList sort header right-click', () => {
   it('opens the date Sort by popup at the pointer, and no page menu', async () => {
-    const opens: (MenuAnchor | null)[] = []
+    const opens: SortMenuRequest[] = []
     const list = await mountBriefList({
       entries: [fileEntry({ name: 'a.txt' })],
       props: {
-        onSortMenu: (anchor: MenuAnchor | null) => {
-          opens.push(anchor)
+        onSortMenu: (request: SortMenuRequest) => {
+          opens.push(request)
           return Promise.resolve()
         },
       },
@@ -43,7 +43,7 @@ describe('BriefList sort header right-click', () => {
 
     list.target.querySelector('.header-row .sortable-header')?.dispatchEvent(event)
 
-    expect(opens).toEqual([null])
+    expect(opens).toEqual([{ anchor: null, column: 'name' }])
     expect(event.defaultPrevented).toBe(true)
   })
 })

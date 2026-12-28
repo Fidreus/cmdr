@@ -258,9 +258,10 @@ export async function updateViewModeMenu(
 
 /**
  * Checks View > Sort by's column and order for the sort the focused pane ASKED for, or nothing for
- * `null` (a search pane in its ranked order). The only caller is `pane/sorting/sort-menu-sync.svelte.ts`.
+ * `null` (a search pane in its ranked order), and says whether its folder has a sort of its own, which flips
+ * the submenu's last row. The only caller is `pane/sorting/sort-menu-sync.svelte.ts`.
  */
-export const updateSortMenu = forwardIpc(() => commands.updateSortMenu)
+export const updateSortMenu = unwrapVoidIpc(() => commands.updateSortMenu)
 
 // ============================================================================
 // Window lifecycle

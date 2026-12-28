@@ -12,7 +12,7 @@ import { flushSync } from 'svelte'
 import type { SortColumn, SortOrder } from '../../types'
 
 const { updateSortMenuSpy, snapshots, tick } = vi.hoisted(() => ({
-  updateSortMenuSpy: vi.fn<(sort: unknown) => Promise<void>>(),
+  updateSortMenuSpy: vi.fn<(sort: unknown, folderPinned: boolean) => Promise<void>>(),
   snapshots: new Map<string, { sort: { column: SortColumn; order: SortOrder; effectiveSortBy: SortColumn } | null }>(),
   tick: { bump: (): void => {}, read: (): number => 0 },
 }))
@@ -32,6 +32,8 @@ import { explorerState, _resetForTesting } from '../explorer-state.svelte'
 import { addTab, createTabManager, getActiveTab, switchTab, type TabManager } from '../../tabs/tab-state-manager.svelte'
 import { createInitialTabState } from '../../tabs/tab-operations'
 import { startSortMenuSync } from './sort-menu-sync.svelte'
+import { folderSortCommandLabel } from './folder-sort-label.svelte'
+import { pinFolderSort, unpinFolderSort, _resetForTesting as resetFolderSortPins } from './folder-sort-pins.svelte'
 
 let tickValue = $state(0)
 tick.read = () => tickValue
@@ -55,6 +57,7 @@ describe('sort-menu-sync', () => {
 
   beforeEach(() => {
     _resetForTesting()
+    resetFolderSortPins()
     updateSortMenuSpy.mockReset()
     updateSortMenuSpy.mockResolvedValue(undefined)
     snapshots.clear()
@@ -76,6 +79,27 @@ describe('sort-menu-sync', () => {
     explorerState.setFocusedPane('right')
     flushSync()
     expect(pushes().at(-1)).toEqual({ column: 'size', order: 'descending' })
+  })
+
+  it('checks the folder’s own sort where it has one, and says the row goes the other way', () => {
+    const folder = { volumeId: 'root', path: '/dir' }
+    expect(updateSortMenuSpy).toHaveBeenLastCalledWith({ column: 'name', order: 'ascending' }, false)
+    expect(folderSortCommandLabel()).toBe('Always sort this folder like this')
+
+    pinFolderSort(folder, { sortBy: 'size', sortOrder: 'descending' })
+    flushSync()
+    expect(updateSortMenuSpy).toHaveBeenLastCalledWith({ column: 'size', order: 'descending' }, true)
+    expect(folderSortCommandLabel()).toBe('Sort this folder like any other folder')
+
+    unpinFolderSort(folder)
+    flushSync()
+    expect(updateSortMenuSpy).toHaveBeenLastCalledWith({ column: 'name', order: 'ascending' }, false)
+  })
+
+  it('pushes a pin that keeps the sort as it is, since only the row changed', () => {
+    pinFolderSort({ volumeId: 'root', path: '/dir' }, { sortBy: 'name', sortOrder: 'ascending' })
+    flushSync()
+    expect(updateSortMenuSpy).toHaveBeenLastCalledWith({ column: 'name', order: 'ascending' }, true)
   })
 
   it('pushes when the focused tab’s sort changes, and nothing for the other pane’s', () => {

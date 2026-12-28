@@ -15,6 +15,7 @@
     import { formatInteger } from '#lib/intl/number-format.js'
     import { createDebounce } from '#lib/utils/timing.js'
     import { MAX_COLUMN_WIDTH, type ColumnLayout } from './full-list-column-widths'
+    import { clickedSortColumn, type OpenSortMenu } from './sort-menu-request'
     import type { ColumnId, OptionalColumn } from './full-list-column-model'
     import { createColumnReorder } from './full-list-column-reorder.svelte'
 
@@ -36,6 +37,8 @@
         /** The column the rows are in, or `null` for a pane in no column's order. */
         sortBy: SortColumn | null
         sortOrder: SortOrder
+        /** The folder keeps this sort, which the sorted column's header says (`SortableHeader`). */
+        sortPinned?: boolean
         /** The date the date column shows (`displayedDateColumn` of its rows' sort), which names its header. */
         dateColumn: DateColumn
         /** Why the rows follow Modified though a date sort was requested, or `undefined` when they don't. */
@@ -75,10 +78,10 @@
         dateHeader?: string
         onSortChange?: (column: SortColumn) => void
         /**
-         * Opens the Sort by popup (the three dates): at `anchor` from the date menu button, at the
-         * pointer (`null`) on a right-click anywhere on this row. Resolves when it closes.
+         * Opens the Sort by popup (the three dates, and the folder's own sort by the clicked column): from
+         * the date menu button, or at the pointer on a right-click anywhere on this row.
          */
-        onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
+        onSortMenu?: OpenSortMenu
         /**
          * The column borders a drag resizes (`full-list-column-resize.svelte.ts`). Absent
          * where the list's widths aren't the user's to set (search results, query lists).
@@ -108,6 +111,7 @@
         isFocused,
         sortBy,
         sortOrder,
+        sortPinned,
         dateColumn,
         dateFallbackNote,
         dateHeader,
@@ -152,11 +156,12 @@
     }
 
     const sort = $derived(onSortChange ?? (() => {}))
-    const openSortMenu = (anchor: MenuAnchor | null): Promise<void> => onSortMenu?.(anchor) ?? Promise.resolve()
+    const openDateMenu = (anchor: MenuAnchor): Promise<void> =>
+        onSortMenu?.({ anchor, column: dateHeaderSortColumn(sortBy) }) ?? Promise.resolve()
 
     function handleContextMenu(e: MouseEvent): void {
         e.preventDefault()
-        void openSortMenu(null)
+        void onSortMenu?.({ anchor: null, column: clickedSortColumn(e) })
     }
 
     /** The cells after Name, left to right. Ext has none of its own while it rides in the Name track. */
@@ -327,6 +332,7 @@
                 label={tString('fileExplorer.columns.name')}
                 currentSortColumn={sortBy}
                 currentSortOrder={sortOrder}
+                {sortPinned}
                 onClick={sort}
             />
             <SortableHeader
@@ -338,6 +344,7 @@
                 align="right"
                 currentSortColumn={sortBy}
                 currentSortOrder={sortOrder}
+                {sortPinned}
                 onClick={sort}
             />
         </span>
@@ -351,6 +358,7 @@
             label={tString('fileExplorer.columns.name')}
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
+            {sortPinned}
             onClick={sort}
         />
     {/if}
@@ -373,6 +381,7 @@
                 label={extHeader ?? tString('fileExplorer.columns.ext')}
                 currentSortColumn={sortBy}
                 currentSortOrder={sortOrder}
+                {sortPinned}
                 onClick={sort}
             />
         {:else if column === 'tags'}
@@ -386,6 +395,7 @@
                 label={tString('fileExplorer.columns.tags')}
                 currentSortColumn={sortBy}
                 currentSortOrder={sortOrder}
+                {sortPinned}
                 onClick={sort}
             />
         {:else if column === 'size'}
@@ -400,6 +410,7 @@
                 align="right"
                 currentSortColumn={sortBy}
                 currentSortOrder={sortOrder}
+                {sortPinned}
                 onClick={sort}
             />
         {:else if column === 'date'}
@@ -408,8 +419,8 @@
                  shares its track, left of the caret, and comes first in DOM order so ←/→ walk the
                  row left to right. A narrow pane drops it with its column; the date sorts stay in
                  the row's right-click Sort by popup. -->
-            <span class="header-date" class:is-dragging={reorder.dragging === 'date'} data-column="date">
-                <DateSortMenuButton onOpen={openSortMenu} />
+            <span class="header-date" class:is-dragging={reorder.dragging === 'date'} data-column="date" data-sort-column={dateHeaderSortColumn(sortBy)}>
+                <DateSortMenuButton onOpen={openDateMenu} />
                 <SortableHeader
                     column={dateHeaderSortColumn(sortBy)}
                     {isFocused}
@@ -420,6 +431,7 @@
                     align="right"
                     currentSortColumn={sortBy}
                     currentSortOrder={sortOrder}
+                    {sortPinned}
                     onClick={sort}
                 />
             </span>
@@ -434,6 +446,7 @@
                 label={tString('fileExplorer.columns.attributes')}
                 currentSortColumn={sortBy}
                 currentSortOrder={sortOrder}
+                {sortPinned}
                 onClick={sort}
             />
         {/if}

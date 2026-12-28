@@ -21,6 +21,7 @@ import type { CommandId } from '#lib/commands/index.js'
 import { canOpenTerminalIn } from '#lib/open-terminal/terminal-target.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getFocusedPanePath, getFocusedPaneVolumeId } from '../focused-pane-reads'
+import { canPinFolderSort } from '../sorting/folder-sort-pins.svelte'
 import { isTrashFolder } from './trash-place.svelte'
 import { rowCanHoldTags, rowIsOsVisible } from './row-capabilities'
 import { capabilitiesFor, capabilitiesForPane } from './volume-capabilities'
@@ -51,6 +52,8 @@ const RULES: { readonly [Id in CommandId]?: (place: FocusedPlace) => boolean } =
   // The tags are the rows', but the filter is the listing's, and search results are none.
   'pane.filterByTag': ({ volumeId, path }) =>
     capabilitiesForPane(volumeId, path).hasBackendListing && rowCanHoldTags(volumeId, path),
+  // Search results have no folder to keep a sort for, and the Servers list isn't one.
+  'sort.toggleFolderPin': (place) => canPinFolderSort(place),
   // Not the place but the view: Full view of a file pane, where the widths are the user's to set.
   'view.toggleAutoColumnWidths': () => focusedPaneAutoColumnWidths() !== null,
   'view.toggleColumnTags': () => focusedPaneVisibleColumns() !== null,

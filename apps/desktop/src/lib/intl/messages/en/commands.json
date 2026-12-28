@@ -462,6 +462,18 @@
     "description": "Command name that flips between ascending and descending sort. Appears in the command palette.",
     "screenshot": "settings-keyboard-shortcuts-page-6.png"
   },
+  "commands.sortToggleFolderPin.label": "Always sort this folder like this",
+  "@commands.sortToggleFolderPin.label": {
+    "description": "Command name: gives the folder in the focused pane its own sort, the column and direction it is sorted in right now, used every time this folder opens. Appears in the command palette and the keyboard shortcuts settings. The same command as the View > Sort by item menu.sort.pinFolder: use the same words."
+  },
+  "commands.sortToggleFolderPin.unpin": "Sort this folder like any other folder",
+  "@commands.sortToggleFolderPin.unpin": {
+    "description": "What the command palette calls the same command while the folder has its own sort: drops it, so the folder is sorted like every other folder again. The same command as the View > Sort by item menu.sort.unpinFolder: use the same words."
+  },
+  "commands.sortToggleFolderPin.description": "Keep the current sort for this folder only, or go back to the sort your other folders use",
+  "@commands.sortToggleFolderPin.description": {
+    "description": "One-line explanation under commands.sortToggleFolderPin.label in the command palette and the keyboard shortcuts settings. The command goes both ways, so it names both."
+  },
   "commands.sortSet.label": "Set pane sort",
   "@commands.sortSet.label": {
     "description": "Internal command name for setting a specific pane's sort, shown only in the keyboard-shortcuts list (not the palette). \"Pane\" is one of the two side-by-side file lists.",

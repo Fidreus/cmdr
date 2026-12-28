@@ -522,9 +522,10 @@ pub async fn show_tab_context_menu(
 
 /// Shows a file list header's popup over `pane` (fire-and-forget): the three dates, the
 /// `requested` column's checked. At the pointer for a right-click, under the Full date header's
-/// chevron (`anchor`) for its click or key. `columns` is a Full file pane's column state, which adds
+/// chevron (`anchor`) for its click or key. `folder_sort` is the row that pins the folder's sort or drops
+/// the pin (`None` where a folder can't have one). `columns` is a Full file pane's column state, which adds
 /// the column checks and "Automatic column widths" below the dates (`None` leaves them out). A pick
-/// comes back as `DateSortMenuPick` or `FullColumnsPick`, carrying `pane`, from `on_menu_event`,
+/// comes back as `DateSortMenuPick`, `FolderSortMenuPick`, or `FullColumnsPick`, carrying `pane`, from `on_menu_event`,
 /// same shape as [`show_tab_context_menu`].
 #[tauri::command]
 #[specta::specta]
@@ -532,10 +533,11 @@ pub async fn show_header_sort_menu(
     window: Window<tauri::Wry>,
     pane: crate::menu::PaneSide,
     requested: Option<cmdr_listing::SortColumn>,
+    folder_sort: Option<crate::menu::FolderSortPick>,
     columns: Option<crate::menu::HeaderColumns>,
     anchor: Option<MenuAnchor>,
 ) -> Result<(), String> {
-    let rows = header_sort_menu(pane, requested, columns);
+    let rows = header_sort_menu(pane, requested, folder_sort, columns);
     let handle = window.clone();
     on_main_thread(&handle, move || {
         crate::menu::page_context::note_native_popup(&window.app_handle().state::<MenuState<tauri::Wry>>());

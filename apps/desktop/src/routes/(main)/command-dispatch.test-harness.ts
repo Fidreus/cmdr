@@ -229,6 +229,8 @@ export function makeExplorerSpy(): Record<string, ReturnType<typeof vi.fn>> {
     'setSortColumn',
     'setSortOrder',
     'setSort',
+    'toggleFolderSortPin',
+    'applyFolderSortPick',
     'openViewerForCursor',
     'startRename',
     'getFileAndPathUnderCursor',
@@ -719,6 +721,12 @@ export const DELEGATE_ROWS: DelegateRow[] = [
     id: 'sort.toggleOrder',
     expect: (e) => {
       expect(e.setSortOrder).toHaveBeenCalledExactlyOnceWith('toggle')
+    },
+  },
+  {
+    id: 'sort.toggleFolderPin',
+    expect: (e) => {
+      expect(e.toggleFolderSortPin).toHaveBeenCalledExactlyOnceWith()
     },
   },
   {

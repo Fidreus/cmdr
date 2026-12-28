@@ -198,6 +198,36 @@ describe('createListingLoader — generation / drop-foreign token model', () => 
     expect(spies.onPathChange).not.toHaveBeenCalledWith(asked)
   })
 
+  /** A pinned folder's rows arrive in its own order, so they never show in the tab's first (#713). */
+  it('asks for a folder in the sort of the folder it goes to, not the one it leaves', async () => {
+    const { loader, state, spies } = makeHarness({
+      currentPath: '/a',
+      sortFor: (path) =>
+        path === '/b' ? { sortBy: 'size', sortOrder: 'descending' } : { sortBy: 'name', sortOrder: 'ascending' },
+    })
+    await loader.loadDirectory({ path: '/b' })
+    expect(h.listDirectoryStart.mock.calls[0].slice(3, 5)).toEqual(['size', 'descending'])
+
+    completeCb(0)({ listingId: state.listingId, totalCount: 1, volumeRoot: '/', storedPath: null })
+    await vi.waitFor(() => {
+      expect(spies.onPathChange).toHaveBeenCalledWith('/b')
+    })
+    expect(spies.onSortOutdated).not.toHaveBeenCalled()
+  })
+
+  it('says the order is outdated when the folder it landed on sorts differently', async () => {
+    const { loader, state, spies } = makeHarness({
+      sortFor: (path) =>
+        path === '/stored' ? { sortBy: 'size', sortOrder: 'descending' } : { sortBy: 'name', sortOrder: 'ascending' },
+    })
+    await loader.loadDirectory({ path: '/asked' })
+
+    completeCb(0)({ listingId: state.listingId, totalCount: 1, volumeRoot: '/', storedPath: '/stored' })
+    await vi.waitFor(() => {
+      expect(spies.onSortOutdated).toHaveBeenCalledOnce()
+    })
+  })
+
   it('leaves the path alone when the listing landed where it was asked', async () => {
     const { loader, state, spies } = makeHarness()
     await loader.loadDirectory({ path: '/a' })

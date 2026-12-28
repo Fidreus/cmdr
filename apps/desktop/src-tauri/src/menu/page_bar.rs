@@ -172,6 +172,7 @@ pub fn bar_inputs<R: Runtime>(menu_state: &MenuState<R>) -> BarInputs {
         refused: menu_state.commands_refused_over_dialog.lock_ignore_poison().clone(),
         unavailable_here: menu_state.commands_unavailable_here.lock_ignore_poison().clone(),
         requested_sort: *menu_state.requested_sort.lock_ignore_poison(),
+        folder_sort_pinned: menu_state.folder_sort_pinned.load(Ordering::Relaxed),
         show_hidden_files: menu_state.show_hidden_checked.load(Ordering::Relaxed),
         show_menu_bar: menu_state.show_menu_bar_checked.load(Ordering::Relaxed),
         auto_column_widths: menu_state.auto_column_widths_checked.load(Ordering::Relaxed),
@@ -445,6 +446,7 @@ mod tests {
             order: cmdr_listing::SortOrder::Descending,
         };
         *menu_state.requested_sort.lock_ignore_poison() = Some(sort);
+        menu_state.folder_sort_pinned.store(true, Ordering::Relaxed);
         menu_state.show_hidden_checked.store(true, Ordering::Relaxed);
         menu_state.show_menu_bar_checked.store(false, Ordering::Relaxed);
         *menu_state.view_mode_active_pane.lock_ignore_poison() = "right".to_string();
@@ -468,6 +470,7 @@ mod tests {
         expected.reopen_closed_tab_enabled = true;
         expected.refused.insert("file.copy".to_string());
         expected.requested_sort = Some(sort);
+        expected.folder_sort_pinned = true;
         expected.show_hidden_files = true;
         expected.show_menu_bar = false;
         expected.active_pane = Pane::Right;

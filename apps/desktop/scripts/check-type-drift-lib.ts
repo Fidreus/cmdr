@@ -66,6 +66,7 @@ const FRONTEND_TYPES = new Set([
   'CompareInput',
   'ContextMenuDrawer',
   'FolderSuggestionsStream',
+  'HeaderSortMenu',
   'MutationWaitOptions',
   // A command's typed answer and its typed refusal in one value, each half a wire type.
   'AskCmdrSendOutcome',

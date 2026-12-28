@@ -15,9 +15,10 @@ import type { ViewMode } from '#lib/app-status-store.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { getSetting } from '#lib/settings/index.js'
 import { getVolumes as getStoreVolumes } from '#lib/stores/volume-store.svelte.js'
-import { setReopenClosedTabEnabled, updateViewModeMenu } from '#lib/tauri-commands/index.js'
+import { setReopenClosedTabEnabled, updateViewModeMenu, type Location } from '#lib/tauri-commands/index.js'
 import type { NavigationHistory } from '../navigation/navigation-history'
 import type { SortColumn, SortOrder } from '../types'
+import { folderSortPin, pinFolderSort, sortForFolder, type PaneSort } from './sorting/folder-sort-pins.svelte'
 import { explorerState } from './explorer-state.svelte'
 import { getActiveTab, getClosedStackSize, type TabManager } from '../tabs/tab-state-manager.svelte'
 import type { FilePaneAPI } from './types'
@@ -81,10 +82,28 @@ export function createPaneAccessors(paneRefs: Record<'left' | 'right', FilePaneA
     return pane === 'left' ? leftHistory : rightHistory
   }
 
-  function getPaneSort(pane: 'left' | 'right'): { sortBy: SortColumn; sortOrder: SortOrder } {
+  /**
+   * The active tab's OWN sort: what's saved with it, what a new tab copies, and what a folder without
+   * a sort of its own shows. ❌ Not what the pane shows, which is `getPaneSort`.
+   */
+  function getTabSort(pane: 'left' | 'right'): PaneSort {
     return pane === 'left'
       ? { sortBy: leftSortBy, sortOrder: leftSortOrder }
       : { sortBy: rightSortBy, sortOrder: rightSortOrder }
+  }
+
+  function getPaneLocation(pane: 'left' | 'right') {
+    return { volumeId: getPaneVolumeId(pane), path: getPanePath(pane) }
+  }
+
+  /** The sort the pane shows: its folder's own where it has one, else its tab's. */
+  function getPaneSort(pane: 'left' | 'right'): PaneSort {
+    return sortForFolder(getPaneLocation(pane), getTabSort(pane))
+  }
+
+  /** The sort `folder` would show in the pane, for a listing that starts before the pane moves there. */
+  function getPaneSortAt(pane: 'left' | 'right', folder: Location): PaneSort {
+    return sortForFolder(folder, getTabSort(pane))
   }
 
   function getTabMgr(pane: 'left' | 'right'): TabManager {
@@ -103,7 +122,13 @@ export function createPaneAccessors(paneRefs: Record<'left' | 'right', FilePaneA
     getActiveTab(getTabMgr(pane)).history = history
   }
 
+  /** Sorts what the pane shows: in a folder with a sort of its own that changes, and the tab's stays. */
   function setPaneSort(pane: 'left' | 'right', sortBy: SortColumn, sortOrder: SortOrder) {
+    const folder = getPaneLocation(pane)
+    if (folderSortPin(folder) !== null) {
+      pinFolderSort(folder, { sortBy, sortOrder })
+      return
+    }
     const tab = getActiveTab(getTabMgr(pane))
     tab.sortBy = sortBy
     tab.sortOrder = sortOrder
@@ -179,6 +204,8 @@ export function createPaneAccessors(paneRefs: Record<'left' | 'right', FilePaneA
     getPaneVolumeId,
     getPaneHistory,
     getPaneSort,
+    getPaneSortAt,
+    getTabSort,
     getTabMgr,
     setPanePath,
     setPaneVolumeId,

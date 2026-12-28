@@ -7,7 +7,10 @@
 use cmdr_sort::SortColumn;
 use serde::{Deserialize, Serialize};
 
-use super::popups::{HeaderColumnPick, PaneSide, QueueRowMenuAction, date_sort_pick, header_column_pick};
+use super::popups::{
+    FolderSortPick, HeaderColumnPick, PaneSide, QueueRowMenuAction, date_sort_pick, folder_sort_pick,
+    header_column_pick,
+};
 use crate::ids::{
     CommandScope, EJECT_ALL_VOLUMES_ID, EJECT_VOLUME_ID, FAVORITES_ADD_CONTEXT_ID, FUNCTION_KEY_BAR_HIDE_ID,
     MEDIA_INDEX_ADD_FOLDER_ID, MEDIA_INDEX_EXCLUDE_FOLDER_ID, MEDIA_INDEX_INCLUDE_FOLDER_ID,
@@ -77,6 +80,8 @@ pub enum ContextClick {
     QueueRow(QueueRowMenuAction),
     /// `date-sort-menu-pick`, with the pane the popup was opened over.
     DateSort { pane: PaneSide, column: SortColumn },
+    /// `folder-sort-pick`: the header popup's folder-sort row, with the pane it was opened over.
+    FolderSort { pane: PaneSide, pick: FolderSortPick },
     /// `full-columns-pick`: one of the header popup's column rows (a column's check or "Automatic
     /// column widths"), with the pane it was opened over. The frontend changes that pane's tab.
     FullColumns { pane: PaneSide, pick: HeaderColumnPick },
@@ -117,6 +122,8 @@ pub(crate) fn own_lane(menu_id: &str) -> Option<ContextClick> {
                 ContextClick::QueueRow(action)
             } else if let Some((pane, column)) = date_sort_pick(menu_id) {
                 ContextClick::DateSort { pane, column }
+            } else if let Some((pane, pick)) = folder_sort_pick(menu_id) {
+                ContextClick::FolderSort { pane, pick }
             } else {
                 let (pane, pick) = header_column_pick(menu_id)?;
                 ContextClick::FullColumns { pane, pick }

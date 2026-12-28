@@ -13,8 +13,8 @@
  * the command bodies.
  */
 
-import { resortListing, showHeaderSortMenu, type MenuAnchor } from '#lib/tauri-commands/index.js'
-import type { HeaderColumns } from '#lib/ipc/bindings.js'
+import { resortListing, showHeaderSortMenu, type Location } from '#lib/tauri-commands/index.js'
+import type { FolderSortPick, HeaderColumns } from '#lib/ipc/bindings.js'
 import { getDirectorySortMode } from '#lib/settings/reactive-settings.svelte.js'
 import { getSnapshot, snapshotIdFromPanePath } from '#lib/search/snapshot-store.svelte.js'
 import { nextSnapshotSort, sortSnapshot } from '#lib/search/snapshot-sort.svelte.js'
@@ -27,10 +27,25 @@ import { addToastForPane } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { sortFallbackMessage } from './sort-fallback'
+import type { SortMenuRequest } from '../../views/sort-menu-request'
+import {
+  canPinFolderSort,
+  folderSortPin,
+  isSameFolder,
+  pinFolderSort,
+  unpinFolderSort,
+  type PaneSort,
+} from './folder-sort-pins.svelte'
 
 export interface SortOperationsDeps {
   getPaneRef: (pane: 'left' | 'right') => FilePaneAPI | undefined
-  getPaneSort: (pane: 'left' | 'right') => { sortBy: SortColumn; sortOrder: SortOrder }
+  /** What the pane shows: its folder's own sort where it has one, else its tab's. */
+  getPaneSort: (pane: 'left' | 'right') => PaneSort
+  /** The tab's own sort, which the pane goes back to when its folder's is dropped. */
+  getTabSort: (pane: 'left' | 'right') => PaneSort
+  /** The folder the pane shows. */
+  getPaneLocation: (pane: 'left' | 'right') => Location
+  /** Moves the sort `getPaneSort` answers: the folder's own where it has one, else the tab's. */
   setPaneSort: (pane: 'left' | 'right', sortBy: SortColumn, sortOrder: SortOrder) => void
   getShowHiddenFiles: () => boolean
   getFocusedPane: () => 'left' | 'right'
@@ -57,13 +72,18 @@ export interface SortOperations {
   setSortColumn: (column: SortColumn, pane?: 'left' | 'right') => void
   /** Sets the sort order for a pane (defaults to focused). Palette entry. */
   setSortOrder: (order: 'asc' | 'desc' | 'toggle', pane?: 'left' | 'right') => void
-  /** Opens the header's native popup over `pane`, its requested column checked: at
-   *  `anchor` (the menu button), or at the pointer when `null` (a right-click). Resolves when the
-   *  menu closes; a sort pick comes back through `pickSortColumn`. */
-  openHeaderSortMenu: (pane: 'left' | 'right', anchor: MenuAnchor | null) => Promise<void>
+  /** Opens the header's native popup over `pane`, its requested column checked, offering the clicked
+   *  column as the folder's own sort. Resolves when the menu closes; a sort pick comes back through
+   *  `pickSortColumn`, the folder's own sort through `applyFolderSortPick`. */
+  openHeaderSortMenu: (pane: 'left' | 'right', request: SortMenuRequest) => Promise<void>
   /** A Sort by popup pick: sorts `pane` by `column` at its default order, or does nothing
    *  when that's the column the pane already asked for (the checked item). */
   pickSortColumn: (pane: 'left' | 'right', column: SortColumn) => Promise<void>
+  /** Gives the folder `pane` shows the picked sort as its own, or drops the one it has. */
+  applyFolderSortPick: (pane: 'left' | 'right', pick: FolderSortPick) => Promise<void>
+  /** "Always sort this folder like this" and its way back: pins the sort the focused pane shows, or
+   *  drops the folder's own. Says so where there's no folder to pin. */
+  toggleFolderSortPin: () => Promise<void>
 }
 
 export function createSortOperations(deps: SortOperationsDeps): SortOperations {
@@ -94,7 +114,15 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     if (applied) sayWhyFallback(pane, { previous, requested: applied.column, effective: applied.effectiveSortBy })
   }
 
-  async function sortPane(pane: 'left' | 'right', column: SortColumn, order: SortOrder, persist: boolean) {
+  /**
+   * Re-sorts the pane's rows in place. `commit` moves whatever remembers the sort, once the rows are
+   * in it; `null` is a re-sort the user didn't pick, which nothing remembers.
+   */
+  async function sortPane(
+    pane: 'left' | 'right',
+    { sortBy: column, sortOrder: order }: PaneSort,
+    commit: (() => void) | null,
+  ) {
     const ref = deps.getPaneRef(pane)
     const listingId = ref?.getListingId()
     if (!ref || !listingId) return
@@ -109,9 +137,9 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     // A re-sort the user didn't start (a settings flip) is of a column the pane already shows settled,
     // so only a picked column holds. Escape sorts back by what the pane showed before the pick.
     const holdToken =
-      persist && column === 'tags'
+      commit !== null && column === 'tags'
         ? hold.begin(listingId, () => {
-            void sortPane(pane, previousSort.sortBy, previousSort.sortOrder, false)
+            void sortPane(pane, previousSort, null)
           })
         : null
     try {
@@ -133,9 +161,9 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
         },
         install: (result) => {
           // The REQUESTED column persists; the result's effective one only orders the rows.
-          if (persist) deps.setPaneSort(pane, column, order)
+          commit?.()
           const effects = ref.applyRowResult(result)
-          if (persist) sayWhyFallback(pane, { previous, requested: column, effective: result.effectiveSortBy })
+          if (commit !== null) sayWhyFallback(pane, { previous, requested: column, effective: result.effectiveSortBy })
           return effects
         },
       })
@@ -143,6 +171,22 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
       if (holdToken !== null) hold.end(holdToken)
     }
   }
+
+  /** Sorts the pane by a sort the user picked, which its folder or its tab then remembers. */
+  async function sortPaneByPick(pane: 'left' | 'right', sort: PaneSort): Promise<void> {
+    await sortPane(pane, sort, () => {
+      deps.setPaneSort(pane, sort.sortBy, sort.sortOrder)
+    })
+    // Without a pin each tab keeps its own sort, so two panes on one folder can differ.
+    if (folderSortPin(deps.getPaneLocation(pane)) !== null) await followFolderSort(pane)
+  }
+
+  /** The folder `pane` shows changed its own sort: the other pane follows if it shows that folder too. */
+  async function followFolderSort(pane: 'left' | 'right'): Promise<void> {
+    const other = pane === 'left' ? 'right' : 'left'
+    if (isSameFolder(deps.getPaneLocation(pane), deps.getPaneLocation(other))) await resortPaneWithCurrentSort(other)
+  }
+
   /**
    * The snapshot id a pane is showing, or `null` for an ordinary pane.
    *
@@ -196,7 +240,7 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     const { sortBy, sortOrder } = deps.getPaneSort(pane)
     const newOrder = newColumn === sortBy ? getNewSortOrder(newColumn, sortBy, sortOrder) : defaultSortOrders[newColumn]
 
-    await sortPane(pane, newColumn, newOrder, true)
+    await sortPaneByPick(pane, { sortBy: newColumn, sortOrder: newOrder })
   }
 
   async function resortPaneWithCurrentSort(pane: 'left' | 'right'): Promise<void> {
@@ -214,8 +258,7 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     const listingId = paneRef?.getListingId()
     if (!listingId) return
 
-    const { sortBy, sortOrder } = deps.getPaneSort(pane)
-    await sortPane(pane, sortBy, sortOrder, false)
+    await sortPane(pane, deps.getPaneSort(pane), null)
   }
 
   async function setSort(column: SortColumn, order: 'asc' | 'desc', pane: 'left' | 'right'): Promise<void> {
@@ -234,8 +277,7 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     if (!listingId) return
     if (refusesSizeSort(pane, column)) return
 
-    const newOrder: SortOrder = newOrderAsked
-    await sortPane(pane, column, newOrder, true)
+    await sortPaneByPick(pane, { sortBy: column, sortOrder: newOrderAsked })
   }
 
   function setSortColumn(column: SortColumn, pane?: 'left' | 'right'): void {
@@ -276,8 +318,68 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     return deps.getPaneSort(pane).sortBy
   }
 
-  async function openHeaderSortMenu(pane: 'left' | 'right', anchor: MenuAnchor | null): Promise<void> {
-    await showHeaderSortMenu(pane, requestedColumn(pane), deps.getHeaderColumns?.(pane) ?? null, anchor)
+  /**
+   * What the header popup offers for the folder's own sort, by the column whose header was clicked: the
+   * way back on the column the folder is already pinned to, else a pin by the clicked column, in the
+   * direction it's sorted in now or its default one. `null` where there's no folder to pin.
+   */
+  function folderSortOffer(pane: 'left' | 'right', clicked: SortColumn | null): FolderSortPick | null {
+    const folder = deps.getPaneLocation(pane)
+    if (!canPinFolderSort(folder)) return null
+    const shown = deps.getPaneSort(pane)
+    const column = clicked ?? shown.sortBy
+    if (folderSortPin(folder)?.sortBy === column) return { kind: 'unpin' }
+    return { kind: 'pin', column, order: column === shown.sortBy ? shown.sortOrder : defaultSortOrders[column] }
+  }
+
+  async function openHeaderSortMenu(pane: 'left' | 'right', { anchor, column }: SortMenuRequest): Promise<void> {
+    await showHeaderSortMenu({
+      pane,
+      requested: requestedColumn(pane),
+      folderSort: folderSortOffer(pane, column),
+      columns: deps.getHeaderColumns?.(pane) ?? null,
+      anchor,
+    })
+  }
+
+  async function applyFolderSortPick(pane: 'left' | 'right', pick: FolderSortPick): Promise<void> {
+    const folder = deps.getPaneLocation(pane)
+    // The menu was built for a pane that may have moved on since.
+    if (!canPinFolderSort(folder)) return
+    const next = pick.kind === 'pin' ? { sortBy: pick.column, sortOrder: pick.order } : deps.getTabSort(pane)
+    const commit = () => {
+      if (pick.kind === 'pin') pinFolderSort(folder, next)
+      else unpinFolderSort(folder)
+    }
+
+    const shown = deps.getPaneSort(pane)
+    // The rows are in that order already, or there are none (a folder that didn't open).
+    const inOrder = shown.sortBy === next.sortBy && shown.sortOrder === next.sortOrder
+    if (inOrder || !deps.getPaneRef(pane)?.getListingId()) {
+      commit()
+      await followFolderSort(pane)
+      return
+    }
+    if (pick.kind === 'pin' && refusesSizeSort(pane, next.sortBy)) return
+    // Re-ordering the rows invalidates their indices, as a header click does.
+    deps.getPaneRef(pane)?.cancelRename()
+    deps.getPaneRef(pane)?.clearJumpState()
+    await sortPane(pane, next, commit)
+    await followFolderSort(pane)
+  }
+
+  async function toggleFolderSortPin(): Promise<void> {
+    const pane = deps.getFocusedPane()
+    const folder = deps.getPaneLocation(pane)
+    if (!canPinFolderSort(folder)) {
+      addToastForPane(pane, tString('fileExplorer.folderSort.noFolder'), { level: 'info' })
+      return
+    }
+    const { sortBy, sortOrder } = deps.getPaneSort(pane)
+    await applyFolderSortPick(
+      pane,
+      folderSortPin(folder) === null ? { kind: 'pin', column: sortBy, order: sortOrder } : { kind: 'unpin' },
+    )
   }
 
   async function pickSortColumn(pane: 'left' | 'right', column: SortColumn): Promise<void> {
@@ -294,5 +396,7 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     setSortOrder,
     openHeaderSortMenu,
     pickSortColumn,
+    applyFolderSortPick,
+    toggleFolderSortPin,
   }
 }

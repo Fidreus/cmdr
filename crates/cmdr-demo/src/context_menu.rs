@@ -23,8 +23,8 @@ use cmdr_menu::context::click::{ContextClick, context_click};
 use cmdr_menu::context::file::{FileMenuFacts, PaneFacts, TargetFacts, file_menu};
 use cmdr_menu::context::image_index::ImageIndexMenuState;
 use cmdr_menu::context::popups::{
-    BreadcrumbVolume, DetachWord, HeaderColumns, PaneSide, QueueRowMenuEntry, breadcrumb_menu, function_key_bar_menu,
-    header_sort_menu, parent_row_menu, queue_row_menu, tab_menu, viewer_text_menu,
+    BreadcrumbVolume, DetachWord, FolderSortPick, HeaderColumns, PaneSide, QueueRowMenuEntry, breadcrumb_menu,
+    function_key_bar_menu, header_sort_menu, parent_row_menu, queue_row_menu, tab_menu, viewer_text_menu,
 };
 use cmdr_menu::labels::SameKindTarget;
 use cmdr_menu::page::context::page_rows;
@@ -145,6 +145,7 @@ struct TabArgs {
 struct HeaderSortArgs {
     pane: PaneSide,
     requested: Option<SortColumn>,
+    folder_sort: Option<FolderSortPick>,
     columns: Option<HeaderColumns>,
     anchor: Option<Anchor>,
 }
@@ -240,7 +241,11 @@ impl DemoMenu {
             }
             "show_header_sort_menu" => {
                 let a: HeaderSortArgs = parse(command, args)?;
-                (header_sort_menu(a.pane, a.requested, a.columns), shortcutless, a.anchor)
+                (
+                    header_sort_menu(a.pane, a.requested, a.folder_sort, a.columns),
+                    shortcutless,
+                    a.anchor,
+                )
             }
             "show_function_key_bar_context_menu" => (function_key_bar_menu(), shortcutless, None),
             "show_viewer_context_menu" => {
@@ -315,6 +320,9 @@ impl DemoMenu {
             },
             ContextClick::DateSort { pane, column } => {
                 to_main("date-sort-menu-pick", json!({ "pane": pane, "column": column }))
+            }
+            ContextClick::FolderSort { pane, pick } => {
+                to_main("folder-sort-menu-pick", json!({ "pane": pane, "pick": pick }))
             }
             ContextClick::FullColumns { pane, pick } => {
                 to_main("full-columns-pick", json!({ "pane": pane, "pick": pick }))

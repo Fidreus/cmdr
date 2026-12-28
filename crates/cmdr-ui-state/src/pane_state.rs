@@ -216,6 +216,9 @@ pub struct PaneState {
     /// the column the user asked for.
     #[serde(default)]
     pub sort_fallback: Option<String>,
+    /// Whether the pane's folder has a sort of its own, which it opens with whatever the tab sorts by.
+    #[serde(default)]
+    pub sort_pinned: bool,
     /// The date the pane's file list shows: the frontend's `displayedDateColumn`
     /// answer, pushed as is so the row lines never derive it a second way.
     #[serde(default)]
@@ -525,6 +528,7 @@ mod tests {
             sort_field: "name".to_string(),
             sort_order: "asc".to_string(),
             sort_fallback: None,
+            sort_pinned: false,
             displayed_date: Default::default(),
             total_files: 1,
             loaded_start: 0,

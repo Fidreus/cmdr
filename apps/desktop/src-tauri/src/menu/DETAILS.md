@@ -49,7 +49,7 @@ display-only keys, swaps) are the native bar's, so macOS's; the rows themselves 
   and `append_tag_color_group`.
 - `menu_structure.rs` (macOS): the viewer window's native menu bar (`build_viewer_menu`, `ViewerMenuItems`). Elsewhere
   the viewer page draws its bar from `get_viewer_menu_bar`.
-- `header_sort_menu.rs`: the header popup's pick events, `DateSortMenuPick` and `FullColumnsPick` (the popup's rows are the crate's
+- `header_sort_menu.rs`: the header popup's pick events, `DateSortMenuPick`, `FolderSortMenuPick`, and `FullColumnsPick` (the popup's rows are the crate's
   `header_sort_menu`, with pane-carrying ids).
 - `install.rs`: `at_startup`, the single call `lib.rs` makes in `setup`: pin the UI language, build the bar,
   run the macOS AppKit passes, and place the `MenuState` everything else mutates. Order inside is load-bearing.
@@ -241,7 +241,8 @@ Exceptions that do NOT use `"execute-command"`. Every context-menu lane among th
   header must sort that one. The frontend ignores a pick of the requested (checked) column
   (`src/lib/file-explorer/views/DETAILS.md`, the date header's Sort by chevron). In Full view the same popup carries
   the column checks and Automatic column widths (`header_column_*_{pane}`, `auto_column_widths_{pane}`), emitting
-  `FullColumnsPick { pane, pick }` for the pane it opened over, for the same reason
+  `FullColumnsPick { pane, pick }` for the pane it opened over, for the same reason. Its folder-sort row
+  (`folder_sort_{left|right}_…`, the crate's `FOLDER_SORT_PINS`) emits `FolderSortMenuPick { pane, pick }` the same way
 - **Queue row right-click menu**: `queue_row_*` ids (`context_click`'s `QueueRow`), emitting
   `QueueRowContextAction` to the `queue` window (the action enum, its ids, labels, and commands are the crate's
   `context::popups::QueueRowMenuAction`, re-exported by `window_events.rs`), which runs the pick on the row it opened the menu over
@@ -350,6 +351,7 @@ Shared state managed via `tauri::State<MenuState<Wry>>`. Holds:
   rows, Sort by's four bound columns), the items that need accelerator updates and enable/disable. `MenuItemEntry.item`
   is a `TrackedItem`, plain or check, so a rebind recreates the same kind.
 - `requested_sort`: the focused pane's requested sort, which View > Sort by checks ("View > Sort by checkmarks").
+- `folder_sort_pinned`: whether that pane's folder has a sort of its own, which picks the submenu's last label.
 - `context: MenuContext` for right-click context menu: `path` (primary right-clicked file),
   `filename`, `paths` (full selection if the right-clicked file is part of it, else `[path]`),
   and `open_with_apps` (`bundle_id → app_path` map populated when "Open with" submenu
@@ -719,7 +721,9 @@ and MCP's `sort`. `sort_checks.rs` holds all of it:
 - **Rebinding ⌘3–⌘6**: Name, Extension, Date modified, and Size are tracked check items (`CheckSpec::tracked`), so
   `MenuState.items` holds them as `TrackedItem::Check`, and `update_menu_item_accelerator` recreates the same kind with
   `is_checked()` copied. A plain `MenuItem` there would silently drop the checkmark on the first rebind.
-- **A language rebuild** seeds the new bar from `requested_sort`, so the frontend needn't re-push.
+- **The last row** (`sort_pin_folder`) is a plain tracked item, not a check: `update_sort_menu` also carries whether the
+  folder has a sort of its own, and `sync_folder_sort_pin_label` words the row as the way in or the way back.
+- **A language rebuild** seeds the new bar from `requested_sort` and `folder_sort_pinned`, so the frontend needn't re-push.
 
 ### Per-window menu activation (`activate_window_menu`)
 

@@ -73,11 +73,11 @@ const HEADER_CHROME_ACTIVE = 12
 const HEADER_CHROME_INACTIVE = 0
 
 /**
- * The fallback glyph `SortableHeader` draws beside the date label while a requested date sort
- * falls back to Modified: the button's 4px flex gap, `StatusGlyph`'s 2px left margin, and its
+ * A glyph `SortableHeader` draws beside its label: on the date while a requested date sort falls back
+ * to Modified, and on the sorted column while the folder keeps its sort. The button's 4px flex gap, `StatusGlyph`'s 2px left margin, and its
  * 12px icon. Mirrors `SortableHeader.svelte` and `StatusGlyph.svelte`; change them together.
  */
-const HEADER_FALLBACK_GLYPH = 18
+const HEADER_STATUS_GLYPH = 18
 
 /**
  * The Sort by menu button that shares the date track with its header, always: `DateSortMenuButton`'s
@@ -342,6 +342,8 @@ export function computeFullListColumnWidths(args: {
   showSizeMismatchWarning: boolean
   /** The REQUESTED sort column (it decides which header draws a caret), or `null` when the rows are in no column's order. */
   sortBy: SortColumn | null
+  /** Whether the sorted header carries the pin glyph (`SortableHeader`'s `sortPinned`). */
+  sortPinned?: boolean
   /** The date the date column shows (`displayedDateColumn`): its header label and its cells. */
   dateColumn: DateColumn
   /** Whether the date header carries the fallback glyph (`SortableHeader`'s `fallbackNote`). */
@@ -377,6 +379,7 @@ export function computeFullListColumnWidths(args: {
     sizesPaused = false,
     showSizeMismatchWarning,
     sortBy,
+    sortPinned = false,
     dateColumn,
     dateFallbackGlyph = false,
     sizeFormatOpts,
@@ -403,7 +406,8 @@ export function computeFullListColumnWidths(args: {
   // headers render proportionally, so they use the plain `measure`.
   const measureNum = (text: string): number => measure(tabularize(text))
 
-  const chromeFor = (column: SortColumn): number => (sortBy === column ? HEADER_CHROME_ACTIVE : HEADER_CHROME_INACTIVE)
+  const activeChrome = HEADER_CHROME_ACTIVE + (sortPinned ? HEADER_STATUS_GLYPH : 0)
+  const chromeFor = (column: SortColumn): number => (sortBy === column ? activeChrome : HEADER_CHROME_INACTIVE)
 
   // Start with header widths (the column must fit its header regardless of data).
   let extMax = measure(extHeader ?? tString('fileExplorer.columns.ext')) + chromeFor('extension')
@@ -413,7 +417,7 @@ export function computeFullListColumnWidths(args: {
   let dateMax =
     measure(dateHeader ?? tString(headerLabelKey(dateColumn))) +
     chromeFor(dateHeaderSortColumn(sortBy)) +
-    (dateFallbackGlyph ? HEADER_FALLBACK_GLYPH : 0) +
+    (dateFallbackGlyph ? HEADER_STATUS_GLYPH : 0) +
     HEADER_DATE_SORT_MENU_BUTTON
   let tagsMax = measure(tString('fileExplorer.columns.tags')) + chromeFor('tags')
   let attributesMax = measure(tString('fileExplorer.columns.attributes')) + chromeFor('attributes')
@@ -613,33 +617,41 @@ export type ColumnMinWidths = Record<ColumnId, number>
 /**
  * The narrowest each Full-view column may be dragged (manual mode): its header label with
  * the active caret's room (`HEADER_CHROME_ACTIVE`) whether or not it's the sorted column, so a
- * re-sort never clips the label. The date also keeps its Sort by menu button and, when shown,
- * the fallback glyph; under `showExtensionInName` Name keeps both split triggers. Same
+ * re-sort never clips the label, and the pin glyph's where it shows. The date also keeps its Sort by
+ * menu button and, when shown, the fallback glyph; under `showExtensionInName` Name keeps both split triggers. Same
  * `HEADER_*` contract as `computeFullListColumnWidths`.
  */
 export function computeFullListMinWidths(args: {
   dateColumn: DateColumn
   dateFallbackGlyph?: boolean
+  /** The column whose header carries the pin glyph, or `null` for none. */
+  pinnedColumn?: SortColumn | null
   showExtensionInName?: boolean
   extHeader?: string
   dateHeader?: string
 }): ColumnMinWidths {
   const scale = getEffectiveScale()
   const measure = getMeasure() ?? ((text: string) => text.length * 7 * scale)
-  const label = (text: string): number => Math.ceil(measure(text) + HEADER_CHROME_ACTIVE + MEASUREMENT_SAFETY_PAD)
-  const ext = label(args.extHeader ?? tString('fileExplorer.columns.ext'))
-  const name = label(tString('fileExplorer.columns.name')) + (args.showExtensionInName ? HEADER_SPLIT_GAP + ext : 0)
+  const label = (text: string, column: SortColumn): number =>
+    Math.ceil(measure(text) + HEADER_CHROME_ACTIVE + MEASUREMENT_SAFETY_PAD) +
+    (args.pinnedColumn === column ? HEADER_STATUS_GLYPH : 0)
+  const ext = label(args.extHeader ?? tString('fileExplorer.columns.ext'), 'extension')
+  const name =
+    label(tString('fileExplorer.columns.name'), 'name') + (args.showExtensionInName ? HEADER_SPLIT_GAP + ext : 0)
   return {
     name,
     git: Math.round(MIN_GIT_WIDTH * scale),
     ext,
-    tags: label(tString('fileExplorer.columns.tags')),
-    size: label(tString('fileExplorer.columns.size')),
+    tags: label(tString('fileExplorer.columns.tags'), 'tags'),
+    size: label(tString('fileExplorer.columns.size'), 'size'),
     date:
-      label(args.dateHeader ?? tString(headerLabelKey(args.dateColumn))) +
+      label(
+        args.dateHeader ?? tString(headerLabelKey(args.dateColumn)),
+        dateHeaderSortColumn(args.pinnedColumn ?? null),
+      ) +
       HEADER_DATE_SORT_MENU_BUTTON +
-      (args.dateFallbackGlyph === true ? HEADER_FALLBACK_GLYPH : 0),
-    attributes: label(tString('fileExplorer.columns.attributes')),
+      (args.dateFallbackGlyph === true ? HEADER_STATUS_GLYPH : 0),
+    attributes: label(tString('fileExplorer.columns.attributes'), 'attributes'),
   }
 }
 

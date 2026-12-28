@@ -301,6 +301,9 @@ pub const SORT_BY_TAGS_ID: &str = "sort_by_tags";
 pub const SORT_BY_ATTRIBUTES_ID: &str = "sort_by_attributes";
 pub const SORT_ASCENDING_ID: &str = "sort_ascending";
 pub const SORT_DESCENDING_ID: &str = "sort_descending";
+/// Menu item ID for "Always sort this folder like this", which pins the focused pane's sort to its
+/// folder, or drops the pin (`labels::folder_sort_pin_label` says which).
+pub const SORT_PIN_FOLDER_ID: &str = "sort_pin_folder";
 
 /// Menu item ID for viewer word wrap toggle.
 pub const VIEWER_WORD_WRAP_ID: &str = "viewer_word_wrap";
@@ -592,6 +595,7 @@ pub fn menu_id_to_command(menu_id: &str) -> Option<(&'static str, CommandScope)>
         SORT_BY_EXTENSION_ID => Some(("sort.byExtension", CommandScope::FileScoped)),
         SORT_BY_MODIFIED_ID => Some(("sort.byModified", CommandScope::FileScoped)),
         SORT_BY_SIZE_ID => Some(("sort.bySize", CommandScope::FileScoped)),
+        SORT_PIN_FOLDER_ID => Some(("sort.toggleFolderPin", CommandScope::FileScoped)),
 
         // Not mapped: CheckMenuItems (show_hidden_files, view modes), close-tab (special logic),
         // viewer word wrap, tab context menu actions, sort order items (ascending/descending),
@@ -716,6 +720,7 @@ pub fn command_id_to_menu_id(command_id: &str) -> Option<&'static str> {
         "sort.byExtension" => Some(SORT_BY_EXTENSION_ID),
         "sort.byModified" => Some(SORT_BY_MODIFIED_ID),
         "sort.bySize" => Some(SORT_BY_SIZE_ID),
+        "sort.toggleFolderPin" => Some(SORT_PIN_FOLDER_ID),
         _ => None,
     }
 }

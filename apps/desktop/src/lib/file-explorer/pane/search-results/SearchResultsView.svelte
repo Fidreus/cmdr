@@ -21,6 +21,7 @@
      * defensively we render a small "snapshot not available" pane rather than throwing.
      */
 
+    import type { OpenSortMenu } from '../../views/sort-menu-request'
     import type { FileEntry, SelectPayload, SortColumn, VisibleRangePayload } from '../../types'
     import FullList from '../../views/FullList.svelte'
     import {
@@ -32,7 +33,7 @@
     import { nextSnapshotSort, sortSnapshot } from '#lib/search/snapshot-sort.svelte.js'
     import { SEARCH_HIT_MENU_FACTS } from '#lib/search/search-hit-menu.js'
     import { capabilitiesForKind } from '../volume/volume-capabilities'
-    import { showFileContextMenu, type MenuAnchor } from '#lib/tauri-commands/index.js'
+    import { showFileContextMenu } from '#lib/tauri-commands/index.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { snapshotBasename, snapshotContextMenuPaths, snapshotContextMenuRows } from './snapshot-context-menu'
     import { sameKindTargetFor } from '../../selection/select-same-kind'
@@ -72,7 +73,7 @@
         /** The cursor row just landed as the active descendant (passed through). */
         onCursorRowLanded?: () => void
         /** Opens the header's Sort by popup over this pane (passed through). */
-        onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
+        onSortMenu?: OpenSortMenu
         /** The tab this list shows, which a drag from it starts in (passed through). */
         sourceTab?: DragTab
     }

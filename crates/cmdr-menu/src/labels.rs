@@ -34,6 +34,16 @@ pub const fn pin_tab_label(is_pinned: bool) -> LabelText {
     })
 }
 
+/// The View > Sort by row that pins the focused pane's sort to its folder, which flips once the
+/// folder has a sort of its own.
+pub const fn folder_sort_pin_label(is_pinned: bool) -> LabelText {
+    LabelText::plain(if is_pinned {
+        "menu.sort.unpinFolder"
+    } else {
+        "menu.sort.pinFolder"
+    })
+}
+
 /// What "Select all of the same kind" would select right now, as the focused pane's cursor row
 /// decides it (`selection/select-same-kind.ts`'s `SameKindTarget`, wire-identical).
 ///

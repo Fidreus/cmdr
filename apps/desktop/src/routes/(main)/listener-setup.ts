@@ -21,6 +21,7 @@ import {
   onViewModeChanged,
   onMenuSort,
   onDateSortMenuPick,
+  onFolderSortMenuPick,
   onFullColumnsPick,
   onShowSearchResultInFolder,
   onMediaIndexFolderExclusion,
@@ -377,6 +378,12 @@ export async function setupMenuListeners(ctx: ListenerSetupContext): Promise<voi
   scope.add(
     await onDateSortMenuPick((pick) => {
       void getExplorer()?.pickSortColumn(pick.pane, pick.column)
+    }),
+  )
+  // The same popup's row for the folder's own sort, for the pane it opened over.
+  scope.add(
+    await onFolderSortMenuPick(({ pane, pick }) => {
+      void getExplorer()?.applyFolderSortPick(pane, pick)
     }),
   )
   // The same popup's column rows (a column's check, or "Automatic column widths"), for the pane it opened over.

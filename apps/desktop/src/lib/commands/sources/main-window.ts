@@ -5,6 +5,7 @@
  */
 import type { CommandSource } from '../types'
 import { cmdOrCtrl, concatShortcuts, sameOnAll } from '../platform-shortcuts'
+import { folderSortCommandLabel } from '#lib/file-explorer/pane/sorting/folder-sort-label.svelte.js'
 import { getBadgeStatus } from '#lib/feature-status.js'
 import { BLOCKED_BY_DIALOGS, runsOverDialogs } from '../while-dialog-open'
 
@@ -382,6 +383,19 @@ export const mainWindowCommands: CommandSource[] = [
     showInPalette: true,
     shortcuts: sameOnAll(),
     whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
+    // One command both ways: its row, here and in View > Sort by, says which one it is now.
+    id: 'sort.toggleFolderPin',
+    nameKey: 'commands.sortToggleFolderPin.label',
+    descriptionKey: 'commands.sortToggleFolderPin.description',
+    displayName: folderSortCommandLabel,
+    scope: 'Main window',
+    showInPalette: true,
+    paletteCondition: 'focusedPaneKeepsFolderSort',
+    shortcuts: sameOnAll(),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+    keywords: ['pin', 'remember', 'folder', 'order'],
   },
   // Per-pane sort carrying `{ pane, column, order }`, dispatched by the MCP `sort`
   // tool. Hidden from the palette: the `sort.by*` commands are the user-facing

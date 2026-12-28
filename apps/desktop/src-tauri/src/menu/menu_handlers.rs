@@ -586,6 +586,11 @@ fn dispatch_context_click(app: &AppHandle<tauri::Wry>, click: ContextClick, sour
                 log::warn!(target: "menu", "failed to emit date-sort-menu-pick: {e}");
             }
         }
+        ContextClick::FolderSort { pane, pick } => {
+            if let Err(e) = (super::FolderSortMenuPick { pane, pick }).emit_to(app, "main") {
+                log::warn!(target: "menu", "failed to emit folder-sort-menu-pick: {e}");
+            }
+        }
         ContextClick::FullColumns { pane, pick } => {
             if let Err(e) = (super::FullColumnsPick { pane, pick }).emit_to(app, "main") {
                 log::warn!(target: "menu", "failed to emit full-columns-pick: {e}");

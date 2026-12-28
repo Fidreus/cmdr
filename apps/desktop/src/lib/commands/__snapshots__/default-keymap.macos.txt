@@ -60,6 +60,7 @@ sort.byAttributes
 sort.ascending	
 sort.descending	
 sort.toggleOrder	
+sort.toggleFolderPin	
 sort.set	
 pane.switch	Tab
 pane.swap	⌘U

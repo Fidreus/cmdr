@@ -286,6 +286,15 @@ describe('computeFullListColumnWidths', () => {
       expect(computeFullListColumnWidths(shown).date).toBe(140 + 20 + 2)
     })
 
+    it('makes room for the pin on the sorted column only', () => {
+      _setMeasureForTests(fakeMeasure)
+      const sorted = { ...baseArgs, entries: [], sortBy: 'modified' as const, dateColumn: 'modified' as const }
+      const plain = computeFullListColumnWidths(sorted)
+      const pinned = computeFullListColumnWidths({ ...sorted, sortPinned: true })
+      expect(pinned.date).toBe(plain.date + 18)
+      expect(pinned.size).toBe(plain.size)
+    })
+
     it('makes room for the fallback glyph beside the label', () => {
       _setMeasureForTests(fakeMeasure)
       // Requested Added, rows in Modified: "Modified" 56 + caret 12 + menu button 20 + glyph 18 + pad 2.

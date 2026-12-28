@@ -240,6 +240,10 @@ pub(crate) fn build_pane_yaml_with_options(state: &PaneState, indent: &str, opts
     if let Some(ref fallback) = state.sort_fallback {
         lines.push(format!("{}sortFallback: {}", indent, fallback));
     }
+    // Only when it is: the folder opens in this sort, and a `sort` call here changes the folder's own.
+    if state.sort_pinned {
+        lines.push(format!("{}sortPinned: true", indent));
+    }
     lines.push(format!("{}totalFiles: {}", indent, state.total_files));
     // Only when it isn't settled, so the common case stays clean: this is what tells
     // an empty folder (`totalFiles` counting none) from one that's still coming.
