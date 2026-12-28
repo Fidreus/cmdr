@@ -150,6 +150,13 @@ describe('searchCommands', () => {
       expect(searchAllCommands(query).map((r) => r.command.id)).toContain('file.multiRename')
     })
 
+    it.each(['pin', 'unpin', 'always'])(
+      'finds the folder\'s own sort by "%s", whichever way the command goes',
+      (query) => {
+        expect(searchAllCommands(query).map((r) => r.command.id)).toContain('sort.toggleFolderPin')
+      },
+    )
+
     it('never highlights past the visible name on a keyword-only match', () => {
       // "jump" appears only in the keywords, not the name, so any highlight indices
       // must stay within the visible label.

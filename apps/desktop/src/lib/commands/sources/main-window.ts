@@ -395,7 +395,7 @@ export const mainWindowCommands: CommandSource[] = [
     paletteCondition: 'focusedPaneKeepsFolderSort',
     shortcuts: sameOnAll(),
     whileDialogOpen: BLOCKED_BY_DIALOGS,
-    keywords: ['pin', 'remember', 'folder', 'order'],
+    keywords: ['pin', 'unpin', 'always', 'remember', 'folder', 'order'],
   },
   // Per-pane sort carrying `{ pane, column, order }`, dispatched by the MCP `sort`
   // tool. Hidden from the palette: the `sort.by*` commands are the user-facing
