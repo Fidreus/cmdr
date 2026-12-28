@@ -3234,7 +3234,6 @@ export type MessageKey =
   | 'fileExplorer.navigation.volumeChooserButtonLabel'
   | 'fileExplorer.navigation.volumeColor'
   | 'fileExplorer.navigation.volumeFallback'
-  | 'fileExplorer.navigation.volumeOptionsTooltip'
   | 'fileExplorer.navigation.volumesMayBeMissing'
   | 'fileExplorer.navigation.volumesNotLoaded'
   | 'fileExplorer.navigation.volumesStillUnreachable'

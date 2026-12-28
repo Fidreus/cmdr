@@ -2288,10 +2288,6 @@
   "@fileExplorer.navigation.volumeChooserButtonLabel": {
     "sourceHash": "fd14c96"
   },
-  "fileExplorer.navigation.volumeOptionsTooltip": "Volume-Optionen",
-  "@fileExplorer.navigation.volumeOptionsTooltip": {
-    "sourceHash": "570fb94"
-  },
   "fileExplorer.navigation.connectionTooltipDisconnected": "Die Verbindung wurde unterbrochen. Cmdr stellt sie gerade wieder her.",
   "@fileExplorer.navigation.connectionTooltipDisconnected": {
     "sourceHash": "58af304"

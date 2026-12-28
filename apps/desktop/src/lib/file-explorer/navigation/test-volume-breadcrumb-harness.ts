@@ -7,6 +7,7 @@
 import { vi, afterEach } from 'vitest'
 import { mount, tick, flushSync } from 'svelte'
 import VolumeBreadcrumb from './VolumeBreadcrumb.svelte'
+import { realStatuses } from './test-drive-statuses.svelte'
 import type { VolumeChangePayload } from '../pane/types'
 
 export const ejectVolume = vi.fn(() => Promise.resolve())
@@ -126,6 +127,8 @@ vi.mock('#lib/settings/reactive-settings.svelte.js', () => ({
   // The drive-index badge's master switch. On, so a row carrying a status renders
   // the badge with its actions rather than the "indexing is off" note.
   getDriveIndexingEnabled: () => true,
+  getMediaIndexEnabled: () => true,
+  getDirectSmbConnection: () => true,
   getSwitcherFavoritesExpanded: () => false,
 }))
 
@@ -210,6 +213,18 @@ interface BreadcrumbProps {
   onVolumeChange?: (change: VolumeChangePayload) => void
 }
 
+let liveStatuses: ReturnType<typeof realStatuses> | undefined
+afterEach(() => {
+  liveStatuses?.dispose()
+  liveStatuses = undefined
+})
+
+/** The real statuses over this file's mocks: the location bar makes them, and it isn't mounted here. */
+export function testStatuses(): ReturnType<typeof realStatuses> {
+  liveStatuses ??= realStatuses()
+  return liveStatuses
+}
+
 export function mountBreadcrumb(props: BreadcrumbProps = {}): { instance: BreadcrumbInstance; target: HTMLDivElement } {
   const target = document.createElement('div')
   document.body.appendChild(target)
@@ -221,6 +236,7 @@ export function mountBreadcrumb(props: BreadcrumbProps = {}): { instance: Breadc
       volumeId: 'root',
       currentPath: '/Users/test',
       containingVolumeId: stubs.containingVolumeId,
+      statuses: testStatuses().statuses,
       ...props,
     },
   }) as unknown as BreadcrumbInstance
