@@ -483,8 +483,12 @@ async fn a_rename_and_a_create_in_a_zip_name_the_entry_and_the_zip() {
         };
         assert_eq!(items.zip_edit, Some(expected));
         assert_eq!(items.names, [name]);
+        // Only the disk at `/` reads as a bare path: on Windows the row names the drive in place of `D:`.
         let zip = crate::summary::local_location(&edit.path);
-        assert_eq!((items.from, items.to), (Some(zip), None));
+        let on_drive = zip.split_once(':').map_or(zip.as_str(), |(_, rest)| rest);
+        let from = items.from.expect("the zip as the place it's from");
+        assert!(from.ends_with(on_drive), "{from} doesn't name {on_drive}");
+        assert_eq!(items.to, None);
         edit.settled(1).await;
     }
 }
