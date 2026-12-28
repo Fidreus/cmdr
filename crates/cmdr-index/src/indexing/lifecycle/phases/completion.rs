@@ -95,10 +95,12 @@ fn home_is_covered_now(machine: &Machine) -> bool {
     let deferred = machine
         .deferred_home_folder()
         .map(|path| native_text(&path).into_owned());
-    machine.frontier_under(&home).iter().all(|root| {
-        deferred
-            .as_deref()
-            .is_some_and(|deferred| is_at_or_under(root, deferred))
+    machine.frontier_under(&home).is_some_and(|left| {
+        left.iter().all(|root| {
+            deferred
+                .as_deref()
+                .is_some_and(|deferred| is_at_or_under(root, deferred))
+        })
     })
 }
 
@@ -127,7 +129,10 @@ fn stamp_home(machine: &Machine) {
 // ── The volume ───────────────────────────────────────────────────────
 
 fn volume_is_covered_now(machine: &Machine) -> bool {
-    !already_stamped(machine, "scan_completed_at") && machine.frontier_under(&machine.volume_root).is_empty()
+    !already_stamped(machine, "scan_completed_at")
+        && machine
+            .frontier_under(&machine.volume_root)
+            .is_some_and(|left| left.is_empty())
 }
 
 /// Everything a completed volume owes, in the one order that works.

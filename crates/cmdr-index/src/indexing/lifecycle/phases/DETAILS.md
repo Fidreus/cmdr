@@ -204,7 +204,9 @@ and can't drift from what was actually covered. Ground no walk could read doesn'
 `UnreadableCause::Abandoned`, which takes it out of the frontier and into a list of its own, with a persisted per-volume
 backoff offering it again later. ❌ Don't replace this with "the frontier didn't shrink across two passes": it has to
 compare sets rather than counts, never terminates on a drive somebody is writing to, and re-pays a full walk on every
-launch.
+launch. An index that can't be READ names no frontier either, so `Machine::frontier_under` answers `None` for it:
+nothing is stamped, and the volume waits for another pass
+(`tests/completion.rs::an_index_that_cannot_say_what_is_left_is_not_complete`).
 
 ⚠️ **A stamp is a claim about a DRIVE, so `take_stock` asks whether it is still there.** The frontier empties either
 because every root was covered or because the drive went away and the walks over it stopped finding anything to add, and

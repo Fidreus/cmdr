@@ -484,10 +484,9 @@ impl Machine {
         stitch::down_to(&self.space, &self.writer, &phase.path, &self.work);
 
         for pass in 0..MAX_PASSES_PER_PHASE {
-            let frontier = self.frontier_under(&phase.path);
-            if frontier.is_empty() {
+            let Some(frontier) = self.frontier_under(&phase.path).filter(|left| !left.is_empty()) else {
                 break;
-            }
+            };
             let (first, deferred) = self.order(frontier);
             let mut covered = self.walk_all(&first, phase, queue);
             // The drain and the check that follows it are why the deferred roots
@@ -724,24 +723,28 @@ impl Machine {
         self.progress.bytes_scanned.fetch_add(bytes, Ordering::Relaxed);
     }
 
-    /// What a scope still needs walked, in this volume's own space.
-    fn frontier_under(&self, path: &Path) -> Vec<String> {
+    /// What a scope still needs walked, in this volume's own space. `None` when the
+    /// index couldn't be read, which ❌ never means "nothing": completion is "the
+    /// frontier is empty", so a failed read would mark a half-covered drive done.
+    fn frontier_under(&self, path: &Path) -> Option<Vec<String>> {
         let absolute = self.space.absolute(&native_text(path));
-        let Some(index_path) = self.space.index_relative(&absolute) else {
-            return Vec::new();
-        };
-        let Ok(conn) = IndexStore::open_read_connection(&self.writer.db_path()) else {
-            return Vec::new();
-        };
-        coverage_for_scope(
-            &conn,
-            &index_path,
-            &absolute,
-            self.space.exclusion_scope().tier(),
-            CoverageDimension::Listing,
-        )
-        .map(|map| map.frontier)
-        .unwrap_or_default()
+        let index_path = self.space.index_relative(&absolute)?;
+        let read = IndexStore::open_read_connection(&self.writer.db_path()).and_then(|conn| {
+            coverage_for_scope(
+                &conn,
+                &index_path,
+                &absolute,
+                self.space.exclusion_scope().tier(),
+                CoverageDimension::Listing,
+            )
+        });
+        match read {
+            Ok(map) => Some(map.frontier),
+            Err(e) => {
+                log::warn!("Phases: couldn't ask what '{}' still needs walked: {e}", self.volume_id);
+                None
+            }
+        }
     }
 
     /// Split a phase's frontier into what runs now and what runs after it.
@@ -906,9 +909,11 @@ impl Machine {
     /// index.
     fn pick_the_leftovers_up_later(&self) {
         let left = self.frontier_under(&self.volume_root);
-        if left.is_empty() {
+        if left.as_ref().is_some_and(Vec::is_empty) {
             return;
         }
+        // An index that couldn't answer names nothing, and is owed the same second go.
+        let left = left.unwrap_or_default();
         log::info!(
             "Phases: '{}' stops with {} still to walk, so nothing marks it complete yet (first: {})",
             self.volume_id,

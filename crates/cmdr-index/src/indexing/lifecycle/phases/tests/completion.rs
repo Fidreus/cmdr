@@ -368,3 +368,31 @@ fn a_relaunch_mid_coverage_still_wires_the_media_subscriptions() {
         "a home-covered volume is admitted even though it is honestly not Fresh: {ready:?}"
     );
 }
+
+/// Not being able to ask what's left isn't an answer. An index that can't be read for
+/// a moment (a locked database, too many open files) names no ground to walk, and
+/// taking that for "nothing left" would mark a half-covered drive done for good: no
+/// launch would ever walk the rest of it.
+#[test]
+fn an_index_that_cannot_say_what_is_left_is_not_complete() {
+    let drive = Drive::new(
+        test_volume_id("phased-unreadable-index"),
+        |root| std::fs::create_dir_all(root.join("a/b")).unwrap(),
+        &[],
+    );
+    drive.start();
+    drive.wait_for_the_machine();
+    assert!(drive.meta("scan_completed_at").is_some(), "precondition: it completes");
+    drive.stop();
+    drive.forget_the_completion_marker();
+    // A cause that isn't a number: only the coverage read looks at it, and it fails.
+    IndexStore::open_write_connection(&drive.db_path())
+        .unwrap()
+        .execute("UPDATE entries SET unreadable_cause = 'x' WHERE id = ?1", [ROOT_ID])
+        .unwrap();
+
+    drive.start();
+    drive.wait_for_the_machine();
+
+    assert_eq!(drive.meta("scan_completed_at"), None);
+}
