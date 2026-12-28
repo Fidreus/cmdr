@@ -1,14 +1,14 @@
 //! The app dying while it saves a file somebody edited: over the one on the server, beside it, and
 //! inside a zip there, on every kind of server.
 
-use super::check::{Launched, assert_every_crash_was_safe};
+use super::check::assert_every_crash_was_safe;
 use super::save_run::{SaveTo, save};
 use crate::fuzzing::personality::Backend;
 
 fn crash_everywhere(to: SaveTo) {
     for backend in Backend::ALL.into_iter().filter(|backend| *backend != Backend::Local) {
         let (pair, steps) = save(backend, to);
-        let looked = assert_every_crash_was_safe(pair, &steps, Launched::Twice);
+        let looked = assert_every_crash_was_safe(pair, &steps);
         // An object store takes the new version in one step, with nothing for a launch to settle.
         let publishes_whole = backend.row().publishes_whole;
         assert_eq!(looked.sweeps == 0, publishes_whole, "{backend:?}: {looked:?}");

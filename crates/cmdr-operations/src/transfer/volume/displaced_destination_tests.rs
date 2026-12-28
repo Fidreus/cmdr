@@ -458,3 +458,52 @@ async fn an_aside_beside_a_backslash_name_is_its_sibling_on_every_host() {
         assert!(aside_name.contains(".cmdr-temp-"), "{name:?}: {aside_name:?}");
     }
 }
+
+/// A store whose rename copies and then deletes, holding the user's file, and the operation that sets
+/// it aside there.
+async fn bucket(store: InMemoryVolume) -> (Arc<InMemoryVolume>, Arc<WriteOperationState>, Ledger) {
+    let store = Arc::new(store.with_object_store_renames());
+    store.create_directory(app_path!("/photos")).await.expect("the folder");
+    let original = AppPath::from_normalized(ORIGINAL).expect("a canonical path");
+    store.create_file(original, BYTES).await.expect("the file");
+    let ledger = Ledger::for_test();
+    let state = TestOperations::new().new_operation_state(Duration::from_millis(50));
+    let state = state
+        .with_journal_volumes(test_volume_id("displaced-destination-source"), test_volume_id(NAS_ID))
+        .with_in_flight_ledger(ledger.clone());
+    (store, Arc::new(state), ledger)
+}
+
+/// The store made its copy and refused the delete, of the copy too: the file is at its name, and the
+/// spare copy waits for the next sweep as what it is.
+#[tokio::test]
+async fn a_spare_copy_a_refused_move_aside_left_stays_on_record() {
+    let (store, state, ledger) = bucket(InMemoryVolume::new("bucket").with_delete_failing()).await;
+    let volume = Arc::clone(&store) as Arc<dyn Volume>;
+    let original = AppPath::from_normalized(ORIGINAL).expect("a canonical path");
+
+    let refused = displace_destination(&state, &volume, original, false).await;
+
+    assert!(refused.is_err(), "{refused:?}");
+    assert_eq!(read_all(&*volume, Path::new(ORIGINAL)).await.as_deref(), Some(BYTES));
+    let spare = ledger.recorded_asides();
+    assert_eq!(
+        spare.len(),
+        1,
+        "one file aside, which goes once a file of its size has the name"
+    );
+    assert_eq!(read_all(&*volume, &spare[0]).await.as_deref(), Some(BYTES));
+}
+
+/// Nothing is left on record where the store refuses before it copies.
+#[tokio::test]
+async fn a_move_aside_refused_whole_leaves_no_record() {
+    let refuses = InMemoryVolume::new("bucket").with_rename_failing(VolumeError::NotSupported);
+    let (store, state, ledger) = bucket(refuses).await;
+    let volume = Arc::clone(&store) as Arc<dyn Volume>;
+    let original = AppPath::from_normalized(ORIGINAL).expect("a canonical path");
+
+    assert!(displace_destination(&state, &volume, original, false).await.is_err());
+    assert!(ledger.live_paths().is_empty());
+    assert_eq!(read_all(&*volume, Path::new(ORIGINAL)).await.as_deref(), Some(BYTES));
+}

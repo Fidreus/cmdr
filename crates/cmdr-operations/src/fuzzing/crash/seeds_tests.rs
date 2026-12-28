@@ -2,7 +2,7 @@
 //! after it, on every land.
 
 use super::capture::Keep;
-use super::check::{Failure, Launched, Looked, failures};
+use super::check::{Failure, Looked, failures};
 use crate::fuzzing::program::Program;
 use crate::fuzzing::run::run_program_keeping_crashes;
 use crate::fuzzing::seeds::{SEEDS, Seed};
@@ -12,14 +12,14 @@ use crate::fuzzing::seeds::{SEEDS, Seed};
 const SHARDS: usize = 16;
 
 /// Every crash point of `program` the rules turn down.
-pub(super) fn failing(program: &Program, launched: Launched) -> (Vec<Failure>, Looked) {
+pub(super) fn failing(program: &Program) -> (Vec<Failure>, Looked) {
     let ran = run_program_keeping_crashes(program, Keep::Every);
-    failures(program.world.pair, &ran.crashes, launched)
+    failures(program.world.pair, &ran.crashes)
 }
 
 /// The crash points of `seed` the rules turn down, `None` for none.
 fn wrong_with(seed: &Seed) -> Option<String> {
-    let (failures, looked) = failing(&(seed.program)(), Launched::Twice);
+    let (failures, looked) = failing(&(seed.program)());
     // A step that makes no volume call has no crash point, and no seed is all such steps.
     assert!(looked.states > 0, "{}: no crash point", seed.name);
     let points: Vec<String> = failures

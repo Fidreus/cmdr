@@ -198,7 +198,9 @@ pub(crate) async fn displace_destination_as(
                 return Err(PathedVolumeError::new(PathRole::Destination, original_app, stopped));
             }
             Err(refused) if refused.transport_fault().is_none() => {
-                displaced.forget();
+                if let Some(displaced) = settle_refused_aside(displaced, volume).await {
+                    return Ok(Some(displaced));
+                }
                 return Err(PathedVolumeError::new(PathRole::Destination, original_app, refused));
             }
             Err(cut_off) => cut_off,
@@ -240,6 +242,56 @@ pub(crate) async fn displace_destination_as(
             }
         });
     }
+}
+
+/// A rename aside the volume refused. Most did nothing then, and nothing is claimed. A store whose
+/// renames copy and then delete (`Volume::renames_can_copy`) can refuse the delete alone, with the
+/// copy made: two looks say what's where, asked of such a store only.
+///
+/// - The original is at its name: the copy is a spare, which goes. One the store won't delete stays
+///   recorded as that, so the volume's next sweep removes it while a file of that size has the name,
+///   and keeps it otherwise.
+/// - It isn't: it moved after all, so it's set aside, which this answers.
+/// - Nobody can say: it waits for the next sweep as any aside.
+async fn settle_refused_aside(
+    mut displaced: DisplacedDestination,
+    volume: &Arc<dyn Volume>,
+) -> Option<DisplacedDestination> {
+    if displaced.is_directory || !volume.renames_can_copy() {
+        displaced.forget();
+        return None;
+    }
+    match volume.get_metadata(&displaced.aside_app).await {
+        Ok(_) => {}
+        Err(VolumeError::NotFound(_)) => {
+            displaced.forget();
+            return None;
+        }
+        Err(_) => {
+            displaced.keep_record_for_arrival();
+            return None;
+        }
+    }
+    let size = match volume.get_metadata(&displaced.original_app).await {
+        Ok(original) if !original.is_directory && !original.is_symlink => original.size,
+        Err(VolumeError::NotFound(_)) => return Some(displaced),
+        _ => None,
+    };
+    let Some(expected_size) = size else {
+        displaced.keep_record_for_arrival();
+        return None;
+    };
+    let spare = ItemKind::FileAside {
+        destination: displaced.original_app.clone(),
+        expected_size,
+        only: None,
+    };
+    displaced.record_as(spare).await;
+    match volume.delete(&displaced.aside_app).await {
+        Ok(()) | Err(VolumeError::NotFound(_)) => displaced.forget(),
+        Err(_) => displaced.keep_record_for_arrival(),
+    }
+    None
 }
 
 /// A rename aside the transport cut off, whose wait ended without settling it:

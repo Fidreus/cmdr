@@ -74,15 +74,6 @@ pub(crate) struct Failure {
     pub(crate) message: String,
 }
 
-/// Which launches a check judges.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Launched {
-    /// The one after the crash.
-    Once,
-    /// That one, and, for every state it could have died in while it settled something, one more.
-    Twice,
-}
-
 /// How much one check looked at.
 // DEFAULT-OK: nothing looked at yet.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -96,7 +87,7 @@ pub(crate) struct Looked {
 }
 
 /// Judges every state of `steps` and answers each failure.
-pub(crate) fn failures(pair: Pair, steps: &[CrashedStep], launched: Launched) -> (Vec<Failure>, Looked) {
+pub(crate) fn failures(pair: Pair, steps: &[CrashedStep]) -> (Vec<Failure>, Looked) {
     let mut found = Vec::new();
     let mut looked = Looked::default();
     if steps.iter().all(|step| step.states.is_empty()) {
@@ -105,7 +96,6 @@ pub(crate) fn failures(pair: Pair, steps: &[CrashedStep], launched: Launched) ->
     let checker = Checker {
         launches: Launches::new(),
         pair,
-        launched,
     };
     for step in steps {
         for state in &step.states {
@@ -119,8 +109,8 @@ pub(crate) fn failures(pair: Pair, steps: &[CrashedStep], launched: Launched) ->
 }
 
 /// [`failures`], as a panic with the first one's message.
-pub(crate) fn assert_every_crash_was_safe(pair: Pair, steps: &[CrashedStep], launched: Launched) -> Looked {
-    let (failures, looked) = failures(pair, steps, launched);
+pub(crate) fn assert_every_crash_was_safe(pair: Pair, steps: &[CrashedStep]) -> Looked {
+    let (failures, looked) = failures(pair, steps);
     if let Some(first) = failures.first() {
         panic!("{}", first.message);
     }
@@ -137,7 +127,6 @@ struct Judged<'a> {
 struct Checker {
     launches: Launches,
     pair: Pair,
-    launched: Launched,
 }
 
 impl Checker {
@@ -173,11 +162,7 @@ impl Checker {
             return;
         }
         looked.sweeps += 1;
-        let may_die = match self.launched {
-            Launched::Once => MayDie::No,
-            Launched::Twice => MayDie::Yes,
-        };
-        let swept = self.launches.launch(self.pair, &state.stores, ledger, may_die);
+        let swept = self.launches.launch(self.pair, &state.stores, ledger, MayDie::Yes);
         found.extend(self.failure(step.at, &judged, &swept, &state.told, &never_written, at.clone()));
         for second in &swept.states {
             let mut told = state.told.clone();

@@ -20,7 +20,7 @@ launch swept the ledger. The programs, personalities, and trace are the generate
 - **The next launch** (`Launches::launch`) builds new stacks over the copies, writes the copied log into a data folder,
   and runs production's `claim_ledger` on a new engine, which reads the file, empties it, and sweeps on its own thread.
   A log that claims nothing needs no engine: the volumes stay as the crash left them.
-- **And that launch can die too** (`Launched::Twice`): where it had something to settle, every state of it goes through
+- **And that launch can die too** (`Checker::judge`): where it had something to settle, every state of it goes through
   one more launch.
 
 Decision: copies, ❌ not a frozen wrapper. Why: a wrapper has to turn down every way in, and each miss is a silent false
@@ -80,14 +80,13 @@ into a zip.
 
 ## Findings
 
-`finding_tests.rs` keeps the shortest program of each. One is open, 5: its test is ignored, and its fix takes the
-`#[ignore]` off. A new one that waits for its fix goes there the same way, red and ignored.
+`finding_tests.rs` keeps the shortest program of each, numbered in the order they were found. None is open. A new one
+that waits for its fix goes there red and ignored, by its number alone, and the fix takes the `#[ignore]` off.
 
 ## Hunting
 
 - **Every night.** The `write_sequences` target judges crashes in the job that already runs it, the launch after a
-  launch included: four states per input, drawn by the input, all of a committed seed's. Finding 5 stays in reach:
-  random programs rarely meet it, so a night can stop at it before its fix lands.
+  launch included: four states per input, drawn by the input, all of a committed seed's.
 - **What it costs the night**: about a third fewer programs a second (19 against 29 over the same 473 inputs with the
   lane's sanitizer build, four-core Linux box, 2026-12-28).
 - **By hand, everything**: from the repo root,

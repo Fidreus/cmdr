@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::{Duration, Instant};
 
-use super::check::{Failure, Launched, Looked};
+use super::check::{Failure, Looked};
 use super::seeds_tests::failing;
 use crate::fuzzing::program::{HEADER_LEN, Program, STEP_LEN};
 use crate::fuzzing::shrink::{failure_key, shrink};
@@ -29,7 +29,7 @@ fn kind_of(program: &Program, failure: &Failure) -> String {
 /// `program`'s failures, `None` where the step oracle turned the run itself down: that's the plain
 /// hunt's to find.
 fn failures(program: &Program) -> Option<(Vec<Failure>, Looked)> {
-    catch_unwind(AssertUnwindSafe(|| failing(program, Launched::Twice))).ok()
+    catch_unwind(AssertUnwindSafe(|| failing(program))).ok()
 }
 
 fn hex_of(program: &Program) -> String {
@@ -116,7 +116,7 @@ fn replay_the_program_named_by_cmdr_seq_crash_replay() {
         .map(|at| u8::from_str_radix(&hex[at * 2..at * 2 + 2], 16).expect("hex"))
         .collect();
     let program = Program::decode(&bytes);
-    let (failures, looked) = failing(&program, Launched::Twice);
+    let (failures, looked) = failing(&program);
     println!("{program:?}{looked:?}");
     for failure in failures {
         println!("{}\n{}\n", failure.at, failure.message);

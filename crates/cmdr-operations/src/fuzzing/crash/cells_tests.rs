@@ -4,7 +4,6 @@
 
 use cmdr_fs::staging::STAGING_ASIDE_MARKER;
 
-use super::check::Launched;
 use super::seeds_tests::failing;
 use crate::fuzzing::personality::{Backend, Pair};
 use crate::fuzzing::program::{Layout, Program, StepKind};
@@ -28,7 +27,7 @@ fn copy_onto(to: u16, layout: Layout, files: u8, seed: u16, sources: u8, policy:
 }
 
 fn crash_everywhere(program: &Program) {
-    let (failures, looked) = failing(program, Launched::Twice);
+    let (failures, looked) = failing(program);
     if let Some(first) = failures.first() {
         panic!("{}", first.message);
     }

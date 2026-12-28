@@ -11,7 +11,7 @@ pub(crate) mod recover;
 mod save_run;
 
 use capture::Keep;
-use check::{CrashedStep, Launched, assert_every_crash_was_safe};
+use check::{CrashedStep, assert_every_crash_was_safe};
 
 use super::program::Program;
 
@@ -35,7 +35,7 @@ pub(crate) fn kept_of(data: &[u8]) -> Keep {
 
 /// The fuzz target's crash half: a finding panics.
 pub(crate) fn judge(program: &Program, crashes: &[CrashedStep]) {
-    assert_every_crash_was_safe(program.world.pair, crashes, Launched::Twice);
+    assert_every_crash_was_safe(program.world.pair, crashes);
 }
 
 #[cfg(test)]
