@@ -13,6 +13,7 @@ use std::sync::atomic::Ordering;
 use cmdr_fs::pluralize::pluralize;
 
 use super::tests::{dir_row, file_row, set_epoch};
+use crate::indexing::events::{IndexEventKind, RecordingSink};
 use crate::indexing::store::{IndexStore, ROOT_ID};
 use crate::indexing::stress_test_helpers::check_db_consistency;
 use crate::indexing::writer::tests::{flush_and_wait_for_a_drain_slice, settle_the_writer, setup_db};
@@ -548,4 +549,34 @@ fn drift_audit_against_a_copied_index() {
         fresh.len(),
         drift.join("\n"),
     );
+}
+
+/// The roll-up runs after the message that owed it, so the refresh that message's own
+/// writes brought came too early for the folders above. They get one of their own.
+#[test]
+fn the_panes_hear_about_folders_a_roll_up_changed() {
+    let (db_path, _dir) = setup_db();
+    let events = std::sync::Arc::new(RecordingSink::new());
+    let writer = IndexWriter::spawn(&db_path, std::sync::Arc::clone(&events) as std::sync::Arc<_>).unwrap();
+    wide_parent(&writer, 2, 1_000);
+    settle_the_writer(&writer);
+    let refreshes = || {
+        let kinds = events.events();
+        kinds
+            .iter()
+            .filter(|event| event.kind() == IndexEventKind::DirsUpdated)
+            .count()
+    };
+    let before = refreshes();
+
+    writer
+        .send(WriteMessage::InsertSubtreeEntries(vec![file_row(900, 100, "new", 500)]))
+        .unwrap();
+    writer
+        .send(WriteMessage::ComputeSubtreeAggregates { root_id: 100 })
+        .unwrap();
+    settle_the_writer(&writer);
+
+    assert!(refreshes() > before);
+    writer.shutdown();
 }
