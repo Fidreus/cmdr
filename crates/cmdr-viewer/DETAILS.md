@@ -1042,7 +1042,8 @@ class of off-by-one bugs in the highlight rendering.
 on million-line files. `Matcher::Literal` carries the pre-lowercased haystack form when case-insensitive so each line
 scan only pays for the per-line `to_lowercase()` (skipped entirely in the case-sensitive path). The `find_matches`
 callback returns `ControlFlow` so the backend can stop at the match limit or on a cancel signal without scanning the
-rest of the line.
+rest of the line. Lowercasing can change a character's length (`İ`, `ẞ`), so `LowercaseWalk` maps each hit in the
+lowercased row back to the row itself; ❌ never slice a row by an offset found in its lowercase.
 
 **Decision**: Reject cross-line regex patterns (`(?s)`, literal `\n`, `\n` escape) at build time; accept `(?m)`.
 **Why**: Our search engine streams line by line, so a cross-line pattern silently never matches. A clear error at build

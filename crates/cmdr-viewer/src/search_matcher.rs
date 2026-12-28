@@ -207,43 +207,16 @@ impl Matcher {
             } => {
                 if *case_insensitive {
                     let hay_lower = slice.to_lowercase();
-                    // `to_lowercase()` can change byte length (Turkish dotless i, German ß).
-                    // When that happens we fall back to a char-by-char scan to keep offsets
-                    // in the original slice's byte space; this keeps the search engine
-                    // correct without paying for the slow path on ASCII-only input.
-                    if hay_lower.len() == slice.len() {
-                        let mut start = 0;
-                        while let Some(rel) = hay_lower[start..].find(needle_lower.as_str()) {
-                            let abs = start + rel;
-                            let end = abs + needle_lower.len();
-                            if let ControlFlow::Break(()) = callback(base_offset + abs, base_offset + end) {
-                                return ControlFlow::Break(());
-                            }
-                            start = end;
+                    let mut walk = LowercaseWalk::new(slice);
+                    let mut from = 0;
+                    while let Some(rel) = hay_lower[from..].find(needle_lower.as_str()) {
+                        let abs = from + rel;
+                        if walk.reach(abs) {
+                            let start = walk.original;
+                            walk.reach(abs + needle_lower.len());
+                            callback(base_offset + start, base_offset + walk.original)?;
                         }
-                    } else {
-                        // Slow path: byte-for-byte unequal lowercasing. We compare
-                        // the lowercased needle against each suffix's lowercased form.
-                        let needle_str = needle_lower.as_str();
-                        let mut i = 0;
-                        while i < slice.len() {
-                            let suffix = &slice[i..];
-                            let suffix_lower = suffix.to_lowercase();
-                            if suffix_lower.starts_with(needle_str) {
-                                // Walk chars to find the byte-length in the original slice
-                                // that corresponds to `needle_str.chars().count()` chars.
-                                let needle_chars = needle_str.chars().count();
-                                let consumed: usize = suffix.chars().take(needle_chars).map(|c| c.len_utf8()).sum();
-                                if let ControlFlow::Break(()) = callback(base_offset + i, base_offset + i + consumed) {
-                                    return ControlFlow::Break(());
-                                }
-                                i += consumed.max(1);
-                            } else {
-                                // Advance one char.
-                                let step = slice[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
-                                i += step;
-                            }
-                        }
+                        from = walk.lowered;
                     }
                 } else {
                     let mut start = 0;
@@ -320,6 +293,39 @@ impl Matcher {
             // Advance by one chunk window (without the overlap), but at least one byte.
             chunk_start = chunk_end;
         }
+    }
+}
+
+/// Walks a row beside its lowercased copy, so a place in the copy maps back to the row:
+/// lowercasing can change a character's length (`İ` 2 bytes to 3, `ẞ` 3 to 2). Forward only,
+/// so a whole row costs one walk however many matches it holds.
+struct LowercaseWalk<'a> {
+    rest: std::str::Chars<'a>,
+    /// Bytes of the row walked so far, always a character boundary.
+    original: usize,
+    /// Bytes those characters take in lowercase.
+    lowered: usize,
+}
+
+impl<'a> LowercaseWalk<'a> {
+    fn new(row: &'a str) -> Self {
+        Self {
+            rest: row.chars(),
+            original: 0,
+            lowered: 0,
+        }
+    }
+
+    /// Walks on to the first character boundary at or past `lowered`, and says whether a
+    /// character of the row starts right there (rather than `lowered` falling inside the
+    /// characters one turned into).
+    fn reach(&mut self, lowered: usize) -> bool {
+        while self.lowered < lowered {
+            let Some(c) = self.rest.next() else { break };
+            self.original += c.len_utf8();
+            self.lowered += c.to_lowercase().map(char::len_utf8).sum::<usize>();
+        }
+        self.lowered == lowered
     }
 }
 

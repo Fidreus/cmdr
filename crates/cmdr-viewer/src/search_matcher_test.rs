@@ -45,6 +45,28 @@ fn literal_case_insensitive_matches_any_casing() {
     assert_eq!(collect_matches(&m, "eRrOr").len(), 1);
 }
 
+/// Some characters take more or fewer bytes in lowercase. A match is reported where it sits
+/// in the row, not where it sits in the lowercased copy.
+#[test]
+fn a_case_insensitive_match_lands_on_its_own_text_whatever_lowercasing_does_to_the_length() {
+    let found = |query: &str, row: &'static str| -> Vec<(usize, &str)> {
+        let matcher = Matcher::build(query, literal_mode(false)).unwrap();
+        collect_matches(&matcher, row)
+            .into_iter()
+            .map(|(start, end)| (start, row.get(start..end).expect("a match on character boundaries")))
+            .collect()
+    };
+    // `Ⱥ` grows a byte and `ẞ` loses one, so the row and its lowercase are as long as each other.
+    assert_eq!(found("ß", "Ⱥẞ"), vec![(2, "ẞ")]);
+    assert_eq!(found("X", "Ⱥ x ẞ"), vec![(3, "x")]);
+    // `İ` lowercases to two characters. It matches whole, and takes nothing after it along.
+    assert_eq!(found("istan", "İstanbul, istanbul"), vec![(11, "istan")]);
+    assert_eq!(found("İS", "Aİstanbul"), vec![(1, "İs")]);
+    assert_eq!(found("i", "İi"), vec![(0, "İ"), (2, "i")]);
+    // The dot that lowercasing makes isn't text of the row.
+    assert!(found("\u{307}", "İi").is_empty());
+}
+
 #[test]
 fn literal_finds_all_occurrences() {
     let m = Matcher::build("ab", literal_mode(true)).unwrap();
