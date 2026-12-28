@@ -12,7 +12,7 @@ use super::super::error::ArchiveError;
 use super::super::reader::{ArchiveEntryReader, CHUNK_SIZE, ChunkTx};
 use super::super::source::ArchiveByteSource;
 use super::check::{CheckProgress, Verdict};
-use super::{Image, Member, Parsed, damaged, facts, unsupported};
+use super::{Image, Member, damaged, facts, unsupported};
 
 /// The read handles behind a disk image's tree.
 pub(in crate::read) struct DiskImageStore {
@@ -190,7 +190,7 @@ pub(super) fn fuzz(data: &[u8]) {
         nodes: NODES,
         path_bytes: 1024 * 1024,
     };
-    let Ok(Parsed {
+    let Ok(super::Parsed {
         entries,
         folders,
         image,
