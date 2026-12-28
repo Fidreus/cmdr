@@ -20,10 +20,11 @@ use super::super::transfer::volume::label_of;
 use super::super::transfer::volume_outage::StartedOn;
 use super::super::types::{WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use super::completed::emit_stopped;
-use super::outage::{EntryStop, Removed, Start};
+use super::entry_stop::EntryStop;
 use super::run::DeleteRun;
+use super::run::outage::{Removed, Start};
+use super::source_countdown::SourceCountdown;
 use super::volume_scan::VolumeDeleteEntry;
-use super::volume_walker::SourceCountdown;
 use crate::removal::{Window, earns_a_turn_alone, may_be_a_busy_neighbor};
 
 /// The file part of one volume delete.

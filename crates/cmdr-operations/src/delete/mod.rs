@@ -14,12 +14,14 @@ mod checked_file;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod cloud_trash;
 mod completed;
+mod entry_stop;
 mod folder_stayed;
-mod outage;
+mod locked_files;
 mod packed_sweep;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod packed_trash;
 mod run;
+mod source_countdown;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod trash;
 pub(crate) mod trash_routing;
@@ -34,7 +36,8 @@ mod volume_walker;
 #[cfg(not(target_family = "wasm"))]
 mod walker;
 
-pub(crate) use checked_file::{delete_checked_file, first_locked_path};
+pub(crate) use checked_file::delete_checked_file;
+pub(crate) use locked_files::first_locked_path;
 pub(crate) use volume_walker::delete_volume_file_read_as;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use volume_walker::delete_volume_files_with_progress_inner;

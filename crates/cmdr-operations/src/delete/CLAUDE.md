@@ -1,7 +1,5 @@
 # Delete + trash
 
-Local and volume deletes, and OS-native trash.
-
 Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move: `../transfer/CLAUDE.md`. Frontend:
 `apps/desktop/src/lib/file-operations/delete/CLAUDE.md`.
 
@@ -11,7 +9,7 @@ Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move:
   `../local_start.rs`. DETAILS § "Volume-delete internals".
 - **`volume_files.rs`**, **`run.rs`**: a few files at once. ❗ Ask in a file's own turn, right before its delete; only a
   Cancel drops one that's out. DETAILS § "A few files on their way at once".
-- **`outage.rs`**: waits out a dropped share. ❗ A delete sent again is new: ask its folders, kind, size, and date
+- **`run/outage.rs`**: waits out a dropped share. ❗ A delete sent again is new: ask its folders, kind, size, and date
   first. ❌ No `through_outages` around a delete. DETAILS § "Waiting out a dropped share".
 - **`trash.rs`**: the batch (a refused item emits `Failed`); the OS arms in `trash/platform/` (❌ keep macOS's
   `trash_dir_for_path` ancestor walk, DETAILS § Where a trash is).
@@ -50,7 +48,7 @@ Shared state, cancel, ETA, and settle contracts: `../../CLAUDE.md`. Copy + move:
   what it can't recycle: ❌ keep all three walls (DETAILS § Windows).
 - **A cloud drive refuses our trash**: iCloud's own trash first, CarbonCore (❌ not online-only: it downloads), Finder
   ONLY with `FinderFallback::On`. ❌ No `TrashNotWritable` for a missing Trash. DETAILS.
-- **A test that really trashes holds `testing::TrashCleanup`** (`docs/testing.md`).
+- **A test that trashes holds `testing::TrashCleanup`** (`docs/testing.md`).
 - **No `fsync` here; ❌ never a global `sync(2)`**.
 - **A scan bailing with `Err(Cancelled)` emits no `write-cancelled`; its top-level caller does**
   (`emit_cancelled_if_aborted`).

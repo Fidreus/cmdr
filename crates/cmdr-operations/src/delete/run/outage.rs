@@ -11,33 +11,34 @@
 //! - **Gone**: the delete that the drop cut off went through (or someone else
 //!   removed it). It counts as deleted. A first try's `NotFound`, with no wait
 //!   before it, is someone else's doing: [`Removed::AlreadyGone`], done but
-//!   unjournaled, and only once the link-aware probe agrees (`already_gone.rs`).
+//!   unjournaled, and only once the link-aware probe agrees (`../already_gone.rs`).
 //! - **Not what the walk listed** (another kind, or a file of another size or date, or
 //!   a size the walk never learned): someone else's file. It stays, and the
 //!   delete stops on [`WriteOperationError::ChangedWhileDisconnected`].
 //! - **The same**: deleted again with the same non-recursive `delete` (a
 //!   folder's `delete_directory`), ❌ never escalated to a recursive one.
 //!
-//! Before that, the folders on its way are asked about (`after_a_wait.rs`), since the wait is where one
+//! Before that, the folders on its way are asked about (`../after_a_wait.rs`), since the wait is where one
 //! of them can have become a link. Several entries can be at this at once; what they share is
-//! `run.rs`.
+//! `../run.rs`.
 
 use cmdr_fs::app_path::AppPath;
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::super::state::WriteOperationState;
-use super::super::transfer::retry::WaitBudget;
-use super::super::transfer::volume::{PathRole, failed_path_text, map_failure_after_wait};
-use super::super::transfer::volume_outage::{
+use super::super::after_a_wait::WayStop;
+use super::super::entry_stop::EntryStop;
+use super::DeleteRun;
+use crate::removal::ends_the_sweep;
+use crate::state::WriteOperationState;
+use crate::transfer::retry::WaitBudget;
+use crate::transfer::volume::{PathRole, map_failure_after_wait};
+use crate::transfer::volume_outage::{
     LostConnection, OutageEnd, OutageFailure, StartedOn, cancelled, last_look, lost_connection, run_again,
     through_outages,
 };
-use super::super::types::WriteOperationError;
-use super::after_a_wait::WayStop;
-use super::run::DeleteRun;
-use crate::removal::ends_the_sweep;
+use crate::types::WriteOperationError;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{ConnectionState, EntryKind, Volume, VolumeError};
@@ -45,20 +46,20 @@ use cmdr_fs::volume::{ConnectionState, EntryKind, Volume, VolumeError};
 /// What the walk saw of an entry, which a delete re-run after a wait must
 /// still see before it deletes again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Listed {
-    pub(super) kind: EntryKind,
+pub(in crate::delete) struct Listed {
+    pub(in crate::delete) kind: EntryKind,
     /// A file's size as listed. `None` when the walk never learned it, and
     /// then a re-run after a wait can't prove the file is the same one: it's
     /// left and reported, ❌ never deleted on its name alone.
-    pub(super) size: Option<u64>,
+    pub(in crate::delete) size: Option<u64>,
     /// A file's date as listed, in Unix seconds, where the walk learned one.
-    pub(super) modified_at: Option<u64>,
+    pub(in crate::delete) modified_at: Option<u64>,
 }
 
 impl Listed {
     /// What `entry`, a row or a stat, says of itself. A size and a date only of a file: a link's are
     /// its target's on some servers.
-    pub(super) fn of(entry: &FileEntry) -> Self {
+    pub(in crate::delete) fn of(entry: &FileEntry) -> Self {
         let kind = EntryKind::of(entry);
         let file = (kind == EntryKind::File).then_some(entry);
         Self {
@@ -69,7 +70,7 @@ impl Listed {
     }
 
     /// `kind`, with nothing else known.
-    pub(super) fn only(kind: EntryKind) -> Self {
+    pub(in crate::delete) fn only(kind: EntryKind) -> Self {
         Self {
             kind,
             size: None,
@@ -78,51 +79,14 @@ impl Listed {
     }
 }
 
-/// Why one entry's delete stopped the operation.
-#[derive(Debug)]
-pub(super) enum EntryStop {
-    /// The person cancelled while the delete waited for the share.
-    Cancelled,
-    /// After a wait, the entry wasn't the one the walk listed. Left alone.
-    Changed,
-    /// The delete failed for good: refused, or the outage outlasted the wait
-    /// (`lost` says what the wait learned about the connection).
-    Failed {
-        error: VolumeError,
-        lost: Option<LostConnection>,
-    },
-    /// Something asked right before it went keeps it: a folder on its way that's a link by now, or
-    /// a lock.
-    Kept(WriteOperationError),
-    /// Another entry ended the run, so this one didn't go, or not again. Nothing to report.
-    RunOver,
-}
-
-impl EntryStop {
-    /// The typed error the delete reports for this stop at `path` on `volume`.
-    pub(super) fn into_error(self, path: &AppPath, volume: &dyn Volume) -> WriteOperationError {
-        match self {
-            Self::Kept(error) => error,
-            Self::Cancelled | Self::RunOver => WriteOperationError::Cancelled {
-                message: "Operation cancelled by user".into(),
-            },
-            Self::Changed => WriteOperationError::ChangedWhileDisconnected {
-                path: failed_path_text(path),
-                volume_name: volume.name().to_owned(),
-            },
-            Self::Failed { error, lost } => map_failure_after_wait(path, PathRole::Source, error, lost),
-        }
-    }
-}
-
 /// How an entry's delete ended well.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Removed {
+pub(in crate::delete) enum Removed {
     /// Deleted: by this attempt, or by one an outage cut off (a re-check after
     /// the wait found it gone).
     Deleted,
     /// Already gone before this delete's first try, with no outage between
-    /// the walk and it: someone else removed it (`already_gone.rs`). This
+    /// the walk and it: someone else removed it (`../already_gone.rs`). This
     /// operation removed nothing, so it gets no journal row.
     AlreadyGone,
 }
@@ -135,7 +99,7 @@ impl Removed {
 }
 
 /// Where one entry's delete starts.
-pub(super) enum Start {
+pub(in crate::delete) enum Start {
     /// It was never sent, and whoever asks has cleared it (`DeleteRun::clear_to_go`).
     Now,
     /// It was sent already, in a batch whose call started on the given session, and this is what the
@@ -178,7 +142,7 @@ impl DeleteRun<'_> {
     /// still what the walk listed. ❌ And one that's out isn't dropped for what happens around it:
     /// only its answer says whether the entry is gone. A Cancel alone puts a limit on the wait
     /// ([`Self::answer_in_time`]), and then the person hears that some never answered.
-    pub(super) async fn delete_entry(
+    pub(in crate::delete) async fn delete_entry(
         &self,
         path: &AppPath,
         listed: Listed,
@@ -338,7 +302,7 @@ impl DeleteRun<'_> {
     ///
     /// ❗ Only for a server. A phone's or a disk's call answers by itself, and one dropped halfway can
     /// leave a phone's session broken.
-    pub(super) async fn answer_in_time<T>(&self, out: impl Future<Output = T>) -> Option<T> {
+    pub(in crate::delete) async fn answer_in_time<T>(&self, out: impl Future<Output = T>) -> Option<T> {
         if !self.volume.backend_kind().is_server() {
             return Some(out.await);
         }
@@ -470,14 +434,14 @@ fn may_be_of_that_date(volume: &dyn Volume, listed: Listed, now: &FileEntry) -> 
 /// A walk read's failure through [`through_outages`]: the error plus what the
 /// wait learned about the connection when it ended the read.
 #[derive(Debug)]
-pub(super) struct ReadStop {
+pub(in crate::delete) struct ReadStop {
     error: VolumeError,
     lost: Option<LostConnection>,
 }
 
 impl ReadStop {
     /// The typed error the delete reports for a read of `path` that stopped it.
-    pub(super) fn into_error(self, path: &AppPath) -> WriteOperationError {
+    pub(in crate::delete) fn into_error(self, path: &AppPath) -> WriteOperationError {
         map_failure_after_wait(path, PathRole::Source, self.error, self.lost)
     }
 }
@@ -505,7 +469,7 @@ impl OutageFailure for ReadStop {
 
 /// Runs one of the walk's reads (a listing, a type probe), waiting out an
 /// outage of `volume` and running it again: a read is safe to run twice.
-pub(super) async fn read_through_outages<T, F, Fut>(
+pub(in crate::delete) async fn read_through_outages<T, F, Fut>(
     volume: &Arc<dyn Volume>,
     state: &Arc<WriteOperationState>,
     mut read: F,

@@ -197,7 +197,7 @@ mod tests {
         clear_remote(&EntryMark::of(b"older"));
         assert_eq!(read_remote().as_deref(), Some(b"newer".as_slice()));
         clear_remote(&EntryMark::of(b"newer"));
-        assert!(snapshot().is_none());
+        assert!(read_remote().is_none() && read_text().is_none());
     }
 
     #[test]

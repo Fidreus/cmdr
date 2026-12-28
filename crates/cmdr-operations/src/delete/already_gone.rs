@@ -44,7 +44,7 @@ use cmdr_fs::volume::{Volume, VolumeError};
 
 use super::super::transfer::volume::{failed_path_text, label_of};
 use super::completed::completion;
-use super::outage::Listed;
+use super::run::outage::Listed;
 use super::volume_scan::top_level_entry;
 
 /// The positions in `sources` still there, plus what the probe found gone.

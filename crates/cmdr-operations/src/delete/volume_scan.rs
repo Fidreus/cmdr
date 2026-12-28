@@ -12,7 +12,7 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::scan_preview::entry_in_parent_listing;
 use super::super::state::WriteOperationState;
 use super::super::types::{WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
-use super::outage::{Listed, read_through_outages};
+use super::run::outage::{Listed, read_through_outages};
 use super::volume_loops;
 use crate::transfer::volume::{PathRole, failed_path_text, listed_path, map_volume_error, take_out_unreached};
 use cmdr_fs::dir_read::hidden_loops::Place;

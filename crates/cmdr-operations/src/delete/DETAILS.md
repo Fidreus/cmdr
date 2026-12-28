@@ -188,7 +188,7 @@ to read them again. A real share is untested.)
 ## Waiting out a dropped share
 
 A volume delete on a server (SMB, SFTP, WebDAV, S3) or a phone over ADB waits for a dropped session the way a copy does
-(`../transfer/volume_outage.rs`: bounded, cancelable at once, pausable, shared per lane), in `outage.rs`:
+(`../transfer/volume_outage.rs`: bounded, cancelable at once, pausable, shared per lane), in `run/outage.rs`:
 
 - **The walk's reads** (the type probe, each listing) are safe to run twice, so they go through `through_outages` as
   they are.
@@ -214,7 +214,7 @@ A volume delete on a server (SMB, SFTP, WebDAV, S3) or a phone over ADB waits fo
   `a_selected_file_its_pane_listing_describes_costs_no_stat`.
 - **A folder's delete** goes on past a refusal, but the delete then ends as § "A folder that stays" says, and so does an
   outage that ends the pass: before, the folder pass swallowed both and the delete read as complete.
-- **The terminal error names the server**: `outage::EntryStop` / `ReadStop` carry what the wait learned
+- **The terminal error names the server**: `entry_stop::EntryStop` / `ReadStop` carry what the wait learned
   (`LostConnection`) to `transfer::volume::map_failure_after_wait`, so the person reads "Lost the connection to
   {server}" (`ServerConnectionLost`, the delete's own verb in the FE), the file as context only.
 
@@ -252,7 +252,7 @@ a limit of one it's the same code, and the requests, events, and history rows co
   default, so a new backend overlaps its deletes only once somebody opts it in.
 
 ❗ **The rule: nothing goes that a delete of one file at a time would have left alone at that moment, beyond what was on
-its way already.** What it takes, all in `run.rs` and `outage.rs`:
+its way already.** What it takes, all in `run.rs` and `run/outage.rs`:
 
 - **A file is asked everything in its own turn, right before its own delete** (`DeleteRun::clear_to_go`): Cancel and
   Pause, the folders on its way, a lock. ❌ Not when its turn is handed out. Nothing is awaited between the last check
@@ -396,7 +396,7 @@ why. The undo's half is `crates/cmdr-operation-log/DETAILS.md` § "A compress's 
     that locks as it deletes answers `423` to a file only for being busy with its neighbor. Refused again, it ends the
     delete and is the file the message names. Everything that went by then is counted and in the history.
   - **A dropped connection leaves the deletes that were out open** (`CutOff`). Once the server is back, one that's gone
-    counts as deleted and gets its history row, as in `outage.rs`, and one that's there is judged anew.
+    counts as deleted and gets its history row, as in `run/outage.rs`, and one that's there is judged anew.
   - **Cancel** is asked between a file's answer and its delete, **Pause** between groups; what waited is asked again. A
     folder's files are all through before the folder's own turn.
   - Pinned by `packed_group_tests.rs`.
@@ -583,10 +583,10 @@ for.
   first try's `NotFound` counts as done, unjournaled, once the link-aware `entry_kind` agrees nothing is there (a
   backend whose delete follows a dangling link answers `NotFound` for a link that stays, and that stays a failure). One
   extra request, only on that failure path. After an outage wait, the re-check's gone still counts as DELETED
-  (journaled): the cut-off delete may have been ours (`outage.rs`). A caller that checks each file itself (a synchronize
-  run's replacement) deletes through `checked_file.rs`, which waits and journals the same way. An SMB delete that took a
-  `._` sidecar the walk also listed answers that walk's later delete of it `Ok` itself: `crates/cmdr-smb/DETAILS.md` §
-  "AppleDouble sidecars".
+  (journaled): the cut-off delete may have been ours (`run/outage.rs`). A caller that checks each file itself (a
+  synchronize run's replacement) deletes through `checked_file.rs`, which waits and journals the same way. An SMB delete
+  that took a `._` sidecar the walk also listed answers that walk's later delete of it `Ok` itself:
+  `crates/cmdr-smb/DETAILS.md` § "AppleDouble sidecars".
 - Frontend counterpart (the "already gone" toast and its setting):
   `apps/desktop/src/lib/file-operations/delete/DETAILS.md`.
 

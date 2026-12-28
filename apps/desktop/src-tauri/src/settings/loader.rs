@@ -87,7 +87,7 @@ pub struct Settings {
     /// (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`).
     pub quick_look_size_limit_mb: Option<u64>,
     pub smb_concurrency: Option<u16>,
-    #[serde(alias = "network.deleteConcurrency", default)]
+    /// How many files go at once when Cmdr deletes on a server (`network.deleteConcurrency`).
     pub delete_concurrency: Option<u16>,
     /// The SMB share listing's timeout (`cmdr_network::smb_cache`).
     pub network_timeout_ms: Option<u64>,

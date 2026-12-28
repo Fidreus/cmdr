@@ -22,9 +22,11 @@ use super::super::transfer::volume::{PathRole, failed_path_text, map_failure_aft
 use super::super::transfer::volume_outage::{OutageEnd, StartedOn, lost_connection, wait_after_failure};
 use super::super::types::WriteOperationError;
 use super::after_a_wait::{FoldersOnTheWay, Waits, WayStop};
-use super::checked_file::first_locked_path;
-use super::outage::EntryStop;
+use super::entry_stop::EntryStop;
+use super::locked_files::first_locked_path;
 use crate::removal::deletes_at_once;
+
+pub(super) mod outage;
 
 /// One run of deletes on `volume`.
 pub(super) struct DeleteRun<'r> {
@@ -41,7 +43,7 @@ pub(super) struct DeleteRun<'r> {
     line: Mutex<LastWait>,
     /// [`LastWait::round`], for a reader that isn't in line: how often the connection dropped so far.
     round: AtomicU64,
-    /// Whose turn it is to go again, of those a drop cut off (`outage.rs`).
+    /// Whose turn it is to go again, of those a drop cut off (`run/outage.rs`).
     pub(super) goes_again: Mutex<()>,
 }
 
