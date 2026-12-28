@@ -178,6 +178,42 @@
       "url": "https://github.com/dtolnay/async-trait"
     },
     {
+      "name": "atlas-apfs",
+      "version": "26.2.0-a",
+      "license": "MPL-2.0",
+      "url": "https://github.com/05Narwhal/atlas-apfs"
+    },
+    {
+      "name": "atlas-dmg",
+      "version": "26.2.0-a",
+      "license": "MPL-2.0",
+      "url": "https://github.com/05Narwhal/atlas-dmg"
+    },
+    {
+      "name": "atlas-fs-core",
+      "version": "26.2.0-a",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/05Narwhal/atlas-fs-core"
+    },
+    {
+      "name": "atlas-hfsplus",
+      "version": "26.2.0-a",
+      "license": "MPL-2.0",
+      "url": "https://github.com/05Narwhal/atlas-hfsplus"
+    },
+    {
+      "name": "atlas-luks",
+      "version": "26.2.0-a",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/05Narwhal/atlas-luks"
+    },
+    {
+      "name": "atlas-partition",
+      "version": "26.2.0-a",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/05Narwhal/atlas-partition"
+    },
+    {
       "name": "atomic-waker",
       "version": "1.1.2",
       "license": "Apache-2.0 OR MIT",
@@ -2302,6 +2338,12 @@
       "url": "https://github.com/paddor/lz4rip"
     },
     {
+      "name": "lzfse_rust",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/shampoofactory/lzfse_rust"
+    },
+    {
       "name": "lzma-rs",
       "version": "0.3.0",
       "license": "MIT",
@@ -3233,6 +3275,12 @@
     },
     {
       "name": "quick-xml",
+      "version": "0.41.0",
+      "license": "MIT",
+      "url": "https://github.com/tafia/quick-xml"
+    },
+    {
+      "name": "quick-xml",
       "version": "0.42.0",
       "license": "MIT",
       "url": "https://github.com/tafia/quick-xml"
@@ -3362,6 +3410,12 @@
       "version": "0.17.14",
       "license": "Apache-2.0 AND ISC",
       "url": "https://github.com/briansmith/ring"
+    },
+    {
+      "name": "ripemd",
+      "version": "0.2.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/RustCrypto/hashes"
     },
     {
       "name": "rmcp",
