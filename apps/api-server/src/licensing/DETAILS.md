@@ -213,6 +213,10 @@ The list prints ids and dates, nothing personal. Setting goes through
 `PUT /admin/licenses/:transactionId/updates-until`, which answers the window it replaced. It refuses purchases and any
 day before the license's default window.
 
+**Rehearse the migration** with `scripts/rehearse-update-windows.js`: it runs `0037` in memory on a copy you pipe in,
+read with a SELECT that leaves out everything personal, and prints the counts per kind of license. It connects to
+nothing itself.
+
 **The code works before and after the migration**, whichever lands first:
 
 - Reads select `*`, so a missing column is `undefined` rather than a refused statement. ❌ Never detect it by an error's
