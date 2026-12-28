@@ -293,6 +293,22 @@ describe('LicenseSection', () => {
       target.remove()
     })
 
+    it('hands focus back to the picked option on Continue, since the button goes away', async () => {
+      license.terms = { ...terms, hasEnded: true }
+      const target = await mountSection()
+      radio(target, 'personalUse').click()
+      await vi.waitFor(() => {
+        expect(continueButton(target)).toBeDefined()
+      })
+      continueButton(target)?.focus()
+      continueButton(target)?.click()
+      await vi.waitFor(() => {
+        expect(continueButton(target)).toBeUndefined()
+        expect(document.activeElement).toBe(radio(target, 'personalUse'))
+      })
+      target.remove()
+    })
+
     it('asks the server about a renewal when it opens after updates ended, and only then', async () => {
       vi.mocked(validateLicenseWithServer).mockClear()
       license.terms = terms

@@ -70,7 +70,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-md);
-        margin-bottom: var(--spacing-xl);
         line-height: var(--font-line-height-prose);
     }
 

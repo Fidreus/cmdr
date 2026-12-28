@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onDestroy, onMount } from 'svelte'
+    import { onDestroy, onMount, tick } from 'svelte'
     import SettingsSection from '../components/SettingsSection.svelte'
     import {
         openExternalUrl,
@@ -43,6 +43,7 @@
      * picking a radio is one arrow key. "Stay" takes nothing away and counts at once.
      */
     let awaitsContinue = $state(false)
+    let choiceElement = $state<HTMLElement | null>(null)
     let isLoading = $state(true)
     /** Only the newest read counts, so a slow one can't put an older answer back. */
     let newestRead = 0
@@ -127,6 +128,13 @@
         showWhatIsKept(choice)
     }
 
+    /** The button goes away with the press, so the keyboard goes back to the option it confirmed. */
+    async function handleContinue() {
+        void handleChoice('personalUse')
+        await tick()
+        choiceElement?.querySelector<HTMLInputElement>('input:checked')?.focus()
+    }
+
     /** Unless they picked something else meanwhile. */
     function showWhatIsKept(choice: Choice) {
         if (picked === choice && !awaitsContinue) picked = null
@@ -199,7 +207,7 @@
             </div>
 
             {#if updateTerms?.hasEnded}
-                <div class="updates-ended" class:last={managed !== null}>
+                <div class="updates-ended" class:last={managed !== null} bind:this={choiceElement}>
                     {#if !updateTerms.coversRunningVersion}
                         <p>{tString('licensing.updates.notCovered')}</p>
                     {/if}
@@ -215,7 +223,7 @@
                     />
                     {#if awaitsContinue}
                         <div>
-                            <Button variant="primary" size="mini" onclick={() => void handleChoice('personalUse')}
+                            <Button variant="primary" size="mini" onclick={() => void handleContinue()}
                                 >{tString('licensing.dialog.continue')}</Button
                             >
                         </div>
