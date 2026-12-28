@@ -1322,6 +1322,10 @@ copy left (#518). So a copied file's inverse is `RemoveCopyIfOriginalStays`: aft
 snapshot, `original_stays` stats `unit.source_path` on `unit.source_volume_id` and removes the copy only when the
 original is there, a file, at the recorded size and date.
 
+- **❗ Both ends, and an archive the original sits in, are asked through `Volume::fresh_metadata`**, ❌ never
+  `get_metadata`, which a phone answers from a listing up to five seconds old: a copy saved on the phone a moment ago
+  stays, and so does the copy of an original that just went. A compress's archive is asked the same way. Pinned by
+  `crates/cmdr-operations/src/rollback/planner_tests/remembering_phone_tests.rs`.
 - **Gone, a directory now, or a different size or date** ⇒ `SkipReason::OriginalGone`: what was copied exists nowhere
   else.
 - **Can't tell** ⇒ `UnverifiablePrecondition`: the source volume isn't registered (the op-level gate refuses that before
@@ -1332,8 +1336,8 @@ original is there, a file, at the recorded size and date.
   database, a disk image, a changed digit), and the undo deleted the only bytes from before the edit (#2222). ❌ Never
   read the row's `mtime` for it: a volume copy records the destination's own there (§ "What a volume leaf's snapshot
   carries"), which the original needn't match.
-- **❗ What's recorded has to be what `get_metadata` answers for the original**, or an undo keeps every copy nobody
-  touched. The copy records, at no request per file: the date its read stream reports
+- **❗ What's recorded has to be what a stat answers for the original**, or an undo keeps every copy nobody touched. The
+  copy records, at no request per file: the date its read stream reports
   (`conformance::assert_read_stream_reports_the_listed_date` holds it to the backend's stat), else what a server-side
   copy says of its source (`StreamWritten::copied_from`), else the listing's (`PipedFile::or_listed_at`). The stream
   comes first because it dates the very version that was read, where a preview can be minutes old and a share can list a

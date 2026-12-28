@@ -149,7 +149,7 @@ async fn archive_untouched_since(
     let Some(parent) = volumes.get(&unit.source_volume_id) else {
         return Err(SkipReason::UnverifiablePrecondition);
     };
-    let archive_modified = match parent.get_metadata(volume.root()).await {
+    let archive_modified = match parent.fresh_metadata(volume.root()).await {
         Ok(entry) => entry.modified_at,
         Err(_) => None,
     };
@@ -450,9 +450,10 @@ async fn stat_original(
     Ok((volume, entry))
 }
 
+/// ❗ ❌ Never `get_metadata`, which a phone answers from a listing up to five seconds old.
 async fn stat_on(volume: &dyn Volume, path: &AppPath) -> Result<FileEntry, SkipReason> {
     volume
-        .get_metadata(path)
+        .fresh_metadata(path)
         .await
         .map_err(|e| missing_original(volume, path, &e))
 }

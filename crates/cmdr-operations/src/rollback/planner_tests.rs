@@ -23,6 +23,7 @@ mod move_back_cost_tests;
 mod page_error_tests;
 mod pending_tests;
 mod redo_tests;
+mod remembering_phone_tests;
 mod rename_states_tests;
 mod resume_tests;
 mod root_move_tests;

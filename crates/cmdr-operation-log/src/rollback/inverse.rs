@@ -115,13 +115,14 @@ async fn remove_file_if_unchanged(
 }
 
 /// The live entry at `app`, once it's proven to be what `unit`'s operation landed there,
-/// unchanged; else what the undo records for it.
+/// unchanged; else what the undo records for it. ❗ A phone answers a plain stat from a listing up to
+/// five seconds old, so the file itself is asked.
 async fn landed_file_unchanged(
     volume: &dyn Volume,
     app: &AppPath,
     unit: &RollbackUnit,
 ) -> Result<FileEntry, ItemResult> {
-    let live = match volume.get_metadata(app).await {
+    let live = match volume.fresh_metadata(app).await {
         Ok(entry) => entry,
         // Already gone ⇒ the desired end state already holds (idempotent), as long
         // as the volume still reaches the path.
