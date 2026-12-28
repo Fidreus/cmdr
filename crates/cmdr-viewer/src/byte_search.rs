@@ -319,14 +319,8 @@ fn spawn_byte_search(mut scan: ByteScan, run: Running) {
         let watchdog = worker::spawn(move || run_search_watchdog(cancel, status));
         #[cfg(test)]
         super::session::test_gate::SEARCH_PRE_SCAN.wait_if_armed();
-        let result = loop {
-            match advance(&mut scan, &run.cancel, &run.offsets, &run.scanned) {
-                Ok(true) => {}
-                Ok(false) => break Ok(()),
-                Err(error) => break Err(error),
-            }
-        };
-        finalize_search_status(&run.status, &run.cancel, result.is_err());
+        while let Ok(true) = advance(&mut scan, &run.cancel, &run.offsets, &run.scanned) {}
+        finalize_search_status(&run.status, &run.cancel);
         watchdog.join();
     });
 }
@@ -344,12 +338,8 @@ fn spawn_byte_search(mut scan: ByteScan, run: Running) {
         while cmdr_fs::rt::since(started) < SEARCH_SLICE {
             match advance(&mut scan, &run.cancel, &run.offsets, &run.scanned) {
                 Ok(true) => {}
-                Ok(false) => {
-                    finalize_search_status(&run.status, &run.cancel, false);
-                    return false;
-                }
-                Err(_) => {
-                    finalize_search_status(&run.status, &run.cancel, true);
+                Ok(false) | Err(_) => {
+                    finalize_search_status(&run.status, &run.cancel);
                     return false;
                 }
             }

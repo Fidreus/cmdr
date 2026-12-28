@@ -150,6 +150,43 @@ fn close_session_cleans_up() {
     );
 }
 
+/// Closing one window's session leaves every other window tied to its own.
+#[test]
+fn closing_one_windows_session_keeps_the_other_windows_link() {
+    let dir = create_test_dir("window_links");
+    let open = |name: &str, label: &str| {
+        let file = write_test_file(&dir, name, "text\n");
+        let sid = viewer()
+            .open_session(&app_path_of_native(&file), &root_volume_id())
+            .unwrap()
+            .session_id;
+        viewer().register_window_session(label, &sid);
+        sid
+    };
+    let first = open("a.txt", "viewer-links-1");
+    let second = open("b.txt", "viewer-links-2");
+    let is_open = |sid: &str| viewer().get_session_status(sid).is_ok();
+
+    viewer().close_session(&first).unwrap();
+    assert!(!is_open(&first) && is_open(&second));
+    viewer().close_session_for_window("viewer-links-2");
+    assert!(!is_open(&second));
+}
+
+/// One answer of raw bytes is bounded, whatever was asked for.
+#[test]
+fn raw_bytes_come_at_most_64_kib_at_a_time() {
+    let dir = create_test_dir("raw_cap");
+    let file = write_test_file(&dir, "big.txt", &"x".repeat(200_000));
+    let sid = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap()
+        .session_id;
+    assert_eq!(viewer().get_bytes(&sid, 0, 100_000).unwrap().len(), 65_536);
+    assert_eq!(viewer().get_bytes(&sid, 199_990, 100_000).unwrap().len(), 10);
+    viewer().close_session(&sid).unwrap();
+}
+
 #[test]
 fn large_file_upgrades_to_line_index() {
     let dir = create_test_dir("upgrade");

@@ -84,6 +84,8 @@ mod full_load_test;
 #[cfg(test)]
 mod headless_test;
 #[cfg(test)]
+mod host_seams_test;
+#[cfg(test)]
 mod line_index_test;
 #[cfg(test)]
 mod markdown_images_test;
@@ -95,6 +97,8 @@ mod markdown_render_test;
 mod media_serve_test;
 #[cfg(test)]
 mod media_session_test;
+#[cfg(test)]
+mod pending_open_test;
 #[cfg(test)]
 mod row_characterization_test;
 #[cfg(test)]

@@ -61,7 +61,7 @@ fn spawn_search_worker(
         let backend = match ByteSeekBackend::open_source(&file, encoding) {
             Ok(b) => b,
             Err(_) => {
-                finalize_search_status(&status, &cancel, /*errored=*/ true);
+                finalize_search_status(&status, &cancel);
                 watchdog_handle.join();
                 return;
             }
@@ -71,9 +71,9 @@ fn spawn_search_worker(
         // after a small file was already searched. No-op unless a test armed it.
         #[cfg(test)]
         test_gate::SEARCH_PRE_SCAN.wait_if_armed();
-        let result = backend.search(&matcher, &cancel, &matches, &bytes_scanned);
+        let _ = backend.search(&matcher, &cancel, &matches, &bytes_scanned);
 
-        finalize_search_status(&status, &cancel, /*errored=*/ result.is_err());
+        finalize_search_status(&status, &cancel);
         // Joining the watchdog is best-effort; it exits as soon as it sees a
         // non-Running status (which finalize_search_status just wrote).
         watchdog_handle.join();
@@ -104,7 +104,7 @@ fn spawn_search_worker(
 ) {
     let search = ByteSeekBackend::open_source(&file, encoding).and_then(|backend| backend.row_search());
     let Ok(mut search) = search else {
-        finalize_search_status(&status, &cancel, /*errored=*/ true);
+        finalize_search_status(&status, &cancel);
         return;
     };
     worker::spawn_slices(move || {
@@ -118,12 +118,8 @@ fn spawn_search_worker(
         while cmdr_fs::rt::since(started) < SEARCH_SLICE {
             match search.step(&scan, SEARCH_STEP_BYTES) {
                 Ok(None) => {}
-                Ok(Some(_)) => {
-                    finalize_search_status(&status, &cancel, /*errored=*/ false);
-                    return false;
-                }
-                Err(_) => {
-                    finalize_search_status(&status, &cancel, /*errored=*/ true);
+                Ok(Some(_)) | Err(_) => {
+                    finalize_search_status(&status, &cancel);
                     return false;
                 }
             }
@@ -132,33 +128,19 @@ fn spawn_search_worker(
     });
 }
 
-/// Writes the worker's final status under the same lock the watchdog uses, so
-/// `SearchStatus::Cancelled` is sticky. If the watchdog already wrote
-/// `Cancelled`, this is a no-op; otherwise we promote `Running` to one of
-/// `Cancelled`, `Done`, or leave-in-place when an error path already wrote.
-pub(crate) fn finalize_search_status(status: &Arc<Mutex<SearchStatus>>, cancel: &Arc<AtomicBool>, errored: bool) {
-    let mut guard = status.lock_ignore_poison();
-    *guard = match &*guard {
-        // Watchdog won the race: keep the Cancelled verdict.
-        SearchStatus::Cancelled => SearchStatus::Cancelled,
-        // Invalid-query write happens on the caller's thread before the worker
-        // is even spawned; the worker never runs in that case. Defensive in
-        // case future refactors interleave them.
-        SearchStatus::InvalidQuery { .. } => return,
-        // Normal completion: pick Cancelled (the cooperative path) or Done.
-        _ => {
-            if cancel.load(Ordering::Relaxed) {
-                SearchStatus::Cancelled
-            } else if errored {
-                // Failures (file vanished mid-scan, IO error) map to Done with no
-                // matches: the user already saw whatever the worker reported, and
-                // a transient IO error isn't worth its own surface today.
-                SearchStatus::Done
-            } else {
-                SearchStatus::Done
-            }
-        }
-    };
+/// Writes a finished scan's status under the same lock the watchdog uses: `Cancelled` when the
+/// flag is set, else `Done`. A watchdog's `Cancelled` stands. A scan that failed (the file
+/// vanished under it, a read error) is `Done` with what it found: a transient fault isn't
+/// worth a surface of its own today.
+pub(crate) fn finalize_search_status(status: &Mutex<SearchStatus>, cancel: &AtomicBool) {
+    let mut status = status.lock_ignore_poison();
+    if matches!(*status, SearchStatus::Running) {
+        *status = if cancel.load(Ordering::Relaxed) {
+            SearchStatus::Cancelled
+        } else {
+            SearchStatus::Done
+        };
+    }
 }
 
 /// How often the search watchdog checks the worker's status and `cancel` flag.
@@ -309,11 +291,10 @@ impl Viewer {
                 let status = search.status.lock_ignore_poison().clone();
                 let matches = matches.lock_ignore_poison();
                 let total_match_count = matches.len();
-                let new_matches = if since_index < matches.len() {
-                    matches[since_index..].to_vec()
-                } else {
-                    Vec::new()
-                };
+                let new_matches = matches
+                    .get(since_index..)
+                    .map(<[SearchMatch]>::to_vec)
+                    .unwrap_or_default();
                 drop(matches);
                 let bytes_scanned = *search.bytes_scanned.lock_ignore_poison();
                 let match_limit_reached = total_match_count >= MAX_SEARCH_MATCHES;

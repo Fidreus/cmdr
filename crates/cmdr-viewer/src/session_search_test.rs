@@ -249,17 +249,10 @@ fn test_worker_done_after_watchdog_cancelled_is_sticky() {
     let status = Arc::new(Mutex::new(SearchStatus::Cancelled));
     let cancel = Arc::new(AtomicBool::new(true));
 
-    session::finalize_search_status(&status, &cancel, /* errored */ false);
+    session::finalize_search_status(&status, &cancel);
     assert!(
         matches!(*status.lock().unwrap(), SearchStatus::Cancelled),
         "finalize must keep Cancelled when the watchdog already wrote it"
-    );
-
-    // Same race, errored worker.
-    session::finalize_search_status(&status, &cancel, /* errored */ true);
-    assert!(
-        matches!(*status.lock().unwrap(), SearchStatus::Cancelled),
-        "finalize must keep Cancelled even when the worker errored"
     );
 }
 
@@ -271,7 +264,7 @@ fn test_finalize_writes_done_when_worker_finishes_naturally() {
     let status = Arc::new(Mutex::new(SearchStatus::Running));
     let cancel = Arc::new(AtomicBool::new(false));
 
-    session::finalize_search_status(&status, &cancel, false);
+    session::finalize_search_status(&status, &cancel);
     assert!(matches!(*status.lock().unwrap(), SearchStatus::Done));
 }
 
@@ -283,7 +276,7 @@ fn test_finalize_writes_cancelled_when_cancel_observed() {
     let status = Arc::new(Mutex::new(SearchStatus::Running));
     let cancel = Arc::new(AtomicBool::new(true));
 
-    session::finalize_search_status(&status, &cancel, false);
+    session::finalize_search_status(&status, &cancel);
     assert!(matches!(*status.lock().unwrap(), SearchStatus::Cancelled));
 }
 
