@@ -40,9 +40,7 @@ impl DownloadMark {
     /// local disk, or carries none. Costs one blocking xattr read, and nothing for a source
     /// that's no archive.
     pub fn of(source: &dyn Volume) -> Option<Self> {
-        // The archive file as the OS spells it: the mark's read is native.
-        let archive = source.local_backing_file()?.to_canonical().ok()?.native_if_any()?;
-        platform::read_archive_mark(&archive).map(Self)
+        platform::read_archive_mark(source.local_backing_file()?).map(Self)
     }
 
     /// `stream`, whose xattrs gain the mark, in place of any the archive's AUTHOR gave the item:

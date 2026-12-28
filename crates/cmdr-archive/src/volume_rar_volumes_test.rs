@@ -35,7 +35,7 @@ const OLD_STYLE_SET: [&str; 3] = [
 const SPANNING_SHA256: &str = "72b2edcaccdf4ecd0eaa17793d674d6cd813d37719e4fea106b1a8c09454ee35";
 
 fn fixture(name: &str) -> Vec<u8> {
-    std::fs::read(std::path::Path::new(FIXTURE_DIR).join(name)).expect("read fixture")
+    std::fs::read(Path::new(FIXTURE_DIR).join(name)).expect("read fixture")
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

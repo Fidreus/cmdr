@@ -388,7 +388,7 @@ macro_rules! forward_volume_arm {
         $crate::forward_volume_methods!(@sync $i $w, stands_in_for_own_disk() -> Option<&::cmdr_fs::app_path::AppPath>);
     };
     ($i:ident $w:tt, local_backing_file) => {
-        $crate::forward_volume_methods!(@sync $i $w, local_backing_file() -> Option<&::cmdr_fs::app_path::AppPath>);
+        $crate::forward_volume_methods!(@sync $i $w, local_backing_file() -> Option<&::std::path::Path>);
     };
 
     // How writes and names land.

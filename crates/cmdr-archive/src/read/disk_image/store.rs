@@ -241,11 +241,11 @@ pub(super) fn resealed(data: &[u8]) -> Vec<u8> {
     const MODULUS: u64 = 0xffff_ffff;
 
     let mut data = data.to_vec();
-    let is_apfs = |block: &[u8]| block.get(32..36) == Some(b"NXSB");
-    if !data.chunks_exact(BLOCK).any(is_apfs) {
+    let is_apfs = |block: &[u8; BLOCK]| block.get(32..36) == Some(b"NXSB");
+    if !data.as_chunks().0.iter().any(is_apfs) {
         return data;
     }
-    for block in data.chunks_exact_mut(BLOCK) {
+    for block in data.as_chunks_mut::<BLOCK>().0 {
         let (sum, body) = block.split_at_mut(8);
         if sum.iter().all(|byte| *byte == 0) {
             continue;

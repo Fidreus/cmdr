@@ -2090,8 +2090,8 @@ pub trait Volume: Send + Sync {
     /// hand it to whatever comes out of the archive (Gatekeeper's rule).
     /// It's a question about the volume's backing, so the engine asks it without
     /// knowing which backend it holds, and the backend never reads its own
-    /// parent's metadata.
-    fn local_backing_file(&self) -> Option<&AppPath> {
+    /// parent's metadata. The path is the OS's own spelling: whoever asks reads the file.
+    fn local_backing_file(&self) -> Option<&Path> {
         None
     }
 

@@ -32,7 +32,7 @@ fn needs_password(wrong_attempt: bool) -> impl Fn(&VolumeError) -> bool {
 /// same bytes behind a local one, both as fresh volumes, plus the local one's
 /// directory (removed on drop).
 async fn both_parents(name: &str) -> (Vec<ArchiveVolume>, cmdr_fs::testing::AppTestDir) {
-    let bytes = std::fs::read(std::path::Path::new(FIXTURE_DIR).join(name)).expect("read fixture");
+    let bytes = std::fs::read(Path::new(FIXTURE_DIR).join(name)).expect("read fixture");
     let remote = Arc::new(InMemoryVolume::new("remote"));
     let path = app_path!("/remote/locked.rar");
     remote.create_file(path, &bytes).await.expect("load the archive");

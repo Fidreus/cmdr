@@ -38,7 +38,7 @@ use cmdr_fs::volume::Answering;
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::RealPath;
 use std::future::Future;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
@@ -986,13 +986,10 @@ impl Volume for ArchiveVolume {
 
     /// The archive file itself, when the parent stores it locally (the same test
     /// that picks the `LocalFileSource` fast path, [`Self::parent_is_local`]).
-    fn local_backing_file(&self) -> Option<&AppPath> {
-        if self.parent_is_local() {
-            Some(&self.archive_path)
-        } else {
-            // Inside another archive, that one is the file. Any other parent has none.
-            self.parent.local_backing_file()
-        }
+    fn local_backing_file(&self) -> Option<&Path> {
+        // Inside another archive, that one is the file. Any other parent has none.
+        let own = self.parent_is_local().then_some(&self.native);
+        own.map_or_else(|| self.parent.local_backing_file(), |native| native.as_deref().ok())
     }
 
     /// `false`: inner paths can't be stat'd or read via `std::fs` (they live

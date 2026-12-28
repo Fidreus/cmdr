@@ -23,7 +23,7 @@ const CMDR5_BASIC_ROOT: &[&str] = &["docs", "empty_dir", "empty.txt", "notes.txt
 const NOTES_SHA256: &str = "078633b9e4719d6cb370af1e8ce34254cd4f462f32e8440ec29f9e11a9f6f0c1";
 
 fn fixture(name: &str) -> Vec<u8> {
-    std::fs::read(std::path::Path::new(FIXTURE_DIR).join(name)).expect("read fixture")
+    std::fs::read(Path::new(FIXTURE_DIR).join(name)).expect("read fixture")
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

@@ -109,7 +109,7 @@ fn archive_quarantine(state: &WriteOperationState, source_volume: &Arc<dyn Volum
     let (read_for, mark) = state
         .extract_quarantine
         .get_or_init(|| (archive.to_owned(), DownloadMark::of(&**source_volume)));
-    if **read_for == *archive {
+    if read_for == archive {
         mark.clone()
     } else {
         DownloadMark::of(&**source_volume)

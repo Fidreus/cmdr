@@ -51,7 +51,7 @@ pub(crate) struct Answers {
     pub(crate) mount_class: Option<MountClass>,
     pub(crate) space_poll_interval: Option<std::time::Duration>,
     pub(crate) stands_in_for_own_disk: Option<app_path::AppPathBuf>,
-    pub(crate) local_backing_file: Option<app_path::AppPathBuf>,
+    pub(crate) local_backing_file: Option<std::path::PathBuf>,
     pub(crate) pause_releases_read_stream: bool,
     pub(crate) supports_foreground_yield: bool,
     pub(crate) supports_foreground_yield_as_destination: bool,
