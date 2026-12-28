@@ -8,7 +8,6 @@ use std::path::Path;
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value};
 
-use super::platform::open_without_waiting;
 use super::wire::SettingsFileError;
 
 /// The largest settings file read or written. A full one is a few kB plus its themes.
@@ -19,17 +18,10 @@ const MAX_DEPTH: usize = 12;
 
 /// The bytes of the file at `path`. Blocking, and a dead mount can hold it: call it with a deadline.
 ///
-/// The kind is asked of the opened handle, so nothing can swap the file between the check and the read.
+/// The kind comes before the open: opening a pipe waits for someone to write to it.
 pub fn read_bounded(path: &Path) -> Result<Vec<u8>, SettingsFileError> {
-    // Windows refuses to open a folder at all, so the kind comes from the path when the open didn't work.
-    let file = open_without_waiting(path).map_err(|_| {
-        if path.is_dir() {
-            SettingsFileError::NotAFile
-        } else {
-            SettingsFileError::Unreadable
-        }
-    })?;
-    let metadata = file.metadata().map_err(|_| SettingsFileError::Unreadable)?;
+    let unreadable = |_| SettingsFileError::Unreadable;
+    let metadata = std::fs::metadata(path).map_err(unreadable)?;
     if !metadata.is_file() {
         return Err(SettingsFileError::NotAFile);
     }
@@ -37,10 +29,11 @@ pub fn read_bounded(path: &Path) -> Result<Vec<u8>, SettingsFileError> {
     if metadata.len() > u64::from(MAX_BYTES) {
         return Err(too_large);
     }
+    let file = std::fs::File::open(path).map_err(unreadable)?;
     let mut bytes = Vec::new();
     file.take(u64::from(MAX_BYTES) + 1)
         .read_to_end(&mut bytes)
-        .map_err(|_| SettingsFileError::Unreadable)?;
+        .map_err(unreadable)?;
     if bytes.len() > MAX_BYTES as usize {
         return Err(too_large);
     }
