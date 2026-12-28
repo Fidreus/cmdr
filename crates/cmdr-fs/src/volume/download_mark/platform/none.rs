@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-pub(crate) const MARK_XATTR: &str = cmdr_fs::metadata::QUARANTINE_XATTR;
+pub(crate) const MARK_XATTR: &str = crate::metadata::QUARANTINE_XATTR;
 
 pub(crate) const MARKS_FOLDERS: bool = false;
 

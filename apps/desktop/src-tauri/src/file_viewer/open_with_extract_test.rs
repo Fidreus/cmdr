@@ -90,6 +90,34 @@ fn a_file_inside_an_archive_launches_as_a_fresh_read_only_copy() {
     assert_eq!(got[1], plain, "an ordinary path beside it is untouched");
 }
 
+/// The app gets a file macOS checks as it would the download: a script or an installer in a
+/// downloaded disk image or zip asks before it runs.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_copy_out_of_a_downloaded_archive_wears_its_quarantine() {
+    use cmdr_fs::testing::metadata_fixture::{QUARANTINE_VALUE, QUARANTINE_XATTR, set_xattr};
+
+    ensure_scratch_root_volume();
+    let src = tempfile::tempdir().expect("src dir");
+    let zip = src.path().join("bundle.zip");
+    build_zip(&zip, &[("install.command", b"#!/bin/sh")]);
+    let image = src.path().join("app.dmg");
+    std::fs::write(&image, cmdr_archive::test_fixtures::DISK_IMAGE_HFS).expect("write the image");
+    let dir = tempfile::tempdir().expect("open-with dir");
+    let rows = [zip.join("install.command"), image.join("hello.txt")];
+
+    let before = launch_paths_in(&rows, dir.path(), CAP).expect("extract");
+    set_xattr(&zip, QUARANTINE_XATTR, QUARANTINE_VALUE);
+    set_xattr(&image, QUARANTINE_XATTR, QUARANTINE_VALUE);
+    let after = launch_paths_in(&rows, dir.path(), CAP).expect("extract");
+
+    let mark = |copy: &PathBuf| xattr::get(copy, QUARANTINE_XATTR).expect("reads");
+    assert!(before.iter().all(|copy| mark(copy).is_none()), "nothing downloaded");
+    for copy in &after {
+        assert_eq!(mark(copy).as_deref(), Some(QUARANTINE_VALUE), "{}", copy.display());
+    }
+}
+
 #[test]
 fn every_launch_gets_its_own_copy() {
     ensure_scratch_root_volume();

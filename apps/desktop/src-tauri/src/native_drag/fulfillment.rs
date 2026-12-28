@@ -55,9 +55,10 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder, Namer};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::link_walk::{Descending, RootLinks, WalkPath, descend_into, walk_root};
+use cmdr_fs::volume::{DownloadMark, VolumeId};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::file_system::volume::Volume;
 use crate::file_system::volume::friendly_error::{ErrorCategory, ListingError, listing_error_from_volume_error};
@@ -119,14 +120,14 @@ pub trait VolumeResolver: Send + Sync {
     /// named: inside a `.zip`, or inside a repo's virtual `.git` trees. Resolving
     /// by id alone hands back the parent drive, whose `open_read_stream` then
     /// meets a path with no inode and the promise fails on the drop.
-    fn resolve(&self, volume_id: &VolumeId, source_path: &AppPath) -> Option<std::sync::Arc<dyn Volume>>;
+    fn resolve(&self, volume_id: &VolumeId, source_path: &AppPath) -> Option<Arc<dyn Volume>>;
 }
 
 /// Production resolver: the global `VolumeManager`.
 pub struct RegistryResolver;
 
 impl VolumeResolver for RegistryResolver {
-    fn resolve(&self, volume_id: &VolumeId, source_path: &AppPath) -> Option<std::sync::Arc<dyn Volume>> {
+    fn resolve(&self, volume_id: &VolumeId, source_path: &AppPath) -> Option<Arc<dyn Volume>> {
         let manager = crate::volume_registry::get_volume_manager();
         // `resolve_local_only` is the SYNC sibling that routes a local `.zip` and a
         // repo's `.git` snapshots; the async `resolve` would need this trait to be
@@ -232,12 +233,17 @@ pub(crate) async fn fulfill_with_resolver(
         .await
         .map_err(|e| FulfillError::from_volume_error(&e, dest_path))?;
 
-    let result = if is_dir {
-        fulfill_directory(volume.as_ref(), source, dest_path).await
-    } else {
-        fulfill_file(volume.as_ref(), source, dest_path)
+    let marked = Arc::clone(&volume);
+    let dragged = Dragged {
+        volume: volume.as_ref(),
+        mark: tokio::task::spawn_blocking(move || DownloadMark::of(&*marked))
             .await
-            .map(|()| Vec::new())
+            .unwrap_or(None),
+    };
+    let result = if is_dir {
+        fulfill_directory(&dragged, source, dest_path).await
+    } else {
+        fulfill_file(&dragged, source, dest_path).await.map(|()| Vec::new())
     };
 
     if let Err(ref err) = result {
@@ -258,10 +264,19 @@ pub(crate) async fn fulfill_with_resolver(
     })
 }
 
+/// Where a drag reads from.
+struct Dragged<'v> {
+    volume: &'v dyn Volume,
+    /// The mark of the downloaded archive it is, for everything the drag creates: ❗ without it
+    /// macOS never checks an app dragged out of a downloaded disk image or zip.
+    mark: Option<DownloadMark>,
+}
+
 /// Streams one source file to the EXACT `dest_path`. On any error, removes the
 /// partial destination (the local writer leaves it on a read error — see the
 /// module-level cleanup contract).
-async fn fulfill_file(volume: &dyn Volume, source: &AppPath, dest_path: &Path) -> Result<(), FulfillError> {
+async fn fulfill_file(dragged: &Dragged<'_>, source: &AppPath, dest_path: &Path) -> Result<(), FulfillError> {
+    let volume = dragged.volume;
     let failed = |e: VolumeError| FulfillError::from_volume_error(&e, dest_path);
     if volume.links_land_last()
         && let Some(target) = volume.read_link_target(source).await.map_err(failed)?
@@ -270,7 +285,7 @@ async fn fulfill_file(volume: &dyn Volume, source: &AppPath, dest_path: &Path) -
     }
     // Before anything of ours is there, so a refusal cleans nothing up: the link is another item's.
     refuse_a_link(dest_path).await.map_err(failed)?;
-    let result = stream_one_file(volume, source, dest_path).await;
+    let result = stream_one_file(dragged, source, dest_path).await;
     if result.is_err() {
         // Best-effort: remove whatever partial landed at the Finder-chosen path.
         let _ = remove_file_best_effort(dest_path).await;
@@ -298,7 +313,8 @@ fn taken(dest_path: &Path) -> VolumeError {
 
 /// The happy-path stream of one file: open the source reader, write it to the
 /// destination, no cleanup (the caller owns cleanup on error).
-async fn stream_one_file(volume: &dyn Volume, source: &AppPath, dest_path: &Path) -> Result<(), FulfillError> {
+async fn stream_one_file(dragged: &Dragged<'_>, source: &AppPath, dest_path: &Path) -> Result<(), FulfillError> {
+    let volume = dragged.volume;
     let size_hint = volume.get_metadata(source).await.ok().and_then(|m| m.size);
 
     let stream: Box<dyn VolumeReadStream> = volume
@@ -311,6 +327,11 @@ async fn stream_one_file(volume: &dyn Volume, source: &AppPath, dest_path: &Path
             .total_size()
             .known()
             .ok_or_else(|| FulfillError::from_volume_error(&VolumeError::NotSupported, dest_path))?,
+    };
+
+    let stream = match dragged.mark.clone() {
+        Some(mark) => mark.on_stream(stream),
+        None => stream,
     };
 
     // No cancel from this path in v1 (Finder owns the gesture, no progress UI);
@@ -373,12 +394,12 @@ fn local_dest(dest_path: &Path) -> Result<(cmdr_local::LocalVolume, AppPathBuf),
 /// ([`holds_nothing`] asks), so wholesale removal of what we created can't touch
 /// pre-existing user content.
 async fn fulfill_directory(
-    volume: &dyn Volume,
+    dragged: &Dragged<'_>,
     source: &AppPath,
     dest_path: &Path,
 ) -> Result<Vec<String>, FulfillError> {
     let is_fresh = holds_nothing(dest_path).await;
-    let result = populate_directory(volume, source, dest_path).await;
+    let result = populate_directory(dragged, source, dest_path).await;
     if result.is_err() && is_fresh {
         let _ = remove_dir_all_best_effort(dest_path).await;
     }
@@ -421,12 +442,13 @@ async fn holds_nothing(dest_path: &Path) -> bool {
 /// An archive's links wait until the walk is over ([`make_links`]); returned are the names of
 /// the ones that stayed out.
 async fn populate_directory(
-    volume: &dyn Volume,
+    dragged: &Dragged<'_>,
     source: &AppPath,
     dest_path: &Path,
 ) -> Result<Vec<String>, FulfillError> {
+    let volume = dragged.volume;
     let mut walk = DragWalk {
-        volume,
+        dragged,
         root: None,
         root_links: RootLinks::default(),
     };
@@ -474,7 +496,7 @@ async fn populate_directory(
                 },
             });
         } else {
-            stream_one_file(volume, &child_source, &child_dest).await?;
+            stream_one_file(dragged, &child_source, &child_dest).await?;
         }
     }
 }
@@ -554,7 +576,7 @@ async fn replace_placeholder_with_link(dest_path: &Path, target: &Path) -> Resul
 
 /// What every folder of one drag-out walk reads.
 struct DragWalk<'v> {
-    volume: &'v dyn Volume,
+    dragged: &'v Dragged<'v>,
     /// The walk's root as the volume spells it, once its folder is open.
     root: Option<AppPathBuf>,
     root_links: RootLinks,
@@ -594,7 +616,7 @@ impl DragWalk<'_> {
             Reached::Below { parent, marked_link } => {
                 let root = self.root.as_ref().expect("the root opens before any folder below it");
                 let descending = descend_into(
-                    self.volume,
+                    self.dragged.volume,
                     &source,
                     marked_link,
                     None,
@@ -617,7 +639,7 @@ impl DragWalk<'_> {
                 }
             }
             Reached::Root => {
-                let path = walk_root(self.volume, &source).await;
+                let path = walk_root(self.dragged.volume, &source).await;
                 self.root = Some(source.clone());
                 path
             }
@@ -625,7 +647,15 @@ impl DragWalk<'_> {
         create_local_dir(&dest)
             .await
             .map_err(|e| FulfillError::from_volume_error(&e, &dest))?;
+        // Now, and not after what's inside: a drag that breaks off may leave the folder.
+        if DownloadMark::GOES_ON_FOLDERS
+            && let Some(mark) = self.dragged.mark.clone()
+        {
+            let made = dest.clone();
+            let _ = tokio::task::spawn_blocking(move || mark.put_on_local(&made)).await;
+        }
         let entries = self
+            .dragged
             .volume
             .list_directory(&source, None)
             .await

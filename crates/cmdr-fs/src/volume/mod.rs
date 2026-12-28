@@ -2082,12 +2082,12 @@ pub trait Volume: Send + Sync {
     }
 
     /// The one local FILE this volume presents as a folder: an archive whose
-    /// `.zip` (or tar, 7z) sits on a local filesystem. `None` for every other
-    /// backend, and for an archive on a remote parent (direct SMB, MTP) or inside
-    /// another archive, where no `std::fs` call reaches it.
+    /// `.zip` (or tar, 7z) sits on a local filesystem, and for an archive inside
+    /// another one, the outermost. `None` for every other backend, and for an
+    /// archive on a remote parent (direct SMB, MTP).
     ///
-    /// The copy engine reads that file's own `com.apple.quarantine` here, once per
-    /// extract, to hand it to every item the extract creates (Gatekeeper's rule).
+    /// [`DownloadMark::of`] reads that file's own `com.apple.quarantine` here, to
+    /// hand it to whatever comes out of the archive (Gatekeeper's rule).
     /// It's a question about the volume's backing, so the engine asks it without
     /// knowing which backend it holds, and the backend never reads its own
     /// parent's metadata.
@@ -3066,6 +3066,7 @@ pub mod content_compare;
 pub mod descent;
 mod disk_image_fault;
 pub mod dot_dot;
+mod download_mark;
 pub mod eject;
 pub mod eject_holders;
 mod entry_kind;
@@ -3170,6 +3171,7 @@ pub use supported_dates::SupportedDates;
 // so callers keep `volume::sftp_app_root` and friends.
 pub use anchor::{AnchorRefusal, anchor_at_root, root_anchored};
 pub use disk_image_fault::DiskImageFault;
+pub use download_mark::DownloadMark;
 #[cfg(any(test, feature = "testing"))]
 pub use in_memory::HeldImage;
 pub use in_memory::{

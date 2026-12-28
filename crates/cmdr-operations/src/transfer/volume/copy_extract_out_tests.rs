@@ -543,6 +543,92 @@ mod quarantine {
         }
     }
 
+    /// An archive inside a downloaded one has no xattrs of its own, and came along with the
+    /// download all the same: a disk image in a zip is how many makers ship an app.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn an_image_inside_a_quarantined_zip_passes_the_zips_quarantine_on() {
+        use cmdr_archive::ArchiveVolume;
+        use cmdr_fs::testing::metadata_fixture::{QUARANTINE_VALUE, QUARANTINE_XATTR, set_xattr};
+        use cmdr_fs::volume::host::VolumeHost;
+        use cmdr_fs::volume::host::scratch::TempScratch;
+        use std::io::Write as _;
+
+        let engine = TestOperations::new();
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let scratch_dir = tempfile::tempdir().expect("scratch tempdir");
+        let scratch = TempScratch::new(scratch_dir.path().to_path_buf(), 64 * 1024 * 1024);
+        let zip_path = tmp.path().join("download.zip");
+        let mut writer = zip::ZipWriter::new(std::fs::File::create(&zip_path).expect("create zip"));
+        writer
+            .start_file("app.dmg", zip::write::SimpleFileOptions::default())
+            .expect("start the image");
+        writer
+            .write_all(cmdr_archive::test_fixtures::DISK_IMAGE_HFS)
+            .expect("write the image");
+        writer.finish().expect("finish zip");
+        set_xattr(&zip_path, QUARANTINE_XATTR, QUARANTINE_VALUE);
+        let dest_dir = tempfile::tempdir().expect("dest tempdir");
+
+        let image_path = zip_path.join("app.dmg");
+        let image: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
+            local_archive_volume(&zip_path, cmdr_archive::ArchiveFormat::Zip),
+            crate::testing::app_path_of(&image_path),
+            cmdr_archive::ArchiveFormat::DiskImage,
+            VolumeHost::builder().scratch(Arc::new(scratch)).build(),
+        ));
+        let sources = [image_path.join("hello.txt"), image_path.join("Folder")];
+        copy_out(&image, &sources, &local_dest(dest_dir.path()), &make_state(&engine)).await;
+
+        for landed in ["hello.txt", "Folder"] {
+            assert_eq!(
+                quarantine_of(&dest_dir.path().join(landed)).as_deref(),
+                Some(QUARANTINE_VALUE),
+                "{landed} came out of a quarantined zip"
+            );
+        }
+    }
+
+    /// What Compress makes of a quarantined archive's files holds none of their xattrs, so the
+    /// new archive has to wear the quarantine, or whatever comes out of it later has none.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn compressing_out_of_a_quarantined_archive_quarantines_the_new_one() {
+        use crate::event_sinks::OperationEventSink;
+        use cmdr_fs::ignore_poison::IgnorePoison;
+        use cmdr_fs::testing::metadata_fixture::{QUARANTINE_VALUE, QUARANTINE_XATTR, set_xattr};
+
+        for marked in [true, false] {
+            let engine = TestOperations::new();
+            let tmp = tempfile::tempdir().expect("tempdir");
+            let zip_path = build_quarantine_zip(tmp.path());
+            if marked {
+                set_xattr(&zip_path, QUARANTINE_XATTR, QUARANTINE_VALUE);
+            }
+            let packed = tmp.path().join("packed.zip");
+            let events = Arc::new(CollectorEventSink::new());
+            engine
+                .compress_start(
+                    Arc::clone(&events) as Arc<dyn OperationEventSink>,
+                    local_archive_volume(&zip_path, cmdr_archive::ArchiveFormat::Zip),
+                    vec![zip_path.join("docs")],
+                    packed.clone(),
+                    cmdr_fs::volume::root_volume_id(),
+                    crate::ConflictResolution::Stop,
+                    0,
+                    None,
+                    None,
+                    cmdr_operation_log::types::Initiator::User,
+                )
+                .await
+                .expect("start the compress");
+            cmdr_fs::testing::wait_until_async(Duration::from_secs(10), "the compress to end", || {
+                !events.complete.lock_ignore_poison().is_empty() || !events.errors.lock_ignore_poison().is_empty()
+            })
+            .await;
+            assert!(packed.exists(), "{:?}", events.errors.lock_ignore_poison());
+            assert_eq!(quarantine_of(&packed).as_deref(), marked.then_some(QUARANTINE_VALUE));
+        }
+    }
+
     /// A compressed tar extracts in one decode pass (`sequential_extract.rs`), its
     /// own write path; a member selected on its own still streams through the
     /// top-level dispatch. Both carry the quarantine.

@@ -128,8 +128,3 @@ pub(crate) const NTFS_KEEPS_NAMES_WIN32_REWRITES: bool = false;
 pub(crate) fn important_free_bytes(path: &Path) -> Option<u64> {
     cmdr_local::space::get_volume_space(&path.to_string_lossy())?.available_bytes()
 }
-
-/// The extended attribute `name` on `path` (`xattr::get`).
-pub(crate) fn read_xattr(path: &Path, name: &str) -> std::io::Result<Option<Vec<u8>>> {
-    xattr::get(path, name)
-}

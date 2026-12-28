@@ -401,7 +401,8 @@ pub struct WriteOperationState {
     /// local archive this operation extracts from, keyed by that archive's path and
     /// read once per operation. What the extract creates carries it:
     /// `transfer/volume/extract_quarantine.rs`.
-    pub(crate) extract_quarantine: std::sync::OnceLock<(PathBuf, Option<Vec<u8>>)>,
+    pub(crate) extract_quarantine:
+        std::sync::OnceLock<(cmdr_fs::app_path::AppPathBuf, Option<cmdr_fs::volume::DownloadMark>)>,
     /// A copy's, move's, or compress's live tree, set once its scan is done (never for a delete or trash).
     pub(super) transfer_tree: super::transfer_tree::TransferTreeSlot,
     /// "This operation is still going." Dropped by [`end_liveness`](Self::end_liveness)

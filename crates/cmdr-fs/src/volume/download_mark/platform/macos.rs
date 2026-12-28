@@ -4,14 +4,14 @@
 
 use std::path::Path;
 
-use cmdr_fs::log_private::LogPrivate;
+use crate::log_private::LogPrivate;
 
-pub(crate) const MARK_XATTR: &str = cmdr_fs::metadata::QUARANTINE_XATTR;
+pub(crate) const MARK_XATTR: &str = crate::metadata::QUARANTINE_XATTR;
 
 pub(crate) const MARKS_FOLDERS: bool = true;
 
 pub(crate) fn read_archive_mark(archive: &Path) -> Option<Vec<u8>> {
-    match crate::local_disk::read_xattr(archive, MARK_XATTR) {
+    match xattr::get(archive, MARK_XATTR) {
         Ok(value) => value,
         Err(e) => {
             log::debug!(

@@ -47,7 +47,7 @@
 //!   temps). The startup reaper removes any `.cmdr-viewer-*` subdir left by a crash.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{DownloadMark, VolumeId};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, RwLock};
@@ -647,7 +647,14 @@ async fn pull_stated(
     )
     .await
     {
-        Ok(()) => Ok(MaterializedFile { temp_file, cleanup_dir }),
+        Ok(()) => {
+            // Before anybody gets the copy: "Open with" hands it to an app, and what macOS or
+            // Windows would check on a download it has to check here too.
+            if let Some(mark) = DownloadMark::of(source.volume.as_ref()) {
+                mark.put_on_local(&temp_file);
+            }
+            Ok(MaterializedFile { temp_file, cleanup_dir })
+        }
         Err(e) => {
             let _ = cmdr_fs::dir_read::remove_dir_all(&cleanup_dir);
             Err(e)

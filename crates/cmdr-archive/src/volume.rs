@@ -987,7 +987,12 @@ impl Volume for ArchiveVolume {
     /// The archive file itself, when the parent stores it locally (the same test
     /// that picks the `LocalFileSource` fast path, [`Self::parent_is_local`]).
     fn local_backing_file(&self) -> Option<&AppPath> {
-        self.parent_is_local().then_some(&self.archive_path)
+        if self.parent_is_local() {
+            Some(&self.archive_path)
+        } else {
+            // Inside another archive, that one is the file. Any other parent has none.
+            self.parent.local_backing_file()
+        }
     }
 
     /// `false`: inner paths can't be stat'd or read via `std::fs` (they live

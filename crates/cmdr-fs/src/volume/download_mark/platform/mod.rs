@@ -13,7 +13,7 @@ const _: bool = MARKS_FOLDERS;
 const _: fn(&Path) -> Option<Vec<u8>> = read_archive_mark;
 
 /// The name the mark travels under among a stream's xattrs, so the destination puts
-/// it on with the rest (`cmdr_fs::metadata::apply_staged`).
+/// it on with the rest (`crate::metadata::apply_staged`).
 pub(super) use imp::MARK_XATTR;
 
 /// Whether the OS's own extractor marks the folders it creates as well as the files.

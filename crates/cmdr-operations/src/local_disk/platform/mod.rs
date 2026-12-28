@@ -170,4 +170,4 @@ pub(crate) use imp::with_mode;
 pub(crate) use imp::write_probe;
 
 #[cfg(target_os = "macos")]
-pub(crate) use imp::{BsdFlags, bsd_flags, folder_removal_probe, read_xattr};
+pub(crate) use imp::{BsdFlags, bsd_flags, folder_removal_probe};

@@ -15,6 +15,7 @@ use super::super::transfer::retry::WaitBudget;
 use super::super::transfer::staged_write::{
     CutOffLanding, CutOffPublish, LandingError, PublishError, Republished, Resumed,
 };
+use super::super::transfer::volume::extract_quarantine::quarantine_packed_archive;
 use super::super::transfer::volume_outage::{
     LostConnection, OutageEnd, StartedOn, last_look, lost_connection, run_again, wait_to_run_again,
 };
@@ -39,12 +40,13 @@ pub(super) enum Published {
     Ended(EditError),
 }
 
-/// Publishes the validated stage, in the mode the destination allows: a plain
-/// landing for a new archive, one atomic replace, or the original set aside
+/// Publishes the validated stage of what `source_volume` held, in the mode the destination
+/// allows: a plain landing for a new archive, one atomic replace, or the original set aside
 /// for the rename. A step the transport cut off waits for the share
 /// (within the compress's `budget`), then settles what the server did.
 pub(super) async fn publish_stage(
     stage: StagedWrite,
+    source_volume: &Arc<dyn Volume>,
     target: &Target,
     // The archive's size, as the validation just confirmed it.
     size: u64,
@@ -55,6 +57,8 @@ pub(super) async fn publish_stage(
     let archive_path = &target.archive_path;
     let volumes = [dest_volume];
     let mut started_on = StartedOn::now(&volumes);
+    // On the stage, so the archive never has its name without it.
+    quarantine_packed_archive(state, source_volume, dest_volume, stage.target_app()).await;
     let first = if !target.replace_existing {
         Settled::of_landing(stage.commit(dest_volume, size).await, archive_path)
     } else if crate::hidden_links::replaces_in_one_step(dest_volume.as_ref(), archive_path)

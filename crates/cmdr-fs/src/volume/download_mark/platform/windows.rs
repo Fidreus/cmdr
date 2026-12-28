@@ -2,14 +2,14 @@
 //! Explorer's "Extract all" copies a downloaded zip's mark onto every file it extracts
 //! and onto no folder, so SmartScreen and Office's Protected View still check what came
 //! out of it. The local disk writes it back as that stream
-//! (`cmdr_fs::metadata`'s Windows `write_xattrs`).
+//! (`crate::metadata`'s Windows `write_xattrs`).
 
 use std::io::Read as _;
 use std::path::Path;
 
-use cmdr_fs::log_private::LogPrivate;
+use crate::log_private::LogPrivate;
 
-pub(crate) const MARK_XATTR: &str = cmdr_fs::metadata::MARK_OF_THE_WEB_XATTR;
+pub(crate) const MARK_XATTR: &str = crate::metadata::MARK_OF_THE_WEB_XATTR;
 
 pub(crate) const MARKS_FOLDERS: bool = false;
 
@@ -24,7 +24,7 @@ pub(crate) fn read_archive_mark(archive: &Path) -> Option<Vec<u8>> {
     stream_path.push(":");
     // allowed-std-join: a stream name on the local archive's own native path, not a child
     stream_path.push(MARK_XATTR);
-    let file = match cmdr_fs::disk::open(&stream_path) {
+    let file = match crate::disk::open(&stream_path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
         Err(e) => {

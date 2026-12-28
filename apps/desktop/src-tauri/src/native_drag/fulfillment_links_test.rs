@@ -279,3 +279,36 @@ async fn a_dragged_link_takes_no_other_items_place() {
         assert_eq!(left, 2, "{format:?} left scratch behind");
     }
 }
+
+/// macOS checks an app before its first launch only when it wears the mark its download got, so
+/// whatever is dragged out of a downloaded archive wears it, folders too.
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn whats_dragged_out_of_a_downloaded_archive_wears_its_quarantine() {
+    use cmdr_fs::testing::metadata_fixture::{QUARANTINE_VALUE, QUARANTINE_XATTR, set_xattr};
+
+    let items = [
+        LinkItem::Dir("Some.app"),
+        LinkItem::Dir("Some.app/Contents"),
+        LinkItem::File("Some.app/Contents/code", b"code"),
+        LinkItem::File("tool", b"tool"),
+    ];
+    for downloaded in [true, false] {
+        let drag = Drag::of(LinksFormat::Zip, &items);
+        if downloaded {
+            let archive = drag.dir.path().join(drag.format.file_name());
+            set_xattr(&archive, QUARANTINE_XATTR, QUARANTINE_VALUE);
+        }
+        drag.out("Some.app", "Some.app").await.expect("lands");
+        drag.out("tool", "tool").await.expect("lands");
+        for landed in ["Some.app", "Some.app/Contents", "Some.app/Contents/code", "tool"] {
+            assert_eq!(
+                xattr::get(drag.dropped(landed), QUARANTINE_XATTR)
+                    .expect("reads")
+                    .as_deref(),
+                downloaded.then_some(QUARANTINE_VALUE),
+                "{landed}, out of an archive downloaded: {downloaded}"
+            );
+        }
+    }
+}

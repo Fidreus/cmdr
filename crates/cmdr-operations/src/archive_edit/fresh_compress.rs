@@ -562,7 +562,7 @@ async fn produce_direct(
             stage.abandon(dest_volume).await;
             return Err(EditError::Cancelled);
         }
-        match publish_stage(stage, target, written, state, &budget).await {
+        match publish_stage(stage, &plan.source_volume, target, written, state, &budget).await {
             Published::Yes => return Ok(()),
             Published::RunAgain => continue,
             Published::Ended(ended) => return Err(ended),
@@ -687,7 +687,7 @@ async fn produce_via_spool(
             stage.abandon(dest_volume).await;
             return Err(EditError::Cancelled);
         }
-        match publish_stage(stage, target, uploaded, state, &budget).await {
+        match publish_stage(stage, &plan.source_volume, target, uploaded, state, &budget).await {
             Published::Yes => return Ok(()),
             Published::RunAgain => continue,
             Published::Ended(ended) => return Err(ended),
