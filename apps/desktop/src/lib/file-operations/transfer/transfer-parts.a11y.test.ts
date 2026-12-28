@@ -3,7 +3,7 @@
  * compose: the compression controls, the direction arrow, the scan-phase body,
  * the variant-derived error copy, the cancelled-rollback summary, the
  * progress dialog's buttons, its stalled-transfer notice, its done state's
- * summary, and the setup dialog's tallies and "files already exist" block.
+ * summary, and the setup dialog's tallies, names, and "files already exist" block.
  *
  * One file per component would cost about five times as much: `svelte-tests`
  * charges per test FILE, not per test (`docs/testing.md` § "What a test actually
@@ -80,6 +80,7 @@ import TransferProgressMilestones from './TransferProgressMilestones.svelte'
 import TransferRunningActions from './TransferRunningActions.svelte'
 import TransferScanNotice from './TransferScanNotice.svelte'
 import TransferScanTallies from './TransferScanTallies.svelte'
+import TransferSourceNames from './TransferSourceNames.svelte'
 import type { TransferRollback } from './transfer-rollback.svelte'
 
 /** A fresh container, appended to the document and ready to mount into. */
@@ -687,6 +688,18 @@ describe('the setup dialog scan a11y', () => {
   it('TransferScanNotice has no violations with its Retry', async () => {
     const target = container()
     mount(TransferScanNotice, { target, props: { sourceGone: false, failure: { timedOut: true }, onRetry: () => {} } })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+})
+
+/** What a move nobody picked in a pane takes, by name, with more than it shows. */
+describe('the names a move takes a11y', () => {
+  it('TransferSourceNames has no violations', async () => {
+    const target = container()
+    const sourceFolderPath = 'sftp://test_user_1@testnas.local:22/clip'
+    const sourcePaths = Array.from({ length: 7 }, (_, i) => `${sourceFolderPath}/${String(i)}.jpg`)
+    mount(TransferSourceNames, { target, props: { sourcePaths, sourceFolderPath } })
     await tick()
     await expectNoA11yViolations(target)
   })
