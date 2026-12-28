@@ -5,9 +5,7 @@
 
 use super::row_text::RowView;
 use super::search_matcher::Matcher;
-use super::{
-    BackendCapabilities, FileEncoding, FileViewerBackend, LineChunk, SearchMatch, SeekTarget, TotalRows, ViewerError,
-};
+use super::{BackendCapabilities, FileViewerBackend, LineChunk, SearchMatch, SeekTarget, TotalRows, ViewerError};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
@@ -28,10 +26,6 @@ impl FileViewerBackend for ViewedBackend {
 
     fn extend_to_boxed(&self, new_size: u64, cancel: &AtomicBool) -> Result<Box<dyn FileViewerBackend>, ViewerError> {
         self.inner.extend_to_boxed(new_size, cancel)
-    }
-
-    fn with_encoding(&self, new_encoding: FileEncoding) -> Option<Box<dyn FileViewerBackend>> {
-        self.inner.with_encoding(new_encoding)
     }
 
     /// The matcher already reads rows the way the session shows them (`search_start` gives it

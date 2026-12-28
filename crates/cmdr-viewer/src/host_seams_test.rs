@@ -70,10 +70,10 @@ fn the_log_view_shows_copies_and_searches_the_same_text() {
         ..ViewerHost::detached()
     });
     let dir = create_test_dir("log_view");
-    let file = write_test_file(&dir, "cmdr.log", "opened <notes> fine\n");
+    let file = write_test_file(&dir, "cmdr.log", "opened <notes> fine\nclosed\n");
     let opened = open_log(&viewer, &file, RowText::LogDisplay);
     let sid = opened.session_id;
-    assert_eq!(opened.initial_lines.texts(), ["opened notes fine"]);
+    assert_eq!(opened.initial_lines.texts(), ["opened notes fine", "closed"]);
     assert_eq!(rows_of(&viewer, &sid, 1), ["opened notes fine"]);
     viewer.reload(&sid).unwrap();
     assert_eq!(rows_of(&viewer, &sid, 1), ["opened notes fine"]);
@@ -81,18 +81,21 @@ fn the_log_view_shows_copies_and_searches_the_same_text() {
     let whole = super::RangeEnd::Row { row: 0, offset: 0 };
     assert_eq!(
         viewer.read_range(&sid, 1, whole, super::RangeEnd::Eof).unwrap(),
-        "opened notes fine\n"
+        "opened notes fine\nclosed\n"
     );
     viewer.search_start(&sid, "s fine".to_string(), literal_mode()).unwrap();
     wait_until(Duration::from_secs(5), "the search to finish", || {
         matches!(viewer.search_poll(&sid, 0).unwrap().status, SearchStatus::Done)
     });
-    let found = viewer.search_poll(&sid, 0).unwrap().new_matches;
-    assert_eq!(found.iter().map(|m| m.column).collect::<Vec<_>>(), [11]);
+    let poll = viewer.search_poll(&sid, 0).unwrap();
+    assert_eq!(poll.new_matches.iter().map(|m| m.column).collect::<Vec<_>>(), [11]);
+    // Sizes stay the file's own: what the view hides still takes its bytes.
+    assert_eq!((poll.total_bytes, poll.bytes_scanned), (27, 27));
+    assert_eq!(viewer.get_session_status(&sid).unwrap().total_lines, Some(2));
     viewer.close_session(&sid).unwrap();
 
     let raw = open_log(&viewer, &file, RowText::Raw);
-    assert_eq!(raw.initial_lines.texts(), ["opened <notes> fine"]);
+    assert_eq!(raw.initial_lines.texts(), ["opened <notes> fine", "closed"]);
     assert_eq!(rows_of(&viewer, &raw.session_id, 1), ["opened <notes> fine"]);
     viewer.close_session(&raw.session_id).unwrap();
 }
