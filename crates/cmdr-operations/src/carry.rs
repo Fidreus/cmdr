@@ -261,6 +261,14 @@ impl<T: SayFirst> SayFirst for Option<T> {
     }
 }
 
+/// Where [`keep_beside`] took an entry.
+pub(crate) struct Kept {
+    pub(crate) at: AppPathBuf,
+    /// ❗ [`Carried::InPart`]: something is still where the entry was, under a name nobody sees when
+    /// that's an aside's.
+    pub(crate) carried: Carried,
+}
+
 /// Moves the entry at `from` to a name of its own beside `name`, and answers which. `None` when
 /// it stays at `from`: the volume refused, or every name it tried was taken.
 pub(crate) async fn keep_beside(
@@ -270,7 +278,7 @@ pub(crate) async fn keep_beside(
     beside: Beside,
     along: &dyn Along,
     names: &dyn SayFirst,
-) -> Option<AppPathBuf> {
+) -> Option<Kept> {
     let first = match beside {
         Beside::Recovered => recovered_sibling_app(name)?,
         Beside::Unfinished => unfinished_sibling_app(name)?,
@@ -285,7 +293,7 @@ pub(crate) async fn keep_beside(
             .say_first(candidate.file_name().map(|leaf| leaf.wire().into_owned()))
             .await;
         match carry(volume, from, &candidate, along).await {
-            Ok(_) => return Some(candidate),
+            Ok(carried) => return Some(Kept { at: candidate, carried }),
             Err(VolumeError::AlreadyExists(_)) if numbered.attempts() < RESCUE_NAME_ATTEMPTS => {
                 candidate = numbered.current()?;
                 numbered.advance();

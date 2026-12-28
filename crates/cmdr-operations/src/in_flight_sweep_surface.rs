@@ -357,7 +357,9 @@ impl Surface for VolumeSurface {
         if !matches!(self.0.entry_kind(path).await, Ok(EntryKind::Directory)) {
             return None;
         }
-        keep_beside(&*self.0, path, path, Beside::Unfinished, &ToTheEnd, &NobodyToTell).await
+        keep_beside(&*self.0, path, path, Beside::Unfinished, &ToTheEnd, &NobodyToTell)
+            .await
+            .map(|kept| kept.at)
     }
 
     /// The name as a person reads it: each escape as U+FFFD, what its `std::path` value's

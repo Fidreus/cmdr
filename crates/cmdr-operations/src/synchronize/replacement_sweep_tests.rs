@@ -172,6 +172,46 @@ async fn a_kept_old_folder_is_named_whether_or_not_the_run_gets_to_say_so() {
     }
 }
 
+/// ❗ An object store moves the old folder to its ` (recovered)` name file by file, and a file somebody
+/// puts in it meanwhile stays behind under the hidden name. So that one's record waits, and the next
+/// launch gives it a name a person can see.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_file_that_turns_up_while_the_old_folder_gets_its_name_comes_out_too() {
+    let mut swap = Swap::new(World::ObjectStore, Shape::FileForAFolder).await;
+    let data_dir = TestDir::new("synchronize_sweep_left_behind");
+    let ledger = swap.rig.engine.stores().ledger().clone();
+    let _ = ledger.launch_in(&data_dir, &swap.rig.engine).wait();
+    let old_side = swap.stage(swap.to, |staged, _| staged);
+    let last_file = swap.hold_the_last_file();
+    let (events, _) = swap.rig.start(swap.steps.clone()).await;
+    last_file.reached().await;
+    let names = swap.names().await;
+    let aside = names.iter().find(|name| name.contains(".cmdr-temp-"));
+    let aside = aside.expect("the old folder is set aside");
+    swap.rig.file(swap.to, PLACE, b"somebody else's").await;
+    old_side.hold_rename_of("one.jpg");
+    last_file.release();
+    old_side.reached().await;
+    swap.rig
+        .file(swap.to, &format!("{aside}/late.jpg"), b"a late one")
+        .await;
+    old_side.release();
+    settled(&events).await;
+    ledger.die();
+
+    let (next, _) = launch(
+        &[(swap.rig.left_id, &swap.rig.left), (swap.rig.right_id, &swap.rig.right)],
+        &data_dir,
+    );
+
+    let what = "left behind";
+    swap.assert_reads("photos (recovered)/one.jpg", b"old one", what).await;
+    swap.assert_reads("photos (recovered) (1)/late.jpg", b"a late one", what)
+        .await;
+    assert_eq!(notices(&next).len(), 1, "{:?}", notices(&next));
+    assert_eq!(swap.names().await.len(), 3, "{:?}", swap.names().await);
+}
+
 /// The drive isn't there at launch, or another one answers to its ID (a drive with no ID of its own
 /// goes by where it's mounted). Nothing is settled, and nothing forgotten, until it's back.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

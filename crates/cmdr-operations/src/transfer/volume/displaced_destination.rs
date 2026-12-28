@@ -31,7 +31,7 @@ use super::super::volume_outage::{
 };
 use super::cleanup::{TreeRemoval, remove_tree};
 use super::transfer_error::{FailedAt, PathRole, PathedVolumeError, failed_path_text};
-use crate::carry::{self, Along, Beside};
+use crate::carry::{self, Along, Beside, Carried};
 use crate::hidden_links::may_be_a_hidden_link;
 use crate::share_links::{WayIn, may_hide_links, way_into};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -547,13 +547,17 @@ impl DisplacedDestination {
     /// [`rescue`](Self::rescue) for an entry that may only move file by file (`carry.rs`), over
     /// `volume`, which may be its [way out](Self::way_out). `None` when it's still at the aside, whose
     /// record then waits for the caller to hand it on. ❗ The caller names the place in the
-    /// operation's last event, and the record goes once that's out.
+    /// operation's last event, and the record goes once that's out, unless something stayed behind.
     pub(crate) async fn keep_beside(&mut self, volume: &dyn Volume, along: &dyn Along) -> Option<AppPathBuf> {
         let keeping = self.record.as_mut().map(|record| Keeping::of(&self.state, record));
         let (from, name) = (&self.aside_app, &self.original_app);
         let kept = carry::keep_beside(volume, from, name, Beside::Recovered, along, &keeping).await?;
-        self.retire_once_told();
-        Some(kept)
+        match kept.carried {
+            Carried::Whole => self.retire_once_told(),
+            // What stayed behind is still at the aside, for the volume's next sweep to bring out.
+            Carried::InPart => self.hand_record_over(),
+        }
+        Some(kept.at)
     }
 
     /// It has the name its record gives, and the operation still has to say so.

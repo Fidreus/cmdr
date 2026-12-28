@@ -571,7 +571,8 @@ impl Runner {
                     &shown,
                     &NobodyToTell,
                 )
-                .await;
+                .await
+                .map(|kept| kept.at);
             }
         }
         // Files that move one by one would go in among whatever holds the name.

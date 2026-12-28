@@ -144,7 +144,7 @@ async fn an_entry_kept_beside_its_name_says_what_it_is() {
         async move {
             let from: &AppPath = &app_path_buf(from);
             let kept = keep_beside(volume, from, app_path!("/v1.2"), beside, &ToTheEnd, &NobodyToTell).await;
-            kept.map(|kept| kept.wire().into_owned())
+            kept.map(|kept| kept.at.wire().into_owned())
         }
     };
     for (beside, names) in [

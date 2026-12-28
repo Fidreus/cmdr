@@ -5071,23 +5071,25 @@ plugged in at launch.
   right after the notice in a sweep, and after its terminal event for an operation that couldn't put one back
   (`retire_once_told`, run by `OperationManager::on_settled`). That holds for every way an operation gives an original
   such a name: the volume engine's rescue, `DisplacedEntry::keep_as_recovered_sibling`, and a synchronize run's old
-  entry (`DisplacedDestination::keep_beside`). So a launch that finds the aside gone and that name there says it
-  (`in_flight_sweep_kept.rs`); one that finds the aside still there settles it by these rules, whatever holds the name.
-  ❗ A replacement that's complete isn't enough for a `FileAside` that names the `only` file it may be: a size or date
-  that differs is somebody's save, which went aside with the file, and it's kept and said the same way
-  (`KeptLeftover::NewerVersionKept`). A cross-volume swap's aside (`transfer/staged_write_landing_aside.rs`) is a
-  `FileAside` too, and ❗ a volume's records settle in `ItemKind`'s variant order, so a landing that same swap left (its
-  new bytes rescued onto a `Landing`) finishes first and the aside then sees the replacement whole. The aside is read
-  FIRST, as a landing's temp is: one that isn't there retires (`AlreadyGone`). ❗ Several asides can wait for ONE name
-  (a replaced file whose removal the drive refused, then another replace there), so each record holds its `turn`, one
-  past the others' on record: the last one taken held the name last, so it settles first and an earlier one waits for it
-  (`Ledger::waits_for_a_later_aside`). A record can name an aside that never happened (a rename aside the transport cut
-  off is recorded because it MAY have, `transfer/volume/displaced_destination.rs`), and without the read its restore
-  would refuse and defer at every arrival. Where a refused move aside left a spare copy (a store whose renames copy and
-  then delete), its record becomes a `FileAside` of the original's own size, so it goes while a file of that size has
-  the name (`settle_refused_aside`). ❗ On a drive, "isn't there" counts only where its folder is there: a drive with no
-  ID of its own goes by its mount point, so another one can answer for it, and the record waits instead. So does a
-  record whose path isn't under the drive's root any more (`/Volumes/Backup 1`), in `locate`.
+  entry (`DisplacedDestination::keep_beside`). Where that one moves file by file and something turned up in it meanwhile
+  (`Carried::InPart`), the record waits for the next sweep, which brings the rest out. So a launch that finds the aside
+  gone and that name there says it (`in_flight_sweep_kept.rs`); one that finds the aside still there settles it by these
+  rules, whatever holds the name. ❗ A replacement that's complete isn't enough for a `FileAside` that names the `only`
+  file it may be: a size or date that differs is somebody's save, which went aside with the file, and it's kept and said
+  the same way (`KeptLeftover::NewerVersionKept`). A cross-volume swap's aside
+  (`transfer/staged_write_landing_aside.rs`) is a `FileAside` too, and ❗ a volume's records settle in `ItemKind`'s
+  variant order, so a landing that same swap left (its new bytes rescued onto a `Landing`) finishes first and the aside
+  then sees the replacement whole. The aside is read FIRST, as a landing's temp is: one that isn't there retires
+  (`AlreadyGone`). ❗ Several asides can wait for ONE name (a replaced file whose removal the drive refused, then
+  another replace there), so each record holds its `turn`, one past the others' on record: the last one taken held the
+  name last, so it settles first and an earlier one waits for it (`Ledger::waits_for_a_later_aside`). A record can name
+  an aside that never happened (a rename aside the transport cut off is recorded because it MAY have,
+  `transfer/volume/displaced_destination.rs`), and without the read its restore would refuse and defer at every arrival.
+  Where a refused move aside left a spare copy (a store whose renames copy and then delete), its record becomes a
+  `FileAside` of the original's own size, so it goes while a file of that size has the name (`settle_refused_aside`). ❗
+  On a drive, "isn't there" counts only where its folder is there: a drive with no ID of its own goes by its mount
+  point, so another one can answer for it, and the record waits instead. So does a record whose path isn't under the
+  drive's root any more (`/Volumes/Backup 1`), in `locate`.
 - **A parked item** (`.cmdr-bulk-rename-*`) is a whole file or folder a batch rename holds under a private name. ❌
   Never removed, and nothing replaces it: it gets a name back (§ "An item parked under a private name").
 - **An aside or a parked item recorded as a hidden link** waits while its share is on the OS's mount (`locate`, § "Links
