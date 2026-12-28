@@ -84,6 +84,23 @@ impl HeldImage {
         self
     }
 
+    /// This image with the file at `path` holding `bytes`, as a write over it that was cut off leaves
+    /// it. `None` where no file is there.
+    pub fn with_file_overwritten(&self, path: &AppPath, bytes: Vec<u8>) -> Option<Self> {
+        let held = self.entries.get(path)?;
+        if held.metadata.is_directory {
+            return None;
+        }
+        let content = InMemoryContent::bytes(bytes);
+        let mut entry = held.clone();
+        entry.metadata.size = Some(content.len());
+        entry.content = Some(content);
+        entry.saves += 1;
+        let mut image = self.clone();
+        image.entries.insert(path.to_owned(), entry);
+        Some(image)
+    }
+
     /// This image with a file holding `bytes` at `path`, a free name in a folder it holds. `None`
     /// where the name is taken or the folder isn't there.
     pub fn with_file(&self, path: &AppPath, bytes: Vec<u8>) -> Option<Self> {
@@ -156,6 +173,14 @@ mod tests {
             .with_file(app_path!("/two.bin"), b"x".to_vec())
             .expect("a free name");
         assert!(image.gone_since(&with).len() == 1 && with.gone_since(&image).is_empty());
+        assert!(
+            image
+                .with_file_overwritten(app_path!("/two.bin"), b"x".to_vec())
+                .is_none()
+        );
+        let over = image.with_file_overwritten(app_path!("/one.bin"), b"x".to_vec());
+        let over = over.expect("a file");
+        assert!(over.has_a_new_file_at(&image, app_path!("/one.bin")) && over.gone_since(&image).is_empty());
         assert!(with.holds(app_path!("/two.bin")) && !image.holds(app_path!("/two.bin")));
     }
 }

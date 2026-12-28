@@ -23,6 +23,10 @@ use crate::transfer::volume::KeptNotice;
 /// What a write that was cut off has at its target: bytes no whole file holds.
 const PARTIAL: &[u8] = b"part|of a write the crash cut off";
 
+/// The calls the engine makes from the blocking pool, reads all: a remote-backed archive reads its parent there
+/// (`../scripted_volume.rs::Turnstile`).
+const READS_OFF_THE_RUNTIME: &[&str] = &["open_random_reader", "read_range"];
+
 /// When the app died, seen from one call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Moment {
@@ -117,7 +121,8 @@ pub(crate) struct CrashWatch {
     tape: LogTape,
     told: Told,
     /// The thread the engine's work runs on (`None`: any). A call made on the blocking pool takes no
-    /// state once it returns: its place among the runtime's calls would be the wall clock's.
+    /// state once it returns: its place among the runtime's calls would be the wall clock's. So it has
+    /// to be a read ([`READS_OFF_THE_RUNTIME`]), which a step's end checks.
     runtime: Option<ThreadId>,
     seen: Mutex<Seen>,
 }
@@ -130,6 +135,8 @@ struct Seen {
     open: HashMap<usize, Moments>,
     kept: Vec<CrashState>,
     landings: Vec<Landing>,
+    /// The calls off the runtime that may have changed something.
+    missed: Vec<&'static str>,
     draw: Option<Draw>,
 }
 
@@ -185,6 +192,7 @@ impl CrashWatch {
                 open: HashMap::new(),
                 kept: Vec::new(),
                 landings: Vec::new(),
+                missed: Vec::new(),
                 draw,
             }),
         }
@@ -221,6 +229,11 @@ impl CrashWatch {
     pub(crate) fn step_ends(&self) -> SeenStep {
         let mut seen = self.seen.lock_ignore_poison();
         seen.step_from = None;
+        assert!(
+            seen.missed.is_empty(),
+            "calls off the runtime that no state was taken after: {:?}",
+            seen.missed
+        );
         SeenStep {
             states: std::mem::take(&mut seen.kept),
             landings: std::mem::take(&mut seen.landings),
@@ -253,18 +266,40 @@ impl CrashWatch {
         Some(state)
     }
 
-    /// The state a write is in once some of its bytes are there. Not where the volume publishes a
-    /// write whole.
-    fn partway_through_a_write(&self, call: &Call, before: &Moments) -> Option<Moments> {
+    /// Where `call` writes a file's bytes, `None` for a call that writes none, or that shows them
+    /// only once they're all there.
+    fn writes_to<'a>(&self, call: &'a Call) -> Option<&'a AppPathBuf> {
         let target = match call.method {
-            "write_from_stream" | "write_and_land" | "write_giving_access" => call.paths.first()?,
+            "write_from_stream"
+            | "write_and_land"
+            | "write_giving_access"
+            | "continue_write_from_stream"
+            | "write_at_offset" => call.paths.first()?,
             "copy_within" | "copy_on_server" => call.paths.get(1)?,
             _ => return None,
         };
-        if self.side(call.side).row.publishes_whole {
+        (!self.side(call.side).row.publishes_whole).then_some(target)
+    }
+
+    /// The state a write to a free name is in once some of its bytes are there.
+    fn partway_through_a_write(&self, call: &Call, before: &Moments) -> Option<Moments> {
+        let target = self.writes_to(call)?;
+        Self::with_image(before, call.side, |image| image.with_file(target, PARTIAL.to_vec()))
+    }
+
+    /// The state a write over a file that was there is in once some of its bytes are. ❗ Known only
+    /// once the call is done: a volume that turned the write down has touched nothing.
+    fn partway_through_an_overwrite(&self, call: &Call, before: &Moments, after: &Moments) -> Option<Moments> {
+        let target = self.writes_to(call)?;
+        if !after
+            .image(call.side)
+            .has_a_new_file_at(before.image(call.side), target)
+        {
             return None;
         }
-        Self::with_image(before, call.side, |image| image.with_file(target, PARTIAL.to_vec()))
+        Self::with_image(before, call.side, |image| {
+            image.with_file_overwritten(target, PARTIAL.to_vec())
+        })
     }
 
     /// The state a call that's done is in once half of it is: an object store's rename has copied
@@ -359,6 +394,9 @@ impl CallWatch for CrashWatch {
             .runtime
             .is_some_and(|runtime| runtime != std::thread::current().id())
         {
+            if !READS_OFF_THE_RUNTIME.contains(&call.method) {
+                self.seen.lock_ignore_poison().missed.push(call.method);
+            }
             return;
         }
         let mut seen = self.seen.lock_ignore_poison();
@@ -367,7 +405,10 @@ impl CallWatch for CrashWatch {
         let Some(at) = index.checked_sub(from) else { return };
         let state = self.now();
         if let Some(before) = seen.open.remove(&index) {
-            if let Some(partway) = self.partway_through_a_removal(call, &before, &state) {
+            let partway = self
+                .partway_through_an_overwrite(call, &before, &state)
+                .or_else(|| self.partway_through_a_removal(call, &before, &state));
+            if let Some(partway) = partway {
                 self.keep(&mut seen, at, Moment::Partway, call, partway);
             }
             let landed = Self::landed(call, &before, &state);

@@ -359,6 +359,30 @@ pub(crate) fn is_recovered_name(leaf: &str) -> bool {
     leaf.contains(RECOVERED_SUFFIX)
 }
 
+/// Whether `leaf` is a name a rescue may give the item called `own`: its ` (recovered)` one, or a
+/// ` (N)` of that a rescue gets to. By the namers a rescue uses, so it can't drift from them.
+#[cfg(any(test, feature = "fuzzing"))]
+pub(crate) fn is_recovered_name_of(leaf: &str, own: &str) -> bool {
+    let root = cmdr_fs::app_path!("/");
+    let own = AppName::from_listed_text(own).ok();
+    let own = own.and_then(|own| ListedFolder::new(root).join(&own).ok());
+    let Some(recovered) = own.and_then(|own| recovered_sibling_app(&own)) else {
+        return false;
+    };
+    let is_leaf = |path: &AppPath| path.file_name().is_some_and(|name| spelled(name) == leaf);
+    let mut candidates = AppNameCandidates::for_file(&recovered);
+    if is_leaf(&recovered) {
+        return true;
+    }
+    while candidates.attempts() < RESCUE_NAME_ATTEMPTS {
+        if candidates.current().is_some_and(|name| is_leaf(&name)) {
+            return true;
+        }
+        candidates.advance();
+    }
+    false
+}
+
 /// How many ` (recovered)` marks `leaf` wears. Each rescue adds one, and a
 /// conflict's ` (N)` adds none, so a rescue-named file carried under its own
 /// name (or a ` (N)` of it) keeps its count, while a fresh rescue of it doesn't.

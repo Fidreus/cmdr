@@ -391,12 +391,13 @@ before the step, the one after the next launch's sweep, what was asked for, and 
 rules of #881, as four messages:
 
 - **Every original is whole under its name, or under a ` (recovered)` name a notice gives** (the volume, the item's
-  name, and the name it's kept under, in the same folder). It may be gone only where the person asked for that and it's
-  done: at or under a deleted item, moved to a place clause 5 takes, or replaced by consent with the replacement whole
-  at the name, which for a folder means every entry of it (or taken away again by the rollback the person then asked
-  for: § "Overwrite isn't reversible"). A rewritten zip answers entry by entry and has to read whole. An original that's
-  still somewhere, unsaid, reads "a crash left an original where nothing says it is"; one that's nowhere, "a crash lost
-  an original". Folders are held to the same, after the files.
+  name, and the name it's kept under, in the same folder; `unique_name::is_recovered_name_of`, ❌ no other name a notice
+  says). It may be gone only where the person asked for that and it's done: at or under a deleted item, moved to a place
+  clause 5 takes, or replaced by consent with the replacement whole at the name, which for a folder means every entry of
+  it (or taken away again by the rollback the person then asked for: § "Overwrite isn't reversible"). A rewritten zip
+  answers entry by entry and has to read whole. An original that's still somewhere, unsaid, reads "a crash left an
+  original where nothing says it is"; one that's nowhere, "a crash lost an original". Folders are held to the same,
+  after the files.
 - **New bytes are whole or absent**: a file at any name but a scratch one holds the bytes some whole file had before the
   step (or the save's), or is a zip that reads whole.
 - **No scratch name is left unexplained**: each was there before, came along in a folder the person copied or moved, or

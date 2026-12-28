@@ -11,6 +11,15 @@
     },
     {
       "property": "replay:crash_points",
+      "why": "an Overwrite is written straight over the original, so a crash in the middle leaves neither version whole",
+      "file": "crates/cmdr-operations/src/transfer/staged_write.rs",
+      "find": "WriteStaging::StageOntoClaimedName if lands_whole => WriteStaging::SingleShot(LandingName::ClaimedByTheCaller),",
+      "replace": "WriteStaging::StageOverOriginal => WriteStaging::SingleShot(LandingName::ReplacesOriginal),",
+      "input": "an_overwrite_in_one_step",
+      "expect": "a crash lost an original"
+    },
+    {
+      "property": "replay:crash_points",
       "why": "the launch after a crash keeps an original under a (recovered) name and tells nobody",
       "file": "crates/cmdr-operations/src/in_flight_sweep_put_back.rs",
       "find": "Rescued::Aside => announce_original_kept::<S>(tell.host, tell.drive_name, destination, kept.borrow()),",

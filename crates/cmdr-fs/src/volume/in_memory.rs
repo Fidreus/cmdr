@@ -224,7 +224,8 @@ pub struct InMemoryVolume {
     /// `write_from_stream` honours [`WriteMode`](super::WriteMode) the way an
     /// object store does (`CreateOrReplace` replaces at the end, the old bytes
     /// readable until then). Default `false`, where a write onto an existing
-    /// name refuses whatever the mode. Set via [`Self::with_whole_publish`].
+    /// name refuses whatever the mode (but [`Self::with_writes_in_place`]). Set via
+    /// [`Self::with_whole_publish`].
     publishes_writes_whole: bool,
     /// What [`Volume::continues_writes`] reports, and whether a write that fails
     /// mid-stream leaves its partial at the name the way a disk does. Default
@@ -605,6 +606,18 @@ impl InMemoryVolume {
         }
         self.insert_file(&mut entries, normalized, data)?;
         Ok(())
+    }
+
+    fn has_a_file_at(&self, path: &AppPath) -> bool {
+        let entries = self.entries.read_ignore_poison();
+        let held = entries.get(&*self.normalize(path));
+        held.is_some_and(|entry| !entry.metadata.is_directory)
+    }
+
+    /// What a backend does with its partial when a write in place stops: the file that was there
+    /// went when the write opened it, so nothing is left at `path`.
+    fn take_partial_away(&self, path: &AppPath) {
+        self.entries.write_ignore_poison().remove(&*self.normalize(path));
     }
 
     /// Puts a fresh file holding `data` at `normalized`, dated now, replacing

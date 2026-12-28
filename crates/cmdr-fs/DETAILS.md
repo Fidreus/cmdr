@@ -2514,6 +2514,9 @@ The double is the oracle: these `Volume` contracts have to hold in it, not just 
   (`apps/desktop/src/lib/file-explorer/pane/listing/deleted-dir-poll.ts`) asks it every 2 s, and a "no" walked the
   demo's pane off `/` and home after two misses. `get_metadata` and `is_directory` of the root still answer `NotFound`.
 
+A `CreateOrReplace` write onto a taken name is refused too, which is stricter than the backends: a caller that should
+have staged shows. `with_writes_in_place` makes it replace, as most backends do, for a harness that judges the bytes.
+
 ❌ Never relax a contract to make a test green.
 
 ❗ A change to the double or its fixture doors reaches every crate that tests against it, not only the ones you touched:

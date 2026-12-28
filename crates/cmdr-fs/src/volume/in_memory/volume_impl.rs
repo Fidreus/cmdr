@@ -958,6 +958,7 @@ impl Volume for InMemoryVolume {
     /// That is exact for [`WriteMode::CreateNew`] and stricter than
     /// [`WriteMode::CreateOrReplace`] asks, which is what lets a test see a
     /// write land on a name it should have staged away from.
+    /// [`Self::with_writes_in_place`] makes the second one replace.
     fn write_from_stream<'a>(
         &'a self,
         dest: &'a AppPath,
@@ -986,6 +987,9 @@ impl Volume for InMemoryVolume {
                 if let Some(size) = length.known() {
                     self.check_room_for(size)?;
                 }
+                let in_place = mode == WriteMode::CreateOrReplace && self.server.writes_in_place;
+                // Opening it emptied the file that was there.
+                let goes_over_a_file = in_place && self.has_a_file_at(dest);
                 let mut data = ContentSink::default();
                 let mut bytes_written = 0u64;
 
@@ -997,6 +1001,8 @@ impl Volume for InMemoryVolume {
                             // A single-shot write lands whole or not at all.
                             if self.continues_writes && !self.writes_single_shot(length) {
                                 let _ = self.replace_whole(dest, data.finish());
+                            } else if goes_over_a_file {
+                                self.take_partial_away(dest);
                             }
                             return Err(e);
                         }
@@ -1011,6 +1017,9 @@ impl Volume for InMemoryVolume {
                     if on_progress(StreamWriteProgress::in_order(bytes_written, length))
                         == std::ops::ControlFlow::Break(())
                     {
+                        if goes_over_a_file {
+                            self.take_partial_away(dest);
+                        }
                         // `Cancelled`, as every real backend answers a stopped stream:
                         // an `IoError` here made a cancelled copy end in `write-error`.
                         return Err(VolumeError::Cancelled("Operation cancelled".into()));
@@ -1018,7 +1027,7 @@ impl Volume for InMemoryVolume {
                 }
 
                 let data = data.finish();
-                if self.publishes_writes_whole && mode == WriteMode::CreateOrReplace {
+                if in_place || self.publishes_writes_whole && mode == WriteMode::CreateOrReplace {
                     self.replace_whole(dest, data)?;
                 } else {
                     self.create_content(dest, data)?;

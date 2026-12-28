@@ -71,6 +71,9 @@ pub(crate) struct Row {
     pub(crate) copy_within: bool,
     /// `publishes_writes_whole`.
     pub(crate) publishes_whole: bool,
+    /// A `CreateOrReplace` write goes straight over the file at its name
+    /// (`cmdr_fs`'s `WriteMode`). Not a phone's: MTP puts another object beside it.
+    pub(crate) writes_in_place: bool,
     /// Renames as an object store does: a file is one call (a server copy,
     /// then a delete), a folder's `rename_work` is `CopyThenDelete`, and
     /// `renames_can_copy`.
@@ -105,6 +108,7 @@ const BASE: Row = Row {
     atomic_replace_rename: false,
     copy_within: false,
     publishes_whole: false,
+    writes_in_place: true,
     object_store_renames: false,
     late_landing: false,
     sibling_duplicates: false,
@@ -192,6 +196,7 @@ impl Backend {
             Self::S3 => Row {
                 kind: BackendKind::S3,
                 publishes_whole: true,
+                writes_in_place: false,
                 object_store_renames: true,
                 composed_new_names: true,
                 unknown_length_writes: true,
@@ -212,6 +217,7 @@ impl Backend {
             Self::Mtp => Row {
                 kind: BackendKind::Mtp,
                 window: RowWindow::Fixed(1),
+                writes_in_place: false,
                 sibling_duplicates: true,
                 has_session: false,
                 ..BASE
@@ -373,7 +379,7 @@ impl Personality {
         if let Some(window) = self.remote_window() {
             store = store.with_remote_window(window);
         }
-        let knobs: [(bool, Knob); 10] = [
+        let knobs: [(bool, Knob); 11] = [
             // The servers that replace in one step (SMB, NFS) name their nodes too, which is what
             // a same-share Overwrite needs to use it (`one_step_replace.rs`).
             (row.atomic_replace_rename, |store| {
@@ -381,6 +387,7 @@ impl Personality {
             }),
             (row.copy_within, InMemoryVolume::with_copy_within),
             (row.publishes_whole, InMemoryVolume::with_whole_publish),
+            (row.writes_in_place, InMemoryVolume::with_writes_in_place),
             (row.object_store_renames, InMemoryVolume::with_object_store_renames),
             (row.late_landing, InMemoryVolume::with_cut_off_writes_landing_late),
             (row.sibling_duplicates, InMemoryVolume::with_sibling_duplicates_allowed),

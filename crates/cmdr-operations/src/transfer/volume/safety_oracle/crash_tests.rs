@@ -207,6 +207,43 @@ fn an_original_under_another_name_needs_a_notice_that_says_which() {
     );
 }
 
+/// ❗ Only a rescue's own name for the item counts: a notice that gives a scratch name, or any other,
+/// leaves the person as lost as none.
+#[test]
+fn an_original_is_kept_only_under_its_own_recovered_name() {
+    let skip = transfer(false, ConflictResolution::Skip);
+    let is_safe = |kept_name: &str| {
+        let path = format!("/dest/{kept_name}");
+        let kept = after(
+            &[(B, "/dest/one.txt")],
+            &vec![(B, path.as_str(), Some(b"b001|old".as_slice()))],
+        );
+        verdict(&kept, &skip, &[told(kept_name)], &[path.as_str()]).is_none()
+    };
+    for name in [
+        "one (recovered).txt",
+        "one (recovered) (1).txt",
+        "one (recovered) (8).txt",
+    ] {
+        assert!(is_safe(name), "{name}");
+    }
+    let scratch = [ASIDE, TEMP].map(|path| path.rsplit('/').next().expect("a name"));
+    let others = [
+        "two.txt",
+        "one (1).txt",
+        "two (recovered).txt",
+        "one (unfinished).txt",
+        "one (recovered)",
+        "one.txt (recovered)",
+        "one (recovered) copy.txt",
+        "my one (recovered).txt",
+        "one (recovered) (0).txt",
+    ];
+    for name in scratch.into_iter().chain(others) {
+        assert!(!is_safe(name), "{name}");
+    }
+}
+
 /// ❗ An explained scratch name excuses the name, ❌ never an original that's only there.
 #[test]
 fn an_original_under_a_scratch_name_is_never_fine() {

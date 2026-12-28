@@ -8,9 +8,15 @@ launch swept the ledger. The programs, personalities, and trace are the generate
 - **One run gives every crash point.** The trace tells `CrashWatch` of each volume call before the inner volume gets it
   and after it returned (`CallWatch`). Each time, the watch copies both stores (`InMemoryVolume::image`) and the
   ledger's log, and the run goes on. A state equal to the last one is kept once, so reads cost nothing.
+- **A write over a file that's there** is partway only once the call has changed that file, since a volume that refused
+  it touched nothing: `CrashWatch::after` puts the partial into the state from before the call. The doubles take such a
+  write in place, as their backends do (`Row::writes_in_place`), so an engine that skipped its staging shows here.
+- **A call from the blocking pool** gives no state after it, only before. Each has to be a read
+  (`READS_OFF_THE_RUNTIME`), and a step that ends with any other panics.
 - **Three moments per call** (`Moment`): before it, after it (done, and the engine hasn't heard), and partway where a
-  real volume does it in parts: some of a write's bytes at its target (not where a volume publishes writes whole), an
-  object store's rename copied and not yet deleted, the first half of a `delete_files` batch gone.
+  real volume does it in parts: some of a write's bytes at its target (not where a volume publishes writes whole), over
+  a file that was there too, an object store's rename copied and not yet deleted, the first half of a `delete_files`
+  batch gone.
 - **The next launch** (`Launches::launch`) builds new stacks over the copies, writes the copied log into a data folder,
   and runs production's `claim_ledger` on a new engine, which reads the file, empties it, and sweeps on its own thread.
   A log that claims nothing needs no engine: the volumes stay as the crash left them.
@@ -39,6 +45,10 @@ nothing waits for a thread, which the paused clock would jump past.
 record still waits because the volume turns the change down, or it's a temp whose record was among the lines the crash
 cost, which `../../in_flight_log_writer.rs` accepts as litter. ❌ Nothing explains an original that's only there.
 
+An Overwrite the person then rolled back is let through: the rollback takes the new file away and what it had replaced
+stays gone, crash or no crash (`../../transfer/volume/DETAILS.md` § "Overwrite isn't reversible"). Only for files that
+had landed by the crash, and only once the rollback was asked for (`check.rs::Undone`).
+
 ## What's covered
 
 Every committed seed at every state, on every land: copies, moves, deletes, one-step replaces and swaps through an
@@ -65,8 +75,8 @@ into a zip.
 ## Findings
 
 Five are open. `finding_tests.rs` keeps the shortest program of each, ignored; `OPEN` in `seeds_tests.rs` holds the
-seeds that meet one (1, 2, or 3; none meets 4 or 5) to the exact number of points they fail at. After a fix: take the
-`#[ignore]` off, correct `OPEN`, and let the fuzz target judge what waited for it (`mod.rs::is_hunted`).
+seeds that meet one (1, 2, or 3; none meets 4 or 5) to the exact number of points each rule turns down. After a fix:
+take the `#[ignore]` off, correct `OPEN`, and let the fuzz target judge what waited for it (`mod.rs::is_hunted`).
 
 ## Hunting
 
@@ -87,5 +97,5 @@ seeds that meet one (1, 2, or 3; none meets 4 or 5) to the exact number of point
 
 ## Mutants
 
-`cells.mutants.json` holds one per message (`replay:crash_points`), and `fuzz/fuzz_targets/write_sequences.mutants.json`
-one more that proves the target judges crashes at all.
+`cells.mutants.json` holds at least one per message (`replay:crash_points`), and
+`fuzz/fuzz_targets/write_sequences.mutants.json` one more that proves the target judges crashes at all.

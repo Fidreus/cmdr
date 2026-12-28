@@ -433,3 +433,27 @@ fn two_names_differing_only_in_invalid_bytes_pick_their_own_names() {
     assert_eq!(picked_a.file_name().unwrap().as_bytes(), b"x\xe9 (1).txt");
     assert_eq!(picked_b.file_name().unwrap().as_bytes(), b"x\xe8 (1).txt");
 }
+
+/// The oracle's reading of a rescue's names walks the same ones the rescue does.
+#[test]
+fn a_rescue_name_is_told_from_any_other() {
+    for (leaf, own) in [
+        ("notes (recovered).txt", "notes.txt"),
+        ("notes (recovered) (8).txt", "notes.txt"),
+        ("notes (2) (recovered).txt", "notes (2).txt"),
+        ("album (recovered)", "album"),
+        ("notes (recovered) (recovered).txt", "notes (recovered).txt"),
+        ("a\\b (recovered).txt", "a\\b.txt"),
+    ] {
+        assert!(is_recovered_name_of(leaf, own), "{leaf} of {own}");
+    }
+    for (leaf, own) in [
+        ("notes.txt", "notes.txt"),
+        ("notes (recovered) (9).txt", "notes.txt"),
+        ("notes (recovered).txt", "notes (2).txt"),
+        ("notes.txt.cmdr-temp-1", "notes.txt"),
+        ("notes (recovered).txt", ""),
+    ] {
+        assert!(!is_recovered_name_of(leaf, own), "{leaf} of {own}");
+    }
+}

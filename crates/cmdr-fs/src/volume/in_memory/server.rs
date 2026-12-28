@@ -35,6 +35,8 @@ pub(super) struct ServerAnswers {
     /// How many bytes `write_at_offset` wrote, for a test proving which bytes
     /// crossed the "network".
     pub(super) bytes_written_at_offset: std::sync::atomic::AtomicU64,
+    /// Whether a `CreateOrReplace` write replaces the file at its name.
+    pub(super) writes_in_place: bool,
     /// Whether `Volume::write_is_single_shot` answers `true` for a known length.
     pub(super) single_shot: bool,
     /// `Some(n)`: a remote transport whose window is `n`
@@ -94,6 +96,16 @@ impl InMemoryVolume {
     /// and `supports_write_at_offset`), as SMB's writer opened at an offset does.
     pub fn with_write_at_offset(mut self) -> Self {
         self.server.writes_at_offset = true;
+        self
+    }
+
+    /// Makes a [`WriteMode::CreateOrReplace`](crate::volume::WriteMode::CreateOrReplace) write go
+    /// over the file at its name, as local disk, SFTP, SMB, WebDAV, NFS, and ADB do: the old bytes
+    /// are gone however it ends. A stopped one takes its partial away, or leaves it where a failed
+    /// write does ([`Self::with_continuable_writes`]). Without this the double refuses, which only a
+    /// caller that should have staged ever meets.
+    pub fn with_writes_in_place(mut self) -> Self {
+        self.server.writes_in_place = true;
         self
     }
 

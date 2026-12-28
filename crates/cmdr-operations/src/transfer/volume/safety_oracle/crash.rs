@@ -14,6 +14,7 @@ use super::landing::{landed, matches_place, may_land, same};
 use super::messages::{CRASH_LEFT_PARTIAL, CRASH_LEFT_SCRATCH, CRASH_LOST_ORIGINAL, CRASH_UNREPORTED};
 use super::plan::{join, leaf, parent, plan};
 use super::{StepAct, Transfer, ZipChange, describe, rewritten};
+use crate::unique_name::is_recovered_name_of;
 
 /// What the person had asked for when the app died.
 #[derive(Clone)]
@@ -119,7 +120,8 @@ impl Crash<'_> {
         }
     }
 
-    /// Whether `node`, or a folder it's in, is whole under a name a notice gives.
+    /// Whether `node`, or a folder it's in, is whole under a name a notice gives, which has to be its
+    /// ` (recovered)` one.
     fn is_kept(&self, volume: &str, path: &str, node: &Node) -> bool {
         let file = outer_file(path);
         let mut at = file;
@@ -127,7 +129,8 @@ impl Crash<'_> {
             let told = self
                 .notices
                 .iter()
-                .filter(|notice| notice.volume == volume && notice.name == leaf(at));
+                .filter(|notice| notice.volume == volume && notice.name == leaf(at))
+                .filter(|notice| is_recovered_name_of(&notice.kept_name, &notice.name));
             for notice in told {
                 let kept = format!("{}{}", join(parent(at), &notice.kept_name), &path[at.len()..]);
                 if same(self.after.get(volume, &kept), Some(node)) {

@@ -51,6 +51,9 @@ pub(crate) fn judge_the_hunted(program: &Program, mut crashes: Vec<CrashedStep>)
 }
 
 #[cfg(test)]
+#[path = "capture_tests.rs"]
+mod capture_tests;
+#[cfg(test)]
 #[path = "cells_tests.rs"]
 mod cells_tests;
 #[cfg(test)]

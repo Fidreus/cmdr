@@ -29,9 +29,9 @@ use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, VolumeCopyConfig};
 
 /// Every entry of a store with its bytes, read through the store's own reads.
-type Listing = BTreeMap<String, Option<Vec<u8>>>;
+pub(super) type Listing = BTreeMap<String, Option<Vec<u8>>>;
 
-fn listing(store: &InMemoryVolume) -> Listing {
+pub(super) fn listing(store: &InMemoryVolume) -> Listing {
     let read = async |path: &str| {
         let mut bytes = Vec::new();
         let mut stream = store.open_read_stream(app(path)).await.expect("a held file opens");
@@ -178,9 +178,19 @@ fn what_the_next_launch_finds_is_what_was_there_when_the_app_died() {
 }
 
 /// A read that gives one chunk, then waits for the test before the next.
-struct HeldRead {
+pub(super) struct HeldRead {
     chunks: std::vec::IntoIter<Vec<u8>>,
     go_on: Option<tokio::sync::oneshot::Receiver<()>>,
+}
+
+impl HeldRead {
+    /// One that waits for nobody.
+    pub(super) fn of(chunks: Vec<Vec<u8>>) -> Self {
+        Self {
+            chunks: chunks.into_iter(),
+            go_on: None,
+        }
+    }
 }
 
 impl VolumeReadStream for HeldRead {

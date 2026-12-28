@@ -392,3 +392,39 @@ async fn a_write_at_offset_double_overwrites_the_tail_and_keeps_the_head() {
         .await;
     assert!(matches!(refused, Err(VolumeError::NotSupported)));
 }
+
+/// A write in place takes the old file with it however it ends, and only where the caller said the
+/// name is its own to replace.
+#[tokio::test]
+async fn a_double_that_writes_in_place_replaces_the_file_or_leaves_neither() {
+    let source = InMemoryVolume::new("source");
+    source.create_file(app_path!("/new"), b"NEW").await.unwrap();
+    let write = async |volume: &InMemoryVolume, mode, goes_on: ControlFlow<()>| {
+        let stream = source.open_read_stream(app_path!("/new")).await.unwrap();
+        let on = |_| goes_on;
+        volume
+            .write_from_stream(app_path!("/a.txt"), mode, StreamLength::Known(3), stream, &on)
+            .await
+    };
+    let holding_a_file = async |volume: InMemoryVolume| {
+        volume.create_file(app_path!("/a.txt"), b"OLD").await.unwrap();
+        volume
+    };
+    let go_on = ControlFlow::Continue(());
+
+    let plain = holding_a_file(InMemoryVolume::new("plain")).await;
+    let refused = write(&plain, WriteMode::CreateOrReplace, go_on).await;
+    assert!(matches!(refused, Err(VolumeError::AlreadyExists(_))), "{refused:?}");
+
+    let server = holding_a_file(InMemoryVolume::new("server").with_writes_in_place()).await;
+    let refused = write(&server, WriteMode::CreateNew, go_on).await;
+    assert!(matches!(refused, Err(VolumeError::AlreadyExists(_))), "{refused:?}");
+    assert_eq!(read(&server, app_path!("/a.txt")).await, b"OLD");
+    write(&server, WriteMode::CreateOrReplace, go_on)
+        .await
+        .expect("it replaces");
+    assert_eq!(read(&server, app_path!("/a.txt")).await, b"NEW");
+    let stopped = write(&server, WriteMode::CreateOrReplace, ControlFlow::Break(())).await;
+    assert!(matches!(stopped, Err(VolumeError::Cancelled(_))), "{stopped:?}");
+    assert!(!server.exists(app_path!("/a.txt")).await);
+}

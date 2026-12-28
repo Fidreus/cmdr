@@ -1,48 +1,67 @@
 //! The committed seeds, each stopped at every state the app could die in, on every land.
 
+use std::collections::BTreeMap;
+
 use super::capture::Keep;
 use super::check::{Failure, Launched, Looked, failures};
 use crate::fuzzing::program::Program;
 use crate::fuzzing::run::run_program_keeping_crashes;
 use crate::fuzzing::seeds::{SEEDS, Seed};
+use crate::fuzzing::shrink::failure_key;
+use crate::transfer::volume::messages::{self, CRASH_LEFT_SCRATCH, CRASH_UNREPORTED};
 
 /// The shards: one `#[test]` each, so they run side by side. Twice the plain replay's, since a crash
 /// point costs a launch or two, and a Windows runner takes several times a laptop's time for each.
 const SHARDS: usize = 16;
 
-/// The seeds that meet an open finding (`finding_tests.rs`), and at how many crash points.
-/// ❗ Exactly these, so a new failure in one of them is red, and so is the day a fix lands. A number
-/// moves when the engine makes more or fewer changes in the step: read each failure the replay lists
-/// before writing the new one down, ❌ never raise one to get green.
-const OPEN: &[(&str, usize)] = &[
-    ("an Overwrite onto SFTP swaps the original through an aside", 16),
-    ("a move out of a zip extracts, then rewrites the zip without it", 2),
+/// The seeds that meet an open finding (`finding_tests.rs`), and at how many crash points each rule
+/// turns them down. ❗ Exactly these, so a new failure in one of them is red, and so is the day a fix
+/// lands. A number moves when the engine makes more or fewer changes in the step: read each failure
+/// the replay lists before writing the new one down, ❌ never raise one to get green.
+const OPEN: &[(&str, &[(&str, usize)])] = &[
+    (
+        "an Overwrite onto SFTP swaps the original through an aside",
+        &[(CRASH_LEFT_SCRATCH, 10), (CRASH_UNREPORTED, 6)],
+    ),
+    (
+        "a move out of a zip extracts, then rewrites the zip without it",
+        &[(CRASH_LEFT_SCRATCH, 2)],
+    ),
     (
         "a zip edit whose landing after the aside is refused puts the original back",
-        3,
+        &[(CRASH_UNREPORTED, 3)],
     ),
-    ("an OverwriteOlder copy replaces the older files and skips the rest", 16),
-    ("a move into a zip whose source the gone session keeps says so", 8),
+    (
+        "an OverwriteOlder copy replaces the older files and skips the rest",
+        &[(CRASH_LEFT_SCRATCH, 10), (CRASH_UNREPORTED, 6)],
+    ),
+    (
+        "a move into a zip whose source the gone session keeps says so",
+        &[(CRASH_LEFT_SCRATCH, 5), (CRASH_UNREPORTED, 3)],
+    ),
     (
         "a move out of a zip whose refused swap meets a blip takes its temp away",
-        4,
+        &[(CRASH_LEFT_SCRATCH, 4)],
     ),
     (
         "a move into a zip whose session goes mid-swap keeps its dest-only entries at the named aside",
-        22,
+        &[(CRASH_LEFT_SCRATCH, 16), (CRASH_UNREPORTED, 6)],
     ),
     (
         "a cross-type overwrite whose aside the share cant classify keeps it for the next sweep",
-        17,
+        &[(CRASH_LEFT_SCRATCH, 5), (CRASH_UNREPORTED, 12)],
     ),
     (
         "a move out of a zip whose session goes mid-swap keeps its skipped entries at the named aside",
-        5,
+        &[(CRASH_LEFT_SCRATCH, 2), (CRASH_UNREPORTED, 3)],
     ),
-    ("a rescued file the next step moves keeps its name and its bytes", 7),
+    (
+        "a rescued file the next step moves keeps its name and its bytes",
+        &[(CRASH_UNREPORTED, 7)],
+    ),
     (
         "an overwrite of a folder from a zip whose session blips names the folder at its aside",
-        15,
+        &[(CRASH_UNREPORTED, 15)],
     ),
 ];
 
@@ -58,7 +77,11 @@ fn wrong_with(seed: &Seed) -> Option<String> {
     // A step that makes no volume call has no crash point, and no seed is all such steps.
     assert!(looked.states > 0, "{}: no crash point", seed.name);
     let open = OPEN.iter().find(|(name, _)| *name == seed.name);
-    let open = open.map_or(0, |(_, points)| *points);
+    let open: BTreeMap<&str, usize> = open.map_or_else(BTreeMap::new, |(_, rules)| rules.iter().copied().collect());
+    let mut broken = BTreeMap::new();
+    for failure in &failures {
+        *broken.entry(failure_key(&failure.message)).or_insert(0) += 1;
+    }
     let points: Vec<String> = failures
         .iter()
         .map(|failure| {
@@ -66,11 +89,10 @@ fn wrong_with(seed: &Seed) -> Option<String> {
             format!("  {}\n    {rule}", failure.at)
         })
         .collect();
-    (points.len() != open).then(|| {
+    (broken != open).then(|| {
         format!(
-            "{}: {} crash points break a rule, and {open} are known\n{}",
+            "{}: crash points break rules: {broken:?}, and these are known: {open:?}\n{}",
             seed.name,
-            points.len(),
             points.join("\n")
         )
     })
@@ -114,9 +136,12 @@ shards!(
 
 #[test]
 fn every_open_seed_is_a_seed() {
-    for (name, points) in OPEN {
+    for (name, rules) in OPEN {
         assert!(SEEDS.iter().any(|seed| seed.name == *name), "{name} is no seed");
-        assert!(*points > 0, "{name}: nothing fails, so take it off the list");
+        assert!(!rules.is_empty(), "{name}: nothing fails, so take it off the list");
+        for (rule, points) in *rules {
+            assert!(messages::ALL.contains(rule) && *points > 0, "{name}: {rule}, {points}");
+        }
     }
 }
 

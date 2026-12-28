@@ -72,6 +72,7 @@ fn hunt_as_long_as_cmdr_seq_crash_hunt_says() {
         programs += 1;
         let Some((failures, looked)) = failures(&program) else {
             turned_down += 1;
+            println!("turned down by the step oracle: {}", hex_of(&program));
             continue;
         };
         all.states += looked.states;

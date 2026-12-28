@@ -92,9 +92,12 @@ Each row copies its backend's `Volume` overrides, cited on the row (verified by 
   then a delete; a folder's `rename_work` is copy-then-delete; every world file sits under S3's part floor), composed
   names, unknown-length writes.
 - **NFS**: atomic replace rename, composed names, unknown-length writes.
-- **MTP**: window one, sibling duplicates; no session (no `connection_state`, no `attempt_reconnect`: its unplug is a
-  `DeviceDisconnected` fault, so it never draws the outage double).
+- **MTP**: window one, sibling duplicates, no write in place (a second object goes beside the first); no session (no
+  `connection_state`, no `attempt_reconnect`: its unplug is a `DeviceDisconnected` fault, so it never draws the outage
+  double).
 - **ADB**: copy within, sibling duplicates, unknown-length writes.
+
+Every row but S3 and MTP takes a `CreateOrReplace` write in place (`Row::writes_in_place`), over whatever file is there.
 
 Each row also says what `attribute_model_at` answers at every path (`Row::attributes`, set on the store through
 `with_attribute_model_under("/", …)`): Local is macOS's (`cmdr-local/src/attributes.rs`: the mode, Locked, Hidden), SMB
