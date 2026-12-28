@@ -4,6 +4,7 @@
 
 use cmdr_fs::testing::test_volume_id;
 
+use super::toggles::an_indexed_drive;
 use super::*;
 
 /// A drive nobody ever indexed, driven through the public handle: the walk
@@ -229,4 +230,22 @@ fn an_index_that_predates_the_exclusion_policy_is_dropped_before_the_next_walk()
         ),
         "the rebuilt index carries this build's policy, so its coverage counts"
     );
+}
+
+/// Opening a folder checks it: a file that appeared while nothing was watching is
+/// indexed without a rescan.
+#[test]
+fn opening_a_folder_picks_up_a_file_nobody_reported() {
+    let drive = an_indexed_drive(test_volume_id("cover-verify-on-open"));
+    std::fs::write(drive.tree.path().join("scope/unreported.txt"), "x").expect("file");
+    assert!(
+        !drive.is_indexed(&drive.path("scope/unreported.txt")),
+        "precondition: nothing said so"
+    );
+
+    crate::indexing::lifecycle::state::trigger_verification(&drive.volume_id, &drive.path("scope"));
+
+    cmdr_fs::testing::wait_until(std::time::Duration::from_secs(20), "the folder to be checked", || {
+        drive.is_indexed(&drive.path("scope/unreported.txt"))
+    });
 }

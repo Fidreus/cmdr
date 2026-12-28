@@ -268,8 +268,9 @@ fn the_kill_switch_gives_a_phased_partial_back_to_the_bulk_scan() {
     drive.plant_a_ghost("covered/inner", "last-session.txt");
     drive.forget_the_completion_marker();
 
-    // Off, exactly as a launch would find it. Restored when the guard drops.
-    let _killed = crate::indexing::lifecycle::phases::install_for_test(false);
+    // Off, the way the config turns it off at launch. Restored when the guard drops.
+    let _restored = crate::indexing::lifecycle::phases::install_for_test(true);
+    crate::indexing::lifecycle::phases::set_phased_first_index(false);
     drive.start();
     cmdr_fs::testing::wait_until(std::time::Duration::from_secs(30), "the bulk scan to finish", || {
         drive.meta("scan_completed_at").is_some()

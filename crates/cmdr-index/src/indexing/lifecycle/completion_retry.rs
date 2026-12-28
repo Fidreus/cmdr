@@ -348,6 +348,23 @@ mod tests {
         assert!(!claim_if_due(&volume_id, MINUTE), "and the second finds nothing due");
     }
 
+    /// The maintenance tick spends a wait that's over, and gives up on a volume that has
+    /// nothing left to cover (here: one that isn't running at all).
+    #[test]
+    fn the_tick_lets_go_of_a_volume_nothing_is_indexing() {
+        let _serialized = crate::indexing::handle::test_lock();
+        let volume_id = test_volume_id("retry-nudge");
+        forget(&volume_id);
+        arm(&volume_id, crate::indexing::store::now_unix());
+        nudge(&volume_id);
+        assert!(is_waiting(&volume_id), "its minute isn't up");
+
+        forget(&volume_id);
+        arm(&volume_id, 0);
+        nudge(&volume_id);
+        assert!(!is_waiting(&volume_id));
+    }
+
     /// Per volume, like every other invariant in the subsystem: one drive's wait
     /// says nothing about another's.
     #[test]

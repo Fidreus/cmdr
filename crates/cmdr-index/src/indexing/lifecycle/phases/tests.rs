@@ -237,6 +237,9 @@ mod retry;
 /// Staying responsive while walking: grouping, visits, and the progress pump.
 mod interleaving;
 
+/// What a window that joins a run half way is told.
+mod status_mid_run;
+
 /// The two drive-menu actions a user can reach a half-covered volume with.
 mod menu_actions;
 

@@ -54,6 +54,19 @@ fn a_machine_that_stops_short_asks_for_another_go() {
     );
 }
 
+/// Ground a walk exposes is picked up by the same run. Only what keeps appearing is
+/// left to the retry, whose first go is a minute away.
+#[test]
+fn a_folder_that_appears_during_the_last_walk_is_covered_by_the_same_run() {
+    let (drive, churn) = churning_drive(test_volume_id("phased-second-pass"));
+    churn.only_after("b");
+    drive.start();
+    drive.wait_for_the_machine();
+
+    assert_eq!(churn.folders_created(), 1, "precondition: one folder appeared late");
+    assert!(drive.meta("scan_completed_at").is_some());
+}
+
 /// And the retry finishes the drive once the writing stops, which is the whole
 /// point: the same ~2 s resume a relaunch runs, without the relaunch.
 #[test]
@@ -197,6 +210,8 @@ struct CreatesAFolderAfterEveryWalk {
     created: AtomicU64,
     /// Whether the writing is still going.
     churning: AtomicBool,
+    /// Write once only, after the walk of this folder.
+    only_after: std::sync::OnceLock<&'static str>,
 }
 
 impl CreatesAFolderAfterEveryWalk {
@@ -207,6 +222,7 @@ impl CreatesAFolderAfterEveryWalk {
             tree: std::sync::OnceLock::new(),
             created: AtomicU64::new(0),
             churning: AtomicBool::new(true),
+            only_after: std::sync::OnceLock::new(),
         }
     }
 
@@ -214,6 +230,11 @@ impl CreatesAFolderAfterEveryWalk {
     /// first walk finds nothing to write into.
     fn write_into(&self, tree: &Path) {
         self.tree.set(tree.to_path_buf()).expect("one tree per fixture");
+    }
+
+    /// One folder, once the walk of `name` ends, and nothing more.
+    fn only_after(&self, name: &'static str) {
+        self.only_after.set(name).expect("asked once");
     }
 
     /// The writing stops, the way a build eventually ends.
@@ -260,9 +281,20 @@ impl CreatesAFolderAfterEveryWalk {
 
 impl EventSink for CreatesAFolderAfterEveryWalk {
     fn emit(&self, event: IndexEvent) {
-        let mine = matches!(&event, IndexEvent::CoverageBranchEnded { volume_id, .. } if *volume_id == self.volume_id);
+        let mine = match &event {
+            IndexEvent::CoverageBranchEnded { volume_id, roots } if *volume_id == self.volume_id => {
+                match self.only_after.get() {
+                    Some(name) => roots.iter().any(|root| root.ends_with(&format!("/{name}"))),
+                    None => true,
+                }
+            }
+            _ => false,
+        };
         self.recorder.emit(event);
         if mine && self.churning.load(Ordering::Relaxed) {
+            if self.only_after.get().is_some() {
+                self.stop();
+            }
             self.create_one();
         }
     }

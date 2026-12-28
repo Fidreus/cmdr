@@ -766,3 +766,17 @@ pub(crate) fn start_indexing_for_local_external_inner(
         Activation::IndexTheVolume,
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The pause's answer is the restart's alone. Kept on the instance, a later restart
+    /// built from it (a rename, the next pause) would skip asking whether the disk has room.
+    #[test]
+    fn a_volume_never_remembers_that_a_space_pause_started_it() {
+        let restart = StartRequest::for_test(IndexVolumeKind::Local).after_space_pause();
+        assert_eq!(restart.cause(), StartCause::SpacePauseEnded);
+        assert_eq!(restart.into_recorded().cause(), StartCause::Ordinary);
+    }
+}
