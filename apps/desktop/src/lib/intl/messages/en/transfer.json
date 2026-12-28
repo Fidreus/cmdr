@@ -336,7 +336,7 @@
   "@transfer.sourceUnchecked": {
     "description": "Sentence after “Copied 2 files.” in the toast that says a copy finished, when the files came out of a disk image that Cmdr couldn’t compare with its checksums: it’s on a server or a phone, or it carries none. The files did arrive, and are most likely fine: calm, a fact and no alarm. \"Cmdr\" is the app name; do NOT translate. A disk image is one file (.dmg) that holds a whole disk, the way Mac apps are often downloaded; use the OS’s own term for it.",
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is one more sentence in the same toast."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.systemLockedKept": "{count, plural, one {{countText} item is locked by macOS, so it stayed where it was.} other {{countText} items are locked by macOS, so they stayed where they were.}}",
   "@transfer.systemLockedKept": {

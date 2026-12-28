@@ -104,7 +104,7 @@ impl Trailer {
             return Err(damaged("the property list is outside the file"));
         }
         if list_len > MAX_PROPERTY_LIST_BYTES {
-            return Err(ArchiveError::TooLarge(format!("a property list of {list_len} bytes")));
+            return Err(ArchiveError::TooLarge(format!("a property list that takes {list_len}")));
         }
         Ok(Self {
             list_offset,
@@ -184,7 +184,7 @@ fn chunk_table(table: &[u8], disk_sectors: u64) -> Result<ChunkTable, ArchiveErr
             CHUNK_RAW => {}
             _ if unpacked > MAX_CHUNK_BYTES || packed > MAX_CHUNK_BYTES => {
                 return Err(ArchiveError::TooLarge(format!(
-                    "a chunk of {packed} bytes that unpacks to {unpacked}"
+                    "a chunk that unpacks from {packed} to {unpacked}"
                 )));
             }
             _ => {}

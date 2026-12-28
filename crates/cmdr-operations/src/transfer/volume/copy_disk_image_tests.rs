@@ -274,5 +274,5 @@ async fn a_copy_keeps_links_modes_attributes_and_the_quarantine_mark() {
 }
 
 #[cfg(target_os = "macos")]
-#[path = "copy_disk_image_real_image.rs"]
+#[path = "copy_disk_image_real_image_tests.rs"]
 mod real_image;

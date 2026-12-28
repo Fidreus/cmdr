@@ -940,7 +940,7 @@ with macOS file by file, and the six rules `facts.rs` and `check.rs` implement:
   two items of one name (`Damaged`). These are `cmdr_fs::volume::DiskImageFault`, one text each.
 - **Tests**: `images.rs` holds three small `hdiutil` images, a UDIF writer whose every field a test can get wrong, and a
   volume that answers whatever a test tells it to (`hostile_test.rs`). Fresh images in every packing, with a signed app
-  that has to pass `codesign`: `crates/cmdr-operations/src/transfer/volume/copy_disk_image_real_image.rs`
+  that has to pass `codesign`: `crates/cmdr-operations/src/transfer/volume/copy_disk_image_real_image_tests.rs`
   (`pnpm check disk-images`). Fuzzed by `disk_image` in `fuzz/`.
 
 ## LZH / LHA (`lha.rs`, `lha_header.rs`, `lha_codec.rs`)

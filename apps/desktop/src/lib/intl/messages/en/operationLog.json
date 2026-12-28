@@ -706,7 +706,9 @@
     "description": "One-line summary of one editing session in the operation log's list, as the title of its details, in Ask Cmdr's activity list, and inside the question whether to undo it: the person opened a file that sits on a server, on a phone, or in a zip in their own app, and each version they saved went back there. Past tense, like the other summaries (operationLog.summary.copy: Copied 3 items). {fileName} is the file's name, for example site.conf.",
     "placeholders": {
       "fileName": {}
-    }
+    },
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
   "operationLog.summary.archiveEdit": "Edited an archive",
   "@operationLog.summary.archiveEdit": {

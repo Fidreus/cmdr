@@ -216,7 +216,7 @@ test-group = 'disk-image'
 slow-timeout = { period = "60s", terminate-after = 1 }
 
 [[profile.default.overrides]]
-# Copies out of `.dmg` files `hdiutil` made (`copy_disk_image_real_image.rs`, macOS-only,
+# Copies out of `.dmg` files `hdiutil` made (`copy_disk_image_real_image_tests.rs`, macOS-only,
 # `#[ignore]`d). Nothing here attaches one, but `hdiutil create -srcfolder` attaches its own while
 # it works, six images a cell. The runner SIGKILLs any single call at 30 s; this cap is the backstop.
 # allowed-unmatched-nextest-filter: macos-only, hdiutil has no Linux counterpart

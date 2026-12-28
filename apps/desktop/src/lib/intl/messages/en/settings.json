@@ -4436,7 +4436,8 @@
   "settings.summary.servers": "Editing files from servers, phones, and zips, and the SSH host keys you’ve trusted.",
   "@settings.summary.servers": {
     "description": "One-line summary shown on the \"Servers (SFTP, WebDAV, NFS, S3)\" card in the File systems overview. Its first part is about the card settings.remoteEdits.card (whether each save uploads by itself, and how long the original is kept). A host key is the fingerprint a server proves its identity with; \"SSH\" is a protocol name (keep it).",
-    "screenshot": "settings-summary-file-systems.png"
+    "screenshot": "settings-summary-file-systems.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.summary.adb": "Browse an Android phone that has USB debugging turned on.",
   "@settings.summary.adb": {
