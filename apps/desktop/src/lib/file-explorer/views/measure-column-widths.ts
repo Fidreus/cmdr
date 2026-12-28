@@ -319,6 +319,12 @@ function sizeIconSuffixForEntry(
   return suffix
 }
 
+/** The room a header needs beside its label: the sorted one draws a caret, and the pin glyph while its folder keeps the sort. */
+function headerChrome(isSorted: boolean, sortPinned: boolean | undefined): number {
+  if (!isSorted) return HEADER_CHROME_INACTIVE
+  return HEADER_CHROME_ACTIVE + (sortPinned === true ? HEADER_STATUS_GLYPH : 0)
+}
+
 /**
  * Compute the shrink-wrapped Ext / Size / date column widths for the FullList.
  * Measures only `entries` plus the optional `parentDirStats` (shown on the ".." row).
@@ -379,7 +385,7 @@ export function computeFullListColumnWidths(args: {
     sizesPaused = false,
     showSizeMismatchWarning,
     sortBy,
-    sortPinned = false,
+    sortPinned,
     dateColumn,
     dateFallbackGlyph = false,
     sizeFormatOpts,
@@ -406,8 +412,7 @@ export function computeFullListColumnWidths(args: {
   // headers render proportionally, so they use the plain `measure`.
   const measureNum = (text: string): number => measure(tabularize(text))
 
-  const activeChrome = HEADER_CHROME_ACTIVE + (sortPinned ? HEADER_STATUS_GLYPH : 0)
-  const chromeFor = (column: SortColumn): number => (sortBy === column ? activeChrome : HEADER_CHROME_INACTIVE)
+  const chromeFor = (column: SortColumn): number => headerChrome(sortBy === column, sortPinned)
 
   // Start with header widths (the column must fit its header regardless of data).
   let extMax = measure(extHeader ?? tString('fileExplorer.columns.ext')) + chromeFor('extension')
