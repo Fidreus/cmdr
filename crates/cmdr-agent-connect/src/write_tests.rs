@@ -449,6 +449,40 @@ mod permissions {
         }
     }
 
+    /// macOS only: its access lists and file flags come from `chmod +a` and `chflags`.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_access_list_and_the_flags_are_kept() {
+        use cmdr_fs::testing::metadata_fixture::{add_acl_entry, flags, set_flags};
+
+        /// `UF_HIDDEN`, what `chflags hidden` sets.
+        const HIDDEN: u32 = 0x8000;
+
+        fn access_list(path: &Path) -> Vec<String> {
+            let listed = std::process::Command::new("/bin/ls")
+                .arg("-le")
+                .arg(path)
+                .output()
+                .unwrap();
+            let listed = String::from_utf8(listed.stdout).unwrap();
+            listed.lines().skip(1).map(|line| line.trim().to_owned()).collect()
+        }
+
+        let fixture = Fixture::new(Some(ORIGINAL));
+        add_acl_entry(&fixture.config, "group:everyone deny execute");
+        add_acl_entry(&fixture.config, "user:nobody allow read,readattr");
+        set_flags(&fixture.config, HIDDEN);
+        let before = (access_list(&fixture.config), flags(&fixture.config));
+        assert_eq!((before.0.len(), before.1), (2, HIDDEN), "the setup holds");
+
+        fixture.assert_written(fixture.connect(), Backup::Made);
+        for path in [&fixture.config, &fixture.backup()] {
+            assert_eq!((access_list(path), flags(path)), before, "{}", path.display());
+        }
+        assert!(matches!(fixture.disconnect(), Ok(Disconnected::Written(_))));
+        assert_eq!((access_list(&fixture.config), flags(&fixture.config)), before);
+    }
+
     #[test]
     fn a_mode_that_changes_meanwhile_is_a_change() {
         let fixture = Fixture::new(Some(ORIGINAL));
