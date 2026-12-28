@@ -803,7 +803,7 @@ slow-timeout = { period = "600s", terminate-after = 9 }
 # a provider key and a budget): whole Ask Cmdr turns, each up to dozens of model calls, two at
 # a time. Same exception and same cap as the card verdict's eval above; its own budget is what
 # holds the cost. Unmeasured: no real run has been made.
-filter = 'test(=agent_cells::home_eval_test::home_eval)'
+filter = 'test(agent_cells::home_eval_test::home_eval)'
 slow-timeout = { period = "600s", terminate-after = 9 }
 
 [[profile.default.overrides]]
