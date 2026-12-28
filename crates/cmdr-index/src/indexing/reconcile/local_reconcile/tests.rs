@@ -914,3 +914,44 @@ fn a_rescan_keeps_names_that_are_not_utf8() {
     }
     h.writer.shutdown();
 }
+
+/// A drive with no lasting inodes (FAT, exFAT) has nothing to tell one file from
+/// another by, so every file there counts its own bytes. Taken for links to one file,
+/// the whole drive would report the size of its first.
+#[test]
+fn files_without_an_inode_each_count_their_own_bytes() {
+    let space = IndexPathSpace::for_volume(
+        crate::indexing::volume::IndexVolumeKind::LocalExternal,
+        cmdr_fs::app_path!("/Volumes/test-stick"),
+        false,
+    );
+    let child = |name: &str, bytes: Option<u64>| FsChild {
+        name: name.to_string(),
+        is_dir: bytes.is_none(),
+        is_symlink: false,
+        snap: crate::indexing::metadata::MetadataSnapshot {
+            logical_size: bytes,
+            physical_size: bytes,
+            modified_at: None,
+            inode: Some(7),
+            nlink: Some(1),
+        },
+    };
+    let (mut entries, mut dirs, mut bytes) = (0, 0, 0);
+
+    build_live_children(
+        vec![
+            child("first.bin", Some(100)),
+            child("second.bin", Some(20)),
+            child("folder", None),
+        ],
+        &space,
+        &mut HashSet::new(),
+        &mut entries,
+        &mut dirs,
+        &mut bytes,
+        &ScanProgress::new(),
+    );
+
+    assert_eq!((entries, dirs, bytes), (3, 1, 120));
+}
