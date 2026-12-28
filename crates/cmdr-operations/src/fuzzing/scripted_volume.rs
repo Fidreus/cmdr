@@ -13,7 +13,8 @@ use std::thread::ThreadId;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
-    LandedWrite, StreamLength, StreamWriteProgress, Volume, VolumeError, VolumeReadStream, WriteMode,
+    Answering, LandedWrite, SourceCheckProgress, StreamLength, StreamWriteProgress, Volume, VolumeError,
+    VolumeReadStream, WriteMode,
 };
 
 use crate::transfer::volume::Firing;
@@ -269,6 +270,14 @@ impl ScriptedVolume {
 crate::forward_volume_methods!(impl Volume for ScriptedVolume, inner => every_other_method; traced by trace {
     fn as_any(&self) -> &dyn std::any::Any {
         self
+    }
+
+    /// Out of the trace, as the capability getters are: only a disk image does any I/O for it.
+    fn check_before_copying_out<'a>(
+        &'a self,
+        on_progress: &'a (dyn Fn(SourceCheckProgress) + Sync),
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        self.inner.check_before_copying_out(on_progress)
     }
 
     /// A small file's upload: a write onto the temp, then the rename onto its name, which a server

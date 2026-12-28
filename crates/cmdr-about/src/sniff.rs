@@ -567,7 +567,8 @@ mod tests {
 
     /// Every suffix Cmdr browses as an archive (`cmdr-fs`'s `format_for_name` table)
     /// claims an archive here too, read from that table's source so the two can't
-    /// drift. A document container (`.docx`, `.jar`, ...) may claim a document instead.
+    /// drift. A document container (`.docx`, `.jar`, ...) may claim a document instead, and a
+    /// disk image claims to be one.
     #[test]
     fn every_browsable_archive_suffix_claims_an_archive() {
         let source = include_str!("../../cmdr-fs/src/archive_format.rs");
@@ -586,6 +587,8 @@ mod tests {
                     matches!(claim, Some(SniffedKind::Archive | SniffedKind::Document)),
                     "the browsable .{suffix} claimed {claim:?}"
                 );
+            } else if format.contains("DiskImage") {
+                assert_eq!(claim, Some(SniffedKind::DiskImage), ".{suffix}");
             } else {
                 assert_eq!(claim, Some(SniffedKind::Archive), ".{suffix}");
             }

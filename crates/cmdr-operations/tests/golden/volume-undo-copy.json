@@ -46,6 +46,7 @@
             "outOfReach": null,
             "refused": null,
             "skipReasons": [],
+            "sourceUnchecked": false,
             "topLevelSkipped": {
               "files": 0,
               "folders": 0,
