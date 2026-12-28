@@ -1,6 +1,7 @@
 //! The end of updates from a signed answer to what every surface shows, against a stand-in server.
 //! The version that runs is the real one, so the windows here are ages before or after it.
 
+use crate::licensing::update_window::UpdateWindow;
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use ed25519_dalek::Signer;
 use semver::Version;
