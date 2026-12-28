@@ -51,6 +51,7 @@ import {
   _resetUpdaterStateForTest,
   checkForUpdates,
   notifyOnboardingComplete,
+  runMenuTriggeredCheck,
   startUpdateChecker,
   updateState,
 } from './updater.svelte'
@@ -141,6 +142,19 @@ describe('a version the license doesn’t include', () => {
       staged_version: 'none',
     })
     expectNothingLoggedAsAProblem()
+  })
+
+  it('takes down the toast of a manual check once it asks, since the toast would send them to Settings for the same', async () => {
+    markDialogOpen('transfer-progress')
+    mocks.checkForUpdate.mockResolvedValueOnce(HOLD)
+    await runMenuTriggeredCheck()
+    await settled()
+    expect(mocks.dismissToast).not.toHaveBeenCalledWith('update-check')
+
+    markDialogClosed('transfer-progress')
+    await settled()
+    expect(updateQuestion.hold).toEqual(HOLD)
+    expect(mocks.dismissToast).toHaveBeenCalledWith('update-check')
   })
 
   it('doesn’t ask when the backend says it already did, and still never says up to date', async () => {

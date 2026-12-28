@@ -250,7 +250,8 @@ haven't chosen yet or that they chose to stay, ❌ never "no updates found".
   as asked (`markUpdateQuestionShown`) after a second on screen, since an Escape meant for the panes can close it.
   Someone who can't replace an IT-installed Cmdr (`notWritableStandardUser`) isn't asked. Only the main window opens it:
   a check from the Settings window never has the screen free (nothing there sets `onboarded`), so it leaves the question
-  to the main window's next check, and its status line points at the license settings.
+  to the main window's next check, and its status line points at the license settings. Opening it takes a manual check's
+  toast down, which says the same in other words.
 - **An answer**, there or in Settings, reaches the main window as `update-terms-changed` with `chosen`, and it checks
   right away (`license_choice`): the update goes on, or a staged one is withdrawn.
 - **Settled elsewhere** (an answer in Settings, a renewal): `followUpdateTerms` closes the open or waiting question. A

@@ -9,6 +9,7 @@ import { chooseUpdates, markUpdateQuestionShown, type UpdateChoice } from '#lib/
 import { createWhenDialogsClear } from '#lib/file-explorer/pane/dialogs/when-dialogs-clear.svelte.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
+import { dismissToast } from '#lib/ui/toast/index.js'
 import type { LicenseHold } from './update-state.svelte'
 
 const log = getAppLogger('updater')
@@ -62,6 +63,8 @@ function openOnceFree(): void {
 function show(hold: LicenseHold): void {
   pending = null
   updateQuestion.hold = hold
+  // A manual check's toast points at the license settings for the very choice this offers.
+  dismissToast('update-check')
   clearTimeout(seenTimer)
   seenTimer = setTimeout(() => {
     markUpdateQuestionShown(hold.available).catch((error: unknown) => {
