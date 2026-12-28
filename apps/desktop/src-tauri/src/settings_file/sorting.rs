@@ -173,6 +173,7 @@ pub const SETTINGS: &[Group] = &[
             "fileOperations.skipConfirmation",
             "fileOperations.useTrash",
             "fileOperations.trashThroughFinder",
+            "fileOperations.undatedOriginals",
             "fileOperations.defaultConflictPolicy",
             "sync.noTrashTarget",
             "sync.maxRemovalPercent",

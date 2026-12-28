@@ -2,11 +2,10 @@
 //! migration ladder, dir interning, app-side case folding, and the read
 //! functions the dump bin and (later) the query API call.
 //!
-//! Unlike the drive index and `importance.db` (disposable per-volume caches that
-//! delete-and-recreate on a schema bump), this DB lives for years, so it carries
-//! two things nothing else here has: a forward-migration ladder
-//! (the `migrations` submodule) and app-side case folding with NO custom collation, keeping
-//! the file `sqlite3`-inspectable. Full rationale: `DETAILS.md`.
+//! Unlike the drive index and `importance.db` (disposable per-volume caches that delete-and-recreate on
+//! a schema bump), this DB lives for years, so it carries two things nothing else here has: a
+//! forward-migration ladder (the `migrations` submodule) and app-side case folding with NO custom
+//! collation, keeping the file `sqlite3`-inspectable. Full rationale: `DETAILS.md`.
 //!
 //! One writer thread owns the single write connection
 //! ([`OperationLogWriter`](super::writer)); reads go through short-lived
