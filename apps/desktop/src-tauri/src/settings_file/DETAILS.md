@@ -28,6 +28,11 @@ Decisions:
   any key is offered (`crates/cmdr-sftp/DETAILS.md`), and the server sees public halves and one signature for that
   session, ❌ never a forwarded agent.
 - **Full view's columns stay out**: they belong to each open tab (`app-status.json`).
+- **A favorite in the home folder travels as `~/…`**: the account often has another name on the other computer, and
+  every Cmdr starts with three such favorites. Sync presets keep the full path: a sync deletes, so a missing folder beats
+  one that happens to have the same name.
+- **A drive's own color stays out** (`appearance.volumeColors`): it's stored by drive ID, and an import would replace the
+  whole map. The colors per kind of drive travel.
 - **A share's own "Show “..”" choice stays out**: it's stored by mount spelling, and the default travels.
 - **A server noted because Finder had it mounted stays out**: nobody saved it.
 - **An S3 access key ID goes in.** It's the account's name, useless without the secret, and Cmdr shows it as one.

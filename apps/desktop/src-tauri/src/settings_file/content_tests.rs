@@ -344,6 +344,41 @@ fn many_ai_setups_still_read() {
     assert_eq!(content.set_yourself.len(), 1);
 }
 
+#[test]
+fn a_favorite_in_the_home_folder_lands_in_the_readers_own() {
+    let home = tilde::home_folder().expect("a home folder");
+    let favorite = |path: String| Favorite {
+        id: "1".to_string(),
+        path,
+        name: "Desktop".to_string(),
+        shortcut: None,
+        volume: None,
+    };
+    let out = favorite_out(&favorite(format!("{home}/Desktop")));
+    assert_eq!(
+        out["path"],
+        json!("~/Desktop"),
+        "the file doesn't say whose home it was"
+    );
+    assert_eq!(favorite_out(&favorite(home.clone()))["path"], json!("~"));
+    // A name that only starts like the home folder's is someone else's.
+    let neighbor = format!("{home}2/Desktop");
+    assert_eq!(favorite_out(&favorite(neighbor.clone()))["path"], json!(neighbor));
+
+    let (content, skipped) = read(json!({ "favorites": [
+        out,
+        { "name": "On another drive there", "path": "~/a",
+          "volume": { "id": "x", "root": "/nowhere/near/home", "name": "Data" } },
+        { "name": "Climbs", "path": "~/../b" },
+        { "name": "Someone else's", "path": "~test_user_1/c" },
+    ]}));
+    let kept: Vec<_> = (content.favorites.iter())
+        .map(|favorite| (favorite.path.clone(), favorite.volume.is_some()))
+        .collect();
+    assert_eq!(kept, [(format!("{home}/Desktop"), false), (format!("{home}/a"), false)]);
+    assert_eq!(skipped, [skip("favorites", SettingsSkipReason::Invalid)]);
+}
+
 /// Everything a full file holds comes back as it went out, and nothing in it goes unread.
 #[test]
 fn a_written_file_reads_back_whole() {

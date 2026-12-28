@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use cmdr_file_tools::open_rules::{OpenRule, RuleApp};
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::tilde;
 use cmdr_fs::volume::app_paths::path_under;
 use cmdr_fs::volume::{FavoriteVolume, VolumeId};
 use cmdr_multi_rename::presets::MultiRenamePreset;
@@ -159,10 +160,20 @@ pub fn favorite_out(favorite: &Favorite) -> Value {
     });
     json!({
         "name": address::name(name),
-        "path": address::path(path),
+        "path": home_out(&address::path(path), tilde::home_folder().as_deref()),
         "letter": shortcut,
         "volume": volume,
     })
+}
+
+/// A place in the home folder as `~/…`: the account often has another name on the other computer,
+/// and the file needn't tell what it's called here.
+fn home_out(path: &str, home: Option<&str>) -> String {
+    match home.filter(|home| *home != "/").and_then(|home| path_under(path, home)) {
+        Some("") => "~".to_string(),
+        Some(rest) => format!("~/{rest}"),
+        None => path.to_string(),
+    }
 }
 
 pub fn open_rule_out(rule: &OpenRule) -> Value {
@@ -388,7 +399,9 @@ fn place(text: &str) -> Option<String> {
 
 fn favorite_in(fields: &mut Fields<'_>) -> Option<Favorite> {
     let name = fields.text("name");
-    let path = fields.text("path").and_then(|path| place(&path));
+    let written = fields.text("path");
+    let at_home = (written.as_deref()).is_some_and(|path| path == "~" || path.starts_with("~/"));
+    let path = written.and_then(|path| place(&tilde::expand_tilde(&path)));
     let shortcut = fields.text("letter").and_then(|text| letter(&text));
     let volume = fields.typed::<FavoriteVolume>("volume");
     let path = path?;
@@ -397,6 +410,8 @@ fn favorite_in(fields: &mut Fields<'_>) -> Option<Favorite> {
         ..volume
     });
     let on_its_volume = |volume: &FavoriteVolume| path_under(&path, &volume.root).is_some();
+    // The home folder can be on another drive here than where the file comes from.
+    let volume = volume.filter(|volume| !at_home || on_its_volume(volume));
     if volume.as_ref().is_some_and(|volume| !on_its_volume(volume)) {
         return None;
     }

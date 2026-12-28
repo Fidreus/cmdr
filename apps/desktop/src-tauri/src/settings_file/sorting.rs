@@ -312,7 +312,11 @@ pub const SETTINGS: &[Group] = &[
     (
         Sort::StaysHere,
         "true of this computer alone",
-        &["indexing.silencedDrives", "mediaIndex.parallelism"],
+        &[
+            "indexing.silencedDrives",
+            "mediaIndex.parallelism",
+            "appearance.volumeColors",
+        ],
     ),
 ];
 
