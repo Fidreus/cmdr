@@ -394,10 +394,10 @@ rules of #881, as four messages:
   name, and the name it's kept under, in the same folder; `unique_name::is_recovered_name_of`, ❌ no other name a notice
   says). It may be gone only where the person asked for that and it's done: at or under a deleted item, moved to a place
   clause 5 takes, or replaced by consent with the replacement whole at the name, which for a folder means every entry of
-  it (or taken away again by the rollback the person then asked for: § "Overwrite isn't reversible"). A rewritten zip
-  answers entry by entry and has to read whole. An original that's still somewhere, unsaid, reads "a crash left an
-  original where nothing says it is"; one that's nowhere, "a crash lost an original". Folders are held to the same,
-  after the files.
+  it, and for a file the one that was headed there (or taken away again by the rollback the person then asked for, with
+  the original nowhere on the volume: § "Overwrite isn't reversible"). A rewritten zip answers entry by entry and has to
+  read whole. An original that's still somewhere, unsaid, reads "a crash left an original where nothing says it is"; one
+  that's nowhere, "a crash lost an original". Folders are held to the same, after the files.
 - **New bytes are whole or absent**: a file at any name but a scratch one holds the bytes some whole file had before the
   step (or the save's), or is a zip that reads whole.
 - **No scratch name is left unexplained**: each was there before, came along in a folder the person copied or moved, or
@@ -426,7 +426,8 @@ any bug in it.
   item wore, its after is what the volume reads now, and they differ; every item that changed has its row; rows come in
   write order (`seq` is write order, so the undo's `seq DESC` is access-safe). A row in doubt (`JournalRow::in_doubt`:
   still pending, since the volume left in the middle of its write) may find its item at its before or its after, and
-  only a stopped operation may leave one: a completed change with a row in doubt trips A3
+  only a stopped operation may leave one, for the last write it made: the walk writes one item at a time and ends at the
+  one it heard nothing of. A completed change with a row in doubt, or one for an earlier write, trips A3
   (`crates/cmdr-operation-log/DETAILS.md` § "A metadata write is recorded before it happens"). Pinned by
   `attributes_tests.rs` and the shrunk nightly finding in `fuzzing/judge_tests.rs`.
 - **A4 "an attributes skip went uncounted"**, on `write-complete`: every item the walk wrote that still wears what it

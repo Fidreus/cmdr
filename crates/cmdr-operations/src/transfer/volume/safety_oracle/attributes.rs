@@ -270,9 +270,10 @@ fn assert_nothing_else_changed(
 /// rows come in write order (`seq` is write order, so the undo's `seq DESC` is access-safe).
 ///
 /// A row in doubt (pending: the volume left in the middle of its write) may find its item at
-/// its before or its after, since nobody knows whether the write landed; only a stopped
-/// operation leaves one (`cmdr-operation-log`'s `DETAILS.md` § "A metadata write is recorded
-/// before it happens").
+/// its before or its after, since nobody knows whether the write landed. Only a stopped
+/// operation leaves one, and only for the last write it made: the walk writes one item at a time
+/// and ends at the one it heard nothing of (`cmdr-operation-log`'s `DETAILS.md` § "A metadata
+/// write is recorded before it happens").
 fn assert_journal_is_the_truth(
     after: &Snapshot,
     act: &AttributesAct,
@@ -286,7 +287,9 @@ fn assert_journal_is_the_truth(
         let was = scope.get(path).map(AttributeState::values);
         let now = after.attributes_at(&act.volume, path).map(AttributeState::values);
         let reads_true = if row.in_doubt {
-            !completed && (now == Some(row.change.after) || now == Some(row.change.before))
+            !completed
+                && act.writes.last().is_some_and(|last| last == path)
+                && (now == Some(row.change.after) || now == Some(row.change.before))
         } else {
             now == Some(row.change.after)
         };

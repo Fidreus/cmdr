@@ -40,13 +40,22 @@ pub(crate) struct Undone {
 }
 
 impl Undone {
-    /// The files that had their names when the app died at `call`, once the rollback was asked for.
+    /// The new files that had their names when the app died at `call`, once the rollback was asked
+    /// for. ❗ Not where the file that was there before has its name back: from then on it counts
+    /// like any other.
     fn by(&self, call: usize) -> BTreeSet<(String, String)> {
-        let landed = self.landings.iter().filter(|(_, landing)| landing.call <= call);
-        landed
-            .filter(|_| self.from <= call)
-            .map(|(volume, landing)| (volume.clone(), landing.path.wire().into_owned()))
-            .collect()
+        let mut new = BTreeSet::new();
+        if call < self.from {
+            return new;
+        }
+        for (volume, landing) in self.landings.iter().filter(|(_, landing)| landing.call <= call) {
+            let name = (volume.clone(), landing.path.wire().into_owned());
+            match landing.is_back {
+                true => new.remove(&name),
+                false => new.insert(name),
+            };
+        }
+        new
     }
 }
 
@@ -223,18 +232,18 @@ impl Checker {
     }
 
     /// Two things explain a scratch name after the sweep, and no third: its record waits in the
-    /// ledger because the volume turns the removal down, or it's a temp whose record was among the
+    /// ledger because the volume turns down what would settle it (a temp's only ever a removal), or it's a temp whose record was among the
     /// lines the crash cost (`in_flight_log_writer.rs` § "What it costs, and only for a temp").
     fn is_explained(&self, swept: &Swept, never_written: &[Recorded], volume: &str, path: &str) -> bool {
         let names = |record: &&Recorded| record.volume == volume && record.path == path;
-        let waits = swept.recorded.iter().any(|record| names(&record)) && self.refuses_changes(volume);
-        waits || never_written.iter().any(|record| names(&record) && record.is_temp)
+        let waits = |record: &Recorded| names(&record) && self.refuses(volume, record.is_temp);
+        swept.recorded.iter().any(waits) || never_written.iter().any(|record| names(&record) && record.is_temp)
     }
 
-    fn refuses_changes(&self, volume: &str) -> bool {
+    fn refuses(&self, volume: &str, removals_only: bool) -> bool {
         let side = if volume == SIDE_B_ID { Side::B } else { Side::A };
         let personality = self.pair.personality(side);
-        personality.deletes_fail() || personality.renames_fail()
+        personality.deletes_fail() || (personality.renames_fail() && !removals_only)
     }
 }
 
@@ -247,4 +256,36 @@ fn lost_temps(state: &CrashState, left: LedgerLeft) -> Vec<Recorded> {
     let mut lost = recorded_in(&state.ledger.whole);
     lost.retain(|record| !kept.contains(record));
     lost
+}
+
+#[cfg(test)]
+mod tests {
+    use cmdr_fs::app_path;
+
+    use super::*;
+
+    /// A rollback excuses a replaced file only while the new one has its name.
+    #[test]
+    fn a_file_that_is_back_at_its_name_is_not_one_the_rollback_took_away() {
+        let landing = |call, is_back| {
+            let path = app_path!("/one.txt").to_owned();
+            let side = Side::B;
+            let landing = Landing {
+                call,
+                side,
+                path,
+                is_back,
+            };
+            (SIDE_B_ID.to_owned(), landing)
+        };
+        let undone = Undone {
+            from: 4,
+            landings: vec![landing(2, false), landing(6, true), landing(9, false)],
+        };
+        let excused = |call| !undone.by(call).is_empty();
+        assert!(!excused(3), "nobody asked for a rollback yet");
+        assert!(excused(4) && excused(5));
+        assert!(!excused(6) && !excused(8), "the first one is back");
+        assert!(excused(9));
+    }
 }

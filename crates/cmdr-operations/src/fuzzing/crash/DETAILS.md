@@ -47,7 +47,8 @@ cost, which `../../in_flight_log_writer.rs` accepts as litter. ❌ Nothing expla
 
 An Overwrite the person then rolled back is let through: the rollback takes the new file away and what it had replaced
 stays gone, crash or no crash (`../../transfer/volume/DETAILS.md` § "Overwrite isn't reversible"). Only for files that
-had landed by the crash, and only once the rollback was asked for (`check.rs::Undone`).
+had landed by the crash, only once the rollback was asked for, ❌ not from the moment the earlier file has its name back
+(`check.rs::Undone`), and ❌ never for one that's still on the volume under a name nobody was told.
 
 ## What's covered
 
@@ -67,7 +68,12 @@ into a zip.
   (`../../in_flight_sweep_tests.rs`, `../../in_flight_temps_tests.rs`).
 - **Two writes under way at once**: only the one the crash is in has a partial; the other's temp isn't there yet.
 - **The rest of a call done in parts**: a `delete_files` batch at other places than its half, a server that only takes
-  uploads under their own name (`LandedWrite::Unstaged`), an upload to a server with access lists.
+  uploads under their own name (`LandedWrite::Unstaged`), an upload to a server with access lists, and a `create_file`,
+  which never replaces a file and has no state partway through.
+- **How much of a file is there**: a write cut off leaves one marker of fixed bytes (`capture.rs::PARTIAL`), ❌ never a
+  real prefix, so nothing here meets a partial that happens to have the size a rule asks for.
+- **What the operation's own last event says**: it counts as told only through `leftovers_kept`, so a file an operation
+  names in its terminal event alone reads as untold until its record is settled.
 - **What the next transfer into the folder does** with litter (`reap_stale_transfer_temps`), and the operation log.
 - **A volume that changed its mind**: the next launch meets the same refusals the crashed one did.
 - **Power loss**, and a real `kill -9`.

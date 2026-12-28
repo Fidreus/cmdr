@@ -154,6 +154,15 @@ fn a_row_in_doubt_still_has_to_say_what_the_item_wore() {
     });
 }
 
+/// Every write but the last one was answered, so its row can't be in doubt.
+#[test]
+fn only_the_last_write_can_be_in_doubt() {
+    let failed = disconnected();
+    let mut earlier = act(DosAttributes::NONE, true);
+    earlier.writes.push("/y.txt".to_owned());
+    trips(|| judge(DosAttributes::READ_ONLY, earlier, Outcome::Failed(&failed)));
+}
+
 #[test]
 fn a_completed_change_leaves_no_row_in_doubt() {
     let complete = WriteCompleteEvent::counted(&OperationId::from_wire("op"), WriteOperationType::Attributes, 1, 0, 0);

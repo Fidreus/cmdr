@@ -172,7 +172,7 @@ impl Crash<'_> {
             },
             CrashedAct::Step(StepAct::Transfer(transfer)) => {
                 self.was_moved(transfer, volume, path, node)
-                    || (transfer.dest_volume == volume && self.was_replaced(transfer, path, replaced))
+                    || (transfer.dest_volume == volume && self.was_replaced(transfer, path, node, replaced))
             }
             CrashedAct::Step(_) => false,
         }
@@ -197,8 +197,15 @@ impl Crash<'_> {
     }
 
     /// Whether `path` at the destination, or a folder it's in, gave its name to what the person let
-    /// replace it, and all of that is there.
-    fn was_replaced(&self, transfer: &Transfer, path: &str, replaced: &BTreeSet<(String, String)>) -> bool {
+    /// replace it, and all of that is there. A rollback that took the new file away excuses a file
+    /// that's gone, ❌ not one that's still somewhere the step put it.
+    fn was_replaced(
+        &self,
+        transfer: &Transfer,
+        path: &str,
+        node: &Node,
+        replaced: &BTreeSet<(String, String)>,
+    ) -> bool {
         let volume = &transfer.dest_volume;
         // Up through the folders in an archive first, then through the ones the archive is in.
         let mut names = Vec::new();
@@ -213,9 +220,9 @@ impl Crash<'_> {
             .into_iter()
             .filter(|at| replaced.contains(&(volume.clone(), (*at).to_owned())))
             .any(|at| match self.after.get(volume, at) {
-                Some(Node::File { bytes, .. }) => {
-                    self.sources(transfer).any(|(_, _, node)| node.bytes() == Some(bytes))
-                }
+                Some(Node::File { bytes, .. }) => self.sources(transfer).any(|(root, source, node)| {
+                    node.bytes() == Some(bytes) && matches_place(transfer, (root, source), false, at, |_| false)
+                }),
                 Some(Node::Dir) => self
                     .sources(transfer)
                     .filter(|(root, source, node)| {
@@ -229,8 +236,16 @@ impl Crash<'_> {
                             )
                         })
                     }),
-                None => self.undone.contains(&(volume.clone(), at.to_owned())),
+                None => self.undone.contains(&(volume.clone(), at.to_owned())) && !self.sits_elsewhere(volume, node),
             })
+    }
+
+    /// Whether `volume` has a file with `node`'s bytes at a name that didn't hold them before.
+    fn sits_elsewhere(&self, volume: &str, node: &Node) -> bool {
+        let Some(bytes) = node.bytes() else { return false };
+        self.after.files().any(|(on, at, held)| {
+            on == volume && held == bytes && self.before.get(on, at).and_then(Node::bytes) != Some(bytes)
+        })
     }
 
     /// Everything the transfer carries: the picked item, the entry at or under it, and what it is.

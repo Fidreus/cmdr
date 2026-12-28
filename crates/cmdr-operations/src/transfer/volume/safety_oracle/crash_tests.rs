@@ -131,12 +131,12 @@ fn an_original_that_is_nowhere_is_lost() {
 /// A rollback takes the new file away, and brings back no file it had replaced.
 #[test]
 fn a_replaced_file_stays_gone_once_the_new_one_is_rolled_back() {
-    let gone = snapshot(&after(&[(B, "/dest/one.txt")], &vec![]));
-    let is_safe = |act: &CrashedAct, undone: &[(&str, &str)]| {
+    let gone = after(&[(B, "/dest/one.txt")], &vec![]);
+    let leaves = |left: &Entries<'_>, act: &CrashedAct, undone: &[(&str, &str)]| {
         let undone = undone.iter();
         let crash = Crash {
             before: &snapshot(&before()),
-            after: &gone,
+            after: &snapshot(left),
             act,
             undone: &undone
                 .map(|(volume, path)| ((*volume).to_owned(), (*path).to_owned()))
@@ -147,13 +147,50 @@ fn a_replaced_file_stays_gone_once_the_new_one_is_rolled_back() {
         };
         catch_unwind(AssertUnwindSafe(|| assert_crash_was_safe(&crash))).is_ok()
     };
+    let is_safe = |act: &CrashedAct, undone: &[(&str, &str)]| leaves(&gone, act, undone);
     assert!(is_safe(&overwrite(), &[(B, "/dest/one.txt")]));
     assert!(!is_safe(&overwrite(), &[(B, "/dest/keep.txt")]));
+    // Not gone at all, and nobody was told where it is.
+    for at in [ASIDE, "/dest/one (recovered).txt"] {
+        let kept = after(&[(B, "/dest/one.txt")], &vec![(B, at, Some(b"b001|old"))]);
+        assert!(!leaves(&kept, &overwrite(), &[(B, "/dest/one.txt")]), "{at}");
+    }
     // Nobody let this one be replaced.
     assert!(!is_safe(
         &transfer(false, ConflictResolution::Skip),
         &[(B, "/dest/one.txt")]
     ));
+}
+
+/// Another file of the same transfer at the name is no replacement.
+#[test]
+fn a_replaced_file_goes_only_for_the_one_that_was_to_take_its_name() {
+    let CrashedAct::Step(StepAct::Transfer(copy)) = overwrite() else {
+        unreachable!("a transfer")
+    };
+    let act = CrashedAct::Step(StepAct::Transfer(Transfer {
+        sources: vec!["/src/one.txt".to_owned(), "/src/two.txt".to_owned()],
+        ..copy
+    }));
+    let is_safe = |bytes: &'static [u8]| {
+        let mut held = before();
+        held.push((A, "/src/two.txt", Some(b"a002|new")));
+        let mut left = held.clone();
+        left.retain(|(volume, path, _)| (*volume, *path) != (B, "/dest/one.txt"));
+        left.push((B, "/dest/one.txt", Some(bytes)));
+        let crash = Crash {
+            before: &snapshot(&held),
+            after: &snapshot(&left),
+            act: &act,
+            undone: &BTreeSet::new(),
+            notices: &[],
+            is_explained: &|_, _| false,
+            at: "a test's".to_owned(),
+        };
+        catch_unwind(AssertUnwindSafe(|| assert_crash_was_safe(&crash))).is_ok()
+    };
+    assert!(is_safe(b"a001|new"));
+    assert!(!is_safe(b"a002|new"));
 }
 
 #[test]

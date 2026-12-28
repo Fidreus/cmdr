@@ -86,6 +86,8 @@ pub(crate) struct Landing {
     pub(crate) call: usize,
     pub(crate) side: Side,
     pub(crate) path: AppPathBuf,
+    /// It's the file that had this name when the step started, back from where it was set aside.
+    pub(crate) is_back: bool,
 }
 
 /// What a watch saw of one step.
@@ -130,6 +132,8 @@ pub(crate) struct CrashWatch {
 struct Seen {
     /// The trace's index of the step's first call, while a step runs.
     step_from: Option<usize>,
+    /// The state before the step's first call.
+    first: Option<Moments>,
     last: Option<Moments>,
     /// The state before each call that hasn't returned: what it changed shows against that.
     open: HashMap<usize, Moments>,
@@ -188,6 +192,7 @@ impl CrashWatch {
             runtime: None,
             seen: Mutex::new(Seen {
                 step_from: None,
+                first: None,
                 last: None,
                 open: HashMap::new(),
                 kept: Vec::new(),
@@ -221,6 +226,7 @@ impl CrashWatch {
     pub(crate) fn step_starts(&self, first_call: usize) {
         let mut seen = self.seen.lock_ignore_poison();
         seen.step_from = Some(first_call);
+        seen.first = None;
         seen.last = None;
         seen.open.clear();
     }
@@ -381,6 +387,7 @@ impl CallWatch for CrashWatch {
         let Some(from) = seen.step_from else { return };
         let at = index - from;
         let state = self.now();
+        seen.first.get_or_insert_with(|| state.clone());
         seen.open.insert(index, state.clone());
         let partway = self.partway_through_a_write(call, &state);
         self.keep_if_new(&mut seen, at, Moment::Before, call, state);
@@ -412,11 +419,16 @@ impl CallWatch for CrashWatch {
                 self.keep(&mut seen, at, Moment::Partway, call, partway);
             }
             let landed = Self::landed(call, &before, &state);
-            seen.landings.extend(landed.map(|path| Landing {
+            let landing = landed.map(|path| Landing {
                 call: at,
                 side: call.side,
+                is_back: seen.first.as_ref().is_some_and(|first| {
+                    let first = first.image(call.side);
+                    first.holds(&path) && !state.image(call.side).has_a_new_file_at(first, &path)
+                }),
                 path,
-            }));
+            });
+            seen.landings.extend(landing);
         }
         self.keep_if_new(&mut seen, at, Moment::After, call, state);
     }
