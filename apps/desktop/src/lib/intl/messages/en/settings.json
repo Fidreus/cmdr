@@ -5509,13 +5509,13 @@
   },
   "settings.settingsFile.exported.themesLeftOut": "Themes that aren’t in it, because they’re too big or Cmdr couldn’t read them",
   "@settings.settingsFile.exported.themesLeftOut": {
-    "description": "Heading over a list of theme file names that didn't go into the exported settings file. \"It\" is that file."
+    "description": "Heading over a list of theme filenames that didn't go into the exported settings file. \"It\" is that file."
   },
   "settings.settingsFile.review.title": "Import these settings?",
   "@settings.settingsFile.review.title": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Title, over the list of what would change. Nothing has changed yet."
   },
-  "settings.settingsFile.review.message": "Here’s what the file changes. Everything else stays as it is.",
+  "settings.settingsFile.review.message": "Here’s what the file changes. Everything else stays as it is, and Cmdr copies your current settings first.",
   "@settings.settingsFile.review.message": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). First line, over the list of changes."
   },
@@ -5526,6 +5526,14 @@
   "settings.settingsFile.review.nothingMessage": "Nothing in this file would change your settings.",
   "@settings.settingsFile.review.nothingMessage": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Text when the file holds nothing that would change anything. A list of what was skipped may follow."
+  },
+  "settings.settingsFile.review.counted": "{title} ({countText})",
+  "@settings.settingsFile.review.counted": {
+    "description": "A list's title in the import summary, with how many items it has: \"Settings that change (14)\". The list can be folded away, so this line has to say enough by itself. Use your language's own brackets and spacing.",
+    "placeholders": {
+      "title": "One of the list titles beside this key, like \"New favorites\" or \"Skipped\".",
+      "countText": "How many items the list has, formatted."
+    }
   },
   "settings.settingsFile.review.settings": "Settings that change",
   "@settings.settingsFile.review.settings": {

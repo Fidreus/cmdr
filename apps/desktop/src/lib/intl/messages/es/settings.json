@@ -4369,9 +4369,9 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f017c29"
   },
-  "settings.settingsFile.review.message": "Esto es lo que cambia el archivo. Todo lo demás se queda como está.",
+  "settings.settingsFile.review.message": "Esto es lo que cambia el archivo. Todo lo demás se queda como está, y Cmdr copia antes tus ajustes actuales.",
   "@settings.settingsFile.review.message": {
-    "sourceHash": "c5e49fe"
+    "sourceHash": "c8e6367"
   },
   "settings.settingsFile.review.nothingTitle": "Nada que importar",
   "@settings.settingsFile.review.nothingTitle": {
@@ -4380,6 +4380,11 @@
   "settings.settingsFile.review.nothingMessage": "Nada de este archivo cambiaría tus ajustes.",
   "@settings.settingsFile.review.nothingMessage": {
     "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.counted": "{title} ({countText})",
+  "@settings.settingsFile.review.counted": {
+    "sourceHash": "af5d2a5",
+    "sameAsSourceJustification": "Two placeholders and a pair of brackets: this language writes a count after a title the same way."
   },
   "settings.settingsFile.review.settings": "Ajustes que cambian",
   "@settings.settingsFile.review.settings": {

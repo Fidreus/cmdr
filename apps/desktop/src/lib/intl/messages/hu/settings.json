@@ -4369,9 +4369,9 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f017c29"
   },
-  "settings.settingsFile.review.message": "Ezeket változtatja meg a fájl. Minden más marad, ahogy van.",
+  "settings.settingsFile.review.message": "Ezeket változtatja meg a fájl. Minden más marad, ahogy van, és a Cmdr előbb lemásolja a mostani beállításaidat.",
   "@settings.settingsFile.review.message": {
-    "sourceHash": "c5e49fe"
+    "sourceHash": "c8e6367"
   },
   "settings.settingsFile.review.nothingTitle": "Nincs mit importálni",
   "@settings.settingsFile.review.nothingTitle": {
@@ -4380,6 +4380,11 @@
   "settings.settingsFile.review.nothingMessage": "Ebben a fájlban semmi sem változtatna a beállításaidon.",
   "@settings.settingsFile.review.nothingMessage": {
     "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.counted": "{title} ({countText})",
+  "@settings.settingsFile.review.counted": {
+    "sourceHash": "af5d2a5",
+    "sameAsSourceJustification": "Two placeholders and a pair of brackets: this language writes a count after a title the same way."
   },
   "settings.settingsFile.review.settings": "Változó beállítások",
   "@settings.settingsFile.review.settings": {

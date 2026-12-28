@@ -635,6 +635,10 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f39adcc"
   },
+  "settings.settingsFile.review.message": "Esto es lo que cambia el archivo. Todo lo demás se queda como está, y Cmdr copia antes tu configuración actual.",
+  "@settings.settingsFile.review.message": {
+    "sourceHash": "db4a8a5"
+  },
   "settings.settingsFile.review.nothingMessage": "Nada de este archivo cambiaría tu configuración.",
   "@settings.settingsFile.review.nothingMessage": {
     "sourceHash": "2c44602"

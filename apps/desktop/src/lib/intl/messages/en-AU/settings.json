@@ -255,6 +255,26 @@
   "@settings.fileOperations.keepProgressOpenWhenDone.keywords": {
     "sourceHash": "1f64fb0"
   },
+  "settings.settingsFile.description": "Take your settings, shortcuts, favourites, and servers to another computer, or keep a copy. Passwords and keys never go into the file.",
+  "@settings.settingsFile.description": {
+    "sourceHash": "890ccdc"
+  },
+  "settings.settingsFile.exported.message": "Your settings, shortcuts, favourites, and servers are in this file:",
+  "@settings.settingsFile.exported.message": {
+    "sourceHash": "3a1c67b"
+  },
+  "settings.settingsFile.exported.note": "Your passwords, keys, and licence aren’t in it. It does hold server addresses and folder paths, so be careful who you give it to.",
+  "@settings.settingsFile.exported.note": {
+    "sourceHash": "6f15faf"
+  },
+  "settings.settingsFile.review.favorites": "New favourites",
+  "@settings.settingsFile.review.favorites": {
+    "sourceHash": "da5e9ab"
+  },
+  "settings.settingsFile.skipped.managed": "{name}: your organisation manages this",
+  "@settings.settingsFile.skipped.managed": {
+    "sourceHash": "a7b2a89"
+  },
   "settings.dataWipe.goes.license": "{platform, select, macos {The licence on this Mac. To activate it again, enter the licence key from your purchase email.} windows {The licence on this PC. To activate it again, enter the licence key from your purchase email.} other {The licence on this computer. To activate it again, enter the licence key from your purchase email.}}",
   "@settings.dataWipe.goes.license": {
     "sourceHash": "12597d5"

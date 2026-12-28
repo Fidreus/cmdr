@@ -4366,9 +4366,9 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f017c29"
   },
-  "settings.settingsFile.review.message": "以下是這個檔案會更改的內容。其他內容保持不變。",
+  "settings.settingsFile.review.message": "以下是這個檔案會更改的內容。其他內容保持不變，而且 Cmdr 會先複製你目前的設定。",
   "@settings.settingsFile.review.message": {
-    "sourceHash": "c5e49fe"
+    "sourceHash": "c8e6367"
   },
   "settings.settingsFile.review.nothingTitle": "沒有可輸入的內容",
   "@settings.settingsFile.review.nothingTitle": {
@@ -4377,6 +4377,10 @@
   "settings.settingsFile.review.nothingMessage": "這個檔案裡沒有會更改你設定的內容。",
   "@settings.settingsFile.review.nothingMessage": {
     "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.counted": "{title}（{countText}）",
+  "@settings.settingsFile.review.counted": {
+    "sourceHash": "af5d2a5"
   },
   "settings.settingsFile.review.settings": "會更改的設定",
   "@settings.settingsFile.review.settings": {

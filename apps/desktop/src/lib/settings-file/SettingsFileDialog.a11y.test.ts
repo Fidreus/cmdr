@@ -49,7 +49,7 @@ describe('SettingsFileDialog behaviour', () => {
       ': no key',
       'Backup (sftp://test_user_1@testnas.local:22)',
       'Letters for 2 locations',
-      'Set these yourself',
+      'Set these yourself (5)',
       'Use the trash: off',
       'Which app opens which files (3)',
       'The key file for Backup (sftp://test_user_1@testnas.local:22)',
@@ -60,6 +60,36 @@ describe('SettingsFileDialog behaviour', () => {
       expect(text).toContain(expected)
     }
     expect(text).not.toContain('TextEdit.app')
+    target.remove()
+  })
+
+  it('folds a long list behind its count, and never the servers', async () => {
+    const { target } = await mountState('review')
+    const open = Object.fromEntries(
+      [...target.querySelectorAll('details')].map((group) => [
+        group.querySelector('summary')?.textContent.trim(),
+        group.open,
+      ]),
+    )
+    expect(open).toMatchObject({
+      'Settings that change (5)': false,
+      'Keyboard shortcuts that change (2)': true,
+      'New servers (4)': true,
+      'Set these yourself (5)': false,
+      'Skipped (17)': false,
+    })
+    target.remove()
+    // Alone, it's the whole summary.
+    const alone = await mountState('reviewSmall')
+    expect(alone.target.querySelector('details')?.open).toBe(true)
+    alone.target.remove()
+  })
+
+  it('writes values as Settings does, and keeps two keys apart', async () => {
+    const { target } = await mountState('review')
+    expect(target.textContent).toContain('Text size: 125%')
+    expect(target.textContent).toContain('Network timeout: 45s')
+    expect(target.textContent).toContain('Copy: F5, F15')
     target.remove()
   })
 

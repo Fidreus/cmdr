@@ -4367,9 +4367,9 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f017c29"
   },
-  "settings.settingsFile.review.message": "Tohle soubor změní. Všechno ostatní zůstane, jak je.",
+  "settings.settingsFile.review.message": "Tohle soubor změní. Všechno ostatní zůstane, jak je, a Cmdr nejdřív zkopíruje vaše současná nastavení.",
   "@settings.settingsFile.review.message": {
-    "sourceHash": "c5e49fe"
+    "sourceHash": "c8e6367"
   },
   "settings.settingsFile.review.nothingTitle": "Není co importovat",
   "@settings.settingsFile.review.nothingTitle": {
@@ -4378,6 +4378,11 @@
   "settings.settingsFile.review.nothingMessage": "Nic v tomto souboru by vaše nastavení nezměnilo.",
   "@settings.settingsFile.review.nothingMessage": {
     "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.counted": "{title} ({countText})",
+  "@settings.settingsFile.review.counted": {
+    "sourceHash": "af5d2a5",
+    "sameAsSourceJustification": "Two placeholders and a pair of brackets: this language writes a count after a title the same way."
   },
   "settings.settingsFile.review.settings": "Nastavení, která se změní",
   "@settings.settingsFile.review.settings": {

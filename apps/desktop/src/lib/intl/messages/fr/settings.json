@@ -4380,9 +4380,9 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f017c29"
   },
-  "settings.settingsFile.review.message": "Voici ce que le fichier change. Tout le reste ne bouge pas.",
+  "settings.settingsFile.review.message": "Voici ce que le fichier change. Tout le reste ne bouge pas, et Cmdr copie d’abord vos réglages actuels.",
   "@settings.settingsFile.review.message": {
-    "sourceHash": "c5e49fe"
+    "sourceHash": "c8e6367"
   },
   "settings.settingsFile.review.nothingTitle": "Rien à importer",
   "@settings.settingsFile.review.nothingTitle": {
@@ -4391,6 +4391,11 @@
   "settings.settingsFile.review.nothingMessage": "Rien dans ce fichier ne changerait vos réglages.",
   "@settings.settingsFile.review.nothingMessage": {
     "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.counted": "{title} ({countText})",
+  "@settings.settingsFile.review.counted": {
+    "sourceHash": "af5d2a5",
+    "sameAsSourceJustification": "Two placeholders and a pair of brackets: this language writes a count after a title the same way."
   },
   "settings.settingsFile.review.settings": "Réglages qui changent",
   "@settings.settingsFile.review.settings": {

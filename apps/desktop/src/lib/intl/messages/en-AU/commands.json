@@ -7,6 +7,14 @@
   "@commands.appLicenseKey.enterKey.label": {
     "sourceHash": "24a8d77"
   },
+  "commands.appExportSettings.description": "Saves your settings, shortcuts, favourites, and servers to a file, without passwords",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "5c54b8b"
+  },
+  "commands.appImportSettings.description": "Adds the settings, shortcuts, favourites, and servers from a file you exported",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "1ddb87f"
+  },
   "commands.helpOpenShortcuts.description": "Opens a read-only window listing every keyboard shortcut, live-synced with your customisations",
   "@commands.helpOpenShortcuts.description": {
     "sourceHash": "caa15c9"

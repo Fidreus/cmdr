@@ -7128,6 +7128,7 @@ export type MessageKey =
   | 'settings.settingsFile.review.alreadyHere'
   | 'settings.settingsFile.review.backupHeading'
   | 'settings.settingsFile.review.backupNote'
+  | 'settings.settingsFile.review.counted'
   | 'settings.settingsFile.review.favorites'
   | 'settings.settingsFile.review.letters'
   | 'settings.settingsFile.review.message'

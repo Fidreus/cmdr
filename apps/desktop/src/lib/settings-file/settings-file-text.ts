@@ -18,12 +18,29 @@ import { getSettingDefinition } from '#lib/settings/settings-registry.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger, getNumberFormatter } from '#lib/intl/number-format.js'
-import { formatByteSize, formatMilliseconds } from '#lib/units/index.js'
+import { formatUnitList } from '#lib/intl/list-format.js'
+import { formatDurationSetting } from '#lib/settings/duration-setting.js'
+import { formatByteSize } from '#lib/units/index.js'
 
 /** One titled list of the summary. */
 export interface SummaryGroup {
   title: string
   items: string[]
+  /** Says where something leads, so it's never folded away. */
+  alwaysOpen?: boolean
+}
+
+/** The longest list that shows without a click, so the summary fits on one screen. */
+const SHORT_LIST = 3
+
+/** Whether a list starts unfolded: a short one, one that says where something leads, or the only one. */
+export function startsOpen(group: SummaryGroup, groupCount: number): boolean {
+  return group.alwaysOpen === true || group.items.length <= SHORT_LIST || groupCount === 1
+}
+
+/** A list's title with how much is in it, so a folded one still says something. */
+export function countedTitle({ title, items }: SummaryGroup, more = 0): string {
+  return tString('settings.settingsFile.review.counted', { title, countText: formatInteger(items.length + more) })
 }
 
 /** A setting as Settings calls it. */
@@ -46,10 +63,11 @@ function valueText(id: string, value: FileSetting['value']): string {
   const option = optionOf(id, value)
   if (option !== undefined) return option.label
   if (typeof value === 'number') {
-    if (definition?.type === 'duration') return formatMilliseconds(value)
+    if (definition?.type === 'duration') return formatDurationSetting(value)
+    if (id === 'appearance.textSize') return getNumberFormatter({ style: 'percent' }).format(value / 100)
     return getNumberFormatter({ maximumFractionDigits: 2 }).format(value)
   }
-  return Array.isArray(value) ? value.join(' ') : String(value)
+  return Array.isArray(value) ? formatUnitList(value) : String(value)
 }
 
 function settingChange({ id, value }: FileSetting): string {
@@ -66,7 +84,7 @@ function shortcutChange({ commandId, keys }: FileShortcut): string {
   const name = commandName(commandId)
   return keys.length === 0
     ? tString('settings.settingsFile.review.noKey', { name })
-    : tString('settings.settingsFile.review.value', { name, value: keys.map(toDisplayShortcut).join(' ') })
+    : tString('settings.settingsFile.review.value', { name, value: formatUnitList(keys.map(toDisplayShortcut)) })
 }
 
 /** What the import adds or changes, leaving out what it doesn't touch. */
@@ -84,7 +102,7 @@ export function changeGroups(summary: SettingsImportSummary): SummaryGroup[] {
     { title: tString('settings.settingsFile.review.settings'), items: summary.settings.map(settingChange) },
     { title: tString('settings.settingsFile.review.shortcuts'), items: summary.shortcuts.map(shortcutChange) },
     { title: tString('settings.settingsFile.review.favorites'), items: [...summary.favorites, ...letters] },
-    { title: tString('settings.settingsFile.review.servers'), items: summary.servers },
+    { title: tString('settings.settingsFile.review.servers'), items: summary.servers, alwaysOpen: true },
     { title: tString('settings.settingsFile.review.presets'), items: summary.presets },
     { title: tString('settings.settingsFile.review.themes'), items: summary.themes },
   ]

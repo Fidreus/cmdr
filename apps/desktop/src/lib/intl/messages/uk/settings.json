@@ -4363,9 +4363,9 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f017c29"
   },
-  "settings.settingsFile.review.message": "Ось що змінить файл. Усе інше залишиться як є.",
+  "settings.settingsFile.review.message": "Ось що змінить файл. Усе інше залишиться як є, а Cmdr спершу скопіює ваші поточні параметри.",
   "@settings.settingsFile.review.message": {
-    "sourceHash": "c5e49fe"
+    "sourceHash": "c8e6367"
   },
   "settings.settingsFile.review.nothingTitle": "Імпортувати нічого",
   "@settings.settingsFile.review.nothingTitle": {
@@ -4374,6 +4374,11 @@
   "settings.settingsFile.review.nothingMessage": "Ніщо в цьому файлі не змінить ваших параметрів.",
   "@settings.settingsFile.review.nothingMessage": {
     "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.counted": "{title} ({countText})",
+  "@settings.settingsFile.review.counted": {
+    "sourceHash": "af5d2a5",
+    "sameAsSourceJustification": "Two placeholders and a pair of brackets: this language writes a count after a title the same way."
   },
   "settings.settingsFile.review.settings": "Параметри, що зміняться",
   "@settings.settingsFile.review.settings": {

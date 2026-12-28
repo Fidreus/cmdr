@@ -4363,9 +4363,9 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f017c29"
   },
-  "settings.settingsFile.review.message": "Вот что изменит файл. Все остальное останется как есть.",
+  "settings.settingsFile.review.message": "Вот что изменит файл. Все остальное останется как есть, а Cmdr сначала скопирует ваши текущие настройки.",
   "@settings.settingsFile.review.message": {
-    "sourceHash": "c5e49fe"
+    "sourceHash": "c8e6367"
   },
   "settings.settingsFile.review.nothingTitle": "Импортировать нечего",
   "@settings.settingsFile.review.nothingTitle": {
@@ -4374,6 +4374,11 @@
   "settings.settingsFile.review.nothingMessage": "Ничто в этом файле не изменит ваши настройки.",
   "@settings.settingsFile.review.nothingMessage": {
     "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.counted": "{title} ({countText})",
+  "@settings.settingsFile.review.counted": {
+    "sourceHash": "af5d2a5",
+    "sameAsSourceJustification": "Two placeholders and a pair of brackets: this language writes a count after a title the same way."
   },
   "settings.settingsFile.review.settings": "Настройки, которые изменятся",
   "@settings.settingsFile.review.settings": {

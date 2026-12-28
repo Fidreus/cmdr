@@ -6,13 +6,23 @@
      * On the review nothing is the default button, so a reflex Return imports nothing. While the
      * import runs, the dialog can't be closed or answered twice.
      */
+    import { tick } from 'svelte'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import Button from '#lib/ui/Button.svelte'
     import { enterPressesFocusedButton } from '#lib/ui/dialog-keys.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatInteger } from '#lib/intl/number-format.js'
+    import { dependOn } from '#lib/utils/reactivity.js'
     import type { SettingsFileView } from './settings-file-flow.svelte'
-    import { changeGroups, problemText, setYourselfItems, skippedItems } from './settings-file-text'
+    import {
+        changeGroups,
+        countedTitle,
+        problemText,
+        setYourselfItems,
+        skippedItems,
+        startsOpen,
+        type SummaryGroup,
+    } from './settings-file-text'
 
     interface Props {
         view: SettingsFileView
@@ -27,9 +37,28 @@
 
     const summary = $derived(view.kind === 'review' ? view.summary : null)
     const applying = $derived(view.kind === 'review' && view.applying)
+
+    /** Sits on the dialog's scrim, inside `ModalDialog`'s key handling. */
+    let anchor: HTMLElement | undefined = $state()
+
+    // The pressed button goes dead when the import starts, and away when the answer comes, and
+    // WebKit then drops focus to the page: Return and Escape would reach nothing.
+    $effect(() => {
+        dependOn(view.kind, applying)
+        void tick().then(() => {
+            if (document.activeElement === document.body) anchor?.closest<HTMLElement>('[tabindex="-1"]')?.focus()
+        })
+    })
+
     const changes = $derived(summary ? changeGroups(summary) : [])
-    const yours = $derived(summary ? setYourselfItems(summary) : [])
-    const skipped = $derived(summary ? skippedItems(summary) : [])
+    const yours = $derived<SummaryGroup>({
+        title: tString('settings.settingsFile.setYourself.heading'),
+        items: summary ? setYourselfItems(summary) : [],
+    })
+    const skipped = $derived<SummaryGroup>({
+        title: tString('settings.settingsFile.skipped.heading'),
+        items: summary ? skippedItems(summary) : [],
+    })
 
     const titleText = $derived.by(() => {
         switch (view.kind) {
@@ -49,9 +78,18 @@
     })
 </script>
 
-{#snippet list(heading: string, items: string[], note?: string)}
+{#snippet group(shown: SummaryGroup, open: boolean, note?: string, more = 0)}
+    <details class="group" {open}>
+        <summary class="type-small-heading">{countedTitle(shown, more)}</summary>
+        {#if note}<p class="note">{note}</p>{/if}
+        <ul class="items">
+            {#each shown.items as item, i (i)}<li>{item}</li>{/each}
+        </ul>
+    </details>
+{/snippet}
+
+{#snippet list(heading: string, items: string[])}
     <h3 class="heading type-small-heading">{heading}</h3>
-    {#if note}<p class="note">{note}</p>{/if}
     <ul class="items">
         {#each items as item, i (i)}<li>{item}</li>{/each}
     </ul>
@@ -66,7 +104,7 @@
     containerStyle="width: 480px"
     resizable="horizontal"
 >
-    {#snippet title()}{titleText}{/snippet}
+    {#snippet title()}<span bind:this={anchor}>{titleText}</span>{/snippet}
 
     {#if view.kind === 'exported'}
         <p class="message" id={messageId}>{tString('settings.settingsFile.exported.message')}</p>
@@ -89,31 +127,35 @@
                 ? tString('settings.settingsFile.review.message')
                 : tString('settings.settingsFile.review.nothingMessage')}
         </p>
-        {#each changes as group (group.title)}
-            {@render list(group.title, group.items)}
+        {#each changes as change (change.title)}
+            {@render group(change, startsOpen(change, changes.length))}
         {/each}
         {#if summary.alreadyHere > 0}
-            <p class="note">
+            <p class="note already-here">
                 {tString('settings.settingsFile.review.alreadyHere', {
                     count: summary.alreadyHere,
                     countText: formatInteger(summary.alreadyHere),
                 })}
             </p>
         {/if}
-        {#if yours.length > 0}
-            {@render list(
-                tString('settings.settingsFile.setYourself.heading'),
-                yours,
-                tString('settings.settingsFile.setYourself.note'),
+        {#if yours.items.length > 0}
+            {@render group(yours, startsOpen(yours, 0), tString('settings.settingsFile.setYourself.note'))}
+        {/if}
+        {#if skipped.items.length > 0}
+            <!-- The last line of a long one says how many more there are, so it isn't an item itself. -->
+            {@render group(
+                skipped,
+                changes.length === 0,
+                undefined,
+                summary.moreSkipped > 0 ? summary.moreSkipped - 1 : 0,
             )}
         {/if}
-        {#if skipped.length > 0}
-            {@render list(tString('settings.settingsFile.skipped.heading'), skipped)}
-        {/if}
         {#if changes.length > 0}
-            <h3 class="heading type-small-heading">{tString('settings.settingsFile.review.backupHeading')}</h3>
-            <p class="note">{tString('settings.settingsFile.review.backupNote')}</p>
-            <p class="path type-caption">{summary.backupFolder}</p>
+            <details class="group">
+                <summary class="type-small-heading">{tString('settings.settingsFile.review.backupHeading')}</summary>
+                <p class="note">{tString('settings.settingsFile.review.backupNote')}</p>
+                <p class="path type-caption">{summary.backupFolder}</p>
+            </details>
         {/if}
     {/if}
 
@@ -149,8 +191,20 @@
     }
 
     .path + .note,
-    .items + .note {
+    .already-here {
         margin-top: var(--spacing-md);
+    }
+
+    .group {
+        margin-top: var(--spacing-md);
+    }
+
+    .group summary {
+        user-select: none;
+    }
+
+    .group > :not(summary) {
+        margin-top: var(--spacing-xs);
     }
 
     .heading {

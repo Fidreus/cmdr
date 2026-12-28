@@ -42,7 +42,12 @@ const FULL: SettingsImportSummary = {
   ],
   favorites: ['Projects (/Users/someone/Projects)', 'Photos (sftp://test_user_1@testnas.local:22/photos)'],
   letters: 2,
-  servers: ['Backup (sftp://test_user_1@testnas.local:22)', 'smb://testnas.local/public'],
+  servers: [
+    'Backup (sftp://test_user_1@testnas.local:22)',
+    'smb://testnas.local/public',
+    'https://dav.example.test/files',
+    'nfs://testnas.local/Public',
+  ],
   presets: ['Dates first'],
   themes: ['blue.toml'],
   alreadyHere: 3,
