@@ -377,6 +377,8 @@ fn raw_entry_bytes(path: &Path, name: &str) -> Vec<u8> {
 #[cfg(windows)] // NTFS streams
 #[test]
 fn an_edit_keeps_every_stream_of_the_archive() {
+    use cmdr_fs::metadata;
+
     let tmp = tempfile::tempdir().expect("tempdir");
     let path = write_zip(tmp.path(), "a", &build_zip(&[stored("keep.txt", b"keep".to_vec())]));
     let tags = std::ffi::OsStr::new("com.apple.metadata:_kMDItemUserTags");
