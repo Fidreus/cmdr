@@ -232,7 +232,7 @@ interface ErrorReportRow {
   user_note: string | null
   email: string | null
   log_watch: string | null
-  /** Absent while migration 0037 isn't in, which reads as "no signatures". */
+  /** Absent while migration 0038 isn't in, which reads as "no signatures". */
   signatures?: string | null
   feedback_issue: number | null
 }

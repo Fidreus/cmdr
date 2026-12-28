@@ -716,8 +716,8 @@ describe('an automatic report of a kind of error that has a card', () => {
     expect(github.comments.map((comment) => comment.issueNumber)).toEqual([40, 40])
   })
 
-  it('files a card each while migration 0037 is missing', async () => {
-    db = createSqliteD1({ before: '0037' })
+  it('files a card each while migration 0038 is missing', async () => {
+    db = createSqliteD1({ before: '0038' })
     const github = fakeGitHub()
     insertErrorReport({ shortId: 'ERR-AB222', kind: 'auto' })
     insertErrorReport({ shortId: 'ERR-AB333', kind: 'auto' })

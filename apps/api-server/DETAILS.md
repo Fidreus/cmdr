@@ -98,7 +98,7 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 - **`user-agent.ts`**: `classifyUaFamily` / `resolveUaFamily`, shared by the download write path and the funnel read
   path so neither area imports the other. It judges a UA against the downloaded file's OS.
 - **`error-signatures.ts`**: the error report's `errorSignatures` section, the registry (`error_signatures`), and the
-  daily limits (`error_report_allowance`), migration `0037`. Read by the `/error-report` route and the outbox.
+  daily limits (`error_report_allowance`), migration `0038`. Read by the `/error-report` route and the outbox.
   `src/telemetry/DETAILS.md` § Signatures and daily limits.
 - **`log-watch.ts`**: the error report's `logWatch` section (log storms and third-party error counts): `parseLogWatch`
   re-checks it field by field at intake (names must be code-shaped, else the entry drops), `logWatchColumn` /
@@ -350,12 +350,11 @@ feedback message came with, § The reports repo; `0025_feedback_answered_at.sql`
 reply, § Feedback replies; `0023_card_ratings.sql`, the triage comments the rating job has applied or flagged, § Card
 ratings; `0034_error_report_log_watch.sql`, `error_reports.log_watch` (`log-watch.ts`);
 `0037_license_updates_until.sql`, `license_issuance.updates_until` (`src/licensing/DETAILS.md` § Update window);
-`0037_error_signatures.sql`, the signature registry, the daily allowance, and `error_reports.signatures`
-(`error-signatures.ts`);
-`0036_pane_navigated_volume_kind_index.sql`, the partial index `/admin/feature-usage` reads `pane_navigated` through
-(`src/admin/DETAILS.md` § Feature usage); `0022_report_outbox.sql`, the report outbox: `error_reports`,
-`error_report_amendments`, `ops_events`, and `issue_number` on crashes and feedback, § The reports repo;
-`0021_license_adjustments.sql` is the refund and chargeback record `/webhook/paddle` keeps beside the ledger
+`0038_error_signatures.sql`, the signature registry, the daily allowance, and `error_reports.signatures`
+(`error-signatures.ts`); `0036_pane_navigated_volume_kind_index.sql`, the partial index `/admin/feature-usage` reads
+`pane_navigated` through (`src/admin/DETAILS.md` § Feature usage); `0022_report_outbox.sql`, the report outbox:
+`error_reports`, `error_report_amendments`, `ops_events`, and `issue_number` on crashes and feedback, § The reports
+repo; `0021_license_adjustments.sql` is the refund and chargeback record `/webhook/paddle` keeps beside the ledger
 (`src/licensing/DETAILS.md` § Refunds); `0020_heartbeat_uptime_and_events.sql` is `heartbeat.uptime_seconds` and the
 `analytics_event` table `/heartbeat` relays feature events into; `0017_manual_licenses.sql` is the `source` /
 `organization_name` / `expires_at` / `revoked_at` / `note` columns that turn `license_issuance` into the ledger for
@@ -592,10 +591,10 @@ triage value live in the other columns, and there's no privacy reason to lose th
 - **`error_reports`** and **`error_report_amendments`**: rows DELETED at the bundle's 90 days, because they carry the
   same note and reply-to the bundle does. An amendment is aged by its report's `report_date`, never its own
   `created_at`. Pinned against a real SQLite by `report-retention.test.ts`.
-- **`error_report_allowance`** (migration `0037`): rows DELETED by the first sweep after their UTC day, so none lives
+- **`error_report_allowance`** (migration `0038`): rows DELETED by the first sweep after their UTC day, so none lives
   longer than two days even when one sweep is missed. `install_key` is an HMAC of the `diag_` id and the day under
   `IP_HASH_PEPPER`: D1 alone can't lead back to the id, and two days of one install can't be joined.
-- **`error_signatures`** (migration `0037`): hashes of constants from Cmdr's source, counts, and a card number; no
+- **`error_signatures`** (migration `0038`): hashes of constants from Cmdr's source, counts, and a card number; no
   personal data. Kept, except the ones still `new` with no card, which go 90 days after they were last seen, since the
   endpoint is public and anyone can post a made-up signature.
 - **`license_issuance`**: never swept. A fulfillment record with an end date is how a late redelivery mints a second set

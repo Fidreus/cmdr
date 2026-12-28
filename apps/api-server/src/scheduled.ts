@@ -259,7 +259,7 @@ async function handleRetentionSweep(env: Bindings): Promise<void> {
   // OUR clock: `occurred_at` is the client's, and a wrong one could keep a row forever.
   await db.prepare(`DELETE FROM analytics_event WHERE received_at < ?1`).bind(cutoff(heartbeatRetentionDays)).run()
 
-  // Last, so the sweep has kept every other promise if migration 0037 isn't in yet and these throw.
+  // Last, so the sweep has kept every other promise if migration 0038 isn't in yet and these throw.
   await db
     .prepare(`DELETE FROM error_report_allowance WHERE day || ' 00:00:00' < ?1`)
     .bind(cutoff(allowanceRetentionDays))

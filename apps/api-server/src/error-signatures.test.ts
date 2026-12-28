@@ -66,15 +66,15 @@ describe('parseErrorSignatures', () => {
   })
 })
 
-describe('migration 0037 (error signatures)', () => {
+describe('migration 0038 (error signatures)', () => {
   /** The insert of the Worker from before the migration, word for word. */
   const olderInsert = `INSERT INTO error_reports (short_id, kind, build_mode, app_version, os_version, arch, size_bytes, r2_key, user_note, email, os, log_watch)
          VALUES (?, 'auto', 'release', '0.52.0', 'macOS 27.0', 'aarch64', 1, 'k', NULL, NULL, 'macos', NULL)`
 
   it('keeps every row, and still takes an older Worker’s inserts', () => {
-    const { sqlite } = createSqliteD1({ before: '0037' })
+    const { sqlite } = createSqliteD1({ before: '0038' })
     sqlite.prepare(olderInsert).run('ERR-BEF22')
-    applyMigrationsFrom(sqlite, '0037')
+    applyMigrationsFrom(sqlite, '0038')
     sqlite.prepare(olderInsert).run('ERR-AFT22')
     expect(sqlite.prepare(`SELECT short_id, signatures FROM error_reports ORDER BY id`).all()).toEqual([
       { short_id: 'ERR-BEF22', signatures: null },

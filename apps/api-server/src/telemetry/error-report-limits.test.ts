@@ -236,10 +236,10 @@ describe('what D1 holds about the install', () => {
   })
 })
 
-describe('around migration 0037', () => {
+describe('around migration 0038', () => {
   it('loses no report while the tables are missing', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    db = createSqliteD1({ before: '0037' })
+    db = createSqliteD1({ before: '0038' })
     const env = { ...bindings, TELEMETRY_DB: db.d1 }
     for (let i = 0; i < 5; i++) {
       const answer = await send(autoMeta(), env)

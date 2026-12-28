@@ -144,7 +144,7 @@ const READ_SLOT_SQL = `SELECT stored, r2_key FROM error_report_allowance WHERE i
 
 /**
  * Count one automatic report and say whether to keep it in full. Never throws, and stores every report it can't judge:
- * a missing table (the Worker went out before migration 0037), a D1 outage, an unset `secret`, or a manifest without a
+ * a missing table (the Worker went out before migration 0038), a D1 outage, an unset `secret`, or a manifest without a
  * valid `diagId` all cost the counting, ❌ never the report.
  */
 export async function admitReport(
