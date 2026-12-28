@@ -75,6 +75,8 @@ seeds that meet one (1, 2, or 3; none meets 4 or 5) to the exact number of point
   single failures: moves out of a zip, steps with an interrupt, and the launch after a launch (`mod.rs::is_hunted`).
   Otherwise each night would stop at a known finding within seconds, the plain sequences' hunt with it. Findings 4 and 5
   stay in reach: some 52,000 random programs met one of them once, so a night can stop at one before its fix lands.
+- **What it costs the night**: about a third fewer programs a second (19 against 29 over the same 473 inputs with the
+  lane's sanitizer build, four-core Linux box, 2026-12-28).
 - **By hand, everything**: from the repo root,
   `CMDR_SEQ_CRASH_HUNT=<generator seed>:<seconds> cargo test -p cmdr-operations --features testing,fuzzing --lib hunt_as_long_as_cmdr_seq_crash -- --nocapture`.
   It runs random programs at every point and prints each kind of failure with its shortest program in hex, shrunk (which
