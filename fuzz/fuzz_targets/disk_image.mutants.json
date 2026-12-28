@@ -1,0 +1,13 @@
+{
+  "mutants": [
+    {
+      "property": "fuzz:disk_image",
+      "why": "an HFS+ name keeps the slash macOS shows as a colon, past the refusal of names with one, so its file lands in a folder the image doesn't have",
+      "file": "crates/cmdr-archive/src/read/disk_image/facts.rs",
+      "find": "String::from_utf16_lossy(&units).replace('/', \":\")",
+      "replace": "return Ok(String::from_utf16_lossy(&units))",
+      "input": "fuzz/seeds/disk_image/hfs-lzfse.dmg",
+      "expect": "an item's path leads elsewhere"
+    }
+  ]
+}

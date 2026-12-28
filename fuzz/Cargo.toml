@@ -121,6 +121,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "disk_image"
+path = "fuzz_targets/disk_image.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "archive_entry_name"
 path = "fuzz_targets/archive_entry_name.rs"
 test = false

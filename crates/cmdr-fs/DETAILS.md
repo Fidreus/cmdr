@@ -3079,8 +3079,9 @@ test.
   open file description, so it serializes threads of one process as well as processes: two worktrees running real-image
   tests take turns, and one can't unmount under another. A second `acquire` on a thread that already holds one panics
   rather than waiting on itself forever.
-- **The runner (`runner.rs`).** The closed `Call` enum IS the verb list: `hdiutil create`, `attach -plist -nobrowse`,
-  and `info -plist`; `diskutil image create blank --fs APFS` (every plain APFS image; case-sensitive APFS, HFS+, and the
+- **The runner (`runner.rs`).** The closed `Call` enum IS the verb list: `hdiutil create` (blank, or with `-srcfolder`
+  for `pack_folder`, whose image a test reads as a file and never attaches), `attach -plist -nobrowse`, and
+  `info -plist`; `diskutil image create blank --fs APFS` (every plain APFS image; case-sensitive APFS, HFS+, and the
   legacy FAT shapes stay on `hdiutil create`, see "Off the deprecated `hdiutil` verbs" below), `eject <whole>` and
   `eject force <whole>` (the image's detach, `Call::Detach`), `info -plist`, `apfs addVolume … -nomount`,
   `partitionDisk … JHFS+ … R`, `mount -mountOptions nobrowse` (optionally `-mountPoint <dir>`, a mount inside a test's

@@ -37,6 +37,7 @@ var diskImageLaneTestAtoms = []string{
 	"eject::real_image::",
 	"index_provider::real_image::",
 	"transfer::real_image::",
+	"disk_image_tests::real_image::",
 	"delete::real_image::",
 	"synchronize::real_image::",
 	"rename::real_image::",

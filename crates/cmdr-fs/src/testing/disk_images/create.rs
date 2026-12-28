@@ -1,7 +1,7 @@
 //! A blank image's create, which attaches the image it's building and can lose it to
 //! whoever opens that device first.
 //!
-//! Both `hdiutil create` and `diskutil image create blank` attach their new image, format
+//! `hdiutil create` (of a blank image or of a folder's contents) and `diskutil image create blank` attach their new image, format
 //! it, and detach it. A process with the transient `/dev/rdiskN` open in that window makes
 //! the tool fail (`HarnessError::says_device_held` has each tool's words), and the image
 //! STAYS attached, unmounted, under the path we asked for. So a bare
@@ -12,7 +12,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::facts::Refusal;
-use super::runner::Call;
+use super::runner::{Call, CreateFs, PackedAs};
 use super::{DiskImageSession, HarnessError, holds_within};
 
 /// How many times one image gets created before its busy answer stands. A holder that
@@ -23,7 +23,24 @@ const MAX_CREATE_ATTEMPTS: u32 = 4;
 const CREATE_SETTLE: Duration = Duration::from_secs(10);
 
 impl DiskImageSession {
-    /// Runs `call`, a [`Call::Create`] for `image_path`. A busy answer is retried once the
+    /// Makes an image at `image` out of what's in `folder`, for a test that reads the file
+    /// itself: it's never attached here. `hdiutil` attaches one of its own while it works.
+    pub fn pack_folder(&self, folder: &Path, image: &Path, fs: CreateFs, packed: PackedAs) -> Result<(), HarnessError> {
+        assert!(!fs.is_legacy_fat(), "no new FAT or exFAT image");
+        let volume_name = self.unique_volume_name();
+        self.create_image(
+            image,
+            Call::CreateFromFolder {
+                image,
+                folder,
+                fs,
+                packed,
+                volume_name: &volume_name,
+            },
+        )
+    }
+
+    /// Runs `call`, which creates `image_path`. A busy answer is retried once the
     /// failed attempt's leftover is gone, and any failed attempt leaves nothing behind.
     pub(super) fn create_image(&self, image_path: &Path, call: Call<'_>) -> Result<(), HarnessError> {
         let legacy_fat = matches!(call, Call::Create { fs, .. } if fs.is_legacy_fat());

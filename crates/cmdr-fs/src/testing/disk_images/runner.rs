@@ -2,7 +2,7 @@
 //! the harness may make, each under a SIGKILL deadline, with every call that changes
 //! a disk gated on an ownership check.
 
-use std::io::{self, Read, Seek};
+use std::io::{self, Read, Seek, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -35,6 +35,17 @@ pub enum CreateFs {
 }
 
 impl CreateFs {
+    /// What `hdiutil`'s `-fs` calls it.
+    fn hdiutil_name(self) -> &'static str {
+        match self {
+            Self::Apfs => "APFS",
+            Self::ApfsCaseSensitive => "Case-sensitive APFS",
+            Self::HfsPlus => "HFS+",
+            Self::LegacyFat32 => "MS-DOS FAT32",
+            Self::LegacyExFat => "ExFAT",
+        }
+    }
+
     /// One of the two FAT shapes only the hand-run fixture may make.
     pub(super) fn is_legacy_fat(self) -> bool {
         matches!(self, Self::LegacyFat32 | Self::LegacyExFat)
@@ -50,6 +61,42 @@ pub enum CreateLayout {
     Mbr,
 }
 
+/// How a packed image of a folder is stored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PackedAs {
+    /// Read-only, not compressed (`UDRO`).
+    ReadOnly,
+    /// Zlib (`UDZO`).
+    Zlib,
+    /// Bzip2 (`UDBZ`).
+    Bzip2,
+    /// LZFSE (`ULFO`).
+    Lzfse,
+    /// LZMA (`ULMO`).
+    Lzma,
+    /// Read and write, which records no checksums (`UDRW`).
+    ReadWrite,
+    /// Zlib, encrypted, with the password `test_password_1`.
+    Encrypted,
+    /// A sparse image (`UDSP`), which gets `.sparseimage` after its name.
+    Sparse,
+}
+
+impl PackedAs {
+    /// What `hdiutil`'s `-format` calls it.
+    fn format(self) -> &'static str {
+        match self {
+            Self::ReadOnly => "UDRO",
+            Self::Zlib | Self::Encrypted => "UDZO",
+            Self::Bzip2 => "UDBZ",
+            Self::Lzfse => "ULFO",
+            Self::Lzma => "ULMO",
+            Self::ReadWrite => "UDRW",
+            Self::Sparse => "UDSP",
+        }
+    }
+}
+
 /// Every call the harness makes. The list is closed on purpose: a verb that isn't
 /// here can't run.
 #[derive(Debug, Clone, Copy)]
@@ -63,6 +110,14 @@ pub(super) enum Call<'a> {
         size: &'a str,
         fs: CreateFs,
         layout: CreateLayout,
+        volume_name: &'a str,
+    },
+    /// `hdiutil create -srcfolder`: a new image holding what's in `folder`.
+    CreateFromFolder {
+        image: &'a Path,
+        folder: &'a Path,
+        fs: CreateFs,
+        packed: PackedAs,
         volume_name: &'a str,
     },
     /// `hdiutil attach -plist -nobrowse`.
@@ -120,6 +175,7 @@ impl Call<'_> {
     pub(super) fn target(&self) -> Option<Target<'_>> {
         match *self {
             Call::Create { .. }
+            | Call::CreateFromFolder { .. }
             | Call::Attach { .. }
             | Call::AttachThroughDaemon { .. }
             | Call::Info
@@ -164,13 +220,6 @@ impl Call<'_> {
                     args.push(image.to_string_lossy().into_owned());
                     return ("diskutil", args);
                 }
-                let fs = match fs {
-                    CreateFs::Apfs => "APFS",
-                    CreateFs::ApfsCaseSensitive => "Case-sensitive APFS",
-                    CreateFs::HfsPlus => "HFS+",
-                    CreateFs::LegacyFat32 => "MS-DOS FAT32",
-                    CreateFs::LegacyExFat => "ExFAT",
-                };
                 let layout = match layout {
                     CreateLayout::Gpt => "GPTSPUD",
                     CreateLayout::Mbr => "MBRSPUD",
@@ -180,12 +229,28 @@ impl Call<'_> {
                     "-size",
                     size,
                     "-fs",
-                    fs,
+                    fs.hdiutil_name(),
                     "-volname",
                     volume_name,
                     "-layout",
                     layout,
                 ]);
+                args.push(image.to_string_lossy().into_owned());
+                ("hdiutil", args)
+            }
+            Call::CreateFromFolder {
+                image,
+                folder,
+                fs,
+                packed,
+                volume_name,
+            } => {
+                let mut args = owned(&["create", "-fs", fs.hdiutil_name(), "-format", packed.format()]);
+                args.extend(owned(&["-volname", volume_name, "-srcfolder"]));
+                args.push(folder.to_string_lossy().into_owned());
+                if packed == PackedAs::Encrypted {
+                    args.extend(owned(&["-encryption", "AES-128", "-stdinpass"]));
+                }
                 args.push(image.to_string_lossy().into_owned());
                 ("hdiutil", args)
             }
@@ -263,6 +328,17 @@ impl Call<'_> {
         }
     }
 
+    /// What the tool reads on its stdin.
+    fn stdin(&self) -> &'static [u8] {
+        match self {
+            Call::CreateFromFolder {
+                packed: PackedAs::Encrypted,
+                ..
+            } => b"test_password_1",
+            _ => b"",
+        }
+    }
+
     /// For error messages and panics: the command line.
     pub(super) fn describe(&self) -> String {
         let (program, args) = self.command();
@@ -304,7 +380,7 @@ pub(super) fn gated<T>(
 /// `DiskImageSession` is the one caller, and it always gates.
 pub(super) fn run(call: &Call<'_>, deadline: Duration) -> Result<Finished, HarnessError> {
     let (program, args) = call.command();
-    let finished = run_program(program, &args, deadline).map_err(|error| match error {
+    let finished = run_program(program, &args, call.stdin(), deadline).map_err(|error| match error {
         RunError::CouldNotStart(error) => HarnessError::CouldNotStart {
             call: call.describe(),
             error,
@@ -335,14 +411,19 @@ enum RunError {
 /// Output goes to anonymous temp files rather than pipes: a large plist can't fill a
 /// pipe and stall the tool, and a helper the tool spawned can't hold a pipe open and
 /// keep a read blocked past the kill.
-fn run_program(program: &str, args: &[String], deadline: Duration) -> Result<Finished, RunError> {
+fn run_program(program: &str, args: &[String], input: &[u8], deadline: Duration) -> Result<Finished, RunError> {
     let mut stdout = tempfile::tempfile().map_err(RunError::CouldNotStart)?;
     let mut stderr = tempfile::tempfile().map_err(RunError::CouldNotStart)?;
+    let mut stdin = tempfile::tempfile().map_err(RunError::CouldNotStart)?;
+    stdin
+        .write_all(input)
+        .and_then(|()| stdin.rewind())
+        .map_err(RunError::CouldNotStart)?;
     let mut child = Command::new(program)
         .args(args)
         // The tools' messages stay English, which `HarnessError::says_device_held` reads.
         .env("LC_ALL", "C")
-        .stdin(Stdio::null())
+        .stdin(Stdio::from(stdin))
         .stdout(Stdio::from(stdout.try_clone().map_err(RunError::CouldNotStart)?))
         .stderr(Stdio::from(stderr.try_clone().map_err(RunError::CouldNotStart)?))
         .spawn()
@@ -392,7 +473,7 @@ mod tests {
         let pid_file = dir.join("pid");
         let script = format!("echo $$ > '{}'; exec /bin/sleep 20", pid_file.display());
         let started = Instant::now();
-        let result = run_program("/bin/sh", &["-c".to_string(), script], Duration::from_secs(1));
+        let result = run_program("/bin/sh", &["-c".to_string(), script], b"", Duration::from_secs(1));
         assert!(matches!(result, Err(RunError::TimedOut)), "got {result:?}");
         assert!(
             started.elapsed() < Duration::from_secs(5),
@@ -417,6 +498,7 @@ mod tests {
         let finished = run_program(
             "/bin/sh",
             &["-c".to_string(), "echo out; echo err >&2; exit 3".to_string()],
+            b"",
             Duration::from_secs(5),
         )
         .expect("sh runs");
@@ -431,6 +513,7 @@ mod tests {
         let finished = run_program(
             "/bin/sh",
             &["-c".to_string(), "printf %s \"$LC_ALL\"".to_string()],
+            b"",
             Duration::from_secs(5),
         )
         .expect("sh runs");

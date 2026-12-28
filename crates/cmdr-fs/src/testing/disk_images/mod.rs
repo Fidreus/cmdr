@@ -38,7 +38,7 @@ mod real_images;
 pub use error::HarnessError;
 pub use facts::Refusal;
 pub use file_holder::FileHolder;
-pub use runner::{CreateFs, CreateLayout, Finished};
+pub use runner::{CreateFs, CreateLayout, Finished, PackedAs};
 
 use std::fs::File;
 use std::path::{Path, PathBuf};

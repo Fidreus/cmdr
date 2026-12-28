@@ -199,6 +199,18 @@ pub(super) fn fuzz(data: &[u8]) {
     else {
         return;
     };
+    for (entry, _) in &entries {
+        // A name with a `/` of its own would put the item into a folder the image hasn't got.
+        assert!(
+            entry
+                .name
+                .rsplit_once('/')
+                .is_none_or(|(folder, _)| folders.contains_key(folder))
+                && !entry.name.split('/').any(|part| matches!(part, "" | "." | "..")),
+            "an item's path leads elsewhere: {:?}",
+            entry.name
+        );
+    }
     let reads = Arc::new(AtomicU64::new(0));
     let within = || {
         let reads = Arc::clone(&reads);
