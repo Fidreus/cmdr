@@ -443,8 +443,9 @@ request on the phase and reports that it took it; the caller returns success, tr
 (`hand_the_manager_back`) reads the claim, publishes the real `ShuttingDown`, and runs the same `finish_stopping` /
 `finish_clearing` / `finish_failing` the direct path runs — so a claimed teardown and an immediate one cannot end the
 volume in different places. Two claims in one window resolve by `TeardownClaim::reach` (`Cleared` > `Stopped` >
-`Failed`): the user's intent outranks a storage failure, and clearing IS stopping plus the database. This is what makes
-`Handover::TornDownWhileAway` a state production can actually reach.
+`Failed`): the user's intent outranks a storage failure, a stop that turns the drive off outranks one that doesn't (an
+eject), and clearing IS stopping plus the database. This is what makes `Handover::TornDownWhileAway` a state production
+can actually reach.
 
 **Nothing can leave the window open.** `DetachedManager` publishes the phase on the way in and resolves it on the way
 out, `Drop` included, so a `?` or a panic in the work restores the volume instead of stranding it. It is the only

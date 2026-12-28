@@ -8,7 +8,10 @@ use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::VolumeId;
 
 use super::*;
-use crate::indexing::events::{EventSink, IndexEvent, IndexStatusResponse, RecordingSink};
+use crate::indexing::events::{
+    ActivityPhase, EventSink, IndexEvent, IndexEventKind, IndexStatusResponse, RecordingSink,
+};
+use crate::indexing::host::volumes::{FakeVolumeProvider, MountIdentity};
 
 /// Asks for the drive's status, the way a reloading window does, as each walk starts
 /// and as it ends.
@@ -127,4 +130,91 @@ fn stopping_a_first_index_leaves_the_rest_of_the_drive_alone() {
     assert_eq!(drive.walked_branches().len(), 1, "no walk after the stop");
     assert_eq!(drive.meta("scan_completed_at"), None);
     assert!(!drive.frontier(&drive.path("")).is_empty(), "the rest is still to walk");
+    let idles = activity(&drive)
+        .iter()
+        .filter(|phase| **phase == ActivityPhase::Idle)
+        .count();
+    assert_eq!(
+        idles, 1,
+        "the stop said idle, and the machine it ended doesn't say it again (#2085)"
+    );
+}
+
+/// The phases of activity this drive reported, in order.
+fn activity(drive: &Drive) -> Vec<ActivityPhase> {
+    drive
+        .events
+        .events()
+        .into_iter()
+        .filter_map(|event| match event {
+            IndexEvent::PhaseChanged { volume_id, phase } if volume_id == drive.volume_id => Some(phase),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A finished run says it's idle, or its last step reads as running for good.
+#[test]
+fn a_finished_run_ends_idle() {
+    let drive = Drive::new(
+        test_volume_id("phased-ends-idle"),
+        |root| std::fs::create_dir_all(root.join("a")).expect("dirs"),
+        &[],
+    );
+    drive.start();
+    drive.wait_for_the_machine();
+    assert_eq!(activity(&drive).last(), Some(&ActivityPhase::Idle));
+}
+
+/// Takes the drive away, mount and folder, as the run announces its first phase: a
+/// stick pulled before anything was read from it.
+struct TakesTheDriveAway {
+    volume_id: VolumeId,
+    recorder: Arc<RecordingSink>,
+    drive: Mutex<Option<(Arc<FakeVolumeProvider>, PathBuf)>>,
+}
+
+impl EventSink for TakesTheDriveAway {
+    fn emit(&self, event: IndexEvent) {
+        let announced =
+            matches!(&event, IndexEvent::CoveragePhaseStarted { volume_id, .. } if *volume_id == self.volume_id);
+        self.recorder.emit(event);
+        if announced && let Some((volumes, root)) = self.drive.lock_ignore_poison().take() {
+            volumes.mark_unmounted(&root);
+            std::fs::remove_dir_all(root).expect("take the drive away");
+        }
+    }
+}
+
+/// A drive that goes away mid-run says its scan ended, or its row waits for a walk that
+/// isn't coming.
+#[test]
+fn a_drive_that_goes_away_mid_run_reports_the_scan_aborted() {
+    let volume_id = test_volume_id("phased-goes-away");
+    let recorder = Arc::new(RecordingSink::new());
+    let takes = Arc::new(TakesTheDriveAway {
+        volume_id: volume_id.clone(),
+        recorder: Arc::clone(&recorder),
+        drive: Mutex::new(None),
+    });
+    let drive = Drive::assembled(
+        volume_id,
+        |root| std::fs::create_dir_all(root.join("a/inner")).expect("dirs"),
+        |_, _| {},
+        &[],
+        true,
+        Arc::clone(&takes) as Arc<dyn EventSink>,
+        recorder,
+        crate::indexing::host::policy::FakeHostPolicy::shared(),
+    );
+    drive
+        .volumes
+        .mount(drive.tree.path(), MountIdentity::from_raw(0x0100_0056));
+    *takes.drive.lock_ignore_poison() = Some((Arc::clone(&drive.volumes), drive.tree.path().to_path_buf()));
+    drive.start();
+    drive.wait_for_the_machine();
+
+    let kinds = drive.events.kinds_for(&drive.volume_id);
+    assert!(kinds.contains(&IndexEventKind::ScanAborted), "{kinds:?}");
+    assert_eq!(drive.meta("scan_completed_at"), None);
 }
