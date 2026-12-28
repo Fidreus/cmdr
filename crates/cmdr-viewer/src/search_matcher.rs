@@ -316,7 +316,7 @@ impl<'a> LowercaseWalk<'a> {
 
 /// True if the regex pattern would force a cross-newline match in our streaming
 /// model. We reject:
-/// - `(?s)` (any single-line / dot-matches-newline flag),
+/// - `(?s)` (any flag group turning dot-matches-newline on),
 /// - any literal `\n` byte in the pattern (the user typed an actual newline),
 /// - `\n` escapes (the user wrote `\n` in the pattern to match a newline).
 ///
@@ -411,21 +411,12 @@ pub fn scan_line_with_matcher(
     outcome
 }
 
-/// Given the bytes immediately after `(?` in a regex, look at the flag list up
-/// to the first `)` or `:` and return true if `s` appears. We're scanning a flag
-/// group like `(?ms:foo)` or `(?-i)`. Flags are ASCII single chars plus `-`.
+/// Whether the flags right after a `(?` turn `s` on, as in `(?s)` or `(?ms:foo)`. Whatever
+/// isn't a letter ends them: `)`, `:`, the `-` before the flags being turned OFF, or the `<` of
+/// a group's name.
 fn contains_s_flag(after_question: &[u8]) -> bool {
-    for &b in after_question {
-        if b == b')' || b == b':' {
-            return false;
-        }
-        if b == b's' {
-            return true;
-        }
-        // Flag-list chars: letters, `-`. Anything else means we mis-parsed; bail out.
-        if !(b.is_ascii_alphabetic() || b == b'-') {
-            return false;
-        }
-    }
-    false
+    after_question
+        .iter()
+        .take_while(|b| b.is_ascii_alphabetic())
+        .any(|b| *b == b's')
 }

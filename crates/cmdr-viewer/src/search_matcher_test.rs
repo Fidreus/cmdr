@@ -106,6 +106,25 @@ fn regex_with_s_flag_is_rejected() {
     assert!(matches!(err, MatcherBuildError::MultilineNotSupported));
 }
 
+/// The flag counts wherever it stands among the ones being turned on, and only there.
+#[test]
+fn only_a_flag_group_that_turns_s_on_is_rejected() {
+    for rejected in ["(?is).", "(?ms:.)", "a(?s:.)b"] {
+        let err = Matcher::build(rejected, regex_mode(true)).unwrap_err();
+        assert!(matches!(err, MatcherBuildError::MultilineNotSupported), "{rejected}");
+    }
+    for accepted in ["(?i)test", "(?i:x)s", "(?-s).", "(?<s>x)", "(?P<s>x)", r"\(\?s"] {
+        assert!(Matcher::build(accepted, regex_mode(true)).is_ok(), "{accepted}");
+    }
+}
+
+/// What a query looks like halfway through typing an escape.
+#[test]
+fn a_regex_ending_in_a_backslash_is_an_invalid_query() {
+    let err = Matcher::build("a\\", regex_mode(true)).unwrap_err();
+    assert!(matches!(err, MatcherBuildError::InvalidRegex(_)));
+}
+
 #[test]
 fn regex_with_literal_newline_is_rejected() {
     let err = Matcher::build("a\nb", regex_mode(true)).unwrap_err();
