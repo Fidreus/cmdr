@@ -74,6 +74,51 @@ fn same_or_older_version_is_up_to_date() {
     }
 }
 
+/// The license window is measured against this instant, so it comes from the manifest and nowhere else.
+#[test]
+fn the_offer_and_the_manifest_carry_when_the_release_was_published() {
+    let mut body = manifest_json("0.41.0", &["darwin-aarch64"]);
+    for (written, seconds) in [
+        ("2026-12-28T00:00:00Z", 1_798_416_000),
+        ("2026-12-28T01:00:00+01:00", 1_798_416_000),
+        ("1969-12-31T23:59:59Z", -1),
+    ] {
+        body["pub_date"] = json!(written);
+        let m = parse(body.to_string().as_bytes()).expect("parses");
+        assert_eq!(m.published_at, Some(seconds), "{written}");
+        let info = offer(&m, "0.40.0", &["darwin-aarch64"]).expect("an update");
+        assert_eq!(info.published_at, Some(seconds), "{written}");
+    }
+    let today = parse(WRITER_BUILT.as_bytes()).expect("the writer's output parses");
+    assert!(
+        today.published_at.is_some(),
+        "the writer writes the key this reader reads"
+    );
+}
+
+/// A date that's missing or doesn't read is unknown: it costs neither the manifest nor the update.
+#[test]
+fn a_publish_date_that_does_not_read_is_unknown_and_the_update_stays() {
+    let mut body = manifest_json("0.41.0", &["darwin-aarch64"]);
+    let without = parse(body.to_string().as_bytes()).expect("parses");
+    assert_eq!(without.published_at, None);
+    for broken in [
+        json!(null),
+        json!(1),
+        json!(""),
+        json!("yesterday"),
+        json!("2026-12-28"),
+        json!("2026-02-30T00:00:00Z"),
+        json!([]),
+        json!({}),
+    ] {
+        body["pub_date"] = broken.clone();
+        let m = parse(body.to_string().as_bytes()).unwrap_or_else(|e| panic!("{broken}: {e}"));
+        assert_eq!(m.published_at, None, "{broken}");
+        assert!(offer(&m, "0.40.0", &["darwin-aarch64"]).is_some(), "{broken}");
+    }
+}
+
 /// A manifest that lost this build's platform entry is its own answer, never "you're up to date":
 /// the install would otherwise sit on an old version with nothing said. The release gate makes it
 /// impossible to ship.

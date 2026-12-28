@@ -13,6 +13,8 @@
   install's first matching key holds an `Err` (`ManifestRefusal::BadEntry`): the release meant to offer it something. A
   readable manifest answers a `ManifestAnswer`: `Update`, `UpToDate`, or `NoBuildForThisPlatform` (a newer release with
   no entry under any of this install's keys, ❌ never read as up to date).
+- **Unknown**: a `pub_date` that's missing or isn't RFC 3339 reads as `published_at: None`, with a warn when it's there
+  and broken. The app holds updates and licenses against it, and unknown holds nothing.
 - **Dropped**: a `securityAdvisories` entry that doesn't read (the list only ever adds a notice; a strict read once
   failed every install on every OS), and every member the reader doesn't name.
 - **Not an update, with a warn**: a newer version with no entry for any of this install's keys. The gate makes this

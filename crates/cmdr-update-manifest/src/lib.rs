@@ -39,6 +39,10 @@ pub(crate) struct Wire {
     /// out of the update itself (Windows and Linux). Optional, and read leniently.
     #[serde(default)]
     pub(crate) security_advisories: Option<serde_json::Value>,
+    /// When the release was published, RFC 3339. Snake_case, as the writer writes it. Read leniently:
+    /// a date that doesn't read is unknown, and never costs anyone the update.
+    #[serde(default, rename = "pub_date")]
+    pub(crate) pub_date: Option<serde_json::Value>,
 }
 
 /// A parsed manifest.
@@ -49,6 +53,9 @@ pub struct UpdateManifest {
     pub platforms: HashMap<String, Result<PlatformEntry, String>>,
     /// The signed advisory list the manifest names, if any (a broken entry reads as none).
     pub security_advisories: Option<PlatformEntry>,
+    /// When this release was published (Unix seconds). `None`: the manifest doesn't say, or not
+    /// readably, which is "unknown" and ❌ never "long ago" or "now".
+    pub published_at: Option<i64>,
 }
 
 /// A platform's download URL and minisign signature (and the advisory list's, same shape).
@@ -68,6 +75,8 @@ pub struct UpdateInfo {
     pub signature: String,
     /// The signed advisory list the manifest names, if any.
     pub security_advisories: Option<PlatformEntry>,
+    /// [`UpdateManifest::published_at`].
+    pub published_at: Option<i64>,
 }
 
 /// Why a body isn't a manifest this build can act on. Each means Cmdr's server and this build
@@ -127,7 +136,18 @@ pub fn parse(body: &[u8]) -> Result<UpdateManifest, ManifestRefusal> {
         version,
         platforms,
         security_advisories,
+        published_at: wire.pub_date.as_ref().and_then(read_pub_date),
     })
+}
+
+fn read_pub_date(value: &serde_json::Value) -> Option<i64> {
+    let read = value
+        .as_str()
+        .and_then(|text| time::OffsetDateTime::parse(text, &time::format_description::well_known::Rfc3339).ok());
+    if read.is_none() {
+        log::warn!("The manifest's pub_date doesn't read, so when this release came out is unknown");
+    }
+    Some(read?.unix_timestamp())
 }
 
 /// Reads one `{ url, signature }` entry: an absolute `https` URL and a non-empty signature.
@@ -206,5 +226,6 @@ pub fn check_manifest(
         url: entry.url.clone(),
         signature: entry.signature.clone(),
         security_advisories: manifest.security_advisories.clone(),
+        published_at: manifest.published_at,
     }))
 }
