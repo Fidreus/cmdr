@@ -81,6 +81,15 @@ fn a_store_that_cant_save_says_so() {
     assert_eq!(step.apply(), Err(StepFailed));
     assert_eq!(step.undo(), Err(StepFailed), "nothing lands there");
     assert_eq!(store.get("theme.mode"), None, "but the windows' copy is as it was");
+
+    store.set("theme.mode", "light");
+    cmdr_fs::dir_read::remove_dir_all(&path).expect("clear the way");
+    step.undo().expect("the next try lands");
+    assert_eq!(
+        on_disk(&path),
+        json!({ "theme.mode": "light" }),
+        "with what the person set meanwhile"
+    );
 }
 
 #[test]
@@ -205,6 +214,9 @@ fn servers_go_in_without_contact_and_come_back_out() {
     );
     assert!(!known_shares::direct_connection_enabled(&["192.0.2.84"], "public"));
 
+    // Somebody removed one meanwhile: the rest still comes out.
+    let events = &*crate::network_host::network().events;
+    manual_servers::remove_manual_server(&hosts[0].id, Some(dir.as_ref()), events).expect("it's there");
     first.undo().expect("they come back out");
     assert_eq!(sftp_known_servers::all().len(), 1);
     assert!(webdav_known_servers::all().is_empty());

@@ -143,6 +143,57 @@ fn what_an_undo_leaves_behind_the_next_launch_puts_back() {
     }
 }
 
+/// The app runs on after an undo that didn't land, and the person goes on changing things: the record
+/// goes as soon as the undo lands, or the next launch would take their changes back too.
+#[test]
+fn an_undo_that_lands_later_leaves_nothing_for_the_next_launch() {
+    struct Stubborn {
+        path: PathBuf,
+        refusals: usize,
+        out: bool,
+    }
+    impl Step for Stubborn {
+        fn apply(&mut self) -> Result<(), StepFailed> {
+            fs::write(&self.path, "imported").expect("write");
+            Err(StepFailed)
+        }
+        fn undo(&mut self) -> Result<(), StepFailed> {
+            if self.refusals > 0 {
+                self.refusals -= 1;
+                return Err(StepFailed);
+            }
+            if !std::mem::replace(&mut self.out, true) {
+                fs::write(&self.path, "old favorites").expect("write");
+            }
+            Ok(())
+        }
+    }
+    let dir = data_dir();
+    let mut steps = vec![Box::new(Stubborn {
+        path: dir.join("favorites.json"),
+        refusals: 3,
+        out: false,
+    })];
+    let run = |name: &str, steps: &mut [Box<Stubborn>]| run(&dir, name, &files(), steps);
+    assert_eq!(
+        run("2026-12-28_10-00-00", &mut steps),
+        Err(SettingsFileError::NotUndone)
+    );
+    assert_eq!(
+        run("2026-12-28_10-00-01", &mut steps),
+        Err(SettingsFileError::NotReady),
+        "another import would lose track of this one's backup"
+    );
+    let mut waits = 0;
+    keep_taking_back(&dir, &mut steps, || waits += 1);
+    assert_eq!(waits, 3);
+    assert!(is_as_before(&dir));
+
+    fs::write(dir.join("favorites.json"), "changed since").expect("write");
+    assert!(!finish_interrupted(&dir));
+    assert_eq!(fs::read(dir.join("favorites.json")).expect("read"), b"changed since");
+}
+
 /// Killed at every point after the record: the files changed so far, and nothing ran after.
 #[test]
 fn an_app_killed_partway_starts_as_it_was() {

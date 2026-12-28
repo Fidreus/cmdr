@@ -7,7 +7,8 @@
 //! 4. Remove the record. ❗ That is the moment the import counts.
 //!
 //! A launch that finds the record ([`finish_interrupted`]) puts the backup back before anything reads
-//! a store: the app was killed between 2 and 4, or step 3's undo didn't land either.
+//! a store: the app was killed between 2 and 4, or step 3's undo didn't land either. While the app
+//! runs on after such an undo, [`keep_taking_back`] tries again until it lands.
 
 use std::fs;
 use std::io::{self, Write};
@@ -33,7 +34,8 @@ pub struct StepFailed;
 pub trait Step {
     /// Makes the change, on disk by the time it answers.
     fn apply(&mut self) -> Result<(), StepFailed>;
-    /// Takes back whatever [`Step::apply`] did, a half-made change included.
+    /// Takes back whatever [`Step::apply`] did, a half-made change included. Called again after a
+    /// refusal, it finishes what's left and leaves alone what changed since.
     fn undo(&mut self) -> Result<(), StepFailed>;
 }
 
@@ -54,12 +56,17 @@ struct Record {
 
 /// Runs `steps` as one change. `files` are the data folder's files they may touch, relative to it;
 /// `backup` is the new folder's name in [`BACKUPS_FOLDER`].
-pub fn run(
+pub fn run<S: Step + ?Sized>(
     data_dir: &Path,
     backup: &str,
     files: &[String],
-    steps: &mut [Box<dyn Step + '_>],
+    steps: &mut [Box<S>],
 ) -> Result<(), SettingsFileError> {
+    let record = data_dir.join(RECORD);
+    // An import that isn't all out yet: its backup is the good one, and the record can name only one.
+    if record.symlink_metadata().is_ok() {
+        return Err(SettingsFileError::NotReady);
+    }
     let folder = data_dir.join(BACKUPS_FOLDER).join(backup);
     let no_backup = |e: io::Error| {
         log::warn!(target: LOG_TARGET, "couldn't back up the settings: {:?}", e.kind());
@@ -74,7 +81,6 @@ pub fn run(
         let _ = cmdr_fs::dir_read::remove_dir_all(&folder);
         no_backup(e)
     })?;
-    let record = data_dir.join(RECORD);
     write_json(
         &record,
         &Record {
@@ -101,7 +107,20 @@ pub fn run(
     Ok(())
 }
 
-fn take_back(record: &Path, steps: &mut [Box<dyn Step + '_>]) -> SettingsFileError {
+/// Goes on with an undo that didn't land ([`SettingsFileError::NotUndone`]): `wait`, try, and so on
+/// until everything is out and the record is gone. ❗ With the record left in place, the next launch
+/// would take back whatever the person changes from here on, too.
+pub fn keep_taking_back<S: Step + ?Sized>(data_dir: &Path, steps: &mut [Box<S>], mut wait: impl FnMut()) {
+    loop {
+        wait();
+        if take_back(&data_dir.join(RECORD), steps) == SettingsFileError::Undone {
+            log::info!(target: LOG_TARGET, "took the import back after all");
+            return;
+        }
+    }
+}
+
+fn take_back<S: Step + ?Sized>(record: &Path, steps: &mut [Box<S>]) -> SettingsFileError {
     // Every one gets its turn, whatever the others answer.
     let mut undone = true;
     for step in steps.iter_mut().rev() {
@@ -110,7 +129,7 @@ fn take_back(record: &Path, steps: &mut [Box<dyn Step + '_>]) -> SettingsFileErr
     if undone && remove_record(record).is_ok() {
         return SettingsFileError::Undone;
     }
-    log::warn!(target: LOG_TARGET, "couldn't take the import back; the next launch does it from the backup");
+    log::warn!(target: LOG_TARGET, "couldn't take the import back yet; trying again, and the next launch does it from the backup");
     SettingsFileError::NotUndone
 }
 

@@ -147,6 +147,29 @@ impl Step for Fails {
     }
 }
 
+struct Killed;
+
+impl Step for Killed {
+    fn apply(&mut self) -> Result<(), StepFailed> {
+        std::panic::panic_any("killed")
+    }
+    fn undo(&mut self) -> Result<(), StepFailed> {
+        unreachable!("a killed app undoes nothing")
+    }
+}
+
+fn copy_folder(from: &Path, to: &Path) {
+    for entry in cmdr_fs::dir_read::read_dir(from).expect("read").flatten() {
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            std::fs::create_dir(&target).expect("create");
+            copy_folder(&entry.path(), &target);
+        } else {
+            std::fs::copy(entry.path(), target).expect("copy");
+        }
+    }
+}
+
 /// What every store holds, as the app reads it.
 fn state(live: &Live<MockRuntime>) -> String {
     let sorted = |store: &Store<MockRuntime>| {
@@ -168,7 +191,8 @@ fn state(live: &Live<MockRuntime>) -> String {
 }
 
 /// The real stores, stopped after each step in turn: every one is back as it was, and nothing is left
-/// for the next launch. Then the same plan with nothing in its way.
+/// for the next launch. Killed after each step: the next launch finds the old files. Then the same plan
+/// with nothing in its way.
 #[test]
 fn an_import_lands_whole_or_not_at_all() {
     let _secrets = crate::test_support::isolate_secrets();
@@ -220,6 +244,27 @@ fn an_import_lands_whole_or_not_at_all() {
         assert_eq!(outcome, Err(SettingsFileError::Undone), "stopped at step {at}");
         assert_eq!(state(&live()), before, "stopped at step {at}");
         assert!(!transaction::finish_interrupted(&dir), "stopped at step {at}");
+    }
+
+    for at in 0..=count {
+        let (mut plan, _) = plan();
+        let files = plan.files();
+        let on_disk = |dir: &Path| -> Vec<_> { files.iter().map(|file| std::fs::read(dir.join(file)).ok()).collect() };
+        let old = on_disk(&dir);
+        let mut steps = plan.steps(live());
+        steps.insert(at, Box::new(Killed));
+        let run = std::panic::AssertUnwindSafe(|| transaction::run(&dir, &plan.backup, &files, &mut steps));
+        std::panic::catch_unwind(run).expect_err("killed");
+        // What the next launch finds, in a folder of its own: this process still holds the stores.
+        let next = crate::test_support::TestDir::new("settings_file_killed");
+        copy_folder(&dir, &next);
+        assert_eq!(on_disk(&next) == old, at == 0, "killed at step {at}");
+        assert!(transaction::finish_interrupted(&next), "killed at step {at}");
+        assert!(on_disk(&next) == old, "killed at step {at}: not the old files");
+
+        steps.remove(at);
+        transaction::keep_taking_back(&dir, &mut steps, || {});
+        assert_eq!(state(&live()), before);
     }
 
     let (plan, summary) = plan();

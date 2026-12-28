@@ -24,14 +24,17 @@ use super::content::Theme;
 use super::servers::Servers;
 use super::transaction::{Step, StepFailed};
 use crate::favorites::store::{self as favorites, Favorite};
-use crate::state_recovery::unsaved::{SavedList, unsaved_lists};
+use crate::state_recovery::unsaved::{SaveRetry, SavedList, retry, unsaved_lists};
 
-/// Whether everything in `lists` is on disk.
+/// Whether everything in `lists` is on disk, after one more try at what isn't.
 fn landed(lists: &[SavedList]) -> Result<(), StepFailed> {
-    if unsaved_lists().iter().any(|unsaved| lists.contains(&unsaved.list)) {
-        return Err(StepFailed);
+    let mut outcome = Ok(());
+    for unsaved in unsaved_lists() {
+        if lists.contains(&unsaved.list) && matches!(retry(unsaved.list), SaveRetry::Unsaved { .. }) {
+            outcome = Err(StepFailed);
+        }
     }
-    Ok(())
+    outcome
 }
 
 // ---------------------------------------------------------------------------
@@ -44,6 +47,8 @@ pub struct PluginStoreKeys<R: Runtime> {
     store: Arc<Store<R>>,
     changes: Vec<(String, Value)>,
     before: Vec<(String, Option<Value>)>,
+    /// The memory holds something this step put there, or took back, that the file doesn't have yet.
+    unsaved: bool,
 }
 
 impl<R: Runtime> PluginStoreKeys<R> {
@@ -52,11 +57,14 @@ impl<R: Runtime> PluginStoreKeys<R> {
             store,
             changes,
             before: Vec::new(),
+            unsaved: false,
         }
     }
 
-    fn save(&self) -> Result<(), StepFailed> {
-        self.store.save().map_err(|e| {
+    fn save(&mut self) -> Result<(), StepFailed> {
+        let saved = self.store.save();
+        self.unsaved = saved.is_err();
+        saved.map_err(|e| {
             log::warn!(target: "settings_file", "a settings store didn't save: {e}");
             StepFailed
         })
@@ -76,7 +84,7 @@ impl<R: Runtime> Step for PluginStoreKeys<R> {
     }
 
     fn undo(&mut self) -> Result<(), StepFailed> {
-        if self.before.is_empty() {
+        if self.before.is_empty() && !self.unsaved {
             return Ok(());
         }
         for (key, value) in self.before.drain(..).rev() {
@@ -254,6 +262,7 @@ impl Step for SavedServers {
     }
 
     fn undo(&mut self) -> Result<(), StepFailed> {
+        // Each gets its turn: one that's gone already mustn't leave the rest in.
         for taken in self.undo.drain(..).rev() {
             match taken {
                 TakeBack::Sftp(server) => {
@@ -270,8 +279,8 @@ impl Step for SavedServers {
                 }
                 TakeBack::SmbHost(id) => {
                     let events = &*crate::network_host::network().events;
-                    manual_servers::remove_manual_server(&id, self.data_dir.as_deref(), events)
-                        .map_err(|_| StepFailed)?;
+                    // It only refuses one that isn't there. A write that didn't land is `landed`'s to say.
+                    let _ = manual_servers::remove_manual_server(&id, self.data_dir.as_deref(), events);
                 }
                 TakeBack::SmbShare(row) => {
                     known_shares::forget_rows(&[*row]);
@@ -379,13 +388,14 @@ impl Step for Themes {
     }
 
     fn undo(&mut self) -> Result<(), StepFailed> {
-        let mut outcome = Ok(());
-        for path in self.written.drain(..) {
-            if std::fs::remove_file(&path).is_err() && path.symlink_metadata().is_ok() {
-                outcome = Err(StepFailed);
-            }
+        // One that won't go stays listed, for the next try.
+        self.written
+            .retain(|path| std::fs::remove_file(path).is_err() && path.symlink_metadata().is_ok());
+        if self.written.is_empty() {
+            Ok(())
+        } else {
+            Err(StepFailed)
         }
-        outcome
     }
 }
 

@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::hash::Hash;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use cmdr_multi_rename::presets::MultiRenamePreset;
 use cmdr_network::{manual_servers, nfs_known_places, s3_known_places, sftp_known_servers, webdav_known_servers};
@@ -30,6 +31,9 @@ use crate::managed_policy::{ManagedPolicy, refuses_write};
 use crate::state_recovery::unsaved::{SavedList, unsaved_lists};
 use crate::themes::folder::{FOLDER_NAME, themes_folder};
 use crate::themes::selection::{SETTING_ID as THEME, Selection};
+
+/// How long an undo that didn't land waits before the next try.
+const TAKE_BACK_AGAIN_AFTER: Duration = Duration::from_secs(10);
 
 /// What the frontend's registries said.
 pub struct Verdicts<'a> {
@@ -318,8 +322,13 @@ impl Plan {
         let data_dir = live.data_dir.clone();
         let files = self.files();
         let mut steps = self.steps(live);
-        transaction::run(&data_dir, &self.backup, &files, &mut steps)?;
-        Ok(self)
+        let outcome = transaction::run(&data_dir, &self.backup, &files, &mut steps);
+        if outcome == Err(SettingsFileError::NotUndone) {
+            std::thread::spawn(move || {
+                transaction::keep_taking_back(&data_dir, &mut steps, || std::thread::sleep(TAKE_BACK_AGAIN_AFTER));
+            });
+        }
+        outcome.map(|()| self)
     }
 
     /// Every file it may write, relative to the data folder.
@@ -334,7 +343,7 @@ impl Plan {
 
     /// One step per store. Settings last: they name themes, and they're what the backend reacts to as
     /// they land. Takes the lists along, so `settings` and `shortcuts` are all that's left in `self`.
-    fn steps<R: Runtime>(&mut self, live: Live<R>) -> Vec<Box<dyn Step>> {
+    fn steps<R: Runtime>(&mut self, live: Live<R>) -> Vec<Box<dyn Step + Send>> {
         let lists = std::mem::take(&mut self.lists);
         let shortcut_keys = self
             .shortcuts
