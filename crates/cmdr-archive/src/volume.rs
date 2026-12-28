@@ -28,10 +28,10 @@
 //!   reporting `available = 0`, which the pre-copy space check reads as "disk
 //!   full" and would use to block a paste.
 //!
-//! Only a **local** parent is exercised now: the backing bytes come from a
-//! [`LocalFileSource`] opened over the archive path. When remote-backed archives
-//! land, a remote parent supplies bytes by implementing [`ArchiveByteSource`]
-//! over its ranged reads, with no change to the index/reader layer.
+//! A **local** parent's bytes come from a `LocalFileSource` opened over the
+//! archive path, any other parent's from its ranged reads (`VolumeByteSource`).
+//! Both are an [`ArchiveByteSource`](crate::ArchiveByteSource), so the index and
+//! reader layer doesn't know which it has.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NativeRefusal, PathArithmetic};
 use cmdr_fs::volume::Answering;
@@ -401,7 +401,7 @@ impl ArchiveVolume {
     /// which reports `supports_local_fs_access() = true`). Then the fast local
     /// path applies: `std::fs` stat + a `LocalFileSource` `pread`. Otherwise the
     /// archive is remote-backed (direct SMB / MTP) and every read flows through
-    /// the parent volume (a [`VolumeByteSource`]).
+    /// the parent volume (a `VolumeByteSource`).
     fn parent_is_local(&self) -> bool {
         self.parent.supports_local_fs_access()
     }

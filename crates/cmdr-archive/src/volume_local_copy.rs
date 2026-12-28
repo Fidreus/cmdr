@@ -1,7 +1,7 @@
 //! An archive inside another archive, read through a local copy.
 //!
 //! The outer archive serves its entries as streams only
-//! ([`Volume::reads_need_a_local_copy`]), and a zip or 7z parse reads the tail
+//! (`Volume::reads_need_a_local_copy`), and a zip or 7z parse reads the tail
 //! first and then seeks back, so replaying the outer entry for every seek would
 //! cost a decode per read. The inner archive is unpacked ONCE into the host's
 //! scratch space (`VolumeHost::scratch`), and from then on parses and reads as a
