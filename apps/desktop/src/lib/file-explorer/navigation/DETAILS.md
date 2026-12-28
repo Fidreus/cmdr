@@ -926,7 +926,7 @@ different things, word them differently, or grey them apart.
 ### USB link speed (MTP)
 
 MTP volumes carry `usbSpeed: UsbSpeed` (`'low' | 'full' | 'high' | 'super' | 'super_plus'`) sourced from `mtp-rs` via
-the shared `crate::usb_speed::UsbSpeed`. `describeUsbSpeed(speed)` in `#lib/file-explorer/types` gives each its label
+the shared `cmdr_fs::volume::UsbSpeed`. `describeUsbSpeed(speed)` in `#lib/file-explorer/types` gives each its label
 and top speed, which the drive status menu says with "Negotiated for this cable, port, and device". Only `low` and
 `full` speak in the bar ("Slow USB").
 
