@@ -401,6 +401,8 @@ fn favorite_in(fields: &mut Fields<'_>) -> Option<Favorite> {
     let name = fields.text("name");
     let written = fields.text("path");
     let at_home = (written.as_deref()).is_some_and(|path| path == "~" || path.starts_with("~/"));
+    // Before `~` opens up: Windows' own path type folds a `..` away, so it could no longer be refused.
+    let written = written.filter(|path| !path.split(['/', '\\']).any(|part| part == ".."));
     let path = written.and_then(|path| place(&tilde::expand_tilde(&path)));
     let shortcut = fields.text("letter").and_then(|text| letter(&text));
     let volume = fields.typed::<FavoriteVolume>("volume");
