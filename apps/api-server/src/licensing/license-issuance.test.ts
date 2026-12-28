@@ -69,6 +69,7 @@ function manual(overrides: Partial<ManualLicenseRecord> = {}): ManualLicenseReco
     shortCodes: ['CMDR-2345-6789-ABCD'],
     customerEmail: 'friend@example.com',
     note: 'evaluation',
+    issuedAt: '2026-08-01T00:00:00.000Z',
     ...overrides,
   }
 }

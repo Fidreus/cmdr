@@ -8,7 +8,8 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 ## Files
 
 - **`licensing.ts`**: routes `/webhook/paddle`, `/activate`, `/validate`, and the mount for `manual-licenses.ts`.
-- **`manual-licenses.ts`**: `/admin/generate` and `/admin/revoke`, the licenses we hand out rather than sell.
+- **`manual-licenses.ts`**: `/admin/generate`, `/admin/revoke`, and `PUT /admin/licenses/:transactionId/updates-until`,
+  the licenses we hand out rather than sell.
 - **`admin-licenses.ts`**: `GET /admin/licenses` and `PUT /admin/licenses/:transactionId/note`, the dashboard's view of
   every license we've issued and the one write on it, plus the pure `classifyLedgerEntry`. § The licenses listing.
 - **`refunds.ts`**: the `adjustment.*` half of the webhook: records every refund, chargeback, and credit
@@ -195,9 +196,22 @@ inserts rows without naming the column (`../../DETAILS.md` § Migrations: rehear
 purchase in that gap would get updates forever, and nobody would notice.
 
 **Who gets what**: a purchase gets a year from its issue date (Feb 29 ends on Mar 1). A hand-issued license gets what
-minting asked for, a year by default. The migration gave NULL to the exempt hand-issued ones (`claimed_at` before
-2026-12-15, or "grandfathered" in the note; why: `docs/business/licensing.md`), and every other issued row a year, or
-its own `expires_at` where that is later.
+minting asked for, or the default. The migration wrote the default on every issued row, and NULL on the exempt
+hand-issued ones (why they're exempt: `docs/business/licensing.md`).
+
+**Decision: the migration's exemption errs towards the customer, and David confirms it.** Handed out before 2026-12-15
+(`claimed_at`) is certain. A later reissue shows only in its free-text note, so any mention of "grandfather" or
+"forever" counts, even "not grandfathered", and a reissue whose note words it differently gets a year. So after the
+migration, check every hand-issued license once:
+
+```bash
+node apps/api-server/scripts/license-windows.js                                                   # list, with what to check
+node apps/api-server/scripts/license-windows.js --id manual-XXXXXXXXXXXX --updates-until forever  # set one
+```
+
+The list prints ids and dates, nothing personal. Setting goes through
+`PUT /admin/licenses/:transactionId/updates-until`, which answers the window it replaced. It refuses purchases and any
+day before the license's default window.
 
 **The code works before and after the migration**, whichever lands first:
 

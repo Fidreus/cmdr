@@ -33,9 +33,14 @@ export function readAdminToken() {
 
 /** POST to an admin route and return the parsed body. Exits with the server's message on failure. */
 export async function postAdmin(path, body, options) {
+  return await callAdmin('POST', path, body, options)
+}
+
+/** Any admin route, by method. An undefined `body` (a GET) sends none. */
+export async function callAdmin(method, path, body, options) {
   const url = `${options.apiUrl}${path}`
   const response = await fetch(url, {
-    method: 'POST',
+    method,
     headers: { Authorization: `Bearer ${options.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })

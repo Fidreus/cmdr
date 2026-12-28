@@ -1,7 +1,8 @@
 /**
  * Licenses we hand out rather than sell: evaluations for a prospect on a work machine, free seats
  * for partner companies, thank-yous for testimonials and bug reports, and customer-service
- * recovery. `POST /admin/generate` mints one, `POST /admin/revoke` kills it.
+ * recovery. `POST /admin/generate` mints one, `POST /admin/revoke` kills it, and
+ * `PUT /admin/licenses/:transactionId/updates-until` changes until when it gets updates.
  *
  * A manual license has no Paddle transaction behind it, so the `license_issuance` row IS the
  * license: `/validate` reads its type, organization, expiry, and revocation (see `licensing.ts`).
@@ -30,6 +31,7 @@ import {
   markIssuanceDelivered,
   recordManualLicense,
   revokeManualLicense,
+  updateManualWindow,
   type ManualLicenseRecord,
 } from './license-issuance'
 import { defaultUpdatesUntil, isCalendarDate } from './update-window'
@@ -208,6 +210,39 @@ manualLicenses.post('/admin/revoke', async (c) => {
   })
 })
 
+const windowFormatMessage = 'The end of updates must be a date like 2027-12-31, or null for updates forever'
+const noWindowColumnMessage = "The ledger can't store an update window yet: run migration 0037, then try again"
+
+/**
+ * Change one hand-issued license's update window: how David confirms or corrects the exemptions that
+ * migration `0037` could only guess at (`scripts/license-windows.js`). Answers the window it replaced,
+ * so a wrong one can be put back. A purchase is refused: its window is what was paid for.
+ */
+manualLicenses.put('/admin/licenses/:transactionId/updates-until', async (c) => {
+  const unauthorized = await verifyAdminAuth(c)
+  if (unauthorized) return unauthorized
+
+  const transactionId = c.req.param('transactionId')
+  if (isPaddleTransactionId(transactionId)) {
+    return c.json({ error: 'That is a purchase: only a hand-issued license can be given another window' }, 400)
+  }
+  const { updatesUntil } = await c.req.json<{ updatesUntil?: unknown }>()
+  // A missing window is refused too: ❌ only an explicit null may mean forever.
+  if (updatesUntil !== null && !isCalendarDate(updatesUntil)) return c.json({ error: windowFormatMessage }, 400)
+
+  const record = await loadManualLicense(c.env.TELEMETRY_DB, transactionId)
+  if (!record) return c.json({ error: 'No manually issued license has that transaction id' }, 404)
+  const least = defaultUpdatesUntil(record.issuedAt, record.expiresAt)
+  // ISO dates compare as text.
+  if (updatesUntil !== null && least !== undefined && updatesUntil < least) {
+    return c.json({ error: `This license comes with updates until ${least}, so they can't end before that` }, 400)
+  }
+  if (!(await ledgerStoresUpdateWindows(c.env.TELEMETRY_DB))) return c.json({ error: noWindowColumnMessage }, 503)
+
+  await updateManualWindow(c.env.TELEMETRY_DB, transactionId, updatesUntil)
+  return c.json({ transactionId, previous: record.updatesUntil, updatesUntil })
+})
+
 /** Resolve the license a revoke request names, by short code or by manual transaction id. */
 async function findLicenseToRevoke(
   body: RevokeBody,
@@ -293,7 +328,7 @@ function parseOptionalFields(
   if ('message' in issuedAt) return issuedAt
   const { updatesUntil } = body
   if (updatesUntil !== undefined && updatesUntil !== null && !isCalendarDate(updatesUntil)) {
-    return { message: 'The end of updates must be a date like 2027-12-31, or null for updates forever' }
+    return { message: windowFormatMessage }
   }
 
   return {
@@ -328,7 +363,7 @@ async function planUpdateWindow(
   }
   if (await ledgerStoresUpdateWindows(db)) return { until, stored: { until } }
   if (until === byDefault) return { until, stored: 'not_stored' }
-  return { message: "The ledger can't store an update window yet: run migration 0037, then try again", status: 503 }
+  return { message: noWindowColumnMessage, status: 503 }
 }
 
 /**

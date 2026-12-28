@@ -169,6 +169,15 @@ async function mint(env: Setup['env'], body: Json = {}) {
   return await post(env, '/admin/generate', { email: 'test_user_1@example.com', note: 'evaluation', ...body })
 }
 
+async function setWindow(env: Setup['env'], transactionId: string, body: Json, token = adminToken) {
+  const response = await app.request(
+    `/admin/licenses/${transactionId}/updates-until`,
+    { method: 'PUT', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) },
+    env,
+  )
+  return { status: response.status, body: await response.json<Json>() }
+}
+
 async function listing(env: Setup['env']): Promise<LicenseListing> {
   const response = await app.request('/admin/licenses', { headers: { Authorization: `Bearer ${adminToken}` } }, env)
   expect(response.status).toBe(200)
@@ -450,6 +459,66 @@ describe('only once the column is there', () => {
     insertRow(sqlite, { id: 'txn_garbled', source: 'paddle', issuedAt: '2026-12-20T10:00:00.000Z' })
     sqlite.exec(`UPDATE license_issuance SET updates_until = 'garbage'`)
     expect((await loadPaddleLicenseFacts(d1, 'txn_garbled')).updatesUntil).toBe('2027-12-20')
+  })
+})
+
+describe('PUT /admin/licenses/:transactionId/updates-until', () => {
+  function withLicenses(before?: string) {
+    const setup = setUp(before)
+    const issuedAt = '2026-12-20T10:00:00.000Z'
+    insertRow(setup.sqlite, { id: 'manual-A', source: 'manual', issuedAt })
+    insertRow(setup.sqlite, { id: 'manual-B', source: 'manual', issuedAt })
+    insertRow(setup.sqlite, { id: 'txn_1', source: 'paddle', issuedAt })
+    return setup
+  }
+
+  it('sets one hand-issued license to forever and back, and says what it was', async () => {
+    const { env, sqlite } = withLicenses()
+
+    expect(await setWindow(env, 'manual-A', { updatesUntil: null })).toEqual({
+      status: 200,
+      body: { transactionId: 'manual-A', previous: '2027-12-20', updatesUntil: null },
+    })
+    expect((await validate(env, 'manual-A')).updatesUntil).toBeNull()
+    expect([storedWindow(sqlite, 'manual-B'), storedWindow(sqlite, 'txn_1')]).toEqual(['unset', 'unset'])
+
+    expect(await setWindow(env, 'manual-A', { updatesUntil: '2027-12-20' })).toEqual({
+      status: 200,
+      body: { transactionId: 'manual-A', previous: null, updatesUntil: '2027-12-20' },
+    })
+    expect((await validate(env, 'manual-A')).updatesUntil).toBe('2027-12-20')
+  })
+
+  it.each([{}, { updatesUntil: 'forever' }, { updatesUntil: '2028-02-30' }, { updatesUntil: '' }])(
+    'refuses %j, ❌ never reading a missing window as forever',
+    async (body) => {
+      const { env, sqlite } = withLicenses()
+      expect((await setWindow(env, 'manual-A', body)).status).toBe(400)
+      expect(storedWindow(sqlite, 'manual-A')).toBe('unset')
+    },
+  )
+
+  it('refuses a day before the updates the license comes with', async () => {
+    const { env, sqlite } = withLicenses()
+    expect((await setWindow(env, 'manual-A', { updatesUntil: '2027-12-19' })).status).toBe(400)
+    sqlite.exec(`UPDATE license_issuance SET expires_at = '2029-06-30T23:59:59.999Z'`)
+    expect((await setWindow(env, 'manual-A', { updatesUntil: '2029-06-29' })).status).toBe(400)
+    expect(storedWindow(sqlite, 'manual-A')).toBe('unset')
+  })
+
+  it('refuses a purchase, an unknown license, and anyone without the token', async () => {
+    const { env, sqlite } = withLicenses()
+    expect((await setWindow(env, 'txn_1', { updatesUntil: null })).status).toBe(400)
+    expect((await setWindow(env, 'manual-NOSUCHID', { updatesUntil: null })).status).toBe(404)
+    expect((await setWindow(env, 'manual-A', { updatesUntil: null }, 'wrong')).status).toBe(401)
+    expect(sqlite.prepare('SELECT DISTINCT updates_until FROM license_issuance').all()).toEqual([
+      { updates_until: 'unset' },
+    ])
+  })
+
+  it('says so when the ledger has nowhere to keep it yet', async () => {
+    const { env } = withLicenses('0037')
+    expect((await setWindow(env, 'manual-A', { updatesUntil: null })).status).toBe(503)
   })
 })
 

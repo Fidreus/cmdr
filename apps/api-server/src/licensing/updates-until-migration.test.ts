@@ -47,6 +47,12 @@ describe('migration 0037 (license update windows)', () => {
     expect(windowAfter({ source: 'manual', claimedAt: issued, issuedAt: issued, note: 'a friend' })).toBeNull()
   })
 
+  it('errs towards the customer on a later one: any note that suggests forever counts', () => {
+    for (const note of ['grandfather clause', 'Reissue, keeps updates Forever', 'not grandfathered']) {
+      expect(windowAfter({ source: 'manual', note }), note).toBeNull()
+    }
+  })
+
   it('exempts one handed out later whose note says grandfathered, in any case', () => {
     expect(windowAfter({ source: 'manual', note: 'Reissue, grandfathered: updates forever' })).toBeNull()
     expect(windowAfter({ source: 'manual', note: 'Grandfathered reissue' })).toBeNull()

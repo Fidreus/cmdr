@@ -321,6 +321,7 @@ export interface ManualLicenseRecord {
   shortCodes: string[]
   customerEmail: string | null
   note: string | null
+  issuedAt: string | null
   /** The last day of updates (`YYYY-MM-DD`), null for forever, undefined when unknown. */
   updatesUntil?: string | null
 }
@@ -369,6 +370,7 @@ export async function loadManualLicense(db: D1Database, transactionId: string): 
     shortCodes: parseShortCodes(row.short_codes),
     customerEmail: row.customer_email,
     note: row.note,
+    issuedAt: row.issued_at,
     updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at, row.expires_at),
   }
 }
@@ -394,6 +396,14 @@ export async function ledgerStoresUpdateWindows(db: D1Database): Promise<boolean
     .prepare(`SELECT ledger.* FROM (SELECT 1) LEFT JOIN license_issuance AS ledger ON 1 LIMIT 1`)
     .first()
   return row !== null && 'updates_until' in row
+}
+
+/** Set a hand-issued license's window: a day, or null for forever. ❌ Only on a ledger that has the column. */
+export async function updateManualWindow(db: D1Database, transactionId: string, until: string | null): Promise<void> {
+  await db
+    .prepare(`UPDATE license_issuance SET updates_until = ? WHERE transaction_id = ? AND source = 'manual'`)
+    .bind(until, transactionId)
+    .run()
 }
 
 /**
