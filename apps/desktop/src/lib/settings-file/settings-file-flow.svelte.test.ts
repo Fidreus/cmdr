@@ -112,7 +112,7 @@ describe('importing', () => {
       ],
       [],
     )
-    expect(settingsFileFlow.view).toEqual({ kind: 'review', summary: SUMMARY, applying: false })
+    expect(settingsFileFlow.view).toEqual({ kind: 'review', summary: SUMMARY, appNames: {}, applying: false })
     expect(m.apply).not.toHaveBeenCalled()
   })
 

@@ -69,12 +69,21 @@ const FULL: SettingsImportSummary = {
 }
 
 export const settingsFileFixtures: Record<string, SettingsFileFixture | undefined> = {
-  review: { view: { kind: 'review', summary: FULL, applying: false } },
-  reviewSmall: {
-    view: { kind: 'review', summary: { ...EMPTY, settings: [{ id: 'theme.mode', value: 'dark' }] }, applying: false },
+  review: {
+    view: { kind: 'review', summary: FULL, appNames: { 'behavior.textEditorApp': 'TextEdit' }, applying: false },
   },
-  nothing: { view: { kind: 'review', summary: { ...EMPTY, alreadyHere: 14 }, applying: false } },
-  applying: { view: { kind: 'review', summary: FULL, applying: true } },
+  reviewSmall: {
+    view: {
+      kind: 'review',
+      summary: { ...EMPTY, settings: [{ id: 'theme.mode', value: 'dark' }] },
+      appNames: {},
+      applying: false,
+    },
+  },
+  nothing: { view: { kind: 'review', summary: { ...EMPTY, alreadyHere: 14 }, appNames: {}, applying: false } },
+  applying: {
+    view: { kind: 'review', summary: FULL, appNames: { 'behavior.textEditorApp': 'TextEdit' }, applying: true },
+  },
   imported: { view: { kind: 'imported', backupFolder: BACKUP, newServers: false } },
   importedServers: { view: { kind: 'imported', backupFolder: BACKUP, newServers: true } },
   exported: {

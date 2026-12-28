@@ -20,6 +20,7 @@ import type { SettingsFileError, SettingsImportSummary } from '#lib/tauri-comman
 import { flushSettingsChanges } from '#lib/settings/settings-store.js'
 import { noticeIfPickerRefused } from '#lib/updates/picker-refused.js'
 import { getAppLogger } from '#lib/logging/logger.js'
+import { appNamesFor, type AppNames } from './app-names'
 import { judgeSettings, judgeShortcuts } from './registry-verdicts'
 
 const log = getAppLogger('settings')
@@ -27,7 +28,7 @@ const log = getAppLogger('settings')
 /** What the dialog shows. */
 export type SettingsFileView =
   | { kind: 'exported'; path: string; themesLeftOut: string[] }
-  | { kind: 'review'; summary: SettingsImportSummary; applying: boolean }
+  | { kind: 'review'; summary: SettingsImportSummary; appNames: AppNames; applying: boolean }
   /** `newServers`: the import added servers, which came without their passwords. */
   | { kind: 'imported'; backupFolder: string; newServers: boolean }
   | { kind: 'problem'; during: 'export' | 'import'; problem: SettingsFileError }
@@ -98,7 +99,7 @@ export async function startSettingsImport(): Promise<void> {
     }
     const file = await readSettingsFile(path)
     const summary = await reviewSettingsImport(file.token, judgeSettings(file.settings), judgeShortcuts(file.shortcuts))
-    settingsFileFlow.view = { kind: 'review', summary, applying: false }
+    settingsFileFlow.view = { kind: 'review', summary, appNames: await appNamesFor(summary), applying: false }
   })
 }
 

@@ -21,6 +21,7 @@ import { formatInteger, getNumberFormatter } from '#lib/intl/number-format.js'
 import { formatUnitList } from '#lib/intl/list-format.js'
 import { formatDurationSetting } from '#lib/settings/duration-setting.js'
 import { formatByteSize } from '#lib/units/index.js'
+import type { AppNames } from './app-names'
 
 /** One titled list of the summary. */
 export interface SummaryGroup {
@@ -114,10 +115,15 @@ function hasShortValue(id: string, value: FileSetting['value']): boolean {
   return typeof value !== 'object' && (typeof value !== 'string' || optionOf(id, value) !== undefined)
 }
 
-function setYourselfText(item: SetYourself): string {
+function setYourselfText(item: SetYourself, appNames: AppNames): string {
   switch (item.type) {
-    case 'setting':
+    case 'setting': {
+      const app = appNames[item.id]
+      if (app !== undefined) {
+        return tString('settings.settingsFile.review.value', { name: settingName(item.id), value: app })
+      }
       return hasShortValue(item.id, item.value) ? settingChange(item) : settingName(item.id)
+    }
     case 'openRules':
       return tString('settings.settingsFile.setYourself.openRules', { countText: formatInteger(item.count) })
     case 'sendToApps':
@@ -127,8 +133,8 @@ function setYourselfText(item: SetYourself): string {
   }
 }
 
-export function setYourselfItems(summary: SettingsImportSummary): string[] {
-  return summary.setYourself.map(setYourselfText)
+export function setYourselfItems(summary: SettingsImportSummary, appNames: AppNames): string[] {
+  return summary.setYourself.map((item) => setYourselfText(item, appNames))
 }
 
 function skippedText({ name, reason }: SettingsSkippedItem): string {

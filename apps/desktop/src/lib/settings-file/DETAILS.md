@@ -17,9 +17,9 @@ One dialog id (`settings-file`) for every view, so an answer replaces the questi
 ## The review
 
 It lists what changes and to what (`Striped rows: on`), what's added, what the person has to set themselves (with the
-file's value when it's a word or two), what's skipped and why, and where the backup goes. Settings and commands show
-their own labels; any other name comes from the file, cleaned by the backend. A server always shows its address and a
-favorite its path, since a name alone could pass for one the person knows.
+file's value when it's a word or two, and an app by its name: `app-names.ts`), what's skipped and why, and where the
+backup goes. Settings and commands show their own labels; any other name comes from the file, cleaned by the backend. A
+server always shows its address and a favorite its path, since a name alone could pass for one the person knows.
 
 It has to say within seconds what will change, so every list is a `<details>` whose title carries its count, and only a
 list of up to three starts open (`startsOpen`). Servers always do, since their address is what tells a stranger's server

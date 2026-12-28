@@ -8,7 +8,8 @@ the file, and the import itself, are the backend's: `apps/desktop/src-tauri/src/
 - `settings-file-flow.svelte.ts`: the flow and its `view`, one per window. `SettingsFileDialogs.svelte`: the mount site
   each window that offers it needs once (the main layout, `UpdatesSection.svelte`).
 - `registry-verdicts.ts`: what the settings and command registries say about the file's values.
-- `SettingsFileDialog.svelte` renders a `SettingsFileView`; `settings-file-text.ts` words it.
+- `SettingsFileDialog.svelte` renders a `SettingsFileView`; `settings-file-text.ts` words it, with `app-names.ts` for
+  the apps a file picks (❌ a path from a file is never looked up).
 
 ## Must-knows
 

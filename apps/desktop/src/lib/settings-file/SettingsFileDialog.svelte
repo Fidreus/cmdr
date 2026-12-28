@@ -53,7 +53,7 @@
     const changes = $derived(summary ? changeGroups(summary) : [])
     const yours = $derived<SummaryGroup>({
         title: tString('settings.settingsFile.setYourself.heading'),
-        items: summary ? setYourselfItems(summary) : [],
+        items: view.kind === 'review' ? setYourselfItems(view.summary, view.appNames) : [],
     })
     const skipped = $derived<SummaryGroup>({
         title: tString('settings.settingsFile.skipped.heading'),
