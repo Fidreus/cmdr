@@ -74,9 +74,11 @@ macro_rules! forward_volume_arm {
         $crate::forward_volume_methods!(@async $i $w, 'a, get_metadata(path: &'a ::cmdr_fs::app_path::AppPath)
             -> Result<::cmdr_fs::entry::FileEntry, ::cmdr_fs::volume::VolumeError>);
     };
+    // As the trait has it, so a double that changes `get_metadata` is asked here too: only a phone's answer differs.
     ($i:ident $w:tt, fresh_metadata) => {
-        $crate::forward_volume_methods!(@async $i $w, 'a, fresh_metadata(path: &'a ::cmdr_fs::app_path::AppPath)
-            -> Result<::cmdr_fs::entry::FileEntry, ::cmdr_fs::volume::VolumeError>);
+        fn fresh_metadata<'a>(&'a self, path: &'a ::cmdr_fs::app_path::AppPath) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<::cmdr_fs::entry::FileEntry, ::cmdr_fs::volume::VolumeError>> + Send + 'a>> {
+            if self.$i.stat_lists_the_parent() { self.$i.fresh_metadata(path) } else { self.get_metadata(path) }
+        }
     };
     ($i:ident $w:tt, stat_lists_the_parent) => { $crate::forward_volume_methods!(@sync $i $w, stat_lists_the_parent() -> bool); };
     ($i:ident $w:tt, exists) => { $crate::forward_volume_methods!(@async $i $w, 'a, exists(path: &'a ::cmdr_fs::app_path::AppPath) -> bool); };
