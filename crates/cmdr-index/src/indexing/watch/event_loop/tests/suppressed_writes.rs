@@ -132,7 +132,7 @@ fn a_file_in_a_deleted_folder_does_not_come_back_when_the_window_ends() {
     live.write("build/out.o", 1_000);
     live.write("build/out.o", 2_000);
 
-    std::fs::remove_dir_all(live.path("build")).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(live.path("build")).unwrap();
     live.batch(&[("build", removed(true))]);
     live.the_window_ends();
 

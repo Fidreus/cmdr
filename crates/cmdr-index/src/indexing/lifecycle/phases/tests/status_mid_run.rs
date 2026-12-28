@@ -181,7 +181,7 @@ impl EventSink for TakesTheDriveAway {
         self.recorder.emit(event);
         if announced && let Some((volumes, root)) = self.drive.lock_ignore_poison().take() {
             volumes.mark_unmounted(&root);
-            std::fs::remove_dir_all(root).expect("take the drive away");
+            cmdr_fs::dir_read::remove_dir_all(root).expect("take the drive away");
         }
     }
 }

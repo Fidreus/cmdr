@@ -56,10 +56,11 @@ fn every_live_change_leaves_every_folder_exact() {
 
     let id_of = |parent: i64, name: &str| IndexStore::resolve_component(&conn, parent, name).unwrap().unwrap();
     let after = |change: &str, message: WriteMessage| {
-        println!("after: {change}");
         writer.send(message).unwrap();
         writer.flush_blocking().unwrap();
-        check_db_consistency(&conn);
+        // It says which folder is off; this says after what.
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| check_db_consistency(&conn)))
+            .unwrap_or_else(|_| panic!("the totals are off after {change}"));
     };
 
     after("a file grows", upsert(11, "note.txt", File(5_000, 8_192)));

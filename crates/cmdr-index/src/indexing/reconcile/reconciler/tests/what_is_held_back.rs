@@ -97,7 +97,7 @@ fn a_path_nobody_could_look_at_keeps_its_row() {
     live.hear_of("blocked/note.txt", created_file_flags());
     assert!(live.row("blocked/note.txt").is_some(), "precondition: it's indexed");
 
-    std::fs::remove_dir_all(&blocked).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&blocked).unwrap();
     cmdr_fs::testing::symlink(&blocked, &blocked).unwrap();
     for flags in [removed_file_flags(), modified_file_flags()] {
         live.hear_of("blocked/note.txt", flags);
