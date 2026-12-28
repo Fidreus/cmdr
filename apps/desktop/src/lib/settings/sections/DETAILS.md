@@ -285,7 +285,9 @@ sections compose).
   `analytics.email` contact field with its "never sent with your usage data" note, and the `updates.crashReports` /
   `updates.errorReports` opt-ins — Flow B auto-send; Flow A consent-on-click is always available). The cards are
   presentation only. Frames are gated via `anyVisible(shouldShow, ...)` (same pattern as FSW above). The email field
-  persists to settings here; the beta-signup network call is wired separately. Last, the "Your data on this Mac" card
+  persists to settings here; the beta-signup network call is wired separately. Then the "Your settings as a file" card
+  with "Export settings" and "Import settings" (searchable rows `row:updates.exportSettings` and
+  `row:updates.importSettings`; `apps/desktop/src/lib/settings-file/CLAUDE.md`). Last, the "Your data on this Mac" card
   with the "Delete all Cmdr data" button (searchable row `row:updates.deleteAllData`), which opens
   `DeleteAllDataDialog`.
 - **`DeleteAllDataDialog.svelte`** + **`delete-all-data.ts`** + **`delete-all-data-flow.svelte.ts`**: the CRA "remove

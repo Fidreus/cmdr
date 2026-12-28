@@ -4400,6 +4400,22 @@
   "@settings.settingsFile.review.shortcuts": {
     "sourceHash": "5581354"
   },
+  "settings.settingsFile.review.on": "{name} : activé",
+  "@settings.settingsFile.review.on": {
+    "sourceHash": "e0829d4"
+  },
+  "settings.settingsFile.review.off": "{name} : désactivé",
+  "@settings.settingsFile.review.off": {
+    "sourceHash": "c0ee3a7"
+  },
+  "settings.settingsFile.review.value": "{name} : {value}",
+  "@settings.settingsFile.review.value": {
+    "sourceHash": "92e3ba3"
+  },
+  "settings.settingsFile.review.noKey": "{name} : aucune touche",
+  "@settings.settingsFile.review.noKey": {
+    "sourceHash": "613e324"
+  },
   "settings.settingsFile.review.favorites": "Nouveaux favoris",
   "@settings.settingsFile.review.favorites": {
     "sourceHash": "da5e9ab"

@@ -4,6 +4,8 @@ app.acknowledgements
 app.licenseKey	
 app.commandPalette	Ctrl+Shift+P
 app.settings	Ctrl+,
+app.exportSettings	
+app.importSettings	
 app.checkForUpdates	
 cmdr.openOnboarding	
 help.openShortcuts	

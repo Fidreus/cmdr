@@ -101,6 +101,8 @@ All under `apps/desktop/src/lib/`.
   `lib/beta-links.ts`
 - `crash-reporter/`: Frontend half of the crash pipeline: detects the persisted crash file, picks the dialog sentence
   that's true for it (`crash-copy.ts`), and offers to send it
+- `settings-file/`: The export and import flow and its dialog, in the main and Settings windows. See
+  `apps/desktop/src/lib/settings-file/CLAUDE.md`
 - `attach-email/`: The "Attach my email address" opt-in shared by the crash-report, error-report, and feedback dialogs:
   reuses the address on file (following it live, with a link into Settings) or collects one. See
   `apps/desktop/src/lib/attach-email/CLAUDE.md`
@@ -437,6 +439,9 @@ All under `apps/desktop/src-tauri/src/`.
   cold-start buffer, and the `RevealDelivered` announcement. The `cmdr` terminal command and "Open in Cmdr" (a macOS
   service, plus an optional Finder extension in `apps/desktop/finder-extension/CLAUDE.md`) arrive through the same door,
   as do Windows' Explorer verb and jump list (`shell_open/`). See `apps/desktop/src-tauri/src/reveal/CLAUDE.md`
+- `settings_file/`: "Export settings" and "Import settings": what a person set up, as one file without passwords, and
+  the all-or-nothing import of one. Holds the list that sorts every setting and data file. See
+  `apps/desktop/src-tauri/src/settings_file/CLAUDE.md`
 - `settings_link/`: `cmdr://settings/…/<settingId>` links from outside Cmdr (support replies, docs) open Settings at one
   setting. The strict parser, the one OS-neutral entry point, and the park for a link that arrives before the main
   window listens. See `apps/desktop/src-tauri/src/settings_link/CLAUDE.md`

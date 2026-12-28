@@ -426,7 +426,8 @@ the Mac markup and keys, so a convention change can't move them unnoticed.
   safe answer takes focus only where Return presses the focused button):
   - No default, safe answer takes focus off the Mac (Apple's HIG: no default button where people should read first, ❌
     not even Cancel): the quit prompt (Keep working), the tool question (Decline), the rollback question (Cancel), the
-    data wipe's question (Cancel). On the Mac Return does nothing there; Escape and ⌘. take the safe way out.
+    data wipe's question (Cancel), the settings import's review (Cancel). On the Mac Return does nothing there; Escape
+    and ⌘. take the safe way out.
   - Default, `danger`: permanent delete, Delete AI model, Forget memory, the rename clash's "Overwrite" when the volume
     has no trash. Return from the body confirms, as before; on another footer button the Mac rule above applies.
   - Default, focus off the Mac only: the unopenable archive's Make a zip, or its Cancel where no zip is on offer, the

@@ -120,6 +120,9 @@ All in `store.rs`, unit-tested without disk or an `AppHandle`:
   own root onto the new mount path. ❌ Never by path prefix: a share's paths are OS paths, and another
   server's same-named share may hold the old mount point by then. Until that mount, the favorite keeps
   the old id, which still names the saved share and dials its new address.
+- `import(favorites, letters)`: a settings file's favorites go in behind the person's own, and its letters where they're
+  free; `take_back_import` takes the same ones out (`../settings_file/CLAUDE.md`). One `StoreChange::ImportedSettings`,
+  so it reports no gesture, and the caller emits `volumes-changed`.
 - `follow_server_move(old_prefix, new_prefix, moved)`: a saved server moved to a new address
   (`../server_move.rs`), so a favorite on one of its places takes the place's new `FavoriteVolume`
   (id and name), and every `root` and `path` spelled under the old app prefix is respelled under the

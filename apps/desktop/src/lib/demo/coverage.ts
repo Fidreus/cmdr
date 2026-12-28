@@ -65,6 +65,7 @@ const INDEX = "no drive or media index: folder sizes come from the engine's fold
 const AI = 'no AI in a page: no local model, no provider key, so Ask Cmdr and the AI modes stay off'
 const SERVICES = 'no license server, updater, report upload, or newsletter from a page'
 const LIFECYCLE = "a page can't quit, relaunch, or wipe its tab"
+const SETTINGS_FILE = 'a page has no data folder to take settings from or put them in: they live in the tab'
 const REMOTE_EDITS = 'no servers and no apps to open their files in, so nothing is ever being edited'
 const THEME_FILES = 'no themes folder: theme files live in the app data dir, which a page has none of'
 const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the demo has no backend for'
@@ -400,6 +401,10 @@ export const notInDemo = {
   dataWipeSummary: LIFECYCLE,
   deleteAllAppData: LIFECYCLE,
   quitAfterDataWipe: LIFECYCLE,
+  exportSettingsFile: SETTINGS_FILE,
+  readSettingsFile: SETTINGS_FILE,
+  reviewSettingsImport: SETTINGS_FILE,
+  applySettingsImport: SETTINGS_FILE,
   // Editing servers' files in the visitor's own apps
   listRemoteEdits: REMOTE_EDITS,
   uploadRemoteEditNow: REMOTE_EDITS,

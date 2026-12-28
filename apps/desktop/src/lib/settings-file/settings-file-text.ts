@@ -10,10 +10,11 @@ import type {
   SettingsSkippedItem,
 } from '#lib/tauri-commands/index.js'
 import { commands } from '#lib/commands/command-registry.js'
+import { toDisplayShortcut } from '#lib/shortcuts/index.js'
 import { getSettingDefinition } from '#lib/settings/settings-registry.js'
 import { tString } from '#lib/intl/messages.svelte.js'
-import { formatInteger } from '#lib/intl/number-format.js'
-import { formatByteSize } from '#lib/units/index.js'
+import { formatInteger, getNumberFormatter } from '#lib/intl/number-format.js'
+import { formatByteSize, formatMilliseconds } from '#lib/units/index.js'
 
 /** One titled list of the summary. */
 export interface SummaryGroup {
@@ -31,6 +32,35 @@ function commandName(id: string): string {
   return commands.find((command) => command.id === id)?.name ?? id
 }
 
+/** A value as Settings shows it: an option by its name, a time with its unit, the rest as it is. */
+function valueText(id: string, value: FileSettingValue): string {
+  const definition = getSettingDefinition(id)
+  const option = definition?.constraints?.options?.find((candidate) => candidate.value === value)
+  if (option !== undefined) return option.label
+  if (typeof value === 'number') {
+    if (definition?.type === 'duration') return formatMilliseconds(value)
+    return getNumberFormatter({ maximumFractionDigits: 2 }).format(value)
+  }
+  return Array.isArray(value) ? value.join(' ') : String(value)
+}
+
+function settingChange({ id, value }: FileSetting): string {
+  const name = settingName(id)
+  if (typeof value === 'boolean') {
+    return value
+      ? tString('settings.settingsFile.review.on', { name })
+      : tString('settings.settingsFile.review.off', { name })
+  }
+  return tString('settings.settingsFile.review.value', { name, value: valueText(id, value) })
+}
+
+function shortcutChange({ commandId, keys }: FileShortcut): string {
+  const name = commandName(commandId)
+  return keys.length === 0
+    ? tString('settings.settingsFile.review.noKey', { name })
+    : tString('settings.settingsFile.review.value', { name, value: keys.map(toDisplayShortcut).join(' ') })
+}
+
 /** What the import adds or changes, leaving out what it doesn't touch. */
 export function changeGroups(summary: SettingsImportSummary): SummaryGroup[] {
   const letters =
@@ -43,8 +73,8 @@ export function changeGroups(summary: SettingsImportSummary): SummaryGroup[] {
           }),
         ]
   const groups: SummaryGroup[] = [
-    { title: tString('settings.settingsFile.review.settings'), items: summary.settings.map(settingName) },
-    { title: tString('settings.settingsFile.review.shortcuts'), items: summary.shortcuts.map(commandName) },
+    { title: tString('settings.settingsFile.review.settings'), items: summary.settings.map(settingChange) },
+    { title: tString('settings.settingsFile.review.shortcuts'), items: summary.shortcuts.map(shortcutChange) },
     { title: tString('settings.settingsFile.review.favorites'), items: [...summary.favorites, ...letters] },
     { title: tString('settings.settingsFile.review.servers'), items: summary.servers },
     { title: tString('settings.settingsFile.review.presets'), items: summary.presets },

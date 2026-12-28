@@ -28754,10 +28754,10 @@ export type SettingsFileToCheck = {
 // What an import would do, for the person to read and agree to. Exactly this happens.
 export type SettingsImportSummary = {
   token: string
-  // The ids of the settings that change.
-  settings: string[]
-  // The ids of the commands whose keys change.
-  shortcuts: string[]
+  // The settings that change, and to what.
+  settings: FileSetting[]
+  // The commands whose keys change, and to which.
+  shortcuts: FileShortcut[]
   // What's added, by name.
   favorites: string[]
   // How many places get a picker letter.

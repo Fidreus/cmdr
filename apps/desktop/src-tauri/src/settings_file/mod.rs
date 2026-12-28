@@ -106,12 +106,7 @@ pub fn read(path: &Path) -> Result<SettingsFileToCheck, SettingsFileError> {
             .settings
             .iter()
             .chain(&content.set_yourself)
-            .filter_map(|(id, value)| {
-                Some(FileSetting {
-                    id: id.clone(),
-                    value: serde_json::from_value(value.clone()).ok()?,
-                })
-            })
+            .filter_map(|(id, value)| FileSetting::new(id, value))
             .collect(),
         shortcuts: content
             .shortcuts
@@ -162,7 +157,9 @@ pub fn apply<R: Runtime>(app: &AppHandle<R>, token: &str) -> Result<String, Sett
         settings: store("settings.json")?,
         shortcuts: store("shortcuts.json")?,
         data_dir: data_dir.clone(),
-    })?;
+    });
+    // Servers and favorites that went in and came back out were listed for a moment.
+    let applied = applied.inspect_err(|_| crate::volume_broadcast::emit_volumes_changed())?;
     tell_windows(app, &applied);
     Ok(transaction::backup_folder(&data_dir, &applied.backup)
         .to_string_lossy()

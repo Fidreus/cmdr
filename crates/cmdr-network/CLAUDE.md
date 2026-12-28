@@ -31,7 +31,8 @@ its siblings. Frontend: `apps/desktop/src/lib/servers/CLAUDE.md`,
 - **❌ No type here may be constructible from a backend type**: a `From` impl welds a cycle.
 - **Forget takes only its own SMB entries**, by `smb_secret_scope`; ❌ never a port-less key blind.
 - **Saved lists go through `server_list_file::{read, save}`** with `lenient_entries`, ❌ never `unwrap_or_default`.
-- **Only a person's yes adds an SMB link consent**, and only Cmdr's own mounts, a named Add, or a favorite save a share.
+- **Only a person's yes adds an SMB link consent**, and only Cmdr's own mounts, a named Add, a favorite, or a settings
+  import save a share.
 
 The public surface is capped (`index-crate-isolation`). Depth for each rule, architecture, and decisions: `DETAILS.md`.
 Read it before any non-trivial work here.

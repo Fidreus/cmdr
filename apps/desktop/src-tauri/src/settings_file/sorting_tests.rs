@@ -100,7 +100,7 @@ fn shipped_rust() -> Vec<(PathBuf, String)> {
     });
     let mut files = Vec::new();
     sources(&manifest_dir().join("src"), &["rs"], &mut files);
-    for entry in cmdr_fs::dir_read::read_dir(&manifest_dir().join("../../../crates"))
+    for entry in cmdr_fs::dir_read::read_dir(manifest_dir().join("../../../crates"))
         .expect("read the crates")
         .flatten()
     {

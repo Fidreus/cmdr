@@ -71,7 +71,7 @@ pub fn run(
         .map_err(no_backup)?;
     back_up(data_dir, &folder, files).map_err(|e| {
         // Half a backup is no backup, and nothing names it yet.
-        let _ = fs::remove_dir_all(&folder);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&folder);
         no_backup(e)
     })?;
     let record = data_dir.join(RECORD);
@@ -103,10 +103,10 @@ pub fn run(
 
 fn take_back(record: &Path, steps: &mut [Box<dyn Step + '_>]) -> SettingsFileError {
     // Every one gets its turn, whatever the others answer.
-    let undone = steps
-        .iter_mut()
-        .rev()
-        .fold(true, |all, step| step.undo().is_ok() && all);
+    let mut undone = true;
+    for step in steps.iter_mut().rev() {
+        undone &= step.undo().is_ok();
+    }
     if undone && remove_record(record).is_ok() {
         return SettingsFileError::Undone;
     }
@@ -254,7 +254,7 @@ fn prune(backups: &Path, newest: &str) {
     names.sort_unstable();
     let gone = names.len().saturating_sub(KEPT_BACKUPS - 1);
     for name in names.into_iter().take(gone) {
-        if let Err(e) = fs::remove_dir_all(backups.join(&name)) {
+        if let Err(e) = cmdr_fs::dir_read::remove_dir_all(backups.join(&name)) {
             log::warn!(target: LOG_TARGET, "couldn't remove an old settings backup: {:?}", e.kind());
         }
     }

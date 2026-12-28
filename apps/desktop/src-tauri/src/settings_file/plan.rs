@@ -21,7 +21,8 @@ use super::skipped::{Skipped, shown};
 use super::steps::{Favorites, PluginStoreKeys, Presets, SavedServers, Themes, has_theme, is_share_saved};
 use super::transaction::{self, Step};
 use super::wire::{
-    CheckedFileValue, FileValueVerdict, SetYourself, SettingsFileError, SettingsImportSummary, SettingsSkipReason,
+    CheckedFileValue, FileSetting, FileShortcut, FileValueVerdict, SetYourself, SettingsFileError,
+    SettingsImportSummary, SettingsSkipReason,
 };
 use super::{gather, sorting};
 use crate::favorites::store as favorites;
@@ -224,8 +225,19 @@ pub fn settle(
     let backup = transaction::new_backup_name(data_dir);
     let summary = SettingsImportSummary {
         token: token.to_string(),
-        settings: settings.iter().map(|(id, _)| id.clone()).collect(),
-        shortcuts: shortcuts.iter().map(|(id, _)| id.clone()).collect(),
+        settings: settings
+            .iter()
+            .filter_map(|(id, value)| FileSetting::new(id, &shown_value(value)))
+            .collect(),
+        shortcuts: shortcuts
+            .iter()
+            .map(|(id, keys)| FileShortcut {
+                command_id: id.clone(),
+                keys: (keys.as_array().into_iter().flatten())
+                    .filter_map(|key| Some(shown(key.as_str()?)))
+                    .collect(),
+            })
+            .collect(),
         favorites: content.favorites.iter().map(|favorite| shown(&favorite.name)).collect(),
         letters: u32::try_from(content.letters.len()).unwrap_or(u32::MAX),
         servers,
@@ -249,6 +261,15 @@ pub fn settle(
         backup,
     };
     (plan, summary)
+}
+
+/// `value` with its text fit to show.
+fn shown_value(value: &Value) -> Value {
+    match value {
+        Value::String(text) => Value::String(shown(text)),
+        Value::Array(list) => list.iter().map(shown_value).collect(),
+        plain => plain.clone(),
+    }
 }
 
 fn server_labels(add: &Servers) -> Vec<String> {

@@ -147,7 +147,7 @@ fn a_list_that_doesnt_reach_the_disk_fails_its_step_and_leaves_no_notice() {
     };
     assert_eq!(step.apply(), Err(StepFailed));
 
-    std::fs::remove_dir_all(&file).expect("clear the way");
+    cmdr_fs::dir_read::remove_dir_all(&file).expect("clear the way");
     std::fs::rename(&kept, &file).expect("put it back");
     step.undo().expect("it comes back out");
     assert_eq!(favorites::list(), mine);

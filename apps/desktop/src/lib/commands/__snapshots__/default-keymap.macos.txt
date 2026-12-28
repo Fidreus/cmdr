@@ -7,6 +7,8 @@ app.acknowledgements
 app.licenseKey	
 app.commandPalette	⌘⇧P
 app.settings	⌘,
+app.exportSettings	
+app.importSettings	
 app.checkForUpdates	
 cmdr.openOnboarding	
 app.toggleCliCommand	

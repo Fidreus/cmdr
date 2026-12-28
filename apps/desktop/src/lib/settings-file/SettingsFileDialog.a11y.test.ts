@@ -44,7 +44,9 @@ describe('SettingsFileDialog behaviour', () => {
     const text = target.textContent
     for (const expected of [
       'Settings that change',
-      'Striped rows',
+      'Striped rows: on',
+      'Light or dark mode: Dark',
+      ': no key',
       'Backup (sftp://test_user_1@testnas.local:22)',
       'Letters for 2 locations',
       'Set these yourself',

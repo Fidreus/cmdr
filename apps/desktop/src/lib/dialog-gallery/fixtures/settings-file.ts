@@ -29,8 +29,17 @@ const EMPTY: SettingsImportSummary = {
 
 const FULL: SettingsImportSummary = {
   ...EMPTY,
-  settings: ['theme.mode', 'listing.stripedRows', 'appearance.textSize', 'fileOperations.skipConfirmation'],
-  shortcuts: ['file.copy', 'nav.goToPath'],
+  settings: [
+    { id: 'theme.mode', value: 'dark' },
+    { id: 'listing.stripedRows', value: true },
+    { id: 'appearance.textSize', value: 125 },
+    { id: 'network.timeout', value: 45_000 },
+    { id: 'fileOperations.useTrash', value: false },
+  ],
+  shortcuts: [
+    { commandId: 'file.copy', keys: ['F5', 'F15'] },
+    { commandId: 'nav.goToPath', keys: [] },
+  ],
   favorites: ['Projects', 'Test NAS photos'],
   letters: 2,
   servers: ['Backup (sftp://test_user_1@testnas.local:22)', 'smb://testnas.local/public'],
@@ -56,7 +65,9 @@ const FULL: SettingsImportSummary = {
 
 export const settingsFileFixtures: Record<string, SettingsFileFixture | undefined> = {
   review: { view: { kind: 'review', summary: FULL, applying: false } },
-  reviewSmall: { view: { kind: 'review', summary: { ...EMPTY, settings: ['theme.mode'] }, applying: false } },
+  reviewSmall: {
+    view: { kind: 'review', summary: { ...EMPTY, settings: [{ id: 'theme.mode', value: 'dark' }] }, applying: false },
+  },
   nothing: { view: { kind: 'review', summary: { ...EMPTY, alreadyHere: 14 }, applying: false } },
   applying: { view: { kind: 'review', summary: FULL, applying: true } },
   imported: { view: { kind: 'imported', backupFolder: BACKUP } },

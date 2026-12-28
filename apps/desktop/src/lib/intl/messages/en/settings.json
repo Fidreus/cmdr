@@ -5535,6 +5535,35 @@
   "@settings.settingsFile.review.shortcuts": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of command names whose keys change."
   },
+  "settings.settingsFile.review.on": "{name}: on",
+  "@settings.settingsFile.review.on": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Settings that change\": a switch the import turns on.",
+    "placeholders": {
+      "name": "The setting's or command's name, as Cmdr shows it."
+    }
+  },
+  "settings.settingsFile.review.off": "{name}: off",
+  "@settings.settingsFile.review.off": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Settings that change\": a switch the import turns off.",
+    "placeholders": {
+      "name": "The setting's or command's name, as Cmdr shows it."
+    }
+  },
+  "settings.settingsFile.review.value": "{name}: {value}",
+  "@settings.settingsFile.review.value": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Settings that change\" or \"Keyboard shortcuts that change\": what it's set to after the import.",
+    "placeholders": {
+      "name": "The setting's or command's name, as Cmdr shows it.",
+      "value": "The new value: an option's name, a number, or a shortcut like ⌘⇧J."
+    }
+  },
+  "settings.settingsFile.review.noKey": "{name}: no key",
+  "@settings.settingsFile.review.noKey": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Keyboard shortcuts that change\": the command won't have a keyboard shortcut after the import.",
+    "placeholders": {
+      "name": "The setting's or command's name, as Cmdr shows it."
+    }
+  },
   "settings.settingsFile.review.favorites": "New favorites",
   "@settings.settingsFile.review.favorites": {
     "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of favorite folders that get added."

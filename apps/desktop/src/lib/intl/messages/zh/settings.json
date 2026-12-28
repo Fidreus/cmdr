@@ -4386,6 +4386,22 @@
   "@settings.settingsFile.review.shortcuts": {
     "sourceHash": "5581354"
   },
+  "settings.settingsFile.review.on": "{name}：开",
+  "@settings.settingsFile.review.on": {
+    "sourceHash": "e0829d4"
+  },
+  "settings.settingsFile.review.off": "{name}：关",
+  "@settings.settingsFile.review.off": {
+    "sourceHash": "c0ee3a7"
+  },
+  "settings.settingsFile.review.value": "{name}：{value}",
+  "@settings.settingsFile.review.value": {
+    "sourceHash": "92e3ba3"
+  },
+  "settings.settingsFile.review.noKey": "{name}：没有按键",
+  "@settings.settingsFile.review.noKey": {
+    "sourceHash": "613e324"
+  },
   "settings.settingsFile.review.favorites": "新的个人收藏",
   "@settings.settingsFile.review.favorites": {
     "sourceHash": "da5e9ab"

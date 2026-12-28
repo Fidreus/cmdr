@@ -4383,6 +4383,23 @@
   "@settings.settingsFile.review.shortcuts": {
     "sourceHash": "5581354"
   },
+  "settings.settingsFile.review.on": "{name}: увімкнено",
+  "@settings.settingsFile.review.on": {
+    "sourceHash": "e0829d4"
+  },
+  "settings.settingsFile.review.off": "{name}: вимкнено",
+  "@settings.settingsFile.review.off": {
+    "sourceHash": "c0ee3a7"
+  },
+  "settings.settingsFile.review.value": "{name}: {value}",
+  "@settings.settingsFile.review.value": {
+    "sourceHash": "92e3ba3",
+    "sameAsSourceJustification": "Two placeholders and a colon, which this language spaces as English does."
+  },
+  "settings.settingsFile.review.noKey": "{name}: без клавіші",
+  "@settings.settingsFile.review.noKey": {
+    "sourceHash": "613e324"
+  },
   "settings.settingsFile.review.favorites": "Нові улюблені",
   "@settings.settingsFile.review.favorites": {
     "sourceHash": "da5e9ab"

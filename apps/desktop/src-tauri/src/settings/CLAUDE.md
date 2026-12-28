@@ -31,8 +31,9 @@ satisfies the live-apply rule below.
   subsystem needs a `commands/settings.rs` command plus a `settings-applier.ts` call; a key the backend reads fresh from
   the file goes in `store_watch::fresh_key_move` instead, ❌ never an applier push, which re-read the old file (#1194).
   Restart-required is a bug: reconnect, rebind, restart the thread, whatever it takes. `DETAILS.md` § Fresh-read keys.
-- **Rust never authors a value**; writes go through the frontend's store. Two Rust writers choose none: `state_recovery`
-  (`../state_recovery/CLAUDE.md`) and `store_watch.rs`, which saves the plugin's own memory.
+- **Rust never authors a value**; writes go through the frontend's store. Three Rust writers choose none:
+  `state_recovery` (`../state_recovery/CLAUDE.md`), `store_watch.rs`, which saves the plugin's own memory, and
+  `settings_file`, which puts in what the person's file holds (`../settings_file/CLAUDE.md`).
 - **Dot-notation keys are literal, parsed manually** (`"listing.showHiddenFiles"` is one flat key). Serde can't express
   them as struct fields, so `parse_settings` reads them by hand. Don't switch to serde auto-derivation.
 - **Direct file reading is intentional**: the MCP server, hidden-files filter, indexing, and crash reporter need their

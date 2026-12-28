@@ -67,7 +67,9 @@ fn only_what_a_registry_agreed_to_is_planned() {
     );
     assert_eq!(plan.settings, [("theme.mode".to_string(), json!("dark"))]);
     assert_eq!(plan.shortcuts, [("file.copy".to_string(), json!(["F5"]))]);
-    assert_eq!(summary.settings, ["theme.mode"]);
+    let dark = FileSetting::new("theme.mode", &json!("dark")).expect("a value");
+    assert_eq!(summary.settings, [dark]);
+    assert_eq!(summary.shortcuts[0].keys, ["F5"]);
     assert_eq!(
         summary.set_yourself,
         [SetYourself::Setting {

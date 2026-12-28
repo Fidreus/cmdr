@@ -60,6 +60,16 @@ pub struct FileSetting {
     pub value: FileSettingValue,
 }
 
+impl FileSetting {
+    /// `None` for a value no setting has.
+    pub fn new(id: &str, value: &serde_json::Value) -> Option<Self> {
+        Some(Self {
+            id: id.to_string(),
+            value: serde_json::from_value(value.clone()).ok()?,
+        })
+    }
+}
+
 /// One command's keys out of the file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -139,14 +149,14 @@ pub struct SettingsSkippedItem {
 }
 
 /// What an import would do, for the person to read and agree to. Exactly this happens.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsImportSummary {
     pub token: String,
-    /// The ids of the settings that change.
-    pub settings: Vec<String>,
-    /// The ids of the commands whose keys change.
-    pub shortcuts: Vec<String>,
+    /// The settings that change, and to what.
+    pub settings: Vec<FileSetting>,
+    /// The commands whose keys change, and to which.
+    pub shortcuts: Vec<FileShortcut>,
     /// What's added, by name.
     pub favorites: Vec<String>,
     /// How many places get a picker letter.

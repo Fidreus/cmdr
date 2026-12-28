@@ -53,6 +53,9 @@ Also add the key and its value type to the `SettingsValues` interface in `types.
 `SettingsValues` fails `svelte-check` right at the registry entry. That compile error is the prompt to add the key (it's
 what makes `getSetting`/`setSetting` type-safe for the new id, no cast needed).
 
+Then sort it in `apps/desktop/src-tauri/src/settings_file/sorting.rs`: whether "Export settings" takes it along, and
+whether an import may apply it. A Rust test fails until you do.
+
 ## 2. Render it in the section component (the step that's easy to miss)
 
 `components/SettingsContent.svelte` routes each sidebar entry to one `sections/*Section.svelte` by

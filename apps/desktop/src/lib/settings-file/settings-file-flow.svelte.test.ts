@@ -48,7 +48,7 @@ const FILE: SettingsFileToCheck = {
 
 const SUMMARY: SettingsImportSummary = {
   token: 't1',
-  settings: ['theme.mode'],
+  settings: [{ id: 'theme.mode', value: 'dark' }],
   shortcuts: [],
   favorites: [],
   letters: 0,
