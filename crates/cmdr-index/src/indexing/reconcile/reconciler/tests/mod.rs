@@ -21,14 +21,15 @@ use std::time::Duration;
 mod bulk_window;
 mod delete_gates;
 mod directory_read;
+mod event_flags;
 mod hardlinks;
 mod live_events;
 mod must_scan_routing;
 mod non_utf8_names;
 mod replay;
 mod subtree;
-mod type_change;
 mod vanished_roots;
+mod what_changed;
 
 fn make_event(path: &str, event_id: u64, flags: FsEventFlags) -> FsChangeEvent {
     FsChangeEvent {

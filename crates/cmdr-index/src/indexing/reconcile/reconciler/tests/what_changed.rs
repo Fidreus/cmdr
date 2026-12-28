@@ -1,5 +1,5 @@
-//! A name that changed what it is between two passes: a file where a folder was, a
-//! folder where a file was, a link where either was.
+//! What the per-directory diff takes for a change: a name that became something else (a
+//! file where a folder was, a link where either was), and a size or a time on its own.
 
 use super::*;
 use crate::indexing::metadata::MetadataSnapshot;
@@ -71,4 +71,64 @@ fn a_name_that_changed_type_is_rewritten_even_when_its_modified_time_did_not() {
         assert_eq!(new_dirs, walk, "only a new folder has contents to walk");
         writer.shutdown();
     }
+}
+
+/// A size alone, or a modified time alone, is a change. A save inside the same second
+/// keeps the time, and one that swaps a letter keeps the size.
+#[test]
+fn either_a_new_size_or_a_new_time_rewrites_a_file() {
+    let file = |size: u64, modified_at: u64| LiveChild {
+        snap: MetadataSnapshot {
+            logical_size: Some(size),
+            physical_size: Some(size),
+            modified_at: Some(modified_at),
+            inode: None,
+            nlink: Some(1),
+        },
+        ..live("note.txt", false, false)
+    };
+    for (size, modified_at) in [(6, 100), (5, 101)] {
+        let (writer, _dir, conn) = setup_test_writer();
+        diff_the_root(&conn, &writer, &[file(5, 100)]);
+
+        diff_the_root(&conn, &writer, &[file(size, modified_at)]);
+
+        let row = &IndexStore::list_children_on(ROOT_ID, &conn).unwrap()[0];
+        assert_eq!((row.logical_size, row.modified_at), (Some(size), Some(modified_at)));
+        writer.shutdown();
+    }
+}
+
+/// A folder whose own modified time moved (something in it did) stays the row it was,
+/// contents and all. Deleting and re-adding it would empty it until the walk got there.
+#[test]
+fn a_changed_folder_keeps_its_row_and_what_is_below_it() {
+    let (writer, _dir, conn) = setup_test_writer();
+    diff_the_root(&conn, &writer, &[live("folder", true, false)]);
+    let folder = IndexStore::resolve_component(&conn, ROOT_ID, "folder")
+        .unwrap()
+        .unwrap();
+    diff_dir_against_db(
+        folder,
+        &[live("inside.txt", false, false)],
+        &[],
+        MissingRows::Delete,
+        &writer,
+    );
+    writer.flush_blocking().unwrap();
+
+    let mut touched = live("folder", true, false);
+    touched.snap.modified_at = Some(1_700_000_001);
+    diff_the_root(&conn, &writer, &[touched]);
+
+    assert_eq!(
+        IndexStore::resolve_component(&conn, ROOT_ID, "folder").unwrap(),
+        Some(folder)
+    );
+    assert!(
+        IndexStore::resolve_component(&conn, folder, "inside.txt")
+            .unwrap()
+            .is_some()
+    );
+    writer.shutdown();
 }

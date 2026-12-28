@@ -215,3 +215,19 @@ fn replay_all_events_before_scan_start_returns_unchanged() {
     assert_eq!(result, 100);
     assert!(!callback_called);
 }
+
+/// A replay with nothing newer than the scan leaves the replay point alone: the scan's
+/// own finish decides it, and writing the start again could move it back.
+#[test]
+fn a_replay_with_nothing_newer_leaves_the_replay_point_alone() {
+    let (writer, _dir, conn) = setup_test_writer();
+    let mut reconciler = EventReconciler::new();
+    reconciler.buffer_event(make_event("/cmdr-test/old.txt", 90, created_file_flags()));
+
+    let last = reconciler.replay(100, &conn, &writer, &mut |_| {}).unwrap();
+    writer.flush_blocking().unwrap();
+
+    assert_eq!(last, 100);
+    assert_eq!(IndexStore::get_meta(&conn, "last_event_id").unwrap(), None);
+    writer.shutdown();
+}

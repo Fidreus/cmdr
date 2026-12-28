@@ -890,6 +890,7 @@ fn a_reconcile_cancelled_after_discovering_a_dir_leaves_no_exact_size_lies() {
 /// The per-read timeout guard, and what the cost budget does to the walk (its
 /// pure decision is tested in `cost_budget.rs` itself).
 mod cost_budget_walk;
+mod delete_gates;
 mod guarded_reader;
 
 /// A rescan keeps a file and a folder whose names aren't UTF-8, and goes into the folder (#2037):
