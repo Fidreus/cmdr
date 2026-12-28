@@ -111,6 +111,25 @@ fn detect_utf16_be_no_bom_by_parity() {
     assert_eq!(detect_from_head(&buf), FileEncoding::Utf16Be);
 }
 
+/// A stray NUL is a control character in a text file, not a sign of UTF-16.
+#[test]
+fn one_nul_doesnt_make_plain_text_utf16() {
+    for at in [100, 101] {
+        let mut text = b"plain ASCII text ".repeat(20);
+        text[at] = 0;
+        assert_eq!(detect_from_head(&text), FileEncoding::Utf8, "a NUL at {at}");
+    }
+}
+
+/// The first byte that isn't UTF-8 can sit well into the file.
+#[test]
+fn detection_reads_well_past_the_first_lines() {
+    let dir = cmdr_fs::testing::TestDir::new("viewer_enc_head");
+    let file = dir.join("late.txt");
+    std::fs::write(&file, [b"plain text\n".repeat(5000), b"caf\xE9\n".to_vec()].concat()).unwrap();
+    assert_eq!(detect(&file).unwrap(), FileEncoding::Windows1252);
+}
+
 #[test]
 fn detect_empty_file_is_utf8() {
     assert_eq!(detect_from_head(&[]), FileEncoding::Utf8);

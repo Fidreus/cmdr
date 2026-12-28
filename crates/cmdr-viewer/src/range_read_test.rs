@@ -288,21 +288,30 @@ fn a_utf16_selection_that_lost_a_character_asks_for_the_source_form() {
 /// The source form writes the row's own bytes, and its newline is the source's.
 #[test]
 fn the_source_form_writes_the_rows_own_bytes() {
-    let raw = utf16le("be|ta\n");
-    let read = |_: u64, _: u64| Ok(Vec::new()); // unused: the chunk's bytes come along
-    let source = RawSource {
-        read: &read,
-        encoding: FileEncoding::Utf16Le,
+    let utf16be = |text: &str| -> Vec<u8> {
+        utf16le(text)
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .flat_map(|&[a, b]| [b, a])
+            .collect()
     };
-    let row = row_in(&raw, FileEncoding::Utf16Le);
-    let Piece::Row { body, newline } = RowForm::Source(source)
-        .piece(&row, raw.len() as u64, Some((0, &raw)), 1, 7)
-        .unwrap()
-    else {
-        panic!("the source matches the row");
-    };
-    assert_eq!(&*body, &utf16le("e|ta")[..]);
-    assert_eq!(newline, b"\n\0");
+    for (raw, encoding, selected, source_newline) in [
+        (utf16le("be|ta\n"), FileEncoding::Utf16Le, utf16le("e|ta"), b"\n\0"),
+        (utf16be("be|ta\n"), FileEncoding::Utf16Be, utf16be("e|ta"), b"\0\n"),
+    ] {
+        let read = |_: u64, _: u64| Ok(Vec::new()); // unused: the chunk's bytes come along
+        let source = RawSource { read: &read, encoding };
+        let row = row_in(&raw, encoding);
+        let Piece::Row { body, newline } = RowForm::Source(source)
+            .piece(&row, raw.len() as u64, Some((0, &raw)), 1, 7)
+            .unwrap()
+        else {
+            panic!("the source matches the row ({encoding:?})");
+        };
+        assert_eq!(&*body, &selected[..], "{encoding:?}");
+        assert_eq!(newline, source_newline, "{encoding:?}");
+    }
 }
 
 /// Source bytes that don't decode to the row the walk holds end the source walk, so

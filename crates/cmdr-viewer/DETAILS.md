@@ -1244,9 +1244,8 @@ welding, and the vocabulary reaching back up for `viewer.host()` closed a real l
 - **UTF-16 surrogate clamp at the IPC boundary**: `clamp_utf16_offset_to_byte` rounds offsets that land between the high
   and low surrogate of an astral codepoint down to the codepoint start. This guarantees the returned slice is always
   valid UTF-8.
-- **`range_read` checks the cancel flag inside the per-line loop, not just between chunks**: the inner check fires every
-  256 lines OR every 64 KB of emitted output, whichever first. Without the inner check, a 4096-line chunk of 4 KB/line
-  files (16 MB) would be uninterruptible. Same lesson as `search_cancel`'s per-chunk progress reporting.
+- **`range_read` checks the cancel flag before every row, not just between chunks**: a chunk is up to 2 MiB, and a slow
+  destination takes it a piece at a time. Pinned by `a_cancel_lands_on_the_next_row`.
 - **CRLF: a row keeps its `\r` AS PART of its text.** Rows end only at `\n` (`rows.rs`), so a CRLF row's text ends in
   `\r`, and `range_read`'s byte arithmetic counts it as text and pays only the `\n` as the delimiter. No drift on LF or
   CRLF. Pinned by `read_range_full_load_crlf_preserves_carriage_returns` in `session_range_test.rs`. If rows ever drop

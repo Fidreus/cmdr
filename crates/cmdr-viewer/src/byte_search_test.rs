@@ -153,6 +153,26 @@ fn matches_straddling_every_read_boundary_are_found_once() {
     }
 }
 
+/// A file cut short under the scan ends the scan, with what the bytes that are left hold. ❌
+/// Never a scan that asks for the missing ones forever.
+#[test]
+fn a_file_that_shrank_ends_the_scan() {
+    struct Shrunk;
+    impl ByteSource for Shrunk {
+        fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<usize, ViewerError> {
+            let left = b"..PK..".get(offset as usize..).unwrap_or_default();
+            let n = buf.len().min(left.len());
+            buf[..n].copy_from_slice(&left[..n]);
+            Ok(n)
+        }
+    }
+    let mut scan = ByteScan::new(Arc::new(Shrunk), 1000, needle(&text("PK", true), FileEncoding::Utf8));
+    let mut found = Vec::new();
+    let steps = (1..10).find(|_| scan.step(4, &mut found).unwrap() == ScanStep::Finished);
+    assert!(steps.is_some(), "the scan still wants more after nine reads");
+    assert_eq!(found, vec![2]);
+}
+
 #[test]
 fn matches_never_overlap() {
     for chunk in 1..=8 {
@@ -324,7 +344,11 @@ fn a_canceled_byte_search_reports_cancelled() {
 fn the_match_limit_stops_the_search_and_says_so() {
     let dir = create_test_dir("byte_search_limit");
     let file = dir.join("zeros.bin");
-    std::fs::write(&file, vec![0u8; MAX_BYTE_SEARCH_MATCHES + 500]).unwrap();
+    // Neither of the two 1 MiB reads reaches the limit alone.
+    let mut content = vec![1u8; 2 * 1024 * 1024];
+    content[..MAX_BYTE_SEARCH_MATCHES * 2 / 3].fill(0);
+    content[1024 * 1024..][..MAX_BYTE_SEARCH_MATCHES * 2 / 3].fill(0);
+    std::fs::write(&file, content).unwrap();
     let sid = viewer()
         .open_session(&app_path_of_native(&file), &root_volume_id())
         .unwrap()
