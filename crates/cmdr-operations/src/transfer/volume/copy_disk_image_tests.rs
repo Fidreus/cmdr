@@ -1,7 +1,9 @@
 //! Copies out of a disk image: it's compared with its own checksums before anything lands,
 //! a damaged one gives nothing, and one on a server says it wasn't checked.
 
-use std::path::{Path, PathBuf};
+#[cfg(target_os = "macos")]
+use std::path::Path;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::tests::make_state;
@@ -10,7 +12,9 @@ use crate::event_sinks::CollectorEventSink;
 use crate::forward_volume_methods;
 use crate::state::StopRequest;
 use crate::testing::TestOperations;
-use cmdr_archive::test_fixtures::{DISK_IMAGE_APFS, DISK_IMAGE_HFS};
+#[cfg(target_os = "macos")]
+use cmdr_archive::test_fixtures::DISK_IMAGE_APFS;
+use cmdr_archive::test_fixtures::DISK_IMAGE_HFS;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppNameBuf, PathArithmetic};

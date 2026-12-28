@@ -2127,11 +2127,12 @@ of it.
 
 **Windows' twin is the Mark of the Web**, the archive's `Zone.Identifier` stream, which Explorer's "Extract all" copies
 onto every extracted FILE and no folder. The per-OS name, read, and folder rule are
-`crates/cmdr-fs/src/volume/download_mark/platform/`; the rest below holds for both. The mark is no xattr on a Windows disk (`crates/cmdr-fs/DETAILS.md` § "Extended attributes on
-Windows"); an extract alone hands it over as one, and `cmdr_fs::metadata`'s Windows `write_xattrs` writes it as the
-staged file's own `Zone.Identifier` stream, before the dates. An oversized mark (past 64 KiB) travels as the plain
-Internet-zone mark. `cmdr_fs::metadata::is_download_mark` keeps either mark out of the metadata-loss count. Pinned by
-`extract_mark_of_the_web_tests.rs` and `cmdr-fs`' `metadata/platform/windows_tests.rs` (Windows lane).
+`crates/cmdr-fs/src/volume/download_mark/platform/`; the rest below holds for both. The mark is no xattr on a Windows
+disk (`crates/cmdr-fs/DETAILS.md` § "Extended attributes on Windows"); an extract alone hands it over as one, and
+`cmdr_fs::metadata`'s Windows `write_xattrs` writes it as the staged file's own `Zone.Identifier` stream, before the
+dates. An oversized mark (past 64 KiB) travels as the plain Internet-zone mark. `cmdr_fs::metadata::is_download_mark`
+keeps either mark out of the metadata-loss count. Pinned by `extract_mark_of_the_web_tests.rs` and `cmdr-fs`'
+`metadata/platform/windows_tests.rs` (Windows lane).
 
 - **Read once per operation**, cached on `WriteOperationState::extract_quarantine` and keyed by the archive's path (an
   operation reads from one source volume, so the key only guards a future second one). The engine finds the archive file
