@@ -77,18 +77,15 @@ fn is_test_code(path: &Path) -> bool {
     NAMES.is_match(&path.to_string_lossy().replace('\\', "/"))
 }
 
-fn sources(dir: &Path, extensions: &[&str], found: &mut Vec<PathBuf>) {
+fn rust_sources(dir: &Path, found: &mut Vec<PathBuf>) {
     for entry in cmdr_fs::dir_read::read_dir(dir)
         .expect("read a source folder")
         .flatten()
     {
         let path = entry.path();
         if path.is_dir() {
-            sources(&path, extensions, found);
-        } else if path
-            .extension()
-            .is_some_and(|ext| extensions.iter().any(|wanted| ext == *wanted))
-        {
+            rust_sources(&path, found);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
             found.push(path);
         }
     }
@@ -105,14 +102,14 @@ fn shipped_rust() -> Vec<(PathBuf, String)> {
             .expect("a valid pattern")
     });
     let mut files = Vec::new();
-    sources(&manifest_dir().join("src"), &["rs"], &mut files);
+    rust_sources(&manifest_dir().join("src"), &mut files);
     for entry in cmdr_fs::dir_read::read_dir(manifest_dir().join("../../../crates"))
         .expect("read the crates")
         .flatten()
     {
         let src = entry.path().join("src");
         if src.is_dir() {
-            sources(&src, &["rs"], &mut files);
+            rust_sources(&src, &mut files);
         }
     }
     files
@@ -282,25 +279,6 @@ fn every_table_of_main_db_is_known_to_stay() {
         .collect();
     let stays: BTreeSet<String> = STAYS.iter().map(ToString::to_string).collect();
     assert_eq!(found, stays);
-}
-
-/// What the webview keeps is caches, rebuilt from the stores. Another user of `localStorage` needs a
-/// decision, and one that holds a choice belongs in a store.
-#[test]
-fn only_caches_live_in_local_storage() {
-    let src = manifest_dir().join("../src");
-    let mut files = Vec::new();
-    sources(&src, &["ts", "svelte"], &mut files);
-    let users: BTreeSet<String> = files
-        .iter()
-        .filter(|path| !path.to_string_lossy().contains(".test."))
-        .filter(|path| fs::read_to_string(path).is_ok_and(|text| text.contains("localStorage.setItem(")))
-        .filter_map(|path| Some(path.file_name()?.to_string_lossy().into_owned()))
-        .collect();
-    assert_eq!(
-        users.iter().map(String::as_str).collect::<Vec<_>>(),
-        ["icon-cache.ts", "startup-catalog.ts", "theme-cache.ts"]
-    );
 }
 
 #[test]

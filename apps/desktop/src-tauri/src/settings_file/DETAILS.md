@@ -87,7 +87,7 @@ another window's change does. No window saves them again: each writes only what 
 ## Tests
 
 `sorting_tests.rs` derives the settings from `types.ts`, the stores from the shipped Rust source (names ending `.json`,
-`.jsonl`, `.db`, `.enc`, and names joined onto a data folder, as text or through a constant), `main.db`'s tables from its migrations, and the
-`localStorage` users from the frontend. `transaction_tests.rs` fails and kills a run at every step; `plan_tests.rs` does
+`.jsonl`, `.db`, `.enc`, and names joined onto a data folder, as text or through a constant), and `main.db`'s tables from its migrations.
+`local-storage-users.test.ts` (frontend) holds `localStorage` to caches. `transaction_tests.rs` fails and kills a run at every step; `plan_tests.rs` does
 the same over the real stores. A store named some other way (a `format!`, a variable not called `…dir…`) escapes the
 scan: add it by hand.
