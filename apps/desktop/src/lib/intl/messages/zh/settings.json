@@ -4322,6 +4322,234 @@
   "@settings.fileExplorer.quickFilterIntroSeen.keywords": {
     "sourceHash": "c02e93d"
   },
+  "settings.settingsFile.card": "把设置存成文件",
+  "@settings.settingsFile.card": {
+    "sourceHash": "29c4254"
+  },
+  "settings.settingsFile.description": "把你的设置、快捷键、个人收藏和服务器带到另一台电脑，或者留一份副本。密码和密钥绝不会写进文件。",
+  "@settings.settingsFile.description": {
+    "sourceHash": "890ccdc"
+  },
+  "settings.settingsFile.exportButton": "导出设置…",
+  "@settings.settingsFile.exportButton": {
+    "sourceHash": "3cd14bb"
+  },
+  "settings.settingsFile.importButton": "导入设置…",
+  "@settings.settingsFile.importButton": {
+    "sourceHash": "5fcef17"
+  },
+  "settings.updates.exportSettings.keywords": "备份, 保存, 转移, 迁移, 搬家, 拷贝, 新电脑, 换电脑",
+  "@settings.updates.exportSettings.keywords": {
+    "sourceHash": "9a9b284"
+  },
+  "settings.updates.importSettings.keywords": "恢复, 还原, 载入, 转移, 迁移, 搬家, 新电脑, 换电脑",
+  "@settings.updates.importSettings.keywords": {
+    "sourceHash": "2f607ac"
+  },
+  "settings.settingsFile.exported.title": "设置已导出",
+  "@settings.settingsFile.exported.title": {
+    "sourceHash": "5bfca92"
+  },
+  "settings.settingsFile.exported.message": "你在 Cmdr 中设置的内容都在这个文件里：",
+  "@settings.settingsFile.exported.message": {
+    "sourceHash": "4bfefa8"
+  },
+  "settings.settingsFile.exported.note": "文件里没有你的密码、密钥和许可证，但有服务器地址和文件夹路径，所以请留意把它交给谁。",
+  "@settings.settingsFile.exported.note": {
+    "sourceHash": "6f15faf"
+  },
+  "settings.settingsFile.exported.themesLeftOut": "没有放进文件的主题（太大，或者 Cmdr 无法读取）",
+  "@settings.settingsFile.exported.themesLeftOut": {
+    "sourceHash": "fac269c"
+  },
+  "settings.settingsFile.review.title": "要导入这些设置吗？",
+  "@settings.settingsFile.review.title": {
+    "sourceHash": "f017c29"
+  },
+  "settings.settingsFile.review.message": "下面是这个文件会更改的内容。其他内容保持不变。",
+  "@settings.settingsFile.review.message": {
+    "sourceHash": "c5e49fe"
+  },
+  "settings.settingsFile.review.nothingTitle": "没有可导入的内容",
+  "@settings.settingsFile.review.nothingTitle": {
+    "sourceHash": "c4497f3"
+  },
+  "settings.settingsFile.review.nothingMessage": "这个文件里没有会更改你设置的内容。",
+  "@settings.settingsFile.review.nothingMessage": {
+    "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.settings": "会更改的设置",
+  "@settings.settingsFile.review.settings": {
+    "sourceHash": "1c82b41"
+  },
+  "settings.settingsFile.review.shortcuts": "会更改的键盘快捷键",
+  "@settings.settingsFile.review.shortcuts": {
+    "sourceHash": "5581354"
+  },
+  "settings.settingsFile.review.favorites": "新的个人收藏",
+  "@settings.settingsFile.review.favorites": {
+    "sourceHash": "da5e9ab"
+  },
+  "settings.settingsFile.review.letters": "{count, plural, other {{countText} 个位置的字母}}",
+  "@settings.settingsFile.review.letters": {
+    "sourceHash": "fb41836"
+  },
+  "settings.settingsFile.review.servers": "新的服务器",
+  "@settings.settingsFile.review.servers": {
+    "sourceHash": "fc483ed"
+  },
+  "settings.settingsFile.review.presets": "新的预置",
+  "@settings.settingsFile.review.presets": {
+    "sourceHash": "b0ef5bc"
+  },
+  "settings.settingsFile.review.themes": "新的主题",
+  "@settings.settingsFile.review.themes": {
+    "sourceHash": "9ba3d9e"
+  },
+  "settings.settingsFile.review.alreadyHere": "{count, plural, other {这个文件中有 {countText} 项你已经有了，保持不变。}}",
+  "@settings.settingsFile.review.alreadyHere": {
+    "sourceHash": "edeb32b"
+  },
+  "settings.settingsFile.review.backupHeading": "当前设置的副本",
+  "@settings.settingsFile.review.backupHeading": {
+    "sourceHash": "b27ea67"
+  },
+  "settings.settingsFile.review.backupNote": "在更改任何内容之前，Cmdr 会把你当前的设置拷贝到这个文件夹：",
+  "@settings.settingsFile.review.backupNote": {
+    "sourceHash": "c56d74d"
+  },
+  "settings.settingsFile.setYourself.heading": "这些请自己设置",
+  "@settings.settingsFile.setYourself.heading": {
+    "sourceHash": "2b0be76"
+  },
+  "settings.settingsFile.setYourself.note": "这些项目会放进或发出一些东西，或者选择要运行的 App，所以文件不能更改它们。",
+  "@settings.settingsFile.setYourself.note": {
+    "sourceHash": "7172a5a"
+  },
+  "settings.settingsFile.setYourself.openRules": "哪个 App 打开哪些文件（{countText}）",
+  "@settings.settingsFile.setYourself.openRules": {
+    "sourceHash": "31b21ef"
+  },
+  "settings.settingsFile.setYourself.sendToApps": "记住的 App（{countText}）",
+  "@settings.settingsFile.setYourself.sendToApps": {
+    "sourceHash": "e74caa6"
+  },
+  "settings.settingsFile.setYourself.keyFile": "{server} 的密钥文件",
+  "@settings.settingsFile.setYourself.keyFile": {
+    "sourceHash": "ed12c1f"
+  },
+  "settings.settingsFile.skipped.heading": "已跳过",
+  "@settings.settingsFile.skipped.heading": {
+    "sourceHash": "12698ce"
+  },
+  "settings.settingsFile.skipped.unknown": "{name}：这个版本的 Cmdr 不认识它",
+  "@settings.settingsFile.skipped.unknown": {
+    "sourceHash": "3dc7f77"
+  },
+  "settings.settingsFile.skipped.notImported": "{name}：Cmdr 从不从文件中读取这一项",
+  "@settings.settingsFile.skipped.notImported": {
+    "sourceHash": "cb3ae9e"
+  },
+  "settings.settingsFile.skipped.invalid": "{name}：Cmdr 无法使用文件中的值",
+  "@settings.settingsFile.skipped.invalid": {
+    "sourceHash": "6d1c239"
+  },
+  "settings.settingsFile.skipped.otherSystem": "{name}：只能在保存这个文件的系统上使用",
+  "@settings.settingsFile.skipped.otherSystem": {
+    "sourceHash": "5cfaf1c"
+  },
+  "settings.settingsFile.skipped.managed": "{name}：由你的组织管理",
+  "@settings.settingsFile.skipped.managed": {
+    "sourceHash": "a7b2a89"
+  },
+  "settings.settingsFile.skipped.more": "{count, plural, other {还有 {countText} 项}}",
+  "@settings.settingsFile.skipped.more": {
+    "sourceHash": "aa5bb33"
+  },
+  "settings.settingsFile.confirm": "导入",
+  "@settings.settingsFile.confirm": {
+    "sourceHash": "2cff9ba"
+  },
+  "settings.settingsFile.importing": "正在导入…",
+  "@settings.settingsFile.importing": {
+    "sourceHash": "c01c432"
+  },
+  "settings.settingsFile.cancel": "取消",
+  "@settings.settingsFile.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.settingsFile.close": "关闭",
+  "@settings.settingsFile.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "settings.settingsFile.imported.title": "设置已导入",
+  "@settings.settingsFile.imported.title": {
+    "sourceHash": "fa521ee"
+  },
+  "settings.settingsFile.imported.message": "更改已生效。第一次打开服务器时，它们会要求输入密码。你之前的设置在这个文件夹里有一份副本：",
+  "@settings.settingsFile.imported.message": {
+    "sourceHash": "0526e79"
+  },
+  "settings.settingsFile.problem.exportTitle": "无法导出你的设置",
+  "@settings.settingsFile.problem.exportTitle": {
+    "sourceHash": "f3c8a55"
+  },
+  "settings.settingsFile.problem.importTitle": "无法导入设置",
+  "@settings.settingsFile.problem.importTitle": {
+    "sourceHash": "1bbef5c"
+  },
+  "settings.settingsFile.problem.unreadable": "Cmdr 无法读取那个文件。请检查它是否还在，以及你是否有权打开它。",
+  "@settings.settingsFile.problem.unreadable": {
+    "sourceHash": "123201f"
+  },
+  "settings.settingsFile.problem.notASettingsFile": "那不是 Cmdr 的设置文件。请选择你用“导出设置”保存的文件。",
+  "@settings.settingsFile.problem.notASettingsFile": {
+    "sourceHash": "48f6e59"
+  },
+  "settings.settingsFile.problem.tooLarge": "那个文件超过了 {sizeText}，所以不可能是 Cmdr 的设置文件。请选择你用“导出设置”保存的文件。",
+  "@settings.settingsFile.problem.tooLarge": {
+    "sourceHash": "5287773"
+  },
+  "settings.settingsFile.problem.timedOut": "磁盘或服务器没有及时响应。请重试，或者使用这台电脑上的文件夹。",
+  "@settings.settingsFile.problem.timedOut": {
+    "sourceHash": "7d8efc8"
+  },
+  "settings.settingsFile.problem.malformed": "这个文件被改成了 Cmdr 不接受的样子，所以没有导入任何内容。请重新导出设置，然后使用新文件。",
+  "@settings.settingsFile.problem.malformed": {
+    "sourceHash": "42545de"
+  },
+  "settings.settingsFile.problem.newerFormat": "这个文件是由较新版本的 Cmdr 保存的。请更新 Cmdr，然后重试。",
+  "@settings.settingsFile.problem.newerFormat": {
+    "sourceHash": "b3e8993"
+  },
+  "settings.settingsFile.problem.notWritten": "Cmdr 无法把文件保存到那里。请换一个文件夹，并检查磁盘是否已满。",
+  "@settings.settingsFile.problem.notWritten": {
+    "sourceHash": "77dcf09"
+  },
+  "settings.settingsFile.problem.outdated": "你选择文件之后有些内容变了，所以 Cmdr 没有导入任何内容。请重新选择文件，看看它现在会更改什么。",
+  "@settings.settingsFile.problem.outdated": {
+    "sourceHash": "7c6ccf4"
+  },
+  "settings.settingsFile.problem.busy": "另一次导入还在进行。请等它完成，然后重试。",
+  "@settings.settingsFile.problem.busy": {
+    "sourceHash": "16dd81a"
+  },
+  "settings.settingsFile.problem.notReady": "你当前的一些设置还没保存，所以 Cmdr 没有更改任何内容。请重新启动 Cmdr，然后重试。",
+  "@settings.settingsFile.problem.notReady": {
+    "sourceHash": "f595c8f"
+  },
+  "settings.settingsFile.problem.noBackup": "Cmdr 没能先拷贝你当前的设置，所以没有更改任何内容。请检查磁盘是否已满，然后重试。",
+  "@settings.settingsFile.problem.noBackup": {
+    "sourceHash": "452549e"
+  },
+  "settings.settingsFile.problem.undone": "有一项更改没有成功，所以 Cmdr 撤销了全部更改。你的设置和原来一样。",
+  "@settings.settingsFile.problem.undone": {
+    "sourceHash": "7c1c37c"
+  },
+  "settings.settingsFile.problem.notUndone": "有一项更改没有成功，而且 Cmdr 还没能撤销全部更改。请现在重新启动 Cmdr：它会在启动时恢复你原来的设置。",
+  "@settings.settingsFile.problem.notUndone": {
+    "sourceHash": "ef3bafd"
+  },
   "settings.dataWipe.card": "{platform, select, macos {你在这台 Mac 上的数据} windows {你在这台电脑上的数据} other {你在这台电脑上的数据}}",
   "@settings.dataWipe.card": {
     "sourceHash": "3d21fb8"

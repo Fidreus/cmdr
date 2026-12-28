@@ -39,6 +39,22 @@
   "@commands.appSettings.label": {
     "sourceHash": "a28ffff"
   },
+  "commands.appExportSettings.label": "Exportera inställningar…",
+  "@commands.appExportSettings.label": {
+    "sourceHash": "3cd14bb"
+  },
+  "commands.appExportSettings.description": "Sparar dina inställningar, genvägar, favoriter och servrar i en fil, utan lösenord",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "5c54b8b"
+  },
+  "commands.appImportSettings.label": "Importera inställningar…",
+  "@commands.appImportSettings.label": {
+    "sourceHash": "5fcef17"
+  },
+  "commands.appImportSettings.description": "Lägger till inställningar, genvägar, favoriter och servrar från en fil som du har exporterat",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "1ddb87f"
+  },
   "commands.appCheckForUpdates.label": "Sök efter uppdateringar…",
   "@commands.appCheckForUpdates.label": {
     "sourceHash": "52d6f7d"

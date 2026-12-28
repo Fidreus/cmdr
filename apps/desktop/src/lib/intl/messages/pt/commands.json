@@ -39,6 +39,22 @@
   "@commands.appSettings.label": {
     "sourceHash": "a28ffff"
   },
+  "commands.appExportSettings.label": "Exportar ajustes…",
+  "@commands.appExportSettings.label": {
+    "sourceHash": "3cd14bb"
+  },
+  "commands.appExportSettings.description": "Salva seus ajustes, atalhos, favoritos e servidores em um arquivo, sem as senhas",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "5c54b8b"
+  },
+  "commands.appImportSettings.label": "Importar ajustes…",
+  "@commands.appImportSettings.label": {
+    "sourceHash": "5fcef17"
+  },
+  "commands.appImportSettings.description": "Adiciona os ajustes, atalhos, favoritos e servidores de um arquivo que você exportou",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "1ddb87f"
+  },
   "commands.appCheckForUpdates.label": "Verificar atualizações…",
   "@commands.appCheckForUpdates.label": {
     "sourceHash": "52d6f7d"

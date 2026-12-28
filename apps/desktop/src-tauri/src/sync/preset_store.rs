@@ -18,7 +18,7 @@ use crate::ignore_poison::IgnorePoison;
 use crate::state_recovery::person_list::{PersonEntry, PersonList};
 use crate::state_recovery::{StateFile, StateRead};
 
-const FILENAME: &str = "sync-presets.json";
+pub(crate) const FILENAME: &str = "sync-presets.json";
 const LOG_TARGET: &str = "sync::presets";
 
 /// The file's format.

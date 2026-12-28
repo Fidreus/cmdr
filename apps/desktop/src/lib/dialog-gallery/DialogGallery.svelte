@@ -69,6 +69,7 @@
     import TagRenameDialog from '#lib/file-explorer/tags/TagRenameDialog.svelte'
     import type { TagRenameFixture } from './fixtures/tag-rename'
     import DeleteAllDataDialog from '#lib/settings/sections/DeleteAllDataDialog.svelte'
+    import SettingsFileDialog from '#lib/settings-file/SettingsFileDialog.svelte'
     // The viewer copy dialogs live in the viewer window's route. Same relative-import
     // shape `lib/search/ImageSearchResults.svelte` uses for `routes/viewer/media-view`.
     import ViewerCopyDialogs from '../../routes/viewer/ViewerCopyDialogs.svelte'
@@ -108,6 +109,7 @@
         ForgetMemoryFixture,
         SmbLinkConsentFixture,
     } from './fixtures/ai-model'
+    import type { SettingsFileFixture } from './fixtures/settings-file'
     import type { DeleteFixture, GoToPathFixture, NewEntryFixture, TransferFixture } from './fixtures/disk'
     import type { ExpirationFixture } from './fixtures/licensing'
     import type { ExtensionChangeFixture, RenameConflictFixture } from './fixtures/rename'
@@ -168,6 +170,7 @@
         | { kind: 'open-many-files'; props: OpenManyFixture }
         | { kind: 'tag-rename'; props: TagRenameFixture }
         | { kind: 'delete-all-data'; props: DeleteAllDataFixture }
+        | { kind: 'settings-file'; props: SettingsFileFixture }
         | { kind: 'quit-confirmation'; props: QuitFixture }
         | { kind: 'remote-edit-conflict'; props: ConflictFixture }
         | { kind: 'remote-edit-stop'; props: StopEditFixture }
@@ -294,6 +297,8 @@
         'tag-rename': (id) => withFixture(fixtureRecords['tag-rename'][id], (f) => ({ kind: 'tag-rename', props: f })),
         'delete-all-data': (id) =>
             withFixture(fixtureRecords['delete-all-data'][id], (f) => ({ kind: 'delete-all-data', props: f })),
+        'settings-file': (id) =>
+            withFixture(fixtureRecords['settings-file'][id], (f) => ({ kind: 'settings-file', props: f })),
 
         'bulk-rename-review': (id) => withStoreSeed('bulk-rename-review', id),
         'error-report': (id) => withStoreSeed('error-report', id),
@@ -559,6 +564,8 @@
                 onCancel={closeGalleryDialog}
                 onQuit={closeGalleryDialog}
             />
+        {:else if shown.kind === 'settings-file'}
+            <SettingsFileDialog {...shown.props} onConfirm={closeGalleryDialog} onClose={closeGalleryDialog} />
         {:else if shown.kind === 'tool-ask'}
             <ToolAskDialog {...shown.props} onAllow={closeGalleryDialog} onDecline={closeGalleryDialog} />
         {:else if shown.kind === 'start-now-confirmation'}

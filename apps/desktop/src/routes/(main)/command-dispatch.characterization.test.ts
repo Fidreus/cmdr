@@ -41,6 +41,8 @@ const m = vi.hoisted(() => ({
   openDebugLog: vi.fn(() => Promise.resolve()),
   openErrorReportDialog: vi.fn<() => void>(),
   openFeedbackDialog: vi.fn<() => void>(),
+  startSettingsExport: vi.fn(() => Promise.resolve()),
+  startSettingsImport: vi.fn(() => Promise.resolve()),
   runMenuTriggeredCheck: vi.fn(() => Promise.resolve()),
   toggleCliCommand: vi.fn(() => Promise.resolve()),
   goToLatestDownload: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
@@ -165,6 +167,11 @@ vi.mock('#lib/feedback/feedback-flow.svelte.js', () => ({
   },
 }))
 
+vi.mock('#lib/settings-file/settings-file-flow.svelte.js', () => ({
+  startSettingsExport: () => m.startSettingsExport(),
+  startSettingsImport: () => m.startSettingsImport(),
+}))
+
 vi.mock('#lib/updates/updater.svelte.js', () => ({
   runMenuTriggeredCheck: () => m.runMenuTriggeredCheck(),
 }))
@@ -284,6 +291,13 @@ describe('characterization — module-delegate arms', () => {
   it('help.sendErrorReport → openErrorReportDialog()', async () => {
     await handleCommandExecute('help.sendErrorReport', makeCtx({}))
     expect(openErrorReportDialog).toHaveBeenCalledOnce()
+  })
+
+  it('app.exportSettings and app.importSettings → their flows', async () => {
+    await handleCommandExecute('app.exportSettings', makeCtx({}))
+    expect(m.startSettingsExport).toHaveBeenCalledTimes(1)
+    await handleCommandExecute('app.importSettings', makeCtx({}))
+    expect(m.startSettingsImport).toHaveBeenCalledTimes(1)
   })
 
   it('feedback.send → openFeedbackDialog()', async () => {

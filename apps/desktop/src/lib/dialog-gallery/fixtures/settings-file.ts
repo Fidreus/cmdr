@@ -1,0 +1,76 @@
+import type { SettingsImportSummary } from '#lib/tauri-commands/index.js'
+import type { SettingsFileView } from '#lib/settings-file/settings-file-flow.svelte.js'
+
+/**
+ * Fixtures for `settings-file` (`#lib/settings-file/SettingsFileDialog.svelte`), the one dialog of
+ * "Export settings" and "Import settings". Prop-driven: every state is a `SettingsFileView`.
+ */
+export interface SettingsFileFixture {
+  view: SettingsFileView
+}
+
+const BACKUP = '/Users/someone/Library/Application Support/com.veszelovszki.cmdr/settings-backups/2026-12-28_10-00-00'
+
+const EMPTY: SettingsImportSummary = {
+  token: 'gallery',
+  settings: [],
+  shortcuts: [],
+  favorites: [],
+  letters: 0,
+  servers: [],
+  presets: [],
+  themes: [],
+  alreadyHere: 0,
+  setYourself: [],
+  skipped: [],
+  moreSkipped: 0,
+  backupFolder: BACKUP,
+}
+
+const FULL: SettingsImportSummary = {
+  ...EMPTY,
+  settings: ['theme.mode', 'listing.stripedRows', 'appearance.textSize', 'fileOperations.skipConfirmation'],
+  shortcuts: ['file.copy', 'nav.goToPath'],
+  favorites: ['Projects', 'Test NAS photos'],
+  letters: 2,
+  servers: ['Backup (sftp://test_user_1@testnas.local:22)', 'smb://testnas.local/public'],
+  presets: ['Dates first'],
+  themes: ['blue.toml'],
+  alreadyHere: 3,
+  setYourself: [
+    { type: 'setting', id: 'ai.provider' },
+    { type: 'setting', id: 'updates.errorReports' },
+    { type: 'openRules', count: 3 },
+    { type: 'sendToApps', count: 2 },
+    { type: 'keyFile', server: 'Backup (sftp://test_user_1@testnas.local:22)' },
+  ],
+  skipped: [
+    { name: 'listing.futureSetting', reason: 'unknown' },
+    { name: 'analytics.email', reason: 'notImported' },
+    { name: 'listing.sizeUnit', reason: 'invalid' },
+    { name: 'shortcuts', reason: 'otherSystem' },
+    { name: 'updates.autoCheck', reason: 'managed' },
+  ],
+  moreSkipped: 12,
+}
+
+export const settingsFileFixtures: Record<string, SettingsFileFixture | undefined> = {
+  review: { view: { kind: 'review', summary: FULL, applying: false } },
+  reviewSmall: { view: { kind: 'review', summary: { ...EMPTY, settings: ['theme.mode'] }, applying: false } },
+  nothing: { view: { kind: 'review', summary: { ...EMPTY, alreadyHere: 14 }, applying: false } },
+  applying: { view: { kind: 'review', summary: FULL, applying: true } },
+  imported: { view: { kind: 'imported', backupFolder: BACKUP } },
+  exported: {
+    view: { kind: 'exported', path: '/Users/someone/Documents/cmdr-settings-2026-12-28.json', themesLeftOut: [] },
+  },
+  exportedThemesLeftOut: {
+    view: {
+      kind: 'exported',
+      path: '/Users/someone/Documents/cmdr-settings-2026-12-28.json',
+      themesLeftOut: ['huge.toml', 'unreadable.toml'],
+    },
+  },
+  problemFile: { view: { kind: 'problem', during: 'import', problem: { type: 'notASettingsFile' } } },
+  problemUndone: { view: { kind: 'problem', during: 'import', problem: { type: 'undone' } } },
+  problemNotUndone: { view: { kind: 'problem', during: 'import', problem: { type: 'notUndone' } } },
+}

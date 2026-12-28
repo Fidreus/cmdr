@@ -20,6 +20,12 @@
     import ManagedPolicySummary from '#lib/managed-policy/ManagedPolicySummary.svelte'
     import DeleteAllDataDialog from './DeleteAllDataDialog.svelte'
     import { createDataWipeFlow } from './delete-all-data-flow.svelte'
+    import SettingsFileDialogs from '#lib/settings-file/SettingsFileDialogs.svelte'
+    import {
+        settingsFileFlow,
+        startSettingsExport,
+        startSettingsImport,
+    } from '#lib/settings-file/settings-file-flow.svelte.js'
     import { revealSecurityLog } from '#lib/tauri-commands/index.js'
     import { getAppLogger } from '#lib/logging/logger.js'
 
@@ -69,6 +75,7 @@
 
     const dataWipe = createDataWipeFlow()
     const dataWipeDescriptionId = 'data-wipe-description'
+    const settingsFileDescriptionId = 'settings-file-description'
 </script>
 
 <SettingsSection title={tString('settings.section.updatesAndPrivacy')}>
@@ -226,11 +233,47 @@
         </SectionCard>
     {/if}
 
+    <!-- The settings file: two actions, not settings, so searchable rows (`UpdatesSection.rows.ts`). -->
+    {#if anyVisible(shouldShow, 'row:updates.exportSettings', 'row:updates.importSettings')}
+        <SectionCard label={tString('settings.settingsFile.card')}>
+            <div class="action-row">
+                <p class="action-description" id={settingsFileDescriptionId}>
+                    {tString('settings.settingsFile.description')}
+                </p>
+                <div class="action-buttons">
+                    {#if shouldShow('row:updates.exportSettings')}
+                        <Button
+                            variant="secondary"
+                            size="mini"
+                            disabled={settingsFileFlow.busy}
+                            aria-describedby={settingsFileDescriptionId}
+                            onclick={() => void startSettingsExport()}
+                        >
+                            {tString('settings.settingsFile.exportButton')}
+                        </Button>
+                    {/if}
+                    {#if shouldShow('row:updates.importSettings')}
+                        <Button
+                            variant="secondary"
+                            size="mini"
+                            disabled={settingsFileFlow.busy}
+                            aria-describedby={settingsFileDescriptionId}
+                            onclick={() => void startSettingsImport()}
+                        >
+                            {tString('settings.settingsFile.importButton')}
+                        </Button>
+                    {/if}
+                </div>
+            </div>
+        </SectionCard>
+    {/if}
+    <SettingsFileDialogs />
+
     <!-- "Delete all Cmdr data": an action, not a setting, so a searchable row (`UpdatesSection.rows.ts`). -->
     {#if shouldShow('row:updates.deleteAllData')}
         <SectionCard label={tString('settings.dataWipe.card')}>
-            <div class="data-wipe-row">
-                <p class="data-wipe-description" id={dataWipeDescriptionId}>
+            <div class="action-row">
+                <p class="action-description" id={dataWipeDescriptionId}>
                     {tString('settings.dataWipe.description')}
                 </p>
                 <Button
@@ -291,16 +334,22 @@
         margin-top: var(--spacing-sm);
     }
 
-    .data-wipe-row {
+    .action-row {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: var(--spacing-sm);
     }
 
-    .data-wipe-description {
+    .action-description {
         margin: 0;
         color: var(--color-text-secondary);
+    }
+
+    .action-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--spacing-sm);
     }
 
     .email-note {

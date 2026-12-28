@@ -18,7 +18,7 @@ use crate::state_recovery::{StateFile, StateRead};
 
 use super::presets::{MultiRenamePreset, PresetList, PresetSeed, seed_in};
 
-const FILENAME: &str = "multi-rename-presets.json";
+pub(crate) const FILENAME: &str = "multi-rename-presets.json";
 const LOG_TARGET: &str = "multi_rename::presets";
 
 /// The file's format. Version 1 is also what the file was while presets were a
@@ -87,7 +87,6 @@ impl PresetStore {
     }
 
     /// A snapshot of the list, top to bottom.
-    #[cfg(test)]
     pub fn entries(&self) -> Vec<MultiRenamePreset> {
         self.cached.lock_ignore_poison().entries.clone()
     }

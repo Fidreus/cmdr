@@ -39,6 +39,22 @@
   "@commands.appSettings.label": {
     "sourceHash": "a28ffff"
   },
+  "commands.appExportSettings.label": "Exporteer instellingen…",
+  "@commands.appExportSettings.label": {
+    "sourceHash": "3cd14bb"
+  },
+  "commands.appExportSettings.description": "Bewaart je instellingen, sneltoetsen, favorieten en servers in een bestand, zonder wachtwoorden",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "5c54b8b"
+  },
+  "commands.appImportSettings.label": "Importeer instellingen…",
+  "@commands.appImportSettings.label": {
+    "sourceHash": "5fcef17"
+  },
+  "commands.appImportSettings.description": "Voegt de instellingen, sneltoetsen, favorieten en servers toe uit een bestand dat je hebt geëxporteerd",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "1ddb87f"
+  },
   "commands.appCheckForUpdates.label": "Zoek naar updates…",
   "@commands.appCheckForUpdates.label": {
     "sourceHash": "52d6f7d"

@@ -39,6 +39,22 @@
   "@commands.appSettings.label": {
     "sourceHash": "a28ffff"
   },
+  "commands.appExportSettings.label": "Einstellungen exportieren …",
+  "@commands.appExportSettings.label": {
+    "sourceHash": "3cd14bb"
+  },
+  "commands.appExportSettings.description": "Sichert deine Einstellungen, Kurzbefehle, Favoriten und Server in einer Datei, ohne Passwörter",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "5c54b8b"
+  },
+  "commands.appImportSettings.label": "Einstellungen importieren …",
+  "@commands.appImportSettings.label": {
+    "sourceHash": "5fcef17"
+  },
+  "commands.appImportSettings.description": "Fügt die Einstellungen, Kurzbefehle, Favoriten und Server aus einer Datei hinzu, die du exportiert hast",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "1ddb87f"
+  },
   "commands.appCheckForUpdates.label": "Nach Updates suchen …",
   "@commands.appCheckForUpdates.label": {
     "sourceHash": "52d6f7d"

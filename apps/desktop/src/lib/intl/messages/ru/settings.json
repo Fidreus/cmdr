@@ -4319,6 +4319,234 @@
   "@settings.fileExplorer.quickFilterIntroSeen.keywords": {
     "sourceHash": "c02e93d"
   },
+  "settings.settingsFile.card": "Ваши настройки в файле",
+  "@settings.settingsFile.card": {
+    "sourceHash": "29c4254"
+  },
+  "settings.settingsFile.description": "Перенесите свои настройки, сочетания клавиш, избранное и серверы на другой компьютер или сохраните копию. Пароли и ключи никогда не попадают в файл.",
+  "@settings.settingsFile.description": {
+    "sourceHash": "890ccdc"
+  },
+  "settings.settingsFile.exportButton": "Экспортировать настройки…",
+  "@settings.settingsFile.exportButton": {
+    "sourceHash": "3cd14bb"
+  },
+  "settings.settingsFile.importButton": "Импортировать настройки…",
+  "@settings.settingsFile.importButton": {
+    "sourceHash": "5fcef17"
+  },
+  "settings.updates.exportSettings.keywords": "резервная копия, бэкап, сохранить, перенести, переезд, скопировать, новый компьютер",
+  "@settings.updates.exportSettings.keywords": {
+    "sourceHash": "9a9b284"
+  },
+  "settings.updates.importSettings.keywords": "восстановить, загрузить, перенести, переезд, вернуть, новый компьютер, бэкап",
+  "@settings.updates.importSettings.keywords": {
+    "sourceHash": "2f607ac"
+  },
+  "settings.settingsFile.exported.title": "Настройки экспортированы",
+  "@settings.settingsFile.exported.title": {
+    "sourceHash": "5bfca92"
+  },
+  "settings.settingsFile.exported.message": "Все, что вы настроили в Cmdr, теперь в этом файле:",
+  "@settings.settingsFile.exported.message": {
+    "sourceHash": "4bfefa8"
+  },
+  "settings.settingsFile.exported.note": "Паролей, ключей и лицензии в нем нет. Зато в нем есть адреса серверов и пути к папкам, поэтому подумайте, кому его давать.",
+  "@settings.settingsFile.exported.note": {
+    "sourceHash": "6f15faf"
+  },
+  "settings.settingsFile.exported.themesLeftOut": "Темы, которых в нем нет: они слишком большие, или Cmdr не удалось их прочитать",
+  "@settings.settingsFile.exported.themesLeftOut": {
+    "sourceHash": "fac269c"
+  },
+  "settings.settingsFile.review.title": "Импортировать эти настройки?",
+  "@settings.settingsFile.review.title": {
+    "sourceHash": "f017c29"
+  },
+  "settings.settingsFile.review.message": "Вот что изменит файл. Все остальное останется как есть.",
+  "@settings.settingsFile.review.message": {
+    "sourceHash": "c5e49fe"
+  },
+  "settings.settingsFile.review.nothingTitle": "Импортировать нечего",
+  "@settings.settingsFile.review.nothingTitle": {
+    "sourceHash": "c4497f3"
+  },
+  "settings.settingsFile.review.nothingMessage": "Ничто в этом файле не изменит ваши настройки.",
+  "@settings.settingsFile.review.nothingMessage": {
+    "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.settings": "Настройки, которые изменятся",
+  "@settings.settingsFile.review.settings": {
+    "sourceHash": "1c82b41"
+  },
+  "settings.settingsFile.review.shortcuts": "Сочетания клавиш, которые изменятся",
+  "@settings.settingsFile.review.shortcuts": {
+    "sourceHash": "5581354"
+  },
+  "settings.settingsFile.review.favorites": "Новое в избранном",
+  "@settings.settingsFile.review.favorites": {
+    "sourceHash": "da5e9ab"
+  },
+  "settings.settingsFile.review.letters": "{count, plural, one {Буквы для {countText} места} few {Буквы для {countText} мест} many {Буквы для {countText} мест} other {Буквы для {countText} места}}",
+  "@settings.settingsFile.review.letters": {
+    "sourceHash": "fb41836"
+  },
+  "settings.settingsFile.review.servers": "Новые серверы",
+  "@settings.settingsFile.review.servers": {
+    "sourceHash": "fc483ed"
+  },
+  "settings.settingsFile.review.presets": "Новые наборы настроек",
+  "@settings.settingsFile.review.presets": {
+    "sourceHash": "b0ef5bc"
+  },
+  "settings.settingsFile.review.themes": "Новые темы",
+  "@settings.settingsFile.review.themes": {
+    "sourceHash": "9ba3d9e"
+  },
+  "settings.settingsFile.review.alreadyHere": "{count, plural, one {{countText} объект из этого файла у вас уже есть, он останется как есть.} few {{countText} объекта из этого файла у вас уже есть, они останутся как есть.} many {{countText} объектов из этого файла у вас уже есть, они останутся как есть.} other {{countText} объекта из этого файла у вас уже есть, они останутся как есть.}}",
+  "@settings.settingsFile.review.alreadyHere": {
+    "sourceHash": "edeb32b"
+  },
+  "settings.settingsFile.review.backupHeading": "Копия ваших текущих настроек",
+  "@settings.settingsFile.review.backupHeading": {
+    "sourceHash": "b27ea67"
+  },
+  "settings.settingsFile.review.backupNote": "Прежде чем что-то менять, Cmdr скопирует ваши текущие настройки в эту папку:",
+  "@settings.settingsFile.review.backupNote": {
+    "sourceHash": "c56d74d"
+  },
+  "settings.settingsFile.setYourself.heading": "Настройте это сами",
+  "@settings.settingsFile.setYourself.heading": {
+    "sourceHash": "2b0be76"
+  },
+  "settings.settingsFile.setYourself.note": "Эти параметры что-то впускают, что-то отправляют или выбирают приложение для запуска, поэтому файл не может их изменить.",
+  "@settings.settingsFile.setYourself.note": {
+    "sourceHash": "7172a5a"
+  },
+  "settings.settingsFile.setYourself.openRules": "Какое приложение открывает какие файлы ({countText})",
+  "@settings.settingsFile.setYourself.openRules": {
+    "sourceHash": "31b21ef"
+  },
+  "settings.settingsFile.setYourself.sendToApps": "Запомненные приложения ({countText})",
+  "@settings.settingsFile.setYourself.sendToApps": {
+    "sourceHash": "e74caa6"
+  },
+  "settings.settingsFile.setYourself.keyFile": "Файл ключа: {server}",
+  "@settings.settingsFile.setYourself.keyFile": {
+    "sourceHash": "ed12c1f"
+  },
+  "settings.settingsFile.skipped.heading": "Пропущено",
+  "@settings.settingsFile.skipped.heading": {
+    "sourceHash": "12698ce"
+  },
+  "settings.settingsFile.skipped.unknown": "{name}: эта версия Cmdr такого не знает",
+  "@settings.settingsFile.skipped.unknown": {
+    "sourceHash": "3dc7f77"
+  },
+  "settings.settingsFile.skipped.notImported": "{name}: Cmdr никогда не берет это из файла",
+  "@settings.settingsFile.skipped.notImported": {
+    "sourceHash": "cb3ae9e"
+  },
+  "settings.settingsFile.skipped.invalid": "{name}: Cmdr не может использовать значение из файла",
+  "@settings.settingsFile.skipped.invalid": {
+    "sourceHash": "6d1c239"
+  },
+  "settings.settingsFile.skipped.otherSystem": "{name}: работает только в той системе, где сохранен файл",
+  "@settings.settingsFile.skipped.otherSystem": {
+    "sourceHash": "5cfaf1c"
+  },
+  "settings.settingsFile.skipped.managed": "{name}: этим управляет ваша организация",
+  "@settings.settingsFile.skipped.managed": {
+    "sourceHash": "a7b2a89"
+  },
+  "settings.settingsFile.skipped.more": "{count, plural, one {И еще {countText}} few {И еще {countText}} many {И еще {countText}} other {И еще {countText}}}",
+  "@settings.settingsFile.skipped.more": {
+    "sourceHash": "aa5bb33"
+  },
+  "settings.settingsFile.confirm": "Импортировать",
+  "@settings.settingsFile.confirm": {
+    "sourceHash": "2cff9ba"
+  },
+  "settings.settingsFile.importing": "Импорт…",
+  "@settings.settingsFile.importing": {
+    "sourceHash": "c01c432"
+  },
+  "settings.settingsFile.cancel": "Отменить",
+  "@settings.settingsFile.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.settingsFile.close": "Закрыть",
+  "@settings.settingsFile.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "settings.settingsFile.imported.title": "Настройки импортированы",
+  "@settings.settingsFile.imported.title": {
+    "sourceHash": "fa521ee"
+  },
+  "settings.settingsFile.imported.message": "Изменения уже действуют. Когда вы впервые откроете свои серверы, они спросят пароль. Копия прежних настроек лежит в этой папке:",
+  "@settings.settingsFile.imported.message": {
+    "sourceHash": "0526e79"
+  },
+  "settings.settingsFile.problem.exportTitle": "Не удалось экспортировать ваши настройки",
+  "@settings.settingsFile.problem.exportTitle": {
+    "sourceHash": "f3c8a55"
+  },
+  "settings.settingsFile.problem.importTitle": "Не удалось импортировать настройки",
+  "@settings.settingsFile.problem.importTitle": {
+    "sourceHash": "1bbef5c"
+  },
+  "settings.settingsFile.problem.unreadable": "Cmdr не удалось прочитать этот файл. Проверьте, что он на месте и что вам можно его открывать.",
+  "@settings.settingsFile.problem.unreadable": {
+    "sourceHash": "123201f"
+  },
+  "settings.settingsFile.problem.notASettingsFile": "Это не файл настроек Cmdr. Выберите файл, который вы сохранили командой «Экспортировать настройки».",
+  "@settings.settingsFile.problem.notASettingsFile": {
+    "sourceHash": "48f6e59"
+  },
+  "settings.settingsFile.problem.tooLarge": "Этот файл больше {sizeText}, поэтому он не может быть файлом настроек Cmdr. Выберите файл, который вы сохранили командой «Экспортировать настройки».",
+  "@settings.settingsFile.problem.tooLarge": {
+    "sourceHash": "5287773"
+  },
+  "settings.settingsFile.problem.timedOut": "Диск или сервер не ответил вовремя. Попробуйте еще раз или выберите папку на этом компьютере.",
+  "@settings.settingsFile.problem.timedOut": {
+    "sourceHash": "7d8efc8"
+  },
+  "settings.settingsFile.problem.malformed": "Этот файл изменен так, что Cmdr его не принимает, поэтому ничего не импортировано. Экспортируйте настройки еще раз и возьмите новый файл.",
+  "@settings.settingsFile.problem.malformed": {
+    "sourceHash": "42545de"
+  },
+  "settings.settingsFile.problem.newerFormat": "Этот файл сохранен более новой версией Cmdr. Обновите Cmdr и попробуйте еще раз.",
+  "@settings.settingsFile.problem.newerFormat": {
+    "sourceHash": "b3e8993"
+  },
+  "settings.settingsFile.problem.notWritten": "Cmdr не удалось сохранить там файл. Попробуйте другую папку и проверьте, есть ли место на диске.",
+  "@settings.settingsFile.problem.notWritten": {
+    "sourceHash": "77dcf09"
+  },
+  "settings.settingsFile.problem.outdated": "С тех пор как вы выбрали файл, что-то изменилось, поэтому Cmdr ничего не импортировал. Выберите его еще раз, чтобы увидеть, что он изменит теперь.",
+  "@settings.settingsFile.problem.outdated": {
+    "sourceHash": "7c6ccf4"
+  },
+  "settings.settingsFile.problem.busy": "Другой импорт еще идет. Дождитесь его завершения и попробуйте еще раз.",
+  "@settings.settingsFile.problem.busy": {
+    "sourceHash": "16dd81a"
+  },
+  "settings.settingsFile.problem.notReady": "Некоторые из ваших текущих настроек еще не сохранены, поэтому Cmdr ничего не изменил. Перезапустите Cmdr и попробуйте еще раз.",
+  "@settings.settingsFile.problem.notReady": {
+    "sourceHash": "f595c8f"
+  },
+  "settings.settingsFile.problem.noBackup": "Cmdr не удалось сначала скопировать ваши текущие настройки, поэтому ничего не изменилось. Проверьте, есть ли место на диске, и попробуйте еще раз.",
+  "@settings.settingsFile.problem.noBackup": {
+    "sourceHash": "452549e"
+  },
+  "settings.settingsFile.problem.undone": "Одно из изменений не получилось, поэтому Cmdr вернул все назад. Ваши настройки такие же, как были.",
+  "@settings.settingsFile.problem.undone": {
+    "sourceHash": "7c1c37c"
+  },
+  "settings.settingsFile.problem.notUndone": "Одно из изменений не получилось, и вернуть все назад Cmdr пока не удалось. Перезапустите Cmdr сейчас: при запуске он вернет ваши прежние настройки.",
+  "@settings.settingsFile.problem.notUndone": {
+    "sourceHash": "ef3bafd"
+  },
   "settings.dataWipe.card": "{platform, select, macos {Ваши данные на этом Mac} windows {Ваши данные на этом компьютере} other {Ваши данные на этом компьютере}}",
   "@settings.dataWipe.card": {
     "sourceHash": "3d21fb8"

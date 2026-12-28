@@ -14,6 +14,7 @@ import { openShortcutsWindow } from '#lib/shortcuts/shortcuts-window.js'
 import { openQueueWindow } from '#lib/file-operations/queue/queue-window.js'
 import { openErrorReportDialog } from '#lib/error-reporter/error-report-flow.svelte.js'
 import { openFeedbackDialog } from '#lib/feedback/feedback-flow.svelte.js'
+import { startSettingsExport, startSettingsImport } from '#lib/settings-file/settings-file-flow.svelte.js'
 import { openAcknowledgements } from '#lib/licensing/acknowledgements-trigger.svelte.js'
 import { openWhatsNew } from '#lib/whats-new/whats-new-trigger.svelte.js'
 import { openOperationLog } from '#lib/operation-log/operation-log-trigger.svelte.js'
@@ -90,6 +91,14 @@ export const appDialogHandlers = {
 
   'help.sendErrorReport': () => {
     openErrorReportDialog({ from: 'helpMenu' })
+  },
+
+  'app.exportSettings': () => {
+    detached(startSettingsExport())
+  },
+
+  'app.importSettings': () => {
+    detached(startSettingsImport())
   },
 
   'feedback.send': () => {

@@ -238,6 +238,12 @@ export const SOFT_DIALOG_REGISTRY = [
     // The wipe itself refuses while a file operation runs, so this gate doesn't need to.
     whileOpen: allowsOperations(NOT_IN_THE_MAIN_WINDOW),
   },
+  {
+    id: 'settings-file',
+    description:
+      'What exporting the settings to a file wrote, or what importing such a file would change, before it does',
+    whileOpen: BLOCKS_OPERATIONS,
+  },
   { id: 'search', description: 'Whole-drive file search', whileOpen: BLOCKS_OPERATIONS },
   {
     id: 'go-to-path',

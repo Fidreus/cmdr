@@ -63,6 +63,8 @@
     } from '#lib/error-reporter/error-report-flow.svelte.js'
     import FeedbackDialog from '#lib/feedback/FeedbackDialog.svelte'
     import { closeFeedbackDialog, feedbackFlow } from '#lib/feedback/feedback-flow.svelte.js'
+    import SettingsFileDialogs from '#lib/settings-file/SettingsFileDialogs.svelte'
+    import { closeSettingsFileDialog } from '#lib/settings-file/settings-file-flow.svelte.js'
     import AboutThisDialog from '#lib/about-this/AboutThisDialog.svelte'
     import {
         aboutThisState,
@@ -437,6 +439,10 @@
     {#if feedbackFlow.open}
         <FeedbackDialog />
     {/if}
+</DialogBoundary>
+<!-- "Export settings" and "Import settings" from the palette; Settings mounts its own. -->
+<DialogBoundary name="settingsFile" onClose={closeSettingsFileDialog}>
+    <SettingsFileDialogs />
 </DialogBoundary>
 <!-- "Tell me about this": on screen once its first frame is worth drawing (`about-this-state.svelte.ts`). -->
 <DialogBoundary name="tellMeAboutThis" onClose={closeAboutThis}>

@@ -33,6 +33,8 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'app.acknowledgements',
   'app.licenseKey',
   'app.settings',
+  'app.exportSettings',
+  'app.importSettings',
   'app.checkForUpdates',
   'cmdr.openOnboarding',
   'help.openShortcuts',

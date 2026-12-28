@@ -962,6 +962,27 @@ export type { AdbConnectOutcomeError, AdbInstallStatus } from './adb'
 // "Delete all Cmdr data" (Settings › Updates & privacy)
 export { getDataWipeSummary, deleteAllAppData, quitAfterDataWipe, DataWipeFailure, asDataWipeError } from './data-wipe'
 export type { DataWipeError, DataWipeSummary, WipeLeftover, WipeReport } from './data-wipe'
+export {
+  exportSettingsFile,
+  readSettingsFile,
+  reviewSettingsImport,
+  applySettingsImport,
+  SettingsFileFailure,
+  asSettingsFileError,
+} from './settings-file'
+export type {
+  CheckedFileValue,
+  FileSetting,
+  FileShortcut,
+  FileValueVerdict,
+  SetYourself,
+  SettingsExportReport,
+  SettingsFileError,
+  SettingsFileToCheck,
+  SettingsImportSummary,
+  SettingsSkippedItem,
+  SettingsSkipReason,
+} from './settings-file'
 
 // Unlock commands (encrypted archives, restic repos)
 export {

@@ -39,6 +39,22 @@
   "@commands.appSettings.label": {
     "sourceHash": "a28ffff"
   },
+  "commands.appExportSettings.label": "Експортувати параметри…",
+  "@commands.appExportSettings.label": {
+    "sourceHash": "3cd14bb"
+  },
+  "commands.appExportSettings.description": "Зберігає ваші параметри, скорочення, улюблені місця та сервери у файл, без паролів",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "5c54b8b"
+  },
+  "commands.appImportSettings.label": "Імпортувати параметри…",
+  "@commands.appImportSettings.label": {
+    "sourceHash": "5fcef17"
+  },
+  "commands.appImportSettings.description": "Додає параметри, скорочення, улюблені місця та сервери з файлу, який ви експортували",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "1ddb87f"
+  },
   "commands.appCheckForUpdates.label": "Перевірити наявність оновлень…",
   "@commands.appCheckForUpdates.label": {
     "sourceHash": "52d6f7d"

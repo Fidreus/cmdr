@@ -40,7 +40,7 @@ pub(crate) fn normalize_letter(letter: Option<&str>) -> Result<Option<String>, (
 }
 
 /// Whether any row holds `letter`.
-fn is_taken(store: &FavoritesStore, letter: &str) -> bool {
+pub(super) fn is_taken(store: &FavoritesStore, letter: &str) -> bool {
     store.favorites.iter().any(|f| f.shortcut.as_deref() == Some(letter))
         || store.volume_shortcuts.values().any(|held| held == letter)
 }

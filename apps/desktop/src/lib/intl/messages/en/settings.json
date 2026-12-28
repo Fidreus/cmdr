@@ -5471,6 +5471,273 @@
   "@settings.fileExplorer.quickFilterIntroSeen.keywords": {
     "description": "Search keywords for the “Suppress the quick filter explainer” setting (settings.fileExplorer.quickFilterIntroSeen.label) in Settings > Advanced. What it does: turned off, brings back the one-time toast explaining that typing filtered the pane. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.settingsFile.card": "Your settings as a file",
+  "@settings.settingsFile.card": {
+    "description": "Card title in Settings > Updates & privacy, over the \"Export settings…\" and \"Import settings…\" buttons."
+  },
+  "settings.settingsFile.description": "Take your settings, shortcuts, favorites, and servers to another computer, or keep a copy. Passwords and keys never go into the file.",
+  "@settings.settingsFile.description": {
+    "description": "Explains the \"Export settings…\" and \"Import settings…\" buttons under it. \"Shortcuts\" are keyboard shortcuts; \"keys\" are API keys and private keys, not keyboard keys."
+  },
+  "settings.settingsFile.exportButton": "Export settings…",
+  "@settings.settingsFile.exportButton": {
+    "description": "Button that asks where to save a file with everything the user set up in Cmdr. VERB phrase, the same words as the command `commands.appExportSettings.label`."
+  },
+  "settings.settingsFile.importButton": "Import settings…",
+  "@settings.settingsFile.importButton": {
+    "description": "Button that asks for a settings file and shows what importing it would change. VERB phrase, the same words as the command `commands.appImportSettings.label`."
+  },
+  "settings.updates.exportSettings.keywords": "backup, back up, save, transfer, move, copy, new computer",
+  "@settings.updates.exportSettings.keywords": {
+    "description": "Search keywords for the \"Export settings…\" row (settings.settingsFile.exportButton) in Settings > Updates & privacy. What it does: saves everything the user set up to a file. Never shown. Search already matches its label, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.updates.importSettings.keywords": "restore, load, transfer, move, migrate, new computer",
+  "@settings.updates.importSettings.keywords": {
+    "description": "Search keywords for the \"Import settings…\" row (settings.settingsFile.importButton) in Settings > Updates & privacy. What it does: takes in a settings file saved earlier. Never shown. Search already matches its label, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.settingsFile.exported.title": "Settings exported",
+  "@settings.settingsFile.exported.title": {
+    "description": "Dialog title after the settings were saved to a file."
+  },
+  "settings.settingsFile.exported.message": "Everything you set up in Cmdr is in this file:",
+  "@settings.settingsFile.exported.message": {
+    "description": "Dialog text after the settings were saved. The file's path follows on its own line."
+  },
+  "settings.settingsFile.exported.note": "Your passwords, keys, and license aren’t in it. It does hold server addresses and folder paths, so be careful who you give it to.",
+  "@settings.settingsFile.exported.note": {
+    "description": "Under the exported file's path. \"Keys\" are API keys and private keys. \"It\" is the file."
+  },
+  "settings.settingsFile.exported.themesLeftOut": "Themes that aren’t in it, because they’re too big or Cmdr couldn’t read them",
+  "@settings.settingsFile.exported.themesLeftOut": {
+    "description": "Heading over a list of theme file names that didn't go into the exported settings file. \"It\" is that file."
+  },
+  "settings.settingsFile.review.title": "Import these settings?",
+  "@settings.settingsFile.review.title": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Title, over the list of what would change. Nothing has changed yet."
+  },
+  "settings.settingsFile.review.message": "Here’s what the file changes. Everything else stays as it is.",
+  "@settings.settingsFile.review.message": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). First line, over the list of changes."
+  },
+  "settings.settingsFile.review.nothingTitle": "Nothing to import",
+  "@settings.settingsFile.review.nothingTitle": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Title when the file holds nothing that would change anything."
+  },
+  "settings.settingsFile.review.nothingMessage": "Nothing in this file would change your settings.",
+  "@settings.settingsFile.review.nothingMessage": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Text when the file holds nothing that would change anything. A list of what was skipped may follow."
+  },
+  "settings.settingsFile.review.settings": "Settings that change",
+  "@settings.settingsFile.review.settings": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of setting names."
+  },
+  "settings.settingsFile.review.shortcuts": "Keyboard shortcuts that change",
+  "@settings.settingsFile.review.shortcuts": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of command names whose keys change."
+  },
+  "settings.settingsFile.review.favorites": "New favorites",
+  "@settings.settingsFile.review.favorites": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of favorite folders that get added."
+  },
+  "settings.settingsFile.review.letters": "{count, plural, one {A letter for {countText} location} other {Letters for {countText} locations}}",
+  "@settings.settingsFile.review.letters": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Last item under \"New favorites\". In the list of drives and servers, a location can have a letter that opens it when pressed; the file gives letters to this many locations.",
+    "placeholders": {
+      "count": "The count, for the plural form only. Example: 3",
+      "countText": "The count, formatted for the language. Example: 3"
+    }
+  },
+  "settings.settingsFile.review.servers": "New servers",
+  "@settings.settingsFile.review.servers": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of saved servers that get added."
+  },
+  "settings.settingsFile.review.presets": "New presets",
+  "@settings.settingsFile.review.presets": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of presets that get added: saved settings of the Multi-rename and Synchronize folders tools."
+  },
+  "settings.settingsFile.review.themes": "New themes",
+  "@settings.settingsFile.review.themes": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of color theme files that get added."
+  },
+  "settings.settingsFile.review.alreadyHere": "{count, plural, one {You already have {countText} item from this file, so it stays as it is.} other {You already have {countText} items from this file, so they stay as they are.}}",
+  "@settings.settingsFile.review.alreadyHere": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). How many of the file's favorites, servers, presets, and themes are saved here already.",
+    "placeholders": {
+      "count": "The count, for the plural form only. Example: 3",
+      "countText": "The count, formatted for the language. Example: 3"
+    }
+  },
+  "settings.settingsFile.review.backupHeading": "A copy of your current settings",
+  "@settings.settingsFile.review.backupHeading": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over where the backup goes."
+  },
+  "settings.settingsFile.review.backupNote": "Before it changes anything, Cmdr copies your current settings to this folder:",
+  "@settings.settingsFile.review.backupNote": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). The backup folder's path follows on its own line."
+  },
+  "settings.settingsFile.setYourself.heading": "Set these yourself",
+  "@settings.settingsFile.setYourself.heading": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of things in the file that Cmdr doesn't change, but the user can."
+  },
+  "settings.settingsFile.setYourself.note": "These let something in, send something out, or pick an app to run, so a file can’t change them.",
+  "@settings.settingsFile.setYourself.note": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Why the items under \"Set these yourself\" aren't imported."
+  },
+  "settings.settingsFile.setYourself.openRules": "Which app opens which files ({countText})",
+  "@settings.settingsFile.setYourself.openRules": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Set these yourself\": the rules in Settings > Opening files that say which app opens which file type.",
+    "placeholders": {
+      "countText": "The count, formatted for the language. Example: 3"
+    }
+  },
+  "settings.settingsFile.setYourself.sendToApps": "Remembered apps ({countText})",
+  "@settings.settingsFile.setYourself.sendToApps": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Set these yourself\": the \"Remembered apps\" card in Settings > Opening files (`settings.sendTo.card.title`). Use the same name.",
+    "placeholders": {
+      "countText": "The count, formatted for the language. Example: 3"
+    }
+  },
+  "settings.settingsFile.setYourself.keyFile": "The key file for {server}",
+  "@settings.settingsFile.setYourself.keyFile": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Set these yourself\": the private key file (SSH) a server signs in with.",
+    "placeholders": {
+      "server": "The server's name and address. Example: Backup (sftp://test_user_1@testnas.local:22)"
+    }
+  },
+  "settings.settingsFile.skipped.heading": "Skipped",
+  "@settings.settingsFile.skipped.heading": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Heading over a list of what in the file isn't imported, each with why."
+  },
+  "settings.settingsFile.skipped.unknown": "{name}: this version of Cmdr doesn’t know it",
+  "@settings.settingsFile.skipped.unknown": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Skipped\".",
+    "placeholders": {
+      "name": "What was skipped: a setting's or command's name as Cmdr shows it, or the raw name out of the file. Example: Striped rows"
+    }
+  },
+  "settings.settingsFile.skipped.notImported": "{name}: Cmdr never takes this from a file",
+  "@settings.settingsFile.skipped.notImported": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Skipped\".",
+    "placeholders": {
+      "name": "What was skipped: a setting's or command's name as Cmdr shows it, or the raw name out of the file. Example: Striped rows"
+    }
+  },
+  "settings.settingsFile.skipped.invalid": "{name}: Cmdr can’t use the value in the file",
+  "@settings.settingsFile.skipped.invalid": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Skipped\".",
+    "placeholders": {
+      "name": "What was skipped: a setting's or command's name as Cmdr shows it, or the raw name out of the file. Example: Striped rows"
+    }
+  },
+  "settings.settingsFile.skipped.otherSystem": "{name}: only works on the system the file comes from",
+  "@settings.settingsFile.skipped.otherSystem": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Skipped\". \"System\" is the operating system: the file was saved on macOS and is read on Windows, for example.",
+    "placeholders": {
+      "name": "What was skipped: a setting's or command's name as Cmdr shows it, or the raw name out of the file. Example: Striped rows"
+    }
+  },
+  "settings.settingsFile.skipped.managed": "{name}: your organization manages this",
+  "@settings.settingsFile.skipped.managed": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Item under \"Skipped\".",
+    "placeholders": {
+      "name": "What was skipped: a setting's or command's name as Cmdr shows it, or the raw name out of the file. Example: Striped rows"
+    }
+  },
+  "settings.settingsFile.skipped.more": "{count, plural, one {And {countText} more} other {And {countText} more}}",
+  "@settings.settingsFile.skipped.more": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Last item under \"Skipped\", when there are too many to name.",
+    "placeholders": {
+      "count": "The count, for the plural form only. Example: 3",
+      "countText": "The count, formatted for the language. Example: 3"
+    }
+  },
+  "settings.settingsFile.confirm": "Import",
+  "@settings.settingsFile.confirm": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Button that starts the import. VERB."
+  },
+  "settings.settingsFile.importing": "Importing…",
+  "@settings.settingsFile.importing": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). The \"Import\" button's label while the import runs."
+  },
+  "settings.settingsFile.cancel": "Cancel",
+  "@settings.settingsFile.cancel": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Button that closes the dialog and imports nothing."
+  },
+  "settings.settingsFile.close": "Close",
+  "@settings.settingsFile.close": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Button that closes the dialog once there's nothing left to decide. VERB."
+  },
+  "settings.settingsFile.imported.title": "Settings imported",
+  "@settings.settingsFile.imported.title": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Title after an import that worked."
+  },
+  "settings.settingsFile.imported.message": "The changes are in place. Your servers ask for their passwords the first time you open them. A copy of your settings from before is in this folder:",
+  "@settings.settingsFile.imported.message": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Text after an import that worked. The backup folder's path follows on its own line."
+  },
+  "settings.settingsFile.problem.exportTitle": "Couldn’t export your settings",
+  "@settings.settingsFile.problem.exportTitle": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Title when saving the file didn't work. The reason follows."
+  },
+  "settings.settingsFile.problem.importTitle": "Couldn’t import the settings",
+  "@settings.settingsFile.problem.importTitle": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Title when the import didn't work. The reason follows."
+  },
+  "settings.settingsFile.problem.unreadable": "Cmdr couldn’t read that file. Check that it’s still there and that you’re allowed to open it.",
+  "@settings.settingsFile.problem.unreadable": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't start."
+  },
+  "settings.settingsFile.problem.notASettingsFile": "That’s not a Cmdr settings file. Pick one you saved with “Export settings”.",
+  "@settings.settingsFile.problem.notASettingsFile": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't start. The quoted words are the button `settings.settingsFile.exportButton`, without its ellipsis."
+  },
+  "settings.settingsFile.problem.tooLarge": "That file is bigger than {sizeText}, so it can’t be a Cmdr settings file. Pick one you saved with “Export settings”.",
+  "@settings.settingsFile.problem.tooLarge": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't start. The quoted words are the button `settings.settingsFile.exportButton`, without its ellipsis.",
+    "placeholders": {
+      "sizeText": "The largest size Cmdr reads. Example: 2 MB"
+    }
+  },
+  "settings.settingsFile.problem.timedOut": "The disk or server didn’t answer in time. Try again, or use a folder on this computer.",
+  "@settings.settingsFile.problem.timedOut": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an export or import didn't happen."
+  },
+  "settings.settingsFile.problem.malformed": "This file was changed in a way Cmdr doesn’t accept, so it imported nothing. Export the settings again and use that file.",
+  "@settings.settingsFile.problem.malformed": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't start: the file is damaged or was edited by hand."
+  },
+  "settings.settingsFile.problem.newerFormat": "A newer version of Cmdr saved this file. Update Cmdr, then try again.",
+  "@settings.settingsFile.problem.newerFormat": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't start."
+  },
+  "settings.settingsFile.problem.notWritten": "Cmdr couldn’t save the file there. Try another folder, and check that the disk isn’t full.",
+  "@settings.settingsFile.problem.notWritten": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an export didn't happen."
+  },
+  "settings.settingsFile.problem.outdated": "Something changed since you picked the file, so Cmdr imported nothing. Pick it again to see what it would do now.",
+  "@settings.settingsFile.problem.outdated": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't happen: what the dialog listed isn't right any more."
+  },
+  "settings.settingsFile.problem.busy": "Another import is still running. Wait for it to finish, then try again.",
+  "@settings.settingsFile.problem.busy": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't start."
+  },
+  "settings.settingsFile.problem.notReady": "Some of your current settings aren’t saved yet, so Cmdr changed nothing. Restart Cmdr, then try again.",
+  "@settings.settingsFile.problem.notReady": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an export or import didn't happen."
+  },
+  "settings.settingsFile.problem.noBackup": "Cmdr couldn’t copy your current settings first, so it changed nothing. Check that the disk isn’t full, then try again.",
+  "@settings.settingsFile.problem.noBackup": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). Reason an import didn't happen: the backup couldn't be made."
+  },
+  "settings.settingsFile.problem.undone": "One of the changes didn’t work, so Cmdr took them all back. Your settings are as they were.",
+  "@settings.settingsFile.problem.undone": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). An import stopped partway, and nothing of it is left."
+  },
+  "settings.settingsFile.problem.notUndone": "One of the changes didn’t work, and Cmdr couldn’t take them all back yet. Restart Cmdr now: it puts your old settings back as it starts.",
+  "@settings.settingsFile.problem.notUndone": {
+    "description": "In the dialog about a settings file (Settings > Updates & privacy > Import settings, and the command palette). An import stopped partway, and parts of it are still in place until the restart."
+  },
   "settings.dataWipe.card": "{platform, select, macos {Your data on this Mac} windows {Your data on this PC} other {Your data on this computer}}",
   "@settings.dataWipe.card": {
     "description": "Heading of a card in Settings > Updates & privacy that holds the button deleting everything Cmdr has stored on this computer. Sentence case. The screenshot shows the macOS wording.",

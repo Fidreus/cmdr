@@ -39,6 +39,22 @@
   "@commands.appSettings.label": {
     "sourceHash": "a28ffff"
   },
+  "commands.appExportSettings.label": "Xuất cài đặt…",
+  "@commands.appExportSettings.label": {
+    "sourceHash": "3cd14bb"
+  },
+  "commands.appExportSettings.description": "Lưu cài đặt, phím tắt, mục ưa thích và máy chủ của bạn vào một tệp, không kèm mật khẩu",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "5c54b8b"
+  },
+  "commands.appImportSettings.label": "Nhập cài đặt…",
+  "@commands.appImportSettings.label": {
+    "sourceHash": "5fcef17"
+  },
+  "commands.appImportSettings.description": "Thêm cài đặt, phím tắt, mục ưa thích và máy chủ từ một tệp bạn đã xuất",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "1ddb87f"
+  },
   "commands.appCheckForUpdates.label": "Kiểm tra cập nhật…",
   "@commands.appCheckForUpdates.label": {
     "sourceHash": "52d6f7d"

@@ -174,6 +174,7 @@ mod saved_servers;
 pub mod services_menu;
 mod settings;
 // `cmdr://settings/…` links, on every OS.
+mod settings_file;
 mod settings_link;
 // The IPC side of a mutation's late end: the engine hands it to a callback, this broadcasts it.
 mod settled;
@@ -446,6 +447,9 @@ pub fn run() {
             // below read `settings.json`. The notice waits in a queue until the main window asks.
             // From here on, a list whose save doesn't land nudges the main window too.
             state_recovery::init(app.handle());
+            // An import the last session didn't finish comes back out first, so every store below loads
+            // the files as they were before it.
+            settings_file::finish_interrupted(app.handle());
             state_recovery::recover_plugin_stores(app.handle());
 
             // What withdrawing cloud AI consent, or a policy that narrows AI, stops above `ai`: the

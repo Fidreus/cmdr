@@ -4323,6 +4323,234 @@
   "@settings.fileExplorer.quickFilterIntroSeen.keywords": {
     "sourceHash": "c02e93d"
   },
+  "settings.settingsFile.card": "Vaše nastavení v souboru",
+  "@settings.settingsFile.card": {
+    "sourceHash": "29c4254"
+  },
+  "settings.settingsFile.description": "Přeneste si nastavení, zkratky, oblíbené položky a servery na jiný počítač, nebo si uložte kopii. Hesla a klíče se do souboru nikdy neukládají.",
+  "@settings.settingsFile.description": {
+    "sourceHash": "890ccdc"
+  },
+  "settings.settingsFile.exportButton": "Exportovat nastavení…",
+  "@settings.settingsFile.exportButton": {
+    "sourceHash": "3cd14bb"
+  },
+  "settings.settingsFile.importButton": "Importovat nastavení…",
+  "@settings.settingsFile.importButton": {
+    "sourceHash": "5fcef17"
+  },
+  "settings.updates.exportSettings.keywords": "záloha, zálohovat, uložit, přenést, přesunout, kopírovat, nový počítač",
+  "@settings.updates.exportSettings.keywords": {
+    "sourceHash": "9a9b284"
+  },
+  "settings.updates.importSettings.keywords": "obnovit, načíst, přenést, přesunout, převést, nový počítač, záloha",
+  "@settings.updates.importSettings.keywords": {
+    "sourceHash": "2f607ac"
+  },
+  "settings.settingsFile.exported.title": "Nastavení exportováno",
+  "@settings.settingsFile.exported.title": {
+    "sourceHash": "5bfca92"
+  },
+  "settings.settingsFile.exported.message": "Všechno, co jste si v Cmdru nastavili, je v tomto souboru:",
+  "@settings.settingsFile.exported.message": {
+    "sourceHash": "4bfefa8"
+  },
+  "settings.settingsFile.exported.note": "Vaše hesla, klíče ani licence v něm nejsou. Jsou v něm ale adresy serverů a cesty ke složkám, takže si rozmyslete, komu ho dáte.",
+  "@settings.settingsFile.exported.note": {
+    "sourceHash": "6f15faf"
+  },
+  "settings.settingsFile.exported.themesLeftOut": "Motivy, které v něm nejsou, protože jsou příliš velké nebo je Cmdr nemohl přečíst",
+  "@settings.settingsFile.exported.themesLeftOut": {
+    "sourceHash": "fac269c"
+  },
+  "settings.settingsFile.review.title": "Importovat tato nastavení?",
+  "@settings.settingsFile.review.title": {
+    "sourceHash": "f017c29"
+  },
+  "settings.settingsFile.review.message": "Tohle soubor změní. Všechno ostatní zůstane, jak je.",
+  "@settings.settingsFile.review.message": {
+    "sourceHash": "c5e49fe"
+  },
+  "settings.settingsFile.review.nothingTitle": "Není co importovat",
+  "@settings.settingsFile.review.nothingTitle": {
+    "sourceHash": "c4497f3"
+  },
+  "settings.settingsFile.review.nothingMessage": "Nic v tomto souboru by vaše nastavení nezměnilo.",
+  "@settings.settingsFile.review.nothingMessage": {
+    "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.settings": "Nastavení, která se změní",
+  "@settings.settingsFile.review.settings": {
+    "sourceHash": "1c82b41"
+  },
+  "settings.settingsFile.review.shortcuts": "Klávesové zkratky, které se změní",
+  "@settings.settingsFile.review.shortcuts": {
+    "sourceHash": "5581354"
+  },
+  "settings.settingsFile.review.favorites": "Nové oblíbené položky",
+  "@settings.settingsFile.review.favorites": {
+    "sourceHash": "da5e9ab"
+  },
+  "settings.settingsFile.review.letters": "{count, plural, one {Písmeno pro {countText} umístění} few {Písmena pro {countText} umístění} many {Písmena pro {countText} umístění} other {Písmena pro {countText} umístění}}",
+  "@settings.settingsFile.review.letters": {
+    "sourceHash": "fb41836"
+  },
+  "settings.settingsFile.review.servers": "Nové servery",
+  "@settings.settingsFile.review.servers": {
+    "sourceHash": "fc483ed"
+  },
+  "settings.settingsFile.review.presets": "Nové předvolby",
+  "@settings.settingsFile.review.presets": {
+    "sourceHash": "b0ef5bc"
+  },
+  "settings.settingsFile.review.themes": "Nové motivy",
+  "@settings.settingsFile.review.themes": {
+    "sourceHash": "9ba3d9e"
+  },
+  "settings.settingsFile.review.alreadyHere": "{count, plural, one {{countText} položku z tohoto souboru už máte, takže zůstane, jak je.} few {{countText} položky z tohoto souboru už máte, takže zůstanou, jak jsou.} many {{countText} položky z tohoto souboru už máte, takže zůstanou, jak jsou.} other {{countText} položek z tohoto souboru už máte, takže zůstanou, jak jsou.}}",
+  "@settings.settingsFile.review.alreadyHere": {
+    "sourceHash": "edeb32b"
+  },
+  "settings.settingsFile.review.backupHeading": "Kopie vašich současných nastavení",
+  "@settings.settingsFile.review.backupHeading": {
+    "sourceHash": "b27ea67"
+  },
+  "settings.settingsFile.review.backupNote": "Než Cmdr cokoli změní, zkopíruje vaše současná nastavení do této složky:",
+  "@settings.settingsFile.review.backupNote": {
+    "sourceHash": "c56d74d"
+  },
+  "settings.settingsFile.setYourself.heading": "Tohle nastavte ručně",
+  "@settings.settingsFile.setYourself.heading": {
+    "sourceHash": "2b0be76"
+  },
+  "settings.settingsFile.setYourself.note": "Tyto položky něco pouštějí dovnitř, něco posílají ven nebo vybírají aplikaci ke spuštění, takže je soubor změnit nemůže.",
+  "@settings.settingsFile.setYourself.note": {
+    "sourceHash": "7172a5a"
+  },
+  "settings.settingsFile.setYourself.openRules": "Která aplikace otevírá které soubory ({countText})",
+  "@settings.settingsFile.setYourself.openRules": {
+    "sourceHash": "31b21ef"
+  },
+  "settings.settingsFile.setYourself.sendToApps": "Zapamatované aplikace ({countText})",
+  "@settings.settingsFile.setYourself.sendToApps": {
+    "sourceHash": "e74caa6"
+  },
+  "settings.settingsFile.setYourself.keyFile": "Soubor s klíčem pro {server}",
+  "@settings.settingsFile.setYourself.keyFile": {
+    "sourceHash": "ed12c1f"
+  },
+  "settings.settingsFile.skipped.heading": "Přeskočeno",
+  "@settings.settingsFile.skipped.heading": {
+    "sourceHash": "12698ce"
+  },
+  "settings.settingsFile.skipped.unknown": "{name}: tato verze Cmdru to nezná",
+  "@settings.settingsFile.skipped.unknown": {
+    "sourceHash": "3dc7f77"
+  },
+  "settings.settingsFile.skipped.notImported": "{name}: tohle Cmdr ze souboru nikdy nepřebírá",
+  "@settings.settingsFile.skipped.notImported": {
+    "sourceHash": "cb3ae9e"
+  },
+  "settings.settingsFile.skipped.invalid": "{name}: hodnotu v souboru Cmdr nemůže použít",
+  "@settings.settingsFile.skipped.invalid": {
+    "sourceHash": "6d1c239"
+  },
+  "settings.settingsFile.skipped.otherSystem": "{name}: funguje jen v systému, ze kterého soubor pochází",
+  "@settings.settingsFile.skipped.otherSystem": {
+    "sourceHash": "5cfaf1c"
+  },
+  "settings.settingsFile.skipped.managed": "{name}: spravuje to vaše organizace",
+  "@settings.settingsFile.skipped.managed": {
+    "sourceHash": "a7b2a89"
+  },
+  "settings.settingsFile.skipped.more": "{count, plural, one {Ještě {countText}} few {Ještě {countText}} many {Ještě {countText}} other {Ještě {countText}}}",
+  "@settings.settingsFile.skipped.more": {
+    "sourceHash": "aa5bb33"
+  },
+  "settings.settingsFile.confirm": "Importovat",
+  "@settings.settingsFile.confirm": {
+    "sourceHash": "2cff9ba"
+  },
+  "settings.settingsFile.importing": "Importování…",
+  "@settings.settingsFile.importing": {
+    "sourceHash": "c01c432"
+  },
+  "settings.settingsFile.cancel": "Zrušit",
+  "@settings.settingsFile.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.settingsFile.close": "Zavřít",
+  "@settings.settingsFile.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "settings.settingsFile.imported.title": "Nastavení importováno",
+  "@settings.settingsFile.imported.title": {
+    "sourceHash": "fa521ee"
+  },
+  "settings.settingsFile.imported.message": "Změny už platí. Každý server se při prvním otevření zeptá na heslo. Kopie vašich dřívějších nastavení je v této složce:",
+  "@settings.settingsFile.imported.message": {
+    "sourceHash": "0526e79"
+  },
+  "settings.settingsFile.problem.exportTitle": "Nastavení se nepodařilo exportovat",
+  "@settings.settingsFile.problem.exportTitle": {
+    "sourceHash": "f3c8a55"
+  },
+  "settings.settingsFile.problem.importTitle": "Nastavení se nepodařilo importovat",
+  "@settings.settingsFile.problem.importTitle": {
+    "sourceHash": "1bbef5c"
+  },
+  "settings.settingsFile.problem.unreadable": "Cmdr nemohl tento soubor přečíst. Zkontrolujte, jestli tam pořád je a jestli máte povolení ho otevřít.",
+  "@settings.settingsFile.problem.unreadable": {
+    "sourceHash": "123201f"
+  },
+  "settings.settingsFile.problem.notASettingsFile": "Tohle není soubor s nastavením Cmdru. Vyberte ten, který jste uložili pomocí „Exportovat nastavení“.",
+  "@settings.settingsFile.problem.notASettingsFile": {
+    "sourceHash": "48f6e59"
+  },
+  "settings.settingsFile.problem.tooLarge": "Tento soubor je větší než {sizeText}, takže to nemůže být soubor s nastavením Cmdru. Vyberte ten, který jste uložili pomocí „Exportovat nastavení“.",
+  "@settings.settingsFile.problem.tooLarge": {
+    "sourceHash": "5287773"
+  },
+  "settings.settingsFile.problem.timedOut": "Disk nebo server neodpověděl včas. Zkuste to znovu, nebo použijte složku na tomto počítači.",
+  "@settings.settingsFile.problem.timedOut": {
+    "sourceHash": "7d8efc8"
+  },
+  "settings.settingsFile.problem.malformed": "Tento soubor někdo změnil způsobem, který Cmdr nepřijímá, takže nic neimportoval. Exportujte nastavení znovu a použijte nový soubor.",
+  "@settings.settingsFile.problem.malformed": {
+    "sourceHash": "42545de"
+  },
+  "settings.settingsFile.problem.newerFormat": "Tento soubor uložila novější verze Cmdru. Aktualizujte Cmdr a zkuste to znovu.",
+  "@settings.settingsFile.problem.newerFormat": {
+    "sourceHash": "b3e8993"
+  },
+  "settings.settingsFile.problem.notWritten": "Cmdr tam nemohl soubor uložit. Zkuste jinou složku a zkontrolujte, jestli není plný disk.",
+  "@settings.settingsFile.problem.notWritten": {
+    "sourceHash": "77dcf09"
+  },
+  "settings.settingsFile.problem.outdated": "Od chvíle, kdy jste soubor vybrali, se něco změnilo, takže Cmdr nic neimportoval. Vyberte ho znovu a uvidíte, co by změnil teď.",
+  "@settings.settingsFile.problem.outdated": {
+    "sourceHash": "7c6ccf4"
+  },
+  "settings.settingsFile.problem.busy": "Ještě běží jiný import. Počkejte, až skončí, a zkuste to znovu.",
+  "@settings.settingsFile.problem.busy": {
+    "sourceHash": "16dd81a"
+  },
+  "settings.settingsFile.problem.notReady": "Některá vaše současná nastavení ještě nejsou uložená, takže Cmdr nic nezměnil. Restartujte Cmdr a zkuste to znovu.",
+  "@settings.settingsFile.problem.notReady": {
+    "sourceHash": "f595c8f"
+  },
+  "settings.settingsFile.problem.noBackup": "Cmdr nemohl nejdřív zkopírovat vaše současná nastavení, takže nic nezměnil. Zkontrolujte, jestli není plný disk, a zkuste to znovu.",
+  "@settings.settingsFile.problem.noBackup": {
+    "sourceHash": "452549e"
+  },
+  "settings.settingsFile.problem.undone": "Jedna ze změn se nepovedla, a tak je Cmdr všechny vrátil. Vaše nastavení jsou stejná jako předtím.",
+  "@settings.settingsFile.problem.undone": {
+    "sourceHash": "7c1c37c"
+  },
+  "settings.settingsFile.problem.notUndone": "Jedna ze změn se nepovedla a Cmdr je zatím nemohl vrátit všechny. Restartujte teď Cmdr: při spuštění vrátí vaše původní nastavení.",
+  "@settings.settingsFile.problem.notUndone": {
+    "sourceHash": "ef3bafd"
+  },
   "settings.dataWipe.card": "{platform, select, macos {Vaše data na tomto Macu} windows {Vaše data na tomto počítači} other {Vaše data na tomto počítači}}",
   "@settings.dataWipe.card": {
     "sourceHash": "3d21fb8"

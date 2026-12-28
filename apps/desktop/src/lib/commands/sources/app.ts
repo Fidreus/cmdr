@@ -160,6 +160,25 @@ export const appCommands: CommandSource[] = [
     whileDialogOpen: OPENS_OWN_WINDOW,
   },
   {
+    id: 'app.exportSettings',
+    nameKey: 'commands.appExportSettings.label',
+    scope: 'App',
+    showInPalette: true,
+    shortcuts: sameOnAll(),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+    descriptionKey: 'commands.appExportSettings.description',
+  },
+  {
+    id: 'app.importSettings',
+    nameKey: 'commands.appImportSettings.label',
+    scope: 'App',
+    showInPalette: true,
+    shortcuts: sameOnAll(),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+    descriptionKey: 'commands.appImportSettings.description',
+  },
+
+  {
     id: 'app.checkForUpdates',
     nameKey: 'commands.appCheckForUpdates.label',
     scope: 'App',

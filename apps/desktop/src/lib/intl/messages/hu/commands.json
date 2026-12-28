@@ -39,6 +39,22 @@
   "@commands.appSettings.label": {
     "sourceHash": "a28ffff"
   },
+  "commands.appExportSettings.label": "Beállítások exportálása…",
+  "@commands.appExportSettings.label": {
+    "sourceHash": "3cd14bb"
+  },
+  "commands.appExportSettings.description": "Fájlba menti a beállításaidat, billentyűparancsaidat, kedvenceidet és szervereidet, jelszavak nélkül",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "5c54b8b"
+  },
+  "commands.appImportSettings.label": "Beállítások importálása…",
+  "@commands.appImportSettings.label": {
+    "sourceHash": "5fcef17"
+  },
+  "commands.appImportSettings.description": "Hozzáadja egy korábban exportált fájl beállításait, billentyűparancsait, kedvenceit és szervereit",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "1ddb87f"
+  },
   "commands.appCheckForUpdates.label": "Frissítések keresése…",
   "@commands.appCheckForUpdates.label": {
     "sourceHash": "52d6f7d"

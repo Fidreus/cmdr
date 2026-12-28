@@ -53,6 +53,22 @@
     "screenshot": "settings-keyboard-shortcuts.png",
     "screenshotLinux": "linux/settings-keyboard-shortcuts.png"
   },
+  "commands.appExportSettings.label": "Export settings…",
+  "@commands.appExportSettings.label": {
+    "description": "Command name that saves everything the user set up in Cmdr to a file. Appears in the command palette. The ellipsis means it asks something first (where to save)."
+  },
+  "commands.appExportSettings.description": "Saves your settings, shortcuts, favorites, and servers to a file, without passwords",
+  "@commands.appExportSettings.description": {
+    "description": "Longer help text for the \"Export settings…\" command, shown as a secondary line in the command palette. \"Shortcuts\" are keyboard shortcuts."
+  },
+  "commands.appImportSettings.label": "Import settings…",
+  "@commands.appImportSettings.label": {
+    "description": "Command name that takes in a settings file the user saved earlier with \"Export settings…\". Appears in the command palette. The ellipsis means it asks something first (which file)."
+  },
+  "commands.appImportSettings.description": "Adds the settings, shortcuts, favorites, and servers from a file you exported",
+  "@commands.appImportSettings.description": {
+    "description": "Longer help text for the \"Import settings…\" command, shown as a secondary line in the command palette. \"Shortcuts\" are keyboard shortcuts."
+  },
   "commands.appCheckForUpdates.label": "Check for updates…",
   "@commands.appCheckForUpdates.label": {
     "description": "Command name that checks for a newer version of the app. The trailing ellipsis (…) signals it opens a flow rather than acting immediately; keep it.",

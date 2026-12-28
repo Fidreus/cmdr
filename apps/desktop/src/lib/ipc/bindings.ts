@@ -7045,6 +7045,31 @@ export const commands = {
    *  `false` when the gate held it because a file operation started since (it then asks).
    */
   quitAfterDataWipe: () => __TAURI_INVOKE<boolean>('quit_after_data_wipe'),
+  // Save everything the person set up to `path`, without passwords and keys.
+  exportSettingsFile: (path: string) =>
+    typedError<SettingsExportReport, SettingsFileError>(__TAURI_INVOKE('export_settings_file', { path })),
+  /**
+   *  Read the settings file at `path`, and answer the values the registries have to judge. Changes
+   *  nothing.
+   */
+  readSettingsFile: (path: string) =>
+    typedError<SettingsFileToCheck, SettingsFileError>(__TAURI_INVOKE('read_settings_file', { path })),
+  /**
+   *  Settle what importing the file behind `token` does, given what the registries said, and answer it
+   *  for the person to read. Changes nothing.
+   */
+  reviewSettingsImport: (token: string, settings: CheckedFileValue[], shortcuts: CheckedFileValue[]) =>
+    typedError<SettingsImportSummary, SettingsFileError>(
+      __TAURI_INVOKE('review_settings_import', { token, settings, shortcuts }),
+    ),
+  /**
+   *  Do what the summary of `token` said, all of it or nothing, and answer the backup's folder.
+   *
+   *  No deadline, on purpose: "timed out" while the import carries on would tell the person nothing
+   *  changed when it did. Everything it writes is in Cmdr's own data folder.
+   */
+  applySettingsImport: (token: string) =>
+    typedError<string, SettingsFileError>(__TAURI_INVOKE('apply_settings_import', { token })),
   /**
    *  Translates a natural-language selection request into a glob/regex plus optional
    *  size and date filters.
@@ -12133,6 +12158,12 @@ export type CheckboxConfirmRequest = {
   checked: boolean
 }
 
+// A verdict on the setting or command `id`.
+export type CheckedFileValue = {
+  id: string
+  verdict: FileValueVerdict
+}
+
 // A direct child's kind, read from its extension alone.
 export type ChildKind =
   // A folder.
@@ -15690,12 +15721,36 @@ export type FileIndexStatus = {
   state: FileIndexState
 }
 
+// One setting out of the file.
+export type FileSetting = {
+  id: string
+  value: FileSettingValue
+}
+
+// A setting's value as the frontend checks it.
+export type FileSettingValue = boolean | number | string | string[]
+
+// One command's keys out of the file.
+export type FileShortcut = {
+  commandId: string
+  keys: string[]
+}
+
 // The `appearance.fileSizeFormat` setting: which base the size units step by.
 export type FileSizeFormat =
   // Base 1024 (`KiB`, `MiB`, `GiB`).
   | 'binary'
   // Base 1000 (`kB`, `MB`, `GB`), the setting's default.
   | 'si'
+
+// What a registry says about one value.
+export type FileValueVerdict =
+  // Valid, and different from what's in effect here.
+  | 'changes'
+  // Valid, and in effect already.
+  | 'same'
+  // Not a value this setting or command can have here.
+  | 'invalid'
 
 /**
  *  What a destination filesystem is. A factual classification used for the
@@ -28583,6 +28638,17 @@ export type SetShortcutError =
   | { type: 'timedOut' }
   | { type: 'unexpected'; detail: string }
 
+// Something in the file an import leaves to the person.
+export type SetYourself =
+  // The setting `id`.
+  | { type: 'setting'; id: string }
+  // Rules for which app opens which files.
+  | { type: 'openRules'; count: number }
+  // Apps in the "Send to" list.
+  | { type: 'sendToApps'; count: number }
+  // The private key file the server `server` signs in with.
+  | { type: 'keyFile'; server: string }
+
 // How the policy constrains one setting.
 export type SettingLock =
   // The setting reads as `value`, whatever is stored.
@@ -28626,6 +28692,107 @@ export type SettingValueName =
  */
 export type SettingsChanged = {
   showHiddenFiles: boolean
+}
+
+// What an export wrote.
+export type SettingsExportReport = {
+  // Theme files that didn't fit or didn't read, by name.
+  themesLeftOut: string[]
+}
+
+/**
+ *  Why saving or reading a settings file, or an import, didn't happen. In every case but
+ *  `NotUndone` nothing of the person's settings changed.
+ */
+export type SettingsFileError =
+  // The file couldn't be opened or read.
+  | { type: 'unreadable' }
+  // A folder, a pipe, a device: anything but a regular file.
+  | { type: 'notAFile' }
+  // Bigger than Cmdr reads.
+  | { type: 'tooLarge'; maxBytes: number }
+  // The disk or server didn't answer in time.
+  | { type: 'timedOut' }
+  // Not JSON, or JSON that isn't a Cmdr settings file.
+  | { type: 'notASettingsFile' }
+  // JSON with one key twice, or nested deeper than any settings file.
+  | { type: 'malformed' }
+  // Saved by a newer Cmdr, in a format this one can't read.
+  | { type: 'newerFormat' }
+  // The file couldn't be written where the person picked.
+  | { type: 'notWritten' }
+  // The review this answers is gone: another file was picked since, or it was applied already.
+  | { type: 'outdated' }
+  /**
+   *  Something moved between the summary and the yes (an organization's lock), so what the person
+   *  agreed to isn't what would happen.
+   */
+  | { type: 'changed' }
+  // Another import is running.
+  | { type: 'busy' }
+  // One of the lists has a change that isn't saved yet, or a file that didn't load.
+  | { type: 'notReady' }
+  // The backup couldn't be made, so nothing was changed.
+  | { type: 'noBackup' }
+  // Applying stopped partway, and everything is back as it was.
+  | { type: 'undone' }
+  // Applying stopped partway, and putting things back did too. The next launch finishes it.
+  | { type: 'notUndone' }
+
+/**
+ *  What the frontend's own registries have to judge before the summary: the values a settings file
+ *  holds for settings and shortcuts. The backend keeps the file's content and takes back verdicts
+ *  only, never values.
+ */
+export type SettingsFileToCheck = {
+  // Names this file's review, and nothing else.
+  token: string
+  settings: FileSetting[]
+  shortcuts: FileShortcut[]
+}
+
+// What an import would do, for the person to read and agree to. Exactly this happens.
+export type SettingsImportSummary = {
+  token: string
+  // The ids of the settings that change.
+  settings: string[]
+  // The ids of the commands whose keys change.
+  shortcuts: string[]
+  // What's added, by name.
+  favorites: string[]
+  // How many places get a picker letter.
+  letters: number
+  // Each with its address, since a name alone could pass for a server the person knows.
+  servers: string[]
+  presets: string[]
+  themes: string[]
+  // How many of the file's favorites, servers, presets, and themes are here already.
+  alreadyHere: number
+  setYourself: SetYourself[]
+  skipped: SettingsSkippedItem[]
+  // How many more were skipped than `skipped` names.
+  moreSkipped: number
+  // The folder the current settings get copied to before anything changes.
+  backupFolder: string
+}
+
+// Why something in the file is skipped.
+export type SettingsSkipReason =
+  // Nothing this Cmdr knows.
+  | 'unknown'
+  // Known, and never taken from a file.
+  | 'notImported'
+  // A value that can't be right.
+  | 'invalid'
+  // Saved on another OS, where it means something else.
+  | 'otherSystem'
+  // The organization manages it.
+  | 'managed'
+
+// One thing in the file that's skipped.
+export type SettingsSkippedItem = {
+  name: string
+  reason: SettingsSkipReason
 }
 
 /**

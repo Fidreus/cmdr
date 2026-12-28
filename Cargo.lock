@@ -1427,6 +1427,7 @@ dependencies = [
  "cmdr-operations",
  "cmdr-os-shell",
  "cmdr-platform-cfg",
+ "cmdr-presets",
  "cmdr-recents",
  "cmdr-remote-edit",
  "cmdr-restic",

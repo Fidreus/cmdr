@@ -4336,6 +4336,234 @@
   "@settings.fileExplorer.quickFilterIntroSeen.keywords": {
     "sourceHash": "c02e93d"
   },
+  "settings.settingsFile.card": "Vos réglages dans un fichier",
+  "@settings.settingsFile.card": {
+    "sourceHash": "29c4254"
+  },
+  "settings.settingsFile.description": "Emportez vos réglages, raccourcis, favoris et serveurs sur un autre ordinateur, ou gardez-en une copie. Les mots de passe et les clés ne vont jamais dans le fichier.",
+  "@settings.settingsFile.description": {
+    "sourceHash": "890ccdc"
+  },
+  "settings.settingsFile.exportButton": "Exporter les réglages…",
+  "@settings.settingsFile.exportButton": {
+    "sourceHash": "3cd14bb"
+  },
+  "settings.settingsFile.importButton": "Importer des réglages…",
+  "@settings.settingsFile.importButton": {
+    "sourceHash": "5fcef17"
+  },
+  "settings.updates.exportSettings.keywords": "sauvegarde, sauvegarder, enregistrer, transférer, déplacer, copier, nouvel ordinateur",
+  "@settings.updates.exportSettings.keywords": {
+    "sourceHash": "9a9b284"
+  },
+  "settings.updates.importSettings.keywords": "restaurer, récupérer, charger, transférer, déplacer, migrer, nouvel ordinateur",
+  "@settings.updates.importSettings.keywords": {
+    "sourceHash": "2f607ac"
+  },
+  "settings.settingsFile.exported.title": "Réglages exportés",
+  "@settings.settingsFile.exported.title": {
+    "sourceHash": "5bfca92"
+  },
+  "settings.settingsFile.exported.message": "Tout ce que vous avez configuré dans Cmdr est dans ce fichier :",
+  "@settings.settingsFile.exported.message": {
+    "sourceHash": "4bfefa8"
+  },
+  "settings.settingsFile.exported.note": "Vos mots de passe, vos clés et votre licence n’y sont pas. Il contient en revanche des adresses de serveurs et des chemins de dossiers, faites donc attention à qui vous le donnez.",
+  "@settings.settingsFile.exported.note": {
+    "sourceHash": "6f15faf"
+  },
+  "settings.settingsFile.exported.themesLeftOut": "Thèmes absents du fichier, parce qu’ils sont trop volumineux ou que Cmdr n’a pas pu les lire",
+  "@settings.settingsFile.exported.themesLeftOut": {
+    "sourceHash": "fac269c"
+  },
+  "settings.settingsFile.review.title": "Importer ces réglages ?",
+  "@settings.settingsFile.review.title": {
+    "sourceHash": "f017c29"
+  },
+  "settings.settingsFile.review.message": "Voici ce que le fichier change. Tout le reste ne bouge pas.",
+  "@settings.settingsFile.review.message": {
+    "sourceHash": "c5e49fe"
+  },
+  "settings.settingsFile.review.nothingTitle": "Rien à importer",
+  "@settings.settingsFile.review.nothingTitle": {
+    "sourceHash": "c4497f3"
+  },
+  "settings.settingsFile.review.nothingMessage": "Rien dans ce fichier ne changerait vos réglages.",
+  "@settings.settingsFile.review.nothingMessage": {
+    "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.settings": "Réglages qui changent",
+  "@settings.settingsFile.review.settings": {
+    "sourceHash": "1c82b41"
+  },
+  "settings.settingsFile.review.shortcuts": "Raccourcis clavier qui changent",
+  "@settings.settingsFile.review.shortcuts": {
+    "sourceHash": "5581354"
+  },
+  "settings.settingsFile.review.favorites": "Nouveaux favoris",
+  "@settings.settingsFile.review.favorites": {
+    "sourceHash": "da5e9ab"
+  },
+  "settings.settingsFile.review.letters": "{count, plural, one {Une lettre pour {countText} emplacement} many {Des lettres pour {countText} emplacements} other {Des lettres pour {countText} emplacements}}",
+  "@settings.settingsFile.review.letters": {
+    "sourceHash": "fb41836"
+  },
+  "settings.settingsFile.review.servers": "Nouveaux serveurs",
+  "@settings.settingsFile.review.servers": {
+    "sourceHash": "fc483ed"
+  },
+  "settings.settingsFile.review.presets": "Nouvelles présélections",
+  "@settings.settingsFile.review.presets": {
+    "sourceHash": "b0ef5bc"
+  },
+  "settings.settingsFile.review.themes": "Nouveaux thèmes",
+  "@settings.settingsFile.review.themes": {
+    "sourceHash": "9ba3d9e"
+  },
+  "settings.settingsFile.review.alreadyHere": "{count, plural, one {Vous avez déjà {countText} élément de ce fichier, il reste donc tel quel.} many {Vous avez déjà {countText} éléments de ce fichier, ils restent donc tels quels.} other {Vous avez déjà {countText} éléments de ce fichier, ils restent donc tels quels.}}",
+  "@settings.settingsFile.review.alreadyHere": {
+    "sourceHash": "edeb32b"
+  },
+  "settings.settingsFile.review.backupHeading": "Une copie de vos réglages actuels",
+  "@settings.settingsFile.review.backupHeading": {
+    "sourceHash": "b27ea67"
+  },
+  "settings.settingsFile.review.backupNote": "Avant de changer quoi que ce soit, Cmdr copie vos réglages actuels dans ce dossier :",
+  "@settings.settingsFile.review.backupNote": {
+    "sourceHash": "c56d74d"
+  },
+  "settings.settingsFile.setYourself.heading": "À régler vous-même",
+  "@settings.settingsFile.setYourself.heading": {
+    "sourceHash": "2b0be76"
+  },
+  "settings.settingsFile.setYourself.note": "Ces éléments laissent entrer quelque chose, envoient quelque chose ou choisissent une app à lancer. Un fichier ne peut donc pas les changer.",
+  "@settings.settingsFile.setYourself.note": {
+    "sourceHash": "7172a5a"
+  },
+  "settings.settingsFile.setYourself.openRules": "Quelle app ouvre quels fichiers ({countText})",
+  "@settings.settingsFile.setYourself.openRules": {
+    "sourceHash": "31b21ef"
+  },
+  "settings.settingsFile.setYourself.sendToApps": "Apps mémorisées ({countText})",
+  "@settings.settingsFile.setYourself.sendToApps": {
+    "sourceHash": "e74caa6"
+  },
+  "settings.settingsFile.setYourself.keyFile": "Le fichier de clé pour {server}",
+  "@settings.settingsFile.setYourself.keyFile": {
+    "sourceHash": "ed12c1f"
+  },
+  "settings.settingsFile.skipped.heading": "Ignoré",
+  "@settings.settingsFile.skipped.heading": {
+    "sourceHash": "12698ce"
+  },
+  "settings.settingsFile.skipped.unknown": "{name} : cette version de Cmdr ne connaît pas cet élément",
+  "@settings.settingsFile.skipped.unknown": {
+    "sourceHash": "3dc7f77"
+  },
+  "settings.settingsFile.skipped.notImported": "{name} : Cmdr ne prend jamais cela dans un fichier",
+  "@settings.settingsFile.skipped.notImported": {
+    "sourceHash": "cb3ae9e"
+  },
+  "settings.settingsFile.skipped.invalid": "{name} : Cmdr ne peut pas utiliser la valeur du fichier",
+  "@settings.settingsFile.skipped.invalid": {
+    "sourceHash": "6d1c239"
+  },
+  "settings.settingsFile.skipped.otherSystem": "{name} : fonctionne seulement sur le système d’où vient le fichier",
+  "@settings.settingsFile.skipped.otherSystem": {
+    "sourceHash": "5cfaf1c"
+  },
+  "settings.settingsFile.skipped.managed": "{name} : géré par votre organisation",
+  "@settings.settingsFile.skipped.managed": {
+    "sourceHash": "a7b2a89"
+  },
+  "settings.settingsFile.skipped.more": "{count, plural, one {Et {countText} autre} many {Et {countText} autres} other {Et {countText} autres}}",
+  "@settings.settingsFile.skipped.more": {
+    "sourceHash": "aa5bb33"
+  },
+  "settings.settingsFile.confirm": "Importer",
+  "@settings.settingsFile.confirm": {
+    "sourceHash": "2cff9ba"
+  },
+  "settings.settingsFile.importing": "Importation…",
+  "@settings.settingsFile.importing": {
+    "sourceHash": "c01c432"
+  },
+  "settings.settingsFile.cancel": "Annuler",
+  "@settings.settingsFile.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.settingsFile.close": "Fermer",
+  "@settings.settingsFile.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "settings.settingsFile.imported.title": "Réglages importés",
+  "@settings.settingsFile.imported.title": {
+    "sourceHash": "fa521ee"
+  },
+  "settings.settingsFile.imported.message": "Les changements sont en place. Vos serveurs demanderont leur mot de passe à la première ouverture. Une copie de vos réglages d’avant se trouve dans ce dossier :",
+  "@settings.settingsFile.imported.message": {
+    "sourceHash": "0526e79"
+  },
+  "settings.settingsFile.problem.exportTitle": "Exportation de vos réglages impossible",
+  "@settings.settingsFile.problem.exportTitle": {
+    "sourceHash": "f3c8a55"
+  },
+  "settings.settingsFile.problem.importTitle": "Importation des réglages impossible",
+  "@settings.settingsFile.problem.importTitle": {
+    "sourceHash": "1bbef5c"
+  },
+  "settings.settingsFile.problem.unreadable": "Cmdr n’a pas pu lire ce fichier. Vérifiez qu’il est toujours là et que vous avez le droit de l’ouvrir.",
+  "@settings.settingsFile.problem.unreadable": {
+    "sourceHash": "123201f"
+  },
+  "settings.settingsFile.problem.notASettingsFile": "Ce n’est pas un fichier de réglages de Cmdr. Choisissez-en un que vous avez enregistré avec « Exporter les réglages ».",
+  "@settings.settingsFile.problem.notASettingsFile": {
+    "sourceHash": "48f6e59"
+  },
+  "settings.settingsFile.problem.tooLarge": "Ce fichier dépasse {sizeText}, ce ne peut donc pas être un fichier de réglages de Cmdr. Choisissez-en un que vous avez enregistré avec « Exporter les réglages ».",
+  "@settings.settingsFile.problem.tooLarge": {
+    "sourceHash": "5287773"
+  },
+  "settings.settingsFile.problem.timedOut": "Le disque ou le serveur n’a pas répondu à temps. Réessayez, ou utilisez un dossier de cet ordinateur.",
+  "@settings.settingsFile.problem.timedOut": {
+    "sourceHash": "7d8efc8"
+  },
+  "settings.settingsFile.problem.malformed": "Ce fichier a été modifié d’une façon que Cmdr n’accepte pas, il n’a donc rien importé. Exportez de nouveau les réglages et utilisez ce nouveau fichier.",
+  "@settings.settingsFile.problem.malformed": {
+    "sourceHash": "42545de"
+  },
+  "settings.settingsFile.problem.newerFormat": "Une version plus récente de Cmdr a enregistré ce fichier. Mettez Cmdr à jour, puis réessayez.",
+  "@settings.settingsFile.problem.newerFormat": {
+    "sourceHash": "b3e8993"
+  },
+  "settings.settingsFile.problem.notWritten": "Cmdr n’a pas pu enregistrer le fichier à cet endroit. Essayez un autre dossier et vérifiez que le disque n’est pas plein.",
+  "@settings.settingsFile.problem.notWritten": {
+    "sourceHash": "77dcf09"
+  },
+  "settings.settingsFile.problem.outdated": "Quelque chose a changé depuis que vous avez choisi le fichier, Cmdr n’a donc rien importé. Choisissez-le de nouveau pour voir ce qu’il changerait maintenant.",
+  "@settings.settingsFile.problem.outdated": {
+    "sourceHash": "7c6ccf4"
+  },
+  "settings.settingsFile.problem.busy": "Une autre importation est en cours. Attendez qu’elle se termine, puis réessayez.",
+  "@settings.settingsFile.problem.busy": {
+    "sourceHash": "16dd81a"
+  },
+  "settings.settingsFile.problem.notReady": "Certains de vos réglages actuels ne sont pas encore enregistrés, Cmdr n’a donc rien changé. Redémarrez Cmdr, puis réessayez.",
+  "@settings.settingsFile.problem.notReady": {
+    "sourceHash": "f595c8f"
+  },
+  "settings.settingsFile.problem.noBackup": "Cmdr n’a pas pu copier d’abord vos réglages actuels, il n’a donc rien changé. Vérifiez que le disque n’est pas plein, puis réessayez.",
+  "@settings.settingsFile.problem.noBackup": {
+    "sourceHash": "452549e"
+  },
+  "settings.settingsFile.problem.undone": "L’un des changements n’a pas abouti, Cmdr les a donc tous annulés. Vos réglages sont comme avant.",
+  "@settings.settingsFile.problem.undone": {
+    "sourceHash": "7c1c37c"
+  },
+  "settings.settingsFile.problem.notUndone": "L’un des changements n’a pas abouti, et Cmdr n’a pas encore pu tous les annuler. Redémarrez Cmdr maintenant : il remet vos anciens réglages en place au démarrage.",
+  "@settings.settingsFile.problem.notUndone": {
+    "sourceHash": "ef3bafd"
+  },
   "settings.dataWipe.card": "{platform, select, macos {Vos données sur ce Mac} windows {Vos données sur ce PC} other {Vos données sur cet ordinateur}}",
   "@settings.dataWipe.card": {
     "sourceHash": "3d21fb8"

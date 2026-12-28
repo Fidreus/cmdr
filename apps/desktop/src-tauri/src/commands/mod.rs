@@ -64,6 +64,7 @@ pub mod s3;
 #[cfg(target_os = "macos")]
 pub mod services_menu;
 pub mod settings;
+pub mod settings_file;
 pub mod share_link;
 // The protocol-agnostic server family, over the per-protocol wiring.
 pub mod servers;

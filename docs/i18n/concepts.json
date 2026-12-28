@@ -2832,6 +2832,7 @@
     "distinct": ["network-share", "folder"],
     "en": "export",
     "match": ["export", "exports"],
+    "notMatch": ["export settings", "export your settings", "export the settings"],
     "sense": "A folder an NFS server shares (one line of its exports list), picked or typed by path in the NFS add form. Distinct from the SMB share and from exporting a file."
   },
   "none": {

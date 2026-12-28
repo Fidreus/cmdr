@@ -39,6 +39,8 @@ export const COMMAND_IDS = [
   'app.licenseKey',
   'app.commandPalette',
   'app.settings',
+  'app.exportSettings',
+  'app.importSettings',
   'app.checkForUpdates',
   'cmdr.openOnboarding',
   'app.toggleCliCommand',

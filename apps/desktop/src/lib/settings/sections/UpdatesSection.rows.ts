@@ -27,6 +27,24 @@ export const updatesRows: SearchableRow[] = [
     terms: ['finder'],
   },
   {
+    // The "Export settings" button, in its own card with the next one.
+    id: 'row:updates.exportSettings',
+    section: ['Updates & privacy'],
+    labelKey: 'settings.settingsFile.exportButton',
+    cardKey: 'settings.settingsFile.card',
+    keywordsKey: 'settings.updates.exportSettings.keywords',
+    terms: ['json'],
+  },
+  {
+    // The "Import settings" button.
+    id: 'row:updates.importSettings',
+    section: ['Updates & privacy'],
+    labelKey: 'settings.settingsFile.importButton',
+    cardKey: 'settings.settingsFile.card',
+    keywordsKey: 'settings.updates.importSettings.keywords',
+    terms: ['json'],
+  },
+  {
     // The "Delete all Cmdr data" button, alone in its card.
     id: 'row:updates.deleteAllData',
     section: ['Updates & privacy'],

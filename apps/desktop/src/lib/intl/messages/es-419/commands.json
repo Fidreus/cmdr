@@ -7,6 +7,22 @@
   "@commands.appSettings.label": {
     "sourceHash": "0ee74e6"
   },
+  "commands.appExportSettings.label": "Exportar configuración…",
+  "@commands.appExportSettings.label": {
+    "sourceHash": "7dc27d5"
+  },
+  "commands.appExportSettings.description": "Guarda tu configuración, atajos, favoritos y servidores en un archivo, sin contraseñas",
+  "@commands.appExportSettings.description": {
+    "sourceHash": "1d6b1d7"
+  },
+  "commands.appImportSettings.label": "Importar configuración…",
+  "@commands.appImportSettings.label": {
+    "sourceHash": "13a785f"
+  },
+  "commands.appImportSettings.description": "Agrega la configuración, atajos, favoritos y servidores de un archivo que exportaste",
+  "@commands.appImportSettings.description": {
+    "sourceHash": "c390184"
+  },
   "commands.helpSendErrorReport.label": "Enviar reporte de error…",
   "@commands.helpSendErrorReport.label": {
     "sourceHash": "1fb27bf"

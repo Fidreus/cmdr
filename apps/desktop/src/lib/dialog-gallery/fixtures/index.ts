@@ -46,6 +46,7 @@ import { extensionChangeFixtures, renameConflictFixtures } from './rename'
 import { rollbackConfirmFixtures } from './rollback'
 import { selectionAddFixtures, selectionRemoveFixtures } from './selection'
 import { serverSignInFixtures } from './servers'
+import { settingsFileFixtures } from './settings-file'
 import { sourcesGoneFixtures } from './sources-gone'
 import { conflictFixtures, putBackFixtures, stopEditFixtures } from './remote-edit'
 import { lockedSourcesFixtures } from './locked-sources'
@@ -72,6 +73,7 @@ export const fixtureRecords = {
   'crash-report': crashReportFixtures,
   'delete-ai-model': deleteAiModelFixtures,
   'delete-all-data': deleteAllDataFixtures,
+  'settings-file': settingsFileFixtures,
   'delete-confirmation': deleteFixtures,
   'drive-index-stale': staleDriveFixtures,
   'error-report': errorReportFixtures,

@@ -11,12 +11,12 @@
 //! neither.
 
 mod fill;
-mod folder;
+pub(crate) mod folder;
 mod host;
 mod last_good;
 mod listing;
-mod read;
-mod selection;
+pub(crate) mod read;
+pub(crate) mod selection;
 mod starter_file;
 mod watch;
 

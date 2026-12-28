@@ -780,6 +780,26 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
     ],
   },
 
+  {
+    dialogId: 'settings-file',
+    label: 'Export and import settings',
+    hostWindow: 'settings',
+    status: 'ready',
+    note: 'Importing nothing: the import lives in the onConfirm prop, which the gallery leaves empty. In the app this sits in the Settings window over Updates & privacy, and in the main window from the command palette.',
+    states: [
+      { id: 'review', label: 'Review: a full file' },
+      { id: 'reviewSmall', label: 'Review: one setting' },
+      { id: 'nothing', label: 'Review: nothing new' },
+      { id: 'applying', label: 'Import in flight', note: 'Both buttons go dead, and Escape with them.' },
+      { id: 'imported', label: 'Imported' },
+      { id: 'exported', label: 'Exported' },
+      { id: 'exportedThemesLeftOut', label: 'Exported, two themes left out' },
+      { id: 'problemFile', label: 'Not a settings file' },
+      { id: 'problemUndone', label: 'Stopped partway, taken back' },
+      { id: 'problemNotUndone', label: 'Stopped partway, restart needed' },
+    ],
+  },
+
   // ── Devices, network, and indexing ────────────────────────────────────────
   {
     dialogId: 'server-sign-in',

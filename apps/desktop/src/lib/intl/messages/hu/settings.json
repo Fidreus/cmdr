@@ -4325,6 +4325,234 @@
   "@settings.fileExplorer.quickFilterIntroSeen.keywords": {
     "sourceHash": "c02e93d"
   },
+  "settings.settingsFile.card": "A beállításaid fájlban",
+  "@settings.settingsFile.card": {
+    "sourceHash": "29c4254"
+  },
+  "settings.settingsFile.description": "Vidd át a beállításaidat, billentyűparancsaidat, kedvenceidet és szervereidet egy másik gépre, vagy őrizz meg róluk egy másolatot. Jelszavak és kulcsok soha nem kerülnek a fájlba.",
+  "@settings.settingsFile.description": {
+    "sourceHash": "890ccdc"
+  },
+  "settings.settingsFile.exportButton": "Beállítások exportálása…",
+  "@settings.settingsFile.exportButton": {
+    "sourceHash": "3cd14bb"
+  },
+  "settings.settingsFile.importButton": "Beállítások importálása…",
+  "@settings.settingsFile.importButton": {
+    "sourceHash": "5fcef17"
+  },
+  "settings.updates.exportSettings.keywords": "biztonsági mentés, mentés, átvitel, költözés, másolás, új gép",
+  "@settings.updates.exportSettings.keywords": {
+    "sourceHash": "9a9b284"
+  },
+  "settings.updates.importSettings.keywords": "visszaállítás, betöltés, átvitel, költözés, átvétel, új gép",
+  "@settings.updates.importSettings.keywords": {
+    "sourceHash": "2f607ac"
+  },
+  "settings.settingsFile.exported.title": "Beállítások exportálva",
+  "@settings.settingsFile.exported.title": {
+    "sourceHash": "5bfca92"
+  },
+  "settings.settingsFile.exported.message": "Minden, amit a Cmdrben beállítottál, ebben a fájlban van:",
+  "@settings.settingsFile.exported.message": {
+    "sourceHash": "4bfefa8"
+  },
+  "settings.settingsFile.exported.note": "A jelszavaid, a kulcsaid és a licenced nincsenek benne. Szervercímek és mappák útvonalai viszont igen, ezért gondold meg, kinek adod oda.",
+  "@settings.settingsFile.exported.note": {
+    "sourceHash": "6f15faf"
+  },
+  "settings.settingsFile.exported.themesLeftOut": "Témák, amelyek nem kerültek bele, mert túl nagyok, vagy a Cmdr nem tudta beolvasni őket",
+  "@settings.settingsFile.exported.themesLeftOut": {
+    "sourceHash": "fac269c"
+  },
+  "settings.settingsFile.review.title": "Importálod ezeket a beállításokat?",
+  "@settings.settingsFile.review.title": {
+    "sourceHash": "f017c29"
+  },
+  "settings.settingsFile.review.message": "Ezeket változtatja meg a fájl. Minden más marad, ahogy van.",
+  "@settings.settingsFile.review.message": {
+    "sourceHash": "c5e49fe"
+  },
+  "settings.settingsFile.review.nothingTitle": "Nincs mit importálni",
+  "@settings.settingsFile.review.nothingTitle": {
+    "sourceHash": "c4497f3"
+  },
+  "settings.settingsFile.review.nothingMessage": "Ebben a fájlban semmi sem változtatna a beállításaidon.",
+  "@settings.settingsFile.review.nothingMessage": {
+    "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.settings": "Változó beállítások",
+  "@settings.settingsFile.review.settings": {
+    "sourceHash": "1c82b41"
+  },
+  "settings.settingsFile.review.shortcuts": "Változó billentyűparancsok",
+  "@settings.settingsFile.review.shortcuts": {
+    "sourceHash": "5581354"
+  },
+  "settings.settingsFile.review.favorites": "Új kedvencek",
+  "@settings.settingsFile.review.favorites": {
+    "sourceHash": "da5e9ab"
+  },
+  "settings.settingsFile.review.letters": "{count, plural, one {Betű {countText} helyhez} other {Betűk {countText} helyhez}}",
+  "@settings.settingsFile.review.letters": {
+    "sourceHash": "fb41836"
+  },
+  "settings.settingsFile.review.servers": "Új szerverek",
+  "@settings.settingsFile.review.servers": {
+    "sourceHash": "fc483ed"
+  },
+  "settings.settingsFile.review.presets": "Új előbeállítások",
+  "@settings.settingsFile.review.presets": {
+    "sourceHash": "b0ef5bc"
+  },
+  "settings.settingsFile.review.themes": "Új témák",
+  "@settings.settingsFile.review.themes": {
+    "sourceHash": "9ba3d9e"
+  },
+  "settings.settingsFile.review.alreadyHere": "{count, plural, one {A fájlból {countText} elem már megvan neked, ezért az marad, ahogy van.} other {A fájlból {countText} elem már megvan neked, ezért azok maradnak, ahogy vannak.}}",
+  "@settings.settingsFile.review.alreadyHere": {
+    "sourceHash": "edeb32b"
+  },
+  "settings.settingsFile.review.backupHeading": "Másolat a mostani beállításaidról",
+  "@settings.settingsFile.review.backupHeading": {
+    "sourceHash": "b27ea67"
+  },
+  "settings.settingsFile.review.backupNote": "Mielőtt bármit megváltoztatna, a Cmdr ebbe a mappába másolja a mostani beállításaidat:",
+  "@settings.settingsFile.review.backupNote": {
+    "sourceHash": "c56d74d"
+  },
+  "settings.settingsFile.setYourself.heading": "Ezeket te állítsd be",
+  "@settings.settingsFile.setYourself.heading": {
+    "sourceHash": "2b0be76"
+  },
+  "settings.settingsFile.setYourself.note": "Ezek beengednek vagy kiküldenek valamit, vagy egy elindítandó appot választanak ki, ezért egy fájl nem változtathatja meg őket.",
+  "@settings.settingsFile.setYourself.note": {
+    "sourceHash": "7172a5a"
+  },
+  "settings.settingsFile.setYourself.openRules": "Melyik app milyen fájlokat nyit meg ({countText})",
+  "@settings.settingsFile.setYourself.openRules": {
+    "sourceHash": "31b21ef"
+  },
+  "settings.settingsFile.setYourself.sendToApps": "Megjegyzett appok ({countText})",
+  "@settings.settingsFile.setYourself.sendToApps": {
+    "sourceHash": "e74caa6"
+  },
+  "settings.settingsFile.setYourself.keyFile": "Kulcsfájl ehhez: {server}",
+  "@settings.settingsFile.setYourself.keyFile": {
+    "sourceHash": "ed12c1f"
+  },
+  "settings.settingsFile.skipped.heading": "Kihagyva",
+  "@settings.settingsFile.skipped.heading": {
+    "sourceHash": "12698ce"
+  },
+  "settings.settingsFile.skipped.unknown": "{name}: a Cmdrnek ez a verziója nem ismeri",
+  "@settings.settingsFile.skipped.unknown": {
+    "sourceHash": "3dc7f77"
+  },
+  "settings.settingsFile.skipped.notImported": "{name}: ezt a Cmdr soha nem veszi át fájlból",
+  "@settings.settingsFile.skipped.notImported": {
+    "sourceHash": "cb3ae9e"
+  },
+  "settings.settingsFile.skipped.invalid": "{name}: a fájlban lévő értéket a Cmdr nem tudja használni",
+  "@settings.settingsFile.skipped.invalid": {
+    "sourceHash": "6d1c239"
+  },
+  "settings.settingsFile.skipped.otherSystem": "{name}: csak azon a rendszeren működik, amelyről a fájl származik",
+  "@settings.settingsFile.skipped.otherSystem": {
+    "sourceHash": "5cfaf1c"
+  },
+  "settings.settingsFile.skipped.managed": "{name}: ezt a szervezeted kezeli",
+  "@settings.settingsFile.skipped.managed": {
+    "sourceHash": "a7b2a89"
+  },
+  "settings.settingsFile.skipped.more": "{count, plural, one {És még {countText}} other {És még {countText}}}",
+  "@settings.settingsFile.skipped.more": {
+    "sourceHash": "aa5bb33"
+  },
+  "settings.settingsFile.confirm": "Importálás",
+  "@settings.settingsFile.confirm": {
+    "sourceHash": "2cff9ba"
+  },
+  "settings.settingsFile.importing": "Importálás…",
+  "@settings.settingsFile.importing": {
+    "sourceHash": "c01c432"
+  },
+  "settings.settingsFile.cancel": "Mégsem",
+  "@settings.settingsFile.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.settingsFile.close": "Bezárás",
+  "@settings.settingsFile.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "settings.settingsFile.imported.title": "Beállítások importálva",
+  "@settings.settingsFile.imported.title": {
+    "sourceHash": "fa521ee"
+  },
+  "settings.settingsFile.imported.message": "A változások életbe léptek. A szervereid az első megnyitáskor kérik a jelszavukat. A korábbi beállításaid másolata ebben a mappában van:",
+  "@settings.settingsFile.imported.message": {
+    "sourceHash": "0526e79"
+  },
+  "settings.settingsFile.problem.exportTitle": "Nem sikerült exportálni a beállításaidat",
+  "@settings.settingsFile.problem.exportTitle": {
+    "sourceHash": "f3c8a55"
+  },
+  "settings.settingsFile.problem.importTitle": "Nem sikerült importálni a beállításokat",
+  "@settings.settingsFile.problem.importTitle": {
+    "sourceHash": "1bbef5c"
+  },
+  "settings.settingsFile.problem.unreadable": "A Cmdr nem tudta beolvasni ezt a fájlt. Nézd meg, hogy megvan-e még, és hogy megnyithatod-e.",
+  "@settings.settingsFile.problem.unreadable": {
+    "sourceHash": "123201f"
+  },
+  "settings.settingsFile.problem.notASettingsFile": "Ez nem a Cmdr beállításfájlja. Válassz egy olyat, amelyet a „Beállítások exportálása” gombbal mentettél.",
+  "@settings.settingsFile.problem.notASettingsFile": {
+    "sourceHash": "48f6e59"
+  },
+  "settings.settingsFile.problem.tooLarge": "Ez a fájl nagyobb, mint {sizeText}, ezért nem lehet a Cmdr beállításfájlja. Válassz egy olyat, amelyet a „Beállítások exportálása” gombbal mentettél.",
+  "@settings.settingsFile.problem.tooLarge": {
+    "sourceHash": "5287773"
+  },
+  "settings.settingsFile.problem.timedOut": "A lemez vagy a szerver nem válaszolt időben. Próbáld újra, vagy használj egy mappát ezen a gépen.",
+  "@settings.settingsFile.problem.timedOut": {
+    "sourceHash": "7d8efc8"
+  },
+  "settings.settingsFile.problem.malformed": "Ezt a fájlt úgy módosították, ahogy a Cmdr nem fogadja el, ezért semmit sem importált. Exportáld újra a beállításokat, és használd az új fájlt.",
+  "@settings.settingsFile.problem.malformed": {
+    "sourceHash": "42545de"
+  },
+  "settings.settingsFile.problem.newerFormat": "Ezt a fájlt a Cmdr egy újabb verziója mentette. Frissítsd a Cmdrt, majd próbáld újra.",
+  "@settings.settingsFile.problem.newerFormat": {
+    "sourceHash": "b3e8993"
+  },
+  "settings.settingsFile.problem.notWritten": "A Cmdr nem tudta oda menteni a fájlt. Próbálj ki egy másik mappát, és nézd meg, nem telt-e be a lemez.",
+  "@settings.settingsFile.problem.notWritten": {
+    "sourceHash": "77dcf09"
+  },
+  "settings.settingsFile.problem.outdated": "Valami megváltozott, mióta kiválasztottad a fájlt, ezért a Cmdr semmit sem importált. Válaszd ki újra, és meglátod, mit változtatna most.",
+  "@settings.settingsFile.problem.outdated": {
+    "sourceHash": "7c6ccf4"
+  },
+  "settings.settingsFile.problem.busy": "Még fut egy másik importálás. Várd meg, amíg befejeződik, majd próbáld újra.",
+  "@settings.settingsFile.problem.busy": {
+    "sourceHash": "16dd81a"
+  },
+  "settings.settingsFile.problem.notReady": "Néhány mostani beállításod még nincs elmentve, ezért a Cmdr semmit sem változtatott meg. Indítsd újra a Cmdrt, majd próbáld újra.",
+  "@settings.settingsFile.problem.notReady": {
+    "sourceHash": "f595c8f"
+  },
+  "settings.settingsFile.problem.noBackup": "A Cmdr előbb nem tudta lemásolni a mostani beállításaidat, ezért semmit sem változtatott meg. Nézd meg, nem telt-e be a lemez, majd próbáld újra.",
+  "@settings.settingsFile.problem.noBackup": {
+    "sourceHash": "452549e"
+  },
+  "settings.settingsFile.problem.undone": "Az egyik változtatás nem sikerült, ezért a Cmdr mindet visszavonta. A beállításaid olyanok, mint voltak.",
+  "@settings.settingsFile.problem.undone": {
+    "sourceHash": "7c1c37c"
+  },
+  "settings.settingsFile.problem.notUndone": "Az egyik változtatás nem sikerült, és a Cmdr még nem tudta mindet visszavonni. Indítsd újra most a Cmdrt: induláskor visszaállítja a régi beállításaidat.",
+  "@settings.settingsFile.problem.notUndone": {
+    "sourceHash": "ef3bafd"
+  },
   "settings.dataWipe.card": "{platform, select, macos {Az adataid ezen a Macen} windows {Az adataid ezen a gépen} other {Az adataid ezen a számítógépen}}",
   "@settings.dataWipe.card": {
     "sourceHash": "3d21fb8"

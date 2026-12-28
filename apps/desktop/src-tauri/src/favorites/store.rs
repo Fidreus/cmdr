@@ -448,6 +448,9 @@ enum StoreChange {
     /// A row that isn't a favorite got or lost its picker letter (`set_volume_shortcut`): the
     /// person edited a drive or a server row, ❌ not their favorites.
     VolumeLetter,
+    /// A settings file's favorites and letters went in, or came back out (`import`): one import, ❌
+    /// not a gesture per favorite.
+    ImportedSettings,
 }
 
 impl StoreChange {
@@ -455,7 +458,7 @@ impl StoreChange {
     fn analytics_action(self) -> Option<FavoriteAction> {
         match self {
             Self::Gesture(action) => Some(action),
-            Self::Claimed | Self::FollowedServerMove | Self::VolumeLetter => None,
+            Self::Claimed | Self::FollowedServerMove | Self::VolumeLetter | Self::ImportedSettings => None,
         }
     }
 }
@@ -614,6 +617,86 @@ pub fn set_shortcut(id: &str, shortcut: Option<&str>) {
 pub fn reorder(ordered_ids: &[String]) {
     mutate_and_persist(StoreChange::Gesture(FavoriteAction::Reordered), |store| {
         reorder_store(store, ordered_ids);
+        true
+    });
+}
+
+/// What an [`import`] put in, for [`take_back_import`].
+#[derive(Debug, Default)]
+pub struct Imported {
+    favorites: Vec<String>,
+    letters: Vec<VolumeId>,
+}
+
+/// Whether the list has a favorite for the same folder as `favorite` already.
+pub fn is_saved(favorite: &Favorite) -> bool {
+    load_or_seed()
+        .iter()
+        .any(|saved| is_same_folder(saved, &favorite.path, favorite.volume.as_ref()))
+}
+
+/// Adds what a settings file holds (`settings_file/`): each of `favorites` the list has none of, at
+/// the end, and each of `letters` for a row without one. ❗ A letter lands only where it's free: the
+/// ones here are the person's too. Reports nothing to analytics; the caller emits `volumes-changed`.
+pub fn import(favorites: &[Favorite], letters: &BTreeMap<VolumeId, String>) -> Imported {
+    let mut imported = Imported::default();
+    mutate_and_persist(StoreChange::ImportedSettings, |store| {
+        import_in_store(store, favorites, letters, &mut imported);
+        !imported.favorites.is_empty() || !imported.letters.is_empty()
+    });
+    imported
+}
+
+fn import_in_store(
+    store: &mut FavoritesStore,
+    favorites: &[Favorite],
+    letters: &BTreeMap<VolumeId, String>,
+    imported: &mut Imported,
+) {
+    for favorite in favorites {
+        let is_here = |saved: &Favorite| is_same_folder(saved, &favorite.path, favorite.volume.as_ref());
+        if store.favorites.iter().any(is_here) {
+            continue;
+        }
+        let shortcut = favorite
+            .shortcut
+            .clone()
+            .filter(|letter| !letters::is_taken(store, letter));
+        imported.favorites.push(favorite.id.clone());
+        store.favorites.push(Favorite {
+            shortcut,
+            ..favorite.clone()
+        });
+    }
+    for (volume_id, letter) in letters {
+        let is_free = !store.volume_shortcuts.contains_key(volume_id) && !letters::is_taken(store, letter);
+        if is_free && letters::set_volume_letter(store, volume_id, Some(letter)) {
+            imported.letters.push(volume_id.clone());
+        }
+    }
+}
+
+/// The part of `letters` an [`import`] of `favorites` and it would give out: a letter nobody has, for a
+/// row without one.
+pub fn free_letters(favorites: &[Favorite], letters: &BTreeMap<VolumeId, String>) -> BTreeMap<VolumeId, String> {
+    load_or_seed();
+    let mut store = cache().lock_ignore_poison().clone().unwrap_or_default();
+    let mut imported = Imported::default();
+    import_in_store(&mut store, favorites, letters, &mut imported);
+    letters
+        .iter()
+        .filter(|(id, _)| imported.letters.contains(id))
+        .map(|(id, letter)| (id.clone(), letter.clone()))
+        .collect()
+}
+
+/// Takes out what [`import`] put in, for an import that stopped partway.
+pub fn take_back_import(imported: &Imported) {
+    mutate_and_persist(StoreChange::ImportedSettings, |store| {
+        store
+            .favorites
+            .retain(|favorite| !imported.favorites.contains(&favorite.id));
+        letters::forget_volume_letters(store, &imported.letters);
         true
     });
 }

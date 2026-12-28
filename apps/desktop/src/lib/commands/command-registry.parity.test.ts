@@ -33,6 +33,8 @@ const EXPECTED_NAMES: Record<string, string> = {
   // 'app.licenseKey' is state-dependent; pinned separately below.
   'app.commandPalette': 'Open command palette',
   'app.settings': 'Open settings',
+  'app.exportSettings': 'Export settings…',
+  'app.importSettings': 'Import settings…',
   'app.checkForUpdates': 'Check for updates…',
   'cmdr.openOnboarding': 'Onboarding…',
   'help.openShortcuts': 'Keyboard shortcuts',
@@ -346,6 +348,8 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
     'Changes the permissions or attributes of the selected items (or the item under the cursor), and optionally of everything inside the selected folders',
   'file.synchronizeFolders':
     'Compares the folders in the two panes and copies or deletes files so they match, after you review every change',
+  'app.exportSettings': 'Saves your settings, shortcuts, favorites, and servers to a file, without passwords',
+  'app.importSettings': 'Adds the settings, shortcuts, favorites, and servers from a file you exported',
   'app.checkForUpdates': 'Checks whether a newer version of Cmdr is available, and downloads it if so',
   'app.toggleCliCommand': 'Lets you type cmdr and a path in a terminal to open that file or folder in Cmdr',
   'cmdr.openOnboarding': 'Reopens the onboarding wizard to review or change first-launch setup options',

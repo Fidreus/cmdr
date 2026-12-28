@@ -595,6 +595,130 @@
   "@settings.control.backToPresetsAriaLabel": {
     "sourceHash": "ff0937a"
   },
+  "settings.settingsFile.card": "Tu configuración en un archivo",
+  "@settings.settingsFile.card": {
+    "sourceHash": "a4eaa88"
+  },
+  "settings.settingsFile.description": "Lleva tu configuración, atajos, favoritos y servidores a otra computadora o guarda una copia. Las contraseñas y las claves nunca se incluyen en el archivo.",
+  "@settings.settingsFile.description": {
+    "sourceHash": "48534f1"
+  },
+  "settings.settingsFile.exportButton": "Exportar configuración…",
+  "@settings.settingsFile.exportButton": {
+    "sourceHash": "7dc27d5"
+  },
+  "settings.settingsFile.importButton": "Importar configuración…",
+  "@settings.settingsFile.importButton": {
+    "sourceHash": "13a785f"
+  },
+  "settings.updates.exportSettings.keywords": "copia de seguridad, respaldo, guardar, transferir, mover, copiar, computadora nueva, compu nueva",
+  "@settings.updates.exportSettings.keywords": {
+    "sourceHash": "913c43e"
+  },
+  "settings.updates.importSettings.keywords": "restaurar, recuperar, cargar, transferir, mover, migrar, computadora nueva, compu nueva",
+  "@settings.updates.importSettings.keywords": {
+    "sourceHash": "f54c504"
+  },
+  "settings.settingsFile.exported.title": "Configuración exportada",
+  "@settings.settingsFile.exported.title": {
+    "sourceHash": "a2a5bcb"
+  },
+  "settings.settingsFile.exported.message": "Todo lo que configuraste en Cmdr está en este archivo:",
+  "@settings.settingsFile.exported.message": {
+    "sourceHash": "2bce781"
+  },
+  "settings.settingsFile.exported.themesLeftOut": "Temas que no se incluyeron porque son demasiado grandes o Cmdr no pudo leerlos",
+  "@settings.settingsFile.exported.themesLeftOut": {
+    "sourceHash": "f29cfa0"
+  },
+  "settings.settingsFile.review.title": "¿Importar esta configuración?",
+  "@settings.settingsFile.review.title": {
+    "sourceHash": "f39adcc"
+  },
+  "settings.settingsFile.review.nothingMessage": "Nada de este archivo cambiaría tu configuración.",
+  "@settings.settingsFile.review.nothingMessage": {
+    "sourceHash": "2c44602"
+  },
+  "settings.settingsFile.review.settings": "Configuración que cambia",
+  "@settings.settingsFile.review.settings": {
+    "sourceHash": "0bedbbb"
+  },
+  "settings.settingsFile.review.presets": "Preconfiguraciones nuevas",
+  "@settings.settingsFile.review.presets": {
+    "sourceHash": "adf5eed"
+  },
+  "settings.settingsFile.review.backupHeading": "Una copia de tu configuración actual",
+  "@settings.settingsFile.review.backupHeading": {
+    "sourceHash": "6d7ac98"
+  },
+  "settings.settingsFile.review.backupNote": "Antes de cambiar nada, Cmdr copia tu configuración actual en esta carpeta:",
+  "@settings.settingsFile.review.backupNote": {
+    "sourceHash": "f28ac66"
+  },
+  "settings.settingsFile.skipped.managed": "{name}: lo administra tu organización",
+  "@settings.settingsFile.skipped.managed": {
+    "sourceHash": "a92e5a8"
+  },
+  "settings.settingsFile.imported.title": "Configuración importada",
+  "@settings.settingsFile.imported.title": {
+    "sourceHash": "c50d791"
+  },
+  "settings.settingsFile.imported.message": "Los cambios ya están aplicados. Tus servidores pedirán la contraseña la primera vez que los abras. En esta carpeta hay una copia de tu configuración de antes:",
+  "@settings.settingsFile.imported.message": {
+    "sourceHash": "5e8dea9"
+  },
+  "settings.settingsFile.problem.exportTitle": "No se pudo exportar tu configuración",
+  "@settings.settingsFile.problem.exportTitle": {
+    "sourceHash": "9aa76a0"
+  },
+  "settings.settingsFile.problem.importTitle": "No se pudo importar la configuración",
+  "@settings.settingsFile.problem.importTitle": {
+    "sourceHash": "59e85e6"
+  },
+  "settings.settingsFile.problem.unreadable": "Cmdr no pudo leer ese archivo. Comprueba que sigue ahí y que tienes permiso para abrirlo.",
+  "@settings.settingsFile.problem.unreadable": {
+    "sourceHash": "13311a7"
+  },
+  "settings.settingsFile.problem.notASettingsFile": "Ese no es un archivo de configuración de Cmdr. Elige uno que guardaste con “Exportar configuración”.",
+  "@settings.settingsFile.problem.notASettingsFile": {
+    "sourceHash": "00e1f27"
+  },
+  "settings.settingsFile.problem.tooLarge": "Ese archivo ocupa más de {sizeText}, así que no puede ser un archivo de configuración de Cmdr. Elige uno que guardaste con “Exportar configuración”.",
+  "@settings.settingsFile.problem.tooLarge": {
+    "sourceHash": "95b5fd2"
+  },
+  "settings.settingsFile.problem.timedOut": "El disco o el servidor no respondió a tiempo. Inténtalo de nuevo o usa una carpeta de esta computadora.",
+  "@settings.settingsFile.problem.timedOut": {
+    "sourceHash": "cff7b46"
+  },
+  "settings.settingsFile.problem.malformed": "Este archivo se modificó de una forma que Cmdr no acepta, así que no importó nada. Vuelve a exportar la configuración y usa el archivo nuevo.",
+  "@settings.settingsFile.problem.malformed": {
+    "sourceHash": "144c0ae"
+  },
+  "settings.settingsFile.problem.notWritten": "Cmdr no pudo guardar el archivo ahí. Prueba con otra carpeta y comprueba que el disco no esté lleno.",
+  "@settings.settingsFile.problem.notWritten": {
+    "sourceHash": "c34e11c"
+  },
+  "settings.settingsFile.problem.outdated": "Algo cambió desde que elegiste el archivo, así que Cmdr no importó nada. Vuelve a elegirlo para ver qué cambiaría ahora.",
+  "@settings.settingsFile.problem.outdated": {
+    "sourceHash": "9ba0f14"
+  },
+  "settings.settingsFile.problem.notReady": "Parte de tu configuración actual aún no se guardó, así que Cmdr no cambió nada. Reinicia Cmdr y vuelve a intentarlo.",
+  "@settings.settingsFile.problem.notReady": {
+    "sourceHash": "26348f2"
+  },
+  "settings.settingsFile.problem.noBackup": "Cmdr no pudo copiar antes tu configuración actual, así que no cambió nada. Comprueba que el disco no esté lleno y vuelve a intentarlo.",
+  "@settings.settingsFile.problem.noBackup": {
+    "sourceHash": "c55a207"
+  },
+  "settings.settingsFile.problem.undone": "Uno de los cambios no funcionó, así que Cmdr los deshizo todos. Tu configuración está como estaba.",
+  "@settings.settingsFile.problem.undone": {
+    "sourceHash": "ba47fe8"
+  },
+  "settings.settingsFile.problem.notUndone": "Uno de los cambios no funcionó y Cmdr aún no pudo deshacerlos todos. Reinicia Cmdr ahora: al abrirse recupera tu configuración de antes.",
+  "@settings.settingsFile.problem.notUndone": {
+    "sourceHash": "4b23d62"
+  },
   "settings.dataWipe.card": "{platform, select, macos {Tus datos en este Mac} windows {Tus datos en este PC} other {Tus datos en esta computadora}}",
   "@settings.dataWipe.card": {
     "sourceHash": "8a76884"

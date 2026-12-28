@@ -4323,6 +4323,234 @@
   "@settings.fileExplorer.quickFilterIntroSeen.keywords": {
     "sourceHash": "c02e93d"
   },
+  "settings.settingsFile.card": "Cài đặt của bạn dưới dạng tệp",
+  "@settings.settingsFile.card": {
+    "sourceHash": "29c4254"
+  },
+  "settings.settingsFile.description": "Mang cài đặt, phím tắt, mục ưa thích và máy chủ sang máy tính khác, hoặc giữ một bản sao. Mật khẩu và khóa không bao giờ có trong tệp.",
+  "@settings.settingsFile.description": {
+    "sourceHash": "890ccdc"
+  },
+  "settings.settingsFile.exportButton": "Xuất cài đặt…",
+  "@settings.settingsFile.exportButton": {
+    "sourceHash": "3cd14bb"
+  },
+  "settings.settingsFile.importButton": "Nhập cài đặt…",
+  "@settings.settingsFile.importButton": {
+    "sourceHash": "5fcef17"
+  },
+  "settings.updates.exportSettings.keywords": "sao lưu, bản sao, lưu, chuyển, sao chép, máy mới, máy tính mới",
+  "@settings.updates.exportSettings.keywords": {
+    "sourceHash": "9a9b284"
+  },
+  "settings.updates.importSettings.keywords": "khôi phục, tải lại, chuyển, máy mới, máy tính mới, bản sao lưu",
+  "@settings.updates.importSettings.keywords": {
+    "sourceHash": "2f607ac"
+  },
+  "settings.settingsFile.exported.title": "Đã xuất cài đặt",
+  "@settings.settingsFile.exported.title": {
+    "sourceHash": "5bfca92"
+  },
+  "settings.settingsFile.exported.message": "Mọi thứ bạn đã thiết lập trong Cmdr nằm trong tệp này:",
+  "@settings.settingsFile.exported.message": {
+    "sourceHash": "4bfefa8"
+  },
+  "settings.settingsFile.exported.note": "Mật khẩu, khóa và giấy phép của bạn không có trong đó. Tệp có địa chỉ máy chủ và đường dẫn thư mục, nên hãy cân nhắc bạn đưa tệp cho ai.",
+  "@settings.settingsFile.exported.note": {
+    "sourceHash": "6f15faf"
+  },
+  "settings.settingsFile.exported.themesLeftOut": "Các chủ đề không có trong tệp, vì quá lớn hoặc Cmdr không đọc được",
+  "@settings.settingsFile.exported.themesLeftOut": {
+    "sourceHash": "fac269c"
+  },
+  "settings.settingsFile.review.title": "Nhập những cài đặt này?",
+  "@settings.settingsFile.review.title": {
+    "sourceHash": "f017c29"
+  },
+  "settings.settingsFile.review.message": "Đây là những gì tệp thay đổi. Mọi thứ khác giữ nguyên.",
+  "@settings.settingsFile.review.message": {
+    "sourceHash": "c5e49fe"
+  },
+  "settings.settingsFile.review.nothingTitle": "Không có gì để nhập",
+  "@settings.settingsFile.review.nothingTitle": {
+    "sourceHash": "c4497f3"
+  },
+  "settings.settingsFile.review.nothingMessage": "Không có gì trong tệp này làm thay đổi cài đặt của bạn.",
+  "@settings.settingsFile.review.nothingMessage": {
+    "sourceHash": "1645cbf"
+  },
+  "settings.settingsFile.review.settings": "Cài đặt sẽ thay đổi",
+  "@settings.settingsFile.review.settings": {
+    "sourceHash": "1c82b41"
+  },
+  "settings.settingsFile.review.shortcuts": "Phím tắt sẽ thay đổi",
+  "@settings.settingsFile.review.shortcuts": {
+    "sourceHash": "5581354"
+  },
+  "settings.settingsFile.review.favorites": "Mục ưa thích mới",
+  "@settings.settingsFile.review.favorites": {
+    "sourceHash": "da5e9ab"
+  },
+  "settings.settingsFile.review.letters": "{count, plural, other {Chữ cái cho {countText} vị trí}}",
+  "@settings.settingsFile.review.letters": {
+    "sourceHash": "fb41836"
+  },
+  "settings.settingsFile.review.servers": "Máy chủ mới",
+  "@settings.settingsFile.review.servers": {
+    "sourceHash": "fc483ed"
+  },
+  "settings.settingsFile.review.presets": "Giá trị đặt trước mới",
+  "@settings.settingsFile.review.presets": {
+    "sourceHash": "b0ef5bc"
+  },
+  "settings.settingsFile.review.themes": "Chủ đề mới",
+  "@settings.settingsFile.review.themes": {
+    "sourceHash": "9ba3d9e"
+  },
+  "settings.settingsFile.review.alreadyHere": "{count, plural, other {Bạn đã có {countText} mục trong tệp này, nên chúng giữ nguyên.}}",
+  "@settings.settingsFile.review.alreadyHere": {
+    "sourceHash": "edeb32b"
+  },
+  "settings.settingsFile.review.backupHeading": "Bản sao cài đặt hiện tại của bạn",
+  "@settings.settingsFile.review.backupHeading": {
+    "sourceHash": "b27ea67"
+  },
+  "settings.settingsFile.review.backupNote": "Trước khi thay đổi bất cứ điều gì, Cmdr sao chép cài đặt hiện tại của bạn vào thư mục này:",
+  "@settings.settingsFile.review.backupNote": {
+    "sourceHash": "c56d74d"
+  },
+  "settings.settingsFile.setYourself.heading": "Bạn hãy tự đặt những mục này",
+  "@settings.settingsFile.setYourself.heading": {
+    "sourceHash": "2b0be76"
+  },
+  "settings.settingsFile.setYourself.note": "Những mục này cho thứ gì đó vào, gửi thứ gì đó đi hoặc chọn ứng dụng để chạy, nên một tệp không thể thay đổi chúng.",
+  "@settings.settingsFile.setYourself.note": {
+    "sourceHash": "7172a5a"
+  },
+  "settings.settingsFile.setYourself.openRules": "Ứng dụng nào mở tệp nào ({countText})",
+  "@settings.settingsFile.setYourself.openRules": {
+    "sourceHash": "31b21ef"
+  },
+  "settings.settingsFile.setYourself.sendToApps": "Ứng dụng đã ghi nhớ ({countText})",
+  "@settings.settingsFile.setYourself.sendToApps": {
+    "sourceHash": "e74caa6"
+  },
+  "settings.settingsFile.setYourself.keyFile": "Tệp khóa cho {server}",
+  "@settings.settingsFile.setYourself.keyFile": {
+    "sourceHash": "ed12c1f"
+  },
+  "settings.settingsFile.skipped.heading": "Đã bỏ qua",
+  "@settings.settingsFile.skipped.heading": {
+    "sourceHash": "12698ce"
+  },
+  "settings.settingsFile.skipped.unknown": "{name}: phiên bản Cmdr này không biết mục này",
+  "@settings.settingsFile.skipped.unknown": {
+    "sourceHash": "3dc7f77"
+  },
+  "settings.settingsFile.skipped.notImported": "{name}: Cmdr không bao giờ lấy mục này từ tệp",
+  "@settings.settingsFile.skipped.notImported": {
+    "sourceHash": "cb3ae9e"
+  },
+  "settings.settingsFile.skipped.invalid": "{name}: Cmdr không dùng được giá trị trong tệp",
+  "@settings.settingsFile.skipped.invalid": {
+    "sourceHash": "6d1c239"
+  },
+  "settings.settingsFile.skipped.otherSystem": "{name}: chỉ hoạt động trên hệ thống đã lưu tệp",
+  "@settings.settingsFile.skipped.otherSystem": {
+    "sourceHash": "5cfaf1c"
+  },
+  "settings.settingsFile.skipped.managed": "{name}: tổ chức của bạn quản lý mục này",
+  "@settings.settingsFile.skipped.managed": {
+    "sourceHash": "a7b2a89"
+  },
+  "settings.settingsFile.skipped.more": "{count, plural, other {Và {countText} mục khác}}",
+  "@settings.settingsFile.skipped.more": {
+    "sourceHash": "aa5bb33"
+  },
+  "settings.settingsFile.confirm": "Nhập",
+  "@settings.settingsFile.confirm": {
+    "sourceHash": "2cff9ba"
+  },
+  "settings.settingsFile.importing": "Đang nhập…",
+  "@settings.settingsFile.importing": {
+    "sourceHash": "c01c432"
+  },
+  "settings.settingsFile.cancel": "Hủy",
+  "@settings.settingsFile.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.settingsFile.close": "Đóng",
+  "@settings.settingsFile.close": {
+    "sourceHash": "7d9eb7a"
+  },
+  "settings.settingsFile.imported.title": "Đã nhập cài đặt",
+  "@settings.settingsFile.imported.title": {
+    "sourceHash": "fa521ee"
+  },
+  "settings.settingsFile.imported.message": "Các thay đổi đã có hiệu lực. Máy chủ của bạn sẽ hỏi mật khẩu khi bạn mở lần đầu. Bản sao cài đặt trước đó của bạn nằm trong thư mục này:",
+  "@settings.settingsFile.imported.message": {
+    "sourceHash": "0526e79"
+  },
+  "settings.settingsFile.problem.exportTitle": "Không thể xuất cài đặt của bạn",
+  "@settings.settingsFile.problem.exportTitle": {
+    "sourceHash": "f3c8a55"
+  },
+  "settings.settingsFile.problem.importTitle": "Không thể nhập cài đặt",
+  "@settings.settingsFile.problem.importTitle": {
+    "sourceHash": "1bbef5c"
+  },
+  "settings.settingsFile.problem.unreadable": "Cmdr không đọc được tệp đó. Hãy kiểm tra xem tệp còn ở đó không và bạn có được phép mở không.",
+  "@settings.settingsFile.problem.unreadable": {
+    "sourceHash": "123201f"
+  },
+  "settings.settingsFile.problem.notASettingsFile": "Đó không phải là tệp cài đặt của Cmdr. Hãy chọn một tệp bạn đã lưu bằng “Xuất cài đặt”.",
+  "@settings.settingsFile.problem.notASettingsFile": {
+    "sourceHash": "48f6e59"
+  },
+  "settings.settingsFile.problem.tooLarge": "Tệp đó lớn hơn {sizeText}, nên không thể là tệp cài đặt của Cmdr. Hãy chọn một tệp bạn đã lưu bằng “Xuất cài đặt”.",
+  "@settings.settingsFile.problem.tooLarge": {
+    "sourceHash": "5287773"
+  },
+  "settings.settingsFile.problem.timedOut": "Ổ đĩa hoặc máy chủ không phản hồi kịp. Hãy thử lại, hoặc dùng một thư mục trên máy tính này.",
+  "@settings.settingsFile.problem.timedOut": {
+    "sourceHash": "7d8efc8"
+  },
+  "settings.settingsFile.problem.malformed": "Tệp này đã bị sửa theo cách Cmdr không chấp nhận, nên Cmdr không nhập gì cả. Hãy xuất lại cài đặt rồi dùng tệp mới.",
+  "@settings.settingsFile.problem.malformed": {
+    "sourceHash": "42545de"
+  },
+  "settings.settingsFile.problem.newerFormat": "Tệp này do một phiên bản Cmdr mới hơn lưu. Hãy cập nhật Cmdr rồi thử lại.",
+  "@settings.settingsFile.problem.newerFormat": {
+    "sourceHash": "b3e8993"
+  },
+  "settings.settingsFile.problem.notWritten": "Cmdr không lưu được tệp ở đó. Hãy thử thư mục khác và kiểm tra xem ổ đĩa có đầy không.",
+  "@settings.settingsFile.problem.notWritten": {
+    "sourceHash": "77dcf09"
+  },
+  "settings.settingsFile.problem.outdated": "Có gì đó đã thay đổi từ khi bạn chọn tệp, nên Cmdr không nhập gì cả. Hãy chọn lại tệp để xem bây giờ nó sẽ thay đổi gì.",
+  "@settings.settingsFile.problem.outdated": {
+    "sourceHash": "7c6ccf4"
+  },
+  "settings.settingsFile.problem.busy": "Một lần nhập khác vẫn đang chạy. Hãy đợi lần đó xong rồi thử lại.",
+  "@settings.settingsFile.problem.busy": {
+    "sourceHash": "16dd81a"
+  },
+  "settings.settingsFile.problem.notReady": "Một số cài đặt hiện tại của bạn chưa được lưu, nên Cmdr không thay đổi gì. Hãy khởi động lại Cmdr rồi thử lại.",
+  "@settings.settingsFile.problem.notReady": {
+    "sourceHash": "f595c8f"
+  },
+  "settings.settingsFile.problem.noBackup": "Cmdr không sao chép được cài đặt hiện tại của bạn trước, nên không thay đổi gì. Hãy kiểm tra xem ổ đĩa có đầy không rồi thử lại.",
+  "@settings.settingsFile.problem.noBackup": {
+    "sourceHash": "452549e"
+  },
+  "settings.settingsFile.problem.undone": "Một thay đổi không thực hiện được, nên Cmdr đã hoàn tác tất cả. Cài đặt của bạn vẫn như cũ.",
+  "@settings.settingsFile.problem.undone": {
+    "sourceHash": "7c1c37c"
+  },
+  "settings.settingsFile.problem.notUndone": "Một thay đổi không thực hiện được, và Cmdr chưa hoàn tác được tất cả. Hãy khởi động lại Cmdr ngay: Cmdr sẽ đưa cài đặt cũ của bạn trở lại khi khởi động.",
+  "@settings.settingsFile.problem.notUndone": {
+    "sourceHash": "ef3bafd"
+  },
   "settings.dataWipe.card": "{platform, select, macos {Dữ liệu của bạn trên máy Mac này} windows {Dữ liệu của bạn trên PC này} other {Dữ liệu của bạn trên máy tính này}}",
   "@settings.dataWipe.card": {
     "sourceHash": "3d21fb8"
