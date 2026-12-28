@@ -2800,9 +2800,10 @@ and `sameKindIndices(target, entries)` asks a listing snapshot which rows match.
 - **Everything goes through `navigate()`** with `source: 'mirror'`, so a pinned target tab forks, and a target leaving
   search results keeps its snapshot in history, released by the usual eviction.
 - **The cursor-row path is async** (the row re-read, then a search result's volume resolve), so a stale answer is
-  dropped: one a later mirror overtook, or one whose target pane went elsewhere meanwhile. A refused re-read has already
-  toasted, so it mirrors nothing, ❌ never the pane's own folder instead. Focus is restored to wherever it is when the
-  navigation starts, ❌ never to where it was when the command ran.
+  dropped: one a later mirror overtook, or one whose target pane went elsewhere meanwhile (landing a load it had already
+  started doesn't count). A refused re-read has already toasted, so it mirrors nothing, ❌ never the pane's own folder
+  instead. Focus is restored to wherever it is when the navigation starts, ❌ never to where it was when the command
+  ran.
 - **A search result's file** reveals through `moveCursorByName`, ❌ not `navigateToFileInPane`, which navigates as the
   user and would move focus to the target pane.
 

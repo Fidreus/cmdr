@@ -65,12 +65,16 @@ export function createPaneMirror(deps: PaneMirrorDeps): PaneMirror {
 
   /**
    * Claims the latest mirror: the answer says whether it still holds, with no later one started
-   * and `target` still where it was. A late answer never pulls back a pane the user has since moved.
+   * and `target` where it was, or where it was already headed: a load lands in the tab only when
+   * its listing does, so a quick second ⌘→ sees the first one's folder arrive during its own read.
+   * A late answer never pulls back a pane the user has since moved.
    */
   function claimMirror(target: 'left' | 'right'): () => boolean {
     const mine = ++latestMirror
-    const before = { volumeId: deps.getPaneVolumeId(target), path: deps.getPanePath(target) }
-    return () => mine === latestMirror && paneShows(target, before)
+    const volumeId = deps.getPaneVolumeId(target)
+    const expected = [deps.getPanePath(target), deps.getPaneRef(target)?.getCurrentPath()]
+    return () =>
+      mine === latestMirror && deps.getPaneVolumeId(target) === volumeId && expected.includes(deps.getPanePath(target))
   }
 
   /** Runs a mirror that reads first. A rejected read mirrors nothing, and isn't worth an error report. */

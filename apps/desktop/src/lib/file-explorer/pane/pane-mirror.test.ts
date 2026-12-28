@@ -26,6 +26,7 @@ function makePaneRef(overrides: Record<string, unknown> = {}) {
     getCursorEntry: vi.fn(() => null),
     refreshCursorEntry: vi.fn(() => Promise.resolve(null)),
     whenLoadSettles: vi.fn(() => Promise.resolve()),
+    getCurrentPath: vi.fn(() => '/x'),
     openShareList: vi.fn(),
     ...overrides,
   }
@@ -397,6 +398,20 @@ describe('createPaneMirror', () => {
     answer({ volumeId: 'root', path: '/slow/photos' })
     await flush()
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('still mirrors when the target only finished a load it had already started', async () => {
+    let answer: (location: { volumeId: string; path: string }) => void = () => {}
+    resolveLocationSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const { mirror, navigate, right, takeTo } = snapshotRow('/x/photos', true)
+    // An earlier ⌘→ is still loading: the pane is headed there, but its tab says so only once it lands.
+    right.getCurrentPath.mockReturnValue('/earlier')
+    mirror.copyPathBetweenPanes({ source: 'left', target: 'right' })
+    await flush()
+    takeTo('right', '/earlier')
+    answer({ volumeId: 'root', path: '/x/photos' })
+    await flush()
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(goTo('root', '/x/photos'))
   })
 
   it('doesn’t move the cursor onto a namesake in a folder the user went to since', async () => {
