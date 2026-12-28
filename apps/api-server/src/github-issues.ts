@@ -184,6 +184,41 @@ export async function claimIssueSlot(kv: KVNamespace, source: IssueSource, date:
   return count <= DAILY_ISSUE_CAP
 }
 
+/**
+ * Comments the outbox may post per UTC day for repeats of known kinds of error. Anyone can work out a signature from
+ * the public source and send reports about it, so without a bound they could fill a card with comments.
+ */
+export const DAILY_REPEAT_COMMENT_CAP = 20
+
+/** The day's repeat comments, as one tick spends them. */
+export interface RepeatCommentAllowance {
+  isSpent: () => boolean
+  /** Count one that was POSTED: a failed one stays pending, and must not use up the day. */
+  countPosted: () => void
+  /** Keep the count for the next tick. Once per tick, since KV takes one write a second per key. Never throws. */
+  save: () => Promise<void>
+}
+
+export async function readRepeatCommentAllowance(kv: KVNamespace, date: string): Promise<RepeatCommentAllowance> {
+  const key = `gh_repeat_comment_count:${date}`
+  const before = parseInt((await kv.get(key)) ?? '0', 10)
+  let posted = 0
+  return {
+    isSpent: () => before + posted >= DAILY_REPEAT_COMMENT_CAP,
+    countPosted: () => {
+      posted++
+    },
+    save: async () => {
+      if (posted === 0) return
+      try {
+        await kv.put(key, String(before + posted), { expirationTtl: DAY_KEY_TTL_SECONDS })
+      } catch (e) {
+        console.error('GitHub issues: keeping the count of repeat comments failed', e)
+      }
+    },
+  }
+}
+
 /** Today in UTC, `YYYY-MM-DD`. */
 export function todayUtc(): string {
   return new Date().toISOString().slice(0, 10)

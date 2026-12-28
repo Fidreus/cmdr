@@ -707,7 +707,7 @@ predate the outbox), and a positive number is the card. Every three-hour tick ru
 **What earns a card.** Everything from a `release` build, hand-written and auto-sent alike. An auto-send flood is what
 the daily cap absorbs: 20 cards per source per UTC day (`gh_issue_count:{source}:{date}` keys in `ERROR_REPORT_META`),
 because `kind` and `buildMode` come from the client and a mislabelling build must cost a bounded amount. Comments on
-existing cards (below) don't count towards the 20. The morning triage agent marks duplicates. Debug builds are our own
+existing cards (below) have 20 a day of their own. The morning triage agent marks duplicates. Debug builds are our own
 E2E traffic and never get a card; the queries filter them (`COALESCE(build_mode, 'release') != 'debug'`, since a NULL is
 an old release client).
 
@@ -752,6 +752,10 @@ the report's signatures up in the registry (`error-signatures.ts`) and checks ea
   never comment on a closed card. Why: closed cards are off the board, so a bug that came back would go unseen. The
   price is one new card each time a card is closed while old versions still send the error, until releases mark
   signatures fixed (`docs/specs/error-report-triage-plan.md`).
+- **At most 20 such comments per UTC day** (`gh_repeat_comment_count:{date}` in `ERROR_REPORT_META`, only posted ones
+  count). Past that, the row points at the card without a comment. The digest still mails the report with that link, and
+  the next comment's "Reports so far" has it. Decision: ❌ not left pending, as a new card past its cap is. Why: anyone
+  can work out a signature and send reports about it, and a queue of repeats would hold up the cards of new kinds.
 - A hand-written report always gets its own card, and so does one from a client too old to send signatures.
 - Each row is placed when its turn comes, ❌ never up front, so two reports of one new kind in one tick make one card
   and one comment. The row's stamp follows the write directly; a D1 failure exactly between them repeats that one write

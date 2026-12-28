@@ -688,6 +688,59 @@ describe('an automatic report of a kind of error that has a card', () => {
     expect(issueNumbers('error_reports')).toEqual([null, 40])
   })
 
+  /** `n` waiting reports of a kind that has card 40. */
+  function insertRepeats(n: number, from = 0) {
+    for (let i = from; i < from + n; i++) insertSigned(`ERR-R${String(i).padStart(4, '0')}`, [A])
+  }
+
+  it('posts 20 comments a day at most, and lets the rest of a flood go by on the card they belong to', async () => {
+    const github = fakeGitHub()
+    const env = testEnv()
+    register(A, 40)
+    insertRepeats(30)
+    insertSigned('ERR-AB222', [B])
+
+    await fileErrorReportCards(env)
+    await fileErrorReportCards(env)
+
+    expect(github.comments).toHaveLength(20)
+    expect(issueNumbers('error_reports'), 'nothing waits, so the new kind behind the flood gets its card').toEqual([
+      ...Array.from({ length: 30 }, () => 40),
+      100,
+    ])
+    expect(github.issues).toHaveLength(1)
+    expect(await env.ERROR_REPORT_META.get('gh_issue:ERR-R0029'), 'a later note still finds the card').toBe('40')
+  })
+
+  it('comments again the next day, with how many came by then', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-01T12:00:00Z') })
+    const github = fakeGitHub()
+    const env = testEnv()
+    register(A, 40)
+    insertRepeats(25)
+    await fileErrorReportCards(env)
+    vi.setSystemTime(new Date('2026-10-02T00:00:00Z'))
+    insertRepeats(1, 25)
+    await fileErrorReportCards(env)
+    vi.useRealTimers()
+    expect(github.comments).toHaveLength(21)
+    // One for the card's own first report, and the 26 repeats.
+    expect(github.comments[20].body).toContain('**Reports so far**: 27,')
+  })
+
+  it('keeps waiting while GitHub refuses the comments, and spends none of the day’s 20 on that', async () => {
+    const env = testEnv()
+    register(A, 40)
+    insertRepeats(25)
+    fakeGitHub({ failComments: true })
+    await expect(fileErrorReportCards(env)).rejects.toThrow('25 error report card(s) failed')
+    expect(new Set(issueNumbers('error_reports'))).toEqual(new Set([null]))
+    vi.restoreAllMocks()
+    const github = fakeGitHub()
+    await fileErrorReportCards(env)
+    expect(github.comments).toHaveLength(20)
+  })
+
   it('never writes the comment to a repo that is not private', async () => {
     const github = fakeGitHub({ isPrivate: false })
     register(A, 40)

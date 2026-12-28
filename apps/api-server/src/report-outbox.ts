@@ -23,12 +23,14 @@ import {
   commentOnIssue,
   fileIssue,
   readIssueState,
+  readRepeatCommentAllowance,
   recordAmendmentOnBoard,
   rememberIssueNumber,
   resolveIssueTarget,
   todayUtc,
   type FileIssueInput,
   type IssueTarget,
+  type RepeatCommentAllowance,
 } from './github-issues'
 import {
   CRASH_EMAIL_RETENTION_DAYS,
@@ -90,9 +92,12 @@ interface FilingOutcome {
 }
 
 /**
- * File `cards` from one source in order. Once the day's allowance runs out, no more cards are filed, but comments on
- * existing ones still go out. Each success stamps its row's `issue_number`, so a crash between two cards never files
- * the first one twice. The stamp comes straight after the write, which keeps the window for a repeated one small.
+ * File `cards` from one source in order. Once the day's cards run out, the rest wait, but comments on existing ones
+ * still go out. Once the day's comments run out too, a repeat goes by without one: its row still points at the card and
+ * the registry counted it, so a flood can't fill a card or hold up what's behind it.
+ *
+ * Each success stamps its row's `issue_number`, so a crash between two cards never files the first one twice. The stamp
+ * comes straight after the write, which keeps the window for a repeated one small.
  */
 async function fileCards(
   env: Bindings,
@@ -104,6 +109,7 @@ async function fileCards(
   const target = resolveIssueTarget(env)
   if (!target) return outcome
 
+  const repeats = await readRepeatCommentAllowance(env.ERROR_REPORT_META, todayUtc())
   let capSpent = false
   for (const card of cards) {
     let placement: Placement
@@ -121,7 +127,7 @@ async function fileCards(
       }
       if (capSpent) continue
     }
-    const issueNumber = await write(target, placement)
+    const issueNumber = await write(target, placement, repeats)
     if (issueNumber === null) {
       outcome.failed++
       continue
@@ -138,14 +144,22 @@ async function fileCards(
       }
     }
   }
+  await repeats.save()
   return outcome
 }
 
-/** Put one row on the board. The card it's on, or null when nothing was written. */
-async function write(target: IssueTarget, placement: Placement): Promise<number | null> {
+/** Put one row on the board. The card it's on, or null when a write failed and the row has to wait. */
+async function write(
+  target: IssueTarget,
+  placement: Placement,
+  repeats: RepeatCommentAllowance,
+): Promise<number | null> {
   if (placement.on === 'new-card') return fileIssue(target, placement.content)
+  if (repeats.isSpent()) return placement.issueNumber
   const commented = await commentOnIssue(target, placement.issueNumber, placement.comment, [])
-  return commented ? placement.issueNumber : null
+  if (!commented) return null
+  repeats.countPosted()
+  return placement.issueNumber
 }
 
 /** Throw when anything failed, after everything was tried. */
