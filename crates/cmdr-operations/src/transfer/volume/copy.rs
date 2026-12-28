@@ -40,6 +40,7 @@ use super::super::transfer_driver::{LeafProgressLedger, PreSkips, build_pre_skip
 use super::super::volume_outage::through_outages;
 use super::link_carry::LinkCarry;
 use super::preflight::{SourceHint, scan_volume_sources, sources_in_tree_order};
+use super::source_check::check_transfer_source;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{DirectoryCreation, SpaceInfo, Volume, VolumeError};
@@ -474,6 +475,18 @@ pub async fn copy_volumes_with_progress(
         }));
     }
 
+    // Phase 2.5: a disk image is compared with its own checksums before anything comes out of
+    // it (`source_check.rs`). Last, so a copy that has no room never waits for it.
+    check_transfer_source(
+        &*source_volume,
+        source_paths,
+        &*events,
+        operation_id,
+        WriteOperationType::Copy,
+        state,
+    )
+    .await?;
+
     // Phase 3: Copy files with progress
     // The CONCURRENT path's shared ledger: in-flight tasks roll their per-file
     // deltas into these and the post-loop reads them back. ❌ Nothing outside
@@ -839,6 +852,7 @@ pub async fn copy_volumes_with_progress(
             durability_unconfirmed,
             out_of_reach: state.out_of_reach([]),
             unlisted_in_archive: source_volume.unlisted_files(),
+            source_unchecked: source_volume.copies_go_unchecked(),
             ..state.endings.completion(operation_id, WriteOperationType::Copy)
         });
 
@@ -968,6 +982,10 @@ mod crashsafe_tests;
 #[cfg(test)]
 #[path = "cross_type_aside_tests.rs"]
 mod cross_type_aside_tests;
+/// A copy out of a disk image: the check before it, what it keeps, and what it says.
+#[cfg(test)]
+#[path = "copy_disk_image_tests.rs"]
+mod disk_image_tests;
 /// Extract keeps what AppleDouble sidecars carry (macOS: the xattrs are read back).
 #[cfg(all(test, target_os = "macos"))]
 #[path = "copy_extract_apple_double_tests.rs"]

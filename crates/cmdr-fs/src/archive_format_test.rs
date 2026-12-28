@@ -283,6 +283,15 @@ fn rar_and_the_comic_suffixes_route_to_their_container_format() {
 /// TypeScript mirror can't drift (the FE parity test reads only the suffix
 /// table, which can't see a rule written as code).
 #[test]
+fn a_disk_image_routes_by_its_suffix_and_never_by_a_format_cmdr_cant_read() {
+    assert_eq!(format_for_name("Cmdr.dmg"), Some(ArchiveFormat::DiskImage));
+    assert_eq!(format_for_name("CMDR.DMG"), Some(ArchiveFormat::DiskImage));
+    for name in ["a.sparseimage", "a.sparsebundle", "a.asif", "a.iso", "a.pkg", ".dmg"] {
+        assert_eq!(format_for_name(name), None, "{name}");
+    }
+}
+
+#[test]
 fn rar_continuation_parts_follow_the_shared_case_list() {
     let cases = include_str!("archive_continuation_cases.txt");
     let mut checked = 0;

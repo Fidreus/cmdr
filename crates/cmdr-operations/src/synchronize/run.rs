@@ -130,6 +130,9 @@ pub(super) async fn drive(op: Admitted) {
         .map(|side| runner.volume(side).unlisted_files())
         .into_iter()
         .sum();
+    let source_unchecked = [SyncSide::Left, SyncSide::Right]
+        .into_iter()
+        .any(|side| runner.volume(side).copies_go_unchecked());
     let Runner {
         parts,
         mut tally,
@@ -154,6 +157,7 @@ pub(super) async fn drive(op: Admitted) {
                 out_of_reach: state.out_of_reach([]),
                 kept_aside,
                 unlisted_in_archive,
+                source_unchecked,
                 // The steps are the plan's rows, and nobody picked those one by one.
                 top_level_skipped: None,
                 ..state.endings.completion(&operation_id, WriteOperationType::Sync)

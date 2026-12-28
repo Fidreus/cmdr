@@ -78,10 +78,20 @@ pub(crate) fn bytes_match_archive_magic(format: ArchiveFormat, header: &[u8]) ->
         // self-extracting `.exe` cabinet isn't routed.
         ArchiveFormat::Cab => super::read::starts_a_cab_header(header),
         ArchiveFormat::Compressed(compression) => bytes_match_compression_magic(compression, header),
+        // An image says what it is in its LAST bytes, and a raw one nowhere, so there's no
+        // magic to match here: its name routes it ([`routes_by_name`]).
+        ArchiveFormat::DiskImage => false,
         // RAR 5 (`Rar!\x1a\x07\x01\x00`) or RAR 4 (`Rar!\x1a\x07\x00`). RAR 1.4's
         // `RE~^` is deliberately absent: nothing here reads it.
         ArchiveFormat::Rar => header.starts_with(RAR5_SIGNATURE) || header.starts_with(RAR4_SIGNATURE),
     }
+}
+
+/// Whether a file's name alone confirms it as `format`: a disk image, which opens or says
+/// what's wrong with it as one. ❌ No read for it: from a server that'd be a round trip
+/// for each path inside.
+pub(crate) fn routes_by_name(format: ArchiveFormat) -> bool {
+    format == ArchiveFormat::DiskImage
 }
 
 /// Whether `header` starts a `compression` stream: the signature at offset 0, or
@@ -214,6 +224,9 @@ pub(crate) fn native_of(path: &AppPath) -> Result<PathBuf, NativeRefusal> {
 /// Whether the local file at `path` is a `format` archive by its first bytes
 /// ([`bytes_match_archive_magic`]), as [`sniff_verdict`] rules.
 pub(crate) fn file_matches_archive_magic(path: &Path, format: ArchiveFormat) -> bool {
+    if routes_by_name(format) {
+        return true;
+    }
     let online_only = cmdr_fs::cloud_files::is_online_only_at(path);
     sniff_verdict(
         format,

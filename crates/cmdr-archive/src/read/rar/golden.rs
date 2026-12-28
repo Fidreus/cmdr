@@ -190,6 +190,7 @@ pub(super) fn error_kind(err: &ArchiveError) -> &'static str {
         ArchiveError::MissingVolume(_) => "MissingVolume",
         ArchiveError::IsALink(_) => "IsALink",
         ArchiveError::Io { .. } => "Io",
+        ArchiveError::DiskImage { .. } => "DiskImage",
     }
 }
 

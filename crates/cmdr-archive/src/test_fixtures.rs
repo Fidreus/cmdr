@@ -11,9 +11,11 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, System, ZipWriter};
 
 mod cab;
+mod disk_image;
 mod lha;
 mod links;
 pub use cab::*;
+pub use disk_image::*;
 pub use lha::*;
 pub use links::*;
 

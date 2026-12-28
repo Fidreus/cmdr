@@ -35,6 +35,15 @@
     {
       "level": "warn",
       "error": {
+        "type": "disk_image",
+        "path": "/Users/test_user_11/Downloads/TestApp.dmg/TestApp.app",
+        "fault": "damaged",
+        "message": "a partition doesn't match its checksum"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "archive_entry_name_refused",
         "entry": "Reports/..\\notes.txt",
         "reason": "parentTraversal"

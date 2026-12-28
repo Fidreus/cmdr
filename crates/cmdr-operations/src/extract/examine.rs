@@ -94,6 +94,7 @@ fn unread(error: &VolumeError) -> ArchiveExamination {
         VolumeError::NeedsPassword { .. } => ArchiveExamination::Locked,
         VolumeError::NotSupported
         | VolumeError::ArchiveDamaged(_)
+        | VolumeError::DiskImage { .. }
         | VolumeError::ArchiveTooLarge(_)
         | VolumeError::MissingArchivePart(_)
         | VolumeError::NestedArchive(_)

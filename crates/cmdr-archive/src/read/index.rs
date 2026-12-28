@@ -27,11 +27,12 @@ use cmdr_fs::metadata::Xattr;
 use cmdr_fs::rt::Runtime;
 
 use super::compressed::OuterFile;
+use super::disk_image::CheckProgress;
 use super::error::ArchiveError;
 use super::extract::{SubtreeExtractReader, SubtreeMember};
 use super::format::ArchiveFormat;
 use super::link_target::{LinkTarget, TargetsInData};
-use super::name::{QuarantineReason, SanitizedName, sanitize_entry_name};
+use super::name::{QuarantineReason, SanitizedName, check_joined_path, sanitize_entry_name};
 use super::raw::{PathBudget, RawEntry, TreeLimits, held_name};
 use super::reader::ArchiveEntryReader;
 use super::sidecars::{self, EntryRole, HeldXattrs, LazySidecar, SidecarLayout};
@@ -200,6 +201,18 @@ impl ArchiveIndex {
                     EntryStore::Compressed(super::compressed::CompressedStore::new(compression, members, exact))
                 }))
             }
+            ArchiveFormat::DiskImage => {
+                let super::disk_image::Parsed {
+                    entries,
+                    folders,
+                    image,
+                } = super::disk_image::parse(source, TreeLimits::READER)?;
+                Ok(
+                    build_index_from(entries, SidecarLayout::None, TreeLimits::READER, check_joined_path)?.into_index(
+                        |files| EntryStore::DiskImage(super::disk_image::DiskImageStore::new(image, folders, files)),
+                    ),
+                )
+            }
             // A multi-volume set's later parts are named after the first.
             ArchiveFormat::Rar => Self::from_rar(super::rar::parse(source.as_ref(), archive_name, password)?),
         }
@@ -282,7 +295,8 @@ impl ArchiveIndex {
             | EntryStore::SevenZ(_)
             | EntryStore::Compressed(_)
             | EntryStore::Lha(_)
-            | EntryStore::Cab(_) => &[],
+            | EntryStore::Cab(_)
+            | EntryStore::DiskImage(_) => &[],
         }
     }
 
@@ -463,7 +477,47 @@ impl ArchiveIndex {
     /// record, so a caller can skip opening a byte source for one that doesn't.
     pub fn has_carried_xattrs(&self, inner_path: &str) -> bool {
         let key = normalize_lookup(inner_path);
-        self.held_xattrs.contains_key(key) || self.lazy_sidecars.contains_key(key)
+        match &self.store {
+            // Which ones carry any would take a read each to know.
+            EntryStore::DiskImage(store) => store.holds(key),
+            _ => self.held_xattrs.contains_key(key) || self.lazy_sidecars.contains_key(key),
+        }
+    }
+
+    /// [`item_xattrs`](Self::item_xattrs) for an item about to be copied, where a disk image's
+    /// that can't be read fail the read: they're the file system's own record of the item, and an
+    /// app without one of its own can stop working.
+    pub(crate) async fn copied_xattrs(
+        &self,
+        inner_path: &str,
+        source: Arc<dyn ArchiveByteSource>,
+        password: Option<&str>,
+        runtime: &Runtime,
+    ) -> Result<Vec<Xattr>, ArchiveError> {
+        match &self.store {
+            EntryStore::DiskImage(store) => store.xattrs(normalize_lookup(inner_path), source, runtime).await,
+            _ => Ok(self.item_xattrs(inner_path, source, password, runtime).await),
+        }
+    }
+
+    /// Compares a disk image with its own checksums, once for this index
+    /// (`Volume::check_before_copying_out`). Nothing to do for any other format, whose reads
+    /// check themselves, or for a `source` that isn't near.
+    pub(crate) async fn check_whole(
+        &self,
+        source: Arc<dyn ArchiveByteSource>,
+        runtime: &Runtime,
+        report: impl Fn(CheckProgress) + Send + 'static,
+    ) -> Result<(), ArchiveError> {
+        match &self.store {
+            EntryStore::DiskImage(store) if source.is_near() => store.check(source, runtime, report).await.map(drop),
+            _ => Ok(()),
+        }
+    }
+
+    /// Whether this is a disk image nobody has compared with its checksums.
+    pub(crate) fn goes_unchecked(&self) -> bool {
+        matches!(&self.store, EntryStore::DiskImage(store) if !store.is_known_whole())
     }
 
     /// The xattrs the archive carries for the item at `inner_path` (a file or a
@@ -482,6 +536,12 @@ impl ArchiveIndex {
         runtime: &Runtime,
     ) -> Vec<Xattr> {
         let key = normalize_lookup(inner_path);
+        if let EntryStore::DiskImage(store) = &self.store {
+            return store.xattrs(key, source, runtime).await.unwrap_or_else(|e| {
+                log::warn!(target: "archive", "Couldn't read the attributes of {}: {}", LogPrivate::path(key), LogError(&e));
+                Vec::new()
+            });
+        }
         let mut xattrs = self.held_xattrs.get(key).cloned().unwrap_or_default();
         if let Some(sidecar) = self.lazy_sidecars.get(key)
             && let Some(bytes) = self.read_sidecar(sidecar, source, password, runtime).await
@@ -506,7 +566,10 @@ impl ArchiveIndex {
         runtime: &Runtime,
     ) -> Option<Vec<String>> {
         let key = normalize_lookup(inner_path);
-        let mut xattrs = self.held_xattrs.get(key).cloned().unwrap_or_default();
+        let mut xattrs = match &self.store {
+            EntryStore::DiskImage(store) => store.xattrs(key, Arc::clone(&source), runtime).await.ok()?,
+            _ => self.held_xattrs.get(key).cloned().unwrap_or_default(),
+        };
         if let Some(sidecar) = self.lazy_sidecars.get(key) {
             let bytes = self.read_sidecar(sidecar, source, password, runtime).await?;
             xattrs.extend(apple_double::parse_known(&bytes)?);
@@ -648,6 +711,17 @@ pub(super) fn build_index_within<H>(
     layout: SidecarLayout,
     limits: TreeLimits,
 ) -> Result<BuiltIndex<H>, ArchiveError> {
+    build_index_from(entries, layout, limits, sanitize_entry_name)
+}
+
+/// [`build_index_within`], with the format's own `sanitize`: the one choke point every
+/// name passes, ❌ never skipped.
+fn build_index_from<H>(
+    entries: Vec<(RawEntry, H)>,
+    layout: SidecarLayout,
+    limits: TreeLimits,
+    sanitize: fn(&str) -> SanitizedName,
+) -> Result<BuiltIndex<H>, ArchiveError> {
     let mut quarantined: Vec<(String, QuarantineReason)> = Vec::new();
     let mut unlisted = UnlistedFiles::default();
     let mut has_encrypted = false;
@@ -660,7 +734,7 @@ pub(super) fn build_index_within<H>(
         // Taken, so the raw name goes once it's sanitized.
         let name = std::mem::take(&mut raw.name);
         names.take(name.len())?;
-        match sanitize_entry_name(&name) {
+        match sanitize(&name) {
             SanitizedName::Quarantined(reason) => {
                 if !raw.is_dir {
                     unlisted.note(&name);

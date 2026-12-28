@@ -541,6 +541,12 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
             path: context_path.to_string(),
             message,
         },
+        // The image itself: typed, so the dialog says which of its three faults it is.
+        VolumeError::DiskImage { fault, message } => WriteOperationError::DiskImage {
+            path: context_path.to_string(),
+            fault,
+            message,
+        },
         // A backend session that dropped (MTP, SMB), which has no mount table and no captured
         // sides behind it, so the copy stays the volume-agnostic one. A LOCAL drive that leaves is
         // named at the operation's boundary instead (`transfer_sides.rs`).

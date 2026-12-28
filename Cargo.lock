@@ -306,6 +306,7 @@ dependencies = [
  "blake2",
  "cpufeatures 0.3.0",
  "password-hash",
+ "zeroize",
 ]
 
 [[package]]
@@ -509,6 +510,87 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 9.0.1",
+]
+
+[[package]]
+name = "atlas-apfs"
+version = "26.2.0-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "112e76b957f9c1b651526e78fad612e39c1825fbf4f88ba59c897daef510fdcb"
+dependencies = [
+ "aes 0.9.4",
+ "atlas-fs-core",
+ "atlas-hfsplus",
+ "atlas-luks",
+ "hmac 0.13.0",
+ "sha2 0.11.3",
+ "unicode-normalization",
+ "zeroize",
+]
+
+[[package]]
+name = "atlas-dmg"
+version = "26.2.0-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54cb05a571ee36161f8c07255a15f8aaeb953e3174bd8cbd851bd4ef8400b56b"
+dependencies = [
+ "atlas-fs-core",
+ "atlas-hfsplus",
+ "base64 0.22.1",
+ "bzip2",
+ "lzfse_rust",
+ "lzma-rust2 0.26.1",
+ "miniz_oxide 0.8.9",
+ "quick-xml 0.41.0",
+]
+
+[[package]]
+name = "atlas-fs-core"
+version = "26.2.0-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "11c4df6e452894058f1585741f21b1818ab4d85c753b4cbb598740b0a85e729b"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "atlas-hfsplus"
+version = "26.2.0-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a963299149c14934a874498f7b037d7cfadeab807e22502c4f06ab18d7c11ffa"
+dependencies = [
+ "atlas-fs-core",
+ "lzfse_rust",
+ "md-5 0.10.6",
+ "miniz_oxide 0.8.9",
+]
+
+[[package]]
+name = "atlas-luks"
+version = "26.2.0-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b2313defeeec15cd976f2b0eb64a149f58503304a3e6a8f419d4001b3785a45"
+dependencies = [
+ "aes 0.9.4",
+ "argon2",
+ "atlas-fs-core",
+ "base64 0.22.1",
+ "hmac 0.13.0",
+ "pbkdf2",
+ "ripemd",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.3",
+ "zeroize",
+]
+
+[[package]]
+name = "atlas-partition"
+version = "26.2.0-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "171c6c7efd80b1c894fdf6ce31e95e8447ff971af3e140802b98693e8c26da02"
+dependencies = [
+ "atlas-fs-core",
 ]
 
 [[package]]
@@ -1678,6 +1760,11 @@ name = "cmdr-archive"
 version = "0.0.0"
 dependencies = [
  "aes 0.9.4",
+ "atlas-apfs",
+ "atlas-dmg",
+ "atlas-fs-core",
+ "atlas-hfsplus",
+ "atlas-partition",
  "brotli-decompressor",
  "bzip2",
  "cbc 0.2.1",
@@ -7041,6 +7128,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lzfse_rust"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5edeac3ec657925dececc672bdd58fa2212291886ddcb3e08aa46924c78340c6"
+
+[[package]]
 name = "lzma-rs"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9319,6 +9412,15 @@ dependencies = [
 
 [[package]]
 name = "quick-xml"
+version = "0.41.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
+name = "quick-xml"
 version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
@@ -9817,6 +9919,15 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "ripemd"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4dd4211456b4172d7e44261920c25acf07367c4f04bb5f5d54fc21b090d9b159"
+dependencies = [
+ "digest 0.11.3",
 ]
 
 [[package]]

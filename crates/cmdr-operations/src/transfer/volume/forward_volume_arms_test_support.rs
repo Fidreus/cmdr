@@ -333,6 +333,12 @@ macro_rules! forward_volume_arm {
         $crate::forward_volume_methods!(@async $i $w, 'a, unknown_length_files(path: &'a ::cmdr_fs::app_path::AppPath) -> usize);
     };
     ($i:ident $w:tt, unlisted_files) => { $crate::forward_volume_methods!(@sync $i $w, unlisted_files() -> usize); };
+    ($i:ident $w:tt, check_before_copying_out) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, check_before_copying_out(
+            on_progress: &'a (dyn Fn(::cmdr_fs::volume::SourceCheckProgress) + Sync)
+        ) -> Result<(), ::cmdr_fs::volume::VolumeError>);
+    };
+    ($i:ident $w:tt, copies_go_unchecked) => { $crate::forward_volume_methods!(@sync $i $w, copies_go_unchecked() -> bool); };
     ($i:ident $w:tt, open_sequential_extract) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, open_sequential_extract(paths: &'a [::cmdr_fs::app_path::AppPathBuf])
             -> Result<Box<dyn ::cmdr_fs::volume::SequentialExtract>, ::cmdr_fs::volume::VolumeError>);

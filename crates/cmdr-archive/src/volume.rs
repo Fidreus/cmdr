@@ -56,12 +56,15 @@ use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, PasswordLocked, ScanBoundary,
-    SequentialExtract, SpaceInfo, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage, XattrNames,
+    SequentialExtract, SourceCheckProgress, SpaceInfo, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage,
+    XattrNames,
 };
 use errors::to_volume_error;
 use paths::{entry_path, root_row_text};
 use streams::{ArchiveSequentialExtract, ArchiveVolumeReadStream};
 
+#[path = "volume_check.rs"]
+mod check;
 #[path = "volume_errors.rs"]
 mod errors;
 #[path = "volume_load.rs"]
@@ -82,6 +85,8 @@ mod scan;
 mod streams;
 #[path = "volume_top_level.rs"]
 mod top_level;
+#[path = "volume_wanted_source.rs"]
+mod wanted_source;
 
 pub use top_level::TopLevel;
 
@@ -431,7 +436,16 @@ impl ArchiveVolume {
             // so a zip sidecar is read here, before the first byte: one more
             // entry read, and only for an entry that HAS a sidecar.
             let runtime = self.host.runtime();
-            let xattrs = index.item_xattrs(&inner, Arc::clone(&source), password, &runtime).await;
+            let xattrs = match index
+                .copied_xattrs(&inner, Arc::clone(&source), password, &runtime)
+                .await
+            {
+                Ok(xattrs) => xattrs,
+                Err(err) => {
+                    lease.close().await;
+                    return Err(to_volume_error(err));
+                }
+            };
             // `open_read` only looks the entry up and spawns the decompress
             // producer (on the host runtime's blocking pool), so it's cheap here.
             // With no password an encrypted entry fails fast here (`Encrypted` →
@@ -665,7 +679,10 @@ impl Volume for ArchiveVolume {
     /// RAR entry of unknown size (`rar -si`), read off the parsed index.
     fn unknown_length_files<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = usize> + Send + 'a>> {
         Box::pin(async move {
-            if !matches!(self.format, ArchiveFormat::Compressed(_) | ArchiveFormat::Rar) {
+            if !matches!(
+                self.format,
+                ArchiveFormat::Compressed(_) | ArchiveFormat::Rar | ArchiveFormat::DiskImage
+            ) {
                 return 0;
             }
             match self.index().await {
@@ -682,6 +699,23 @@ impl Volume for ArchiveVolume {
     /// Off the index the last lookup answered with: a listing, a scan, or a read of any entry.
     fn unlisted_files(&self) -> usize {
         self.cache.latest().map_or(0, |index| index.unlisted_files())
+    }
+
+    fn check_before_copying_out<'a>(
+        &'a self,
+        on_progress: &'a (dyn Fn(SourceCheckProgress) + Sync),
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        Box::pin(async move {
+            if self.format != ArchiveFormat::DiskImage {
+                return Ok(());
+            }
+            self.check_image(on_progress).await
+        })
+    }
+
+    /// A disk image nobody compared with its checksums.
+    fn copies_go_unchecked(&self) -> bool {
+        self.cache.latest().is_some_and(|index| index.goes_unchecked())
     }
 
     fn scan_for_copy<'a>(
@@ -1110,3 +1144,7 @@ mod volume_escape_names_test;
 #[cfg(test)]
 #[path = "volume_nested_test.rs"]
 mod volume_nested_test;
+
+#[cfg(test)]
+#[path = "volume_disk_image_test.rs"]
+mod volume_disk_image_test;

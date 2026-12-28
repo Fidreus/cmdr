@@ -14,7 +14,7 @@ use std::path::Path;
 use super::volume_error::git_category;
 use super::*;
 use crate::volume::git_error::{FriendlyGitError, FriendlyGitErrorKind};
-use crate::volume::{LockedContainer, VolumeError};
+use crate::volume::{DiskImageFault, LockedContainer, VolumeError};
 
 // ── Errno category + reason tests ───────────────────────────────────
 //
@@ -358,6 +358,41 @@ fn volume_error_variants_map_correctly() {
             ErrorCategory::NeedsAction,
             false,
             |r| matches!(r, ListingErrorReason::ArchiveTooLarge),
+        ),
+        (
+            // A damaged disk image: a fresh download is the fix, and reading again reads the
+            // same bytes, so Serious with ❌ no retry hint.
+            VolumeError::DiskImage {
+                fault: DiskImageFault::Damaged,
+                message: "a partition doesn't match its checksum".into(),
+            },
+            ErrorCategory::Serious,
+            false,
+            |r| {
+                matches!(
+                    r,
+                    ListingErrorReason::DiskImage {
+                        fault: DiskImageFault::Damaged
+                    }
+                )
+            },
+        ),
+        (
+            // Nothing's wrong with an encrypted one: macOS can ask for its password.
+            VolumeError::DiskImage {
+                fault: DiskImageFault::Encrypted,
+                message: "the image is encrypted".into(),
+            },
+            ErrorCategory::NeedsAction,
+            false,
+            |r| {
+                matches!(
+                    r,
+                    ListingErrorReason::DiskImage {
+                        fault: DiskImageFault::Encrypted
+                    }
+                )
+            },
         ),
         (
             // The destination can't hold this name, so retrying it can only fail

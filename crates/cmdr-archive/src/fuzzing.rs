@@ -9,6 +9,12 @@ pub fn rar_headers(data: &[u8]) {
     crate::read::fuzz_rar_headers(data);
 }
 
+/// A disk image over `data`, which may also be a bare volume with no image around it:
+/// its container, its check, its tree, and every item in it.
+pub fn disk_image(data: &[u8]) {
+    crate::read::fuzz_disk_image(data);
+}
+
 /// Makes RAR key derivation cheap for the rest of the process, so a target that
 /// passes a password fuzzes header decryption at a useful rate: real keys,
 /// memoized across operations, and a RAR 5 cost past 2^15 refused `TooLarge`.

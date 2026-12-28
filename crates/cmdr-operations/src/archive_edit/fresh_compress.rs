@@ -1,6 +1,8 @@
 //! Managed fresh-archive creation: plan source entries, stream one seedless ZIP
 //! producer into a tracked destination stage, validate it, then publish it.
 
+use super::edit_error::source_check_failed;
+use crate::transfer::volume::check_source;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, PathKind};
 use std::borrow::Cow;
 use std::future::Future;
@@ -229,6 +231,7 @@ pub(super) async fn start(
                 &asker,
             )
             .await;
+            let source_unchecked = source_volume.copies_go_unchecked();
             let execution_status = terminal_status(&outcome);
             if let Err(EditError::Op(failed)) = &outcome {
                 state.endings.failed_with(Some(failed));
@@ -293,7 +296,8 @@ pub(super) async fn start(
                 EditLeftovers::of(&state, &parent_volume_id, None)
                     .leaving_out(&left_out)
                     .without_reaching(&state, [])
-                    .having_asked(asked),
+                    .having_asked(asked)
+                    .from_unchecked_source(source_unchecked),
                 &final_progress,
             );
             task_guard.disarm();
@@ -343,6 +347,16 @@ async fn run(
             .await
             .map_err(EditError::Op)?;
     }
+    // With progress here, where the first packed byte would otherwise wait for it in silence.
+    check_source(
+        &*source_volume,
+        &*asker.events,
+        &asker.operation_id,
+        WriteOperationType::Compress,
+        &state,
+    )
+    .await
+    .map_err(|error| source_check_failed(&source_volume, error))?;
     // Before the packing, so a big list drains to the journal while the bytes stream. A
     // compress that replaces an archive is never undone, so its originals serve nobody.
     if !target.replace_existing

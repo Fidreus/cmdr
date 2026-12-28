@@ -22,7 +22,9 @@ use cmdr_fs::archive_format::{AddedKind, ArchiveExtensions, NameVerdict, archive
 use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::{TransportFault, Volume};
 
-use super::boundary::{ARCHIVE_MAGIC_PREFIX_LEN, bytes_match_archive_magic, file_matches_archive_magic, native_of};
+use super::boundary::{
+    ARCHIVE_MAGIC_PREFIX_LEN, bytes_match_archive_magic, file_matches_archive_magic, native_of, routes_by_name,
+};
 use super::read::ArchiveFormat;
 
 /// What a file's identity is, for the memo: its size and its modification time, as
@@ -207,6 +209,7 @@ impl ArchiveConfirmer {
         runtime: &Runtime,
     ) -> Option<ArchiveFormat> {
         let kind: AddedKind = match self.verdict_at(archive_path)? {
+            NameVerdict::Known(format) if routes_by_name(format) => return Some(format),
             NameVerdict::Known(format) => {
                 return match parent.read_range(archive_path, 0, ARCHIVE_MAGIC_PREFIX_LEN).await {
                     Ok(bytes) => bytes_match_archive_magic(format, &bytes).then_some(format),

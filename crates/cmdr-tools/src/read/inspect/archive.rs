@@ -28,7 +28,7 @@ use super::spreadsheet;
 use super::{Ask, Content, FileRow, ReadFailure, TextAsk, UnreadableReason, ok_row, status_for};
 use cmdr_archive::{ArchiveNode, ArchiveVolume};
 use cmdr_fs::archive_format::{ArchiveFormat, archive_boundary_candidate_at};
-use cmdr_fs::volume::{RoutedKind, Volume, VolumeError, VolumeId};
+use cmdr_fs::volume::{DiskImageFault, RoutedKind, Volume, VolumeError, VolumeId};
 use cmdr_viewer::ViewerError;
 use cmdr_viewer::preview_temp::MaterializedFile;
 
@@ -310,6 +310,11 @@ pub fn status_for_volume(path: String, err: VolumeError) -> FileRow {
         VolumeError::PermissionDenied { .. } => UnreadableReason::Permission,
         VolumeError::NeedsPassword { .. } => UnreadableReason::Encrypted,
         VolumeError::ArchiveDamaged(_) => UnreadableReason::Corrupt,
+        VolumeError::DiskImage { fault, .. } => match fault {
+            DiskImageFault::Encrypted => UnreadableReason::Encrypted,
+            DiskImageFault::Unsupported => UnreadableReason::Unsupported,
+            DiskImageFault::Damaged => UnreadableReason::Corrupt,
+        },
         VolumeError::NotSupported => UnreadableReason::Unsupported,
         VolumeError::ArchiveTooLarge(_) => UnreadableReason::TooLargeToBrowse,
         _ => UnreadableReason::Io,

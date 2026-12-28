@@ -32,6 +32,7 @@ pub(in crate::read) enum EntryStore {
     Lha(super::super::lha::LhaStore),
     Cab(super::super::cab::CabStore),
     Rar(super::super::rar::RarStore),
+    DiskImage(super::super::disk_image::DiskImageStore),
 }
 
 impl EntryStore {
@@ -46,6 +47,8 @@ impl EntryStore {
             // The tree holds `None` only for an entry of unknown size, and for a
             // tar's member without contents to give.
             EntryStore::Rar(_) | EntryStore::Tar(_) => size,
+            // `None` for a file the reader can't make sense of, whose read then says why.
+            EntryStore::DiskImage(_) => size,
             EntryStore::Zip(_) | EntryStore::SevenZ(_) | EntryStore::Lha(_) | EntryStore::Cab(_) => {
                 Some(size.unwrap_or(0))
             }
@@ -78,7 +81,9 @@ impl EntryStore {
             EntryStore::Rar(store) => {
                 each(&|inner| store.stream_position(inner).map(|at| StreamPosition(0, widen(at))))
             }
-            EntryStore::Zip(_) | EntryStore::Compressed(_) | EntryStore::Lha(_) => vec![None; files.len()],
+            EntryStore::Zip(_) | EntryStore::Compressed(_) | EntryStore::Lha(_) | EntryStore::DiskImage(_) => {
+                vec![None; files.len()]
+            }
         }
     }
 
@@ -122,6 +127,7 @@ impl EntryStore {
             EntryStore::Lha(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
             EntryStore::Cab(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
             EntryStore::Rar(store) => store.open_read(inner, length, source, password, runtime),
+            EntryStore::DiskImage(store) => store.open_read(inner, length, source, runtime),
         }
     }
 
@@ -169,7 +175,9 @@ impl EntryStore {
             // Random-access, or a single compressed file (one member, whose
             // per-entry read is already the one pass): no one-pass producer.
             // Dropping `sink` closes the channel, so the reader yields no members.
-            EntryStore::Zip(_) | EntryStore::Lha(_) | EntryStore::Compressed(_) => drop(sink),
+            EntryStore::Zip(_) | EntryStore::Lha(_) | EntryStore::Compressed(_) | EntryStore::DiskImage(_) => {
+                drop(sink)
+            }
         }
         reader
     }

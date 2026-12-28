@@ -183,6 +183,8 @@ pub(crate) struct EditLeftovers {
     asked_about_archive: Option<AskedAboutArchive>,
     /// What the archive its sources came from holds that no listing shows (`Volume::unlisted_files`).
     unlisted_in_source: usize,
+    /// Whether its sources came out of a disk image nobody checked (`Volume::copies_go_unchecked`).
+    source_unchecked: bool,
 }
 
 impl EditLeftovers {
@@ -260,12 +262,19 @@ impl EditLeftovers {
             asked_about_archive: None,
             out_of_reach: None,
             unlisted_in_source: 0,
+            source_unchecked: false,
         }
     }
 
     /// Carries what an archive the sources came from holds that no listing shows.
     pub(super) fn with_unlisted_in_source(mut self, count: usize) -> Self {
         self.unlisted_in_source = count;
+        self
+    }
+
+    /// Carries whether its sources came out of a disk image nobody checked.
+    pub(super) fn from_unchecked_source(mut self, unchecked: bool) -> Self {
+        self.source_unchecked = unchecked;
         self
     }
 
@@ -402,6 +411,7 @@ pub(super) fn emit_archive_terminal(
                 out_of_reach: left.out_of_reach,
                 asked_about_archive: left.asked_about_archive,
                 unlisted_in_archive: left.unlisted_in_source,
+                source_unchecked: left.source_unchecked,
                 ..said
             });
         }

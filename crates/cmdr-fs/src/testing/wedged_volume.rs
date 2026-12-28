@@ -72,6 +72,17 @@ impl Volume for WedgedVolume {
         self.inner.unlisted_files()
     }
 
+    fn check_before_copying_out<'a>(
+        &'a self,
+        _on_progress: &'a (dyn Fn(crate::volume::SourceCheckProgress) + Sync),
+    ) -> crate::volume::Answering<'a, Result<(), VolumeError>> {
+        never_answers!()
+    }
+
+    fn copies_go_unchecked(&self) -> bool {
+        self.inner.copies_go_unchecked()
+    }
+
     fn links_land_last(&self) -> bool {
         self.inner.links_land_last()
     }

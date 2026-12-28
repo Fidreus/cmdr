@@ -66,6 +66,12 @@ pub trait ArchiveByteSource: Send + Sync {
     fn modified_nanos(&self) -> Option<i128> {
         None
     }
+
+    /// Whether the file is on this machine, so reading all of it to check it costs nobody a
+    /// download. `false` unless a source knows.
+    fn is_near(&self) -> bool {
+        false
+    }
 }
 
 /// A later part of a multi-volume archive as a parse saw it: its file name
@@ -99,6 +105,9 @@ impl<T: ArchiveByteSource + ?Sized> ArchiveByteSource for Arc<T> {
     }
     fn modified_nanos(&self) -> Option<i128> {
         (**self).modified_nanos()
+    }
+    fn is_near(&self) -> bool {
+        (**self).is_near()
     }
 }
 
@@ -154,6 +163,9 @@ impl LocalFileSource {
 }
 
 impl ArchiveByteSource for LocalFileSource {
+    fn is_near(&self) -> bool {
+        true
+    }
     fn size(&self) -> u64 {
         self.size
     }
@@ -348,6 +360,9 @@ impl BytesSource {
 }
 
 impl ArchiveByteSource for BytesSource {
+    fn is_near(&self) -> bool {
+        true
+    }
     fn size(&self) -> u64 {
         self.bytes.len() as u64
     }
@@ -421,6 +436,9 @@ impl TailCachedSource {
 }
 
 impl ArchiveByteSource for TailCachedSource {
+    fn is_near(&self) -> bool {
+        self.inner.is_near()
+    }
     fn size(&self) -> u64 {
         self.size
     }

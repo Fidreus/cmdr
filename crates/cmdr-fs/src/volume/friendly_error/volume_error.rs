@@ -16,8 +16,8 @@ use crate::tcc_paths::{self, NetworkFilesystem};
 
 use super::errno::listing_error_from_class;
 use super::{ErrorCategory, ListingError, ListingErrorReason, NfsMountSource, kinds};
-use crate::volume::LockedContainer;
 use crate::volume::git_error::FriendlyGitErrorKind;
+use crate::volume::{DiskImageFault, LockedContainer};
 use crate::volume::{RemoteRefuser, VolumeError};
 
 /// Maps each git kind to the closest `ErrorCategory` so `ErrorPane` picks the
@@ -338,6 +338,18 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
         VolumeError::ArchiveDamaged(_) => ListingError {
             raw_detail: raw,
             ..archive_unreadable_listing_error()
+        },
+        // The image says what it is, or isn't whole; macOS, or a fresh download, is the way on.
+        VolumeError::DiskImage { fault, .. } => ListingError {
+            category: match fault {
+                DiskImageFault::Damaged => ErrorCategory::Serious,
+                DiskImageFault::Encrypted | DiskImageFault::Unsupported => ErrorCategory::NeedsAction,
+            },
+            reason: ListingErrorReason::DiskImage { fault: *fault },
+            provider: None,
+            action_kind: None,
+            retry_hint: false,
+            raw_detail: raw,
         },
         // Past what Cmdr spends on one archive: another app may well open it.
         VolumeError::ArchiveTooLarge(_) => ListingError {

@@ -91,7 +91,8 @@ pub(super) fn reads_whole_file(format: ArchiveFormat) -> bool {
         | ArchiveFormat::Lha
         | ArchiveFormat::Cab
         | ArchiveFormat::Compressed(_)
-        | ArchiveFormat::Rar => false,
+        | ArchiveFormat::Rar
+        | ArchiveFormat::DiskImage => false,
     }
 }
 
@@ -133,6 +134,10 @@ impl ArchiveByteSource for MeteredSource {
 
     fn modified_nanos(&self) -> Option<i128> {
         self.inner.modified_nanos()
+    }
+
+    fn is_near(&self) -> bool {
+        self.inner.is_near()
     }
 }
 

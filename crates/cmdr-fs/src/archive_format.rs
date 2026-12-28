@@ -66,6 +66,10 @@ pub enum ArchiveFormat {
     /// encoder). Which of the two it is lives in the bytes, not the name, so the
     /// parsed index carries it and this enum doesn't.
     Rar,
+    /// A disk image (`.dmg`; read-only): Apple's UDIF container around a disk with HFS+
+    /// or APFS volumes. Named as a file system names, and random-access: its chunks
+    /// unpack one by one.
+    DiskImage,
 }
 
 /// The outer compression wrapping a tar's byte stream. `Plain` is an
@@ -169,6 +173,7 @@ impl ArchiveFormat {
             ArchiveFormat::Compressed(Compression::Brotli) => "br",
             ArchiveFormat::Compressed(Compression::Lzw) => "Z",
             ArchiveFormat::Rar => "rar",
+            ArchiveFormat::DiskImage => "dmg",
         }
     }
 
@@ -200,6 +205,8 @@ impl ArchiveFormat {
             // flag (per archive, in the bytes) never has to reach this
             // name-only answer.
             ArchiveFormat::Rar => true,
+            // Every chunk unpacks on its own.
+            ArchiveFormat::DiskImage => false,
         }
     }
 
@@ -216,7 +223,8 @@ impl ArchiveFormat {
             | ArchiveFormat::Lha
             | ArchiveFormat::Cab
             | ArchiveFormat::Compressed(_)
-            | ArchiveFormat::Rar => crate::app_path::Namer::Bytes,
+            | ArchiveFormat::Rar
+            | ArchiveFormat::DiskImage => crate::app_path::Namer::Bytes,
             ArchiveFormat::SevenZ => crate::app_path::Namer::Units,
         }
     }
@@ -372,6 +380,7 @@ pub(crate) const SUFFIXES: &[(&str, ArchiveFormat)] = &[
     (".lha", ArchiveFormat::Lha),
     (".cab", ArchiveFormat::Cab),
     (".rar", ArchiveFormat::Rar),
+    (".dmg", ArchiveFormat::DiskImage),
     // Comic book archives: a renamed RAR, 7z, tar, or zip. A `.cbz` is a zip
     // its owner assembled from images, so it's as writable as one.
     (".cbr", ArchiveFormat::Rar),

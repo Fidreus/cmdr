@@ -70,6 +70,10 @@ impl ArchiveByteSource for OffsetSource {
     fn modified_nanos(&self) -> Option<i128> {
         self.inner.modified_nanos()
     }
+
+    fn is_near(&self) -> bool {
+        self.inner.is_near()
+    }
 }
 
 /// Whether `bytes` starts with a complete RAR 5 or RAR 4 signature.

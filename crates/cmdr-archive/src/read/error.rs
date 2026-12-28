@@ -8,6 +8,7 @@
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, write_plain};
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::DiskImageFault;
 use rc_zip::error::{Error as RcZipError, FormatError};
 
 use super::damage::DamagedStream;
@@ -67,6 +68,15 @@ pub enum ArchiveError {
         max: usize,
     },
 
+    /// A disk image that can't be opened, or an item in one that can't be read: it's
+    /// encrypted, of a kind this build doesn't read, or damaged.
+    DiskImage {
+        /// Which of the three.
+        fault: DiskImageFault,
+        /// What was found, for a log.
+        detail: String,
+    },
+
     /// No entry exists at the requested inner path.
     NotFound(String),
 
@@ -115,6 +125,7 @@ impl ErrorLogText for ArchiveError {
             Self::TooLarge(msg) => write!(out, "archive is too large to browse: {msg}"),
             Self::TooManyItems { max } => write!(out, "archive exceeds the {max}-item limit"),
             Self::PathsTooLong { max } => write!(out, "archive's paths exceed the {max}-byte limit"),
+            Self::DiskImage { fault, detail } => write!(out, "disk image ({fault:?}): {detail}"),
             Self::NotFound(path) => {
                 out.write_str("no such entry: ")?;
                 out.value(LogPrivate::path(path))

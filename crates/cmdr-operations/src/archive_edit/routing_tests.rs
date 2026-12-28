@@ -66,6 +66,7 @@ fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
         "ro.7z",
         "ro.rar",
         "ro.part1.rar",
+        "ro.dmg",
         "issue_1.cbr",
         "issue_1.cb7",
         "issue_1.cbt",

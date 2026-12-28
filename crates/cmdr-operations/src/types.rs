@@ -215,6 +215,9 @@ pub enum WriteOperationPhase {
     Preparing,
     /// Scanning source files to calculate total size
     Scanning,
+    /// Comparing the disk image the files come out of with its own checksums, once, before
+    /// the first is copied. `bytes_done` / `bytes_total` count the image's unpacked bytes; no files.
+    CheckingSource,
     /// Copying files (for copy and cross-filesystem move)
     Copying,
     /// Reading uncompressed source bytes and writing compressed ZIP entries.

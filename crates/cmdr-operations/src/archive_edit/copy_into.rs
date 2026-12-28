@@ -4,6 +4,8 @@
 //! the op — against the real archive for a LOCAL parent, or the pulled-local
 //! working copy for a REMOTE one.
 
+use super::edit_error::source_check_failed;
+use crate::transfer::volume::check_source;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
 use std::collections::HashMap;
 use std::future::Future;
@@ -519,6 +521,9 @@ impl crate::Operations {
                         .await
                         .map_err(EditError::Op)?;
                     }
+                    check_source(&*source_volume, &*events, &op_id, operation_type, &state)
+                        .await
+                        .map_err(|error| source_check_failed(&source_volume, error))?;
                     let materialized =
                         materialize_sources(&source_volume, &source_paths, src_local_root, is_move, &state).await?;
                     let absolute_sources = materialized.absolute.clone();
@@ -654,6 +659,7 @@ impl crate::Operations {
                     EditLeftovers::of(&state, &parent_volume_id, appeared_during_move)
                         .with_originals(still_in_place)
                         .with_unlisted_in_source(unlisted_in_source)
+                        .from_unchecked_source(source_volume.copies_go_unchecked())
                         .without_reaching(
                             &state,
                             // A move that leaves anything out deletes no original.

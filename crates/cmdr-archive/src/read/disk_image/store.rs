@@ -1,0 +1,219 @@
+//! Reading one item out of an opened image: a file's bytes, any item's attributes, and the
+//! image's check.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Weak};
+
+use atlas_fs_core::fs::Stream;
+use atlas_fs_core::io::block::BlockSource;
+use cmdr_fs::metadata::Xattr;
+use cmdr_fs::rt::Runtime;
+
+use super::super::error::ArchiveError;
+use super::super::reader::{ArchiveEntryReader, CHUNK_SIZE, ChunkTx};
+use super::super::source::ArchiveByteSource;
+use super::check::{CheckProgress, Verdict};
+use super::{Image, Member, Parsed, damaged, facts, unsupported};
+
+/// The read handles behind a disk image's tree.
+pub(in crate::read) struct DiskImageStore {
+    image: Arc<Image>,
+    files: HashMap<Arc<str>, Member>,
+    folders: HashMap<String, Member>,
+}
+
+impl DiskImageStore {
+    pub(in crate::read) fn new(
+        image: Image,
+        folders: HashMap<String, Member>,
+        files: HashMap<Arc<str>, Member>,
+    ) -> Self {
+        Self {
+            image: Arc::new(image),
+            files,
+            folders,
+        }
+    }
+
+    /// Opens a streaming reader over the file at `inner`, which the tree lists at `size`.
+    ///
+    /// Out of a file on this machine, nothing is handed over before the image was checked
+    /// once, whoever reads. A copy checks first, with progress
+    /// ([`check`](Self::check)), so its reads find the verdict there.
+    pub(in crate::read) fn open_read(
+        &self,
+        inner: &str,
+        size: Option<u64>,
+        source: Arc<dyn ArchiveByteSource>,
+        runtime: &Runtime,
+    ) -> Result<ArchiveEntryReader, ArchiveError> {
+        let member = self
+            .files
+            .get(inner)
+            .copied()
+            .ok_or_else(|| ArchiveError::NotFound(inner.to_string()))?;
+        let image = Arc::clone(&self.image);
+        Ok(ArchiveEntryReader::spawn_with(runtime, size, move |tx| {
+            let tx = Arc::new(tx);
+            if let Err(error) = image.send_file(member, size, &source, &tx) {
+                tx.send_err(error);
+            }
+        }))
+    }
+
+    /// Whether `inner` may carry attributes: only a read says.
+    pub(in crate::read) fn holds(&self, inner: &str) -> bool {
+        self.files.contains_key(inner) || self.folders.contains_key(inner)
+    }
+
+    /// The attributes of the item at `inner`, read now. Dropping the future stops the read.
+    pub(in crate::read) async fn xattrs(
+        &self,
+        inner: &str,
+        source: Arc<dyn ArchiveByteSource>,
+        runtime: &Runtime,
+    ) -> Result<Vec<Xattr>, ArchiveError> {
+        let Some(member) = self.files.get(inner).or_else(|| self.folders.get(inner)).copied() else {
+            return Ok(Vec::new());
+        };
+        let image = Arc::clone(&self.image);
+        let waiting = Arc::new(());
+        let wanted = Arc::downgrade(&waiting);
+        blocking(runtime, move || {
+            let _bound = image.bytes.bind(source, still_held(wanted));
+            let volume = image.volume(member)?;
+            facts::xattrs(&image.bytes, volume.files.as_ref(), volume.kind, member.node)
+        })
+        .await
+    }
+
+    /// Compares the image with its own checksums, once: a later call answers what the first
+    /// found. Dropping the future stops it.
+    pub(in crate::read) async fn check(
+        &self,
+        source: Arc<dyn ArchiveByteSource>,
+        runtime: &Runtime,
+        report: impl Fn(CheckProgress) + Send + 'static,
+    ) -> Result<Verdict, ArchiveError> {
+        let image = Arc::clone(&self.image);
+        let waiting = Arc::new(());
+        let wanted = Arc::downgrade(&waiting);
+        blocking(runtime, move || {
+            image
+                .checksums
+                .check(&image.bytes, &source, still_held(wanted), &report)
+        })
+        .await
+    }
+
+    /// Whether a check found every byte to match.
+    pub(in crate::read) fn is_known_whole(&self) -> bool {
+        self.image.checksums.found_whole()
+    }
+}
+
+/// Runs `work` on the blocking pool. Its panics are ours, not the library's.
+async fn blocking<T: Send + 'static>(
+    runtime: &Runtime,
+    work: impl FnOnce() -> Result<T, ArchiveError> + Send + 'static,
+) -> Result<T, ArchiveError> {
+    match runtime.spawn_blocking(work).await {
+        Ok(answer) => answer,
+        Err(_) => Err(damaged("reading it stopped")),
+    }
+}
+
+/// Wanted as long as somebody holds the other end.
+fn still_held(waiting: Weak<()>) -> Arc<dyn Fn() -> bool + Send + Sync> {
+    Arc::new(move || waiting.strong_count() > 0)
+}
+
+impl Image {
+    fn volume(&self, member: Member) -> Result<&super::ImageVolume, ArchiveError> {
+        self.volumes
+            .get(member.volume)
+            .ok_or_else(|| damaged("an item of no volume"))
+    }
+
+    fn send_file(
+        &self,
+        member: Member,
+        size: Option<u64>,
+        source: &Arc<dyn ArchiveByteSource>,
+        tx: &Arc<ChunkTx>,
+    ) -> Result<(), ArchiveError> {
+        let wanted = || {
+            let tx = Arc::clone(tx);
+            Arc::new(move || !tx.is_closed()) as Arc<dyn Fn() -> bool + Send + Sync>
+        };
+        if source.is_near() {
+            self.checksums.check(&self.bytes, source, wanted(), &|_| {})?;
+        }
+        let _bound = self.bytes.bind(Arc::clone(source), wanted());
+        let volume = self.volume(member)?;
+        let content = self.bytes.call(|| volume.files.open(member.node, Stream::Data))?;
+        // The library lists no size for a file it can't make sense of. ❌ Never whatever a
+        // read of it happens to give.
+        let size = size.ok_or_else(|| unsupported("a file of unknown size"))?;
+        if content.len() != size {
+            return Err(damaged(format!(
+                "a file of {} bytes, listed with {size}",
+                content.len()
+            )));
+        }
+        let mut at = 0;
+        while at < size {
+            let step = usize::try_from(size - at).unwrap_or(usize::MAX).min(CHUNK_SIZE);
+            let mut chunk = vec![0; step];
+            self.bytes.call(|| content.read_at(at, &mut chunk))?;
+            at += step as u64;
+            if !tx.send(chunk) {
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+}
+
+/// See [`super::fuzz`]. Budgets keep one input quick: what's fuzzed is the parsing.
+#[cfg(feature = "fuzzing")]
+pub(super) fn fuzz(data: &[u8]) {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    use super::super::raw::TreeLimits;
+    use super::super::source::BytesSource;
+
+    const NODES: usize = 2_000;
+    const READS: u64 = 20_000;
+
+    let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(data.to_vec()));
+    let limits = TreeLimits {
+        nodes: NODES,
+        path_bytes: 1024 * 1024,
+    };
+    let Ok(Parsed {
+        entries,
+        folders,
+        image,
+    }) = super::parse(Arc::clone(&source), limits)
+    else {
+        return;
+    };
+    let reads = Arc::new(AtomicU64::new(0));
+    let within = || {
+        let reads = Arc::clone(&reads);
+        Arc::new(move || reads.fetch_add(1, Ordering::Relaxed) < READS) as Arc<dyn Fn() -> bool + Send + Sync>
+    };
+    let _ = image.checksums.check(&image.bytes, &source, within(), &|_| {});
+    let _bound = image.bytes.bind(Arc::clone(&source), within());
+    for member in entries.iter().map(|(_, member)| member).chain(folders.values()) {
+        let Ok(volume) = image.volume(*member) else { continue };
+        let _ = facts::xattrs(&image.bytes, volume.files.as_ref(), volume.kind, member.node);
+        let mut start = [0; 4096];
+        let _ = image.bytes.call(|| {
+            let content = volume.files.open(member.node, Stream::Data)?;
+            let len = usize::try_from(content.len()).unwrap_or(usize::MAX).min(start.len());
+            content.read_at(0, &mut start[..len])
+        });
+    }
+}

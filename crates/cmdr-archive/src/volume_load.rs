@@ -13,6 +13,7 @@ use super::local_copy::OnProgress;
 use super::read_progress::{MeteredSource, ReadMeter, reporting};
 use super::remote_source::{SourceLease, VolumeByteSource};
 use super::streams::LocalArchiveFile;
+use super::wanted_source::Waiting;
 use super::{ArchiveVolume, parse_blocking, shifted_by, to_volume_error};
 use crate::{ArchiveByteSource, ArchiveError, ArchiveIndex, DEFAULT_TAIL_CACHE_LEN, TailCachedSource};
 use cmdr_fs::volume::VolumeError;
@@ -120,16 +121,18 @@ impl ArchiveVolume {
         let password = self.password_snapshot();
         let runtime = self.host.runtime();
         let meter = self.read_meter();
+        // Held until this future is done or dropped, so a parse nobody waits for stops at its
+        // next read.
+        let waiting = Waiting::new();
+        let while_waiting = waiting.reads();
         if let Some(native) = self.local_backing(on_progress).await? {
             let counted = Arc::clone(&meter);
             let parse = parse_blocking(&runtime, move || {
                 // Opened only for a parse, or to check a set's later parts.
                 let open = || -> Result<Arc<dyn ArchiveByteSource>, ArchiveError> {
                     let file = Arc::new(LocalArchiveFile::open(&archive_path, &native)?);
-                    Ok(shifted_by(
-                        sfx_offset,
-                        Arc::new(MeteredSource::new(file, Arc::clone(&counted))),
-                    ))
+                    let metered = Arc::new(MeteredSource::new(file, Arc::clone(&counted)));
+                    Ok(shifted_by(sfx_offset, while_waiting.of(metered)))
                 };
                 cache
                     .index_for_local_set(&native, format, password.as_deref().map(String::as_str), &open)
@@ -149,7 +152,7 @@ impl ArchiveVolume {
                         &archive_path,
                         size,
                         mtime_nanos,
-                        source,
+                        while_waiting.of(source),
                         format,
                         password.as_deref().map(String::as_str),
                     )
@@ -174,6 +177,9 @@ impl ArchiveVolume {
         let sfx_offset = self.sfx_offset;
         let password = self.password_snapshot();
         let runtime = self.host.runtime();
+        // The parse stops with this future; the source handed back reads on.
+        let waiting = Waiting::new();
+        let while_waiting = waiting.reads();
         if let Some(native) = self.local_backing(None).await? {
             parse_blocking(&runtime, move || -> Result<Loaded, VolumeError> {
                 let source = shifted_by(
@@ -183,7 +189,7 @@ impl ArchiveVolume {
                             .map_err(|e| VolumeError::from_io_at(&e, &native))?,
                     ),
                 );
-                let open = || Ok(Arc::clone(&source));
+                let open = || Ok(while_waiting.of(Arc::clone(&source)));
                 let index = cache
                     .index_for_local_set(&native, format, password.as_deref().map(String::as_str), &open)
                     .map_err(to_volume_error)?;
@@ -197,7 +203,7 @@ impl ArchiveVolume {
                 source,
                 lease,
             } = self.open_remote_source().await?;
-            let parse_source = Arc::clone(&source);
+            let parse_source = while_waiting.of(Arc::clone(&source));
             let path_for_parse = archive_path.clone();
             // A read is where a replaced later part would feed wrong bytes, so
             // this lookup checks a set's later parts (a round trip each); a

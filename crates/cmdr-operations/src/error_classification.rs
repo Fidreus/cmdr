@@ -332,6 +332,7 @@ impl WriteOperationError {
             | Self::ArchiveNeedsPassword { .. }
             | Self::ArchiveMissingPart { .. }
             | Self::ArchiveEntryDamaged { .. }
+            | Self::DiskImage { .. }
             | Self::ArchiveTooLarge { .. }
             | Self::NestedArchiveTooLarge { .. }
             | Self::NewDataKeptAt { .. }

@@ -665,6 +665,16 @@ pub enum WriteOperationError {
         path: String,
         message: cmdr_fs::error_detail::ErrorDetail,
     },
+    /// A copy out of a disk image whose image is encrypted, of a kind Cmdr can't read, or
+    /// damaged (`VolumeError::DiskImage`). Damage is usually found by comparing the image with
+    /// its own checksums before the first file is copied, so nothing landed. `path` is the
+    /// source being read; `message` is what was found, for the technical details. ❌ No Retry:
+    /// the image says the same again.
+    DiskImage {
+        path: String,
+        fault: cmdr_fs::volume::DiskImageFault,
+        message: cmdr_fs::error_detail::ErrorDetail,
+    },
     /// Reading a copy/move source needs an archive that's past what Cmdr spends on
     /// one: too many items, or too much memory to read
     /// (`VolumeError::ArchiveTooLarge`). The archive may be fine, and another app may

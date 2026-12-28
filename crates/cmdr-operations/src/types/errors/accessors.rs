@@ -16,6 +16,7 @@ macro_rules! item_path_of {
             WriteOperationError::IoError { path, .. }
             | WriteOperationError::ReadError { path, .. }
             | WriteOperationError::ArchiveEntryDamaged { path, .. }
+            | WriteOperationError::DiskImage { path, .. }
             | WriteOperationError::WriteError { path, .. }
             | WriteOperationError::SourceNotFound { path }
             | WriteOperationError::SourceAlreadyAtDestination { path, .. }

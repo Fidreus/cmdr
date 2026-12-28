@@ -245,6 +245,11 @@ pub struct WriteCompleteEvent {
     /// items were picked: a refused name says nothing true about the folder it belongs to.
     #[serde(default)]
     pub unlisted_in_archive: usize,
+    /// The files came out of a disk image nobody compared with its checksums: it's on a server,
+    /// where that means downloading all of it, or it has none. A damaged one can read wrong
+    /// without a word, so the completion says it. `false` for every other source.
+    #[serde(default)]
+    pub source_unchecked: bool,
     /// How many folders a delete removed, for one that only took empty ones: `files_processed`
     /// counts none of them.
     #[serde(default)]
@@ -286,6 +291,7 @@ impl WriteCompleteEvent {
             asked_about_archive: None,
             kept_aside: Vec::new(),
             unlisted_in_archive: 0,
+            source_unchecked: false,
             folders_removed: 0,
             nothing_left: false,
         }

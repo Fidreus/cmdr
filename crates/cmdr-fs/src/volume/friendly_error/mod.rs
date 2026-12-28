@@ -31,8 +31,8 @@ mod volume_error;
 use serde::{Deserialize, Serialize};
 
 use crate::share_list::ShareListError;
-use crate::volume::LockedContainer;
 use crate::volume::git_error::FriendlyGitErrorKind;
+use crate::volume::{DiskImageFault, LockedContainer};
 
 // Public API re-exports: keep the `volume::friendly_error::*` import surface
 // unchanged for callers regardless of how the module is split internally.
@@ -487,6 +487,12 @@ pub enum ListingErrorReason {
     /// `VolumeError::ArchiveTooLarge`: the archive is past what Cmdr spends on one,
     /// and may be perfectly fine. No retry hint: it meets the same limit again.
     ArchiveTooLarge,
+    /// `VolumeError::DiskImage`: a `.dmg` that's encrypted, of a kind Cmdr doesn't read, or
+    /// damaged. No retry hint: the same bytes say the same.
+    DiskImage {
+        /// Which of the three.
+        fault: DiskImageFault,
+    },
     /// Listing needs a password: a HEADER-encrypted archive (a `-mhe=on` 7z)
     /// whose metadata is itself encrypted, or a locked restic repo. The FE
     /// renders the password prompt over a fallback pane worded by `container`;

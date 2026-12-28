@@ -62,6 +62,10 @@ pub(super) fn to_volume_error(err: ArchiveError) -> VolumeError {
         limit @ (ArchiveError::TooManyItems { .. } | ArchiveError::PathsTooLong { .. }) => {
             VolumeError::ArchiveTooLarge(cmdr_fs::error_detail::ErrorDetail::of(limit))
         }
+        ArchiveError::DiskImage { fault, detail } => VolumeError::DiskImage {
+            fault,
+            message: detail.into(),
+        },
         // The rejection family — "this backend can't serve this archive":
         // not-a-zip, or an unsupported codec. Both collapse to `NotSupported`.
         ArchiveError::NotAnArchive | ArchiveError::Unsupported(_) => VolumeError::NotSupported,

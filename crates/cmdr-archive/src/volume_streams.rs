@@ -267,6 +267,8 @@ pub(super) struct LocalArchiveFile {
     /// The file's app path, which its siblings' paths derive from.
     path: AppPathBuf,
     modified_nanos: Option<i128>,
+    /// Whether it's on a disk of this machine, ❌ not on a share macOS mounted.
+    is_near: bool,
 }
 
 impl LocalArchiveFile {
@@ -282,11 +284,16 @@ impl LocalArchiveFile {
             file,
             path: path.to_owned(),
             modified_nanos,
+            is_near: !cmdr_fs::tcc_paths::is_network_volume_path(native),
         })
     }
 }
 
 impl ArchiveByteSource for LocalArchiveFile {
+    fn is_near(&self) -> bool {
+        self.is_near
+    }
+
     fn size(&self) -> u64 {
         self.file.size()
     }

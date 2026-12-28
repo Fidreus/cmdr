@@ -5,12 +5,14 @@
 //! so it lives below the two of them. Defining it in either one welds them into
 //! a module cycle.
 
-use super::super::transfer::volume::failed_path_text;
+use super::super::transfer::volume::{PathRole, failed_path_text, map_volume_error};
 use super::super::types::WriteOperationError;
 use cmdr_archive::mutator::MutationError;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_operation_log::types::ExecutionStatus;
 use std::path::Path;
+use std::sync::Arc;
 
 /// An archive-edit failure that separates a user cancel (archive untouched,
 /// nothing to report as an error) from a genuine fault.
@@ -33,6 +35,18 @@ pub(super) fn terminal_status<T>(outcome: &Result<T, EditError>) -> ExecutionSta
         Ok(_) => ExecutionStatus::Done,
         Err(EditError::Cancelled) => ExecutionStatus::Canceled,
         Err(EditError::Op(_)) => ExecutionStatus::Failed,
+    }
+}
+
+/// The check of the disk image the sources come out of ended badly, or the edit stopped.
+pub(super) fn source_check_failed(source: &Arc<dyn Volume>, error: VolumeError) -> EditError {
+    match error {
+        VolumeError::Cancelled(_) => EditError::Cancelled,
+        error => EditError::Op(map_volume_error(
+            &failed_path_text(source.root()),
+            PathRole::Source,
+            error,
+        )),
     }
 }
 

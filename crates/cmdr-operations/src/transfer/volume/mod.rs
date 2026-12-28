@@ -77,6 +77,7 @@ mod scan_wait;
 mod sequential_batch;
 mod sequential_extract;
 mod server_side_copy;
+mod source_check;
 mod source_ledger;
 mod source_reads;
 mod source_sweep;
@@ -94,6 +95,7 @@ mod unreached_rows;
 // The cross-volume starters are `Operations` methods.
 pub use copy::copy_volumes_with_progress;
 pub(crate) use copy::space_at;
+pub(crate) use source_check::check_source;
 // An instant rename settles a cut-off rename by the move's own look (`../../instant_outage.rs`).
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use cleanup::remove_replaced_tree;

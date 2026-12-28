@@ -736,7 +736,7 @@ pub(crate) async fn wait_for_gone_volumes(
 /// volume op rely on `write-cancelled` being emitted exactly once for the FE
 /// to close the dialog cleanly; without this emit, the FE would only see a
 /// silent failure followed by `write-settled`.
-fn cancelled_failure(
+pub(super) fn cancelled_failure(
     events: &dyn OperationEventSink,
     operation_id: &OperationId,
     operation_type: WriteOperationType,

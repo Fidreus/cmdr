@@ -113,7 +113,7 @@ macro_rules! forward_volume_methods {
             write_owner, leads_to_another_drive, has_trash, listing_watch_coverage, watch_listing, listing_path,
             supports_export, supports_share_links, share_link, metadata_caps, supported_dates, unicode_forms,
             is_writable, mount_class, capabilities, max_concurrent_ops, operations_are_local, extraction_is_sequential,
-            unknown_length_files, unlisted_files, open_sequential_extract, sequential_extract_order, scan_for_copy,
+            unknown_length_files, unlisted_files, check_before_copying_out, copies_go_unchecked, open_sequential_extract, sequential_extract_order, scan_for_copy,
             scan_for_copy_batch, scan_for_copy_batch_with_boundary, scan_for_conflicts, get_space_info,
             get_live_space_info, get_space_info_at, write_access_at, space_poll_interval, local_path,
             stands_in_for_own_disk, local_backing_file, supports_streaming, supports_unknown_length_writes,

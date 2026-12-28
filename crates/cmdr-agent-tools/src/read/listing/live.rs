@@ -66,7 +66,7 @@ pub(super) fn volume_miss(
         // Bytes that don't decode, or an archive Cmdr can't read: a fact about the
         // data. Read as a dropped volume, it sent the model off to report a
         // disconnected share.
-        VolumeError::ArchiveDamaged(_) => LiveMiss::ArchiveUnreadable,
+        VolumeError::ArchiveDamaged(_) | VolumeError::DiskImage { .. } => LiveMiss::ArchiveUnreadable,
         VolumeError::NotSupported if in_archive => LiveMiss::ArchiveUnreadable,
         VolumeError::ArchiveTooLarge(_) => LiveMiss::ArchiveTooLarge,
         VolumeError::NotADirectory(_) => LiveMiss::NotAFolder,

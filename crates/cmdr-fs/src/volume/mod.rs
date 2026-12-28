@@ -27,6 +27,15 @@ pub use tokio_util::sync::CancellationToken;
 /// Default volume ID for the root filesystem.
 pub const DEFAULT_VOLUME_ID: &str = "root";
 
+/// How far [`Volume::check_before_copying_out`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SourceCheckProgress {
+    /// Bytes compared so far.
+    pub done_bytes: u64,
+    /// All of them.
+    pub total_bytes: u64,
+}
+
 /// What a [`Volume`] method that asks the drive hands back.
 pub type Answering<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
@@ -1792,6 +1801,28 @@ pub trait Volume: Send + Sync {
     /// after one of those.
     fn unlisted_files(&self) -> usize;
 
+    /// Compares what this volume is read from with the checksums it carries for that, before a
+    /// copy takes the first byte out: a disk image's, where a damaged one can read wrong without
+    /// a word. A copy asks once, up front, and hands nothing over after an error.
+    ///
+    /// `on_progress` hears how far it is; dropping the future stops it. A volume that has nothing
+    /// to compare, already did, or would have to download the whole file for it (one on a server)
+    /// answers `Ok` at once, and [`copies_go_unchecked`](Self::copies_go_unchecked) says so after.
+    fn check_before_copying_out<'a>(
+        &'a self,
+        on_progress: &'a (dyn Fn(SourceCheckProgress) + Sync),
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        let _ = on_progress;
+        Box::pin(async { Ok(()) })
+    }
+
+    /// Whether a person should hear that what they copied out was never compared with
+    /// checksums: a disk image on a server, or one that has none. `false` for a volume where
+    /// nobody expects any. No I/O, asked once the copy is done.
+    fn copies_go_unchecked(&self) -> bool {
+        false
+    }
+
     /// Opens a ONE-PASS extractor over every file at or under `paths` (any mix of
     /// files and folders), for a SEQUENTIAL source (see
     /// [`extraction_is_sequential`](Self::extraction_is_sequential)). Decoding the
@@ -3151,6 +3182,7 @@ mod connection_cell;
 mod connection_reporter;
 pub mod content_compare;
 pub mod descent;
+mod disk_image_fault;
 pub mod dot_dot;
 pub mod eject;
 pub mod eject_holders;
@@ -3254,6 +3286,7 @@ pub use source_version::{HttpEntityVersion, SourceVersion};
 pub use supported_dates::SupportedDates;
 // The app-path schemes live beside the translation they feed; re-exported here
 // so callers keep `volume::sftp_app_root` and friends.
+pub use disk_image_fault::DiskImageFault;
 #[cfg(any(test, feature = "testing"))]
 pub use in_memory::HeldImage;
 pub use in_memory::{

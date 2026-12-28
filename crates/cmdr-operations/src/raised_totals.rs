@@ -79,6 +79,7 @@ fn has_counted_totals(phase: WriteOperationPhase) -> bool {
         WriteOperationPhase::Preparing
         | WriteOperationPhase::Scanning
         | WriteOperationPhase::CheckingOriginals
+        | WriteOperationPhase::CheckingSource
         | WriteOperationPhase::FinishingCompression
         | WriteOperationPhase::FinishingTransfer
         | WriteOperationPhase::Flushing

@@ -100,6 +100,24 @@ pub fn sanitize_entry_name(raw: &str) -> SanitizedName {
     }
 }
 
+/// [`sanitize_entry_name`] for a path the parser itself joined from a file system's names
+/// (a disk image's), where `\` is a letter like any other. Nothing is mended: a part that's
+/// empty or `.` refuses the whole path, as `..` does.
+pub(super) fn check_joined_path(raw: &str) -> SanitizedName {
+    if raw.len() > MAX_ENTRY_PATH_BYTES {
+        return SanitizedName::Quarantined(QuarantineReason::TooLong);
+    }
+    for (depth, part) in raw.split('/').enumerate() {
+        match part {
+            "" | "." => return SanitizedName::Quarantined(QuarantineReason::Empty),
+            ".." => return SanitizedName::Quarantined(QuarantineReason::ParentTraversal),
+            _ if depth >= MAX_COMPONENT_DEPTH => return SanitizedName::Quarantined(QuarantineReason::TooDeep),
+            _ => {}
+        }
+    }
+    SanitizedName::Accepted(raw.to_string())
+}
+
 /// `raw` as a path to compare with one the tree shows: [`sanitize_entry_name`]'s
 /// path for every name it accepts, and the same cleaning for one it refuses, `..`
 /// kept as a component, so an edit of a folder finds what's stored beneath it
@@ -287,6 +305,28 @@ mod tests {
     fn non_ascii_names_split_only_on_separators() {
         assert_eq!(accepted("répertoire\\fichier.txt"), "répertoire/fichier.txt");
         assert_eq!(accepted("/日本/./語"), "日本/語");
+    }
+
+    #[test]
+    fn a_joined_path_is_taken_as_it_is_or_not_at_all() {
+        for path in ["a", r"a\b", "a/..b/c.", "a/é"] {
+            assert_eq!(check_joined_path(path), SanitizedName::Accepted(path.to_string()));
+        }
+        for path in ["", "/a", "a/", "a//b", "a/./b", "..", "a/../b"] {
+            assert!(
+                matches!(check_joined_path(path), SanitizedName::Quarantined(_)),
+                "{path}"
+            );
+        }
+        let deep = |parts| vec!["a"; parts].join("/");
+        assert!(matches!(
+            check_joined_path(&deep(MAX_COMPONENT_DEPTH)),
+            SanitizedName::Accepted(_)
+        ));
+        assert!(matches!(
+            check_joined_path(&deep(MAX_COMPONENT_DEPTH + 1)),
+            SanitizedName::Quarantined(_)
+        ));
     }
 
     #[test]

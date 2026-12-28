@@ -15,6 +15,7 @@ use crate::log_error::{ErrorLogText, ErrorText, write_plain};
 use crate::log_private::LogPrivate;
 use crate::os_error::OsErrorClass;
 use crate::share_list::ShareListRefusal;
+use crate::volume::disk_image_fault::DiskImageFault;
 use crate::volume::git_error::FriendlyGitError;
 use crate::volume::locked_container::LockedContainer;
 
@@ -219,6 +220,15 @@ pub enum VolumeError {
     /// [`ArchiveDamaged`](Self::ArchiveDamaged), which sends someone after a fresh
     /// copy of it. ❌ Never a transport fault: the same archive meets the same limit.
     ArchiveTooLarge(ErrorDetail),
+    /// A disk image can't be read, or an item in one can't: `fault` says why, and `message` what
+    /// was found, for the technical-details panel and the log. A fact about the data like
+    /// [`ArchiveDamaged`](Self::ArchiveDamaged), ❌ never a transport fault.
+    DiskImage {
+        /// Encrypted, of a kind nothing here reads, or damaged.
+        fault: DiskImageFault,
+        /// What was found.
+        message: ErrorDetail,
+    },
     /// The destination can't hold this name, whatever it's asked to do with it.
     ///
     /// Distinct from [`NotFound`](Self::NotFound): the backend never got as far as
@@ -507,6 +517,7 @@ impl ErrorLogText for VolumeError {
             Self::InvalidName(msg) => return detail_line(out, "Name not usable at the destination: ", msg),
             Self::ArchiveDamaged(msg) => return detail_line(out, "Archive damaged: ", msg),
             Self::ArchiveTooLarge(msg) => return detail_line(out, "Archive too large to read: ", msg),
+            Self::DiskImage { message, .. } => return detail_line(out, "Disk image not readable: ", message),
             Self::SignatureInvalid(msg) => return detail_line(out, "Reply refused, its signature didn't hold: ", msg),
             Self::NegotiationInvalid(msg) => return detail_line(out, "Negotiation not confirmed: ", msg),
             Self::WriteNotConfirmed(msg) => {
@@ -567,6 +578,7 @@ impl VolumeError {
             self,
             Self::ArchiveTooLarge(_)
                 | Self::ArchiveDamaged(_)
+                | Self::DiskImage { .. }
                 | Self::NestedArchive(_)
                 | Self::NestedArchiveTooLarge { .. }
                 | Self::MissingArchivePart(_)
