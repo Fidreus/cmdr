@@ -114,7 +114,7 @@ The organization's `DisableUpdates`, `DisableAutomaticUpdateChecks`, and `MaxUpd
   `HeldByPolicy { available, ceiling }`, `UpdatesDisabledByPolicy`, or `AutomaticChecksDisabledByPolicy`. The last two
   return before any request (so no `update-check` row either). `trigger` is the Rust `UpdateCheckTrigger` enum,
   passed by the frontend and carried by its `update_check` analytics event too; `is_automatic` decides: `startup` /
-  `poll` / `auto_check_on` are automatic, `command` / `settings` are a person asking, which
+  `poll` / `auto_check_on` are automatic, `command` / `settings` / `license_choice` are a person asking, which
   `DisableAutomaticUpdateChecks` still allows. The policy is asked BEFORE `skip_reason`, so a dev build run with
   `CMDR_MANAGED_PREFS_FILE` shows the managed answer. The backend trusts that trigger; why that's accepted:
   `managed_policy/DETAILS.md` § Accepted residuals.
@@ -145,6 +145,28 @@ The organization's `DisableUpdates`, `DisableAutomaticUpdateChecks`, and `MaxUpd
   policy source (`managed_policy/DETAILS.md`); Linux answers "no policy".
 - **No install, no notice.** Under `DisableUpdates` or a held version nothing is staged, so no bundle can say a fix
   exists. Advisories for managed fleets go out through the channels `docs/security-incident-procedure.md` lists.
+
+## The license's update window
+
+A commercial license includes updates until a day (`../licensing/DETAILS.md` § Update window, which owns the rules). The
+updater asks at every step that brings an update closer, each time anew, so an answer from the server or a choice that
+arrives in between counts:
+
+- **Check**: after the organization's policy, whose answer comes first (nobody is asked about an update IT holds).
+  `HeldByLicense { available, last_day, reason, managed, ask, staged_withdrawn }` offers nothing. Every manifest also
+  teaches licensing when its version came out, the running one included.
+- **Download, install**: refused as `HeldByLicense`, quiet like `BlockedByPolicy`.
+- **Staged for Restart (Windows, Linux)**: `withdraw_if_refused` drops it at the next check or at the exit, so Restart is
+  a plain restart. No security event: no policy refused anything.
+- **Already in the bundle (macOS)**: the next launch runs it whatever is chosen later, so
+  `installed_for_next_launch` lets Settings say so.
+- **Installed while nobody could tell** (no window yet, or no `pub_date`): `note_installing` marks the version, so it keeps
+  the commercial license whatever the server says later.
+
+`UpdateState` carries the gate, so a step can't be written without it at hand; tests pass a fake (`license_gate_test.rs`).
+
+**A held security fix is held like any other update.** The notice comes from the staged bundle or the signed list, which
+are only read once an update is staged, so a held one never says what it would fix (as with the organization's ceiling).
 
 ## Code signature
 
@@ -382,8 +404,10 @@ Optional data that's bad is dropped with a warn and never blocks an update.
   install under a newer version: `NoBuildForThisPlatform` plus a warn, its own state in the UI (the release gate makes
   it unshippable for a platform the release builds).
 - **`securityAdvisories`** (optional): any shape that isn't a readable entry is dropped with a warn; the update goes on.
-- **`notes`, `pub_date`, `dmgSizes`, `downloads`**: not read by this build, so any value passes (the 0.7 plugin reads
-  `notes` and `pub_date`, which the writer's gate holds to their types).
+- **`pub_date`** (optional here): missing, or not RFC 3339, is "unknown when it came out" plus a warn, which holds no update
+  and costs nobody their license (§ The license's update window).
+- **`notes`, `dmgSizes`, `downloads`**: not read by this build, so any value passes (the 0.7 plugin reads `notes` and
+  `pub_date`, which the writer's gate holds to their types).
 - **The update payload**: the bytes must verify against a trusted key (`SignatureMismatch` otherwise), then name the
   offered version (Windows, Linux) or carry it in `Info.plist` with Cmdr's code signature (macOS). An HTML page, a
   truncated file, or a different release all fail there, and the install never starts.

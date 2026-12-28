@@ -35,6 +35,9 @@ export interface UpdateInfo {
  */
 export type ManagedUpdateOutcome = Extract<UpdateCheckOutcome, { kind: 'updatesDisabledByPolicy' | 'heldByPolicy' }>
 
+/** A newer release the license doesn't include, and what's keeping it back. The backend's own outcome, rendered as is. */
+export type LicenseHold = Extract<UpdateCheckOutcome, { kind: 'heldByLicense' }>
+
 /**
  * Why the last check, download, or install didn't finish, as a typed value the surfaces word from the catalog
  * (`update-status-text.ts`). ❌ Never a message.
@@ -63,6 +66,11 @@ export interface UpdateState {
   failure: UpdateFailure | null
   /** The organization's answer to the last check, or `null`. Cleared when a check starts. */
   managed: ManagedUpdateOutcome | null
+  /**
+   * A newer release the license doesn't include, or `null`. A terminal phase like `managed`, ❌ not a failure and ❌ never
+   * "up to date". Cleared when a check starts.
+   */
+  license: LicenseHold | null
   /**
    * An update the last check found that this user can't write into the bundle (a root-owned `.pkg` install), or
    * `null`. A terminal phase like `managed`, ❌ not a failure: Settings words it from the catalog. Cleared when a check
@@ -100,6 +108,7 @@ export const updateState = $state<UpdateState>({
   update: null,
   failure: null,
   managed: null,
+  license: null,
   unwritable: null,
   noBuild: false,
   updatesElsewhere: null,

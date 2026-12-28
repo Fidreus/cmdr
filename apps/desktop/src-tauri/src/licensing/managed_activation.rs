@@ -12,12 +12,14 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Runtime};
 use tauri_specta::Event;
 
+use crate::ignore_poison::IgnorePoison;
 use crate::licensing::app_status::{current_timestamp, refresh_window_title};
 use crate::licensing::key_storage::{self, ExchangedKey};
 use crate::licensing::managed_key::{self, KeyBinding, KeyState, ManagedKey, ManagedLicense};
 use crate::licensing::managed_slot::{self, ManagedRecord};
 use crate::licensing::offline_policy::{self, CachedLicenseStatus};
 use crate::licensing::string_to_license_type;
+use crate::licensing::update_window::UpdateWindow;
 use crate::licensing::validation_client::{ValidationOutcome, activate_short_code, validate_with_server};
 use crate::licensing::verification::{LicenseActivationError, SignedValidationAnswer};
 use crate::managed_policy::ManagedLicenseKey;
@@ -153,7 +155,7 @@ async fn round<R: Runtime>(app: &AppHandle<R>) -> Next {
         },
     };
 
-    let mut record = remember(app, &key.binding, &license, exchanged);
+    let record = remember(app, &key.binding, &license, exchanged);
     announce(app);
     if let Some(wait) = until_due(&record, current_timestamp()) {
         return Next::In(wait);
@@ -163,8 +165,7 @@ async fn round<R: Runtime>(app: &AppHandle<R>) -> Next {
             if !managed_key::is_current(&key.binding) {
                 return Next::StartOver;
             }
-            take_verdict(&mut record, answer);
-            managed_slot::write(app, &record);
+            let record = settle_verdict(app, &key.binding, record, *answer);
             announce(app);
             Next::In(until_due(&record, current_timestamp()).unwrap_or(LONGEST_WAIT))
         }
@@ -254,6 +255,8 @@ fn remember<R: Runtime>(
 ) -> ManagedRecord {
     let now = current_timestamp();
     let info = &license.info;
+    let memory = managed_key::memory(app);
+    let _writing = memory.writing_updates.lock_ignore_poison();
     let mut record = managed_slot::read(app, binding).unwrap_or_else(|| {
         let seed = CachedLicenseStatus {
             status: "active".to_string(),
@@ -270,8 +273,29 @@ fn remember<R: Runtime>(
     record
 }
 
+/// Takes the answer in and saves the record.
+fn settle_verdict<R: Runtime>(
+    app: &AppHandle<R>,
+    binding: &KeyBinding,
+    mut record: ManagedRecord,
+    answer: SignedValidationAnswer,
+) -> ManagedRecord {
+    let memory = managed_key::memory(app);
+    let _writing = memory.writing_updates.lock_ignore_poison();
+    // Read again: the person may have chosen about updates while the server thought.
+    if let Some(now) = managed_slot::read(app, binding) {
+        record.update = now.update;
+    }
+    take_verdict(&mut record, answer);
+    managed_slot::write(app, &record);
+    record
+}
+
 fn take_verdict(record: &mut ManagedRecord, answer: SignedValidationAnswer) {
     let now = current_timestamp();
+    record
+        .update
+        .learn(UpdateWindow::from_answer(answer.updates_until.as_ref()));
     record.verdict = CachedLicenseStatus {
         status: answer.status,
         license_type: answer.license_type.as_deref().and_then(string_to_license_type),
@@ -302,6 +326,12 @@ async fn on_blocking_thread<T: Send + 'static>(work: impl FnOnce() -> T + Send +
             None
         }
     }
+}
+
+/// One round without the loop, for the tests of what an answer leads to elsewhere.
+#[cfg(all(test, debug_assertions))]
+pub(super) async fn one_round_for_test<R: Runtime>(app: &AppHandle<R>) {
+    round(app).await;
 }
 
 #[cfg(all(test, debug_assertions))]

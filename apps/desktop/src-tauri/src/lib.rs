@@ -887,7 +887,7 @@ pub fn run() {
 
             // The updater's offer, download, and staged update, shared by its commands and the
             // Restart hand-off (`updater/`).
-            app.manage(updater::UpdateState::new());
+            app.manage(updater::UpdateState::for_app(app.handle()));
             app.manage(settings_file::SettingsImport::default());
             updater::handoff::sweep_at_launch();
 

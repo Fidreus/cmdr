@@ -15,6 +15,7 @@ describe('an update this install can’t write into its own bundle', () => {
     status: 'idle',
     failure: null,
     managed: null,
+    license: null,
     noBuild: false,
     updatesElsewhere: null,
     previousVersion: '0.52.0',

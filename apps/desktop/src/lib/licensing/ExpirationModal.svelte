@@ -5,6 +5,7 @@
     import Trans from '#lib/intl/Trans.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatLicenseDate } from '#lib/settings/sections/license-section-utils.js'
+    import { RENEW_URL } from './renew-url'
 
     interface Props {
         organizationName: string | null
@@ -21,7 +22,7 @@
     }
 
     async function handleRenew() {
-        await openExternalUrl('https://getcmdr.com/renew')
+        await openExternalUrl(RENEW_URL)
     }
 </script>
 

@@ -1,7 +1,7 @@
 /**
  * Fixtures for the licensing dialogs (`#lib/licensing/`).
  *
- * Only `expiration` takes content props. `about`, `license`, and
+ * Only `expiration` and `update-choice` take content props. `about`, `license`, and
  * `commercial-reminder` take callbacks only and read everything else from the
  * licensing store and IPC, so they have no fixture data (their gallery rows say
  * so).
@@ -15,6 +15,20 @@ export interface ExpirationFixture {
   organizationName: string | null
   /** ISO-8601 instant, exactly what `LicenseStatus.expiredAt` carries. */
   expiredAt: string
+}
+
+/** Props of `UpdateChoiceDialog.svelte`, minus its callbacks. */
+export interface UpdateChoiceFixture {
+  version: string
+  /** A UTC day, as `UpdateCheckOutcome` carries it. */
+  lastDay: string
+  managed: boolean
+}
+
+/** Keyed by the `update-choice` entry's state ids in `gallery-registry.ts`. */
+export const updateChoiceFixtures: Record<string, UpdateChoiceFixture | undefined> = {
+  own: { version: '0.70.0', lastDay: '2027-10-21', managed: false },
+  managed: { version: '0.70.0', lastDay: '2027-10-21', managed: true },
 }
 
 /**

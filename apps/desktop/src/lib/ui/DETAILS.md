@@ -440,9 +440,10 @@ the Mac markup and keys, so a convention change can't move them unnoticed.
   - Default on one step only: the add-server sheet's "already saved" step marks and focuses "Open it", which changes
     nothing, so Return never writes over the saved server.
   - No default, unchanged: locked sources (Move anyway clears a Locked flag, so Return mustn't press it), the What's
-    new, reminder, expiration, Move to Applications, SMB link consent, acknowledgements, About, About this, and
-    suggested-ops dialogs (Return pressed nothing there before either), multi-rename and the bulk-rename review (Return
-    in a field starts; their own rules), the query dialogs (`ownsKeyboard`), the error report and feedback (⌘↩ sends).
+    new, reminder, expiration, the update choice (a background check opens it, so a stray Return mustn't choose), Move
+    to Applications, SMB link consent, acknowledgements, About, About this, and suggested-ops dialogs (Return pressed
+    nothing there before either), multi-rename and the bulk-rename review (Return in a field starts; their own rules),
+    the query dialogs (`ownsKeyboard`), the error report and feedback (⌘↩ sends).
   - Default on one step only: Synchronize folders' review step marks Start (Return starts what's listed there); its list
     step has none, since Return there is the treegrid's and ⌘↩ opens the review (`apps/desktop/src/lib/sync/DETAILS.md`
     § Keys).

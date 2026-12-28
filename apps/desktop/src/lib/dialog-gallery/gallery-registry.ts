@@ -928,6 +928,17 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
     states: [{ id: 'default', label: 'Open' }],
   },
   {
+    dialogId: 'update-choice',
+    label: 'A new version the license doesn’t include',
+    hostWindow: 'main',
+    status: 'ready',
+    note: 'Shipping trigger is an update check that finds a version from after the license’s updates ended. The gallery passes the same props directly, so Continue saves nothing here. To try the whole flow: CMDR_MOCK_LICENSE=perpetual_updates_ended pnpm dev, then Check for updates.',
+    states: [
+      { id: 'own', label: 'Their own license' },
+      { id: 'managed', label: 'Managed by the organization' },
+    ],
+  },
+  {
     dialogId: 'expiration',
     label: 'License expired',
     hostWindow: 'main',

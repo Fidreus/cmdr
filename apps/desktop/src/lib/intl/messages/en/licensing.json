@@ -562,6 +562,87 @@
   "@licensing.error.genericHint": {
     "description": "Help hint paired with the generic activation error, suggesting a retry and offering email support."
   },
+  "licensing.updates.questionTitle": "A new Cmdr is out!",
+  "@licensing.updates.questionTitle": {
+    "description": "Title of the dialog that opens when a new version comes out that the person's commercial license doesn't include, because its year of updates has ended. Cheerful: a new version is good news, and nothing is lost or blocked."
+  },
+  "licensing.updates.questionIntro": "Your license includes updates until {date}, and Cmdr {version} came out after that. What would you like to do?",
+  "@licensing.updates.questionIntro": {
+    "description": "First paragraph of the licensing.updates.questionTitle dialog, above two choices (licensing.updates.personalUse and licensing.updates.stay). Very friendly, no pressure.",
+    "placeholders": {
+      "date": "the last day the license's updates run, already formatted, e.g. October 21, 2027",
+      "version": "the version number of the newer Cmdr, e.g. 0.70.0"
+    }
+  },
+  "licensing.updates.personalUse": "Update, for personal use only",
+  "@licensing.updates.personalUse": {
+    "description": "First choice of two (radio button), in the dialog and in Settings > License. The person gets every new version, but may use those only privately, not for work. \"Personal use\" is the name of the free license tier: keep it consistent with licensing.windowTitle.personalUse."
+  },
+  "licensing.updates.personalUseDetail": "You keep getting every new version. To use them for work, you’ll need to renew.",
+  "@licensing.updates.personalUseDetail": {
+    "description": "Smaller line under licensing.updates.personalUse, saying what it means: new versions go on, and using them at work needs a renewed license."
+  },
+  "licensing.updates.stay": "Stay on this version",
+  "@licensing.updates.stay": {
+    "description": "Second choice of two (radio button), in the dialog and in Settings > License. Cmdr stops updating and the person keeps the version they have now."
+  },
+  "licensing.updates.stayDetail": "No more updates, and your commercial license stays valid for this version, for good.",
+  "@licensing.updates.stayDetail": {
+    "description": "Smaller line under licensing.updates.stay: updates stop, and the paid license stays valid for the version they have, without an end date. \"For good\" means forever."
+  },
+  "licensing.updates.stayDetailNotCovered": "No more updates. Your commercial license doesn’t include this version, so it stays for personal use only.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "description": "Smaller line under licensing.updates.stay, shown instead of licensing.updates.stayDetail when the version they run already came out after their updates ended, so staying on it can't bring the commercial license back. Honest and calm."
+  },
+  "licensing.updates.renewOffer": "Want new versions for work too? <renew>Renew your license</renew> and they’ll keep coming.",
+  "@licensing.updates.renewOffer": {
+    "description": "The third way out, under the two choices in the dialog, in Settings > License, and in the monthly license reminder. The text in <renew> is a link to the renewal page on getcmdr.com. \"They\" are the new versions. Inviting, not pushy.",
+    "placeholders": {
+      "renew": "link tag around the words that open the renewal page"
+    }
+  },
+  "licensing.updates.managedRenew": "Your organization manages this license, so only your IT team can renew it.",
+  "@licensing.updates.managedRenew": {
+    "description": "Shown instead of licensing.updates.renewOffer when the company's IT team set up the license: the person at the computer can't renew it. No link. Same tone as licensing.section.managedNotWorking."
+  },
+  "licensing.updates.changeLater": "Nothing changes until you choose, and you can change your mind later in your license settings.",
+  "@licensing.updates.changeLater": {
+    "description": "Last line of the dialog. Reassures: Cmdr goes on as before while they don't answer, and the choice isn't final. \"Your license settings\" is ordinary prose for the License page in Cmdr's settings, not a quoted label."
+  },
+  "licensing.updates.later": "Decide later",
+  "@licensing.updates.later": {
+    "description": "Button that closes the dialog without choosing. Cmdr goes on as before and doesn't ask again about this version."
+  },
+  "licensing.updates.label": "Updates",
+  "@licensing.updates.label": {
+    "description": "Row label in Settings > License and in the license details dialog. Its value is licensing.updates.includedUntil or licensing.updates.includedForever. A noun: new versions of Cmdr."
+  },
+  "licensing.updates.includedUntil": "Included until {date}",
+  "@licensing.updates.includedUntil": {
+    "description": "Value of the licensing.updates.label row: versions of Cmdr that come out up to this day are part of the license. The day itself counts. It can also be in the past.",
+    "placeholders": {
+      "date": "the last day the license's updates run, already formatted, e.g. October 21, 2027"
+    }
+  },
+  "licensing.updates.includedForever": "Included forever",
+  "@licensing.updates.includedForever": {
+    "description": "Value of the licensing.updates.label row for a license that gets every future version, with no end date."
+  },
+  "licensing.updates.choiceLabel": "When a new version isn’t included",
+  "@licensing.updates.choiceLabel": {
+    "description": "Small heading in Settings > License above the two choices licensing.updates.personalUse and licensing.updates.stay: what Cmdr should do about versions that come out after the license's updates ended."
+  },
+  "licensing.updates.notCovered": "This version of Cmdr came out after your updates ended, so it’s for personal use only.",
+  "@licensing.updates.notCovered": {
+    "description": "Shown in Settings > License, the license details, the About window, and the monthly license reminder when the person has a commercial license, but runs a version from after its updates ended. States a fact, blames nobody."
+  },
+  "licensing.updates.startsNext": "Cmdr {version} is already installed and starts the next time you open Cmdr. It’s for personal use only.",
+  "@licensing.updates.startsNext": {
+    "description": "Note in Settings > License when a newer version was already put in place (macOS), so choosing licensing.updates.stay can't stop it anymore.",
+    "placeholders": {
+      "version": "the version number of the newer Cmdr, e.g. 0.70.0"
+    }
+  },
   "licensing.section.title": "License",
   "@licensing.section.title": {
     "description": "Heading of the License section in the settings window.",

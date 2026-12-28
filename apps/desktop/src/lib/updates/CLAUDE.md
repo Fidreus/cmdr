@@ -15,6 +15,8 @@ Frontend auto-update checker, restart toast, and the manual "Check for updates" 
   (`id: 'update-check'`, 10 s) the menu-triggered phase status.
 - `picker-refused.ts` + `PickerRefusedToastContent.svelte` (`id: 'picker-refused'`): a picker macOS refused after the
   bundle was replaced asks for a restart. ❗ Call `noticeIfPickerRefused()` after EVERY picker's empty answer.
+- `update-refusals.ts`: reads the typed reason off a failed download or install. `update-question.svelte.ts`: when the
+  question about an update the license doesn't include opens (`DETAILS.md` § Held by the license).
 - `blocker-notices.ts`: what an install that can't write its bundle hears. `MoveToApplicationsDialog.svelte` for where
   it sits (translocated, read-only volume), `UpdateUnwritableToastContent.svelte` (`id: 'update-unwritable'`, persistent
   warn, once per version) for who may write it (a root-owned `.pkg` install).

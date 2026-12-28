@@ -74,6 +74,8 @@ pub(super) struct Memory {
     settled: Mutex<Option<ManagedKey>>,
     /// Wakes the activation loop. A wake that comes while a round runs is kept for right after it.
     pub key_changed: Notify,
+    /// Held while an `UpdateRecord` changes (`update_slot.rs`), the person's own included.
+    pub writing_updates: Mutex<()>,
 }
 
 /// The app's [`Memory`], put in place by whoever asks first: the menu asks before the loop starts.

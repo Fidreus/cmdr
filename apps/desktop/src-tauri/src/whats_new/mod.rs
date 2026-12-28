@@ -32,7 +32,7 @@ const CHANGELOG_MD: &str = include_str!("../../../../../CHANGELOG.md");
 pub struct WhatsNewRelease {
     /// Semver string, for example `"0.26.0"`.
     pub version: String,
-    /// Release date as written, for example `"2026-06-11"`. Display-only, never parsed.
+    /// Release date as written, for example `"2026-06-11"`. Display-only (`release_date` is for who needs the day).
     pub date: String,
     /// The lead (everything between the heading and the first `###` section), rendered as
     /// CommonMark block HTML. Trusted: it's our committed changelog, fed to `{@html}`.
@@ -89,6 +89,19 @@ pub fn releases_between(since: Option<&str>, current: &str, max: usize) -> Vec<W
         .take(max)
         .cloned()
         .collect()
+}
+
+/// The day the changelog gives `version`, as written (`YYYY-MM-DD`), whether or not its notes hold
+/// anything to show. Licensing asks it when the running version came out.
+pub(crate) fn release_date(version: &str) -> Option<&'static str> {
+    release_date_in(CHANGELOG_MD, version)
+}
+
+fn release_date_in<'a>(changelog: &'a str, wanted: &str) -> Option<&'a str> {
+    changelog.lines().find_map(|line| match classify_line(line) {
+        Line::ReleaseHeading { version, date } if version == wanted => Some(date),
+        _ => None,
+    })
 }
 
 /// Lenient semver parse: accepts a leading `v` and trims surrounding whitespace.

@@ -67,7 +67,7 @@ use crate::host_wiring::listing::events::{
     DirectoryDiff, ListingCancelledEvent, ListingCompleteEvent, ListingErrorEvent, ListingOpeningEvent,
     ListingProgressEvent, ListingReadCompleteEvent, ListingRespelledEvent, ListingStalledEvent,
 };
-use crate::licensing::ManagedLicenseChanged;
+use crate::licensing::{ManagedLicenseChanged, UpdateTermsChanged};
 use crate::listing_index_sizes::ListingIndexSizesChanged;
 use crate::managed_policy::ManagedPolicyChanged;
 use crate::mtp::{MtpDeviceConnected, MtpDeviceDisconnected, MtpExclusiveAccessError, MtpPermissionError};
@@ -434,6 +434,9 @@ macro_rules! ipc_command_manifest {
                     crate::commands::licensing::needs_license_validation,
                     crate::commands::licensing::has_license_been_validated,
                     crate::commands::licensing::validate_license_with_server,
+                    crate::commands::licensing::get_update_terms,
+                    crate::commands::licensing::choose_updates,
+                    crate::commands::licensing::mark_update_question_shown,
                     crate::ai::manager::get_ai_status,
                     crate::ai::state::get_ai_model_info,
                     crate::ai::manager::get_ai_runtime_status,
@@ -1599,6 +1602,9 @@ pub fn builder() -> Builder<tauri::Wry> {
             // The license the organization manages came, went, or changed what it's worth
             // (licensing/managed_activation.rs).
             ManagedLicenseChanged,
+            // Until when the license's updates run, or what the person chose for afterwards,
+            // changed (licensing/update_slot.rs).
+            UpdateTermsChanged,
             // The active theme changed: a new selection, a save, a policy change (themes/).
             crate::themes::CmdrThemeChanged,
             // A Multi-Rename session's EXIF and tag read moved on (multi_rename/app_host.rs).

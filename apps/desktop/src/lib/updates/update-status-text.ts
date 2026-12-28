@@ -7,12 +7,20 @@
  */
 import { tString } from '#lib/intl/messages.svelte.js'
 import { describeServerRequestFailure, serverRequestLogLevel } from '#lib/error-messages/server-request.js'
-import type { ManagedUpdateOutcome, UnwritableUpdate, UpdateFailure, UpdatesElsewhere } from './update-state.svelte'
+import { formatLastDay } from '#lib/settings/sections/license-section-utils.js'
+import type {
+  LicenseHold,
+  ManagedUpdateOutcome,
+  UnwritableUpdate,
+  UpdateFailure,
+  UpdatesElsewhere,
+} from './update-state.svelte'
 
 export interface UpdateStatusReadable {
   status: 'idle' | 'checking' | 'downloading' | 'installing' | 'ready'
   failure: UpdateFailure | null
   managed: ManagedUpdateOutcome | null
+  license: LicenseHold | null
   unwritable: UnwritableUpdate | null
   noBuild: boolean
   updatesElsewhere: UpdatesElsewhere | null
@@ -27,6 +35,19 @@ function describeManagedOutcome(managed: ManagedUpdateOutcome): string {
       return tString('updates.status.managedOff')
     case 'heldByPolicy':
       return tString('updates.status.heldByPolicy', { available: managed.available, ceiling: managed.ceiling })
+  }
+}
+
+/** The sentence for a release the license doesn't include: they haven't chosen yet, or they chose to stay. */
+function describeLicenseHold(hold: LicenseHold): string {
+  switch (hold.reason) {
+    case 'awaitingChoice':
+      return tString('updates.status.licenseAwaitingChoice', {
+        version: hold.available,
+        date: formatLastDay(hold.lastDay),
+      })
+    case 'stayingOnVersion':
+      return tString('updates.status.licenseStaying', { version: hold.available })
   }
 }
 
@@ -45,6 +66,7 @@ function describeUpdatesElsewhere(by: UpdatesElsewhere): string {
 /** The idle sentence: a terminal answer from the last check, "no updates found", or nothing before any check. */
 function describeIdle(state: UpdateStatusReadable, prev: string): string {
   if (state.managed !== null) return describeManagedOutcome(state.managed)
+  if (state.license !== null) return describeLicenseHold(state.license)
   if (state.unwritable !== null) return describeUnwritableUpdate(state.unwritable)
   if (state.noBuild) return tString('updates.status.noBuildForThisPlatform')
   if (state.updatesElsewhere !== null) return describeUpdatesElsewhere(state.updatesElsewhere)

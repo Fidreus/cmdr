@@ -6,11 +6,18 @@
      */
     import { onMount, onDestroy } from 'svelte'
     import {
+        checkForUpdates,
         dismissMoveToApplicationsNudge,
         startUpdateChecker,
         updateBlockerNotice,
     } from '#lib/updates/updater.svelte.js'
     import MoveToApplicationsDialog from '#lib/updates/MoveToApplicationsDialog.svelte'
+    import UpdateChoiceDialog from '#lib/licensing/UpdateChoiceDialog.svelte'
+    import {
+        answerUpdateQuestion,
+        dismissUpdateQuestion,
+        updateQuestion,
+    } from '#lib/updates/update-question.svelte.js'
     import { initSettingsApplier, cleanupSettingsApplier } from '#lib/settings/settings-applier.js'
     import { cleanupReactiveSettings } from '#lib/settings/reactive-settings.svelte.js'
     import { initWindowSettings } from '#lib/settings/window-settings.js'
@@ -35,12 +42,14 @@
     } from '#lib/settings/index.js'
     import {
         onMtpExclusiveAccessError,
+        onUpdateTermsChanged,
         onMtpPermissionError,
         onMtpDeviceConnected,
         connectMtpDevice,
         type MtpExclusiveAccessErrorEvent,
         type MtpPermissionErrorEvent,
         type CrashReport,
+        type UpdateChoice,
     } from '#lib/tauri-commands/index.js'
     import { getSetting } from '#lib/settings/index.js'
     import { pushConfigToBackend } from '#lib/settings/ai-config.js'
@@ -197,6 +206,7 @@
     let mtpPermissionUnlistenPromise: Promise<() => void> | undefined
     let mtpConnectedUnlistenPromise: Promise<() => void> | undefined
     let updateCleanup: (() => void) | undefined
+    let updateTermsUnlistenPromise: Promise<() => void> | undefined
     let stopThemeFeedback: (() => void) | undefined
     let stopThemeContrastProbe: (() => void) | undefined
     let stopThemeFonts: (() => void) | undefined
@@ -373,6 +383,10 @@
                 name: 'updateChecker',
                 run: () => {
                     updateCleanup = startUpdateChecker()
+                    // Whichever window they chose in, the answer acts here: an update goes on now, or stops waiting.
+                    updateTermsUnlistenPromise = onUpdateTermsChanged(({ chosen }) => {
+                        if (chosen) void checkForUpdates('license_choice')
+                    })
                 },
             },
             {
@@ -398,6 +412,9 @@
         })
         // Cleanup update checker
         updateCleanup?.()
+        void updateTermsUnlistenPromise?.then((unlisten) => {
+            unlisten()
+        })
         // Cleanup AI event listeners
         aiCleanup?.()
         // Cleanup other modules
@@ -491,6 +508,17 @@
 <DialogBoundary name="moveToApplications" onClose={dismissMoveToApplicationsNudge}>
     {#if updateBlockerNotice.blocker}
         <MoveToApplicationsDialog blocker={updateBlockerNotice.blocker} onClose={dismissMoveToApplicationsNudge} />
+    {/if}
+</DialogBoundary>
+<DialogBoundary name="updateChoice" onClose={dismissUpdateQuestion}>
+    {#if updateQuestion.hold}
+        <UpdateChoiceDialog
+            version={updateQuestion.hold.available}
+            lastDay={updateQuestion.hold.lastDay}
+            managed={updateQuestion.hold.managed}
+            onChoose={(choice: UpdateChoice) => void answerUpdateQuestion(choice)}
+            onClose={dismissUpdateQuestion}
+        />
     {/if}
 </DialogBoundary>
 {#if dialogGallery}

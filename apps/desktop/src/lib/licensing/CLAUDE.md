@@ -11,6 +11,7 @@ via IPC.
 - `LicenseKeyDialog.svelte`: license key entry + details view, "Use a different key" reset flow.
 - `CommercialReminderModal.svelte`: 30-day reminder for personal users.
 - `ExpirationModal.svelte`: shown when a commercial license expires.
+- `UpdateChoiceDialog.svelte`, `UpdateChoice.svelte`, `RenewOffer.svelte`: updates the license doesn't include.
 - `AboutWindow.svelte`: displays current license status.
 - `AcknowledgementsDialog.svelte` + `acknowledgements-trigger.svelte.ts`: credits the open-source libraries Cmdr ships.
   ❌ Never hand-edit `third-party-packages.gen.json`: a vendored icon, font, or snippet is credited in
@@ -38,13 +39,13 @@ against the page's "yours forever" promise. Prices, wiring, and what each type g
   so it can't drift.
 - **Activation uses the verify/commit split.** `handleActivate` calls `verifyLicense()` (nothing stored), then
   `validateLicenseWithServer(transactionId)` (transaction ID passed explicitly because the key isn't stored yet), then
-  decides whether to `commitLicense()`. Four outcomes: active → commit + onSuccess; expired → commit + inline expiry
-  error (key valid, just expired); invalid (server returns `personal`) → DON'T commit, nothing stored; network error
-  (`newStatus` null) → commit + fallback `LicenseStatus` from `LicenseInfo` with `pendingVerification` set. Don't add a
-  path that stores the key before server validation.
+  decides whether to `commitLicense()`. An invalid key (server returns `personal`) is never stored. ❌ No path that
+  stores the key before server validation. The four outcomes: `DETAILS.md` § Activation outcomes.
 - **`commit_license` writes `cached_license_status` but NOT `last_validation_timestamp`.** So `needs_validation()` stays
   true and the frontend derives `pendingVerification` from `hasLicenseBeenValidated()` until a real server validation
   writes the timestamp. When set (never for perpetual), the validity row shows "Not yet verified" with a 7-day hint.
+- **Personal with `getCachedUpdateTerms()` set is a good license on a version it doesn't cover**, ❌ never a refused key
+  or a reason to sell a new one. `DETAILS.md` § When updates end.
 - **An organization can manage the license** (`getManagedLicenseState()`). Then nothing here enters or removes one, and
   ❌ no popup speaks of it.
 - **`resetForTesting()` must stay in sync with `licenseState`**: a new field there needs clearing here. Tests use it.
@@ -52,12 +53,10 @@ against the page's "yours forever" promise. Prices, wiring, and what each type g
   `parseActivationError(e)` to extract a `LicenseActivationError` with a `code` field (`badSignature`,
   `unknownSigningKey`, …) and switches on it. The error message (red, `--color-error`) and help text (secondary) are
   separate `<p>` elements.
-- **License details reads org name and type from `LicenseInfo`**, and only `validityText` (expiry) from the
-  server-sourced `getCachedStatus()`. `isServerInvalid` catches a stored key later rejected on a 7-day re-validation
-  (`existingLicense !== null` AND cached type `'personal'`).
-- **Mailto links use `openExternalUrl`**, never raw `<a href="mailto:">` (Tauri blocks that navigation).
-- **`CMDR_MOCK_LICENSE` bypasses validation in debug builds only**. Values: `personal`, `personal_reminder`,
-  `commercial`, `perpetual`, `expired`, `expired_no_modal`.
+- **License details reads org name and type from `LicenseInfo`**, and only the expiry from `getCachedStatus()`.
+  `isServerInvalid` catches a stored key later rejected on a 7-day re-validation.
+- **Mailto links use `openExternalUrl`**, never a raw `<a>` (Tauri blocks it).
+- **`CMDR_MOCK_LICENSE` bypasses validation in debug builds only**. Values: `src-tauri/src/licensing/mock.rs`.
 
 ## Development
 

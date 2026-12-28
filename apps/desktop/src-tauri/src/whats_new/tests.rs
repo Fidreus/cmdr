@@ -479,3 +479,15 @@ fn real_changelog_renders_as_commonmark_blocks() {
         }
     }
 }
+
+#[test]
+fn a_release_has_the_day_its_heading_gives_it() {
+    let changelog = "## [Unreleased]\n\n## [0.70.0] - 2027-10-20\n\n### Non-app\n\n- A\n\n## [0.69.0] - 2027-10-01\n";
+    assert_eq!(
+        release_date_in(changelog, "0.70.0"),
+        Some("2027-10-20"),
+        "even with nothing to show"
+    );
+    assert_eq!(release_date_in(changelog, "0.69.0"), Some("2027-10-01"));
+    assert_eq!(release_date_in(changelog, "0.71.0"), None);
+}

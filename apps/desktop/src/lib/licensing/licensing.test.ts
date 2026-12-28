@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('#lib/tauri-commands/index.js', () => ({
   getLicenseStatus: vi.fn(),
   getManagedLicenseState: vi.fn(() => Promise.resolve(null)),
+  getUpdateTerms: vi.fn(() => Promise.resolve(null)),
   needsLicenseValidation: vi.fn(),
   hasLicenseBeenValidated: vi.fn(),
   validateLicenseWithServer: vi.fn(),

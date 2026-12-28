@@ -96,32 +96,43 @@ fn staged_version(state: &UpdateState) -> Option<semver::Version> {
         .map(|staged| staged.offer.version.clone())
 }
 
-/// Drops the staged installer, and its file, when `policy` no longer allows its version: a
-/// profile that arrived after the stage (`DisableUpdates`, or a `MaxUpdateVersion` below it). Off
-/// macOS nothing is written until Restart, so the policy still gets the last word. Returns whether
-/// it dropped one, which a check answers so the restart prompt goes too.
+/// Why a staged installer goes.
+enum Withdrawal {
+    Policy(crate::managed_policy::UpdateRefusal),
+    License,
+}
+
+/// Drops the staged installer, and its file, when it may no longer be installed: `policy` refuses its
+/// version (a profile that arrived after the stage), or the license doesn't include it (an answer
+/// about it, or the person's choice, arrived after). Off macOS nothing is written until Restart, so
+/// both still get the last word. Returns whether it dropped one, which a check answers so the
+/// restart prompt goes too.
 pub(super) fn withdraw_if_refused(state: &UpdateState, policy: &crate::managed_policy::ManagedPolicy) -> bool {
-    let refused = {
-        let mut slots = state.slots();
-        match slots
-            .staged_installer
-            .as_ref()
-            .map(|staged| policy.update_to(&staged.offer.version))
-        {
-            Some(Err(refusal)) => slots.staged_installer.take().map(|staged| (staged, refusal)),
-            _ => None,
-        }
-    };
-    let Some((staged, refusal)) = refused else {
+    let staged = state.slots().staged_installer.clone();
+    // Asked outside the lock: the license reads its own store.
+    let refusal = staged.and_then(|staged| match policy.update_to(&staged.offer.version) {
+        Err(refusal) => Some(Withdrawal::Policy(refusal)),
+        Ok(()) => state.license_holds(&staged.offer).then_some(Withdrawal::License),
+    });
+    let Some(refusal) = refusal else {
         return false;
     };
-    log::info!(target: "managed_policy", "Withdrawing staged update {}: the organization's policy refuses it ({refusal:?})", staged.offer.version);
-    super::security_events::on_policy_refusal(&staged.offer.version, refusal);
+    let Some(staged) = state.slots().staged_installer.take() else {
+        return false;
+    };
+    let version = &staged.offer.version;
+    match refusal {
+        Withdrawal::Policy(refusal) => {
+            log::info!(target: "managed_policy", "Withdrawing staged update {version}: the organization's policy refuses it ({refusal:?})");
+            super::security_events::on_policy_refusal(version, refusal);
+        }
+        Withdrawal::License => log::info!("Withdrawing staged update {version}: the license doesn't include it"),
+    }
     remove_installer(&staged.file, "withdrawn");
     true
 }
 
-/// Asks the policy one last time and notes the outcome in the security log while the log can
+/// Asks the policy and the license one last time and notes the outcome in the security log while the log can
 /// still write it: `RunEvent::Exit` calls this before `security_log::on_exit` flushes, and
 /// [`run_at_exit`] runs last, since on Windows it never returns. A refusal withdraws the installer
 /// here, so `run_at_exit` finds nothing and Restart is a plain restart.
@@ -134,12 +145,14 @@ pub(crate) fn note_handoff<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     }
 }
 
-fn note_handoff_of(state: &UpdateState, policy: &crate::managed_policy::ManagedPolicy) {
+pub(super) fn note_handoff_of(state: &UpdateState, policy: &crate::managed_policy::ManagedPolicy) {
     if withdraw_if_refused(state, policy) {
         return;
     }
-    if let Some(version) = staged_version(state) {
-        super::security_events::on_handoff(&version);
+    let staged = state.slots().staged_installer.clone();
+    if let Some(staged) = staged {
+        state.note_installing(&staged.offer);
+        super::security_events::on_handoff(&staged.offer.version);
     }
 }
 
@@ -243,6 +256,7 @@ mod tests {
                 url: "https://example.invalid/security-advisories.json".into(),
                 signature: "list-sig".into(),
             }),
+            published_at: None,
         }
     }
 

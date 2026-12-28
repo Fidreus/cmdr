@@ -8,8 +8,9 @@ the verified installer and hand it to the Tauri updater plugin as Restart quits 
 
 - `mod.rs` (the five Tauri commands, `UpdateState`, typed outcomes; tests in `tests.rs`), `install_kind.rs` (which
   install this is and why some never update), `handoff.rs` (staging the installer, the exit hand-off), `manifest.rs`
-  (re-exports `crates/cmdr-update-manifest/CLAUDE.md`, the reader the release gate also runs), `signature.rs` (both
-  keys, the signed version), `advisories.rs`, `security_events.rs`.
+  (re-exports `crates/cmdr-update-manifest/CLAUDE.md`, the reader the release gate also runs), `fetch.rs` (the bounded
+  manifest and artifact requests), `signature.rs` (both keys, the signed version), `license_gate.rs`, `advisories.rs`,
+  `security_events.rs`, `mock_check.rs` (debug and E2E).
 - `platform/`: the per-OS last step. `macos/` holds `installer.rs` (extraction, the sync),
   `bundle_location.rs`, and `local_network_refresh.rs`; `plugin.rs` is the Windows and Linux hand-off. The code
   signature check is `crates/cmdr-update-trust/CLAUDE.md`.
@@ -29,6 +30,8 @@ the verified installer and hand it to the Tauri updater plugin as Restart quits 
   the signature's `version:` (`bind_signed_version`). ❌ Never install around either: they stop a rollback.
 - **The backend decides, under the organization's policy.** ❌ Never let the frontend name a URL or version.
   `DETAILS.md` § Managed policy.
+- **The license decides too, after the policy, at every step** (`UpdateState::license_holds`): check, download, install,
+  hand-off. ❌ No new way to install or stage without it. `DETAILS.md` § The license's update window.
 - **Security notices come only from a signed list, ❌ never `latest.json` itself**, and a broken list ❌ never blocks the
   update.
 - **Off macOS the plugin only runs the installer**, last in `RunEvent::Exit`, armed by `quit::relaunch` so "Keep

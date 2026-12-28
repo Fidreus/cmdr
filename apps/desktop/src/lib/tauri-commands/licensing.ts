@@ -4,7 +4,7 @@ import type { UnlistenFn } from '@tauri-apps/api/event'
 import { commands, events, type AppStatus, type LicenseActivationError } from '#lib/ipc/bindings.js'
 import { forwardIpc, throwIpcError, unwrapIpc } from './ipc-types'
 
-export type { LicenseType, ManagedLicenseState } from '#lib/ipc/bindings.js'
+export type { LicenseType, ManagedLicenseState, UpdateChoice, UpdateTerms } from '#lib/ipc/bindings.js'
 
 /** Application license status */
 export type LicenseStatus = AppStatus
@@ -108,6 +108,25 @@ export const getManagedLicenseState = forwardIpc(() => commands.getManagedLicens
 export function onManagedLicenseChanged(handler: () => void): Promise<UnlistenFn> {
   return events.managedLicenseChanged.listen(() => {
     handler()
+  })
+}
+
+/**
+ * Until when the license's updates run and what the person chose for afterwards, or null when there's nothing to say
+ * (Personal, a subscription).
+ */
+export const getUpdateTerms = forwardIpc(() => commands.getUpdateTerms)
+
+/** What to do with updates the license doesn't include. Can be changed anytime. */
+export const chooseUpdates = forwardIpc(() => commands.chooseUpdates)
+
+/** The question about this version is on screen, so it won't come back for it. */
+export const markUpdateQuestionShown = forwardIpc(() => commands.markUpdateQuestionShown)
+
+/** The end of updates or the person's choice changed. `chosen`: they just picked, in whichever window. */
+export function onUpdateTermsChanged(handler: (change: { chosen: boolean }) => void): Promise<UnlistenFn> {
+  return events.updateTermsChanged.listen((event) => {
+    handler(event.payload)
   })
 }
 

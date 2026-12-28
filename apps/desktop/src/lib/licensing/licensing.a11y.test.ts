@@ -22,10 +22,15 @@ import AcknowledgementsDialog from './AcknowledgementsDialog.svelte'
 import CommercialReminderModal from './CommercialReminderModal.svelte'
 import ExpirationModal from './ExpirationModal.svelte'
 import LicenseKeyDialog from './LicenseKeyDialog.svelte'
+import RenewOffer from './RenewOffer.svelte'
+import UpdateChoice from './UpdateChoice.svelte'
+import UpdateChoiceDialog from './UpdateChoiceDialog.svelte'
+import { openExternalUrl, type UpdateTerms } from '#lib/tauri-commands/index.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 
 let mockCachedStatus: unknown = null
 let mockLicenseInfo: unknown = null
+let mockUpdateTerms: UpdateTerms | null = null
 
 // The union of the licensing IPC the five dialogs reach for. The real module is
 // spread first so a call outside the union behaves as it does un-merged.
@@ -49,6 +54,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
 vi.mock('./licensing-store.svelte', () => ({
   loadLicenseStatus: vi.fn(() => Promise.resolve()),
   getCachedStatus: () => mockCachedStatus,
+  getCachedUpdateTerms: () => mockUpdateTerms,
   setCachedStatus: vi.fn(),
   isPendingVerification: () => false,
   setPendingVerification: vi.fn(),
@@ -92,6 +98,7 @@ vi.mock('#lib/ui/toast/toast-store.svelte.js', async (importOriginal) => ({
 // audit looking at its own dialog only.
 afterEach(() => {
   document.body.innerHTML = ''
+  mockUpdateTerms = null
 })
 
 /**
@@ -349,6 +356,134 @@ describe('LicenseKeyDialog a11y', () => {
     mount(LicenseKeyDialog, { target, props: { onClose: () => {}, onSuccess: () => {} } })
     await new Promise((r) => setTimeout(r, 0))
     await tick()
+    await expectNoA11yViolations(target)
+  })
+})
+
+/**
+ * Updates that ended: what the dialogs say to someone whose license doesn't include this version, or the next one, and
+ * the question itself with its two parts, which Settings > License shows too.
+ */
+describe('Updates that ended', () => {
+  const NOT_COVERED = 'This version of Cmdr came out after your updates ended'
+  const ended: UpdateTerms = {
+    window: { kind: 'until', lastDay: '2027-10-21' },
+    managed: false,
+    hasEnded: true,
+    coversRunningVersion: false,
+    choice: 'personalUse',
+    startsNext: null,
+  }
+
+  function linkUrls(target: HTMLElement): (string | null)[] {
+    return Array.from(target.querySelectorAll('a')).map((link) => link.getAttribute('href'))
+  }
+
+  it('About names the state and links the renewal, not a new license', async () => {
+    mockCachedStatus = { type: 'personal', showCommercialReminder: false }
+    mockUpdateTerms = ended
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(AboutWindow, { target, props: { onClose: () => {} } })
+    await tick()
+    expect(target.textContent).toContain(NOT_COVERED)
+    expect(linkUrls(target)).toContain('https://getcmdr.com/renew')
+    expect(linkUrls(target)).not.toContain('https://getcmdr.com/pricing')
+    await expectNoA11yViolations(target)
+  })
+
+  it('About leaves the renewal to IT for an organization’s license', async () => {
+    mockUpdateTerms = { ...ended, managed: true }
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(AboutWindow, { target, props: { onClose: () => {} } })
+    await tick()
+    expect(target.textContent).toContain(NOT_COVERED)
+    expect(linkUrls(target)).not.toContain('https://getcmdr.com/renew')
+    expect(linkUrls(target)).not.toContain('https://getcmdr.com/pricing')
+  })
+
+  it('the reminder offers a renewal, never the price of a new license', async () => {
+    mockUpdateTerms = ended
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(CommercialReminderModal, { target, props: { onClose: () => {} } })
+    await tick()
+    expect(target.textContent).toContain(NOT_COVERED)
+    expect(target.textContent).not.toContain('$59')
+    Array.from(target.querySelectorAll('button'))
+      .find((button) => button.textContent.trim() === 'Renew license')
+      ?.click()
+    expect(openExternalUrl).toHaveBeenLastCalledWith('https://getcmdr.com/renew')
+    await expectNoA11yViolations(target)
+  })
+
+  it.each([true, false])(
+    'the two choices are a named group, with this version covered: %s',
+    async (coversRunningVersion) => {
+      const target = document.createElement('div')
+      document.body.appendChild(target)
+      mount(UpdateChoice, {
+        target,
+        props: { choice: 'stayOnVersion', coversRunningVersion, ariaLabel: 'New versions', onChoose: vi.fn() },
+      })
+      await tick()
+      expect(target.querySelector('[role="radiogroup"]')?.getAttribute('aria-label')).toBe('New versions')
+      expect(target.textContent.includes('stays valid for this version')).toBe(coversRunningVersion)
+      await expectNoA11yViolations(target)
+    },
+  )
+
+  it.each([true, false])('the way to renew has no a11y violations, managed: %s', async (managed) => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(RenewOffer, { target, props: { managed } })
+    await tick()
+    expect(linkUrls(target)).toEqual(managed ? [] : ['https://getcmdr.com/renew'])
+    await expectNoA11yViolations(target)
+  })
+
+  async function mountQuestion(managed: boolean) {
+    const onChoose = vi.fn()
+    const onClose = vi.fn()
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(UpdateChoiceDialog, {
+      target,
+      props: { version: '0.70.0', lastDay: '2027-10-21', managed, onChoose, onClose },
+    })
+    await tick()
+    const button = (label: string) =>
+      Array.from(target.querySelectorAll('button')).find((b) => b.textContent.trim() === label)
+    return { target, onChoose, onClose, button }
+  }
+
+  it('the question chooses nothing by itself, and hands over what was picked', async () => {
+    const { target, onChoose, onClose, button } = await mountQuestion(false)
+    expect(target.textContent).toContain('updates until October 21, 2027, and Cmdr 0.70.0 came out after that')
+    expect(target.querySelectorAll('input:checked')).toHaveLength(0)
+    expect(button('Continue')?.disabled).toBe(true)
+    target
+      .querySelector('[role="dialog"]')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(onChoose).not.toHaveBeenCalled()
+    await expectNoA11yViolations(target)
+
+    target.querySelector<HTMLInputElement>('input[value="stayOnVersion"]')?.click()
+    await vi.waitFor(() => {
+      expect(button('Continue')?.disabled).toBe(false)
+    })
+    button('Continue')?.click()
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith('stayOnVersion')
+
+    button('Decide later')?.click()
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('the question points to IT when the organization manages the license', async () => {
+    const { target } = await mountQuestion(true)
+    expect(target.textContent).toContain('only your IT team can renew it')
+    expect(linkUrls(target)).toEqual([])
     await expectNoA11yViolations(target)
   })
 })

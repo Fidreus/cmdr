@@ -45,9 +45,11 @@ Anything else in production, including employment, contract work, and business a
 - **All features, Cmdr AI included.** AI is bring-your-own-key, so there is nothing metered and nothing extra to buy
   (`product-facts.md`). If a Pro plan ships (`pricing.md`), a license bought before it keeps AI with the buyer's own key
   or the on-device model for the length of the update window; only the hosted allowance is Pro-only.
-- **One year of updates**, then the last entitled version stays theirs forever, renewal or not. The server stores the
-  end of updates per license and sends it to the app, but the app doesn't enforce it yet (the updater ignores the
-  license). How: `apps/api-server/src/licensing/DETAILS.md` § Update window.
+- **One year of updates**, then the last entitled version stays theirs forever, renewal or not. When a version comes out
+  after that, the app asks: update for personal use only, or stay on the version they have and keep the commercial
+  license. They can change it anytime, nothing changes until they choose, and a renewal brings both back. A version from
+  after the window runs as Personal. How: `apps/desktop/src-tauri/src/licensing/DETAILS.md` § Update window; the end
+  date is stored per license (`apps/api-server/src/licensing/DETAILS.md` § Update window).
 - **Hand-issued licenses from before 2026-12-15 get updates forever**, because their email promised "valid forever, with
   no renewal" (David's call, 2026-12-15). The exemption is stored on each license, and a reissue of one has to be minted
   with updates forever again. Later ones get a year, or their whole term if that's longer, unless minted with another
@@ -73,6 +75,8 @@ Cmdr asks rather than enforces. What ships today, and the whole of it:
   work meeting, and visible to an IT department walking past.
 - **A reminder modal every 30 days** for unlicensed users (`CommercialReminderModal.svelte`). The 30-day timer starts on
   the first check rather than on first launch: showing it on day one would be a hostile first impression.
+- **A version the license's updates don't include runs as Personal**, title and reminder included, and links the
+  renewal.
 - **An expired commercial license reverts to Personal behavior, never a lockout.** The expiry modal shows once, then the
   app behaves as Personal. Nobody loses access to their files because a card expired.
 

@@ -8,8 +8,8 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the flows, decisions, and
    call.
 2. `license.json` via `tauri-plugin-store`: persists the last verified server answer across sessions. Keys:
    `license_key_in_secret_store`, `cached_license_status`, `last_validation_timestamp`, `expiration_modal_shown`,
-   `commercial_reminder_last_dismissed`, `license_clock_high_water`, and `managed_license` (§ The organization's
-   license). No secrets: the key itself is in the secret store
+   `commercial_reminder_last_dismissed`, `license_clock_high_water`, `update_windows` and `release_dates` (§ Update
+   window), and `managed_license` (§ The organization's license). No secrets: the key itself is in the secret store
    (§ Key storage).
    Every change saves at once through `key_storage::save_license_file`, which logs a write that didn't land: the
    plugin's debounced auto-save would drop that failure silently. Activation goes further and fails with
@@ -147,6 +147,54 @@ Hostile cases, each deliberate:
 - **Local tampering with `license.json`**: out of scope. The user owns the machine, and the license gates nothing
   (`docs/threat-model.md` § 7). The cache isn't re-verified on read for that reason.
 
+## Update window
+
+A perpetual license is forever, its updates aren't: `updatesUntil` in the signed answer is their last UTC day. A version
+published after it runs as Personal until the license is renewed.
+
+**Three answers, kept apart everywhere** (`UpdateWindow`, on disk and over IPC): a day (counts whole), forever (`null`),
+and unknown (a missing field, one that isn't a real day, or no answer yet). ❗ Unknown takes nothing away: no update
+waits, and nobody loses the license. An answer that doesn't say leaves what's known.
+
+**What may be installed** (`UpdateRecord::gate`, asked by `../updater/license_gate.rs` at every step):
+
+- Published inside the window, or a window that never ends: yes, whatever was chosen.
+- After it: it waits until the person chooses. `PersonalUse` installs it, and that version runs as Personal.
+  `StayOnVersion` keeps holding, a release nobody can date included.
+- Window or release date unknown: yes. `installed_unasked` then remembers the version, so an answer that comes later
+  can't take the license from someone Cmdr updated without asking.
+- The running version is already past the window and nothing was chosen: yes, there's nothing more to lose.
+
+**What the running version is worth** (`UpdateRecord::covers`, applied by `get_app_status`): Personal when it came out
+after the window. ❗ Only there, so the title, the menu bar item, About, the reminder, and Settings can't disagree. The
+choice itself changes nothing about the license. `managed_license_state` and an activation read the license before that
+step: a good key must not look broken or refused because of the version it runs on.
+
+**When a version came out** (`release_date.rs`): the manifest's `pub_date`, remembered at every check for the running
+version and newer ones, earliest day first, so publishing a version again doesn't move it. Without one (installed by
+hand, no check yet), the day in the changelog this build carries, minus one, since the release script writes local
+time. ❌ Never the build date: a rebuild or a re-signed build would come out "newer" than the release it is.
+
+**Only a working perpetual license has a window** (`update_slot_of`). Personal, an expired license, and any
+`commercial_subscription` (a hand-issued dated one included) never see this, whatever date a server names.
+
+**Bound to its license**: the person's records are keyed by a hash of the transaction id, and storing another key or
+removing one drops the rest. The organization's sits in its `managed_license` record, so it goes with its `KeyBinding`.
+
+**A renewal wins without a click**: a window that changed drops the choice and the held version, so updates go on, the
+status is Commercial again, and the end of the next year asks anew. It arrives with the weekly check. Entering the key
+again asks at once.
+
+**The question comes once per version**: `note_held_update` answers `ask` until `mark_update_question_shown`. A window
+hears of every change through `update-terms-changed`; `chosen` makes the main one check for updates right away.
+
+**Decision: whether updates "ended" is told by versions, not today's date** (`UpdateTerms::has_ended`). **Why**: a clock
+that runs ahead would end them early. So Settings offers the choice once a version was held back, not on the day.
+
+**Try it**: `CMDR_MOCK_LICENSE=perpetual_updates_ended pnpm dev`, then Check for updates: it finds a made-up version past
+the window (`../updater/mock_check.rs`). `perpetual_version_not_covered` runs as if this version came out after it. A
+choice made under a mock is remembered.
+
 ## Signed validation answers
 
 `/validate` answers with `signedAnswer: { payload, signature }` beside the legacy plain fields when the request carries
@@ -169,8 +217,8 @@ format, whatever a caller puts in the transaction id.
 
 **Signed fields the app doesn't know are ignored**, pinned by `signed_fields_this_build_does_not_know_are_ignored`. It's
 what lets the server add one without breaking shipped apps. The server sends `updatesUntil` this way: the last UTC day of
-updates, or `null` for "forever", and a missing field means the issue date plus a year
-(`apps/api-server/src/licensing/DETAILS.md` § Update window). The app doesn't read it yet.
+updates, `null` for "forever", or no field when it doesn't know (`apps/api-server/src/licensing/DETAILS.md` § Update
+window). What the app makes of it: § Update window.
 
 **Why sign at all when it's HTTPS**: the threats that matter for a "revoked" answer are the ones TLS doesn't stop: a
 corporate TLS-inspection proxy with its own root CA, and, if the company ever stops, whoever registers the lapsed domain
@@ -387,14 +435,17 @@ tangle.
    `LicenseData` and `redact_email`, so it can be audited alone. No I/O, no state, no `tauri`.
 2. `validation_client.rs` (HTTP, verifies answers through 1), `key_storage.rs` (secret store), `offline_policy.rs` (pure
    decision; owns `CachedLicenseStatus`, its input).
+   Beside them `update_window.rs`, the pure rules of § Update window.
 3. `license_key.rs`: the user's key. Verify what they enter (exchanging a short code via 2), store it, read the
    installed one back verified, with the in-memory cache. Beside it, `managed_key.rs` (the organization's, read from
-   `managed_policy`) and `managed_slot.rs` (its record).
+   `managed_policy`) and `managed_slot.rs` (its record). On top of those, `update_slot.rs` (whichever license's
+   `UpdateRecord`) and `release_date.rs`.
 4. `app_status.rs`: picks between the two. Status, re-validation, the cached verdict, and `commit_license` (store via 3, then seed the
    cached status).
-5. `managed_activation.rs`: the loop behind the organization's license. Nothing here imports it.
+5. `managed_activation.rs`: the loop behind the organization's license, and `update_terms.rs`: what the updater and the
+   windows ask about updates. Nothing here imports either.
 
-`LicenseType` and `string_to_license_type` sit in `mod.rs` beside `LicenseData`, the vocabulary every layer shares.
+`AppStatus`, `LicenseType`, and `string_to_license_type` sit in `mod.rs` beside `LicenseData`, the vocabulary every layer shares.
 
 **Decision**: `commit_license` lives in `app_status.rs`, not beside `store_license`.
 **Why**: seeding the cached status is `app_status`'s write, and `app_status` already reads the stored key through

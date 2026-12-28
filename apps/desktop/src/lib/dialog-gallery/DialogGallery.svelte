@@ -47,6 +47,7 @@
     import CommercialReminderModal from '#lib/licensing/CommercialReminderModal.svelte'
     import BackgroundCloseDialog from '#lib/background/BackgroundCloseDialog.svelte'
     import ExpirationModal from '#lib/licensing/ExpirationModal.svelte'
+    import UpdateChoiceDialog from '#lib/licensing/UpdateChoiceDialog.svelte'
     import LicenseKeyDialog from '#lib/licensing/LicenseKeyDialog.svelte'
     import ExtensionChangeDialog from '#lib/file-explorer/rename/ExtensionChangeDialog.svelte'
     import RenameConflictDialog from '#lib/file-explorer/rename/RenameConflictDialog.svelte'
@@ -113,7 +114,7 @@
     } from './fixtures/ai-model'
     import type { SettingsFileFixture } from './fixtures/settings-file'
     import type { DeleteFixture, GoToPathFixture, NewEntryFixture, TransferFixture } from './fixtures/disk'
-    import type { ExpirationFixture } from './fixtures/licensing'
+    import type { ExpirationFixture, UpdateChoiceFixture } from './fixtures/licensing'
     import type { ExtensionChangeFixture, RenameConflictFixture } from './fixtures/rename'
     import type { ArchivePasswordFixture } from './fixtures/archive-password'
     import type { TransferErrorFixture } from './fixtures/transfer-error-extra-states'
@@ -149,6 +150,7 @@
         | { kind: 'commercial-reminder' }
         | { kind: 'background-close' }
         | { kind: 'expiration'; props: ExpirationFixture }
+        | { kind: 'update-choice'; props: UpdateChoiceFixture }
         | { kind: 'license' }
         | { kind: 'extension-change'; props: ExtensionChangeFixture }
         | { kind: 'rename-conflict'; props: RenameConflictFixture }
@@ -240,6 +242,8 @@
                 aiHintDismissed: ABOUT_THIS_HINT_DISMISSED.has(id),
             })),
         expiration: (id) => withFixture(fixtureRecords.expiration[id], (f) => ({ kind: 'expiration', props: f })),
+        'update-choice': (id) =>
+            withFixture(fixtureRecords['update-choice'][id], (f) => ({ kind: 'update-choice', props: f })),
         'extension-change': (id) =>
             withFixture(fixtureRecords['extension-change'][id], (f) => ({ kind: 'extension-change', props: f })),
         'rename-conflict': (id) =>
@@ -463,6 +467,8 @@
             <BackgroundCloseDialog onKeepRunning={closeGalleryDialog} onQuit={closeGalleryDialog} />
         {:else if shown.kind === 'expiration'}
             <ExpirationModal {...shown.props} onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'update-choice'}
+            <UpdateChoiceDialog {...shown.props} onChoose={closeGalleryDialog} onClose={closeGalleryDialog} />
         {:else if shown.kind === 'license'}
             <LicenseKeyDialog onClose={closeGalleryDialog} onSuccess={closeGalleryDialog} />
         {:else if shown.kind === 'extension-change'}

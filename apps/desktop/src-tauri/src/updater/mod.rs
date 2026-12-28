@@ -13,9 +13,13 @@
 //! - `install_update`: macOS syncs it into the bundle; elsewhere it's staged for Restart
 
 mod advisories;
+mod fetch;
 pub(crate) mod handoff;
 mod install_kind;
+mod license_gate;
 mod manifest;
+#[cfg(any(debug_assertions, feature = "playwright-e2e"))]
+mod mock_check;
 // Crate-visible for macOS's own pieces (`platform::installer`, `platform::local_network_refresh`).
 pub(crate) mod platform;
 mod security_events;
@@ -23,6 +27,7 @@ mod signature;
 mod write_blocker;
 
 pub use advisories::SecurityNotice;
+use fetch::{fetch_manifest, fetch_verified};
 use install_kind::{Arch, InstallKind, NotUpdatable};
 use manifest::UpdateInfo;
 use std::path::PathBuf;
@@ -31,32 +36,13 @@ use std::time::Duration;
 use tauri::State;
 pub use write_blocker::BundleWriteBlocker;
 
-// Per-call timeouts for the manifest fetch. The default `reqwest::get` client has no
-// overall timeout. A stuck TCP handshake against the redirect target can hang for
-// minutes before the OS gives up. These bounds keep a flaky network from looking like
-// a hung app and stop the auto-error-reporter from firing on long hangs.
-const MANIFEST_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-const MANIFEST_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
-
 /// How long `update_write_blocker` waits on the bundle's `statfs` and folder walk. Milliseconds on a
 /// local disk; the bound is for a bundle on a mount that stopped answering.
 const CLASSIFY_TIMEOUT: Duration = Duration::from_secs(5);
 
-// Per-call timeouts for the tarball download. No overall `timeout` here: a 60+ MB
-// download on a slow connection can legitimately take minutes. `read_timeout` bounds
-// "no bytes received in N seconds" instead, which catches mid-download stalls without
-// punishing slow-but-working networks.
-const DOWNLOAD_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-const DOWNLOAD_READ_TIMEOUT: Duration = Duration::from_secs(30);
-
-/// The most an update payload may weigh before the download stops: it's held in memory until its
-/// signature verifies, so a host streaming without end can't fill it. The universal macOS archive,
-/// the biggest, is about 120 MB (v0.61.0).
-const MAX_UPDATE_PAYLOAD_BYTES: usize = 1 << 30;
-
 use crate::ignore_poison::IgnorePoison as _;
-use crate::managed_policy::{Egress, UpdatePolicy, UpdateRefusal};
-use crate::server_request::describe_error_chain;
+use crate::licensing::{HoldReason, UpdateGate};
+use crate::managed_policy::{UpdatePolicy, UpdateRefusal};
 use cmdr_fs::log_private::LogPrivate;
 
 /// What the latest check offered and what the latest download staged, shared by the three
@@ -64,6 +50,8 @@ use cmdr_fs::log_private::LogPrivate;
 /// the frontend names) and an install knows which version it's about to write.
 pub struct UpdateState {
     slots: Mutex<UpdateSlots>,
+    /// Asked at every step. ❗ In here so that no step can be written without it at hand.
+    license: Box<dyn license_gate::LicenseTerms>,
 }
 
 #[derive(Default)]
@@ -72,6 +60,8 @@ struct UpdateSlots {
     downloaded: Option<DownloadedUpdate>,
     /// Windows and Linux: the verified installer `install_update` staged for Restart.
     staged_installer: Option<handoff::StagedInstaller>,
+    /// macOS: what `install_update` wrote into the bundle, which the next launch runs.
+    installed: Option<UpdateInfo>,
     /// Versions refused this session because they didn't carry Cmdr's signature (minisign on
     /// the archive, or the Developer ID on the bundle). ❗ Never fetched again until Cmdr
     /// restarts, so the background loop can't re-download a fake every run; a newer version
@@ -89,10 +79,25 @@ struct DownloadedUpdate {
 }
 
 impl UpdateState {
-    pub fn new() -> Self {
+    /// The updater of an install, held to the license it runs on.
+    pub fn for_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Self {
+        Self::with_license(license_gate::AppLicense(app.clone()))
+    }
+
+    fn with_license(license: impl license_gate::LicenseTerms + 'static) -> Self {
         Self {
             slots: Mutex::new(UpdateSlots::default()),
+            license: Box::new(license),
         }
+    }
+
+    /// The installed version the next launch starts, and when it was published (macOS).
+    pub fn installed_for_next_launch(&self) -> Option<(semver::Version, Option<i64>)> {
+        let slots = self.slots();
+        slots
+            .installed
+            .as_ref()
+            .map(|update| (update.version.clone(), update.published_at))
     }
 
     // A poisoned lock only means an earlier command panicked mid-write; every slot is plain data
@@ -118,6 +123,8 @@ pub enum UpdateCheckTrigger {
     Command,
     /// The "Check for updates" button on Settings > Updates.
     Settings,
+    /// The person just chose what to do with updates their license doesn't include.
+    LicenseChoice,
 }
 
 impl UpdateCheckTrigger {
@@ -126,7 +133,7 @@ impl UpdateCheckTrigger {
     fn is_automatic(self) -> bool {
         match self {
             Self::Startup | Self::Poll | Self::AutoCheckOn => true,
-            Self::Command | Self::Settings => false,
+            Self::Command | Self::Settings | Self::LicenseChoice => false,
         }
     }
 }
@@ -150,6 +157,21 @@ pub enum UpdateCheckOutcome {
     HeldByPolicy {
         available: String,
         ceiling: String,
+        staged_withdrawn: bool,
+    },
+    /// A newer release is out, and the license doesn't include it: `last_day` was the last day of its
+    /// updates. Nothing is installed until the person chooses, or because they chose to stay.
+    ///
+    /// `staged_withdrawn`: see [`UpdateCheckOutcome::UpdatesDisabledByPolicy`].
+    HeldByLicense {
+        available: String,
+        #[specta(type = String)]
+        last_day: crate::licensing::UtcDay,
+        reason: HoldReason,
+        /// The organization manages the license, so only its IT team can renew it.
+        managed: bool,
+        /// The question about this version wasn't shown yet, so this is the moment.
+        ask: bool,
         staged_withdrawn: bool,
     },
     /// `DisableUpdates`: no request was made.
@@ -230,6 +252,10 @@ pub async fn check_for_update(
     state: State<'_, UpdateState>,
 ) -> Result<UpdateCheckOutcome, crate::server_request::ServerRequestError> {
     let current_version = env!("CARGO_PKG_VERSION");
+    #[cfg(any(debug_assertions, feature = "playwright-e2e"))]
+    if crate::licensing::mocks_ended_updates() {
+        return mock_check::run(trigger, &state, current_version).await;
+    }
     let install = install_kind::current();
     let arch = Arch::current();
     let platform_keys = install.map(|kind| kind.platform_keys(arch)).unwrap_or_default();
@@ -310,6 +336,9 @@ where
     }
 
     let manifest = fetch().await?;
+    state
+        .license
+        .learn_release_date(&manifest.version, manifest.published_at);
     // A refusal here is required data gone wrong (this install's entry doesn't read): the same
     // "couldn't read the server's answer" a manifest that doesn't parse gets, never "up to date".
     let answer = manifest::check_manifest(&manifest, current_version, platform_keys).map_err(|refusal| {
@@ -328,6 +357,18 @@ where
     let version = update.version.to_string();
     match policy.update_to(&update.version) {
         Ok(()) => {
+            if let UpdateGate::Held { reason, last_day } = state.license.gate(update.published_at) {
+                log::info!("Update {version} is out, but the license includes updates until {last_day} ({reason:?})");
+                let note = state.license.note_held(&update.version);
+                return Ok(UpdateCheckOutcome::HeldByLicense {
+                    available: version,
+                    last_day,
+                    reason,
+                    managed: note.managed,
+                    ask: note.ask && reason == HoldReason::AwaitingChoice,
+                    staged_withdrawn: handoff::withdraw_if_refused(state, &policy),
+                });
+            }
             state.slots().offered = Some(update);
             Ok(UpdateCheckOutcome::Available { version })
         }
@@ -345,34 +386,6 @@ where
             staged_withdrawn: handoff::withdraw_if_refused(state, &policy),
         }),
     }
-}
-
-/// Fetches and parses the manifest at `url`. Split from the command so a test can point it at a mock
-/// server instead of the update endpoint.
-///
-/// The status is checked before the body is parsed (`server_request::send`): a 5xx or an HTML
-/// maintenance page would otherwise read as "the manifest is malformed" and send whoever reads the log
-/// to the wrong layer. A 2xx that doesn't parse (an HTML page with a 200, a truncated or non-UTF-8
-/// body, a non-semver version, or a body over `MAX_MANIFEST_BYTES`, refused as it streams) is
-/// `BadResponse`, which the frontend logs at error: Cmdr's server and this build disagree on the
-/// contract. The frontend owns the log line, gated once per condition, so a Rust warn here would
-/// only repeat it every poll tick. A slow body is bounded by `MANIFEST_REQUEST_TIMEOUT`.
-async fn fetch_manifest(url: &str) -> Result<manifest::UpdateManifest, crate::server_request::ServerRequestError> {
-    let client = cmdr_http::client_builder()
-        .connect_timeout(MANIFEST_CONNECT_TIMEOUT)
-        .timeout(MANIFEST_REQUEST_TIMEOUT)
-        .build()
-        .map_err(|e| {
-            crate::server_request::ServerRequestError::unexpected(format!(
-                "update HTTP client: {}",
-                describe_error_chain(&e)
-            ))
-        })?;
-    let response = crate::server_request::send(Egress::UpdateCheck, client.get(url)).await?;
-    let body = crate::server_request::read_capped(response, manifest::MAX_MANIFEST_BYTES).await?;
-    manifest::parse(&body).map_err(|refusal| crate::server_request::ServerRequestError::BadResponse {
-        detail: refusal.to_string(),
-    })
 }
 
 /// Reports whether the running bundle sits somewhere an update can be written into, or `None`
@@ -429,6 +442,10 @@ pub enum UpdateDownloadError {
     /// The organization's policy, read fresh, no longer allows the offered version (it arrived
     /// after the check). Nothing was fetched. Not a failure: ❌ never log it at warn or error.
     BlockedByPolicy,
+    /// The license, read fresh, doesn't include the offered version: the answer about it, or the
+    /// person's choice, arrived after the check. Nothing was fetched. Not a failure, like
+    /// `BlockedByPolicy`.
+    HeldByLicense,
     /// This version didn't carry Cmdr's signature earlier this session, so nothing was fetched
     /// again. The frontend words it exactly like the refusal it repeats.
     NotGenuineEarlier,
@@ -437,63 +454,6 @@ pub enum UpdateDownloadError {
 impl From<crate::server_request::ServerRequestError> for UpdateDownloadError {
     fn from(failure: crate::server_request::ServerRequestError) -> Self {
         Self::Request { failure }
-    }
-}
-
-/// Downloads the artifact at `url` and verifies it against `signature`. Split from the command so a
-/// test can point it at a mock server. `bind_to` is the version the signature must name when the
-/// install kind binds it there (Windows, Linux: [`bind_signed_version`]).
-///
-/// The status is checked before the bytes are trusted (`server_request::send`), so a 5xx
-/// maintenance page reads as the host's bad moment rather than as an artifact that fails its
-/// signature.
-async fn fetch_verified(
-    url: &str,
-    signature: &str,
-    bind_to: Option<&semver::Version>,
-) -> Result<(Vec<u8>, signature::VerifiedSignature), UpdateDownloadError> {
-    let client = cmdr_http::client_builder()
-        .connect_timeout(DOWNLOAD_CONNECT_TIMEOUT)
-        .read_timeout(DOWNLOAD_READ_TIMEOUT)
-        .build()
-        .map_err(|e| {
-            crate::server_request::ServerRequestError::unexpected(format!(
-                "update HTTP client: {}",
-                describe_error_chain(&e)
-            ))
-        })?;
-
-    let response = crate::server_request::send(Egress::UpdateDownload, client.get(url)).await?;
-    let bytes = crate::server_request::read_capped(response, MAX_UPDATE_PAYLOAD_BYTES).await?;
-
-    log::info!("Downloaded {} bytes, verifying signature", bytes.len());
-    let verified =
-        signature::verify(&bytes, signature).map_err(|detail| UpdateDownloadError::SignatureMismatch { detail })?;
-    if let Some(offered) = bind_to {
-        bind_signed_version(&verified, offered).map_err(|detail| UpdateDownloadError::SignatureMismatch { detail })?;
-    }
-    log::info!("Signature verified");
-    Ok((bytes, verified))
-}
-
-/// Refuses a signature that doesn't name the offered version. Windows and Linux can't open an
-/// installer before it runs, so the signature's trusted comment (`--app-version`, covered by the
-/// signature) is the one signed statement of which release the bytes are. Without it, an unsigned
-/// manifest could pair a newer version number with an older genuine installer and roll the install
-/// back. macOS reads the extracted bundle's `Info.plist` instead (`installer::refuse_unless_newer`).
-///
-/// A signature with no version is refused too: every Windows and Linux artifact is signed with one.
-fn bind_signed_version(verified: &signature::VerifiedSignature, offered: &semver::Version) -> Result<(), String> {
-    let Some(signed) = verified.signed_version.as_deref() else {
-        return Err(format!(
-            "the signature names no version, so it can't vouch for {offered}"
-        ));
-    };
-    match semver::Version::parse(signed.trim_start_matches('v')) {
-        Ok(signed) if &signed == offered => Ok(()),
-        _ => Err(format!(
-            "the signature is for version {signed}, not the offered {offered}"
-        )),
     }
 }
 
@@ -572,6 +532,13 @@ async fn offer_to_download(state: &UpdateState) -> Result<UpdateInfo, UpdateDown
         log::info!(target: "managed_policy", "Not downloading update {}: the organization's policy refuses it ({refusal:?})", offer.version);
         return Err(UpdateDownloadError::BlockedByPolicy);
     }
+    if state.license_holds(&offer) {
+        log::info!(
+            "Not downloading update {}: the license doesn't include it",
+            offer.version
+        );
+        return Err(UpdateDownloadError::HeldByLicense);
+    }
     Ok(offer)
 }
 
@@ -585,6 +552,9 @@ pub enum UpdateInstallError {
     /// The organization's policy, read fresh, doesn't allow the staged version. Nothing was
     /// written. Not a failure: ❌ never log it at warn or error.
     BlockedByPolicy,
+    /// The license, read fresh, doesn't include the staged version. Nothing was written. Not a
+    /// failure, like `BlockedByPolicy`.
+    HeldByLicense,
     /// No verified download is waiting: the frontend asked out of turn.
     NothingStaged,
     /// The staged bundle's Apple code signature isn't a valid Cmdr Developer ID signature, though
@@ -682,6 +652,7 @@ async fn install_into_bundle(state: &UpdateState) -> Result<UpdateInstalled, Upd
     // The archive's own `Info.plist` is what binds its version (the manifest isn't signed), so the
     // installer asks the policy again about THAT version once it has extracted it.
     let offered = staged.offer.version.clone();
+    let update = staged.offer.clone();
     let result = tokio::task::spawn_blocking(move || {
         platform::install_bundle(&staged.file, &|version| {
             policy
@@ -700,6 +671,7 @@ async fn install_into_bundle(state: &UpdateState) -> Result<UpdateInstalled, Upd
         note_install_refusal(state, &offered, error);
     }
     let security_notice = result?.security_notice;
+    note_installed_into_bundle(state, update);
     if let Some(notice) = &security_notice {
         log::info!(
             "The update fixes {} security issue(s), the most severe {:?}",
@@ -708,6 +680,12 @@ async fn install_into_bundle(state: &UpdateState) -> Result<UpdateInstalled, Upd
         );
     }
     Ok(UpdateInstalled { security_notice })
+}
+
+/// The bundle holds `update` now, and the next launch runs it whatever anyone decides later.
+fn note_installed_into_bundle(state: &UpdateState, update: UpdateInfo) {
+    state.note_installing(&update);
+    state.slots().installed = Some(update);
 }
 
 /// A bundle refused for its code signature marks its version as not genuine for the session.
@@ -732,6 +710,10 @@ async fn staged_to_install(
         log::info!(target: "managed_policy", "Not installing update {version}: the organization's policy refuses it ({refusal:?})");
         security_events::on_policy_refusal(version, refusal);
         return Err(UpdateInstallError::BlockedByPolicy);
+    }
+    if state.license_holds(&staged.offer) {
+        log::info!("Not installing update {version}: the license doesn't include it");
+        return Err(UpdateInstallError::HeldByLicense);
     }
     Ok((staged, policy))
 }

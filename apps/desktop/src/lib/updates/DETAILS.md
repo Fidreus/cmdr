@@ -171,7 +171,9 @@ here is where each one is raised:
 - `finishCheckWithFailure` → `failed`, with the phase as `failure`
 - `finishCheckWithManagedOutcome` → `updates_disabled_by_policy` or `held_by_policy` (no versions ride)
 - `finishRefusedAutomaticCheck` → `automatic_checks_disabled_by_policy`
-- `finishDownloadInstallRefusedByPolicy` → `blocked_by_policy`, with `download` or `install` as `failure`
+- `finishCheckHeldByLicense` → `held_by_license` (no versions ride)
+- `finishDownloadInstallRefusedLate` → `blocked_by_policy` or `blocked_by_license`, with `download` or `install` as
+  `failure`
 
 `trigger` names the entry point instead, and comes in as `checkForUpdates()`'s required first parameter so the finishers
 never have to guess:
@@ -181,6 +183,7 @@ never have to guess:
 - `applyAutoCheckEnabled(true)`, the `updates.autoCheck` switch or the onboarding wizard's step 3 → `auto_check_on`
 - `runMenuTriggeredCheck()`, the `app.checkForUpdates` command from the menu, the palette, or a shortcut → `command`
 - the "Check for updates" button on Settings > Updates → `settings`
+- a choice about updates the license doesn't include → `license_choice`
 
 The phase comes off `updateState.status`, read BEFORE the finisher moves it: macOS runs the download and the install
 inside one `try`, and the status is the typed record of which was in flight. ❌ Never ask the error message, here or
@@ -230,10 +233,27 @@ how the backend tells a background check from a person asking.
   backstop: `locked_settings` pins `updates.autoCheck` off under `DisableAutomaticUpdateChecks`, and where the frontend
   settings overlay applies that lock the loop never starts.
 - **A download or install refused with `blockedByPolicy`** (a profile arrived after the check) →
-  `finishDownloadInstallRefusedByPolicy`: quiet, back to `idle` (or `ready` on a staged build); the next check gets the
+  `finishDownloadInstallRefusedLate`: quiet, back to `idle` (or `ready` on a staged build); the next check gets the
   organization's answer. Read off the typed `UpdateDownloadFailure` / `UpdateInstallFailure`, ❌ never the message.
 - A managed answer still calls `recordUpdateCheck(true)`, so the schedule asks once per interval instead of every wake.
 - Every OS gets the same outcomes; the policy SOURCE is macOS-only today, so elsewhere the answer is "no policy".
+
+## Held by the license
+
+`heldByLicense`: a newer release is out, and the commercial license doesn't include it
+(`src-tauri/src/licensing/DETAILS.md` § Update window). `finishCheckHeldByLicense` lands it like a managed answer:
+status `idle`, `updateState.license` set, nothing above info, and `formatUpdateStatus` says which it is, that they
+haven't chosen yet or that they chose to stay, ❌ never "no updates found".
+
+- **The question** opens when the backend says `ask`, through `raiseUpdateQuestion`, which waits out the onboarding and
+  reports `markUpdateQuestionShown` when it's really on screen. Only the main window opens it: a check from the Settings
+  window never has the screen free (nothing there sets `onboarded`), so it leaves the question to the main window's next
+  check, and its status line points at the license settings.
+- **An answer**, there or in Settings, reaches the main window as `update-terms-changed` with `chosen`, and it checks
+  right away (`license_choice`): the update goes on, or a staged one is withdrawn.
+- **A staged build** stays `ready` unless `stagedWithdrawn` says the backend dropped it. While one waits, no question
+  opens: the check after the restart asks.
+- A download or install refused with `heldByLicense` is as quiet as `blockedByPolicy`. `updater.license.test.ts`.
 
 ## When the bundle can't be written
 

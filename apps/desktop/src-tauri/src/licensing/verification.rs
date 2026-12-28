@@ -226,8 +226,17 @@ pub struct SignedValidationAnswer {
     pub license_type: Option<String>,
     pub organization_name: Option<String>,
     pub expires_at: Option<String>,
+    /// Until when updates are included, raw: `null` (forever) and a missing field (it doesn't say) are
+    /// two answers, which `update_window.rs` tells apart.
+    #[serde(default, deserialize_with = "present")]
+    pub updates_until: Option<serde_json::Value>,
     /// The server's clock when it signed, RFC 3339.
     pub signed_at: String,
+}
+
+/// `Some` whenever the field is there, `null` included.
+fn present<'de, D: serde::Deserializer<'de>>(field: D) -> Result<Option<serde_json::Value>, D::Error> {
+    serde_json::Value::deserialize(field).map(Some)
 }
 
 /// The one field read before the signature is checked, because it says which key to check with. An

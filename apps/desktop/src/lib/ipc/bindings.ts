@@ -5371,6 +5371,30 @@ export const commands = {
    */
   validateLicenseWithServer: (transactionId: string | null) =>
     typedError<AppStatus, string>(__TAURI_INVOKE('validate_license_with_server', { transactionId })),
+  /**
+   *  Until when the license's updates run, what the person chose for afterwards, and whether the
+   *  version that runs is covered. `null` when there's nothing to say about updates.
+   */
+  getUpdateTerms: () =>
+    __TAURI_INVOKE<{
+      window: UpdateWindow
+      // The organization manages the license, so only its IT team can renew it.
+      managed: boolean
+      // A version came out that this license doesn't include. ❗ Told by the versions, never the clock.
+      hasEnded: boolean
+      // Whether the license covers the version that runs. When not, it runs as Personal.
+      coversRunningVersion: boolean
+      choice: UpdateChoice | null
+      /**
+       *  A version the license doesn't cover that's already installed and starts at the next launch
+       *  (macOS), so no choice can stop it.
+       */
+      startsNext: string | null
+    } | null>('get_update_terms'),
+  // What to do with updates the license doesn't include. The person can change it anytime.
+  chooseUpdates: (choice: UpdateChoice) => __TAURI_INVOKE<void>('choose_updates', { choice }),
+  // The question about `version` is on screen, so it won't come back for that version.
+  markUpdateQuestionShown: (version: string) => __TAURI_INVOKE<void>('mark_update_question_shown', { version }),
   // Returns the current AI status.
   getAiStatus: () => __TAURI_INVOKE<AiStatus>('get_ai_status'),
   // Returns information about the current AI model.
@@ -9342,6 +9366,7 @@ export const events = {
   toolAskDismissed: makeEvent<ToolAskDismissed>('tool-ask-dismissed'),
   toolAskRequested: makeEvent<ToolAskRequested>('tool-ask-requested'),
   unsavedListsChanged: makeEvent<UnsavedListsChanged>('unsaved-lists-changed'),
+  updateTermsChanged: makeEvent<UpdateTermsChanged>('update-terms-changed'),
   viewModeChanged: makeEvent<ViewModeChanged>('view-mode-changed'),
   viewerCloudDownload: makeEvent<ViewerCloudDownload>('viewer-cloud-download'),
   viewerContextMenuAction: makeEvent<ViewerContextMenuAction>('viewer-context-menu-action'),
@@ -16814,6 +16839,13 @@ export type HistoryFilters = {
 
 // Search modes recorded in history. Mirrors the frontend `SearchMode` union.
 export type HistoryMode = 'ai' | 'filename' | 'regex'
+
+// Why an update waits.
+export type HoldReason =
+  // The license doesn't include it, and the person hasn't said what to do.
+  | 'awaitingChoice'
+  // They chose to stay on their version.
+  | 'stayingOnVersion'
 
 /**
  *  What kind of thing is holding the drive. It picks which sentence the refusal says,
@@ -33585,6 +33617,23 @@ export type UpdateCheckOutcome =
    */
   | { kind: 'heldByPolicy'; available: string; ceiling: string; stagedWithdrawn: boolean }
   /**
+   *  A newer release is out, and the license doesn't include it: `last_day` was the last day of its
+   *  updates. Nothing is installed until the person chooses, or because they chose to stay.
+   *
+   *  `staged_withdrawn`: see [`UpdateCheckOutcome::UpdatesDisabledByPolicy`].
+   */
+  | {
+      kind: 'heldByLicense'
+      available: string
+      lastDay: string
+      reason: HoldReason
+      // The organization manages the license, so only its IT team can renew it.
+      managed: boolean
+      // The question about this version wasn't shown yet, so this is the moment.
+      ask: boolean
+      stagedWithdrawn: boolean
+    }
+  /**
    *  `DisableUpdates`: no request was made.
    *
    *  `staged_withdrawn` is true when this answer also dropped a staged installer the policy now
@@ -33627,6 +33676,15 @@ export type UpdateCheckTrigger =
   | 'command'
   // The "Check for updates" button on Settings > Updates.
   | 'settings'
+  // The person just chose what to do with updates their license doesn't include.
+  | 'license_choice'
+
+// What the person wants with updates their license doesn't include.
+export type UpdateChoice =
+  // Install them. Those versions run as Personal.
+  | 'personalUse'
+  // Don't. The commercial license stays valid for the version they have.
+  | 'stayOnVersion'
 
 /**
  *  Why a tarball download didn't leave a verified file behind. The frontend picks the log level
@@ -33651,6 +33709,12 @@ export type UpdateDownloadError =
    */
   | { type: 'blockedByPolicy' }
   /**
+   *  The license, read fresh, doesn't include the offered version: the answer about it, or the
+   *  person's choice, arrived after the check. Nothing was fetched. Not a failure, like
+   *  `BlockedByPolicy`.
+   */
+  | { type: 'heldByLicense' }
+  /**
    *  This version didn't carry Cmdr's signature earlier this session, so nothing was fetched
    *  again. The frontend words it exactly like the refusal it repeats.
    */
@@ -33668,6 +33732,11 @@ export type UpdateInstallError =
    *  written. Not a failure: ❌ never log it at warn or error.
    */
   | { type: 'blockedByPolicy' }
+  /**
+   *  The license, read fresh, doesn't include the staged version. Nothing was written. Not a
+   *  failure, like `BlockedByPolicy`.
+   */
+  | { type: 'heldByLicense' }
   // No verified download is waiting: the frontend asked out of turn.
   | { type: 'nothingStaged' }
   /**
@@ -33704,6 +33773,43 @@ export type UpdatePolicyView =
       // The canonical spelling, like `0.52`. `null` when there's no ceiling.
       ceiling: string | null
     }
+
+// What the windows show about the updates of the license in force.
+export type UpdateTerms = {
+  window: UpdateWindow
+  // The organization manages the license, so only its IT team can renew it.
+  managed: boolean
+  // A version came out that this license doesn't include. ❗ Told by the versions, never the clock.
+  hasEnded: boolean
+  // Whether the license covers the version that runs. When not, it runs as Personal.
+  coversRunningVersion: boolean
+  choice: UpdateChoice | null
+  /**
+   *  A version the license doesn't cover that's already installed and starts at the next launch
+   *  (macOS), so no choice can stop it.
+   */
+  startsNext: string | null
+}
+
+/**
+ *  Until when updates are included, or what the person wants afterwards, changed. A window asks for
+ *  both again (`get_license_status`, `get_update_terms`).
+ */
+export type UpdateTermsChanged = {
+  // The person just chose, so the main window checks for updates right away.
+  chosen: boolean
+}
+
+/**
+ *  Until when a license includes updates. ❗ Three answers, and `Unknown` is ❌ never `Forever`: it
+ *  takes nothing away, and it promises nothing either.
+ */
+export type UpdateWindow =
+  // Every release up to and including this UTC day.
+  | { kind: 'until'; lastDay: string }
+  | { kind: 'forever' }
+  // No server said so yet, or not readably.
+  | { kind: 'unknown' }
 
 /**
  *  Why a direct connection couldn't be established, as a typed reason rather

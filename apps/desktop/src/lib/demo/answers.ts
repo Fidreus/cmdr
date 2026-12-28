@@ -167,6 +167,7 @@ export const appAnswers = {
   getLicenseStatus: () => ({ type: 'personal', showCommercialReminder: false }),
   needsLicenseValidation: off,
   getManagedLicenseState: none,
+  getUpdateTerms: none,
   getManagedPolicy: () => ({
     managed: false,
     usageStatsDisabled: false,

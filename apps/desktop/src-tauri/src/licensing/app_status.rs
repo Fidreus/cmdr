@@ -4,7 +4,8 @@
 //! - License status checking (personal, commercial)
 //! - Periodic server checks, which only ever learn a signed verdict (revoked, expired, renewed)
 //! - Caching that verdict, and the clock guard for time-limited licenses
-//! - Mock mode for local testing
+//! - Whether the license covers the version that runs ([`covers_running`]), which every status here
+//!   takes in, so no surface has to ask
 //!
 //! ❗ The license an organization manages wins over the person's own while it's there, whatever it's
 //! worth, and every reader here asks for it first (`managed_key.rs`). The store keys below are the
@@ -16,10 +17,15 @@ use crate::licensing::key_storage::{self, save_license_file};
 use crate::licensing::license_key::{self, LicenseInfo, own_license_info};
 use crate::licensing::managed_key::{self, KeyState, ManagedKey};
 use crate::licensing::managed_slot;
+#[cfg(any(debug_assertions, feature = "playwright-e2e"))]
+use crate::licensing::mock::{get_mock_status, mock_update_slot};
 use crate::licensing::offline_policy::{self, CachedLicenseStatus, KeyTerms, LicenseState};
+use crate::licensing::release_date;
 use crate::licensing::status_listeners::tell_status_listeners;
+use crate::licensing::update_slot::{self, LicenseBinding, UpdateSlot};
+use crate::licensing::update_window::{UpdateRecord, UpdateWindow};
 use crate::licensing::verification::{LicenseActivationError, SignedValidationAnswer};
-use crate::licensing::{LicenseType, string_to_license_type};
+use crate::licensing::{AppStatus, LicenseType, string_to_license_type};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -56,29 +62,6 @@ const STORE_KEY_CLOCK_HIGH_WATER: &str = "license_clock_high_water";
 
 /// Why the person can't change the license, for the log and the developer-facing error text.
 const MANAGED_REFUSAL: &str = "The organization manages this license";
-
-/// Current status of the application license.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub enum AppStatus {
-    /// No license - personal use only.
-    Personal {
-        /// Whether to show the commercial license reminder modal.
-        show_commercial_reminder: bool,
-    },
-    /// Active commercial license.
-    Commercial {
-        license_type: LicenseType,
-        organization_name: Option<String>,
-        expires_at: Option<String>,
-    },
-    /// Expired commercial license - reverted to personal.
-    Expired {
-        organization_name: Option<String>,
-        expired_at: String,
-        show_modal: bool,
-    },
-}
 
 /// How the license the organization manages is doing, for Settings > License.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -163,18 +146,63 @@ fn organization_of(cached: Option<&CachedLicenseStatus>, info: &LicenseInfo) -> 
         .or_else(|| info.organization_name.clone())
 }
 
-/// Get the current application status.
+/// Get the current application status: what the license is worth, for the version that runs.
+///
+/// ❗ The one place that decides it. A version from after the license's updates ended runs as Personal,
+/// so the title, the menu bar item, the windows, and the reminder all follow from here.
+pub fn get_app_status<R: Runtime>(app: &tauri::AppHandle<R>) -> AppStatus {
+    let worth = license_worth(app);
+    match update_slot_of(app, &worth) {
+        Some(slot) if !covers_running(app, &slot.read(app)) => AppStatus::Personal {
+            show_commercial_reminder: !slot.is_managed() && should_show_commercial_reminder(app),
+        },
+        _ => worth,
+    }
+}
+
+/// Whether the license `record` is about covers the version that runs.
+pub(super) fn covers_running<R: Runtime>(app: &tauri::AppHandle<R>, record: &UpdateRecord) -> bool {
+    record.covers(release_date::running(), release_date::of_running(app))
+}
+
+/// Where the updates of the license in force are remembered. `None`: it has no window to ask about.
+pub(super) fn update_slot<R: Runtime>(app: &tauri::AppHandle<R>) -> Option<UpdateSlot> {
+    update_slot_of(app, &license_worth(app))
+}
+
+/// Only a perpetual license that works has a window. ❗ Whatever a server says about another: a running
+/// subscription gets every update, and anything else is Personal already.
+fn update_slot_of<R: Runtime>(app: &tauri::AppHandle<R>, worth: &AppStatus) -> Option<UpdateSlot> {
+    if !matches!(
+        worth,
+        AppStatus::Commercial {
+            license_type: LicenseType::CommercialPerpetual,
+            ..
+        }
+    ) {
+        return None;
+    }
+    #[cfg(any(debug_assertions, feature = "playwright-e2e"))]
+    if get_mock_status().is_some() {
+        return mock_update_slot();
+    }
+    if let Some(key) = managed_key::current(app) {
+        return Some(UpdateSlot::Managed(key.binding));
+    }
+    own_license_info(app).map(|info| UpdateSlot::Own(LicenseBinding::of(&info.transaction_id)))
+}
+
+/// What the license is worth, whichever version runs.
 ///
 /// Priority:
 /// 1. Check for mock mode (debug and E2E builds only)
 /// 2. Check for a license the organization manages
 /// 3. Check for stored license key
-/// 4. Validate with server if needed (every 7 days)
-/// 5. Fall back to cached status or personal use
-pub fn get_app_status<R: Runtime>(app: &tauri::AppHandle<R>) -> AppStatus {
+/// 4. The last signed verdict, or what the offline policy says without one
+fn license_worth<R: Runtime>(app: &tauri::AppHandle<R>) -> AppStatus {
     // In debug and E2E builds, check for mock mode first
     #[cfg(any(debug_assertions, feature = "playwright-e2e"))]
-    if let Some(status) = get_mock_status(app) {
+    if let Some(status) = get_mock_status() {
         return status;
     }
 
@@ -249,7 +277,7 @@ pub async fn validate_license_async<R: Runtime>(
 
     // In debug and E2E builds, check for mock mode first
     #[cfg(any(debug_assertions, feature = "playwright-e2e"))]
-    if let Some(status) = get_mock_status(app) {
+    if let Some(status) = get_mock_status() {
         return Ok(status);
     }
 
@@ -305,6 +333,10 @@ pub async fn validate_license_async<R: Runtime>(
             }
             let license_type = answer.license_type.as_deref().and_then(string_to_license_type);
 
+            let window = UpdateWindow::from_answer(answer.updates_until.as_ref());
+            let slot = UpdateSlot::Own(LicenseBinding::of(&resolved_transaction_id));
+            let window_changed = window != UpdateWindow::Unknown && slot.change(app, |record| record.learn(window));
+
             // The server signed a definitive answer for this request: cache it, and take its clock
             // as the truth (this is also how a clock that ran ahead gets corrected).
             update_cached_status(
@@ -317,13 +349,17 @@ pub async fn validate_license_async<R: Runtime>(
             if let Some(server_now) = offline_policy::parse_timestamp(&answer.signed_at) {
                 set_clock_high_water(app, server_now);
             }
-
-            // The answer is about the person's own license, which the organization's may have replaced
-            // while it was on its way.
-            if managed_key::is_managed() {
-                return Ok(get_app_status(app));
+            if window_changed {
+                update_slot::tell_windows(app, false);
             }
-            Ok(response_to_app_status(app, &answer))
+
+            // About the stored license: the status in force, which the organization's may have replaced
+            // while the answer was on its way. About a key being entered: what the server says about it.
+            // ❗ Not whether it covers this version, or a good license would look like a refused one.
+            match transaction_id {
+                None => Ok(get_app_status(app)),
+                Some(_) => Ok(response_to_app_status(app, &answer)),
+            }
         }
         ValidationOutcome::Unverified => {
             // validation_client logged why. An answer we can't verify changes nothing.
@@ -499,7 +535,7 @@ fn should_show_commercial_reminder<R: Runtime>(app: &tauri::AppHandle<R>) -> boo
 }
 
 /// Mark commercial reminder as dismissed (resets the 30-day timer).
-pub fn mark_commercial_reminder_dismissed(app: &tauri::AppHandle) {
+pub fn mark_commercial_reminder_dismissed<R: Runtime>(app: &tauri::AppHandle<R>) {
     if let Ok(store) = key_storage::license_store(app) {
         store.set(
             STORE_KEY_REMINDER_LAST_DISMISSED,
@@ -525,6 +561,7 @@ pub fn commit_license<R: Runtime>(
         });
     }
     let info = license_key::store_license(app, license_key, short_code)?;
+    update_slot::forget_own_but(app, Some(&LicenseBinding::of(&info.transaction_id)));
 
     // Write an initial cached status so get_app_status returns the correct license type
     // even before server validation. Deliberately does NOT write last_validation_timestamp,
@@ -648,6 +685,7 @@ pub fn reset_license<R: Runtime>(app: &tauri::AppHandle<R>) {
     }
     license_key::clear_license_cache();
     key_storage::clear_stored_license(app);
+    update_slot::forget_own_but(app, None);
     if let Ok(store) = key_storage::license_store(app) {
         store.delete(STORE_KEY_CACHED_STATUS);
         store.delete(STORE_KEY_LAST_VALIDATION);
@@ -665,65 +703,6 @@ pub(super) fn current_timestamp() -> u64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or(Duration::ZERO)
         .as_secs()
-}
-
-// ============================================================================
-// Mock mode for local testing (debug and E2E builds only)
-// ============================================================================
-
-/// Get mock status from environment variable.
-///
-/// Compiled into debug builds and `playwright-e2e` builds: the i18n screenshot run drives its
-/// license surfaces through this on the release-profile E2E binary. Neither ships, so a stray
-/// `CMDR_MOCK_LICENSE` can never unlock a user's install.
-///
-/// Set CMDR_MOCK_LICENSE to one of:
-/// - "personal" - No license (no reminder)
-/// - "personal_reminder" - No license (shows commercial reminder modal)
-/// - "commercial" - Active commercial subscription
-/// - "perpetual" - Active perpetual license
-/// - "expired" - Expired subscription (shows modal)
-/// - "expired_no_modal" - Expired subscription (modal already shown)
-#[cfg(any(debug_assertions, feature = "playwright-e2e"))]
-fn get_mock_status<R: Runtime>(_app: &tauri::AppHandle<R>) -> Option<AppStatus> {
-    let mock_value = std::env::var("CMDR_MOCK_LICENSE").ok()?;
-
-    match mock_value.to_lowercase().as_str() {
-        "personal" => Some(AppStatus::Personal {
-            show_commercial_reminder: false,
-        }),
-        "personal_reminder" => Some(AppStatus::Personal {
-            show_commercial_reminder: true,
-        }),
-        // Legacy: treat "supporter" / "supporter_reminder" as Personal
-        "supporter" => Some(AppStatus::Personal {
-            show_commercial_reminder: false,
-        }),
-        "supporter_reminder" => Some(AppStatus::Personal {
-            show_commercial_reminder: true,
-        }),
-        "commercial" => Some(AppStatus::Commercial {
-            license_type: LicenseType::CommercialSubscription,
-            organization_name: Some("Test Corporation".to_string()),
-            expires_at: Some("2027-01-10T00:00:00Z".to_string()),
-        }),
-        "perpetual" => Some(AppStatus::Commercial {
-            license_type: LicenseType::CommercialPerpetual,
-            organization_name: Some("Perpetual Inc.".to_string()),
-            expires_at: None,
-        }),
-        "expired" => Some(AppStatus::Expired {
-            organization_name: Some("Expired Corp".to_string()),
-            expired_at: "2026-01-01T00:00:00Z".to_string(),
-            show_modal: true,
-        }),
-        "expired_no_modal" => Some(AppStatus::Expired {
-            organization_name: Some("Expired Corp".to_string()),
-            expired_at: "2026-01-01T00:00:00Z".to_string(),
-            show_modal: false,
-        }),
-        _ => None,
-    }
 }
 
 #[cfg(test)]

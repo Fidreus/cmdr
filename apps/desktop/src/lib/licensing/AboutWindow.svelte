@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte'
     import { asset } from '$app/paths'
-    import { getCachedStatus } from './licensing-store.svelte'
+    import { getCachedStatus, getCachedUpdateTerms } from './licensing-store.svelte'
     import { openExternalUrl } from '#lib/tauri-commands/index.js'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import LinkButton from '#lib/ui/LinkButton.svelte'
@@ -9,6 +9,7 @@
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatLicenseDate } from '#lib/settings/sections/license-section-utils.js'
     import { GITHUB_ISSUES_URL } from '#lib/beta-links.js'
+    import { RENEW_URL } from './renew-url'
 
     interface Props {
         onClose: () => void
@@ -18,6 +19,9 @@
 
     // Get license info
     const status = getCachedStatus()
+    const updateTerms = getCachedUpdateTerms()
+    /** A license whose updates ended, and that the person here can renew. */
+    const canRenew = updateTerms !== null && updateTerms.hasEnded && !updateTerms.managed
 
     // Version will be loaded from Tauri
     let version = $state('0.0.0')
@@ -34,6 +38,9 @@
 
     // Get descriptive license text
     function getLicenseDescription(): string {
+        if (updateTerms && !updateTerms.coversRunningVersion) {
+            return tString('licensing.updates.notCovered')
+        }
         if (!status) {
             return tString('licensing.about.noLicense')
         }
@@ -57,6 +64,7 @@
 
     // Determine if we should show the license purchase link
     function shouldShowLicenseLink(): boolean {
+        if (updateTerms) return false
         if (!status) return true
         if (status.type === 'personal') return true
         if (status.type === 'expired') return true
@@ -119,6 +127,12 @@
                 <span class="separator">•</span>
                 <a href="https://getcmdr.com/pricing" onclick={handleLinkClick('https://getcmdr.com/pricing')}
                     >{tString('licensing.about.linkGetLicense')}</a
+                >
+            {/if}
+            {#if canRenew}
+                <span class="separator">•</span>
+                <a href="https://getcmdr.com/renew" onclick={handleLinkClick(RENEW_URL)}
+                    >{tString('licensing.expiration.renew')}</a
                 >
             {/if}
             <span class="separator">•</span>

@@ -278,15 +278,16 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   `open_session_inner` (F3, the "View as text" override, preview-inside-a-zip), and it's wrapped rather than emitted
   inline because the media path is an early return and the text path has a dozen `?`s.
 - `update_check` (frontend, `#lib/updates/update-analytics.ts`, once per finished check, from every exit of
-  `checkForUpdates()`): `trigger` (what set it going: `startup` / `poll` / `auto_check_on` / `command` / `settings`),
+  `checkForUpdates()`): `trigger` (what set it going: `startup` / `poll` / `auto_check_on` / `command` / `settings` /
+  `license_choice`),
   `outcome` (`up_to_date` / `staged` / `already_staged` / `blocked` / `failed`, plus the organization's answers
   `updates_disabled_by_policy` / `held_by_policy` / `automatic_checks_disabled_by_policy` / `blocked_by_policy`, none of
   which carries the held or ceiling version, and `no_build_for_platform`: a newer release with no build for this
-  platform), `failure` (the
+  platform; and the license's `held_by_license` / `blocked_by_license`, without versions either), `failure` (the
   typed kind, or `none`: `check` / `download` / `install` for a phase that didn't get there, `translocated` /
   `read_only_volume` / `not_writable_admin_user` / `not_writable_standard_user` for a bundle that can't be written), and `staged_version`, the release sitting in the bundle
   waiting for a restart (one of our own release numbers, or `none`). ❌ Never a URL, a bundle path, or the text of a
-  failure. `trigger` is `checkForUpdates()`'s required first parameter, with no default, so a sixth entry point has to
+  failure. `trigger` is `checkForUpdates()`'s required first parameter, with no default, so another entry point has to
   decide what it reports; without it a run of manual checks (someone hunting for a fix) and the background loop ticking
   are one number. Without this the update path is invisible between "the install asked" (the `update_checks` row the manifest
   proxy writes) and "the install reports a version", so "everyone is current", "everyone has a build staged they never

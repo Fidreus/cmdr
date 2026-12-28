@@ -2,7 +2,7 @@
 //! The person's own verdict, validation time, clock guard, and reminder keys are never touched, so
 //! their license comes back exactly as it was when the organization's goes.
 //!
-//! Written only by `managed_activation.rs`, one round at a time; everyone else reads.
+//! Written by `managed_activation.rs`, one round at a time, and by `update_slot.rs` for `update`.
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Runtime};
@@ -10,6 +10,7 @@ use tauri::{AppHandle, Runtime};
 use crate::licensing::key_storage::{self, save_license_file};
 use crate::licensing::managed_key::KeyBinding;
 use crate::licensing::offline_policy::CachedLicenseStatus;
+use crate::licensing::update_window::UpdateRecord;
 
 const STORE_KEY: &str = "managed_license";
 
@@ -27,6 +28,9 @@ pub(super) struct ManagedRecord {
     pub clock_high_water: u64,
     /// The secret store holds the full key this short code stood for.
     pub exchanged: bool,
+    /// Until when its updates run, and what the person chose.
+    #[serde(default)]
+    pub update: UpdateRecord,
 }
 
 impl ManagedRecord {
@@ -37,6 +41,7 @@ impl ManagedRecord {
             validated_at: None,
             clock_high_water: now,
             exchanged,
+            update: UpdateRecord::default(),
         }
     }
 }

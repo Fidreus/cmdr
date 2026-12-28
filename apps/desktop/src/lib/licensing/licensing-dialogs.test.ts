@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('#lib/tauri-commands/index.js', () => ({
   getLicenseStatus: vi.fn(),
   getManagedLicenseState: vi.fn(() => Promise.resolve(null)),
+  getUpdateTerms: vi.fn(() => Promise.resolve(null)),
   onManagedLicenseChanged: vi.fn(),
+  onUpdateTermsChanged: vi.fn(() => Promise.resolve(() => {})),
   needsLicenseValidation: vi.fn(() => Promise.resolve(false)),
   hasLicenseBeenValidated: vi.fn(() => Promise.resolve(true)),
   validateLicenseWithServer: vi.fn(),
@@ -14,8 +16,11 @@ import { updateLicenseCommandName } from '#lib/commands/command-registry.js'
 import {
   getLicenseStatus,
   getManagedLicenseState,
+  getUpdateTerms,
   onManagedLicenseChanged,
+  onUpdateTermsChanged,
   type LicenseStatus,
+  type UpdateTerms,
 } from '#lib/tauri-commands/index.js'
 import { createLicensingDialogs } from './licensing-dialogs.svelte'
 import { resetForTesting, setCachedStatus } from './licensing-store.svelte'
@@ -88,7 +93,7 @@ describe('licensing dialogs', () => {
       return Promise.resolve(unlisten)
     })
     const dialogs = await launchedWith({ type: 'personal', showCommercialReminder: false })
-    expect(await dialogs.followManagedLicense()).toBe(unlisten)
+    const stopFollowing = await dialogs.followLicense()
     expect(dialogs.isPersonalUse).toBe(true)
 
     vi.mocked(getLicenseStatus).mockResolvedValue(commercial)
@@ -111,6 +116,39 @@ describe('licensing dialogs', () => {
       expect(dialogs.isPersonalUse).toBe(true)
     })
     expect(dialogs.startupModalOpen).toBe(false)
+
+    stopFollowing()
+    expect(unlisten).toHaveBeenCalledOnce()
+  })
+
+  it('follows a renewal: the title drops "personal use" with nobody clicking', async () => {
+    let changed = () => {}
+    vi.mocked(onManagedLicenseChanged).mockResolvedValue(() => {})
+    vi.mocked(onUpdateTermsChanged).mockImplementation((handler) => {
+      changed = () => {
+        handler({ chosen: false })
+      }
+      return Promise.resolve(() => {})
+    })
+    const ended: UpdateTerms = {
+      window: { kind: 'until', lastDay: '2027-10-21' },
+      managed: false,
+      hasEnded: true,
+      coversRunningVersion: false,
+      choice: 'personalUse',
+      startsNext: null,
+    }
+    vi.mocked(getUpdateTerms).mockResolvedValueOnce(ended)
+    const dialogs = await launchedWith({ type: 'personal', showCommercialReminder: false })
+    await dialogs.followLicense()
+    expect(dialogs.isPersonalUse).toBe(true)
+    expect(updateLicenseCommandName).toHaveBeenCalledExactlyOnceWith(true)
+
+    vi.mocked(getLicenseStatus).mockResolvedValue(commercial)
+    changed()
+    await vi.waitFor(() => {
+      expect(dialogs.isPersonalUse).toBe(false)
+    })
   })
 
   it('offers details, not a key field, for an organization’s key that does not work', async () => {

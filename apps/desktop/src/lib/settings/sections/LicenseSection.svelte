@@ -6,39 +6,52 @@
         getLicenseInfo,
         getLicenseStatus,
         getManagedLicenseState,
+        getUpdateTerms,
+        chooseUpdates,
         onManagedLicenseChanged,
+        onUpdateTermsChanged,
         emitExecuteCommand,
         type LicenseInfo,
         type LicenseStatus,
         type ManagedLicenseState,
+        type UpdateChoice as Choice,
+        type UpdateTerms,
     } from '#lib/tauri-commands/index.js'
     import Button from '#lib/ui/Button.svelte'
     import SectionCard from '#lib/ui/SectionCard.svelte'
     import Icon from '#lib/ui/Icon.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { getLicenseTypeLabel, getStatusText } from './license-section-utils'
+    import { getLicenseTypeLabel, getStatusText, getUpdatesText } from './license-section-utils'
+    import UpdateChoice from '#lib/licensing/UpdateChoice.svelte'
+    import RenewOffer from '#lib/licensing/RenewOffer.svelte'
+    import { getAppLogger } from '#lib/logging/logger.js'
     import { closeSelfWindow } from '#lib/child-window-close.js'
     import { createMountScope } from '#lib/utils/mount-scope.js'
+
+    const log = getAppLogger('settings')
 
     let licenseInfo = $state<LicenseInfo | null>(null)
     let licenseStatus = $state<LicenseStatus | null>(null)
     /** The organization manages the license when this isn't null, whatever its key is worth. */
     let managed = $state<ManagedLicenseState | null>(null)
+    let updateTerms = $state<UpdateTerms | null>(null)
     let isLoading = $state(true)
     /** Only the newest read counts, so a slow one can't put an older answer back. */
     let newestRead = 0
 
     async function load() {
         const thisRead = ++newestRead
-        const [info, status, managedState] = await Promise.all([
+        const [info, status, managedState, terms] = await Promise.all([
             getLicenseInfo().catch(() => null),
             getLicenseStatus().catch(() => null),
             getManagedLicenseState().catch(() => null),
+            getUpdateTerms().catch(() => null),
         ])
         if (thisRead !== newestRead) return
         licenseInfo = info
         licenseStatus = status
         managed = managedState
+        updateTerms = terms
         isLoading = false
     }
 
@@ -48,6 +61,9 @@
     })
     onMount(() => {
         void onManagedLicenseChanged(() => void load()).then((unlisten) => {
+            scope.add(unlisten)
+        })
+        void onUpdateTermsChanged(() => void load()).then((unlisten) => {
             scope.add(unlisten)
         })
         void load()
@@ -66,6 +82,17 @@
         tString('licensing.section.includedAi'),
     ])
     const statusText = $derived(getStatusText(licenseStatus))
+    const updatesText = $derived(getUpdatesText(updateTerms))
+
+    async function handleChoice(choice: Choice) {
+        try {
+            await chooseUpdates(choice)
+        } catch (error) {
+            log.error("Couldn't save the choice about updates: {error}", { error })
+        }
+        // What the radio shows is what the backend kept.
+        await load()
+    }
 
     async function handleManageLicense() {
         // Cross-window `execute-command` emit: this `commandId` must stay a valid frontend
@@ -98,7 +125,7 @@
                     {/if}
                 </div>
             {/if}
-            <div class="license-info" class:last={managed !== null}>
+            <div class="license-info" class:last={managed !== null && !updateTerms?.hasEnded}>
                 <div class="info-row">
                     <span class="info-label">{tString('licensing.section.labelType')}</span>
                     <span class="info-value type-field-label">{getLicenseTypeLabel(licenseInfo)}</span>
@@ -119,6 +146,12 @@
                         >
                     </div>
                 {/if}
+                {#if updatesText}
+                    <div class="info-row">
+                        <span class="info-label">{tString('licensing.updates.label')}</span>
+                        <span class="info-value type-field-label">{updatesText}</span>
+                    </div>
+                {/if}
                 {#if licenseInfo?.shortCode}
                     <div class="info-row">
                         <span class="info-label">{tString('licensing.section.labelKey')}</span>
@@ -127,7 +160,26 @@
                 {/if}
             </div>
 
-            {#if !hasLicense && !managed}
+            {#if updateTerms?.hasEnded}
+                <div class="updates-ended" class:last={managed !== null}>
+                    {#if !updateTerms.coversRunningVersion}
+                        <p>{tString('licensing.updates.notCovered')}</p>
+                    {/if}
+                    {#if updateTerms.startsNext !== null}
+                        <p>{tString('licensing.updates.startsNext', { version: updateTerms.startsNext })}</p>
+                    {/if}
+                    <h3 class="type-small-heading">{tString('licensing.updates.choiceLabel')}</h3>
+                    <UpdateChoice
+                        choice={updateTerms.choice}
+                        coversRunningVersion={updateTerms.coversRunningVersion}
+                        ariaLabel={tString('licensing.updates.choiceLabel')}
+                        onChoose={(choice: Choice) => void handleChoice(choice)}
+                    />
+                    <RenewOffer managed={updateTerms.managed} />
+                </div>
+            {/if}
+
+            {#if !hasLicense && !managed && !updateTerms}
                 <div class="included">
                     <h3 class="included-title type-small-heading">{tString('licensing.section.includedTitle')}</h3>
                     <ul class="included-list">
@@ -173,8 +225,21 @@
         margin-bottom: var(--spacing-md);
     }
 
-    .license-info.last {
+    .license-info.last,
+    .updates-ended.last {
         margin-bottom: 0;
+    }
+
+    .updates-ended {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-sm);
+        margin-bottom: var(--spacing-md);
+    }
+
+    .updates-ended p,
+    .updates-ended h3 {
+        margin: 0;
     }
 
     .managed {

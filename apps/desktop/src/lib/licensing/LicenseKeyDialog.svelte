@@ -17,6 +17,7 @@
     import {
         loadLicenseStatus,
         getCachedStatus,
+        getCachedUpdateTerms,
         setCachedStatus,
         isPendingVerification,
         setPendingVerification,
@@ -28,7 +29,8 @@
     import Spinner from '#lib/ui/Spinner.svelte'
     import Trans from '#lib/intl/Trans.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { formatLicenseDate } from '#lib/settings/sections/license-section-utils.js'
+    import { formatLicenseDate, getUpdatesText } from '#lib/settings/sections/license-section-utils.js'
+    import RenewOffer from './RenewOffer.svelte'
     import { addToast } from '#lib/ui/toast/toast-store.svelte.js'
     import { createMountScope } from '#lib/utils/mount-scope.js'
 
@@ -78,6 +80,7 @@
 
     let status = $state(getCachedStatus())
     let pendingVerification = $state(isPendingVerification())
+    let updateTerms = $state(getCachedUpdateTerms())
 
     const showsDetails = $derived(existingLicense !== null || managed !== null)
     const cleanedKey = $derived(licenseKey.replace(/\s/g, ''))
@@ -114,7 +117,11 @@
     const validityText = $derived(getValidityText(status, pendingVerification))
     const orgName = $derived(existingLicense?.organizationName ?? null)
     const shortCode = $derived(existingLicense?.shortCode ?? null)
-    const isServerInvalid = $derived(managed === null && existingLicense !== null && status?.type === 'personal')
+    const updatesText = $derived(getUpdatesText(updateTerms))
+    // Personal also when the license is good and this version came out after its updates ended, which has terms.
+    const isServerInvalid = $derived(
+        managed === null && existingLicense !== null && status?.type === 'personal' && updateTerms === null,
+    )
 
     function getFriendlyError(e: unknown): { error: string; hint: string } {
         const parsed = parseActivationError(e)
@@ -193,6 +200,7 @@
         existingLicense = info
         status = freshStatus
         pendingVerification = isPendingVerification()
+        updateTerms = getCachedUpdateTerms()
     }
 
     onMount(async () => {
@@ -260,6 +268,18 @@
         await openExternalUrl(mailtoUrl)
     }
 
+    /**
+     * The key is good and stored. Whether it covers the version that runs is the backend's to say, now that it's the
+     * license in force. ❌ Never read it off the server's answer about the key.
+     */
+    async function showStatusInForce() {
+        try {
+            await loadLicenseStatus()
+        } catch {
+            // The answer about the key stands until the next launch asks again.
+        }
+    }
+
     async function handleActivate() {
         if (!cleanedKey) {
             showError(tString('licensing.dialog.emptyKeyError'))
@@ -289,6 +309,7 @@
                 await commitLicense(verifyResult.fullKey, verifyResult.shortCode)
                 setPendingVerification(false)
                 setCachedStatus(newStatus)
+                await showStatusInForce()
                 serverInvalidRetryCount = 0
                 clearError()
                 showActivationToast(verifyResult.info)
@@ -483,6 +504,12 @@
                         </div>
                     {/if}
                 {/if}
+                {#if updatesText}
+                    <div class="info-row">
+                        <span class="info-label type-description">{tString('licensing.updates.label')}</span>
+                        <span class="info-value type-field-label">{updatesText}</span>
+                    </div>
+                {/if}
                 {#if shortCode}
                     <div class="info-row">
                         <span class="info-label type-description">{tString('licensing.dialog.labelKey')}</span>
@@ -490,6 +517,14 @@
                     </div>
                 {/if}
             </div>
+            {/if}
+            {#if updateTerms?.hasEnded}
+                <div class="updates-ended type-description">
+                    {#if !updateTerms.coversRunningVersion}
+                        <p>{tString('licensing.updates.notCovered')}</p>
+                    {/if}
+                    <RenewOffer managed={updateTerms.managed} />
+                </div>
             {/if}
         {:else if !isLoading && isConfirmingReset}
             <p class="description type-description">{tString('licensing.dialog.resetConfirm')}</p>
@@ -563,8 +598,16 @@
         margin-bottom: var(--spacing-lg);
     }
 
-    .managed p {
+    .managed p,
+    .updates-ended p {
         margin: 0;
+    }
+
+    .updates-ended {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-xs);
+        margin-bottom: var(--spacing-xl);
     }
 
     .info-box {

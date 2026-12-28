@@ -248,6 +248,25 @@
     "screenshot": "settings-updates.png",
     "screenshotNote": "App-update messaging. The status line renders in the Settings > Updates & privacy panel pictured here, and the update toasts appear while that check runs. Version numbers are substituted, not translated."
   },
+  "updates.status.licenseAwaitingChoice": "Cmdr {version} is out, but your license includes updates only until {date}. Choose what to do in your license settings.",
+  "@updates.status.licenseAwaitingChoice": {
+    "description": "Status line in Settings > Updates & privacy and in the menu-triggered update-check toast. The person's commercial license doesn't include the new version, and they haven't said yet whether to install it for personal use or stay on theirs. \"Your license settings\" is ordinary prose for the License page in Cmdr's settings.",
+    "placeholders": {
+      "version": "the version number of the newer Cmdr, e.g. 0.70.0",
+      "date": "the last day the license's updates run, already formatted, e.g. October 21, 2027"
+    },
+    "screenshot": "settings-updates.png",
+    "screenshotNote": "App-update messaging. The status line renders in the Settings > Updates & privacy panel pictured here, and the update toasts appear while that check runs. Version numbers are substituted, not translated."
+  },
+  "updates.status.licenseStaying": "Cmdr {version} is out, and you chose to stay on the version you have. You can change that in your license settings.",
+  "@updates.status.licenseStaying": {
+    "description": "Status line in Settings > Updates & privacy and in the menu-triggered update-check toast. The person's commercial license doesn't include the new version, and they chose licensing.updates.stay, so Cmdr doesn't install it. \"Your license settings\" is ordinary prose for the License page in Cmdr's settings.",
+    "placeholders": {
+      "version": "the version number of the newer Cmdr, e.g. 0.70.0"
+    },
+    "screenshot": "settings-updates.png",
+    "screenshotNote": "App-update messaging. The status line renders in the Settings > Updates & privacy panel pictured here, and the update toasts appear while that check runs. Version numbers are substituted, not translated."
+  },
   "updates.status.ready": "Update v{next} ready. Restart to apply.",
   "@updates.status.ready": {
     "description": "Status line shown when an update is downloaded and ready, prompting a restart. The v prefix is literal.",

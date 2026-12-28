@@ -12,7 +12,8 @@ use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
 use super::*;
 use crate::error_reporter::{BundleKind, BundleRequest, BundleScope, build_bundle};
-use crate::licensing::app_status::{self, AppStatus, ManagedLicenseState, get_app_status, managed_license_state};
+use crate::licensing::AppStatus;
+use crate::licensing::app_status::{self, ManagedLicenseState, get_app_status, managed_license_state};
 use crate::licensing::key_storage::license_store;
 use crate::licensing::license_key;
 use crate::licensing::validation_client::TEST_SERVER_URL;

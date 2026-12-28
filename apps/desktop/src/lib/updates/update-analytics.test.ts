@@ -24,7 +24,7 @@ describe('updateCheckProps', () => {
   it('keeps every entry point in its own bucket', () => {
     // The whole point of `trigger`: a run of manual checks (someone hunting for a fix) and the
     // background loop ticking are otherwise the same number.
-    const triggers: UpdateCheckTrigger[] = ['startup', 'poll', 'auto_check_on', 'command', 'settings']
+    const triggers: UpdateCheckTrigger[] = ['startup', 'poll', 'auto_check_on', 'command', 'settings', 'license_choice']
     const reported = triggers.map((trigger) => updateCheckProps({ trigger, outcome: 'up_to_date' }).trigger)
     expect(new Set(reported).size).toBe(triggers.length)
     expect(reported).toEqual(triggers)

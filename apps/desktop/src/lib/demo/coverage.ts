@@ -372,6 +372,8 @@ export const notInDemo = {
   verifyLicense: SERVICES,
   commitLicense: SERVICES,
   getLicenseInfo: SERVICES,
+  chooseUpdates: SERVICES,
+  markUpdateQuestionShown: SERVICES,
   markExpirationModalShown: SERVICES,
   markCommercialReminderDismissed: SERVICES,
   resetLicense: SERVICES,

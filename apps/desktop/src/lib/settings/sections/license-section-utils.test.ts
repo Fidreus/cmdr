@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { _setFormatLocaleForTests, _setLocaleForTests } from '#lib/intl/locale.js'
-import { getLicenseTypeLabel, formatLicenseDate, getStatusText } from './license-section-utils'
+import { getLicenseTypeLabel, formatLastDay, formatLicenseDate, getStatusText } from './license-section-utils'
 import type { LicenseInfo, LicenseStatus } from '#lib/tauri-commands/index.js'
 
 // The type/status labels resolve through the i18n catalog (`tString`); pin the
@@ -156,5 +156,18 @@ describe('getStatusText', () => {
     const result = getStatusText(status)
     expect(result).toMatch(/^Valid until /)
     expect(result).toContain('2026')
+  })
+})
+
+describe('formatLastDay', () => {
+  // `new Date('2027-10-21')` is midnight UTC, which is still the 20th in the Americas.
+  it.each(['America/Los_Angeles', 'UTC', 'Europe/Stockholm'])('names the same day in %s', (zone) => {
+    const before = process.env.TZ
+    process.env.TZ = zone
+    try {
+      expect(formatLastDay('2027-10-21')).toBe('October 21, 2027')
+    } finally {
+      process.env.TZ = before
+    }
   })
 })

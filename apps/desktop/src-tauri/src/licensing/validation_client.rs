@@ -50,7 +50,7 @@ pub struct SignedAnswerWire {
 #[derive(Debug)]
 pub enum ValidationOutcome {
     /// Server returned a verified, definitive answer (active, expired, or invalid).
-    Success(SignedValidationAnswer),
+    Success(Box<SignedValidationAnswer>),
     /// License server couldn't reach Paddle (HTTP 502). Treat like a transient error.
     UpstreamError,
     /// Client couldn't reach the license server at all (network/timeout).
@@ -280,7 +280,7 @@ pub async fn validate_with_server(transaction_id: &str) -> ValidationOutcome {
     };
 
     match accept_answer(&parsed, transaction_id, &nonce) {
-        Ok(answer) => ValidationOutcome::Success(answer),
+        Ok(answer) => ValidationOutcome::Success(Box::new(answer)),
         Err(rejection) => {
             log::warn!("License validation answer not trusted ({rejection:?}); keeping the cached status");
             ValidationOutcome::Unverified

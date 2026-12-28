@@ -7,13 +7,15 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 import { withPlatform } from '#lib/platform/test-platform.js'
 import { mount, tick, unmount } from 'svelte'
-import type { LicenseInfo, LicenseStatus, ManagedLicenseState } from '#lib/tauri-commands/index.js'
+import type { LicenseInfo, LicenseStatus, ManagedLicenseState, UpdateTerms } from '#lib/tauri-commands/index.js'
 
 const { license } = vi.hoisted(() => ({
   license: {
     info: null as LicenseInfo | null,
     status: null as LicenseStatus | null,
     managed: null as ManagedLicenseState | null,
+    terms: null as UpdateTerms | null,
+    termsChanged: null as (() => void) | null,
     /** The section's listener for a changed organization license, while it's mounted. */
     changed: null as (() => void) | null,
   },
@@ -29,11 +31,23 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
       license.changed = null
     })
   }),
+  getUpdateTerms: vi.fn(() => Promise.resolve(license.terms)),
+  chooseUpdates: vi.fn((choice: UpdateTerms['choice']) => {
+    if (license.terms) license.terms = { ...license.terms, choice }
+    return Promise.resolve()
+  }),
+  onUpdateTermsChanged: vi.fn((handler: () => void) => {
+    license.termsChanged = handler
+    return Promise.resolve(() => {
+      license.termsChanged = null
+    })
+  }),
   openExternalUrl: vi.fn(() => Promise.resolve()),
   emitExecuteCommand: vi.fn(() => Promise.resolve()),
 }))
 
 import LicenseSection from './LicenseSection.svelte'
+import { chooseUpdates, openExternalUrl } from '#lib/tauri-commands/index.js'
 
 async function mountSection(): Promise<HTMLElement> {
   const target = document.createElement('div')
@@ -55,6 +69,7 @@ function buttonLabels(target: HTMLElement): string[] {
 describe('LicenseSection', () => {
   beforeEach(() => {
     license.managed = null
+    license.terms = null
     license.info = null
     license.status = { type: 'personal', showCommercialReminder: false }
   })
@@ -180,5 +195,112 @@ describe('LicenseSection', () => {
     expect(target.querySelector('.commercial-line')).toBeNull()
     expect(buttonLabels(target)).toEqual(['Manage license key'])
     target.remove()
+  })
+
+  describe('until when updates are included', () => {
+    const terms: UpdateTerms = {
+      window: { kind: 'until', lastDay: '2027-10-21' },
+      managed: false,
+      hasEnded: false,
+      coversRunningVersion: true,
+      choice: null,
+      startsNext: null,
+    }
+    const NOT_COVERED = 'This version of Cmdr came out after your updates ended'
+    const RENEW = 'Renew your license'
+
+    function radio(target: HTMLElement, value: string): HTMLInputElement {
+      const input = target.querySelector<HTMLInputElement>(`input[value="${value}"]`)
+      if (!input) throw new Error(`no ${value} option`)
+      return input
+    }
+
+    beforeEach(() => {
+      license.info = { ...orgLicense, organizationName: null }
+      license.status = {
+        type: 'commercial',
+        licenseType: 'commercial_perpetual',
+        organizationName: null,
+        expiresAt: null,
+      }
+    })
+
+    it.each([
+      [{ kind: 'until', lastDay: '2027-10-21' }, 'Included until October 21, 2027'],
+      [{ kind: 'forever' }, 'Included forever'],
+      [{ kind: 'unknown' }, null],
+    ] as const)('says it for %o, and asks nothing while no version is past it', async (window, words) => {
+      license.terms = { ...terms, window }
+      const target = await mountSection()
+      if (words === null) expect(target.textContent).not.toContain('Included')
+      else expect(target.textContent).toContain(words)
+      expect(target.querySelector('.updates-ended')).toBeNull()
+      expect(target.textContent).not.toContain(RENEW)
+      target.remove()
+    })
+
+    it('offers both choices once updates ended, switches either way, and links the renewal', async () => {
+      license.terms = { ...terms, hasEnded: true }
+      const target = await mountSection()
+      expect(target.textContent).toContain('your commercial license stays valid for this version, for good')
+      expect(target.textContent).not.toContain(NOT_COVERED)
+      expect(target.querySelectorAll('input:checked')).toHaveLength(0)
+
+      for (const choice of ['stayOnVersion', 'personalUse', 'stayOnVersion']) {
+        radio(target, choice).click()
+        await vi.waitFor(() => {
+          expect(vi.mocked(chooseUpdates)).toHaveBeenLastCalledWith(choice)
+          expect(radio(target, choice).checked).toBe(true)
+        })
+      }
+
+      Array.from(target.querySelectorAll('a'))
+        .find((a) => a.textContent === RENEW)
+        ?.click()
+      expect(openExternalUrl).toHaveBeenCalledWith('https://getcmdr.com/renew')
+      target.remove()
+    })
+
+    it('is honest when the version that runs, or the next one, is already past the end', async () => {
+      license.status = { type: 'personal', showCommercialReminder: false }
+      license.terms = {
+        ...terms,
+        hasEnded: true,
+        coversRunningVersion: false,
+        choice: 'stayOnVersion',
+        startsNext: '0.71.0',
+      }
+      const target = await mountSection()
+      expect(target.textContent).toContain(NOT_COVERED)
+      expect(target.textContent).toContain('Cmdr 0.71.0 is already installed and starts the next time you open Cmdr.')
+      expect(target.textContent).toContain('Your commercial license doesn’t include this version')
+      expect(target.textContent).not.toContain('stays valid for this version')
+      expect(target.querySelector('.included')).toBeNull()
+      target.remove()
+    })
+
+    it('points to IT, with no renewal link, when the organization manages the license', async () => {
+      license.managed = 'active'
+      license.terms = { ...terms, managed: true, hasEnded: true }
+      const target = await mountSection()
+      expect(target.textContent).toContain('only your IT team can renew it')
+      expect(target.textContent).not.toContain(RENEW)
+      expect(target.querySelector('a')).toBeNull()
+      target.remove()
+    })
+
+    it('follows a renewal while it is open', async () => {
+      license.terms = { ...terms, hasEnded: true, choice: 'personalUse' }
+      const target = await mountSection()
+      expect(target.querySelector('.updates-ended')).not.toBeNull()
+
+      license.terms = { ...terms, window: { kind: 'until', lastDay: '2028-10-21' } }
+      license.termsChanged?.()
+      await settled()
+
+      expect(target.textContent).toContain('Included until October 21, 2028')
+      expect(target.querySelector('.updates-ended')).toBeNull()
+      target.remove()
+    })
   })
 })

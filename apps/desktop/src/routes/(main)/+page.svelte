@@ -419,7 +419,7 @@
         startEarlyWindowServices(mountScope)
 
         // Before the first read, so no change slips between the two.
-        mountScope.add(await licensing.followManagedLicense())
+        mountScope.add(await licensing.followLicense())
         await licensing.load()
 
         // Hydrate localized macOS pane labels so the FDA onboarding modal

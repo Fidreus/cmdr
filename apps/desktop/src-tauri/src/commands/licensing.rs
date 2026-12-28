@@ -1,6 +1,9 @@
 //! Tauri commands for licensing.
 
+use tauri::State;
+
 use crate::licensing;
+use crate::updater::UpdateState;
 
 /// Get the current app status (personal, commercial, or expired).
 #[tauri::command]
@@ -99,4 +102,30 @@ pub async fn validate_license_with_server(
     transaction_id: Option<String>,
 ) -> Result<licensing::AppStatus, String> {
     licensing::validate_license_async(&app, transaction_id.as_deref()).await
+}
+
+/// Until when the license's updates run, what the person chose for afterwards, and whether the
+/// version that runs is covered. `null` when there's nothing to say about updates.
+#[tauri::command]
+#[specta::specta]
+pub fn get_update_terms(app: tauri::AppHandle, updates: State<'_, UpdateState>) -> Option<licensing::UpdateTerms> {
+    let installed = updates.installed_for_next_launch();
+    licensing::update_terms(
+        &app,
+        installed.as_ref().map(|(version, published)| (version, *published)),
+    )
+}
+
+/// What to do with updates the license doesn't include. The person can change it anytime.
+#[tauri::command]
+#[specta::specta]
+pub fn choose_updates(app: tauri::AppHandle, choice: licensing::UpdateChoice) {
+    licensing::choose_updates(&app, choice);
+}
+
+/// The question about `version` is on screen, so it won't come back for that version.
+#[tauri::command]
+#[specta::specta]
+pub fn mark_update_question_shown(app: tauri::AppHandle, version: String) {
+    licensing::mark_update_question_shown(&app, &version);
 }

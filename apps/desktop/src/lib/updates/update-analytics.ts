@@ -39,14 +39,17 @@ export type UpdateCheckOutcome =
   | 'held_by_policy'
   /** The organization's `DisableAutomaticUpdateChecks` refused a background check. */
   | 'automatic_checks_disabled_by_policy'
-  /** A policy that arrived after the check refused the download or install (`failure` says which). */
-
+  /** A newer release is out, but the license doesn't include it, and the person chose to stay or hasn't chosen. */
+  | 'held_by_license'
+  /** The license stopped including the update after the check (`failure` says when). */
+  | 'blocked_by_license'
   /** A newer release is out, but `latest.json` has no build for this platform: this build can't update for now. */
   | 'no_build_for_platform'
   /** This copy is the Microsoft Store's package, which the Store updates: the backend made no request. */
   | 'updated_by_store'
   /** This copy is an MSIX from outside the Store, which never updates itself: the backend made no request. */
   | 'sideloaded_package'
+  /** A policy that arrived after the check refused the download or install (`failure` says which). */
   | 'blocked_by_policy'
 
 /** The typed reason behind a non-happy outcome, or `none`. ❌ Never a message. */
@@ -69,13 +72,14 @@ export type UpdateCheckFailure =
 
 /**
  * What set this check going: `startup`, `poll`, `auto_check_on` (the `updates.autoCheck` switch or the onboarding
- * wizard's step 3), `command` (menu, palette, shortcut), or `settings` (the Settings > Updates button). Defined in Rust
+ * wizard's step 3), `command` (menu, palette, shortcut), `settings` (the Settings > Updates button), or `license_choice`
+ * (the person just chose what to do with updates their license doesn't include). Defined in Rust
  * (`updater::UpdateCheckTrigger`), since the backend also reads it to refuse a background check under the
  * organization's `DisableAutomaticUpdateChecks`.
  *
  * Without it a burst of manual "Check for updates…" clicks and ordinary poll activity are the same
  * number, so "people are hunting for a fix" and "the loop is ticking" read alike. It's
- * `checkForUpdates()`'s first parameter and has no default, so a sixth entry point has to name
+ * `checkForUpdates()`'s first parameter and has no default, so another entry point has to name
  * itself rather than quietly joining someone else's bucket.
  */
 export type { UpdateCheckTrigger }

@@ -37,7 +37,7 @@ import { crashReportFixtures } from './crash-report'
 import { deleteFixtures, goToPathFixtures, mkdirFixtures, newFileFixtures, transferFixtures } from './disk'
 import { ptpcameradFixtures } from './devices'
 import { staleDriveFixtures } from './indexing'
-import { expirationFixtures } from './licensing'
+import { expirationFixtures, updateChoiceFixtures } from './licensing'
 import { onboardingFixtures } from './onboarding'
 import { operationConflictFixtures } from './operation-conflict'
 import { quitFixtures } from './quit'
@@ -79,6 +79,7 @@ export const fixtureRecords = {
   'drive-index-stale': staleDriveFixtures,
   'error-report': errorReportFixtures,
   expiration: expirationFixtures,
+  'update-choice': updateChoiceFixtures,
   'extension-change': extensionChangeFixtures,
   feedback: feedbackFixtures,
   'forget-memory': forgetMemoryFixtures,

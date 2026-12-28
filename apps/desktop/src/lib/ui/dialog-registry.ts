@@ -169,6 +169,11 @@ export const SOFT_DIALOG_REGISTRY = [
     description: 'Prompts for an encrypted archive password before extracting',
     whileOpen: BLOCKS_OPERATIONS,
   },
+  {
+    id: 'update-choice',
+    description: "Asks what to do about a new version the commercial license doesn't include",
+    whileOpen: BLOCKS_OPERATIONS,
+  },
   { id: 'expiration', description: 'Shown when a commercial license expires', whileOpen: BLOCKS_OPERATIONS },
   { id: 'onboarding', description: 'First-launch (and re-openable) setup wizard', whileOpen: BLOCKS_OPERATIONS },
   { id: 'license', description: 'License key entry and viewing', whileOpen: BLOCKS_OPERATIONS },

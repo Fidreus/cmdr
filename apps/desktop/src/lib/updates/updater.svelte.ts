@@ -7,8 +7,9 @@ import {
 } from '#lib/tauri-commands/index.js'
 import type { BundleWriteBlocker } from '#lib/tauri-commands/index.js'
 import { failureOf } from '#lib/ipc/typed-failure.js'
-import { UpdateDownloadFailure } from './update-download-failure'
 import { UpdateInstallFailure } from './update-install-failure'
+import { downloadInstallLogLevel, isNotGenuine, lateRefusal } from './update-refusals'
+import { _resetUpdateQuestionForTest, flushPendingUpdateQuestion, raiseUpdateQuestion } from './update-question.svelte'
 import type { SecurityNotice, ServerRequestError, UpdateCheckOutcome } from '#lib/ipc/bindings.js'
 import { getVersion } from '@tauri-apps/api/app'
 import { forceSave, getSetting, setSetting } from '#lib/settings/settings-store.js'
@@ -34,6 +35,7 @@ import {
   isPermissionBlocker,
   updateBlockerNotice,
   updateState,
+  type LicenseHold,
   type ManagedUpdateOutcome,
   type UpdateFailure,
   type UpdateInfo,
@@ -148,6 +150,7 @@ export async function notifyOnboardingComplete(): Promise<void> {
   }
   showUpdateToast()
   flushPendingBlockerNotices()
+  flushPendingUpdateQuestion()
 }
 
 /**
@@ -163,6 +166,7 @@ export function setOnboardingShowing(value: boolean): void {
   if (wasShowing && !value) {
     showUpdateToast()
     flushPendingBlockerNotices()
+    flushPendingUpdateQuestion()
   }
 }
 
@@ -221,6 +225,7 @@ export async function checkForUpdates(trigger: UpdateCheckTrigger): Promise<void
     updateState.status = 'checking'
     updateState.failure = null
     updateState.managed = null
+    updateState.license = null
     updateState.unwritable = null
     updateState.noBuild = false
     updateState.updatesElsewhere = null
@@ -283,8 +288,9 @@ async function runUpdateFlow(
     updateState.status = 'installing'
     installed = await installUpdate()
   } catch (error) {
-    if (refusedByPolicy(error)) {
-      finishDownloadInstallRefusedByPolicy(trigger, staged)
+    const refusedBy = lateRefusal(error)
+    if (refusedBy !== null) {
+      finishDownloadInstallRefusedLate(trigger, refusedBy, staged)
       return
     }
     // The installer's own check (or a write the sync was refused) found what `readWriteBlocker` missed: the same
@@ -299,14 +305,6 @@ async function runUpdateFlow(
   }
 
   finishCheckWithStagedUpdate(trigger, update, installed.securityNotice)
-}
-
-/** Whether the backend refused the download or the install because a policy arrived after the check. */
-function refusedByPolicy(error: unknown): boolean {
-  return (
-    failureOf(UpdateDownloadFailure, error)?.type === 'blockedByPolicy' ||
-    failureOf(UpdateInstallFailure, error)?.type === 'blockedByPolicy'
-  )
 }
 
 /**
@@ -334,15 +332,40 @@ function finishCheckWithManagedOutcome(
     renudgeRestartIfDue()
     return
   }
+  dropWithdrawnBuild(staged)
+  updateState.managed = outcome
+}
+
+/** Back to idle, taking down the restart prompt of a staged build the backend withdrew. */
+function dropWithdrawnBuild(staged: string | null): void {
   if (staged !== null) {
-    log.info('The organization’s policy withdrew the update staged for restart (v{version})', { version: staged })
+    log.info('The update staged for restart (v{version}) was withdrawn', { version: staged })
     dismissToast('update')
     updateState.update = null
     updateState.securityNotice = null
   }
   updateState.status = 'idle'
   updateState.nextVersion = null
-  updateState.managed = outcome
+}
+
+/**
+ * A newer release the license doesn't include: nothing is installed, and the person is asked once per version. Calm like
+ * a managed answer, and ❌ never "up to date": Settings and a manual check's toast read the sentence off `license`. A
+ * staged build the backend kept stays staged, and the question waits until it's in.
+ */
+function finishCheckHeldByLicense(trigger: UpdateCheckTrigger, hold: LicenseHold, staged: string | null): void {
+  log.info('v{version} is out, but the license doesn’t include it ({reason})', {
+    version: hold.available,
+    reason: hold.reason,
+  })
+  reportUpdateCheck({ trigger, outcome: 'held_by_license', stagedVersion: staged })
+  if (staged !== null && !hold.stagedWithdrawn) {
+    renudgeRestartIfDue()
+    return
+  }
+  dropWithdrawnBuild(staged)
+  updateState.license = hold
+  if (hold.ask) raiseUpdateQuestion(hold, screenFree())
 }
 
 /**
@@ -362,13 +385,18 @@ function finishRefusedAutomaticCheck(trigger: UpdateCheckTrigger, staged: string
 }
 
 /**
- * A policy that arrived between the check and the download (or the install) refused the version. Quiet: the next check
- * gets the organization's answer and says it. A staged build stays staged.
+ * A policy, or a word about the license, that arrived between the check and the download (or the install) refused the
+ * version. Quiet: the next check gets the full answer and says it. A staged build stays staged.
  */
-function finishDownloadInstallRefusedByPolicy(trigger: UpdateCheckTrigger, staged: string | null): void {
+function finishDownloadInstallRefusedLate(
+  trigger: UpdateCheckTrigger,
+  by: 'policy' | 'license',
+  staged: string | null,
+): void {
   const failure: UpdateCheckFailure = updateState.status === 'installing' ? 'install' : 'download'
-  log.info('The organization’s policy refused the update {phase}', { phase: failure })
-  reportUpdateCheck({ trigger, outcome: 'blocked_by_policy', failure, stagedVersion: staged })
+  log.info('The {by} refused the update {phase}', { by, phase: failure })
+  const outcome = by === 'policy' ? 'blocked_by_policy' : 'blocked_by_license'
+  reportUpdateCheck({ trigger, outcome, failure, stagedVersion: staged })
   if (staged !== null) {
     updateState.status = 'ready'
     updateState.nextVersion = staged
@@ -495,6 +523,9 @@ function finishCheckWithoutUpdate({
     case 'heldByPolicy':
       finishCheckWithManagedOutcome(trigger, outcome, staged)
       return
+    case 'heldByLicense':
+      finishCheckHeldByLicense(trigger, outcome, staged)
+      return
     case 'automaticChecksDisabledByPolicy':
       finishRefusedAutomaticCheck(trigger, staged)
       return
@@ -592,32 +623,6 @@ function finishCheckWithFailure(
   updateState.status = 'idle'
   updateState.nextVersion = null
   updateState.failure = standing
-}
-
-/**
- * A download the network or the tarball host's bad moment stopped follows the check's rule (`serverRequestLogLevel`).
- * A version the backend wouldn't fetch again (it wasn't genuine earlier this session) is info: the first refusal
- * already logged at error. Everything else stays at error: a signature mismatch, a disk failure, an install, and
- * untyped failures.
- */
-function downloadInstallLogLevel(error: unknown): 'info' | 'warn' | 'error' {
-  const download = failureOf(UpdateDownloadFailure, error)
-  if (download?.type === 'notGenuineEarlier') return 'info'
-  return download?.type === 'request' ? serverRequestLogLevel(download.failure) : 'error'
-}
-
-/**
- * Whether the backend refused the update for its signature: the archive's, the bundle's, or the same version again.
- * The security notice tells the person in the moment (`#lib/security-notices`); this keeps the standing status saying
- * the same thing.
- */
-function isNotGenuine(error: unknown): boolean {
-  const download = failureOf(UpdateDownloadFailure, error)?.type
-  return (
-    download === 'signatureMismatch' ||
-    download === 'notGenuineEarlier' ||
-    failureOf(UpdateInstallFailure, error)?.type === 'untrustedCodeSignature'
-  )
 }
 
 /** One line per failing condition until a check gets an answer, at the level the failure earns. */
@@ -765,11 +770,13 @@ export function _resetUpdaterStateForTest(): void {
   onboardingShowing = false
   lastRestartToastAt = null
   _resetBlockerNoticesForTest()
+  _resetUpdateQuestionForTest()
   checkFailureLog.clear()
   updateState.status = 'idle'
   updateState.update = null
   updateState.failure = null
   updateState.managed = null
+  updateState.license = null
   updateState.unwritable = null
   updateState.noBuild = false
   updateState.updatesElsewhere = null

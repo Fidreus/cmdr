@@ -1,5 +1,6 @@
 //! Tests for the update commands: the skip gate, the managed policy at each step, and typed request failures.
 
+use super::fetch::bind_signed_version;
 use super::*;
 use std::collections::HashSet;
 
@@ -178,12 +179,13 @@ async fn check(trigger: UpdateCheckTrigger, state: &UpdateState, offered: &str) 
     (outcome, fetches.get())
 }
 
-const EVERY_TRIGGER: [UpdateCheckTrigger; 5] = [
+const EVERY_TRIGGER: [UpdateCheckTrigger; 6] = [
     UpdateCheckTrigger::Startup,
     UpdateCheckTrigger::Poll,
     UpdateCheckTrigger::AutoCheckOn,
     UpdateCheckTrigger::Command,
     UpdateCheckTrigger::Settings,
+    UpdateCheckTrigger::LicenseChoice,
 ];
 
 #[tokio::test]
@@ -275,6 +277,7 @@ async fn automatic_checks_off_refuses_only_the_background_triggers() {
     }
     assert!(!UpdateCheckTrigger::Command.is_automatic());
     assert!(!UpdateCheckTrigger::Settings.is_automatic());
+    assert!(!UpdateCheckTrigger::LicenseChoice.is_automatic());
 }
 
 #[tokio::test]
@@ -448,6 +451,7 @@ fn test_offer(version: &str, url: &str) -> UpdateInfo {
         url: url.to_string(),
         signature: "not-a-signature".to_string(),
         security_advisories: None,
+        published_at: None,
     }
 }
 

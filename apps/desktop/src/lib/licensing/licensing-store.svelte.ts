@@ -5,11 +5,13 @@
 import {
   getLicenseStatus,
   getManagedLicenseState,
+  getUpdateTerms,
   needsLicenseValidation,
   hasLicenseBeenValidated,
   validateLicenseWithServer,
   type LicenseStatus,
   type ManagedLicenseState,
+  type UpdateTerms,
 } from '#lib/tauri-commands/index.js'
 
 /**
@@ -22,6 +24,8 @@ const licenseState = {
   pendingVerification: false,
   /** How the organization's license is doing, or null when it manages none. */
   managed: null as ManagedLicenseState | null,
+  /** Until when the license's updates run, or null when there's nothing to say about them. */
+  updateTerms: null as UpdateTerms | null,
 }
 
 /** Resets all state to initial values. For use in tests only. */
@@ -30,16 +34,22 @@ export function resetForTesting(): void {
   licenseState.shouldShowModal = false
   licenseState.pendingVerification = false
   licenseState.managed = null
+  licenseState.updateTerms = null
 }
 
 /**
  * Loads the license status from the backend: at app startup, and again when the organization's
- * license changes.
+ * license or the end of updates changes.
  */
 export async function loadLicenseStatus(): Promise<LicenseStatus> {
-  const [status, managed] = await Promise.all([getLicenseStatus(), getManagedLicenseState()])
+  const [status, managed, updateTerms] = await Promise.all([
+    getLicenseStatus(),
+    getManagedLicenseState(),
+    getUpdateTerms(),
+  ])
   licenseState.cachedStatus = status
   licenseState.managed = managed
+  licenseState.updateTerms = updateTerms
 
   // Derive pending verification: license exists and is non-personal, but server has never confirmed it
   if (status.type === 'commercial') {
@@ -103,6 +113,11 @@ export function getCachedStatus(): LicenseStatus | null {
 /** Whether the organization manages the license, so nobody here can enter or remove one. */
 export function isLicenseManaged(): boolean {
   return licenseState.managed !== null
+}
+
+/** What the license says about updates, as of the last load. */
+export function getCachedUpdateTerms(): UpdateTerms | null {
+  return licenseState.updateTerms
 }
 
 /** Directly sets the cached status (used after activation to avoid a redundant backend round trip). */

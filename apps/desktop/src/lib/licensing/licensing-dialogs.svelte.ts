@@ -6,13 +6,14 @@
 
 import {
   getCachedStatus,
+  getCachedUpdateTerms,
   hideExpirationModal,
   isLicenseManaged,
   loadLicenseStatus,
   triggerValidationIfNeeded,
 } from './licensing-store.svelte'
 import { updateLicenseCommandName } from '#lib/commands/command-registry.js'
-import { onManagedLicenseChanged, type LicenseStatus } from '#lib/tauri-commands/index.js'
+import { onManagedLicenseChanged, onUpdateTermsChanged, type LicenseStatus } from '#lib/tauri-commands/index.js'
 
 export function createLicensingDialogs() {
   let showExpired = $state(false)
@@ -37,23 +38,31 @@ export function createLicensingDialogs() {
   /** What the main window says about the license when no popup is open. */
   function show(licenseStatus: LicenseStatus): void {
     // Update command palette label to match native menu. With the organization's license there's no
-    // key to enter, whatever that one is worth.
-    updateLicenseCommandName(licenseStatus.type !== 'personal' || isLicenseManaged())
+    // key to enter, whatever that one is worth. A license that doesn't cover this version is still there to look at.
+    const hasLicense = licenseStatus.type !== 'personal' || getCachedUpdateTerms() !== null
+    updateLicenseCommandName(hasLicense || isLicenseManaged())
 
     // Window title: personal and expired both read as "personal use".
     isPersonalUse = licenseStatus.type !== 'commercial'
   }
 
-  /** Follows the organization's license while the app runs. Never opens a popup. Returns the unsubscriber. */
-  async function followManagedLicense(): Promise<() => void> {
+  /**
+   * Follows the license while the app runs: the organization's, and the end of updates of whichever is in force. Never
+   * opens a popup. Returns the unsubscriber.
+   */
+  async function followLicense(): Promise<() => void> {
+    const reload = () => {
+      loadLicenseStatus()
+        .then(show)
+        .catch(() => {
+          // Like at launch: the app goes on with what it knew.
+        })
+    }
     try {
-      return await onManagedLicenseChanged(() => {
-        loadLicenseStatus()
-          .then(show)
-          .catch(() => {
-            // Like at launch: the app goes on with what it knew.
-          })
-      })
+      const unlisteners = await Promise.all([onManagedLicenseChanged(reload), onUpdateTermsChanged(reload)])
+      return () => {
+        for (const unlisten of unlisteners) unlisten()
+      }
     } catch {
       // No backend (a page outside Tauri): there's nothing to follow.
       return () => {}
@@ -113,7 +122,7 @@ export function createLicensingDialogs() {
       return showExpired || showCommercialReminder
     },
     load,
-    followManagedLicense,
+    followLicense,
     setAbout: (show: boolean) => {
       showAbout = show
     },

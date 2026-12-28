@@ -83,6 +83,28 @@ backend decides and activates (`src-tauri/src/licensing/DETAILS.md` § The organ
 - **Live**: `managed-license-changed` makes the store, the title bar, and the palette's label
   (`licensing-dialogs.svelte.ts`) and the Settings section ask again. It never opens a popup.
 
+## When updates end
+
+A commercial license includes updates until a day; the backend owns the rules (`src-tauri/src/licensing/DETAILS.md` §
+Update window) and answers them as `getUpdateTerms()`, null when there's nothing to say (Personal, a subscription).
+
+- **The question** (`UpdateChoiceDialog`) opens from an update check, at most once per version
+  (`#lib/updates/DETAILS.md` § Held by the license). Nothing is preselected and Return presses nothing: a background
+  check can open it under someone's typing. Closing it changes nothing.
+- **Settings > License** shows until when updates are included, or that they're included forever, and nothing while it's
+  unknown. Once a version was held back it adds the same two choices, which switch both ways. When the version that runs
+  isn't covered, it says so, and "Stay on this version" doesn't promise the license back; `startsNext` names a version
+  that's already installed.
+- **The license details, About, and the monthly reminder** say when this version isn't covered. The reminder then offers
+  a renewal instead of the price of a new license.
+- **Renewing** is `RENEW_URL`, next to the choices and wherever the license shows. The organization's license gets
+  `licensing.updates.managedRenew` and no link: only IT can renew it.
+- **The last day is a day, not an instant**: format it with `formatLastDay`, ❌ never `new Date(day)`, which reads as
+  the day before west of Greenwich.
+- **After an activation** the dialog reads the status again: the server's answer says the key is good, and only the
+  backend knows whether it covers this version.
+- `update-terms-changed` makes the store, the title bar, and Settings ask again, so a renewal shows with no click.
+
 ## Other gotchas
 
 - **Commercial reminder timing**: tracked in `license.json` via `firstRunTimestamp`. Shows 30 days after first launch,
