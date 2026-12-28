@@ -3041,8 +3041,9 @@
     "accept": ["tăng dần", "giảm dần"],
     "chosen": "sắp xếp",
     "confidence": "high",
-    "forms": "Sort by → Sắp xếp theo; Ascending / Descending → Tăng dần / Giảm dần",
-    "sources": "macOS Finder (sắp xếp theo tên), Thunar + Dolphin"
+    "forms": "Sort by → Sắp xếp theo; Ascending / Descending → Tăng dần / Giảm dần; a folder with its own sort: Luôn sắp xếp thư mục này như hiện tại / Luôn sắp xếp thư mục này theo kích cỡ, giảm dần, and back: Sắp xếp thư mục này như các thư mục khác",
+    "sources": "macOS Finder (sắp xếp theo tên), Thunar + Dolphin",
+    "note": "The folder-with-its-own-sort phrases (menu.sort.pinFolder, .unpinFolder, .always*) are tentative (2026-12-28): settled from the catalog, the reference pile was absent."
   },
   "source": {
     "chosen": "nguồn",

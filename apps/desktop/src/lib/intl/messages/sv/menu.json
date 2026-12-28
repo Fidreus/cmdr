@@ -421,6 +421,78 @@
   "@menu.sort.descending": {
     "sourceHash": "79479a6"
   },
+  "menu.sort.pinFolder": "Sortera alltid den här mappen så här",
+  "@menu.sort.pinFolder": {
+    "sourceHash": "439fb13"
+  },
+  "menu.sort.unpinFolder": "Sortera den här mappen som andra mappar",
+  "@menu.sort.unpinFolder": {
+    "sourceHash": "f50ec3b"
+  },
+  "menu.sort.alwaysNameAscending": "Sortera alltid den här mappen efter namn, stigande",
+  "@menu.sort.alwaysNameAscending": {
+    "sourceHash": "34f9cce"
+  },
+  "menu.sort.alwaysNameDescending": "Sortera alltid den här mappen efter namn, fallande",
+  "@menu.sort.alwaysNameDescending": {
+    "sourceHash": "728454c"
+  },
+  "menu.sort.alwaysExtensionAscending": "Sortera alltid den här mappen efter tillägg, stigande",
+  "@menu.sort.alwaysExtensionAscending": {
+    "sourceHash": "2f28845"
+  },
+  "menu.sort.alwaysExtensionDescending": "Sortera alltid den här mappen efter tillägg, fallande",
+  "@menu.sort.alwaysExtensionDescending": {
+    "sourceHash": "61b7ce3"
+  },
+  "menu.sort.alwaysSizeAscending": "Sortera alltid den här mappen efter storlek, stigande",
+  "@menu.sort.alwaysSizeAscending": {
+    "sourceHash": "93998cc"
+  },
+  "menu.sort.alwaysSizeDescending": "Sortera alltid den här mappen efter storlek, fallande",
+  "@menu.sort.alwaysSizeDescending": {
+    "sourceHash": "a9d66d9"
+  },
+  "menu.sort.alwaysDateModifiedAscending": "Sortera alltid den här mappen efter ändringsdatum, stigande",
+  "@menu.sort.alwaysDateModifiedAscending": {
+    "sourceHash": "126f2bd"
+  },
+  "menu.sort.alwaysDateModifiedDescending": "Sortera alltid den här mappen efter ändringsdatum, fallande",
+  "@menu.sort.alwaysDateModifiedDescending": {
+    "sourceHash": "04e187c"
+  },
+  "menu.sort.alwaysDateCreatedAscending": "Sortera alltid den här mappen efter skapelsedatum, stigande",
+  "@menu.sort.alwaysDateCreatedAscending": {
+    "sourceHash": "1129879"
+  },
+  "menu.sort.alwaysDateCreatedDescending": "Sortera alltid den här mappen efter skapelsedatum, fallande",
+  "@menu.sort.alwaysDateCreatedDescending": {
+    "sourceHash": "120bfbc"
+  },
+  "menu.sort.alwaysDateAddedAscending": "Sortera alltid den här mappen efter tilläggsdatum, stigande",
+  "@menu.sort.alwaysDateAddedAscending": {
+    "sourceHash": "c908d92"
+  },
+  "menu.sort.alwaysDateAddedDescending": "Sortera alltid den här mappen efter tilläggsdatum, fallande",
+  "@menu.sort.alwaysDateAddedDescending": {
+    "sourceHash": "b394056"
+  },
+  "menu.sort.alwaysTagsAscending": "Sortera alltid den här mappen efter taggar, stigande",
+  "@menu.sort.alwaysTagsAscending": {
+    "sourceHash": "edfa4cc"
+  },
+  "menu.sort.alwaysTagsDescending": "Sortera alltid den här mappen efter taggar, fallande",
+  "@menu.sort.alwaysTagsDescending": {
+    "sourceHash": "9b39025"
+  },
+  "menu.sort.alwaysAttributesAscending": "Sortera alltid den här mappen efter attribut, stigande",
+  "@menu.sort.alwaysAttributesAscending": {
+    "sourceHash": "eb7c286"
+  },
+  "menu.sort.alwaysAttributesDescending": "Sortera alltid den här mappen efter attribut, fallande",
+  "@menu.sort.alwaysAttributesDescending": {
+    "sourceHash": "22d85c0"
+  },
   "menu.zoom.percent75": "75 %",
   "@menu.zoom.percent75": {
     "sourceHash": "10963ac"

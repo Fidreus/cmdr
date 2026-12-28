@@ -162,3 +162,9 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **Change attributes grid** (`fileOperations.attributes.read`/`.write`/`.execute`, `.octal`, `.smartExecute`):
   infinitive `Läsa` / `Skriva` / `Köra` as column heads and quoted mid-sentence; `Sätt Köra bara på …` may read stiff.
   Confirm against the live UI.
+
+## Own sort per folder (`menu.sort.pinFolder`, `menu.sort.always*`, `commands.sortToggleFolderPin.*`)
+
+- Tentative, settled without the reference pile: `Sortera alltid den här mappen efter storlek, fallande` keeps English's
+  comma before the direction (`i fallande ordning` is fuller but longer), and the way back is
+  `Sortera den här mappen som andra mappar`. Confirm.

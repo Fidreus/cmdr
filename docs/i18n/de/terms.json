@@ -3861,6 +3861,9 @@
       "chosen": "rückgängig machen",
       "accept": ["rückgängig"],
       "note": "German Windows and File Explorer say Rückgängig machen (Ctrl+Z), never Widerrufen: Löschen rückgängig machen, Löschen von „{name}“ rückgängig machen."
+    },
+    "exceptions": {
+      "fileExplorer.columns.sortPinnedNote": "undo here drops a folder’s own sort, a standing setting, so aufheben: Widerrufen would name the ⌘Z action, which doesn’t reverse this. Tentative (reference pile absent, 2026-12-28)."
     }
   },
   "unexpected": {

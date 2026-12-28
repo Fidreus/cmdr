@@ -421,6 +421,78 @@
   "@menu.sort.descending": {
     "sourceHash": "79479a6"
   },
+  "menu.sort.pinFolder": "Ordenar siempre esta carpeta así",
+  "@menu.sort.pinFolder": {
+    "sourceHash": "439fb13"
+  },
+  "menu.sort.unpinFolder": "Ordenar esta carpeta como las demás",
+  "@menu.sort.unpinFolder": {
+    "sourceHash": "f50ec3b"
+  },
+  "menu.sort.alwaysNameAscending": "Ordenar siempre esta carpeta por nombre, de forma ascendente",
+  "@menu.sort.alwaysNameAscending": {
+    "sourceHash": "34f9cce"
+  },
+  "menu.sort.alwaysNameDescending": "Ordenar siempre esta carpeta por nombre, de forma descendente",
+  "@menu.sort.alwaysNameDescending": {
+    "sourceHash": "728454c"
+  },
+  "menu.sort.alwaysExtensionAscending": "Ordenar siempre esta carpeta por extensión, de forma ascendente",
+  "@menu.sort.alwaysExtensionAscending": {
+    "sourceHash": "2f28845"
+  },
+  "menu.sort.alwaysExtensionDescending": "Ordenar siempre esta carpeta por extensión, de forma descendente",
+  "@menu.sort.alwaysExtensionDescending": {
+    "sourceHash": "61b7ce3"
+  },
+  "menu.sort.alwaysSizeAscending": "Ordenar siempre esta carpeta por tamaño, de forma ascendente",
+  "@menu.sort.alwaysSizeAscending": {
+    "sourceHash": "93998cc"
+  },
+  "menu.sort.alwaysSizeDescending": "Ordenar siempre esta carpeta por tamaño, de forma descendente",
+  "@menu.sort.alwaysSizeDescending": {
+    "sourceHash": "a9d66d9"
+  },
+  "menu.sort.alwaysDateModifiedAscending": "Ordenar siempre esta carpeta por fecha de modificación, de forma ascendente",
+  "@menu.sort.alwaysDateModifiedAscending": {
+    "sourceHash": "126f2bd"
+  },
+  "menu.sort.alwaysDateModifiedDescending": "Ordenar siempre esta carpeta por fecha de modificación, de forma descendente",
+  "@menu.sort.alwaysDateModifiedDescending": {
+    "sourceHash": "04e187c"
+  },
+  "menu.sort.alwaysDateCreatedAscending": "Ordenar siempre esta carpeta por fecha de creación, de forma ascendente",
+  "@menu.sort.alwaysDateCreatedAscending": {
+    "sourceHash": "1129879"
+  },
+  "menu.sort.alwaysDateCreatedDescending": "Ordenar siempre esta carpeta por fecha de creación, de forma descendente",
+  "@menu.sort.alwaysDateCreatedDescending": {
+    "sourceHash": "120bfbc"
+  },
+  "menu.sort.alwaysDateAddedAscending": "Ordenar siempre esta carpeta por fecha de inclusión, de forma ascendente",
+  "@menu.sort.alwaysDateAddedAscending": {
+    "sourceHash": "c908d92"
+  },
+  "menu.sort.alwaysDateAddedDescending": "Ordenar siempre esta carpeta por fecha de inclusión, de forma descendente",
+  "@menu.sort.alwaysDateAddedDescending": {
+    "sourceHash": "b394056"
+  },
+  "menu.sort.alwaysTagsAscending": "Ordenar siempre esta carpeta por etiquetas, de forma ascendente",
+  "@menu.sort.alwaysTagsAscending": {
+    "sourceHash": "edfa4cc"
+  },
+  "menu.sort.alwaysTagsDescending": "Ordenar siempre esta carpeta por etiquetas, de forma descendente",
+  "@menu.sort.alwaysTagsDescending": {
+    "sourceHash": "9b39025"
+  },
+  "menu.sort.alwaysAttributesAscending": "Ordenar siempre esta carpeta por atributos, de forma ascendente",
+  "@menu.sort.alwaysAttributesAscending": {
+    "sourceHash": "eb7c286"
+  },
+  "menu.sort.alwaysAttributesDescending": "Ordenar siempre esta carpeta por atributos, de forma descendente",
+  "@menu.sort.alwaysAttributesDescending": {
+    "sourceHash": "22d85c0"
+  },
   "menu.zoom.percent75": "75%",
   "@menu.zoom.percent75": {
     "sourceHash": "10963ac",

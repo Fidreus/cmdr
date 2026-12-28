@@ -155,3 +155,6 @@ item once settled, and record the outcome in `terms.json` or `decisions.md`.
   `Выгрузить и закончить` read as closing the editor app?
 - **A place of unknown kind** (`main.quit.editPlace`, `remoteEdit.toast.opening`, `remoteEdit.toast.keptOne`):
   `(где: «…»)`, `(источник: «…»)`, and `(место: «…»)` stand in for "on", "from", and "to". Natural enough?
+- **A folder's own sort** (`menu.sort.pinFolder`, `menu.sort.unpinFolder`, `menu.sort.always*`), settled without the
+  pile: do `Всегда так сортировать эту папку` and `Сортировать эту папку как все остальные` read as a way in and its way
+  back?

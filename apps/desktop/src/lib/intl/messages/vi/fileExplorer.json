@@ -1337,6 +1337,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, luôn như vậy trong thư mục này",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "Thư mục này luôn được sắp xếp như thế này. Bấm chuột phải để hoàn tác.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530",
@@ -1601,6 +1609,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "Sắp xếp theo kích cỡ chỉ dùng được với tối đa {limitText} commit, còn lịch sử này có nhiều hơn thế.",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "Ở đây không có thư mục nào để ghi nhớ cách sắp xếp. Hãy mở một thư mục rồi thử lại.",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "Vị trí này không ghi lại thời điểm tạo các mục, nên Cmdr sắp xếp theo ngày sửa đổi ở đây.",
   "@fileExplorer.sortFallback.created": {

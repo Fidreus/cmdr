@@ -3085,7 +3085,8 @@
     "chosen": "Ordenar",
     "accept": ["orden", "ordem", "crescente"],
     "confidence": "confirmed",
-    "sources": "macOS Finder pt-BR MenuBar (Ordenar por); Thunar, Dolphin (Crescente / Decrescente)"
+    "sources": "macOS Finder pt-BR MenuBar (Ordenar por); Thunar, Dolphin (Crescente / Decrescente)",
+    "forms": "a folder's own sort (`menu.sort.always*`) → Sempre ordenar esta pasta por X, em ordem crescente / decrescente, the wording of `commands.sortAscending.label`; on and off → Sempre ordenar esta pasta assim / Ordenar esta pasta como as outras (tentative, settled from the catalog without the pile, 2026-12-28)"
   },
   "source": {
     "chosen": "origem",

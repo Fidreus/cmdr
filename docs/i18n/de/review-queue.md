@@ -206,3 +206,10 @@ German runs 20–35% longer than English. Look at these against the pseudolocale
   `Änderungen nicht zurückübertragen` fits the corner button.
 - **`Bearbeitung stoppen` / `Hochladen und stoppen`** (`remoteEdit.action.stop`, `remoteEdit.stop.upload`): `beenden` is
   more idiomatic, but `Hochladen und beenden` already means quitting Cmdr. Confirm.
+
+## Eigene Sortierung pro Ordner (`menu.sort.pinFolder`, `menu.sort.always*`, `commands.sortToggleFolderPin.*`)
+
+- Tentative, settled without the reference pile: the direction sits before the verb
+  (`Diesen Ordner immer nach Größe absteigend sortieren`) instead of after a comma as in English;
+  `Rechtsklick zum Aufheben` for "Right-click to undo" (`fileExplorer.columns.sortPinnedNote`), since `Widerrufen` is
+  the ⌘Z action. Confirm.

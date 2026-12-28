@@ -103,6 +103,9 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   Apple or MS UI label to quote), `Lưu trữ` for the Windows Archive attribute (MS TBX; not checked against a live vi
   File Explorer), `Bit dính` for Sticky (Total Commander) beside kept `Setuid` / `Setgid`, and `Bát phân` for Octal
   (Dolphin). Confirm each against a vi Windows Properties dialog and a native ear.
+- **A folder's own sort** (`menu.sort.pinFolder`, `menu.sort.unpinFolder`), settled without the pile:
+  `Luôn sắp xếp thư mục này như hiện tại` says "as it is now" for "like this", since a bare `như vậy` points at nothing
+  in a menu. Confirm it reads naturally.
 
 ## Layout
 

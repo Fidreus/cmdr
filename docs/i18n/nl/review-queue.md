@@ -297,3 +297,9 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 
 - Coined, no source: `terugsturen` for "save back" (also for files inside a zip), `bewaarde versie` for "a save", and
   the short chip `Terugsturen wacht` for "Waiting to save back". Confirm.
+
+## Eigen sortering per map (`menu.sort.pinFolder`, `menu.sort.always*`, `commands.sortToggleFolderPin.*`)
+
+- Tentative, settled without the reference pile: the direction sits before the column
+  (`Sorteer deze map altijd aflopend op grootte`) instead of after a comma as in English, and the way back is
+  `Sorteer deze map net als andere mappen`. Confirm.

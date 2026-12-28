@@ -1339,6 +1339,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, toujours dans ce dossier",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "Ce dossier est toujours trié ainsi. Faites un clic droit pour annuler.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530",
@@ -1604,6 +1612,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "Le tri par taille fonctionne jusqu’à {limitText} commits, et cet historique en compte plus.",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "Aucun dossier ici pour lequel conserver un tri. Ouvrez-en un, puis réessayez.",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "Cet emplacement n’enregistre pas la date de création des éléments, donc Cmdr trie ici par date de modification.",
   "@fileExplorer.sortFallback.created": {

@@ -1836,7 +1836,8 @@
     "forms": "back / forward → 返回 / 往前 (Finder's Go menu 211.title / 249.title, TW = HK)",
     "sources": "AP-TW = AP-HK Finder MenuBar 211.title 返回, 249.title 往前",
     "exceptions": {
-      "commands.synchronizeFoldersResetAction.label": "Reverts a sync row to its planned action, not pane-history navigation, so it takes 改回 (concept notMatch proposed in feedback.md)."
+      "commands.synchronizeFoldersResetAction.label": "Reverts a sync row to its planned action, not pane-history navigation, so it takes 改回 (concept notMatch proposed in feedback.md).",
+      "commands.sortToggleFolderPin.description": "Going back to the shared sort, not navigating: 改回 (返回 would read as leaving the folder)."
     }
   },
   "go-to-path": {
@@ -3912,8 +3913,9 @@
     ],
     "chosen": "排序",
     "confidence": "high",
-    "forms": "Sort by X → 依 X 排序; Sort by (menu) → 排序方式; ascending / descending → 遞增 / 遞減",
-    "sources": "AP-TW, MS, all five file managers"
+    "forms": "Sort by X → 依 X 排序; Sort by (menu) → 排序方式; ascending / descending → 遞增 / 遞減; a folder with its own sort: 讓這個資料夾總是這樣排序 / 讓這個資料夾總是依大小遞減排序, and back: 讓這個資料夾跟其他資料夾一樣排序",
+    "sources": "AP-TW, MS, all five file managers",
+    "note": "The folder-with-its-own-sort phrases (menu.sort.pinFolder, .unpinFolder, .always*) are tentative (2026-12-28): settled from the catalog, the reference pile was absent."
   },
   "source": {
     "chosen": "來源",

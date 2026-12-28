@@ -161,6 +161,10 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   coined with no OS source. Confirm it doesn’t read as "send again" in `Modifications non renvoyées` and
   `Renvoyer et quitter`, and that `Arrêter de modifier` doesn’t sound like it closes the person’s app.
 - `remoteEdit.state.saved` (`Sur le serveur depuis {time}`): fits a time, slightly bare before a date.
+- **A folder's own sort** (`menu.sort.pinFolder`, `menu.sort.unpinFolder`, `menu.sort.always*`): tentative, settled
+  without the reference pile. Confirm `Toujours trier ce dossier par taille, dans l’ordre décroissant` as a menu item
+  (`par taille décroissante` is shorter but doesn’t fit every column), and that `Trier ce dossier comme les autres`
+  reads as the way back from `Toujours trier ce dossier ainsi`.
 
 ## Overflow (check against the `en-XA` pseudolocale)
 

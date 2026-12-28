@@ -370,6 +370,13 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   now that `theme-mode` holds them (nl had `Themamodus`, zh accepted `浅色` / `深色`). (all, nl, zh)
 - cs: the tray rows (`menu.tray.transfer.*`) share English with `fileOperations.transferTree.state.*`, so one menu mixes
   reflexives (`Kopíruje se`) and verbal nouns (`Komprimování`); make the family uniform. (cs)
+- `go-back` concept: `commands.sortToggleFolderPin.description` ("go back to the sort your other folders use") is no
+  history navigation; add a key-scoped `notMatch`, then drop the exceptions cs, uk, zh, and zh-Hant carry. (es, fr, cs,
+  uk, zh, zh-Hant)
+- `always` misses "always sort" and `sort` misses "sort this folder", "current sort", and "a sort for" in their `match`,
+  so the brief printed no ruling for `menu.sort.pinFolder` and its siblings. (ru, uk, vi, zh, zh-Hant)
+- `fileExplorer.columns.sortPinnedNote`: "undo" drops a setting there, not ⌘Z's action; de carries an `undo` exception.
+  (de)
 
 ## Process feedback
 
@@ -685,3 +692,7 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - Open-in-other-pane batch (#2094, `--lang all`, cloud container): the brief's header prints one `i18n:check-locale`
   call per language, though one call takes several tags; print the combined one. "Indexing" (a settings section and a
   drive status) reads as a divergent term in six languages, so it wants an allowlist reason. (all)
+- Folder sort batch (#713, cloud container): the half-translated-plural warning in `coverage` ignores a
+  `sameAsSourceJustification` (de `fileOperations.extract.listLabel`). 16 of the 24 keys were one sentence frame times
+  eight columns and two directions, so all three translators generated `values.json` with a script; a frame input to
+  `i18n:apply` would replace it, and `i18n:values --en-match <regex>` a script that searched the shipped values. (all)

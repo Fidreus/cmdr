@@ -125,3 +125,11 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   `shortcuts.conflict.takenByLinuxDesktops`.
 - **`fileExplorer.openSelection.reason.timedOut` → `Nem érkezett időben válasz, így még megnyílhat:`**: subjectless, so
   it fits one file or many; confirm it reads naturally above a list of filenames.
+
+## Own sort per folder (`menu.sort.pinFolder`, `menu.sort.always*`, `commands.sortToggleFolderPin.*`)
+
+- Tentative, settled without the reference pile: these menu items use the `legyen` form
+  (`Ez a mappa mindig így legyen rendezve`) like `settings.mediaIndex.networkVolumes.alwaysLabel`, not the nominal
+  `A mappa rendezése mindig így`, which loses "this folder" and reads clipped. Confirm it sits well beside the nominal
+  items in `Nézet > Rendezés módja`, and check the width of
+  `Ez a mappa mindig a módosítás dátuma szerint legyen rendezve, csökkenő sorrendben`.

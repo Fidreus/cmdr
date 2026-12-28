@@ -1335,6 +1335,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, vždy v této složce",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "Tato složka se vždy řadí takto. Kliknutím pravým tlačítkem to můžete vrátit zpět.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530",
@@ -1598,6 +1606,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "Řazení podle velikosti funguje nejvýš pro {limitText} commitů a tahle historie jich má víc.",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "Není tu žádná složka, pro kterou by šlo řazení uložit. Otevřete nějakou a zkuste to znovu.",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "Toto umístění nezaznamenává, kdy byly položky vytvořeny, takže tu Cmdr řadí podle data změny.",
   "@fileExplorer.sortFallback.created": {

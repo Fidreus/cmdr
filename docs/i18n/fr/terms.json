@@ -1709,7 +1709,7 @@
     "sources": "standard FR"
   },
   "go-back": {
-    "accept": ["Avancer", "Suivant", "revenez"],
+    "accept": ["Avancer", "Suivant", "revenez", "revient"],
     "chosen": "Revenir",
     "confidence": "high",
     "forms": "commands Revenir / Avancer; the Go menu’s Forward is Finder’s Suivant",
@@ -3396,7 +3396,7 @@
     "accept": ["trié", "tri ", "croissant", "ordre de tri", "Tri"],
     "chosen": "Trier",
     "confidence": "high",
-    "forms": "Sort by → Trier par; the Sorting card heading → Tri; ascending / descending → ordre croissant / décroissant (menu Croissant / Décroissant)",
+    "forms": "Sort by → Trier par; the Sorting card heading → Tri; ascending / descending → ordre croissant / décroissant (menu Croissant / Décroissant); a folder's own sort (`menu.sort.always*`) → Toujours trier ce dossier par X, dans l’ordre croissant / décroissant; on and off → Toujours trier ce dossier ainsi / Trier ce dossier comme les autres (tentative, settled from the catalog without the pile, 2026-12-28)",
     "sources": "macOS Finder MenuBar (Trier par); Nautilus, Thunar, Dolphin, Double Commander"
   },
   "source": {

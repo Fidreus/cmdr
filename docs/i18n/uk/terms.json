@@ -1994,7 +1994,8 @@
     "confidence": "high",
     "sources": "macOS Finder MenuBar (211 Back → Назад; 249 Forward → Вперед); Nautilus, Thunar (Back → Назад, Forward → Вперед)",
     "exceptions": {
-      "commands.synchronizeFoldersResetAction.label": "«Go back to the planned action» undoes the person's own choice on a Synchronize folders row; it isn't history navigation, so «Назад» would misread. «Повернути заплановану дію» names the effect."
+      "commands.synchronizeFoldersResetAction.label": "«Go back to the planned action» undoes the person's own choice on a Synchronize folders row; it isn't history navigation, so «Назад» would misread. «Повернути заплановану дію» names the effect.",
+      "commands.sortToggleFolderPin.description": "Going back to the shared sort, not navigating: «повертає те, що діє в інших папках»."
     }
   },
   "go-to-path": {
@@ -4210,9 +4211,10 @@
   "sort": {
     "chosen": "Сортувати",
     "accept": ["сорту", "сортов", "зростан", "спадан"],
-    "forms": "«Сортувати за:»; ascending «За зростанням», descending «За спаданням»",
+    "forms": "«Сортувати за:»; ascending «За зростанням», descending «За спаданням»; a folder with its own sort: Завжди так сортувати цю папку / Завжди сортувати цю папку за розміром, за спаданням (imperfective, a standing behavior), and back: Сортувати цю папку як усі інші",
     "confidence": "high",
-    "sources": "macOS Finder Sort By: → «Сортувати за:», Sort by Name → «Сортувати за назвою»; live AMPDesktopUI Ascending → «За зростанням»; Dolphin Descending → «За спаданням»"
+    "sources": "macOS Finder Sort By: → «Сортувати за:», Sort by Name → «Сортувати за назвою»; live AMPDesktopUI Ascending → «За зростанням»; Dolphin Descending → «За спаданням»",
+    "note": "The folder-with-its-own-sort phrases (menu.sort.pinFolder, .unpinFolder, .always*) are tentative (2026-12-28): settled from the catalog, the reference pile was absent."
   },
   "source": {
     "chosen": "джерело",

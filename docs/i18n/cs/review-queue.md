@@ -79,3 +79,7 @@ Awaiting a native read, from the keymap batch:
   `Přestat upravovat`.
 - `remoteEdit.state.uploading`: `Nahrává se…` follows the shipped cloud badge, while its sibling is `Stahování…`; align
   the two once a reviewer picks a form. `nahrát` over Finder's `odeslat` for upload is tentative.
+- `menu.sort.pinFolder`, `menu.sort.unpinFolder`, `menu.sort.always*`: `Vždy řadit tuto složku takto` and
+  `Řadit tuto složku jako ostatní` are tentative, settled without the reference pile. They use the imperfective `řadit`
+  for a repeated action, beside the menu's one-time `Seřadit podle`; confirm the pair reads as a way in and its way
+  back.

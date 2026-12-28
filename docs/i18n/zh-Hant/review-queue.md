@@ -98,3 +98,6 @@ worth keeping).
 - **Filter by tag** (`fileExplorer.tagFilter.*`, `menu.view.filterByTag`), settled without the pile: `取消選取標籤` for
   "Clear tags" (`清除標籤` reads as removing them from files), and `{countText} 個標籤中的任一個` for "Any of 3 tags"
   (at least one, not exactly one). Confirm both read that way.
+- **A folder's own sort** (`menu.sort.pinFolder`, `menu.sort.unpinFolder`, `menu.sort.always*`), settled without the
+  pile: `讓這個資料夾總是依大小遞減排序` opens with `讓` so the item reads as an action, not a state. Confirm it reads
+  like a menu item.

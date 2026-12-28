@@ -66,7 +66,9 @@
       "menu.sort.dateAdded": "Finder's own Date Added label is Fecha de inclusión (LocalizableMerged N169.38 / N230, es.lproj), and the @key asks for Finder's exact wording.",
       "fileExplorer.dateTooltip.dateAdded": "Same English as menu.sort.dateAdded, so the same Finder label Fecha de inclusión.",
       "commands.sortByAdded.label": "Names the Finder date label Fecha de inclusión, parallel with Ordenar por fecha de creación.",
-      "fileExplorer.list.rowAdded": "The spoken row date names the same Finder label, parallel with modificación: {date}."
+      "fileExplorer.list.rowAdded": "The spoken row date names the same Finder label, parallel with modificación: {date}.",
+      "menu.sort.alwaysDateAddedAscending": "Repeats the Finder date label Fecha de inclusión of menu.sort.dateAdded inside the sentence.",
+      "menu.sort.alwaysDateAddedDescending": "Repeats the Finder date label Fecha de inclusión of menu.sort.dateAdded inside the sentence."
     },
     "sources": "macOS Finder (Añadir, Añadir a favoritos, Añadir al Dock, Añadir etiquetas…)",
     "decision": "Añadir a un informe ya enviado"
@@ -1659,7 +1661,7 @@
   },
   "go-back": {
     "chosen": "Atrás",
-    "accept": ["Adelante", "volver", "avanzar"],
+    "accept": ["Adelante", "volver", "avanzar", "vuelve"],
     "confidence": "high",
     "sources": "macOS Finder (Atrás, Adelante)"
   },
@@ -3183,7 +3185,7 @@
   "sort": {
     "chosen": "Ordenar",
     "accept": ["orden", "ascendente", "descendente"],
-    "forms": "Ordenar por; Ascendente / Descendente; a column's spoken state → orden ascendente / orden descendente / sin ordenar (ordenado would agree with the column name)",
+    "forms": "Ordenar por; Ascendente / Descendente; a column's spoken state → orden ascendente / orden descendente / sin ordenar (ordenado would agree with the column name); a folder's own sort (`menu.sort.always*`) → Ordenar siempre esta carpeta por X, de forma ascendente / descendente, the wording of `commands.sortAscending.label`; on and off → Ordenar siempre esta carpeta así / Ordenar esta carpeta como las demás (tentative, settled from the catalog without the pile, 2026-12-28)",
     "confidence": "high",
     "sources": "macOS Finder (Ordenar por); Dolphin (Ascendente/Descendente)"
   },

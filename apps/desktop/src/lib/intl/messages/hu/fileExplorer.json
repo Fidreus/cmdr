@@ -1335,6 +1335,14 @@
   "@fileExplorer.columns.sortState": {
     "sourceHash": "b4787e7"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, ebben a mappában mindig",
+  "@fileExplorer.columns.sortStatePinned": {
+    "sourceHash": "a1558a6"
+  },
+  "fileExplorer.columns.sortPinnedNote": "Ez a mappa mindig így van rendezve. A visszavonáshoz kattints jobb gombbal.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "sourceHash": "e30a11a"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "sourceHash": "29aa530",
@@ -1598,6 +1606,10 @@
   "fileExplorer.git.sizeSortTooManyCommits": "A méret szerinti rendezés legfeljebb {limitText} commitig működik, ezekben az előzményekben viszont több van.",
   "@fileExplorer.git.sizeSortTooManyCommits": {
     "sourceHash": "b3c0038"
+  },
+  "fileExplorer.folderSort.noFolder": "Itt nincs olyan mappa, amelynek a rendezését meg lehetne jegyezni. Nyiss meg egyet, majd próbáld újra.",
+  "@fileExplorer.folderSort.noFolder": {
+    "sourceHash": "e4c5f08"
   },
   "fileExplorer.sortFallback.created": "Ez a hely nem tárolja az elemek létrehozásának dátumát, ezért a Cmdr itt módosítás dátuma szerint rendez.",
   "@fileExplorer.sortFallback.created": {
