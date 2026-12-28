@@ -26,7 +26,7 @@
       "reason": "a flat registry: one row per soft dialog and its states, so its length tracks the dialog count rather than logic worth splitting. Grew past 890 with Change attributes' states and the delete dialog's trash-turned-off state, and past 1,100 with the three dialogs about files edited on servers."
     },
     "apps/desktop/src/lib/file-explorer/pane/DualPaneExplorer.svelte": {
-      "lines": 1767,
+      "lines": 1770,
       "reason": "Split where the seam was real (`pane/DETAILS.md` § Gotchas): `createClipboardOperations`, `createFileOperationCommands`, `createPaneCommands`, `createSortOperations`, `createSwapPanes`, `createVolumeSelection`, `createEdgeFlowHandlers`, `createPaneMirror`, `createKeyDispatch`, `createMcpTabAction`, `createPaneAccessors`, `createDialogState`, `createDragDropController`, `tab-operations`, `navigate`, `persistence-subscriber`, and `DialogManager.svelte` all live outside it. What remains is ~110 lines of imports, ~390 lines of dependency wiring that closes over component-local `$derived` state and `bind:this` pane refs, the per-pane block (about 30 callbacks into those factories, so a child component would only forward them), and about 75 `export function` one-liners that are the component instance API, reached by `bind:this` from the route explorer API and the MCP surface, which cannot live anywhere but this `<script>`. Change attributes added one instance-API export and its dialog slot's three DialogManager props (#2055); the opener and the slot live in their own modules."
     },
     "apps/desktop/src/lib/file-explorer/pane/FilePane.svelte": {
