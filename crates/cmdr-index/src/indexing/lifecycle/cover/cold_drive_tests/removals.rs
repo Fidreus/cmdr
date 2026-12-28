@@ -8,7 +8,7 @@ use std::time::Duration;
 use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::VolumeId;
 
-use super::toggles::{an_indexed_drive, turn_on};
+use super::toggles::{an_indexed_drive, indexed, turn_on};
 use super::*;
 use crate::indexing::hold::{self, HoldKind, Release};
 use crate::indexing::lifecycle::state::{self, RemovableStop};
@@ -187,4 +187,31 @@ fn a_stop_waits_for_the_phase_machine_and_the_walk_it_runs() {
         Release::Released,
         "the stop ended the walk and the machine, and each let go as it ended"
     );
+}
+
+/// A pulled drive looks, for a moment, like one whose files were all deleted. Deletes that
+/// went out before the pull was noticed can't be trusted, so the stop marks the index for a
+/// rebuild; with none sent, the index is as good as it was.
+#[test]
+fn a_pulled_drive_is_marked_for_a_rebuild_only_after_deletes_went_out() {
+    for (name, deletes_went_out) in [("cover-pulled-after-deletes", true), ("cover-pulled-clean", false)] {
+        let drive = ColdDrive::new(test_volume_id(name));
+        let mount = crate::indexing::host::volumes::MountIdentity::from_raw(0x0100_0057);
+        drive.volumes.mount(drive.tree.path(), mount);
+        let drive = indexed(drive);
+        crate::indexing::deletes::forget(&drive.volume_id);
+        if deletes_went_out {
+            crate::indexing::deletes::batch_sent(&drive.volume_id);
+        }
+
+        drive.volumes.mark_unmounted(drive.tree.path());
+        state::stop_removable_volume(&drive.volume_id, Duration::from_secs(5));
+
+        let conn = IndexStore::open_read_connection(&drive.db_path()).expect("the database is kept");
+        assert_eq!(
+            IndexStore::index_needs_rebuild(&conn).unwrap(),
+            deletes_went_out,
+            "{name}"
+        );
+    }
 }

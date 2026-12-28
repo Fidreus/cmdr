@@ -161,9 +161,15 @@ fn completion_pays_the_ledger_and_seeds_the_sweep_keys() {
         IndexStore::ledger_heal_done(&conn).expect("the ledger marker"),
         "`PayLedgerIfUnpaid` is the only thing that ever pays the armed heal"
     );
-    assert!(
-        drive.meta("total_entries").is_some_and(|value| value != "0"),
+    assert_eq!(
+        drive.meta("total_entries"),
+        Some(drive.entry_count().to_string()),
         "and the calibration a later run's ETA is built from is recorded"
+    );
+    assert_eq!(
+        drive.meta(HOME_COVERED_AT_KEY),
+        None,
+        "a drive without the home folder never claims to have covered it"
     );
 }
 
@@ -332,6 +338,23 @@ fn home_coverage_fires_the_early_media_signal_without_claiming_fresh() {
     assert!(
         drive.meta("scan_completed_at").is_some(),
         "and the drive still completes on its own rule afterwards"
+    );
+    let events = drive.events.events();
+    let home = events
+        .iter()
+        .position(|event| matches!(event, crate::indexing::events::IndexEvent::HomeCovered { .. }));
+    let rest_of_the_drive = events.iter().position(|event| {
+        matches!(
+            event,
+            crate::indexing::events::IndexEvent::CoveragePhaseStarted {
+                phase: crate::indexing::events::CoveragePhase::WholeVolume,
+                ..
+            }
+        )
+    });
+    assert!(
+        home.is_some() && home < rest_of_the_drive,
+        "home is announced before the rest is walked"
     );
 }
 
