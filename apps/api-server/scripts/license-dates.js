@@ -56,18 +56,8 @@ export function resolveExpiry(value, { issuedAt, now }) {
 }
 
 /**
- * The day a license's year of updates ends, `YYYY-MM-DD`. Counts like the server
- * (`src/licensing/update-window.ts`), which decides.
- */
-export function yearAfter(issuedAt) {
-  const end = new Date(issuedAt.getTime())
-  end.setUTCFullYear(end.getUTCFullYear() + 1)
-  return end.toISOString().slice(0, 10)
-}
-
-/**
  * `--updates-until`: `2029-12-31` (the last day covered, UTC) or `forever` (null on the wire). Absent
- * means a year from the issue date, which the server counts.
+ * means the default, which the server counts: a year from the issue date, or a longer term.
  */
 export function resolveUpdates(value, { issuedAt }) {
   if (value === undefined) return { value: undefined }
@@ -86,7 +76,7 @@ export function resolveUpdates(value, { issuedAt }) {
 
 /** The window as the scripts print it. Undefined: the server's answer didn't have one. */
 export function describeUpdates(updatesUntil) {
-  if (updatesUntil === undefined) return "the server didn't say, so it may be an older one that gives a year"
+  if (updatesUntil === undefined) return "the server didn't say, so it may be an older one that doesn't keep it"
   return updatesUntil === null ? 'forever' : `until ${updatesUntil}`
 }
 

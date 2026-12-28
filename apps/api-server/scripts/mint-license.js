@@ -9,14 +9,7 @@
  */
 
 import { defaultApiUrl, describe, die, parseArgs, postAdmin, readAdminToken } from './admin-api.js'
-import {
-  describeUpdates,
-  resolveExpiry,
-  resolveIssuedAt,
-  resolveUpdates,
-  updatesMismatch,
-  yearAfter,
-} from './license-dates.js'
+import { resolveExpiry, resolveIssuedAt, resolveUpdates, updatesMismatch } from './license-dates.js'
 
 const usage = `Issue a Cmdr license by hand.
 
@@ -35,7 +28,9 @@ Options:
                       replacement, pass the ORIGINAL purchase date (Paddle's billed_at): it's signed into
                       the key, and purchase-anchored terms (like a year of updates) count from it
   --updates-until <when>
-                      The last day of updates (2029-12-31), or forever. Omit for a year from the issue date
+                      The last day of updates (2029-12-31), or forever. Omit for a year from the issue date,
+                      or the whole term if --expires is later. A reissue of a license that gets updates
+                      forever needs "forever" here again
   --send              Email the key to --email. Without it, the key is only printed here
   --api <url>         API base URL (default: ${defaultApiUrl})
   --dry-run           Print what would be minted, and stop
@@ -88,15 +83,6 @@ const request = {
 }
 
 const apiUrl = args.api ?? defaultApiUrl
-
-// Only the email for a perpetual license names a window (`getLicenseDescription`, `src/email/license.ts`).
-const isOtherWindow = updatesUntil.value !== undefined && updatesUntil.value !== yearAfter(issueDate)
-if (args.send && isOtherWindow && !expiresAt.value) {
-  console.log(
-    `Note: the license email says "one year of updates", but this license gets them ${describeUpdates(updatesUntil.value)}. ` +
-      `Tell ${args.email} yourself.\n`,
-  )
-}
 
 if (args['dry-run']) {
   console.log(`Would mint against ${apiUrl}:`)

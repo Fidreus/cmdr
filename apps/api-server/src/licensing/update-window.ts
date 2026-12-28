@@ -6,8 +6,8 @@
  */
 
 /**
- * What the column holds when nobody wrote a window, so a reader derives it from the issue date. The
- * column's default, because an INSERT that doesn't name the column must never mean "forever".
+ * What the column holds when nobody wrote a window, so a reader derives the default. The column's
+ * default, because an INSERT that doesn't name the column must never mean "forever".
  */
 export const unsetUpdatesUntil = 'unset'
 
@@ -26,24 +26,43 @@ export function addYears(date: string, years: number): string {
   return shifted.toISOString().slice(0, 10)
 }
 
-/** The year of updates every license comes with, or undefined when the issue date can't be read. */
-export function defaultUpdatesUntil(issuedAt: string | null | undefined): string | undefined {
+/** The UTC day of a timestamp, or undefined when it can't be read. */
+function utcDay(timestamp: string | null | undefined): string | undefined {
   // `Date.parse` guesses at free text, so the day has to be a real one first.
-  if (!issuedAt || !isCalendarDate(issuedAt.slice(0, 10))) return undefined
-  const issued = Date.parse(issuedAt)
-  if (Number.isNaN(issued)) return undefined
-  return addYears(new Date(issued).toISOString().slice(0, 10), 1)
+  if (!timestamp || !isCalendarDate(timestamp.slice(0, 10))) return undefined
+  const parsed = Date.parse(timestamp)
+  return Number.isNaN(parsed) ? undefined : new Date(parsed).toISOString().slice(0, 10)
+}
+
+/**
+ * The updates a license comes with: a year, or its whole term when that's longer. Undefined when the
+ * issue date can't be read. Only a hand-issued license has an `expiresAt` in our ledger.
+ */
+export function defaultUpdatesUntil(
+  issuedAt: string | null | undefined,
+  expiresAt?: string | null,
+): string | undefined {
+  const issuedOn = utcDay(issuedAt)
+  if (issuedOn === undefined) return undefined
+  const year = addYears(issuedOn, 1)
+  const termEnd = utcDay(expiresAt)
+  // ISO dates compare as text.
+  return termEnd !== undefined && termEnd > year ? termEnd : year
 }
 
 /**
  * What a stored `updates_until` means: a day, `null` for forever, or undefined for "we don't know".
  *
- * `unset`, a missing column (undefined: the migration hasn't run), and garbage all read as the issue
- * date plus a year. ❌ Only a stored NULL may ever mean forever.
+ * `unset`, a missing column (undefined: the migration hasn't run), and garbage all read as the
+ * default, counted from the row's own dates. ❌ Only a stored NULL may ever mean forever.
  */
-export function resolveUpdatesUntil(stored: unknown, issuedAt: string | null): string | null | undefined {
+export function resolveUpdatesUntil(
+  stored: unknown,
+  issuedAt: string | null,
+  expiresAt: string | null,
+): string | null | undefined {
   if (stored === null) return null
-  return isCalendarDate(stored) ? stored : defaultUpdatesUntil(issuedAt)
+  return isCalendarDate(stored) ? stored : defaultUpdatesUntil(issuedAt, expiresAt)
 }
 
 const renewalYearUsdCents = 3900

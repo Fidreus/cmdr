@@ -35,6 +35,11 @@ interface RenderParams {
    */
   expiresAt?: string
   /**
+   * The last day of updates (`YYYY-MM-DD`), or null for forever. Leave it out for the year that starts
+   * with this email, which every purchase gets.
+   */
+  updatesUntil?: string | null
+  /**
    * True when we gave this license away rather than sold it. It changes what the email can honestly
    * claim: there was no purchase to thank anyone for.
    */
@@ -50,26 +55,41 @@ interface EmailParams extends RenderParams {
  * The one sentence saying how long the license lasts. Three shapes, and each has to be true on its
  * own, because this is what someone forwards to their IT department:
  *
- * - **Perpetual**: never ends, and names the one year of updates the terms promise. ❌ Never say
- *   "no renewal" here: the terms and `/renew` call buying another year of updates a renewal.
- * - **Dated**: ends on a day we name, and nothing renews it. A hand-issued evaluation is this.
+ * - **Perpetual**: never ends, and names the one year of updates the terms promise, or the
+ *   window it was minted with. ❌ Never say "no renewal" here: the terms and `/renew` call buying another year of updates a renewal.
+ * - **Dated**: ends on a day we name, and nothing renews it. A hand-issued evaluation is this. Its
+ *   updates come up only when they stop before the license does.
  * - **Subscription**: renews on its own until it's canceled, so it names no end date. Only a Paddle
  *   purchase is this, and ❌ its wording must never reach a dated license: promising a renewal to
  *   someone whose license simply stops is the kind of sentence that ends a deal.
  */
-export function getLicenseDescription(type: LicenseType | undefined, orgName?: string, expiresAt?: string): string {
+export function getLicenseDescription(
+  type: LicenseType | undefined,
+  orgName?: string,
+  expiresAt?: string,
+  updatesUntil?: string | null,
+): string {
   const licensee = orgName ? ` for ${orgName}` : ''
   switch (type) {
     case 'commercial_subscription':
       if (expiresAt) {
-        return `Your commercial license${licensee} is valid until ${expiresAt.slice(0, 10)}, and doesn't renew automatically.`
+        const lastDay = expiresAt.slice(0, 10)
+        const updates = updatesUntil && updatesUntil < lastDay ? ` It includes updates until ${updatesUntil}.` : ''
+        return `Your commercial license${licensee} is valid until ${lastDay}, and doesn't renew automatically.${updates}`
       }
       return `Your commercial license${licensee} is valid for one year and will auto-renew.`
     case 'commercial_perpetual':
-      return `Your perpetual commercial license${licensee} never expires. It also includes one year of updates, and you can keep those versions forever.`
+      return `Your perpetual commercial license${licensee} never expires. It also includes ${describeUpdates(updatesUntil)}.`
     default:
       return 'This is an unknown license type. This is weird. Please contact support.'
   }
+}
+
+/** What a perpetual license includes. ❌ Never "one year" for any other window (`updatesUntil` above). */
+function describeUpdates(updatesUntil: string | null | undefined): string {
+  if (updatesUntil === null) return 'updates forever'
+  const window = updatesUntil === undefined ? 'one year of updates' : `updates until ${updatesUntil}`
+  return `${window}, and you can keep those versions forever`
 }
 
 /** The opening line. ❌ Never thank someone for a purchase they didn't make. */
@@ -94,8 +114,18 @@ export function renderLicenseEmail(params: RenderParams): {
 } {
   const escapedCustomerName = escapeHtml(params.customerName)
   const escapedOrgName = params.organizationName ? escapeHtml(params.organizationName) : undefined
-  const licenseDescriptionHtml = getLicenseDescription(params.licenseType, escapedOrgName, params.expiresAt)
-  const licenseDescriptionText = getLicenseDescription(params.licenseType, params.organizationName, params.expiresAt)
+  const licenseDescriptionHtml = getLicenseDescription(
+    params.licenseType,
+    escapedOrgName,
+    params.expiresAt,
+    params.updatesUntil,
+  )
+  const licenseDescriptionText = getLicenseDescription(
+    params.licenseType,
+    params.organizationName,
+    params.expiresAt,
+    params.updatesUntil,
+  )
   const orgLine = escapedOrgName ? `<p><strong>Licensed to:</strong> ${escapedOrgName}</p>` : ''
   const orgLineText = params.organizationName ? `Licensed to: ${params.organizationName}\n` : ''
 

@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  describeUpdates,
-  resolveExpiry,
-  resolveIssuedAt,
-  resolveUpdates,
-  updatesMismatch,
-  yearAfter,
-} from './license-dates.js'
+import { describeUpdates, resolveExpiry, resolveIssuedAt, resolveUpdates, updatesMismatch } from './license-dates.js'
 
 const now = new Date('2026-12-18T12:00:00.000Z')
 
@@ -58,17 +51,10 @@ describe('resolveExpiry', () => {
   })
 })
 
-describe('yearAfter', () => {
-  it('is the same UTC day a year on, and Mar 1 for Feb 29, like the server counts', () => {
-    expect(yearAfter(new Date('2026-12-18T23:59:59.999Z'))).toBe('2027-12-18')
-    expect(yearAfter(new Date('2028-02-29T12:00:00.000Z'))).toBe('2029-03-01')
-  })
-})
-
 describe('resolveUpdates', () => {
   const issuedAt = new Date('2026-03-14T09:30:00.000Z')
 
-  it('is absent when the flag is, so the server gives the year', () => {
+  it('is absent when the flag is, so the server gives the default', () => {
     expect(resolveUpdates(undefined, { issuedAt })).toEqual({ value: undefined })
   })
 

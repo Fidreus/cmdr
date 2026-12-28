@@ -293,13 +293,14 @@ export async function loadPaddleLicenseFacts(db: D1Database, transactionId: stri
       revoked_at: string | null
       organization_name: string | null
       issued_at: string | null
+      expires_at: string | null
       updates_until?: string | null
     }>()
   if (!row) return { revoked: false, organizationName: null, updatesUntil: undefined }
   return {
     revoked: Boolean(row.revoked_at),
     organizationName: row.organization_name ?? null,
-    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at),
+    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at, row.expires_at),
   }
 }
 
@@ -368,7 +369,7 @@ export async function loadManualLicense(db: D1Database, transactionId: string): 
     shortCodes: parseShortCodes(row.short_codes),
     customerEmail: row.customer_email,
     note: row.note,
-    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at),
+    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at, row.expires_at),
   }
 }
 
@@ -416,7 +417,7 @@ export async function recordManualLicense(
     now: Date
     /**
      * The last day of updates, or null for forever. `not_stored` when the ledger has no column for it
-     * yet, which reads back as the default year: the caller refuses any other window then.
+     * yet, which reads back as the default: the caller refuses any other window then.
      */
     updateWindow: { until: string | null } | 'not_stored'
   },
@@ -565,7 +566,7 @@ function toLedgerEntry(row: LedgerRow): LedgerEntry {
     emailedAt: row.emailed_at,
     expiresAt: row.expires_at,
     revokedAt: row.revoked_at,
-    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at),
+    updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at, row.expires_at),
   }
 }
 

@@ -55,6 +55,19 @@ describe('defaultUpdatesUntil', () => {
     expect(defaultUpdatesUntil('2028-02-29T12:00:00.000Z')).toBe('2029-03-01')
   })
 
+  it('runs for the whole term when that is longer than a year', () => {
+    const issuedAt = '2026-12-20T10:00:00.000Z'
+    expect(defaultUpdatesUntil(issuedAt, '2029-12-31T23:59:59.999Z')).toBe('2029-12-31')
+    expect(defaultUpdatesUntil(issuedAt, '2027-12-21T00:00:00.000Z')).toBe('2027-12-21')
+    expect(defaultUpdatesUntil(issuedAt, '2028-01-01T01:00:00+02:00')).toBe('2027-12-31')
+  })
+
+  it('stays a year for a shorter term, none, or one it cannot read', () => {
+    for (const expiresAt of ['2027-01-31T23:59:59.999Z', '2027-12-20T10:00:00.000Z', null, undefined, '', 'whenever']) {
+      expect(defaultUpdatesUntil('2026-12-20T10:00:00.000Z', expiresAt), String(expiresAt)).toBe('2027-12-20')
+    }
+  })
+
   it('is unknown without a readable issue date', () => {
     for (const issuedAt of [null, undefined, '', 'last March', '2026-02-30T00:00:00.000Z', '2026-02-03Tnoon']) {
       expect(defaultUpdatesUntil(issuedAt), String(issuedAt)).toBeUndefined()
@@ -66,21 +79,28 @@ describe('resolveUpdatesUntil', () => {
   const issuedAt = '2026-12-20T10:00:00.000Z'
 
   it('takes a stored date and a stored "forever" as they are', () => {
-    expect(resolveUpdatesUntil('2030-01-31', issuedAt)).toBe('2030-01-31')
-    expect(resolveUpdatesUntil(null, issuedAt)).toBeNull()
-    expect(resolveUpdatesUntil(null, null)).toBeNull()
+    expect(resolveUpdatesUntil('2030-01-31', issuedAt, null)).toBe('2030-01-31')
+    expect(resolveUpdatesUntil(null, issuedAt, null)).toBeNull()
+    expect(resolveUpdatesUntil(null, null, null)).toBeNull()
   })
 
   it('derives a year from the issue date for an unwritten, missing, or garbled window', () => {
     for (const stored of [unsetUpdatesUntil, undefined, 'soon', '', '2027-02-30', 0]) {
-      expect(resolveUpdatesUntil(stored, issuedAt), String(stored)).toBe('2027-12-20')
+      expect(resolveUpdatesUntil(stored, issuedAt, null), String(stored)).toBe('2027-12-20')
     }
+  })
+
+  it('derives the whole term of a longer license, but takes a stored day over it', () => {
+    const expiresAt = '2029-12-31T23:59:59.999Z'
+    expect(resolveUpdatesUntil(unsetUpdatesUntil, issuedAt, expiresAt)).toBe('2029-12-31')
+    expect(resolveUpdatesUntil('2028-06-30', issuedAt, expiresAt)).toBe('2028-06-30')
+    expect(resolveUpdatesUntil(null, issuedAt, expiresAt)).toBeNull()
   })
 
   it('is unknown, never forever, when there is no issue date to derive from', () => {
     for (const stored of [unsetUpdatesUntil, undefined, 'soon']) {
-      expect(resolveUpdatesUntil(stored, null), String(stored)).toBeUndefined()
-      expect(resolveUpdatesUntil(stored, 'garbage'), String(stored)).toBeUndefined()
+      expect(resolveUpdatesUntil(stored, null, null), String(stored)).toBeUndefined()
+      expect(resolveUpdatesUntil(stored, 'garbage', null), String(stored)).toBeUndefined()
     }
   })
 })

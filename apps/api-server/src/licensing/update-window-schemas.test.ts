@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { app } from '../index'
 import { createSqliteD1, type SqliteD1 } from '../sqlite-d1-test-helper'
+import { getLicenseDescription } from '../email/license'
 import type { LicenseListing } from './admin-licenses'
 import { backupLicenseLedger, type LicenseBackup } from './license-backup'
 import {
@@ -31,6 +32,12 @@ const schemas = [
   { name: 'before the migration', before: '0037' as string | undefined, migrated: false },
   { name: 'after the migration', before: undefined, migrated: true },
 ]
+
+/** The words of the last email sent, which is the license email in every test here. */
+function mailedText(): string {
+  const [, message] = mail.send.mock.lastCall as unknown as [string, { text: string }]
+  return message.text
+}
 
 function createKv() {
   const store = new Map<string, string>()
@@ -314,6 +321,49 @@ describe.each(schemas)('update windows $name', ({ before, migrated }) => {
     expect(await validate(env, minted.body.transactionId as string)).toMatchObject({ updatesUntil: '2027-03-14' })
   })
 
+  it('gives a license with a term longer than a year updates for its whole term', async () => {
+    const { env, sqlite } = setUp(before)
+
+    const minted = await mint(env, { expiresAt: '2029-06-30T23:59:59.999Z' })
+
+    expect(minted).toMatchObject({ status: 200, body: { updatesUntil: '2029-06-30' } })
+    const id = minted.body.transactionId as string
+    expect(storedWindow(sqlite, id)).toBe(migrated ? '2029-06-30' : undefined)
+    expect(await validate(env, id)).toMatchObject({ updatesUntil: '2029-06-30' })
+    expect((await listing(env)).licenses[0].updatesUntil).toBe('2029-06-30')
+    expect((await backup(env)).licenses[0].updatesUntil).toBe('2029-06-30')
+  })
+
+  it('gives a license with a shorter term the year', async () => {
+    const { env } = setUp(before)
+    expect(await mint(env, { expiresAt: '2027-03-31T23:59:59.999Z' })).toMatchObject({
+      body: { updatesUntil: '2027-12-28' },
+    })
+  })
+
+  it('reads a longer term off a row nobody wrote a window for, like one the previous Worker minted', async () => {
+    const { env, sqlite } = setUp(before)
+    insertRow(sqlite, { id: 'manual-GAP', source: 'manual', issuedAt: '2026-12-20T10:00:00.000Z' })
+    sqlite.exec(`UPDATE license_issuance SET expires_at = '2029-06-30T23:59:59.999Z'`)
+    expect(await validate(env, 'manual-GAP')).toMatchObject({ updatesUntil: '2029-06-30' })
+  })
+
+  it('emails "one year of updates" for the year that starts today, bought or hand-issued', async () => {
+    const { env } = setUp(before)
+    const line = getLicenseDescription('commercial_perpetual')
+    await deliverPurchase(env)
+    expect(mailedText()).toContain(line)
+    await mint(env, { sendEmail: true })
+    expect(mailedText()).toContain(line)
+  })
+
+  it('emails the last day of a year that started earlier', async () => {
+    const { env } = setUp(before)
+    expect((await mint(env, { sendEmail: true, issuedAt: '2026-03-14T09:30:00.000Z' })).status).toBe(200)
+    expect(mailedText()).toContain('updates until 2027-03-14')
+    expect(mailedText()).not.toContain('one year of updates')
+  })
+
   it('takes the default year spelled out, whatever the schema', async () => {
     const { env } = setUp(before)
     expect(await mint(env, { updatesUntil: '2027-12-28' })).toMatchObject({
@@ -366,6 +416,16 @@ describe('only once the column is there', () => {
     expect((await validate(env, id)).updatesUntil).toBe(updatesUntil)
     expect((await listing(env)).licenses[0].updatesUntil).toBe(updatesUntil)
     expect((await backup(env)).licenses[0].updatesUntil).toBe(updatesUntil)
+  })
+
+  it.each([
+    [null, 'updates forever'],
+    ['2030-06-30', 'updates until 2030-06-30'],
+  ])('emails the window %j as "%s", never as a year', async (updatesUntil, words) => {
+    const { env } = setUp(undefined)
+    expect((await mint(env, { updatesUntil, sendEmail: true })).body.emailed).toBe(true)
+    expect(mailedText()).toContain(words)
+    expect(mailedText()).not.toContain('one year')
   })
 
   it('refuses such a window before the migration, before anything is written', async () => {

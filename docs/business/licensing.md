@@ -50,8 +50,8 @@ Anything else in production, including employment, contract work, and business a
   license). How: `apps/api-server/src/licensing/DETAILS.md` § Update window.
 - **Hand-issued licenses from before 2026-12-15 get updates forever**, because their email promised "valid forever, with
   no renewal" (David's call, 2026-12-15). The exemption is stored on each license, and a reissue of one has to be minted
-  with updates forever again. Later ones get a year unless minted with another window. Purchases with that same email
-  are held to the year: the pricing page and terms told them before they paid.
+  with updates forever again. Later ones get a year, or their whole term if that's longer, unless minted with another
+  window. Purchases with that same email are held to the year: the pricing page and terms told them before they paid.
 - A 30-day, no-questions-asked refund (`apps/website/src/pages/refund.astro`).
 - Paddle is the merchant of record, so the invoice comes from Paddle and VAT/sales tax is handled there. EU business
   buyers with a VAT number are reverse-charged. The checkout collects a company name and email up front so the invoice

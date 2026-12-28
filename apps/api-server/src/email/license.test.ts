@@ -15,6 +15,27 @@ describe('getLicenseDescription', () => {
     )
   })
 
+  it('names the last day of updates when it is not a year from now', () => {
+    expect(getLicenseDescription('commercial_perpetual', 'Acme', undefined, '2029-12-31')).toBe(
+      'Your perpetual commercial license for Acme never expires. It also includes updates until 2029-12-31, and you can keep those versions forever.',
+    )
+  })
+
+  it('promises updates forever to a license that gets them forever', () => {
+    expect(getLicenseDescription('commercial_perpetual', undefined, undefined, null)).toBe(
+      'Your perpetual commercial license never expires. It also includes updates forever.',
+    )
+  })
+
+  it('tells a dated license when its updates end before the license does, and only then', () => {
+    const line = (updatesUntil?: string | null) =>
+      getLicenseDescription('commercial_subscription', undefined, '2029-12-31T23:59:59.999Z', updatesUntil)
+    const base = "Your commercial license is valid until 2029-12-31, and doesn't renew automatically."
+
+    expect(line('2027-12-28')).toBe(`${base} It includes updates until 2027-12-28.`)
+    for (const covered of ['2029-12-31', '2031-01-01', null, undefined]) expect(line(covered)).toBe(base)
+  })
+
   it('names the end date for a dated license, and says nothing renews it', () => {
     const line = getLicenseDescription('commercial_subscription', 'Acme', '2026-12-15T18:05:57.922Z')
 
@@ -91,6 +112,16 @@ describe('renderLicenseEmail', () => {
     for (const body of [email.html, email.text]) {
       expect(body).toContain("as long as you're the only one using that license")
     }
+  })
+
+  it('carries the update window in plain text and in HTML', () => {
+    const email = renderLicenseEmail({
+      ...base,
+      licenses: [{ shortCode: 'CMDR-ABCD-EFGH-2345' }],
+      updatesUntil: '2029-12-31',
+    })
+
+    for (const body of [email.html, email.text]) expect(body).toContain('updates until 2029-12-31')
   })
 
   it('still sends the code alone when a seat’s full key is missing', () => {

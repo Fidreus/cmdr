@@ -186,8 +186,9 @@ sends it as `updatesUntil`, and `/admin/licenses` and the backup carry it. No ap
 
 - `YYYY-MM-DD`: the last UTC day covered.
 - NULL: updates forever.
-- `'unset'`: nobody wrote a window, so it's the issue date plus a year. A missing column and garbage read the same way,
-  and with no readable issue date either, the window is unknown.
+- `'unset'`: nobody wrote a window, so it's the default (`defaultUpdatesUntil`): a year from the issue date, or the
+  license's whole term where `expires_at` is later. A missing column and garbage read the same way, and with no readable
+  issue date either, the window is unknown.
 
 **Decision: the default is `'unset'`, not NULL.** The migration runs before the deploy, so for a while an older Worker
 inserts rows without naming the column (`../../DETAILS.md` § Migrations: rehearsal and rollback). With a NULL default, a
@@ -204,8 +205,8 @@ its own `expires_at` where that is later.
   message.
 - Fulfillment writes the window in a statement of its own that logs and never throws. A purchase must not fail over it,
   and an unwritten window means the same year.
-- Minting checks for the column first (`ledgerStoresUpdateWindows`). Without it, the default year is minted as before,
-  and any other window is refused with a 503 before anything is written, so a "forever" can't turn into a year.
+- Minting checks for the column first (`ledgerStoresUpdateWindows`). Without it, the default is minted as before, and
+  any other window is refused with a 503 before anything is written, so a "forever" can't turn into a year.
 
 `update-window-schemas.test.ts` runs every one of those paths against both schemas.
 
@@ -325,13 +326,14 @@ not restart it.
   original key keeps validating: `/admin/revoke` refuses `txn_` ids (refund it in Paddle to kill it).
 
 **The update window (`--updates-until`, the route's `updatesUntil`)**: a day (`2029-12-31`) or `forever` (`null` in the
-route). Left out, it's a year from the issue date, also for a license whose `--expires` is later than that. A day before
-the issue date is refused.
+route). Left out, it's a year from the issue date, or the whole term where `--expires` is later. A day before the issue
+date is refused.
 
 - **The answer echoes the window**, and the script warns loudly when it isn't the one asked for: an older server drops
   the field without a word.
-- **The license email doesn't know the window**: for a perpetual license it always says "one year of updates". With
-  `--send` and another window the script says so, to be corrected by hand.
+- **The license email names the window**, and says "one year of updates" only for the year that starts that day. A
+  backdated replacement gets its last day instead. A dated license's email brings up updates only when they stop before
+  the license does.
 - **Reissuing an exempt license**: pass `--updates-until forever`. The note alone changes nothing.
 
 - **A note is required**, in the script and in the route. A free license nobody can explain later is worse than no
