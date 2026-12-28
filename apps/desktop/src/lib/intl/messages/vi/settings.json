@@ -1860,6 +1860,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Số tệp xóa cùng lúc trên máy chủ",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Số tệp Cmdr xóa cùng lúc trên một máy chủ SFTP, SMB hoặc WebDAV. Giá trị cao hơn giúp xóa nhiều tệp nhanh hơn, nhất là khi kết nối chậm. Với SMB và WebDAV, con số thực tế có thể thấp hơn. Đặt là 1 để xóa lần lượt từng tệp. Mặc định là 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "xóa, gỡ bỏ, đồng thời, song song, hiệu năng, tốc độ, nhanh hơn",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Hỗ trợ Android/Kindle/máy ảnh (PTP và MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

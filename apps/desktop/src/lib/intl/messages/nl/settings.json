@@ -1866,6 +1866,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Tegelijk verwijderde bestanden op een server",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Hoeveel bestanden Cmdr tegelijk verwijdert op een SFTP-, SMB- of WebDAV-server. Hogere waarden versnellen het verwijderen van veel bestanden, vooral via een trage verbinding. Bij SMB en WebDAV kunnen het er minder zijn. Met 1 verwijdert Cmdr de bestanden een voor een. De standaardwaarde is 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "verwijderen, wissen, weggooien, gelijktijdig, parallel, prestaties, snelheid, sneller",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Ondersteuning voor Android/Kindle/camera (PTP en MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

@@ -64,6 +64,7 @@ describe('groupAdvancedByCard (registry guard)', () => {
     const byId = (id: string) => groups.find((g) => g.settings.some((s) => s.id === id))
     // smbConcurrency joins the existing "Network and mounts" Advanced card.
     expect(byId('network.smbConcurrency')?.title).toBe('Network and mounts')
+    expect(byId('network.deleteConcurrency')?.title).toBe('Network and mounts')
     // The two conflict/progress rows form the new "File operations" Advanced card.
     expect(byId('fileOperations.maxConflictsToShow')?.title).toBe('File operations')
     expect(byId('fileOperations.progressUpdateInterval')?.title).toBe('File operations')

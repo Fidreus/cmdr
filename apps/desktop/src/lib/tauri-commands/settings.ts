@@ -110,6 +110,14 @@ export const setShowStagingTempFiles = forwardIpc(() => commands.setShowStagingT
 export const setSmbConcurrency = forwardIpc(() => commands.setSmbConcurrencyCmd)
 
 /**
+ * Updates how many files Cmdr deletes at once on a server that takes several.
+ * Clamped to `1..=64` in the Rust side. Pushed live from the settings UI
+ * whenever `network.deleteConcurrency` changes; a running delete goes by it from its next file on.
+ * @param value - Desired number (will be clamped)
+ */
+export const setDeleteConcurrency = forwardIpc(() => commands.setDeleteConcurrencyCmd)
+
+/**
  * Sets the timeout an SMB share listing gets when its caller names none (the pane's own
  * listing of a server's shares). Pushed live whenever `network.timeout` changes.
  * @param timeoutMs - The timeout in milliseconds

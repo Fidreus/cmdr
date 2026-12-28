@@ -1859,6 +1859,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Файли, що видаляються одночасно на сервері",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Скільки файлів Cmdr видаляє одночасно на сервері SFTP, SMB або WebDAV. Більші значення пришвидшують видалення багатьох файлів, особливо через повільне підʼєднання. Для SMB і WebDAV їх може бути менше. Якщо вказати 1, файли видалятимуться по одному. Типове значення: 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "видалити, видалення, стерти, паралельно, водночас, продуктивність, швидкість, швидше",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Підтримка Android, Kindle і камер (PTP і MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

@@ -39,6 +39,7 @@ pub(super) const TRIAGE_SETTING_KEYS: &[&str] = &[
     "network.smbInAppOnly",
     "network.timeout",
     "network.smbConcurrency",
+    "network.deleteConcurrency",
     "operationLog.enabled",
     "mediaIndex.enabled",
     "appearance.language",

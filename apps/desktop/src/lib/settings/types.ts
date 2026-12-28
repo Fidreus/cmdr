@@ -498,6 +498,7 @@ export interface SettingsValues {
   /** Milliseconds; edited in seconds. */
   'network.timeout': number
   'network.smbConcurrency': number
+  'network.deleteConcurrency': number
 
   // Theme
   'theme.mode': ThemeMode

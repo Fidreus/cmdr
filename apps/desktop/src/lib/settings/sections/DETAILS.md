@@ -459,7 +459,7 @@ the main settings search and the page rides the same `shouldShow` per-row + `any
 other section. Advanced is a normal section in `buildSectionTree`, so its sidebar entry comes from the tree via
 `TOP_LEVEL_ORDER` like any other. A new advanced setting MUST get a `cardKey`, or the set-equality guard in
 `advanced-grouping.test.ts` flags it (it lands in a trailing untitled "Other" card). The Advanced-only settings each
-render here in exactly one place: `network.smbConcurrency` under "Network and mounts";
+render here in exactly one place: `network.smbConcurrency` / `deleteConcurrency` under "Network and mounts";
 `fileOperations.maxConflictsToShow` / `progressUpdateInterval` under "File operations"; `search.recentSearches.maxCount`
 / `selection.recentSelections.maxCount` under "History and limits".
 

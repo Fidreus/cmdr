@@ -35,6 +35,7 @@ import {
   setLogLlmCalls,
   setQuickLookSizeLimitMb,
   setSmbConcurrency,
+  setDeleteConcurrency,
   setNetworkTimeout,
   setShareCacheDuration,
   setMaxLogStorageMb,
@@ -261,6 +262,7 @@ const passthroughBackendHandlers: Partial<Record<string, (value: unknown) => voi
   'advanced.showStagingTempFiles': (v) => void setShowStagingTempFiles(v as boolean),
   'advanced.logLlmCalls': (v) => void setLogLlmCalls(v as boolean),
   'network.smbConcurrency': (v) => void setSmbConcurrency(v as number),
+  'network.deleteConcurrency': (v) => void setDeleteConcurrency(v as number),
   // The pane's share-list listing reads both from the backend (`crates/cmdr-network/src/smb_cache.rs`).
   'network.timeout': (v) => void setNetworkTimeout(v as number),
   'network.shareCacheDuration': (v) => void setShareCacheDuration(v as number),

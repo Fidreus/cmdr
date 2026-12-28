@@ -1867,6 +1867,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Fichiers supprimés simultanément sur un serveur",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Combien de fichiers Cmdr supprime en même temps sur un serveur SFTP, SMB ou WebDAV. Des valeurs plus élevées accélèrent la suppression de nombreux fichiers, surtout avec une connexion lente. Avec SMB et WebDAV, il peut y en avoir moins. Avec 1, Cmdr supprime les fichiers un par un. La valeur par défaut est 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "supprimer, effacer, suppression, parallèle, simultané, à la fois, performances, vitesse, rapide",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Prise en charge Android/Kindle/appareil photo (PTP et MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

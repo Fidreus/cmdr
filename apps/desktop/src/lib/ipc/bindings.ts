@@ -5633,6 +5633,13 @@ export const commands = {
    */
   setSmbConcurrencyCmd: (value: number) => __TAURI_INVOKE<void>('set_smb_concurrency_cmd', { value }),
   /**
+   *  Update how many files are deleted at once on a server that takes several
+   *  (`Volume::max_concurrent_deletes`). Clamped to `1..=64` by
+   *  `set_delete_concurrency`. Pushed live from the frontend whenever
+   *  `network.deleteConcurrency` changes; a running delete goes by it from its next file on.
+   */
+  setDeleteConcurrencyCmd: (value: number) => __TAURI_INVOKE<void>('set_delete_concurrency_cmd', { value }),
+  /**
    *  The person's `network.timeout`, pushed live from the frontend whenever it changes: the timeout
    *  every SMB share listing that names none gets (`network::smb_cache`).
    */

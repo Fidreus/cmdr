@@ -1864,6 +1864,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Filer som raderas samtidigt på en server",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Hur många filer Cmdr raderar samtidigt på en SFTP-, SMB- eller WebDAV-server. Högre värden snabbar upp raderingen av många filer, framför allt över en långsam anslutning. Med SMB och WebDAV kan det bli färre. Med 1 raderar Cmdr en fil i taget. Standardvärdet är 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "radera, ta bort, slänga, samtidighet, parallell, prestanda, hastighet, snabbare",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Stöd för Android/Kindle/kamera (PTP och MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

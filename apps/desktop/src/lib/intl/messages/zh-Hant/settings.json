@@ -1861,6 +1861,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "伺服器上同時刪除的檔案數",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Cmdr 在 SFTP、SMB 或 WebDAV 伺服器上同時刪除多少個檔案。數值越高，刪除大量檔案越快，連線較慢時尤其明顯。SMB 和 WebDAV 實際同時刪除的檔案可能較少。設為 1 時，檔案會逐一刪除。預設值為 16。",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "刪除, 移除, 並行, 平行, 批次, 效能, 速度, 加快",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Android/Kindle/相機支援（PTP 和 MTP）",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

@@ -239,6 +239,10 @@
   "@settings.network.smbConcurrency.description": {
     "sourceHash": "048a82b"
   },
+  "settings.network.deleteConcurrency.description": "Cuántos archivos elimina Cmdr al mismo tiempo en un servidor SFTP, SMB o WebDAV. Los valores más altos aceleran la eliminación de muchos archivos, sobre todo con una conexión lenta. En SMB y WebDAV pueden ser menos. Con 1, Cmdr elimina un archivo tras otro. El valor predeterminado es 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "d3489b8"
+  },
   "settings.fileOperations.mtpEnabled.description": "Cmdr detecta teléfonos Android, Kindles y cámaras conectados con un cable USB para que puedas explorar archivos y transferirlos. En Android, busca algo como Configuración > Preferencias de USB y elige “Transferencia de archivos” (en algunos teléfonos, “Transferencia de archivos / Android Auto”). Varía según el dispositivo.",
   "@settings.fileOperations.mtpEnabled.description": {
     "sourceHash": "5b8f5f5"

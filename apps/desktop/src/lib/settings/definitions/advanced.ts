@@ -779,6 +779,26 @@ export const advancedSettings: SettingDefinitionSource[] = [
     },
   },
   {
+    // An upper limit for every server: each backend keeps its own ceiling under it
+    // (`Volume::max_concurrent_deletes`).
+    id: 'network.deleteConcurrency',
+    section: ['Advanced'],
+    cardKey: 'settings.advanced.card.networkAndMounts',
+    labelKey: 'settings.network.deleteConcurrency.label',
+    descriptionKey: 'settings.network.deleteConcurrency.description',
+    descriptionInTip: true,
+    keywordsKey: 'settings.network.deleteConcurrency.keywords',
+    terms: ['sftp', 'smb', 'webdav'],
+    type: 'number',
+    default: 16,
+    component: 'number-input',
+    constraints: {
+      min: 1,
+      max: 64,
+      step: 1,
+    },
+  },
+  {
     id: 'search.recentSearches.maxCount',
     section: ['Advanced'],
     cardKey: 'settings.advanced.card.historyAndLimits',

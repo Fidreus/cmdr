@@ -8,7 +8,7 @@ use crate::menu::{
     MenuState, command_id_to_menu_id, frontend_shortcut_to_accelerator, rebound_bar_key, rebuild_view_mode_items,
     update_menu_item_accelerator,
 };
-use cmdr_drives::backend_settings::set_smb_concurrency;
+use cmdr_drives::backend_settings::{set_delete_concurrency, set_smb_concurrency};
 use cmdr_drives::watcher::update_debounce_ms;
 use cmdr_network::mdns_discovery::update_resolve_timeout;
 
@@ -140,6 +140,16 @@ pub fn set_show_staging_temp_files_cmd(show: bool) {
 #[specta::specta]
 pub fn set_smb_concurrency_cmd(value: u16) {
     set_smb_concurrency(value as usize);
+}
+
+/// Update how many files are deleted at once on a server that takes several
+/// (`Volume::max_concurrent_deletes`). Clamped to `1..=64` by
+/// `set_delete_concurrency`. Pushed live from the frontend whenever
+/// `network.deleteConcurrency` changes; a running delete goes by it from its next file on.
+#[tauri::command]
+#[specta::specta]
+pub fn set_delete_concurrency_cmd(value: u16) {
+    set_delete_concurrency(usize::from(value));
 }
 
 /// The person's `network.timeout`, pushed live from the frontend whenever it changes: the timeout
@@ -516,6 +526,8 @@ mod tests {
     /// race under the default parallel test runner.
     #[test]
     fn test_live_apply_commands() {
+        use cmdr_drives::backend_settings::AppBackendSettings;
+        use cmdr_fs::volume::host::settings::BackendSettings as _;
         use std::sync::Mutex;
         // Serialize across any other test that might touch the same globals.
         static LOCK: Mutex<()> = Mutex::new(());
@@ -523,15 +535,21 @@ mod tests {
 
         // smb_concurrency clamps 0 → 1 (min)
         set_smb_concurrency_cmd(0);
-        assert_eq!(cmdr_drives::backend_settings::smb_concurrency(), 1);
+        assert_eq!(AppBackendSettings.max_concurrent_operations("smb"), 1);
 
         // smb_concurrency clamps 100 → 32 (max)
         set_smb_concurrency_cmd(100);
-        assert_eq!(cmdr_drives::backend_settings::smb_concurrency(), 32);
+        assert_eq!(AppBackendSettings.max_concurrent_operations("smb"), 32);
 
         // smb_concurrency accepts values within 1..=32 unchanged
         set_smb_concurrency_cmd(7);
-        assert_eq!(cmdr_drives::backend_settings::smb_concurrency(), 7);
+        assert_eq!(AppBackendSettings.max_concurrent_operations("smb"), 7);
+
+        // delete_concurrency clamps to 1..=64, and takes a value within it unchanged
+        for (asked, set) in [(0, 1), (100, 64), (7, 7)] {
+            set_delete_concurrency_cmd(asked);
+            assert_eq!(AppBackendSettings.max_concurrent_deletes().get(), set);
+        }
 
         // direct_smb_connection round-trips
         set_direct_smb_connection(false);
@@ -554,6 +572,7 @@ mod tests {
 
         // Restore defaults so later tests see a predictable state.
         set_smb_concurrency_cmd(10);
+        set_delete_concurrency_cmd(16);
     }
 
     #[test]

@@ -1057,6 +1057,7 @@ export {
   setLogLlmCalls,
   setQuickLookSizeLimitMb,
   setSmbConcurrency,
+  setDeleteConcurrency,
   setNetworkTimeout,
   setShareCacheDuration,
   setMaxLogStorageMb,

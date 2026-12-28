@@ -1864,6 +1864,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Gleichzeitig gelöschte Dateien auf einem Server",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Wie viele Dateien Cmdr auf einem SFTP-, SMB- oder WebDAV-Server gleichzeitig löscht. Höhere Werte beschleunigen das Löschen vieler Dateien, vor allem über eine langsame Verbindung. Bei SMB und WebDAV können es weniger sein. Mit 1 löscht Cmdr eine Datei nach der anderen. Der Standard ist 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "löschen, entfernen, parallel, zugleich, auf einmal, Leistung, Geschwindigkeit, Tempo, schneller",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Android-/Kindle-/Kamera-Unterstützung (PTP und MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

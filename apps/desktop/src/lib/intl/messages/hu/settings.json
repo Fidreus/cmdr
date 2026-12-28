@@ -1862,6 +1862,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Egyszerre törölt fájlok egy szerveren",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Hány fájlt töröl a Cmdr egyszerre egy SFTP-, SMB- vagy WebDAV-szerveren. A nagyobb értékek felgyorsítják a sok fájl törlését, főleg lassú kapcsolaton. SMB és WebDAV esetén ennél kevesebb is lehet. Ha 1-re állítod, a Cmdr egymás után törli a fájlokat. Az alapértelmezett érték 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "törlés, törölni, eltávolítás, párhuzamos, egyidejű, teljesítmény, sebesség, gyorsítás, gyorsabb",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Android-/Kindle-/kameratámogatás (PTP és MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

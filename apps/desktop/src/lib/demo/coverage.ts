@@ -167,6 +167,7 @@ export const notInDemo = {
   setDirectSmbConnection: NETWORK,
   setSmbInAppOnly: NETWORK,
   setSmbConcurrencyCmd: NETWORK,
+  setDeleteConcurrencyCmd: NETWORK,
   setNetworkTimeout: NETWORK,
   setShareCacheDuration: NETWORK,
   setRequireSmbEncryption: NETWORK,

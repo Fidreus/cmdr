@@ -48,6 +48,7 @@
     "advanced.showSafeSaveFiles": "Show other apps’ temporary files",
     "advanced.serviceResolveTimeout": "Service resolve timeout",
     "network.smbConcurrency": "Concurrent operations per SMB connection",
+    "network.deleteConcurrency": "Files deleted at once on a server",
     "search.recentSearches.maxCount": "Recent searches to remember",
     "advanced.quickLookSizeLimitMb": "Quick Look size limit for archives, phones, and servers (MB)",
     "selection.recentSelections.maxCount": "Recent selections to remember",

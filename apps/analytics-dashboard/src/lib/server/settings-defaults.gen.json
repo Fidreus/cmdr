@@ -3932,6 +3932,7 @@
     "mediaIndex.semanticSearch.enabled": true,
     "mediaIndex.showFileStatusIcons": true,
     "mediaIndex.showInSearch": false,
+    "network.deleteConcurrency": 16,
     "network.directSmbConnection": true,
     "network.enabled": true,
     "network.firstTriggerDone": false,

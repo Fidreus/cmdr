@@ -39,7 +39,7 @@ pub fn set_smb_concurrency(value: usize) {
 
 /// Returns the SMB concurrency limit (1..=32). Read on every batch-copy
 /// dispatch by `SmbVolume::max_concurrent_ops()`.
-pub fn smb_concurrency() -> usize {
+fn smb_concurrency() -> usize {
     SMB_CONCURRENCY.load(std::sync::atomic::Ordering::Relaxed)
 }
 

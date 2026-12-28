@@ -1860,6 +1860,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Souběžné mazání souborů na serveru",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Kolik souborů Cmdr maže na serveru SFTP, SMB nebo WebDAV současně. Vyšší hodnoty zrychlí mazání mnoha souborů, nejvíc přes pomalé připojení. U SMB a WebDAV jich může být méně. S hodnotou 1 se soubory mažou jeden po druhém. Výchozí hodnota je 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "smazat, mazání, odstranit, souběžnost, paralelní, najednou, zároveň, výkon, rychlost, zrychlit",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Podpora pro Android, Kindle a fotoaparáty (PTP a MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

@@ -1861,6 +1861,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "服务器上同时删除的文件数",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Cmdr 在 SFTP、SMB 或 WebDAV 服务器上同时删除多少个文件。数值越高，删除大量文件越快，连接较慢时尤其明显。SMB 和 WebDAV 实际同时删除的文件可能更少。设为 1 时，文件会逐个删除。默认值为 16。",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "删除、移除、并发、并行、批量、性能、速度、加快",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Android/Kindle/相机支持（PTP 和 MTP）",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

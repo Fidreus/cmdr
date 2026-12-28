@@ -801,6 +801,10 @@ pub fn run() {
                 show_staging_temps: saved_settings.show_staging_temp_files.unwrap_or(false),
             });
             cmdr_drives::backend_settings::set_smb_concurrency(saved_settings.smb_concurrency.unwrap_or(10) as usize);
+            // Unset keeps the default, which lives beside the clamp.
+            if let Some(deletes) = saved_settings.delete_concurrency {
+                cmdr_drives::backend_settings::set_delete_concurrency(usize::from(deletes));
+            }
             // The SMB share listing's budget; the settings applier pushes later changes.
             if let Some(ms) = saved_settings.network_timeout_ms {
                 cmdr_network::smb_client::set_list_shares_timeout_ms(ms);

@@ -1863,6 +1863,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "sourceHash": "8a4675f"
   },
+  "settings.network.deleteConcurrency.label": "Arquivos apagados ao mesmo tempo em um servidor",
+  "@settings.network.deleteConcurrency.label": {
+    "sourceHash": "80d01d0"
+  },
+  "settings.network.deleteConcurrency.description": "Quantos arquivos o Cmdr apaga ao mesmo tempo em um servidor SFTP, SMB ou WebDAV. Com valores maiores, apagar muitos arquivos fica mais rápido, principalmente em uma conexão lenta. Com SMB e WebDAV, podem ser menos. Com 1, o Cmdr apaga um arquivo após o outro. O padrão é 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "sourceHash": "b0a9a48"
+  },
+  "settings.network.deleteConcurrency.keywords": "apagar, excluir, remover, deletar, simultâneo, paralelo, desempenho, velocidade, rápido",
+  "@settings.network.deleteConcurrency.keywords": {
+    "sourceHash": "21e6eb3"
+  },
   "settings.fileOperations.mtpEnabled.label": "Suporte a Android/Kindle/câmera (PTP e MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"

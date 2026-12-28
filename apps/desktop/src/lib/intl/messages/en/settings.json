@@ -2288,6 +2288,18 @@
   "@settings.network.smbConcurrency.keywords": {
     "description": "Search keywords for the “Concurrent operations per SMB connection” setting (settings.network.smbConcurrency.label) in Settings > Advanced. What it does: sets how many file transfers run at once over one network share connection. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.network.deleteConcurrency.label": "Files deleted at once on a server",
+  "@settings.network.deleteConcurrency.label": {
+    "description": "Label for the number input in Settings > Advanced that sets how many files Cmdr deletes at the same time on a file server (SFTP, SMB, or WebDAV). “At once” means simultaneously, not immediately. The number stands in the field beside it, so don’t phrase it as a question."
+  },
+  "settings.network.deleteConcurrency.description": "How many files Cmdr deletes at the same time on an SFTP, SMB, or WebDAV server. Higher values speed up deleting many files, most of all over a slow connection. SMB and WebDAV may use fewer. Set it to 1 to delete one file after another. The default is 16.",
+  "@settings.network.deleteConcurrency.description": {
+    "description": "Help text for “Files deleted at once on a server” (settings.network.deleteConcurrency.label). \"Cmdr\" is the product name; \"SFTP\", \"SMB\", and \"WebDAV\" are protocol names (keep all four). “May use fewer”: those servers have a lower limit of their own, whatever number the person sets here. \"1\" and \"16\" are literal values."
+  },
+  "settings.network.deleteConcurrency.keywords": "delete, remove, erase, concurrency, parallel, simultaneous, performance, speed, faster",
+  "@settings.network.deleteConcurrency.keywords": {
+    "description": "Search keywords for the “Files deleted at once on a server” setting (settings.network.deleteConcurrency.label) in Settings > Advanced. What it does: sets how many files Cmdr deletes at the same time on a file server. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.fileOperations.mtpEnabled.label": "Android/Kindle/camera support (PTP and MTP)",
   "@settings.fileOperations.mtpEnabled.label": {
     "description": "Label for the toggle enabling USB device support. \"Kindle\" is a product name; \"PTP\" and \"MTP\" are USB device protocol abbreviations; keep all three as-is. In Settings > File systems > MTP.",

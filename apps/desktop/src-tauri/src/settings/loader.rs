@@ -87,6 +87,8 @@ pub struct Settings {
     /// (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`).
     pub quick_look_size_limit_mb: Option<u64>,
     pub smb_concurrency: Option<u16>,
+    #[serde(alias = "network.deleteConcurrency", default)]
+    pub delete_concurrency: Option<u16>,
     /// The SMB share listing's timeout (`cmdr_network::smb_cache`).
     pub network_timeout_ms: Option<u64>,
     /// How long an SMB share listing stays cached (`cmdr_network::smb_cache`).
@@ -192,6 +194,7 @@ impl Default for Settings {
             index_pause_free_space_percent: None,
             quick_look_size_limit_mb: None,
             smb_concurrency: None,
+            delete_concurrency: None,
             network_timeout_ms: None,
             share_cache_duration_ms: None,
             max_log_storage_mb: None,
@@ -295,11 +298,12 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         developer_mcp_enabled,
     );
 
-    let developer_mcp_port = json
-        .get("developer.mcpPort")
-        .and_then(|v| v.as_u64())
-        .and_then(|v| u16::try_from(v).ok());
-
+    let small_number = |key: &str| {
+        json.get(key)
+            .and_then(|v| v.as_u64())
+            .and_then(|v| u16::try_from(v).ok())
+    };
+    let developer_mcp_port = small_number("developer.mcpPort");
     let indexing_enabled = json.get("indexing.enabled").and_then(|v| v.as_bool());
 
     let crash_reports_enabled = json.get("updates.crashReports").and_then(|v| v.as_bool());
@@ -330,10 +334,8 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         .and_then(|v| v.as_u64());
     let index_pause_free_space_percent = json.get("advanced.indexPauseFreeSpacePercent").and_then(|v| v.as_u64());
     let quick_look_size_limit_mb = json.get("advanced.quickLookSizeLimitMb").and_then(|v| v.as_u64());
-    let smb_concurrency = json
-        .get("network.smbConcurrency")
-        .and_then(|v| v.as_u64())
-        .and_then(|v| u16::try_from(v).ok());
+    let smb_concurrency = small_number("network.smbConcurrency");
+    let delete_concurrency = small_number("network.deleteConcurrency");
     let network_timeout_ms = json.get("network.timeout").and_then(|v| v.as_u64());
     let share_cache_duration_ms = json.get("network.shareCacheDuration").and_then(|v| v.as_u64());
     let max_log_storage_mb = json.get("advanced.maxLogStorageMb").and_then(|v| v.as_u64());
@@ -353,10 +355,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
     let media_index_always_index_volumes = parse_volume_ids(&json, "mediaIndex.alwaysIndexVolumes");
     let media_index_always_index_folders = parse_string_array(&json, "mediaIndex.alwaysIndexFolders");
     let media_index_importance_threshold = json.get("mediaIndex.importanceThreshold").and_then(|v| v.as_f64());
-    let media_index_parallelism = json
-        .get("mediaIndex.parallelism")
-        .and_then(|v| v.as_u64())
-        .and_then(|v| u16::try_from(v).ok());
+    let media_index_parallelism = small_number("mediaIndex.parallelism");
     let media_index_excluded_folders = parse_string_array(&json, "mediaIndex.excludedFolders");
     let media_index_scope = json
         .get("mediaIndex.scope")
@@ -391,6 +390,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         index_pause_free_space_percent,
         quick_look_size_limit_mb,
         smb_concurrency,
+        delete_concurrency,
         network_timeout_ms,
         share_cache_duration_ms,
         max_log_storage_mb,

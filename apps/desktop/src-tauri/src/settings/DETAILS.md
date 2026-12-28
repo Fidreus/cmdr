@@ -47,6 +47,8 @@ key noted where it differs from the field name.
 - `index_pause_free_space_percent: Option<u64>` (from `advanced.indexPauseFreeSpacePercent`, default 5; the drive index
   pauses below it, `space_poller/low_space.rs`).
 - `smb_concurrency: Option<u16>` (from `network.smbConcurrency`).
+- `delete_concurrency: Option<u16>` (from `network.deleteConcurrency`; unset keeps the default beside its clamp,
+  `crates/cmdr-drives/src/backend_settings.rs`).
 - `network_timeout_ms: Option<u64>` and `share_cache_duration_ms: Option<u64>` (from `network.timeout` and
   `network.shareCacheDuration`): the SMB share listing's budget, `crates/cmdr-network/src/smb_cache.rs`.
 - `max_log_storage_mb: Option<u64>` (from `advanced.maxLogStorageMb`).
