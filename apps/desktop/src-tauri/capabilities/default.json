@@ -53,6 +53,7 @@
         "process:allow-exit",
         "dialog:allow-ask",
         "dialog:allow-open",
+        "dialog:allow-save",
         "global-shortcut:default"
     ]
 }

@@ -25,6 +25,7 @@
         "opener:default",
         "store:default",
         "dialog:allow-ask",
-        "dialog:allow-open"
+        "dialog:allow-open",
+        "dialog:allow-save"
     ]
 }

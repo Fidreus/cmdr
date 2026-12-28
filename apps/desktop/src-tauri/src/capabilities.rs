@@ -179,6 +179,10 @@ mod tests {
             "core:path:allow-resolve-directory",
             // `getVersion`: Advanced › Copy diagnostic info.
             "core:app:allow-version",
+            // `pickOneAsAppPath`: Updates & privacy › Import settings, and the folder and app pickers.
+            "dialog:allow-open",
+            // `chooseSaveTarget`: Updates & privacy › Export settings.
+            "dialog:allow-save",
         ];
         let (_, settings) = manifests()
             .into_iter()
@@ -198,5 +202,18 @@ mod tests {
             missing.is_empty(),
             "settings.json lacks {missing:?}, so those Settings controls reject silently"
         );
+    }
+
+    /// "Export settings" and "Import settings" are palette commands too, so the main window opens
+    /// both panels itself. Without the grant no panel shows, and the export says it couldn't save.
+    #[test]
+    fn the_main_window_can_open_the_panels_of_a_settings_file() {
+        let (_, main) = manifests()
+            .into_iter()
+            .find(|(name, _)| name == "default.json")
+            .expect("default.json exists");
+        for needed in ["dialog:allow-open", "dialog:allow-save"] {
+            assert!(main.iter().any(|p| p == needed), "default.json lacks {needed}");
+        }
     }
 }
