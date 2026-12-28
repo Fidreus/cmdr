@@ -336,6 +336,12 @@ async fn run(
                         let volume = sides.id(fired.side).to_owned();
                         step_leniency.looks_refused_at.push((volume, path.wire().into_owned()));
                     }
+                    for name in fired.names_out_of_reach(step.interrupt.kind, &trace.calls()) {
+                        let volume = sides.id(fired.side).to_owned();
+                        step_leniency
+                            .asides_out_of_reach
+                            .push((volume, name.wire().into_owned()));
+                    }
                     if step.interrupt.kind == InterruptKind::SessionGone {
                         // The session stayed away until the step settled; the
                         // server comes back, so the next step's wait reconnects.

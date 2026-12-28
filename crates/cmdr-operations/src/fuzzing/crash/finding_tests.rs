@@ -57,3 +57,12 @@ fn a_name_in_another_unicode_form_is_the_same_name() {
         0x00, 0x00,
     ]);
 }
+
+/// Nor this one (`../judge_tests.rs`): a folder that stays aside since its share was away for a moment
+/// is on record at every point, and the next launch's to settle.
+#[test]
+fn a_folder_a_blip_left_aside_is_on_record() {
+    is_safe_everywhere(&[
+        0x02, 0x45, 0x00, 0x00, 0x00, 0xa3, 0xd1, 0xbc, 0x04, 0x30, 0x09, 0x09, 0x06, 0x1d,
+    ]);
+}

@@ -22,6 +22,11 @@ pub(crate) struct Leniency {
     /// the step: a move can't tell whether that original changed, so it may
     /// keep it, as long as it says so.
     pub(crate) looks_refused_at: Vec<(String, String)>,
+    /// `(volume, path)` of each name the engine asked about while the session was
+    /// away: it can't tell then whether something took that name, so what it
+    /// set aside from there may stay, on record for the share's return. ❗ Only
+    /// an aside: a landing's temp still owes its report.
+    pub(crate) asides_out_of_reach: Vec<(String, String)>,
 }
 
 impl Leniency {
@@ -35,6 +40,12 @@ impl Leniency {
                 .deletes_refused_at
                 .iter()
                 .any(|(refusing, refused)| refusing == volume && is_at_or_under(path, refused))
+            || self.asides_out_of_reach.iter().any(|(away, original)| {
+                away == volume
+                    && path
+                        .strip_prefix(original.as_str())
+                        .is_some_and(|rest| rest.starts_with(cmdr_fs::staging::STAGING_ASIDE_MARKER))
+            })
     }
 
     /// Whether the volume turned down a look at the file at `path`.

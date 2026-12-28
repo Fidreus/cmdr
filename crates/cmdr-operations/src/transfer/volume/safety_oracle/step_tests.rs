@@ -797,6 +797,38 @@ fn clause_9_an_operation_that_settled_with_no_terminal_event_trips_it() {
     );
 }
 
+/// A name asked about while the session was away excuses what was set aside from it, ❌ and neither a
+/// landing's temp there nor another name's aside.
+#[test]
+fn clause_8_a_name_out_of_reach_keeps_its_own_aside_only() {
+    let before = snapshot(&start());
+    let act = transfer(false, ConflictResolution::Stop);
+    let stopped = WriteErrorEvent {
+        operation_id: "op".to_owned(),
+        operation_type: WriteOperationType::Copy,
+        error: WriteOperationError::Cancelled { message: "test".into() },
+        progress_at_stop: None,
+        may_be_deleted: None,
+    };
+    let out_of_reach = |name: &str| Leniency {
+        asides_out_of_reach: vec![(B.to_owned(), name.to_owned())],
+        ..Leniency::default()
+    };
+    let judge = |left: &'static str, name: &str| {
+        let after = with(start(), &[(B, left, file(b"a001|one"))]);
+        assert_step_was_safe(&before, &after, &act, Outcome::Failed(&stopped), &out_of_reach(name));
+    };
+    let aside = "/dest/one.txt.cmdr-temp-00000000-0000-0000-0000-000000000001";
+    judge(aside, "/dest/one.txt");
+    trips(TEMP_UNREPORTED, || judge(aside, "/dest/one"));
+    trips(TEMP_UNREPORTED, || {
+        judge(
+            "/dest/one.txt.cmdr-tmp-00000000-0000-0000-0000-000000000001",
+            "/dest/one.txt",
+        );
+    });
+}
+
 #[test]
 fn clause_8_a_session_that_stayed_away_or_a_refused_delete_keeps_its_temps() {
     let before = snapshot(&start());

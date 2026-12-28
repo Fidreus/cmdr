@@ -40,6 +40,7 @@ pub(crate) fn leniency(world: &World, sides: &Sides) -> Leniency {
         sessions_gone: Vec::new(),
         deletes_refused_at: Vec::new(),
         looks_refused_at: Vec::new(),
+        asides_out_of_reach: Vec::new(),
     }
 }
 

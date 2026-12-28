@@ -273,6 +273,26 @@ impl Fired {
             &[]
         }
     }
+
+    /// The names the engine asked about while the session this dropped was away, of `calls`, the
+    /// whole run's: from the drop to the first reconnect. Nobody can say then whether a replacement
+    /// is at such a name, so what was set aside from it keeps its record for the share's return
+    /// (`displaced_ledger.rs::settle_after_landing`).
+    pub(crate) fn names_out_of_reach<'a>(
+        &self,
+        interrupt: InterruptKind,
+        calls: &'a [Call],
+    ) -> impl Iterator<Item = &'a AppPathBuf> {
+        let dropped = matches!(interrupt, InterruptKind::SessionBlip | InterruptKind::SessionGone);
+        let from = if dropped { self.at } else { calls.len() };
+        let side = self.side;
+        calls[from..]
+            .iter()
+            .filter(move |call| call.side == side)
+            .take_while(|call| call.method != "attempt_reconnect")
+            .filter(|call| matches!(call.method, "presence" | "entry_kind"))
+            .flat_map(|call| &call.paths)
+    }
 }
 
 /// The error a failed call answers with.

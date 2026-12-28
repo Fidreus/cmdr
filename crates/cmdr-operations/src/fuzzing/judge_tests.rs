@@ -859,11 +859,23 @@ fn a_cancelled_move_out_of_a_zip_names_the_original_it_kept_aside() {
     assert_eq!(cancelled.rollback.recovered.len(), 1, "{:?}", cancelled.rollback);
 }
 
-/// The step oracle's own, met by the crash points' hand hunt: open, by its number alone.
+/// A hand hunt's finding (#881), shrunk: a copy out of a zip on a share whose session blips at the
+/// zip's own read. The copy ends there, and asks whether the first file is at the name of the folder
+/// it replaced before anything reconnects. Nobody can say, so the folder stays where it was set
+/// aside, on record for the share's return.
 #[test]
-#[ignore = "finding 7 of the crash points' hunt (#881): red until it's settled whose it is"]
-fn finding_7() {
-    run_program(&Program::decode(&[
+fn a_folder_whose_name_nobody_could_ask_about_stays_aside() {
+    let ran = run_program(&Program::decode(&[
         0x02, 0x45, 0x00, 0x00, 0x00, 0xa3, 0xd1, 0xbc, 0x04, 0x30, 0x09, 0x09, 0x06, 0x1d,
     ]));
+    let step = &ran.steps[0];
+    assert!(matches!(step.terminal, Some(super::Terminal::Failed(_))), "{step:?}");
+    let InterruptFate::Fired(fired) = &step.interrupt else {
+        panic!("the session drops: {step:?}");
+    };
+    assert_eq!(fired.method, "open_random_reader");
+    let after: Vec<&str> = ran.calls[fired.at..].iter().map(|call| call.method).collect();
+    let asked = after.iter().position(|method| *method == "presence");
+    let reconnected = after.iter().position(|method| *method == "attempt_reconnect");
+    assert!(asked.is_some() && asked < reconnected, "{after:?}");
 }

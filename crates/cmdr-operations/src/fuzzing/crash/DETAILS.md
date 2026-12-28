@@ -80,9 +80,9 @@ into a zip.
 
 ## Findings
 
-`finding_tests.rs` keeps the shortest program of each, numbered in the order they were found. None of theirs is open; 6
-and 7 were the step oracle's (`../judge_tests.rs`), and 7 is, red and ignored. A new one that waits for its fix goes
-there red and ignored, by its number alone, and the fix takes the `#[ignore]` off.
+`finding_tests.rs` keeps the shortest program of each, numbered in the order they were found. None is open; 6 and 7 were
+the step oracle's (`../judge_tests.rs`). A new one that waits for its fix goes there red and ignored, by its number
+alone, and the fix takes the `#[ignore]` off.
 
 ## Hunting
 

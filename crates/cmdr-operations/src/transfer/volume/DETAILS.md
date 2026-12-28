@@ -379,7 +379,9 @@ The clauses, narrowest first so a fault trips the clause that names it before th
     one of those failing at an aside counts as that removal turned down
     (`fuzzing/interrupt.rs::Fired::refused_deletes`): the sweep fails on it (only `NotFound` reads as gone) and the
     aside keeps its record (#881). So does a zip edit's last look at what its swap set aside (`whats_aside`), right
-    before that delete.
+    before that delete. And an aside, ❌ never a landing's temp, may stay where the engine asked about the name it came
+    from while the session was away (`Leniency::asides_out_of_reach`): nobody can say then whether its replacement is in
+    (`displaced_ledger.rs::settle_after_landing`).
 
 An undo of a copy or move through History is `StepAct::UndoTransfer`, judged by clauses U1–U3 (`undo_transfer.rs`) and
 clause 1 with nothing authorized. Only the local-disk sequences take that step: `../../fuzzing/local/DETAILS.md` § "The

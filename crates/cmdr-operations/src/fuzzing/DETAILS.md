@@ -259,7 +259,9 @@ edit, and b2's folder index picks among the archive's folders (root first) for a
 - **What the oracle learns**: a session gone exempts its side's scratch for that step, and a delete the interrupt fired
   on (a fault answered it, or it met the dropped session) exempts what sits at its path (`Leniency`,
   `../transfer/volume/DETAILS.md` § "The step oracle"): the volume turned that delete down. So does an `entry_kind` or
-  `list_directory` it fired on at an aside (`.cmdr-temp-`), the tree sweep's probes before its first delete.
+  `list_directory` it fired on at an aside (`.cmdr-temp-`), the tree sweep's probes before its first delete. A dropped
+  session meets every call up to the first reconnect, so a `presence` or `entry_kind` of a name in that stretch exempts
+  the aside made from it (`Fired::names_out_of_reach`).
 - **Decision**: no cancel-at-progress kind. **Why**: progress fires between volume calls, so a cancel at call `k`
   already reaches every point a progress cancel would, at finer grain, through the one counter.
 - **Decision**: the firing lives in the forward macro's `traced by` shape (the hook answers a `Firing`), ❌ not in
@@ -320,7 +322,7 @@ edit, and b2's folder index picks among the archive's folders (root first) for a
   (`../transfer/volume/DETAILS.md` § "The step oracle"). A step that resolved nothing to act on isn't judged; a refused
   start is, with no outcome. After the last step, `ProgramWatch` checks the whole program against the starting world.
 - **Leniency** is read off the personalities (a side whose deletes fail keeps scratch it can't remove), plus, per step,
-  off its interrupt (a session gone, a delete it turned down).
+  off its interrupt (a session gone, a delete it turned down, a name asked about while the session was away).
 - **`world.rs` asserts every file's bytes are unique** when it builds the trees: the oracle tracks a file by its bytes.
 - **`Tamper`** breaks the world by hand between one step's settle and its after-snapshot (`run_program_tampered`), so
   `judge_tests.rs` proves each clause fires on a real run: the characterization programs (a Tier A merge into a folder
