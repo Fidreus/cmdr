@@ -8,6 +8,7 @@
     import { flushSettingsChanges, forceSave as forceSettingsSave } from '#lib/settings/index.js'
     import { initWindowSettings, initWindowLanguageSync } from '#lib/settings/window-settings.js'
     import { tString } from '#lib/intl/messages.svelte.js'
+    import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
     import { initializeShortcuts, flushPendingSave as flushShortcutsSave } from '#lib/shortcuts/index.js'
     import { initAccentColor, cleanupAccentColor } from '#lib/accent-color.js'
     import { initGlassMaterial, cleanupGlassMaterial } from '#lib/glass-material.js'
@@ -60,6 +61,8 @@
         and apply it via `style:mask-image` (inline runtime style, not
         scoped CSS that gets linted). */
     const contentMaskImage = $derived.by(() => {
+        // A mask cuts off everything the sections render, fixed dialogs included, at this pane's edge.
+        if (isAnySoftDialogOpen()) return 'none'
         const band = Math.min(Math.max(contentScrollTop, 0), CONTENT_FADE_BAND_PX)
         const opaque = band / 5
         return `linear-gradient(to bottom, transparent 0px, transparent ${String(opaque)}px, black ${String(band)}px)`
@@ -467,7 +470,10 @@
          (`pointer-events: none` would also work; the OS chrome paints over
          the webview either way). The `data-tauri-drag-region` attribute is
          what Tauri's overlay-titlebar implementation looks for. -->
-    <div class="window-drag-region" data-tauri-drag-region aria-hidden="true"></div>
+    <div
+        class="window-drag-region"
+        class:under-dialog={isAnySoftDialogOpen()}
+        data-tauri-drag-region aria-hidden="true"></div>
     {#if initialized}
         <div class="settings-layout">
             <SettingsSidebar
@@ -591,5 +597,12 @@
         right: 0;
         height: 50px;
         z-index: var(--z-sticky);
+    }
+
+    /* A dialog's scrim starts below the title bar, so this strip dims itself, or the page shows
+       through at full strength above it. */
+    .window-drag-region.under-dialog {
+        height: var(--titlebar-height);
+        background: var(--color-dialog-scrim);
     }
 </style>
