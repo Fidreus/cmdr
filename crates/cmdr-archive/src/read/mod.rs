@@ -54,6 +54,7 @@ mod reader;
 mod sevenz;
 mod sidecars;
 mod source;
+pub(crate) use source::forward_file_facts;
 mod tar;
 mod tar_input;
 mod tar_links;

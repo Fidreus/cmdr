@@ -132,21 +132,7 @@ impl ArchiveByteSource for MeteredSource {
         Ok(part.map(|part| Arc::new(Self::new(part, Arc::clone(&self.meter))) as Arc<dyn ArchiveByteSource>))
     }
 
-    fn modified_nanos(&self) -> Option<i128> {
-        self.inner.modified_nanos()
-    }
-
-    fn stamp(&self) -> Option<cmdr_fs::file_identity::FileStamp> {
-        self.inner.stamp()
-    }
-
-    fn still_as_opened(&self) -> io::Result<()> {
-        self.inner.still_as_opened()
-    }
-
-    fn is_near(&self) -> bool {
-        self.inner.is_near()
-    }
+    crate::read::forward_file_facts!(inner);
 
     fn is_wanted(&self) -> bool {
         self.inner.is_wanted()

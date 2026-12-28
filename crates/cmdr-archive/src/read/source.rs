@@ -97,6 +97,29 @@ pub trait ArchiveByteSource: Send + Sync {
     }
 }
 
+/// What a source that wraps another says about the file behind it: the wrapped one's own
+/// answers. ❗ Each has a default that knows nothing, so a wrapper that forgets one is silent.
+macro_rules! forward_file_facts {
+    ($inner:ident) => {
+        fn modified_nanos(&self) -> Option<i128> {
+            self.$inner.modified_nanos()
+        }
+
+        fn stamp(&self) -> Option<cmdr_fs::file_identity::FileStamp> {
+            self.$inner.stamp()
+        }
+
+        fn still_as_opened(&self) -> std::io::Result<()> {
+            self.$inner.still_as_opened()
+        }
+
+        fn is_near(&self) -> bool {
+            self.$inner.is_near()
+        }
+    };
+}
+pub(crate) use forward_file_facts;
+
 /// A later part of a multi-volume archive as a parse saw it: its file name
 /// (beside the first part) and the size and modification time it had then.
 /// The index cache re-opens each by name ([`ArchiveByteSource::sibling`]) and
