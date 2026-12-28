@@ -128,10 +128,12 @@ minutes per target in `slow-checks.yml`. Targets, adding one, and the reproduce-
 
 One fuzz target isn't a parser: it turns its bytes into a short program of copies, moves, deletes, and zip steps over
 two `InMemoryVolume`s, each playing a real backend, with one interrupt per step at an exact volume call, and judges
-every step with the write engine's safety oracle. Its committed seeds replay on every land (`replay_shard_*`, nextest);
-the fuzzing runs nightly in its own `slow-checks.yml` jobs (30 minutes, five hours on Sundays). It doesn't touch real
-backend bytes (those stay on the Docker suites and hardware). Replaying, shrinking, adding a seed:
-`crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A finding, start to end".
+every step with the write engine's safety oracle. It also stops the app at a volume call, runs the next launch's sweep,
+and judges what's left (`crates/cmdr-operations/src/fuzzing/crash/DETAILS.md`). Its committed seeds replay on every land
+(`replay_shard_*`, and with the app dying at every call `crash_shard_*`, nextest); the fuzzing runs nightly in its own
+`slow-checks.yml` jobs (30 minutes, five hours on Sundays). It doesn't touch real backend bytes (those stay on the
+Docker suites and hardware). Replaying, shrinking, adding a seed: `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A
+finding, start to end".
 
 The local-disk engines have the same kind of programs, with undo through History as a step, on the real disk in a fenced
 scratch folder. Their seeds run in the normal suite, and the hunt only by hand:

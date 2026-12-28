@@ -765,6 +765,11 @@ fn assert_temps_reported(
 mod program_watch;
 pub(crate) use program_watch::ProgramWatch;
 
+/// What a crash in the middle of a step may leave (`assert_crash_was_safe`).
+#[cfg(feature = "fuzzing")]
+#[path = "crash.rs"]
+pub(crate) mod crash;
+
 /// What a transfer's policy predicts (`Plan`).
 #[path = "plan.rs"]
 mod plan;

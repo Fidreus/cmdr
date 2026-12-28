@@ -195,8 +195,8 @@ pub(crate) use safety_oracle::UndoTransferAct;
 /// through (`fuzzing/judge.rs`).
 #[cfg(feature = "fuzzing")]
 pub(crate) use safety_oracle::{
-    AttributesAct, JournalRow, Judged, Leniency, Node, Outcome, ProgramWatch, Snapshot, StepAct, Transfer, UndoAct,
-    ZipChange, assert_step_was_safe, entry_path, messages,
+    AttributesAct, Crash, CrashedAct, JournalRow, Judged, KeptNotice, Leniency, Node, Outcome, ProgramWatch, Snapshot,
+    StepAct, Transfer, UndoAct, ZipChange, assert_crash_was_safe, assert_step_was_safe, entry_path, messages,
 };
 #[cfg(any(test, feature = "testing"))]
 #[allow(unused_imports, reason = "used by the network scenario suites outside this facade")]

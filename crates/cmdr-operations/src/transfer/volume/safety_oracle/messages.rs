@@ -47,9 +47,17 @@ pub(crate) const UNDO_TOUCHED_OTHERS: &str = "an undo touched something the oper
 pub(crate) const UNDO_NOT_WHOLE: &str = "an undo right after its operation didn't put everything back";
 /// Clause U3: an undo that says it skipped nothing left something of the transfer's in place.
 pub(crate) const UNDO_LEFT_UNSAID: &str = "an undo left something behind without saying so";
+/// After a crash: an original is gone from every volume, or a folder from its place.
+pub(crate) const CRASH_LOST_ORIGINAL: &str = "a crash lost an original";
+/// After a crash: an original is whole, at a name that isn't its own and that no notice gives.
+pub(crate) const CRASH_UNREPORTED: &str = "a crash left an original where nothing says it is";
+/// After a crash: a file at a person's name holds no whole file.
+pub(crate) const CRASH_LEFT_PARTIAL: &str = "a crash left part of a file under a real name";
+/// After a crash: a scratch name nothing explains.
+pub(crate) const CRASH_LEFT_SCRATCH: &str = "a crash left a scratch file nothing explains";
 /// Every message above, which the shrinker matches a failure by.
 #[cfg(feature = "fuzzing")]
-pub(crate) const ALL: [&str; 23] = [
+pub(crate) const ALL: [&str; 27] = [
     USER_BYTES_LOST,
     DEST_ONLY_CHANGED,
     COPY_CHANGED_SOURCE,
@@ -73,4 +81,8 @@ pub(crate) const ALL: [&str; 23] = [
     UNDO_TOUCHED_OTHERS,
     UNDO_NOT_WHOLE,
     UNDO_LEFT_UNSAID,
+    CRASH_LOST_ORIGINAL,
+    CRASH_UNREPORTED,
+    CRASH_LEFT_PARTIAL,
+    CRASH_LEFT_SCRATCH,
 ];

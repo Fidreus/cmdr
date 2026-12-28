@@ -4,10 +4,7 @@
 //! are done. What it returns ([`Ran`]) is everything a replay compares. Why each
 //! choice holds determinism: `DETAILS.md` § "Determinism".
 
-use std::borrow::Cow;
 use std::collections::HashSet;
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
 use std::time::Duration;
@@ -20,19 +17,25 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
+use super::crash::capture::{CrashWatch, Keep};
+use super::crash::check::{CrashedStep, Undone};
+use super::crash::recover::notices;
 use super::interrupt::{Armed, Fired, Script, SideHooks, taken_name_bytes};
 use super::judge::{self, Tamper, Terminal};
-use super::personality::{Backend, FROZEN_CLOCK, Pair, SideStack};
+use super::personality::{Backend, FROZEN_CLOCK, Pair};
 use super::picks::{folders, pick_from, pick_sources, user_entries};
 use super::program::{InterruptKind, Preview, Program, Step, StepKind};
-use super::scripted_volume::{Call, CallHook, CallTrace, Side, Turnstile};
+use super::scripted_volume::{Call, CallHook, CallTrace, CallWatch, Side, Turnstile};
 use super::sink::{EventLog, StepSink};
-use super::world::{self, Sides, app};
+use super::world::{self, Sides};
 use crate::host::OperationEventSink;
+use crate::in_flight_temps::LogTape;
 use crate::scan_cache::CachedScanResult;
 use crate::testing::TestOperations;
 use crate::transfer::volume::messages::NEVER_SETTLED;
-use crate::transfer::volume::{Judged, Node, ProgramWatch, Snapshot, StepAct, Transfer, assert_step_was_safe};
+use crate::transfer::volume::{
+    CrashedAct, Judged, Node, ProgramWatch, Snapshot, StepAct, Transfer, assert_step_was_safe,
+};
 use crate::types::{ScanPreviewPurpose, VolumeCopyConfig, WriteOperationConfig, WriteOperationError};
 
 /// How long a settle wait lasts in virtual time. Under the paused clock a
@@ -68,6 +71,8 @@ pub(crate) struct Ran {
         )
     )]
     pub(crate) transcript: Vec<String>,
+    /// The states each step could have died in, when the run kept any.
+    pub(crate) crashes: Vec<CrashedStep>,
 }
 
 /// One step, as it ran.
@@ -125,12 +130,22 @@ pub(crate) enum InterruptFate {
 
 /// Runs `program` on a fresh paused runtime and engine, judging every step.
 pub(crate) fn run_program(program: &Program) -> Ran {
-    run_program_tampered(program, None)
+    run_program_as(program, None, None)
+}
+
+/// [`run_program`], keeping the states the app could have died in (`crash/`).
+pub(crate) fn run_program_keeping_crashes(program: &Program, keep: Keep) -> Ran {
+    run_program_as(program, None, Some(keep))
 }
 
 /// [`run_program`], with the world broken by hand after one step settles, so
 /// a cell can prove a clause fires on a real run.
+#[cfg(test)]
 pub(crate) fn run_program_tampered(program: &Program, tamper: Option<&Tamper>) -> Ran {
+    run_program_as(program, tamper, None)
+}
+
+fn run_program_as(program: &Program, tamper: Option<&Tamper>, keep: Option<Keep>) -> Ran {
     let _alone = alone_with_ordered_names();
     // An archive edit dates the folder entries it adds by the wall clock, and
     // a nested archive's bytes carry them: frozen with the stores' clocks.
@@ -143,7 +158,7 @@ pub(crate) fn run_program_tampered(program: &Program, tamper: Option<&Tamper>) -
     }
     cmdr_fs::rt::freeze_wall_clock(Some(std::time::UNIX_EPOCH + Duration::from_secs(FROZEN_CLOCK)));
     let _thaw = Thaw;
-    run_on_a_fresh_runtime(program, tamper)
+    run_on_a_fresh_runtime(program, tamper, keep)
 }
 
 /// Serializes programs within a process.
@@ -161,7 +176,7 @@ pub(super) fn alone_with_ordered_names() -> std::sync::MutexGuard<'static, ()> {
 }
 
 /// The program on a fresh paused runtime of its own.
-fn run_on_a_fresh_runtime(program: &Program, tamper: Option<&Tamper>) -> Ran {
+fn run_on_a_fresh_runtime(program: &Program, tamper: Option<&Tamper>, keep: Option<Keep>) -> Ran {
     let pool_threads: Arc<Mutex<HashSet<ThreadId>>> = Arc::default();
     let turnstile = Arc::new(Turnstile::new(std::thread::current().id()));
     let mut builder = tokio::runtime::Builder::new_current_thread();
@@ -185,7 +200,7 @@ fn run_on_a_fresh_runtime(program: &Program, tamper: Option<&Tamper>) -> Ran {
     #[cfg(tokio_unstable)]
     builder.rng_seed(tokio::runtime::RngSeed::from_bytes(TOKIO_RNG_SEED));
     let runtime = builder.build().expect("a current-thread runtime");
-    let (calls, steps, transcript) = runtime.block_on(run(program, tamper, turnstile));
+    let (calls, steps, transcript, crashes) = runtime.block_on(run(program, tamper, keep, turnstile));
     drop(runtime);
     let runtime_thread = std::thread::current().id();
     let pool_threads = pool_threads.lock_ignore_poison();
@@ -200,6 +215,7 @@ fn run_on_a_fresh_runtime(program: &Program, tamper: Option<&Tamper>) -> Ran {
         steps,
         digest: digest(&transcript),
         transcript,
+        crashes,
     }
 }
 
@@ -207,8 +223,9 @@ fn run_on_a_fresh_runtime(program: &Program, tamper: Option<&Tamper>) -> Ran {
 async fn run(
     program: &Program,
     tamper: Option<&Tamper>,
+    keep: Option<Keep>,
     turnstile: Arc<Turnstile>,
-) -> (Vec<Call>, Vec<StepRecord>, Vec<String>) {
+) -> (Vec<Call>, Vec<StepRecord>, Vec<String>, Vec<CrashedStep>) {
     let host = VolumeHost::builder().runtime(tokio::runtime::Handle::current()).build();
     let journal = attribute_run::journal_for(program);
     let engine = TestOperations::with(|builder| {
@@ -230,6 +247,19 @@ async fn run(
             Arc::clone(&stack.volume) as Arc<dyn Volume>,
         );
     }
+    // Every run keeps its ledger as the app does: what must be on disk before a step is.
+    let tape = LogTape::default();
+    engine.keep_ledger_on(tape.clone());
+    let crash_watch = keep.map(|keep| {
+        let pair = program.world.pair;
+        let watched = CrashWatch::sides_of(&sides, |side| pair.personality(side).backend().row());
+        let events = Arc::clone(engine.events());
+        let told = Box::new(move || notices(&events));
+        let watch = Arc::new(CrashWatch::new(watched, tape, told, keep).on_this_thread());
+        trace.watch_with(Arc::clone(&watch) as Arc<dyn CallWatch>);
+        watch
+    });
+    let mut crashes = Vec::new();
     let log = Arc::new(EventLog::default());
     let mut sinks = Vec::new();
     let mut steps = Vec::new();
@@ -253,6 +283,10 @@ async fn run(
             agent: program.world.agent,
         };
         let first_call = trace.len();
+        if let Some(watch) = &crash_watch {
+            watch.step_starts(first_call);
+        }
+        let mut without_the_newcomer = None;
         let held_before = held_by_a_person(&sides);
         // Somebody else's file at a free name is judged only where the engine renames onto it: a
         // move within one volume, but not on S3, where a folder and a file can share a name.
@@ -316,6 +350,7 @@ async fn run(
                         let path = fired.planted.as_ref().expect("a taken name is planted");
                         let bytes = taken_name_bytes(at);
                         let modified = Some(FROZEN_CLOCK);
+                        without_the_newcomer = Some((fired.at + 1, before.clone()));
                         before.insert(sides.id(fired.side), &path.wire(), Node::File { bytes, modified });
                     }
                     InterruptFate::Fired(fired)
@@ -325,6 +360,28 @@ async fn run(
         }
         record.calls = first_call..trace.len();
         record.held_before = held_before;
+        let seen = crash_watch.as_ref().map(|watch| watch.step_ends()).unwrap_or_default();
+        if let Some(act) = record.act.clone().filter(|_| !seen.states.is_empty()) {
+            let undone = match &record.interrupt {
+                InterruptFate::Fired(fired) if step.interrupt.kind == InterruptKind::CancelWithRollback => Undone {
+                    from: fired.at,
+                    landings: seen
+                        .landings
+                        .into_iter()
+                        .map(|landing| (sides.id(landing.side).to_owned(), landing))
+                        .collect(),
+                },
+                _ => Undone::default(),
+            };
+            crashes.push(CrashedStep {
+                at,
+                before: before.clone(),
+                without_the_newcomer,
+                undone,
+                act: CrashedAct::Step(act),
+                states: seen.states,
+            });
+        }
         attribute_run::fill_in(&mut record, &trace.calls()[first_call..], &sides, step.side);
         if let Some(tamper) = tamper.filter(|tamper| tamper.after_step == at) {
             tamper.apply(&sides).await;
@@ -356,7 +413,7 @@ async fn run(
     }
     let calls = trace.calls();
     let transcript = transcript(&calls, &log, &sides).await;
-    (calls, steps, transcript)
+    (calls, steps, transcript, crashes)
 }
 
 /// What a step reaches while it runs.
@@ -643,125 +700,12 @@ async fn settle(
     StepOutcome::Settled
 }
 
-/// The run's transcript: one line per call (side, method, paths), per event,
-/// and per entry of both sides' final trees (with a hash of its bytes), every
-/// uuid replaced by its first-seen ordinal, so two equal runs read the same.
-async fn transcript(calls: &[Call], log: &EventLog, sides: &Sides) -> Vec<String> {
-    let mut uuids = Vec::new();
-    let mut lines = Vec::new();
-    for call in calls {
-        let paths: Vec<Cow<str>> = call.paths.iter().map(|path| path.wire()).collect();
-        lines.push(canonical(
-            &format!("call {:?} {} {paths:?}", call.side, call.method),
-            &mut uuids,
-        ));
-    }
-    for event in log.events.lock_ignore_poison().iter() {
-        lines.push(canonical(event, &mut uuids));
-    }
-    for (side, stack) in sides.all() {
-        // Sorted after canonicalizing, so the order is one every run reads.
-        let mut held = Vec::new();
-        for (path, is_dir, size, modified, bytes) in final_state(stack).await {
-            // Raw bytes, an archive's too: every name a run mints and every
-            // date it stamps is the same on every run (`DETAILS.md` §
-            // "Determinism"), so a rewritten or nested archive is byte-equal.
-            let mut hasher = DefaultHasher::new();
-            bytes.hash(&mut hasher);
-            let modified = format!("{modified:?}");
-            let line = format!(
-                "held {side:?} {path} dir={is_dir} size={size:?} modified={modified} bytes={:x}",
-                hasher.finish()
-            );
-            held.push(canonical(&line, &mut uuids));
-        }
-        held.sort();
-        lines.extend(held);
-    }
-    lines
-}
-
-/// A hash of the transcript: equal for two runs that did the same thing.
-fn digest(transcript: &[String]) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    transcript.hash(&mut hasher);
-    hasher.finish()
-}
-
-/// Every entry the side's store holds, sorted by path: its kind, size, date,
-/// and bytes (read from the store, under every wrapper, so it isn't traced).
-async fn final_state(stack: &SideStack) -> Vec<(String, bool, Option<u64>, Option<u64>, Vec<u8>)> {
-    let mut entries = stack.store.held_entries();
-    entries.sort_by(|a, b| a.path.wire().cmp(&b.path.wire()));
-    let mut state = Vec::new();
-    for entry in entries {
-        let bytes = if entry.is_directory {
-            Vec::new()
-        } else {
-            read_all(stack, &entry.path.wire()).await
-        };
-        state.push((
-            entry.path.wire().into_owned(),
-            entry.is_directory,
-            entry.size,
-            entry.modified_at,
-            bytes,
-        ));
-    }
-    state
-}
-
-async fn read_all(stack: &SideStack, path: &str) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    if let Ok(mut stream) = stack.store.open_read_stream(app(path)).await {
-        while let Some(Ok(chunk)) = stream.next_chunk().await {
-            bytes.extend_from_slice(&chunk);
-        }
-    }
-    bytes
-}
-
-/// `text` with every uuid (8-4-4-4-12 hex) replaced by `<uuid N>`, N its
-/// first-seen ordinal in `seen`: scratch names, operation ids, and preview ids
-/// are fresh each run, and only their identity across one run is behavior.
-pub(super) fn canonical(text: &str, seen: &mut Vec<String>) -> String {
-    const SHAPE: [usize; 5] = [8, 4, 4, 4, 12];
-    const LEN: usize = 36;
-    let bytes = text.as_bytes();
-    let is_uuid_at = |at: usize| {
-        let Some(window) = bytes.get(at..at + LEN) else {
-            return false;
-        };
-        let mut offset = 0;
-        SHAPE.iter().enumerate().all(|(group, &len)| {
-            let hex = window[offset..offset + len].iter().all(u8::is_ascii_hexdigit);
-            offset += len;
-            let dash = group == SHAPE.len() - 1 || {
-                offset += 1;
-                window[offset - 1] == b'-'
-            };
-            hex && dash
-        })
-    };
-    let mut out = String::with_capacity(text.len());
-    let mut at = 0;
-    while at < bytes.len() {
-        if is_uuid_at(at) {
-            let uuid = &text[at..at + LEN];
-            let ordinal = seen.iter().position(|known| known == uuid).unwrap_or_else(|| {
-                seen.push(uuid.to_owned());
-                seen.len() - 1
-            });
-            out.push_str(&format!("<uuid {ordinal}>"));
-            at += LEN;
-        } else {
-            let ch = text[at..].chars().next().expect("a char boundary");
-            out.push(ch);
-            at += ch.len_utf8();
-        }
-    }
-    out
-}
+/// What a replay compares, and its hash.
+#[path = "transcript.rs"]
+mod transcript;
+#[cfg(test)]
+pub(super) use transcript::canonical;
+use transcript::{digest, transcript};
 
 /// The Change attributes steps and their undo.
 #[path = "attribute_run.rs"]

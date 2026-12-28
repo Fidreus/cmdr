@@ -65,6 +65,9 @@ pub(super) struct LogWriter {
     /// `Some` until `Drop`, which takes it to close the queue before joining.
     queue: Option<mpsc::Sender<Op>>,
     thread: Option<thread::JoinHandle<()>>,
+    /// Takes every op instead of the thread, for the crash points (`in_flight_log_tape.rs`).
+    #[cfg(feature = "fuzzing")]
+    tape: Option<LogTape>,
 }
 
 /// Opens the log at `path` emptied, in the append mode [`LogWriter::spawn`]
@@ -91,7 +94,19 @@ impl LogWriter {
         Ok(Self {
             queue: Some(queue),
             thread: Some(thread),
+            #[cfg(feature = "fuzzing")]
+            tape: None,
         })
+    }
+
+    /// A log on `tape`: no thread, no file.
+    #[cfg(feature = "fuzzing")]
+    pub(super) fn on_tape(tape: LogTape) -> Self {
+        Self {
+            queue: None,
+            thread: None,
+            tape: Some(tape),
+        }
     }
 
     /// Queues one line. Best-effort, like every write to this log.
@@ -103,13 +118,9 @@ impl LogWriter {
     /// when the line reached the kernel, `false` when the write failed. Answers
     /// `false` when the writer is gone, and `then` never runs.
     pub(super) fn append_then(&self, line: Vec<u8>, then: impl FnOnce(bool) + Send + 'static) -> bool {
-        self.queue.as_ref().is_some_and(|queue| {
-            queue
-                .send(Op::Append {
-                    line,
-                    written: Some(Box::new(then)),
-                })
-                .is_ok()
+        self.queue(Op::Append {
+            line,
+            written: Some(Box::new(then)),
         })
     }
 
@@ -125,16 +136,23 @@ impl LogWriter {
     /// A callback rather than a channel so a sync caller and an async one can
     /// each wait their own way, with the ledger's mutex released.
     pub(super) fn barrier(&self, then: impl FnOnce() + Send + 'static) -> bool {
-        self.queue
-            .as_ref()
-            .is_some_and(|queue| queue.send(Op::Barrier(Box::new(then))).is_ok())
+        self.queue(Op::Barrier(Box::new(then)))
     }
 
     fn send(&self, op: Op) {
-        let sent = self.queue.as_ref().is_some_and(|queue| queue.send(op).is_ok());
-        if !sent {
+        if !self.queue(op) {
             log::debug!(target: "copy", "couldn't record an in-flight leftover: the ledger's writer is gone");
         }
+    }
+
+    /// Queues `op`, the one way to the writer. `false` when the writer is gone.
+    fn queue(&self, op: Op) -> bool {
+        #[cfg(feature = "fuzzing")]
+        if let Some(tape) = &self.tape {
+            tape.take(op);
+            return true;
+        }
+        self.queue.as_ref().is_some_and(|queue| queue.send(op).is_ok())
     }
 }
 
@@ -214,6 +232,12 @@ fn swap_in(path: &Path, contents: &[u8]) -> std::io::Result<File> {
     }
     swapped
 }
+
+#[cfg(feature = "fuzzing")]
+#[path = "in_flight_log_tape.rs"]
+mod tape;
+#[cfg(feature = "fuzzing")]
+pub(crate) use tape::{LogOnDisk, LogTape};
 
 #[cfg(test)]
 mod tests {

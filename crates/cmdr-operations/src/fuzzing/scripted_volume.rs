@@ -7,7 +7,7 @@
 
 use std::ops::ControlFlow;
 use std::pin::Pin;
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread::ThreadId;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -46,6 +46,16 @@ pub(crate) trait CallHook: Send + Sync {
     /// The call at trace index `index`, whose answer can carry a
     /// `VolumeError` when `fallible`: what the wrapper does with it.
     fn on_call(&self, index: usize, call: &Call, fallible: bool) -> Firing;
+}
+
+/// Hears of every traced call right before the inner volume gets it, and right after it returned:
+/// where the crash points take the volumes as they are (`crash/capture.rs`).
+pub(crate) trait CallWatch: Send + Sync {
+    /// The call at trace index `index` is about to be made, or turned down by the hook.
+    fn before(&self, index: usize, call: &Call);
+    /// It returned, and the engine hasn't heard yet. Not told of a `get_metadata`, which changes
+    /// nothing, nor of a call the hook answered.
+    fn after(&self, index: usize, call: &Call);
 }
 
 /// Lets a call made on the blocking pool take its place in the trace only
@@ -134,6 +144,7 @@ pub(crate) struct CallTrace {
     calls: Mutex<Vec<Call>>,
     hook: Option<Arc<dyn CallHook>>,
     turnstile: Option<Arc<Turnstile>>,
+    watch: OnceLock<Arc<dyn CallWatch>>,
 }
 
 impl std::fmt::Debug for CallTrace {
@@ -141,6 +152,7 @@ impl std::fmt::Debug for CallTrace {
         f.debug_struct("CallTrace")
             .field("calls", &self.calls)
             .field("hooked", &self.hook.is_some())
+            .field("watched", &self.watch.get().is_some())
             .finish()
     }
 }
@@ -152,6 +164,7 @@ impl CallTrace {
             calls: Mutex::default(),
             hook: Some(hook),
             turnstile: None,
+            watch: OnceLock::new(),
         }
     }
 
@@ -161,6 +174,11 @@ impl CallTrace {
             turnstile: Some(turnstile),
             ..self
         }
+    }
+
+    /// Tells `watch` of every call from now on. Once per trace.
+    pub(crate) fn watch_with(&self, watch: Arc<dyn CallWatch>) {
+        assert!(self.watch.set(watch).is_ok(), "a trace takes one watch");
     }
 
     /// The calls so far.
@@ -174,23 +192,27 @@ impl CallTrace {
     }
 
     /// Records `call` and asks the hook what it does with it.
-    fn record(&self, call: Call, fallible: bool) -> Firing {
+    fn record(&self, call: Call, fallible: bool) -> (usize, Firing) {
         match &self.turnstile {
             Some(turnstile) => turnstile.admit(|| self.record_now(call, fallible)),
             None => self.record_now(call, fallible),
         }
     }
 
-    fn record_now(&self, call: Call, fallible: bool) -> Firing {
+    fn record_now(&self, call: Call, fallible: bool) -> (usize, Firing) {
         let index = {
             let mut calls = self.calls.lock_ignore_poison();
             calls.push(call.clone());
             calls.len() - 1
         };
-        match &self.hook {
+        if let Some(watch) = self.watch.get() {
+            watch.before(index, &call);
+        }
+        let firing = match &self.hook {
             Some(hook) => hook.on_call(index, &call, fallible),
             None => Firing::default(),
-        }
+        };
+        (index, firing)
     }
 }
 
@@ -220,18 +242,25 @@ impl ScriptedVolume {
     /// what the engine asks together is under way together, as over a network: an interrupt then
     /// lands between one original's delete and the answers about its neighbors.
     fn trace(&self, method: &'static str, paths: Vec<AppPathBuf>, fallible: bool) -> Firing {
-        let mut firing = self.trace.record(
-            Call {
-                side: self.side,
-                method,
-                paths,
-                thread: std::thread::current().id(),
-            },
-            fallible,
-        );
+        let call = Call {
+            side: self.side,
+            method,
+            paths,
+            thread: std::thread::current().id(),
+        };
+        let (index, mut firing) = self.trace.record(call.clone(), fallible);
         let far_away = !self.inner.operations_are_local() && self.inner.max_concurrent_ops() > 1;
         if method == "get_metadata" && far_away && firing.after.is_none() {
             firing.after = Some(Box::pin(crate::rt::task::yield_now()));
+        }
+        if let Some(watch) = self.trace.watch.get().filter(|_| method != "get_metadata") {
+            let (watch, then) = (Arc::clone(watch), firing.after.take());
+            firing.after = Some(Box::pin(async move {
+                watch.after(index, &call);
+                if let Some(then) = then {
+                    then.await;
+                }
+            }));
         }
         firing
     }
@@ -242,20 +271,26 @@ crate::forward_volume_methods!(impl Volume for ScriptedVolume, inner => every_ot
         self
     }
 
-    /// A double's `write_and_land` is its `write_from_stream` onto the temp, and
-    /// the call to trace is that one.
+    /// A small file's upload: a write onto the temp, then the rename onto its name, which a server
+    /// that takes both in one frame does one after the other, so both are traced and an app can die
+    /// between them. The engine asks for it only where the double writes a small file in one request.
     fn write_and_land<'a>(
         &'a self,
         temp: &'a AppPath,
-        _final_path: &'a AppPath,
+        final_path: &'a AppPath,
         length: StreamLength,
         stream: Box<dyn VolumeReadStream>,
         on_progress: &'a (dyn Fn(StreamWriteProgress) -> ControlFlow<()> + Sync),
     ) -> Pin<Box<dyn Future<Output = Result<LandedWrite, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            self.write_from_stream(temp, WriteMode::CreateOrReplace, length, stream, on_progress)
-                .await
-                .map(LandedWrite::OnTemp)
+            let written = self
+                .write_from_stream(temp, WriteMode::CreateOrReplace, length, stream, on_progress)
+                .await?;
+            Ok(match self.rename(temp, final_path, false).await {
+                Ok(()) => LandedWrite::Landed(written),
+                Err(lost) if lost.transport_fault().is_some() => LandedWrite::CutOff(lost),
+                Err(refused) => LandedWrite::RenameRefused(refused),
+            })
         })
     }
 });

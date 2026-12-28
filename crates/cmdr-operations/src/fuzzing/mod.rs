@@ -16,6 +16,7 @@
 )]
 
 mod attribute_steps;
+mod crash;
 mod interrupt;
 mod judge;
 #[cfg(test)]
@@ -34,7 +35,8 @@ mod world;
 pub use program::MAX_INPUT_LEN;
 
 /// The fuzz target's one call: decodes `data` into a program and runs it,
-/// every step judged by the oracle, which panics on a finding. With
+/// every step judged by the oracle, and some of the moments the app could have
+/// died in by the crash oracle (`crash/`), which panic on a finding. With
 /// `CMDR_SEQ_DIGEST_OUT=<dir>` it also writes the run's trace digest to
 /// `<dir>/<the input's hash>`, so two runs of one corpus can be diffed for
 /// determinism (`DETAILS.md` § "Determinism").
@@ -45,7 +47,9 @@ pub fn write_sequences(data: &[u8]) {
 
 /// [`write_sequences`], with the digest folder given.
 fn write_sequences_to(data: &[u8], digest_out: Option<&std::path::Path>) {
-    let ran = run::run_program(&program::Program::decode(data));
+    let program = program::Program::decode(data);
+    let mut ran = run::run_program_keeping_crashes(&program, crash::kept_of(data));
+    crash::judge_the_hunted(&program, std::mem::take(&mut ran.crashes));
     if let Some(dir) = digest_out {
         use std::hash::{Hash, Hasher};
         // `DefaultHasher::new` is keyed alike in every process, so an input's

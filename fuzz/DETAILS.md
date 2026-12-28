@@ -88,9 +88,9 @@
 - `write_sequences`: the write engine, not a parser. The input decodes to a short program over a pair of
   `InMemoryVolume`s, each playing a real backend (copies, moves, deletes, zip steps, Change attributes and its undo,
   each with an interrupt at an exact volume call), run through the managed starts on one paused runtime, every step
-  judged by the step oracle; a finding is a clause's panic. Its 18 oracle messages each have a mutant record; seeds are
-  written from `crates/cmdr-operations/src/fuzzing/seeds.rs`, never by hand. Everything about it: that folder's
-  `DETAILS.md`.
+  judged by the step oracle, and some of the moments the app could have died in by the crash oracle; a finding is a
+  clause's panic. The step oracle's messages each have a mutant record, and the crash oracle one here; seeds are written
+  from `crates/cmdr-operations/src/fuzzing/seeds.rs`, never by hand. Everything about it: that folder's `DETAILS.md`.
 
 ## Running and reproducing
 

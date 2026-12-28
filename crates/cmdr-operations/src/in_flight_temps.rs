@@ -270,6 +270,9 @@ struct Store {
     pending: BTreeSet<Record>,
     /// The asides and landings a listing tried this session (`in_flight_listeners.rs`).
     tried_on_listing: BTreeSet<Record>,
+    /// What the claim's log goes to instead of its file (`in_flight_crash_seams.rs`).
+    #[cfg(feature = "fuzzing")]
+    tape: Option<LogTape>,
 }
 
 /// Records a staged write's `temp` as a tracked [`ItemKind::Temp`] in `home`,
@@ -751,6 +754,12 @@ mod listeners;
 pub use claim::AlreadyClaimed;
 #[cfg(test)]
 use claim::read_recorded;
+
+#[cfg(feature = "fuzzing")]
+#[path = "in_flight_crash_seams.rs"]
+mod crash_seams;
+#[cfg(feature = "fuzzing")]
+pub(crate) use crash_seams::{LogOnDisk, LogTape, Recorded, recorded_in, write_ledger_folder};
 
 #[cfg(test)]
 #[path = "in_flight_temps_test_support.rs"]

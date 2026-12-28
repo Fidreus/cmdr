@@ -29,8 +29,7 @@ single-op bug, harness bug, or contract question. The verdict:
 - **Witness over the local corpus** (3,015 inputs,
   `CMDR_SEQ_WITNESS_DIR=fuzz/corpus/write_sequences cargo test -p cmdr-operations --features testing,fuzzing --lib print_the_routes -- --nocapture`,
   94 s, 2026-12-04): no input fails, and every one of the 20 `Route` variants is reached.
-- **CI nightlies: none yet.** `fuzz-write-sequences` and `property-mutants-write-sequences` run once the branch is on
-  `main`. See § "Placeholder: the first nightlies".
+- **CI nightlies: none yet** when this was written. § "The first nightlies" has the ones since.
 
 ## Findings
 
@@ -118,8 +117,8 @@ Agent effort is out of scope here. CI and per-land costs, measured where a numbe
   the laptop), the seeds' determinism step, and the artifact upload, under a 350-minute timeout.
 - **`property-mutants-write-sequences`, per night**: 11 records, 27 min on the laptop (about 2 min per record's
   rebuild), under a 120-minute timeout.
-- **Hosted-runner minutes**: not measured yet (§ "Placeholder: the first nightlies"). The repo is public, so the minutes
-  are free; the budget that matters is each job's timeout.
+- **Hosted-runner minutes**: § "The first nightlies". The repo is public, so the minutes are free; the budget that
+  matters is each job's timeout.
 
 ## Verdict
 
@@ -140,14 +139,36 @@ dropped session stranded). None needed an ordering across steps. So phase 2 shou
   cross-volume move's source sweep, where phase 1's ordering bugs clustered.
 - **Not invest in longer programs**: every multi-step failure was a harness bug.
 
-## Placeholder: the first nightlies
+## The first nightlies
 
-⚠️ **Not filled yet.** The first `fuzz-write-sequences` and `property-mutants-write-sequences` runs on `main` fill this,
-from `gh run view <id> --json jobs`, the `fuzz-seq-corpus` artifact (`gh run download`), and the witness cell over that
-corpus. No number here is an estimate.
+The 23 scheduled `Slow checks` runs on `main` from 2026-12-05 to 2026-12-27, read on 2026-12-28 with
+`gh api repos/getcmdr/cmdr/actions/runs/<id>/jobs` and each `Fuzz write sequences` job's log. The uploaded corpora
+couldn't be downloaded where this was read (the artifact host was blocked), so what only they tell stays open below.
 
-- Hosted minutes per job, short night and Sunday hunt: _TBD_.
-- Exec/s, edges, and corpus size per night (a plateau shows over seven nights and one Sunday): _TBD_.
-- Routes the grown corpus never reached: _TBD_.
-- Findings per night, each with its class, shrunk step count, and issue: _TBD_.
-- LeakSanitizer's first verdict (Linux-only, so CI is its first run): _TBD_.
+- **Minutes per job**: `Fuzz write sequences` takes 39–43 minutes on a night without a finding, 30 of them fuzzing. No
+  Sunday hunt has run its five hours: all four (2026-12-06, 13, 20, and 27) stopped at a finding, after 18, 61, 47, and
+  86 minutes of the job. The write-sequence mutants took 31–69 minutes in a job of their own up to 2026-12-21; since
+  2026-12-22 every property's mutants share one job, which finished in 17–41 minutes on five of its six nights and was
+  cut off at 90 on the other.
+- **Coverage of the committed seeds** (the determinism step's last line, the one number every log prints): 39,370 edges
+  over 43 inputs on 2026-12-05, 40,713 over 47 on 2026-12-17, 45,876 over 56 on 2026-12-18, and 56,352 over 64 on
+  2026-12-27, at 22–50 executions a second. It grows with the seeds and the engine, so it's no plateau to read. The
+  grown corpus' own edges, size, and executions a second: open, they're in the uploaded log only.
+- **Routes the grown corpus never reached**: open, it takes the corpus.
+- **Findings**: 13 nights ended clean and ten at a finding.
+
+  | Night                  | First line                                    | What it was               |
+  | ---------------------- | --------------------------------------------- | ------------------------- |
+  | 2026-12-06             | "a temp was left unreported"                  | Engine bug, `6de0dec7e5`  |
+  | 2026-12-07             | "a move removed a source that didn't land"    | Harness bug, `0d1a40e85f` |
+  | 2026-12-08, 2026-12-09 | "user bytes lost"                             | Harness bug, `c2ab461337` |
+  | 2026-12-13             | "approved delivery missing"                   | No commit names it        |
+  | 2026-12-19             | "a temp was left unreported"                  | Harness bug, `a05996d8a0` |
+  | 2026-12-20, 2026-12-21 | "approved delivery missing"                   | Harness bug, `037aaa168a` |
+  | 2026-12-26             | "approved delivery missing"                   | Harness bug, `ac37905ad4` |
+  | 2026-12-27             | "an attributes row disagrees with the volume" | Open when this was read   |
+
+  Beside the nights, a run started by hand on 2026-12-07 (47951762315) found a real data loss, `7b1d3979e0`: "approved
+  delivery missing", three steps, no fault.
+
+- **LeakSanitizer**: no report in any of the 23 logs.

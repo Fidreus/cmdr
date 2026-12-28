@@ -129,8 +129,9 @@ vitest's 5 s timeout under load (`shortcuts-store.test.ts`).
   `cargo mutants` triage
 - **An ordering of write operations nobody wrote** (a fault, cancel, or dropped session at one exact call, across a
   backend pair, zips included): the generated-sequences fuzz target, `write_sequences`. It covers the volume engine on
-  `InMemoryVolume` doubles, ❌ not real backend bytes (Docker suites, hardware). Copies, moves, and their undo on the
-  local disk have generated programs of their own, whose seeds replay on every land and whose hunt runs by hand
+  `InMemoryVolume` doubles, ❌ not real backend bytes (Docker suites, hardware), and the app dying at any of those calls
+  (`crates/cmdr-operations/src/fuzzing/crash/DETAILS.md`). Copies, moves, and their undo on the local disk have
+  generated programs of their own, whose seeds replay on every land and whose hunt runs by hand
   (`crates/cmdr-operations/src/fuzzing/local/DETAILS.md`). A finding comes back as a shrunk program that becomes a seed
   plus a plain test beside the code: `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A finding, start to end"
 - **A race between threads** (cancel versus finish, a flush versus its writer): a Shuttle test (`shuttle_*`), see

@@ -2,8 +2,8 @@
 
 The harness behind getcmdr/cmdr#881's first part: generated operation sequences on `InMemoryVolume` pairs, each side
 playing a real backend, through the managed starts a click reaches, zip edits and moves out of a zip included, every
-step judged by the step oracle. What it has found so far, and the case for crash-state enumeration next:
-`docs/notes/generated-sequences-yield-2026-12-04.md`.
+step judged by the step oracle. What it found first: `docs/notes/generated-sequences-yield-2026-12-04.md`. The second
+part, the app dying in the middle of a step: `crash/DETAILS.md`.
 
 ## Scope
 
@@ -14,10 +14,9 @@ step judged by the step oracle. What it has found so far, and the case for crash
 - **Not covered, deliberately**: real backend code (SMB bytes, MTP over USB, WebDAV and S3 quirks), which stays on the
   Docker conformance suites and hardware tests (`docs/tooling/testing.md`); the local-disk engine (`transfer/copy/`,
   `transfer/move_op/`: a double has no `local_path`, so `copy_between_volumes`' both-local shortcut never fires), which
-  has programs of its own, undo included (`local/DETAILS.md`); a process crash mid-op and the startup recovery after it
-  (the in-flight ledger runs unpersisted under `TestOperations::new()`, so `LandingNotRecorded` is out of reach);
-  journal undo through `rollback::Reversal` of anything but an attributes change; trash, rename as an op, bulk rename,
-  and fresh compress; compressed tar and 7z sources (`sequential_extract.rs`: the world builds zips only).
+  has programs of its own, undo included (`local/DETAILS.md`); journal undo through `rollback::Reversal` of anything but
+  an attributes change; trash, rename as an op, bulk rename, and fresh compress; compressed tar and 7z sources
+  (`sequential_extract.rs`: the world builds zips only).
 
 ## Decisions
 
@@ -67,7 +66,8 @@ A side's 16 input bits, low to high:
 - **0–2 backend**: Local, SMB, SFTP, WebDAV, S3, NFS, MTP, ADB (`Backend::ALL`'s order is the encoding).
 - **3–4 window**: an index into `WINDOWS` (1, 2, 4, 10), read only on a row whose window is its concurrency setting
   (`RowWindow::Setting`: every remote row but MTP, which is fixed at one).
-- **5 single-shot writes**: SMB only (a small file in one request; it stages all the same).
+- **5 single-shot writes**: SMB only (a small file in one request; it stages all the same, and the wrapper's
+  `write_and_land` renames it right after the write, both calls traced, as the server does in one frame).
 - **6 outage**: `OutageVolume::forwarding` over the store, on a row that holds a session.
 - **7 starts down**: with bit 6, the session starts dropped and the server reachable, so the first reconnect succeeds.
 - **8 deletes fail**: `with_delete_failing`, any row (a share that refuses every delete).
@@ -265,6 +265,7 @@ edit, and b2's folder index picks among the archive's folders (root first) for a
 
 ## The run (`run.rs`)
 
+- **The ledger is kept on a tape** (`crash/DETAILS.md` § "The ledger at a crash"), so records that must be on disk are.
 - **One `current_thread` runtime per program**, `start_paused(true)`, its blocking pool's threads recorded at start; the
   engine is `TestOperations` on that runtime's handle with `barrier_interval` from the program.
 - **Steps go through the managed starts** (`start_volume_copy`, `start_volume_move`, `delete_files_start`) with
@@ -509,15 +510,15 @@ event, which clause 9's no-outcome arm reports.
 
 - **The target** is `fuzz/fuzz_targets/write_sequences.rs`, one call to `write_sequences`, built with
   `--cfg tokio_unstable` into its own target dir (`fuzz/DETAILS.md` § "Running and reproducing").
-- **Its mutant records** (`fuzz/fuzz_targets/write_sequences.mutants.json`): 18, at least one per oracle message, each a
-  one-line engine bug the message is there to catch, caught on a committed seed where that clause is the FIRST to fire
-  (the clauses assert in a fixed order, `step.rs`, and the lane prints only the first panic). Two clauses are narrow
-  enough that only an indirect bug reaches them first: "user bytes lost" (clauses 2–7 claim every byte a transfer
-  touches) is caught through a zip edit's stale-temp reap taking the archive's neighbors, and "dest-only file changed"
-  through the copy's stale-temp reap taking a file in the destination folder. A blanket Overwrite of a folder onto a
-  folder never reaches `apply_volume_conflict_resolution` (dir-vs-dir merges before the policy is read), so its
-  displaced-aside arm can't stand for clause 2. Three records need inputs no other seed reaches, listed in `seeds.rs`
-  beside the rest.
+- **Its mutant records** (`fuzz/fuzz_targets/write_sequences.mutants.json`): at least one per message of the step oracle
+  the target can reach, and one crash (the other crash messages': `crash/cells.mutants.json`), each a one-line engine
+  bug the message is there to catch, caught on a committed seed where that clause is the FIRST to fire (the clauses
+  assert in a fixed order, `step.rs`, and the lane prints only the first panic). Two clauses are narrow enough that only
+  an indirect bug reaches them first: "user bytes lost" (clauses 2–7 claim every byte a transfer touches) is caught
+  through a zip edit's stale-temp reap taking the archive's neighbors, and "dest-only file changed" through the copy's
+  stale-temp reap taking a file in the destination folder. A blanket Overwrite of a folder onto a folder never reaches
+  `apply_volume_conflict_resolution` (dir-vs-dir merges before the policy is read), so its displaced-aside arm can't
+  stand for clause 2. Three records need inputs no other seed reaches, listed in `seeds.rs` beside the rest.
 - **Trying a mutant**: apply it, then run the witness-dir cell over `fuzz/seeds/write_sequences/` (§ "Routes"): it
   prints every failing seed with its message's first line, so the seed where the record's clause fires first reads off
   it in about 20 s, against a 2-minute ASan rebuild per try in the fuzz build.

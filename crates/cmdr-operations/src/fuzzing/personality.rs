@@ -411,6 +411,14 @@ impl Personality {
         store
     }
 
+    /// The same volume met by an app that starts: its server is there, and it connects anew.
+    pub(crate) fn connected(self) -> Self {
+        Self {
+            session: Session::Plain,
+            ..self
+        }
+    }
+
     /// The wrapper stack the engine gets for `store` (built by
     /// [`store`](Self::store) from this personality): the outage double when
     /// the session is one, and the [`ScriptedVolume`] outermost.

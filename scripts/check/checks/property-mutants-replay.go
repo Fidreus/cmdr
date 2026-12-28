@@ -23,12 +23,18 @@ type replaySuite struct {
 
 // replaySuites lists every suite. The local-disk write sequences are no fuzz
 // target (they run on the real disk, and only a hand-run hunt draws new ones),
-// so their judge proves it can fail here.
+// so their judge proves it can fail here. The crash points' judge does too: the
+// `write_sequences` target judges only some of them.
 var replaySuites = []replaySuite{{
 	name:   "local_sequences",
 	pkg:    "cmdr-operations",
 	file:   "crates/cmdr-operations/src/fuzzing/local/seeds_tests.rs",
 	module: "fuzzing::local::seeds_tests",
+}, {
+	name:   "crash_points",
+	pkg:    "cmdr-operations",
+	file:   "crates/cmdr-operations/src/fuzzing/crash/cells_tests.rs",
+	module: "fuzzing::crash::cells_tests",
 }}
 
 // replayPropertyKind: every suite is a property, and a record's `input` names

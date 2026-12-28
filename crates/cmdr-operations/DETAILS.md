@@ -209,9 +209,11 @@ The full top-level inventory is here:
   no record is file I/O on an async worker), `in_flight_sweep.rs` (what a launch and a returning drive DO with one),
   `in_flight_sweep_parked.rs` (the same for a parked item), `in_flight_sweep_put_back.rs` (how bytes get a name again,
   their own or one beside a taken name), `in_flight_sweep_surface.rs` (the filesystem primitives those rules act
-  through), and `in_flight_sweep_notices.rs` (what they tell the person). § "What the sweep does with each kind" and §
-  "Who claims the ledger" below hold the rules; `src/transfer/DETAILS.md` § "Which path space a recorded partial lives
-  in" holds the path-space decisions, and § "Testing the in-flight temp ledger" below the rules it imposes on tests.
+  through), and `in_flight_sweep_notices.rs` (what they tell the person). Two more are the crash harness's alone
+  (`feature = "fuzzing"`, `src/fuzzing/crash/DETAILS.md`): `in_flight_log_tape.rs` (the log as a crash may leave it) and
+  `in_flight_crash_seams.rs`. § "What the sweep does with each kind" and § "Who claims the ledger" below hold the rules;
+  `src/transfer/DETAILS.md` § "Which path space a recorded partial lives in" holds the path-space decisions, and §
+  "Testing the in-flight temp ledger" below the rules it imposes on tests.
 - **`tests.rs` is the SHARED-vocabulary suite only**: the intent machine, the config the frontend sends, the `io::Error`
   conversion, and `no_spawn_async_sync_in_the_engine` — a fail-closed whole-tree scanner (the root must exist and at
   least 300 files must be scanned) that excludes itself by the filename `tests.rs`, so ❗ moving it to another file
@@ -4627,10 +4629,11 @@ transitions or new cancel paths must:
 5. **Keep the generated sequences green.** `src/fuzzing/` drives the volume engine through the managed starts with
    generated programs (two `InMemoryVolume`s playing real backends, zip steps, one interrupt per step at an exact call),
    judged by the step oracle in `transfer/volume/safety_oracle/`. Its seeds replay on every land (`replay_shard_*`); a
-   change that reorders an I/O walk or mints a new random name needs the seeded determinism cell. It doesn't reach real
-   backend bytes or a process crash. Replaying, shrinking, and adding a seed: `src/fuzzing/DETAILS.md` § "A finding,
-   start to end". The local engines' copies, moves, and undos have programs of their own, on the real disk in a fenced
-   scratch folder, with the same judge: `src/fuzzing/local/DETAILS.md`.
+   change that reorders an I/O walk or mints a new random name needs the seeded determinism cell. Each seed also runs
+   with the app dying at every call, and the next launch's sweep judged (`crash_shard_*`,
+   `src/fuzzing/crash/DETAILS.md`). It doesn't reach real backend bytes. Replaying, shrinking, and adding a seed:
+   `src/fuzzing/DETAILS.md` § "A finding, start to end". The local engines' copies, moves, and undos have programs of
+   their own, on the real disk in a fenced scratch folder, with the same judge: `src/fuzzing/local/DETAILS.md`.
 
 ### Test isolation: an engine of the test's own
 

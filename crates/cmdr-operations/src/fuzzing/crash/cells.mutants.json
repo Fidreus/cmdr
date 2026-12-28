@@ -1,0 +1,40 @@
+{
+  "mutants": [
+    {
+      "property": "replay:crash_points",
+      "why": "a swap deletes the original where it should set it aside, so a crash before the new file has the name leaves neither",
+      "file": "crates/cmdr-operations/src/transfer/staged_write_landing_aside.rs",
+      "find": "match dest_volume.rename(&landing.final_path, &aside, false).await {",
+      "replace": "match dest_volume.delete(&landing.final_path).await {",
+      "input": "an_overwrite_through_an_aside",
+      "expect": "a crash lost an original"
+    },
+    {
+      "property": "replay:crash_points",
+      "why": "the launch after a crash keeps an original under a (recovered) name and tells nobody",
+      "file": "crates/cmdr-operations/src/in_flight_sweep_put_back.rs",
+      "find": "Rescued::Aside => announce_original_kept::<S>(tell.host, tell.drive_name, destination, kept.borrow()),",
+      "replace": "Rescued::Aside => announce_original_kept::<S>(tell.host, None, destination, kept.borrow()),",
+      "input": "a_folder_in_a_files_place",
+      "expect": "a crash left an original where nothing says it is"
+    },
+    {
+      "property": "replay:crash_points",
+      "why": "a new file is written straight to its name, so a crash in the middle leaves part of it there",
+      "file": "crates/cmdr-operations/src/transfer/staged_write.rs",
+      "find": "WriteStaging::Stage if lands_whole => WriteStaging::SingleShot(LandingName::ExpectedFree),",
+      "replace": "WriteStaging::Stage => WriteStaging::SingleShot(LandingName::ExpectedFree),",
+      "input": "files_onto_a_share",
+      "expect": "a crash left part of a file under a real name"
+    },
+    {
+      "property": "replay:crash_points",
+      "why": "the launch after a crash reads a recorded temp and leaves it there",
+      "file": "crates/cmdr-operations/src/in_flight_sweep.rs",
+      "find": "ItemKind::Temp => surface.remove_temp(path).await.into_outcome(),",
+      "replace": "ItemKind::Temp => Outcome::LeftAlone,",
+      "input": "small_files_onto_a_share",
+      "expect": "a crash left a scratch file nothing explains"
+    }
+  ]
+}

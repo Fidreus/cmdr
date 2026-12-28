@@ -3,7 +3,8 @@
 //! hands the leftovers to the sweep. The only code that reads a ledger file.
 
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::fs::File;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::super::host::{EngineHost, OperationErrorReport};
@@ -84,7 +85,7 @@ impl Ledger {
         // on: sweeping twice would be harmless, but a log that only ever grew
         // wouldn't.
         match open_emptied(&path) {
-            Ok(log) => match LogWriter::spawn(log, path.clone()) {
+            Ok(log) => match self.writer_on(log, path.clone()) {
                 Ok(writer) => {
                     let mut store = self.store();
                     store.log = Some(writer);
@@ -132,6 +133,15 @@ impl Ledger {
         }
     }
 
+    /// The writer of the log just opened at `path`.
+    fn writer_on(&self, log: File, path: PathBuf) -> std::io::Result<LogWriter> {
+        #[cfg(feature = "fuzzing")]
+        if let Some(tape) = self.store().tape.take() {
+            return Ok(LogWriter::on_tape(tape));
+        }
+        LogWriter::spawn(log, path)
+    }
+
     /// Re-records `records` and holds the ones with a volume to wait for.
     ///
     /// The re-record is what carries them past the truncate in
@@ -162,9 +172,14 @@ impl Ledger {
 /// the same way, which is what lets a rollback forget those records instead of
 /// acting on them with the wrong rules.
 pub(super) fn read_recorded(path: &Path) -> Vec<Record> {
-    let Ok(contents) = cmdr_fs::disk::read_to_string(path) else {
-        return Vec::new();
-    };
+    match cmdr_fs::disk::read_to_string(path) {
+        Ok(contents) => replay(&contents),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// The records a log holding `contents` still claims.
+pub(super) fn replay(contents: &str) -> Vec<Record> {
     let mut live: BTreeSet<Record> = BTreeSet::new();
     for line in contents.lines() {
         let Some((op, encoded)) = line.split_at_checked(1) else {

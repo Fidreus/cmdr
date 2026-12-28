@@ -65,7 +65,7 @@ pub(super) fn went_on(before: &Snapshot, after: &Snapshot, transfer: &Transfer, 
 
 /// Whether `at` is `source`'s place under the destination folder, name by name
 /// (in any Unicode form), where `numbered` says which may have taken a ` (N)`.
-fn matches_place(
+pub(super) fn matches_place(
     transfer: &Transfer,
     (root, source): (&str, &str),
     is_dir: bool,

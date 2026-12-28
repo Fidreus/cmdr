@@ -179,6 +179,15 @@
       "replace": "                Kept::Unproven => notes.left.unproven += 0,",
       "input": "fuzz/seeds/write_sequences/a-move-off-a-wide-share-keeps-the-original-it-got-no-answer-for-while-the-one-beside-it-goes",
       "expect": "approved delivery missing"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "a swap deletes the original where it should set it aside, so a crash before the new file has the name leaves neither",
+      "file": "crates/cmdr-operations/src/transfer/staged_write_landing_aside.rs",
+      "find": "match dest_volume.rename(&landing.final_path, &aside, false).await {",
+      "replace": "match dest_volume.delete(&landing.final_path).await {",
+      "input": "fuzz/seeds/write_sequences/an-overwrite-onto-sftp-swaps-the-original-through-an-aside",
+      "expect": "a crash lost an original"
     }
   ]
 }

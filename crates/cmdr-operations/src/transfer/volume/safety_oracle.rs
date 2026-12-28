@@ -27,6 +27,8 @@ pub use spec::{SafetySpec, assert_operation_was_safe};
 #[cfg(all(test, feature = "fuzzing"))]
 pub(crate) use step::UndoTransferAct;
 #[cfg(feature = "fuzzing")]
+pub(crate) use step::crash::{Crash, CrashedAct, KeptNotice, assert_crash_was_safe};
+#[cfg(feature = "fuzzing")]
 pub(crate) use step::{
     AttributesAct, JournalRow, Judged, Leniency, Outcome, ProgramWatch, StepAct, Transfer, UndoAct, ZipChange,
     assert_step_was_safe, messages,

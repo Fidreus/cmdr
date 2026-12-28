@@ -56,6 +56,14 @@ impl HeldImage {
         self.entries.contains_key(path)
     }
 
+    /// Whether there's a file at `path` that `earlier` didn't have there.
+    pub fn has_a_new_file_at(&self, earlier: &Self, path: &AppPath) -> bool {
+        self.entries.get(path).is_some_and(|now| {
+            let is_the_same = |then: &InMemoryEntry| then.node == now.node && then.saves == now.saves;
+            !now.metadata.is_directory && !earlier.entries.get(path).is_some_and(is_the_same)
+        })
+    }
+
     /// The paths `earlier` held and this doesn't, sorted.
     pub fn gone_since(&self, earlier: &Self) -> Vec<AppPathBuf> {
         let mut gone: Vec<AppPathBuf> = earlier
@@ -125,6 +133,8 @@ mod tests {
         first.delete(app_path!("/album/one.bin")).await.expect("delete");
 
         assert!(second.image().is_same_as(&image));
+        assert!(first.image().has_a_new_file_at(&image, app_path!("/album/two.bin")));
+        assert!(!second.image().has_a_new_file_at(&image, app_path!("/album/one.bin")));
         assert!(!first.image().is_same_as(&image));
         assert_eq!(
             first.image().gone_since(&image),

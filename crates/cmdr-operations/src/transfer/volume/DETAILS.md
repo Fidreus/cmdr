@@ -384,6 +384,24 @@ An undo of a copy or move through History is `StepAct::UndoTransfer`, judged by 
 clause 1 with nothing authorized. Only the local-disk sequences take that step: `../../fuzzing/local/DETAILS.md` § "The
 undo's clauses".
 
+#### The crash oracle
+
+`safety_oracle/crash.rs`, for the app dying in the middle of a step (`../../fuzzing/crash/DETAILS.md`): the snapshot
+before the step, the one after the next launch's sweep, what was asked for, and the notices raised by then. The three
+rules of #881, as four messages:
+
+- **Every original is whole under its name, or under a ` (recovered)` name a notice gives** (the volume, the item's
+  name, and the name it's kept under, in the same folder). It may be gone only where the person asked for that and it's
+  done: at or under a deleted item, moved to a place clause 5 takes, or replaced by consent with the replacement whole
+  at the name, which for a folder means every entry of it (or taken away again by the rollback the person then asked
+  for: § "Overwrite isn't reversible"). A rewritten zip answers entry by entry and has to read whole. An original that's
+  still somewhere, unsaid, reads "a crash left an original where nothing says it is"; one that's nowhere, "a crash lost
+  an original". Folders are held to the same, after the files.
+- **New bytes are whole or absent**: a file at any name but a scratch one holds the bytes some whole file had before the
+  step (or the save's), or is a zip that reads whole.
+- **No scratch name is left unexplained**: each was there before, came along in a folder the person copied or moved, or
+  has a reason the harness names. A reason excuses the name, ❌ never an original that's only there.
+
 #### The attributes clauses
 
 A Change attributes step (`StepAct::ChangeAttributes`) and its undo (`StepAct::UndoAttributes`) move no byte, so every
