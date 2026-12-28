@@ -36,7 +36,6 @@ mod store;
 mod walk;
 
 pub(crate) use check::CheckProgress;
-pub(super) use check::Verdict;
 pub(super) use store::DiskImageStore;
 
 /// Which node of which volume an entry is.

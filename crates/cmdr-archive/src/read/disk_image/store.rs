@@ -5,7 +5,6 @@ use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
 use atlas_fs_core::fs::Stream;
-use atlas_fs_core::io::block::BlockSource;
 use cmdr_fs::metadata::Xattr;
 use cmdr_fs::rt::Runtime;
 

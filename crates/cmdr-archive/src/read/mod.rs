@@ -98,7 +98,6 @@ mod zip_codec_test;
 mod zip_large_deflate_test;
 
 pub(crate) use cab_header::starts_a_cab_header;
-pub(crate) use disk_image::CheckProgress;
 #[cfg(feature = "fuzzing")]
 pub(crate) use disk_image::fuzz as fuzz_disk_image;
 pub(crate) use format::{DecodedHead, decode_head};
