@@ -140,6 +140,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "Cmdr {version} est sorti, mais votre licence ne comprend les mises à jour que jusqu’au {date}. Choisissez la suite dans les réglages de votre licence.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Cmdr {version} est sorti, et vous avez choisi de rester sur votre version. Vous pouvez changer cela dans les réglages de votre licence.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "Mise à jour v{next} prête. Redémarrez pour l’appliquer.",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

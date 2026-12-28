@@ -140,6 +140,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "Cmdr {version} är ute, men din licens inkluderar bara uppdateringar till och med {date}. Välj vad du vill göra i dina licensinställningar.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Cmdr {version} är ute, och du har valt att stanna på versionen du har. Du kan ändra det i dina licensinställningar.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "Uppdatering v{next} är klar. Starta om för att tillämpa.",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

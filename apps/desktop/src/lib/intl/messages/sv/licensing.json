@@ -388,6 +388,74 @@
   "@licensing.error.genericHint": {
     "sourceHash": "be0771c"
   },
+  "licensing.updates.questionTitle": "En ny Cmdr är här!",
+  "@licensing.updates.questionTitle": {
+    "sourceHash": "27c604c"
+  },
+  "licensing.updates.questionIntro": "Din licens inkluderar uppdateringar till och med {date}, och Cmdr {version} kom ut efter det. Vad vill du göra?",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.personalUse": "Uppdatera, endast för personligt bruk",
+  "@licensing.updates.personalUse": {
+    "sourceHash": "3c99aa2"
+  },
+  "licensing.updates.personalUseDetail": "Du får varje ny version även i fortsättningen. För att använda dem i arbetet behöver du förnya licensen.",
+  "@licensing.updates.personalUseDetail": {
+    "sourceHash": "0180792"
+  },
+  "licensing.updates.stay": "Stanna på den här versionen",
+  "@licensing.updates.stay": {
+    "sourceHash": "7126ef7"
+  },
+  "licensing.updates.stayDetail": "Inga fler uppdateringar, och din kommersiella licens är permanent giltig för den här versionen.",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "Inga fler uppdateringar. Din kommersiella licens inkluderar inte den här versionen, så den är fortfarande bara för personligt bruk.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "Vill du ha nya versioner i arbetet också? <renew>Förnya din licens</renew> så fortsätter de komma.",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "Din organisation hanterar den här licensen, så bara din IT-avdelning kan förnya den.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "Inget ändras förrän du väljer, och du kan ändra dig senare i dina licensinställningar.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
+  "licensing.updates.later": "Bestäm senare",
+  "@licensing.updates.later": {
+    "sourceHash": "892c45a"
+  },
+  "licensing.updates.label": "Uppdateringar",
+  "@licensing.updates.label": {
+    "sourceHash": "22e2bad"
+  },
+  "licensing.updates.includedUntil": "Ingår till och med {date}",
+  "@licensing.updates.includedUntil": {
+    "sourceHash": "141c684"
+  },
+  "licensing.updates.includedForever": "Ingår för alltid",
+  "@licensing.updates.includedForever": {
+    "sourceHash": "975e898"
+  },
+  "licensing.updates.choiceLabel": "När en ny version inte ingår",
+  "@licensing.updates.choiceLabel": {
+    "sourceHash": "c3f7277"
+  },
+  "licensing.updates.notCovered": "Den här versionen av Cmdr kom ut efter att dina uppdateringar tog slut, så den är bara för personligt bruk.",
+  "@licensing.updates.notCovered": {
+    "sourceHash": "536692c"
+  },
+  "licensing.updates.startsNext": "Cmdr {version} är redan installerad och startar nästa gång du öppnar Cmdr. Den är bara för personligt bruk.",
+  "@licensing.updates.startsNext": {
+    "sourceHash": "6f55ad3"
+  },
   "licensing.section.title": "Licens",
   "@licensing.section.title": {
     "sourceHash": "c011d60"

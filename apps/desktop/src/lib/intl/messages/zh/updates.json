@@ -140,6 +140,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "Cmdr {version} 已发布，但你的许可证只包含截至 {date} 的更新。请在许可证设置里选择怎么做。",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Cmdr {version} 已发布，而你选择了留在现有版本。你可以在许可证设置里更改。",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "更新 v{next} 已就绪。重新启动以应用。",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

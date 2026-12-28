@@ -389,6 +389,75 @@
   "@licensing.error.genericHint": {
     "sourceHash": "be0771c"
   },
+  "licensing.updates.questionTitle": "Er is een nieuwe Cmdr!",
+  "@licensing.updates.questionTitle": {
+    "sourceHash": "27c604c"
+  },
+  "licensing.updates.questionIntro": "Je licentie bevat updates tot en met {date}, en Cmdr {version} is daarna uitgekomen. Wat wil je doen?",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.personalUse": "Bijwerken, alleen voor persoonlijk gebruik",
+  "@licensing.updates.personalUse": {
+    "sourceHash": "3c99aa2"
+  },
+  "licensing.updates.personalUseDetail": "Je blijft elke nieuwe versie krijgen. Wil je ze voor je werk gebruiken? Dan moet je je licentie vernieuwen.",
+  "@licensing.updates.personalUseDetail": {
+    "sourceHash": "0180792"
+  },
+  "licensing.updates.stay": "Bij deze versie blijven",
+  "@licensing.updates.stay": {
+    "sourceHash": "7126ef7"
+  },
+  "licensing.updates.stayDetail": "Geen updates meer, en je commerciële licentie blijft voorgoed geldig voor deze versie.",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "Geen updates meer. Je commerciële licentie bevat deze versie niet, dus die blijft alleen voor persoonlijk gebruik.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "Wil je nieuwe versies ook voor je werk? <renew>Vernieuw je licentie</renew> en ze blijven komen.",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "Je organisatie beheert deze licentie, dus alleen je IT-team kan die vernieuwen.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "Er verandert niets tot je kiest, en je kunt later van gedachten veranderen in je licentie-instellingen.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
+  "licensing.updates.later": "Beslis later",
+  "@licensing.updates.later": {
+    "sourceHash": "892c45a"
+  },
+  "licensing.updates.label": "Updates",
+  "@licensing.updates.label": {
+    "sourceHash": "22e2bad",
+    "sameAsSourceJustification": "“Updates” is the everyday word in this language too (this catalog's licensing.section.includedUpdates uses it)."
+  },
+  "licensing.updates.includedUntil": "Inbegrepen tot en met {date}",
+  "@licensing.updates.includedUntil": {
+    "sourceHash": "141c684"
+  },
+  "licensing.updates.includedForever": "Voor altijd inbegrepen",
+  "@licensing.updates.includedForever": {
+    "sourceHash": "975e898"
+  },
+  "licensing.updates.choiceLabel": "Als een nieuwe versie niet is inbegrepen",
+  "@licensing.updates.choiceLabel": {
+    "sourceHash": "c3f7277"
+  },
+  "licensing.updates.notCovered": "Deze versie van Cmdr is uitgekomen nadat je updates waren afgelopen, dus die is alleen voor persoonlijk gebruik.",
+  "@licensing.updates.notCovered": {
+    "sourceHash": "536692c"
+  },
+  "licensing.updates.startsNext": "Cmdr {version} is al geïnstalleerd en start de volgende keer dat je Cmdr opent. Deze versie is alleen voor persoonlijk gebruik.",
+  "@licensing.updates.startsNext": {
+    "sourceHash": "6f55ad3"
+  },
   "licensing.section.title": "Licentie",
   "@licensing.section.title": {
     "sourceHash": "c011d60"

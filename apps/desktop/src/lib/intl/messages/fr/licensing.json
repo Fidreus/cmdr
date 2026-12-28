@@ -389,6 +389,74 @@
   "@licensing.error.genericHint": {
     "sourceHash": "be0771c"
   },
+  "licensing.updates.questionTitle": "Un nouveau Cmdr est arrivé !",
+  "@licensing.updates.questionTitle": {
+    "sourceHash": "27c604c"
+  },
+  "licensing.updates.questionIntro": "Votre licence comprend les mises à jour jusqu’au {date}, et Cmdr {version} est sorti après. Que souhaitez-vous faire ?",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.personalUse": "Mettre à jour, pour un usage personnel uniquement",
+  "@licensing.updates.personalUse": {
+    "sourceHash": "3c99aa2"
+  },
+  "licensing.updates.personalUseDetail": "Vous continuez à recevoir chaque nouvelle version. Pour les utiliser au travail, il faudra renouveler votre licence.",
+  "@licensing.updates.personalUseDetail": {
+    "sourceHash": "0180792"
+  },
+  "licensing.updates.stay": "Rester sur cette version",
+  "@licensing.updates.stay": {
+    "sourceHash": "7126ef7"
+  },
+  "licensing.updates.stayDetail": "Plus de mises à jour, et votre licence commerciale reste définitivement valable pour cette version.",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "Plus de mises à jour. Votre licence commerciale ne comprend pas cette version, qui reste donc réservée à un usage personnel.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "Envie des nouvelles versions au travail aussi ? <renew>Renouvelez votre licence</renew> et elles continueront d’arriver.",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "Votre organisation gère cette licence, seule votre équipe informatique peut donc la renouveler.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "Rien ne change tant que vous n’avez pas choisi, et vous pourrez changer d’avis plus tard dans les réglages de votre licence.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
+  "licensing.updates.later": "Décider plus tard",
+  "@licensing.updates.later": {
+    "sourceHash": "892c45a"
+  },
+  "licensing.updates.label": "Mises à jour",
+  "@licensing.updates.label": {
+    "sourceHash": "22e2bad"
+  },
+  "licensing.updates.includedUntil": "Comprises jusqu’au {date}",
+  "@licensing.updates.includedUntil": {
+    "sourceHash": "141c684"
+  },
+  "licensing.updates.includedForever": "Comprises pour toujours",
+  "@licensing.updates.includedForever": {
+    "sourceHash": "975e898"
+  },
+  "licensing.updates.choiceLabel": "Quand une nouvelle version n’est pas comprise",
+  "@licensing.updates.choiceLabel": {
+    "sourceHash": "c3f7277"
+  },
+  "licensing.updates.notCovered": "Cette version de Cmdr est sortie après la fin de vos mises à jour, elle est donc réservée à un usage personnel.",
+  "@licensing.updates.notCovered": {
+    "sourceHash": "536692c"
+  },
+  "licensing.updates.startsNext": "Cmdr {version} est déjà installé et démarrera à la prochaine ouverture de Cmdr. Cette version est réservée à un usage personnel.",
+  "@licensing.updates.startsNext": {
+    "sourceHash": "6f55ad3"
+  },
   "licensing.section.title": "Licence",
   "@licensing.section.title": {
     "sourceHash": "c011d60"

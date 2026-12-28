@@ -140,6 +140,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "Megjelent a Cmdr {version}, de a licencedben foglalt frissítések utolsó napja {date} volt. A licencbeállításaidban kiválaszthatod, mi legyen.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Megjelent a Cmdr {version}, de te a mostani verziódnál maradtál. Ezen a licencbeállításaidban változtathatsz.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "A v{next} frissítés kész. Az életbe léptetéshez indítsd újra.",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

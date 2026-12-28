@@ -140,6 +140,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "Cmdr {version} ist da, aber deine Lizenz enthält Updates nur bis {date}. In deinen Lizenzeinstellungen kannst du wählen, wie es weitergeht.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Cmdr {version} ist da, und du hast dich entschieden, bei deiner Version zu bleiben. Das kannst du in deinen Lizenzeinstellungen ändern.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "Update v{next} bereit. Zum Anwenden neu starten.",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

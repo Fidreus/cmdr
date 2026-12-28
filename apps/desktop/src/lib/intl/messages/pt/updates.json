@@ -140,6 +140,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "O Cmdr {version} já saiu, mas sua licença só inclui atualizações até {date}. Escolha o que fazer nos ajustes da sua licença.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "O Cmdr {version} já saiu, e você escolheu ficar na versão que tem. Você pode mudar isso nos ajustes da sua licença.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "Atualização v{next} pronta. Reinicie para aplicar.",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

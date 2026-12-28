@@ -141,6 +141,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "Cmdr {version} is uit, maar je licentie bevat alleen updates tot en met {date}. Kies in je licentie-instellingen wat je wilt doen.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Cmdr {version} is uit, en je hebt ervoor gekozen om bij je huidige versie te blijven. Je kunt dat wijzigen in je licentie-instellingen.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "Update v{next} klaar. Herstart om toe te passen.",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

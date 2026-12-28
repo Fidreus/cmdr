@@ -388,6 +388,74 @@
   "@licensing.error.genericHint": {
     "sourceHash": "be0771c"
   },
+  "licensing.updates.questionTitle": "Vyšel nový Cmdr!",
+  "@licensing.updates.questionTitle": {
+    "sourceHash": "27c604c"
+  },
+  "licensing.updates.questionIntro": "Vaše licence zahrnuje aktualizace do {date} a Cmdr {version} vyšel až potom. Co chcete udělat?",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.personalUse": "Aktualizovat, jen pro osobní použití",
+  "@licensing.updates.personalUse": {
+    "sourceHash": "3c99aa2"
+  },
+  "licensing.updates.personalUseDetail": "Dál dostáváte každou novou verzi. Abyste je mohli používat k práci, bude potřeba licenci prodloužit.",
+  "@licensing.updates.personalUseDetail": {
+    "sourceHash": "0180792"
+  },
+  "licensing.updates.stay": "Zůstat u této verze",
+  "@licensing.updates.stay": {
+    "sourceHash": "7126ef7"
+  },
+  "licensing.updates.stayDetail": "Žádné další aktualizace a vaše komerční licence zůstává pro tuto verzi trvale platná.",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "Žádné další aktualizace. Vaše komerční licence tuto verzi nezahrnuje, takže zůstává jen pro osobní použití.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "Chcete nové verze i do práce? <renew>Prodlužte si licenci</renew> a budou chodit dál.",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "Tuto licenci spravuje vaše organizace, takže ji může prodloužit jen vaše IT oddělení.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "Dokud si nevyberete, nic se nezmění, a rozhodnutí můžete později změnit v nastavení licence.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
+  "licensing.updates.later": "Rozhodnout později",
+  "@licensing.updates.later": {
+    "sourceHash": "892c45a"
+  },
+  "licensing.updates.label": "Aktualizace",
+  "@licensing.updates.label": {
+    "sourceHash": "22e2bad"
+  },
+  "licensing.updates.includedUntil": "Zahrnuté do {date}",
+  "@licensing.updates.includedUntil": {
+    "sourceHash": "141c684"
+  },
+  "licensing.updates.includedForever": "Zahrnuté napořád",
+  "@licensing.updates.includedForever": {
+    "sourceHash": "975e898"
+  },
+  "licensing.updates.choiceLabel": "Když nová verze není zahrnutá",
+  "@licensing.updates.choiceLabel": {
+    "sourceHash": "c3f7277"
+  },
+  "licensing.updates.notCovered": "Tato verze Cmdru vyšla až po konci vašich aktualizací, takže je jen pro osobní použití.",
+  "@licensing.updates.notCovered": {
+    "sourceHash": "536692c"
+  },
+  "licensing.updates.startsNext": "Cmdr {version} už je nainstalovaný a spustí se, až Cmdr příště otevřete. Je jen pro osobní použití.",
+  "@licensing.updates.startsNext": {
+    "sourceHash": "6f55ad3"
+  },
   "licensing.section.title": "Licence",
   "@licensing.section.title": {
     "sourceHash": "c011d60"

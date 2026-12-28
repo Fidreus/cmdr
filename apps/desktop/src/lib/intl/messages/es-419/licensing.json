@@ -87,6 +87,14 @@
   "@licensing.error.generic": {
     "sourceHash": "bb6e0f3"
   },
+  "licensing.updates.managedRenew": "Tu organización administra esta licencia, así que solo tu equipo de TI puede renovarla.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "9b1cb76"
+  },
+  "licensing.updates.changeLater": "Nada cambia hasta que elijas, y puedes cambiar de idea más tarde en la configuración de tu licencia.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "bce1cb7"
+  },
   "licensing.section.manageKey": "Administrar clave de licencia",
   "@licensing.section.manageKey": {
     "sourceHash": "2d01ddb"

@@ -388,6 +388,74 @@
   "@licensing.error.genericHint": {
     "sourceHash": "be0771c"
   },
+  "licensing.updates.questionTitle": "Cmdr 有新版本了！",
+  "@licensing.updates.questionTitle": {
+    "sourceHash": "27c604c"
+  },
+  "licensing.updates.questionIntro": "你的许可证包含截至 {date} 的更新，而 Cmdr {version} 是在那之后发布的。你想怎么做？",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.personalUse": "更新，仅限个人使用",
+  "@licensing.updates.personalUse": {
+    "sourceHash": "3c99aa2"
+  },
+  "licensing.updates.personalUseDetail": "你会继续收到每个新版本。要在工作中使用它们，需要续订许可证。",
+  "@licensing.updates.personalUseDetail": {
+    "sourceHash": "0180792"
+  },
+  "licensing.updates.stay": "留在这个版本",
+  "@licensing.updates.stay": {
+    "sourceHash": "7126ef7"
+  },
+  "licensing.updates.stayDetail": "不再更新，你的商业许可证对这个版本永久有效。",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "不再更新。你的商业许可证不包含这个版本，所以它仍然仅限个人使用。",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "工作中也想用新版本？<renew>续订你的许可证</renew>，就能继续收到它们。",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "这个许可证由你的组织管理，所以只有你的 IT 团队可以续订。",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "在你做出选择之前，一切照旧；以后也可以在许可证设置里改变主意。",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
+  "licensing.updates.later": "以后再决定",
+  "@licensing.updates.later": {
+    "sourceHash": "892c45a"
+  },
+  "licensing.updates.label": "更新",
+  "@licensing.updates.label": {
+    "sourceHash": "22e2bad"
+  },
+  "licensing.updates.includedUntil": "包含至 {date}",
+  "@licensing.updates.includedUntil": {
+    "sourceHash": "141c684"
+  },
+  "licensing.updates.includedForever": "永久包含",
+  "@licensing.updates.includedForever": {
+    "sourceHash": "975e898"
+  },
+  "licensing.updates.choiceLabel": "当新版本不包含在内时",
+  "@licensing.updates.choiceLabel": {
+    "sourceHash": "c3f7277"
+  },
+  "licensing.updates.notCovered": "这个版本的 Cmdr 是在你的更新期结束后发布的，所以仅限个人使用。",
+  "@licensing.updates.notCovered": {
+    "sourceHash": "536692c"
+  },
+  "licensing.updates.startsNext": "Cmdr {version} 已经安装好，下次打开 Cmdr 时就会启动。这个版本仅限个人使用。",
+  "@licensing.updates.startsNext": {
+    "sourceHash": "6f55ad3"
+  },
   "licensing.section.title": "许可证",
   "@licensing.section.title": {
     "sourceHash": "c011d60"

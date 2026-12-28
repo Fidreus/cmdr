@@ -6,5 +6,13 @@
   "updates.status.heldByPolicy": "{platform, select, macos {Cmdr {available} is out, but your organisation keeps this Mac on {ceiling} or earlier.} windows {Cmdr {available} is out, but your organisation keeps this PC on {ceiling} or earlier.} other {Cmdr {available} is out, but your organisation keeps this computer on {ceiling} or earlier.}}",
   "@updates.status.heldByPolicy": {
     "sourceHash": "49012ba"
+  },
+  "updates.status.licenseAwaitingChoice": "Cmdr {version} is out, but your licence includes updates only until {date}. Choose what to do in your licence settings.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Cmdr {version} is out, and you chose to stay on the version you have. You can change that in your licence settings.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
   }
 }

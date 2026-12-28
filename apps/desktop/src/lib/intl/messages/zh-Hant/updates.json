@@ -140,6 +140,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "Cmdr {version} 推出了，但你的授權只包含到 {date} 為止的更新。請在授權設定裡選擇怎麼做。",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Cmdr {version} 推出了，而你選擇留在目前的版本。你可以在授權設定裡更改。",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "更新項目 v{next} 已準備好。重新啟動即可套用。",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

@@ -389,6 +389,75 @@
   "@licensing.error.genericHint": {
     "sourceHash": "be0771c"
   },
+  "licensing.updates.questionTitle": "Ein neues Cmdr ist da!",
+  "@licensing.updates.questionTitle": {
+    "sourceHash": "27c604c"
+  },
+  "licensing.updates.questionIntro": "Deine Lizenz enthält Updates bis {date}, und Cmdr {version} ist danach erschienen. Wie möchtest du weitermachen?",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.personalUse": "Aktualisieren, nur für private Nutzung",
+  "@licensing.updates.personalUse": {
+    "sourceHash": "3c99aa2"
+  },
+  "licensing.updates.personalUseDetail": "Du bekommst weiterhin jede neue Version. Um sie bei der Arbeit zu nutzen, musst du die Lizenz verlängern.",
+  "@licensing.updates.personalUseDetail": {
+    "sourceHash": "0180792"
+  },
+  "licensing.updates.stay": "Bei dieser Version bleiben",
+  "@licensing.updates.stay": {
+    "sourceHash": "7126ef7"
+  },
+  "licensing.updates.stayDetail": "Keine Updates mehr, und deine gewerbliche Lizenz bleibt für diese Version dauerhaft gültig.",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "Keine Updates mehr. Deine gewerbliche Lizenz enthält diese Version nicht, deshalb bleibt sie nur für private Nutzung.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "Möchtest du neue Versionen auch für die Arbeit? <renew>Verlängere deine Lizenz</renew>, und sie kommen weiterhin.",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "Deine Organisation verwaltet diese Lizenz, deshalb kann nur dein IT-Team sie verlängern.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "Solange du nichts auswählst, ändert sich nichts, und du kannst es dir später in deinen Lizenzeinstellungen anders überlegen.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
+  "licensing.updates.later": "Später entscheiden",
+  "@licensing.updates.later": {
+    "sourceHash": "892c45a"
+  },
+  "licensing.updates.label": "Updates",
+  "@licensing.updates.label": {
+    "sourceHash": "22e2bad",
+    "sameAsSourceJustification": "“Updates” is the everyday word in this language too (this catalog's licensing.section.includedUpdates uses it)."
+  },
+  "licensing.updates.includedUntil": "Enthalten bis {date}",
+  "@licensing.updates.includedUntil": {
+    "sourceHash": "141c684"
+  },
+  "licensing.updates.includedForever": "Dauerhaft enthalten",
+  "@licensing.updates.includedForever": {
+    "sourceHash": "975e898"
+  },
+  "licensing.updates.choiceLabel": "Wenn eine neue Version nicht enthalten ist",
+  "@licensing.updates.choiceLabel": {
+    "sourceHash": "c3f7277"
+  },
+  "licensing.updates.notCovered": "Diese Version von Cmdr ist nach dem Ende deiner Updates erschienen, deshalb ist sie nur für private Nutzung.",
+  "@licensing.updates.notCovered": {
+    "sourceHash": "536692c"
+  },
+  "licensing.updates.startsNext": "Cmdr {version} ist schon installiert und startet, wenn du Cmdr das nächste Mal öffnest. Diese Version ist nur für private Nutzung.",
+  "@licensing.updates.startsNext": {
+    "sourceHash": "6f55ad3"
+  },
   "licensing.section.title": "Lizenz",
   "@licensing.section.title": {
     "sourceHash": "c011d60"

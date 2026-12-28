@@ -147,6 +147,30 @@
   "@licensing.error.serverBusy": {
     "sourceHash": "947a6e2"
   },
+  "licensing.updates.questionIntro": "Your licence includes updates until {date}, and Cmdr {version} came out after that. What would you like to do?",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.stayDetail": "No more updates, and your commercial licence stays valid for this version, for good.",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "No more updates. Your commercial licence doesn’t include this version, so it stays for personal use only.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "Want new versions for work too? <renew>Renew your licence</renew> and they’ll keep coming.",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "Your organisation manages this licence, so only your IT team can renew it.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "Nothing changes until you choose, and you can change your mind later in your licence settings.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
   "licensing.section.title": "Licence",
   "@licensing.section.title": {
     "sourceHash": "c011d60"

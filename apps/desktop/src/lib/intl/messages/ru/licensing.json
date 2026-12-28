@@ -388,6 +388,74 @@
   "@licensing.error.genericHint": {
     "sourceHash": "be0771c"
   },
+  "licensing.updates.questionTitle": "Вышла новая версия Cmdr!",
+  "@licensing.updates.questionTitle": {
+    "sourceHash": "27c604c"
+  },
+  "licensing.updates.questionIntro": "Ваша лицензия включает обновления до {date}, а Cmdr {version} вышел позже. Что вы хотите сделать?",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.personalUse": "Обновлять, только для личного использования",
+  "@licensing.updates.personalUse": {
+    "sourceHash": "3c99aa2"
+  },
+  "licensing.updates.personalUseDetail": "Вы и дальше получаете каждую новую версию. Чтобы использовать их для работы, нужно будет продлить лицензию.",
+  "@licensing.updates.personalUseDetail": {
+    "sourceHash": "0180792"
+  },
+  "licensing.updates.stay": "Остаться на этой версии",
+  "@licensing.updates.stay": {
+    "sourceHash": "7126ef7"
+  },
+  "licensing.updates.stayDetail": "Обновлений больше не будет, а ваша коммерческая лицензия останется действительной для этой версии навсегда.",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "Обновлений больше не будет. Ваша коммерческая лицензия не включает эту версию, поэтому она остается только для личного использования.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "Хотите новые версии и для работы? <renew>Продлите лицензию</renew>, и они будут приходить дальше.",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "Этой лицензией управляет ваша организация, поэтому продлить ее может только ваш ИТ-отдел.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "Пока вы не выберете, ничего не изменится, а передумать можно и позже, в настройках лицензии.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
+  "licensing.updates.later": "Решить позже",
+  "@licensing.updates.later": {
+    "sourceHash": "892c45a"
+  },
+  "licensing.updates.label": "Обновления",
+  "@licensing.updates.label": {
+    "sourceHash": "22e2bad"
+  },
+  "licensing.updates.includedUntil": "Включены до {date}",
+  "@licensing.updates.includedUntil": {
+    "sourceHash": "141c684"
+  },
+  "licensing.updates.includedForever": "Включены навсегда",
+  "@licensing.updates.includedForever": {
+    "sourceHash": "975e898"
+  },
+  "licensing.updates.choiceLabel": "Если новая версия не включена",
+  "@licensing.updates.choiceLabel": {
+    "sourceHash": "c3f7277"
+  },
+  "licensing.updates.notCovered": "Эта версия Cmdr вышла после того, как ваши обновления закончились, поэтому она только для личного использования.",
+  "@licensing.updates.notCovered": {
+    "sourceHash": "536692c"
+  },
+  "licensing.updates.startsNext": "Cmdr {version} уже установлен и запустится, когда вы в следующий раз откроете Cmdr. Эта версия только для личного использования.",
+  "@licensing.updates.startsNext": {
+    "sourceHash": "6f55ad3"
+  },
   "licensing.section.title": "Лицензия",
   "@licensing.section.title": {
     "sourceHash": "c011d60"

@@ -34,5 +34,13 @@
   "updates.status.heldByPolicy": "{platform, select, macos {Ya está disponible Cmdr {available}, pero tu organización mantiene este Mac en la versión {ceiling} o anterior.} windows {Ya está disponible Cmdr {available}, pero tu organización mantiene este PC en la versión {ceiling} o anterior.} other {Ya está disponible Cmdr {available}, pero tu organización mantiene esta computadora en la versión {ceiling} o anterior.}}",
   "@updates.status.heldByPolicy": {
     "sourceHash": "608c1b3"
+  },
+  "updates.status.licenseAwaitingChoice": "Ya está disponible Cmdr {version}, pero tu licencia solo incluye actualizaciones hasta el {date}. Elige qué hacer en la configuración de tu licencia.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "200d4e2"
+  },
+  "updates.status.licenseStaying": "Ya está disponible Cmdr {version}, y elegiste quedarte en la versión que tienes. Puedes cambiarlo en la configuración de tu licencia.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "670ca0c"
   }
 }

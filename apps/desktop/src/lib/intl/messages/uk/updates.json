@@ -140,6 +140,14 @@
   "@updates.status.unwritableStandard": {
     "sourceHash": "64ce45c"
   },
+  "updates.status.licenseAwaitingChoice": "Вийшов Cmdr {version}, але ваша ліцензія включає оновлення лише до {date}, тож оберіть у параметрах ліцензії, що робити.",
+  "@updates.status.licenseAwaitingChoice": {
+    "sourceHash": "2dc77d6"
+  },
+  "updates.status.licenseStaying": "Вийшов Cmdr {version}, а ви вирішили залишитися на своїй версії. Змінити це можна в параметрах ліцензії.",
+  "@updates.status.licenseStaying": {
+    "sourceHash": "b9795c1"
+  },
   "updates.status.ready": "Оновлення v{next} готове. Перезапустіть, щоб застосувати.",
   "@updates.status.ready": {
     "sourceHash": "2c226ff"

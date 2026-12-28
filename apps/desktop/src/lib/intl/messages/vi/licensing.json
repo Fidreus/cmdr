@@ -389,6 +389,74 @@
   "@licensing.error.genericHint": {
     "sourceHash": "be0771c"
   },
+  "licensing.updates.questionTitle": "Đã có Cmdr mới!",
+  "@licensing.updates.questionTitle": {
+    "sourceHash": "27c604c"
+  },
+  "licensing.updates.questionIntro": "Giấy phép của bạn bao gồm các bản cập nhật đến hết {date}, còn Cmdr {version} ra mắt sau đó. Bạn muốn làm gì?",
+  "@licensing.updates.questionIntro": {
+    "sourceHash": "a0b4529"
+  },
+  "licensing.updates.personalUse": "Cập nhật, chỉ dùng cá nhân",
+  "@licensing.updates.personalUse": {
+    "sourceHash": "3c99aa2"
+  },
+  "licensing.updates.personalUseDetail": "Bạn vẫn nhận mọi phiên bản mới. Để dùng chúng cho công việc, bạn cần gia hạn.",
+  "@licensing.updates.personalUseDetail": {
+    "sourceHash": "0180792"
+  },
+  "licensing.updates.stay": "Giữ phiên bản này",
+  "@licensing.updates.stay": {
+    "sourceHash": "7126ef7"
+  },
+  "licensing.updates.stayDetail": "Không có thêm bản cập nhật, và giấy phép thương mại của bạn vẫn có hiệu lực vĩnh viễn cho phiên bản này.",
+  "@licensing.updates.stayDetail": {
+    "sourceHash": "b7a50ec"
+  },
+  "licensing.updates.stayDetailNotCovered": "Không có thêm bản cập nhật. Giấy phép thương mại của bạn không bao gồm phiên bản này, nên phiên bản này vẫn chỉ dùng cá nhân.",
+  "@licensing.updates.stayDetailNotCovered": {
+    "sourceHash": "e78437a"
+  },
+  "licensing.updates.renewOffer": "Muốn dùng cả phiên bản mới cho công việc? <renew>Gia hạn giấy phép</renew> để tiếp tục nhận chúng.",
+  "@licensing.updates.renewOffer": {
+    "sourceHash": "482a5ef"
+  },
+  "licensing.updates.managedRenew": "Tổ chức của bạn quản lý giấy phép này, nên chỉ bộ phận IT mới gia hạn được.",
+  "@licensing.updates.managedRenew": {
+    "sourceHash": "4687562"
+  },
+  "licensing.updates.changeLater": "Mọi thứ vẫn như cũ cho đến khi bạn chọn, và bạn có thể đổi ý sau trong phần cài đặt giấy phép.",
+  "@licensing.updates.changeLater": {
+    "sourceHash": "6b5081f"
+  },
+  "licensing.updates.later": "Quyết định sau",
+  "@licensing.updates.later": {
+    "sourceHash": "892c45a"
+  },
+  "licensing.updates.label": "Cập nhật",
+  "@licensing.updates.label": {
+    "sourceHash": "22e2bad"
+  },
+  "licensing.updates.includedUntil": "Bao gồm đến hết {date}",
+  "@licensing.updates.includedUntil": {
+    "sourceHash": "141c684"
+  },
+  "licensing.updates.includedForever": "Bao gồm vĩnh viễn",
+  "@licensing.updates.includedForever": {
+    "sourceHash": "975e898"
+  },
+  "licensing.updates.choiceLabel": "Khi giấy phép không bao gồm phiên bản mới",
+  "@licensing.updates.choiceLabel": {
+    "sourceHash": "c3f7277"
+  },
+  "licensing.updates.notCovered": "Phiên bản Cmdr này ra mắt sau khi thời hạn cập nhật của bạn kết thúc, nên chỉ dùng cá nhân.",
+  "@licensing.updates.notCovered": {
+    "sourceHash": "536692c"
+  },
+  "licensing.updates.startsNext": "Cmdr {version} đã được cài đặt và sẽ chạy vào lần tới bạn mở Cmdr. Phiên bản này chỉ dùng cá nhân.",
+  "@licensing.updates.startsNext": {
+    "sourceHash": "6f55ad3"
+  },
   "licensing.section.title": "Giấy phép",
   "@licensing.section.title": {
     "sourceHash": "c011d60"
