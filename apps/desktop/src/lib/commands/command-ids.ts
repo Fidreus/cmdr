@@ -174,6 +174,7 @@ export const COMMAND_IDS = [
   'sort.ascending',
   'sort.descending',
   'sort.toggleOrder',
+  'sort.toggleFolderPin',
   // Per-pane sort with explicit column + order, carried by the MCP `sort` tool.
   'sort.set',
 

@@ -1128,7 +1128,7 @@ export type { AboutRequestHandle } from './about'
 export { showTabContextMenu, onTabContextAction } from './tab'
 
 // A file list header's Sort by popup
-export { showHeaderSortMenu, onDateSortMenuPick, onFullColumnsPick } from './header-sort-menu'
+export { showHeaderSortMenu, onDateSortMenuPick, onFolderSortMenuPick, onFullColumnsPick } from './header-sort-menu'
 
 // The menus a page draws: the in-window bar, the viewer's bar, Windows' in-page right-click menus
 export {

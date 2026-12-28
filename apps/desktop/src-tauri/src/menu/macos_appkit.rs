@@ -39,7 +39,7 @@ use super::{
     SELECT_ALL_ID, SELECT_FILES_ID, SELECT_MENU_ID, SERVERS_CONNECT_ID, SERVERS_SHOW_ID, SETTINGS_ID,
     SHOW_IN_FINDER_ID, SORT_ASCENDING_ID, SORT_BY_ADDED_ID, SORT_BY_ATTRIBUTES_ID, SORT_BY_CREATED_ID,
     SORT_BY_EXTENSION_ID, SORT_BY_MENU_ID, SORT_BY_MODIFIED_ID, SORT_BY_NAME_ID, SORT_BY_SIZE_ID, SORT_BY_TAGS_ID,
-    SORT_DESCENDING_ID, SWAP_PANES_ID, SWITCH_PANE_ID, TAB_MENU_ID, VIEW_MENU_ID,
+    SORT_DESCENDING_ID, SORT_PIN_FOLDER_ID, SWAP_PANES_ID, SWITCH_PANE_ID, TAB_MENU_ID, VIEW_MENU_ID,
 };
 
 pub(crate) fn cleanup_macos_menus<R: Runtime>(app: &AppHandle<R>) {
@@ -249,6 +249,7 @@ const MENU_BAR_ICONS: &[MenuIcons] = &[
                 (SORT_BY_ATTRIBUTES_ID, "lock"),
                 (SORT_ASCENDING_ID, "chevron.up"),
                 (SORT_DESCENDING_ID, "chevron.down"),
+                (SORT_PIN_FOLDER_ID, "pin"),
             ],
             nested: &[],
         }],

@@ -2086,6 +2086,19 @@
     "screenshot": "main-window.png",
     "visibility": "screenReader"
   },
+  "fileExplorer.columns.sortStatePinned": "{state}, always in this folder",
+  "@fileExplorer.columns.sortStatePinned": {
+    "description": "What a screen reader says for the sorted column’s header button in the file list when the folder has its own sort, kept apart from the other folders: the header’s usual spoken text, then that the sort stays with this folder, as in “Size, sorted descending, always in this folder”. Never shown on screen; a small pin shows it. Keep the state first, so the name still starts with the header’s visible text, which voice control users say to press it.",
+    "placeholders": {
+      "state": "the header’s usual spoken text from fileExplorer.columns.sortState, for example “Size, sorted descending”"
+    },
+    "visibility": "screenReader"
+  },
+  "fileExplorer.columns.sortPinnedNote": "This folder is always sorted like this. Right-click to undo.",
+  "@fileExplorer.columns.sortPinnedNote": {
+    "description": "A paragraph in the hover tooltip of the sorted column’s header in the file list, explaining the small pin icon beside its name: the folder has its own sort, kept whatever the other folders are sorted by. Right-clicking the header opens a menu with menu.sort.unpinFolder, which undoes it.",
+    "visibility": "tooltip"
+  },
   "fileExplorer.columns.sortStateFallback": "{state} ({fallback})",
   "@fileExplorer.columns.sortStateFallback": {
     "description": "What a screen reader says for a date column header button when the list can't sort by that date here and sorts by date modified instead: the header's usual spoken text, then the reason, as in “Added, sorted descending (This location doesn’t record when items were added, so Cmdr sorts by date modified here.)”. Never shown on screen. Keep the order: the state first, so the name still starts with the header's visible text, which voice control users say to press it.",
@@ -2516,6 +2529,10 @@
     "placeholders": {
       "limitText": "the commit limit, already formatted with thousands separators, for example 5,000"
     }
+  },
+  "fileExplorer.folderSort.noFolder": "There’s no folder here to keep a sort for. Open one, then try again.",
+  "@fileExplorer.folderSort.noFolder": {
+    "description": "Short self-dismissing notification when the user runs commands.sortToggleFolderPin.label with a keyboard shortcut in a pane that shows no folder: search results, or the list of servers."
   },
   "fileExplorer.sortFallback.created": "This location doesn’t record when items were created, so Cmdr sorts by date modified here.",
   "@fileExplorer.sortFallback.created": {

@@ -38,9 +38,15 @@
          * record falls back to Modified). Draws an info glyph after the label and leads the
          * tooltip, above the command name. The glyph is `aria-hidden` with no tooltip of its own:
          * the button's `aria-label` replaces its content's name anyway, and two tooltips would
-         * stack. The measurer mirrors its width (`HEADER_FALLBACK_GLYPH`).
+         * stack. The measurer mirrors its width (`HEADER_STATUS_GLYPH`).
          */
         fallbackNote?: string
+        /**
+         * The folder keeps the sort the pane is in (`pane/sorting/folder-sort-pins.svelte.ts`). The
+         * ACTIVE header says so: a pin glyph after the label, a tooltip line, and its spoken name. Every
+         * header takes the same value. The measurer mirrors the glyph's width (`HEADER_STATUS_GLYPH`).
+         */
+        sortPinned?: boolean
         /** The tooltip's line about the keys that resize this header's column, above the command name. */
         resizeHint?: string
         /**
@@ -62,6 +68,7 @@
         isFocused = true,
         clearsSortLabel,
         fallbackNote,
+        sortPinned = false,
         resizeHint,
         trackColumn,
         isDragging = false,
@@ -74,6 +81,7 @@
     const shortcut = $derived(isFocused ? shortcutAsText(commandId, 'tooltip') : undefined)
 
     const isActive = $derived(column === currentSortColumn)
+    const pinnedNote = $derived(isActive && sortPinned ? tString('fileExplorer.columns.sortPinnedNote') : undefined)
     /**
      * The button's spoken name carries the sort state ("Size, sorted descending"), since
      * `aria-sort` needs a `columnheader` and this is a plain button, then the fallback note
@@ -83,10 +91,13 @@
     const sortState = $derived(
         tString('fileExplorer.columns.sortState', { column: label, order: isActive ? currentSortOrder : 'none' }),
     )
+    const pinnedState = $derived(
+        pinnedNote === undefined ? sortState : tString('fileExplorer.columns.sortStatePinned', { state: sortState }),
+    )
     const ariaLabel = $derived(
         fallbackNote === undefined
-            ? sortState
-            : tString('fileExplorer.columns.sortStateFallback', { state: sortState, fallback: fallbackNote }),
+            ? pinnedState
+            : tString('fileExplorer.columns.sortStateFallback', { state: pinnedState, fallback: fallbackNote }),
     )
     /**
      * The tooltip names what the NEXT click does. That is normally this column's
@@ -96,7 +107,7 @@
      */
     const nextClickText = $derived(isActive && clearsSortLabel !== undefined ? clearsSortLabel : commandName)
     /** The command name comes last: the tooltip draws the sort key right after the text. */
-    const tooltipText = $derived([fallbackNote, resizeHint, nextClickText].filter((t) => t !== undefined).join('\n\n'))
+    const tooltipText = $derived([fallbackNote, pinnedNote, resizeHint, nextClickText].filter((t) => t !== undefined).join('\n\n'))
 
     function handleClick() {
         onClick(column)
@@ -116,6 +127,7 @@
     class:align-right={align === 'right'}
     class:is-dragging={isDragging}
     data-column={trackColumn}
+    data-sort-column={column}
     onclick={handleClick}
     onkeydown={handleKeyDown}
     type="button"
@@ -124,7 +136,10 @@
 >
     <span class="label">{label}</span>
     {#if fallbackNote !== undefined}
-        <span class="fallback-note" aria-hidden="true"><StatusGlyph name="info" label={fallbackNote} tooltip={null} /></span>
+        <span class="header-glyph" aria-hidden="true"><StatusGlyph name="info" label={fallbackNote} tooltip={null} /></span>
+    {/if}
+    {#if pinnedNote !== undefined}
+        <span class="header-glyph" aria-hidden="true"><StatusGlyph name="pin" label={pinnedNote} tooltip={null} /></span>
     {/if}
     <span class="sort-indicator" class:invisible={!isActive} aria-hidden="true">
         {isActive ? (currentSortOrder === 'ascending' ? '▲' : '▼') : '▲'}
@@ -187,7 +202,7 @@
         text-overflow: ellipsis;
     }
 
-    .fallback-note {
+    .header-glyph {
         display: inline-flex;
         flex-shrink: 0;
     }

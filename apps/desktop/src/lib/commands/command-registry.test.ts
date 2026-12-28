@@ -82,6 +82,7 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'sort.ascending',
   'sort.descending',
   'sort.toggleOrder',
+  'sort.toggleFolderPin',
   'pane.switch',
   'pane.swap',
   'pane.clone',

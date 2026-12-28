@@ -289,7 +289,7 @@ mcp_tools! {
     "sort" => {
         id: Sort,
         brief: "Sort a pane by name, extension, size, date, tags, or attributes.",
-        desc: "Sort a pane by a field (name, ext, size, modified, created, added, tags, attributes) and order (asc / desc). A tags sort waits until every row's tags are read; past 10 s it answers status readingTags, and cmdr://state shows the pane reading tags until the sort lands.",
+        desc: "Sort a pane by a field (name, ext, size, modified, created, added, tags, attributes) and order (asc / desc). A tags sort waits until every row's tags are read; past 10 s it answers status readingTags, and cmdr://state shows the pane reading tags until the sort lands. In a folder with a sort of its own (sortPinned in cmdr://state), it changes that sort, and the user's other folders keep theirs.",
         schema: schemas::sort_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,

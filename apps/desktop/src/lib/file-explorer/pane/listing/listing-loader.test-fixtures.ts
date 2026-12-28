@@ -12,6 +12,7 @@ import { createListingLoader } from './listing-loader'
 import type { ListingLoaderDeps, PaneStall } from './listing-loader-types'
 import type { ConnectionState, SortColumn } from '../../types'
 import type { ListingPhase } from '#lib/ipc/bindings.js'
+import type { PaneSort } from '../sorting/folder-sort-pins.svelte'
 import type { HistoryCursor } from '../../navigation/navigation-history'
 
 export interface Deferred<T> {
@@ -58,6 +59,8 @@ interface PaneState {
   selectedIndices: number[]
   /** What a pending Back / Forward restore hands the next load of its path. */
   historyCursor: { path: string; cursor: HistoryCursor | undefined } | null
+  /** The sort the folder at a path opens in. */
+  sortFor: (path: string) => PaneSort
 }
 
 export function makeHarness(over: Partial<PaneState> = {}) {
@@ -91,10 +94,12 @@ export function makeHarness(over: Partial<PaneState> = {}) {
     cursorName: undefined,
     selectedIndices: [],
     historyCursor: null,
+    sortFor: () => ({ sortBy: 'name', sortOrder: 'ascending' }),
     ...over,
   }
   const spies = {
     onPathChange: vi.fn(),
+    onSortOutdated: vi.fn(),
     adoptStoredPath: vi.fn(),
     onVolumeChange: vi.fn(),
     onMtpFatalError: vi.fn(),
@@ -131,8 +136,8 @@ export function makeHarness(over: Partial<PaneState> = {}) {
     },
     getCanonicalPath: () => state.canonicalPath as never,
     getIncludeHidden: () => state.includeHidden,
-    getSortBy: () => 'name',
-    getSortOrder: () => 'ascending',
+    getSortFor: (path) => state.sortFor(path),
+    onSortOutdated: spies.onSortOutdated,
     getDirectorySortMode: () => 'likeFiles',
     getCaps: () => state.caps as never,
     getHasParent: () => state.hasParent,

@@ -127,8 +127,11 @@ suite:
   share. `snapshot-stats.ts` is the fold it uses in place of the stats IPC on a snapshot pane (§ Conventions).
 - `sort-fallback.ts`: the date-sort fallback's toast (raised only when a user-picked NEW column lands in Modified) and
   `sortFallbackNote`, the one null-safe header note Full and Brief share. `sort-menu-sync.svelte.ts`: the ONE deduped
-  `$effect` pushing the focused pane's requested sort to View > Sort by's checkmarks. Both read the pane's
-  `effectiveSortBy`, the column its rows really follow: `../DETAILS.md` § Sorting, "Requested vs effective column".
+  `$effect` pushing the focused pane's requested sort to View > Sort by's checkmarks, and whether its folder has a sort
+  of its own (which `folder-sort-label.svelte.ts` keeps for the palette's row). Both read the pane's `effectiveSortBy`,
+  the column its rows really follow: `../DETAILS.md` § Sorting, "Requested vs effective column".
+- `folder-sort-pins.svelte.ts`: the folders with a sort of their own, and which sort a folder shows: `../DETAILS.md` §
+  "A folder's own sort".
 - `pane-footer.ts`: which parts of the status footer a view kind renders. Two answers, because they differ on two panes:
   a search-results pane and a server's share list count their rows like any folder but report no free space.
 - `restored-landing.svelte.ts`: a tab's one-shot landing, the row its next listing of one folder selects by path: a
@@ -1789,13 +1792,13 @@ indefinitely instead.
 **Nav-state persistence fires from ONE subscriber (A5).** `persistence-subscriber.svelte.ts` is the single module that
 writes pane navigation state to `app-status.json`. `DualPaneExplorer` creates it synchronously during init (L3, the
 `initListingDiffSync` pattern). Its two per-pane reactive `$effect`s watch the store's active-tab nav-state (path /
-volumeId / viewMode / sortBy / sortOrder / the Full-view column widths, the last two tab-only) and a third watches
-`focusedPane`; each diffs against the last-persisted snapshot and calls the already-debounced `saveAppStatus` with only
-the changed fields, plus `saveTabsForPane` for the pane whose nav-state moved. A change to the columns alone saves at
-once and then at most every 500 ms, since a held resize key makes some 30 a second. There are NO scattered
-`saveAppStatus` / `saveTabsForPaneSide` trigger sites in the nav / sort / view-mode / focus / swap / mirror paths — they
-all mutate the store and the subscriber reacts (subscribe, don't poll). Grep "where does pane nav-state persist?" → this
-one module.
+volumeId / viewMode / sortBy / sortOrder / the Full-view column widths, the last two tab-only; the sort is the tab's
+own, never its folder's) and a third watches `focusedPane`; each diffs against the last-persisted snapshot and calls the
+already-debounced `saveAppStatus` with only the changed fields, plus `saveTabsForPane` for the pane whose nav-state
+moved. A change to the columns alone saves at once and then at most every 500 ms, since a held resize key makes some 30
+a second. There are NO scattered `saveAppStatus` / `saveTabsForPaneSide` trigger sites in the nav / sort / view-mode /
+focus / swap / mirror paths — they all mutate the store and the subscriber reacts (subscribe, don't poll). Grep "where
+does pane nav-state persist?" → this one module.
 
 Two values can't be derived from a store snapshot, so they come in as explicit hooks on the subscriber (still the same
 single module — A5 is per concern, not per call shape):

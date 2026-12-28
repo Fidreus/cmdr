@@ -21,6 +21,7 @@ import { homeVolumeId } from '../navigation/home-volume'
 import { isAtOrUnder } from '#lib/servers/server-path-utils.js'
 import { volumeScheme } from '#lib/volume-scheme.js'
 import { getAppLogger } from '#lib/logging/logger.js'
+import { initFolderSortPins } from './sorting/folder-sort-pins.svelte'
 import { applyFirstRunLayout, resolveFirstRunLayout } from './layout/first-run-layout'
 import { createTabManagerFromPersisted } from '../tabs/tab-operations'
 import { getAllTabs, type TabManager } from '../tabs/tab-state-manager.svelte'
@@ -45,11 +46,12 @@ export interface InitializedState {
  * Returns fully initialized tab managers and app state, ready to use.
  */
 export async function loadPersistedState(): Promise<InitializedState> {
-  // Load persisted state (tabs + app status) in parallel
+  // Load persisted state (tabs + app status) in parallel, with the folders' own sorts, which the first listing needs.
   const [leftPaneTabs, rightPaneTabs, status] = await Promise.all([
     loadPaneTabs('left', pathExists, liveVolumePath),
     loadPaneTabs('right', pathExists, liveVolumePath),
     loadAppStatus(pathExists),
+    initFolderSortPins(),
   ])
 
   // Restore the Ask Cmdr rail's persisted open/width (reopening loads its active thread).

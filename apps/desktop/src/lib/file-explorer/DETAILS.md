@@ -198,7 +198,8 @@ Full history-stack contract and the volume-breadcrumb detail live in `navigation
   off, and dirs then sort among the files by the active column (#291).
 - **Natural sorting**: `file10.txt` after `file2.txt`
 - **Extension grouping**: dotfiles → no-extension → by extension alphabetically
-- **Per-tab sort**: each tab owns its `sortBy` + `sortOrder` (no global per-column memory)
+- **Per-tab sort**: each tab owns its `sortBy` + `sortOrder` (no global per-column memory), which every folder without a
+  sort of its own shows (§ "A folder's own sort")
 - **Directory sort mode**: setting `listing.directorySortMode` controls how dirs sort among themselves while they lead:
   - `likeFiles` (default): dirs sort by the active column (uses `recursive_size` for Size). Dirs with unknown size sort
     last.
@@ -229,8 +230,34 @@ Full history-stack contract and the volume-breadcrumb detail live in `navigation
     navigation stay quiet (the header glyph says it). The toast stack's live region speaks it, so no `announce` beside
     it.
   - View > Sort by checks the focused pane's REQUESTED column and order, pushed by the one `$effect` in
-    `pane/sorting/sort-menu-sync.svelte.ts` (the tab's sort, or the snapshot's for a search pane). The Rust side:
-    `src-tauri/src/menu/DETAILS.md` § "View > Sort by checkmarks".
+    `pane/sorting/sort-menu-sync.svelte.ts` (the folder's own sort, else the tab's, or the snapshot's for a search
+    pane). The Rust side: `src-tauri/src/menu/DETAILS.md` § "View > Sort by checkmarks".
+
+### A folder's own sort
+
+"Always sort this folder by size, descending" pins a sort to a FOLDER, which then opens sorted like that in every tab
+and either pane. `pane/sorting/folder-sort-pins.svelte.ts` holds the pins and answers which sort a folder shows
+(`sortForFolder`).
+
+- **Outside the tab**: a pin is keyed by volume id plus path and stored under `folderSortPins` in `app-status.json`,
+  apart from the tabs. The tab's own sort stays what it was, so leaving the folder goes back to it. ❗ So a pane has two
+  sorts: `getPaneSort` is what it SHOWS (pin, else tab), and `getTabSort` is the tab's own. What a pane does with its
+  rows reads the first; what follows the tab (persistence, a new tab, a pane swap) reads the tab.
+- **The folder only**: subfolders show the tab's sort, and a renamed or moved folder leaves its pin behind. A pin stays
+  until the user drops it, the folder there or not, so an unplugged disk's come back with it. `canPinFolderSort` says
+  which places can have one: any folder, but not search results, the Servers list, or a server's shares.
+- **Changing the sort inside a pinned folder changes the pin**, whatever changes it (header, keys, menus, MCP):
+  `setPaneSort` is the one door. The other pane follows when it shows the same folder.
+- **Rows never jump**: `listing-loader.ts` asks for a listing in the sort of the folder it goes TO (`getSortFor`), and
+  the pins are read before the first listing (`pane/initialization.ts`). Only a landing in another spelling of the path
+  (`storedPath`), or a sort changed while the listing was out, re-sorts after the fact (`onSortOutdated`).
+- **A pin is kept once its rows are in that order**: `applyFolderSortPick` re-sorts first, so a refused, stopped, or
+  superseded sort pins nothing. A pinned date the volume doesn't record falls back to Modified like any other.
+- **Where it's offered**: the header popup names the column whose header was clicked (`views/sort-menu-request.ts`), in
+  the direction it's in or its default one, and offers the way back on the pinned column. View > Sort by, the palette,
+  and a shortcut run the one command `sort.toggleFolderPin` on the sort the pane shows. A pin glyph marks the sorted
+  header (`selection/DETAILS.md`), and agents read `sortPinned` in the pane state.
+- **A store that can't be read** leaves the pins empty for the session and never saves over them.
 
 ### Implementation
 

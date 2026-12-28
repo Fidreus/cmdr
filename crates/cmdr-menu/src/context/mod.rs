@@ -20,6 +20,9 @@ pub mod popups;
 #[cfg(test)]
 #[path = "context_test.rs"]
 mod context_test;
+#[cfg(test)]
+#[path = "folder_sort_test.rs"]
+mod folder_sort_test;
 
 use std::collections::HashMap;
 

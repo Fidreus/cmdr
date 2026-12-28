@@ -15,7 +15,7 @@ import type { SortColumn } from '../types'
 import type { DateColumn } from '../displayed-date'
 import type { ColumnId, OptionalColumn } from './full-list-column-model'
 import type { ColumnLayout } from './full-list-column-widths'
-import type { MenuAnchor } from '#lib/tauri-commands/index.js'
+import type { OpenSortMenu, SortMenuRequest } from './sort-menu-request'
 import { movePaneChromeFocus } from '../pane/chrome/pane-chrome'
 import { withPlatform } from '#lib/platform/test-platform.js'
 import { resetShortcut, setShortcut } from '#lib/shortcuts/index.js'
@@ -55,7 +55,7 @@ function mountHeaderRaw(props: {
   scrollbarWidth: number
   clearsSortLabel?: string
   onSortChange?: (column: SortColumn) => void
-  onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
+  onSortMenu?: OpenSortMenu
 }) {
   const target = document.createElement('div')
   document.body.append(target)
@@ -443,13 +443,13 @@ describe('date header click', () => {
   })
 })
 
-/** A header whose Sort by menu stays open until the test closes it, recording each open's anchor. */
+/** A header whose Sort by menu stays open until the test closes it, recording each open. */
 function mountWithMenu(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}) {
-  const opens: (MenuAnchor | null)[] = []
+  const opens: SortMenuRequest[] = []
   let close: () => void = () => {}
   const target = mountHeader({
-    onSortMenu: (anchor: MenuAnchor | null) => {
-      opens.push(anchor)
+    onSortMenu: (request: SortMenuRequest) => {
+      opens.push(request)
       // The popup blocks in Rust until it closes.
       return new Promise<void>((resolve) => {
         close = resolve
@@ -491,7 +491,7 @@ describe('the date Sort by menu', () => {
 
     menuButton.click()
 
-    expect(opens).toEqual([{ x: 300, y: 28 }])
+    expect(opens).toEqual([{ anchor: { x: 300, y: 28 }, column: 'modified' }])
   })
 
   it.each(['Enter', ' '])('opens on %j without a click, keeping focus for the next press', (key) => {
@@ -505,7 +505,7 @@ describe('the date Sort by menu', () => {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
     menuButton.dispatchEvent(event)
 
-    expect(opens).toEqual([{ x: 300, y: 28 }])
+    expect(opens).toEqual([{ anchor: { x: 300, y: 28 }, column: 'modified' }])
     expect(event.defaultPrevented).toBe(true)
     expect(clicks).toBe(0)
     expect(document.activeElement).toBe(menuButton)
@@ -528,9 +528,15 @@ describe('the date Sort by menu', () => {
     const { target, opens } = mountWithMenu()
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
 
-    target.querySelector('.label')?.dispatchEvent(event)
+    const size = [...target.querySelectorAll('button')].find((b) => b.textContent.includes('Size'))
+    size?.querySelector('.label')?.dispatchEvent(event)
+    // Between the headers there's no column to name.
+    target.firstElementChild?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
 
-    expect(opens).toEqual([null])
+    expect(opens).toEqual([
+      { anchor: null, column: 'size' },
+      { anchor: null, column: null },
+    ])
     expect(event.defaultPrevented).toBe(true)
   })
 

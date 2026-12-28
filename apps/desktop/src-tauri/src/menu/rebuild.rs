@@ -70,6 +70,10 @@ pub fn rebuild_menu_bar<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     // The new bar came up auto; put back the focused tab's last pushed state.
     super::sync_auto_column_widths_check(&menu_state);
     super::sync_visible_columns_checks(&menu_state);
+    // A label pass must not cost the user the rebuilt bar.
+    if let Err(e) = super::sync_folder_sort_pin_label(&menu_state) {
+        log::warn!(target: "menu", "Couldn't relabel the folder-sort row after a rebuild: {e}");
+    }
 
     #[cfg(target_os = "macos")]
     {

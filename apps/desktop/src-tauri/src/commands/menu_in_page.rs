@@ -61,6 +61,7 @@ pub enum InPageContextMenuRequest {
     HeaderSort {
         pane: crate::menu::PaneSide,
         requested: Option<cmdr_listing::SortColumn>,
+        folder_sort: Option<crate::menu::FolderSortPick>,
         columns: Option<crate::menu::HeaderColumns>,
         anchor: Option<MenuAnchor>,
     },
@@ -181,9 +182,10 @@ pub async fn open_context_menu_in_page(
         InPageContextMenuRequest::HeaderSort {
             pane,
             requested,
+            folder_sort,
             columns,
             anchor,
-        } => (header_sort_menu(pane, requested, columns), none(), anchor),
+        } => (header_sort_menu(pane, requested, folder_sort, columns), none(), anchor),
         InPageContextMenuRequest::FunctionKeyBar => (function_key_bar_menu(), none(), None),
         InPageContextMenuRequest::Viewer { has_selection } => {
             (viewer_text_menu(has_selection, Platform::current()), none(), None)

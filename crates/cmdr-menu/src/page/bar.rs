@@ -15,10 +15,12 @@ use crate::bar::{menus_on, rebound_row_key, spec_accelerator};
 use crate::columns::FullColumnSet;
 use crate::enabled::{MenuItemInputs, entry_enabled};
 use crate::ids::{
-    PIN_TAB_MENU_ID, SELECT_SAME_KIND_ID, UNDO_TRASH_ID, VIEW_MODE_BRIEF_LEFT_ID, VIEW_MODE_FULL_LEFT_ID,
-    command_id_to_menu_id,
+    PIN_TAB_MENU_ID, SELECT_SAME_KIND_ID, SORT_PIN_FOLDER_ID, UNDO_TRASH_ID, VIEW_MODE_BRIEF_LEFT_ID,
+    VIEW_MODE_FULL_LEFT_ID, command_id_to_menu_id,
 };
-use crate::labels::{SameKindTarget, TrashUndoTarget, pin_tab_label, same_kind_label, undo_trash_label};
+use crate::labels::{
+    SameKindTarget, TrashUndoTarget, folder_sort_pin_label, pin_tab_label, same_kind_label, undo_trash_label,
+};
 use crate::sort::RequestedSort;
 use crate::spec::{CheckRole, EntryKind, Label, Pane, Platform, SubmenuSpec, ViewMode};
 
@@ -38,6 +40,8 @@ pub struct BarInputs {
     pub unavailable_here: HashSet<String>,
     /// What View > Sort by checks.
     pub requested_sort: Option<RequestedSort>,
+    /// Whether the focused pane's folder has a sort of its own, which flips View > Sort by's last row.
+    pub folder_sort_pinned: bool,
     pub show_hidden_files: bool,
     /// Whether the page draws the bar now (View > Show menu bar, the `appearance.menuBar`
     /// setting the frontend pushes).
@@ -76,6 +80,7 @@ impl BarInputs {
             refused: HashSet::new(),
             unavailable_here: HashSet::new(),
             requested_sort: None,
+            folder_sort_pinned: false,
             show_hidden_files: false,
             show_menu_bar: true,
             auto_column_widths: true,
@@ -269,10 +274,11 @@ fn key_hint(
     }
 }
 
-/// An item's words: the three live labels from their pushes, every other one from the spec.
+/// An item's words: the four live labels from their pushes, every other one from the spec.
 fn item_label(id: &str, spec: Label, inputs: &BarInputs) -> RowLabel {
     match id {
         PIN_TAB_MENU_ID => pin_tab_label(inputs.is_pinned).into(),
+        SORT_PIN_FOLDER_ID => folder_sort_pin_label(inputs.folder_sort_pinned).into(),
         SELECT_SAME_KIND_ID => same_kind_label(inputs.same_kind.as_ref()).into(),
         UNDO_TRASH_ID => undo_trash_label(inputs.undo_trash.as_ref()).into(),
         _ => label(spec, inputs),

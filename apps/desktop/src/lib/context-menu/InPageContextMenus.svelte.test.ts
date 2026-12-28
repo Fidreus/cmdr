@@ -172,7 +172,13 @@ describe('a show_* menu drawn in the page', () => {
     document.body.append(header)
     header.focus()
     await press('Enter')
-    void showHeaderSortMenu('left', null, null, { x: 200, y: 150 })
+    void showHeaderSortMenu({
+      pane: 'left',
+      requested: null,
+      folderSort: null,
+      columns: null,
+      anchor: { x: 200, y: 150 },
+    })
     await settle()
     expect(surface()?.style.left).toBe('200px')
     expect(surface()?.style.top).toBe('150px')

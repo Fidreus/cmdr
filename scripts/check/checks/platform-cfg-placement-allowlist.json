@@ -44,7 +44,7 @@
     },
     "apps/desktop/src-tauri/src/commands/menu_state.rs": {
       "negated": 1,
-      "outsideSeam": 7
+      "outsideSeam": 6
     },
     "apps/desktop/src-tauri/src/commands/mod.rs": {
       "outsideSeam": 3

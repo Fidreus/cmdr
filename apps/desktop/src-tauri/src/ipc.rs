@@ -108,8 +108,8 @@ use crate::downloads::watcher::DownloadDetectedEvent;
 use crate::drop_in::events::{DragPayloadKindEvent, PromiseDropFailed, PromiseDropReady, PromiseDropStarted};
 use crate::error_reporter::auto_dispatcher::ErrorReportAutoSent;
 use crate::menu::{
-    DateSortMenuPick, FullColumnsPick, MediaIndexFolderChoice, MediaIndexFolderExclusion, MenuSort, SettingsChanged,
-    ViewModeChanged,
+    DateSortMenuPick, FolderSortMenuPick, FullColumnsPick, MediaIndexFolderChoice, MediaIndexFolderExclusion, MenuSort,
+    SettingsChanged, ViewModeChanged,
 };
 use crate::quick_look::{QuickLookClosed, QuickLookKeyEvent};
 use crate::quit::{QuitCalledOff, QuitRequested, QuitWaitsForUploads};
@@ -1582,6 +1582,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             TabContextAction,
             // emit_to("main"): a date picked from a file list header's Sort by popup, for its pane.
             DateSortMenuPick,
+            // emit_to("main"): the header popup's row that pins the pane's folder sort, or drops the pin.
+            FolderSortMenuPick,
             // emit_to("main"): one of the header popup's column rows (a column, or automatic widths), for its pane.
             FullColumnsPick,
             FunctionKeyBarHideRequested,

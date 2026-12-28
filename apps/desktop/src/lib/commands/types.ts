@@ -329,6 +329,7 @@ export interface Command {
 /** What a palette row's `paletteCondition` can ask. One member per question. */
 export type PaletteCondition =
   | 'focusedPaneSharesLinks'
+  | 'focusedPaneKeepsFolderSort'
   | 'focusedPaneOnSmbShare'
   | 'focusedPaneChangesAttributes'
   | 'focusedPaneHoldsTags'

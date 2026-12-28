@@ -2,7 +2,7 @@
 //! row's, a favorite's, and a Servers row's actions are the in-app `Menu`'s, not a popup:
 //! `apps/desktop/src/lib/file-explorer/navigation/row-menu.ts`.)
 
-use cmdr_sort::SortColumn;
+use cmdr_sort::{SortColumn, SortOrder};
 use serde::{Deserialize, Serialize};
 
 use super::{ContextItem, ContextLabel, ContextRow, Shortcut, command, plain};
@@ -230,14 +230,151 @@ fn header_column_picks() -> impl Iterator<Item = HeaderColumnPick> {
         .chain([HeaderColumnPick::AutoWidths])
 }
 
+/// What a header popup's folder-sort row does to the folder the pane shows: give it a sort of its own,
+/// or go back to the tab's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum FolderSortPick {
+    /// "Always sort this folder by size, descending": the column whose header was clicked.
+    Pin { column: SortColumn, order: SortOrder },
+    /// "Sort this folder like any other folder".
+    Unpin,
+}
+
+/// Every pin the folder-sort row can offer, with its id's word and its label. One whole sentence per
+/// column and order: a column name dropped into a shared sentence can't be inflected.
+const FOLDER_SORT_PINS: [(SortColumn, SortOrder, &str, &str); 16] = [
+    (
+        SortColumn::Name,
+        SortOrder::Ascending,
+        "name_asc",
+        "menu.sort.alwaysNameAscending",
+    ),
+    (
+        SortColumn::Name,
+        SortOrder::Descending,
+        "name_desc",
+        "menu.sort.alwaysNameDescending",
+    ),
+    (
+        SortColumn::Extension,
+        SortOrder::Ascending,
+        "extension_asc",
+        "menu.sort.alwaysExtensionAscending",
+    ),
+    (
+        SortColumn::Extension,
+        SortOrder::Descending,
+        "extension_desc",
+        "menu.sort.alwaysExtensionDescending",
+    ),
+    (
+        SortColumn::Size,
+        SortOrder::Ascending,
+        "size_asc",
+        "menu.sort.alwaysSizeAscending",
+    ),
+    (
+        SortColumn::Size,
+        SortOrder::Descending,
+        "size_desc",
+        "menu.sort.alwaysSizeDescending",
+    ),
+    (
+        SortColumn::Modified,
+        SortOrder::Ascending,
+        "modified_asc",
+        "menu.sort.alwaysDateModifiedAscending",
+    ),
+    (
+        SortColumn::Modified,
+        SortOrder::Descending,
+        "modified_desc",
+        "menu.sort.alwaysDateModifiedDescending",
+    ),
+    (
+        SortColumn::Created,
+        SortOrder::Ascending,
+        "created_asc",
+        "menu.sort.alwaysDateCreatedAscending",
+    ),
+    (
+        SortColumn::Created,
+        SortOrder::Descending,
+        "created_desc",
+        "menu.sort.alwaysDateCreatedDescending",
+    ),
+    (
+        SortColumn::Added,
+        SortOrder::Ascending,
+        "added_asc",
+        "menu.sort.alwaysDateAddedAscending",
+    ),
+    (
+        SortColumn::Added,
+        SortOrder::Descending,
+        "added_desc",
+        "menu.sort.alwaysDateAddedDescending",
+    ),
+    (
+        SortColumn::Tags,
+        SortOrder::Ascending,
+        "tags_asc",
+        "menu.sort.alwaysTagsAscending",
+    ),
+    (
+        SortColumn::Tags,
+        SortOrder::Descending,
+        "tags_desc",
+        "menu.sort.alwaysTagsDescending",
+    ),
+    (
+        SortColumn::Attributes,
+        SortOrder::Ascending,
+        "attributes_asc",
+        "menu.sort.alwaysAttributesAscending",
+    ),
+    (
+        SortColumn::Attributes,
+        SortOrder::Descending,
+        "attributes_desc",
+        "menu.sort.alwaysAttributesDescending",
+    ),
+];
+
+/// Every pick the folder-sort row can carry, with its id's word and its label.
+fn folder_sort_picks() -> impl Iterator<Item = (FolderSortPick, &'static str, &'static str)> {
+    FOLDER_SORT_PINS
+        .into_iter()
+        .map(|(column, order, word, key)| (FolderSortPick::Pin { column, order }, word, key))
+        .chain([(FolderSortPick::Unpin, "unpin", "menu.sort.unpinFolder")])
+}
+
+/// The folder-sort row's id, naming the pane it acts on and the sort it pins. ❗ The sort travels in
+/// the id, so a pick pins what its label said even if the pane re-sorted while the popup was up.
+fn folder_sort_id(pane: PaneSide, word: &str) -> String {
+    format!("folder_sort_{}_{word}", pane.word())
+}
+
+/// The pane and pick a folder-sort row's id names, or `None` for any other id.
+pub fn folder_sort_pick(menu_id: &str) -> Option<(PaneSide, FolderSortPick)> {
+    PaneSide::ALL.into_iter().find_map(|pane| {
+        folder_sort_picks()
+            .find(|(_, word, _)| folder_sort_id(pane, word) == menu_id)
+            .map(|(pick, ..)| (pane, pick))
+    })
+}
+
 /// A file list header's popup over `pane`: the three dates as check items, the sort the pane ASKED for
-/// checked (none while it's in another column's order, or a search pane's ranked order). With `columns` (a file pane's Full view), a separator, the four column
+/// checked (none while it's in another column's order, or a search pane's ranked order). With `folder_sort`, a separator and the one row that pins the folder's
+/// sort or drops the pin; `None` where a folder can't have one (search results). With `columns` (a file pane's Full view), a separator, the four column
 /// checks, a separator, and "Automatic column widths" follow; `None` leaves them out (Brief view,
 /// search results). Sorts and column checks are separate groups: a sort row orders the rows, a column
 /// row shows or hides a track, so hiding the sorted column never touches the sort.
 pub fn header_sort_menu(
     pane: PaneSide,
     requested: Option<SortColumn>,
+    folder_sort: Option<FolderSortPick>,
     columns: Option<HeaderColumns>,
 ) -> Vec<ContextRow> {
     let check = |id: String, key: &'static str, checked: bool| ContextRow::Check {
@@ -252,6 +389,15 @@ pub fn header_sort_menu(
     let sort =
         |&(column, key): &(SortColumn, &'static str)| check(date_sort_id(pane, column), key, requested == Some(column));
     let mut rows: Vec<ContextRow> = DATES.iter().map(sort).collect();
+    if let Some((_, word, key)) = folder_sort.and_then(|offer| folder_sort_picks().find(|(pick, ..)| *pick == offer)) {
+        rows.push(ContextRow::Separator);
+        rows.push(ContextRow::Item(ContextItem {
+            id: folder_sort_id(pane, word),
+            label: ContextLabel::key(key),
+            enabled: true,
+            shortcut: Shortcut::None,
+        }));
+    }
     if let Some(HeaderColumns { auto_widths, visible }) = columns {
         rows.push(ContextRow::Separator);
         for column in FullColumn::ALL {

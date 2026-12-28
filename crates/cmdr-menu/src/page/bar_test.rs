@@ -91,6 +91,8 @@ menu menu_view menu.bar.view
     separator
     radio sort_ascending menu.sort.ascending
     radio sort_descending menu.sort.descending
+    separator
+    item sort_pin_folder menu.sort.pinFolder
   submenu menu.view.zoom menu.view.zoom
     item view_zoom_75 menu.zoom.percent75
     item view_zoom_100 menu.zoom.percent100 [Ctrl+0|Control+0]
@@ -341,17 +343,25 @@ fn a_change_names_only_the_rows_that_moved() {
     inputs.refused = HashSet::from(["file.copy".to_string()]);
     inputs.show_hidden_files = true;
     inputs.is_pinned = true;
+    inputs.folder_sort_pinned = true;
     let after = bar_view(&inputs, platform);
 
     let changes = changed_rows(&before, &after).expect("same shape");
     let mut ids: Vec<&str> = changes.iter().map(|change| change.id.as_str()).collect();
     ids.sort_unstable();
-    assert_eq!(ids, ["file_copy", "pin_tab_menu", "show_hidden_files"]);
+    assert_eq!(
+        ids,
+        ["file_copy", "pin_tab_menu", "show_hidden_files", "sort_pin_folder"]
+    );
     assert!(!state(&changes, "file_copy").enabled);
     assert_eq!(state(&changes, "show_hidden_files").checked, Some(true));
     assert_eq!(
         state(&changes, "pin_tab_menu").label,
         RowLabel::key("menu.tab.unpinTab")
+    );
+    assert_eq!(
+        state(&changes, "sort_pin_folder").label,
+        RowLabel::key("menu.sort.unpinFolder")
     );
 
     assert_eq!(changed_rows(&after, &after), Some(Vec::new()));

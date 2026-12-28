@@ -11,7 +11,10 @@
     import { isSnapshotPath } from '../navigation/real-folder-history'
     import { compareDirectories as runCompareDirectories } from '../selection/compare-directories'
     import { compareByContent as runCompareByContent } from '../selection/compare-by-content'
-    import type { CompareDirectoriesMode, MenuAnchor } from '#lib/tauri-commands/index.js'
+    import type { CompareDirectoriesMode } from '#lib/tauri-commands/index.js'
+    import type { FolderSortPick } from '#lib/ipc/bindings.js'
+    import type { SortMenuRequest } from '../views/sort-menu-request'
+    import { folderSortPin } from './sorting/folder-sort-pins.svelte'
     import { countFoldersInPane } from './listing/folder-size-count'
     import { onMount, onDestroy, untrack, type Snippet } from 'svelte'
     import FilePane from './FilePane.svelte'
@@ -282,6 +285,8 @@
         getPaneVolumeId,
         getPaneHistory,
         getPaneSort,
+        getPaneSortAt,
+        getTabSort,
         getTabMgr,
         setPanePath,
         setPaneVolumeId,
@@ -329,6 +334,8 @@
     const sortOps = createSortOperations({
         getPaneRef,
         getPaneSort,
+        getTabSort,
+        getPaneLocation: (pane: 'left' | 'right') => ({ volumeId: getPaneVolumeId(pane), path: getPanePath(pane) }),
         setPaneSort,
         getShowHiddenFiles: () => showHiddenFiles,
         getFocusedPane: () => focusedPane,
@@ -462,8 +469,8 @@
         getPanePath,
         getPaneVolumeId,
         getPaneViewMode,
-        getPaneSortBy: (pane) => getPaneSort(pane).sortBy,
-        getPaneSortOrder: (pane) => getPaneSort(pane).sortOrder,
+        getPaneSortBy: (pane) => getTabSort(pane).sortBy,
+        getPaneSortOrder: (pane) => getTabSort(pane).sortOrder,
         getPaneColumnsKey: (pane) => {
             const tab = getActiveTab(getTabMgr(pane))
             return JSON.stringify([tab.columnWidths, serializeVisibleColumns(tab.visibleColumns), tab.columnOrder])
@@ -1219,6 +1226,16 @@
         await sortOps.pickSortColumn(pane, column)
     }
 
+    /** The header popup's folder-sort row, for the pane it opened over. */
+    export async function applyFolderSortPick(pane: 'left' | 'right', pick: FolderSortPick) {
+        await sortOps.applyFolderSortPick(pane, pick)
+    }
+
+    /** "Always sort this folder like this", or its way back, for the focused pane. */
+    export async function toggleFolderSortPin() {
+        await sortOps.toggleFolderSortPin()
+    }
+
     export function getFocusedPane(): 'left' | 'right' {
         return paneCommands.getFocusedPane()
     }
@@ -1665,6 +1682,9 @@
                           }}
                     sortBy={getPaneSort(paneId).sortBy}
                     sortOrder={getPaneSort(paneId).sortOrder}
+                    sortPinned={folderSortPin({ volumeId: getPaneVolumeId(paneId), path: getPanePath(paneId) }) !== null}
+                    getSortAt={(folder: Location) => getPaneSortAt(paneId, folder)}
+                    onSortOutdated={() => void sortOps.resortPaneWithCurrentSort(paneId)}
                     directorySortMode={getDirectorySortMode()}
                     onPathChange={(path: string) => {
                         handlePathCommitted(paneId, path)
@@ -1714,7 +1734,7 @@
                         switchVolumeChooserPane(paneId)
                     }}
                     onSortChange={(column: SortColumn) => sortOps.handleSortChange(paneId, column)}
-                    onSortMenu={(anchor: MenuAnchor | null) => sortOps.openHeaderSortMenu(paneId, anchor)}
+                    onSortMenu={(request: SortMenuRequest) => sortOps.openHeaderSortMenu(paneId, request)}
                     onCancelLoading={(cancelled: CancelLoadingPayload) => {
                         edgeFlow.handleCancelLoading(paneId, cancelled)
                     }}

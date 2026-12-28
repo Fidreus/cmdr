@@ -76,6 +76,18 @@ describe('commandAvailableHere', () => {
     expect(commandsUnavailableHere()).toEqual(['file.getInfo', 'file.changeAttributes', 'pane.filterByTag'])
   })
 
+  it('keeps a sort for a folder anywhere, and for nothing that isn’t one', () => {
+    expect(commandAvailableHere('sort.toggleFolderPin')).toBe(true)
+    focus('mtp-1', '/DCIM')
+    expect(commandAvailableHere('sort.toggleFolderPin')).toBe(true)
+    focus('root', '/Users/test_user_1/trip.zip/photos')
+    expect(commandAvailableHere('sort.toggleFolderPin')).toBe(true)
+    focus('search-results', 'search-results://sr-1')
+    expect(commandAvailableHere('sort.toggleFolderPin')).toBe(false)
+    focus('network', 'smb://')
+    expect(commandAvailableHere('sort.toggleFolderPin')).toBe(false)
+  })
+
   it('answers yes for a command no place decides', () => {
     focus('mtp-1', '/DCIM')
     expect(commandAvailableHere('file.copy')).toBe(true)
@@ -115,6 +127,8 @@ describe('what the menu bar is told', () => {
         ...(volumeId === 'network' ? ['file.getInfo'] : []),
         'file.changeAttributes',
         'pane.filterByTag',
+        // No folder to keep a sort for.
+        'sort.toggleFolderPin',
         // A snapshot's columns aren't the user's to set (`autoColumnWidthsOf`, `visibleColumnsOf`).
         ...(volumeId === 'search-results'
           ? [

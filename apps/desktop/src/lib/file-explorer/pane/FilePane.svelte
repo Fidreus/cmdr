@@ -23,7 +23,6 @@
         refreshListingIndexSizes,
         type ListingIndexSizesChanged,
         type Location,
-        type MenuAnchor,
         onListingProgress,
         type TopFolderParent,
         updateMenuContext,
@@ -193,6 +192,12 @@
         onColumnOrderChange?: (next: ColumnOrder) => void
         sortBy?: SortColumn
         sortOrder?: SortOrder
+        /** The pane's folder keeps that sort, whatever the tab sorts by (`sorting/folder-sort-pins.svelte.ts`). */
+        sortPinned?: boolean
+        /** The sort a folder opens in here, for a listing that starts before the pane is there. */
+        getSortAt?: (folder: Location) => PaneSort
+        /** The rows landed in another order than `sortBy` / `sortOrder` now say. */
+        onSortOutdated?: () => void
         directorySortMode?: ListingDirectorySortMode
         onPathChange?: (path: string) => void
         /**
@@ -217,7 +222,7 @@
         onOpenInNewTab?: (request: FolderTabRequest) => void
         onSortChange?: (column: SortColumn) => void
         /** Opens the header's Sort by popup over this pane: at `anchor`, or at the pointer when `null`. */
-        onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
+        onSortMenu?: OpenSortMenu
         onRequestFocus?: () => void
         /** Tab in this pane's open volume switcher hands the switcher to the other pane. */
         onSwitchVolumeChooserPane?: () => void
@@ -286,6 +291,9 @@
         onVisibleColumnsChange,
         sortBy = 'name',
         sortOrder = 'ascending',
+        sortPinned = false,
+        getSortAt,
+        onSortOutdated,
         directorySortMode = 'likeFiles',
         onPathChange,
         onStoredSpelling,
@@ -443,16 +451,16 @@
 
     // The streaming loader reads pane lifecycle state through deferred accessors.
     // Whether this pane wants its listing's Finder tags read: the Tags column, Name's dots, or a tags sort. The backend sweeps only while this is true, and the open carries it.
-    const wantsTags = $derived(
+    const wantsTagsFor = (column: SortColumn) =>
         paneWantsTags({
             colorTags: hasCapability('colorTags'),
             viewMode,
             tagsColumnShown: visibleColumns?.has('tags') ?? false,
             showTagsSetting: getShowTags(),
-            sortBy,
+            sortBy: column,
             filtersByTag: tagFilter.wantsTags,
-        }),
-    )
+        })
+    const wantsTags = $derived(wantsTagsFor(sortBy))
     // Later changes, once the listing exists (a listing that's still loading carries the open's).
     $effect(() => {
         const wants = wantsTags
@@ -476,14 +484,14 @@
         },
         getCanonicalPath: () => canonicalPath,
         getIncludeHidden: () => includeHidden,
-        getSortBy: () => sortBy,
-        getSortOrder: () => sortOrder,
+        getSortFor: (path) => getSortAt?.({ volumeId, path }) ?? { sortBy, sortOrder },
+        onSortOutdated: () => onSortOutdated?.(),
         getDirectorySortMode: () => directorySortMode,
         getCaps: () => caps,
         getHasParent: () => hasParent,
         getIsMtpView: () => isMtpView,
         getViewMode: () => viewMode,
-        getWantsTags: () => wantsTags,
+        getWantsTags: wantsTagsFor,
         getBriefListRef: () => briefListRef,
         getFullListRef: () => fullListRef,
         getListingId: () => listingId,
@@ -633,6 +641,8 @@
     let volumeRootFromEvent = $state<string | undefined>(undefined)
 
 
+    import type { OpenSortMenu } from '../views/sort-menu-request'
+    import type { PaneSort } from './sorting/folder-sort-pins.svelte'
     import type { ErrorPaneAPI, RemoteConnectViewAPI, ListViewAPI, LocationBarAPI } from './types'
     import type { PaneErrorState, StartRenameOptions } from './types'
     import type { BrowseUnlockRequest, CreatePress } from './dialogs/dialog-props'
@@ -1660,6 +1670,7 @@
         getSelection: () => selection.getMirrorSelection(),
         getSortBy: () => sortBy,
         getSortOrder: () => sortOrder,
+        getSortPinned: () => sortPinned,
         getShowHiddenFiles: () => showHiddenFiles,
         getTypeToJump: () => ({
             buffer: jump.buffer,
@@ -1688,6 +1699,11 @@
         }
     }, 100)
     const debouncedSyncMcp = createDebounce(() => void syncPaneStateToMcp(), 300)
+    // A pin that keeps the order as it is moves no rows, so nothing else would tell agents.
+    $effect(() => {
+        dependOn(sortPinned)
+        debouncedSyncMcp.call()
+    })
     // Index size updates reach the MCP mirror at most every 5 s: under background writes a pane on
     // `~` takes one every couple of seconds, and each push re-reads the visible range and ships it,
     // which was most of what an update cost the webview. Agents see sizes at most 5 s late.
@@ -2629,6 +2645,7 @@
                 hasParent={listingPresentation.parentRow.hasParent}
                 {sortBy}
                 {sortOrder}
+                {sortPinned}
                 effectiveSortBy={listingPresentation.effectiveSortBy}
                 renameState={rename.active ? rename : null}
                 parentPath={listingPresentation.parentRow.parentPath}
@@ -2694,6 +2711,7 @@
                 hasParent={listingPresentation.parentRow.hasParent}
                 {sortBy}
                 {sortOrder}
+                {sortPinned}
                 effectiveSortBy={listingPresentation.effectiveSortBy}
                 gitRepoRoot={gitBrowser.gitRepoInfo?.repoRoot ?? null}
                 showGitColumn={gitBrowser.showGitStatusColumn}

@@ -205,6 +205,7 @@ sort_by_tags - 1 1 1 1
 sort_by_attributes - 1 1 1 1
 sort_ascending - 1 1 1 1
 sort_descending - 1 1 1 1
+sort_pin_folder sort.toggleFolderPin@file 1 0 1 1
 filter_by_tag pane.filterByTag@file 1 0 1 1
 submenu:menu.view.zoom - 1 1 1 1
 view_zoom_75 view.zoom.set75@app 1 1 1 1
@@ -315,6 +316,7 @@ sort_by_tags - 1 1 1 1
 sort_by_attributes - 1 1 1 1
 sort_ascending - 1 1 1 1
 sort_descending - 1 1 1 1
+sort_pin_folder sort.toggleFolderPin@file 1 0 1 1
 submenu:menu.view.zoom - 1 1 1 1
 view_zoom_75 view.zoom.set75@app 1 1 1 1
 view_zoom_100 view.zoom.set100@app 1 1 0 1
@@ -430,6 +432,7 @@ sort_by_tags - 1 1 1 1
 sort_by_attributes - 1 1 1 1
 sort_ascending - 1 1 1 1
 sort_descending - 1 1 1 1
+sort_pin_folder sort.toggleFolderPin@file 1 0 1 1
 submenu:menu.view.zoom - 1 1 1 1
 view_zoom_75 view.zoom.set75@app 1 1 1 1
 view_zoom_100 view.zoom.set100@app 1 1 0 1

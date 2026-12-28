@@ -17,7 +17,7 @@
 //!   `same_kind_menu_label`, `undo_trash_menu_label`), and `detach_word_for_volume_id`.
 //! - `menu_structure.rs` (macOS): the viewer window's native menu bar. Elsewhere the viewer page
 //!   draws its own (`get_viewer_menu_bar`).
-//! - `header_sort_menu.rs`: the header popup's pick events (`DateSortMenuPick`, `FullColumnsPick`).
+//! - `header_sort_menu.rs`: the header popup's pick events (`DateSortMenuPick`, `FolderSortMenuPick`, `FullColumnsPick`).
 //! - `item_states.rs`: `apply_menu_item_states` (the single writer of every main-menu item's
 //!   enabled state, over `cmdr_menu::enabled`), `set_menu_context`, and the macOS app-menu-bar swap
 //!   between main and viewer.
@@ -31,7 +31,8 @@
 //!   live item).
 //! - `view_mode_items.rs`: keeping the per-pane view-mode items in step, via a full
 //!   `rebuild_view_mode_items` or a cheap `sync_view_mode_check_states`.
-//! - `sort_checks.rs`: writes View > Sort by's checkmarks from the crate's `sort_check_states`.
+//! - `sort_checks.rs`: writes View > Sort by's checkmarks from the crate's `sort_check_states`, and its
+//!   folder-sort row's label.
 //! - `macos_appkit.rs`: the objc2 passes that fix the built menu bar up (`cleanup_macos_menus`,
 //!   `set_macos_menu_icons`), plus the `MENU_BAR_ICONS` table.
 //! - `display_accelerators.rs` (macOS): the third such pass, drawing the shortcuts a menu item can
@@ -147,7 +148,9 @@ pub use context_menu_icons::lend_context_menu_icons;
 #[cfg(target_os = "macos")]
 pub use context_menu_live::{late_sink, lend_live_menu, next_generation};
 pub use context_rows::build_popup;
-pub use header_sort_menu::{DateSortMenuPick, FullColumnsPick, HeaderColumns, PaneSide};
+pub use header_sort_menu::{
+    DateSortMenuPick, FolderSortMenuPick, FolderSortPick, FullColumnsPick, HeaderColumns, PaneSide,
+};
 // On macOS the command builds its `FileContextInfo` through `context_menu_facts`, never by name.
 #[cfg(not(target_os = "macos"))]
 pub use file_context_menu::FileContextInfo;
@@ -164,12 +167,14 @@ pub(crate) use macos_passes::{
 pub use menu_bar_builder::build_menu;
 pub use menu_handlers::handle_menu_event;
 pub(crate) use menu_items::{DetachWord, detach_word_for_volume_id};
-pub use menu_items::{SameKindTarget, TrashUndoTarget, pin_tab_label, same_kind_menu_label, undo_trash_menu_label};
+pub use menu_items::{
+    SameKindTarget, TrashUndoTarget, folder_sort_pin_label, pin_tab_label, same_kind_menu_label, undo_trash_menu_label,
+};
 pub(crate) use native_edit::native_edit_selector_for_viewer_page;
 pub use rebuild::rebuild_menu_bar;
 #[cfg(target_os = "macos")]
 pub use services_context::lend_services_menu;
-pub(crate) use sort_checks::sync_sort_check_states;
+pub(crate) use sort_checks::{sync_folder_sort_pin_label, sync_sort_check_states};
 #[cfg(target_os = "macos")]
 pub use tag_row::lend_tag_row;
 pub use view_mode_items::{rebuild_view_mode_items, sync_view_mode_check_states};
@@ -476,6 +481,8 @@ pub struct MenuState<R: Runtime> {
     /// effective column. `None` is a search pane in its ranked order, and the state before the
     /// frontend's first push. Its only writer is `update_sort_menu`; `sort_checks.rs` applies it.
     pub requested_sort: Mutex<Option<RequestedSort>>,
+    /// Whether the focused pane's folder has a sort of its own, pushed with `requested_sort`.
+    pub folder_sort_pinned: AtomicBool,
     /// Context for the most recent breadcrumb / volume / favorite row context menu.
     /// Holds the target id + name for the picked action (eject, favorite rename / remove).
     /// Cleared (volume_id empty) when a breadcrumb menu was built without an ejectable target.
@@ -580,6 +587,7 @@ impl<R: Runtime> Default for MenuState<R> {
             display_accelerators: Mutex::new(HashMap::new()),
             sort_submenu: Mutex::new(None),
             requested_sort: Mutex::new(None),
+            folder_sort_pinned: AtomicBool::new(false),
             volume_row_context: Mutex::new(VolumeRowMenuContext::default()),
             #[cfg(target_os = "macos")]
             main_menu: Mutex::new(None),

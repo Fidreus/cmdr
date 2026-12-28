@@ -4,12 +4,12 @@
     import StatusGlyph from '#lib/ui/StatusGlyph.svelte'
     import { dependOn } from '#lib/utils/reactivity.js'
     import { useScrollBoxSize, type ScrollBoxSize } from '#lib/utils/scroll-box-size-action.js'
+    import type { OpenSortMenu } from './sort-menu-request'
     import type { FileEntry, SelectPayload, SortColumn, SortOrder, SyncStatus, VisibleRangePayload } from '../types'
     import type {
         FileIndexState,
         FolderCoverage,
         ListingIndexSizesChanged,
-        MenuAnchor,
     } from '#lib/tauri-commands/index.js'
     import { calculateVirtualWindow, getScrollToPosition } from './virtual-scroll'
     import { rightButtonDrags, startSelectionDragTracking } from '../drag/drag-drop'
@@ -162,6 +162,8 @@
          */
         sortBy: SortColumn | null
         sortOrder: SortOrder
+        /** The folder keeps this sort, which the sorted column's header says (`SortableHeader`). */
+        sortPinned?: boolean
         /**
          * The column the backend ordered the rows by (`FilePaneAPI.getEffectiveSortBy`, paired
          * with `listingId`): `sortBy`, or Modified for a date the location doesn't record.
@@ -186,8 +188,8 @@
         onIndexStatusRequest?: (paths: string[]) => void
         onFolderCoverageRequest?: (folderPaths: string[]) => void
         onSortChange?: (column: SortColumn) => void
-        /** Opens the header's Sort by popup (the three dates): at `anchor`, or at the pointer when `null`. */
-        onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
+        /** Opens the header's Sort by popup. */
+        onSortMenu?: OpenSortMenu
         onVisibleRangeChange?: (args: VisibleRangePayload) => void
         /** Called when rename input value changes */
         onRenameInput?: (value: string) => void
@@ -287,6 +289,7 @@
         currentPath,
         sortBy,
         sortOrder,
+        sortPinned = false,
         effectiveSortBy,
         gitRepoRoot = null,
         showGitColumn = false,
@@ -592,6 +595,7 @@
         dependOn(scaleSettleTick, getEffectiveScale())
         return computeFullListMinWidths({
             dateColumn,
+            pinnedColumn: sortPinned ? sortBy : null,
             dateFallbackGlyph: dateFallbackNote !== undefined,
             showExtensionInName: extInName,
             extHeader: listWords?.extHeader,
@@ -721,6 +725,7 @@
             sizesPaused: spacePause !== undefined,
             showSizeMismatchWarning,
             sortBy,
+            sortPinned,
             dateColumn,
             dateFallbackGlyph: dateFallbackNote !== undefined,
             sizeFormatOpts,
@@ -745,6 +750,7 @@
             sizeFormatOpts.unit,
             sizeFormatOpts.format,
             sortBy,
+            sortPinned,
             dateColumn,
             dateFallbackNote,
             showSizeMismatchWarning,
@@ -1062,6 +1068,7 @@
         {isFocused}
         {sortBy}
         {sortOrder}
+        {sortPinned}
         {dateColumn}
         {dateFallbackNote}
         showExtensionInName={extInName}

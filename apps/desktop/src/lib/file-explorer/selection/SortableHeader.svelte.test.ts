@@ -38,6 +38,7 @@ interface HeaderProps {
   onClick: (column: SortColumn) => void
   isFocused: boolean
   fallbackNote?: string
+  sortPinned?: boolean
   resizeHint?: string
 }
 
@@ -195,6 +196,20 @@ describe('SortableHeader fallback note', () => {
     header.button.dispatchEvent(new MouseEvent('mouseleave'))
     void unmount(header.component)
     header.target.remove()
+  })
+
+  it('draws the pin on the sorted column only, and says it in the tooltip and to a screen reader', () => {
+    const sorted = setup({ currentSortColumn: 'size', currentSortOrder: 'descending', sortPinned: true })
+    const pin = sorted.button.querySelector('.header-glyph')
+    expect(pin?.getAttribute('aria-hidden')).toBe('true')
+    expect(sorted.button.getAttribute('aria-label')).toBe('Size, sorted descending, always in this folder')
+    sorted.button.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    vi.advanceTimersByTime(TOOLTIP_SHOW_DELAY_MS)
+    expect(document.body.textContent).toContain('This folder is always sorted like this. Right-click to undo.')
+
+    const other = setup({ currentSortColumn: 'name', sortPinned: true })
+    expect(other.button.querySelector('.header-glyph')).toBeNull()
+    expect(other.button.getAttribute('aria-label')).not.toContain('always')
   })
 
   it('draws no glyph without a note', () => {

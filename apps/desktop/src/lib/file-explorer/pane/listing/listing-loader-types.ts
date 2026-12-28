@@ -2,12 +2,13 @@
  * What the listing loader (`listing-loader.ts`) and its pane agree on: the pane state and
  * collaborators it reads and writes through injected accessors, and what it offers back.
  */
-import type { ConnectionState, SortColumn, SortOrder } from '../../types'
+import type { ConnectionState, SortColumn } from '../../types'
 import type { CloudDownload, ListingError, ListingPhase, StalledOn } from '#lib/ipc/bindings.js'
 import type { HistoryCursor } from '../../navigation/navigation-history'
 import type { ListingDirectorySortMode } from '#lib/settings/index.js'
 import type { CanonicalPath } from '#lib/path/canonical.js'
 import type { BrowseUnlockRequest } from '../dialogs/dialog-props'
+import type { PaneSort } from '../sorting/folder-sort-pins.svelte'
 import type { ListingTop } from '../navigate/top-folder-parent-pane.svelte'
 import type { CancelLoadingPayload, ListViewAPI, LoadDirectoryArgs, SwapState, VolumeChangePayload } from '../types'
 import type { VolumeCapabilities } from '../volume/volume-capabilities'
@@ -34,15 +35,20 @@ export interface ListingLoaderDeps {
   setCurrentPath: (path: string) => void
   getCanonicalPath: () => CanonicalPath | null
   getIncludeHidden: () => boolean
-  getSortBy: () => SortColumn
-  getSortOrder: () => SortOrder
+  /**
+   * The sort the folder at `path` opens in: its own where it has one, else the tab's. ❗ Asked for the
+   * TARGET, never the pane's current folder: the pane moves only once the listing lands.
+   */
+  getSortFor: (path: string) => PaneSort
+  /** A listing landed in another order than its folder now shows (`getSortFor`): sort it in place. */
+  onSortOutdated?: () => void
   getDirectorySortMode: () => ListingDirectorySortMode
   getCaps: () => VolumeCapabilities
   getHasParent: () => boolean
   getIsMtpView: () => boolean
   getViewMode: () => string
-  /** The pane wants its listing's Finder tags read (`paneWantsTags`), so the backend sweeps them. */
-  getWantsTags: () => boolean
+  /** The pane wants the Finder tags of a listing sorted by `sortBy` read (`paneWantsTags`), so the backend sweeps them. */
+  getWantsTags: (sortBy: SortColumn) => boolean
   getBriefListRef: () => ListViewAPI | undefined
   getFullListRef: () => ListViewAPI | undefined
 

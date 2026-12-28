@@ -63,6 +63,7 @@ import * as benchmark from '#lib/benchmark.js'
 import { createListingFallback } from './listing-fallback'
 import { settleListingError } from './listing-error-outcome'
 import type { ListingLoader, ListingLoaderDeps } from './listing-loader-types'
+import type { PaneSort } from '../sorting/folder-sort-pins.svelte'
 import { isEventForCurrentLoad } from './listing-token'
 import { trackLiveListing, untrackLiveListing } from './listing-liveness'
 import { beforeFirstDotDot, lastName } from '#lib/path/grammar.js'
@@ -117,6 +118,8 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
   let lastShown: Location | null = null
   // The load in flight, so a cancel can say what it stopped.
   let inFlight: ListingLoad | null = null
+  // The sort the load in flight asked its rows in.
+  let askedSort: PaneSort | null = null
   // Streaming event listeners.
   let unlistenOpening: UnlistenFn | undefined
   let unlistenStalled: UnlistenFn | undefined
@@ -432,6 +435,8 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
       ])
 
       // Now start streaming listing - listeners are already set up
+      const sort = deps.getSortFor(path)
+      askedSort = sort
       benchmark.logEvent('IPC listDirectoryStart CALL')
       log.debug('[FilePane] calling listDirectoryStart: volumeId={volumeId}, path={loadPath}, listingId={listingId}', {
         volumeId,
@@ -442,13 +447,13 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
         volumeId,
         path,
         includeHidden,
-        deps.getSortBy(),
-        deps.getSortOrder(),
+        sort.sortBy,
+        sort.sortOrder,
         newListingId,
         deps.getDirectorySortMode(),
         // The pane's tag wants ride the open, so the backend starts its sweep (or the Tags-sort
         // hold) without a second call. `FilePane` pushes later changes (`set_listing_wants`).
-        { tags: deps.getWantsTags() },
+        { tags: deps.getWantsTags(sort.sortBy) },
       )
       benchmark.logEventValue('IPC listDirectoryStart RETURNED', result.listingId)
       log.debug('[FilePane] listDirectoryStart returned: status={status}', {
@@ -547,6 +552,13 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     // NOW push to history (only on successful completion)
     lastShown = { volumeId: load.volumeId, path: landedPath }
     deps.onPathChange?.(landedPath)
+
+    // The folder's own sort can differ from the one the listing was asked for: the path came in a
+    // spelling the pin isn't under, or the sort moved while the listing was on its way.
+    const shown = deps.getSortFor(landedPath)
+    if (askedSort && (shown.sortBy !== askedSort.sortBy || shown.sortOrder !== askedSort.sortOrder)) {
+      deps.onSortOutdated?.()
+    }
 
     // PII-free analytics: a navigation landed. Only the volume KIND enum crosses; never the path.
     void trackEvent('pane_navigated', { volume_kind: deps.getCaps().kind })

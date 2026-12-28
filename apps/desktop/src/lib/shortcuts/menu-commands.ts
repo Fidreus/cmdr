@@ -118,6 +118,7 @@ export const menuCommands = [
   'sort.byExtension',
   'sort.byModified',
   'sort.bySize',
+  'sort.toggleFolderPin',
   // Navigation
   'nav.back',
   'nav.forward',

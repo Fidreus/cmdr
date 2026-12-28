@@ -2,7 +2,7 @@
 
 import { load } from '@tauri-apps/plugin-store'
 import type { Store } from '@tauri-apps/plugin-store'
-import type { SortColumn } from './file-explorer/types'
+import type { SortColumn, SortOrder } from './file-explorer/types'
 import { defaultSortOrders } from './file-explorer/types'
 import type { PersistedTab, PersistedPaneTabs } from './file-explorer/tabs/tab-types'
 import { resolveValidPath } from './file-explorer/navigation/path-resolution'
@@ -670,6 +670,38 @@ export async function saveSuggestedOpsPlace(place: SuggestedOpsPlace): Promise<v
   } catch {
     // Silently fail - persistence is nice-to-have
   }
+}
+
+const FOLDER_SORT_PINS_KEY = 'folderSortPins'
+
+/** One folder's own sort, whatever the tab showing it sorts by (`pane/sorting/folder-sort-pins.svelte.ts`). */
+export interface PersistedFolderSort extends Location {
+  sortBy: SortColumn
+  sortOrder: SortOrder
+}
+
+function isValidFolderSort(raw: unknown): raw is PersistedFolderSort {
+  if (typeof raw !== 'object' || raw === null) return false
+  const obj = raw as Record<string, unknown>
+  return (
+    typeof obj.volumeId === 'string' &&
+    typeof obj.path === 'string' &&
+    parseSortColumn(obj.sortBy) === obj.sortBy &&
+    (obj.sortOrder === 'ascending' || obj.sortOrder === 'descending')
+  )
+}
+
+/** Every folder with a sort of its own; malformed entries are dropped. ❗ Throws when the store can't be read,
+ * so the caller doesn't take "unreadable" for "none" and save over them. */
+export async function loadFolderSortPins(): Promise<PersistedFolderSort[]> {
+  const raw = await (await getStore()).get(FOLDER_SORT_PINS_KEY)
+  return Array.isArray(raw) ? raw.filter(isValidFolderSort) : []
+}
+
+export async function saveFolderSortPins(pins: PersistedFolderSort[]): Promise<void> {
+  const store = await getStore()
+  await store.set(FOLDER_SORT_PINS_KEY, pins)
+  await store.save()
 }
 
 // ============================================================================

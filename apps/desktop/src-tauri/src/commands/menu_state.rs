@@ -11,7 +11,7 @@ use crate::menu::page_bar::{self, BarPickOutcome, MenuBarAnswer, notify_bar_chan
 use crate::menu::{
     MenuState, RequestedSort, SELECT_SAME_KIND_ID, SameKindTarget, TrashUndoTarget, UNDO_TRASH_ID, ViewMode,
     apply_menu_item_states, cloned_handle, rebuild_view_mode_items, same_kind_menu_label, set_menu_context,
-    sync_sort_check_states, sync_view_mode_check_states, undo_trash_menu_label,
+    sync_folder_sort_pin_label, sync_sort_check_states, sync_view_mode_check_states, undo_trash_menu_label,
 };
 #[cfg(target_os = "macos")]
 use crate::menu::{swap_to_main_menu, swap_to_viewer_menu};
@@ -137,17 +137,33 @@ pub fn update_view_mode_menu<R: Runtime>(
     synced.map_err(|e| e.to_string())
 }
 
+/// Call after rewording an item: on macOS `set_text` leaves a plain NSMenuItem title behind, so a
+/// display-only shortcut (the dimmed `⌥⇧=`) vanishes until it's drawn again.
+fn redraw_display_accelerators<R: Runtime>(app: &AppHandle<R>) {
+    #[cfg(target_os = "macos")]
+    crate::menu::set_display_accelerators_from_command(app);
+    // Every other platform draws them with the item.
+    let _ = app;
+}
+
 /// Checks View > Sort by's column and order for the sort the focused pane ASKED for, or nothing for
 /// `None` (a search pane in its ranked order). ❗ The requested sort, never a fallback's effective
 /// column. The only writer is `pane/sorting/sort-menu-sync.svelte.ts`, which pushes on every change of
-/// focus, tab, or sort, deduped. Not generic over the runtime, so specta types it.
+/// focus, tab, or sort, deduped. `folder_pinned` says the pane's folder has a sort of its own, which
+/// flips the submenu's last row. Not generic over the runtime, so specta types it.
 #[tauri::command]
 #[specta::specta]
-pub fn update_sort_menu(app: AppHandle, sort: Option<RequestedSort>) {
+pub fn update_sort_menu(app: AppHandle, sort: Option<RequestedSort>, folder_pinned: bool) -> Result<(), String> {
     let menu_state = app.state::<MenuState<tauri::Wry>>();
     *menu_state.requested_sort.lock_ignore_poison() = sort;
+    let relabel = menu_state.folder_sort_pinned.swap(folder_pinned, Ordering::Relaxed) != folder_pinned;
     sync_sort_check_states(&menu_state);
     notify_bar_changed(&app);
+    if relabel {
+        sync_folder_sort_pin_label(&menu_state)?;
+        redraw_display_accelerators(&app);
+    }
+    Ok(())
 }
 
 /// Updates the File menu "Pin tab" / "Unpin tab" label based on the active tab's pin state.
@@ -186,10 +202,7 @@ pub fn update_select_same_kind_menu<R: Runtime>(
     *menu_state.same_kind_target.lock_ignore_poison() = target;
     notify_bar_changed(&app);
     menu_state.set_item_label(SELECT_SAME_KIND_ID, label)?;
-    // `set_text` leaves a plain NSMenuItem title behind, so the dimmed `⌥⇧=` has to be redrawn or
-    // it vanishes on the first cursor move.
-    #[cfg(target_os = "macos")]
-    crate::menu::set_display_accelerators_from_command(&app);
+    redraw_display_accelerators(&app);
     Ok(())
 }
 
@@ -209,10 +222,7 @@ pub fn update_undo_trash_menu<R: Runtime>(app: AppHandle<R>, target: Option<Tras
     notify_bar_changed(&app);
     menu_state.set_item_label(UNDO_TRASH_ID, label)?;
     apply_menu_item_states(&menu_state);
-    // `set_text` leaves a plain NSMenuItem title behind, so a rebound display-only shortcut has
-    // to be redrawn (see `update_select_same_kind_menu`).
-    #[cfg(target_os = "macos")]
-    crate::menu::set_display_accelerators_from_command(&app);
+    redraw_display_accelerators(&app);
     Ok(())
 }
 

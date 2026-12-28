@@ -235,7 +235,7 @@ fn sort_checks_follow_the_request_and_a_click_asks_for_a_sort() {
     push(
         &menu,
         "update_sort_menu",
-        json!({ "sort": { "column": "size", "order": "descending" } }),
+        json!({ "sort": { "column": "size", "order": "descending" }, "folderPinned": true }),
     );
     assert!(checked(&menu, "sort_by_size"));
     assert!(checked(&menu, "sort_descending"));

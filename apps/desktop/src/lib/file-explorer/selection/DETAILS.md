@@ -297,7 +297,8 @@ A file's picture for a tile nobody asked to open: Search's image grid and the bu
 ## `SortableHeader.svelte`
 
 Props: `column`, `label`, `currentSortColumn`, `currentSortOrder`, `onClick`, `align?` (`'left'` default, `'right'` for
-numeric columns), `isFocused?` (`true` default; pass the pane's focus state), `clearsSortLabel?`, `fallbackNote?`.
+numeric columns), `isFocused?` (`true` default; pass the pane's focus state), `clearsSortLabel?`, `fallbackNote?`,
+`sortPinned?`.
 
 Renders a `<button>` with a sort-direction triangle (▲/▼). The triangle is `display: none` on inactive columns so it
 doesn't reserve width (`FullList` shrink-wraps column widths; `opacity: 0` would bake ~12px of dead space into every
@@ -324,7 +325,11 @@ same caret — so `measure-column-widths.ts`'s `HEADER_CHROME_*` constants still
 `fallbackNote` (a date sort the location can't honor, so the rows follow Modified) draws an `info` `StatusGlyph` after
 the label, inside the button, wrapped `aria-hidden` and with `tooltip={null}`: the button's `aria-label` replaces its
 content's name anyway, and a second tooltip would stack on the button's. The note leads the button's tooltip instead,
-above the command name. The measurer mirrors the glyph's width as `HEADER_FALLBACK_GLYPH`.
+above the command name. The measurer mirrors the glyph's width as `HEADER_STATUS_GLYPH`.
+
+`sortPinned` (the folder has a sort of its own, `../DETAILS.md` § "A folder's own sort") draws a `pin` glyph the same
+way, on the active header only: every header gets the same value. Its tooltip line says how to undo it, and the spoken
+name adds "always in this folder" after the state (`fileExplorer.columns.sortStatePinned`).
 
 ## Decisions
 

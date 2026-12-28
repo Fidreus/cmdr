@@ -121,6 +121,8 @@ menu menu.bar.view id=menu_view
       8 separator
       9 check sort_ascending menu.sort.ascending sort:ascending
       10 check sort_descending menu.sort.descending sort:descending
+      11 separator
+      12 item sort_pin_folder menu.sort.pinFolder tracked
   7 item filter_by_tag menu.view.filterByTag tracked
   8 submenu menu.view.zoom nested
       0 item view_zoom_75 menu.zoom.percent75 untracked
@@ -263,6 +265,8 @@ menu menu.bar.view
       8 separator
       9 check sort_ascending menu.sort.ascending sort:ascending
       10 check sort_descending menu.sort.descending sort:descending
+      11 separator
+      12 item sort_pin_folder menu.sort.pinFolder tracked
   7 submenu menu.view.zoom nested
       0 item view_zoom_75 menu.zoom.percent75 untracked
       1 item view_zoom_100 menu.zoom.percent100 [Ctrl+0] untracked
@@ -408,6 +412,8 @@ menu menu.bar.view
       8 separator
       9 check sort_ascending menu.sort.ascending sort:ascending
       10 check sort_descending menu.sort.descending sort:descending
+      11 separator
+      12 item sort_pin_folder menu.sort.pinFolder tracked
   7 submenu menu.view.zoom nested
       0 item view_zoom_75 menu.zoom.percent75 untracked
       1 item view_zoom_100 menu.zoom.percent100 [Ctrl+0] untracked

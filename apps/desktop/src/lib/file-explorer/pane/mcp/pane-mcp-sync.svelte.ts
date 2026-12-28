@@ -113,6 +113,8 @@ export interface PaneMcpSyncDeps {
   getSelection: () => PaneSelection
   getSortBy: () => SortColumn
   getSortOrder: () => string
+  /** The pane's folder keeps that sort (`sorting/folder-sort-pins.svelte.ts`). */
+  getSortPinned: () => boolean
   /**
    * The column the rows really follow (`FilePaneAPI.getEffectiveSortBy`): the
    * requested one, or Modified for a date the location doesn't record. `null`
@@ -383,6 +385,7 @@ export function createPaneMcpSync(deps: PaneMcpSyncDeps) {
       sortField: sort.field,
       sortOrder: sort.order,
       sortFallback: sort.fallback,
+      sortPinned: deps.getSortPinned(),
       // The ONE derivation the file list uses, so MCP row lines show its date.
       displayedDate: displayedDateColumn(deps.getEffectiveSortBy()),
       totalFiles: effectiveTotal,

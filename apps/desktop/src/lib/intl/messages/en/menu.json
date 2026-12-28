@@ -470,6 +470,78 @@
   "@menu.sort.descending": {
     "description": "Sort DIRECTION, below a separator in View > Sort by: largest to smallest, Z to A, newest first. The opposite of menu.sort.ascending; the two must read as mirror images."
   },
+  "menu.sort.pinFolder": "Always sort this folder like this",
+  "@menu.sort.pinFolder": {
+    "description": "VERB phrase (imperative). Last item in View > Sort by: gives the folder the file list shows its own sort, the column and direction it is sorted in right now. Cmdr then uses that sort every time this folder opens, whatever the other folders are sorted by. Subfolders are not affected. The same menu item flips to menu.sort.unpinFolder while the folder has its own sort, so the two must read as a way in and its way back."
+  },
+  "menu.sort.unpinFolder": "Sort this folder like any other folder",
+  "@menu.sort.unpinFolder": {
+    "description": "VERB phrase (imperative). Drops the folder’s own sort, so it is sorted like every other folder again. Shown in place of menu.sort.pinFolder while the folder has its own sort, and in the right-click menu of the file list’s column headers. The two must read as a way in and its way back."
+  },
+  "menu.sort.alwaysNameAscending": "Always sort this folder by name, ascending",
+  "@menu.sort.alwaysNameAscending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the file name, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysNameDescending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysNameDescending": "Always sort this folder by name, descending",
+  "@menu.sort.alwaysNameDescending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the file name, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysNameAscending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysExtensionAscending": "Always sort this folder by extension, ascending",
+  "@menu.sort.alwaysExtensionAscending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the file extension, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysExtensionDescending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysExtensionDescending": "Always sort this folder by extension, descending",
+  "@menu.sort.alwaysExtensionDescending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the file extension, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysExtensionAscending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysSizeAscending": "Always sort this folder by size, ascending",
+  "@menu.sort.alwaysSizeAscending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the size, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysSizeDescending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysSizeDescending": "Always sort this folder by size, descending",
+  "@menu.sort.alwaysSizeDescending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the size, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysSizeAscending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysDateModifiedAscending": "Always sort this folder by date modified, ascending",
+  "@menu.sort.alwaysDateModifiedAscending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the modification date, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysDateModifiedDescending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysDateModifiedDescending": "Always sort this folder by date modified, descending",
+  "@menu.sort.alwaysDateModifiedDescending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the modification date, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysDateModifiedAscending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysDateCreatedAscending": "Always sort this folder by date created, ascending",
+  "@menu.sort.alwaysDateCreatedAscending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the creation date, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysDateCreatedDescending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysDateCreatedDescending": "Always sort this folder by date created, descending",
+  "@menu.sort.alwaysDateCreatedDescending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the creation date, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysDateCreatedAscending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysDateAddedAscending": "Always sort this folder by date added, ascending",
+  "@menu.sort.alwaysDateAddedAscending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the date the item was put in its folder, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysDateAddedDescending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysDateAddedDescending": "Always sort this folder by date added, descending",
+  "@menu.sort.alwaysDateAddedDescending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the date the item was put in its folder, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysDateAddedAscending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysTagsAscending": "Always sort this folder by tags, ascending",
+  "@menu.sort.alwaysTagsAscending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by Finder tags, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysTagsDescending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysTagsDescending": "Always sort this folder by tags, descending",
+  "@menu.sort.alwaysTagsDescending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by Finder tags, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysTagsAscending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysAttributesAscending": "Always sort this folder by attributes, ascending",
+  "@menu.sort.alwaysAttributesAscending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by attributes (permissions and flags), ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysAttributesDescending; keep all sixteen of these parallel."
+  },
+  "menu.sort.alwaysAttributesDescending": "Always sort this folder by attributes, descending",
+  "@menu.sort.alwaysAttributesDescending": {
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by attributes (permissions and flags), descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysAttributesAscending; keep all sixteen of these parallel."
+  },
   "menu.zoom.percent75": "75%",
   "@menu.zoom.percent75": {
     "description": "Text-size preset in View > Zoom: shrinks Cmdr's interface text to 75% of normal. Keep the number 75; change ONLY the percent formatting your language uses, such as adding the non-breaking space French writes before the sign (\"75 %\")."
