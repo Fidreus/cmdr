@@ -10,8 +10,7 @@
  * factories rather than a test of one string.
  */
 
-import { describe, it, expect, onTestFinished } from 'vitest'
-import { withPlatform } from '#lib/platform/test-platform.js'
+import { describe, it, expect } from 'vitest'
 import { getGitErrorMessage, type FriendlyGitErrorKind } from './git-error-messages'
 import { getProviderSuggestion, type Provider, type ProviderCategory } from './provider-error-messages'
 import { getListingErrorMessage } from './listing-error-messages'
