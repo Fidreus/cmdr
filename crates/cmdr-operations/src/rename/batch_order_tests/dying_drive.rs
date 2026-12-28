@@ -16,6 +16,8 @@ enum End {
     Dies,
     /// The drive is gone: every call is refused until it's back.
     Leaves,
+    /// The connection drops and is back at once: only that rename's answer is lost.
+    Blinks,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -58,6 +60,12 @@ impl DyingDrive {
         self.ends_at(at, made, End::Leaves);
     }
 
+    /// The answer to the `at`th rename from now is lost, though it's made, and the drive is here
+    /// for the next call.
+    pub(super) fn blinks_at(&self, at: usize) {
+        self.ends_at(at, true, End::Blinks);
+    }
+
     fn ends_at(&self, left: usize, made: bool, end: End) {
         *self.plan.lock_ignore_poison() = Some(Plan { left, made, end });
     }
@@ -86,8 +94,10 @@ impl DyingDrive {
     fn last(&self) -> Option<Plan> {
         let mut plan = self.plan.lock_ignore_poison();
         let plan = plan.as_mut()?;
-        plan.left = plan.left.saturating_sub(1);
-        (plan.left == 0).then_some(*plan)
+        // One that blinked is past its last.
+        let left = plan.left.checked_sub(1)?;
+        plan.left = left;
+        (left == 0).then_some(*plan)
     }
 }
 
@@ -131,6 +141,9 @@ crate::forward_volume_methods!(impl Volume for DyingDrive, inner => every_other_
             };
             if plan.made {
                 self.inner.rename(from, to, force).await?;
+            }
+            if plan.end == End::Blinks {
+                return Err(no_answer());
             }
             if plan.end == End::Leaves {
                 *self.gone.lock_ignore_poison() = true;

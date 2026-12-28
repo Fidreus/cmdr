@@ -77,17 +77,41 @@ struct OnVolume<'a> {
     state: &'a WriteOperationState,
 }
 
+/// What a hop came to.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Hop {
+    Went,
+    /// The drive refused it, so the item stayed.
+    Refused,
+    /// The drive took its answer with it: the item may have gone all the same, which no row says.
+    CantTell,
+}
+
 impl OnVolume<'_> {
-    /// Renames `from` onto a free `to`, and says whether it surely went. ❗ One whose answer the drive
-    /// took with it may have gone all the same, which no row says.
+    /// Why `row`'s item isn't at its new name after a last `hop` that didn't surely go. ❗ One in
+    /// doubt never says that something else has the name: what's there can be the item itself.
+    async fn why_not(&self, row: &BulkRenameRow, hop: Hop) -> BulkRenameOutcome {
+        match hop == Hop::Refused && self.volume.get_metadata(&row.destination).await.is_ok() {
+            true => BulkRenameOutcome::TAKEN,
+            false => BulkRenameOutcome::FAILED,
+        }
+    }
+
+    /// Whether [`Self::hop`] surely went.
     async fn renames(&self, from: &AppPath, to: &AppPath) -> bool {
+        self.hop(from, to).await == Hop::Went
+    }
+
+    /// Renames `from` onto a free `to`.
+    async fn hop(&self, from: &AppPath, to: &AppPath) -> Hop {
         match self.volume.rename(from, to, false).await {
-            Ok(()) => true,
+            Ok(()) => Hop::Went,
             Err(e) => {
-                if e.transport_fault().is_some() {
-                    self.state.endings.something_unaccounted();
+                if e.transport_fault().is_none() {
+                    return Hop::Refused;
                 }
-                false
+                self.state.endings.something_unaccounted();
+                Hop::CantTell
             }
         }
     }
@@ -134,13 +158,12 @@ async fn rename_remote_direct(on: &OnVolume<'_>, row: &BulkRenameRow, outcome: &
         return;
     }
     recorder.note_write_on(volume, &row.source, &row.destination);
-    *outcome = if on.renames(&row.source, &row.destination).await {
-        recorder.record_hop(row, &row.source, &row.destination);
-        BulkRenameOutcome::Done
-    } else if volume.get_metadata(&row.destination).await.is_ok() {
-        BulkRenameOutcome::TAKEN
-    } else {
-        BulkRenameOutcome::FAILED
+    *outcome = match on.hop(&row.source, &row.destination).await {
+        Hop::Went => {
+            recorder.record_hop(row, &row.source, &row.destination);
+            BulkRenameOutcome::Done
+        }
+        stayed => on.why_not(row, stayed).await,
     };
 }
 
@@ -159,18 +182,14 @@ async fn rename_remote_case_only(on: &OnVolume<'_>, row: &BulkRenameRow, outcome
         return;
     };
     recorder.note_write_on(volume, &temporary, &row.destination);
-    if on.renames(&temporary, &row.destination).await {
+    let hop = on.hop(&temporary, &row.destination).await;
+    if hop == Hop::Went {
         recorder.record_hop(row, &temporary, &row.destination);
         recorder.parked().landed(parked);
         *outcome = BulkRenameOutcome::Done;
     } else {
-        let destination_exists = volume.get_metadata(&row.destination).await.is_ok();
+        *outcome = on.why_not(row, hop).await;
         unpark(on, row, &temporary, parked).await;
-        *outcome = if destination_exists {
-            BulkRenameOutcome::TAKEN
-        } else {
-            BulkRenameOutcome::FAILED
-        };
     }
 }
 

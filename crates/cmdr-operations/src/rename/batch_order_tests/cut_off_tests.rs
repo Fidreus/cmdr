@@ -400,6 +400,28 @@ async fn a_drive_that_goes_in_a_cycle_and_comes_back_hides_nothing_and_undo_goes
     the_drive_goes_at_every_step(&cycles()[0]).await;
 }
 
+/// ❗ What's at the new name after a rename whose answer was lost is the item itself, so the row
+/// never says that something else has the name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rename_whose_answer_was_lost_is_never_called_a_taken_name() {
+    let log = TestOperationLog::opened("cut-off");
+    // (the new name, which of its renames is the last one)
+    for (to, last) in [("b", 1), ("A", CASE + 1)] {
+        let volume = seeded(Renames::InOneCall, &["a"]).await;
+        let drive = Arc::new(DyingDrive::over(&volume));
+        let app = FirstApp::on(&drive, &log);
+        let rows = rows(volume.as_ref(), &[("a", to)]).await;
+        let events = Arc::new(CollectorEventSink::new());
+        drive.blinks_at(last);
+        app.start(rows, &events).await;
+        settled(&events).await;
+        assert_eq!(holds(&volume).await, [format!("{to}=a")]);
+        let complete = events.complete.lock_ignore_poison();
+        let reasons: Vec<_> = complete[0].skip_reasons.iter().map(|r| (r.reason, r.count)).collect();
+        assert_eq!(reasons, [(SkipReason::Failed, 1)], "to {to}");
+    }
+}
+
 /// The history writes every 512 steps down, so a long batch that dies has the start of a swap
 /// in there and not its end. ❗ The step that gave the item its name joins them, and undo then
 /// swaps the two back; where the step before it is lost too, it says it couldn't, and hides
