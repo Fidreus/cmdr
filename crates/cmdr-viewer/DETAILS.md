@@ -1254,6 +1254,32 @@ welding, and the vocabulary reaching back up for `viewer.host()` closed a real l
   terminator; columns are unchanged since only the end moves. Pinned by `search_answers_these_shapes_with_utf16_columns`
   (`wire_characterization_test.rs`) and `a_crlf_rows_carriage_return_is_not_searched`.
 
+## Mutation scores
+
+Caught against caught plus missed, per file, with this crate's own tests (`cargo-mutants` 27.1.0 on Linux, 2026-12-28;
+how to run it: `docs/tooling/testing.md` § "`cargo-mutants`"):
+
+- 100%: `full_load.rs`, `headless.rs`, `line_index.rs`, `origin.rs`, `pending_open.rs`, `replacement.rs`, `session.rs`,
+  `session_store.rs`, `watcher.rs`, and in `session/`: `encoding_switch.rs`, `open.rs`, `save.rs`, `search.rs`.
+- 97–99%: `byte_seek.rs`, `content_kind.rs`, `encoding.rs`, `row_walk.rs`, `rows.rs`, `volume_source.rs`.
+- 90–94%: `byte_search.rs`, `range_read.rs`, `search_matcher.rs`, `session/watcher_thread.rs`, `source.rs`.
+- Below: `row_text.rs` 88%, `lib.rs` 71%, `volume_error.rs` 71%, `log_view.rs` 56%. Few mutants each, all explained
+  here.
+
+Left on purpose:
+
+- **The same answer, slower or in other steps**: the read, chunk, and overlap sizes, a scan that keeps a longer tail or
+  folds a needle with nothing to fold, a cached block taken over the one just fetched.
+- **No difference at all**: a `>` for `>=` where the equal case does nothing, a fallback for lengths past `usize`.
+- **A limit's own size**: `FULL_LOAD_THRESHOLD`, `CHUNK_BUDGET_BYTES`, `MARKDOWN_RENDER_CAP_BYTES`, and the exact 30%
+  line of the UTF-16 check.
+- **Not this crate's to say**: log text (`ViewerError`'s `Display`), `ViewedBackend`'s `search` and `file_name` (the
+  trait asks for them, nothing calls them), `Matcher::is_regex` and its neighbor (test hooks of `cmdr-tools`), and the
+  macOS and network-mount probes in `read_refusal`.
+
+Not run: `markdown_*.rs`, `media*.rs`, `compare/`, `worker.rs`, `bridge.rs`, and the browser's own code, which only a
+wasm build compiles.
+
 ## Performance targets
 
 - **Open latency**: <10ms for any file size (ByteSeek), <50ms for 1GB file after LineIndex builds

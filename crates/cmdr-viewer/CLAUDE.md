@@ -32,7 +32,8 @@ model. A host builds one `Viewer` over its `host::ViewerHost`: the desktop app
 - **The FSEvents subscribe runs on the manager thread, NOT inline in `open_session`**. A test injecting watcher events
   calls `wait_for_watcher_subscribed()` first. `DETAILS.md` § "Gotchas (tail mode)".
 - **Drain-and-swap-under-lock** for the ByteSeek→LineIndex upgrade and the encoding rebuild: a mid-rebuild `Grew` queues
-  into `session.pending_grew`; the tail extend discards a stale backend via `Arc::ptr_eq`.
+  into `session.pending_grew`; the tail extend discards a stale backend via `Arc::ptr_eq`. Any other install calls
+  `stop_background_scans` first.
 - **`close_session` is the one choke point** freeing a session, its media tokens, and its temp; a host covers both close
   paths (the app: `viewer_close` and the window's `Destroyed`).
 - **`search_cancel` must not null `session.search`**: the search thread writes `Cancelled` there.
@@ -40,7 +41,7 @@ model. A host builds one `Viewer` over its `host::ViewerHost`: the desktop app
   heuristic BEFORE the UTF-8 fast path.
 - **`SearchMatch.column` / `.length` are UTF-16 code units** within the ROW. **Reject cross-line regex** (`(?s)`,
   literal `\n`, `\n` escape) at build time; `(?m)` is fine. **CRLF: a row keeps its `\r`**; search alone trims it.
-- **Cancellation is per-read / per-search, never session-wide**, checked inside the per-row loop.
+- **Cancellation is per-read / per-search, never session-wide**, checked per row.
 - **`write_range_to_file` streams; `read_range` buffers** (1 MiB chunks under a stall watch, ❌ never `read_range` +
   `fs::write`).
 - **A session opens by `AppPath`**, read by the host at its edge; ❌ never app text as `std::path` here. It crosses to
@@ -48,7 +49,7 @@ model. A host builds one `Viewer` over its `host::ViewerHost`: the desktop app
 - **Never `std::fs`-open a path the OS can't open** (routed, or `paths_are_os_visible()` false): `open_session` asks the
   host's `pulls` after `volume_source`. **Media classifies through the session's `OpenedFile`**, ❌ never a backend
   check.
-- **No type here shares a name with a host's event** (specta would emit both into `bindings.ts`).
+- **No type here shares a name with a host's event** (specta emits both).
 
 Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here: editing, planning,
 reorganizing, or advising.
