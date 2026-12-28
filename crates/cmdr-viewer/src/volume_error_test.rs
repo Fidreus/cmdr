@@ -93,10 +93,8 @@ fn a_local_path_outside_every_privacy_gate_is_the_files_own_permissions() {
     assert_eq!(read_refusal("mtp://dev-1/65537/DCIM/a.jpg", None), ReadRefusal::Phone);
 }
 
-/// A local file this account can't read opens with the typed refusal, never the generic
-/// read failure.
-#[cfg(unix)]
-/// The same from the OS's answer alone, since a test running as root is refused nothing.
+/// Only the OS's own answer decides, on every system. (The next test asks a real file, which
+/// refuses nothing to root.)
 #[test]
 fn only_a_permission_refusal_reads_as_one() {
     use std::io::ErrorKind;
@@ -109,6 +107,9 @@ fn only_a_permission_refusal_reads_as_one() {
     assert!(matches!(read_as(ErrorKind::Interrupted), ViewerError::Io { .. }));
 }
 
+/// A local file this account can't read opens with the typed refusal, never the generic
+/// read failure.
+#[cfg(unix)]
 #[test]
 fn a_local_file_without_read_permission_opens_as_a_permission_refusal() {
     use std::os::unix::fs::PermissionsExt as _;
