@@ -19,7 +19,7 @@ CREATE TABLE error_signatures (
 
 -- One row per automatic report of one install and UTC day, stored or only counted: what the limits are read from,
 -- and what keeps a report sent twice from counting twice. `install_key` is a keyed hash that changes every day, so
--- rows of two days can't be joined. The daily sweep deletes every row from before yesterday.
+-- rows of two days can't be joined. The daily sweep deletes every row from before today.
 CREATE TABLE error_report_allowance (
     install_key TEXT NOT NULL,
     short_id TEXT NOT NULL,          -- ERR-XXXXX

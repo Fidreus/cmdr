@@ -478,6 +478,7 @@ a card.
   couldn't promise that. `error-report-runtime.test.ts` runs the statements on workerd's own D1.
 - **A report sent again** (same id, install, and day) counts once. One that's in already answers 200 with
   `amendKey: null`; one that never reached R2 goes in. An R2 failure gives the slot back.
+- **`errors` is a lower bound**: repeats the frontend's log bridge folds into one ` (×N, deduplicated)` line count once.
 - **Malformed input never costs the report**: a bad entry counts as an unsigned error, and a missing table, a D1 outage,
   or a missing `IP_HASH_PEPPER` stores the report uncounted.
 - **`install_key`** is `HMAC(IP_HASH_PEPPER, day + diagId)`. Decision: the existing secret, with the day inside. Why:

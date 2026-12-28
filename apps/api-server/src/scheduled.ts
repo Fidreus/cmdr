@@ -96,10 +96,11 @@ const feedbackEmailRetentionDays = 730
 const errorReportRetentionDays = 90
 
 /**
- * How long an install's daily error-report allowance lives, in days: it's read on its own day only, and yesterday's
- * rows stay one sweep longer for a request that crosses midnight.
+ * How long an install's daily error-report allowance lives past its own UTC day, in days. Nothing reads it after that
+ * day, and the sweep runs right after midnight, so none gets much older than a day: the policy's "within two days"
+ * holds even when one sweep is missed.
  */
-const allowanceRetentionDays = 1
+const allowanceRetentionDays = 0
 
 /**
  * How long raw heartbeat rows live. This is the one table keyed by a stable per-install id

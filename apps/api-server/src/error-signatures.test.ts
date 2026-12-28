@@ -86,7 +86,7 @@ describe('migration 0037 (error signatures)', () => {
 describe('the retention sweep', () => {
   const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
 
-  it('drops an install’s allowance rows from before yesterday', async () => {
+  it('keeps an install’s allowance rows for their own day only', async () => {
     const { d1, sqlite } = createSqliteD1()
     const insert = sqlite.prepare(
       `INSERT INTO error_report_allowance (install_key, short_id, day, signatures, stored) VALUES (?, 'ERR-AB234', ?, '[]', 1)`,
@@ -97,7 +97,6 @@ describe('the retention sweep', () => {
 
     expect(sqlite.prepare(`SELECT install_key FROM error_report_allowance ORDER BY install_key`).all()).toEqual([
       { install_key: 'key-0' },
-      { install_key: 'key-1' },
     ])
   })
 

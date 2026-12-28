@@ -592,9 +592,9 @@ triage value live in the other columns, and there's no privacy reason to lose th
 - **`error_reports`** and **`error_report_amendments`**: rows DELETED at the bundle's 90 days, because they carry the
   same note and reply-to the bundle does. An amendment is aged by its report's `report_date`, never its own
   `created_at`. Pinned against a real SQLite by `report-retention.test.ts`.
-- **`error_report_allowance`** (migration `0037`): rows DELETED once their UTC day is before yesterday, so none lives
-  longer than two days. `install_key` is an HMAC of the `diag_` id and the day under `IP_HASH_PEPPER`: D1 alone can't
-  lead back to the id, and two days of one install can't be joined.
+- **`error_report_allowance`** (migration `0037`): rows DELETED by the first sweep after their UTC day, so none lives
+  longer than two days even when one sweep is missed. `install_key` is an HMAC of the `diag_` id and the day under
+  `IP_HASH_PEPPER`: D1 alone can't lead back to the id, and two days of one install can't be joined.
 - **`error_signatures`** (migration `0037`): hashes of constants from Cmdr's source, counts, and a card number; no
   personal data. Kept, except the ones still `new` with no card, which go 90 days after they were last seen, since the
   endpoint is public and anyone can post a made-up signature.
