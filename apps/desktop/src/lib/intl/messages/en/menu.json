@@ -480,11 +480,11 @@
   },
   "menu.sort.alwaysNameAscending": "Always sort this folder by name, ascending",
   "@menu.sort.alwaysNameAscending": {
-    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the file name, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysNameDescending; keep all sixteen of these parallel."
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the filename, ascending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.ascending. Its twin is menu.sort.alwaysNameDescending; keep all sixteen of these parallel."
   },
   "menu.sort.alwaysNameDescending": "Always sort this folder by name, descending",
   "@menu.sort.alwaysNameDescending": {
-    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the file name, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysNameAscending; keep all sixteen of these parallel."
+    "description": "VERB phrase (imperative). In the menu that opens on a right-click on a column header in the file list: gives the folder its own sort, by the filename, descending, used every time this folder opens. Same wording as menu.sort.pinFolder, with the column and the direction spelled out: use the words of the matching View > Sort by item and of menu.sort.descending. Its twin is menu.sort.alwaysNameAscending; keep all sixteen of these parallel."
   },
   "menu.sort.alwaysExtensionAscending": "Always sort this folder by extension, ascending",
   "@menu.sort.alwaysExtensionAscending": {
