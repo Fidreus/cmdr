@@ -9,7 +9,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 
 use super::super::state::WriteOperationState;
 use super::records::Listed;
-use super::{Ledger, OnDisk, Record, TrackedRecord};
+use super::{ItemKind, Ledger, OnDisk, Record, Store, TrackedItem, TrackedRecord};
 
 /// The record of one item while names are tried for it, changed in place, so whoever holds it has
 /// the one the ledger does at every moment.
@@ -66,6 +66,29 @@ pub(crate) fn retire_once_told(state: &WriteOperationState, tracked: TrackedReco
     tracked.absolute.unlist(state);
     let ledger = Ledger::of(state).clone();
     state.once_told(move || ledger.retire_record(&tracked.record));
+}
+
+impl Store {
+    /// The other records of `record`'s item that differ from it in nothing an earlier build reads
+    /// ([`TrackedItem::reads_like`]).
+    pub(super) fn alike<'a>(&'a self, record: &'a Record) -> impl Iterator<Item = &'a Record> {
+        let item = match record {
+            // A temp has only the one record, and this runs for every file of a copy.
+            Record::Tracked(item) if !matches!(item.kind, ItemKind::Temp) => Some(item),
+            Record::Tracked(_) | Record::Legacy(_) => None,
+        };
+        item.into_iter().flat_map(|item| {
+            // They sort side by side: the fields that may differ come last.
+            let first = Record::Tracked(TrackedItem {
+                turn: 0,
+                kept_name: None,
+                ..item.clone()
+            });
+            self.recorded
+                .range(first..)
+                .take_while(|other| matches!(other, Record::Tracked(other) if item.reads_like(other)))
+        })
+    }
 }
 
 impl Ledger {

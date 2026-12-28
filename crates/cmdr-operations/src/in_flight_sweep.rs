@@ -201,17 +201,22 @@ async fn on_volume(ledger: &Ledger, host: &EngineHost, volume_id: &VolumeId, rec
     tally
 }
 
-/// Retires every `Temp` record whose path the same batch also records under
+/// Retires every `Temp` record whose path the ledger also records under
 /// another kind, and every `HeldForFolder` one whose path it also records as a
 /// `VolumeAside` (the folder was complete when that was written), and answers the rest. Of two
-/// that differ only in the name one was about to be moved to, nothing had moved yet, so one goes.
+/// that differ only in the name the item was about to be moved to, the one with the last name tried
+/// stays: a full disk can have taken its line and refused the other's retiring one, and the item may
+/// be there.
 ///
 /// ❗ A kind change writes its new record BEFORE it retires the `Temp` one
 /// (`in_flight_temps::hold_for_landing`), so a crash between the two leaves
 /// both. The path is then settled once, by the kind that knows it may be the
 /// only copy: settled as a temp, it would be deleted. Not counted on its own:
 /// the tally counts paths, and the other record answers for this one.
-fn without_superseded(ledger: &Ledger, records: Vec<Record>) -> Vec<Record> {
+/// ❗ Held against the whole ledger, ❌ never `records` alone: a folder listing takes a landing and
+/// leaves its temp's record to the next arrival, which would delete the only copy.
+pub(super) fn without_superseded(ledger: &Ledger, records: Vec<Record>) -> Vec<Record> {
+    let recorded = ledger.store().recorded.clone();
     let (superseded, kept): (Vec<Record>, Vec<Record>) = records.iter().cloned().partition(|record| {
         let Record::Tracked(first) = record else {
             return false;
@@ -221,17 +226,24 @@ fn without_superseded(ledger: &Ledger, records: Vec<Record>) -> Vec<Record> {
             ItemKind::HeldForFolder { .. } => matches!(kind, ItemKind::VolumeAside { .. }),
             _ => false,
         };
-        records.iter().any(|other| {
+        let is_later = |other: &TrackedItem| other.reads_like(first) && name_order(other) > name_order(first);
+        recorded.iter().chain(&records).any(|other| {
             matches!(other, Record::Tracked(item)
                 if item.home == first.home
                     && item.path == first.path
-                    && (replaced_by(&item.kind) || (item.kind == first.kind && item.kept_name < first.kept_name)))
+                    && (replaced_by(&item.kind) || is_later(item)))
         })
     });
     for record in &superseded {
         ledger.retire_record(record);
     }
     kept
+}
+
+/// Where the ` (recovered)` name `item` was on its way to comes among the ones a rescue tries: none
+/// first, then the bare one, then each ` (N)`, which are longer the later they are.
+fn name_order(item: &TrackedItem) -> (usize, &Option<String>) {
+    (item.kept_name.as_ref().map_or(0, String::len), &item.kept_name)
 }
 
 /// `records` in the order they settle: ❗ the set's, a landing before the aside its swap left

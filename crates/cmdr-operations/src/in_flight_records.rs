@@ -354,7 +354,8 @@ pub(crate) struct TrackedItem {
     pub(crate) hidden_link: bool,
     /// For an aside: how many earlier asides waited for the same name when this one was taken from
     /// it. ❗ The one with the most held the name last, so it settles first, and the others wait for
-    /// it (`Ledger::waits_for_a_later_aside`).
+    /// it (`Ledger::waits_for_a_later_aside`). Declared last with `kept_name`, so the records that
+    /// [read alike](Self::reads_like) sort side by side.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub(crate) turn: u32,
     /// The ` (recovered)` name it was about to be moved to, beside its own
@@ -375,6 +376,15 @@ impl TrackedItem {
             && self.path != other.path
             && self.home == other.home
             && self.kind.destination() == other.kind.destination()
+    }
+
+    /// Whether this and `other` are one record to a build from before [`turn`](Self::turn) and
+    /// [`kept_name`](Self::kept_name), which reads a line without them.
+    pub(crate) fn reads_like(&self, other: &Self) -> bool {
+        self.kind == other.kind
+            && self.home == other.home
+            && self.path == other.path
+            && self.hidden_link == other.hidden_link
     }
 
     /// Whether a path this item holds is still a pre-flip line's text, which only its

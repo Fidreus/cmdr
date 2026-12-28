@@ -578,7 +578,13 @@ impl Ledger {
         let mut store = self.store();
         store.recorded.remove(record);
         store.pending.remove(record);
-        append(&mut store, record.retire_op(), record);
+        // An earlier build reads a line without the fields it doesn't know, so to it this one retires
+        // every record that differs in nothing else. One that's still there is named again after it, in
+        // the same write.
+        let still_there: Vec<Record> = store.alike(record).cloned().collect();
+        let retired = encode_line(record.retire_op(), record);
+        let named_again = still_there.iter().map(|record| encode_line(record.add_op(), record));
+        append_lines(&mut store, std::iter::once(retired).chain(named_again));
         compact_if_large(&mut store);
     }
 
@@ -623,14 +629,20 @@ impl Ledger {
 /// Best-effort: a record we couldn't write costs a leftover the hour-gated
 /// directory scan still catches, so it must never fail a copy.
 fn append(store: &mut Store, op: u8, record: &Record) {
+    append_lines(store, [encode_line(op, record)]);
+}
+
+/// Queues `lines` as one write, without the ones that couldn't be encoded.
+fn append_lines(store: &mut Store, lines: impl IntoIterator<Item = Option<Vec<u8>>>) {
     let Some(log) = &store.log else {
         return;
     };
-    let Some(line) = encode_line(op, record) else {
+    let lines: Vec<u8> = lines.into_iter().flatten().flatten().collect();
+    if lines.is_empty() {
         return;
-    };
-    store.logged_bytes += line.len() as u64;
-    log.append(line);
+    }
+    store.logged_bytes += lines.len() as u64;
+    log.append(lines);
 }
 
 /// One record's log line under `op`.

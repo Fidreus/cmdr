@@ -5044,10 +5044,12 @@ plugged in at launch.
   (`KeptLeftover::UnfinishedLanding`) naming where. Left on its scratch name, it would be retried forever while recorded
   and reaped by name and age once not. The kind change writes the landing BEFORE it retires the temp record
   (`in_flight_temps::hold_for_landing`), so a crash between leaves both, and the sweep settles that path by the landing
-  (`without_superseded`); the other order would leave a moment where only the record the sweep deletes is on disk. ❗
-  The hold answers whether the landing's line really reached the log (`OnDisk`: the writer reports each confirmed line
-  back, `in_flight_log_writer.rs::append_then`), and a ledger that keeps a log but lost the line (its writer gone, the
-  write refused, no path space to state it in) answers `NotOnDisk`, so the landing refuses to clear the way
+  (`without_superseded`); the other order would leave a moment where only the record the sweep deletes is on disk. ❗ It
+  asks the whole ledger, ❌ never only the records one sweep claimed: a folder listing claims a landing and leaves its
+  temp's record behind, and an arrival that claimed that one alone would delete the only copy. ❗ The hold answers
+  whether the landing's line really reached the log (`OnDisk`: the writer reports each confirmed line back,
+  `in_flight_log_writer.rs::append_then`), and a ledger that keeps a log but lost the line (its writer gone, the write
+  refused, no path space to state it in) answers `NotOnDisk`, so the landing refuses to clear the way
   (`transfer/DETAILS.md` § "File writes are staged"). A ledger no claim set out to keep on disk (a test's engine)
   answers `NotKept`, and the landing goes ahead in memory.
 - **A file held for a folder** (`ItemKind::HeldForFolder`, also `.cmdr-temp-*`) is an aside whose replacement is a
@@ -5139,6 +5141,16 @@ skips an op byte it doesn't know and starts the log over at launch, so a rollbac
 would have been read by that build as a temp, and a temp is the one kind it removes on sight — which is exactly the
 aside it must never touch. `in_flight_sweep.rs::name_matches_kind` holds each kind to its own name shape, so a `Temp`
 record never matches a `.cmdr-temp-` aside, for the same reason.
+
+**❗ A field added to a kinded record is one an earlier build doesn't read** (`turn`, `kept_name`). To that build two
+records that differ in nothing else are one, so the line that retires the one retires both. So `Ledger::retire_record`
+names every record that reads alike (`TrackedItem::reads_like`) and is still there again, in the same write as the
+retiring line. ❌ Never drop that: after a rollback the original would sit under its scratch name with nothing on
+record. A new optional field goes last in `TrackedItem`, beside those two, and into `reads_like`. Pinned by
+`in_flight_keeping_tests.rs`; both directions tried with real files against v0.66.0's reader (2026-12-28).
+
+**Of two that read alike, the last name tried counts** (`in_flight_sweep.rs::name_order`): a full disk can take a new
+name's line and refuse the old one's retiring line, and the item may have that name already.
 
 **The notice.** A kept staging folder raises `leftovers-kept` (drive name + `KeptLeftover::StagingFolder`) as an
 engine-wide fact (`EngineEvents::leftovers_kept`); the sweep belongs to no operation and has no event sink. A
