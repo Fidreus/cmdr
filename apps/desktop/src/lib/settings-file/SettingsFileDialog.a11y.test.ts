@@ -65,9 +65,9 @@ describe('SettingsFileDialog behaviour', () => {
 
   it('folds a long list behind its count, and never the servers', async () => {
     const { target } = await mountState('review')
-    const open = Object.fromEntries(
+    const open = Object.fromEntries<boolean>(
       [...target.querySelectorAll('details')].map((group) => [
-        group.querySelector('summary')?.textContent.trim(),
+        group.querySelector('summary')?.textContent.trim() ?? '',
         group.open,
       ]),
     )

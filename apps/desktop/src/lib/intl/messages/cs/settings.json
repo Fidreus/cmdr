@@ -4367,7 +4367,7 @@
   "@settings.settingsFile.review.title": {
     "sourceHash": "f017c29"
   },
-  "settings.settingsFile.review.message": "Tohle soubor změní. Všechno ostatní zůstane, jak je, a Cmdr nejdřív zkopíruje vaše současná nastavení.",
+  "settings.settingsFile.review.message": "Tohle soubor změní. Všechno ostatní zůstane, jak je, a Cmdr nejdřív zkopíruje vaše současná nastavení.",
   "@settings.settingsFile.review.message": {
     "sourceHash": "c8e6367"
   },

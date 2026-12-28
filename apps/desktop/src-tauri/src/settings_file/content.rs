@@ -1,4 +1,4 @@
-//! A settings file's content: its shape on the way out ([`write`]), and what an import makes of one
+//! A settings file's content: its shape on the way out ([`write()`]), and what an import makes of one
 //! ([`Content::read`]), with everything it won't take named.
 
 use std::collections::BTreeMap;
