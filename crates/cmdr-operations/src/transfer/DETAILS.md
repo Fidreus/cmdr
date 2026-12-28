@@ -196,7 +196,8 @@ reversal runs, so it has to survive one.
 
 **Recheck immediately before acting, one item at a time.** ❌ Never verify a batch and then act on it: a verification
 that aged while other items were processed no longer authorizes anything. `crates/cmdr-operation-log/DETAILS.md`
-explains why the history engine's loop has the same shape.
+explains why the history engine's loop has the same shape. On a volume the recheck is `Volume::fresh_metadata`: a phone
+answers a plain stat from a listing up to five seconds old.
 
 **One vocabulary with the history path.** `operation_log::rollback::verify_snapshot` decides what "the size changed"
 means for both, and the verdicts are `SkipReason`s (`Drift`, `UnverifiablePrecondition`, `RestoreTargetOccupied`,

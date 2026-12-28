@@ -255,6 +255,8 @@ pub(crate) mod watched_source;
 #[path = "round_trips_test_support.rs"]
 pub(crate) mod round_trips;
 
+#[cfg(test)]
+mod cancel_on_a_phone_tests;
 /// Every engine walk deletes a folder it walked as a folder (issue #510).
 #[cfg(test)]
 mod folder_delete_kind_tests;

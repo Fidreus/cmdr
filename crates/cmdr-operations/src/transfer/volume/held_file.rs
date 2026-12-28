@@ -115,7 +115,7 @@ impl HeldFile {
             let live = volume.read_link_target(&self.file.path).await?;
             return Ok(recheck_volume_link(target, live.as_deref()));
         }
-        let live = volume.get_metadata(&self.file.path).await?;
+        let live = volume.fresh_metadata(&self.file.path).await?;
         let now = Stamp::of_source(volume, &live);
         match self.stamp.replace(now).map(|before| before.compare(&now)) {
             Some(StillThe::Changed) => return Ok(PresentRecheck::Skip(SkipReason::Drift)),
