@@ -2772,6 +2772,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Cmdr 替换 {path} 时连接断开了，所以原来的项目现在在 {keptAt}。什么都没被扔掉。",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, other {Cmdr 替换 # 个项目时连接断开了，所以原来的项目现在用的是新名字。什么都没被扔掉；下面的技术详情里每一个都列出来了。}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "等共享恢复连接后，看看新项目有没有到位。如果没有，可以把 {keptAt} 的名字改回来。",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "等共享恢复连接后，看看哪些新项目已经到位。没到位的，可以把原来项目的名字改回来；下面的技术详情里写了它在哪儿。",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} 已经放回原处，因为替换没有完成。文件夹里已经拷贝过来的部分现在在 {keptAt}。",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

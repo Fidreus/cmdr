@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Připojení spadlo, zatímco Cmdr nahrazoval položku {path}, takže původní položka je teď v umístění {keptAt}. Nic se nezahodilo.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {Připojení spadlo, zatímco Cmdr nahrazoval # položku, takže původní položka má teď nový název. Nic se nezahodilo a v technických podrobnostech níže najdete, kde je.} few {Připojení spadlo, zatímco Cmdr nahrazoval # položky, takže původní položky mají teď nové názvy. Nic se nezahodilo a seznam všech položek najdete v technických podrobnostech níže.} many {Připojení spadlo, zatímco Cmdr nahrazoval # položky, takže původní položky mají teď nové názvy. Nic se nezahodilo a seznam všech položek najdete v technických podrobnostech níže.} other {Připojení spadlo, zatímco Cmdr nahrazoval # položek, takže původní položky mají teď nové názvy. Nic se nezahodilo a seznam všech položek najdete v technických podrobnostech níže.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Až bude sdílená složka zase dostupná, zkontrolujte, jestli nová položka dorazila. Pokud ne, můžete položku {keptAt} přejmenovat zpátky.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Až bude sdílená složka zase dostupná, zkontrolujte, které nové položky dorazily. Pokud některá chybí, můžete původní položku přejmenovat zpátky; kde je, najdete v technických podrobnostech níže.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "Soubor {path} je zpátky na svém místě, protože jeho nahrazení se nedokončilo. Část složky, která už dorazila, je teď v umístění {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

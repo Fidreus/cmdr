@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "A conexão foi perdida enquanto o Cmdr substituía {path}, então o que estava lá antes agora está em {keptAt}. Nada foi descartado.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {A conexão foi perdida enquanto o Cmdr substituía # item, então o item antigo agora está com um novo nome. Nada foi descartado; os detalhes técnicos abaixo dizem onde ele está.} many {A conexão foi perdida enquanto o Cmdr substituía # itens, então os itens antigos agora estão com novos nomes. Nada foi descartado; os detalhes técnicos abaixo listam todos eles.} other {A conexão foi perdida enquanto o Cmdr substituía # itens, então os itens antigos agora estão com novos nomes. Nada foi descartado; os detalhes técnicos abaixo listam todos eles.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Quando o compartilhamento voltar, confira se o novo item chegou. Se não chegou, você pode devolver o nome original a {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Quando o compartilhamento voltar, confira quais dos novos itens chegaram. Onde faltar um, você pode devolver o nome ao antigo; os detalhes técnicos abaixo dizem onde ele está.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} está de volta, porque a substituição não foi concluída. A parte da pasta que já havia chegado agora está em {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

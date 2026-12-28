@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Se ha cortado la conexión mientras Cmdr reemplazaba {path}, así que lo que había antes ahora está en {keptAt}. No se ha descartado nada.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {Se ha cortado la conexión mientras Cmdr reemplazaba # elemento, así que el elemento anterior ahora tiene otro nombre. No se ha descartado nada; los detalles técnicos de abajo dicen dónde está.} many {Se ha cortado la conexión mientras Cmdr reemplazaba # elementos, así que los elementos anteriores ahora tienen otros nombres. No se ha descartado nada; los detalles técnicos de abajo los enumeran todos.} other {Se ha cortado la conexión mientras Cmdr reemplazaba # elementos, así que los elementos anteriores ahora tienen otros nombres. No se ha descartado nada; los detalles técnicos de abajo los enumeran todos.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Cuando vuelvas a tener acceso al recurso compartido, comprueba si ha llegado el elemento nuevo. Si no, puedes renombrar {keptAt} para devolverle su nombre.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Cuando vuelvas a tener acceso al recurso compartido, comprueba cuáles de los elementos nuevos han llegado. Donde falte alguno, puedes renombrar el anterior para devolverle su nombre; los detalles técnicos de abajo dicen dónde está.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} vuelve a estar en su sitio, porque su reemplazo no se ha completado. La parte de la carpeta que ya había llegado está ahora en {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

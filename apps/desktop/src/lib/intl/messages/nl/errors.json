@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "De verbinding werd verbroken terwijl Cmdr {path} aan het vervangen was, dus wat er eerst stond, staat nu op {keptAt}. Er is niets weggegooid.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {De verbinding werd verbroken terwijl Cmdr # onderdeel aan het vervangen was, dus het oude onderdeel staat nu onder een nieuwe naam. Er is niets weggegooid; de technische details hieronder laten zien waar het staat.} other {De verbinding werd verbroken terwijl Cmdr # onderdelen aan het vervangen was, dus de oude onderdelen staan nu onder nieuwe namen. Er is niets weggegooid; de technische details hieronder noemen ze allemaal.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Kijk zodra de gedeelde map weer bereikbaar is of het nieuwe onderdeel is aangekomen. Zo niet, dan kun je {keptAt} weer de oude naam geven.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Kijk zodra de gedeelde map weer bereikbaar is welke nieuwe onderdelen zijn aangekomen. Ontbreekt er een, dan kun je het oude onderdeel weer de oude naam geven; de technische details hieronder laten zien waar het staat.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} staat er weer, omdat de vervanging niet is voltooid. Het deel van de map dat al was aangekomen, staat nu op {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

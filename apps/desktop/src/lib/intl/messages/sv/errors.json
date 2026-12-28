@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Anslutningen bröts medan Cmdr ersatte {path}, så det som låg där förut ligger nu på {keptAt}. Ingenting slängdes.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {Anslutningen bröts medan Cmdr ersatte # objekt, så det gamla objektet ligger nu under ett nytt namn. Ingenting slängdes; de tekniska detaljerna nedan visar var det ligger.} other {Anslutningen bröts medan Cmdr ersatte # objekt, så de gamla objekten ligger nu under nya namn. Ingenting slängdes; de tekniska detaljerna nedan listar vartenda ett.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "När den delade mappen går att nå igen, kolla om det nya objektet har kommit fram. Om inte kan du byta tillbaka namnet på {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "När den delade mappen går att nå igen, kolla vilka av de nya objekten som har kommit fram. Saknas något kan du byta tillbaka namnet på det gamla; de tekniska detaljerna nedan visar var det ligger.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} är tillbaka, eftersom ersättningen inte blev klar. Den del av mappen som hade kommit fram ligger nu på {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

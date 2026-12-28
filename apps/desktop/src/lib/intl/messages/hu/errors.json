@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Megszakadt a kapcsolat, miközben a Cmdr épp ezt cserélte le: {path}. Ami korábban ott volt, most itt van: {keptAt}. Semmi nem veszett el.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {Megszakadt a kapcsolat, miközben a Cmdr # elemet cserélt le, így a régi elem most új néven van meg. Semmi nem veszett el; az alábbi technikai részletek megmutatják, hol van.} other {Megszakadt a kapcsolat, miközben a Cmdr # elemet cserélt le, így a régi elemek most új néven vannak meg. Semmi nem veszett el; az alábbi technikai részletek mindegyiket felsorolják.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Amikor a megosztás újra elérhető, nézd meg, megérkezett-e az új elem. Ha nem, visszanevezheted a régit: {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Amikor a megosztás újra elérhető, nézd meg, melyik új elem érkezett meg. Ha valamelyik hiányzik, visszanevezheted a régit; az alábbi technikai részletek megmutatják, hol van.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "Ez a fájl visszakerült a helyére, mert a cseréje nem fejeződött be: {path}. Ami a mappából már megérkezett, most itt van: {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

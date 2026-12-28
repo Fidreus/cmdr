@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Cmdr 取代 {path} 時連線中斷了，所以原本的項目現在在 {keptAt}。什麼都沒被丟掉。",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, other {Cmdr 取代 # 個項目時連線中斷了，所以原本的項目現在用的是新的名稱。什麼都沒被丟掉，下面的技術詳細資訊裡每一個都列出來了。}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "等共享資料夾恢復連線後，看看新的項目有沒有到位。如果沒有，可以把 {keptAt} 的名字改回來。",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "等共享資料夾恢復連線後，看看哪些新的項目已經到位。沒到位的，可以把原本項目的名字改回來，下面的技術詳細資訊裡寫了它在哪裡。",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} 已經放回原處，因為取代沒有完成。資料夾裡已經複製過來的部分現在在 {keptAt}。",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

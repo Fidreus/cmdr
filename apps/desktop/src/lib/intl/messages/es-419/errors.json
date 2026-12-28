@@ -963,6 +963,22 @@
   "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
     "sourceHash": "cf06ca7"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Se cortó la conexión mientras Cmdr reemplazaba {path}, así que lo que había antes ahora está en {keptAt}. No se descartó nada.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "f0abc5f"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {Se cortó la conexión mientras Cmdr reemplazaba # elemento, así que el elemento anterior ahora tiene otro nombre. No se descartó nada; los detalles técnicos de abajo dicen dónde está.} many {Se cortó la conexión mientras Cmdr reemplazaba # elementos, así que los elementos anteriores ahora tienen otros nombres. No se descartó nada; los detalles técnicos de abajo los enumeran todos.} other {Se cortó la conexión mientras Cmdr reemplazaba # elementos, así que los elementos anteriores ahora tienen otros nombres. No se descartó nada; los detalles técnicos de abajo los enumeran todos.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "956a9dc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Cuando vuelvas a tener acceso al recurso compartido, comprueba si llegó el elemento nuevo. Si no, puedes renombrar {keptAt} para devolverle su nombre.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "23dd2ed"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Cuando vuelvas a tener acceso al recurso compartido, comprueba cuáles de los elementos nuevos llegaron. Donde falte alguno, puedes renombrar el anterior para devolverle su nombre; los detalles técnicos de abajo dicen dónde está.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "48940bc"
+  },
   "errors.write.sourceNotRemoved.directConnectionOff": "La conexión directa de Cmdr con {volumeName} se desactivó antes de que terminara el movimiento.",
   "@errors.write.sourceNotRemoved.directConnectionOff": {
     "sourceHash": "691b69b"

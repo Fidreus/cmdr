@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "La connexion s’est interrompue pendant que Cmdr remplaçait {path}, l’ancien élément se trouve donc maintenant dans {keptAt}. Rien n’a été jeté.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {La connexion s’est interrompue pendant que Cmdr remplaçait # élément, donc l’ancien élément porte maintenant un nouveau nom. Rien n’a été jeté ; les détails techniques ci-dessous indiquent où il se trouve.} many {La connexion s’est interrompue pendant que Cmdr remplaçait # éléments, donc les anciens éléments portent maintenant de nouveaux noms. Rien n’a été jeté ; les détails techniques ci-dessous les listent tous.} other {La connexion s’est interrompue pendant que Cmdr remplaçait # éléments, donc les anciens éléments portent maintenant de nouveaux noms. Rien n’a été jeté ; les détails techniques ci-dessous les listent tous.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Une fois le partage de nouveau accessible, vérifiez si le nouvel élément est arrivé. Sinon, vous pourrez renommer {keptAt} comme avant.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Une fois le partage de nouveau accessible, vérifiez quels nouveaux éléments sont arrivés. S’il en manque un, vous pourrez renommer l’ancien comme avant ; les détails techniques ci-dessous indiquent où il se trouve.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} est de retour, car son remplacement n’a pas été terminé. La partie du dossier déjà arrivée se trouve maintenant dans {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

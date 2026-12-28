@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Підʼєднання обірвалося, коли Cmdr замінював {path}, тож попередній елемент тепер тут: {keptAt}. Нічого не втрачено.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, =1 {Підʼєднання обірвалося, коли Cmdr замінював # елемент, тож попередній елемент тепер має нову назву. Нічого не втрачено: у розділі «Технічні деталі» нижче вказано, де він.} one {Підʼєднання обірвалося, коли Cmdr замінював # елемент, тож попередні елементи тепер мають нові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен елемент.} few {Підʼєднання обірвалося, коли Cmdr замінював # елементи, тож попередні елементи тепер мають нові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен елемент.} many {Підʼєднання обірвалося, коли Cmdr замінював # елементів, тож попередні елементи тепер мають нові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен елемент.} other {Підʼєднання обірвалося, коли Cmdr замінював # елемента, тож попередні елементи тепер мають нові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен елемент.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Коли спільна папка знову стане доступною, перевірте, чи зʼявився новий елемент на місці попереднього. Якщо ні, елемент {keptAt} можна перейменувати назад.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Коли спільна папка знову стане доступною, перевірте, які з нових елементів зʼявилися на місці попередніх. Якщо якогось немає, попередній елемент можна перейменувати назад; у розділі «Технічні деталі» нижче вказано, де він.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "Файл {path} знову на місці, бо його заміна не завершилася. Уже скопійована частина папки тепер тут: {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

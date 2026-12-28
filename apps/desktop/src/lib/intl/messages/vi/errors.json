@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Đã mất kết nối trong lúc Cmdr đang thay thế {path}, nên mục có trước đó giờ nằm ở {keptAt}. Không có gì bị bỏ đi cả.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, other {Đã mất kết nối trong lúc Cmdr đang thay thế # mục, nên các mục cũ giờ mang tên mới. Không có gì bị bỏ đi cả; phần chi tiết kỹ thuật bên dưới liệt kê từng mục một.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Khi truy cập lại được mục chia sẻ, hãy xem mục mới đã đến nơi chưa. Nếu chưa, bạn có thể đổi tên {keptAt} về như cũ.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Khi truy cập lại được mục chia sẻ, hãy xem những mục mới nào đã đến nơi. Nếu thiếu mục nào, bạn có thể đổi tên mục cũ về như trước; phần chi tiết kỹ thuật bên dưới cho biết mục đó nằm ở đâu.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} đã trở lại chỗ cũ, vì việc thay thế chưa hoàn tất. Phần đã sao chép được của thư mục giờ nằm ở {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

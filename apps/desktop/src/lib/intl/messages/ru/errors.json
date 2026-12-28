@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Соединение прервалось, пока Cmdr заменял {path}, поэтому прежний объект теперь находится по пути {keptAt}. Ничего не удалено.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, =1 {Соединение прервалось, пока Cmdr заменял # объект, поэтому прежний объект теперь под новым именем. Ничего не удалено, а где он теперь, указано в разделе «Технические подробности» ниже.} one {Соединение прервалось, пока Cmdr заменял # объект, поэтому прежние объекты теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} few {Соединение прервалось, пока Cmdr заменял # объекта, поэтому прежние объекты теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} many {Соединение прервалось, пока Cmdr заменял # объектов, поэтому прежние объекты теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} other {Соединение прервалось, пока Cmdr заменял # объекта, поэтому прежние объекты теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Когда общая папка снова станет доступна, проверьте, появился ли новый объект на месте прежнего. Если нет, объекту {keptAt} можно вернуть прежнее имя.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Когда общая папка снова станет доступна, проверьте, какие из новых объектов появились на месте прежних. Если какого-то нет, прежнему объекту можно вернуть его имя; где он теперь, указано в разделе «Технические подробности» ниже.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "Файл {path} снова на месте, потому что его замена не завершилась. Уже скопированная часть папки теперь находится по пути {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"

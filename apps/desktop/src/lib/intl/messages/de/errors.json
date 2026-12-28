@@ -2773,6 +2773,22 @@
   "@errors.write.originalsKeptAside.inUse.suggestion.many": {
     "sourceHash": "095b03c"
   },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.one": "Die Verbindung ist abgebrochen, während Cmdr {path} ersetzt hat, deshalb liegt das bisherige Objekt jetzt unter {keptAt}. Weggeworfen wurde nichts.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.one": {
+    "sourceHash": "2c62a6d"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.message.many": "{count, plural, one {Die Verbindung ist abgebrochen, während Cmdr # Objekt ersetzt hat, deshalb liegt das bisherige Objekt jetzt unter einem neuen Namen. Weggeworfen wurde nichts; die technischen Details unten zeigen, wo es liegt.} other {Die Verbindung ist abgebrochen, während Cmdr # Objekte ersetzt hat, deshalb liegen die bisherigen Objekte jetzt unter neuen Namen. Weggeworfen wurde nichts; die technischen Details unten führen jedes einzelne auf.}}",
+  "@errors.write.originalsKeptAside.replaceUnanswered.message.many": {
+    "sourceHash": "b5fdcdc"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": "Sobald die Freigabe wieder erreichbar ist, sieh nach, ob das neue Objekt angekommen ist. Wenn nicht, kannst du {keptAt} zurückbenennen.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.one": {
+    "sourceHash": "8c68bd8"
+  },
+  "errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": "Sobald die Freigabe wieder erreichbar ist, sieh nach, welche der neuen Objekte angekommen sind. Wo eines fehlt, kannst du das bisherige zurückbenennen; die technischen Details unten zeigen, wo es liegt.",
+  "@errors.write.originalsKeptAside.replaceUnanswered.suggestion.many": {
+    "sourceHash": "08309c0"
+  },
   "errors.write.originalsKeptAside.replacementUnfinished": "{path} ist wieder da, weil der Ersatz nicht vollständig war. Was vom Ordner schon angekommen war, liegt jetzt unter {keptAt}.",
   "@errors.write.originalsKeptAside.replacementUnfinished": {
     "sourceHash": "ce40176"
