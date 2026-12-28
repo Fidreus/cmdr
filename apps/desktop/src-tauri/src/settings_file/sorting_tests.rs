@@ -16,6 +16,8 @@ const NOT_STORES: &[(&str, &[&str])] = &[
         "another program's file that Cmdr reads or watches out for",
         &[
             ".credentials.json",
+            "claude_desktop_config.json",
+            "mcp-config.json",
             "auth.json",
             "config.json",
             "credentials.tfrc.json",
