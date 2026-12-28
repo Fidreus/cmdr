@@ -71,13 +71,12 @@
         backdrop-filter: blur(8px);
         /* Fade edges via CSS mask-image */
         mask-image: linear-gradient(to bottom, transparent 0%, black 8px, black calc(100% - 8px), transparent 100%);
-        /* Fade transition */
-        opacity: 1;
-        transition: opacity 0.15s ease-out;
     }
 
-    .drag-overlay.cannot-drop {
-        opacity: 0.5;
+    /* A refusal steps the names back and leaves its own line bright: that line is the one to read.
+       ❌ Never an `opacity` on the whole label, which took the text under 2:1. */
+    .drag-overlay.cannot-drop .name-list {
+        color: color-mix(in srgb, white, transparent 45%);
     }
 
     /* When the OS asks for reduced transparency, drop the blur and go fully
@@ -138,6 +137,6 @@
     }
 
     .action-line.is-warning {
-        color: color-mix(in srgb, white, transparent 60%);
+        color: color-mix(in srgb, white, transparent 15%);
     }
 </style>

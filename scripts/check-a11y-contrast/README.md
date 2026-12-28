@@ -120,9 +120,10 @@ rule with a static `opacity: N < 1` UNLESS it's one of:
   dimming lives.
 - **Transient drag-in-progress feedback** (`opacityIsDraggingFeedback` in `opacity_check.go`): a selector containing
   `is-dragging` (the ghosted row at the drag source, for example `.favorite-item.is-dragging`) or `cannot-drop` (a drop
-  target signaling a refusal, for example `.drag-overlay.cannot-drop`). Both dim ONLY while a pointer drag is in flight;
-  WCAG 1.4.3's "incidental text" carve-out covers momentary UI feedback like this the same way it covers a hover tooltip
-  or an animating toast.
+  target signaling a refusal, for example `.ghost.cannot-drop`, a dimmed copy of a tab whose name is still in the bar).
+  ❌ Not for text only the drag shows, like the file drag's "Can't drop here", which an `opacity` once took under 2:1.
+  Both dim ONLY while a pointer drag is in flight; WCAG 1.4.3's "incidental text" carve-out covers momentary UI feedback
+  like this the same way it covers a hover tooltip or an animating toast.
 - **A hand-verified non-text element** (`opacityDecorativeAllowlist`): an `<Icon>` wrapper, an empty CSS-shape status
   indicator (a colored dot/bar/swatch with no child content), or an aria-hidden punctuation divider with no
   informational content. None of these render a text glyph, so this checker's text-contrast scope doesn't apply. Each
