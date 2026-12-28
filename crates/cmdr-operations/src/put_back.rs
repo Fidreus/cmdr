@@ -26,6 +26,7 @@ use cmdr_operation_log::rollback::InUseWaits;
 use super::operation_intent::OperationIntent;
 use super::put_back_waits::PutBackWaits;
 use super::state::WriteOperationState;
+use super::unanswered_rename::asked;
 
 /// Whether the wait that began while the intent read `began` has to end now.
 fn stops(state: &WriteOperationState, began: OperationIntent) -> bool {
@@ -44,7 +45,7 @@ pub(super) fn put_back_local(state: &WriteOperationState, aside: &Path, name: &P
     let waits = &state.put_back_waits;
     let mut retries = 0;
     loop {
-        let result = try_local(waits, retries, aside, name);
+        let result = asked(state, aside, name, || try_local(waits, retries, aside, name));
         let Err(e) = &result else { return result };
         if !is_in_use(e) {
             return result;

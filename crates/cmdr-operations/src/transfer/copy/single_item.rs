@@ -36,7 +36,7 @@ use crate::endings::NotLanded;
 use crate::error_classification::IoResultExt;
 use crate::event_sinks::OperationEventSink;
 use crate::ledger::CopyTransaction;
-use crate::overwrite::{PostLanding, displace_with_directory, safe_overwrite_dir, stage_and_land_link};
+use crate::overwrite::{NotMade, PostLanding, displace_with_directory, safe_overwrite_dir, stage_and_land_link};
 use crate::scan_source_tracker::FileVerdict;
 use crate::state::WriteOperationState;
 use crate::transfer_tree::TreeLeaf;
@@ -532,7 +532,9 @@ pub(in crate::transfer) fn copy_single_item(
             // File→folder overwrite for the symlink branch: route the existing
             // dest folder through `safe_overwrite_dir`, which puts the folder
             // back when the link is refused and keeps it findable across a crash.
-            safe_overwrite_dir(state, &actual_dest, create_symlink)
+            safe_overwrite_dir(state, &actual_dest, |target| {
+                create_symlink(target).map_err(NotMade::Partial)
+            })
         } else if onto != Onto::FreeName {
             // Over a file or a link, or on a held name: made beside it, then renamed
             // onto it, so a refused link leaves the person's file as it was.

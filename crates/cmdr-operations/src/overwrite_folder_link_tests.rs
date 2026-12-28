@@ -120,9 +120,9 @@ fn a_link_a_stopped_landing_left_makes_way_for_the_original() {
         fs::write(rig.thing(), b"original").expect("write");
         safe_overwrite_dir(&rig.state, &rig.thing(), |target| {
             fs::rename(rig.dir.join("spare"), target).expect("the link lands");
-            Err(WriteOperationError::Cancelled {
+            Err(NotMade::Partial(WriteOperationError::Cancelled {
                 message: "stopped".into(),
-            })
+            }))
         })
         .expect_err("it stopped");
         assert_eq!(

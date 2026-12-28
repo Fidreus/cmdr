@@ -597,7 +597,7 @@ pub(in crate::transfer) fn move_with_staging(
             } else {
                 // No conflict, just rename from staging to final
                 let landing = state.scope().host().announce(&final_path);
-                rename_onto_free_name(&staged_path, landing).map_err(|e| WriteOperationError::IoError {
+                rename_onto_free_name(state, &staged_path, landing).map_err(|e| WriteOperationError::IoError {
                     path: crate::wire_paths::engine_text(&staged_path),
                     message: format!("Failed to move from staging: {}", e).into(),
                 })?;

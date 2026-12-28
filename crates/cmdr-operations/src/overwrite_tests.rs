@@ -326,17 +326,23 @@ fn test_safe_overwrite_dir_materializes_folder_over_existing_file() {
     fs::write(&dest, "I am the existing file").unwrap();
 
     let result = safe_overwrite_dir(&overwrite_state(), &dest, |target| {
-        fs::create_dir_all(target).map_err(|e| WriteOperationError::IoError {
-            path: target.display().to_string(),
-            message: format!("create_dir_all: {e}").into(),
+        fs::create_dir_all(target).map_err(|e| {
+            NotMade::Partial(WriteOperationError::IoError {
+                path: target.display().to_string(),
+                message: format!("create_dir_all: {e}").into(),
+            })
         })?;
-        fs::write(target.join("a.txt"), "a").map_err(|e| WriteOperationError::IoError {
-            path: target.display().to_string(),
-            message: format!("write a: {e}").into(),
+        fs::write(target.join("a.txt"), "a").map_err(|e| {
+            NotMade::Partial(WriteOperationError::IoError {
+                path: target.display().to_string(),
+                message: format!("write a: {e}").into(),
+            })
         })?;
-        fs::write(target.join("b.txt"), "b").map_err(|e| WriteOperationError::IoError {
-            path: target.display().to_string(),
-            message: format!("write b: {e}").into(),
+        fs::write(target.join("b.txt"), "b").map_err(|e| {
+            NotMade::Partial(WriteOperationError::IoError {
+                path: target.display().to_string(),
+                message: format!("write b: {e}").into(),
+            })
         })?;
         Ok(())
     });
@@ -371,9 +377,9 @@ fn test_safe_overwrite_dir_restores_original_on_materialize_failure() {
         // Pretend the caller got partway through and then was cancelled.
         fs::create_dir_all(target).ok();
         fs::write(target.join("partial.txt"), "half-written").ok();
-        Err(WriteOperationError::Cancelled {
+        Err(NotMade::Partial(WriteOperationError::Cancelled {
             message: "user cancelled".into(),
-        })
+        }))
     });
 
     assert!(result.is_err(), "should propagate the materialize failure");
@@ -461,13 +467,17 @@ fn test_safe_overwrite_dir_over_folder_dest_replaces_contents() {
     fs::write(dest.join("old.txt"), "old").unwrap();
 
     let result = safe_overwrite_dir(&overwrite_state(), &dest, |target| {
-        fs::create_dir_all(target).map_err(|e| WriteOperationError::IoError {
-            path: target.display().to_string(),
-            message: format!("create_dir_all: {e}").into(),
+        fs::create_dir_all(target).map_err(|e| {
+            NotMade::Partial(WriteOperationError::IoError {
+                path: target.display().to_string(),
+                message: format!("create_dir_all: {e}").into(),
+            })
         })?;
-        fs::write(target.join("new.txt"), "new").map_err(|e| WriteOperationError::IoError {
-            path: target.display().to_string(),
-            message: format!("write new: {e}").into(),
+        fs::write(target.join("new.txt"), "new").map_err(|e| {
+            NotMade::Partial(WriteOperationError::IoError {
+                path: target.display().to_string(),
+                message: format!("write new: {e}").into(),
+            })
         })?;
         Ok(())
     });

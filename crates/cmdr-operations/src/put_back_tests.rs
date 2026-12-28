@@ -264,7 +264,9 @@ fn an_original_a_folder_was_moved_over_is_tried_again_too() {
         let op = Op::new("put_back_dir_landing");
         op.held_for(tries, || {});
         let failed = safe_overwrite_dir(&op.state, &op.name(), |_| {
-            Err(WriteOperationError::Cancelled { message: "".into() })
+            Err(crate::overwrite::NotMade::Partial(WriteOperationError::Cancelled {
+                message: "".into(),
+            }))
         });
         assert!(failed.is_err());
         if tries == 1 {

@@ -47,6 +47,9 @@ pub(crate) struct OpScope {
     /// Runs before each one-step replace of a local landing (`overwrite.rs`).
     #[cfg(test)]
     replace_hook: super::overwrite::aside_park::ReplaceHook,
+    /// Which local renames get no answer (`unanswered_rename.rs`).
+    #[cfg(test)]
+    lost_answers: super::unanswered_rename::lost::LostAnswers,
     /// The error this operation's local link creation answers instead of
     /// making the link, once its test arms it: a drive that holds no links, or a
     /// folder that refuses the write.
@@ -73,6 +76,8 @@ impl OpScope {
             aside_park: Default::default(),
             #[cfg(test)]
             replace_hook: Default::default(),
+            #[cfg(test)]
+            lost_answers: Default::default(),
             #[cfg(test)]
             link_refusal: Default::default(),
         }
@@ -189,6 +194,12 @@ impl OpScope {
     #[cfg(test)]
     pub(crate) fn replace_hook(&self) -> &super::overwrite::aside_park::ReplaceHook {
         &self.replace_hook
+    }
+
+    /// The test seam that loses the answer to this operation's local renames.
+    #[cfg(test)]
+    pub(crate) fn lost_answers(&self) -> &super::unanswered_rename::lost::LostAnswers {
+        &self.lost_answers
     }
 
     /// The test seam that makes every local link this operation creates refuse

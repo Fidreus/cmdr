@@ -34,6 +34,7 @@ use crate::types::{
     WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent,
     WriteSourceItemDoneEvent,
 };
+use crate::unanswered_rename::may_have_happened;
 use crate::validation::{is_real_directory, path_exists_or_is_symlink};
 use crate::{journal, journal_search};
 use cmdr_operation_log::types::{NotRollbackableReason, SkipReason};
@@ -230,7 +231,7 @@ pub(super) fn move_with_rename(
             state.scope().host().announce(source);
             let free_landing = state.scope().host().announce(&dest_path);
             let unlocked = locked.unlock(source);
-            let clashed = match rename_onto_free_name(source, free_landing) {
+            let clashed = match rename_onto_free_name(state, source, free_landing) {
                 Ok(()) => {
                     state.placed.note(&dest_path);
                     unlocked.landed_at(&dest_path);
@@ -240,6 +241,9 @@ pub(super) fn move_with_rename(
                     );
                     false
                 }
+                // ❗ Never a clash with itself: what's at the name can be this item, and the move
+                // stops without saying that it stayed.
+                Err(e) if may_have_happened(&e, source, &dest_path) => return Err(e).with_path(source),
                 // Back on where it was: the clash branch unlocks it again for its own act.
                 Err(_) if path_exists_or_is_symlink(&dest_path) => {
                     drop(unlocked);

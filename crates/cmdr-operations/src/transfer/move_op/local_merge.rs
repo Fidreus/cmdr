@@ -309,7 +309,7 @@ impl LocalMerge<'_, '_> {
                 state.scope().host().announce(&source_child);
                 let landing = state.scope().host().announce(&dest_child);
                 let unlocked = locked.unlock(&source_child);
-                rename_onto_free_name(&source_child, landing).with_path(&source_child)?;
+                rename_onto_free_name(state, &source_child, landing).with_path(&source_child)?;
                 state.placed.note(&dest_child);
                 unlocked.landed_at(&dest_child);
                 self.move_tx

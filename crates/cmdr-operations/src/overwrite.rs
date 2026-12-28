@@ -41,9 +41,10 @@ use super::removal::placeholder::{Cleared, clear_locally};
 use super::share_links::FolderRemoval;
 use super::state::WriteOperationState;
 use super::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
+use super::unanswered_rename::asked;
 use cmdr_fs::staging::StagingTemp;
 
-use super::displaced_entry::{DisplacedEntry, name_in_the_failure};
+use super::displaced_entry::{DisplacedEntry, name_in_the_failure, wasnt_set_aside};
 pub(super) use super::displaced_entry::{displace_with_directory, rename_no_replace};
 use one_step::{OneStep, goes_in_one_step, replace_in_one_step};
 
@@ -284,10 +285,10 @@ where
         )
     });
     if let Some(aside) = &aside
-        && let Err(e) = fs::rename(dest, aside.path())
+        && let Err(e) = asked(state, dest, aside.path(), || fs::rename(dest, aside.path()))
     {
         if let Some(record) = &aside_record {
-            in_flight_temps::retire(state, record);
+            wasnt_set_aside(state, record, &e, dest, aside.path());
         }
         discard_temp(state, &temp_record);
         // Another program holding the destination open (Windows' sharing or lock
@@ -313,7 +314,9 @@ where
 
     // Step 3: give the bytes their real name.
     onto.make_way(dest);
-    if let Err(e) = land_clearing_blockers(temp_path, &mut landed, || land_temp(temp_path, dest, replacing)) {
+    if let Err(e) = land_clearing_blockers(temp_path, &mut landed, || {
+        asked(state, temp_path, dest, || land_temp(temp_path, dest, replacing))
+    }) {
         // Restore the aside if we set one. If the restore ALSO fails, the user's
         // original survives orphaned under the recognizable `.cmdr-temp-<uuid>`
         // name, and its RECORD survives with it, so the next launch (or the
@@ -569,6 +572,18 @@ fn land_temp(temp: &Path, dest: &Path, replacing: bool) -> std::io::Result<()> {
     }
 }
 
+/// A `materialize` of [`safe_overwrite_dir`] that failed, by what may be at the name now.
+#[derive(Debug)]
+pub(super) enum NotMade {
+    /// Only what it began to make there, a copy whose source stands: it goes.
+    Partial(WriteOperationError),
+    /// Nothing of its own: the one rename it is was refused.
+    Nothing(WriteOperationError),
+    /// Maybe the item it renamed there, which is the only copy of it
+    /// (`unanswered_rename.rs`).
+    CantTell(WriteOperationError),
+}
+
 /// Performs a safe overwrite of `dest` by setting the existing entry aside
 /// under `dest.cmdr-temp-{uuid}`, then running the caller's `materialize`
 /// closure to land the new content at `dest`. On materialize failure or
@@ -597,8 +612,9 @@ fn land_temp(temp: &Path, dest: &Path, replacing: bool) -> std::io::Result<()> {
 ///    whether `dest` becomes a file or a directory.
 /// 3. On `Ok`, removes the aside (`remove_dir_all` for directory asides,
 ///    `remove_file` for file asides).
-/// 4. On `Err`, removes whatever the closure left at `dest` and renames the
-///    aside back to `dest`, then propagates the error.
+/// 4. On `Err`, renames the aside back to `dest`, then propagates the error. What's
+///    at `dest` by then goes first only where the closure says that it made it
+///    ([`NotMade::Partial`]): else it stays, and the original goes beside it.
 ///
 /// **Atomicity guarantee:** at every observable moment after this function
 /// is called and before it returns, `dest` is either the original
@@ -612,7 +628,7 @@ pub(super) fn safe_overwrite_dir<F>(
     materialize: F,
 ) -> Result<(), WriteOperationError>
 where
-    F: FnOnce(&Path) -> Result<(), WriteOperationError>,
+    F: FnOnce(&Path) -> Result<(), NotMade>,
 {
     refuse_a_mount_inside(dest)?; // step 3 removes a folder aside as a tree
     let replaced_folder = FolderRemoval::of(state, dest)?;
@@ -633,8 +649,8 @@ where
 
     // Step 1: Rename existing dest aside. This survives a crash: the original
     // is recognizable on next launch and the sweep puts it back.
-    if let Err(e) = fs::rename(dest, aside_path) {
-        in_flight_temps::retire(state, &record);
+    if let Err(e) = asked(state, dest, aside_path, || fs::rename(dest, aside_path)) {
+        wasnt_set_aside(state, &record, &e, dest, aside_path);
         return Err(WriteOperationError::IoError {
             path: crate::wire_paths::engine_text(dest),
             message: format!("Failed to set aside existing destination: {}", e).into(),
@@ -657,11 +673,19 @@ where
             settle_aside_record(state, record, removed, aside_path);
             Ok(())
         }
-        Err(e) => {
-            // Failure or cancellation: clean up whatever materialize created at
-            // dest and rename the aside back.
-            let restored =
-                restore_after_materialize_failure(state, aside_path, dest, |path| fs::symlink_metadata(path));
+        Err(failed) => {
+            // Failure or cancellation: rename the aside back, over nothing.
+            let (restored, e) = match failed {
+                NotMade::Partial(e) => (
+                    restore_after_materialize_failure(state, aside_path, dest, |path| fs::symlink_metadata(path)),
+                    e,
+                ),
+                NotMade::Nothing(e) => (put_back_local(state, aside_path, dest), e),
+                NotMade::CantTell(e) => {
+                    DisplacedEntry::new(aside, dest, record, state).keep_beside_a_rename_in_doubt();
+                    return Err(e);
+                }
+            };
             // Something took the name meanwhile: the original goes beside it.
             if restored
                 .as_ref()

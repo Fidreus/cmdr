@@ -17,6 +17,7 @@ use super::in_flight_temps::{self, ItemKind, TrackedRecord};
 use super::put_back::{is_in_use, put_back_local};
 use super::state::WriteOperationState;
 use super::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
+use super::unanswered_rename::{asked, may_have_happened};
 use super::unique_name::{NameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling};
 
 /// `rename(2)` that fails with `AlreadyExists` instead of clobbering `dest`.
@@ -202,6 +203,21 @@ impl DisplacedEntry {
         }
     }
 
+    /// [`Self::keep_as_recovered_sibling`] after a rename onto its name that may have happened
+    /// (`unanswered_rename.rs`), for the failure to name. ❗ Its own name isn't even tried: the
+    /// moved item can be there, and a share without a no-replace rename is only asked first.
+    ///
+    /// Where the connection is still gone it waits at its aside, for the sweep.
+    pub(super) fn keep_beside_a_rename_in_doubt(self) {
+        let state = Arc::clone(&self.state);
+        let aside = crate::wire_paths::engine_text(self.aside.path());
+        let mut kept = self.keep_as_recovered_sibling();
+        if kept.kept_at == aside && kept.reason != KeptAsideReason::InUse {
+            kept.reason = KeptAsideReason::ReplaceInterrupted;
+        }
+        name_in_the_failure(&state, Some(kept));
+    }
+
     /// Drops the entry for good, the operation having committed the thing that
     /// replaced it. Non-critical: a leftover wears a recognizable name, and
     /// keeps its record so a sweep gives it a real one.
@@ -227,6 +243,25 @@ impl DisplacedEntry {
     }
 }
 
+/// Settles the record of the rename of `original` to `aside` that failed with `error`: there's no
+/// aside, unless the rename may have happened (`unanswered_rename.rs`). Then the record stays for
+/// the sweep, and the failure names where the original may be.
+pub(super) fn wasnt_set_aside(
+    state: &Arc<WriteOperationState>,
+    record: &TrackedRecord,
+    error: &std::io::Error,
+    original: &Path,
+    aside: &Path,
+) {
+    if may_have_happened(error, original, aside) {
+        in_flight_temps::keep_for_arrival(state, record.clone());
+        let kept = RecoveredOriginal::new(original, aside, KeptAsideReason::ReplaceInterrupted);
+        name_in_the_failure(state, Some(kept));
+    } else {
+        in_flight_temps::retire(state, record);
+    }
+}
+
 /// Renames whatever is at `dest` aside and stands a fresh directory in its
 /// place, handing back the displaced entry for the caller's transaction to hold.
 ///
@@ -249,8 +284,8 @@ pub(super) fn displace_with_directory(
         },
         aside.path(),
     );
-    if let Err(e) = fs::rename(dest, aside.path()) {
-        in_flight_temps::retire(state, &record);
+    if let Err(e) = asked(state, dest, aside.path(), || fs::rename(dest, aside.path())) {
+        wasnt_set_aside(state, &record, &e, dest, aside.path());
         return Err(WriteOperationError::IoError {
             path: crate::wire_paths::engine_text(dest),
             message: format!("Failed to set aside existing destination: {}", e).into(),
@@ -274,11 +309,15 @@ pub(super) fn displace_with_directory(
 /// Notes where an original that didn't get home is, for the failure to name
 /// (`transfer_sides::transfer_stop_event`).
 ///
-/// ❗ Only one that's in use, or beside whatever took its name: the failure's words say one of the
-/// two. One refused for another reason waits at its aside for the sweep, which its report says.
+/// ❗ Only one that's in use, one a lost connection left at its aside, or one beside whatever took
+/// its name: the failure's words say one of the three. One refused for another reason waits at its
+/// aside for the sweep, which its report says.
 pub(super) fn name_in_the_failure(state: &WriteOperationState, kept: Option<RecoveredOriginal>) {
     let told = |kept: &RecoveredOriginal| {
-        kept.reason == KeptAsideReason::InUse || !kept.kept_at.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER)
+        matches!(
+            kept.reason,
+            KeptAsideReason::InUse | KeptAsideReason::ReplaceInterrupted
+        ) || !kept.kept_at.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER)
     };
     if let Some(kept) = kept.filter(told) {
         state.kept_originals.lock_ignore_poison().push(kept);

@@ -688,6 +688,21 @@ route it through `overwrite::safe_overwrite_dir`; the copy's folder→file case 
   walk and reaches the ledger too. A restore is deliberately not tallied: the person counted the items they asked to
   copy, and one of their own files returning isn't one. Pinned by `folder_over_file_rollback_tests.rs` and
   `crates/cmdr-operations/src/tests.rs::{displace_with_directory_keeps_the_file_until_the_transaction_answers, a_committed_transaction_drops_what_it_displaced}`.
+- **A local rename whose answer never came** (`../unanswered_rename.rs`): on a share the OS mounted, the server may have
+  done it before the connection went, so what's at the new name can be the moved item, the only copy.
+  `may_have_happened` tells such an error from a refusal, and every local move's rename runs through `asked`, which
+  keeps the history from saying that nothing changed. What follows from one:
+  - **Across types**: the closure answers `NotMade::CantTell`, and `safe_overwrite_dir` leaves the name alone. The old
+    entry goes beside it under its ` (recovered)` name, ❌ never home first: smbfs has no no-replace rename, so that one
+    is a look and then a plain rename. With the server still gone it stays at its aside with its record, and the failure
+    names it there (`KeptAsideReason::ReplaceInterrupted`). After a refusal (`NotMade::Nothing`) nothing at the name is
+    removed either: only a landing that says it left something of its own there (`NotMade::Partial`) has it cleared.
+  - **The step that sets the old entry aside**: its record stays for the sweep (`displaced_entry.rs::wasnt_set_aside`),
+    and the failure names the aside.
+  - **A free name** (`same_fs.rs`): what's there is no clash, so nobody is asked and nothing reads as skipped. The move
+    stops.
+  - **"Keep both", a file over a file, a merge's child, and a rename back home** are one rename each, with nothing to
+    clear up after it. Pinned by `move_op/move_unanswered_tests.rs`.
 - The symlink branch's file→folder overwrite goes through `safe_overwrite_dir`, correctly: a symlink is complete the
   moment its closure creates it, and a refused link puts the folder back. Over a file or link it stages instead
   (`overwrite::stage_and_land_link`; `../../DETAILS.md` § "Key patterns and gotchas (shared)").

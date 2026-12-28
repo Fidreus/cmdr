@@ -278,6 +278,7 @@ mod tree_view;
 mod tree_view_tests;
 mod twin_names;
 mod types;
+mod unanswered_rename;
 mod unblocked_removal;
 /// The delete of what a move left for want of a date (#2552).
 #[cfg(test)]

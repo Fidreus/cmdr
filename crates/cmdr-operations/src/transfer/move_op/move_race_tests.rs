@@ -15,6 +15,10 @@
 use super::*;
 use std::fs;
 
+fn a_state() -> Arc<WriteOperationState> {
+    test_support::make_state(&crate::testing::TestOperations::new(), 0)
+}
+
 /// Something took the name between the check and the rename. The move refuses,
 /// and the file that got there first keeps its bytes.
 #[test]
@@ -26,7 +30,7 @@ fn a_landing_on_a_free_name_refuses_a_file_that_appeared_in_the_window() {
     // Stands in for the file created after the engine found this name free.
     fs::write(&dest, b"somebody else got here first").unwrap();
 
-    let result = rename_onto_free_name(&source, Announced::assumed(&dest));
+    let result = rename_onto_free_name(&a_state(), &source, Announced::assumed(&dest));
 
     assert!(
         matches!(&result, Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists),
@@ -48,7 +52,7 @@ fn a_landing_on_a_free_name_lands_when_the_name_really_is_free() {
     let dest = tmp.path().join("landed.txt");
     fs::write(&source, b"the file being moved").unwrap();
 
-    rename_onto_free_name(&source, Announced::assumed(&dest)).expect("a free name accepts the item");
+    rename_onto_free_name(&a_state(), &source, Announced::assumed(&dest)).expect("a free name accepts the item");
 
     assert_eq!(fs::read(&dest).unwrap(), b"the file being moved");
     assert!(!source.exists());
@@ -66,7 +70,7 @@ fn a_landing_on_a_free_name_refuses_a_dangling_symlink_too() {
     fs::write(&source, b"the file being moved").unwrap();
     cmdr_fs::testing::symlink(tmp.path().join("nothing-here"), &dest).unwrap();
 
-    let result = rename_onto_free_name(&source, Announced::assumed(&dest));
+    let result = rename_onto_free_name(&a_state(), &source, Announced::assumed(&dest));
 
     assert!(
         matches!(&result, Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists),
