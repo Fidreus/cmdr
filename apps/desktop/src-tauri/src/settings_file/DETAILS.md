@@ -35,8 +35,8 @@ Decisions:
 change its file without changing this one. A newer format is refused; a newer key in the same format is skipped and named.
 
 - Written with a temp file and a rename, 2 MB at most (`MAX_BYTES`). Themes share 1 MB of it; what doesn't fit is named.
-- `system` decides about shortcuts (`⌘` means nothing on Windows) and favorites on a local path: from another OS both are
-  skipped and named. Server favorites travel.
+- `system` decides about shortcuts (`⌘` means nothing on Windows), the keys that work from any app, and favorites on a
+  local path: from another OS all three are skipped and named. Server favorites travel.
 - `ai.cloudProviderConfigs` is rebuilt from each provider's model and address, so nothing else in it leaves.
 
 ## An import
