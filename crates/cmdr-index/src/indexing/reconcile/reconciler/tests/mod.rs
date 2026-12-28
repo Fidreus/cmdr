@@ -30,6 +30,7 @@ mod replay;
 mod subtree;
 mod vanished_roots;
 mod what_changed;
+mod what_is_held_back;
 
 fn make_event(path: &str, event_id: u64, flags: FsEventFlags) -> FsChangeEvent {
     FsChangeEvent {
