@@ -1338,11 +1338,7 @@
         return volumeSelection.selectVolumeById(pane, volumeId, picked)
     }
 
-    /**
-     * "Copy path from <source> to <target> pane" and a folder row's "Open in other pane": mirrors
-     * the source pane's location into the target pane without shifting keyboard focus. What the
-     * cursor row changes: `pane-mirror.ts`.
-     */
+    /** ⌘→ / ⌘← and a folder row's "Open in other pane". The rules: `pane-mirror.ts`. */
     export function copyPathBetweenPanes(args: CopyPathBetweenPanesArgs): void {
         paneMirror.copyPathBetweenPanes(args)
     }
