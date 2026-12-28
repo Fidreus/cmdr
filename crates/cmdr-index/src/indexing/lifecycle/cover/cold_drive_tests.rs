@@ -296,6 +296,9 @@ mod walkable;
 /// The rescan a live walk defers, and the walk that fires it.
 mod rescans;
 
+// What lands while a scan start holds the manager out of the registry.
+mod scan_start_window;
+
 /// Turning a drive's indexing off and back on faster than a teardown finishes.
 mod toggles;
 

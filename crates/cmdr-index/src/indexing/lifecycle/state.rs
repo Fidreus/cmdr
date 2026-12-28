@@ -241,7 +241,9 @@ impl TeardownClaim {
     ///
     /// A user asking to stop or clear outranks a storage failure: they asked for
     /// the drive to go quiet, and a red "Index stopped" on a drive
-    /// somebody just turned off is a worse answer than a gray one. Clearing
+    /// somebody just turned off is a worse answer than a gray one. A stop that is
+    /// the user turning the drive off outranks one that isn't, or an eject landing
+    /// first would lose the veto and the next launch would index the drive. Clearing
     /// outranks stopping because it IS stopping, plus the database, and a clear
     /// that forgets the volume outranks one that only rebuilds its index, because
     /// it takes that database and more.
@@ -250,9 +252,10 @@ impl TeardownClaim {
         match self {
             // Both come from the writer's one-shot signal, so they never meet.
             TeardownClaim::Failed(_) | TeardownClaim::Paused(_) => 0,
-            TeardownClaim::Stopped(_) => 1,
-            TeardownClaim::Cleared(Removal::IndexRebuild) => 2,
-            TeardownClaim::Cleared(Removal::Forgotten | Removal::Unreachable) => 3,
+            TeardownClaim::Stopped(PersistDisable::No) => 1,
+            TeardownClaim::Stopped(PersistDisable::Yes) => 2,
+            TeardownClaim::Cleared(Removal::IndexRebuild) => 3,
+            TeardownClaim::Cleared(Removal::Forgotten | Removal::Unreachable) => 4,
         }
     }
 }
