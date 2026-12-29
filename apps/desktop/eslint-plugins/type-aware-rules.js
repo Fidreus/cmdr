@@ -5,7 +5,8 @@
  *
  * The set is DERIVED from typescript-eslint's `strictTypeChecked` preset and each rule's own
  * `requiresTypeChecking` flag, so an upgrade that adds a rule reaches both linters at once.
- * `type-aware-rules.test.js` then fails until oxlint knows the rule and the rule has a seed.
+ * `type-aware-rules.test.js` then fails until oxlint knows the rule (or `missingFromOxlint` names it)
+ * and the rule has a seed.
  */
 import tseslint from 'typescript-eslint'
 
@@ -40,6 +41,23 @@ export const typeAwareRules = Object.fromEntries(
     ([id, setting]) => isTypeAware(id) && !switchedOff.has(id) && [setting].flat()[0] !== 'off',
   ),
 )
+
+/**
+ * Rules oxlint doesn't have yet, so ESLint runs them on `src/`'s `.ts` files too (the ones it already
+ * builds a program for). `type-aware-rules.test.js` goes red once oxlint has one: take it off here then.
+ */
+const missingFromOxlint = new Set([
+  // New in typescript-eslint 8.77.0; oxlint 1.99.0 lacks it (2026-12-29).
+  `${ESLINT_PREFIX}no-unused-destructure-type-properties`,
+])
+
+const pickRules = (keep) => Object.fromEntries(Object.entries(typeAwareRules).filter(([id]) => keep(id)))
+
+/** The type-aware rules oxlint runs on `.ts` files. */
+export const oxlintTypeAwareRules = pickRules((id) => !missingFromOxlint.has(id))
+
+/** The type-aware rules ESLint has to run on `.ts` files, since oxlint can't. */
+export const eslintOnlyTypeAwareRules = pickRules((id) => missingFromOxlint.has(id))
 
 /** Turns every type-aware rule off, including the ones no preset enables. */
 export const typeAwareRulesOff = Object.fromEntries(

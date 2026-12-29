@@ -3554,8 +3554,9 @@ since oxlint can't type them (tsgolint#322). **Why**: the same findings in ~4 s 
 - **One rule set**: `apps/desktop/eslint-plugins/type-aware-rules.js` derives it from `strictTypeChecked` and each
   rule's `requiresTypeChecking`, and both configs read it. `type-aware-rules.test.js` guards the rest: every rule exists
   in oxlint, a seeded violation of each is reported on the same lines by both linters, both lint the same `.ts` files,
-  and no type-aware rule is on for `.ts` in ESLint. An upgrade that adds a rule goes red there until it has a seed; one
-  oxlint lacks has to stay on ESLint for `.ts` until it catches up.
+  and no other type-aware rule is on for `.ts` in ESLint. An upgrade that adds a rule goes red there until it has a
+  seed. One oxlint lacks goes on the module's `missingFromOxlint` list, so ESLint runs it on `src/`'s `.ts` files (the
+  ones it builds a program for) until oxlint has it, which turns the test red too.
 - **Parity when adopted**: with inline comments ignored, ESLint found 69 type-aware violations in the tree's 3,440 `.ts`
   files and oxlint found the same 69 lines plus one more real one (an unnecessary assertion). `unbound-method` points at
   the method instead of the object, on the same line.

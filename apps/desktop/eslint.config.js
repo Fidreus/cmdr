@@ -61,6 +61,7 @@ import noTrackedFocusInEffect from './eslint-plugins/no-tracked-focus-in-effect.
 import {
   lintIgnores,
   testFiles,
+  eslintOnlyTypeAwareRules,
   typeAwareRules,
   typeAwareRulesOff,
   typeAwareTestRules,
@@ -172,8 +173,8 @@ export default tseslint.config(
     rules: tsRules,
   },
   {
-    // The `.ts` files whose rules read types: `cmdr/webkit-floor-dom` and the logger rules, which run
-    // only under `src/`. Elsewhere no ESLint rule needs the program, and building the E2E projects'
+    // The `.ts` files whose rules read types: `cmdr/webkit-floor-dom`, the logger rules, and the
+    // type-aware rules oxlint lacks, which run only under `src/`. Elsewhere no ESLint rule needs the program, and building the E2E projects'
     // ones costs ~14 s. A type-reading rule for another folder has to widen this, or it goes silent.
     files: ['src/**/*.ts'],
     languageOptions: { parserOptions: projectServiceConfig },
@@ -216,6 +217,11 @@ export default tseslint.config(
       },
     },
     rules: tsRules,
+  },
+  {
+    // After the two blocks above, which switch every type-aware rule off.
+    files: ['src/**/*.ts'],
+    rules: noTypecheck ? {} : eslintOnlyTypeAwareRules,
   },
   {
     files: ['**/*.svelte'],

@@ -47,7 +47,7 @@
     "html-validate": "^11.29.0",
     "serve": "14.2.8",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "unplugin-icons": "24.0.1"
   }
 }

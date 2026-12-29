@@ -12,10 +12,13 @@ import { ESLint } from 'eslint'
 import tseslint from 'typescript-eslint'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { seeds } from './fixtures/type-aware-rules/seeds.js'
-import { isTypeAware, typeAwareRules } from './type-aware-rules.js'
+import { eslintOnlyTypeAwareRules, isTypeAware, typeAwareRules } from './type-aware-rules.js'
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..')
-const ruleNames = Object.keys(typeAwareRules).map((id) => id.replace('@typescript-eslint/', ''))
+const names = (rules) => Object.keys(rules).map((id) => id.replace('@typescript-eslint/', ''))
+const ruleNames = names(typeAwareRules)
+/** The rules oxlint lacks, which ESLint runs on `src/`'s `.ts` files instead. */
+const eslintOnly = names(eslintOnlyTypeAwareRules)
 // Real compilers over real programs, on machines that run several suites at once.
 const timeout = 180_000
 
@@ -73,7 +76,7 @@ afterAll(() => {
 })
 
 describe('the type-aware rule set', () => {
-  it('is on for `.svelte` files and off for `.ts` files in ESLint', { timeout }, async () => {
+  it('is on for `.svelte` files in ESLint, which runs only what oxlint lacks on `.ts` files', { timeout }, async () => {
     const eslint = new ESLint({ cwd: appDir })
     const typeAwareOn = async (file) => {
       const { rules } = await eslint.calculateConfigForFile(join(appDir, file))
@@ -81,16 +84,17 @@ describe('the type-aware rule set', () => {
     }
     expect((await typeAwareOn('src/lib/ui/Button.svelte')).sort()).toEqual(Object.keys(typeAwareRules).sort())
     // A rule switched on for `.ts` in `eslint.config.js` belongs in `type-aware-rules.js`.
-    for (const file of ['src/a.ts', 'src/a.svelte.ts', 'src/a.test.ts', 'scripts/a.ts', 'test/e2e-playwright/a.ts']) {
-      expect(await typeAwareOn(file), file).toEqual([])
+    for (const file of ['src/a.ts', 'src/a.svelte.ts', 'src/a.test.ts']) {
+      expect(await typeAwareOn(file), file).toEqual(Object.keys(eslintOnlyTypeAwareRules))
     }
+    for (const file of ['scripts/a.ts', 'test/e2e-playwright/a.ts']) expect(await typeAwareOn(file), file).toEqual([])
   })
 
-  it('exists in oxlint, rule for rule', { timeout }, () => {
+  it('exists in oxlint, rule for rule, except the ones listed as missing there', { timeout }, () => {
     const known = JSON.parse(runLintTypes(['--rules', '--format', 'json']))
       .filter((rule) => rule.scope === 'typescript' && rule.type_aware)
       .map((rule) => rule.value)
-    expect(ruleNames.filter((name) => !known.includes(name))).toEqual([])
+    expect(ruleNames.filter((name) => !known.includes(name))).toEqual(eslintOnly)
   })
 
   it('has a seeded violation per rule', () => {
@@ -120,12 +124,14 @@ describe('the type-aware rule set', () => {
         rule: message.ruleId?.replace('@typescript-eslint/', '') ?? message.message,
       })),
     )
+    const isESLintOnly = (key) => eslintOnly.some((name) => key.endsWith(` ${name}`))
+    const allFromESLint = asKeys(fromESLint)
     const fromOxlint = asKeys(oxlintFindings(dir))
     const seeded = Object.entries(seeds).flatMap(([name, code]) =>
       code.split('\n').flatMap((line, i) => (line.includes('// !') ? [`${name}.ts:${i + 1} ${name}`] : [])),
     )
-    expect(seeded.filter((key) => !fromOxlint.includes(key))).toEqual([])
-    expect(fromOxlint).toEqual(asKeys(fromESLint))
+    expect(seeded.filter((key) => !allFromESLint.includes(key))).toEqual([])
+    expect(fromOxlint).toEqual(allFromESLint.filter((key) => !isESLintOnly(key)))
   })
 })
 

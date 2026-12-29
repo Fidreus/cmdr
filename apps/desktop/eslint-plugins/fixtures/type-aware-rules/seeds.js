@@ -117,6 +117,7 @@ export const g = (v: any) => {
 }`,
   'no-unsafe-unary-minus': `export const f = (x: string) => -x // !`,
   'no-useless-default-assignment': `export const f = ({ a = 1 }: { a: number }) => a // !`,
+  'no-unused-destructure-type-properties': `export const f = ({ a }: { a: string; b: string }) => a // !`,
   'only-throw-error': `export const f = () => {
   throw 'x' // !
 }

@@ -7,7 +7,7 @@
  * Its globs are relative to `apps/desktop`: oxlint resolves them from the folder of the config file
  * it's given, which is the pointer `../oxlint.type-aware.config.js`.
  */
-import { lintIgnores, testFiles, toOxlintRules, typeAwareRules, typeAwareTestRules } from './type-aware-rules.js'
+import { lintIgnores, oxlintTypeAwareRules, testFiles, toOxlintRules, typeAwareTestRules } from './type-aware-rules.js'
 
 export default {
   plugins: ['typescript'],
@@ -22,6 +22,6 @@ export default {
   },
   // `.svelte` and JS files: typed ESLint covers the first, no type-aware rule ever ran on the second.
   ignorePatterns: [...lintIgnores, '**/*.svelte', '**/*.js', '**/*.mjs', '**/*.cjs'],
-  rules: toOxlintRules(typeAwareRules),
+  rules: toOxlintRules(oxlintTypeAwareRules),
   overrides: [{ files: testFiles, rules: toOxlintRules(typeAwareTestRules) }],
 }
