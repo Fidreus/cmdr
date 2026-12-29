@@ -116,6 +116,11 @@
       "allowedVersions": "<0.84"
     },
     {
+      "description": "Svelte stays on 5.61. From 5.62 the compiler warns about `class:` directives, `use:` actions, and `{@const}` in runes mode, and our svelte-check lanes allow no warnings: 862 in the desktop app and 93 in the dashboard (5.63.0, 2026-12-29). The manifests say `~5.61` so the lock refresh holds too. Lift both with the migration to class arrays, attachments, and declaration tags (`npx sv migrate const` does the last).",
+      "matchPackageNames": ["svelte"],
+      "allowedVersions": "<5.62"
+    },
+    {
       "description": "Docker images, pinned by digest for Scorecard's Pinned-Dependencies (`FROM image:tag@sha256:...`), so a tag that upstream re-points can't change what we build. Every digest refresh and non-major tag bump across all Dockerfiles and compose files lands as one weekly PR that automerges on green CI, overriding the per-app groups above (the desktop one would otherwise pull the test-fixture images into its own PR). Majors go through the major rules below. The top-level `dockerfile` / `docker-compose` blocks give these two managers their own `ignorePaths`, without `**/test/**`, since most images are test fixtures. The listmonk image's tag is an ARG, which Renovate can't read: `infra/listmonk/README.md` § Updates.",
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchUpdateTypes": ["patch", "minor", "pin", "digest", "pinDigest"],
@@ -216,7 +221,7 @@
       "groupName": null
     },
     {
-      "description": "`zbus` stays on 5, and the Linux keyring store on 1, while Tauri's Linux plugins do: `tauri-plugin-notification` 2.8.1 and `tauri-plugin-opener` 2.7.3 (both the latest) depend on zbus 5, and the keyring store 2.0 with its `secret-service` 6 moved to zbus 6 (checked 2026-12-29). Either bump here ships a second D-Bus stack in the Linux build. Lift this when both plugins are on 6 (`cargo tree -i zbus@5 --target x86_64-unknown-linux-gnu`), and move `zbus` and the store together.",
+      "description": "`zbus` stays on 5, and the Linux keyring store on 1 (its 2.0 and `secret-service` 6 are on zbus 6), while Tauri's Linux plugins do: `tauri-plugin-notification` 2.8.1 and `tauri-plugin-opener` 2.7.3 (both the latest) depend on zbus 5 (checked 2026-12-29). `notify-rust` already brings zbus 6 into the Linux build, so moving ours wouldn't drop a stack, only spread the keyring store, `cmdr-drives`, `cmdr-volumes`, and the app over both. Lift this when both plugins are on 6 (`cargo tree -i zbus@5 --target x86_64-unknown-linux-gnu`), and move `zbus` and the store together: the store holds people's saved passwords, so read its release notes first.",
       "matchPackageNames": ["zbus", "zbus-secret-service-keyring-store"],
       "matchUpdateTypes": ["major"],
       "enabled": false

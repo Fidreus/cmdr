@@ -5275,7 +5275,7 @@
     },
     {
       "name": "@typescript-eslint/types",
-      "version": "8.76.0",
+      "version": "8.77.0",
       "license": "MIT",
       "url": "https://typescript-eslint.io"
     },
@@ -5785,7 +5785,7 @@
     },
     {
       "name": "intl-messageformat",
-      "version": "12.2.1",
+      "version": "12.2.2",
       "license": "BSD-3-Clause",
       "url": "https://github.com/formatjs/formatjs"
     },
