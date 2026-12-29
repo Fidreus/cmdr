@@ -58,6 +58,12 @@ What's left for a human:
   Actions (15368) is green; GitHub says `mergeable`. Ids, never names.
 - ❗ **Why the release-age status is a guard**: `CI OK` alone let it merge before the 3-day window passed (#1731 had
   green CI while `renovate/stability-days` was pending, 2026-12-08).
+- ❗ **Renovate gone quiet?** It can stop on something in the repo that's fine for every tool of ours: a `:peer`
+  override in `pnpm-workspace.yaml` ended every run here for eight days (2026-12-21 to 2026-12-29). The signs: the
+  dashboard's "updated" date is over a day old, or a Monday brings no PRs. To see the error, run it from a worktree,
+  read-only, with a copy installed outside the repo: `GITHUB_COM_TOKEN=$(gh auth token) LOG_LEVEL=debug LOG_FORMAT=json
+  <dir>/node_modules/.bin/renovate --platform=local --dry-run=lookup`. A healthy run's log also lists every update with
+  its age, which makes it the best source for the pass below.
 - ❗ **Docker images need a versioned tag** (`nginx:1-alpine`, never `nginx:alpine`): Renovate ages a digest refresh by
   when Docker Hub last pushed the newest version its tag matches, so a tag without a version is held forever, and
   nothing says so. `renovate.json`'s `timestamp-optional` rule for versioned digests keeps the `docker images` PR's
