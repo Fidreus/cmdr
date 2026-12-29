@@ -6,15 +6,15 @@ import (
 	"runtime"
 )
 
-const cargoMacheteVersion = "0.9.2"
+const cargoMacheteVersion = "0.10.1"
 
 // cargoMacheteAssets maps `GOOS/GOARCH` to upstream's prebuilt, pinned like `nextestAssets`.
 // Refresh with `curl -sSL <url> | shasum -a 256`, in the commit that moves cargoMacheteVersion.
 var cargoMacheteAssets = map[string]releaseAsset{
-	"darwin/amd64": {"x86_64-apple-darwin", "3e8cb936c9b820f84d047a2b5be8b229b2be67bf2467014885376a6faffdcac3"},
-	"darwin/arm64": {"aarch64-apple-darwin", "63e28fee386d82d33f2d12406c857f98e2d4697f3f7df7f71f34dff07fca0fde"},
-	"linux/amd64":  {"x86_64-unknown-linux-musl", "48200087f54c55aabcd4db4af1e25742b49846c02a1b1bfa134711945b35b2e9"},
-	"linux/arm64":  {"aarch64-unknown-linux-gnu", "6f96c3e6026a5bdd241b6ae600c6fb86c9197c6e189a894f91371baa01fd10f5"},
+	"darwin/amd64": {"x86_64-apple-darwin", "19c7384d636a27032ff0b4695b67e79b75a366e5c0573b220bd12bc71b59b435"},
+	"darwin/arm64": {"aarch64-apple-darwin", "0659860970e26179d730d1a2e99fc6513e41fea122ad5451d7ae43234fc1ebab"},
+	"linux/amd64":  {"x86_64-unknown-linux-musl", "785d381985140ffa172246d82089adeb7f2eb9c774d961c48f77a4494023afb5"},
+	"linux/arm64":  {"aarch64-unknown-linux-musl", "32271da65eee1b52af60aad7ed34c0466d05b58988fbaeadda510bcef5765282"},
 }
 
 // cargoMacheteAssetURL is where upstream publishes the pinned version's tarball for a triple.
