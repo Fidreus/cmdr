@@ -25,7 +25,7 @@ import (
 // An advisory whose fix is younger than vulnFixAdoptionWindow + vulnUpgradeGrace is a warning,
 // which the runner never caches, so the lane turns red by itself the first run after that.
 func RunGovulncheck(ctx *CheckContext) (CheckResult, error) {
-	govulnBin, err := EnsureGoTool(ctx.RootDir, "govulncheck", "golang.org/x/vuln/cmd/govulncheck@v1.7.0")
+	govulnBin, err := EnsureGoTool(ctx.RootDir, "govulncheck", "golang.org/x/vuln/cmd/govulncheck@v1.11.0")
 	if err != nil {
 		return CheckResult{}, err
 	}

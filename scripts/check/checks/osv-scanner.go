@@ -26,7 +26,7 @@ import (
 // (`advisoryCacheTTL`), so a fresh advisory surfaces on the next daily run without failing CI
 // the morning it's published.
 func RunOSVScanner(ctx *CheckContext) (CheckResult, error) {
-	scanner, err := EnsureGoTool(ctx.RootDir, "osv-scanner", "github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.6.0")
+	scanner, err := EnsureGoTool(ctx.RootDir, "osv-scanner", "github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.1")
 	if err != nil {
 		return CheckResult{}, err
 	}

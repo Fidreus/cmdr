@@ -61,7 +61,7 @@ func RunScorecardLocal(ctx *CheckContext) (CheckResult, error) {
 		return CheckResult{}, fmt.Errorf("%s has no checks to hold (%v)", scorecardBaselineRel, err)
 	}
 
-	scorecard, err := EnsureGoTool(ctx.RootDir, "scorecard", "github.com/ossf/scorecard/v5@v5.5.0")
+	scorecard, err := EnsureGoTool(ctx.RootDir, "scorecard", "github.com/ossf/scorecard/v5@v5.7.0")
 	if err != nil {
 		return CheckResult{}, err
 	}
