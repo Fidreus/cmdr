@@ -111,6 +111,11 @@
       "automerge": true
     },
     {
+      "description": "oxfmt stays below 0.84, which formats `.svelte` files with its own printer. It reindents all 643 of them to `.oxfmtrc.json`'s two spaces (they have four), and even with a four-space override for `.svelte` it rewrites 411 Svelte and 21 Astro files, about 10,000 lines (measured on 0.84.0, 2026-12-29). The Renovate finisher would commit and automerge that on its own, into every open branch's way. Lift this in the commit that does the reformat, at a moment when no branch touches the frontend, with the `.svelte` indent decided.",
+      "matchPackageNames": ["oxfmt"],
+      "allowedVersions": "<0.84"
+    },
+    {
       "description": "Docker images, pinned by digest for Scorecard's Pinned-Dependencies (`FROM image:tag@sha256:...`), so a tag that upstream re-points can't change what we build. Every digest refresh and non-major tag bump across all Dockerfiles and compose files lands as one weekly PR that automerges on green CI, overriding the per-app groups above (the desktop one would otherwise pull the test-fixture images into its own PR). Majors go through the major rules below. The top-level `dockerfile` / `docker-compose` blocks give these two managers their own `ignorePaths`, without `**/test/**`, since most images are test fixtures. The listmonk image's tag is an ARG, which Renovate can't read: `infra/listmonk/README.md` § Updates.",
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchUpdateTypes": ["patch", "minor", "pin", "digest", "pinDigest"],
@@ -211,10 +216,15 @@
       "groupName": null
     },
     {
-      "description": "`zbus` stays on 5 while the Linux keyring does: `zbus-secret-service-keyring-store` 1.0.1 and its `secret-service` 5.1 both depend on zbus 5 (checked 2026-11-10), so a zbus 6 here ships a second D-Bus stack in the Linux build. Lift this when `cargo tree -i zbus` shows the keyring store on 6.",
-      "matchPackageNames": ["zbus"],
+      "description": "`zbus` stays on 5, and the Linux keyring store on 1, while Tauri's Linux plugins do: `tauri-plugin-notification` 2.8.1 and `tauri-plugin-opener` 2.7.3 (both the latest) depend on zbus 5, and the keyring store 2.0 with its `secret-service` 6 moved to zbus 6 (checked 2026-12-29). Either bump here ships a second D-Bus stack in the Linux build. Lift this when both plugins are on 6 (`cargo tree -i zbus@5 --target x86_64-unknown-linux-gnu`), and move `zbus` and the store together.",
+      "matchPackageNames": ["zbus", "zbus-secret-service-keyring-store"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "`mimalloc` pins its `libmimalloc-sys` to the exact same version from 3.7 on, and `cmdr-fs` names both, so a lone major of either can't resolve.",
+      "matchPackageNames": ["mimalloc", "libmimalloc-sys"],
+      "groupName": "mimalloc"
     },
     {
       "description": "The `typescript` package stays on 6, because the toolchain that loads it in-process can't take 7: 7.0 ships a `tsc` binary with no JS compiler API, and `typescript-eslint` (`<6.1.0`), `svelte-check` and `svelte2tsx` (`^5 || ^6`), and `@sveltejs/kit` (`^6`) all cap below it (checked 2026-11-10). TS 7 runs beside it as tsrs (the Rust port of TS 7.1): desktop and the dashboard carry `tsrs`, which `svelte-check --tsgo` reads in their svelte-check lanes, with TS 6 backstop lanes in CI (`scripts/check/checks/DETAILS.md` § svelte-check runs on TS 7 with a TS 6 backstop; adopted 2026-12-21), and the api-server typechecks on it. Lift this once those peer ranges cover 7.",
