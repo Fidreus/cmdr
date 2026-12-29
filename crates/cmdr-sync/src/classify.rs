@@ -44,9 +44,11 @@ use cmdr_fs::name_filter::NamePatterns;
 use cmdr_fs::name_fold::fold_name;
 
 use crate::model::{
-    ChildState, CompareBy, CompareOptions, ContentOutcome, ItemId, NameFilter, NodeId, NodeKind, PlanAction, SyncItem,
-    SyncMode, SyncNode, SyncPairs, SyncTree, Verdict,
+    ChildState, CompareBy, CompareOptions, ContentOutcome, ItemId, NodeId, NodeKind, PlanAction, SyncItem, SyncMode,
+    SyncNode, SyncPairs, SyncTree, Verdict,
 };
+#[cfg(cmdr_host)]
+use crate::model::NameFilter;
 use crate::plan::default_action;
 
 /// One hour, the gap a daylight-saving change puts between a FAT drive's times and
