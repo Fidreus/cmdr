@@ -546,8 +546,8 @@ impl Run<'_> {
         let mut unplaced = 0u64;
         for path in rows {
             match self.candidate(path).await {
-                Placed::Candidate(candidate) => candidates.push(candidate),
-                Placed::Unreadable => unplaced += 1,
+                Some(candidate) => candidates.push(candidate),
+                None => unplaced += 1,
             }
         }
         // Another volume's copy first: that's the one "already backed up" rests on.
@@ -568,19 +568,13 @@ impl Run<'_> {
         FileAnswer::proven(input, original, tally, past_limit)
     }
 
-    /// An index row as a candidate: the volume that holds it now, and the reader for it.
-    async fn candidate(&self, path: String) -> Placed {
+    /// An index row as a candidate: the volume that holds it now, and the reader for it. `None` when nothing can read it.
+    async fn candidate(&self, path: String) -> Option<Place> {
         let input = LocationInput { volume_id: None, path };
-        let Ok(resolved) = resolve(self.facts, &input) else {
-            return Placed::Unreadable;
-        };
-        let Ok(app_path) = cmdr_fs::app_path::app_text::read_on_volume(&resolved.location.path) else {
-            return Placed::Unreadable;
-        };
-        match reader_of(&resolved.location.volume_id, &app_path).await {
-            Some(volume) => Placed::Candidate(Place::new(resolved.location, volume, app_path)),
-            None => Placed::Unreadable,
-        }
+        let resolved = resolve(self.facts, &input).ok()?;
+        let app_path = cmdr_fs::app_path::app_text::read_on_volume(&resolved.location.path).ok()?;
+        let volume = reader_of(&resolved.location.volume_id, &app_path).await?;
+        Some(Place::new(resolved.location, volume, app_path))
     }
 }
 
@@ -602,11 +596,6 @@ impl FileAnswer {
             ..Self::with_status(file, "checked")
         }
     }
-}
-
-enum Placed {
-    Candidate(Place),
-    Unreadable,
 }
 
 // ── The call ────────────────────────────────────────────────────────────────

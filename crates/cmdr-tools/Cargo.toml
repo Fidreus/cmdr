@@ -82,7 +82,7 @@ mime_guess = "2"
 pdf-extract = "0.12.0"
 # A spreadsheet's parts, streamed (`src/read/inspect/spreadsheet/`). The version `cmdr-s3` and
 # `cmdr-webdav` use.
-quick-xml = "0.42"
+quick-xml = "0.43"
 regex = "1"
 # The features match every other copy in the workspace, so the graph links one SQLite.
 rusqlite = { version = "0.44", features = ["bundled", "collation", "fallible_uint"] }

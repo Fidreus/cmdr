@@ -544,14 +544,13 @@ The readers are a setting (`SidecarReaders`), so tests run on any system.
   files ride it as stream-less entries whose readers yield nothing, and an all-empty tree pushes entries one by one.
   Content methods are `[AES, LZMA2]`: the writer applies the last to the data first, so it compresses, then encrypts,
   the chain `7z a -p` makes (`7z l -slt` reads `LZMA2:23 7zAES:19` on both). AES uses 7-Zip's 2^19 key-derivation
-  rounds, not the crate's 2^8 default. "Encrypt filenames" sets `set_encrypt_header`, so the read-back
-  (`fresh_validate::ReadBack`) passes the password to list it. Each entry's reader counts against the plan (a shrunk
-  source is `CountMismatch`, a grown one ends at its planned size), reports progress after every read (where pause
-  parks), checks cancel, and records its typed stop in a shared tally, ❌ never classified from the writer's wrapped io
-  error. Unix modes ride p7zip's `0x8000` attribute extension and mtimes `NtTime`; no AppleDouble sidecars. ❌ Never
-  `{:?}` an `AesEncoderOptions` or `Password`: their derived `Debug` prints the password. Pins: `fresh_7z_tests.rs`,
-  `compress_7z_tests.rs` (verified with p7zip 16.02 `7z t`/`7z l`, plain, content-encrypted, and header-encrypted,
-  2026-11-28).
+  rounds, set explicitly though the crate now defaults to them. "Encrypt filenames" sets `set_encrypt_header`, so the
+  read-back (`fresh_validate::ReadBack`) passes the password to list it. Each entry's reader counts against the plan (a
+  shrunk source is `CountMismatch`, a grown one ends at its planned size), reports progress after every read (where
+  pause parks), checks cancel, and records its typed stop in a shared tally, ❌ never classified from the writer's
+  wrapped io error. Unix modes ride p7zip's `0x8000` attribute extension and mtimes `NtTime`; no AppleDouble sidecars.
+  Pins: `fresh_7z_tests.rs`, `compress_7z_tests.rs` (verified with p7zip 16.02 `7z t`/`7z l`, plain, content-encrypted,
+  and header-encrypted, 2026-11-28).
 
   **Finder tags ride `__MACOSX` sidecars, only when worth keeping.** A LOCAL source file's xattrs are read off the fd
   the producer already holds, a local folder entry's off its folder (`FreshZipSource::Local` on a directory entry is

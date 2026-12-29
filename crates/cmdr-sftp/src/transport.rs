@@ -770,12 +770,11 @@ pub(crate) fn approve(host: &VolumeHost, server: &str, port: u16, algorithm: &st
 /// The client config, with the channel window raised, the keepalive armed, and
 /// key negotiation pinned.
 fn build_config(pinned: &[String]) -> client::Config {
-    let mut config = client::Config {
-        window_size: CHANNEL_WINDOW_BYTES,
-        keepalive_interval: Some(KEEPALIVE_INTERVAL),
-        keepalive_max: KEEPALIVE_MAX_UNANSWERED as usize,
-        ..client::Config::default()
-    };
+    // Field by field: russh marks the struct `#[non_exhaustive]`.
+    let mut config = client::Config::default();
+    config.window_size = CHANNEL_WINDOW_BYTES;
+    config.keepalive_interval = Some(KEEPALIVE_INTERVAL);
+    config.keepalive_max = KEEPALIVE_MAX_UNANSWERED as usize;
     if !pinned.is_empty() {
         // Filtered out of the DEFAULT order rather than rebuilt from the pinned
         // list, so the preference order stays russh's (modern first) and an

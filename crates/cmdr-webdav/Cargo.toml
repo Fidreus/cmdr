@@ -63,7 +63,7 @@ sha2 = "0.11"
 md-5 = "0.11"
 # PROPFIND `multistatus` parsing, namespace-aware: servers prefix `DAV:` as `D:`,
 # `d:`, `a:`, or nothing at all.
-quick-xml = "0.42"
+quick-xml = "0.43"
 url = "2"
 # Per-segment encoding of remote paths on their way into a URL.
 percent-encoding = "2"

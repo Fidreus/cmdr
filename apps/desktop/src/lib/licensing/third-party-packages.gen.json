@@ -191,13 +191,13 @@
     },
     {
       "name": "atlas-fs-core",
-      "version": "26.2.0-a",
+      "version": "26.2.0-b",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/05Narwhal/atlas-fs-core"
     },
     {
       "name": "atlas-hfsplus",
-      "version": "26.2.0-a",
+      "version": "26.2.0-b",
       "license": "MPL-2.0",
       "url": "https://github.com/05Narwhal/atlas-hfsplus"
     },
@@ -2225,7 +2225,7 @@
     },
     {
       "name": "keyring-core",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/open-source-cooperative/keyring-core.git"
     },
@@ -2243,7 +2243,7 @@
     },
     {
       "name": "libc",
-      "version": "0.2.191",
+      "version": "0.2.192",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rust-lang/libc"
     },
@@ -2315,7 +2315,7 @@
     },
     {
       "name": "lz4rip",
-      "version": "0.12.22",
+      "version": "0.12.23",
       "license": "MIT",
       "url": "https://github.com/paddor/lz4rip"
     },
@@ -2333,7 +2333,7 @@
     },
     {
       "name": "lz4rip-encode",
-      "version": "0.10.27",
+      "version": "0.10.28",
       "license": "MIT",
       "url": "https://github.com/paddor/lz4rip"
     },
@@ -2362,8 +2362,14 @@
       "url": "https://github.com/hasenbanck/lzma-rust2/"
     },
     {
+      "name": "lzma-rust2",
+      "version": "0.27.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/hasenbanck/lzma-rust2/"
+    },
+    {
       "name": "mac-notification-sys",
-      "version": "0.6.15",
+      "version": "0.6.16",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/h4llow3En/mac-notification-sys"
     },
@@ -2465,7 +2471,7 @@
     },
     {
       "name": "mio",
-      "version": "1.2.1",
+      "version": "1.2.6",
       "license": "MIT",
       "url": "https://github.com/tokio-rs/mio"
     },
@@ -2561,7 +2567,7 @@
     },
     {
       "name": "notify-rust",
-      "version": "4.19.0",
+      "version": "4.19.1",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/hoodie/notify-rust"
     },
@@ -3119,7 +3125,7 @@
     },
     {
       "name": "plist",
-      "version": "1.10.5",
+      "version": "1.11.0",
       "license": "MIT",
       "url": "https://github.com/ebarnard/rust-plist/"
     },
@@ -3227,7 +3233,7 @@
     },
     {
       "name": "psl",
-      "version": "2.1.281",
+      "version": "2.1.284",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/addr-rs/psl"
     },
@@ -3282,6 +3288,12 @@
     {
       "name": "quick-xml",
       "version": "0.42.0",
+      "license": "MIT",
+      "url": "https://github.com/tafia/quick-xml"
+    },
+    {
+      "name": "quick-xml",
+      "version": "0.43.0",
       "license": "MIT",
       "url": "https://github.com/tafia/quick-xml"
     },
@@ -3419,7 +3431,7 @@
     },
     {
       "name": "rmcp",
-      "version": "3.16.0",
+      "version": "3.17.0",
       "license": "Apache-2.0",
       "url": "https://github.com/modelcontextprotocol/rust-sdk/"
     },
@@ -3443,7 +3455,7 @@
     },
     {
       "name": "russh",
-      "version": "0.66.2",
+      "version": "0.67.1",
       "license": "Apache-2.0",
       "url": "https://github.com/warp-tech/russh"
     },
@@ -3731,7 +3743,7 @@
     },
     {
       "name": "sevenz-rust2",
-      "version": "0.28.0",
+      "version": "0.30.0",
       "license": "Apache-2.0",
       "url": "https://github.com/hasenbanck/sevenz-rust"
     },
@@ -4235,7 +4247,7 @@
     },
     {
       "name": "thiserror",
-      "version": "2.0.21",
+      "version": "2.0.24",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/dtolnay/thiserror"
     },
@@ -4247,7 +4259,7 @@
     },
     {
       "name": "thiserror-impl",
-      "version": "2.0.21",
+      "version": "2.0.24",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/dtolnay/thiserror"
     },
@@ -4295,7 +4307,7 @@
     },
     {
       "name": "tokio",
-      "version": "1.54.2",
+      "version": "1.55.0",
       "license": "MIT",
       "url": "https://github.com/tokio-rs/tokio"
     },
@@ -4601,7 +4613,7 @@
     },
     {
       "name": "uuid",
-      "version": "1.29.3",
+      "version": "1.30.0",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/uuid-rs/uuid"
     },
@@ -5063,7 +5075,7 @@
     },
     {
       "name": "zip",
-      "version": "9.10.0",
+      "version": "9.10.1",
       "license": "MIT",
       "url": "https://github.com/zip-rs/zip2"
     },
@@ -5087,19 +5099,19 @@
     },
     {
       "name": "zstd",
-      "version": "0.14.5",
+      "version": "0.14.6",
       "license": "BSD-3-Clause",
       "url": "https://github.com/gyscos/zstd-rs"
     },
     {
       "name": "zstd-safe",
-      "version": "8.4.0",
+      "version": "8.5.0",
       "license": "BSD-3-Clause",
       "url": "https://github.com/gyscos/zstd-rs"
     },
     {
       "name": "zstd-sys",
-      "version": "2.2.0+zstd.1.6.0",
+      "version": "2.2.1+zstd.1.6.0",
       "license": "BSD-3-Clause AND BSD-2-Clause",
       "url": "https://github.com/gyscos/zstd-rs"
     },

@@ -219,12 +219,11 @@ impl RecordingServer {
     /// Starts one on a port of its own.
     pub(crate) async fn start(door: Door) -> Self {
         let host_key = fresh_key();
-        let mut config = server::Config {
-            methods: MethodSet::from(door.methods.as_slice()),
-            keys: vec![host_key.clone()],
-            auth_rejection_time: std::time::Duration::ZERO,
-            ..server::Config::default()
-        };
+        // Field by field: russh marks the struct `#[non_exhaustive]`.
+        let mut config = server::Config::default();
+        config.methods = MethodSet::from(door.methods.as_slice());
+        config.keys = vec![host_key.clone()];
+        config.auth_rejection_time = std::time::Duration::ZERO;
         config.auth_rejection_time_initial = Some(std::time::Duration::ZERO);
         let config = Arc::new(config);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");

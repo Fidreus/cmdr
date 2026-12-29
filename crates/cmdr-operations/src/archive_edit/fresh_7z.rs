@@ -13,9 +13,6 @@
 //! applies them from the LAST (nearest the data) to the first, so the data is
 //! compressed, then encrypted (`sevenz-rust2` 0.25 `writer.rs::create_writer`,
 //! verified by `an_encrypted_7z_is_still_compressed`, 2026-11-28).
-//!
-//! ❌ Never `{:?}` an `AesEncoderOptions` or a `Password`: their derived `Debug`
-//! prints the password bytes.
 
 use std::cell::RefCell;
 use std::fs::File;
@@ -34,8 +31,8 @@ use super::fresh_zip::{
     RemoteZipSource,
 };
 
-/// 7-Zip's own key-derivation strength (2^19 SHA-256 rounds). The crate's
-/// default, 2^8, is far weaker than any 7-Zip-made archive.
+/// 7-Zip's own key-derivation strength (2^19 SHA-256 rounds). Also the crate's
+/// default (`sevenz-rust2` 0.30.0), set here so a new default can't weaken it.
 const AES_CYCLES_POWER: u8 = 19;
 
 /// p7zip's flag that the high 16 bits of a 7z entry's attributes carry a Unix
@@ -144,9 +141,8 @@ fn push_each_empty(
 
 /// AES-256 with a fresh random salt and IV, at 7-Zip's key-derivation strength.
 ///
-/// ❗ `sevenz-rust2`'s `Password` is a plain UTF-16 `Vec<u8>` it never wipes, held
-/// by the writer until it drops when `produce_7z` returns: the one copy of the
-/// password outside a `Zeroizing` buffer on the Rust side.
+/// `sevenz-rust2`'s `Password` holds its own copy, which the writer keeps until
+/// `produce_7z` returns; dropping it wipes the bytes and the derived keys (0.30.0).
 fn aes_options(password: &ArchivePassword) -> AesEncoderOptions {
     let mut aes = AesEncoderOptions::new(Password::new(password.expose()));
     aes.num_cycles_power = AES_CYCLES_POWER;
