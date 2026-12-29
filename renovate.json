@@ -118,6 +118,13 @@
       "automerge": true
     },
     {
+      "description": "A digest refresh of a versioned Docker tag (`node:26-alpine`) may merge without a timestamp of its own. Renovate's lookup already ages it by when Docker Hub last pushed the newest tag it matches, and proposes nothing younger than three days, but it doesn't copy that timestamp onto the update, so the branch's `renovate/stability-days` check read `no timestamp` as `too young` and never went green: #734, #1731, and #2137 hung until someone took them by hand (Renovate 45.41.4 and 45.59.1 source, `lookup/digest.ts` and `branch/status-checks.ts`, 2026-12-29). `timestamp-optional` clears that check; a tag that has a timestamp is still held for its three days. Only tags with a digit, because an unversioned one (`nginx:alpine`) matches no version to age by: this would wave it through at zero days, and without it it's held forever (`nginx` sat on 1.31.6 from October through four security releases). So give every image a versioned tag.",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["digest"],
+      "matchCurrentValue": "/\\d/",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "The E2E base image's `rust` stage moves with `rust-toolchain.toml`, never on its own: the `e2e-rust-image-pin` check fails when the image tag or the `RUSTUP_TOOLCHAIN` env next to it differs from the pinned channel. A bump here alone would turn that check red on the whole automerged `docker images` group, and the toolchain pin moves through the desktop group. So whoever bumps the pin bumps this too, guided by the check. Skipping the digest refreshes costs nothing, since `Dockerfile.base` copies only the toolchain dirs out of this image, never its Debian layer.",
       "matchFileNames": ["apps/desktop/test/e2e-linux/docker/Dockerfile.base"],
       "matchPackageNames": ["rust"],
