@@ -63,7 +63,7 @@ jobs:
       # Restore only: the cargo registry and the dependencies' slice of `target/` for the
       # `e2e-light` profile. `ci-upkeep.yml`'s `warm-e2e-windows-cache` is the entry's one writer, on `main`.
       - name: Restore the dependency build cache
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: desktop-e2e-windows
           save-if: false

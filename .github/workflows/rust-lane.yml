@@ -67,7 +67,7 @@ jobs:
         uses: ./.github/actions/pinned-rust-toolchain
 
       - name: Cache Rust build
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: desktop-rust
           save-if: false
@@ -272,7 +272,7 @@ jobs:
         uses: ./.github/actions/pinned-rust-toolchain
 
       - name: Cache Rust build
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: desktop-rust
           save-if: false
@@ -341,7 +341,7 @@ jobs:
 
       # For `~/.cargo/bin` and the cargo registry.
       - name: Cache Rust build
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: desktop-rust
           save-if: false
@@ -434,7 +434,7 @@ jobs:
       - name: Cache Rust build
         id: cache
         if: steps.reach.outputs.demo == 'true' || steps.reach.outputs.viewer == 'true'
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: website-demo
           cache-on-failure: true
