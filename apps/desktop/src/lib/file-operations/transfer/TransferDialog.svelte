@@ -7,6 +7,7 @@
     import { isStillConnecting } from '#lib/adb/device-readiness.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
+    import { pressOfQueuedKey, startsInBackground, type StartPress } from '../background-by-default'
     import {
         validateDirectoryPath,
         validateName,
@@ -284,6 +285,9 @@
     // handler silently awaits is how a click reads as "nothing happened".
     let confirmPending = $state(false)
 
+    /** Read once, so the buttons can't trade places under a press. */
+    const backgroundByDefault = startsInBackground('main')
+
     // An MCP caller's preset takes the place of the person's saved policy for this one
     // dialog (`remembered-conflict-policy.ts`). The MCP map is shared with the
     // `dialog_confirm` path (`conflict-policy.ts`); the two used to keep private copies
@@ -481,6 +485,8 @@
         log,
     })
     const nothingToExtract = $derived(isExtract && extract.blocksConfirm)
+    /** Several archives always run in the background (`extract-starts.ts`): no "Show progress" to offer there. */
+    const mainStartsInBackground = $derived(backgroundByDefault && !(isExtract && (extractable?.archives.length ?? 0) > 1))
     /** The modes with no list of names to check: compress makes ONE new file (the dest-exists affordance
      *  answers), a rename's new name was checked, and only the archives know what an extract lands. */
     const skipsConflictCheck = $derived(isRenameMode || isExtract || activeOperationType === 'compress')
@@ -873,7 +879,7 @@
         if (queuedKey) {
             await destExists.whenAnswered()
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- `onDestroy` sets it during the await; TS keeps the narrowing from the check above
-            if (!destroyed) confirmFromUser({ startInBackground: queuedKey === 'F2' })
+            if (!destroyed) confirmFromUser(pressOfQueuedKey(queuedKey))
             confirmsUnderWay--
         }
     })
@@ -1080,21 +1086,28 @@
      * refuses writes, where the button reads disabled. ❌ Not in `handleConfirm`:
      * an MCP confirm goes through that, and it meets the backend's typed refusal.
      */
-    function confirmFromUser(options: ConfirmOptions = {}) {
+    function confirmFromUser(press: StartPress = 'main') {
         if (targetRefusal || nothingToExtract) return
+        const startInBackground = (press === 'main') === mainStartsInBackground
         // Taken at the press: a line that shows up while the confirm waits warned nobody.
-        void handleConfirm(options, toldOfLoss.current)
+        void handleConfirm({ startInBackground }, toldOfLoss.current)
     }
 
     const confirmDisabled = $derived(
         !!pathError || !!targetRefusal || !!scan.sourceRefusal || compressPasswordBlocksConfirm || nothingToExtract || confirmPending,
     )
 
+    /** With nothing mounting after it, a held Enter's repeats would open the cursor's file. */
+    function confirmWithEnter() {
+        if (mainStartsInBackground) swallowHeldKeyRepeat('Enter')
+        confirmFromUser()
+    }
+
     function handleKeydown(event: KeyboardEvent) {
         if (event.key === 'Enter') {
             // Claimed, so `ModalDialog` doesn't press the default button too.
             event.preventDefault()
-            confirmFromUser()
+            confirmWithEnter()
             return
         }
         // Dialog-scoped F2 = confirm and background, Total Commander's "F2 Queue".
@@ -1104,7 +1117,7 @@
         if (isStartInBackgroundKey(event)) {
             event.preventDefault()
             swallowHeldKeyRepeat(event.key)
-            confirmFromUser({ startInBackground: true })
+            confirmFromUser('other')
             return
         }
         operationKeys.handleKey(event)
@@ -1114,7 +1127,7 @@
         if (event.key === 'Enter') {
             event.preventDefault()
             event.stopPropagation()
-            confirmFromUser()
+            confirmWithEnter()
         }
     }
 </script>
@@ -1347,7 +1360,7 @@
                     {isScanning}
                     sourceIsLocal={sourceVolumeId === DEFAULT_VOLUME_ID}
                     onFormatChange={changeCompressFormat}
-                    onSubmit={() => { confirmFromUser(); }}
+                    onSubmit={confirmWithEnter}
                 />
             </div>
         {/if}
@@ -1396,7 +1409,8 @@
              is decorative (no `label`, so `aria-hidden`), which keeps the button's
              accessible name exactly `confirmLabel` and needs no new catalog string. -->
         <StartInBackgroundButton
-            onclick={() => { confirmFromUser({ startInBackground: true }); }}
+            showsProgress={mainStartsInBackground}
+            onclick={() => { confirmFromUser('other'); }}
             disabled={confirmDisabled}
         />
         <Button variant="primary" isDefault onclick={() => { confirmFromUser(); }} disabled={confirmDisabled}>
