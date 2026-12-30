@@ -8,10 +8,16 @@ use std::path::PathBuf;
 
 use cmdr_fs::name_fold::composed;
 
+/// What the clipboard offers the box of "Go to folder": its `text`, unless that only stands beside
+/// files on their way to another folder. `carries_remote`: it holds files of a server or a phone.
+pub(crate) fn text_to_go_to(text: Option<String>, files: &[PathBuf], carries_remote: bool) -> Option<String> {
+    text.filter(|text| !text.trim().is_empty() && !carries_remote && !is_text_beside(files, text))
+}
+
 /// Whether `text` is what [`super::platform::write_file_urls`] writes beside `files`: their paths,
 /// one per line. Finder puts only the names there, and "Copy path" puts no files. In either
 /// Unicode form, since a file URL may come back in the other one.
-pub(crate) fn is_text_beside(files: &[PathBuf], text: &str) -> bool {
+fn is_text_beside(files: &[PathBuf], text: &str) -> bool {
     let paths: Vec<_> = files.iter().map(|file| file.to_string_lossy()).collect();
     !files.is_empty() && composed(&paths.join("\n")) == composed(&text.replace("\r\n", "\n"))
 }
@@ -19,6 +25,22 @@ pub(crate) fn is_text_beside(files: &[PathBuf], text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn copied_text_goes_in_the_box_and_the_text_beside_copied_files_does_not() {
+        let offered = |text: &str, files: &[PathBuf], remote| text_to_go_to(Some(text.into()), files, remote);
+        // allowed-native-text: what the OS hands over for a file on the clipboard
+        let file = [PathBuf::from("/a/x.txt")];
+        assert_eq!(offered("/a/x.txt", &[], false).as_deref(), Some("/a/x.txt"));
+        assert_eq!(offered("/a/x.txt", &file, false), None);
+        assert_eq!(
+            offered("x.txt", &[], true),
+            None,
+            "a phone's file has its name beside it"
+        );
+        assert_eq!(offered(" \n", &[], false), None);
+        assert_eq!(text_to_go_to(None, &file, false), None);
+    }
 
     #[test]
     fn only_the_paths_of_the_copied_files_are_the_text_beside_them() {

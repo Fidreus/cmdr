@@ -594,17 +594,13 @@ pub async fn read_clipboard_text_to_go_to(app: tauri::AppHandle) -> Result<Optio
     off_runtime(move || {
         let text =
             clipboard::platform::read_text(app.clone()).map_err(|detail| ClipboardFilesError::Unexpected { detail })?;
-        let Some(text) = text.filter(|text| !text.trim().is_empty()) else {
-            return Ok(None);
-        };
         // A clipboard that won't say what files it holds (Linux has no file reader) has only text.
         let carries_remote_files =
             clipboard::platform::read_remote_entry(app.clone()).is_ok_and(|entry| entry.is_some());
         let files = clipboard::platform::read_file_urls(app)
             .map(|held| held.paths)
             .unwrap_or_default();
-        let beside_files = carries_remote_files || clipboard::own_files::is_text_beside(&files, &text);
-        Ok((!beside_files).then_some(text))
+        Ok(clipboard::own_files::text_to_go_to(text, &files, carries_remote_files))
     })
     .await
 }

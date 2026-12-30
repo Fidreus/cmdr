@@ -196,6 +196,48 @@ mod tests {
         assert!(!entries[0].is_file);
     }
 
+    /// Somebody goes back to an older Cmdr: it reads the list as it is now, and drops `isFile`.
+    #[test]
+    fn a_build_from_before_is_file_reads_todays_file() {
+        #[derive(Debug, Clone, Serialize, Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct OlderEntry {
+            id: String,
+            timestamp: i64,
+            path: String,
+        }
+        impl RecentItem for OlderEntry {
+            fn id(&self) -> &str {
+                &self.id
+            }
+            fn set_id(&mut self, id: String) {
+                self.id = id;
+            }
+            fn dedupe_key(&self) -> String {
+                self.path.clone()
+            }
+        }
+        impl RecentEntry for OlderEntry {
+            const FILENAME: &'static str = RecentPathEntry::FILENAME;
+            const LOG_TARGET: &'static str = RecentPathEntry::LOG_TARGET;
+            const LOG_NAME: &'static str = RecentPathEntry::LOG_NAME;
+            const STATE_FILE: crate::state_recovery::StateFile = RecentPathEntry::STATE_FILE;
+        }
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join(RecentPathEntry::FILENAME);
+        let today = RecentPathEntry {
+            is_file: true,
+            ..entry("/Users/test/notes.txt")
+        };
+        RecentsFile::<RecentPathEntry>::new().add_at(Some(&file), today, MAX_RECENTS);
+
+        let older = RecentsFile::<OlderEntry>::new();
+        older.load_at(&file);
+        let read = older.entries(None);
+        assert_eq!(read.len(), 1, "read, not set aside as damaged");
+        assert_eq!(read[0].path, "/Users/test/notes.txt");
+    }
+
     #[test]
     fn entry_serialization_round_trip() {
         let e = RecentPathEntry {
