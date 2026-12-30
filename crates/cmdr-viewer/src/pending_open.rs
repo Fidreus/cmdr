@@ -113,16 +113,20 @@ impl PendingOpen {
         *self.last_activity.lock_ignore_poison() = rt::now();
     }
 
-    /// Records how far the check of the disk image around the file is, and that it's alive.
-    /// Native only: a browser opens no disk image.
+    /// Records how far the check of the disk image around the file is. The check reports on a
+    /// timer, so only one that got further says it's alive: a server that stopped answering
+    /// must still run into the stall limit. Native only: a browser opens no disk image.
     #[cfg(not(target_family = "wasm"))]
     pub fn record_check(&self, bytes_done: u64, bytes_total: u64) {
-        *self.progress.lock_ignore_poison() = Some(PullProgress {
+        let progress = Some(PullProgress {
             bytes_done,
             bytes_total: Some(bytes_total),
             is_check: true,
         });
-        *self.last_activity.lock_ignore_poison() = rt::now();
+        let before = std::mem::replace(&mut *self.progress.lock_ignore_poison(), progress);
+        if before != progress {
+            *self.last_activity.lock_ignore_poison() = rt::now();
+        }
     }
 
     /// The pull's latest progress, or `None` while nothing is being pulled.

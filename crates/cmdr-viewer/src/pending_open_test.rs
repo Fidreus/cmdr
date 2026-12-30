@@ -55,6 +55,20 @@ fn checking_the_image_around_a_file_counts_as_progress_of_its_own_kind() {
     assert!(open.pull_progress().is_some_and(|progress| !progress.is_check));
 }
 
+/// The check reports ten times a second whether or not it got anywhere, so a drive that stopped
+/// answering must still run into the stall limit.
+#[test]
+fn a_check_that_gets_nowhere_isnt_progress() {
+    let open = PendingOpen::new();
+    open.record_check(30, 100);
+    // allowed-test-sleep: the time that passes without progress is what this measures
+    std::thread::sleep(Duration::from_millis(250));
+    open.record_check(30, 100);
+    assert!(open.idle_for() >= Duration::from_millis(250));
+    open.record_check(31, 100);
+    assert!(open.idle_for() < Duration::from_millis(250));
+}
+
 /// A compare pulls two files in one open: the second reports from zero.
 #[test]
 fn a_second_pull_doesnt_show_the_first_ones_progress() {
