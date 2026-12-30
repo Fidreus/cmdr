@@ -810,7 +810,8 @@ three by name, and what to do. Each claim rests on what the engine leaves, so a 
 - **A copy**: the originals are never touched. A lone file lands whole at the end, so nothing is said to have arrived;
   several items, or one that may be a folder, land one by one.
 - **An extract** is a copy of one file as its queue row has it, but lands file by file (`InterruptedJob.extracts`). In a
-  folder of its own, a second run makes a second folder, so the first is the incomplete one.
+  folder of its own, a second run makes a second folder, and the new one is the complete one. ❌ Never "the first one is
+  incomplete": the person may have had a folder of that name before.
 - **A move**: every file is whole in the old place, the new one, or both. Between two disks of this computer everything
   gathers in `.cmdr-staging-<op>` before any original goes; between other drives each original goes once its copy is
   there. ❌ Never "your original is safe": it may be gone already. "Skip all" on the second try keeps both copies, so

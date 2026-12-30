@@ -99,7 +99,13 @@ describe('InterruptedJobsToastContent', () => {
         'finished moving 3 items to testnas/Movies.',
         'in its old place, in the new one, or in both. To finish, move what’s still in the old place. If Cmdr asks about files that are already there, “Skip all” keeps both, so you can compare them before you delete the old ones.',
       ],
-      [job({ extracts: true }), 'Extracting was cut off', 'extract it again'],
+      [
+        job({ extracts: true }),
+        'Extracting was cut off',
+        // ❌ Never "the first one is incomplete": with a "Trips" from before, the half one is "Trips (1)", and the
+        // person would delete the wrong folder.
+        'extract it again. If that makes another folder, the new one is the complete one.',
+      ],
       [job({ operationType: 'delete' }, gone), 'finished deleting trip.mov.', 'delete what’s left'],
       [
         job({ operationType: 'trash' }, gone),
