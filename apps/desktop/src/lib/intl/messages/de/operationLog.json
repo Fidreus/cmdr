@@ -464,6 +464,18 @@
   "@operationLog.status.failed": {
     "sourceHash": "59ea57b"
   },
+  "operationLog.status.partlyDone": "Teilweise fertig",
+  "@operationLog.status.partlyDone": {
+    "sourceHash": "1afdeec"
+  },
+  "operationLog.summary.copiedPartly": "{doneText} von {totalText} Objekten kopiert",
+  "@operationLog.summary.copiedPartly": {
+    "sourceHash": "0330a43"
+  },
+  "operationLog.summary.movedPartly": "{doneText} von {totalText} Objekten bewegt",
+  "@operationLog.summary.movedPartly": {
+    "sourceHash": "f1ab2ca"
+  },
   "operationLog.status.canceled": "Abgebrochen",
   "@operationLog.status.canceled": {
     "sourceHash": "13ca2ee"
@@ -704,5 +716,9 @@
   "operationLog.interrupted.open": "Vorgangsprotokoll öffnen",
   "@operationLog.interrupted.open": {
     "sourceHash": "952dbfa"
+  },
+  "operationLog.detail.leftBehind": "{count, plural, one {{countText} Datei ist geblieben, wo sie war:} other {{countText} Dateien sind geblieben, wo sie waren:}}",
+  "@operationLog.detail.leftBehind": {
+    "sourceHash": "e347216"
   }
 }

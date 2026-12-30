@@ -788,6 +788,26 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
+  "operationLog.status.partlyDone": "Partly done",
+  "@operationLog.status.partlyDone": {
+    "description": "Status of an operation that went through and left some files behind. The same words as the operation queue’s. No word for “error” or “failed”."
+  },
+  "operationLog.summary.copiedPartly": "Copied {doneText} of {totalText} items",
+  "@operationLog.summary.copiedPartly": {
+    "description": "One line for a copy that left some items behind, in the operation log’s list.",
+    "placeholders": {
+      "doneText": "how many made it, already formatted for display",
+      "totalText": "how many items it had, already formatted for display"
+    }
+  },
+  "operationLog.summary.movedPartly": "Moved {doneText} of {totalText} items",
+  "@operationLog.summary.movedPartly": {
+    "description": "One line for a move that left some items behind, in the operation log’s list.",
+    "placeholders": {
+      "doneText": "how many made it, already formatted for display",
+      "totalText": "how many items it had, already formatted for display"
+    }
+  },
   "operationLog.status.canceled": "Canceled",
   "@operationLog.status.canceled": {
     "description": "Lifecycle status of an operation the user canceled.",
@@ -1160,5 +1180,13 @@
   "operationLog.interrupted.open": "Open operation log",
   "@operationLog.interrupted.open": {
     "description": "Part of the one notice (toast) in the corner of Cmdr's main window at the start after Cmdr crashed, was force-quit, or lost power while file operations (a copy, a move, a delete, ...) were running. Button that opens the Operation log dialog, the history of file operations. Use the same name for the log as operationLog.dialog.title. VERB phrase, short control label."
+  },
+  "operationLog.detail.leftBehind": "{count, plural, one {{countText} file stayed where it was:} other {{countText} files stayed where they were:}}",
+  "@operationLog.detail.leftBehind": {
+    "description": "Heading over the list of files a copy or move left behind, in the operation log. The list follows, grouped by reason.",
+    "placeholders": {
+      "count": "the same number, used only to pick singular or plural",
+      "countText": "how many, already formatted for display (for example 1,234)"
+    }
   }
 }
