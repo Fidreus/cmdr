@@ -39,7 +39,8 @@ const FADED: f64 = 0.25;
 enum Tier {
     /// The recent whose number was typed.
     Digit,
-    /// What the text names in the current folder.
+    /// What the text names in the current folder: the host's answer, or a folder on screen with
+    /// exactly that name.
     Relative,
     /// Visited or a recent, and matching from the start of a word.
     Visited,
@@ -351,22 +352,42 @@ fn candidates<'a>(text: &str, query: &Query, known: &Known<'a>) -> Vec<Candidate
     let named_here = known
         .named_here
         .filter(|named| known.here.is_none_or(|here| !is_same(&named.path, here)));
-    let visit_to = |path: &AppPath| known.visited.iter().find(|visited| is_same(&visited.path, path));
-    if let Some(named) = named_here {
-        let visit = visit_to(&named.path);
-        // Typed text keeps its own case, so a disk that ignores case answers `downloads` for
-        // `Downloads`: a visit or the pane knows how the folder is really spelled.
-        let respelled = || {
-            let on_screen = || known.on_screen.iter().find(|folder| is_same(folder, &named.path));
-            visit.map(|visited| &visited.path).or_else(on_screen)
+    // The pane's own folder of that name, where the host can't say yet or doesn't ask (a phone).
+    let typed_name = normalize_for_comparison(text.trim());
+    let shown_here = || {
+        let has_that_name = |folder: &&AppPathBuf| {
+            folder
+                .shown_name()
+                .is_some_and(|name| normalize_for_comparison(&name) == typed_name)
         };
-        let path = if is_listed(&named.path, known.on_screen) {
-            &named.path
+        known
+            .on_screen
+            .iter()
+            .find(has_that_name)
+            .map(|path| (path, PlaceKind::Folder))
+    };
+    let named_here = named_here.map(|named| (&named.path, named.kind)).or_else(shown_here);
+    let visit_to = |path: &AppPath| known.visited.iter().find(|visited| is_same(&visited.path, path));
+    if let Some((named, kind)) = named_here {
+        let visit = visit_to(named);
+        // Typed text keeps its own case, so a disk that ignores case answers `downloads` for
+        // `Downloads`: a visit, the pane, or a recent knows how the folder is really spelled. A
+        // server's recent doesn't: there, the other case can be another folder.
+        let respelled = || {
+            let on_screen = || known.on_screen.iter().find(|folder| is_same(folder, named));
+            let recent = || {
+                let mut recents = known.recents.iter().map(|recent| &recent.path);
+                recents.find(|path| path.kind() != PathKind::Scheme && is_same(path, named))
+            };
+            visit.map(|visited| &visited.path).or_else(on_screen).or_else(recent)
+        };
+        let path = if is_listed(named, known.on_screen) {
+            named
         } else {
-            respelled().unwrap_or(&named.path)
+            respelled().unwrap_or(named)
         };
         found.push(Candidate {
-            kind: named.kind,
+            kind,
             visited: visit.is_some(),
             ..place(path, Tier::Relative)
         });

@@ -568,7 +568,7 @@ fn recents_match_by_name_below_the_visited_folders_that_match_as_well() {
     let known = Known {
         recents: &recents,
         visited: &[visited("/v/tern-visited", 1, 30 * DAY), visited("/v/pattern", 99, 60)],
-        on_screen: &[path("/a/ternary"), path("/r/tern")],
+        on_screen: &[path("/a/ternary"), path("/r/tern-old")],
         now_secs: NOW,
         ..Known::default()
     };
@@ -683,4 +683,48 @@ fn a_row_on_a_server_or_a_phone_starts_with_its_name_never_its_address() {
         assert_eq!(row.path, folder, "it goes to the address");
     }
     assert_eq!(row("65537 burst", "mtp://0-5/65537/DCIM/Burst"), None);
+}
+
+/// Typed in another case, a recent is still one row, spelled as it was gone to: the dialog adds a
+/// late answer by its path, so a second spelling would be a second row. A server can hold both.
+#[test]
+fn a_recent_typed_in_another_case_shows_its_own_spelling_except_on_a_server() {
+    let first = |typed: &str, gone_to: &str| {
+        let named = NamedHere {
+            path: path(typed),
+            kind: PlaceKind::Folder,
+        };
+        let known = Known {
+            named_here: Some(&named),
+            recents: &[recent(gone_to)],
+            ..Known::default()
+        };
+        paths(&rank("downloads", &known, |_| false)).remove(0)
+    };
+    let one_folder = normalize_for_comparison("/a/D") == normalize_for_comparison("/a/d");
+    let expected = if one_folder { "/a/Downloads" } else { "/a/downloads" };
+    assert_eq!(first("/a/downloads", "/a/Downloads"), expected);
+    let server = "sftp://test_user_1@testnas.local:22/srv";
+    assert_eq!(
+        first(&format!("{server}/downloads"), &format!("{server}/Downloads")),
+        format!("{server}/downloads")
+    );
+}
+
+/// A phone isn't asked what the text names, and a slow drive may not have said yet: the pane knows.
+#[test]
+fn a_folder_on_screen_with_exactly_the_typed_name_comes_first() {
+    let known = Known {
+        visited: &[visited("/v/burst", 99, 60)],
+        on_screen: &[path("/a/Burst"), path("/a/burst 2")],
+        now_secs: NOW,
+        ..Known::default()
+    };
+    let one_name = normalize_for_comparison("Burst") == normalize_for_comparison("burst");
+    let expected: &[&str] = if one_name {
+        &["/a/Burst", "/v/burst", "/a/burst 2"]
+    } else {
+        &["/v/burst", "/a/Burst", "/a/burst 2"]
+    };
+    assert_eq!(paths(&rank(" burst ", &known, |_| false)), expected);
 }

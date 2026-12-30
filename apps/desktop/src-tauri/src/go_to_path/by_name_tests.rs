@@ -251,20 +251,21 @@ fn boot() -> Drive {
     }
 }
 
-/// A pane on `folder` with these rows, `/` after a folder's name.
-fn pane_on(folder: &str, rows: &[&str]) -> cmdr_listing::testing::TestListingGuard {
+/// A pane on `folder` of `volume` with these rows, `/` after a folder's name.
+fn pane_on(volume: &str, folder: &str, rows: &[&str]) -> cmdr_listing::testing::TestListingGuard {
     let entries = rows.iter().map(|row| {
         let (name, is_folder) = row.strip_suffix('/').map_or((*row, false), |name| (name, true));
         FileEntry::test_row(name, under(folder, name), is_folder, false)
     });
     TestListing::new()
+        .volume(volume)
         .path(folder)
         .entries(entries.collect())
         .insert(listings(), "go-to-name")
 }
 
 async fn found_on_screen(folder: &str, rows: &[&str], text: &str, include_hidden: bool, on: Drive) -> Vec<String> {
-    let listing = pane_on(folder, rows);
+    let listing = pane_on(on.id.as_str(), folder, rows);
     let asked = Asked {
         base_dir: folder.into(),
         pane: Some(PaneRows {
@@ -363,7 +364,7 @@ async fn recents_are_found_by_name_and_gone_ones_are_left_out() {
 #[tokio::test]
 async fn rows_on_servers_and_phones_start_with_the_name_the_app_gives_them() {
     let phone = "mtp://testphone/65537";
-    let listing = pane_on("/DCIM", &["Burst/"]);
+    let listing = pane_on(test_volume_id("phone").as_str(), "/DCIM", &["Burst/"]);
     let named = |root: &str, name: &str| PlaceName {
         root: root.into(),
         name: name.into(),
@@ -388,5 +389,23 @@ async fn rows_on_servers_and_phones_start_with_the_name_the_app_gives_them() {
         .iter()
         .map(|row| row.parent.iter().map(|part| part.text.as_str()).collect())
         .collect();
-    assert_eq!(parents, ["Testnas/srv", "Test phone/DCIM"]);
+    assert_eq!(parents, ["Test phone/DCIM", "Testnas/srv"]);
+}
+
+/// A pane that switches drives still has the last drive's rows for a moment, and a phone's
+/// `/DCIM/Burst` is no folder of this computer.
+#[tokio::test]
+async fn rows_left_from_the_drive_the_pane_was_on_are_not_offered() {
+    let listing = pane_on(test_volume_id("phone").as_str(), "/DCIM", &["Burst/"]);
+    let asked = Asked {
+        pane: Some(PaneRows {
+            listing_id: listing.id().to_string(),
+            volume_id: boot().id.to_string(),
+            include_hidden: false,
+        }),
+        ..asked("burst")
+    };
+    let drives = vec![boot(), drive("phone", "mtp://testphone/65537", true)];
+    let found = find_over(None, drives, listings().clone(), Duration::from_secs(30), asked).await;
+    assert_eq!(paths(&found), [""; 0]);
 }
