@@ -4,14 +4,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_operation_log::types::{OperationId, RollbackState};
+use cmdr_operation_log::types::RollbackState;
 
 use super::journal_tests::MoveLoop;
 use super::move_stopped_count_tests::CancelsAfterTheFirstOriginal;
-use crate::ArmedConflict;
-use crate::event_sinks::{CollectorEventSink, OperationEventSink};
-use crate::host::SinkDecorator;
-use crate::testing::TestOperations;
+use crate::event_sinks::CollectorEventSink;
 use crate::types::{Brought, WriteOperationError};
 
 /// Moves `sources` into `dst` and stops once the first of them is gone. What it brought.
@@ -124,29 +121,35 @@ fn the_rest_of_a_folder_finishes_the_files_in_it() {
     }
 }
 
-/// Presses Cancel at the first clash.
-struct CancelsAtAClash<'a> {
-    inner: CollectorEventSink,
-    engine: &'a TestOperations,
-}
-
-impl SinkDecorator for CancelsAtAClash<'_> {
-    fn inner(&self) -> &dyn OperationEventSink {
-        &self.inner
-    }
-    fn emit_conflict(&self, event: ArmedConflict) {
-        let id = OperationId::from_wire(event.operation_id.as_str());
-        self.engine.cancel_write_operation(&id, false);
-    }
-}
-
 /// ❗ A folder's flags and a file's ACL go on after everything is in place. A move that stops before
 /// that owes them to what landed, since its originals, the only ones to wear them, go now.
 #[cfg(target_os = "macos")]
 #[test]
 fn what_a_stopped_move_landed_wears_all_its_originals_did() {
+    use crate::ArmedConflict;
+    use crate::event_sinks::OperationEventSink;
+    use crate::host::SinkDecorator;
+    use crate::testing::TestOperations;
     use cmdr_fs::testing::metadata_fixture::{add_acl_entry, has_acl, set_flags};
+    use cmdr_operation_log::types::OperationId;
     use std::os::macos::fs::MetadataExt as _;
+
+    /// Presses Cancel at the first clash.
+    struct CancelsAtAClash<'a> {
+        inner: CollectorEventSink,
+        engine: &'a TestOperations,
+    }
+
+    impl SinkDecorator for CancelsAtAClash<'_> {
+        fn inner(&self) -> &dyn OperationEventSink {
+            &self.inner
+        }
+        fn emit_conflict(&self, event: ArmedConflict) {
+            let id = OperationId::from_wire(event.operation_id.as_str());
+            self.engine.cancel_write_operation(&id, false);
+        }
+    }
+
     let mut fixture = MoveLoop::new("op-first");
     let shared = fixture.write("src/folder/shared.txt", b"s");
     add_acl_entry(&shared, "everyone allow read");
