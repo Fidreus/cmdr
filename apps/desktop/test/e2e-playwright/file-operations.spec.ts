@@ -19,6 +19,7 @@ import { restoreFixtureTree } from '../e2e-shared/fixture-manifest.js'
 import { recreateFixtures } from '../e2e-shared/fixtures.js'
 import { ensureMcpClient, mcpCall, mcpNavToPath, expectAwaitingPerson } from '../e2e-shared/mcp-client.js'
 import {
+  dismissAllToasts,
   dismissOverlay,
   dispatchMenuCommand,
   ensureAppReady,
@@ -39,6 +40,7 @@ import {
   NEW_FILE_DIALOG,
   TRANSFER_DIALOG,
   CTRL_OR_META,
+  type PageLike,
 } from './helpers.js'
 import { defaultKey } from './helpers/registry-keys.js'
 
@@ -57,6 +59,36 @@ test.afterEach(() => {
 
 const RUN_IN_BACKGROUND = 'fileOperations.runInBackground'
 
+/**
+ * Notes from now on whether "Sent to the background." was ever up, and whether a progress dialog was. A copy this small
+ * says "Copied 1 file." in that message's place within milliseconds, so a poll can miss the first one.
+ */
+async function watchHowTheJobStarts(tauriPage: PageLike): Promise<void> {
+  await tauriPage.evaluate(`(function(){
+      if (window.__jobStart) window.__jobStart.observer.disconnect();
+      var seen = { sent: false, progress: false };
+      var look = function() {
+          if (document.querySelector('[data-dialog-id="transfer-progress"]')) seen.progress = true;
+          document.querySelectorAll('.toast').forEach(function(toast) {
+              if ((toast.textContent || '').indexOf('Sent to the background.') !== -1) seen.sent = true;
+          });
+      };
+      var observer = new MutationObserver(look);
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      window.__jobStart = { seen: seen, observer: observer };
+  })()`)
+}
+
+/** The job went to the background, no progress dialog ever opened, and its messages are gone again. */
+async function expectBackgroundStart(tauriPage: PageLike): Promise<void> {
+  await expect
+    .poll(() => tauriPage.evaluate<boolean>('window.__jobStart.seen.sent'), { timeout: waitBudget(3000) })
+    .toBe(true)
+  expect(await tauriPage.evaluate<boolean>('window.__jobStart.seen.progress')).toBe(false)
+  await tauriPage.evaluate('window.__jobStart.observer.disconnect()')
+  await dismissAllToasts(tauriPage)
+}
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.describe('File operations in the background by default', () => {
@@ -74,19 +106,20 @@ test.describe('File operations in the background by default', () => {
       expect(await tauriPage.textContent(`${TRANSFER_DIALOG} button[aria-keyshortcuts~="F2"]`)).toContain(
         'Show progress',
       )
+      await watchHowTheJobStarts(tauriPage)
       await tauriPage.keyboard.press('Enter')
       await expect
         .poll(() => fs.existsSync(path.join(fixtureRoot, 'right', 'file-a.txt')), { timeout: waitBudget(8000) })
         .toBeTruthy()
-      // Only a background start says this; the progress dialog's copy ends with "Copied 1 file."
-      await expectAndDismissToast(tauriPage, 'Sent to the background.')
+      await expectBackgroundStart(tauriPage)
 
       expect(await moveCursorToFile(tauriPage, 'file-a.txt')).toBe(true)
+      await watchHowTheJobStarts(tauriPage)
       await pressKey(tauriPage, defaultKey('file.duplicate'))
       await expect
         .poll(() => fs.existsSync(path.join(fixtureRoot, 'left', 'file-a (1).txt')), { timeout: waitBudget(8000) })
         .toBeTruthy()
-      await expectAndDismissToast(tauriPage, 'Sent to the background.')
+      await expectBackgroundStart(tauriPage)
     } finally {
       // One app serves the shard, so the setting goes back as found.
       await mcpCall('set_setting', { id: RUN_IN_BACKGROUND, value: false })
