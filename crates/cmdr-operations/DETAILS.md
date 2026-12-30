@@ -2804,7 +2804,8 @@ first one's policy and "Only some files", that meets clashes afresh, and a move'
   the only copy, and a fresh operation knows nothing of it. So the manager hands `StartAgain` the ended operation's
   `PlacedEntries` (`WhatStayed::landed`), the recipe keeps the entries its items may meet, and the new operation starts
   with those as its own (`VolumeCopyConfig::landed_before`, `WriteOperationState::goes_on_from`):
-  `src/transfer/DETAILS.md` § "An item the batch itself placed" does the rest. Pinned by
+  `src/transfer/DETAILS.md` § "An item the batch itself placed" does the rest. Each run hands on what it was handed too:
+  the landed file's own source is gone by then, so a third start can't tell that two items shared its place. Pinned by
   `carry_on_retry_attack_tests.rs`.
 - **A local move looks at an item's folders again right before its rename** (`headed_folders::still_there`), since a
   clash above it can wait an hour for its answer, and a rename follows a link in its path. A folder that changed ends

@@ -384,10 +384,17 @@ impl RetryRecipe {
     /// What this run landed, for the one that goes on from there.
     fn landed_before(&self, stayed: &WhatStayed) -> LandedBefore {
         // An extract started again lands in a folder of its own, or meets its own files as any copy does.
-        let never_replaced = match self.start {
+        let mut never_replaced = match self.start {
             RetryStart::Extract(_) => Vec::new(),
             RetryStart::Copy | RetryStart::Move => stayed.landed.at_or_in(&self.may_meet_its_own(stayed)),
         };
+        // ❗ And what the runs before this one handed on: a moved file's own source is gone, so nothing in this
+        // start tells any more that two items had shared its place.
+        for earlier in &self.config.landed_before.never_replaced {
+            if !never_replaced.contains(earlier) {
+                never_replaced.push(earlier.clone());
+            }
+        }
         LandedBefore {
             is_another_run: true,
             never_replaced,

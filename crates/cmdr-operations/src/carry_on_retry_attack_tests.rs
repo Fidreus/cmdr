@@ -16,7 +16,7 @@ use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use crate::carry_on_retry_tests::{Drive, Volumes, put, stands};
 use crate::testing::{app_path_buf, app_path_of};
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
-use crate::types::ConflictResolution;
+use crate::types::{ConflictResolution, RetryOutcome};
 use crate::undo_test_support::{Journaled, Route};
 #[cfg(unix)]
 use crate::{
@@ -268,6 +268,64 @@ async fn the_retry_of_a_failed_move_never_replaces_what_it_moved() {
         assert!(stands(&src, files[2]).await, "❗ the original");
         assert!(stands(&dst, "/to/stops.txt").await, "the rest goes");
     }
+}
+
+/// ❗ And through a second stop: by then the landed file's own source is gone, so nothing in the third start says
+/// that two items had shared its place.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_that_stopped_twice_never_replaces_what_its_first_run_moved() {
+    let journaled = Journaled::with(|engine| engine.barrier_interval(Duration::ZERO));
+    let make = |name: &str| Arc::new(InMemoryVolume::new(name).with_space_info(10_000_000, 10_000_000));
+    let (src, dst) = (make("src"), make("dst"));
+    let files = ["/one/x.txt", "/two/stops.txt", "/three/x.txt"];
+    for file in files {
+        put(&src, file).await;
+    }
+    dst.create_directory(&app_path_buf("/to")).await.expect("a folder");
+    // Stops at the second file, once each time it's called.
+    let serves_a_stop = || {
+        let stops = VolumeError::StorageFull { message: "full".into() };
+        let faulty = FaultyVolume::wrapping(Arc::clone(&src)).with_max_concurrent_ops(1);
+        let faulty = faulty.failing_call_at(FaultyOp::OpenReadStream, files[1], 1, stops);
+        let volumes = journaled.engine.volumes();
+        volumes.register(&test_volume_id("src"), faulty.arc() as Arc<dyn Volume>);
+    };
+    serves_a_stop();
+    let volumes = journaled.engine.volumes();
+    let to: Arc<dyn Volume> = Arc::clone(&dst) as _;
+    volumes.register(&test_volume_id("dst"), to);
+    let route = Route {
+        is_move: true,
+        from: "src",
+        to: "dst",
+    };
+    let (sources, sink) = (files.map(app_path_buf).to_vec(), journaled.keeping_rows());
+    let overwrite = ConflictResolution::Overwrite;
+    let first = journaled
+        .transfer(route, sources, &app_path_buf("/to"), overwrite, sink)
+        .await;
+    serves_a_stop();
+    journaled.events.settled.lock_ignore_poison().clear();
+    let again = journaled.engine.retry_failed_operation(&first).await;
+    let RetryOutcome::Started { operation_id } = again.expect("it starts") else {
+        panic!("the row offers a Retry");
+    };
+    cmdr_fs::testing::wait_until_async(Duration::from_secs(5), "the retry settles", || {
+        !journaled.events.settled.lock_ignore_poison().is_empty()
+    })
+    .await;
+    let second = OperationId::from_wire(operation_id);
+    assert!(stands(&src, files[1]).await, "it stopped twice");
+
+    journaled.retry(&second).await;
+
+    assert_eq!(
+        text_at(&dst, "/to/x.txt").await.as_deref(),
+        Some(files[0]),
+        "❗ the only copy"
+    );
+    assert!(stands(&src, files[2]).await, "❗ the original");
+    assert!(stands(&dst, "/to/stops.txt").await, "the rest goes");
 }
 
 /// Turns a folder at the destination into a link the moment somebody is asked about a clash, then answers Skip.
