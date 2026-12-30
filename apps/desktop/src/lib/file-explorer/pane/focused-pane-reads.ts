@@ -35,8 +35,14 @@ export function getFocusedPanePath(): string {
 export function getFocusedPaneAddress(): string {
   const { path, volumeId } = getActiveTab(explorerState.getTabMgr(explorerState.getFocusedPane()))
   if (volumeScheme(volumeId) !== 'mtp' || !path.startsWith('/')) return path
-  const storage = getVolumes().find((volume) => volume.id === volumeId)?.path
-  return storage === undefined ? path : storage + (path === '/' ? '' : path)
+  const storage = getVolumes().find((volume) => volume.id === volumeId)?.path ?? storageOfId(volumeId)
+  return storage + (path === '/' ? '' : path)
+}
+
+/** The storage an MTP volume id (`{deviceId}:{storageId}`) names, for a phone the volume list has lost. */
+function storageOfId(volumeId: string): string {
+  const split = volumeId.lastIndexOf(':')
+  return `mtp://${volumeId.slice(0, split)}/${volumeId.slice(split + 1)}`
 }
 
 /** The focused pane's active-tab volume id. Reactive. */

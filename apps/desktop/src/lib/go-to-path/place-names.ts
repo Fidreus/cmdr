@@ -4,6 +4,7 @@
  */
 
 import type { PlaceName } from '#lib/ipc/bindings.js'
+import { deviceVolumeLabel } from '#lib/adb/adb-volume-label.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { parseMtpPath, constructMtpPath } from '#lib/mtp/mtp-path-utils.js'
 import { pathRelativeTo, schemeUrlRoot } from '#lib/path/grammar.js'
@@ -22,13 +23,15 @@ export function placeOf(path: string, places: readonly PlaceName[]): PlaceName |
 /**
  * Every server and phone in the volume list, and one for each of `paths` that none of them holds: a
  * phone that was unplugged, or a server left out of the list. Those have no name to look up, so a
- * phone is called what it is, and a server goes by its host. Reactive.
+ * phone is called what it is, and a server goes by its host. The switcher's labels, so one phone over
+ * both MTP and ADB reads as two places. Reactive.
  */
 export function namedPlaces(paths: readonly string[]): PlaceName[] {
-  const places = getVolumes()
+  const volumes = getVolumes()
+  const places = volumes
     // A favorite is a folder on a volume, ❌ not a root.
     .filter(({ category, path }) => category !== 'favorite' && schemeUrlRoot(path) !== null)
-    .map(({ path, name }) => ({ root: path, name }))
+    .map((volume) => ({ root: volume.path, name: deviceVolumeLabel(volume, volumes) }))
   for (const path of paths) {
     const root = schemeUrlRoot(path)
     if (root === null || placeOf(path, places) !== null) continue

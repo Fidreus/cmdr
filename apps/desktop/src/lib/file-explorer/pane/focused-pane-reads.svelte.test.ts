@@ -58,6 +58,8 @@ describe('focused-pane reads', () => {
     expect(address('/', 'mtp-0-5:65537')).toBe('mtp://0-5/65537')
     expect(address('mtp://0-5/65537/DCIM', 'mtp-0-5:65537')).toBe('mtp://0-5/65537/DCIM')
     expect(address('/DCIM', 'root')).toBe('/DCIM')
+    // Unplugged, so the volume list has lost it: still no folder of this computer.
+    expect(address('/DCIM', 'mtp-test:1:65537')).toBe('mtp://mtp-test:1/65537/DCIM')
   })
 
   it('getFocusedPaneVolumeId reads the focused pane active-tab volume id', () => {
