@@ -30,6 +30,18 @@ pub(crate) fn install(app: &AppHandle) {
     }
 }
 
+/// Reads the person's switch once more, after `settings.json` may have been put back as it was before
+/// an import a crash cut short: [`install`] read the half-imported one, which can say "on" where the
+/// person said "off". Only turns counting off.
+pub(crate) fn read_the_switch_again(app: &AppHandle) {
+    let (Some(visits), Ok(data_dir)) = (crate::visits_host::visits(), crate::config::resolved_app_data_dir(app)) else {
+        return;
+    };
+    if !crate::settings::load_folder_visits_enabled(&data_dir, &crate::managed_policy::current()) {
+        visits.set_counting(false);
+    }
+}
+
 /// What the folder scorer reads visits through: counts, and nothing that writes or deletes.
 pub(crate) fn for_scoring() -> Arc<dyn VisitCounts> {
     Arc::new(CountsOnly(crate::visits_host::visits().cloned()))

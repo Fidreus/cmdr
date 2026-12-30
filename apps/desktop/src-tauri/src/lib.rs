@@ -450,6 +450,7 @@ pub fn run() {
             // the files as they were before it.
             settings_file::finish_interrupted(app.handle());
             state_recovery::recover_plugin_stores(app.handle());
+            host_wiring::visits::read_the_switch_again(app.handle());
 
             // What withdrawing cloud AI consent, or a policy that narrows AI, stops above `ai`: the
             // running Ask Cmdr turns and the card's verdict.

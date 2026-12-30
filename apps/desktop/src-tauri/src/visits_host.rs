@@ -36,7 +36,17 @@ pub(crate) fn visits() -> Option<&'static Arc<VisitStore>> {
 /// Blocking: off returns once nothing is being written any more.
 pub(crate) fn apply_switch(on: bool) {
     if let Some(visits) = visits() {
-        visits.set_counting(on && !crate::managed_policy::current().folder_visits_disabled());
+        switch(visits, on, || crate::managed_policy::current().folder_visits_disabled());
+    }
+}
+
+/// `held_off` is asked again after an "on": a policy that arrived between the question and the switch
+/// has already turned counting off, and the late "on" would undo it.
+fn switch(visits: &VisitStore, on: bool, held_off: impl Fn() -> bool) {
+    let on = on && !held_off();
+    visits.set_counting(on);
+    if on && held_off() {
+        visits.set_counting(false);
     }
 }
 
@@ -88,5 +98,42 @@ pub(crate) fn save_on_exit() {
         && !visits.save_before_quitting(EXIT_SAVE_CAP)
     {
         log::warn!(target: "visits", "Quit before the last visits reached the disk");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use super::*;
+
+    /// The person's "on" was on its way when the policy arrived and turned counting off.
+    #[test]
+    fn an_on_that_a_policy_overtook_leaves_counting_off() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let store = VisitStore::new(dir.path());
+        let asked = Cell::new(0);
+        switch(&store, true, || {
+            asked.set(asked.get() + 1);
+            if asked.get() == 1 {
+                // The policy lands right after this answer.
+                store.set_counting(false);
+                return false;
+            }
+            true
+        });
+        assert!(!store.is_counting());
+    }
+
+    #[test]
+    fn the_switch_does_what_the_person_says_where_no_policy_holds_it_off() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let store = VisitStore::new(dir.path());
+        for on in [false, true] {
+            switch(&store, on, || false);
+            assert_eq!(store.is_counting(), on);
+            switch(&store, on, || true);
+            assert!(!store.is_counting());
+        }
     }
 }
