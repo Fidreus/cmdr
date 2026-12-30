@@ -4080,8 +4080,8 @@ yet): without it the first failure ends the operation. `carry_on.rs` holds the s
 
 - **Only a copy, a move, and a move out of a zip take the switch** (`state.carrying_on_like_its_engine()` at the start).
   Compress, delete, synchronize, and a rename that runs as a move stop at the first failure.
-- **One question, one `match`.** Every route asks `WriteOperationState::goes_on_without(FailedItem)`, and `after` sorts the
-  typed error with no wildcard: about this item alone (its rights, name, or bytes) goes on; about every item, about
+- **One question, one `match`.** Every route asks `WriteOperationState::goes_on_without(FailedItem)`, and `after` sorts
+  the typed error with no wildcard: about this item alone (its rights, name, or bytes) goes on; about every item, about
   something the person has to hear now, or unclear stops. **Decision/Why unsure means stop**: stopping never lost
   anybody a file.
 - **"Not found" goes on only when a look shows that the item alone left**: it's gone, its folder stands, and its mount
@@ -4146,6 +4146,11 @@ yet): without it the first failure ends the operation. `carry_on.rs` holds the s
   - A phone that took every byte and never confirmed them (`WriteNotConfirmed`) counts too: the person is told to look.
 - **A refused name goes on the list without a question** (§ "A name the destination refuses" is for an engine that
   stops): asking about each would hold up the rest.
+- **What a copy's own filter leaves out never failed** ("Only some files", `src/transfer/DETAILS.md` § "A copy of only
+  some files"): it's never read, never on the list, and in no count but `left_out_by_filter`, ❌ also not in the `files`
+  of a folder that stays out whole. So whatever counts such a folder walks it with `state.leaves_out()`
+  (`merge_leaves.rs::leave_failed_child`), ❌ never with a bare `scan_for_copy`. Nor does the filter count anything in a
+  folder that won't open: nobody saw what's in it.
 - **The list is `NotTransferred`** on `write-complete`, `write-error`, and `write-cancelled`: the first 500 items, each
   with its typed reason and whether what it was to replace still stands, and the count of every file. A folder that
   fails after a file in it did takes that file along, listed or only counted, so nothing counts twice. A
@@ -4161,8 +4166,8 @@ yet): without it the first failure ends the operation. `carry_on.rs` holds the s
 Held by the safety oracle too (clauses 13 and 14, `src/transfer/volume/DETAILS.md` § "The step oracle"), over generated
 programs with failures scripted into both engines (`src/fuzzing/DETAILS.md`). Pinned by `carry_on_tests.rs` (the
 decision), `carry_on_volume_tests.rs`, `carry_on_local_tests.rs`, `carry_on_drive_tests.rs` (what a drive can't read),
-`carry_on_unreadable_tests.rs` (folders that won't open), `carry_on_unsure_tests.rs` (items nobody can tell about), and
-`carry_on_archive_tests.rs`.
+`carry_on_unreadable_tests.rs` (folders that won't open), `carry_on_unsure_tests.rs` (items nobody can tell about),
+`carry_on_only_some_files_tests.rs` (a filtered copy), and `carry_on_archive_tests.rs`.
 
 ## Archive edits
 

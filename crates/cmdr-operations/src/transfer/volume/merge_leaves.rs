@@ -35,7 +35,7 @@ use super::transfer_error::{PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{ScanBoundary, Volume, VolumeError};
 use cmdr_operation_log::types::SkipReason;
 
 /// What one leaf file's copy reports back to the walker.
@@ -657,7 +657,13 @@ pub(super) async fn leave_failed_child(
     let is_folder = child.is_folder;
     let (files, bytes, is_uncounted) = if is_folder {
         // One that can't be counted (it may be the folder itself that can't be read) is one item.
-        let counted = pool.drive(ends.source.scan_for_copy(child.source)).await;
+        // As the operation's own scan counted it: what the person's filter leaves out never failed.
+        let (folder, boundary) = (
+            [child.source.to_owned()],
+            ScanBoundary::silent().leaving_out(ends.state.leaves_out()),
+        );
+        let counted = ends.source.scan_for_copy_batch_with_boundary(&folder, &boundary);
+        let counted = pool.drive(counted).await.map(|scan| scan.aggregate);
         counted.map_or((0, 0, true), |scan| (scan.file_count, scan.total_bytes, false))
     } else {
         (1, child.size.unwrap_or(0), false)
