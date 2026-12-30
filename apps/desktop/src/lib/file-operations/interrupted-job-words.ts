@@ -7,7 +7,6 @@
 import type { InterruptedJob, OperationItems } from '#lib/ipc/bindings.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { itemsPhrase, operationVerb, shownLocation } from './queue/row-items'
-import { reversalLabelKey, rollbackConfirmVariant } from './reversal-wording'
 
 /** The jobs with sentences of their own. A rename, a tag change, and the like share `other`. */
 type CutOffKind =
@@ -55,9 +54,12 @@ function isLoneFile(items: OperationItems | null): boolean {
   return items !== null && items.count === 1 && items.kinds !== null && items.kinds.files === 1
 }
 
-/** "Copying", as the queue's row says it. */
+/**
+ * "Copying", as the queue's row says it. ❌ Not its words for an undo, which say what that does to the files:
+ * right after a crash, "Deleting what it created was cut off" reads as a loss.
+ */
 function actionOf(job: InterruptedJob): string {
-  if (job.reverses !== null) return tString(reversalLabelKey(rollbackConfirmVariant(job.reverses), null))
+  if (job.reverses !== null) return tString('operationLog.interrupted.undoing')
   if (job.extracts) return tString('operationLog.interrupted.extracting')
   return operationVerb({ operationType: job.operationType, items: job.summary.items })
 }

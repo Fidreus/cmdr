@@ -648,13 +648,17 @@
   "@operationLog.interrupted.extracting": {
     "sourceHash": "e9549ac"
   },
+  "operationLog.interrupted.undoing": "Rollback",
+  "@operationLog.interrupted.undoing": {
+    "sourceHash": "8b9e964"
+  },
   "operationLog.interrupted.happened": "{kind, select, copy {Cmdr wurde geschlossen, bevor es mit dem Kopieren fertig war: {what}, nach {place}.} extract {Cmdr wurde geschlossen, bevor es mit dem Entpacken fertig war: {what}, nach {place}.} move {Cmdr wurde geschlossen, bevor es mit dem Bewegen fertig war: {what}, nach {place}.} delete {Cmdr wurde geschlossen, bevor es mit dem Löschen fertig war: {what}.} compress {Cmdr wurde geschlossen, bevor es mit dem Komprimieren fertig war: {what}, in {place}.} archiveEdit {Cmdr wurde geschlossen, bevor es dieses Archiv fertig geändert hatte: {place}.} sync {Cmdr wurde geschlossen, bevor es {what} mit {place} fertig synchronisiert hatte.} other {Cmdr wurde geschlossen, bevor das hier fertig war: {job}.}}",
   "@operationLog.interrupted.happened": {
     "sourceHash": "635ea0d"
   },
-  "operationLog.interrupted.next": "{state, select, copyOne {Dein Original ist sicher. Kopiere es noch einmal, um es abzuschließen.} copy {Deine Originale sind sicher, und einige Dateien sind vielleicht schon angekommen. Starte denselben Kopiervorgang noch einmal, um ihn abzuschließen. Wenn Cmdr nach Dateien fragt, die schon da sind, wähle „{skipAll}“.} extract {Das Archiv ist sicher, und einige Dateien sind vielleicht schon angekommen. Entpacke es noch einmal, um es abzuschließen. Falls dabei ein zweiter Ordner entsteht, ist der erste der unvollständige.} moveOne {Die Datei ist vollständig, am alten Ort oder schon am neuen. Falls sie noch am alten Ort liegt, bewege sie noch einmal.} move {Jede Datei ist vollständig: am alten Ort, am neuen oder an beiden. Bewege, was noch am alten Ort liegt, um es abzuschließen. Wenn Cmdr nach Dateien fragt, die schon da sind, lässt „{skipAll}“ beide, wie sie sind.} delete {Ein Teil ist vielleicht schon weg, der Rest ist noch da. Lösche, was übrig ist, um es abzuschließen.} setAside {Ein Teil ist vielleicht schon bewegt, der Rest liegt noch am alten Ort. Lösche, was übrig ist, um es abzuschließen.} compress {Deine Originale sind sicher. Ein Archiv bekommt seinen Namen erst, wenn es vollständig ist. Falls das neue nicht da ist, komprimiere noch einmal.} archiveEdit {Ein Archiv ändert sich auf einmal, ganz am Ende. Öffne es und sieh nach, ob die Änderung da ist. Falls nicht, nimm sie noch einmal vor.} sync {Einige Dateien sind vielleicht schon fertig, die übrigen sind, wie sie waren. Synchronisiere dieselben zwei Ordner noch einmal, um es abzuschließen. Cmdr vergleicht sie zuerst und erledigt nur, was noch fehlt.} undo {Ein Teil ist vielleicht schon rückgängig gemacht, der Rest ist, wie er war. Öffne das Vorgangsprotokoll und mach den Rest rückgängig, um es abzuschließen.} other {Ein Teil ist vielleicht schon erledigt, der Rest ist, wie er war. Sieh nach und hole nach, was fehlt.}}",
+  "operationLog.interrupted.next": "{state, select, copyOne {Dein Original ist sicher. Kopiere es noch einmal, um es abzuschließen.} copy {Deine Originale sind sicher, und einige Dateien sind vielleicht schon angekommen. Starte denselben Kopiervorgang noch einmal, um ihn abzuschließen. Wenn Cmdr nach Dateien fragt, die schon da sind, wähle „{skipAll}“.} extract {Das Archiv ist sicher, und einige Dateien sind vielleicht schon angekommen. Entpacke es noch einmal, um es abzuschließen. Falls dabei ein zweiter Ordner entsteht, ist der erste der unvollständige.} moveOne {Die Datei ist vollständig, am alten Ort oder schon am neuen. Falls sie noch am alten Ort liegt, bewege sie noch einmal.} move {Jede Datei ist vollständig: am alten Ort, am neuen oder an beiden. Bewege, was noch am alten Ort liegt, um es abzuschließen. Wenn Cmdr nach Dateien fragt, die schon da sind, behält „{skipAll}“ beide. So kannst du sie vergleichen, bevor du die alten löschst.} delete {Ein Teil ist vielleicht schon weg, der Rest ist noch da. Lösche, was übrig ist, um es abzuschließen.} setAside {Ein Teil ist vielleicht schon dort, der Rest liegt noch am alten Ort. Bewege auch den Rest dorthin, um es abzuschließen.} compress {Deine Originale sind sicher. Ein Archiv bekommt seinen Namen erst, wenn es vollständig ist. Falls das neue nicht da ist, komprimiere noch einmal.} archiveEdit {Ein Archiv ändert sich auf einmal, ganz am Ende. Öffne es und sieh nach, ob die Änderung da ist. Falls nicht, nimm sie noch einmal vor.} sync {Einige Dateien sind vielleicht schon fertig, die übrigen sind, wie sie waren. Synchronisiere dieselben zwei Ordner noch einmal, um es abzuschließen. Cmdr vergleicht sie zuerst und erledigt nur, was noch fehlt.} undo {Ein Teil ist vielleicht schon rückgängig gemacht, der Rest ist, wie er war. Öffne das Vorgangsprotokoll und mach den Rest rückgängig, um es abzuschließen.} other {Ein Teil ist vielleicht schon erledigt, der Rest ist, wie er war. Sieh nach und hole nach, was fehlt.}}",
   "@operationLog.interrupted.next": {
-    "sourceHash": "275c2e7"
+    "sourceHash": "a1c8d4e"
   },
   "operationLog.interrupted.severalHappened": "Cmdr wurde geschlossen, bevor das hier fertig war:",
   "@operationLog.interrupted.severalHappened": {
@@ -673,9 +677,9 @@
   "@operationLog.interrupted.more": {
     "sourceHash": "ef18403"
   },
-  "operationLog.interrupted.severalNext": "Was erledigt war, bleibt erledigt, und der Rest ist, wie er war. Starte jeden Vorgang noch einmal, um ihn abzuschließen. Wenn Cmdr nach Dateien fragt, die schon da sind, lässt „{skipAll}“ sie, wie sie sind. Das Vorgangsprotokoll zeigt, was schon erledigt war.",
+  "operationLog.interrupted.severalNext": "Was erledigt war, bleibt erledigt, und der Rest ist, wie er war. Starte jeden Vorgang noch einmal, um ihn abzuschließen. Wenn Cmdr nach Dateien fragt, die schon da sind, lässt „{skipAll}“ sie, wie sie sind.",
   "@operationLog.interrupted.severalNext": {
-    "sourceHash": "3a64357"
+    "sourceHash": "eab5689"
   },
   "operationLog.interrupted.titleNotStarted": "Nicht gestartet: {action}",
   "@operationLog.interrupted.titleNotStarted": {

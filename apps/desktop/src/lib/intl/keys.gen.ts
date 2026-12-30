@@ -5260,6 +5260,7 @@ export type MessageKey =
   | 'operationLog.interrupted.title'
   | 'operationLog.interrupted.titleNotStarted'
   | 'operationLog.interrupted.titleOne'
+  | 'operationLog.interrupted.undoing'
   | 'operationLog.rollback.interruptedNotice'
   | 'operationLog.rollback.notRollbackable'
   | 'operationLog.rollback.nothingRolledBack'

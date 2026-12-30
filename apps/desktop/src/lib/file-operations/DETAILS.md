@@ -813,13 +813,15 @@ three by name, and what to do. Each claim rests on what the engine leaves, so a 
   folder of its own, a second run makes a second folder, so the first is the incomplete one.
 - **A move**: every file is whole in the old place, the new one, or both. Between two disks of this computer everything
   gathers in `.cmdr-staging-<op>` before any original goes; between other drives each original goes once its copy is
-  there. ❌ Never "your original is safe": it may be gone already. "Skip all" on the second try leaves both copies, and
-  ❌ the text never suggests overwriting, since what's there may be another file.
+  there. ❌ Never "your original is safe": it may be gone already. "Skip all" on the second try keeps both copies, so
+  the text says to compare them and delete the old ones, or the move would never be finished. ❌ It never suggests
+  overwriting, since what's there may be another file.
 - **A delete or a trash**: one item after the other.
 - **A compress or a change inside a zip**: the archive takes its name, or its change, in one step at the end.
 - **A synchronize run** compares again, so starting it over does only what's left.
-- **An undo** goes on from the operation log, the one place that can finish it. That's when the log is the primary
-  button, as for several jobs; else the message says it all, and Dismiss is.
+- **An undo** is "Rolling back" here, ❌ not the queue's "Deleting what it created", which reads as a loss after a
+  crash. It goes on from the operation log, the one place that can finish it. That's when the log is the primary button,
+  as for several jobs; else the message says it all, and Dismiss is.
 
 One that still waited in the queue counts too, and says that it hadn't started (`InterruptedJob.started`). Nothing
 changed, and the log knows nothing of it, so a message about such jobs alone offers no log.

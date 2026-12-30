@@ -97,14 +97,15 @@ describe('InterruptedJobsToastContent', () => {
       [
         job({ operationType: 'move' }, threeItems),
         'finished moving 3 items to testnas/Movies.',
-        'in its old place, in the new one, or in both. To finish, move what’s still in the old place. If Cmdr asks about files that are already there, “Skip all” leaves',
+        'in its old place, in the new one, or in both. To finish, move what’s still in the old place. If Cmdr asks about files that are already there, “Skip all” keeps both, so you can compare them before you delete the old ones.',
       ],
       [job({ extracts: true }), 'Extracting was cut off', 'extract it again'],
       [job({ operationType: 'delete' }, gone), 'finished deleting trip.mov.', 'delete what’s left'],
       [
         job({ operationType: 'trash' }, gone),
         'Moving to trash was cut off Cmdr closed before it finished this: Moving to trash: trip.mov.',
-        'still in its old place',
+        // ❌ Never "delete what's left": right after a crash that reads as deleting for good.
+        'Some of it may be there already, and the rest is still in its old place. To finish, move the rest there too.',
       ],
       [job({ operationType: 'compress' }), 'compressing trip.mov into testnas/Movies.', 'compress again'],
       [
@@ -122,7 +123,13 @@ describe('InterruptedJobsToastContent', () => {
       ],
       [
         job({ operationType: 'move', reverses: 'move' }, gone),
-        'Putting files back was cut off Cmdr closed before it finished this: Putting files back: trip.mov.',
+        'Rolling back was cut off Cmdr closed before it finished this: Rolling back: trip.mov.',
+        'roll back what’s left',
+      ],
+      [
+        // An undo of a copy deletes the copies. ❌ Never "Deleting what it created" here: whose files are those?
+        job({ operationType: 'delete', reverses: 'copy' }, gone),
+        'Rolling back was cut off Cmdr closed before it finished this: Rolling back: trip.mov.',
         'roll back what’s left',
       ],
       [job({ operationType: 'tag' }, gone), 'this: Changing tags: trip.mov.', 'do again what’s missing'],
@@ -148,6 +155,8 @@ describe('InterruptedJobsToastContent', () => {
     expect(said.split('Copying: trip.mov, to testnas/Movies')).toHaveLength(4)
     expect(said).toContain('and 2 more')
     expect(said).toContain('start each one again')
+    // The button beside it says it.
+    expect(said).not.toContain('The operation log')
     expect(toastSpeech(await show(job(), job(), job()))).not.toContain('more')
   })
 
