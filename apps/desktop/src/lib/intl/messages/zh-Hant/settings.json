@@ -4056,11 +4056,11 @@
   "@settings.updates.showSecurityLog.keywords": {
     "sourceHash": "a5708ab"
   },
-  "settings.updates.card.folderVisits": "你打開的資料夾",
+  "settings.updates.card.folderVisits": "你開啟的資料夾",
   "@settings.updates.card.folderVisits": {
     "sourceHash": "289c8a1"
   },
-  "settings.folderVisits.enabled.label": "記住你打開過哪些資料夾",
+  "settings.folderVisits.enabled.label": "記住你開啟過哪些資料夾",
   "@settings.folderVisits.enabled.label": {
     "sourceHash": "6f68a85"
   },
@@ -4068,7 +4068,7 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr 會儲存資料夾的位置、你打開過幾次，以及上次打開的時間。「前往資料夾」會用到這些資訊，Cmdr 也靠它判斷哪些資料夾對你重要。關閉後，Cmdr 會停止計數；下方的按鈕可以刪除目前已儲存的內容。當 AI 在「告訴我這是什麼」中評論資料夾時，它會得知你打開過這個資料夾幾次。",
+  "settings.folderVisits.enabled.description": "Cmdr 會儲存資料夾的位置、你開啟過幾次，以及上次開啟的時間。「前往資料夾」會用到這些資訊，Cmdr 也靠它判斷哪些資料夾對你重要。關閉後，Cmdr 會停止計數；下方的按鈕可以刪除目前已儲存的內容。當 AI 在「告訴我這是什麼」中評論資料夾時，它會得知你開啟過這個資料夾幾次。",
   "@settings.folderVisits.enabled.description": {
     "sourceHash": "e4b6827"
   },
@@ -4088,7 +4088,7 @@
   "@settings.folderVisits.deleteDialog.title": {
     "sourceHash": "294f3b2"
   },
-  "settings.folderVisits.deleteDialog.message": "Cmdr 會刪除你在所有磁碟和伺服器上打開過的資料夾列表。資料夾本身和最近的路徑都會保持原樣。",
+  "settings.folderVisits.deleteDialog.message": "Cmdr 會刪除你在所有磁碟機和伺服器上開啟過的資料夾列表。資料夾本身和最近的路徑都會保持原樣。",
   "@settings.folderVisits.deleteDialog.message": {
     "sourceHash": "9769e04"
   },

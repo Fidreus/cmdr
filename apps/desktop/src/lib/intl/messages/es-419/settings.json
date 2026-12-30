@@ -535,9 +535,9 @@
   "@settings.folderVisits.enabled.description": {
     "sourceHash": "2624304"
   },
-  "settings.folderVisits.deleteDialog.message": "Cmdr elimina su lista de las carpetas que abriste, en todos los discos y servidores. Las carpetas en sí y tus rutas recientes se quedan como están.",
+  "settings.folderVisits.deleteDialog.message": "Cmdr elimina su lista de las carpetas que abriste, en todas las unidades y servidores. Las carpetas en sí y tus rutas recientes se quedan como están.",
   "@settings.folderVisits.deleteDialog.message": {
-    "sourceHash": "426853a"
+    "sourceHash": "e439414"
   },
   "settings.folderVisits.deleted": "Tu historial de visitas se eliminó.",
   "@settings.folderVisits.deleted": {

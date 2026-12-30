@@ -4092,7 +4092,7 @@
   "@settings.folderVisits.deleteDialog.title": {
     "sourceHash": "294f3b2"
   },
-  "settings.folderVisits.deleteDialog.message": "Cmdr elimina su lista de las carpetas que has abierto, en todos los discos y servidores. Las carpetas en sí y tus rutas recientes se quedan como están.",
+  "settings.folderVisits.deleteDialog.message": "Cmdr elimina su lista de las carpetas que has abierto, en todas las unidades y servidores. Las carpetas en sí y tus rutas recientes se quedan como están.",
   "@settings.folderVisits.deleteDialog.message": {
     "sourceHash": "9769e04"
   },
