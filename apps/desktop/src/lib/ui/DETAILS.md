@@ -1032,6 +1032,9 @@ thing). Reach for `ariaDisabled` whenever the block is something the user can cl
 naming the precondition; the onboarding wizard's footer does exactly this while the terms checkbox is unticked
 (`lib/onboarding/DETAILS.md` § "Terms acceptance"). A `disabled` button in that spot is a dead end: it swallows the
 click that would have explained itself, and a keyboard user can't even land on it. The hover rules exclude both states.
+A button that's only busy for a moment and gets pressed again right after (Pause and Resume) takes `ariaDisabled` too,
+with a handler that drops the second press: WebKit takes the focus off a button that turns `disabled`, so the next Space
+reached nothing.
 
 `tooltipContent` (a `TooltipParam`) applies `use:tooltip` to the `<button>` itself. It has to live on the button, not on
 a wrapper: `focus` doesn't bubble, so a wrapping element never sees keyboard focus and the tooltip would be mouse-only.

@@ -358,7 +358,8 @@ describe('the presses command the reversal, not the operation being reversed', (
 })
 
 describe('a press in flight cannot be sent twice', () => {
-  it('holds the pause button while the request is out', async () => {
+  // Blocked, never `disabled`: WebKit takes the focus off a disabled button, and the next Space did nothing.
+  it('holds the pause button while the request is out, and leaves it the keyboard', async () => {
     let release: () => void = () => {}
     commandMocks.pauseOperation.mockImplementation(
       () =>
@@ -371,12 +372,15 @@ describe('a press in flight cannot be sent twice', () => {
 
     requireControl('Pause').click()
     flushSync()
-    expect(requireControl('Pause').disabled).toBe(true)
+    expect(requireControl('Pause').disabled).toBe(false)
+    expect(requireControl('Pause').getAttribute('aria-disabled')).toBe('true')
+    requireControl('Pause').click()
+    expect(commandMocks.pauseOperation).toHaveBeenCalledTimes(1)
 
     release()
     await tick()
     flushSync()
-    expect(requireControl('Pause').disabled).toBe(false)
+    expect(requireControl('Pause').getAttribute('aria-disabled')).toBeNull()
   })
 
   it('holds the cancel button once a cancel has landed', async () => {

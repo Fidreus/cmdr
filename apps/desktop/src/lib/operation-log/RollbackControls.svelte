@@ -108,11 +108,13 @@
         {/if}
         {#if isRunning || isPaused}
             <!-- One button, two words, steered by the snapshot the session already
-                 holds, never by a round trip. Pause parks at the next item boundary. -->
+                 holds, never by a round trip. Pause parks at the next item boundary.
+                 ❗ `ariaDisabled`, never `disabled`, so Space works again right after
+                 (`lib/ui/DETAILS.md` § Button). The session drops a second press. -->
             <Button
                 size="mini"
                 variant="secondary"
-                disabled={op.pauseInFlight}
+                ariaDisabled={op.pauseInFlight}
                 aria-describedby={describedBy}
                 onclick={() => void op.togglePause()}
             >
