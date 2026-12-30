@@ -24404,6 +24404,8 @@ export type PauseOutcome =
 export type PaneRows = {
   // The pane's listing.
   listingId: string
+  // The drive it's on.
+  volumeId: string
   // Whether the pane shows hidden files.
   includeHidden: boolean
 }
