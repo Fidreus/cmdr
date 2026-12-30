@@ -154,6 +154,19 @@ export function cutOffLine(op: Pick<OperationRow, 'kind' | 'archiveSubkind' | 'c
     : tString('operationLog.interrupted.jobTo', { action, what, place: shownLocation(cutOff.to) })
 }
 
+/**
+ * How much of one a crash cut off is on record as done: "Copied 188 items". `null` when nothing is, since more may
+ * have been done than the log got to write. ❌ Never beside a plan: its `itemCount` is what the person had
+ * picked (one folder of 2,400 files), or no more than what its rows count.
+ */
+export function cutOffCount(op: SummaryFacts): string | null {
+  if (op.itemsDone === 0) return null
+  return tString(summaryKey(op.kind, op.archiveSubkind), {
+    count: op.itemsDone,
+    countText: formatInteger(op.itemsDone),
+  })
+}
+
 function endedEarlySummary(op: SummaryFacts, counted: (count: number) => string): string {
   const canceled = op.executionStatus === 'canceled'
   // One that ended early usually left the zip as it was, so there's nothing to count.

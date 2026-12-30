@@ -277,12 +277,22 @@ describe('the detail header', () => {
   it('names what a crash cut off, in the list and in its details, with its count beside it', async () => {
     const cutOff = { inSync: false, name: 'trip.mov', items: 1, to: 'Backup/Movies' }
     const target = await mountWithTree([
-      opRow({ opId: 'op-cut', executionStatus: 'failed', itemCount: 2, itemsDone: 1, cutOff }),
+      opRow({ opId: 'op-cut', executionStatus: 'failed', itemCount: 7, itemsDone: 1, cutOff }),
     ])
     const line = 'Copying: trip.mov, to Backup/Movies'
     expect(target.querySelector('.op-summary')?.textContent).toBe(line)
     expect(target.querySelector('.op-title')?.textContent).toBe(line)
-    expect(target.querySelector('.op-count')?.textContent).toBe('Copied 1 item, then stopped (2 planned)')
+    expect(target.querySelector('.op-count')?.textContent).toBe('Copied 1 item')
+  })
+
+  it('claims no plan and no zero for one that a crash cut off', async () => {
+    // Its `itemCount` is what the person had picked (1 folder of 2,400 files), or what its rows count. It read
+    // "Moved 1,024 items, then stopped (1,024 planned)", and "Copied 0 items" with 498 of them copied.
+    const cutOff = { inSync: false, name: 'Trips', items: 1, to: 'Backup' }
+    const target = await mountWithTree([
+      opRow({ opId: 'op-cut', executionStatus: 'failed', itemCount: 6, itemsDone: 0, cutOff }),
+    ])
+    expect(target.querySelector('.op-count')).toBeNull()
   })
 
   it('says why one that a crash cut off has no items', async () => {

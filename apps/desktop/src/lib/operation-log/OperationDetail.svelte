@@ -14,6 +14,7 @@
     import type { OperationRow } from '#lib/tauri-commands/index.js'
     import {
         coverageNotice,
+        cutOffCount,
         cutOffLine,
         executionStatusLabel,
         initiatorLabel,
@@ -55,6 +56,7 @@
     })
     /** What a crash cut off, in place of the count, which then has a line of its own. */
     const cutOff = $derived(cutOffLine(op))
+    const cutOffDone = $derived(cutOff === null ? null : cutOffCount(op))
     /** What the journal may be missing of this operation (a crash cut it off), beside the notice. */
     const coverage = $derived(coverageNotice(op.searchCoverageReason))
 </script>
@@ -75,7 +77,7 @@
                 >
             </span>
         </div>
-        {#if cutOff !== null}<p class="op-count type-caption">{operationSummary(op)}</p>{/if}
+        {#if cutOffDone !== null}<p class="op-count type-caption">{cutOffDone}</p>{/if}
         {#if route !== null}<p class="op-route type-caption">{route}</p>{/if}
         {#if refusal !== null}
             <p class="op-refusal type-caption" role="status">{tString(refusal)}</p>

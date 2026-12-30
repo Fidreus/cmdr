@@ -342,8 +342,8 @@ the detail's heading and, when there is one, that line.
 
 **One a crash cut off goes by what it was doing** (`cutOffLine` over `OperationRow.cutOff`): "Copying: trip.mov, to
 Backup/Movies" in the list and as the detail's title, in the words of the message after the crash, since its rows may
-name nothing. The count moves to a line under the title (`.op-count`), and an empty tree says that Cmdr closed before
-any item was on record as done.
+name nothing. What's on record as done gets a line under the title (`.op-count`, `cutOffCount`), without a plan and
+never as zero, and an empty tree says that Cmdr closed before any item was on record as done.
 
 **An interrupted operation says so too** (`coverageNotice`, exhaustive over `SearchCoverageReason`): one a crash cut off
 ends at the next launch with `top_level_only(interrupted)` coverage, so the detail adds that Cmdr may not have recorded
