@@ -24,29 +24,29 @@ type CutOffKind =
 /** How many jobs the message names before "and N more". */
 export const JOBS_NAMED = 3
 
+/** The sentences an operation's type takes, where nothing else about the job says otherwise. */
+const KIND_OF_TYPE: Record<InterruptedJob['operationType'], CutOffKind> = {
+  copy: 'copy',
+  move: 'move',
+  delete: 'delete',
+  trash: 'trash',
+  compress: 'compress',
+  sync: 'sync',
+  archive_edit: 'archiveEdit',
+  rename: 'other',
+  create_folder: 'other',
+  create_file: 'other',
+  tag: 'other',
+  attributes: 'other',
+  edit: 'other',
+}
+
 function kindOf(job: InterruptedJob): CutOffKind {
   if (job.reverses !== null) return 'undo'
   if (job.extracts) return 'extract'
   // A copy or a move into a zip, or a change inside one: the zip changes as a whole.
   if (job.summary.items !== null && job.summary.items.zipEdit !== null) return 'archiveEdit'
-  switch (job.operationType) {
-    case 'copy':
-    case 'move':
-    case 'delete':
-    case 'trash':
-    case 'compress':
-    case 'sync':
-      return job.operationType
-    case 'archive_edit':
-      return 'archiveEdit'
-    case 'rename':
-    case 'create_folder':
-    case 'create_file':
-    case 'tag':
-    case 'attributes':
-    case 'edit':
-      return 'other'
-  }
+  return KIND_OF_TYPE[job.operationType]
 }
 
 /** One file by the starter's word. ❗ One item of an unknown kind may be a folder, whose files land one by one. */
