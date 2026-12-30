@@ -1076,6 +1076,8 @@ export {
   setMaxLogStorageMb,
   setErrorReportsEnabled,
   setSecurityLogEnabled,
+  setFolderVisitsEnabled,
+  deleteAllFolderVisits,
   setRequireSmbEncryption,
   revealSecurityLog,
   revealLogFile,
