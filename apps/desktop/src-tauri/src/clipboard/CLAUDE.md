@@ -12,15 +12,15 @@ move-vs-copy decision happens at paste time: a cut is Cmdr's own flag on macOS (
   `linux.rs`/`unsupported.rs`, `arboard_text.rs` (plain text on Linux and Windows), and `shell_formats.rs` (pure bytes
   of the Windows formats; tested on every OS).
 - `remote.rs`: files on a server or a phone, in Cmdr's own format.
-- `cut_paste.rs`: follows a cut's paste to the move's end; `commands/clipboard_rest.rs`: what it left.
-- `pasteboard.rs` / `mock.rs` / `store.rs`: macOS FFI, its E2E mock, and their shared statics.
-- `own_files.rs`: text that only stands beside copied files (⌘G doesn't prefill it).
+- `cut_paste.rs`: follows a cut's paste to its end; `commands/clipboard_rest.rs`: what it left.
+- `pasteboard.rs` / `mock.rs` / `store.rs`: macOS FFI, E2E mock, statics.
+- `own_files.rs`: text beside copied files.
 - `payload.rs` / `paste_file.rs`: paste content (text, image, PDF) as a new file. `state.rs`: what this process wrote
   last. `left_places.rs`: which cut files Cmdr itself took since.
 
 ## Gotchas
 
-- **NSPasteboard is NOT thread-safe**: every call runs on the main thread (`run_on_main_thread`).
+- **NSPasteboard isn't thread-safe**: calls run on the main thread (`run_on_main_thread`).
 - **The Windows clipboard is a lock another app can hold**: `windows.rs` retries, bounded, and the commands run every seam
   call in `spawn_blocking`, ❌ never on the main thread or the async runtime.
 - **Clipboard paths cross as PLAIN native paths** (`to_native_plain`): other apps read `CF_HDROP` without `\\?\`. A row

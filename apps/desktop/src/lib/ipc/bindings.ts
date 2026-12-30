@@ -7534,7 +7534,7 @@ export const commands = {
    */
   readClipboardText: () => typedError<string | null, string>(__TAURI_INVOKE('read_clipboard_text')),
   /**
-   *  [`read_clipboard_text`] for the box of "Go to folder": `None` as well when the text is only what
+   *  [`super::clipboard::read_clipboard_text`] for the box of "Go to folder": `None` as well when the text is only what
    *  stands beside files copied or cut in Cmdr, local ones or a server's or a phone's. Those are on
    *  their way to another folder, so their own path is no place to go. "Copy path" and another app's
    *  text come through.

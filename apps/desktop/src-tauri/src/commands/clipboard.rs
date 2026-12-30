@@ -108,7 +108,7 @@ async fn disarm_earlier_cut() {
 
 /// Runs a blocking clipboard call off the async runtime: the OS answers at once, or after the
 /// arm's bounded retries while another app holds the clipboard.
-async fn off_runtime<T: Send + 'static>(
+pub(super) async fn off_runtime<T: Send + 'static>(
     call: impl FnOnce() -> Result<T, ClipboardFilesError> + Send + 'static,
 ) -> Result<T, ClipboardFilesError> {
     tokio::task::spawn_blocking(call)
@@ -582,27 +582,6 @@ fn no_files() -> ClipboardReadResult {
 #[specta::specta]
 pub async fn read_clipboard_text(app: tauri::AppHandle) -> Result<Option<String>, String> {
     clipboard::platform::read_text(app)
-}
-
-/// [`read_clipboard_text`] for the box of "Go to folder": `None` as well when the text is only what
-/// stands beside files copied or cut in Cmdr, local ones or a server's or a phone's. Those are on
-/// their way to another folder, so their own path is no place to go. "Copy path" and another app's
-/// text come through.
-#[tauri::command]
-#[specta::specta]
-pub async fn read_clipboard_text_to_go_to(app: tauri::AppHandle) -> Result<Option<String>, ClipboardFilesError> {
-    off_runtime(move || {
-        let text =
-            clipboard::platform::read_text(app.clone()).map_err(|detail| ClipboardFilesError::Unexpected { detail })?;
-        // A clipboard that won't say what files it holds (Linux has no file reader) has only text.
-        let carries_remote_files =
-            clipboard::platform::read_remote_entry(app.clone()).is_ok_and(|entry| entry.is_some());
-        let files = clipboard::platform::read_file_urls(app)
-            .map(|held| held.paths)
-            .unwrap_or_default();
-        Ok(clipboard::own_files::text_to_go_to(text, &files, carries_remote_files))
-    })
-    .await
 }
 
 /// Reads the highest-intent non-file clipboard flavor (image / PDF / text) and
