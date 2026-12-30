@@ -60,6 +60,9 @@ impl WriteOperationState {
                 self.placed.note(&native);
             }
         }
+        if landed.is_another_run {
+            self.endings.an_original_went();
+        }
         for gone in gone {
             self.carry_on.already_gone(gone);
         }
@@ -78,7 +81,11 @@ impl WriteOperationState {
     /// What became of every file of it so far, where it carries on past a failed one.
     pub(crate) fn transfer_tally(&self) -> Option<TransferTally> {
         let (failed, not_sure) = (self.carry_on.files_left_out(), self.carry_on.not_sure.items().len());
-        self.endings.tally(failed, not_sure).filter(|_| self.carry_on.is_on())
+        let tally = self.endings.tally(failed, not_sure).filter(|_| self.carry_on.is_on())?;
+        Some(TransferTally {
+            nothing_moved: tally.nothing_moved && !self.has_something_to_tell_about_the_destination(),
+            ..tally
+        })
     }
 
     /// The list for a result that went through, with its numbers: ❗ the same ones its kept row has, or the

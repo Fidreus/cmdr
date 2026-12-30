@@ -453,6 +453,7 @@ fn move_resolved_into_place(
     // This operation's own from here: no later item of it replaces it
     // (`placed_entries.rs`).
     state.placed.note(landing);
+    state.endings.an_original_went();
     Ok(())
 }
 

@@ -914,6 +914,7 @@ pub(in crate::transfer) fn move_with_staging(
     }
 
     // Phase 4: Delete source files (only after the destination is durable on disk).
+    state.endings.an_original_went();
     let delete_result = delete_sources_after_move(events, operation_id, state, sources, &sweep, &locked);
     journal::record_originals_left(state.scope(), destination, sweep.left_standing());
 

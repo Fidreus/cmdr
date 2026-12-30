@@ -2621,6 +2621,7 @@ export type MessageKey =
   | 'errors.write.notConnected.message.source'
   | 'errors.write.notConnected.suggestion'
   | 'errors.write.notConnected.title'
+  | 'errors.write.nothingMoved'
   | 'errors.write.originalsKeptAside.inUse.message.many'
   | 'errors.write.originalsKeptAside.inUse.message.one'
   | 'errors.write.originalsKeptAside.inUse.suggestion.many'

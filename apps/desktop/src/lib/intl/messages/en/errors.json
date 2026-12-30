@@ -3373,6 +3373,12 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.nothingMoved": "Cmdr hadn’t moved anything yet, so everything is still in its old place.",
+  "@errors.write.nothingMoved": {
+    "description": "Last sentence of the error dialog when a move stopped before it had moved anything, appended after the sentence saying what stopped it (“The destination ran out of space before everything was written.”). It answers “where are my files now?”: all of them, one or many, are still where they were. Calm and reassuring. Plain text, a whole sentence. Its counterpart, for a move that had moved some, is errors.write.movedSoFar: use the same verb for “move”.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {You don’t have permission to move files to the Recycle Bin here.} other {You don’t have permission to move files to the trash here.}}",
   "@errors.write.permissionDenied.message.trash": {
     "description": "Body of the copy/move/delete error dialog when the user lacks permission (trash variant). Plain text. Uses a contraction (\"don't\"). This is a raw errors.* string (no ICU), so phrase the move-to-trash action naturally for this language. The Windows branch names the Recycle Bin, Windows' own name for it. The screenshot shows the macOS wording.",

@@ -171,6 +171,20 @@ describe('a copy that had to stop', () => {
     expect(hooks.retry).not.toHaveBeenCalled()
   })
 
+  it('says that nothing moved when the backend is sure, off the event or off the kept row', async () => {
+    const sentence = 'Cmdr hadn’t moved anything yet, so everything is still in its old place.'
+    const none = { total: 700, done: 0, notTransferred: 0, notReached: 700 }
+    const list = (nothingMoved: boolean) => ({ ...FOUR, files: 0, items: [], tally: tally({ ...none, nothingMoved }) })
+    await render(tally({ ...none, nothingMoved: true }), 'move')
+    expect(target.querySelector('#error-dialog-message')?.textContent).toContain(sentence)
+    for (const sure of [true, false]) {
+      if (mounted) await unmount(mounted)
+      hooks.rows = [{ snapshot: keptRow({ status: 'failed', notTransferred: list(sure) }), progress: null }]
+      await render(null, 'move')
+      expect(target.textContent.includes(sentence)).toBe(sure)
+    }
+  })
+
   it('never starts the whole move again from its own props, not even while the queue is starting the rest', async () => {
     hooks.rows = [{ snapshot: keptRow({ status: 'failed', canRetry: false }), progress: null }]
     await render(stopped, 'move')

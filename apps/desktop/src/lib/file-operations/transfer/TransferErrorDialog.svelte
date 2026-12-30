@@ -72,10 +72,11 @@
     const category = $derived<FriendlyError['category']>(displayMeta.category)
 
     /** What became of each file, once the job had got anywhere (`partly-done-wording.ts`). */
+    const numbers = $derived(progressAtStop?.tally ?? keptTally(stopped?.operationId ?? null))
     const tally = $derived(
         stopped === null
             ? null
-            : tallyLines(progressAtStop?.tally ?? keptTally(stopped.operationId), operationType === 'move', {
+            : tallyLines(numbers, operationType === 'move', {
                   source: stopped.sourceName,
                   destination: stopped.destinationName,
               }),
@@ -246,7 +247,7 @@
         </span>
     {/snippet}
 
-    <FallbackErrorContent {error} {operationType} {progressAtStop} />
+    <FallbackErrorContent {error} {operationType} {progressAtStop} tally={numbers} />
 
     {#if restIsCut}
         <p class="paste-for-rest type-hint">{tString('fileOperations.transferProgress.pasteForRest')}</p>

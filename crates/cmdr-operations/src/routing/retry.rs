@@ -259,6 +259,7 @@ impl RetryRecipe {
                 source_kinds: None,
                 already_gone: Vec::new(),
                 landed_before: LandedBefore {
+                    is_another_run: true,
                     never_replaced: stayed.landed.at_or_in(&wanted),
                     all: None,
                 },
@@ -379,6 +380,7 @@ impl StartAgain for RetryRecipe {
         };
         let config = VolumeCopyConfig {
             landed_before: LandedBefore {
+                is_another_run: true,
                 never_replaced,
                 all: stayed.landed_whole.then(|| stayed.landed.all_so_far()),
             },

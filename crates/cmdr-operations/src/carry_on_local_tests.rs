@@ -644,3 +644,72 @@ async fn a_file_that_opens_and_refuses_the_read_stays_and_the_rest_goes_to_anoth
         }
     }
 }
+
+/// What a stopped move's numbers say of it: `Some(true)` when it's sure that nothing moved.
+fn nothing_moved(events: &CollectorEventSink) -> Option<bool> {
+    let failed = events.errors.lock_ignore_poison();
+    let progress = failed[0].progress_at_stop.as_ref();
+    progress
+        .and_then(|progress| progress.tally)
+        .map(|tally| tally.nothing_moved)
+}
+
+/// The file `at` answers a read with `code`.
+#[cfg(unix)]
+struct Unread {
+    at: &'static str,
+    code: i32,
+}
+
+#[cfg(unix)]
+impl OwnWrites for Unread {
+    fn announce(&self, _: &Path) {}
+    fn bad_spot(&self, source: &Path) -> Option<(u64, i32)> {
+        source.ends_with(self.at).then_some((0, self.code))
+    }
+}
+
+/// A move to another disk that stops while it still copies has moved nothing, even with files staged, and
+/// says it.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_move_that_stops_before_anything_arrived_says_that_nothing_moved() {
+    let code = libc::ESTALE;
+    for at in ["photos/a.txt", "zeta/last.txt"] {
+        let mut rig = Rig::new(true, "no such file", BAD);
+        rig.journaled = Journaled::with(|engine| {
+            engine
+                .carrying_on_past_failures()
+                .own_writes(Arc::new(Unread { at, code }))
+                .items_on_another_disk(|_| true)
+        });
+        rig.run(true, ConflictResolution::Stop).await;
+        assert_eq!(nothing_moved(&rig.journaled.events), Some(true), "{at}");
+        for path in FILES {
+            assert!(rig.at_source(path) && !rig.at_dest(path), "{at}: {path}");
+        }
+    }
+}
+
+/// ❗ A rename that took a folder with no file in it moved something, though no count of files has it.
+#[tokio::test]
+async fn a_move_that_renamed_an_empty_folder_never_says_that_nothing_moved() {
+    let rig = Rig::new(false, "last.txt", "zeta");
+    std::fs::create_dir_all(rig.dir.join("from/empty")).expect("mkdir");
+    // A merge of `zeta`, whose folder goes away as its file is about to move.
+    std::fs::create_dir_all(rig.dir.join("to/zeta")).expect("mkdir");
+    let sources = ["empty", "zeta"].map(|name| app_path_of(&rig.dir.join("from").join(name)));
+    let into = app_path_of(&rig.dir.join("to"));
+    let events = rig.journaled.events.clone();
+    rig.journaled
+        .transfer(
+            Route::on_the_disk(true),
+            sources.to_vec(),
+            &into,
+            ConflictResolution::Stop,
+            events,
+        )
+        .await;
+    assert!(rig.dir.join("to/empty").is_dir());
+    assert_eq!(nothing_moved(&rig.journaled.events), Some(false));
+}

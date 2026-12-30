@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr еще ничего не успел переместить, поэтому все осталось на прежнем месте.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {У вас нет разрешения перемещать здесь файлы в Корзину.} other {У вас нет разрешения перемещать здесь файлы в Корзину.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

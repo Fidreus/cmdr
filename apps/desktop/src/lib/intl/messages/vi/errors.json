@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr chưa di chuyển gì cả, nên mọi thứ vẫn nằm nguyên chỗ cũ.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Bạn không có quyền chuyển tệp vào Thùng rác ở đây.} other {Bạn không có quyền chuyển tệp vào thùng rác ở đây.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

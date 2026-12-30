@@ -232,6 +232,7 @@ impl HeldSweeps {
             let operation = (&self.operation_id, WriteOperationType::Move);
             OriginalsProgress::open(&*self.events, &self.state, operation, swept, landed)
         });
+        self.state.endings.an_original_went();
         let mut rest = batch.into_iter();
         while let Some(mut held) = rest.next() {
             // A cancel during a long batch keeps what it hasn't reached, and one

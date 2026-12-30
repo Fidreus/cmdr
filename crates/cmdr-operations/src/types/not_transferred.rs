@@ -85,6 +85,9 @@ pub struct TransferTally {
     pub not_reached: usize,
     /// The bytes of what landed.
     pub bytes: u64,
+    /// For a move: it's sure that nothing got to its new place, and that no original left its old one, by
+    /// this run or the ones before it. `false` whenever there's a doubt.
+    pub nothing_moved: bool,
     /// How long it ran, in milliseconds, on a row the queue keeps.
     pub elapsed_ms: Option<u64>,
 }

@@ -254,6 +254,7 @@ pub(super) fn move_with_rename(
                 let clashed = match rename_onto_free_name(state, source, free_landing) {
                     Ok(()) => {
                         state.placed.note(&dest_path);
+                        state.endings.an_original_went();
                         unlocked.landed_at(&dest_path);
                         move_tx.record(
                             source.clone(),

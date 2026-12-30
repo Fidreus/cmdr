@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr aún no había movido nada, así que todo sigue donde estaba.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {No tienes permiso para mover archivos a la Papelera de reciclaje aquí.} other {No tienes permiso para mover archivos a la papelera aquí.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

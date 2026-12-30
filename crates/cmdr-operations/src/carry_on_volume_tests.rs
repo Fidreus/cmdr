@@ -785,3 +785,55 @@ async fn without_the_switch_a_cancel_has_no_list() {
     let cancelled = rig.journaled.events.cancelled.lock_ignore_poison();
     assert!(cancelled.first().expect("it's canceled").not_transferred.is_none());
 }
+
+/// A move to a server that stops on its first file says that nothing moved. ❗ Never once an original went,
+/// one with no file in it included, and never where the failure leaves a doubt.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_between_volumes_says_that_nothing_moved_only_when_its_sure() {
+    type Cell = (&'static str, fn() -> VolumeError, &'static [&'static str], usize, bool);
+    fn full() -> VolumeError {
+        VolumeError::StorageFull { message: "full".into() }
+    }
+    let cells: [Cell; 5] = [
+        ("the first file", full, &PICKED, 1, true),
+        ("read-only", || VolumeError::ReadOnly("/to".into()), &PICKED, 1, true),
+        ("the second file", full, &PICKED, 2, false),
+        ("after an empty folder", full, &["/empty", "/later"], 1, false),
+        (
+            "a drive that left",
+            || VolumeError::DeviceDisconnected("gone".into()),
+            &PICKED,
+            1,
+            false,
+        ),
+    ];
+    for (what, error, picked, call, says) in cells {
+        let refuse = |dest: Faulty| dest.failing_call(FaultyOp::WriteFromStream, call, error()).for_good();
+        let rig = Rig::new(1, unarmed, refuse).await;
+        rig.source
+            .inner()
+            .create_directory(&app_path_buf("/empty"))
+            .await
+            .expect("a folder");
+        let id = rig
+            .journaled
+            .transfer(
+                MOVE,
+                app_path_bufs(picked),
+                &app_path_buf("/to"),
+                ConflictResolution::Skip,
+                rig.journaled.keeping_rows(),
+            )
+            .await;
+        rig.stopped();
+        // A move between volumes has its numbers on its kept row alone.
+        let row = rig.journaled.row_of(&id).expect("its row stays");
+        let tally = row.not_transferred.and_then(|list| list.tally).expect("its numbers");
+        assert_eq!(tally.nothing_moved, says, "{what}: {tally:?}");
+        if says {
+            for path in FILES {
+                assert!(rig.at_source(path).await && !rig.at_dest(path).await, "{what}: {path}");
+            }
+        }
+    }
+}

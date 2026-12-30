@@ -2160,6 +2160,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr 还没有移动任何内容，所以一切都还在原处。",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {你没有权限在这里把文件移到回收站。} other {你没有权限在这里把文件移到废纸篓。}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

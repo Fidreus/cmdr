@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr had nog niets verplaatst, dus alles staat nog op de oude plek.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Je hebt geen bevoegdheid om hier bestanden naar de prullenbak te verplaatsen.} other {Je hebt geen bevoegdheid om hier bestanden naar de prullenmand te verplaatsen.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

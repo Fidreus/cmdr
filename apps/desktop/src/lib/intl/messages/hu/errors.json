@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "A Cmdr még semmit sem helyezett át, így minden a régi helyén van.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Nincs engedélyed itt fájlokat a Lomtárba helyezni.} other {Nincs engedélyed itt fájlokat a Kukába helyezni.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

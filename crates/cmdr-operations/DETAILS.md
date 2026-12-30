@@ -4262,6 +4262,11 @@ decision; `src/state/carrying_on.rs` asks it, adding what only the whole state k
 - **What became of every file is `TransferTally`** (`Endings::tally`), on `ProgressAtStop` of one that stopped and on
   every kept row. ❗ Its numbers add up to its `total`, since the error dialog shows them one under the other. How many
   failed comes from the list: a move that stages records its endings only as it gives its files their places.
+- **`TransferTally::nothing_moved` lets a move that stopped early say so**: nothing got to its new place, and no
+  original left its old one. ❗ It's `false` at the least doubt: a landing nobody can tell about, a failure that may
+  leave a change untold (`may_leave_a_change_untold`: a lost connection, a drive that left), an original under another
+  name, and any second run, whose first may have moved some. Folders with no file in them are in no count, so whatever
+  takes an original away says it itself (`Endings::an_original_went`): every rename of a move, and both source sweeps.
 - **`write-progress` says how many files it left behind so far** (`files_left_behind`), which `files_done` includes.
 - **An archive read as one stream** that breaks has everything after that point on the list, and the operation ends as
   that failure (`note_broken_archive`), list included.

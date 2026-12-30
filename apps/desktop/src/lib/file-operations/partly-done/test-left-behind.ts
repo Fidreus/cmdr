@@ -52,6 +52,7 @@ export function tally(over: Partial<TransferTally> = {}): TransferTally {
     notSure: 0,
     notReached: 0,
     bytes: 1_000,
+    nothingMoved: false,
     elapsedMs: 2_000,
     ...over,
   }

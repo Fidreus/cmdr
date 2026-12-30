@@ -76,6 +76,7 @@ pub(super) async fn rename_riding_out_drops(
     .await;
     ridden.map_err(|cut_off| rename_failure(state, volume, (source, dest, is_folder), cut_off))?;
     state.placed.note_app(dest);
+    state.endings.an_original_went();
     Ok(())
 }
 

@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr ще нічого не встиг перемістити, тому все залишилося там, де було.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {У вас немає дозволів, щоб переміщувати звідси файли в Кошик.} other {У вас немає привілеїв, щоб переміщувати звідси файли в Смітник.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

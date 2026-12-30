@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr ještě nic nepřesunul, takže je všechno pořád na původním místě.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Nemáte oprávnění tady přesouvat soubory do koše.} other {Nemáte oprávnění tady přesouvat soubory do koše.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

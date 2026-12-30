@@ -177,6 +177,8 @@ pub(crate) fn transfer_stop_event(
         name_the_vanished_drive(error, state.sides.as_ref()),
         take_kept_originals(state),
     );
+    // Before the numbers are read: a failure that leaves a doubt says so in them.
+    state.endings.failed_with(Some(&error));
     // The row the failure names shows it, while the error is on screen.
     state.transfer_tree.note_failure(&error);
     WriteErrorEvent::new(operation_id, operation_type, error)

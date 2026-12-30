@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr hatte noch nichts bewegt, also ist alles noch da, wo es war.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Du hast keine Berechtigung, hier Dateien in den Papierkorb zu bewegen.} other {Du hast keine Berechtigung, hier Dateien in den Papierkorb zu bewegen.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

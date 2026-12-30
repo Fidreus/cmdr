@@ -42,6 +42,31 @@ export function movedSoFar(op: TransferOperationType, progress: ProgressAtStop |
   return op === 'move' && count > 0 ? [w('movedSoFar', { count })] : []
 }
 
+/** The failures a move that moved nothing adds no sentence to: their own say where the originals are, or the
+ *  original is what's gone. */
+const SAYS_WHERE_THE_ORIGINALS_ARE: ReadonlySet<WriteOperationError['type']> = new Set([
+  'destination_not_found',
+  'destination_not_a_folder',
+  'destination_exists',
+  'destination_not_connected',
+  'device_disconnected',
+  'source_not_found',
+  'source_not_connected',
+  'source_no_longer_connected',
+  'source_already_at_destination',
+])
+
+/** "Nothing has moved" under whatever stopped a move, so nobody has to wonder where their files are. Only where
+ *  the backend is sure (`TransferTally.nothingMoved`), and not over numbers that say it themselves. */
+export function nothingMovedYet(
+  op: TransferOperationType,
+  error: WriteOperationError,
+  tally: TransferTally | null | undefined,
+): string[] {
+  if (op !== 'move' || !tally?.nothingMoved || tally.notReached < tally.total) return []
+  return SAYS_WHERE_THE_ORIGINALS_ARE.has(error.type) ? [] : [w('nothingMoved')]
+}
+
 /**
  * A destination folder that went, or that a file took the place of, once some files were in it. ❗ The plain
  * sentences say nothing was written and the originals are untouched, which a move's numbers then contradict.

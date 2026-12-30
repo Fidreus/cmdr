@@ -2161,6 +2161,10 @@
   "@errors.write.movedSoFar": {
     "sourceHash": "fb73dd8"
   },
+  "errors.write.nothingMoved": "Cmdr n’avait encore rien déplacé, donc tout est resté à sa place.",
+  "@errors.write.nothingMoved": {
+    "sourceHash": "a6d433f"
+  },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Vous n’avez pas l’autorisation de déplacer des fichiers vers la Corbeille ici.} other {Vous n’avez pas l’autorisation de placer des fichiers dans la corbeille ici.}}",
   "@errors.write.permissionDenied.message.trash": {
     "sourceHash": "7d53afa"

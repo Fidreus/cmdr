@@ -361,6 +361,7 @@ impl LocalMerge<'_, '_> {
                 let unlocked = locked.unlock(&source_child);
                 rename_onto_free_name(state, &source_child, landing).with_path(&source_child)?;
                 state.placed.note(&dest_child);
+                state.endings.an_original_went();
                 unlocked.landed_at(&dest_child);
                 self.move_tx
                     .record(source_child, WrittenFile::local_stat(dest_child, child_stat.as_ref()));

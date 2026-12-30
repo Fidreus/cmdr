@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { WriteOperationError, TransferOperationType } from '#lib/file-explorer/types.js'
     import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
+    import type { TransferTally } from '#lib/ipc/bindings.js'
     import { getUserFriendlyMessage } from './transfer-error-messages'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatInteger } from '#lib/intl/number-format.js'
@@ -13,10 +14,12 @@
          *  disconnected drive). Absent for a failure rendered from a stored
          *  snapshot, which kept only the error. */
         progressAtStop?: ProgressAtStop | null
+        /** What became of each file, where the event had no numbers and the kept row does. */
+        tally?: TransferTally | null
     }
 
-    const { error, operationType, progressAtStop = null }: Props = $props()
-    const friendly = $derived(getUserFriendlyMessage(error, operationType, progressAtStop))
+    const { error, operationType, progressAtStop = null, tally = progressAtStop?.tally ?? null }: Props = $props()
+    const friendly = $derived(getUserFriendlyMessage(error, operationType, progressAtStop, tally))
 
     /** The offending files to list, only for the too-large-for-filesystem error. */
     const oversizedFiles = $derived(error.type === 'files_too_large_for_filesystem' ? error.files : [])

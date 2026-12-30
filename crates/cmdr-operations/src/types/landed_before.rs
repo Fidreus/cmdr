@@ -12,6 +12,8 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
 // DEFAULT-OK: a first run has nothing before it.
 #[derive(Debug, Clone, Default)]
 pub struct LandedBefore {
+    /// There was an earlier run, whatever it landed.
+    pub(crate) is_another_run: bool,
     /// Where an item of this run may meet them: ❗ this run's own then, so never replaced.
     pub(crate) never_replaced: Vec<AppPathBuf>,
     /// All of it, for the rest of a stopped job. `None` when nobody can vouch for it.

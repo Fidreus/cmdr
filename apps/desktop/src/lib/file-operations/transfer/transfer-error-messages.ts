@@ -18,6 +18,7 @@
 import type { WriteOperationError, TransferOperationType, PermissionRefusal } from '#lib/file-explorer/types.js'
 import type { StagedLeftovers } from '#lib/ipc/bindings.js'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
+import type { TransferTally } from '#lib/ipc/bindings.js'
 import {
   forOperation,
   isWorded,
@@ -32,7 +33,7 @@ import { volumeGoneMessage } from './transfer-error-volume-gone'
 import { keptAsideSentences, offTheirNames, replacementSentences } from './kept-aside-sentences'
 import { joinSentences } from '#lib/intl/sentence-join.js'
 import { cantDeleteTitle, lockedItemMessage } from './folders-not-writable-message'
-import { deletedSoFar, folderGoneMidway, movedSoFar } from './transfer-error-so-far'
+import { deletedSoFar, folderGoneMidway, movedSoFar, nothingMovedYet } from './transfer-error-so-far'
 import { colorizeSize } from '#lib/file-explorer/selection/selection-info-utils.js'
 import { escapeHtml } from '#lib/tooltip/tooltip.js'
 import { pathHtml } from './path-html.js'
@@ -680,7 +681,8 @@ const CANT_TELL_FAMILY: Partial<Record<TransferOperationType, string>> = {
  *
  * `progressAtStop` rides on the `write-error` event rather than on the error, so
  * a surface that only kept the error (a retained failure in the queue) passes
- * nothing and gets the sentence that needs no counts.
+ * nothing and gets the sentence that needs no counts. `tally` is for one that has the numbers from
+ * elsewhere: a move to a server reports them on its kept row alone.
  *
  * The error's paths and names arrive in the app path's wire spelling, a name that isn't
  * UTF-8 as its escape, so every finished sentence reads through `withoutEscapes` (U+FFFD on
@@ -690,12 +692,19 @@ export function getUserFriendlyMessage(
   error: WriteOperationError,
   operationType: TransferOperationType = 'copy',
   progressAtStop: ProgressAtStop | null = null,
+  tally: TransferTally | null = progressAtStop?.tally ?? null,
 ): FriendlyErrorMessage {
   const midway = folderGoneMidway(error, progressAtStop?.tally)
   const friendly = midway ?? friendlyMessageFor(error, operationType, progressAtStop)
   return {
     title: withoutEscapes(friendly.title),
-    message: withoutEscapes(joinSentences([friendly.message, ...movedSoFar(operationType, progressAtStop)])),
+    message: withoutEscapes(
+      joinSentences([
+        friendly.message,
+        ...movedSoFar(operationType, progressAtStop),
+        ...nothingMovedYet(operationType, error, tally),
+      ]),
+    ),
     suggestion: withoutEscapes(friendly.suggestion),
   }
 }

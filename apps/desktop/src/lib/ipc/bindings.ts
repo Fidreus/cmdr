@@ -33319,6 +33319,11 @@ export type TransferTally = {
   notReached: number
   // The bytes of what landed.
   bytes: number
+  /**
+   *  For a move: it's sure that nothing got to its new place, and that no original left its old one, by
+   *  this run or the ones before it. `false` whenever there's a doubt.
+   */
+  nothingMoved: boolean
   // How long it ran, in milliseconds, on a row the queue keeps.
   elapsedMs: number | null
 }

@@ -77,6 +77,7 @@ pub(super) async fn replace_file(
         && in_one_step(state, volume, source, dest, ends).await?
     {
         state.placed.note_app(dest);
+        state.endings.an_original_went();
         return Ok(FileReplaced::Landed);
     }
     displace_destination(state, volume, dest, false)

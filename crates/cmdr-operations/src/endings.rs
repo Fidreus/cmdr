@@ -250,6 +250,8 @@ struct Totals {
     is_removal: bool,
     /// [`Endings::something_unaccounted`].
     unaccounted: bool,
+    /// [`Endings::an_original_went`].
+    an_original_went: bool,
     deletes_unanswered: usize,
     /// [`Endings::left_out_by_filter`].
     left_out_by_filter: usize,
@@ -438,6 +440,13 @@ impl Endings {
         let (planned, _) = totals.planned?;
         let asked = (planned + totals.left_before_plan).max(totals.settled());
         Some(asked.saturating_sub(done + totals.in_place) as u64)
+    }
+
+    /// A move took an original from its old place, or is about to remove some, or an earlier run may have.
+    /// ❗ For a folder with no file in it too, which is in no count: [`TransferTally::nothing_moved`] stands
+    /// on it. A rename says it once it went through (one nobody can tell about has a mark of its own).
+    pub(crate) fn an_original_went(&self) {
+        self.0.lock_ignore_poison().an_original_went = true;
     }
 
     /// How many items landed so far.
@@ -634,6 +643,9 @@ impl Endings {
             not_sure,
             not_reached: total - accounted,
             bytes: totals.bytes,
+            nothing_moved: !totals.an_original_went
+                && !totals.unaccounted
+                && totals.landed + totals.removed + brought_before + not_sure == 0,
             elapsed_ms: None,
         })
     }
