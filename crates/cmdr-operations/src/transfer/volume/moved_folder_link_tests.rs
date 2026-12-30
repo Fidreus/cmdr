@@ -182,7 +182,7 @@ async fn stays_and_is_listed(rig: &Rig, dest: &Arc<InMemoryVolume>) {
         assert!(!dest.exists(link).await);
     }
     for link in ["src/album/link", "src/album/deep/link"] {
-        assert!(is_link(&rig.dir, link), "{link} stays, and so does its folder");
+        assert!(is_link(&rig.dir, link), "it stays, and so does its folder: {link}");
     }
     for file in ["src/album/a.txt", "src/album/deep/b.txt", "src/album/z.txt"] {
         assert!(!exists(&rig.dir, file), "{file} moved");

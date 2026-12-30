@@ -67,7 +67,7 @@
       "property": "fuzz:write_sequences",
       "why": "a refused landing's temp is stat'd instead of deleted and then reads as gone, so it stays with nothing reporting it",
       "file": "crates/cmdr-operations/src/transfer/recovered_name.rs",
-      "find": "match dest_volume.delete(temp.app()).await {",
+      "find": "match crate::moved_temp::delete_temp(dest_volume, temp.app()).await {",
       "replace": "match dest_volume.get_metadata(temp.app()).await.map(|_| ()) {",
       "input": "fuzz/seeds/write_sequences/a-zip-edit-whose-one-step-swap-is-refused-keeps-the-original",
       "expect": "a temp was left unreported"
