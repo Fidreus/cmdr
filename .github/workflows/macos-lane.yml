@@ -221,8 +221,8 @@ jobs:
           CMDR_MACOS_BINARY="$BINARY" ./scripts/check/check --check desktop-macos-framework-floor --ci
 
       # After the tests, so the regen's `cmdr` test build reuses theirs, and after the floor
-      # check, which reads the tests' own link. Here alone: the committed `bindings.ts` is the
-      # macOS command surface, which a Linux or Windows regen can't reproduce.
+      # check, which reads the tests' own link. The Linux lane runs it too, with stand-ins
+      # for the macOS-only commands; only this run compares their real signatures.
       - name: Check bindings.ts is fresh
         run: ./scripts/check/check --check desktop-bindings-fresh --ci
 

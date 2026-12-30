@@ -681,7 +681,7 @@ var AllChecks = []CheckDefinition{
 		App:         AppDesktop,
 		Tech:        "🦀 Rust",
 		// Linux exports the same bindings.ts as macOS (stand-in signatures cover the commands
-		// it doesn't have; see ipc.rs), so this runs on both. The macOS lane's run is the one
+		// it doesn't have; see ipc.rs), so both CI lanes run this. The macOS lane's run is the one
 		// that compares the real signatures of the macOS-only commands.
 		DependsOn: nil,
 		Inputs:    inputs(rustCompileInputs, []string{"pnpm-lock.yaml"}),

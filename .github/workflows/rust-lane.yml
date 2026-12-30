@@ -1,9 +1,9 @@
 name: Rust lane
 
 # The Linux Rust lane, called by `ci.yml` (`desktop-rust`): the platform-blind scanners, clippy,
-# and rustdoc in one job, and the suite (with the nextest filter coverage), module cycles, the Kani
-# proofs, the Shuttle interleavings, and the browser engines for wasm (when the change reaches them) in
-# parallel jobs of their own.
+# and rustdoc in one job, and the suite (with the nextest filter coverage and the bindings regen),
+# module cycles, the Kani proofs, the Shuttle interleavings, and the browser engines for wasm (when
+# the change reaches them) in parallel jobs of their own.
 # Its own file so an edit here reruns this lane alone (the `rust` filter in `ci.yml` lists it).
 # `docs/tooling/ci.md` § Lane files.
 on:
@@ -307,6 +307,12 @@ jobs:
       - name: Check nextest filter coverage
         if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
         run: ./scripts/check/check --check nextest-filter-coverage --ci
+
+      # After the tests, so the regen reuses their build. The commands Linux doesn't have are stand-ins
+      # here; the macOS lane compares their real signatures. Not scoped: with a narrow Rust test scope,
+      # this compiles the rest of the workspace's tests.
+      - name: Check bindings.ts is fresh
+        run: ./scripts/check/check --check desktop-bindings-fresh --ci
 
       - name: Report disk usage
         if: always()
