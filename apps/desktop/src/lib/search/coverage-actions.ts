@@ -32,19 +32,27 @@ export async function indexUncoveredDrive(volumeId: string, driveName: string): 
     // running, so from the coverage note's point of view the news is the same as
     // `started`: the drive is being indexed, and searches here get fast.
     if (res.status === 'ok' && (res.data.status === 'started' || res.data.status === 'deferred_until_scan_ends')) {
-      addToast(tString('search.coverage.toast.started', { drive }), { level: 'info', id })
+      addToast(tString('search.coverage.toast.started', { drive }), { level: 'info', answersDialog: true, id })
     } else if (res.status === 'ok' && res.data.status === 'deferred_until_search_ends') {
       // A search is walking this very drive, so the scan can't truncate under it
       // yet. The backend remembers the request and runs it when the walk ends, so
       // this is a promise: the "can't index right now" answer below would be the
       // opposite of true.
-      addToast(tString('search.coverage.toast.deferredUntilSearchEnds', { drive }), { level: 'info', id })
+      addToast(tString('search.coverage.toast.deferredUntilSearchEnds', { drive }), {
+        level: 'info',
+        answersDialog: true,
+        id,
+      })
     } else if (res.status === 'ok' && res.data.status === 'indexing_disabled') {
-      addToast(tString('search.coverage.toast.indexingOff'), { level: 'info', ...nextStepToast(id) })
+      addToast(tString('search.coverage.toast.indexingOff'), {
+        level: 'info',
+        answersDialog: true,
+        ...nextStepToast(id),
+      })
     } else {
-      addToast(tString('search.coverage.toast.notStarted', { drive }), { level: 'warn', id })
+      addToast(tString('search.coverage.toast.notStarted', { drive }), { level: 'warn', answersDialog: true, id })
     }
   } catch {
-    addToast(tString('search.coverage.toast.notStarted', { drive }), { level: 'warn', id })
+    addToast(tString('search.coverage.toast.notStarted', { drive }), { level: 'warn', answersDialog: true, id })
   }
 }

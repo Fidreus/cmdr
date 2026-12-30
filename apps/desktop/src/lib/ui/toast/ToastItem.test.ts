@@ -641,3 +641,23 @@ describe('ToastItem held back by a dialog', () => {
     expect(onTimeout).toHaveBeenCalledOnce()
   })
 })
+
+describe('a toast that answers the open dialog', () => {
+  afterEach(() => {
+    clearAllToasts()
+  })
+
+  it('says so on its frame, where the placement reads it, and only while it does', async () => {
+    const target = await mountContainer()
+    addToast('Couldn’t run the search.', { id: 'run', answersDialog: true })
+    addToast('Copied 1 file.', { id: 'copy' })
+    await tick()
+    const marked = () =>
+      [...target.querySelectorAll('[data-answers-dialog]')].map((frame) => frame.getAttribute('data-toast-id'))
+    expect(marked()).toEqual(['run'])
+
+    addToast('Couldn’t run the search.', { id: 'run' })
+    await tick()
+    expect(marked()).toEqual([])
+  })
+})

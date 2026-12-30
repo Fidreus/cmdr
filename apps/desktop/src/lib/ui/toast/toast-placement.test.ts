@@ -262,6 +262,50 @@ describe('watchToastPlacement', () => {
       })
     })
 
+    it('never holds back a message that answers the open dialog, but does over the next one', async () => {
+      const panel = mountDialog({ top: 0, bottom: 800, left: 300, right: 900 })
+      const onPlacement = vi.fn<Parameters<typeof watchToastPlacement>[1]>()
+      const stack = mountStack({ other: { top: 90, bottom: 160 }, answer: { top: 16, bottom: 80 } })
+      stack.querySelector('[data-toast-id="answer"]')?.setAttribute('data-answers-dialog', '1')
+      const watch = watchToastPlacement(stack, onPlacement)
+      stop = watch.stop
+      await eventually(() => {
+        expect(onPlacement.mock.lastCall?.[0].heldBack).toEqual(new Set(['other']))
+      })
+
+      panel.parentElement?.remove()
+      mountDialog({ top: 0, bottom: 800, left: 300, right: 900 })
+      watch.remeasure()
+      await eventually(() => {
+        expect(onPlacement.mock.lastCall?.[0].heldBack).toEqual(new Set(['other', 'answer']))
+      })
+    })
+
+    it('counts a message raised again as an answer to the dialog open now', async () => {
+      const panel = mountDialog({ top: 0, bottom: 800, left: 300, right: 900 })
+      const onPlacement = vi.fn<Parameters<typeof watchToastPlacement>[1]>()
+      const stack = mountStack({ other: { top: 90, bottom: 160 }, answer: { top: 16, bottom: 80 } })
+      const answer = stack.querySelector('[data-toast-id="answer"]')
+      answer?.setAttribute('data-answers-dialog', '1')
+      const watch = watchToastPlacement(stack, onPlacement)
+      stop = watch.stop
+      await eventually(() => {
+        expect(onPlacement.mock.lastCall?.[0].heldBack).toEqual(new Set(['other']))
+      })
+      panel.parentElement?.remove()
+      mountDialog({ top: 0, bottom: 800, left: 300, right: 900 })
+      watch.remeasure()
+      await eventually(() => {
+        expect(onPlacement.mock.lastCall?.[0].heldBack.size).toBe(2)
+      })
+
+      answer?.setAttribute('data-answers-dialog', '2')
+      watch.remeasure()
+      await eventually(() => {
+        expect(onPlacement.mock.lastCall?.[0].heldBack).toEqual(new Set(['other']))
+      })
+    })
+
     it('follows the dialog as it’s dragged', async () => {
       const panel = mountDialog({ top: 0, bottom: 800, left: 300, right: 900 })
       const onPlacement = vi.fn<Parameters<typeof watchToastPlacement>[1]>()

@@ -42,6 +42,8 @@
         report?: ReportIncident | null
         /** A once-ever toast (`Toast.once`): it says so above its action row, or under the body. */
         once?: boolean
+        /** It answers the open dialog (`Toast.answersDialog`), so that one doesn't hold it back. */
+        answersDialog?: boolean
         /** An open dialog is where this toast would be (`toast-placement.ts`): unseen, and its time waits. */
         heldBack?: boolean
         /** Called when the auto-dismiss timer fires for transient toasts. */
@@ -67,6 +69,7 @@
         widthPx,
         report = null,
         once = false,
+        answersDialog = false,
         heldBack = false,
         onTimeout,
         onUserDismiss,
@@ -326,6 +329,7 @@
     style={widthPx ? `max-width: ${String(widthPx)}px` : undefined}
     data-toast-frame
     data-toast-id={id}
+    data-answers-dialog={answersDialog ? postedAt : undefined}
     data-held-back={heldBack ? '' : undefined}
     role="group"
     aria-label={spokenText || undefined}

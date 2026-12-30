@@ -48,7 +48,7 @@ export function rowActionForKey(event: KeyboardEvent): RowAction | 'toggle' | nu
 export async function runRowAction(action: RowAction, { group, op, revealPath }: RowActionTarget): Promise<void> {
   const path = op.sourcePath
   if (isOpMissing(group.groupId, op)) {
-    addToast(tString('suggestedOps.rowGone', { name: fileName(path) }), { level: 'info' })
+    addToast(tString('suggestedOps.rowGone', { name: fileName(path) }), { level: 'info', answersDialog: true })
     return
   }
   const volumeId = group.sourceVolumeId

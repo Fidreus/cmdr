@@ -23,7 +23,11 @@ export async function openReportPreview(write: () => Promise<ReportPreviewFile>)
   } catch (e) {
     log.warn("Couldn't open the report preview: {error}", { error: e })
     // No "Send error report…" on this toast: it's part of that very flow.
-    addToast(tString('errorReporter.preview.unavailableToast'), { level: 'error', report: false })
+    addToast(tString('errorReporter.preview.unavailableToast'), {
+      level: 'error',
+      report: false,
+      answersDialog: true,
+    })
     return null
   }
 }

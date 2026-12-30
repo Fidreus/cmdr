@@ -185,6 +185,7 @@ export function showAiTranslateErrorToast(err: unknown): boolean {
   addToast(content, {
     level: copy.level,
     dismissal: 'transient',
+    answersDialog: true,
     ...(copy.namesNextStep ? nextStepToast(AI_TRANSLATE_TOAST_ID) : { id: AI_TRANSLATE_TOAST_ID, timeoutMs: 8000 }),
   })
   return true

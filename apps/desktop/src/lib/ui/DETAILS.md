@@ -2232,10 +2232,13 @@ the bottom right, if that's clear (WCAG 2.4.11). Decisions:
 - **Never over an open dialog.** While one is up, the stack keeps clear of its panel (every child of an `aria-modal`
   layer, so an open menu too), first by the same change of edge. Where neither edge has room, only the toasts that would
   lie over it are held back: hidden in place, their clock stopped, with their whole time left once there's room again. A
-  toast at the edge usually stays. The live regions still speak a held one at once, and the keyboard walk skips it.
-  **Why:** toasts once covered a copy dialog's "Copy" button and ate the click. ❌ Not a lower z-index, which would let
-  a toast time out unread behind the dialog, and ❌ not beside the dialog, where a normal window has less than a toast's
-  width.
+  toast at the edge usually stays. **Except one that answers that dialog** (`answersDialog`): Search, AI search, and
+  "Send error report" say only by toast that something didn't work, and Search leaves no room beside it, so a held one
+  would come minutes later. Set it for a toast raised from a dialog that stays open and says nothing itself. It may lie
+  over the panels open when it was posted, not over the next dialog. The live regions still speak a held one at once,
+  and the keyboard walk skips it. **Why:** toasts once covered a copy dialog's "Copy" button and ate the click. ❌ Not a
+  lower z-index, which would let a toast time out unread behind the dialog, and ❌ not beside the dialog, where a normal
+  window has less than a toast's width.
 - **Event-driven, only while toasts are up**: focus moves, the focused element's `aria-activedescendant` changing,
   scroll, resize, the stack's own size, and dialogs opening, closing, moving, and resizing, coalesced to one measurement
   a frame. At the bottom, newest still sits nearest the window edge.

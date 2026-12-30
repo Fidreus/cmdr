@@ -107,6 +107,12 @@ export interface ToastOptions {
    */
   once?: boolean
   /**
+   * Set it when the toast answers something done in a dialog that stays open, and nothing in the
+   * dialog says it (a search that couldn't run). It then shows over that dialog, where any other
+   * toast is held back until there's room (`toast-placement.ts`).
+   */
+  answersDialog?: boolean
+  /**
    * Whether this toast offers "Send error report…", and about what. An error-level
    * STRING toast offers it by default, its text as the note; pass an incident to word
    * the note from typed facts instead (`#lib/error-reporter/report-incident.ts`). Any
@@ -149,6 +155,8 @@ export interface Toast {
   originPane?: ToastOriginPane
   /** See {@link ToastOptions.once}. */
   once: boolean
+  /** See {@link ToastOptions.answersDialog}. */
+  answersDialog: boolean
   /** The resolved offer: the incident "Send error report…" opens, or null for none. */
   report: ReportIncident | null
 }
@@ -193,6 +201,7 @@ function replaceExisting(
   toasts[index].onDismiss = options?.onDismiss
   toasts[index].props = options?.props
   toasts[index].once = options?.once ?? false
+  toasts[index].answersDialog = options?.answersDialog ?? false
   toasts[index].report = resolveReport(content, resolved.level, options?.report)
   toasts[index].postedAt = Date.now()
 }
@@ -298,6 +307,7 @@ export function addToast<C extends ToastContent>(content: C, toastOptions?: Toas
     widthPx: options?.widthPx,
     originPane: options?.originPane,
     once: options?.once ?? false,
+    answersDialog: options?.answersDialog ?? false,
     report: resolveReport(content, level, options?.report),
   })
   return id

@@ -82,6 +82,9 @@ describe('runRowAction', () => {
     expect(m.edit).not.toHaveBeenCalled()
     expect(m.openApp).not.toHaveBeenCalled()
     expect(m.toast).toHaveBeenCalledTimes(4)
-    expect(m.toast).toHaveBeenCalledWith(expect.stringContaining('report.pdf'), { level: 'info' })
+    expect(m.toast).toHaveBeenCalledWith(expect.stringContaining('report.pdf'), {
+      level: 'info',
+      answersDialog: true,
+    })
   })
 })

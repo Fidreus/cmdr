@@ -212,7 +212,7 @@ export function createQueryRunner<E>(deps: QueryRunnerDeps<E>): QueryRunner {
 
   /** Warns with the run's own reason, the one place every run failure surfaces. */
   function toastRunFailure(message: string): void {
-    addToast(tString('queryUi.dialog.runQueryToast', { message }), { level: 'warn', dismissal: 'transient' })
+    addToast(tString('queryUi.dialog.runQueryToast', { message }), { level: 'warn', answersDialog: true })
   }
 
   /**
@@ -641,7 +641,7 @@ export function createQueryRunner<E>(deps: QueryRunnerDeps<E>): QueryRunner {
         return
       }
       if (!showAiTranslateErrorToast(err)) {
-        addToast(tString('queryUi.dialog.aiTranslateFailedToast'), { level: 'warn', dismissal: 'transient' })
+        addToast(tString('queryUi.dialog.aiTranslateFailedToast'), { level: 'warn', answersDialog: true })
       }
       return
     }

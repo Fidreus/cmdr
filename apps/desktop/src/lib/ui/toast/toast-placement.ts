@@ -14,7 +14,9 @@
  *
  * While a dialog is open, that's what the stack keeps clear of. Where neither edge has room, each
  * toast that would lie over the dialog is HELD BACK: unseen, its clock stopped, until there's room or
- * the dialog closes. The others stay.
+ * the dialog closes. The others stay, and so does one that answers the open dialog
+ * (`ToastOptions.answersDialog`): held back, a search that couldn't run would look like one that
+ * found nothing.
  *
  * Event-driven, and only while toasts are up: focus moves, the focused element's
  * `aria-activedescendant` changes, scrolling, window resizes, the stack's own size, and a dialog's
@@ -37,6 +39,8 @@ const BOTTOM_CHROME_SELECTOR = '[data-toast-bottom-inset]'
 const DIALOG_SELECTOR = '[aria-modal="true"] > *'
 /** On each toast's frame, naming it. */
 const TOAST_ID_ATTRIBUTE = 'data-toast-id'
+/** On the frame of a toast that answers a dialog, saying when it was posted. */
+const ANSWERS_DIALOG_ATTRIBUTE = 'data-answers-dialog'
 
 /** How far up from the window's bottom edge the bottom chrome reaches; 0 when none is rendered. */
 export function bottomChromeInset(viewportHeight: number): number {
@@ -84,16 +88,33 @@ export function pickToastEdge({
   return covers(other) ? current : other
 }
 
-/** The toasts of `stack` that would lie over one of `dialogs` where the stack sits now. */
-function toastsOver(stack: HTMLElement, dialogs: readonly Box[]): Set<string> {
+/** Which panels were open when each answering toast was posted: the ones it may lie over. */
+type AnsweredPanels = WeakMap<Element, { posted: string; panels: readonly Element[] }>
+
+/** The panels `toast` must keep off: all of them, or those that opened since it answered one. */
+function panelsToAvoid(toast: Element, panels: readonly Element[], answered: AnsweredPanels): readonly Element[] {
+  const posted = toast.getAttribute(ANSWERS_DIALOG_ATTRIBUTE)
+  if (posted === null) return panels
+  let own = answered.get(toast)
+  if (own?.posted !== posted) {
+    own = { posted, panels }
+    answered.set(toast, own)
+  }
+  const { panels: mayCover } = own
+  return panels.filter((panel) => !mayCover.includes(panel))
+}
+
+/** The toasts of `stack` that would lie over one of `panels` where the stack sits now. */
+function toastsOver(stack: HTMLElement, panels: readonly Element[], answered: AnsweredPanels): Set<string> {
   const over = new Set<string>()
-  if (dialogs.length === 0) return over
   const { right } = stack.getBoundingClientRect()
   for (const toast of stack.querySelectorAll(`[${TOAST_ID_ATTRIBUTE}]`)) {
     const { top, bottom, width } = toast.getBoundingClientRect()
     // Off the stack's right edge, which each toast hugs: its own is still moving while it slides in.
     const box = { top, bottom, left: right - width, right }
-    if (dialogs.some((dialog) => overlaps(box, dialog))) over.add(toast.getAttribute(TOAST_ID_ATTRIBUTE) ?? '')
+    const avoid = panelsToAvoid(toast, panels, answered)
+    if (avoid.some((panel) => overlaps(box, panel.getBoundingClientRect())))
+      over.add(toast.getAttribute(TOAST_ID_ATTRIBUTE) ?? '')
   }
   return over
 }
@@ -131,6 +152,7 @@ export function watchToastPlacement(
   let edge: ToastEdge = 'top'
   let bottomInset = 0
   let heldBack: ReadonlySet<string> = new Set()
+  const answered: AnsweredPanels = new WeakMap()
   let frame: number | null = null
 
   const measure = (): void => {
@@ -148,7 +170,7 @@ export function watchToastPlacement(
       keepClear: target ? [target.getBoundingClientRect()] : dialogs,
     })
     // An edge is only ever left for one with room for the whole stack.
-    const over = next === edge ? toastsOver(stack, dialogs) : new Set<string>()
+    const over = next === edge ? toastsOver(stack, panels, answered) : new Set<string>()
     if (next === edge && inset === bottomInset && sameIds(over, heldBack)) return
     // Where the stack lands is measured once it's there.
     if (next !== edge || inset !== bottomInset) schedule()

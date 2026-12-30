@@ -66,8 +66,8 @@
         }
     })
 
-    // Off the focused cursor row and any open dialog (`toast-placement.ts`): watched only while toasts are up, and
-    // back at the top once the last one goes.
+    // Off the focused cursor row and any open dialog (`toast-placement.ts`): watched only while
+    // toasts are up, and back at the top once the last one goes.
     let edge = $state<ToastEdge>('top')
     /** Height of the window chrome along the bottom (the function key bar), which the bottom edge sits above. */
     let bottomInset = $state(0)
@@ -101,9 +101,9 @@
 
     // The function key bar coming or going moves the floor the bottom edge sits on, and no
     // DOM event says so: follow its setting and measure again. Same for a dialog coming or going,
-    // and for a new toast, which is measured before it's ever painted over one.
+    // and for a toast posted (again), which is measured before it's ever painted over one.
     $effect(() => {
-        dependOn(getShowFunctionKeyBar(), openSoftDialogCount(), toasts.length)
+        dependOn(getShowFunctionKeyBar(), openSoftDialogCount(), toasts.map((toast) => toast.postedAt))
         untrack(() => remeasurePlacement?.())
     })
 
@@ -129,6 +129,7 @@
                 widthPx={toast.widthPx}
                 report={toast.report}
                 once={toast.once}
+                answersDialog={toast.answersDialog}
                 heldBack={heldBack.has(toast.id)}
                 onTimeout={dismissToast}
                 onUserDismiss={handleUserDismiss}

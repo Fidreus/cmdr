@@ -203,6 +203,7 @@
             addToast(message, {
                 level: 'error',
                 report: false,
+                answersDialog: true,
             })
         } finally {
             sending = false
@@ -221,7 +222,10 @@
                 props: { path },
             })
         } catch (e) {
-            addToast(tString('errorReporter.dialog.saveFailedToast', { error: String(e) }), { level: 'error' })
+            addToast(tString('errorReporter.dialog.saveFailedToast', { error: String(e) }), {
+                level: 'error',
+                answersDialog: true,
+            })
         }
     }
 
