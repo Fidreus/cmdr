@@ -311,40 +311,40 @@ The full top-level inventory is here:
   the volume renames no folder: the asides' and the sweep's), `target_names.rs` (the new NAME a renamed source takes in
   a move, § "Renames that run as moves"), `carry_on.rs` (+ `not_sure.rs`: what goes on past a failed item, and the list
   of them, § "Carrying on past a file that fails"; its wire types are `src/types/not_transferred.rs`),
-  `mutation_error.rs` (the typed refusal an instant mutation returns),
-  `instant_outage.rs` (an instant op's wait for a share that drops under its call, § "Managed instant ops"),
-  `name_rules.rs` (which names a folder's filesystem takes, and the create and rename check by it, § "Names the
-  destination takes"), `mutation_reply.rs` (its reply within the deadline, and the late settle, § "A slow instant
-  mutation says it is still running"), `validation.rs` (+ `validation_path_length.rs`, the path and name length limits,
-  and `validation_identity.rs`, whether two paths are one item), `leaf_validation.rs` (the one check of a transfer's
-  `TransferLeaves`, `src/transfer/DETAILS.md` § "Named destinations"), `free_space.rs` (the copy's free-space
-  pre-flight, § "The free-space pre-flight"), `eta.rs` (+ `eta_cost_model.rs`), `raised_totals.rs` (§ "A total never
-  sits below what's done"). Journaling: `journal.rs` (with a volume transfer's rows in `journal_volume_transfer.rs`, and
-  which original each came from in `journal_landed_from.rs`, and where a transfer's folders really lead, for its undo,
-  in `journal_ways.rs`; every row's ends stored as app text through `journal_split.rs`: `journal_split` for a
-  `std::path` end, `journal_split_app` for an end the volume engine joined typed, where a `\` is a name character even
-  on Windows; why in `crates/cmdr-operation-log/DETAILS.md`'s escape-mark notes; a test's `root` that undoes is
-  `host::testing::scratch_disk_root`, the drive on Windows, ❌ never a bare `/`; a both-local transfer between two
-  volumes journals each row under a volume that reaches it, `OpScope::local_ids_for`, since Windows' `root` is the
-  system drive alone, #1351; a local delete or trash outside `root`'s own root journals under the registered volume
-  holding it, `local_start::one_local_side`, #1433), `journal_search.rs`, `journal_archive.rs` (an archive edit's own
-  open and finalize), `journal_landed.rs` (which node each landed item is, and a volume transfer's landed dates, read
-  for its rows; `crates/cmdr-operation-log/DETAILS.md` § "A landed item must still be the node that landed"). The
-  scratch dir archive edits stage local bytes in: `scratch_dir.rs` (the remote edit itself is `archive_edit/remote.rs`).
-  Entry points: `create/` + `create.rs`, `rename/` + `rename.rs`, `create_numbered.rs` (paste-as-file's numbered
-  create), `routing.rs` (the one routing every cross-volume transfer takes: `start_volume_{copy,move,compress}`, plus
-  `start_rename_by_move` (`src/routing/renames.rs`); `routing/landing.rs` is where a transfer's items land, asked before
-  it starts; `routing/retry.rs` is the Retry recipe a copy, move, or extract leaves with the manager), `extract/` (§
-  "Extracting a whole archive"; its wire types are `src/types/extract.rs`), `routed_writes.rs` (the refusal every
-  drive-only entry point asks first for an in-zip or `.git/<category>/` path, `host/DETAILS.md`), `twin_names.rs` (the
-  refusal for a name two files share) and `out_of_reach.rs` (what an operation leaves behind because no path reaches it;
-  both § "Two files under one listed name"). `preflight.rs` is the start's one read of each top-level source (§ "One
-  read of each source"), and `start_clock.rs` its stage-by-stage `debug` timing. `serving_root.rs` takes a start's paths
-  to the root their share answers at (a Windows share at `Z:/` and at its UNC root is one volume, and the engine
-  compares paths as text), so ❗ a new start asks it first. A transfer within one volume also takes both ends to the
-  spelling the volume's rows carry (`transfer_root`, `landing_beside`; a phone's `/DCIM` and `mtp://…/DCIM` are one
-  folder, `two_spellings_tests.rs`). A compress and a synchronize keep their paths, and compare them in that spelling
-  where they refuse an overlap. `source_binding.rs` is the optional set of sources an op may touch (keyed, as
+  `mutation_error.rs` (the typed refusal an instant mutation returns), `instant_outage.rs` (an instant op's wait for a
+  share that drops under its call, § "Managed instant ops"), `name_rules.rs` (which names a folder's filesystem takes,
+  and the create and rename check by it, § "Names the destination takes"), `mutation_reply.rs` (its reply within the
+  deadline, and the late settle, § "A slow instant mutation says it is still running"), `validation.rs` (+
+  `validation_path_length.rs`, the path and name length limits, and `validation_identity.rs`, whether two paths are one
+  item), `leaf_validation.rs` (the one check of a transfer's `TransferLeaves`, `src/transfer/DETAILS.md` § "Named
+  destinations"), `free_space.rs` (the copy's free-space pre-flight, § "The free-space pre-flight"), `eta.rs` (+
+  `eta_cost_model.rs`), `raised_totals.rs` (§ "A total never sits below what's done"). Journaling: `journal.rs` (with a
+  volume transfer's rows in `journal_volume_transfer.rs`, and which original each came from in `journal_landed_from.rs`,
+  and where a transfer's folders really lead, for its undo, in `journal_ways.rs`; every row's ends stored as app text
+  through `journal_split.rs`: `journal_split` for a `std::path` end, `journal_split_app` for an end the volume engine
+  joined typed, where a `\` is a name character even on Windows; why in `crates/cmdr-operation-log/DETAILS.md`'s
+  escape-mark notes; a test's `root` that undoes is `host::testing::scratch_disk_root`, the drive on Windows, ❌ never a
+  bare `/`; a both-local transfer between two volumes journals each row under a volume that reaches it,
+  `OpScope::local_ids_for`, since Windows' `root` is the system drive alone, #1351; a local delete or trash outside
+  `root`'s own root journals under the registered volume holding it, `local_start::one_local_side`, #1433),
+  `journal_search.rs`, `journal_archive.rs` (an archive edit's own open and finalize), `journal_landed.rs` (which node
+  each landed item is, and a volume transfer's landed dates, read for its rows; `crates/cmdr-operation-log/DETAILS.md` §
+  "A landed item must still be the node that landed"). The scratch dir archive edits stage local bytes in:
+  `scratch_dir.rs` (the remote edit itself is `archive_edit/remote.rs`). Entry points: `create/` + `create.rs`,
+  `rename/` + `rename.rs`, `create_numbered.rs` (paste-as-file's numbered create), `routing.rs` (the one routing every
+  cross-volume transfer takes: `start_volume_{copy,move,compress}`, plus `start_rename_by_move`
+  (`src/routing/renames.rs`); `routing/landing.rs` is where a transfer's items land, asked before it starts;
+  `routing/retry.rs` is the Retry recipe a copy, move, or extract leaves with the manager), `extract/` (§ "Extracting a
+  whole archive"; its wire types are `src/types/extract.rs`), `routed_writes.rs` (the refusal every drive-only entry
+  point asks first for an in-zip or `.git/<category>/` path, `host/DETAILS.md`), `twin_names.rs` (the refusal for a name
+  two files share) and `out_of_reach.rs` (what an operation leaves behind because no path reaches it; both § "Two files
+  under one listed name"). `preflight.rs` is the start's one read of each top-level source (§ "One read of each
+  source"), and `start_clock.rs` its stage-by-stage `debug` timing. `serving_root.rs` takes a start's paths to the root
+  their share answers at (a Windows share at `Z:/` and at its UNC root is one volume, and the engine compares paths as
+  text), so ❗ a new start asks it first. A transfer within one volume also takes both ends to the spelling the volume's
+  rows carry (`transfer_root`, `landing_beside`; a phone's `/DCIM` and `mtp://…/DCIM` are one folder,
+  `two_spellings_tests.rs`). A compress and a synchronize keep their paths, and compare them in that spelling where they
+  refuse an overlap. `source_binding.rs` is the optional set of sources an op may touch (keyed, as
   `TransferLeaves::per_source` is, by the source's app path through `source_keys.rs`), `target_binding.rs` its twin for
   the landings (§ "Binding the targets"), and `synchronize.rs` + `synchronize/` the synchronize run (§ "Synchronize";
   `src/state/child.rs` is the per-part state it runs each driver on). `queued_sources.rs` is the check an op that waited
