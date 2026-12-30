@@ -35,6 +35,7 @@ const FADED: f64 = 0.25;
 
 /// The groups the list is made of, in the order they show. Inside one, visited folders go by
 /// their faded count, and recents nobody counted visits to come after them, the best match first.
+/// A folder above visited ones goes by all their counts together.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Tier {
     /// The recent whose number was typed.
@@ -46,6 +47,10 @@ enum Tier {
     Visited,
     /// Visited or a recent, and matching only mid-word.
     VisitedMidWord,
+    /// Above a visited folder, and matching from the start of a word.
+    AboveVisited,
+    /// Above a visited folder, and matching only mid-word.
+    AboveVisitedMidWord,
     /// In the focused pane, and matching.
     OnScreen,
     /// The folder the person is already in.
@@ -210,7 +215,10 @@ pub fn rank(text: &str, known: &Known<'_>, mut is_gone: impl FnMut(&AppPath) -> 
         if seen.get(&key).is_some_and(|shown| !two_of_the_panes(shown)) {
             continue;
         }
-        let from_memory = matches!(candidate.tier, Tier::Visited | Tier::VisitedMidWord);
+        let from_memory = matches!(
+            candidate.tier,
+            Tier::Visited | Tier::VisitedMidWord | Tier::AboveVisited | Tier::AboveVisitedMidWord
+        );
         if ranked.rows.len() == MAX_ROWS {
             ranked.more = true;
             break;
@@ -419,6 +427,22 @@ fn candidates<'a>(text: &str, query: &Query, known: &Known<'a>) -> Vec<Candidate
         });
     }
 
+    for (path, score) in above_visited(query, known) {
+        let row = place(path, Tier::AboveVisited);
+        if row.quality == Quality::None || known.here.is_some_and(|here| is_same(path, here)) {
+            continue;
+        }
+        found.push(Candidate {
+            tier: if row.matched.starts_a_word {
+                Tier::AboveVisited
+            } else {
+                Tier::AboveVisitedMidWord
+            },
+            score,
+            ..row
+        });
+    }
+
     for (at, recent) in known.recents.iter().enumerate() {
         let row = place(&recent.path, Tier::Visited);
         if row.quality == Quality::None || known.here.is_some_and(|here| is_same(&recent.path, here)) {
@@ -445,6 +469,28 @@ fn candidates<'a>(text: &str, query: &Query, known: &Known<'a>) -> Vec<Candidate
                 visited: visit_to(path).is_some(),
                 ..row
             });
+        }
+    }
+    found
+}
+
+/// The folders above the visited ones whose name `query` could match, each with the worth of every
+/// visit below it. Below the root of its drive alone: on a server or a phone, what's above that is
+/// only its address, so one the host has no name for offers none.
+fn above_visited<'a>(query: &Query, known: &Known<'a>) -> HashMap<&'a AppPath, f64> {
+    let mut found: HashMap<&AppPath, f64> = HashMap::new();
+    for visited in known.visited {
+        let place = place_of(&visited.path, known);
+        if place.is_none() && visited.path.kind() == PathKind::Scheme {
+            continue;
+        }
+        let is_below_the_root =
+            |path: &&AppPath| place.is_none_or(|place| path.names().count() > place.root.names().count());
+        let above = std::iter::successors(visited.path.parent(), |path| path.parent()).take_while(is_below_the_root);
+        for path in above {
+            if path.shown_name().is_some_and(|name| query.can_match(&name)) {
+                *found.entry(path).or_default() += score(visited, known.now_secs);
+            }
         }
     }
     found

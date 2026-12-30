@@ -75,8 +75,10 @@ included, and its table test is where a change of the numbers shows:
    while there's none, a folder on screen with exactly that name.
 3. Visited folders that match from a word's start, by count times how recent (`FADES`), then the recents that do.
 4. Visited folders that match only mid-word, then the recents that do.
-5. Folders on screen in the focused pane that match, the best match first (`Quality`).
-6. The folder the person is in, tagged.
+5. The folders above a visited one that match: from a word's start, then mid-word, each by all
+   the visits below it. They have no clock and no ×, and stop at the root of their drive (`above_visited`).
+6. Folders on screen in the focused pane that match, the best match first (`Quality`).
+7. The folder the person is in, tagged.
 
 - **Known, and kept for David's week of trying it**: one visit in the last hour beats eight from over a week ago.
 - **Visits count on every drive with an id that lasts**, indexed or not (`apps/desktop/src-tauri/src/visits_host/which_folders.rs`). The recents

@@ -239,6 +239,75 @@ fn the_groups_come_in_order_and_no_folder_twice() {
 }
 
 #[test]
+fn the_folders_above_a_visited_one_are_found_below_every_visited_one() {
+    let visits: &[(&str, u32, u64)] = &[
+        ("/work/Invoices/2026", 9, 60),
+        ("/work/Invoices/2025/drafts", 2, 60),
+        ("/old/reinvent/a", 90, 60),
+        ("/old/investments/b", 1, 60),
+        ("/b/inventory", 1, 60 * DAY),
+        ("/b/lost-reinvoice", 1, 60 * DAY),
+    ];
+    let expected = [
+        // Visited, at a word and mid-word.
+        "/b/inventory",
+        "/b/lost-reinvoice",
+        // Above one, by all the visits below, at a word and mid-word.
+        "/work/Invoices",
+        "/old/investments",
+        "/old/reinvent",
+    ];
+    assert_eq!(order("inv", visits), expected);
+    // Two words, one of them in a folder further up.
+    assert_eq!(order("work inv", visits), ["/work/Invoices"]);
+    // Where the person is stays the one row at the end, and one that was visited is no second row.
+    assert_eq!(
+        order(
+            "test_user",
+            &[
+                ("/Users/test_user_1/here/deep", 1, 60),
+                ("/x/test_user/y", 1, 60),
+                ("/x/test_user", 1, 60)
+            ]
+        ),
+        ["/x/test_user", "/Users/test_user_1"]
+    );
+}
+
+#[test]
+fn a_folder_above_a_visited_one_has_no_visit_to_forget_and_is_left_out_once_its_gone() {
+    let visited = [visited("/work/Invoices/2026", 1, 60)];
+    let known = Known {
+        visited: &visited,
+        now_secs: NOW,
+        ..Known::default()
+    };
+    let row = rank("inv", &known, |_| false).rows.remove(0);
+    assert!(!row.visited && !row.here);
+    assert!(rank("inv", &known, |_| true).rows.is_empty());
+}
+
+#[test]
+fn what_is_above_a_servers_own_root_is_no_folder() {
+    let places = [NamedPlace {
+        root: path("sftp://test_user_1@testnas.local/srv/share"),
+        name: "Test NAS".into(),
+    }];
+    let visited = [visited("sftp://test_user_1@testnas.local/srv/share/projects/a", 1, 60)];
+    let known = Known {
+        places: &places,
+        visited: &visited,
+        now_secs: NOW,
+        ..Known::default()
+    };
+    let found = |text| paths(&rank(text, &known, |_| false));
+    assert_eq!(found("proj"), ["sftp://test_user_1@testnas.local/srv/share/projects"]);
+    for above in ["srv", "share", "testnas"] {
+        assert_eq!(found(above), [""; 0], "{above}");
+    }
+}
+
+#[test]
 fn a_digit_picks_the_recent_with_its_number_and_zero_the_tenth() {
     let recents: Vec<Recent> = (1..=10).map(|n| recent(&format!("/r/recent-{n}"))).collect();
     let first = |text: &str, recents: &[Recent]| {
