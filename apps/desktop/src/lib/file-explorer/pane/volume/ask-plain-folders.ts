@@ -8,6 +8,7 @@ import { RESTIC_VIEW_FOLDER_NAME } from '../../restic/path-detection'
  * an archive or a restic snapshot view, from the left, as paths. What's known already is among them.
  */
 function foldersNamedLikeARoute(path: string): string[] {
+  // eslint-disable-next-line cmdr/no-raw-path-arithmetic -- routed boundaries are folder NAMES; a drive or share root's first component is none
   const segments = path.split('/')
   return segments.flatMap((name, index) =>
     name === RESTIC_VIEW_FOLDER_NAME || hasSupportedArchiveExtension(name)
