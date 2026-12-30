@@ -255,6 +255,18 @@
       "enabled": false
     },
     {
+      "description": "listmonk's Postgres stays on 18: a new major can't read the old one's data directory, so after a bump the container on the live volume wouldn't start, and green CI never opens that volume. It's the only database image in this repo (checked 2026-12-30); add any new one here. Minor, patch, and digest updates still flow. Lift this in the change that moves the data over (`infra/listmonk/README.md`, \"Upgrading Postgres\").",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "`memmap2` stays on the version we vendor and patch (`vendor/memmap2/CMDR-PATCH.md`): a manifest bump past it makes cargo take the unpatched crates.io release, and `desktop-rust-vendor-patch-applied` then reds the whole desktop group. Move the manifests together with a re-vendor, and lift this when the patch is dropped.",
+      "matchPackageNames": ["memmap2"],
+      "enabled": false
+    },
+    {
       "description": "The SMB benchmark harness pins sspi and smb-rpc in lockstep with smb 0.11's internal pins; independent bumps can never resolve, so leave the whole harness alone.",
       "matchFileNames": ["benchmarks/smb/**"],
       "enabled": false
