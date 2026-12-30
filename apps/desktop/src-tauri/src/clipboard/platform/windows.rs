@@ -234,9 +234,20 @@ fn put_files(
     };
     // SAFETY: the clipboard is open on this thread (`open`); emptying it makes us its writer.
     unsafe { EmptyClipboard() }.map_err(|e| unexpected("EmptyClipboard", &e))?;
-    set_format(open, u32::from(CF_HDROP.0), &shell_formats::dropfiles_block(&units))?;
-    set_format(open, effect_format, &shell_formats::effect_bytes(effect))?;
-    set_format(open, u32::from(CF_UNICODETEXT.0), &shell_formats::paths_text(&units))?;
+    let formats = [
+        (u32::from(CF_HDROP.0), shell_formats::dropfiles_block(&units)),
+        (effect_format, shell_formats::effect_bytes(effect).to_vec()),
+        (u32::from(CF_UNICODETEXT.0), shell_formats::paths_text(&units)),
+    ];
+    for (format, bytes) in &formats {
+        if let Err(error) = set_format(open, *format, bytes) {
+            // ❗ Else a refused cut stays there half written, marked, and unknown to `state.rs`.
+            // SAFETY: the clipboard is open on this thread (`open`).
+            // the refusal is what the caller hears.
+            let _ = unsafe { EmptyClipboard() };
+            return Err(error);
+        }
+    }
     log::info!(target: "clipboard", "Wrote {} file(s) to the clipboard ({intent:?})", paths.len());
     Ok(())
 }
@@ -389,14 +400,19 @@ pub(crate) fn drop_cut_mark(paths: Vec<PathBuf>) -> Result<(), ClipboardFilesErr
 /// is Cmdr's from then on, and that app's ghosted icons clear, since its clipboard is gone.
 pub(crate) fn end_cut(_app: AppHandle, was: ClipboardFiles, left: CutLeft, rest_is_on: RestIsOn) {
     later(move || {
-        let ended = match left {
-            CutLeft::UsedUp => settle_cut(&was.paths).map(|()| false),
-            CutLeft::Files(rest) => leave_rest(&was.paths, rest),
+        let (ended, rest) = match left {
+            CutLeft::UsedUp => (settle_cut(&was.paths).map(|()| false), Vec::new()),
+            CutLeft::Files(rest) => (leave_rest(&was.paths, rest.clone()), rest),
         };
-        // Whatever wasn't put back as a waiting cut is over.
-        super::super::state::end_handed_over(&was.paths);
-        if ended? {
-            rest_is_on();
+        match ended {
+            Ok(true) => rest_is_on(),
+            // Whatever wasn't put back as a waiting cut is over.
+            Ok(false) => super::super::state::end_handed_over(&was.paths),
+            // ❗ The clipboard can still mark the whole cut, what moved included.
+            Err(error) => {
+                super::super::state::keep_ended_cut(was.paths, &rest);
+                return Err(error);
+            }
         }
         Ok(())
     });

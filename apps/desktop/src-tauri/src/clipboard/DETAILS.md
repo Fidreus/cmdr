@@ -141,6 +141,8 @@ paste takes the rest. Nothing left, and it's empty. The same on every OS for an 
 5. **The clipboard changes only while it still holds that very cut** (`platform::end_cut`, `end_remote_cut`), compared and
    written in one go: by the entry's mark, by `NSPasteboard.changeCount` on macOS, and by the files
    plus the cut mark under one open clipboard on Windows.
+   Windows' clipboard can be another app's through every retry, and then it still marks the whole cut. So `state.rs` keeps
+   that cut without what left (`keep_ended_cut`), Explorer's too. Only Cmdr's next run, or another app, can't know.
 6. **The windows hear `cut-rest-left`** with the move's id, once the rest is on the clipboard (`RestIsOn`, which each arm of
    step 5 calls). The move's dialog then adds "Paste again to move the rest." (`apps/desktop/src/lib/file-operations/transfer/cut-rest.svelte.ts`). ❗ Never from
    the move's own ending, which comes before anybody knows; nor when the clipboard moved on, or the move took nothing.

@@ -40,7 +40,9 @@ pub(crate) use state::{
 };
 
 #[cfg(test)]
-pub(crate) use state::{end_handed_over, end_shrunk, entry_rewritten, forget_as_a_restart_does, leave_cut};
+pub(crate) use state::{
+    end_handed_over, end_shrunk, entry_rewritten, forget_as_a_restart_does, keep_ended_cut, leave_cut,
+};
 
 /// Whether files go on the clipboard to be copied or moved on paste.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -160,6 +160,32 @@ pub(crate) fn end_handed_over(paths: &[PathBuf]) {
     }
 }
 
+/// The move of the cut of `was` ended with `rest` left, but the clipboard couldn't be reached and can still
+/// mark all of `was` cut. ❗ So the cut waits on without what left: else that mark alone would let the next
+/// paste move whatever has those names by then. A newer write stays.
+#[allow(
+    dead_code,
+    reason = "Windows only: another app can hold its clipboard, and a cut's mark is on it"
+)]
+pub(crate) fn keep_ended_cut(was: Vec<PathBuf>, rest: &[PathBuf]) {
+    let mut written = LAST_WRITE.write_ignore_poison();
+    let mut cut = match written.last.take() {
+        Some(LastWrite::CutFiles(cut)) if cut.handed_over && same_paths(&cut.paths, &was) => cut,
+        // Another app's cut.
+        None => CutFiles::new(was, None),
+        newer => {
+            written.last = newer;
+            return;
+        }
+    };
+    let rest: HashSet<&PathBuf> = rest.iter().collect();
+    for path in cut.paths.iter().filter(|path| !rest.contains(path)) {
+        cut.places.note(&place_of(path), None);
+    }
+    cut.handed_over = false;
+    written.set_last(Some(LastWrite::CutFiles(cut)));
+}
+
 /// Forgets the cut, and an entry with it.
 pub fn clear_cut_state() {
     LAST_WRITE.write_ignore_poison().set_last(None);
@@ -179,12 +205,15 @@ pub fn get_cut_state() -> Option<Vec<PathBuf>> {
     }
 }
 
-/// Whether a paste of the waiting cut of local files would move any: ❌ not once Cmdr took all of them
-/// another way.
-pub(crate) fn cut_waits() -> bool {
+/// Whether a paste of `rest`, a cut of local files just put back, would move any of it: ❌ not once Cmdr
+/// took all of it another way, nor when a newer cut waits by now.
+pub(crate) fn cut_waits(rest: &[PathBuf]) -> bool {
     match &LAST_WRITE.read_ignore_poison().last {
         Some(LastWrite::CutFiles(cut)) if !cut.handed_over => {
-            cut.paths.iter().any(|path| !cut.places.has_left(&place_of(path)))
+            let rest: HashSet<&PathBuf> = rest.iter().collect();
+            cut.paths
+                .iter()
+                .any(|path| rest.contains(path) && !cut.places.has_left(&place_of(path)))
         }
         _ => false,
     }

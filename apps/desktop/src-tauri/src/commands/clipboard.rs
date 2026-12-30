@@ -484,14 +484,16 @@ async fn read_for_paste(
             tauri::async_runtime::spawn_blocking(move || {
                 let left = clipboard_rest::of_local(natives, &paths, end);
                 // A move that took nothing left no "rest": the cut is what it was.
-                let mut took_some = false;
+                let mut rest_of_it = Vec::new();
                 if let CutLeft::Files(rest) = &left {
                     let (count, cut) = (rest.len(), paths.len());
                     log::info!(target: "clipboard", "A move of cut items stopped early: {count} of {cut} stay cut");
-                    took_some = count < cut;
+                    if count < cut {
+                        rest_of_it.clone_from(rest);
+                    }
                 }
                 let rest_is_on: RestIsOn = Box::new(move || {
-                    if took_some && clipboard::cut_waits() {
+                    if clipboard::cut_waits(&rest_of_it) {
                         tell(operation_id);
                     }
                 });

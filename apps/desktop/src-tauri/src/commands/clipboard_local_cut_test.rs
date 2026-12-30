@@ -701,3 +701,73 @@ async fn a_cut_that_ended_takes_nothing_off_another_apps_cut() {
         assert!(read.is_cut && read.paths.len() == 2, "newer_copy: {newer_copy}");
     }
 }
+
+/// Windows: another app held the clipboard when the move ended, so it still names the whole cut, marked.
+/// ❗ What the move took is off it all the same: the next ⌘V moves the rest and leaves newcomers alone. Cmdr's
+/// own cut and Explorer's alike.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cut_whose_end_couldnt_reach_the_clipboard_takes_no_newcomer() {
+    let _turn = TURN.lock().await;
+    for (cut_by_cmdr, took_all) in [(true, false), (true, true), (false, false), (false, true)] {
+        let case = format!("cut_by_cmdr: {cut_by_cmdr}, took_all: {took_all}");
+        let dir = AppTestDir::new("clipboard_local_busy");
+        let (cut, to) = files(&dir, &["a.txt", "b.txt"]);
+        if !took_all {
+            std::fs::write(to.join("b.txt"), b"theirs").expect("a clash");
+        }
+        clipboard::clear_cut_state();
+        if cut_by_cmdr {
+            clipboard::set_cut_state(cut.clone(), None);
+        }
+        let ends = Arc::new(AtomicUsize::new(0));
+        let marked = |ends: Arc<AtomicUsize>| {
+            let paths = cut.clone();
+            read_for_paste(
+                move || {
+                    Ok(ClipboardFiles {
+                        paths,
+                        marked_cut: true,
+                        write_count: None,
+                    })
+                },
+                move |was, left, _| {
+                    // As `platform/windows.rs::end_cut` does when the clipboard stays busy.
+                    let rest = match left {
+                        CutLeft::Files(rest) => rest,
+                        CutLeft::UsedUp => Vec::new(),
+                    };
+                    clipboard::keep_ended_cut(was.paths, &rest);
+                    ends.fetch_add(1, Ordering::SeqCst);
+                },
+                Box::new(|_| {}),
+            )
+        };
+        let read = marked(Arc::clone(&ends)).await.expect("a read");
+        assert!(read.is_cut && read.paths.len() == 2, "{case}");
+        move_read(&read, &to, || ()).await;
+        wait_until_async(SETTLE_BUDGET, "the cut's end", || ends.load(Ordering::SeqCst) == 1).await;
+        std::fs::write(&cut[0], b"new").expect("a newcomer");
+
+        let again = marked(Arc::clone(&ends)).await.expect("a read");
+        let rest: Vec<String> = cut[1..]
+            .iter()
+            .filter(|_| !took_all)
+            .map(|path| crate::test_support::native_app_path(path).wire().into_owned())
+            .collect();
+        assert_eq!(again.paths, rest, "{case}");
+        assert_eq!(again.is_cut, !took_all, "{case}");
+    }
+}
+
+/// A newer cut came right after the rest was put back: the word is about the rest, ❌ never about that cut.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_newer_cut_isnt_taken_for_the_rest() {
+    let _turn = TURN.lock().await;
+    let rest = vec![PathBuf::from("/nowhere/b.txt"), PathBuf::from("/nowhere/c.txt")];
+    clipboard::set_cut_state(rest.clone(), Some(1));
+    assert!(clipboard::cut_waits(&rest));
+    clipboard::set_cut_state(rest[1..].to_vec(), Some(2));
+    assert!(clipboard::cut_waits(&rest), "an F6 took one of them");
+    clipboard::set_cut_state(vec![PathBuf::from("/nowhere/other.txt")], Some(3));
+    assert!(!clipboard::cut_waits(&rest));
+}
