@@ -180,6 +180,14 @@ export function checkMoveSourceGuard(
   return alert === null ? source : { ok: false, alert }
 }
 
+/**
+ * Why nothing can be moved out of the place a transfer takes from, for the dialog that a copy from there
+ * opens, or `null` where a move can be picked too.
+ */
+export function whyNoMoveFrom(sourceVolumeId: string, volumes: VolumeInfo[], sourcePath: string): string | null {
+  return readOnlyPlaceAlert(sourceVolumeId, volumes, sourcePath)?.message ?? null
+}
+
 /** Why a pane of `kind` gives nothing to copy, in its own words. */
 function notASourceAlert(kind: VolumeKind): TransferGuardAlert {
   // A pane stands on the `network` volume's root or on a share list, so `network` is the Servers list here.

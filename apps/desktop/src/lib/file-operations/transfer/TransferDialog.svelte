@@ -98,6 +98,7 @@
     import { joinPath, typedSeparators } from '#lib/path/grammar.js'
     import { paneOffersTrash } from '#lib/file-explorer/pane/file-operations/trash-availability.js'
     import { paneLetsItemsGo } from '#lib/file-explorer/pane/file-operations/items-can-leave.js'
+    import { whyNoMoveFrom } from '#lib/file-explorer/pane/file-operations/transfer-entry.js'
     import { DestinationBox } from './destination-box.svelte'
     import { SuggestedArchiveName } from './suggested-archive-name.svelte'
     import { createOperationKeys, OPERATION_COMMANDS } from './operation-keys'
@@ -209,7 +210,7 @@
     // promise a "tab 1 of 3" structure that doesn't exist.
     const operationOptions = $derived<ToggleGroupOption[]>([
         operationOption('copy', tString('fileOperations.transferDialog.toggleCopy')),
-        operationOption('move', tString('fileOperations.transferDialog.toggleMove')),
+        moveOption(tString('fileOperations.transferDialog.toggleMove')),
         operationOption('compress', tString('fileOperations.transferDialog.toggleCompress')),
         operationOption('extract', tString('fileOperations.extract.toggle')),
     ].filter(({ value }) => value !== 'extract' || extractable !== undefined))
@@ -219,6 +220,13 @@
         const shortcut = shortcutAsText(OPERATION_COMMANDS[value], 'tooltip')
         if (shortcut === undefined) return { value, label }
         return { value, label, tooltip: { text: label, shortcut }, keyShortcuts: toAriaKeyShortcut(shortcut) }
+    }
+
+    /** Move, grayed out with the reason where nothing can be taken away (a disk image, a tar, a backup). */
+    function moveOption(label: string): ToggleGroupOption {
+        const refusal = whyNoMoveFrom(sourceVolumeId, volumes, sourceFolderPath)
+        if (refusal === null) return operationOption('move', label)
+        return { value: 'move', label, disabled: true, tooltip: refusal, ariaLabel: `${label}: ${refusal}` }
     }
 
     // The format and password choices, held ONLY here (`compress-options.svelte.ts`). Made before
@@ -425,7 +433,7 @@
     const operationKeys = createOperationKeys({
         queued: queuedOperations,
         moveOnly: isRenameMode,
-        offersExtract: extractable !== undefined,
+        offers: (operation) => operationOptions.some(({ value, disabled }) => value === operation && !disabled),
         getActive: () => activeMode,
         keepsText: keepsBoxText,
         changeOperation,

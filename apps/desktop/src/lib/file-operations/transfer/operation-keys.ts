@@ -63,8 +63,8 @@ export interface OperationKeysDeps {
   queued: readonly DialogOperation[]
   /** Rename mode is a move and nothing else. */
   moveOnly: boolean
-  /** The picked rows hold an archive. Without one there's no Extract cell, and its key does nothing. */
-  offersExtract: boolean
+  /** Whether the toggle has the operation, and not grayed out. The key of any other does nothing. */
+  offers: (operation: DialogOperation) => boolean
   getActive: () => DialogOperation
   /** Whether a switch leaves the box's text (`readBoxAlike`). */
   keepsText: (change: { from: DialogOperation; to: DialogOperation }) => boolean
@@ -90,7 +90,7 @@ export function createOperationKeys(deps: OperationKeysDeps) {
   function run(operation: DialogOperation): void {
     const active = deps.getActive()
     if (deps.moveOnly && operation !== 'move') return
-    if (operation === 'extract' && !deps.offersExtract) return
+    if (operation !== active && !deps.offers(operation)) return
     if (operation !== active) {
       deps.changeOperation(operation)
       // The box's new text has to be in the field before anything is selected in it.

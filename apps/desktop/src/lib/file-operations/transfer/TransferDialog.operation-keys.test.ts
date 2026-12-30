@@ -244,3 +244,28 @@ describe('the toggle', () => {
     expect(keys.slice(0, 3)).toEqual(['F5', 'F6', 'Alt+F5'])
   })
 })
+
+describe('in a place that nothing can be taken away from', () => {
+  const inTheImage = { sourcePaths: ['/Users/test/app.dmg/a.txt'], sourceFolderPath: '/Users/test/app.dmg' }
+  const cell = (target: HTMLElement, label: string) =>
+    [...target.querySelectorAll<HTMLButtonElement>('.tg-item')].find((item) => item.textContent.trim() === label)
+
+  it('grays out Move and says why, also to a screen reader', async () => {
+    const target = await open(inTheImage)
+    const reason = 'Cmdr can’t change what’s in a disk image. You can copy files from it.'
+    expect(cell(target, 'Move')?.disabled).toBe(true)
+    expect(cell(target, 'Move')?.getAttribute('aria-label')).toBe(`Move: ${reason}`)
+    expect(cell(target, 'Copy')?.disabled).toBe(false)
+    expect(cell(target, 'Compress')?.disabled).toBe(false)
+
+    // Its key doesn't pick it either.
+    await press(pathInput(target), 'F6')
+    expect(operation(target)).toBe('Copy')
+  })
+
+  it('leaves Move there in a zip, which gives its files away', async () => {
+    const target = await open({ sourcePaths: ['/Users/test/a.zip/a.txt'], sourceFolderPath: '/Users/test/a.zip' })
+    expect(cell(target, 'Move')?.disabled).toBe(false)
+    expect(cell(target, 'Move')?.hasAttribute('aria-label')).toBe(false)
+  })
+})
