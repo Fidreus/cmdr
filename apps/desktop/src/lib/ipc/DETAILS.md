@@ -42,6 +42,8 @@ They carry no `#[tauri::command]`, so dispatch can't take one, and the file comp
   signature changed without its stand-in passes on Linux and fails on macOS, or the other way round when the committed
   file followed the real one.
 - **Windows** exports through the same stand-ins, but no run there has compared its file yet.
+- `ipc::tests::every_os_gated_command_has_a_stand_in` compares each OS-gated group's `typed:` list with its
+  `stand_ins:`, on every OS: a command without one would drop out of `bindings.ts` in a regen on another OS.
 - `ipc::tests::every_command_answers_to_its_own_name` holds that the bindings exceed dispatch by exactly the stand-ins.
 
 A command every OS answers, but differently, needs one signature and one doc comment, with the OS's part inside

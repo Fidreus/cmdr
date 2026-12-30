@@ -1780,6 +1780,96 @@ mod tests {
     }
     ipc_command_manifest!(define_stood_in_for);
 
+    /// One manifest group, read as text, so every OS sees the groups it doesn't compile too.
+    #[derive(Debug)]
+    struct ManifestGroup {
+        cfg: &'static str,
+        typed: &'static [&'static str],
+        stand_ins: &'static [&'static str],
+    }
+
+    impl ManifestGroup {
+        fn typed_names(&self) -> Vec<&'static str> {
+            let last_segment = |path: &&'static str| path.rsplit("::").next().unwrap_or(path).trim();
+            self.typed.iter().map(last_segment).collect()
+        }
+    }
+
+    macro_rules! manifest_groups {
+        ($(
+            cfg($cfg:meta) {
+                typed $(unless cfg($held_back:meta))?: [$($($typed:ident)::+,)*]
+                dispatch_only: [$($($dispatch_only:ident)::+,)*]
+                $(stand_ins: [$($stand_in:ident),*])?
+            }
+        )*) => {
+            &[$(ManifestGroup {
+                cfg: stringify!($cfg),
+                typed: &[$(stringify!($($typed)::+)),*],
+                stand_ins: &[$($(stringify!($stand_in)),*)?],
+            }),*]
+        };
+    }
+
+    /// Whether a group's predicate asks anything but a cargo feature or the build profile. An
+    /// unknown word counts as an OS, so a new spelling (`unix`, `target_family`) can't slip by.
+    fn is_os_gated(cfg: &str) -> bool {
+        cfg.split('"')
+            .step_by(2) // Outside the quotes: a feature's name says nothing about the OS.
+            .flat_map(|code| code.split(|c: char| !c.is_alphanumeric() && c != '_'))
+            .any(|word| {
+                !matches!(
+                    word,
+                    "" | "all" | "any" | "not" | "feature" | "debug_assertions" | "test"
+                )
+            })
+    }
+
+    /// The OS-gated groups whose `stand_ins:` list isn't their `typed` commands, in order.
+    fn groups_without_their_stand_ins(groups: &[ManifestGroup]) -> Vec<&ManifestGroup> {
+        groups
+            .iter()
+            .filter(|group| is_os_gated(group.cfg) && group.typed_names() != group.stand_ins)
+            .collect()
+    }
+
+    /// Without a stand-in, the OSes that lack a command drop it from `bindings.ts` on a regen, and
+    /// the OS that has it sees nothing wrong. This reads the list itself, so it fails on both.
+    #[test]
+    fn every_os_gated_command_has_a_stand_in() {
+        let missing = groups_without_their_stand_ins(ipc_command_manifest!(manifest_groups));
+        assert!(
+            missing.is_empty(),
+            "give each `typed` command of these groups a signature in `ipc_stand_ins_test.rs` and \
+             its name in the group's `stand_ins:` list, in the same order: {missing:#?}"
+        );
+    }
+
+    #[test]
+    fn a_planted_group_without_its_stand_ins_is_caught() {
+        let planted: &[ManifestGroup] = manifest_groups! {
+            cfg(all()) { typed: [a::everywhere,] dispatch_only: [] }
+            cfg(any(debug_assertions, feature = "macos-fixtures")) { typed: [a::not_an_os,] dispatch_only: [] }
+            cfg(target_os = "macos") { typed: [a::paired, a::b::also,] dispatch_only: [a::raw,] stand_ins: [paired, also] }
+            cfg(target_os = "macos") { typed: [a::no_list,] dispatch_only: [] }
+            cfg(any(target_os = "macos", target_os = "windows")) {
+                typed: [a::listed, a::forgotten,]
+                dispatch_only: []
+                stand_ins: [listed]
+            }
+            cfg(target_os = "linux") { typed: [a::first, a::second,] dispatch_only: [] stand_ins: [second, first] }
+            cfg(unix) { typed: [a::other_spelling,] dispatch_only: [] }
+        };
+        let caught: Vec<_> = groups_without_their_stand_ins(planted)
+            .iter()
+            .flat_map(|group| group.typed_names())
+            .collect();
+        assert_eq!(
+            caught,
+            ["no_list", "listed", "forgotten", "first", "second", "other_spelling"]
+        );
+    }
+
     /// Dispatch finds a command by its function's name, so the name Tauri knows it by has to be that
     /// one, and no two commands may share it. What the bindings hold beyond dispatch is exactly the
     /// other OSes' commands, so a stand-in is never something the invoke handler answers.
