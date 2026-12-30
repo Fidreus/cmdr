@@ -25,7 +25,7 @@ use cmdr_fs::log_private::LogPrivate;
 
 use super::endings::{LeftOut, NotLanded};
 use super::not_sure::NotSure;
-use super::stayed::{Stayed, WhatStayed};
+use super::stayed::Stayed;
 use super::types::{Headed, NOT_TRANSFERRED_CAP, NotTransferred, NotTransferredItem, WriteOperationError};
 
 /// What one operation failed on and carried on past. Lives on the op state
@@ -284,14 +284,10 @@ impl CarryOn {
         })
     }
 
-    /// Everything it left out, for a Retry of just that.
-    pub(crate) fn what_stayed(&self) -> Option<WhatStayed> {
-        let items = match &self.left_out.lock_ignore_poison().stayed {
-            Stayed::Items(items) => items.clone(),
-            Stayed::Nothing | Stayed::Unknown => return None,
-        };
+    /// The folder the operation puts everything in, and everything it left out.
+    pub(crate) fn what_stayed(&self) -> Option<(AppPathBuf, Stayed)> {
         let lands_in = self.lands_in.get()?.clone();
-        Some(WhatStayed { lands_in, items })
+        Some((lands_in, self.left_out.lock_ignore_poison().stayed.clone()))
     }
 
     /// Once everything has landed ([`Stayed::look_again`]).

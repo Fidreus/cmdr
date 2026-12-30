@@ -1,15 +1,18 @@
 //! What only the whole state knows about carrying on past a failed item: whether the engine was built
 //! to, and what else about the operation says to stop. The rules and the list are `../carry_on.rs`'s.
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 use super::WriteOperationState;
 use crate::carry_on::FailedItem;
 use crate::endings::NotLanded;
+use crate::stayed::WhatStayed;
 use crate::types::{Headed, WriteOperationError};
+use crate::wire_paths::start_native;
 
 impl WriteOperationState {
     /// Carries on past a failed item if the engine was built to.
@@ -40,10 +43,18 @@ impl WriteOperationState {
         })
     }
 
-    /// Starts with `gone` on its list, each counted as one that failed ([`CarryOn::already_gone`]).
+    /// Goes on from the operation it's a Retry of: with `gone` on its list, each counted as one that failed
+    /// ([`CarryOn::already_gone`]), and with what that one `landed` as its own. ❗ After a move that's the
+    /// only copy, which an Overwrite here would replace.
     ///
     /// [`CarryOn::already_gone`]: crate::carry_on::CarryOn::already_gone
-    pub(crate) fn note_already_gone(&self, gone: &[Headed]) {
+    pub(crate) fn goes_on_from(&self, gone: &[Headed], landed: &[AppPathBuf]) {
+        for landed in landed {
+            self.placed.note_app(landed);
+            if let Ok(native) = start_native(landed) {
+                self.placed.note(&native);
+            }
+        }
         for gone in gone {
             self.carry_on.already_gone(gone);
         }
@@ -51,12 +62,22 @@ impl WriteOperationState {
     }
 
     /// Lists `lost`, the items of a Retry that can't go where they were headed (each with whether it's a
-    /// folder, and why), like [`Self::note_already_gone`].
+    /// folder, and why), like [`Self::goes_on_from`].
     pub(crate) fn note_lost_their_folder(&self, lost: Vec<(Headed, bool, WriteOperationError)>) {
         self.endings.record(NotLanded::FAILED.ending(0), lost.len());
         for (headed, is_folder, error) in lost {
             self.carry_on.lost_its_folder(headed, is_folder, &error);
         }
+    }
+
+    /// What it left behind and what it landed, for its Retry. `None` before it knew its destination.
+    pub(crate) fn what_stayed(&self) -> Option<WhatStayed> {
+        let (lands_in, items) = self.carry_on.what_stayed()?;
+        Some(WhatStayed {
+            lands_in,
+            items,
+            landed: Arc::clone(&self.placed),
+        })
     }
 
     /// Nobody can tell whether what was to land at `place` did.

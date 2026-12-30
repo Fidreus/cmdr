@@ -2781,6 +2781,19 @@ first one's policy and "Only some files", that meets clashes afresh, and a move'
 - **What's gone by then is on the new operation's list from the start** (`already_gone`, asked by `Volume::presence`): a
   scan that meets a missing source refuses the whole start on most backends, and what's there would wait for it. When
   every item is gone the Retry refuses with `SourceNotFound`, and the row stays.
+- **❗ No Retry replaces what the operation it repeats landed**, a `Failed` row's whole start again included. Two picked
+  items can share a name (`/one/x.txt`, `/two/x.txt`): when the first failed and the second moved, that landed file is
+  the only copy, and a fresh operation knows nothing of it. So the manager hands `StartAgain` the ended operation's
+  `PlacedEntries` (`WhatStayed::landed`), the recipe keeps the entries its items may meet, and the new operation starts
+  with those as its own (`VolumeCopyConfig::landed_before`, `WriteOperationState::goes_on_from`):
+  `src/transfer/DETAILS.md` § "An item the batch itself placed" does the rest. Pinned by
+  `carry_on_retry_attack_tests.rs`.
+- **A local move looks at an item's folders again right before its rename** (`headed_folders::still_there`), since a
+  clash above it can wait an hour for its answer, and a rename follows a link in its path. A folder that changed ends
+  the move there. A local copy walks every level itself. A volume engine looks once: another trip for each item would
+  cost more than the rest of a small file.
+- **How a row starts again is worked out off the manager's lock** (`manager/retry.rs::starts_again`): it goes through
+  everything that landed.
 - **`operations.retried_as` ties the two** in the history (`crates/cmdr-operation-log/DETAILS.md`), for every Retry that
   started, a failed operation's too.
 - **A "not sure" item never gets here**: it stops its operation, so it's on a `Failed` row, whose Retry is the whole
@@ -4211,8 +4224,9 @@ Held by the safety oracle too (clauses 13 and 14, `src/transfer/volume/DETAILS.m
 programs with failures scripted into both engines (`src/fuzzing/DETAILS.md`). Pinned by `carry_on_tests.rs` (the
 decision), `carry_on_volume_tests.rs`, `carry_on_local_tests.rs`, `carry_on_drive_tests.rs` (what a drive can't read),
 `carry_on_unreadable_tests.rs` (folders that won't open), `carry_on_unsure_tests.rs` (items nobody can tell about),
-`carry_on_only_some_files_tests.rs` (a filtered copy), `carry_on_retry_tests.rs` and `carry_on_several_folders_tests.rs`
-(Retry of what stayed), `carry_on_history_tests.rs` (what the history keeps), and `carry_on_archive_tests.rs`.
+`carry_on_only_some_files_tests.rs` (a filtered copy), `carry_on_retry_tests.rs`, `carry_on_several_folders_tests.rs`,
+and `carry_on_retry_attack_tests.rs` (Retry of what stayed), `carry_on_history_tests.rs` (what the history keeps), and
+`carry_on_archive_tests.rs`.
 
 ## Archive edits
 

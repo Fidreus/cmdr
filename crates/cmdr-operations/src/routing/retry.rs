@@ -35,6 +35,9 @@
 //! starts out on the new operation's own list. So does one whose folder went
 //! (`transfer/headed_folders.rs`).
 //!
+//! **❗ No retry replaces what the first run landed** (`VolumeCopyConfig::landed_before`): two picked items
+//! can share a name, and after a move the one that landed is the only copy.
+//!
 //! Everything else a start does, the retry does too, because it IS a start: it
 //! queues behind a busy lane like any operation, and one that waited checks its
 //! sources when admitted and asks "move the rest / cancel" about any that left
@@ -43,7 +46,7 @@
 //! error, exactly as a new copy of that file would.
 
 use cmdr_operation_log::types::OperationId;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -51,14 +54,19 @@ use std::sync::Arc;
 use super::super::Operations;
 use super::super::event_sinks::OperationEventSink;
 use super::super::manager::StartAgain;
-use super::super::stayed::WhatStayed;
+use super::super::stayed::{Stayed, WhatStayed};
 use super::super::types::{
     ExtractLanding, Headed, TransferLeaves, VolumeCopyConfig, WriteOperationError, WriteOperationStartResult,
 };
+use crate::transfer::volume::{TopLevel, lands_at};
 use crate::wire_paths::app_below;
-use cmdr_fs::app_path::{AppPathBuf, PathArithmetic as _};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
+use cmdr_fs::name_fold::fold_name;
 use cmdr_fs::volume::{Presence, VolumeId};
 use cmdr_operation_log::types::Initiator;
+
+/// How many of a retry's sources are looked for at once.
+const SOURCES_AT_ONCE: usize = 16;
 
 /// Which start a retry runs again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -192,12 +200,17 @@ impl RetryRecipe {
             return Ok((self.source_paths.clone(), Vec::new()));
         };
         let (mut left, mut gone) = (Vec::with_capacity(self.source_paths.len()), Vec::new());
-        for source in &self.source_paths {
-            // Gone only when the volume SAYS so: a refusal or a dropped session is
-            // `Unknown`, and the retry keeps that source for its own start to answer.
-            match volume.presence(source).await {
-                Presence::Absent => gone.push(source.clone()),
-                _ => left.push(source.clone()),
+        // Some at once: the person waits for this with no row to look at, and each is a trip to the server.
+        for some in self.source_paths.chunks(SOURCES_AT_ONCE) {
+            let looks = some.iter().map(|source| volume.presence(source));
+            let looks = futures_util::future::join_all(looks).await;
+            for (source, presence) in some.iter().zip(looks) {
+                // Gone only when the volume SAYS so: a refusal or a dropped session is
+                // `Unknown`, and the retry keeps that source for its own start to answer.
+                match presence {
+                    Presence::Absent => gone.push(source.clone()),
+                    _ => left.push(source.clone()),
+                }
             }
         }
         match (left.is_empty(), self.source_paths.first()) {
@@ -219,8 +232,15 @@ impl RetryRecipe {
     /// extract's are entries of its archive, so what takes them is a copy out of it. `None` when they
     /// aren't all this start's.
     fn narrowed_to(&self, stayed: &WhatStayed) -> Option<Self> {
-        let headed = stayed.items.iter().map(|headed| self.headed_again(headed, stayed));
+        let Stayed::Items(items) = &stayed.items else {
+            return None;
+        };
+        let own = Own::of(self);
+        let headed = items
+            .iter()
+            .map(|headed| self.headed_again(headed, &stayed.lands_in, &own));
         let headed: Vec<(Headed, String)> = headed.collect::<Option<_>>()?;
+        let wanted: Vec<AppPathBuf> = headed.iter().map(|(headed, _)| headed.place.clone()).collect();
         let places = headed
             .iter()
             .map(|(headed, below)| (headed.item.clone(), below.clone(), headed.may_make));
@@ -234,6 +254,7 @@ impl RetryRecipe {
                 leaves: TransferLeaves::headed(places),
                 source_kinds: None,
                 already_gone: Vec::new(),
+                landed_before: stayed.landed.at_or_in(&wanted),
                 ..self.config.clone()
             },
             stayed: Some(headed.into_iter().map(|(headed, _)| headed).collect()),
@@ -241,20 +262,57 @@ impl RetryRecipe {
         })
     }
 
+    /// The places this whole start may meet what the first run landed at: the ones the items that stayed are
+    /// headed for, and ❗ for a move, whose landed files have no original left, those that several of its
+    /// sources share, one it never got to included.
+    fn may_meet_its_own(&self, stayed: &WhatStayed) -> Vec<AppPathBuf> {
+        let mut places = match &stayed.items {
+            Stayed::Unknown => return vec![stayed.lands_in.clone()],
+            Stayed::Nothing => Vec::new(),
+            Stayed::Items(items) => {
+                let own = Own::of(self);
+                let place = |headed: &Headed| match self.headed_again(headed, &stayed.lands_in, &own) {
+                    Some((again, _)) => again.place,
+                    None => headed.place.clone(),
+                };
+                items.iter().map(place).collect()
+            }
+        };
+        if self.start != RetryStart::Move {
+            return places;
+        }
+        let leaves = &self.config.leaves;
+        let mut by_name: HashMap<String, Vec<AppPathBuf>> = HashMap::new();
+        for source in &self.source_paths {
+            if let TopLevel::At(place) = lands_at(&stayed.lands_in, source, leaves, None) {
+                by_name
+                    .entry(fold_name(&place.wire()).into_owned())
+                    .or_default()
+                    .push(place);
+            }
+        }
+        // A Retry's may also lie in one another.
+        let shared = by_name
+            .into_values()
+            .filter(|same| same.len() > 1 || leaves.is_headed());
+        places.extend(shared.flatten());
+        places
+    }
+
     /// Where `headed` goes this time, and that place below the destination: into the folder it was headed
     /// for, by the name it was to have there. ❗ Its own or the one chosen for it, ❌ not one a clash gave
     /// it: this run meets the clash afresh. `None` when it isn't this start's.
-    fn headed_again(&self, headed: &Headed, stayed: &WhatStayed) -> Option<(Headed, String)> {
+    fn headed_again(&self, headed: &Headed, lands_in: &AppPath, items: &Own<'_>) -> Option<(Headed, String)> {
         // One that was gone when this start was asked for is no source of it, and may be back.
-        let was_gone = self.config.already_gone.iter().any(|gone| gone.item == headed.item);
-        if !was_gone && !self.source_paths.iter().any(|source| headed.item.starts_with(source)) {
+        let was_gone = items.gone.contains(&*headed.item);
+        if !was_gone && !items.holds(&headed.item) {
             return None;
         }
-        let below = headed.place.strip_prefix(&stayed.lands_in)?;
+        let below = headed.place.strip_prefix(lands_in)?;
         let mut names: Vec<&str> = below.names().collect();
         let had = names.pop()?;
         let own = headed.item.file_name().map(|name| name.wire());
-        let chosen = match self.source_paths.contains(&headed.item) {
+        let chosen = match items.sources.contains(&*headed.item) {
             // A Retry's is a whole path, whose last name it is.
             true => self.config.leaves.chosen_name_at(&headed.item),
             // What's in a picked folder keeps its name.
@@ -269,7 +327,7 @@ impl RetryRecipe {
             _ => had,
         });
         let below = names.join("/");
-        let place = app_below(&stayed.lands_in, &below).ok()?;
+        let place = app_below(lands_in, &below).ok()?;
         Some((
             Headed {
                 place,
@@ -280,10 +338,46 @@ impl RetryRecipe {
     }
 }
 
+/// A start's own items, to look each up among thousands.
+struct Own<'a> {
+    sources: HashSet<&'a AppPath>,
+    gone: HashSet<&'a AppPath>,
+}
+
+impl<'a> Own<'a> {
+    fn of(recipe: &'a RetryRecipe) -> Self {
+        Self {
+            sources: recipe.source_paths.iter().map(|source| &**source).collect(),
+            gone: recipe.config.already_gone.iter().map(|gone| &*gone.item).collect(),
+        }
+    }
+
+    /// Whether `item` is a source or in one.
+    fn holds(&self, item: &AppPath) -> bool {
+        std::iter::successors(Some(item), |at| at.parent()).any(|at| self.sources.contains(at))
+    }
+}
+
 impl StartAgain for RetryRecipe {
     fn of_what_stayed(&self, stayed: &WhatStayed) -> Option<Arc<dyn StartAgain>> {
         let narrowed = self.narrowed_to(stayed)?;
         Some(Arc::new(narrowed))
+    }
+
+    fn sparing_what_landed(&self, stayed: &WhatStayed) -> Option<Arc<dyn StartAgain>> {
+        // An extract started again lands in a folder of its own, or meets its own files as any copy does.
+        let landed_before = match self.start {
+            RetryStart::Extract(_) => Vec::new(),
+            RetryStart::Copy | RetryStart::Move => stayed.landed.at_or_in(&self.may_meet_its_own(stayed)),
+        };
+        if landed_before.is_empty() {
+            return None;
+        }
+        let config = VolumeCopyConfig {
+            landed_before,
+            ..self.config.clone()
+        };
+        Some(Arc::new(Self { config, ..self.clone() }))
     }
 
     fn start_again<'a>(
@@ -414,7 +508,8 @@ mod tests {
         };
         WhatStayed {
             lands_in: app_path_buf("/to"),
-            items: items.iter().map(headed).collect(),
+            items: Stayed::Items(items.iter().map(headed).collect()),
+            landed: Arc::default(),
         }
     }
 
@@ -486,7 +581,10 @@ mod tests {
         second.source_paths = vec![app_path_buf("/c")];
         second.config.leaves = second.config.leaves.clone().only_for(&second.source_paths);
         let left = stayed(&[("/b", "/to/two"), ("/c", "/to/c")]);
-        second.config.already_gone = left.items[..1].to_vec();
+        let Stayed::Items(items) = &left.items else {
+            unreachable!("two stayed")
+        };
+        second.config.already_gone = items[..1].to_vec();
         let third = second.narrowed_to(&left).expect("❗ the gone one is still its own");
         assert_eq!(below(&third, "/b").as_deref(), Some("two"));
         assert!(third.config.already_gone.is_empty(), "it's looked for again");

@@ -348,7 +348,7 @@ impl Operations {
             config.answers.clone(),
             move |events, op_id, state| {
                 state.note_hidden_links_accepted(config.accept_hidden_links);
-                state.note_already_gone(&config.already_gone);
+                state.goes_on_from(&config.already_gone, &config.landed_before);
                 let sources = match retain_bound_sources(
                     &*events,
                     &op_id,
@@ -449,7 +449,7 @@ impl Operations {
                 move |events, op_id, state| {
                     op_clock.lap("admission, the preview wait, and the journal row");
                     state.note_hidden_links_accepted(config.accept_hidden_links);
-                    state.note_already_gone(&config.already_gone);
+                    state.goes_on_from(&config.already_gone, &config.landed_before);
                     let sources = match retain_bound_sources(
                         &*events,
                         &op_id,

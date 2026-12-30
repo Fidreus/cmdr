@@ -1387,6 +1387,8 @@ the only ordering a streaming engine can promise.
 **Where an entry becomes ours.** Recorded right after the landing succeeds, never before (a failed landing leaves the
 user's entry the user's):
 
+- A Retry starts with what the operation it repeats landed where its items are headed (`landed_before`,
+  `../../DETAILS.md` § "Retry of what stayed").
 - Cross-volume: `volume/stream_pipe.rs` (every streamed file and link, `FileRun::run_to_the_end`, plus a server-side
   copy's landing), `volume/merge.rs` (each folder the walk creates), `volume/sequential_extract.rs` (each extracted
   member), and `volume/cut_off_rename.rs::rename_riding_out_drops` (every same-volume move rename, top level and

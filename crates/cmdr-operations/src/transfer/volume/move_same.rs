@@ -121,7 +121,7 @@ impl crate::Operations {
         }
         let state = Arc::new(state);
         state.note_hidden_links_accepted(config.accept_hidden_links);
-        state.note_already_gone(&config.already_gone);
+        state.goes_on_from(&config.already_gone, &config.landed_before);
         let journal_volume_id = volume_id.clone();
 
         // Same-volume move: a single lane (the volume's own).

@@ -5,8 +5,11 @@
 //! with files missing. Where nobody knows the place of one, the job offers no Retry
 //! ([`Stayed::Unknown`]). `DETAILS.md` § "Retry of what stayed".
 
+use std::sync::Arc;
+
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
 
+use super::placed_entries::PlacedEntries;
 use super::types::Headed;
 
 // DEFAULT-OK: nothing stayed yet.
@@ -20,11 +23,13 @@ pub(crate) enum Stayed {
 }
 
 /// What a job left behind, for its Retry.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub(crate) struct WhatStayed {
     /// The folder the job put everything in, spelled as the items' places are.
     pub(crate) lands_in: AppPathBuf,
-    pub(crate) items: Vec<Headed>,
+    pub(crate) items: Stayed,
+    /// What it did land. ❗ No Retry of it may replace any of that.
+    pub(crate) landed: Arc<PlacedEntries>,
 }
 
 impl Stayed {

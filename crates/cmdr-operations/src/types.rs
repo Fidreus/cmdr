@@ -21,6 +21,7 @@
 //! every caller keeps its `types::WriteProgressEvent` / `types::WriteOperationError`
 //! path.
 
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::name_filter::NameFilter;
 use cmdr_operation_log::types::OpKind;
 use serde::{Deserialize, Serialize};
@@ -532,6 +533,10 @@ pub struct WriteOperationConfig {
     /// What a Retry of just what stayed found gone, for its list. ❌ Never on the wire.
     #[serde(skip)]
     pub already_gone: Vec<Headed>,
+    /// What the operation this repeats landed where an item of this one is headed: ❗ this one's own, so never
+    /// replaced (`placed_entries.rs`). ❌ Never on the wire.
+    #[serde(skip)]
+    pub landed_before: Vec<AppPathBuf>,
 }
 
 impl Default for WriteOperationConfig {
@@ -554,6 +559,7 @@ impl Default for WriteOperationConfig {
             accept_hidden_links: false,
             answers: None,
             already_gone: Vec::new(),
+            landed_before: Vec::new(),
         }
     }
 }
@@ -718,6 +724,10 @@ pub struct VolumeCopyConfig {
     /// What a Retry of just what stayed found gone, for its list. ❌ Never on the wire.
     #[serde(skip)]
     pub already_gone: Vec<Headed>,
+    /// What the operation this repeats landed where an item of this one is headed: ❗ this one's own, so never
+    /// replaced (`placed_entries.rs`). ❌ Never on the wire.
+    #[serde(skip)]
+    pub landed_before: Vec<AppPathBuf>,
 }
 
 impl VolumeCopyConfig {
@@ -756,6 +766,7 @@ impl Default for VolumeCopyConfig {
             first_started_by_agent: false,
             answers: None,
             already_gone: Vec::new(),
+            landed_before: Vec::new(),
         }
     }
 }
@@ -782,6 +793,7 @@ impl From<&WriteOperationConfig> for VolumeCopyConfig {
             first_started_by_agent: false,
             answers: config.answers.clone(),
             already_gone: config.already_gone.clone(),
+            landed_before: config.landed_before.clone(),
         }
     }
 }

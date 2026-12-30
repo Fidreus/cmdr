@@ -100,6 +100,8 @@ mod carry_on_local_tests;
 #[cfg(test)]
 mod carry_on_only_some_files_tests;
 #[cfg(test)]
+mod carry_on_retry_attack_tests;
+#[cfg(test)]
 mod carry_on_retry_tests;
 #[cfg(test)]
 mod carry_on_several_folders_tests;

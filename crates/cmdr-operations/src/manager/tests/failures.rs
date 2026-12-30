@@ -418,6 +418,10 @@ impl FakeStart {
 }
 
 impl StartAgain for FakeStart {
+    fn sparing_what_landed(&self, _stayed: &WhatStayed) -> Option<Arc<dyn StartAgain>> {
+        None
+    }
+
     fn of_what_stayed(&self, _stayed: &WhatStayed) -> Option<Arc<dyn StartAgain>> {
         unreachable!("nobody knows what stayed of an operation that isn't there")
     }

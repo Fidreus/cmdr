@@ -21,7 +21,7 @@
 //! [`super::picked_items`]: by node here, by the folder's listing on a volume
 //! (`transfer/volume/item_identity.rs`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -30,6 +30,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 use crate::picked_items::{Pair, PickedPath, is_one_entry};
+use crate::wire_paths::engine_app;
 
 /// What this operation placed at its destination, for its own conflict
 /// resolvers. Lives on the op state (`WriteOperationState::placed`).
@@ -71,6 +72,33 @@ impl PlacedEntries {
     /// soon as one pair is one entry, which only the volume can say.
     pub(crate) fn matches_on_volume(&self, path: &AppPath) -> Vec<Pair<AppPathBuf>> {
         self.apps.lock_ignore_poison().matches(&path.to_owned())
+    }
+}
+
+impl PlacedEntries {
+    /// Every entry this operation placed at one of `places` or in it, in whatever spelling, for a Retry
+    /// headed there.
+    pub(crate) fn at_or_in(&self, places: &[AppPathBuf]) -> Vec<AppPathBuf> {
+        if places.is_empty() {
+            return Vec::new();
+        }
+        let places: HashSet<String> = places.iter().map(PickedPath::folded).collect();
+        let is_there = |placed: &AppPathBuf| {
+            std::iter::successors(Some(placed.clone()), PickedPath::folder).any(|at| places.contains(&at.folded()))
+        };
+        let mut found: Vec<AppPathBuf> = {
+            let apps = self.apps.lock_ignore_poison();
+            apps.0
+                .values()
+                .flatten()
+                .filter(|placed| is_there(placed))
+                .cloned()
+                .collect()
+        };
+        let paths = self.paths.lock_ignore_poison();
+        let native = paths.0.values().flatten().filter_map(|placed| engine_app(placed).ok());
+        found.extend(native.filter(is_there));
+        found
     }
 }
 

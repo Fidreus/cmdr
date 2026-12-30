@@ -387,7 +387,7 @@ pub struct WriteOperationState {
     pub(crate) claimed_names: super::unique_name::ClaimedNames,
     /// What it put at its destination itself, which no later item of it may
     /// replace: [`super::placed_entries::PlacedEntries`].
-    pub(crate) placed: super::placed_entries::PlacedEntries,
+    pub(crate) placed: Arc<super::placed_entries::PlacedEntries>,
     /// What the person picked for the run in hand, which no other item of it may
     /// replace: [`super::picked_items::PickedItems`].
     pub(crate) picked: super::picked_items::PickedItems,
@@ -511,7 +511,7 @@ impl WriteOperationState {
             raised_totals: super::raised_totals::RaisedTotals::default(),
             liveness: std::sync::Mutex::new(Some(Arc::new(()))),
             claimed_names: super::unique_name::ClaimedNames::default(),
-            placed: super::placed_entries::PlacedEntries::default(),
+            placed: Arc::default(),
             picked: super::picked_items::PickedItems::default(),
             same_places: super::same_places::SamePlaces::default(),
             metadata_losses: super::metadata_losses::MetadataLosses::default(),

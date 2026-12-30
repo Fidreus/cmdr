@@ -31,13 +31,37 @@ pub(crate) trait StartAgain: Send + Sync {
     /// The start of just what `stayed` behind, for an operation that did the rest. `None` where no
     /// start does all of that.
     fn of_what_stayed(&self, stayed: &WhatStayed) -> Option<Arc<dyn StartAgain>>;
+
+    /// The whole start again, for an operation that failed, kept from replacing what that one landed.
+    /// `None` where this start as it is never would.
+    fn sparing_what_landed(&self, stayed: &WhatStayed) -> Option<Arc<dyn StartAgain>>;
+}
+
+/// How an operation that ended as `status` starts again, from its own start. ❗ A partly done one takes only
+/// what stayed behind: the whole would transfer again what landed.
+///
+/// It goes through everything the operation landed, so ask it off the manager's lock, all but for a start
+/// attached in the moment between two looks.
+pub(super) fn starts_again(
+    status: LifecycleStatus,
+    stayed: Option<&WhatStayed>,
+    start: Arc<dyn StartAgain>,
+) -> Option<Arc<dyn StartAgain>> {
+    match status {
+        LifecycleStatus::PartlyDone => stayed.and_then(|stayed| start.of_what_stayed(stayed)),
+        _ => Some(
+            stayed
+                .and_then(|stayed| start.sparing_what_landed(stayed))
+                .unwrap_or(start),
+        ),
+    }
 }
 
 /// One retained failure: the row the queue window shows, and how to start the
 /// operation again when the person asks.
 pub(super) struct RetainedFailure {
     pub(super) snapshot: OperationSnapshot,
-    /// What a partly done one left behind, where a Retry can take it all.
+    /// What it left behind and what it landed, while its start hasn't said how it starts again.
     stayed: Option<WhatStayed>,
     retry: Option<Arc<dyn StartAgain>>,
     /// A Retry for this row is starting right now. A second click in that
@@ -51,25 +75,12 @@ impl RetainedFailure {
         stayed: Option<WhatStayed>,
         retry: Option<Arc<dyn StartAgain>>,
     ) -> Self {
-        let mut kept = Self {
+        Self {
             snapshot,
-            stayed,
-            retry: None,
+            stayed: stayed.filter(|_| retry.is_none()),
+            retry,
             retrying: false,
-        };
-        if let Some(retry) = retry {
-            kept.start_again_with(retry);
         }
-        kept
-    }
-
-    /// Takes the operation's own way to start again. ❗ A partly done one keeps only the part of it that
-    /// takes what stayed behind: the whole would transfer again what landed.
-    fn start_again_with(&mut self, retry: Arc<dyn StartAgain>) {
-        self.retry = match self.snapshot.status {
-            LifecycleStatus::PartlyDone => self.stayed.as_ref().and_then(|stayed| retry.of_what_stayed(stayed)),
-            _ => Some(retry),
-        };
     }
 
     /// The row as the snapshot carries it.
@@ -89,22 +100,24 @@ impl OperationManager {
     /// destination refusing its first write), so a retained failure takes the
     /// recipe too, and the queue re-broadcasts so its row grows the Retry.
     pub(crate) fn attach_retry(&self, operation_id: &OperationId, retry: Arc<dyn StartAgain>) {
-        let failure_changed = {
+        let is_it = |failure: &RetainedFailure| failure.snapshot.operation_id == operation_id.as_str();
+        let (status, stayed) = {
             let mut inner = self.inner.lock_ignore_poison();
             if let Some(record) = inner.records.get_mut(operation_id) {
                 record.retry = Some(Arc::clone(&retry));
             }
-            match inner
-                .failures
-                .iter_mut()
-                .find(|failure| failure.snapshot.operation_id == operation_id.as_str())
-            {
-                Some(failure) if failure.retry.is_none() => {
-                    failure.start_again_with(retry);
-                    failure.retry.is_some()
-                }
-                _ => false,
+            match inner.failures.iter_mut().find(|failure| is_it(failure)) {
+                Some(failure) if failure.retry.is_none() => (failure.snapshot.status, failure.stayed.take()),
+                _ => return,
             }
+        };
+        let Some(retry) = starts_again(status, stayed.as_ref(), retry) else {
+            return;
+        };
+        let failure_changed = {
+            let mut inner = self.inner.lock_ignore_poison();
+            let failure = inner.failures.iter_mut().find(|failure| is_it(failure));
+            failure.is_some_and(|failure| failure.retry.replace(retry).is_none())
         };
         if failure_changed {
             self.emit_changed();

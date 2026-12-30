@@ -2,7 +2,7 @@
 //! why: retaining one, and dismissing one or all. How a kept one starts again is `retry.rs`.
 
 use super::super::types::{LifecycleStatus, NotTransferred, WriteOperationError, WriteOperationType};
-use super::retry::RetainedFailure;
+use super::retry::{RetainedFailure, starts_again};
 use super::{OperationManager, OperationSnapshot, OperationSummaryText, RollbackSupport};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::types::OperationId;
@@ -71,13 +71,26 @@ impl OperationManager {
         // the log call and the emit: the manager's critical sections stay tiny,
         // and a logger doing file I/O must never hold up admission.
         // ❗ Asked while the operation's state is still there. Nobody retries what may have landed.
-        let stayed = match (error, not_transferred) {
-            (None, Some(list)) if list.not_sure.is_empty() && list.a_retry_may_help() => {
-                let state = self.registry.get(operation_id);
-                state.and_then(|state| state.carry_on.what_stayed())
-            }
-            _ => None,
+        let may_retry = match (error, not_transferred) {
+            (None, Some(list)) => list.not_sure.is_empty() && list.a_retry_may_help(),
+            (None, None) => false,
+            (Some(_), _) => true,
         };
+        let state = self.registry.get(operation_id).filter(|_| may_retry);
+        let mut stayed = state.and_then(|state| state.what_stayed());
+        let status = match error {
+            Some(_) => LifecycleStatus::Failed,
+            None => LifecycleStatus::PartlyDone,
+        };
+        let start = {
+            let inner = self.inner.lock_ignore_poison();
+            inner.records.get(operation_id).and_then(|record| record.retry.clone())
+        };
+        let had_start = start.is_some();
+        let retry = start.and_then(|start| starts_again(status, stayed.as_ref(), start));
+        if had_start {
+            stayed = None;
+        }
         let record_gone = {
             let mut inner = self.inner.lock_ignore_poison();
             if inner
@@ -91,17 +104,22 @@ impl OperationManager {
             // Prefer the live record's descriptor, so the failed row reads like the
             // running row it replaces. It's gone only if the op settled before its
             // own error event landed, and then the event's own type is all there is.
-            let (operation_type, summary, reverses, retry, record_gone) = match inner.records.get(operation_id) {
+            let (operation_type, summary, reverses, late_start, record_gone) = match inner.records.get(operation_id) {
                 Some(rec) => (
                     rec.descriptor.operation_type,
                     rec.descriptor.summary.clone(),
                     rec.descriptor.reverses,
-                    rec.retry.clone(),
+                    // One attached since the look above.
+                    rec.retry.clone().filter(|_| !had_start),
                     false,
                 ),
                 None => (operation_type, OperationSummaryText::default(), None, None, true),
             };
 
+            let retry = match late_start {
+                Some(start) => starts_again(status, stayed.as_ref(), start),
+                None => retry,
+            };
             if inner.failures.len() == FAILURE_CAPACITY {
                 inner.failures.pop_front();
             }
@@ -109,10 +127,7 @@ impl OperationManager {
                 OperationSnapshot {
                     operation_id: operation_id.to_string(),
                     operation_type,
-                    status: match error {
-                        Some(_) => LifecycleStatus::Failed,
-                        None => LifecycleStatus::PartlyDone,
-                    },
+                    status,
                     source: summary.source,
                     destination: summary.destination,
                     // A settled failure offers no rollback from this row: the op is over,

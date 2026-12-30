@@ -46,6 +46,11 @@ impl StartAgain for SyncRetry {
         None
     }
 
+    /// A run plans anew from what's on both sides.
+    fn sparing_what_landed(&self, _stayed: &WhatStayed) -> Option<Arc<dyn StartAgain>> {
+        None
+    }
+
     fn start_again<'a>(
         &'a self,
         engine: &'a Operations,
