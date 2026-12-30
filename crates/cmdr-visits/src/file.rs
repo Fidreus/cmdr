@@ -64,7 +64,8 @@ const CREATE_TABLES: &str = "
 /// no listing shows one, so [`drives_in`] would miss it. No build before this one kept visits on
 /// phones, so no file goes by another name.
 pub(crate) fn path_of(data_dir: &Path, volume_id: &VolumeId) -> PathBuf {
-    data_dir.join(format!("visits-{}.db", volume_id.as_str().replace(':', "_")))
+    let volume_id = volume_id.as_str().replace(':', "_");
+    data_dir.join(format!("visits-{volume_id}.db"))
 }
 
 /// Every drive with a visits file in `data_dir`, or a sidecar or a set-aside copy of one. ❗ Good for
