@@ -513,7 +513,8 @@ async fn a_cut_that_lost_files_ends_once_the_clipboard_moved_on() {
                 write_count: None,
             })
         },
-        |_, _| {},
+        |_, _, _| {},
+        Box::new(|_| {}),
     )
     .await
     .expect("a read");
