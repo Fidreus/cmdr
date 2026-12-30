@@ -111,11 +111,11 @@ pub(super) fn compare(
         .map(|name| name.to_string_lossy().into_owned());
     progress.begin(name, pair.size);
     let kept = check(state, source, pair, progress);
-    progress.end(pair.size);
-    // A stop cuts a look or a read short, so its answer says nothing then.
+    // A stop cuts a look or a read short, so its answer says nothing then, and the bar stays put.
     if state.work_stopped() {
         return Compared::Stopped;
     }
+    progress.end(pair.size);
     match kept {
         Ok(()) => Compared::Same,
         Err(why) => {

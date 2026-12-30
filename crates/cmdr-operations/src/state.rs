@@ -915,7 +915,13 @@ impl WriteOperationState {
         // bars render, the estimator only ever sees work that moved bytes. The
         // remaining work is identical either way (both sides lose the same
         // term), so this changes the RATE, never the ETA's numerator.
-        let (skipped_files, skipped_bytes) = self.skipped_totals();
+        // A comparison of files in both places counts only those files, from zero, and
+        // reads them all: what the copy stage skipped (the very same files) isn't in it.
+        let (skipped_files, skipped_bytes) = if event.phase == crate::types::WriteOperationPhase::ComparingBoth {
+            (0, 0)
+        } else {
+            self.skipped_totals()
+        };
         // Recovered on poison: the estimate is advisory, so a panic mid-update
         // costs at most a skewed rate, while skipping would also drop the event
         // from `last_progress` and read to the stall watchdog as no movement.

@@ -241,7 +241,10 @@ impl HeldSweeps {
             progress,
         )
         .await;
-        progress.end(pair.size);
+        // A stopped one isn't through, so the bar stays put.
+        if !matches!(compared, Compared::Stopped) {
+            progress.end(pair.size);
+        }
         let (look, modified_at, lost) = match compared {
             Compared::Same {
                 look,

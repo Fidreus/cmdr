@@ -430,6 +430,34 @@ async fn a_comparison_says_how_far_it_is() {
         let is_partway = |(done, total): &(u64, u64)| (1..SIZE as u64).contains(done) && total > done;
         assert!(bytes.iter().any(is_partway), "❗ {kind:?}: within a file: {bytes:?}");
         assert!(bytes.iter().any(|(done, total)| done == total), "{kind:?}: {bytes:?}");
+        // The copy stage counted these files as skipped, which says nothing about reading them now.
+        let mut comparing = progress
+            .iter()
+            .filter(|e| e.phase == WriteOperationPhase::ComparingBoth);
+        assert!(
+            comparing.any(|e| e.bytes_per_second.is_some_and(|speed| speed > 0)),
+            "❗ {kind:?}: it says how fast it is"
+        );
+    }
+}
+
+/// A Cancel within a file leaves the bar where it was, and doesn't fill it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_canceled_comparison_never_looks_finished() {
+    for kind in ENGINES {
+        let rig = OnDisk::new(kind);
+        let events = rig
+            .move_the_rest_with(|operations| operations.cancel_write_operation(&OperationId::from_wire(OP), false))
+            .await;
+        let progress = events.progress.lock_ignore_poison();
+        let compared = progress
+            .iter()
+            .filter(|e| e.phase == WriteOperationPhase::ComparingBoth);
+        let files: Vec<_> = compared.map(|e| (e.files_done, e.bytes_done)).collect();
+        assert!(
+            !files.is_empty() && files.iter().all(|(done, _)| *done == 0),
+            "❗ {kind:?}: {files:?}"
+        );
     }
 }
 
