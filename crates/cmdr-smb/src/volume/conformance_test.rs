@@ -316,6 +316,17 @@ async fn smb_integration_apply_metadata_dates_a_folder() {
     ensure_clean(&smb_vol, &base).await;
 }
 
+/// A move off this connection asks no original for another program's streams, which it can't list: a
+/// claim to report them would keep every original in its place (`cmdr-operations`'s `volume_streams.rs`,
+/// whose played share answers as this does).
+#[test]
+fn a_direct_connection_never_reports_another_programs_streams() {
+    use cmdr_fs::metadata::MetadataClasses;
+    for caps in [SmbVolume::METADATA_CAPS, SmbVolume::NAMED_STREAM_CAPS] {
+        assert!(!caps.reports.contains(MetadataClasses::OTHER_STREAMS));
+    }
+}
+
 /// The shared metadata assertions, over a real share, held to
 /// `SmbVolume::METADATA_CAPS`: SMB keeps and reports the creation date
 /// (`CreationTime`) on a file written in one frame, on a file streamed through

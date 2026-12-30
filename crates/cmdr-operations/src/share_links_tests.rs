@@ -15,6 +15,7 @@ use std::time::Duration;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::metadata::{MetadataCaps, MetadataClasses};
 use cmdr_fs::testing::{
     FolderIds, HiddenLinks, TestDir, hide_links_under, skip_without_symlinks, symlink, test_volume_id, wait_until_async,
 };
@@ -110,6 +111,17 @@ crate::forward_volume_methods!(impl Volume for PlayedShare, inner => every_other
 
     fn local_path(&self) -> Option<AppPathBuf> {
         (self.reached == Reached::Mounted).then(|| self.inner.local_path()).flatten()
+    }
+
+    /// The mount as Windows serves one, which reports other programs' streams, on every OS. Cmdr's own
+    /// connection never does (`SmbVolume`'s caps, which its `conformance_test.rs` pins).
+    fn metadata_caps(&self) -> MetadataCaps {
+        let caps = self.inner.metadata_caps();
+        let reports = match self.reached {
+            Reached::Mounted => caps.reports | MetadataClasses::OTHER_STREAMS,
+            _ => caps.reports.without(MetadataClasses::OTHER_STREAMS),
+        };
+        MetadataCaps { reports, ..caps }
     }
 
     fn supports_streaming(&self) -> bool {
