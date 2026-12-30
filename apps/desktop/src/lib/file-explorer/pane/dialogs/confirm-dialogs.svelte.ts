@@ -7,6 +7,7 @@
  * is decided here too, by answering it the way the dialog would have (`confirmation-skip.ts`).
  */
 
+import { pressOfQueuedKey, startsInBackground } from '#lib/file-operations/background-by-default.js'
 import { getSetting } from '#lib/settings/index.js'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { releasePromiseDrop, type Location } from '#lib/tauri-commands/index.js'
@@ -30,6 +31,18 @@ export interface ConfirmDialogsDeps extends DialogStateDeps {
   startBirthOperation: (props: TransferProgressPropsData) => OperationStartVerdict
   /** Starts operations with no progress dialog. */
   startAllInBackground: (starts: TransferProgressPropsData[]) => void
+}
+
+/** "Only some files", for the one start that takes it: the backend refuses a filter on any other. */
+function filterOfPlainCopy({
+  operationType,
+  extract,
+  onlyFiles,
+}: Pick<TransferConfirmPayload, 'operationType' | 'extract' | 'onlyFiles'>): Pick<
+  TransferProgressPropsData,
+  'onlyFiles'
+> {
+  return operationType === 'copy' && !extract && onlyFiles ? { onlyFiles } : {}
 }
 
 export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
@@ -62,8 +75,8 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
     const props = applyTrashPreference(requested, getSetting('fileOperations.useTrash'))
     deleteDialogProps = props
     const skipped = deps.skipsConfirmations() ? skippedDeleteConfirmation(props) : null
-    // An F2 typed while the press waited is the dialog's own F2.
-    if (skipped && props.queuedKey === 'F2') handleTrashInBackground(skipped.previewId)
+    // Skipping answers a trash only, so the start follows the key as in the dialog.
+    if (skipped && startsInBackground(pressOfQueuedKey(props.queuedKey))) handleTrashInBackground(skipped.previewId)
     else if (skipped) handleDeleteConfirm(skipped.previewId, skipped.isPermanent)
     else showDeleteDialog = true
   }
@@ -115,6 +128,7 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
     operationType,
     preKnownConflicts,
     osJunkFiles,
+    onlyFiles,
     compressPassword,
     compressEncryptFilenames,
     compressMovesSources,
@@ -153,6 +167,7 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
       conflictResolution,
       preKnownConflicts,
       osJunkFiles,
+      ...filterOfPlainCopy({ operationType, extract, onlyFiles }),
       // Only a compress the person protected carries one (absent key otherwise).
       ...(operationType === 'compress' && compressPassword
         ? { compressPassword, ...(compressEncryptFilenames ? { compressEncryptFilenames } : {}) }

@@ -768,6 +768,18 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "sourceHash": "8179d90"
   },
+  "settings.fileOperations.runInBackground.label": "Bestandsbewerkingen op de achtergrond uitvoeren",
+  "@settings.fileOperations.runInBackground.label": {
+    "sourceHash": "906c910"
+  },
+  "settings.fileOperations.runInBackground.description": "Enter start zonder voortgangsvenster, F2 met. Bij definitief verwijderen verschijnt het altijd.",
+  "@settings.fileOperations.runInBackground.description": {
+    "sourceHash": "66232d5"
+  },
+  "settings.fileOperations.runInBackground.keywords": "{platform, select, windows {wachtrij, voortgang, dialoogvenster, verbergen, verborgen, onzichtbaar, stil, ongemerkt, meteen, kopiëren, verplaatsen, comprimeren, inpakken, uitpakken, plakken, dupliceren, standaard, return, prullenbak} other {wachtrij, voortgang, dialoogvenster, verbergen, verborgen, onzichtbaar, stil, ongemerkt, meteen, kopiëren, verplaatsen, comprimeren, inpakken, uitpakken, plakken, dupliceren, standaard, return, prullenmand}}",
+  "@settings.fileOperations.runInBackground.keywords": {
+    "sourceHash": "67f9a49"
+  },
   "settings.fileOperations.useTrash.label": "{platform, select, windows {Prullenbak gebruiken} other {Prullenmand gebruiken}}",
   "@settings.fileOperations.useTrash.label": {
     "sourceHash": "320a123"

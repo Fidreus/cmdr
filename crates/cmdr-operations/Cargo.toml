@@ -155,7 +155,7 @@ windows-core = "0.62"
 
 [dev-dependencies]
 # What the SMB cells ask a fixture with a client of their own: its ports, and who may open a file (`smb_access_test.rs`).
-smb2 = { version = "0.46.0", features = ["testing"] }
+smb2 = { version = "0.46.1", features = ["testing"] }
 # Depending on ourselves turns the `testing` and `fuzzing` features on for every
 # DEV target (so clippy lints the harness) and leaves them off for the lib, so a shipped build carries none of it. No ObjC class
 # is defined in this crate, so the second copy collides with nothing.

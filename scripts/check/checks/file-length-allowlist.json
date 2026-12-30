@@ -73,6 +73,10 @@
       "lines": 823,
       "reason": "The wiring seam itself: script 524 / markup 229 / style 81, where the script is event handlers plus the documented lifecycle contracts and the markup is prop threading into `QueryBar`, `ModeChips`, `FilterChips` (about 32 props), `QueryResults` (about 30), and `RecentItemsPopover`. The logic already lives in the four tested siblings `query-runner.svelte.ts`, `recent-popover.svelte.ts`, `query-shortcuts.ts`, and `result-actions.ts`, the split `query-ui/CLAUDE.md` § Module map states; what remains is the one place those pieces meet, plus the three state-ownership contracts spelled out in the file header."
     },
+    "apps/desktop/src/lib/settings/definitions/behavior.ts": {
+      "lines": 804,
+      "reason": "flat registry data, one object literal per Behavior setting in page order (no logic), like `advanced.ts`; length tracks how many settings the Behavior pages hold"
+    },
     "apps/desktop/src/lib/settings/definitions/advanced.ts": {
       "lines": 938,
       "reason": "flat registry data, one object literal per Advanced setting in page order (no logic); length tracks how many settings the Advanced page holds, and splitting it would only scatter one page's rows across files"
@@ -156,6 +160,10 @@
     "crates/cmdr-operations/src/conflict.rs": {
       "lines": 990,
       "reason": "Just over: `ResolvedDestination` (what a conflict resolution answers) and the indexed-size lookup moved in from `overwrite.rs` and `durability.rs`, the local landing, so the browser build, which leaves those out, keeps them; the synchronize run's target-binding gate (`TargetChanged` skips) added a few arms, and so did the prompt's comparison offer (#1739) and its check for a cancel that landed before the question was up. Everything here is one conflict's lifecycle (detect, prompt, apply), and no cut between functions reads better than one file: the one candidate, the apply-to-all latches (`ApplyToAll`, `ClashKind`, `LatchedResolution`), was tried and doesn't split, because `LatchedResolution::at` calls `resolution_for_clash` and `conflict.rs` reads its fields back, so the two modules would import each other."
+    },
+    "crates/cmdr-operations/src/endings.rs": {
+      "lines": 815,
+      "reason": "One type, `Endings`, holds how every item of an operation ended, so the toast, the history, and the progress counts can't disagree: the ways an ending is told, the totals they add up to, and the sentences read off those totals. Its private `Totals` is what makes the counts agree, and a split would have to open it to a second module."
     },
     "crates/cmdr-operations/src/state.rs": {
       "lines": 1060,

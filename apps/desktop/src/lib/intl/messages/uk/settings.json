@@ -764,6 +764,18 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "sourceHash": "8179d90"
   },
+  "settings.fileOperations.runInBackground.label": "Виконувати операції з файлами у фоновому режимі",
+  "@settings.fileOperations.runInBackground.label": {
+    "sourceHash": "906c910"
+  },
+  "settings.fileOperations.runInBackground.description": "Enter запускає операцію без вікна перебігу, а F2 — з ним. Під час остаточного видалення це вікно показується завжди.",
+  "@settings.fileOperations.runInBackground.description": {
+    "sourceHash": "66232d5"
+  },
+  "settings.fileOperations.runInBackground.keywords": "{platform, select, windows {фон, фоном, фонові, черга, прогрес, діалог, сховати, згорнути, непомітно, тихо, копіювання, переміщення, стиснення, архів, розпакування, вставлення, дублювання, типово, за замовчуванням, кошик} other {фон, фоном, фонові, черга, прогрес, діалог, сховати, згорнути, непомітно, тихо, копіювання, переміщення, стиснення, архів, розпакування, вставлення, дублювання, типово, за замовчуванням, смітник, кошик}}",
+  "@settings.fileOperations.runInBackground.keywords": {
+    "sourceHash": "67f9a49"
+  },
   "settings.fileOperations.useTrash.label": "{platform, select, windows {Використовувати Кошик} other {Використовувати Смітник}}",
   "@settings.fileOperations.useTrash.label": {
     "sourceHash": "320a123"

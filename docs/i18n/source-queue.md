@@ -20,8 +20,16 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   `{total}` count. `sync.guard.tooManyRemovals` also writes "{limitText} %" spaced. (de, es, fr, pt, ru, uk)
 - `sync.column.side`: `{column}` arrives lowercased, wrong for German nouns and odd sentence-initially; pass the header
   as displayed, or say in the description whether case matters. (de, es, vi)
+- The `background` and `queue` rulings in several `terms.json` files still name `backgroundAria` and `queueAria` keys
+  the English catalog no longer has. (all but cs, uk)
 - `sync.filter.label` asks for a noun ("Filter"), but `term-consistency` pulls it to the quick filter's verb (de, sv).
   `sync.refresh` and `sync.mode.updateRight` both come out "Atualizar" in pt; the arrow tells them apart.
+- `transfer.leftOutByFilter` points at `sync.filter.label` for its word, but that label is a verb or a verbal noun in
+  de, sv, hu, es, and fr. Point it at the `filter` concept's noun.
+- "Left out" (files the person's own patterns keep out) and "skipped" (files that already existed) are kept apart by two
+  `@key` notes alone. Widen `exclude` in `concepts.json` to filters, with key-scoped matches for
+  `fileOperations.transferDialog.onlySomeFiles.leftOut`, `fileOperations.transferDialog.onlySomeFiles.hint`, and
+  `transfer.leftOutByFilter`. Hungarian's shipped `sync.filter.tooltip` says "leave out" with its word for skipped.
 - A key-scoped sense split for `sync.start` (the verb, vs Multi-rename's range and counter start, the noun) would
   replace the six per-locale "Start" entries in `apps/desktop/scripts/i18n-term-consistency-allowlist.json`. (cs, es,
   fr, pt, ru, uk)
@@ -657,6 +665,12 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   throwaway files to the run directory. (all)
 - Shipped Russian `fileExplorer.open.noPlainPath` and `fileExplorer.reveal.noPlainPath` write `нём` where the style
   guide wants `е`, and `mechanics` doesn't catch it. (ru)
+- "Only some files" batch (#707, three parallel translators, cloud container without a reference pile):
+  `term-consistency` isn't scoped to `--keys-file`, so a clean batch still exits 1 on "Indexing", "Managed by your
+  organization" (es, pt), or "Skipped" (sv). `i18n:check-locale` passes two minutes when several run at once. (all)
+- "Run file operations in the background" batch (#1631, three parallel translators, cloud container without a reference
+  pile): `term-consistency` isn't scoped to `--keys-file`, so a clean batch still exits 1 on older divergences like
+  "Indexing", and on "Skipped" (sv). No tool searches shipped values by English text, so one was scripted again. (all)
 - Tag filter batch (#2130), translated with no reference pile on the machine: wordings without a ruling rest on the
   shipped catalog and are marked `tentative`; mine the pile for them once. (all)
 - Several translators measured text widths with one-off scripts: a width check for keys that share a row would replace

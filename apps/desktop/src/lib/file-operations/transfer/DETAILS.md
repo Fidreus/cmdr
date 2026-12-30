@@ -1047,8 +1047,10 @@ At the default window, 1080 × 720, a merge's choices have to show without scrol
 all of them below the fold. So "From" is one line with no card, the sections sit `--spacing-md` apart, and the
 Synchronize folders offer comes after the choices, where a long translation may scroll. The tallest are French and
 Russian, whose merge line takes two lines; they have 9 px to spare (measured over the 14 full languages in the browser
-demo at 100% text size, Chromium, 2026-12-27). At 125% the last choices scroll. An added line above the choices needs
-that measured again; `conflict-copy.spec.ts` checks it in the running app.
+demo at 100% text size, Chromium, 2026-12-27, before the "Only some files…" row). At 125% the last choices scroll. An
+added line above the choices needs that measured again; `conflict-copy.spec.ts` checks it in the running app. The folded
+"Only some files…" row takes 25 px: French and Russian go from 33 px to spare to 8 (the dialog alone on a page over
+stubbed IPC, Chromium, 1080 × 720, 2026-12-29).
 
 ### The remembered conflict policy
 
@@ -1109,6 +1111,42 @@ files a transfer leaves out".
 - **A confirm nobody saw** (skipped confirmation, a start with no dialog) sends the setting's starting state, so `ask`
   includes them (`transfer-dispatch.ts`, `defaultOsJunkFiles`). **A rename never leaves anything out**: rename mode
   shows no checkbox, and the dispatch sends `include` for any `newName`.
+
+### "Only some files" (#707)
+
+A folded row at the foot of the copy dialog's "To" card (`CopyFilterSection.svelte`) holds one field, in Synchronize
+folders' Filter syntax through the shared `#lib/utils/name-filter.ts`; ❌ no second syntax. The state is
+`copy-filter.svelte.ts`. What a filter matches (a link by its own name, `._photo.jpg` with `photo.jpg`, every folder
+created regardless) is the backend's.
+
+- **A plain copy only** (`applies`): not a move, a compress, an extract, a rename, or a copy into a zip, whose starts
+  refuse a filter. The text stays while the row is away. Three places keep it off those starts: `applies` in the dialog,
+  `filterOfPlainCopy` in `confirm-dialogs.svelte.ts`, and `dispatchCopy`, the one dispatch that passes it on.
+- **Never remembered**: folded and empty each time. A filter left over from an earlier copy would leave files out
+  unnoticed. For the same reason the folded row shows the patterns, which still apply.
+- **`latest` is what the field says; `applied` follows once the typing rests** (300 ms). The scan walks for `applied`,
+  and only other patterns walk again (`followOnlyFiles`, by `sameNameFilter`). The conflict check goes by `latest`: any
+  change drops its answer at once, so a clash for a left-out file never shows, and its own debounce does the waiting.
+- **The dialog keeps its height while a typed filter is being counted** (`hold-height.svelte.ts`). The counts and the
+  clash choices go away on every change and come back, and a shrunk `growDownward` dialog returns to where it opened, so
+  the field once hopped 96 px down and back at each pause (default window, a clash showing, 2026-12-30). It may still
+  grow, and lets go once the walk and the clash check have both answered.
+- **A confirm takes `latest`.** `confirmNow` settles the field and calls `followOnlyFiles` itself, before it awaits
+  `scanStarted`: the effect would run too late, and the copy would get the preview of another filter. The backend reuses
+  a preview only for the same filter, so a miss there costs a second walk, never wrong files.
+- **Nothing matches** (`nothingMatches`) needs a finished walk for `latest` that found no file and left some out. It
+  blocks the button, Enter and F2 (`confirmFromUser`), and an MCP confirm (`confirmNow`). Until that walk is done, Copy
+  stays live. Empty folders alone left nothing out, so they still copy.
+- **Counts are of what goes.** The tallies come from the filtered walk, with "N files left out" under them
+  (`leftOutByFilter`, in no other count). What the pane counted covers every picked file, so with a filter the title
+  names no numbers when files are picked, and `scanFileTotal` gives no total here or in the progress dialog. The queue
+  row keeps naming what was picked.
+- **Left out isn't skipped**, which means a file that was there already. `left-out-by-filter.ts` words it for the toast
+  and the done state, and it speaks for a background copy and with completion toasts off (`saysWhatStayedOut`, and
+  `saysMore` in `dialog-state.svelte.ts`). `topLevelSkipped` counts picked files the filter left out, so the toast's
+  split stays right; without that breakdown it counts files alone.
+- **It goes along** with a Retry (`retryPropsFrom` spreads the props) and with the Synchronize folders offer, which
+  opens on the same filter.
 
 ### The confirm dispatches without waiting for the conflict check
 
@@ -2035,6 +2073,9 @@ change, but it holds the slot until the id lands and can flash a frame.
   (every item left while it queued) raises none: there's nothing to undo, and the sources-gone toast says why.
 - **Copy / move / compress success, pane refresh, cancel's selection restore, duplicate rename editor**: deliberately
   absent, matching a job sent to the background from the progress dialog (the file watcher updates the panes).
+- **An ending with more than its counts does speak** (originals a move left, files not confirmed on the disk, an archive
+  that still holds files no pane shows, metadata the destination couldn't keep): the foreground's own completion toast,
+  since nothing else on screen would say it. `../../file-explorer/pane/dialogs/background-ending.ts` is the rule.
 - **Cancel and rollback**: from the queue window's row, like any background job. **Quit gate**: backend-owned, it sees
   the registry, so nothing to do here. **Foreground claim**: none, on purpose (above).
 
@@ -2044,3 +2085,28 @@ change, but it holds the slot until the id lands and can flash a frame.
 with the operation's id; the delete one answers `refusedPermanentDelete` instead of pressing, and a press a guard stops
 answers `notStarted`, both reaching the agent as `data.refusal`. Flow and contract:
 `crates/cmdr-tools/src/actions/DETAILS.md` (the dialogs entry).
+
+### Background by default
+
+`fileOperations.runInBackground` ("Run file operations in the background", default off, #1631) swaps a person's two
+starts: Enter and the main button start in the background, and F2 with its button (now "Show progress") opens the
+progress dialog. `../background-by-default.ts` is the one reader. It answers for a PRESS (`main` or `other`), so the
+main button keeps its verb and everything after the press is the path above, unchanged.
+
+- **Asked only where a person starts something**: the two setup dialogs' `confirmFromUser`, a skipped confirmation, a
+  key typed ahead (`pressOfQueuedKey`), and `dialog-state`'s `startTransferProgress` (paste and Duplicate, which have no
+  dialog). ❌ Not in `handleConfirm`: an MCP `dialog_confirm` says itself which start it wants, whatever the setting. ❌
+  Not in `startBirthOperation`: a permanent delete, Change attributes, a tag rename, and a Retry start there too.
+- **A permanent delete never changes**: Enter shows its progress, and F2 stays dead. In the delete dialog, `other` now
+  stands for a FOREGROUND start, which `handleConfirm` would run as a delete, so `confirmFromUser` drops it itself.
+- **Several archives to extract always run in the background** (`extract-starts.ts`), so that dialog keeps the usual two
+  buttons.
+- **A dialog reads the setting once, as it opens**, so the buttons can't trade places under a press.
+- **A held key must not go on without the dialog.** A held Enter's repeats would open the cursor's file, and the second
+  half of a double-click on the button would open the row under it, so any confirm that mounts nothing arms
+  `swallowRestOfConfirm` (here and in the delete dialog; `pending-press-keys.ts` swallows its own Enter). A held ⌘V,
+  Duplicate, or F8 would start one operation after another, so the auto-repeat of a `FILE_STARTING_COMMAND_IDS` key
+  starts nothing (`routes/(main)/global-keydown.ts` § `isHeldStart`), whatever the setting says.
+- **A paste onto itself opens no rename editor**, like any background start.
+- **"Connect directly" on a refused background paste starts it in the background again**: a paste asked nothing first,
+  so there's no dialog to reopen (`../../file-explorer/pane/dialogs/transfer-error-dialog.svelte.ts`).

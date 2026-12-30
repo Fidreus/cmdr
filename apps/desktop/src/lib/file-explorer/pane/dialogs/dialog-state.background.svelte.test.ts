@@ -21,6 +21,7 @@
 import { summarizeDeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushSync } from 'svelte'
+import type { WriteCompleteEvent } from '#lib/ipc/bindings.js'
 import type { WriteOperationError } from '../../types'
 
 vi.mock('#lib/tauri-commands/index.js', async () => ({
@@ -356,6 +357,54 @@ describe('a background job that finishes', () => {
     expect(addToast).not.toHaveBeenCalled()
   })
 
+  // Nobody watched it, so the toast is the only one to say it (#1631 made this the everyday copy).
+  it.each([
+    ['its files aren’t confirmed on the disk', { durabilityUnconfirmed: { volumeName: 'Stick' } }, 'Stick'],
+    ['the archive still holds files no pane shows', { unlistedInArchive: 2 }, '2'],
+    ['nobody could check the disk image', { sourceUnchecked: true }, ''],
+    [
+      'the destination couldn’t keep the creation dates',
+      { metadataLeftBehind: { classes: [{ class: 'creationDates', itemCount: 1 }] } },
+      'creation dates',
+    ],
+  ] satisfies [string, Partial<WriteCompleteEvent>, string][])(
+    'says so for a copy when %s',
+    async (_what, ending, words) => {
+      await startCopyInBackground()
+      vi.mocked(addToast).mockClear()
+
+      listeners.complete?.({
+        operationId: 'op-1',
+        operationType: 'copy',
+        filesProcessed: 1,
+        filesSkipped: 0,
+        bytesProcessed: 10,
+        ...ending,
+      })
+      await settle()
+
+      expect(addToast).toHaveBeenCalledWith(expect.stringContaining(words), expect.anything())
+    },
+  )
+
+  it('leaves that to the view, when the job is watched through Show', async () => {
+    await startCopyInBackground()
+    vi.mocked(addToast).mockClear()
+    setForegroundOperationId('op-1')
+
+    listeners.complete?.({
+      operationId: 'op-1',
+      operationType: 'copy',
+      filesProcessed: 1,
+      filesSkipped: 0,
+      bytesProcessed: 10,
+      sourceUnchecked: true,
+    })
+    await settle()
+
+    expect(addToast).not.toHaveBeenCalled()
+  })
+
   it('still says that Cmdr can’t open an archive the person had made anyway', async () => {
     const { dialogs } = makeState()
     dialogs.showTransfer(transferDialogProps())
@@ -379,6 +428,59 @@ describe('a background job that finishes', () => {
       expect.stringContaining('Cmdr can’t open this archive, but other apps may.'),
       expect.objectContaining({ level: 'info' }),
     )
+  })
+})
+
+describe('a copy of only some files (#707)', () => {
+  const onlyFiles = { include: ['*.jpg'], exclude: [] }
+
+  it('says in the background too how many files it left out', async () => {
+    const { dialogs } = makeState()
+    dialogs.showTransfer(transferDialogProps())
+    dialogs.handleTransferConfirm(confirmPayload({ onlyFiles, startInBackground: true }))
+    await settle()
+    expect(vi.mocked(copyBetweenVolumes).mock.calls[0][4]).toMatchObject({ onlyFiles })
+    vi.mocked(addToast).mockClear()
+
+    listeners.complete?.({
+      operationId: 'op-1',
+      operationType: 'copy',
+      filesProcessed: 1,
+      filesSkipped: 0,
+      bytesProcessed: 1,
+      topLevelSkipped: { files: 1, folders: 0, kindUnknown: 0 },
+      leftOutByFilter: 1,
+    })
+    await settle()
+
+    expect(addToast).toHaveBeenCalledWith(
+      'Copied 1 file.\nYour filter left out 1 file.',
+      expect.objectContaining({ level: 'success' }),
+    )
+  })
+
+  it('keeps the filter on a Retry', async () => {
+    const refusal = Object.assign(new Error('inside'), { type: 'destination_inside_source', path: '/src' })
+    vi.mocked(copyBetweenVolumes).mockImplementationOnce(() => Promise.reject(refusal))
+    const { dialogs } = makeState()
+    dialogs.showTransfer(transferDialogProps())
+    dialogs.handleTransferConfirm(confirmPayload({ onlyFiles, startInBackground: true }))
+    await settle()
+
+    dialogs.handleTransferErrorRetry()
+    await settle()
+
+    expect(copyBetweenVolumes).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(copyBetweenVolumes).mock.calls[1][4]).toMatchObject({ onlyFiles })
+  })
+
+  it('hands no filter to a move or a compress, which would refuse it', () => {
+    for (const operationType of ['move', 'compress'] as const) {
+      const { dialogs } = makeState()
+      dialogs.showTransfer(transferDialogProps())
+      dialogs.handleTransferConfirm(confirmPayload({ operationType, onlyFiles }))
+      expect(dialogs.transferProgressProps).not.toHaveProperty('onlyFiles')
+    }
   })
 })
 
@@ -488,6 +590,7 @@ describe('an archive password, for a job with no dialog', () => {
       sourceUnchecked: false,
       foldersRemoved: 0,
       nothingLeft: false,
+      leftOutByFilter: 0,
     })
     await settle()
 

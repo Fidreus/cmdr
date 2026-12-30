@@ -47,6 +47,7 @@ pub mod byte_size;
 pub mod clone_file;
 pub mod cloud_files;
 pub mod cloud_provider;
+pub mod copy_filter;
 pub mod deadline;
 pub mod dir_read;
 pub mod disk;
@@ -83,6 +84,7 @@ pub mod metadata;
 // Host-only: the browser has no mounts.
 #[cfg(cmdr_host)]
 pub mod mount_layout;
+pub mod name_filter;
 pub mod name_fold;
 pub mod native_text;
 pub mod numbered_names;
