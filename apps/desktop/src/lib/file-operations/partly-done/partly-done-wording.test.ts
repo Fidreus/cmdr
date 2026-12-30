@@ -113,6 +113,15 @@ describe('the numbers of a stopped job', () => {
     expect(counted).toContainEqual(['skipped', 6])
   })
 
+  it('counts what an earlier move brought among the files in both places, since their originals stand', () => {
+    const stopped = tally({ total: 61, done: 0, notTransferred: 0, inBothPlaces: 31, broughtBefore: 29, notReached: 1 })
+    const lines = tallyLines(stopped, true, names, true) ?? []
+    expect(lines.map(({ id, count }) => [id, count])).toEqual([
+      ['inBothPlaces', 60],
+      ['notReached', 1],
+    ])
+  })
+
   it('has none for a job that stopped before it did anything', () => {
     expect(tallyLines(tally({ total: 9, done: 0, notTransferred: 0, notReached: 9 }), false, names)).toBeNull()
     expect(tallyLines(null, false, names)).toBeNull()

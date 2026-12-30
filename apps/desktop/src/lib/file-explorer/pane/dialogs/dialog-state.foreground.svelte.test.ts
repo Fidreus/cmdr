@@ -18,6 +18,7 @@
 import { summarizeDeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createDialogState } from './dialog-state.svelte'
+import { clearForegroundOperation, setForegroundOperationId } from '#lib/file-operations/foreground-operation.svelte.js'
 import type { AdoptedOperationData, TransferProgressPropsData } from './dialog-props'
 import type { WriteOperationError } from '../../types'
 import type { FilePaneAPI } from '../types'
@@ -422,6 +423,18 @@ describe("an adopted view's outcomes touch no pane", () => {
     })
     expect(rightPane.spies.clearSelection).not.toHaveBeenCalled()
     expect(refreshListing).not.toHaveBeenCalled()
+  })
+
+  it('names the folders the dialog showed, not the servers the queue row names', () => {
+    const { dialogs } = makeState()
+    const paths = { sourcePath: 'sftp://test_user_1@testnas.local/data/out', destinationPath: '/Volumes/Stick/in' }
+    dialogs.foregroundOperation({ ...adopted(), ...paths, operationType: 'move' })
+    setForegroundOperationId('op-42')
+
+    dialogs.handleAdoptedError({ type: 'io_error', path: '/x', message: 'boom' }, null)
+
+    expect(dialogs.transferErrorProps?.stopped).toMatchObject({ ...paths, sourceName: 'out', destinationName: 'in' })
+    clearForegroundOperation('op-42')
   })
 
   it('backgrounds again without touching a pane, and frees the slot for the next one', () => {

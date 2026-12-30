@@ -65,6 +65,7 @@ export interface AdoptedOperationDeps {
     error: WriteOperationError,
     failedOperationId: string | null,
     progressAtStop: ProgressAtStop | null,
+    shown: AdoptedOperationData | null,
   ) => void
   /** "Ask Finder to delete" for the items a cloud drive kept from this trash
    *  (`#lib/file-operations/delete/ask-finder.ts`). The owner starts it in the
@@ -264,8 +265,9 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
       // No log line here: the adopted progress dialog already logged this failure,
       // at the level its kind earns (`reportOutcome`).
 
+      const shown = adoptedProps
       settle()
-      deps.openTransferError(op, error, failedOperationId, progressAtStop)
+      deps.openTransferError(op, error, failedOperationId, progressAtStop, shown)
     },
 
     /** The user sent an adopted operation back to the queue window (Background,

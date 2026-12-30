@@ -12,6 +12,7 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { transferOpLabel } from '../file-operations/transfer-op-label'
 import type { TransferOperationType, WriteOperationError } from '../../types'
 import type {
+  AdoptedOperationData,
   ConfirmedDialog,
   OperationStartVerdict,
   TransferErrorPropsData,
@@ -46,9 +47,10 @@ export function createTransferErrorDialog(deps: TransferErrorDialogDeps) {
     failedOperationId: string | null,
     progressAtStop: ProgressAtStop | null,
     retry: TransferProgressPropsData | null = null,
+    shown: Pick<AdoptedOperationData, 'sourcePath' | 'destinationPath'> | null = null,
   ): void {
     setForegroundFailureId(failedOperationId)
-    const stopped = stoppedOperation(failedOperationId, retry)
+    const stopped = stoppedOperation(failedOperationId, retry, shown)
     transferErrorProps = { operationType, error, progressAtStop, retry, stopped }
     showTransferErrorDialog = true
   }

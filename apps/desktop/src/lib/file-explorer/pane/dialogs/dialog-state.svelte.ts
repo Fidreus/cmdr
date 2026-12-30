@@ -321,7 +321,7 @@ export function createDialogState(deps: DialogStateDeps) {
     setProgressDialogShown: (shown) => {
       showTransferProgressDialog = shown
     },
-    openTransferError: (operationType, error, failedOperationId, progressAtStop) => {
+    openTransferError: (operationType, error, failedOperationId, progressAtStop, shown) => {
       // A background job's password stop is asked by its prompt
       // (`promptBackgroundPassword`), so the view watching it through Show
       // reports nothing of its own: it's a question, not a failure.
@@ -332,7 +332,7 @@ export function createDialogState(deps: DialogStateDeps) {
       ) {
         return
       }
-      errorDialog.open(operationType, error, failedOperationId, progressAtStop)
+      errorDialog.open(operationType, error, failedOperationId, progressAtStop, null, shown)
     },
     askFinder: (paths) => {
       askFinder.askFinderWithoutBirth(paths)

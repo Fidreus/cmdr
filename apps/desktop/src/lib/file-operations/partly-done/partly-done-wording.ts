@@ -220,6 +220,10 @@ export function tallyLines(
 ): TallyLine[] | null {
   if (!tally || tally.notReached >= tally.total) return null
   const { source, destination } = names
+  // A move brings a file before and leaves its original: were that gone too, the rest of it wouldn't
+  // have found the file. So "already there" is only half of it, and both lines say one thing.
+  const broughtBefore = isMove ? 0 : tally.broughtBefore
+  const inBothPlaces = tally.inBothPlaces + (isMove ? tally.broughtBefore : 0)
   const lines: TallyLine[] = [
     {
       id: 'done',
@@ -229,7 +233,7 @@ export function tallyLines(
     },
     {
       id: 'inBothPlaces',
-      count: tally.inBothPlaces,
+      count: inBothPlaces,
       key: finishesBoth ? 'fileOperations.partlyDone.tallyBothCompares' : 'fileOperations.partlyDone.tallyBoth',
       folder: source,
       ...(finishesBoth && { button: tString('fileOperations.partlyDone.moveRest') }),
@@ -243,7 +247,7 @@ export function tallyLines(
     },
     {
       id: 'broughtBefore',
-      count: tally.broughtBefore,
+      count: broughtBefore,
       key: 'fileOperations.partlyDone.tallyBroughtBefore',
       folder: destination,
     },

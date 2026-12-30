@@ -1,6 +1,6 @@
 /** The operation behind the stop dialog: who it was and where it ran, for its numbers and "Copy the rest". */
 
-import type { TransferProgressPropsData } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
+import type { AdoptedOperationData, TransferProgressPropsData } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import type { TransferTally } from '#lib/ipc/bindings.js'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { getMainWindowOperationRows } from '../queue/main-window-operations.svelte'
@@ -18,25 +18,41 @@ function rowOf(operationId: string) {
   return getMainWindowOperationRows().find(({ snapshot }) => snapshot.operationId === operationId)?.snapshot
 }
 
-/** `birth` is what this window started it with; one it only watched is read off its queue row. */
+/** How a line names the folder at `path`. Without a volume id, only a volume's own root needs its volume's name. */
+function folderLabel(path: string | null, volumeId: string | undefined): string {
+  if (path === null) return ''
+  const volume = getVolumes().find(({ id, path: root }) => (volumeId === undefined ? root === path : id === volumeId))
+  return deriveTransferLabel(path, volume?.path ?? '/', volume?.name ?? '')
+}
+
+type ShownFolders = Pick<AdoptedOperationData, 'sourcePath' | 'destinationPath'>
+
+/** ❗ The queue row comes last: between volumes it names the volume, where the lines name the folder. */
+function foldersOf(operationId: string, birth: TransferProgressPropsData | null, shown: ShownFolders | null) {
+  const row = rowOf(operationId)
+  return {
+    sourcePath: birth?.sourceFolderPath ?? shown?.sourcePath ?? row?.source ?? null,
+    destinationPath: birth?.destinationPath ?? shown?.destinationPath ?? row?.destination ?? null,
+  }
+}
+
+/**
+ * `birth` is what this window started it with, `shown` what its progress dialog showed when the window only
+ * watched it.
+ */
 export function stoppedOperation(
   operationId: string | null,
   birth: TransferProgressPropsData | null,
+  shown: ShownFolders | null = null,
 ): StoppedOperation | null {
   if (operationId === null) return null
-  const row = rowOf(operationId)
-  const sourcePath = birth?.sourceFolderPath ?? row?.source ?? null
-  const destinationPath = birth?.destinationPath ?? row?.destination ?? null
-  const name = (path: string | null, volumeId: string | undefined): string => {
-    const volume = getVolumes().find((candidate) => candidate.id === volumeId)
-    return path === null ? '' : deriveTransferLabel(path, volume?.path ?? '/', volume?.name ?? '')
-  }
+  const { sourcePath, destinationPath } = foldersOf(operationId, birth, shown)
   return {
     operationId,
     sourcePath,
     destinationPath,
-    sourceName: name(sourcePath, birth?.sourceVolumeId),
-    destinationName: name(destinationPath, birth?.destVolumeId),
+    sourceName: folderLabel(sourcePath, birth?.sourceVolumeId),
+    destinationName: folderLabel(destinationPath, birth?.destVolumeId),
   }
 }
 
