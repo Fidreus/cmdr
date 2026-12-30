@@ -6680,9 +6680,10 @@ export const commands = {
   /**
    *  The places a typed folder NAME offers, best first: the recent with that number, what the
    *  text names in `base_dir` (`named_here`, [`resolve_go_to_path`]'s answer, once the dialog has
-   *  it), visited folders, recents, and the folders on screen in `pane`, from memory alone. Answers within
-   *  about 100 ms, saying `visitsPending` when the visits weren't readable by then; `wait` asks for
-   *  them however long they take.
+   *  it), visited folders and recents, and the folders on screen in `pane`, from memory alone. A
+   *  row on one of `places` starts with its name. Answers within about 100 ms, saying
+   *  `visitsPending` when the visits weren't readable by then; `wait` asks for them however long
+   *  they take.
    */
   findFoldersByName: (
     input: string,
@@ -6736,7 +6737,14 @@ export const commands = {
           reason: string
         }
       | null,
-    pane: PaneRows | null,
+    pane: {
+      // The pane's listing.
+      listingId: string
+      // The drive it's on.
+      volumeId: string
+      // Whether the pane shows hidden files.
+      includeHidden: boolean
+    } | null,
     places: PlaceName[],
     wait: boolean,
   ) => __TAURI_INVOKE<FoundPlaces>('find_folders_by_name', { input, baseDir, namedHere, pane, places, wait }),
@@ -24071,6 +24079,16 @@ export type PaneListing =
   // The pane shows an error screen for this folder (`recentErrors` says why).
   | 'error'
 
+// The rows a pane shows: its listing, and its hidden-files setting.
+export type PaneRows = {
+  // The pane's listing.
+  listingId: string
+  // The drive it's on.
+  volumeId: string
+  // Whether the pane shows hidden files.
+  includeHidden: boolean
+}
+
 // Which rows of a pane are selected, in the sender's row numbers (see the module doc).
 export type PaneSelection =
   // Exactly these rows.
@@ -24401,24 +24419,6 @@ export type PauseOutcome =
    */
   | 'not_applicable'
 
-// A server or a phone, as the frontend's volume list names it: the one place that has every name.
-export type PlaceName = {
-  // Where its paths start, as an app path.
-  root: string
-  // What the app calls it.
-  name: string
-}
-
-// The rows a pane shows: its listing, and its hidden-files setting.
-export type PaneRows = {
-  // The pane's listing.
-  listingId: string
-  // The drive it's on.
-  volumeId: string
-  // Whether the pane shows hidden files.
-  includeHidden: boolean
-}
-
 /**
  *  What a permission refusal's errno says about whether administrator rights
  *  could change the answer, for [`super::WriteOperationError::PermissionDenied`].
@@ -24512,6 +24512,14 @@ export type PlaceKind =
   | 'folder'
   // A file to put the cursor on.
   | 'file'
+
+// A server or a phone, as the frontend's volume list names it: the one place that has every name.
+export type PlaceName = {
+  // Where its paths start, as an app path.
+  root: string
+  // What the app calls it.
+  name: string
+}
 
 /**
  *  What a run does with one pair. A copy onto an existing target is an overwrite
@@ -25530,7 +25538,7 @@ export type RecentPathEntry = {
   // The resolved target we actually jumped to (dir, file, or ancestor).
   path: string
   // Whether it's a file. An entry an older Cmdr wrote doesn't say, and reads as a folder.
-  isFile: boolean
+  isFile?: boolean
 }
 
 /**
