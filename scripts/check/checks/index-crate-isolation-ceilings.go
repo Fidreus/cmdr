@@ -1204,7 +1204,7 @@ var surfaceGuardedCrates = []struct {
 		// Measured 2026-12-26, the day visits left the index (#2177), and set to exactly
 		// what the crate exposes, with no headroom.
 		//
-		// Two root promises: `VisitStore`, whose deleting methods are `forget_drive` and `forget_folder`, and
+		// Two root promises: `VisitStore`, whose deleting methods are the three `forget_*`, and
 		// `VisitStoreError`. The items are the store's methods. ❗ A second way to delete visits is a decision about the
 		// person's data, argued in `crates/cmdr-visits/DETAILS.md` first.
 		//
@@ -1213,11 +1213,15 @@ var surfaceGuardedCrates = []struct {
 		//
 		// 8 to 9 on 2026-12-30: `forget_folder` (#2098), the × beside a visited folder in "Go to folder". It deletes only
 		// what the person points at.
+		//
+		// 9 to 13 on 2026-12-30 (#2679): `set_counting` and `is_counting`, the person's switch; `forget_everything`, the
+		// delete beside it; and `follow_moved_drive`, which keeps a moved server's visits within a later forget's reach.
+		// Why each is the store's: `crates/cmdr-visits/DETAILS.md` § "What the surface holds".
 		Name: "cmdr-visits",
 		Ceilings: surfaceCeilings{
 			RootPromises:   2,
 			PublicModules:  0,
-			SubsystemItems: 9,
+			SubsystemItems: 13,
 		},
 	},
 	{

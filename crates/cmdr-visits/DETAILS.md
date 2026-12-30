@@ -14,13 +14,24 @@ It sits beside `cmdr-index`, on `cmdr-fs` alone, and neither knows the other:
   answers it from this store. It's a trait there rather than a dependency on this crate, so the delete isn't in reach.
 - Not a module of `cmdr-fs`: that's vocabulary, and this is a store with a lifecycle.
 
-`VisitStore` is the whole surface, and the surface is capped (`index-crate-isolation`). `visits` answers counts and
-times; the scorer's `VisitCounts` seam passes on the counts alone.
+## What the surface holds
+
+`VisitStore` is the whole surface, and it's capped (`index-crate-isolation`). `visits` answers counts and times; the
+scorer's `VisitCounts` seam passes on the counts alone. Four of its methods could look like the app's job, and aren't:
+
+- **`set_counting` and `is_counting`**: the app can stop telling, but only the store can drop what waits and stop a save
+  under way, which is what makes "off" a promise.
+- **`forget_everything`**: the app knows the drives it sees now. Only the store knows its files, so only it reaches a
+  drive nobody remembers, a damaged copy, and an older build's file.
+- **`follow_moved_drive`**: the app would have to read and write counts to do it, and a way to write a count is one no
+  caller should have.
 
 ## The file
 
-`visits-{volume_id}.db`, in the data dir so backups keep it. Tables: `visits` (folded path, verbatim path, count, last
-visit), `meta` (`schema_version` = 1), and `split_from` and `split_rows`, the ledger of older files moved in.
+`visits-{volume_id}.db`, in the data dir so backups keep it. A `:` in the id (phones over MTP) is a `_` in the name: on
+Windows `a:b` is a stream inside the file `a`, which no listing shows, so forgetting everything would miss it. Tables:
+`visits` (folded path, verbatim path, count, last visit), `meta` (`schema_version` = 1), and `split_from` and
+`split_rows`, the ledger of older files moved in.
 
 - **The key** is `cmdr_fs::name_fold::normalize_for_comparison` of the path, the same fold the index keys on.
 - **Paths are in the drive's index path space**, since the scorer looks a folder up by it
@@ -114,6 +125,8 @@ forget's reach. The file is renamed, or merged when the new id has one (counts a
 `forget_everything` is `forget_drive` for every drive that has a visit file, a set-aside copy, or an older combined file
 (`file::drives_in`, `older_builds::drives_to_forget`), known to Cmdr or not. It goes by file names, so a drive nobody
 remembers is covered. Every file is attempted; the first refusal comes back, and asking again deletes the rest.
+
+What's told while the files go is dropped too, so nothing from that moment comes back.
 
 A drive's folder scores keep a copy of each count until the drive is next scored. The app doesn't show or send that copy
 once the visits are gone (`visits_host::still_keeps`).

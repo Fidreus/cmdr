@@ -107,7 +107,12 @@ pub(crate) fn drives_to_forget(data_dir: &Path) -> std::io::Result<Vec<VolumeId>
 pub(crate) fn delete_combined_store(data_dir: &Path, volume_id: &VolumeId) -> Result<(), VisitStoreError> {
     let db = combined_store(data_dir, volume_id);
     let aside = file::delete_set_aside(&db);
-    let goes = db.try_exists()?
+    let exists = db.try_exists()?;
+    if !exists {
+        // What an interrupted delete left: its log can still name every folder.
+        sqlite_util::delete_sidecars(&db)?;
+    }
+    let goes = exists
         && match open_old(&db) {
             // Without a `visits` table it's the index's own weights, in a host with one folder.
             Ok(visits) => visits.is_some(),

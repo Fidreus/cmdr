@@ -59,17 +59,23 @@ const CREATE_TABLES: &str = "
 ";
 
 /// `volume_id`'s visits file in `data_dir`.
+///
+/// ❗ A phone's id has a `:` (`mtp-…:65537`), which Windows takes for a stream inside another file:
+/// no listing shows one, so [`drives_in`] would miss it. No build before this one kept visits on
+/// phones, so no file goes by another name.
 pub(crate) fn path_of(data_dir: &Path, volume_id: &VolumeId) -> PathBuf {
-    data_dir.join(format!("visits-{volume_id}.db"))
+    data_dir.join(format!("visits-{}.db", volume_id.as_str().replace(':', "_")))
 }
 
-/// Every drive with a visits file in `data_dir`, or a sidecar or a set-aside copy of one.
+/// Every drive with a visits file in `data_dir`, or a sidecar or a set-aside copy of one. ❗ Good for
+/// [`delete_all_of`] alone: a phone's reads as its file is named, not as its id.
 pub(crate) fn drives_in(data_dir: &Path) -> std::io::Result<Vec<VolumeId>> {
     drives_with_a(data_dir, "visits-", true)
 }
 
 /// Every drive `data_dir` holds a `{prefix}{volume_id}.db` for, or a sidecar of one, or (with
-/// `set_aside`) a copy [`set_aside`] kept of one. A drive's id may hold `-` and `.`, so this strips the fixed ends, never splits.
+/// `set_aside`) a copy [`set_aside`] kept of one. A drive's id may hold `-` and `.`, so this strips the
+/// fixed ends, never splits.
 pub(crate) fn drives_with_a(data_dir: &Path, prefix: &str, set_aside: bool) -> std::io::Result<Vec<VolumeId>> {
     let entries = match cmdr_fs::dir_read::read_dir(data_dir) {
         Ok(entries) => entries,

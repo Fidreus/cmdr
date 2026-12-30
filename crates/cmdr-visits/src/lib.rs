@@ -169,8 +169,8 @@ impl VisitStore {
     /// space, which is where the scorer looks it up.
     ///
     /// True when nobody has been asked to [`save`](Self::save) yet, so the caller has to.
-    /// Always false while visits aren't counted ([`set_counting`](Self::set_counting)). A burst answers true once, which is what keeps a slow disk from holding a thread
-    /// per visit.
+    /// Always false while visits aren't counted ([`set_counting`](Self::set_counting)). A burst
+    /// answers true once, which is what keeps a slow disk from holding a thread per visit.
     #[must_use = "true means this caller has to save"]
     pub fn note(&self, volume_id: &VolumeId, path: &str, at_secs: u64) -> bool {
         let mut waiting = self.waiting.lock_ignore_poison();
@@ -323,7 +323,6 @@ impl VisitStore {
             return Err(VisitStoreError::StillMoving);
         }
         let _turn = self.turn.lock_ignore_poison();
-        self.waiting.lock_ignore_poison().visits.clear();
         let mut outcome = Ok(());
         for volume_id in older_builds::drives_to_forget(&self.data_dir)? {
             outcome = outcome.and(older_builds::delete_combined_store(&self.data_dir, &volume_id));
@@ -331,6 +330,8 @@ impl VisitStore {
         for volume_id in file::drives_in(&self.data_dir)? {
             outcome = outcome.and(file::delete_all_of(&self.data_dir, &volume_id));
         }
+        // Last, so a visit told while the files went goes with them. No save runs meanwhile.
+        self.waiting.lock_ignore_poison().visits.clear();
         outcome
     }
 

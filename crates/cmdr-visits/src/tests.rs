@@ -803,6 +803,9 @@ fn deleting_everything_takes_every_drives_visits_and_nothing_else() {
         "visits-gone.db.unsound-1-wal",
         "visits-crashed.db-wal",
         "importance-gone.db.unsound-1",
+        // An interrupted delete's leftovers: the log still holds the visits.
+        "importance-crashed.db-wal",
+        "importance-crashed.db-shm",
     ] {
         std::fs::write(dir.path().join(name), b"left over").expect("left over");
     }
@@ -817,6 +820,24 @@ fn deleting_everything_takes_every_drives_visits_and_nothing_else() {
 
     assert_eq!(names_in(dir.path()), others);
     store.forget_everything().expect("deleting twice is fine");
+}
+
+/// A phone's id has a `:`, which on Windows names a stream inside another file: no listing shows
+/// one, so "Delete visit history" would never find the phone's visits.
+#[test]
+fn a_phones_visits_are_in_a_file_every_os_can_list() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let phone = test_volume_id("mtp-test-phone-0123456789abcdef:65537");
+    let store = VisitStore::new(dir.path());
+    store.record(&phone, "/DCIM", 1).expect("visit");
+
+    assert_eq!(
+        names_in(dir.path()),
+        ["visits-mtp-test-phone-0123456789abcdef_65537.db"]
+    );
+    assert_eq!(store.visits(&phone)["/DCIM"], (1, 1));
+    store.forget_everything().expect("delete");
+    assert!(names_in(dir.path()).is_empty());
 }
 
 #[test]
