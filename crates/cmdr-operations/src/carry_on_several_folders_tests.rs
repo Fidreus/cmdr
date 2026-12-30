@@ -505,10 +505,22 @@ impl OnDisk {
         self.dir.join("from").join(path.trim_start_matches('/')).exists()
     }
 
-    fn assert_no_staging_folder(&self) {
+    fn in_destination(&self) -> Vec<std::ffi::OsString> {
         let left = std::fs::read_dir(self.dir.join("to")).expect("lists");
-        let left: Vec<_> = left.map(|entry| entry.expect("an entry").file_name()).collect();
-        assert_eq!(left, ["photos"], "{:?}", self.local);
+        left.map(|entry| entry.expect("an entry").file_name()).collect()
+    }
+
+    fn assert_no_staging_folder(&self) {
+        assert_eq!(self.in_destination(), ["photos"], "{:?}", self.local);
+    }
+
+    /// A stopped move clears its staging folder on a thread of its own, so it may still stand
+    /// for a moment after the job has settled.
+    async fn assert_the_staging_folder_goes(&self) {
+        wait_until_async(Duration::from_secs(5), "the staging folder goes", || {
+            self.in_destination() == ["photos"]
+        })
+        .await;
     }
 }
 
@@ -719,7 +731,7 @@ async fn a_retry_cancelled_in_the_middle_loses_nothing() {
                 }
             }
             assert!(!bad.iter().all(|path| rig.landed(path)), "{cell}: in the middle");
-            rig.assert_no_staging_folder();
+            rig.assert_the_staging_folder_goes().await;
         }
         for is_move in [false, true] {
             let cell = format!("volumes, move: {is_move}, rollback: {rollback}");
