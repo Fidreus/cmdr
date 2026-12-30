@@ -4,6 +4,7 @@ import type { AdoptedOperationData, TransferProgressPropsData } from '#lib/file-
 import type { TransferTally } from '#lib/ipc/bindings.js'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { getMainWindowOperationRows } from '../queue/main-window-operations.svelte'
+import { folderNames } from '../queue/row-items'
 import { deriveTransferLabel } from '../transfer/transfer-dialog-utils'
 
 export interface StoppedOperation {
@@ -47,12 +48,15 @@ export function stoppedOperation(
 ): StoppedOperation | null {
   if (operationId === null) return null
   const { sourcePath, destinationPath } = foldersOf(operationId, birth, shown)
+  const row = birth === null ? rowOf(operationId) : undefined
+  // The queue's row knows which drive a path is on, which the paths alone don't: "/" is the top of any server.
+  const known = row && folderNames(row)
   return {
     operationId,
     sourcePath,
     destinationPath,
-    sourceName: folderLabel(sourcePath, birth?.sourceVolumeId),
-    destinationName: folderLabel(destinationPath, birth?.destVolumeId),
+    sourceName: known?.source ?? folderLabel(sourcePath, birth?.sourceVolumeId),
+    destinationName: known?.destination ?? folderLabel(destinationPath, birth?.destVolumeId),
   }
 }
 
