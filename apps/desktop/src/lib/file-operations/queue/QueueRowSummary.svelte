@@ -11,7 +11,7 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import type { RollbackConfirmVariant } from '../reversal-wording'
-    import { itemsPhrase, itemsTooltip, locationName, shownLocation } from './row-items'
+    import { itemsPhrase, itemsTooltip, locationName, shownLocation, sideName } from './row-items'
 
     interface Props {
         /** The row's `aria-labelledby` points here, with its status. */
@@ -33,16 +33,10 @@
     const fromShown = $derived(items?.from == null ? '' : shownLocation(items.from))
     const toShown = $derived(items?.to == null ? '' : shownLocation(items.to))
 
-    // Without items: source / destination basenames, the full paths in the tooltip.
+    // Without items: the two sides' short names, the full paths in the tooltip.
     // Delete / trash have no destination.
-    function basename(path: string | null): string {
-        if (!path) return ''
-        const trimmed = path.replace(/\/+$/, '')
-        const idx = trimmed.lastIndexOf('/')
-        return idx >= 0 ? trimmed.slice(idx + 1) : trimmed
-    }
-    const sourceName = $derived(basename(snapshot.source))
-    const destName = $derived(basename(snapshot.destination))
+    const sourceName = $derived(sideName(snapshot.operationType, snapshot.source))
+    const destName = $derived(sideName(snapshot.operationType, snapshot.destination))
 
     /** A removal reversal has no destination, so the arrow that gives every other
      *  row its direction never renders and the lone folder name sits against

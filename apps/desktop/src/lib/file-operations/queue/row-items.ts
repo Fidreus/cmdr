@@ -52,6 +52,15 @@ export function shownLocation(location: string): string {
   return withoutEscapes(shownPath(location))
 }
 
+/**
+ * A side of an operation whose starter named no items: its last name, but the whole folder for a synchronize
+ * run, whose two folders often share their last name ("~/Photos → Backup/Photos").
+ */
+export function sideName(operationType: OperationSnapshot['operationType'], side: string | null): string {
+  if (!side) return ''
+  return operationType === 'sync' ? shownLocation(side) : locationName(side)
+}
+
 /** The last folder of a display path (`~/Dropbox` → `Dropbox`), or the whole of
  *  one with nothing past its root (`~`, `/`, a volume's own name). */
 export function locationName(location: string): string {

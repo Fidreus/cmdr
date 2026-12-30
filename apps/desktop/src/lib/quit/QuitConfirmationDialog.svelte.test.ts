@@ -66,6 +66,12 @@ async function renderDialog(
 }
 
 describe('QuitConfirmationDialog', () => {
+  it('names a synchronize run by its whole folders, which often share a last name', async () => {
+    const run = { ...operation('op-1', 'sync'), source: '~/Photos', destination: 'Backup/Photos' }
+    const dialog = await renderDialog([run], 15)
+    expect([...dialog.querySelectorAll('.path')].map((path) => path.textContent)).toEqual(['~/Photos', 'Backup/Photos'])
+  })
+
   it('names how many operations are running, in the plural the count needs', async () => {
     const one = await renderDialog([operation('op-1', 'copy')], 15)
     expect(one.textContent).toContain('Quit while an operation is running?')

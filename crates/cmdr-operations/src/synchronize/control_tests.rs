@@ -56,6 +56,25 @@ async fn copied(rig: &Rig) -> usize {
     n
 }
 
+/// The queue, the quit dialog, and the message after a crash name a run by this. Its drives' names
+/// alone read as if whole disks were being synchronized (#2670).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_goes_by_its_two_folders() {
+    let (rig, steps) = slow_rig().await;
+    let (events, started) = rig.start(steps).await;
+
+    let rows = rig.engine.list_operations();
+    let row = rows
+        .iter()
+        .find(|row| row.operation_id == started.operation_id.as_str());
+    let row = row.expect("the run's row");
+    assert_eq!(row.source.as_deref(), Some("Left/L"));
+    assert_eq!(row.destination.as_deref(), Some("Right/R"));
+
+    rig.engine.cancel_write_operation(&started.operation_id, false);
+    settled(&events).await;
+}
+
 /// A cancel mid-run stops before the next item, keeps what's done, and ends on
 /// one `write-cancelled` and one `write-settled`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

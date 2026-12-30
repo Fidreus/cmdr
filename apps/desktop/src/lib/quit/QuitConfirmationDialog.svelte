@@ -17,7 +17,7 @@
     import Icon from '#lib/ui/Icon.svelte'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { operationTypeIcon } from '#lib/file-operations/queue/operation-icon.js'
-    import { operationVerb } from '#lib/file-operations/queue/row-items.js'
+    import { operationVerb, sideName } from '#lib/file-operations/queue/row-items.js'
     import { formatInteger } from '#lib/intl/number-format.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import type { OperationSnapshot, UnsentEdit } from '#lib/tauri-commands/index.js'
@@ -79,14 +79,6 @@
             secondsText: formatInteger(secondsLeft),
         }),
     )
-
-    /** Last path segment, the same compact summary the queue window's rows show. */
-    function basename(path: string | null): string {
-        if (!path) return ''
-        const trimmed = path.replace(/\/+$/, '')
-        const idx = trimmed.lastIndexOf('/')
-        return idx >= 0 ? trimmed.slice(idx + 1) : trimmed
-    }
 </script>
 
 <ModalDialog
@@ -123,13 +115,13 @@
                 <span class="op-label">{operationVerb(operation)}</span>
                 {#if operation.source}
                     <span class="path" use:tooltip={{ text: operation.source, overflowOnly: true }}
-                        >{basename(operation.source)}</span
+                        >{sideName(operation.operationType, operation.source)}</span
                     >
                 {/if}
                 {#if operation.destination}
                     <span class="arrow" aria-hidden="true">&#x2192;</span>
                     <span class="path" use:tooltip={{ text: operation.destination, overflowOnly: true }}
-                        >{basename(operation.destination)}</span
+                        >{sideName(operation.operationType, operation.destination)}</span
                     >
                 {/if}
             </li>

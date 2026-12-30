@@ -63,6 +63,22 @@ function rule(selector: string): string {
   return match[1]
 }
 
+describe('QueueRowSummary without items', () => {
+  it('names a synchronize run by its whole folders, which often share a last name', async () => {
+    const target = await mountSummary(
+      snapshot({ operationType: 'sync', source: '~/Photos', destination: 'Backup/Photos' }),
+    )
+    expect([...target.querySelectorAll('.path')].map((path) => path.textContent)).toEqual(['~/Photos', 'Backup/Photos'])
+  })
+
+  it('names anything else by its last name', async () => {
+    const target = await mountSummary(
+      snapshot({ operationType: 'rename', source: '/a/old.txt', destination: '/a/new.txt' }),
+    )
+    expect([...target.querySelectorAll('.path')].map((path) => path.textContent)).toEqual(['old.txt', 'new.txt'])
+  })
+})
+
 describe('QueueRowSummary stays inside its cell', () => {
   it('words the action and its items as one truncatable lead', async () => {
     const target = await mountSummary(snapshot({ items }))

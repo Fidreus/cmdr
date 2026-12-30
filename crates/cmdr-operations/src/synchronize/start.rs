@@ -22,6 +22,7 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::manager::{OperationDescriptor, OperationSummaryText};
 use super::super::routed_writes::RoutedAway;
 use super::super::share_links::{WayIn, way_into_parts_of};
+use super::super::summary::volume_location;
 use super::super::target_binding::ExpectedTargets;
 use super::super::transfer::volume::{
     PathRole, failed_path_text, map_volume_error, share_one_namespace, unregistered_volume_error,
@@ -129,8 +130,10 @@ impl crate::Operations {
             lanes,
             volume_ids,
             summary: OperationSummaryText {
-                source: Some(left.name().to_string()),
-                destination: Some(right.name().to_string()),
+                // The folders, ❌ not the drives they're on: a run on one of them would read as if
+                // the whole disk were being synchronized.
+                source: Some(volume_location(&*left, &run.left_root)),
+                destination: Some(volume_location(&*right, &run.right_root)),
                 items: None,
             },
             footprint,
