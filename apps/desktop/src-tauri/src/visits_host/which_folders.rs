@@ -1,8 +1,8 @@
 //! Which opened folders count as visits, and under what path they're kept.
 //!
 //! Visits outlive the connection, the run, and the drive's stay, so they're only kept under an id
-//! that names the same drive next time. ❗ A drive without one isn't counted: two sticks that take
-//! turns at one mount path, or two phones on one USB port, would share a history.
+//! that names the same drive next time. ❗ A drive without one isn't counted: two phones on one USB
+//! port would share a history.
 //!
 //! Everything here answers from what's in memory. ❌ Nothing may ask, wake, or list a drive.
 //!
@@ -66,8 +66,10 @@ fn names_the_same_drive_next_time(id: &VolumeId, root: &AppPath, usb_port: Optio
             device_id_of_volume(id.as_str()).is_some_and(|device| device != device_id_for(None, port))
         }),
         VolumeScheme::Adb => adb_serial_of_path(&root.wire()).is_some_and(is_a_phones_own_serial),
-        // Only where it's mounted: the next disk there gets the same id.
-        VolumeScheme::Path => false,
+        // A disk with no UUID goes by its mount path, and so do its index and its tabs. That's an NFS
+        // or FUSE mount or a ZFS dataset, each back at its own path; a FAT or exFAT stick has a UUID.
+        // ❗ It's scored like any disk, so without its visits its folders' scores would drop.
+        VolumeScheme::Path => true,
         // Rows, lists, search results, and the insides of archives and repos.
         VolumeScheme::Favorite | VolumeScheme::Unknown => false,
     }

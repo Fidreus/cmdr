@@ -292,10 +292,9 @@ they work in. Privacy posture:
   contents, no filenames beyond the folder path itself, no per-file data.
 - **Every drive with an id that lasts, indexed or not**: disks, shares, cloud drives, servers (SFTP, WebDAV, S3, NFS),
   and phones. A visit is kept on this computer, never on the drive or the server, and none is asked to count or show
-  one. Left out are drives Cmdr can't tell apart next time (a phone without a serial, a disk without a UUID), disk
-  images, archives, `.git` views, snapshots, and search results. Rules:
-  `apps/desktop/src-tauri/src/visits_host/which_folders.rs`. The files are named after the drive's id, so one can hold a
-  server's address and account name.
+  one. Left out are phones Cmdr can't tell apart next time (no serial), disk images, archives, `.git` views, snapshots,
+  and search results. Rules: `apps/desktop/src-tauri/src/visits_host/which_folders.rs`. The files are named after the
+  drive's id, so one can hold a server's address and account name.
 - **A folder's score holds a copy of its count** in the index's own file until the drive is next scored. After a delete
   the "Tell me about this" card neither shows nor sends it, but the bytes last until that pass.
 - **Fire-and-forget and failure-silent.** The `record_visit` command never blocks or breaks navigation, and a visit that

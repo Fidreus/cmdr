@@ -38,6 +38,8 @@ fn every_drive_with_an_id_that_lasts_counts() {
     for (id, root) in [
         (root_volume_id(), "/"),
         (local_volume_id(Some("0000-1111"), "/Volumes/Backup"), "/Volumes/Backup"),
+        // No UUID: what Finder mounts over NFS, a FUSE mount, a ZFS dataset on Linux.
+        (path_volume_id("/Volumes/export"), "/Volumes/export"),
         // Mounted beside another share of its name.
         (smb_volume_id("testnas.local", 445, "photos"), "/Volumes/photos-1"),
         (VolumeId::from_wire("cloud-google-drive"), cloud),
@@ -61,6 +63,8 @@ fn a_scored_drives_visits_are_kept_where_the_scorer_looks() {
     for (id, root) in [
         (root_volume_id(), "/"),
         (local_volume_id(Some("0000-1111"), "/Volumes/Backup"), "/Volumes/Backup"),
+        // Indexed and scored like any disk, so without its visits its scores would drop.
+        (path_volume_id("/Volumes/export"), "/Volumes/export"),
         (smb_volume_id("testnas.local", 445, "photos"), "/Volumes/photos-1"),
         (
             VolumeId::from_wire("cloud-google-drive"),
@@ -75,7 +79,7 @@ fn a_scored_drives_visits_are_kept_where_the_scorer_looks() {
         for path in [root.to_string(), format!("{}/trips/Lake", root.trim_end_matches('/'))] {
             assert_eq!(
                 kept(&id, root, &path),
-                to_store_path(&on_this_os(&path), &index_root),
+                Some(to_store_path(&on_this_os(&path), &index_root).expect("on the drive")),
                 "{id}: {path}"
             );
         }
@@ -137,13 +141,6 @@ fn a_phone_over_adb_counts_only_by_a_serial_of_its_own() {
     ] {
         assert_eq!(at(passing), None, "{passing}");
     }
-}
-
-/// The next stick at that mount path would get its visits.
-#[test]
-fn a_disk_known_only_by_its_mount_path_does_not_count() {
-    let id = path_volume_id("/Volumes/UNTITLED");
-    assert_eq!(kept(&id, "/Volumes/UNTITLED", "/Volumes/UNTITLED/trips"), None);
 }
 
 #[test]

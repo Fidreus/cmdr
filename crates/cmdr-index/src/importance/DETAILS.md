@@ -204,8 +204,8 @@ alternated, 2026-12-26).
 Fire-and-forget and failure-silent by contract: a visit that can't be recorded must never block or break navigation, so
 a write hiccup is only logged, and the store tries again with the next visit. **Recorded on every drive with an id that
 lasts, scored or not**, since "Go to folder" reads visits too; a pass asks only for the counts of the volume it scores,
-so visits elsewhere reach no score. A disk known only by its mount path has no such id and records none, though it can
-be scored.
+so visits elsewhere reach no score. Every kind of volume that's scored records them, a disk known only by its mount path
+included.
 
 **A visit is stored in the store's path space, not as the app path the pane hands over.** The recompute looks visits up
 by each folder's index-relative path (`scheduler/recompute.rs`), which is absolute only on the boot disk, so the app
