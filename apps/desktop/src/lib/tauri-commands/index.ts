@@ -1164,6 +1164,7 @@ export {
   cutRemotePathsToClipboard,
   readClipboardFiles,
   readClipboardText,
+  readClipboardTextToGoTo,
   pasteClipboardAsFile,
   asClipboardFilesError,
 } from './clipboard-files'

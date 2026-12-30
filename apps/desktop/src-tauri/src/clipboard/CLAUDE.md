@@ -14,6 +14,7 @@ move-vs-copy decision happens at paste time: a cut is Cmdr's own flag on macOS (
 - `remote.rs`: files on a server or a phone, in Cmdr's own format.
 - `cut_paste.rs`: follows a cut's paste to the move's end; `commands/clipboard_rest.rs`: what it left.
 - `pasteboard.rs` / `mock.rs` / `store.rs`: macOS FFI, its E2E mock, and their shared statics.
+- `own_files.rs`: text that only stands beside copied files (⌘G doesn't prefill it).
 - `payload.rs` / `paste_file.rs`: paste content (text, image, PDF) as a new file. `state.rs`: what this process wrote
   last. `left_places.rs`: which cut files Cmdr itself took since.
 

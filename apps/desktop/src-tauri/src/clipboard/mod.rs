@@ -26,6 +26,8 @@ mod state;
 
 // Which files of a pending cut Cmdr itself moved or deleted since.
 mod left_places;
+// Whether the clipboard's text is only the paths beside copied files.
+pub(crate) mod own_files;
 
 // Files on a server or a phone, in a clipboard format of Cmdr's own.
 pub(crate) mod remote;
