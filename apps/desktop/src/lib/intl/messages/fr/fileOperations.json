@@ -2717,6 +2717,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Lien impossible à recréer à la destination",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "Le lien est toujours dans son ancien dossier. Réessayer n’aide pas ici.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Lien qui tourne en rond",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2792,6 +2800,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "Le système n’a pas laissé Cmdr créer un lien à cet endroit. Autorisez-le ou choisissez un autre emplacement.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "Le lien est toujours dans son ancien dossier.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Réparez ou supprimez le lien.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

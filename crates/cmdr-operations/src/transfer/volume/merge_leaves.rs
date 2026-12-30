@@ -507,6 +507,26 @@ pub(super) fn leave_out_link(
     progress.skip_leaf(bytes, node, why);
 }
 
+/// Leaves one LISTED link of a move in its place, on the list of what stayed. An operation that
+/// keeps no such list counts it as [`leave_out_link`] does.
+pub(super) fn leave_link_listed(
+    state: &WriteOperationState,
+    created: &CreatedPaths,
+    progress: &Arc<SourceProgress>,
+    entry: &FileEntry,
+    (link, place): (&AppPath, &AppPath),
+    node: Option<NodeId>,
+) {
+    if state
+        .carry_on
+        .leaves_link(failed_path_text(link), failed_path_text(place))
+    {
+        leave_failed_leaf(created, progress, link.to_owned(), entry.size.unwrap_or(0), node);
+    } else {
+        leave_out_link(state, created, progress, entry, link, node);
+    }
+}
+
 /// Lands ONE symlink the copy carries and records it: [`copy_leaf`] for a child
 /// with a target in place of bytes. Credits the bars what the scan counted for
 /// the entry, since that's what they total.

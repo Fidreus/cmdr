@@ -2710,6 +2710,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "A célhelyen nem hozható létre újra a link",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "A link még a régi mappájában van. Az újrapróbálás itt nem segít.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Körbe-körbe vezető link",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2785,6 +2793,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "A rendszer nem engedte, hogy a Cmdr linket hozzon létre ott. Engedélyezd, vagy válassz másik helyet.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "A link még a régi mappájában van.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Javítsd meg vagy töröld a linket.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

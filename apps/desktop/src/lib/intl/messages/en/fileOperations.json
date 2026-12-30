@@ -1527,7 +1527,6 @@
       "countText": "the same number, already formatted for display (e.g. 1,234)"
     }
   },
-
   "fileOperations.transferProgress.undo": "Undo",
   "@fileOperations.transferProgress.undo": {
     "description": "Button in a finished operation's progress dialog that reverses what the operation did (asks for confirmation first). Short control label, a verb.",
@@ -4214,6 +4213,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "description": "What to do about it, right under the heading for this reason: the file is a link and the system refused to make one. “Retry” is the button’s name."
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Link that can’t be recreated at the destination",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "description": "Why files stayed behind in a move: the item is a symbolic link to a folder, and the destination (often a server) can’t store links. A heading over those links, and a short line in the queue and the notice. Write it to fit one link or many. No word for “error” or “failed”."
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "The link is still in its old folder. Retry can’t help here.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "description": "What to know about it, right under the heading for this reason: a link that the destination can’t store stayed where it was, and so did the folder holding it. “Retry” is the button’s name."
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Link that leads in a circle",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "description": "Why files stayed behind: the file is a link that leads back to itself. A heading over those files, and a short line in the queue and the notice. Write it to fit one file or many. No word for “error” or “failed”."
@@ -4289,6 +4296,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "The system didn’t let Cmdr create a link there. Allow it or pick another place.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "description": "What to do about it, in the operation log, under the heading for this reason: the system refused a symbolic link at the destination. Like fileOperations.partlyDone.hint.linkRefused, but the log has no Retry button, so name none."
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "The link is still in its old folder.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "description": "What to know about it, in the operation log, under the heading for this reason: a link that the destination can’t store stayed where it was. Like fileOperations.partlyDone.hint.linkNotHeld, but the log has no Retry button, so name none."
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Fix or delete the link.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

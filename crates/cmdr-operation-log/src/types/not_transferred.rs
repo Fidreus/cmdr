@@ -29,6 +29,9 @@ token_enum! {
         InColdStorage => "in_cold_storage",
         /// It's a link, and the system refuses to make one there.
         LinkRefused => "link_refused",
+        /// It's a link that can't be made at the destination: that holds none, or the source won't
+        /// say where it leads.
+        LinkNotHeld => "link_not_held",
         /// It's a link that leads around in a circle.
         LinkLoop => "link_loop",
         /// It's damaged inside its archive, or the archive breaks off before it.
@@ -42,10 +45,12 @@ token_enum! {
 
 impl NotTransferredReason {
     /// Whether trying the same again can end another way. ❌ Not for a name the destination refuses, a
-    /// link that goes in circles, or bytes that are damaged in their archive.
+    /// link that it can't hold or that goes in circles, or bytes that are damaged in their archive.
     pub fn retry_may_help(self) -> bool {
         match self {
-            Self::NameTooLong | Self::NameRefused | Self::LinkLoop | Self::DamagedInArchive => false,
+            Self::NameTooLong | Self::NameRefused | Self::LinkNotHeld | Self::LinkLoop | Self::DamagedInArchive => {
+                false
+            }
             Self::SourceGone
             | Self::SourceDamaged
             | Self::PermissionDenied

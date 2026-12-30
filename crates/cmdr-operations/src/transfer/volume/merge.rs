@@ -48,7 +48,7 @@ use super::listed_name::{ListedName, listed_path, shown_under};
 use super::merge_ctx::{CreatedPaths, FileWindow, MergeCtx, WaitingLink};
 use super::merge_leaves::{
     FailedChild, LeafPool, LeafRow, RefusedChild, RefusedFolder, copy_leaf, copy_link_leaf, leave_failed_child,
-    leave_out_link, refuse_child, skip_if_folder_refused,
+    leave_link_listed, leave_out_link, refuse_child, skip_if_folder_refused,
 };
 use super::merge_left_by_agent::{AgentsChild, LeftByAgent, leave_out};
 use super::preflight::SourceFileFacts;
@@ -884,7 +884,7 @@ impl<'a> Walk<'a, '_> {
                 Some(links) if entry.is_symlink && plan.is_none() => {
                     pool.drive(through_outages(state, &[source_volume, dest_volume], || async {
                         links
-                            .listed(state, source_volume, dest_volume, &child_source)
+                            .met_in_a_folder(state, source_volume, dest_volume, &child_source, entry.is_directory)
                             .await
                             .at_source(&*child_source)
                     }))
@@ -895,8 +895,13 @@ impl<'a> Walk<'a, '_> {
             let link_target = match carried {
                 ListedLink::Lands(target) => Some(target),
                 ListedLink::Followed => None,
-                ListedLink::LeftOut => {
+                ListedLink::LeftOut if !created.records_sources() => {
                     leave_out_link(state, created, progress, entry, &child_source, child_row);
+                    continue;
+                }
+                ListedLink::LeftOut => {
+                    let ends = (&*child_source, &*child_dest);
+                    leave_link_listed(state, created, progress, entry, ends, child_row);
                     continue;
                 }
             };
@@ -1078,6 +1083,13 @@ impl<'a> Walk<'a, '_> {
             }
 
             if let Some(target) = link_target {
+                // A move takes the link away once its twin stands, ❌ never what it leads to.
+                if created.records_sources() {
+                    let stamp = pool
+                        .drive(stamp_listed(state, &**source_volume, &child_source, entry))
+                        .await;
+                    created.record_carried_source(&child_source, stamp);
+                }
                 let staging = staging_for(&replaces, landing);
                 let row = LeafRow {
                     source: child_source.clone(),

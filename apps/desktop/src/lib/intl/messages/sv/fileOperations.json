@@ -2712,6 +2712,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Länk som inte kan återskapas på målet",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "Länken ligger kvar i sin gamla mapp. Att försöka igen hjälper inte här.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Länk som går i cirkel",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2787,6 +2795,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "Systemet lät inte Cmdr skapa en länk där. Tillåt det eller välj en annan plats.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "Länken ligger kvar i sin gamla mapp.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Laga eller radera länken.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

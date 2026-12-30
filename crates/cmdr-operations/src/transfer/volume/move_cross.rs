@@ -239,6 +239,7 @@ pub async fn move_volumes_with_progress(
         }));
     };
     let locked = Arc::new(locked);
+    let links = Arc::new(LinkCarry::for_move(state, &source_volume, &dest_volume, dest_path));
 
     // Bulk-skip is **file-only** (a top-level directory matching a pre-known
     // conflict means only SOME of its children collide — dropping the whole
@@ -458,10 +459,12 @@ pub async fn move_volumes_with_progress(
             let source_index = Arc::new(AtomicUsize::new(0));
             let displaced = Arc::clone(&displaced);
             let locked = Arc::clone(&locked);
+            let links = Arc::clone(&links);
             let last_source = source_paths.last().cloned();
             move |ctx: TransferContext<'_, AppPath>| -> TransferFut<'_> {
                 let displaced = Arc::clone(&displaced);
                 let locked = Arc::clone(&locked);
+                let links = Arc::clone(&links);
                 let op_probe = Arc::clone(&op_probe);
                 let source_index = Arc::clone(&source_index);
                 let source_volume = Arc::clone(&source_volume);
@@ -586,7 +589,7 @@ pub async fn move_volumes_with_progress(
                             source_row,
                         }),
                         locked: Some(&locked),
-                        links: None,
+                        links: (*links).as_ref(),
                         // A move's copy phase reads each source the usual way.
                         batch: None,
                         root_was_there: dest_name_was_taken,

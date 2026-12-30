@@ -8,6 +8,7 @@ use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 use std::ops::ControlFlow;
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::time::Duration;
 
@@ -202,6 +203,13 @@ impl Volume for NfsVolume {
         len: usize,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.read_range_impl(path, offset, len)).await })
+    }
+
+    fn read_link_target<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<PathBuf>, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.noting(self.read_link_target_impl(path)).await })
     }
 
     // ── The write path ───────────────────────────────────────────────

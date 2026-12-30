@@ -2711,6 +2711,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Link die op de bestemming niet opnieuw te maken is",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "De link staat nog in zijn oude map. Opnieuw proberen helpt hier niet.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Link die in een kring loopt",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2786,6 +2794,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "Het systeem liet Cmdr daar geen link maken. Sta het toe of kies een andere plek.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "De link staat nog in zijn oude map.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Herstel of verwijder de link.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

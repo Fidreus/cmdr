@@ -39,7 +39,7 @@ impl ProtectedEntries for ProtectsNothing {
     }
 }
 
-/// A local disk behind a backend that lists links and can't read a link's target: NFS, ADB, a
+/// A local disk behind a backend that lists links and can't read a link's target: ADB, a
 /// git portal, an archive.
 mod no_target_seam {
     use super::*;

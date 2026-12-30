@@ -1124,8 +1124,8 @@ stick and the files after the link not copied, and nobody can take a link out of
 - **A drive is asked, ❌ never judged by its file system's name**: macOS's FAT and exFAT drivers hold links, so on a Mac
   they land as links and nothing is left out (evidence: the note below).
 - **What a link points at is ❌ never copied in its place** there, so a stick gets the same files whichever engine ran.
-  A destination whose BACKEND has no links (SMB, MTP, WebDAV, S3) still follows them, as do volume moves:
-  `volume/DETAILS.md` § "A copy carries a link as the link".
+  A destination whose BACKEND has no links (SMB, MTP, WebDAV, S3) still follows them, as do most volume moves (§
+  "Symlinks are opaque to a move"): `volume/DETAILS.md` § "A copy carries a link as the link".
 - **A junction on Windows is a link here**, though Explorer copies a junction's contents to FAT: following one can copy
   a whole other drive, or loop, and a move would then have to guess what to remove. So the texts say "links", ❌ never
   "symbolic links".
@@ -1284,6 +1284,15 @@ loses data to. Pinned by `volume/link_following_backend_tests.rs` (a link-follow
 `lstat` one), `volume/copy_selected_link_tests.rs` (through a dialog preview), the ADB and SFTP backend-suite cells
 (`a_selected_link_moved_off_*`), and, for the same-volume half, the per-backend promise
 `cmdr_fs::volume::conformance::assert_a_link_to_a_folder_moves_as_the_link`.
+
+**Except a link to a folder, inside a moved folder, that its server lists as only a link** (SFTP, NFS). Their listings
+don't say what a link leads to, so the walk streamed it as a file, which no server allows, and the move stopped there
+every time. Such a link moves AS the link where the destination can hold one, and nothing behind it is read or removed.
+Elsewhere (SMB, WebDAV, S3, a phone, a FAT drive, or a server that won't say where it leads) it stays in its folder,
+which stays too, and is on the list of what couldn't go (`NotTransferredReason::LinkNotHeld`). ❗ In no Retry: as a
+picked item it would be followed. The rule is `volume/link_carry_in_moves.rs`; a selected link, a link to a file, and a
+listing that calls the link a folder (a local disk, ADB, SMB) keep the rule above. Pinned by
+`volume/moved_folder_link_tests.rs`.
 
 **So a local preview can't answer for a SELECTED link that gets followed.** The copy dialog's local preview walks with
 the local engines' stance (`scan_walker.rs`): a selected link is one leaf worth its own few bytes. Trusted by a transfer

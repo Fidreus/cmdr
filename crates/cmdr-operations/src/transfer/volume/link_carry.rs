@@ -15,8 +15,8 @@
 //! links: each is a counted skip that stays where it is (`SkipReason::LinkNotHeld`,
 //! #1843), as in the local engine (`../links_left_out.rs`).
 //!
-//! A move never builds one (`MergeCtx::links` stays `None`): it follows a link
-//! on purpose (`../DETAILS.md` § "Symlinks are opaque to a move").
+//! A move follows a link on purpose, but for one to a folder that its server lists as only a link
+//! ([`LinkCarry::for_move`], `../DETAILS.md` § "Symlinks are opaque to a move").
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::RealPath;
@@ -60,6 +60,8 @@ pub(super) struct LinkCarry {
     /// Where the destination proves itself, once a link turns up. `None` for the default
     /// carry, which never asks.
     dest_root: Option<AppPathBuf>,
+    /// Whether this is a move, which goes by [`Self::listed_by_a_move`].
+    moves: bool,
     /// The destination's answer, asked at most once per operation.
     holds_links: OnceCell<HoldsLinks>,
     /// The selected sources that are links this copy lands, with their targets.
@@ -113,7 +115,8 @@ enum HoldsLinks {
 pub(super) enum ListedLink {
     /// Lands it as a link to this target.
     Lands(PathBuf),
-    /// Leaves it out: the destination's file system can't hold one.
+    /// Leaves it out: the destination's file system can't hold one. A move also leaves out one
+    /// whose server won't say where it leads.
     LeftOut,
     /// Copies what it points at: a source that can't read its target, or a destination
     /// whose backend has no links at all.
@@ -770,6 +773,9 @@ async fn make_a_link(
     let made = dest_volume.create_symlink(staged.target_app(), target).await;
     Some((staged, made))
 }
+
+#[path = "link_carry_in_moves.rs"]
+mod in_moves;
 
 #[cfg(test)]
 #[path = "link_carry_tests.rs"]

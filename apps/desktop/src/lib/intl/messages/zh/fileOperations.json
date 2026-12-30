@@ -2706,6 +2706,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "无法在目标位置重新创建的链接",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "该链接仍在原来的文件夹中。重试在这里没有帮助。",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "绕回自身的链接",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2781,6 +2789,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "系统不允许 Cmdr 在那里创建链接。请允许此操作或选择其他位置。",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "该链接仍在原来的文件夹中。",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "请修复或删除该链接。",
   "@fileOperations.partlyDone.logHint.linkLoop": {

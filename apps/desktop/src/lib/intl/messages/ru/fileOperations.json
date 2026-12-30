@@ -2708,6 +2708,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Ссылка, которую нельзя воссоздать в месте назначения",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "Ссылка осталась в своей старой папке. Повтор здесь не поможет.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Ссылка, которая ведет по кругу",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2783,6 +2791,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "Система не дала Cmdr создать там ссылку. Разрешите это или выберите другое место.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "Ссылка осталась в своей старой папке.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Исправьте или удалите ссылку.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

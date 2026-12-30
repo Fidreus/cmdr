@@ -75,7 +75,8 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   unlisted, and refuses an agent's rename that would split a folder (`rename_carries.rs`, which a one-call move asks for
   what it would carry).
 - **`link_carry.rs` decides which symlinks a copy lands as symlinks** (§ "A copy carries a link as the link"), read by
-  `preflight.rs`, `strategy.rs`, and `merge.rs`; `stream_pipe.rs::land_link` lands one.
+  `preflight.rs`, `strategy.rs`, and `merge.rs`; `stream_pipe.rs::land_link` lands one. `link_carry_in_moves.rs` is the
+  same for the one kind of link a move takes as itself.
 - **`links_last.rs` makes the links of an archive once the copy's last file and folder are in** (§ "An archive's links
   land last"). `links_last_tests.rs` pins what a person sees, `links_last_attack_tests.rs` the safety rules,
   `links_last_undo_tests.rs` the undo and two extracts at once, on `links_last_test_support.rs`'s real disk and a
@@ -2925,7 +2926,8 @@ or nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land
   destination is a clash (a repeated name in a hostile listing included, § "A source listing one name twice"), and the
   walk treats a link as a leaf (`../DETAILS.md` § "Symlinks are opaque to a move").
 - **What happens where, per pair**:
-  - Source reads + destination holds: the link lands. Today's sources: local, restic, SFTP. Destinations: local, SFTP.
+  - Source reads + destination holds: the link lands. Today's sources: local, restic, SFTP, NFS. Destinations: local,
+    SFTP.
   - Destination can't hold, source has bytes (local or SFTP onto SMB, MTP, WebDAV, S3): the older route, what it points
     at (`../DETAILS.md`, deliberate: a NAS copy of a linked cloud folder should hold the files). When that's gone, a
     counted skip (§ above).
@@ -2933,14 +2935,15 @@ or nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land
   - Destination's backend holds links, its file system doesn't (a FAT or exFAT stick, from any source whose links can be
     read): each link is left out and counted (`LinkNotHeld`), ❌ never followed, as the local engine leaves it out
     (`../DETAILS.md` § "Links a drive can't hold"). A selected one is one leaf with no bytes, like a carried one.
-  - A source with no seam yet (NFS, ADB, archives, git, SMB): the older route. NFS could join: it has `READLINK`, and
-    only `SYMLINK` is missing from its protocol layer.
+  - A source with no seam yet (ADB, archives, git, SMB): the older route. NFS is only a source: its protocol layer has
+    no `SYMLINK`.
 - **Inside one volume too** (#2338): F5 between two folders of one server, and a synchronize between two folders of one
   drive (this engine runs it, a local disk included). **Why**: followed, each link landed everything behind it once
   more, a link to a folder around the copy copied that folder into itself, and one that leads nowhere arrived as
   nothing. ❗ A relative link reads differently from its new place, so an Overwrite by one is asked from both places
   (`../DETAILS.md` § "A link never replaces what it leads to").
-- **A move never carries** (`MergeCtx::links` is `None`, #570: `../DETAILS.md` § "Symlinks are opaque to a move").
+- **A move carries one kind**, a link to a folder that the source lists as only a link (`link_carry_in_moves.rs`), and
+  follows the rest (#570: `../DETAILS.md` § "Symlinks are opaque to a move").
 - **An agent's transfer takes none of the older routes**: in the merge walk, a link it can't land as a link (no seam, no
   holding destination, a failed proof, one volume, any move) stays at the source, counted `link`, decided per entry
   (`../../../DETAILS.md` § "An agent's write: answers at start"). The routes above are a person's.

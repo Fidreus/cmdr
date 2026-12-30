@@ -2708,6 +2708,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Liên kết không thể tạo lại tại đích",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "Liên kết vẫn ở trong thư mục cũ. Thử lại không giúp được ở đây.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Liên kết đi vòng tròn",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2783,6 +2791,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "Hệ thống không cho Cmdr tạo liên kết ở đó. Hãy cho phép hoặc chọn nơi khác.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "Liên kết vẫn ở trong thư mục cũ.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Hãy sửa hoặc xóa liên kết.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

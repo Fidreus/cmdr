@@ -179,6 +179,25 @@ impl CarryOn {
         });
     }
 
+    /// A moved folder's link at `path` stays in its place, since none can be made at `place`: on the list,
+    /// though nothing failed. `false` where the operation keeps no list.
+    pub(crate) fn leaves_link(&self, path: String, place: String) -> bool {
+        if self.on {
+            self.list(FailedItem {
+                path,
+                is_folder: false,
+                files: 1,
+                is_uncounted: false,
+                error: &WriteOperationError::LinksNotSupported { path: place.clone() },
+                place,
+                headed: None,
+                source: SourceLook::NotAsked,
+                at_its_place: AtItsPlace::Nothing,
+            });
+        }
+        self.on
+    }
+
     fn list(&self, failed: FailedItem<'_>) {
         let holds_uncounted = failed.is_folder && (failed.is_uncounted || self.holds_uncounted(&failed.path));
         let mut left_out = self.left_out.lock_ignore_poison();
@@ -192,8 +211,11 @@ impl CarryOn {
         if let (true, Some(folder)) = (failed.is_folder, &failed.headed) {
             left_out.stayed.forget_what_is_in(&folder.item);
         }
-        left_out.stayed.add(failed.headed);
         let kind = kind_of(failed.error);
+        // ❗ No Retry takes a link that can't be made: as a picked item it would be followed.
+        if kind != NotTransferredReason::LinkNotHeld {
+            left_out.stayed.add(failed.headed);
+        }
         if left_out.items.len() < NOT_TRANSFERRED_CAP {
             log::warn!(
                 target: "copy",

@@ -22718,6 +22718,11 @@ export type NotTransferredReason =
   | 'inColdStorage'
   // It's a link, and the system refuses to make one there.
   | 'linkRefused'
+  /**
+   *  It's a link that can't be made at the destination: that holds none, or the source won't
+   *  say where it leads.
+   */
+  | 'linkNotHeld'
   // It's a link that leads around in a circle.
   | 'linkLoop'
   // It's damaged inside its archive, or the archive breaks off before it.

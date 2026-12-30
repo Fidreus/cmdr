@@ -2709,6 +2709,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Посилання, яке не можна відтворити в місці призначення",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "Посилання досі у своїй старій папці. Нова спроба тут не допоможе.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Посилання, що веде по колу",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2784,6 +2792,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "Система не дала Cmdr створити там посилання. Дозвольте це або виберіть інше місце.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "Посилання досі у своїй старій папці.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Виправте або видаліть посилання.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

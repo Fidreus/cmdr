@@ -16,7 +16,7 @@ Drivers: `transfer_driver/CLAUDE.md`. Files and depth: `DETAILS.md`.
   rename. Validated ONCE. DETAILS § "Named destinations".
 - **A source that would land on ITSELF is a duplicate, ❌ never a conflict**: settled by `dev+ino` per TOP-LEVEL source.
   DETAILS § "Self-collision".
-- **A symlink is a LEAF to a same-volume move (across volumes a move follows it, a copy carries or leaves it:
+- **A symlink is a LEAF to a same-volume move (across volumes a move follows most, a copy carries or leaves it:
   `links_left_out.rs`, `volume/link_carry.rs`) and to every copy's DESTINATION**: ask `validation::is_real_directory` /
   `Volume::entry_kind`, ❌ never `Path::is_dir` / `Volume::is_directory`. DETAILS § "Symlinks are opaque to a move".
 - **An Overwrite by a link asks where it leads** (`../removal/replace.rs`): ❌ never bypass the resolvers.

@@ -2706,6 +2706,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "無法在目標位置重新建立的連結",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "該連結仍在原本的資料夾中。再試一次在這裡沒有幫助。",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "繞回自己的連結",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2781,6 +2789,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "系統不允許 Cmdr 在那裡建立連結。請允許這項操作或選擇其他位置。",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "該連結仍在原本的資料夾中。",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "請修正或刪除該連結。",
   "@fileOperations.partlyDone.logHint.linkLoop": {

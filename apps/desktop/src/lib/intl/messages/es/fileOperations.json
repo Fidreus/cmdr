@@ -2711,6 +2711,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Enlace que no se puede volver a crear en el destino",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "El enlace sigue en su carpeta anterior. Reintentar no sirve aquí.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Enlace que da vueltas en círculo",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2786,6 +2794,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "El sistema no ha dejado que Cmdr creara un enlace ahí. Permítelo o elige otro sitio.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "El enlace sigue en su carpeta anterior.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Arregla o elimina el enlace.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

@@ -2710,6 +2710,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Odkaz, který v cíli nejde znovu vytvořit",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "Odkaz je pořád ve své staré složce. Zkusit to znovu tady nepomůže.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Odkaz, který vede v kruhu",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2785,6 +2793,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "Systém nedovolil, aby tam Cmdr vytvořil odkaz. Povolte to nebo vyberte jiné místo.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "Odkaz je pořád ve své staré složce.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Opravte nebo smažte odkaz.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

@@ -420,6 +420,20 @@ async fn a_link_inside_the_export_is_followed_and_one_outside_it_is_only_a_link(
     );
 }
 
+/// What a copy or a move makes the link again from, wherever it leads.
+#[tokio::test]
+async fn a_links_target_reads_as_the_server_stores_it() {
+    let fake = FakeNfs::start_with(seeded()).await;
+    let volume = over_tcp(&fake).await;
+
+    for (link, target) in [("/photo-dir", "photos"), ("/link-outside", "/etc/hostname")] {
+        let read = volume.read_link_target(&at(&volume, link)).await.unwrap();
+        assert_eq!(read, Some(std::path::PathBuf::from(target)));
+    }
+    let folder = volume.read_link_target(&at(&volume, "/photos")).await.unwrap();
+    assert_eq!(folder, None, "no link");
+}
+
 /// `reached_node` names the folder a walk reaches through a link (`fsid` + `fileid`),
 /// so a copy can tell a link back up its own path from one elsewhere (ERR-BGEKC).
 #[tokio::test]

@@ -2717,6 +2717,14 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
+  "fileOperations.partlyDone.reason.linkNotHeld": "Link, der sich am Ziel nicht neu anlegen lässt",
+  "@fileOperations.partlyDone.reason.linkNotHeld": {
+    "sourceHash": "64724a8"
+  },
+  "fileOperations.partlyDone.hint.linkNotHeld": "Der Link liegt noch in seinem alten Ordner. Ein neuer Versuch hilft hier nicht.",
+  "@fileOperations.partlyDone.hint.linkNotHeld": {
+    "sourceHash": "fd69eda"
+  },
   "fileOperations.partlyDone.reason.linkLoop": "Link, der im Kreis führt",
   "@fileOperations.partlyDone.reason.linkLoop": {
     "sourceHash": "8f061cc"
@@ -2792,6 +2800,10 @@
   "fileOperations.partlyDone.logHint.linkRefused": "Das System hat Cmdr dort keinen Link anlegen lassen. Erlaube es oder wähl einen anderen Ort.",
   "@fileOperations.partlyDone.logHint.linkRefused": {
     "sourceHash": "0d8f14c"
+  },
+  "fileOperations.partlyDone.logHint.linkNotHeld": "Der Link liegt noch in seinem alten Ordner.",
+  "@fileOperations.partlyDone.logHint.linkNotHeld": {
+    "sourceHash": "a4a88ed"
   },
   "fileOperations.partlyDone.logHint.linkLoop": "Reparier oder lösch den Link.",
   "@fileOperations.partlyDone.logHint.linkLoop": {

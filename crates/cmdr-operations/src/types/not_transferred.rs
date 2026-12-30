@@ -224,6 +224,7 @@ pub(crate) fn kind_of(error: &WriteOperationError) -> NotTransferredReason {
         E::SourceChanged { .. } => Kind::SourceChanged,
         E::SourceInColdStorage { .. } => Kind::InColdStorage,
         E::LinkNeedsConsent { .. } | E::LinksNeedDeveloperMode { .. } => Kind::LinkRefused,
+        E::LinksNotSupported { .. } => Kind::LinkNotHeld,
         E::SymlinkLoop { .. } => Kind::LinkLoop,
         E::ArchiveEntryDamaged { .. } => Kind::DamagedInArchive,
         E::DestinationNotFound { .. } | E::DestinationNotAFolder { .. } => Kind::FolderGone,

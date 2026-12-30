@@ -2,7 +2,9 @@
 //! with READDIR + LOOKUP where the server has none), one entry's attributes,
 //! the room left, and whether a folder takes writes.
 
-use cmdr_fs::app_path::AppPath;
+use std::path::PathBuf;
+
+use cmdr_fs::app_path::{AppPath, path_of_server_bytes};
 use cmdr_fs::volume::Presence;
 
 use cmdr_fs::entry::FileEntry;
@@ -190,6 +192,22 @@ impl NfsVolume {
         let client = self.client().await?;
         let found = self.resolve(&client, &remote, Follow::Never, true).await?;
         Ok(found.attributes.as_ref().map_or(EntryKind::Directory, entry_kind))
+    }
+
+    /// The target of the link at `path`, as the server stores it: one LOOKUP and one `READLINK`.
+    /// `NotSupported` where no path on this system can spell its bytes.
+    pub(super) async fn read_link_target_impl(&self, path: &AppPath) -> Result<Option<PathBuf>, VolumeError> {
+        let remote = self.to_remote_path(path)?;
+        let client = self.client().await?;
+        let found = self.resolve(&client, &remote, Follow::Never, true).await?;
+        if found.attributes.as_ref().map(entry_kind) != Some(EntryKind::Symlink) {
+            return Ok(None);
+        }
+        let target = client.nfs.readlink(&found.handle).await;
+        let target = target.map_err(|err| map_nfs_error(&err, &remote))?;
+        path_of_server_bytes(target.to_vec())
+            .map(Some)
+            .ok_or(VolumeError::NotSupported)
     }
 
     /// The node a walk reaches at `path`, through every link on the way: the

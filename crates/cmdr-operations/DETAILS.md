@@ -4284,6 +4284,8 @@ decision; `src/state/carrying_on.rs` asks it, adding what only the whole state k
   (`state.placed`), a folder made before its own listing failed for one, is no original.
 - ❗ **The first "stop" latches** (`stopping`), also from a route that can't name the item. A failure climbs through
   several folders and drivers on its way out, and none of them may take it for one of its own.
+- **A moved folder's link that can't be made at the destination** is on the list too, though nothing failed
+  (`leaves_link`): `src/transfer/DETAILS.md` § "Symlinks are opaque to a move".
 - ❗ **A failed item is an item left out** (`NotLanded::FAILED`), and takes a Skip's way through every engine: it's in
   no ledger of what was carried, so the source sweeps keep it and every folder above it, no row says it landed, and the
   undo has nothing of it to reverse. ❌ Never a way of its own: a sweep that doesn't know about it deletes the only

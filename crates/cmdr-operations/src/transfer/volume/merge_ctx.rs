@@ -178,8 +178,8 @@ pub(super) struct MergeCtx<'a> {
     /// copy whole, like a conflict Skip, and the sweep keeps it. `None` on a
     /// copy, which never touches an original (`locked_sources.rs`).
     pub locked: Option<&'a LockedPlan>,
-    /// Which symlinks this operation lands as symlinks. `None` on a move, which
-    /// follows them (`link_carry.rs`).
+    /// Which symlinks this operation lands as symlinks (`link_carry.rs`). `None` where a
+    /// move follows or leaves them all.
     pub links: Option<&'a LinkCarry>,
     /// The one decode pass several selected top-level files of a sequential
     /// archive read from (`sequential_batch.rs`). Read only by a top-level FILE

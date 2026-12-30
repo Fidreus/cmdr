@@ -223,8 +223,9 @@ the length and date the caller wants.
 
 - **Links**: a link in the middle of a path is always followed; at the end per `Follow` (`Never` for `entry_kind`,
   `IfInside` for `get_metadata`, which answers the link itself when it can't go, `Always` for open and list, where it
-  can't go is `NotSupported`). Only a relative target that stays inside the export is followed (`paths::follow_link`,
-  checked per `..`), at most 40 hops. Listings show a link as a link (SFTP's shape).
+  can't go is `NotSupported`), and `read_link_target` reads its text, for a copy or a move that makes it again
+  elsewhere. Only a relative target that stays inside the export is followed (`paths::follow_link`, checked per `..`),
+  at most 40 hops. Listings show a link as a link (SFTP's shape).
 - **`STALE`** on a cached handle forgets it and its subtree and walks once more uncached; a second is `NotFound`. A
   stale ROOT is `DeviceDisconnected`, so the lifecycle redials (a fresh `MNT`).
 - **A handle that moved without going stale** (another client renamed its folder) is caught by

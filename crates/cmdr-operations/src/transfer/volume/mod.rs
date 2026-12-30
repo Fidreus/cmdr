@@ -438,6 +438,9 @@ mod listed_row_tests;
 /// What the merge walk does across levels, call by call (#1541).
 #[cfg(test)]
 mod merge_walk_tests;
+/// A moved folder holding a link to a folder that its listing calls no folder (SFTP, NFS).
+#[cfg(test)]
+mod moved_folder_link_tests;
 /// A same-volume move's top-level hints read each source in its own folder.
 #[cfg(test)]
 mod preflight_hints_tests;

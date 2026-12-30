@@ -95,6 +95,10 @@ const REASON: Record<NotTransferredReason, { label: MessageKey; hint: MessageKey
     label: 'fileOperations.partlyDone.reason.linkRefused',
     hint: 'fileOperations.partlyDone.hint.linkRefused',
   },
+  linkNotHeld: {
+    label: 'fileOperations.partlyDone.reason.linkNotHeld',
+    hint: 'fileOperations.partlyDone.hint.linkNotHeld',
+  },
   linkLoop: { label: 'fileOperations.partlyDone.reason.linkLoop', hint: 'fileOperations.partlyDone.hint.linkLoop' },
   damagedInArchive: {
     label: 'fileOperations.partlyDone.reason.damagedInArchive',
@@ -131,6 +135,7 @@ const LOG_HINT: Record<NotTransferredReason, MessageKey> = {
   sourceChanged: 'fileOperations.partlyDone.logHint.sourceChanged',
   inColdStorage: 'fileOperations.partlyDone.logHint.inColdStorage',
   linkRefused: 'fileOperations.partlyDone.logHint.linkRefused',
+  linkNotHeld: 'fileOperations.partlyDone.logHint.linkNotHeld',
   linkLoop: 'fileOperations.partlyDone.logHint.linkLoop',
   damagedInArchive: 'fileOperations.partlyDone.logHint.damagedInArchive',
   folderGone: 'fileOperations.partlyDone.logHint.folderGone',
