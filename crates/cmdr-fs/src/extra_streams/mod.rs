@@ -43,8 +43,8 @@ pub use platform::holds_extra_stream;
 pub use platform::holds_extra_stream_at;
 
 /// [`holds_extra_stream_at`] for whoever is about to delete the item: an item that can't be opened
-/// or whose streams don't list is an error, ❌ never "none". A drive that has no streams at all (FAT,
-/// exFAT) still answers `false`.
+/// or whose streams don't list is an error, ❌ never "none". A drive or share that has no streams at all
+/// (FAT, exFAT, some servers) still answers `false`.
 ///
 /// # Errors
 ///

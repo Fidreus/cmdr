@@ -802,6 +802,10 @@ there; Cmdr says it, twice:
     in its place and leaves both files.
   - ❗ **Doubt keeps the original**, the other way round from the note's count: streams that couldn't be listed, or a
     destination that can't say whether it keeps them.
+  - ❗ **A share without streams is no doubt.** A mapped one needn't answer for its volume
+    (`GetVolumeInformationByHandleW` isn't supported over SMB, per its docs, read 2026-12-30), so there the way it
+    refuses the list is its word (`has_none_to_list` in `cmdr-fs`'s `extra_streams/platform/records.rs`). Read as doubt,
+    a move from it to a server would keep every original. Cmdr's own connection reports no streams, so it's never asked.
 - **Decision: a line, a note, and originals that stay, ❌ no question mid-transfer.** **Why**: the note's own rule (same
   section): a prompt with one answer interrupts every copy to a stick. After a clear warning, moving anyway is the
   person's choice, so nothing asks again.

@@ -8,7 +8,9 @@ use std::os::windows::fs::OpenOptionsExt as _;
 use std::os::windows::io::AsRawHandle as _;
 use std::path::Path;
 
-use windows_sys::Win32::Foundation::{ERROR_HANDLE_EOF, ERROR_MORE_DATA};
+use windows_sys::Win32::Foundation::{
+    ERROR_HANDLE_EOF, ERROR_INVALID_FUNCTION, ERROR_INVALID_PARAMETER, ERROR_MORE_DATA, ERROR_NOT_SUPPORTED,
+};
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ,
     FILE_SHARE_WRITE, FILE_STREAM_INFO, FileStreamInfo, GetFileInformationByHandleEx, GetVolumeInformationByHandleW,
@@ -24,6 +26,9 @@ const _: () = {
     assert!(offset_of!(FILE_STREAM_INFO, StreamNameLength) == records::STREAM_NAME_LENGTH);
     assert!(offset_of!(FILE_STREAM_INFO, StreamSize) == records::STREAM_SIZE);
     assert!(offset_of!(FILE_STREAM_INFO, StreamName) == records::STREAM_NAME);
+    assert!(ERROR_INVALID_FUNCTION == records::ERROR_INVALID_FUNCTION.cast_unsigned());
+    assert!(ERROR_NOT_SUPPORTED == records::ERROR_NOT_SUPPORTED.cast_unsigned());
+    assert!(ERROR_INVALID_PARAMETER == records::ERROR_INVALID_PARAMETER.cast_unsigned());
 };
 
 /// The first buffer, in 8-byte words since the records are 8-byte aligned: 1 KiB, a dozen streams.
@@ -63,12 +68,16 @@ pub fn try_holds_another_programs_stream_at(path: &Path) -> io::Result<bool> {
 
 fn or_none_without_streams(path: &Path, judge: fn(&[u8]) -> Option<bool>) -> io::Result<bool> {
     let item = open_item_itself(path)?;
-    // The refusal reads the same on FAT, which has no streams to list, and on NTFS having trouble.
-    // Only the volume tells them apart.
-    judge_streams(&item, judge).or_else(|refusal| match volume_of_open_keeps_extra_streams(&item) {
-        Some(false) => Ok(false),
-        Some(true) | None => Err(refusal),
+    judge_streams(&item, judge).or_else(|refusal| match has_none_to_list(&item, &refusal) {
+        true => Ok(false),
+        false => Err(refusal),
     })
+}
+
+/// Whether `file`'s streams didn't list because its volume keeps none. The refusal can read the same on
+/// FAT, which has no streams to list, and on NTFS having trouble, so the volume's word comes first.
+fn has_none_to_list(file: &File, refusal: &io::Error) -> bool {
+    records::has_none_to_list(refusal.raw_os_error(), volume_of_open_keeps_extra_streams(file))
 }
 
 /// What the filesystem lists for an item.
@@ -96,9 +105,9 @@ fn judge_streams(file: &File, judge: fn(&[u8]) -> Option<bool>) -> io::Result<bo
 ///
 /// `Unsupported` on a volume that keeps none (FAT, exFAT, some shares), or why the list didn't read.
 pub(crate) fn named_streams(file: &File) -> io::Result<Vec<NamedStream>> {
-    let records = read_records(file).map_err(|refusal| match volume_of_open_keeps_extra_streams(file) {
-        Some(false) => io::ErrorKind::Unsupported.into(),
-        Some(true) | None => refusal,
+    let records = read_records(file).map_err(|refusal| match has_none_to_list(file, &refusal) {
+        true => io::ErrorKind::Unsupported.into(),
+        false => refusal,
     })?;
     match records {
         Listed::Records(bytes) => records::named_streams(&bytes),

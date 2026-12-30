@@ -15,6 +15,27 @@ pub(super) const STREAM_NAME_LENGTH: usize = 4;
 pub(super) const STREAM_SIZE: usize = 8;
 pub(super) const STREAM_NAME: usize = 24;
 
+/// How a filesystem or a server without streams refuses to list them: `STATUS_NOT_IMPLEMENTED`,
+/// `STATUS_NOT_SUPPORTED`, and `STATUS_INVALID_PARAMETER`, as Win32 codes (read 2026-12-30 in the docs of
+/// `FILE_STREAM_INFORMATION` and `FindFirstStreamW`, [MS-SMB], and [MS-SMB2] 3.3.5.20.1; ❗ not seen on a
+/// real share yet). Asserted against `windows-sys` in the Windows arm.
+pub(super) const ERROR_INVALID_FUNCTION: i32 = 1;
+pub(super) const ERROR_NOT_SUPPORTED: i32 = 50;
+pub(super) const ERROR_INVALID_PARAMETER: i32 = 87;
+
+/// Whether an item whose streams didn't list, for `refusal`'s OS code, has none because its volume keeps
+/// none. `volume_keeps` is the volume's own word, which a mapped share needn't give: the refusal itself
+/// tells then. ❗ On a volume that says it keeps streams, any refusal is trouble.
+pub(super) fn has_none_to_list(refusal: Option<i32>, volume_keeps: Option<bool>) -> bool {
+    match volume_keeps {
+        Some(keeps) => !keeps,
+        None => matches!(
+            refusal,
+            Some(ERROR_INVALID_FUNCTION | ERROR_NOT_SUPPORTED | ERROR_INVALID_PARAMETER)
+        ),
+    }
+}
+
 /// One stream of an item beside its own bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NamedStream {
@@ -155,6 +176,25 @@ mod tests {
             out.resize(out.len() + padded - length, 0);
         }
         out
+    }
+
+    /// A mapped share needn't answer for its volume (`GetVolumeInformationByHandleW` isn't supported over
+    /// SMB), and a server without streams refuses the list. Read as doubt, a move off that share would
+    /// keep every original.
+    #[test]
+    fn a_share_without_streams_has_none_though_its_volume_cant_say() {
+        for refusal in [ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED, ERROR_INVALID_PARAMETER] {
+            assert!(has_none_to_list(Some(refusal), None), "{refusal}");
+            assert!(has_none_to_list(Some(refusal), Some(false)), "{refusal}");
+            assert!(
+                !has_none_to_list(Some(refusal), Some(true)),
+                "{refusal}: a volume that keeps them"
+            );
+        }
+        // Access denied, a sharing violation, a lost network name: no word on streams.
+        for refusal in [Some(5), Some(32), Some(64), None] {
+            assert!(!has_none_to_list(refusal, None), "{refusal:?}");
+        }
     }
 
     #[test]
