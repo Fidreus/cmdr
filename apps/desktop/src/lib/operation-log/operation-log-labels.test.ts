@@ -143,7 +143,7 @@ describe('operationSummary', () => {
       originalsKept: 0,
       executionStatus: 'partlyDone',
     })
-    expect(summary).toBe('Copied 696 items, then stopped (700 planned)')
+    expect(summary).toBe('Copied 696 of 700 items')
   })
 
   it('names the file that was edited in another app', () => {
@@ -258,7 +258,7 @@ describe('enum labels', () => {
       queued: 'Queued',
       running: 'Running',
       done: 'Finished',
-      partlyDone: 'Didn’t finish',
+      partlyDone: 'Partly done',
       failed: 'Didn’t finish',
       canceled: 'Canceled',
     }

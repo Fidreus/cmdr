@@ -25,6 +25,7 @@
     } from './operation-log-labels'
     import { operationRoute } from './operation-tree-labels'
     import type { OperationTreeSource } from './operation-tree-source.svelte'
+    import LeftBehindInLog from './LeftBehindInLog.svelte'
     import OperationTree from './OperationTree.svelte'
 
     interface Props {
@@ -71,7 +72,7 @@
                 <span>{formatDateTime(op.endedAt ?? op.startedAt)}</span>
             </span>
             <span class="op-badges">
-                <span class="op-badge type-small-note">{executionStatusLabel(op.executionStatus)}</span>
+                <span class="op-badge type-small-note" data-status={op.executionStatus}>{executionStatusLabel(op.executionStatus)}</span>
                 <span class="op-badge op-badge-rollback type-small-note" data-state={op.rollbackState}
                     >{rollbackStateLabel(op)}</span
                 >
@@ -88,6 +89,7 @@
         {/if}
         {#if coverage !== null}<p class="op-coverage type-caption">{tString(coverage)}</p>{/if}
     </header>
+    {#if op.executionStatus !== 'done'}<LeftBehindInLog opId={op.opId} status={op.executionStatus} kind={op.kind} />{/if}
     <OperationTree
         {source}
         kind={op.kind}
@@ -145,6 +147,11 @@
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
         white-space: nowrap;
+    }
+
+    .op-badge[data-status='partlyDone'] {
+        background: var(--color-warning-bg);
+        color: var(--color-text-primary);
     }
 
     .op-badge-rollback {
