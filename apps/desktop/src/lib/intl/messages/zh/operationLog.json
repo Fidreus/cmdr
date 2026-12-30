@@ -515,9 +515,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr 在这项操作完成前关闭了，所以可能没有记录下这项操作做的所有事情。回滚只能处理已记录的部分。} other {Cmdr 在这项操作完成前退出了，所以可能没有记录下这项操作做的所有事情。回滚只能处理已记录的部分。}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr 在这项操作完成前关闭了，所以可能没有记录下这项操作做的所有事情。} other {Cmdr 在这项操作完成前退出了，所以可能没有记录下这项操作做的所有事情。}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "回滚只能处理已记录的部分。",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, other {{countText} 个项目已经回到原来的样子。}}",
   "@operationLog.rollback.partialRolledBack": {

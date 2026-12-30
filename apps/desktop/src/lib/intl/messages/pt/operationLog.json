@@ -517,9 +517,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {O Cmdr fechou antes de esta operação terminar, então talvez não tenha registrado tudo o que ela fez. A reversão só alcança o que o Cmdr registrou.} other {O Cmdr foi encerrado antes de esta operação terminar, então talvez não tenha registrado tudo o que ela fez. A reversão só alcança o que o Cmdr registrou.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {O Cmdr fechou antes de esta operação terminar, então talvez não tenha registrado tudo o que ela fez.} other {O Cmdr foi encerrado antes de esta operação terminar, então talvez não tenha registrado tudo o que ela fez.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "A reversão só alcança o que o Cmdr registrou.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} item voltou ao que era.} many {{countText} itens voltaram ao que eram.} other {{countText} itens voltaram ao que eram.}}",
   "@operationLog.rollback.partialRolledBack": {

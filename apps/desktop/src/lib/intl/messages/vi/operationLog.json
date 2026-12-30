@@ -516,9 +516,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr đã đóng trước khi thao tác này xong, nên có thể chưa ghi lại hết mọi việc thao tác đã làm. Việc hoàn tác chỉ chạm tới những gì đã được ghi lại.} other {Cmdr đã thoát trước khi thao tác này xong, nên có thể chưa ghi lại hết mọi việc thao tác đã làm. Việc hoàn tác chỉ chạm tới những gì đã được ghi lại.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr đã đóng trước khi thao tác này xong, nên có thể chưa ghi lại hết mọi việc thao tác đã làm.} other {Cmdr đã thoát trước khi thao tác này xong, nên có thể chưa ghi lại hết mọi việc thao tác đã làm.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "Việc hoàn tác chỉ chạm tới những gì đã được ghi lại.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, other {{countText} mục đã trở lại như cũ.}}",
   "@operationLog.rollback.partialRolledBack": {

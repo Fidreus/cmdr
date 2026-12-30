@@ -519,9 +519,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr is afgesloten voordat deze bewerking klaar was, dus misschien heeft Cmdr niet alles vastgelegd wat de bewerking deed. Terugdraaien werkt alleen voor wat Cmdr heeft vastgelegd.} other {Cmdr is gestopt voordat deze bewerking klaar was, dus misschien heeft Cmdr niet alles vastgelegd wat de bewerking deed. Terugdraaien werkt alleen voor wat Cmdr heeft vastgelegd.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr is afgesloten voordat deze bewerking klaar was, dus misschien heeft Cmdr niet alles vastgelegd wat de bewerking deed.} other {Cmdr is gestopt voordat deze bewerking klaar was, dus misschien heeft Cmdr niet alles vastgelegd wat de bewerking deed.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "Terugdraaien werkt alleen voor wat Cmdr heeft vastgelegd.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} onderdeel is terug zoals het was.} other {{countText} onderdelen zijn terug zoals ze waren.}}",
   "@operationLog.rollback.partialRolledBack": {

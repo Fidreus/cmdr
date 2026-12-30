@@ -516,9 +516,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr закрився ще до кінця цієї операції, тож міг записати не все, що вона зробила. Відкат охопить лише те, що записано.} other {Cmdr завершив роботу ще до кінця цієї операції, тож міг записати не все, що вона зробила. Відкат охопить лише те, що записано.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr закрився ще до кінця цієї операції, тож міг записати не все, що вона зробила.} other {Cmdr завершив роботу ще до кінця цієї операції, тож міг записати не все, що вона зробила.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "Відкат охопить лише те, що записано.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {Відкочено {countText} елемент.} few {Відкочено {countText} елементи.} many {Відкочено {countText} елементів.} other {Відкочено {countText} елемента.}}",
   "@operationLog.rollback.partialRolledBack": {

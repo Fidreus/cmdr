@@ -517,9 +517,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr se zavřel dřív, než tato operace doběhla, takže možná nezaznamenal všechno, co udělala. Vrácení změn zasáhne jen to, co Cmdr zaznamenal.} other {Cmdr se ukončil dřív, než tato operace doběhla, takže možná nezaznamenal všechno, co udělala. Vrácení změn zasáhne jen to, co Cmdr zaznamenal.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr se zavřel dřív, než tato operace doběhla, takže možná nezaznamenal všechno, co udělala.} other {Cmdr se ukončil dřív, než tato operace doběhla, takže možná nezaznamenal všechno, co udělala.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "Vrácení změn zasáhne jen to, co Cmdr zaznamenal.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} položka je zpátky tak, jak byla.} few {{countText} položky jsou zpátky tak, jak byly.} many {{countText} položky je zpátky tak, jak byla.} other {{countText} položek je zpátky tak, jak byly.}}",
   "@operationLog.rollback.partialRolledBack": {

@@ -571,9 +571,13 @@ describe('rowStandingNotice', () => {
 
 describe('coverageNotice', () => {
   it('says an interrupted operation may not be fully recorded, and stays quiet on search-only gaps', () => {
-    expect(tString(coverageNotice('interrupted') as MessageKey)).toBe(
-      'Cmdr quit before this operation finished, so it may not have recorded everything the operation did. Rolling back reaches only what it recorded.',
+    const recorded =
+      'Cmdr quit before this operation finished, so it may not have recorded everything the operation did.'
+    expect(coverageNotice('interrupted', 'rollbackable')).toBe(
+      `${recorded} Rolling back reaches only what it recorded.`,
     )
+    // Nothing to say about a rollback nobody can start.
+    expect(coverageNotice('interrupted', 'notRollbackable')).toBe(recorded)
     for (const reason of [
       'capped',
       'indexAbsent',
@@ -582,7 +586,7 @@ describe('coverageNotice', () => {
       'searchRowIncomplete',
       null,
     ] as const) {
-      expect(coverageNotice(reason)).toBeNull()
+      expect(coverageNotice(reason, 'rollbackable')).toBeNull()
     }
   })
 })

@@ -59,7 +59,7 @@
     const cutOff = $derived(cutOffLine(op))
     const cutOffDone = $derived(cutOff === null ? null : cutOffCount(op))
     /** What the journal may be missing of this operation (a crash cut it off), beside the notice. */
-    const coverage = $derived(coverageNotice(op.searchCoverageReason))
+    const coverage = $derived(coverageNotice(op.searchCoverageReason, op.rollbackState))
 </script>
 
 <section class="detail" aria-labelledby="op-head-{op.opId}">
@@ -87,7 +87,7 @@
                  Which states speak, and when they stay quiet: `rowStandingNotice`. -->
             <p class="op-reason type-caption" id="op-reason-{op.opId}">{notice}</p>
         {/if}
-        {#if coverage !== null}<p class="op-coverage type-caption">{tString(coverage)}</p>{/if}
+        {#if coverage !== null}<p class="op-coverage type-caption">{coverage}</p>{/if}
     </header>
     {#if op.executionStatus !== 'done'}<LeftBehindInLog opId={op.opId} status={op.executionStatus} kind={op.kind} />{/if}
     <OperationTree

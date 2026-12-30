@@ -5343,6 +5343,7 @@ export type MessageKey =
   | 'operationLog.interrupted.titleOne'
   | 'operationLog.interrupted.undoing'
   | 'operationLog.rollback.interruptedNotice'
+  | 'operationLog.rollback.interruptedReach'
   | 'operationLog.rollback.notRollbackable'
   | 'operationLog.rollback.nothingRolledBack'
   | 'operationLog.rollback.nothingRolledBackNotice'

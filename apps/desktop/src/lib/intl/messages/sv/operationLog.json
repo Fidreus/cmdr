@@ -518,9 +518,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr stängdes innan den här åtgärden var klar, så Cmdr kanske inte skrev ner allt som åtgärden gjorde. En ångring når bara det som skrevs ner.} other {Cmdr avslutades innan den här åtgärden var klar, så Cmdr kanske inte skrev ner allt som åtgärden gjorde. En ångring når bara det som skrevs ner.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr stängdes innan den här åtgärden var klar, så Cmdr kanske inte skrev ner allt som åtgärden gjorde.} other {Cmdr avslutades innan den här åtgärden var klar, så Cmdr kanske inte skrev ner allt som åtgärden gjorde.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "En ångring når bara det som skrevs ner.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} objekt är tillbaka som det var.} other {{countText} objekt är tillbaka som de var.}}",
   "@operationLog.rollback.partialRolledBack": {

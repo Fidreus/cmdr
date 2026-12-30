@@ -516,9 +516,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr se cerró antes de que terminara esta operación, así que puede que no haya registrado todo lo que hizo la operación. La reversión solo alcanza lo que quedó registrado.} other {Cmdr se cerró antes de que terminara esta operación, así que puede que no haya registrado todo lo que hizo la operación. La reversión solo alcanza lo que quedó registrado.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr se cerró antes de que terminara esta operación, así que puede que no haya registrado todo lo que hizo la operación.} other {Cmdr se cerró antes de que terminara esta operación, así que puede que no haya registrado todo lo que hizo la operación.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "La reversión solo alcanza lo que quedó registrado.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} elemento está como estaba antes.} many {{countText} elementos están como estaban antes.} other {{countText} elementos están como estaban antes.}}",
   "@operationLog.rollback.partialRolledBack": {

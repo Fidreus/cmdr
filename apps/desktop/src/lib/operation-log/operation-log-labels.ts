@@ -19,6 +19,7 @@ import type {
   ExecutionStatus,
   OperationRow,
   RollbackRefusal,
+  RollbackState,
   SearchCoverageReason,
   SelectionRefusal,
   TreeTally,
@@ -27,6 +28,7 @@ import type {
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
+import { joinSentences } from '#lib/intl/sentence-join.js'
 import { shortName } from '#lib/file-operations/transfer/short-item-name.js'
 import { operationVerb, shownLocation } from '#lib/file-operations/queue/row-items.js'
 import { rollbackConfirmVariant } from '#lib/file-operations/reversal-wording.js'
@@ -465,15 +467,18 @@ export function partiallyRolledBackSummary(
 /**
  * A second sentence about what the journal holds of an operation, or `null` when it
  * holds all of it (as far as rolling back cares). Only an operation a crash cut off
- * speaks: the rows it never wrote are rows a rollback can't reach, and the tree shows
- * only what was recorded. The other reasons are about name search coverage (an index
+ * speaks: the rows it never wrote are rows a rollback can't reach (said only where one can
+ * start), and the tree shows only what was recorded. The other reasons are about name search coverage (an index
  * that wasn't live, a capped folder), which the tree already words per folder or which
  * a rollback doesn't depend on.
  */
-export function coverageNotice(reason: SearchCoverageReason | null): MessageKey | null {
+export function coverageNotice(reason: SearchCoverageReason | null, rollbackState: RollbackState): string | null {
   switch (reason) {
-    case 'interrupted':
-      return 'operationLog.rollback.interruptedNotice'
+    case 'interrupted': {
+      const recorded = tString('operationLog.rollback.interruptedNotice')
+      if (rollbackState === 'notRollbackable') return recorded
+      return joinSentences([recorded, tString('operationLog.rollback.interruptedReach')])
+    }
     case 'capped':
     case 'indexAbsent':
     case 'indexStale':

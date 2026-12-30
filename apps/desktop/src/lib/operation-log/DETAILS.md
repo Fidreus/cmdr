@@ -348,8 +348,8 @@ never as zero, and an empty tree says that Cmdr closed before any item was on re
 
 **An interrupted operation says so too** (`coverageNotice`, exhaustive over `SearchCoverageReason`): one a crash cut off
 ends at the next launch with `top_level_only(interrupted)` coverage, so the detail adds that Cmdr may not have recorded
-everything and a rollback reaches only what it did. The other coverage reasons are name-search gaps a rollback doesn't
-depend on, and stay quiet.
+everything and, unless the operation can't be rolled back, that a rollback reaches only what it did. The other coverage
+reasons are name-search gaps a rollback doesn't depend on, and stay quiet.
 
 **The DETAIL is where those sentences actually land.** The button renders only on a state the gate admits, so a
 `notRollbackable` operation never offers a press to refuse: routed only through the refusal path, every reason above

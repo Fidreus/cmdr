@@ -873,11 +873,15 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr closed before this operation finished, so it may not have recorded everything the operation did. Rolling back reaches only what it recorded.} other {Cmdr quit before this operation finished, so it may not have recorded everything the operation did. Rolling back reaches only what it recorded.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr closed before this operation finished, so it may not have recorded everything the operation did.} other {Cmdr quit before this operation finished, so it may not have recorded everything the operation did.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "description": "Shown under the Operation log’s detail header for an operation that Cmdr (or the computer) stopped mid-way, for example in a crash, so it never finished. Two facts: Cmdr’s record of it may be incomplete, and a rollback can only undo what was recorded. Calm and factual; it isn’t the person’s fault. Avoid the words error, failed, and crash. The windows branch says Cmdr \"closed\", the word Windows uses when an app stops; macOS and Linux say \"quit\".",
+    "description": "Shown under the Operation log’s detail header for an operation that Cmdr (or the computer) stopped mid-way, for example in a crash, so it never finished: Cmdr’s record of it may be incomplete. Where the operation can be rolled back, operationLog.rollback.interruptedReach follows it. Calm and factual; it isn’t the person’s fault. Avoid the words error, failed, and crash. The windows branch says Cmdr \"closed\", the word Windows uses when an app stops; macOS and Linux say \"quit\".",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
+  "operationLog.rollback.interruptedReach": "Rolling back reaches only what it recorded.",
+  "@operationLog.rollback.interruptedReach": {
+    "description": "Sentence after operationLog.rollback.interruptedNotice in the Operation log’s detail, only for an operation that can be rolled back: a rollback can only undo what Cmdr recorded. “It” is Cmdr, named in the sentence before."
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} item is back the way it was.} other {{countText} items are back the way they were.}}",
   "@operationLog.rollback.partialRolledBack": {

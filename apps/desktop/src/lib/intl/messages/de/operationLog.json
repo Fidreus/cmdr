@@ -520,9 +520,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr wurde geschlossen, bevor dieser Vorgang fertig war, und hat deshalb vielleicht nicht alles aufgezeichnet, was der Vorgang getan hat. Ein Rollback kann nur rückgängig machen, was Cmdr aufgezeichnet hat.} other {Cmdr wurde beendet, bevor dieser Vorgang fertig war, und hat deshalb vielleicht nicht alles aufgezeichnet, was der Vorgang getan hat. Ein Rollback kann nur rückgängig machen, was Cmdr aufgezeichnet hat.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr wurde geschlossen, bevor dieser Vorgang fertig war, und hat deshalb vielleicht nicht alles aufgezeichnet, was der Vorgang getan hat.} other {Cmdr wurde beendet, bevor dieser Vorgang fertig war, und hat deshalb vielleicht nicht alles aufgezeichnet, was der Vorgang getan hat.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "Ein Rollback kann nur rückgängig machen, was Cmdr aufgezeichnet hat.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} Objekt ist wieder so wie vorher.} other {{countText} Objekte sind wieder so wie vorher.}}",
   "@operationLog.rollback.partialRolledBack": {

@@ -516,9 +516,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr закрылся до окончания этой операции, поэтому мог записать не все, что она сделала. Откат затронет только записанное.} other {Cmdr завершил работу до окончания этой операции, поэтому мог записать не все, что она сделала. Откат затронет только записанное.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {Cmdr закрылся до окончания этой операции, поэтому мог записать не все, что она сделала.} other {Cmdr завершил работу до окончания этой операции, поэтому мог записать не все, что она сделала.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "Откат затронет только записанное.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} объект вернулся в прежнее состояние.} few {{countText} объекта вернулись в прежнее состояние.} many {{countText} объектов вернулись в прежнее состояние.} other {{countText} объекта вернулись в прежнее состояние.}}",
   "@operationLog.rollback.partialRolledBack": {

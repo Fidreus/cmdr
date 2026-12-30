@@ -516,9 +516,13 @@
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "8c0a534"
   },
-  "operationLog.rollback.interruptedNotice": "{platform, select, windows {A Cmdr bezárult, mielőtt ez a művelet befejeződött volna, így lehet, hogy nem rögzített mindent, amit a művelet csinált. A visszagörgetés csak arra terjed ki, amit rögzített.} other {A Cmdr bezárult, mielőtt ez a művelet befejeződött volna, így lehet, hogy nem rögzített mindent, amit a művelet csinált. A visszagörgetés csak arra terjed ki, amit rögzített.}}",
+  "operationLog.rollback.interruptedNotice": "{platform, select, windows {A Cmdr bezárult, mielőtt ez a művelet befejeződött volna, így lehet, hogy nem rögzített mindent, amit a művelet csinált.} other {A Cmdr bezárult, mielőtt ez a művelet befejeződött volna, így lehet, hogy nem rögzített mindent, amit a művelet csinált.}}",
   "@operationLog.rollback.interruptedNotice": {
-    "sourceHash": "da924aa"
+    "sourceHash": "ba18f68"
+  },
+  "operationLog.rollback.interruptedReach": "A visszagörgetés csak arra terjed ki, amit rögzített.",
+  "@operationLog.rollback.interruptedReach": {
+    "sourceHash": "e06a84c"
   },
   "operationLog.rollback.partialRolledBack": "{count, plural, one {{countText} elem újra úgy van, ahogy korábban volt.} other {{countText} elem újra úgy van, ahogy korábban volt.}}",
   "@operationLog.rollback.partialRolledBack": {
