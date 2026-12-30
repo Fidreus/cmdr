@@ -112,6 +112,15 @@ impl RemoteCut {
         }
     }
 
+    /// Whether one of these items is on the clipboard's cut still, ❌ not taken another way meanwhile.
+    /// `mark` names any entry that held the cut.
+    pub(crate) fn waits(self, mark: &EntryMark) -> bool {
+        crate::clipboard::cut_paste::entry_now(mark).is_some_and(|held| {
+            let left = self.without_left(&held).paths;
+            !crate::clipboard::cut_paste::still_on(&held, left).is_empty()
+        })
+    }
+
     /// The items the move took, as the cut spells them.
     pub(crate) fn taken(&self, end: &CutEnd) -> Vec<String> {
         let items = self.paths.iter().zip(&self.as_rows);

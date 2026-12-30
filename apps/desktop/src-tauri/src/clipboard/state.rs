@@ -179,6 +179,17 @@ pub fn get_cut_state() -> Option<Vec<PathBuf>> {
     }
 }
 
+/// Whether a paste of the waiting cut of local files would move any: ❌ not once Cmdr took all of them
+/// another way.
+pub(crate) fn cut_waits() -> bool {
+    match &LAST_WRITE.read_ignore_poison().last {
+        Some(LastWrite::CutFiles(cut)) if !cut.handed_over => {
+            cut.paths.iter().any(|path| !cut.places.has_left(&place_of(path)))
+        }
+        _ => false,
+    }
+}
+
 /// Cmdr's own cut, as a paste found it on the clipboard.
 pub(crate) struct HeldCut {
     /// Whether it still waits for its paste, ❌ not while a move that took it over runs.

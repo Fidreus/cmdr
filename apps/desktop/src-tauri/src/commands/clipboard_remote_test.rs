@@ -29,6 +29,7 @@ mod store {
     use crate::clipboard::{HeldEntry, WriteCount};
     use cmdr_fs::ignore_poison::IgnorePoison;
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     type EntryAndText = (Vec<u8>, String);
 
@@ -56,6 +57,13 @@ mod store {
         HELD.lock_ignore_poison().0.as_ref().map(|(_, text)| text.clone())
     }
 
+    /// How many cuts' ends reached it.
+    static ENDS: AtomicUsize = AtomicUsize::new(0);
+
+    pub(super) fn ends() -> usize {
+        ENDS.load(Ordering::SeqCst)
+    }
+
     /// As each OS's `end_remote_cut`.
     pub(super) fn end_remote(mark: EntryMark, left: Option<CarriedFiles>, rest_is_on: RestIsOn) {
         let mut held = HELD.lock_ignore_poison();
@@ -68,6 +76,7 @@ mod store {
                 rest_is_on();
             }
         }
+        ENDS.fetch_add(1, Ordering::SeqCst);
     }
 }
 
@@ -666,3 +675,69 @@ async fn a_paste_asks_while_the_source_hasnt_answered() {
     clipboard::entry_is_known(&mark);
     assert_eq!(doubt(&paste_read(sftp(true)).await.expect("a read")), None);
 }
+
+/// What a finished end told the windows about `operation_id`.
+fn times_told(operation_id: &OperationId) -> usize {
+    TOLD.lock_ignore_poison()
+        .iter()
+        .filter(|told| *told == operation_id)
+        .count()
+}
+
+/// The clipboard holds an entry, and ❌ none of what's on it is the cut's: another operation took the rest, or
+/// nobody knows whether it moved. So nobody says that pasting again moves it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_remote_rest_that_isnt_surely_there_isnt_spoken_of() {
+    let _turn = TURN.lock().await;
+    for (id, unplugged, retried) in [
+        ("op-rest-there", false, false),
+        ("op-rest-retried", false, true),
+        ("op-rest-unplugged", true, false),
+    ] {
+        let (_source, _dest, _) = volumes(InMemoryVolume::new("inbox"), "clip-dest-told").await;
+        press(ClipboardIntent::Cut, &["a.jpg", "b.jpg"]).await;
+        let cut = store::read_remote().expect("the cut");
+        let read = paste_read(sftp(true)).await.expect("a read");
+        let sources: Vec<_> = read.paths.iter().map(|path| at(path)).collect();
+        let paste = OperationId::from_wire(id);
+        assert!(clipboard::cut_paste::claim_for_operation(&paste, &sources));
+        clipboard::cut_paste::note_gone(&paste, &row("a.jpg"));
+        if retried {
+            took("op-rest-retry", &row("b.jpg"));
+        }
+        if unplugged {
+            get_volume_manager().unregister(&test_volume_id(SFTP_ID));
+        }
+        clipboard::cut_paste::settle_for_operation(&paste, MoveEnding::LeftSome);
+        next_paste_after(&cut).await;
+        assert_eq!(times_told(&paste), usize::from(!unplugged && !retried), "{id}");
+    }
+}
+
+/// A newer copy took the clipboard while the move ran: there's no rest on it to speak of.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_newer_copy_leaves_no_remote_rest_to_tell_of() {
+    let _turn = TURN.lock().await;
+    let (_source, _dest, _) = volumes(InMemoryVolume::new("inbox"), "clip-dest-moved-on").await;
+    press(ClipboardIntent::Cut, &["a.jpg", "b.jpg"]).await;
+    let mark = EntryMark::of(&store::read_remote().expect("the cut"));
+    let read = paste_read(sftp(true)).await.expect("a read");
+    let sources: Vec<_> = read.paths.iter().map(|path| at(path)).collect();
+    let paste = OperationId::from_wire("op-rest-moved-on");
+    assert!(clipboard::cut_paste::claim_for_operation(&paste, &sources));
+    clipboard::cut_paste::note_gone(&paste, &row("a.jpg"));
+    press(ClipboardIntent::Copy, &["a.jpg", "b.jpg"]).await;
+    let newer = store::read_remote();
+    let ends = store::ends();
+    clipboard::cut_paste::settle_for_operation(&paste, MoveEnding::LeftSome);
+    crate::test_support::wait_until_async(SETTLE_BUDGET, "the end reaches the clipboard", || store::ends() > ends)
+        .await;
+    assert_ne!(clipboard::cut_paste::entry_now(&mark), Some(mark), "the cut's end came");
+    assert_eq!(store::read_remote(), newer);
+    assert_eq!(times_told(&paste), 0);
+}
+
+// A phone as the app meets it: its rows are `/Documents/x`, and the cut names them `mtp://…`.
+#[cfg(all(any(target_os = "macos", target_os = "linux"), feature = "virtual-mtp"))]
+#[path = "clipboard_phone_cut_test.rs"]
+mod clipboard_phone_cut_test;

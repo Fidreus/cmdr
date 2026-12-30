@@ -114,6 +114,20 @@ fn files(dir: &AppTestDir, names: &[&str]) -> (Vec<PathBuf>, PathBuf) {
 /// Moves what the paste read into `to`, waits for the end, runs `meanwhile`, and tells the ledger as
 /// the app's sink does. A clash is skipped.
 async fn move_read(read: &ClipboardReadResult, to: &Path, meanwhile: impl FnOnce()) -> OperationId {
+    move_with(read, to, ConflictResolution::Skip, meanwhile).await
+}
+
+/// [`move_read`], canceled at its first clash.
+async fn cancel_at_a_clash(read: &ClipboardReadResult, to: &Path, meanwhile: impl FnOnce()) -> OperationId {
+    move_with(read, to, ConflictResolution::Stop, meanwhile).await
+}
+
+async fn move_with(
+    read: &ClipboardReadResult,
+    to: &Path,
+    policy: ConflictResolution,
+    meanwhile: impl FnOnce(),
+) -> OperationId {
     let events = Arc::new(CollectorEventSink::new());
     let root = cmdr_fs::volume::root_volume_id_ref();
     let started = move_between_volumes_on(
@@ -124,20 +138,27 @@ async fn move_read(read: &ClipboardReadResult, to: &Path, meanwhile: impl FnOnce
         root.clone(),
         crate::test_support::native_app_path(to).wire().into_owned(),
         Some(VolumeCopyConfig {
-            conflict_resolution: ConflictResolution::Skip,
+            conflict_resolution: policy,
             ..VolumeCopyConfig::default()
         }),
         Initiator::User,
     )
     .await
     .expect("the move starts");
+    let operation_id = OperationId::from_wire(started.operation_id.as_str());
+    if policy == ConflictResolution::Stop {
+        wait_until_async(SETTLE_BUDGET, "the clash is asked about", || {
+            !events.conflicts.lock_ignore_poison().is_empty()
+        })
+        .await;
+        app_engine().cancel_write_operation(&operation_id, false);
+    }
     wait_until_async(SETTLE_BUDGET, "the move settles", || {
         !events.settled.lock_ignore_poison().is_empty()
     })
     .await;
     meanwhile();
     assert_eq!(clipboard::get_cut_state(), None, "the running move took the cut over");
-    let operation_id = OperationId::from_wire(started.operation_id.as_str());
     for item in events.source_items_done.lock_ignore_poison().iter() {
         if item.source_removed {
             clipboard::cut_paste::note_gone(&operation_id, &item.source_path);
@@ -552,7 +573,8 @@ async fn a_cut_rewritten_while_a_paste_reads_it_is_read_again() {
                     write_count: None,
                 })
             },
-            |_, _| {},
+            |_, _, _| {},
+            Box::new(|_| {}),
         )
         .await
         .expect("a read");
@@ -567,5 +589,75 @@ async fn a_cut_rewritten_while_a_paste_reads_it_is_read_again() {
             clipboard::get_cut_state(),
             (!left.is_empty()).then(|| cut[1..].to_vec())
         );
+    }
+}
+
+/// Cancel, "Paste again to move the rest.", ⌘V: it moves exactly the rest, and ❌ never a file that has a
+/// moved one's name since.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pasting_again_after_a_cancel_moves_exactly_the_rest() {
+    let _turn = TURN.lock().await;
+    let dir = AppTestDir::new("clipboard_local_again");
+    let (cut, to) = files(&dir, &["a.txt", "b.txt", "c.txt"]);
+    std::fs::write(to.join("b.txt"), b"theirs").expect("a clash");
+    let board = Pasteboard::default();
+    board.cut(&cut);
+    let read = board.paste_read().await;
+    let canceled = cancel_at_a_clash(&read, &to, || std::fs::write(&cut[0], b"new").expect("a newcomer")).await;
+    board.cut_ended().await;
+    assert_eq!(
+        *board.told.lock_ignore_poison(),
+        [canceled],
+        "it says so, once, for that move"
+    );
+
+    std::fs::remove_file(to.join("b.txt")).expect("the clash goes");
+    let again = board.paste_read().await;
+    assert!(again.is_cut, "it moves, and nothing asks");
+    let rest: Vec<String> = cut[1..]
+        .iter()
+        .map(|path| crate::test_support::native_app_path(path).wire().into_owned())
+        .collect();
+    assert_eq!(again.paths, rest);
+    move_read(&again, &to, || ()).await;
+    wait_until_async(SETTLE_BUDGET, "the cut is used up", || board.held().is_empty()).await;
+    assert_eq!(std::fs::read(&cut[0]).expect("the newcomer stays"), b"new");
+    for (path, name) in cut[1..].iter().zip(["b.txt", "c.txt"]) {
+        assert!(!path.exists());
+        assert_eq!(std::fs::read(to.join(name)).expect("moved"), b"mine");
+    }
+    assert_eq!(board.told.lock_ignore_poison().len(), 1, "the second left no rest");
+}
+
+/// Another operation took the whole rest before it was back on the clipboard. Whatever has those names now
+/// isn't the cut's, so pasting again moves nothing, and nobody says it would.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rest_another_operation_took_isnt_spoken_of() {
+    let _turn = TURN.lock().await;
+    for took_all in [true, false] {
+        let dir = AppTestDir::new("clipboard_local_no_rest");
+        let (cut, to) = files(&dir, &["a.txt", "b.txt", "c.txt"]);
+        for name in ["b.txt", "c.txt"] {
+            std::fs::write(to.join(name), b"theirs").expect("a clash");
+        }
+        let board = Pasteboard::default();
+        board.cut(&cut);
+        let read = board.paste_read().await;
+        let f6 = OperationId::from_wire(if took_all { "op-f6-rest" } else { "op-f6-half" });
+        let taken = if took_all { &cut[1..] } else { &cut[1..2] };
+        move_read(&read, &to, || {
+            for path in taken {
+                took(&f6, path);
+                std::fs::write(path, b"new").expect("a newcomer");
+            }
+        })
+        .await;
+        board.cut_ended().await;
+        clipboard::cut_paste::settle_for_operation(&f6, MoveEnding::TookEverything);
+
+        assert_eq!(board.told.lock_ignore_poison().is_empty(), took_all);
+        let again = board.paste_read().await;
+        assert_eq!(again.is_cut, !took_all, "as it was told");
+        assert_eq!(again.paths.len(), if took_all { 0 } else { 1 });
     }
 }

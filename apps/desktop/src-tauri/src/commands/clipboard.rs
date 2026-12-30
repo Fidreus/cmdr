@@ -370,6 +370,9 @@ async fn read_remote_for_paste(
             }
             tauri::async_runtime::spawn(async move {
                 let left = on_volume.left(end).await;
+                let mut surely_there = left.paths.clone();
+                surely_there.retain(|path| !left.unsure.contains(path));
+                let surely_there = clipboard_rest::RemoteCut::new(volume_id.clone(), surely_there);
                 if !left.unsure.is_empty() {
                     let count = left.unsure.len();
                     log::info!(target: "clipboard", "Nobody could say whether {count} cut item(s) moved, so the next paste asks");
@@ -396,7 +399,11 @@ async fn read_remote_for_paste(
                     mark,
                     left,
                     end_cut,
-                    Box::new(move || tell(operation_id)),
+                    Box::new(move || {
+                        if surely_there.waits(&mark) {
+                            tell(operation_id);
+                        }
+                    }),
                 )
                 .await;
             });
@@ -510,7 +517,7 @@ async fn read_for_paste(
                     took_some = count < cut;
                 }
                 let rest_is_on: RestIsOn = Box::new(move || {
-                    if took_some {
+                    if took_some && clipboard::cut_waits() {
                         tell(operation_id);
                     }
                 });

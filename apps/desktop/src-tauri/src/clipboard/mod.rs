@@ -35,8 +35,8 @@ pub(crate) mod cut_paste;
 
 pub use state::{MoveDoubt, clear_cut_state, get_cut_state, set_cut_state};
 pub(crate) use state::{
-    ReadAgain, changes, doubt_about_entry, entry_is_asked_about, entry_is_known, entry_is_unsure, hand_entry_on,
-    held_cut, left_the_entry, set_entry, use_up_entry,
+    ReadAgain, changes, cut_waits, doubt_about_entry, entry_is_asked_about, entry_is_known, entry_is_unsure,
+    hand_entry_on, held_cut, left_the_entry, set_entry, use_up_entry,
 };
 
 #[cfg(test)]
@@ -83,7 +83,8 @@ pub(crate) enum CutLeft {
     Files(Vec<std::path::PathBuf>),
 }
 
-/// Called once what a move left of a cut is on the clipboard. ❗ Never when the clipboard had moved on.
+/// Called once what a move left of a cut is on the clipboard, and `state.rs` knows it as the waiting cut.
+/// ❗ Never when the clipboard had moved on.
 pub(crate) type RestIsOn = Box<dyn FnOnce() + Send>;
 
 /// Why files couldn't go on, or come off, the clipboard. The frontend words each from the
