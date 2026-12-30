@@ -2753,11 +2753,11 @@
   "@fileOperations.partlyDone.logHint.sourceGone": {
     "sourceHash": "1d7b9b8"
   },
-  "fileOperations.partlyDone.logHint.sourceDamaged": "Das Laufwerk ist dort vielleicht beschädigt. Sichere zuerst, was wichtig ist,.",
+  "fileOperations.partlyDone.logHint.sourceDamaged": "Das Laufwerk ist dort vielleicht beschädigt. Sichere zuerst, was wichtig ist.",
   "@fileOperations.partlyDone.logHint.sourceDamaged": {
     "sourceHash": "86ec753"
   },
-  "fileOperations.partlyDone.logHint.permissionDenied": "Prüfe, ob du hier und am Ziel Zugriff hast,.",
+  "fileOperations.partlyDone.logHint.permissionDenied": "Prüfe, ob du hier und am Ziel Zugriff hast.",
   "@fileOperations.partlyDone.logHint.permissionDenied": {
     "sourceHash": "0081296"
   },
@@ -2801,7 +2801,7 @@
   "@fileOperations.partlyDone.logHint.damagedInArchive": {
     "sourceHash": "1ec770e"
   },
-  "fileOperations.partlyDone.logHint.folderGone": "Leg den Ordner dorthin zurück, wo er war,.",
+  "fileOperations.partlyDone.logHint.folderGone": "Leg den Ordner dorthin zurück, wo er war.",
   "@fileOperations.partlyDone.logHint.folderGone": {
     "sourceHash": "5d58de8"
   },
