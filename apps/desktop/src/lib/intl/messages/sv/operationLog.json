@@ -337,9 +337,9 @@
   "@operationLog.skipReason.movedCopyChanged": {
     "sourceHash": "9de1a30"
   },
-  "operationLog.skipReason.movedCopyHoldsMore": "Det här objektet är tillbaka på sin ursprungliga plats, men extra data från andra appar (alternativa dataströmmar) kopierades inte tillbaka. Bara den flyttade kopian har dem, så Cmdr behöll båda. Radera den flyttade kopian om du inte behöver de data som finns där.",
+  "operationLog.skipReason.movedCopyHoldsMore": "Det här objektet är tillbaka på sin ursprungliga plats, men bara den flyttade kopian har extra data från andra appar (alternativa dataströmmar), så Cmdr behöll båda. Radera den flyttade kopian om du inte behöver dessa extra data.",
   "@operationLog.skipReason.movedCopyHoldsMore": {
-    "sourceHash": "5f611ba"
+    "sourceHash": "5e5c9fe"
   },
   "operationLog.skipReason.unreadablePath": "Cmdr kunde inte se i åtgärdsloggen exakt var det här objektet ligger, så Cmdr lät det vara.",
   "@operationLog.skipReason.unreadablePath": {
