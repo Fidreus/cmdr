@@ -20,7 +20,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::file_identity::device_of;
+use cmdr_fs::file_identity::device_at;
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 /// One file in both places.
@@ -94,7 +94,8 @@ impl BothPlaces {
 /// that stopped before its closing flush synced none of the folders it made, and a disk without a journal
 /// (FAT, exFAT) loses the whole folder with its entry.
 fn folders_to_sync(path: &std::path::Path) -> Vec<&std::path::Path> {
-    let drive_of = |path: &std::path::Path| device_of(&cmdr_fs::disk::metadata(path).ok()?);
+    // ❗ By path: Windows answers no device from a file's metadata.
+    let drive_of = |path: &std::path::Path| device_at(path);
     let folders = path.ancestors().skip(1).filter(|folder| !folder.as_os_str().is_empty());
     let drive = path.parent().and_then(drive_of);
     folders
