@@ -9,7 +9,7 @@
     import { createStayedRetry } from '../partly-done/stayed-retry.svelte'
     import { showStartedRetry } from '../partly-done/started-retries'
     import { keptTally, keptWithoutRetry, type StoppedOperation } from '../partly-done/stopped-operation'
-    import { getErrorDisplayMeta, isCuredOutside, offersRetry } from './transfer-error-display-meta'
+    import { getErrorDisplayMeta, finishesBothPlaces, isCuredOutside, offersRetry } from './transfer-error-display-meta'
     import { connectingMayHelp, isSwitchedOff } from './share-link-error-messages'
     import FallbackErrorContent from './FallbackErrorContent.svelte'
     import { leftRestOfCut } from './cut-rest.svelte'
@@ -71,16 +71,9 @@
     const displayMeta = $derived(getErrorDisplayMeta(error))
     const category = $derived<FriendlyError['category']>(displayMeta.category)
 
-    /** What became of each file, once the job had got anywhere (`partly-done-wording.ts`). */
     const numbers = $derived(progressAtStop?.tally ?? keptTally(stopped?.operationId ?? null))
-    const tally = $derived(
-        stopped === null
-            ? null
-            : tallyLines(numbers, operationType === 'move', {
-                  source: stopped.sourceName,
-                  destination: stopped.destinationName,
-              }),
-    )
+    const names = $derived({ source: stopped?.sourceName ?? '', destination: stopped?.destinationName ?? '' })
+    const gotAnywhere = $derived(stopped !== null && tallyLines(numbers, operationType === 'move', names) !== null)
     /** The kept row's own Retry: ❗ unlike a start from here, it never replaces what the stopped job moved. */
     const rest = createStayedRetry({
         operationId: () => stopped?.operationId ?? null,
@@ -101,9 +94,16 @@
     /** Retry button visibility: the rule a failed queue row shares (`offersRetry`). ❗ Once the job had got
      *  anywhere it's the rest or nothing: `onRetry` starts the whole again, without knowing what was moved. */
     const showRetry = $derived(
-        tally === null
+        !gotAnywhere
             ? onRetry !== undefined && offersRetry(error)
             : takesTheRest && (offersRetry(error) || isCuredOutside(error)),
+    )
+
+    /** What became of each file, once the job had got anywhere (`partly-done-wording.ts`). */
+    const tally = $derived(
+        gotAnywhere
+            ? tallyLines(numbers, operationType === 'move', names, showRetry && finishesBothPlaces(error))
+            : null,
     )
 
     function retry(): void {
