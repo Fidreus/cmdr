@@ -13,9 +13,7 @@ use crate::clipboard::{
 use cmdr_agent_tools::place::VolumeFacts;
 use cmdr_fs::app_path::NativeRefusal;
 use cmdr_fs::deadline::SESSION_IO_TIMEOUT;
-use cmdr_operation_log::types::OperationId;
 use cmdr_operations::MutationError;
-use tauri_specta::Event as _;
 
 #[derive(serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -246,30 +244,6 @@ async fn write_remote(
     }
 }
 
-/// `cut-rest-left`: a paste of cut files moved some of them and stopped, and the clipboard holds the others
-/// now, still cut. Sent once they're there, so after the move's own ending, and never when the clipboard
-/// had moved on.
-#[derive(Debug, Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
-#[tauri_specta(event_name = "cut-rest-left")]
-#[serde(rename_all = "camelCase")]
-pub struct CutRestLeft {
-    operation_id: String,
-}
-
-/// Tells the windows that the rest of a cut is on the clipboard, after the move `OperationId` names.
-type TellRestLeft = Box<dyn FnOnce(OperationId) + Send>;
-
-fn tell_windows(app: tauri::AppHandle) -> TellRestLeft {
-    Box::new(move |operation_id| {
-        let left = CutRestLeft {
-            operation_id: operation_id.to_string(),
-        };
-        if let Err(error) = left.emit(&app) {
-            log::warn!(target: "clipboard", "Couldn't say that the rest of a cut is on the clipboard: {error}");
-        }
-    })
-}
-
 /// Reads file URLs from the system clipboard and checks whether they were cut: marked so by the
 /// clipboard itself (Windows' `Preferred DropEffect`, an Explorer Ctrl+X), or by Cmdr's own cut
 /// state.
@@ -290,12 +264,12 @@ pub async fn read_clipboard_files(app: tauri::AppHandle) -> Result<ClipboardRead
         return read_for_paste(
             move || clipboard::platform::read_file_urls(app),
             move |was, left, rest_is_on| clipboard::platform::end_cut(ender, was, left, rest_is_on),
-            tell_windows(teller),
+            clipboard_rest::tell_windows(teller),
         )
         .await;
     };
     let facts = crate::location::facts::now().await;
-    let teller = tell_windows(app.clone());
+    let teller = clipboard_rest::tell_windows(app.clone());
     let end_cut = move |mark, left, rest_is_on| clipboard::platform::end_remote_cut(app, mark, left, rest_is_on);
     read_remote_for_paste(EntryKey::of_this_installation, facts, held, end_cut, teller).await
 }
@@ -308,7 +282,7 @@ async fn read_remote_for_paste(
     facts: VolumeFacts,
     held: HeldEntry,
     end_cut: impl FnOnce(EntryMark, Option<CarriedFiles>, RestIsOn) + Send + 'static,
-    tell: TellRestLeft,
+    tell: clipboard_rest::TellRestLeft,
 ) -> Result<ClipboardReadResult, ClipboardFilesError> {
     // Whatever cut was read before, this isn't it.
     clipboard::cut_paste::note_read(&[], None);
@@ -471,7 +445,7 @@ async fn leave_remote_rest(
 async fn read_for_paste(
     read: impl FnOnce() -> Result<ClipboardFiles, ClipboardFilesError> + Clone + Send + 'static,
     end_cut: impl FnOnce(ClipboardFiles, CutLeft, RestIsOn) + Send + 'static,
-    tell: TellRestLeft,
+    tell: clipboard_rest::TellRestLeft,
 ) -> Result<ClipboardReadResult, ClipboardFilesError> {
     // Ends: each turn takes another change in the moment of one read.
     let (held, own_cut) = loop {

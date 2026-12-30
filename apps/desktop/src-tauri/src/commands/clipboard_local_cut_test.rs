@@ -661,3 +661,43 @@ async fn a_rest_another_operation_took_isnt_spoken_of() {
         assert_eq!(again.paths.len(), if took_all { 0 } else { 1 });
     }
 }
+
+/// Cmdr's cut is over once its move ended, with everything moved or with a newer copy on the clipboard. ❗ Files
+/// that have the old names later are another app's to cut (Windows' mark), and that cut moves them all.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cut_that_ended_takes_nothing_off_another_apps_cut() {
+    let _turn = TURN.lock().await;
+    for newer_copy in [false, true] {
+        let dir = AppTestDir::new("clipboard_local_ended");
+        let (cut, to) = files(&dir, &["a.txt", "b.txt"]);
+        let board = Pasteboard::default();
+        board.cut(&cut);
+        let read = board.paste_read().await;
+        move_read(&read, &to, || {
+            if newer_copy {
+                board.write(vec![to.clone()]);
+            }
+        })
+        .await;
+        board.cut_ended().await;
+        for path in &cut {
+            std::fs::write(path, b"new").expect("a newcomer");
+        }
+
+        let explorers = cut.clone();
+        let read = read_for_paste(
+            move || {
+                Ok(ClipboardFiles {
+                    paths: explorers,
+                    marked_cut: true,
+                    write_count: None,
+                })
+            },
+            |_, _, _| {},
+            Box::new(|_| {}),
+        )
+        .await
+        .expect("a read");
+        assert!(read.is_cut && read.paths.len() == 2, "newer_copy: {newer_copy}");
+    }
+}

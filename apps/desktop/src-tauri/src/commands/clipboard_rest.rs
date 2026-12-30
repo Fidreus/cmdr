@@ -11,11 +11,37 @@ use std::time::Duration;
 
 use cmdr_fs::deadline::{Raced, race_detached};
 use cmdr_fs::volume::{VolumeError, VolumeId};
+use cmdr_operation_log::types::OperationId;
 use futures_util::StreamExt;
+use tauri_specta::Event as _;
 
 use crate::clipboard::CutLeft;
 use crate::clipboard::cut_paste::CutEnd;
 use crate::clipboard::remote::EntryMark;
+
+/// `cut-rest-left`: a paste of cut files moved some of them and stopped, and the clipboard holds the others
+/// now, still cut. Sent once they're there, so after the move's own ending, and never when the clipboard
+/// had moved on.
+#[derive(Debug, Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "cut-rest-left")]
+#[serde(rename_all = "camelCase")]
+pub struct CutRestLeft {
+    operation_id: String,
+}
+
+/// Tells the windows that the rest of a cut is on the clipboard, after the move `OperationId` names.
+pub(super) type TellRestLeft = Box<dyn FnOnce(OperationId) + Send>;
+
+pub(super) fn tell_windows(app: tauri::AppHandle) -> TellRestLeft {
+    Box::new(move |operation_id| {
+        let left = CutRestLeft {
+            operation_id: operation_id.to_string(),
+        };
+        if let Err(error) = left.emit(&app) {
+            log::warn!(target: "clipboard", "Couldn't say that the rest of a cut is on the clipboard: {error}");
+        }
+    })
+}
 
 /// How many items a server or phone is asked about at once.
 const ASKED_AT_ONCE: usize = 8;
