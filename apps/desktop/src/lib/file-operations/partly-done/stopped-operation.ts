@@ -13,6 +13,8 @@ export interface StoppedOperation {
   destinationPath: string | null
   sourceName: string
   destinationName: string
+  /** An extract, which is a copy by its type. Its rest is one too. */
+  extracts: boolean
 }
 
 function rowOf(operationId: string) {
@@ -26,7 +28,7 @@ function nameOf(path: string | null, volumeId?: string): string {
   return folderLabel(volumes, path, volumeId ?? volumes.find((volume) => volume.path === path)?.id)
 }
 
-type ShownFolders = Pick<AdoptedOperationData, 'sourcePath' | 'destinationPath'>
+type Shown = Pick<AdoptedOperationData, 'sourcePath' | 'destinationPath' | 'names' | 'extracts'>
 
 /**
  * `birth` is what this window started it with, `shown` what its progress dialog showed when the window only
@@ -35,7 +37,7 @@ type ShownFolders = Pick<AdoptedOperationData, 'sourcePath' | 'destinationPath'>
 export function stoppedOperation(
   operationId: string | null,
   birth: TransferProgressPropsData | null,
-  shown: ShownFolders | null = null,
+  shown: Shown | null = null,
 ): StoppedOperation | null {
   if (operationId === null) return null
   const row = rowOf(operationId)
@@ -48,25 +50,30 @@ export function stoppedOperation(
     destinationPath,
     sourceName: nameOf(sourcePath, sourceVolumeId),
     destinationName: nameOf(destinationPath, destVolumeId),
+    extracts: birth.extract !== undefined,
   }
 }
 
-/** ❗ The row's own paths come last: between volumes they name the volume, where the lines name the folder. */
+/**
+ * ❗ The row's own paths come last: between volumes they name the volume, where the lines name the folder. Its
+ * items' folders come after the names the dialog showed: a Retry's are the ones its first file is in.
+ */
 function watchedOperation(
   operationId: string,
   row: OperationSnapshot | undefined,
-  shown: ShownFolders | null,
+  shown: Shown | null,
 ): StoppedOperation {
   const sourcePath = shown?.sourcePath ?? row?.source ?? null
   const destinationPath = shown?.destinationPath ?? row?.destination ?? null
-  // The row's items know the drive, which a path alone doesn't: "/" is the top of any server.
-  const names = row === undefined ? undefined : folderNames(row)
+  // Both know the drive, which a path alone doesn't: "/" is the top of any server.
+  const names = shown?.names ?? (row === undefined ? undefined : folderNames(row))
   return {
     operationId,
     sourcePath,
     destinationPath,
     sourceName: names?.source ?? nameOf(sourcePath),
     destinationName: names?.destination ?? nameOf(destinationPath),
+    extracts: shown?.extracts ?? row?.items?.extracts ?? false,
   }
 }
 

@@ -263,6 +263,7 @@ impl RetryRecipe {
                     never_replaced: stayed.landed.at_or_in(&wanted),
                     all: None,
                 },
+                is_extract: false,
                 ..self.config.clone()
             },
             stayed: Some(headed.into_iter().map(|(headed, _)| headed).collect()),
@@ -613,11 +614,16 @@ mod tests {
     #[test]
     fn an_extract_is_narrowed_to_a_copy_of_the_entries_that_stayed() {
         let extract = RetryStart::Extract(ExtractLanding::OwnFolder);
-        let extract = recipe_of(extract, &["/a.zip"], TransferLeaves::default());
+        let mut extract = recipe_of(extract, &["/a.zip"], TransferLeaves::default());
+        extract.config.is_extract = true;
         let narrowed = extract
             .narrowed_to(&stayed(&[("/a.zip/b", "/to/a (1)/b")]))
             .expect("one start does it");
         assert_eq!(narrowed.start, RetryStart::Copy);
+        assert!(
+            !narrowed.config.is_extract,
+            "its queue row says the copy its dialog does"
+        );
         assert_eq!(narrowed.source_paths, [app_path_buf("/a.zip/b")]);
         assert_eq!(below(&narrowed, "/a.zip/b").as_deref(), Some("a (1)/b"));
     }

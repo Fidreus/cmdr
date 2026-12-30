@@ -73,6 +73,7 @@ async function render(
         destinationPath: '/disk/backup',
         sourceName: 'photos',
         destinationName: 'backup',
+        extracts: true,
       },
       onClose,
       onRetry,
@@ -140,7 +141,11 @@ describe('a copy that had to stop', () => {
     expect(onRetry).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(hooks.show).toHaveBeenCalledWith('op-2')
-    expect(takeStartedRetry('op-2')?.names).toEqual({ source: 'photos', destination: 'backup' })
+    // The rest of an extract extracts too, so its dialog and its queue row say one word.
+    expect(takeStartedRetry('op-2')).toMatchObject({
+      names: { source: 'photos', destination: 'backup' },
+      extracts: true,
+    })
   })
 
   it('answers R with the rest and Return with Close', async () => {
