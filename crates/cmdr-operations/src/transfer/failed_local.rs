@@ -129,7 +129,14 @@ fn refuses_every_file(state: &WriteOperationState, error: &WriteOperationError, 
             }
             place.parent()
         }
-        (None, Some(folder)) => Some(cmdr_fs::native_text::os_path(folder)),
+        (None, Some(folder)) => {
+            let folder = cmdr_fs::native_text::os_path(folder);
+            // Linux's own copy call names the staging folder and no side.
+            if is_staged && place.starts_with(folder) {
+                return true;
+            }
+            Some(folder)
+        }
         _ => None,
     };
     refuses.is_some_and(|folder| {
