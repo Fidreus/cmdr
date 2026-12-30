@@ -580,6 +580,9 @@ async fn a_pause_and_a_resume_leave_a_history_that_undoes_whole() {
 /// Pause as one goes, and on one as the sweep looks at the next.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_pause_shows_how_many_originals_went() {
+    use futures_util::FutureExt as _;
+
+    // The third removal can be a folder's, so what went is counted off the disk.
     for (nth, on_the_look_after) in [(3, false), (3, true)] {
         let run = MoveRun {
             ticks_every: Duration::from_secs(3_600),
@@ -587,7 +590,8 @@ async fn a_pause_shows_how_many_originals_went() {
         };
         let events = Arc::clone(&run.events);
         let removed = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let shown = Arc::new(std::sync::Mutex::new(None::<usize>));
+        let memory = Arc::clone(&run.memory);
+        let shown = Arc::new(std::sync::Mutex::new(None::<(usize, Option<usize>)>));
         let noted = Arc::clone(&shown);
         let ended = run
             .watched(ConflictResolution::Stop, move |state, moment| {
@@ -599,6 +603,8 @@ async fn a_pause_shows_how_many_originals_went() {
                     return;
                 }
                 removed.store(false, Ordering::SeqCst);
+                let there = |path: &str| memory.exists(&app_path_buf(path)).now_or_never() == Some(true);
+                let went = FILES.iter().filter(|(path, _)| !there(path)).count();
                 state.pause_gate.pause();
                 let (gate, events, noted) = (Arc::clone(&state.pause_gate), Arc::clone(&events), Arc::clone(&noted));
                 std::thread::spawn(move || {
@@ -608,10 +614,10 @@ async fn a_pause_shows_how_many_originals_went() {
                         deleting.map(|event| event.files_done)
                     };
                     let start = Instant::now();
-                    while last() != Some(nth) && start.elapsed() < Duration::from_secs(5) {
+                    while last() != Some(went) && start.elapsed() < Duration::from_secs(5) {
                         std::thread::yield_now();
                     }
-                    *noted.lock_ignore_poison() = last();
+                    *noted.lock_ignore_poison() = Some((went, last()));
                     gate.resume();
                 });
             })
@@ -619,7 +625,9 @@ async fn a_pause_shows_how_many_originals_went() {
 
         assert!(ended.is_ok(), "{ended:?}");
         let what = format!("paused after removal {nth}, on the look after it: {on_the_look_after}");
-        assert_eq!(*shown.lock_ignore_poison(), Some(nth), "{what}");
+        let (went, shown) = shown.lock_ignore_poison().expect("it was paused");
+        assert!(went > 0, "{what}");
+        assert_eq!(shown, Some(went), "{what}");
     }
 }
 
