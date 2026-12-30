@@ -199,9 +199,30 @@ function runSearch(index: SearchIndex, query: string): IndexedMatch[] {
     return index.entries.map((indexed) => ({ indexed, matchedIndices: [] }))
   }
 
+  const asOnePhrase = searchTerm(index, query)
+  if (asOnePhrase.length > 0) return asOnePhrase
+
+  // Nobody knows a setting's exact words, so the same words apart, in any order, count too.
+  // Only then: beside a phrase that's there, they'd be noise.
+  const words = query.split(/\s+/).filter((word) => word !== '')
+  return words.length > 1 ? withEveryWord(words.map((word) => searchTerm(index, word))) : []
+}
+
+/** The entries each of `hitsPerWord` has, in the first word's order, each with every word's match. */
+function withEveryWord([first, ...others]: IndexedMatch[][]): IndexedMatch[] {
+  const byEntry = others.map((hits) => new Map(hits.map((hit) => [hit.indexed, hit.matchedIndices])))
+  return first.flatMap(({ indexed, matchedIndices }) => {
+    const rest = byEntry.map((hits) => hits.get(indexed))
+    if (!rest.every((indices) => indices !== undefined)) return []
+    return [{ indexed, matchedIndices: [...matchedIndices, ...rest.flat()] }]
+  })
+}
+
+/** The entries whose text has `term`, ranked. */
+function searchTerm(index: SearchIndex, term: string): IndexedMatch[] {
   // A null idxs/order is uFuzzy's "no matches" shape; the guard also narrows the
   // result to the ranked case, so `info` is non-null in the map below.
-  const [matchedIndices, info, order] = fuzzySearch(index.haystack, query)
+  const [matchedIndices, info, order] = fuzzySearch(index.haystack, term)
   if (!matchedIndices || !order) {
     return []
   }

@@ -589,6 +589,10 @@ script counts as letters, accents fold on both sides (`tema` finds `Téma`, `ngo
 matches exactly, since one typo in a two-to-five-character term is a different word. The engine's rules and why:
 `../utils/DETAILS.md` § unicode-fuzzy.ts.
 
+**The query is one phrase first.** Only when that finds nothing do its words count on their own, all of them anywhere in
+an entry's text and in any order (`withEveryWord`), so `threshold drag` finds "Drag threshold". Beside a phrase that's
+there they'd be noise.
+
 **One entry's text**, built by `indexEntry`, in this order:
 
 1. **The localized part**: translated section titles (`sectionTitle`), label, description, keywords, `terms`, card

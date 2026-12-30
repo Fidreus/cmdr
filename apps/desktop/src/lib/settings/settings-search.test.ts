@@ -125,6 +125,33 @@ describe('searchSettings', () => {
   })
 })
 
+describe('words apart', () => {
+  beforeEach(() => {
+    clearSearchIndex()
+  })
+
+  it('finds a setting by all the words, in any order and far apart, once the phrase finds none', () => {
+    const [found, ...others] = searchSettings('threshold drag advanced')
+    expect(found.entry.id).toBe('advanced.dragThreshold')
+    expect(others.length).toBeLessThan(5)
+    // Each word is marked in the label.
+    const label = getSettingDefinition('advanced.dragThreshold')?.label ?? ''
+    const marked = getMatchIndicesForLabel('threshold drag advanced', 'advanced.dragThreshold')
+      .sort((a, b) => a - b)
+      .map((at) => label[at])
+      .join('')
+    expect(marked.toLowerCase()).toBe('dragthreshold')
+  })
+
+  it('needs every word, and leaves a phrase that is there alone', () => {
+    expect(searchSettings('threshold drag xyznonexistent123')).toEqual([])
+    const phrase = searchSettings('drag threshold').map((r) => r.entry.id)
+    expect(phrase).toContain('advanced.dragThreshold')
+    // The words apart find more ("Drag and drop", say), which the phrase keeps out.
+    expect(phrase.length).toBeLessThanOrEqual(searchSettings('threshold drag').length)
+  })
+})
+
 describe('advanced settings in the global search index', () => {
   beforeEach(() => {
     clearSearchIndex()
