@@ -50,6 +50,6 @@ pub struct OperationItems {
     pub zip_edit: Option<WriteOperationType>,
     /// They come out of an archive as an extract, which is a copy by its operation type. `false` for a
     /// copy of files somebody picked in one.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub extracts: bool,
 }
