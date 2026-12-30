@@ -760,11 +760,16 @@ var surfaceGuardedCrates = []struct {
 		// `NotTransferredReason`. The engine hands the list in with the ending, and the history, an undo's
 		// report, and the agents' answers read it back. No item row can stand in: what stayed has none, and a
 		// row would let an undo act on it.
+		//
+		// Raised to 13 root promises and 12 handle methods on 2026-12-30 for the message after a crash
+		// (#2670): `take_interrupted` with `InterruptedOperation`, since only `open` knows what it ended
+		// and a query can't tell a crash's `failed` from any other, and `JobNote`, what the write engine
+		// notes to name it by. The quit's mark is a method of the writer, which hosts hold already.
 		Name:       "cmdr-operation-log",
 		HandleType: "OperationLog",
 		Ceilings: surfaceCeilings{
-			RootPromises:   11,
-			HandleMethods:  11,
+			RootPromises:   13,
+			HandleMethods:  12,
 			PublicModules:  7,
 			SubsystemItems: 116,
 		},
@@ -1001,9 +1006,13 @@ var surfaceGuardedCrates = []struct {
 		// settled at the operation's turn, which no copy a host starts can say, and `examine_archive`
 		// with `ArchiveExamination`, what the dialog shows first, off the same naming rule. The two
 		// enums are the app's commands' own wire types.
+		//
+		// Raised to 153 root promises and 83 methods on 2026-12-30 for the message after a crash
+		// (#2670): `take_interrupted_jobs` and its one answer, `InterruptedJobs`. Only the engine can read
+		// the note it wrote of a job, and count a synchronize run's operations as one.
 		Ceilings: surfaceCeilings{
-			RootPromises:   152,
-			HandleMethods:  82,
+			RootPromises:   153,
+			HandleMethods:  83,
 			PublicModules:  1,
 			SubsystemItems: 28,
 		},
