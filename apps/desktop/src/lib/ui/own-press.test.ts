@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest'
+import { withConventions } from '#lib/platform/test-platform.js'
 import { OWN_PRESS_MS, isStillOwnPress, lastOwnPress, startOwnPressWatch } from './own-press'
 
 let stop: () => void
@@ -74,6 +75,16 @@ describe('the person’s own press', () => {
     document.body.appendChild(button)
     key({ key: ' ' }, button)
     expect(lastOwnPress()).not.toBeNull()
+  })
+
+  it('takes a dialog’s Alt+letter for a press where those exist, and ⌥+letter for typing on the Mac', () => {
+    onTestFinished(withConventions('windows'))
+    key({ key: 'b', altKey: true })
+    expect(lastOwnPress()).not.toBeNull()
+
+    onTestFinished(withConventions('macos'))
+    key({ key: '∫', altKey: true })
+    expect(lastOwnPress()).toBeNull()
   })
 
   it('knows of none once stopped', () => {

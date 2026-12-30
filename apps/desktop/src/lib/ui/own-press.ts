@@ -7,6 +7,8 @@
  * true for a moment, and only while the person has pressed nothing since.
  */
 
+import { convention } from '#lib/platform/index.js'
+
 /** How long after the press a question still counts as its answer. */
 export const OWN_PRESS_MS = 2000
 
@@ -21,6 +23,8 @@ let last: OwnPress | null = null
 
 function isTyped(event: KeyboardEvent): boolean {
   if (event.key.length !== 1 || event.metaKey || event.ctrlKey) return false
+  // Alt+letter presses a dialog's button where those keys exist; on the Mac, ⌥ types a character.
+  if (event.altKey && convention('accessKeys') !== 'none') return false
   // Space on a button presses it.
   return !(event.key === ' ' && event.target instanceof HTMLButtonElement)
 }
