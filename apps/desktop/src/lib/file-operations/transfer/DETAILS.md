@@ -1127,6 +1127,10 @@ created regardless) is the backend's.
 - **`latest` is what the field says; `applied` follows once the typing rests** (300 ms). The scan walks for `applied`,
   and only other patterns walk again (`followOnlyFiles`, by `sameNameFilter`). The conflict check goes by `latest`: any
   change drops its answer at once, so a clash for a left-out file never shows, and its own debounce does the waiting.
+- **The dialog keeps its height while a typed filter is being counted** (`hold-height.svelte.ts`). The counts and the
+  clash choices go away on every change and come back, and a shrunk `growDownward` dialog returns to where it opened, so
+  the field once hopped 96 px down and back at each pause (default window, a clash showing, 2026-12-30). It may still
+  grow, and lets go once the walk and the clash check have both answered.
 - **A confirm takes `latest`.** `confirmNow` settles the field and calls `followOnlyFiles` itself, before it awaits
   `scanStarted`: the effect would run too late, and the copy would get the preview of another filter. The backend reuses
   a preview only for the same filter, so a miss there costs a second walk, never wrong files.

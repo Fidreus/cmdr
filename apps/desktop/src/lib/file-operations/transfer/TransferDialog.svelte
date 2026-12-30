@@ -36,7 +36,8 @@
     import { operationTypeFor, type ExtractableRows } from './extract-types'
     import { CompressOptions } from './compress-options.svelte'
     import CopyFilterSection from './CopyFilterSection.svelte'
-    import { createCopyFilter, leavesOutEveryFile } from './copy-filter.svelte'
+    import { countsAreBehind, createCopyFilter, leavesOutEveryFile } from './copy-filter.svelte'
+    import { holdHeight } from './hold-height.svelte'
     import { COMPRESS_FORMATS, compressFormatFromPath, withArchiveExtension } from './compress-format'
     import { isInsideSignedPackage, pathCrossesArchiveBoundary } from '#lib/file-explorer/pane/volume/archive-paths.js'
     import TransferConflictsSection from './TransferConflictsSection.svelte'
@@ -497,6 +498,10 @@
     })
     const nothingToExtract = $derived(isExtract && extract.blocksConfirm)
     const nothingMatches = $derived(leavesOutEveryFile(copyFilter.latest, scan))
+    const holdWhileFiltering = holdHeight({
+        getStarts: () => copyFilter.typing,
+        getGoesOn: () => copyFilter.applies && !pathError && (countsAreBehind(copyFilter.latest, scan) || !(conflicts.conflictCheckComplete || conflicts.conflictCheckUnknown)),
+    })
     /** Several archives always run in the background (`extract-starts.ts`): no "Show progress" to offer there. */
     const severalArchives = $derived(isExtract && (extractable?.archives.length ?? 0) > 1)
     const mainStartsInBackground = $derived(backgroundByDefault && !severalArchives)
@@ -1169,7 +1174,7 @@
 >
     {#snippet title()}{dialogTitle}{/snippet}
 
-    <div class="dialog-body" data-conflict-state={conflictState}>
+    <div class="dialog-body" {@attach holdWhileFiltering} data-conflict-state={conflictState}>
         <!-- Copy / Move / Compress, and Extract with an archive picked. `fullWidth` so the segmented control spans the
              same column as the fields below it. Rename mode is a move and nothing
              else, so it shows why instead. -->

@@ -56,6 +56,10 @@ export function createCopyFilter({ getApplies }: { getApplies: () => boolean }) 
       clearTimeout(timer)
       timer = setTimeout(settle, COPY_FILTER_DEBOUNCE_MS)
     },
+    /** Whether the typing hasn't rested yet, where the filter counts. */
+    get typing() {
+      return applies && text !== settledText
+    },
     get expanded() {
       return expanded
     },
@@ -87,6 +91,18 @@ export function leavesOutEveryFile(
     scan.filesFound === 0 &&
     scan.leftOutByFilter > 0
   )
+}
+
+/** Whether the source is still being walked for `filter`, so the counts on screen are gone or another filter's. */
+export function countsAreBehind(
+  filter: NameFilter | null,
+  scan: Pick<
+    ReturnType<typeof createTransferScanState>,
+    'walkedOnlyFiles' | 'scanComplete' | 'scanFailure' | 'sourceRefusal'
+  >,
+): boolean {
+  if (!sameNameFilter(filter ?? undefined, scan.walkedOnlyFiles ?? undefined)) return true
+  return !scan.scanComplete && scan.scanFailure === null && scan.sourceRefusal === null
 }
 
 export type CopyFilter = ReturnType<typeof createCopyFilter>

@@ -332,3 +332,45 @@ describe('what the filter leaves out', () => {
     expect(target.querySelector('#dialog-title')?.textContent).toBe('Copy 1 folder')
   })
 })
+
+describe('the dialog while a filter is typed', () => {
+  const body = (target: HTMLElement) => target.querySelector<HTMLElement>('.dialog-body')
+
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500)
+  })
+  afterEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockRestore()
+  })
+
+  it('stays as tall as it was until the new count and the clash check are in, so the field never jumps', async () => {
+    scanVolumeForConflictsMock.mockResolvedValue([makeConflict({ sourcePath: 'a.jpg' })])
+    const target = mountDialog()
+    await flushMicrotasks()
+    await finishScan({ files: 4 })
+    expect(body(target)?.style.minHeight).toBe('')
+
+    const answer = deferred<Awaited<ReturnType<typeof scanVolumeForConflictsMock>>>()
+    scanVolumeForConflictsMock.mockReturnValue(answer.promise)
+    await typeFilter(target, '*.jpg')
+    expect(body(target)?.style.minHeight).toBe('500px')
+
+    await rest()
+    await finishScan({ files: 2, leftOut: 2 })
+    expect(body(target)?.style.minHeight).toBe('500px')
+
+    answer.resolve([])
+    await flushMicrotasks()
+    expect(body(target)?.style.minHeight).toBe('')
+  })
+
+  it('lets go at once when the row goes away with the mode', async () => {
+    const target = mountDialog()
+    await flushMicrotasks()
+    await typeFilter(target, '*.jpg')
+    expect(body(target)?.style.minHeight).toBe('500px')
+    clickToggle(target, 'Compress')
+    await flushMicrotasks()
+    expect(body(target)?.style.minHeight).toBe('')
+  })
+})
