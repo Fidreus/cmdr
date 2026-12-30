@@ -205,7 +205,11 @@ async fn a_newer_copy_of_the_same_files_stays_a_copy() {
 fn a_move_that_spells_the_cut_another_way_still_takes_it_over() {
     use crate::clipboard::cut_paste::{Claimed, CutEnd, CutPastes};
 
-    let (decomposed, composed) = ("/share/Cafe\u{301}.txt", "/share/Caf\u{e9}.txt");
+    let (decomposed, composed) = if cfg!(windows) {
+        ("C:/share/Cafe\u{301}.txt", "C:/share/Caf\u{e9}.txt")
+    } else {
+        ("/share/Cafe\u{301}.txt", "/share/Caf\u{e9}.txt")
+    };
     let operation_id = OperationId::from_wire("op-respelled");
     let sources = [cmdr_fs::app_path::AppPathBuf::from_wire(composed).expect("an app path")];
     let mut ledger = CutPastes::default();
