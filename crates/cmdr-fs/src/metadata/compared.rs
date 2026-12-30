@@ -24,9 +24,10 @@ use std::io;
 use std::path::Path;
 
 use super::stream_names::{FINDER_INFO_XATTR, RESOURCE_FORK_XATTR};
-use super::{MetadataComparison, is_download_mark, is_download_record, platform};
+use super::{MetadataComparison, Xattr, is_download_mark, is_download_record, platform};
 use crate::finder_tags::{FINDER_TAGS_XATTR, decode_strict, tag_key};
 use crate::log_private::LogPrivate;
+use crate::os_error::OsErrorClass;
 
 /// Compares what the local files `left` and `right` wear beyond their bytes. Blocking: two
 /// listings and a few small reads, plus the resource forks in slices when both have one of the
@@ -43,6 +44,23 @@ pub fn compare_local_metadata(left: &Path, right: &Path, stopped: &dyn Fn() -> b
         (Some(left), Some(right)) => compare_attributes(&left, &right, stopped),
         _ => MetadataComparison::Unknown,
     }
+}
+
+/// Whether the local files `original` and `copy` wear the same, for whoever is about to delete
+/// `original` because of `copy`. ❗ A read that fails is a no, unlike [`MetadataComparison::Unknown`],
+/// which a prompt may shrug at. A disk without attributes holds none, so it matches a file with none.
+/// Blocking, as [`compare_local_metadata`] is.
+pub fn wears_what_its_copy_does(original: &Path, copy: &Path, stopped: &dyn Fn() -> bool) -> bool {
+    let opened = |path: &Path| crate::disk::open(path).map(|file| NoneWhereUnsupported(LocalAttributes { file }));
+    match (opened(original), opened(copy)) {
+        (Ok(original), Ok(copy)) => compare_attributes(&original, &copy, stopped) == MetadataComparison::Same,
+        _ => false,
+    }
+}
+
+/// [`compare_local_metadata`] for attributes that two servers told, each with its value.
+pub fn compare_xattrs(left: &[Xattr], right: &[Xattr]) -> MetadataComparison {
+    compare_attributes(&left, &right, &|| false)
 }
 
 /// Finder's comment, a plist string.
@@ -83,6 +101,59 @@ impl AttributeReader for LocalAttributes {
 
     fn read_fork(&self, buf: &mut [u8], position: usize) -> io::Result<usize> {
         platform::read_fork_at(&self.file, buf, position)
+    }
+}
+
+/// Attributes of a disk that may have no place for any.
+struct NoneWhereUnsupported<R>(R);
+
+impl<R: AttributeReader> AttributeReader for NoneWhereUnsupported<R> {
+    fn names(&self) -> io::Result<Vec<OsString>> {
+        self.0.names().or_else(|e| {
+            let is_unsupported = e.kind() == io::ErrorKind::Unsupported
+                || matches!(
+                    OsErrorClass::of_io(&e),
+                    Some(OsErrorClass::Unsupported | OsErrorClass::OperationNotSupported)
+                );
+            if is_unsupported { Ok(Vec::new()) } else { Err(e) }
+        })
+    }
+
+    fn value(&self, name: &OsStr) -> io::Result<Option<Vec<u8>>> {
+        self.0.value(name)
+    }
+
+    fn fork_len(&self) -> io::Result<u64> {
+        self.0.fork_len()
+    }
+
+    fn read_fork(&self, buf: &mut [u8], position: usize) -> io::Result<usize> {
+        self.0.read_fork(buf, position)
+    }
+}
+
+/// Attributes already in memory.
+impl AttributeReader for &[Xattr] {
+    fn names(&self) -> io::Result<Vec<OsString>> {
+        Ok(self.iter().map(|xattr| xattr.name.clone()).collect())
+    }
+
+    fn value(&self, name: &OsStr) -> io::Result<Option<Vec<u8>>> {
+        let found = self.iter().find(|xattr| xattr.name == name);
+        Ok(found.map(|xattr| xattr.value.clone()))
+    }
+
+    fn fork_len(&self) -> io::Result<u64> {
+        let fork = self.value(OsStr::new(RESOURCE_FORK_XATTR))?;
+        Ok(fork.map_or(0, |fork| fork.len() as u64))
+    }
+
+    fn read_fork(&self, buf: &mut [u8], position: usize) -> io::Result<usize> {
+        let fork = self.iter().find(|xattr| xattr.name == RESOURCE_FORK_XATTR);
+        let rest = fork.and_then(|fork| fork.value.get(position..)).unwrap_or_default();
+        let read = rest.len().min(buf.len());
+        buf[..read].copy_from_slice(&rest[..read]);
+        Ok(read)
     }
 }
 

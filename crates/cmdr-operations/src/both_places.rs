@@ -6,9 +6,11 @@
 //!
 //! 1. Both are plain files with a size and a date, and a cloud provider has the bytes of neither.
 //! 2. They're two files: not one node (a hard link too), and not one folder by two routes.
-//! 3. Every byte matches, read in this run, and on this computer's disks what they wear does too.
+//! 3. Every byte matches, read in this run, and the tags and other attributes do too, where the copy's side
+//!    keeps any. What it can't keep is told, as for any other file.
 //! 4. The copy is on its drive, not only in this computer's memory.
-//! 5. Neither changed since right before the comparison, asked again right before the delete.
+//! 5. The original is where the person picked it, ❌ not behind a link to a folder, whose files a move leaves.
+//! 6. Neither changed since right before the comparison, asked again right before the delete.
 //!
 //! Each engine does it by its own ways to read and delete: `transfer/volume/both_places.rs` and
 //! `transfer/move_op/both_places.rs`. This is what they share, with `comparing_progress.rs`.
@@ -18,6 +20,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::file_identity::device_of;
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 /// One file in both places.
@@ -87,6 +90,20 @@ impl BothPlaces {
     }
 }
 
+/// The folders on `path`'s own drive whose entries lead to it, the nearest first. ❗ All of them: a move
+/// that stopped before its closing flush synced none of the folders it made, and a disk without a journal
+/// (FAT, exFAT) loses the whole folder with its entry.
+fn folders_to_sync(path: &std::path::Path) -> Vec<&std::path::Path> {
+    let drive_of = |path: &std::path::Path| device_of(&cmdr_fs::disk::metadata(path).ok()?);
+    let folders = path.ancestors().skip(1).filter(|folder| !folder.as_os_str().is_empty());
+    let drive = path.parent().and_then(drive_of);
+    folders
+        .enumerate()
+        .take_while(|(above, folder)| *above == 0 || (drive.is_some() && drive_of(folder) == drive))
+        .map(|(_, folder)| folder)
+        .collect()
+}
+
 /// The copy at native `path` is on its drive, with its name, however the run that brought it ended: until
 /// then the bytes just compared may be in this computer's memory alone. Blocking.
 ///
@@ -99,10 +116,39 @@ pub(crate) fn sync_copy(path: &std::path::Path) -> std::io::Result<()> {
         Err(e) if !durable::is_sync_unsupported(&e) => Err(e),
         _ => Ok(()),
     };
-    if let Some(folder) = path.parent() {
-        or_unsupported(durable::open_dir_to_sync(folder).and_then(|folder| durable::sync_dir_to_drive(&folder)))?;
+    for (above, folder) in folders_to_sync(path).into_iter().enumerate() {
+        let synced = durable::open_dir_to_sync(folder).and_then(|folder| durable::sync_dir_to_drive(&folder));
+        match synced {
+            // Cmdr made no folder in one it may not even open, so nothing new is named there.
+            Err(e) if above > 0 && e.kind() == std::io::ErrorKind::PermissionDenied => break,
+            synced => or_unsupported(synced)?,
+        }
     }
     let file = durable::open_to_sync(path)?;
     or_unsupported(durable::sync_to_drive(&file))?;
     or_unsupported(durable::device_barrier(&file))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The folder a stopped move made is named in the one above it.
+    #[test]
+    fn every_folder_up_to_the_drives_root_is_synced() {
+        let dir = cmdr_fs::testing::TestDir::new("both-places-sync");
+        let folder = dir.join("made").join("deeper");
+        std::fs::create_dir_all(&folder).expect("mkdir");
+        let file = folder.join("a.txt");
+        std::fs::write(&file, b"a").expect("write");
+
+        let folders = folders_to_sync(&file);
+
+        assert_eq!(folders[..2], [&*folder, &*dir.join("made")]);
+        assert!(
+            folders.contains(&dir.join("made").parent().expect("a folder")),
+            "❗ {folders:?}"
+        );
+        sync_copy(&file).expect("a disk of our own syncs");
+    }
 }

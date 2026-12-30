@@ -71,7 +71,7 @@ pub use caps::{MetadataAsk, MetadataCaps};
 pub use carried::CarriedMetadata;
 pub use classes::MetadataClasses;
 #[cfg(cmdr_host)]
-pub use compared::compare_local_metadata;
+pub use compared::{compare_local_metadata, compare_xattrs, wears_what_its_copy_does};
 pub use flags::UserFlags;
 pub use items::{
     MARK_OF_THE_WEB_XATTR, QUARANTINE_XATTR, StagedItem, StagedTimes, Xattr, is_download_mark, is_download_record,

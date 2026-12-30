@@ -102,6 +102,32 @@ pub(crate) fn compare_metadata(left: &Path, right: &Path, stopped: &dyn Fn() -> 
     }
 }
 
+/// Whether two local files wear the same (`cmdr_fs::metadata::wears_what_its_copy_does`, blocking).
+pub(crate) fn wears_what_its_copy_does(original: &Path, copy: &Path, stopped: &dyn Fn() -> bool) -> bool {
+    #[cfg(not(target_family = "wasm"))]
+    {
+        cmdr_fs::metadata::wears_what_its_copy_does(original, copy, stopped)
+    }
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = (original, copy, stopped);
+        false
+    }
+}
+
+/// Whether two servers' attributes say the same (`cmdr_fs::metadata::compare_xattrs`).
+pub(crate) fn say_the_same(left: &[cmdr_fs::metadata::Xattr], right: &[cmdr_fs::metadata::Xattr]) -> bool {
+    #[cfg(not(target_family = "wasm"))]
+    {
+        cmdr_fs::metadata::compare_xattrs(left, right) == MetadataComparison::Same
+    }
+    #[cfg(target_family = "wasm")]
+    {
+        // The browser build has no tag codec, so byte for byte.
+        left == right
+    }
+}
+
 /// Whether `path` sits on a network mount.
 pub(crate) fn is_on_network_mount(path: &Path) -> bool {
     #[cfg(not(target_family = "wasm"))]

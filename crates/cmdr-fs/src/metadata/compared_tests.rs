@@ -424,6 +424,63 @@ fn a_side_that_cant_report_is_unknown() {
 }
 
 /// A clash answered mid-read stops the reading, between two slices of a fork too.
+/// A disk with no place for attributes matches a file that wears none, and only that. Any other
+/// refusal says nothing.
+#[test]
+fn a_disk_without_attributes_wears_none() {
+    let bare = |kind: io::ErrorKind| NoneWhereUnsupported(Refusing(kind));
+    let none: &[Xattr] = &[];
+    let note = [Xattr {
+        name: "user.note".into(),
+        value: b"mine".to_vec(),
+    }];
+    let without = bare(io::ErrorKind::Unsupported);
+    assert_eq!(compare_attributes(&none, &without, &|| false), MetadataComparison::Same);
+    let differ = compare_attributes(&&note[..], &without, &|| false);
+    assert_eq!(differ, MetadataComparison::OthersDiffer);
+    let refused = bare(io::ErrorKind::PermissionDenied);
+    assert_eq!(
+        compare_attributes(&none, &refused, &|| false),
+        MetadataComparison::Unknown
+    );
+}
+
+struct Refusing(io::ErrorKind);
+
+impl AttributeReader for Refusing {
+    fn names(&self) -> io::Result<Vec<OsString>> {
+        Err(self.0.into())
+    }
+    fn value(&self, _name: &OsStr) -> io::Result<Option<Vec<u8>>> {
+        Err(self.0.into())
+    }
+    fn fork_len(&self) -> io::Result<u64> {
+        Err(self.0.into())
+    }
+    fn read_fork(&self, _buf: &mut [u8], _position: usize) -> io::Result<usize> {
+        Err(self.0.into())
+    }
+}
+
+/// What servers tell compares as what a disk does, a fork past one slice included.
+#[test]
+fn attributes_in_memory_compare_by_the_same_rule() {
+    let worn = |name: &str, value: &[u8]| Xattr {
+        name: name.into(),
+        value: value.to_vec(),
+    };
+    let mut fork = vec![7u8; FORK_SLICE + 5];
+    let left = [worn(RESOURCE_FORK_XATTR, &fork), worn("com.apple.quarantine", b"q")];
+    assert_eq!(
+        compare_xattrs(&left, &[worn(RESOURCE_FORK_XATTR, &fork)]),
+        MetadataComparison::Same
+    );
+    *fork.last_mut().expect("a byte") = 8;
+    let right = [worn(RESOURCE_FORK_XATTR, &fork)];
+    assert_eq!(compare_xattrs(&left, &right), MetadataComparison::OthersDiffer);
+    assert_eq!(compare_xattrs(&left, &[]), MetadataComparison::OthersDiffer);
+}
+
 #[test]
 fn a_stopped_comparison_knows_nothing() {
     let fork = vec![7u8; FORK_SLICE * 3];
@@ -516,7 +573,13 @@ mod on_disk {
             assert!(wear(path, RESOURCE_FORK_XATTR, b"a fork"));
         }
         assert_eq!(compare(&left, &right), MetadataComparison::Same);
+        assert!(wears_what_its_copy_does(&left, &right, &|| false));
+        assert!(!wears_what_its_copy_does(&left, &right, &|| true), "stopped");
+        assert!(!wears_what_its_copy_does(&left, &left.with_extension("gone"), &|| {
+            false
+        }));
         assert!(wear(&right, RESOURCE_FORK_XATTR, b"b fork"));
+        assert!(!wears_what_its_copy_does(&left, &right, &|| false));
         assert_eq!(compare(&left, &right), MetadataComparison::OthersDiffer);
     }
 

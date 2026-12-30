@@ -7,11 +7,12 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
 use cmdr_fs::cloud_files::{BytesPlace, DeviceFiles as _, SystemFiles};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::file_identity::{Follow, Sameness};
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::metadata::{MetadataAsk, MetadataClasses, Xattr};
 use cmdr_fs::volume::content_compare::{ContentVerdict, compare_files};
 use cmdr_fs::volume::{EntryKind, Volume};
 
@@ -20,8 +21,9 @@ use super::same_place::is_one_place_right_now;
 use crate::both_places::{InBoth, sync_copy};
 use crate::brought_before::looks_like_its_copy;
 use crate::comparing_progress::ComparingProgress;
+use crate::metadata_losses::file_losses;
 use crate::mounted_dates::Settled;
-use crate::one_file::{one_file, wear_other_metadata};
+use crate::one_file::one_file;
 use crate::removal::{Stamp, StillThe};
 use crate::state::WriteOperationState;
 use crate::wire_paths::local_file;
@@ -34,18 +36,21 @@ pub(super) enum Compared {
     Same {
         look: Stamp,
         modified_at: Option<u64>,
+        /// What the copy's side has no place for, of what the original wears.
+        lost: MetadataClasses,
     },
     /// Not the same, or nobody can tell: both stay.
     KeepBoth,
     Stopped,
 }
 
-/// Compares `pair` whole. The original may go right after a [`Compared::Same`], ❗ with nothing slow in
+/// Compares `pair`, which is `picked` or in it, whole. The original may go right after a [`Compared::Same`], ❗ with nothing slow in
 /// between.
 pub(super) async fn compare(
     state: &Arc<WriteOperationState>,
     source: &Arc<dyn Volume>,
     destination: &Arc<dyn Volume>,
+    picked: &AppPath,
     pair: &InBoth<AppPathBuf>,
     progress: &ComparingProgress<'_>,
 ) -> Compared {
@@ -56,7 +61,7 @@ pub(super) async fn compare(
             return Compared::Stopped;
         }
         progress.begin(label_of(&pair.original), pair.size);
-        match compare_once(state, original, copy, progress).await {
+        match compare_once(state, picked, original, copy, progress).await {
             // From the start: what it had read may be hours old by the time of a Resume.
             Once::Halted => {}
             Once::Ended(compared) => break compared,
@@ -76,6 +81,7 @@ enum Once {
 
 async fn compare_once(
     state: &Arc<WriteOperationState>,
+    picked: &AppPath,
     original: Place<'_>,
     copy: Place<'_>,
     progress: &ComparingProgress<'_>,
@@ -97,6 +103,9 @@ async fn compare_once(
     if !looks_like_its_copy(&before.entry, &copy_before.entry) {
         return keep("one of the two changed");
     }
+    if is_behind_a_link(original, picked).await {
+        return keep("it's behind a link to a folder");
+    }
     // A cheap look first, ❌ not the one that counts: that comes after the comparison.
     if are_one_node(original, copy).await {
         return keep("both names lead to one file");
@@ -117,9 +126,9 @@ async fn compare_once(
         Some(ContentVerdict::Differs) => return keep("the two differ"),
         Some(ContentVerdict::Unreadable(_)) => return keep("one of the two couldn't be read"),
     }
-    if wear_other_metadata(&runtime, original, copy).await {
-        return keep("the two wear different tags or attributes");
-    }
+    let Some(lost) = what_the_copy_cannot_keep(state, original, copy, size).await else {
+        return keep("the two wear different tags or attributes, or nobody can tell");
+    };
     if let Some(native) = local_file(&**copy.0, copy.1) {
         match runtime.spawn_blocking(move || sync_copy(&native)).await {
             Ok(Ok(())) => {}
@@ -147,9 +156,14 @@ async fn compare_once(
     if are_one_node(original, copy).await {
         return keep("both names lead to one file");
     }
+    // Again: a folder may have turned into a link meanwhile, to where its file was moved.
+    if is_behind_a_link(original, picked).await {
+        return keep("it's behind a link to a folder now");
+    }
     Once::Ended(Compared::Same {
         look: before.stamp,
         modified_at: before.entry.modified_at,
+        lost,
     })
 }
 
@@ -199,6 +213,76 @@ async fn look_on_disk(state: &WriteOperationState, native: PathBuf) -> Option<St
         is_here.then(|| Stamp::of_local(&native).ok()).flatten()
     };
     state.scope().host().runtime().spawn_blocking(look).await.ok()?
+}
+
+/// Whether a folder from `picked` down to the one holding the original is anything but a folder. ❗ A move
+/// copies what's behind a link to a folder, but nobody picked the files there, so it never takes them
+/// (`source_sweep.rs`). One nobody can tell about counts as a link.
+async fn is_behind_a_link((volume, original): Place<'_>, picked: &AppPath) -> bool {
+    let mut at = original;
+    while at != picked {
+        let Some(folder) = at.parent() else { return true };
+        if !matches!(volume.entry_kind(folder).await, Ok(EntryKind::Directory)) {
+            return true;
+        }
+        at = folder;
+    }
+    false
+}
+
+/// What the original wears that the copy's side has no place for. `None` when it has one and the copy
+/// wears something else, or when nobody can tell.
+async fn what_the_copy_cannot_keep(
+    state: &Arc<WriteOperationState>,
+    original: Place<'_>,
+    copy: Place<'_>,
+    size: u64,
+) -> Option<MetadataClasses> {
+    let (from, to) = (original.0.metadata_caps(), copy.0.metadata_caps());
+    let ask = MetadataAsk::for_copy(from, to);
+    let natives = (local_file(&**original.0, original.1), local_file(&**copy.0, copy.1));
+    // Two files on this computer are asked themselves.
+    let asks_the_streams = !matches!(natives, (Some(_), Some(_))) && ask.values.contains(MetadataClasses::XATTRS);
+    if let (Some(ours), Some(theirs)) = natives {
+        let state = Arc::clone(state);
+        let runtime = state.scope().host().runtime();
+        let same = runtime.spawn_blocking(move || {
+            crate::local_disk::wears_what_its_copy_does(&ours, &theirs, &|| state.work_stopped())
+        });
+        if !same.await.unwrap_or(false) {
+            return None;
+        }
+    }
+    if !asks_the_streams && ask.outline.is_empty() {
+        return Some(MetadataClasses::NONE);
+    }
+    let mut stream = original
+        .0
+        .open_read_stream_for_copy(original.1, Some(size), ask)
+        .await
+        .ok()?;
+    let lost = file_losses(&**original.0, &**copy.0, &*stream);
+    let ours = stream.metadata(ask.values).xattrs;
+    stream.cancel_and_release().await;
+    if asks_the_streams && !crate::local_disk::say_the_same(&ours, &xattrs_of(copy, size).await?) {
+        return None;
+    }
+    Some(lost)
+}
+
+/// The attributes the file at `place` wears. `None` when its volume can't say.
+async fn xattrs_of((volume, path): Place<'_>, size: u64) -> Option<Vec<Xattr>> {
+    let ask = MetadataAsk {
+        values: MetadataClasses::XATTRS,
+        outline: MetadataClasses::NONE,
+    };
+    if !volume.metadata_caps().reports.contains(MetadataClasses::XATTRS) {
+        return None;
+    }
+    let mut stream = volume.open_read_stream_for_copy(path, Some(size), ask).await.ok()?;
+    let xattrs = stream.metadata(ask.values).xattrs;
+    stream.cancel_and_release().await;
+    Some(xattrs)
 }
 
 /// Whether the two are known to be one node: one file, or two names of it (a hard link), where the copy

@@ -205,7 +205,7 @@ impl HeldSweeps {
         pairs.retain(|pair| picked.contains(&pair.original));
         let progress = self.comparing(&pairs);
         for pair in &pairs {
-            match Box::pin(self.finish(pair, &progress)).await? {
+            match Box::pin(self.finish(&pair.original, pair, &progress)).await? {
                 Finished::Stopped => return Err(cancelled()),
                 Finished::BothStay => {}
                 Finished::Moved => {
@@ -225,16 +225,29 @@ impl HeldSweeps {
     }
 
     /// Compares one file that's in both places, and takes its original if the two are the same: a move
-    /// of its own, whose copy was there already.
+    /// of its own, whose copy was there already. `picked`: the item the person picked, which it is or is in.
     async fn finish(
         &self,
+        picked: &AppPath,
         pair: &InBoth<AppPathBuf>,
         progress: &ComparingProgress<'_>,
     ) -> Result<Finished, WriteOperationError> {
-        let compared = compare(&self.state, &self.source_volume, &self.dest_volume, pair, progress).await;
+        let compared = compare(
+            &self.state,
+            &self.source_volume,
+            &self.dest_volume,
+            picked,
+            pair,
+            progress,
+        )
+        .await;
         progress.end(pair.size);
-        let (look, modified_at) = match compared {
-            Compared::Same { look, modified_at } => (look, modified_at),
+        let (look, modified_at, lost) = match compared {
+            Compared::Same {
+                look,
+                modified_at,
+                lost,
+            } => (look, modified_at, lost),
             Compared::KeepBoth => return Ok(Finished::BothStay),
             Compared::Stopped => return Ok(Finished::Stopped),
         };
@@ -288,6 +301,8 @@ impl HeldSweeps {
             }
         }
         self.journal(&held).await;
+        // The run that copied it stopped, so nobody heard of it yet.
+        self.state.metadata_losses.note_file(lost);
         self.state.endings.finished_from_both_places();
         self.state.skips.forget(&failed_path_text(&held.source));
         Ok(Finished::Moved)
@@ -391,7 +406,7 @@ impl HeldSweeps {
         let progress = self.comparing(&pairs);
         let mut any_moved = false;
         for pair in &pairs {
-            match Box::pin(self.finish(pair, &progress)).await {
+            match Box::pin(self.finish(&held.source, pair, &progress)).await {
                 Ok(Finished::Moved) => {
                     any_moved = true;
                     held.skipped.remove(&pair.original);

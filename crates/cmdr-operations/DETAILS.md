@@ -2847,7 +2847,15 @@ compares nothing.
 
 - **What has to hold** is the list on top of `both_places.rs`. Any doubt keeps both, and the file stays "already there":
   other bytes, a side that can't be read, a file whose bytes a cloud provider would have to download, other tags or
-  attributes on this computer's disks, a drive that won't sync the copy, or a delete the volume refuses.
+  attributes, a drive that won't sync the copy, or a delete the volume refuses.
+- **What the two wear** is compared too: on this computer by `cmdr_fs::metadata::wears_what_its_copy_does`, where a
+  failed read is a no, and with a server by what the two streams report, as a copy asks them. What the copy's side has
+  no place for goes with the original, and `metadata_losses.rs` tells the person: the stopped run never did.
+- **❗ Never through a link to a folder.** A volume move copies what's behind one, and the sweep then takes the link
+  alone, since nobody picked the files there. A pair's path leads right through it, so each folder from the picked item
+  down has to be a real one, asked before the comparison and again after it. Such a file and its link both stay.
+- **A move that stops in Phase 3 puts on what waits for a landing** (`cross_fs.rs`, `put_on_landed`: ACLs, flags, folder
+  modes), or the copies would lack for good what only the originals wore.
 - **Each is a small move of its own whose copy was there already.** ❗ No delete of its own: the volume engine hands the
   look taken before the comparison to `sweep_carried_source`, and the local one asks what its sweep asks before every
   original (the destination's drive, streams, Locked, `remove_landed_file`). It gets its own `rollback_unit` row, so an
@@ -2865,7 +2873,10 @@ compares nothing.
   since what it had read may be hours old by then; the local one waits in place, and its last look covers the pause.
 - **What it costs**: one full read of both files. It's as slow as the slower side, about 200 seconds for 10 GB from a
   server at 50 MB/s.
-- **Known limits**: the scratch file proves two places only where the source's folder shows it at once
+- **Durable** means every folder above the copy on its drive too (`both_places.rs::folders_to_sync`): the stopped move
+  never got to its closing flush, and a disk without a journal loses a new folder with its entry.
+- **Known limits**: permissions, an ACL, or a flag that somebody changed on the original since its copy was made don't
+  show, and go with it. The scratch file proves two places only where the source's folder shows it at once
   (`src/transfer/volume/DETAILS.md`, "One folder behind TWO volumes"). A copy on a server is as durable as that server
   says, since no sync reaches further. On a mounted share that stops answering, a local read can't be cut short, as in
   every local copy.

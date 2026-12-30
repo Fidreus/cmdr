@@ -44,7 +44,7 @@ async fn are_the_same(source: &Arc<dyn Volume>, destination: &Arc<dyn Volume>) -
         size: 9,
     };
     let progress = ComparingProgress::new(&events, &state, &id, (1, pair.size));
-    let compared = compare(&state, source, destination, &pair, &progress).await;
+    let compared = compare(&state, source, destination, &pair.original, &pair, &progress).await;
     assert!(!events.progress.lock_ignore_poison().is_empty());
     matches!(compared, Compared::Same { .. })
 }

@@ -561,7 +561,7 @@ fn finish_in_both(
         stopped: false,
     };
     for pair in sweep.in_both.take_in(source) {
-        match finish_one(sweep, &pair, state, drive, locked, comparing)? {
+        match finish_one(sweep, source, &pair, state, drive, locked, comparing)? {
             Finished::BothStay => {}
             Finished::Stopped => {
                 finished.stopped = true;
@@ -583,13 +583,14 @@ fn finish_in_both(
 /// every original here is asked before it goes.
 fn finish_one(
     sweep: &SourceSweep,
+    source: &Path,
     pair: &InBoth<PathBuf>,
     state: &Arc<WriteOperationState>,
     drive: &SourceDrive<'_>,
     locked: &LockedPlan,
     comparing: &ComparingProgress<'_>,
 ) -> Result<Finished, WriteOperationError> {
-    match compare(state, pair, comparing) {
+    match compare(state, source, pair, comparing) {
         Compared::Same => {}
         Compared::KeepBoth => return Ok(Finished::BothStay),
         Compared::Stopped => return Ok(Finished::Stopped),

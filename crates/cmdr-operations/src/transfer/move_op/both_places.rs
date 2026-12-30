@@ -14,7 +14,6 @@ use cmdr_fs::cloud_files::{DeviceFile, SystemFiles, read_on_device};
 use cmdr_fs::disk as fs;
 use cmdr_fs::file_identity::{Follow, Sameness};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::metadata::MetadataComparison;
 use cmdr_fs::staging::StagingTemp;
 use cmdr_fs::volume::NodeIdentity;
 use cmdr_operation_log::types::{EntryType, ItemOutcome};
@@ -28,6 +27,7 @@ use crate::mounted_dates::Settled;
 use crate::one_file::on_this_computer;
 use crate::removal::{Stamp, StillThe};
 use crate::state::WriteOperationState;
+use crate::validation::is_real_directory;
 
 /// The read's window for each side.
 const CHUNK: usize = 1024 * 1024;
@@ -95,9 +95,10 @@ pub(super) enum Compared {
     Stopped,
 }
 
-/// Compares `pair` whole.
+/// Compares `pair`, which is `source` or in it, whole.
 pub(super) fn compare(
     state: &Arc<WriteOperationState>,
+    source: &Path,
     pair: &InBoth<PathBuf>,
     progress: &ComparingProgress<'_>,
 ) -> Compared {
@@ -109,7 +110,7 @@ pub(super) fn compare(
         .file_name()
         .map(|name| name.to_string_lossy().into_owned());
     progress.begin(name, pair.size);
-    let kept = check(state, pair, progress);
+    let kept = check(state, source, pair, progress);
     progress.end(pair.size);
     // A stop cuts a look or a read short, so its answer says nothing then.
     if state.work_stopped() {
@@ -131,6 +132,7 @@ pub(super) fn compare(
 /// Everything that has to hold, the slow parts first and the last look last. Says what doesn't.
 fn check(
     state: &Arc<WriteOperationState>,
+    source: &Path,
     pair: &InBoth<PathBuf>,
     progress: &ComparingProgress<'_>,
 ) -> Result<(), &'static str> {
@@ -165,10 +167,7 @@ fn check(
         Ok(false) => return Err("the two differ"),
         Err(_) => return Err("one of the two couldn't be read on this device"),
     }
-    if !matches!(
-        crate::local_disk::compare_metadata(original, copy, &|| state.work_stopped()),
-        MetadataComparison::Same | MetadataComparison::Unknown
-    ) {
+    if !crate::local_disk::wears_what_its_copy_does(original, copy, &|| state.work_stopped()) {
         return Err("the two wear different tags or attributes");
     }
     if let Err(e) = sync_copy(copy) {
@@ -182,6 +181,14 @@ fn check(
     let is_still = |before: &Stamp, now: Option<Stamp>| now.is_some_and(|now| before.compare(&now) == StillThe::Same);
     if !is_still(&copy_before, copy_now) || !is_still(&before, now) || are_one_node(original, copy) {
         return Err("one of the two changed during the comparison");
+    }
+    // One of them may have turned into a link meanwhile, to where the file was moved.
+    let mut folders = original
+        .ancestors()
+        .skip(1)
+        .take_while(|folder| folder.starts_with(source));
+    if !folders.all(is_real_directory) {
+        return Err("it's behind a link to a folder");
     }
     Ok(())
 }

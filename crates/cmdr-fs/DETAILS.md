@@ -3228,6 +3228,9 @@ lists names, reads values, and reads the resource fork in slices.
 
 - **Only xattrs count, the resource fork among them** (#2209). Dates are on the prompt already; the mode, the ACL, and
   Locked and Hidden aren't compared.
+- **`wears_what_its_copy_does` is for whoever deletes one of the two next**: a read that fails is a no there, while a
+  prompt may take `Unknown` lightly. A disk with no place for attributes wears none. `compare_xattrs` is the same rule
+  for what two servers told.
 - **What the system keeps for itself never counts** (`is_system_kept`): nobody put those attributes there, and they
   differ between ordinary copies. ❗ A false alarm is worse than a missed difference here: it teaches people that the
   line means nothing. So a name that ordinary use makes differ goes on the list, even when it says something. Everything

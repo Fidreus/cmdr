@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::metadata::{CarriedMetadata, MetadataCaps, Xattr};
 use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::types::OperationId;
@@ -18,8 +19,8 @@ use crate::testing::{TestOperations, app_path_buf, app_path_of};
 use crate::transfer::move_op::test_support::run_local_move_engine;
 use crate::transfer::volume::{FaultyOp, FaultyVolume, move_volumes_with_progress};
 use crate::types::{
-    Brought, ConflictResolution, VolumeCopyConfig, WriteCompleteEvent, WriteOperationConfig, WriteOperationError,
-    WriteOperationPhase, WriteProgressEvent,
+    Brought, ConflictResolution, LostMetadataClass, VolumeCopyConfig, WriteCompleteEvent, WriteOperationConfig,
+    WriteOperationError, WriteOperationPhase, WriteProgressEvent,
 };
 use crate::undo_test_support::{Journaled, Route};
 
@@ -29,6 +30,18 @@ fn denied(path: &str) -> VolumeError {
     VolumeError::PermissionDenied {
         path: path.to_owned(),
         raw_os_error: None,
+    }
+}
+
+/// An attribute somebody gave a file.
+fn wearing(note: &str) -> CarriedMetadata {
+    let note = Xattr {
+        name: "org.example.note".into(),
+        value: note.as_bytes().to_vec(),
+    };
+    CarriedMetadata {
+        xattrs: vec![note],
+        ..CarriedMetadata::default()
     }
 }
 
@@ -49,13 +62,26 @@ impl Servers {
 
     /// `around_dst` wraps the destination, for the double a cell needs.
     async fn stopped_with(around_dst: impl FnOnce(Double) -> Double) -> Self {
+        Self::stopped_between(MetadataCaps::NONE, MetadataCaps::NONE, around_dst).await
+    }
+
+    /// Between two servers that keep what `src_caps` and `dst_caps` say, `/f/a.txt` wearing a tag.
+    async fn stopped_between(
+        src_caps: MetadataCaps,
+        dst_caps: MetadataCaps,
+        around_dst: impl FnOnce(Double) -> Double,
+    ) -> Self {
         let journaled = Journaled::with(|engine| engine);
-        let make = |name: &str| Arc::new(InMemoryVolume::new(name).with_space_info(10_000_000, 10_000_000));
-        let (src, dst) = (make("src"), make("dst"));
+        let make = |name: &str, caps| {
+            let volume = InMemoryVolume::new(name).with_space_info(10_000_000, 10_000_000);
+            Arc::new(volume.with_metadata_caps(caps))
+        };
+        let (src, dst) = (make("src", src_caps), make("dst", dst_caps));
         for file in ["/f/a.txt", "/f/b.txt"] {
             put(&src, file).await;
             src.set_modified_at(&app_path_buf(file), Some(BEFORE));
         }
+        src.set_carried_metadata(&app_path_buf("/f/a.txt"), wearing("first"));
         dst.create_directory(&app_path_buf("/to")).await.expect("a folder");
         let faulty = FaultyVolume::wrapping(Arc::clone(&src)).with_max_concurrent_ops(1);
         let faulty = faulty.failing_call_at(FaultyOp::OpenReadStream, "/f/b.txt", 1, denied("/f/b.txt"));
@@ -145,6 +171,35 @@ async fn a_side_that_cannot_be_read_keeps_both() {
     })
     .await;
     rig.assert_both_stay("unreadable").await;
+}
+
+/// What the destination can't hold went with the original, so the summary says so, as for any other file.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn what_the_destination_cannot_hold_is_told() {
+    let rig = Servers::stopped_between(MetadataCaps::ALL, MetadataCaps::NONE, |volume| volume).await;
+    let (_, done) = rig.move_the_rest().await;
+    assert!(!stands(&rig.src, "/f/a.txt").await);
+    let lost = done
+        .metadata_left_behind
+        .expect("❗ somebody has to hear of it")
+        .classes;
+    let attributes = lost
+        .iter()
+        .find(|lost| lost.class == LostMetadataClass::ExtendedAttributes);
+    assert_eq!(attributes.map(|lost| lost.item_count), Some(1), "{lost:?}");
+}
+
+/// Tagged since its copy was made: no size, date, or byte shows that.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_attribute_that_only_the_original_on_a_server_wears_keeps_both() {
+    let rig = Servers::stopped_between(MetadataCaps::ALL, MetadataCaps::ALL, |volume| volume).await;
+    rig.src
+        .set_carried_metadata(&app_path_buf("/f/a.txt"), wearing("second"));
+    rig.assert_both_stay("another note").await;
+
+    let rig = Servers::stopped_between(MetadataCaps::ALL, MetadataCaps::ALL, |volume| volume).await;
+    let (_, done) = rig.move_the_rest().await;
+    assert!(!stands(&rig.src, "/f/a.txt").await, "the control: {done:?}");
 }
 
 /// "Copy the rest" compares nothing and takes nothing.
@@ -478,6 +533,29 @@ async fn a_link_is_no_second_copy() {
     }
 }
 
+/// ❗ A move goes through a link to a folder and copies what's there, but what it leads to is nobody's
+/// selection: the link goes, and its files stay.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_file_behind_a_link_to_a_folder_is_never_taken() {
+    use std::os::unix::fs::symlink;
+    for kind in ENGINES {
+        let mut rig = OnDisk::new(kind);
+        rig.in_both("elsewhere/x.txt", "to/f/link/x.txt");
+        symlink(rig.path("elsewhere"), rig.path("from/f/link")).expect("a link");
+        rig.brought("from/f/link/x.txt", "to/f/link/x.txt");
+        rig.move_the_rest().await;
+        assert!(rig.stands("elsewhere/x.txt"), "❗ {kind:?}: in a picked folder");
+
+        let mut rig = OnDisk::new(kind);
+        std::fs::rename(rig.path("from/f"), rig.path("elsewhere")).expect("it moves");
+        symlink(rig.path("elsewhere"), rig.path("from/f")).expect("a link");
+        rig.brought("from/f/a.txt", "to/f/a.txt");
+        rig.move_the_rest().await;
+        assert!(rig.stands("elsewhere/a.txt"), "❗ {kind:?}: the picked link itself");
+    }
+}
+
 /// The folder turns into a link once the bytes were read.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -491,6 +569,22 @@ async fn a_folder_that_turns_into_a_link_during_the_comparison_keeps_the_origina
         })
         .await;
         assert!(std::fs::read(rig.path("from/f/a.txt")).is_ok(), "❗ {kind:?}");
+    }
+}
+
+/// ❗ The same file by the same name, and yet not where the person picked it any more.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_that_moved_and_left_a_link_during_the_comparison_keeps_its_files() {
+    for kind in ENGINES {
+        let rig = OnDisk::new(kind);
+        let (from, elsewhere) = (rig.path("from/f"), rig.path("elsewhere"));
+        rig.move_the_rest_with(move |_| {
+            std::fs::rename(&from, &elsewhere).expect("it moves");
+            std::os::unix::fs::symlink(&elsewhere, &from).expect("a link");
+        })
+        .await;
+        assert!(rig.stands("elsewhere/a.txt"), "❗ {kind:?}");
     }
 }
 
