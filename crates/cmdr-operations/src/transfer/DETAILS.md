@@ -797,8 +797,9 @@ there; Cmdr says it, twice:
   them (`streamsKeptCount`) in place of the note: nothing was lost.
   - **Through volumes** the sweep asks the same (`Sparing::keeps_streams`, `would_lose_on_volume`): each file right
     before its last look and delete, a link, and a folder once it's empty, which again counts only then. What it keeps
-    is on the record every other kept original is on (`LeftInSource::originals_kept`), and like those it has a row, so
-    an undo finds the original in its place and leaves both files.
+    is on the record every other kept original is on (`LeftInSource::originals_kept`, ❗ files alone: a kept folder
+    taken off the count of files would hide one that moved), and like those it has a row, so an undo finds the original
+    in its place and leaves both files.
   - ❗ **Doubt keeps the original**, the other way round from the note's count: streams that couldn't be listed, or a
     destination that can't say whether it keeps them.
 - **Decision: a line, a note, and originals that stay, ❌ no question mid-transfer.** **Why**: the note's own rule (same

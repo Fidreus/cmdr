@@ -32,6 +32,8 @@ pub(crate) struct LeftInSource {
     not_held: u32,
     /// Originals whose extra data streams didn't go along, each counted once.
     streams_kept: u32,
+    /// Of the last two, the folders that stay for what they wear themselves.
+    folders_kept: u32,
     /// The archive the originals went into wasn't found as it was made.
     archive_unconfirmed: bool,
     /// The names of the folders holding either kind, one per top-level source
@@ -84,8 +86,9 @@ impl LeftInSource {
     }
 
     /// Records originals under one top-level source that stay for their extra data streams, beside
-    /// what [`Self::note`] counts there.
-    pub(crate) fn note_streams_kept(&mut self, source: &Path, source_is_dir: bool, count: u32) {
+    /// what [`Self::note`] counts there. `folders` of the `count` are folders.
+    pub(crate) fn note_streams_kept(&mut self, source: &Path, source_is_dir: bool, count: u32, folders: u32) {
+        self.note_folders_kept(folders);
         self.note_streams_kept_in(folder_holding(source, source_is_dir), count);
     }
 
@@ -101,14 +104,22 @@ impl LeftInSource {
         }
     }
 
+    /// Of the originals that stay for their streams or for what an archive doesn't hold, `count` are
+    /// folders.
+    pub(crate) fn note_folders_kept(&mut self, count: u32) {
+        self.folders_kept += count;
+    }
+
     /// The archive the originals went into wasn't found as it was made, which is why they stayed.
     pub(crate) fn note_archive_unconfirmed(&mut self) {
         self.archive_unconfirmed = true;
     }
 
-    /// How many originals of items that landed stayed all the same.
+    /// How many originals of items that landed stayed all the same. ❗ No folder: what landed is
+    /// counted in files, so one taken off that count would hide a file that did move.
     pub(crate) fn originals_kept(&self) -> usize {
-        (self.changed + self.unproven + self.not_held + self.streams_kept) as usize
+        let kept = self.changed + self.unproven + self.not_held + self.streams_kept;
+        kept.saturating_sub(self.folders_kept) as usize
     }
 
     /// The completion event's typed field, or `None` when the move took

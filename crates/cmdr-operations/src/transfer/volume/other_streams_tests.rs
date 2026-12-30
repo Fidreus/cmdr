@@ -14,12 +14,12 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::metadata::{MetadataAsk, MetadataCaps, MetadataClasses};
 use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::OperationId;
 
 use super::stream_disk::StreamDisk;
-use super::{copy_volumes_with_progress, move_volumes_with_progress};
+use super::{FaultyOp, FaultyVolume, copy_volumes_with_progress, move_volumes_with_progress};
 use crate::event_sinks::CollectorEventSink;
 use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
@@ -144,8 +144,9 @@ async fn an_original_with_another_programs_data_goes_to_a_server_only_after_a_wa
         // `work` stays for what's in it, so it isn't counted beside it.
         let kept = (!warned).then_some((5, 3));
         assert_eq!(left, kept, "warned: {warned}");
-        // The same record every other kept original is on: 6 files landed.
-        let moved = if warned { 6 } else { 1 };
+        // The same record every other kept original is on. 6 files landed, and 3 of the originals that
+        // stay are files: the two folders hide no file that moved.
+        let moved = if warned { 6 } else { 3 };
         assert_eq!(state.endings.moved(), moved, "warned: {warned}");
     }
 }
@@ -179,6 +180,46 @@ async fn a_kept_original_reports_that_it_still_stands() {
     };
     assert!(!gone("/picked and tagged.txt"));
     assert!(gone("/picked.txt"));
+}
+
+/// An engine that carries on past failures (#261) has a list of what failed. An original that stays for
+/// its streams landed, so it's on the other record alone, and a failed one is on the list alone.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_original_kept_for_its_streams_is_never_one_that_failed() {
+    let dir = fixture();
+    let refusal = VolumeError::PermissionDenied {
+        path: "/work/plain.txt".into(),
+        raw_os_error: None,
+    };
+    let faulty = FaultyVolume::wrapping(StreamDisk::over(local(&dir))).failing_call_at(
+        FaultyOp::OpenReadStream,
+        dir.join("work").join("plain.txt"),
+        1,
+        refusal,
+    );
+    let disk: Arc<dyn Volume> = faulty.for_good().arc();
+    let engine = TestOperations::with(|builder| builder.carrying_on_past_failures());
+    let state = Arc::new(engine.new_operation_state(Duration::ZERO).carrying_on());
+    state.destination_streams.pretend_for_test(pretended);
+
+    let done = move_from(&state, Arc::clone(&disk), &picks(&*disk, &PICKS), &server(), false).await;
+
+    let failed = done.not_transferred.expect("a list");
+    assert_eq!(failed.files, 1, "{failed:?}");
+    assert!(failed.items[0].path.ends_with("work/plain.txt"), "{failed:?}");
+    let left = done.appeared_during_move.expect("the originals that stay");
+    assert_eq!(left.streams_kept_count, 5, "{left:?}");
+    assert_eq!(
+        left.item_count + left.changed_count + left.unproven_count,
+        0,
+        "{left:?}"
+    );
+    assert_eq!(
+        state.endings.moved(),
+        2,
+        "`picked.txt` and the one in the tagged folder"
+    );
+    assert!(dir.join("work/plain.txt").exists());
 }
 
 static ASKED: AtomicUsize = AtomicUsize::new(0);

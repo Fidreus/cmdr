@@ -192,8 +192,7 @@ impl SourceSweep {
     }
 }
 
-/// The originals of one top-level source the sweep looked at and left, each counted once.
-/// Each keeps its folders alive through their `ENOTEMPTY`.
+/// The originals of one top-level source the sweep left, each once. They keep their folders (`ENOTEMPTY`).
 // DEFAULT-OK: zero is "kept nothing yet", true of a source it hasn't begun.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct KeptOriginals {
@@ -201,8 +200,9 @@ struct KeptOriginals {
     changed: u32,
     /// Nothing differs, but without a date nothing would show a save.
     unproven: u32,
-    /// Would lose extra data streams nobody was warned about.
+    /// Would lose extra data streams nobody was warned about, and how many of those are folders.
     for_streams: u32,
+    folders_for_streams: u32,
 }
 
 impl SourceSweep {
@@ -461,10 +461,8 @@ pub(super) fn delete_sources_after_move(
                 );
                 let is_folder = is_real_directory(source);
                 leftovers.note(source, is_folder, appeared, kept.changed);
-                if kept.unproven > 0 {
-                    leftovers.note_unproven(source, is_folder, kept.unproven);
-                }
-                leftovers.note_streams_kept(source, is_folder, kept.for_streams);
+                leftovers.note_unproven(source, is_folder, kept.unproven);
+                leftovers.note_streams_kept(source, is_folder, kept.for_streams, kept.folders_for_streams);
                 if appeared == 0 && kept == KeptOriginals::default() {
                     skip_reason = sweep.kept_reason(source);
                 }
@@ -579,7 +577,9 @@ fn remove_landed(
     }
     for dir in &swept.scanned_dirs {
         if spares(dir) {
-            kept.for_streams += u32::from(holds_only_junk(dir, os_junk));
+            let for_its_own = u32::from(holds_only_junk(dir, os_junk));
+            kept.for_streams += for_its_own;
+            kept.folders_for_streams += for_its_own;
             continue;
         }
         remove_swept_dir(dir, drive, os_junk)?;

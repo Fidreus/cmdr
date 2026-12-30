@@ -91,6 +91,8 @@ pub(crate) struct FolderLeftovers {
     pub(crate) not_held: u32,
     /// Originals that hold another program's data streams, which nobody was told stay behind.
     pub(crate) for_streams: u32,
+    /// Of the last two, the folders, which stay for what they wear themselves.
+    pub(crate) folders_kept: u32,
     /// Of the `unproven` ones, those that only lack a date (`undated_originals.rs`).
     pub(super) undated: Vec<AppPathBuf>,
     /// Some reading took a `NotFound` as "already gone". A drive that left

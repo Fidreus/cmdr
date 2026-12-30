@@ -320,6 +320,7 @@ impl HeldSweeps {
             left.note_named(folder.clone(), kept.appeared, kept.changed);
             left.note_packed(folder.clone(), 0, 0, kept.unproven, 0);
             left.note_streams_kept_in(folder, kept.for_streams);
+            left.note_folders_kept(kept.folders_kept);
         }
         self.note_undated(held, &kept.undated).await;
         // What the sweep kept is what keeps the source standing: a Skip, a

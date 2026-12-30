@@ -128,6 +128,7 @@ impl MaterializedSources {
                 kept.unproven,
                 kept.not_held,
             );
+            left.note_folders_kept(kept.folders_kept);
             files_gone += if stands {
                 removals.files_gone(path, carried)
             } else {

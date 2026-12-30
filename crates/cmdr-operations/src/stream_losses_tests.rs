@@ -149,6 +149,8 @@ fn an_original_that_would_lose_streams_goes_only_after_a_warning() {
         // The folders that stay for what's in them aren't counted beside it.
         let kept = Some((5, "work".to_string(), 3));
         assert_eq!(left, if warned { None } else { kept });
+        // 7 files landed, and 4 of the originals that stay are files.
+        assert_eq!(state.endings.moved(), if warned { 7 } else { 3 }, "warned: {warned}");
     }
 }
 

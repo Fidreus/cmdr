@@ -81,6 +81,7 @@ impl Sweep<'_> {
             && !held.holds_folder(&**self.volume, dir).await.at_source(dir)?
         {
             left.not_held += 1;
+            left.folders_kept += 1;
             return Ok(true);
         }
         if !self.spares_streams_of(dir).await {
@@ -90,6 +91,7 @@ impl Sweep<'_> {
             return Err(Cut::Halted);
         }
         left.for_streams += 1;
+        left.folders_kept += 1;
         Ok(true)
     }
 }
