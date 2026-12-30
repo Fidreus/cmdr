@@ -1561,17 +1561,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "Cmdr kunde inte bekräfta att de flyttade filerna hade sparats på {volumeName}, så dina original ligger kvar där de låg.",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr kunde inte bekräfta att de sista filerna hade sparats på {volumeName}, så originalen till dem ligger kvar.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr kunde inte bekräfta att de flyttade filerna hade sparats på målet, så dina original ligger kvar där de låg.",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr kunde inte bekräfta att de sista filerna hade sparats på målet, så originalen till dem ligger kvar.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "Titta i målmappen och försök sedan flytta igen. Dina original är orörda.",
+  "errors.write.moveNotConfirmed.suggestion": "Titta i målmappen och försök sedan flytta igen. Det som inte flyttades ligger kvar där det låg.",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {Papperskorgen stöds inte} other {Papperskorgen stöds inte}}",
   "@errors.write.trashNotSupported.title": {

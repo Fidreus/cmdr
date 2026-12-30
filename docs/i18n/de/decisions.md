@@ -511,7 +511,7 @@ Apple's `Dock.app` `DockMenus.strings` supplies almost every phrase.
 
 - Not a failure: Cmdr kept the originals because it couldn't prove the write; never `ist schiefgegangen`.
 - `bestätigen` acknowledges, `prüfen` looks; `die Bewegung` names this one move.
-- The reassurance ends the sentence; „haven't moved“ → `liegen noch dort, wo sie waren` (`bewegt` echoes the command).
+- The reassurance ends the sentence; „still where it was“ → `liegt noch dort, wo es war` (`bewegt` echoes the command).
 
 ## Ein wiedergefundener Staging-Ordner (`fileOperations.leftovers.stagingFolderKept`)
 

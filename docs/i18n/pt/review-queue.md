@@ -49,7 +49,7 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
   "left them in place"; no pt-BR phrasing found that sounds as deliberate without adding words.
 - **Unsourced but natural phrasings**: `Precisa de resposta` (`queue.row.statusAwaitingAnswer`), `fica como lembrete`
   (`fileExplorer.driveStatus.note.phoneUnwatched`), `então nada se perdeu` (`errors.write.deviceDisconnected.sided.*`),
-  `Seus originais não saíram do lugar` (`errors.write.moveNotConfirmed.suggestion`), `Editar arquivos com`
+  `O que não foi movido continua no mesmo lugar` (`errors.write.moveNotConfirmed.suggestion`), `Editar arquivos com`
   (`settings.behavior.textEditorApp.label`), `configurações do servidor` for a NAS's own settings (`errors.mount.*`),
   `distribuição` for a Linux distribution (`errors.mount.gvfsMissing`).
 - **`Não conectado a {name}`** (`servers.paneState.notConnected`): a pane heading after the person cancelled a sign-in.

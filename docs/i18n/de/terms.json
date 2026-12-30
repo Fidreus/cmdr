@@ -2309,7 +2309,7 @@
     "confidence": "high",
     "decision": "A move that could not be confirmed",
     "exceptions": {
-      "errors.write.moveNotConfirmed.suggestion": "es points back at the move named in the title; Your originals haven’t moved → liegen noch dort, wo sie waren",
+      "errors.write.moveNotConfirmed.suggestion": "es points back at the move named in the title; What hasn’t moved is still where it was → liegt noch dort, wo es war",
       "fileOperations.rollbackConfirm.bodyUndoByMovingBackSelected": "putting files back where they were is zurücklegen (style digest), like its sibling bodyUndoByMovingBack",
       "operationLog.rollback.rollbackableNoticeMoveBack": "putting files back where they were is zurücklegen (style digest), like rollbackConfirm.bodyUndoByMovingBack",
       "operationLog.tree.statusMovedBack": "moved back where it came from is zurücklegen (style digest): Zurückgelegt",

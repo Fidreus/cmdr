@@ -1561,17 +1561,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "A Cmdr nem tudta ellenőrizni, hogy az áthelyezett fájlok kiíródtak-e ide: {volumeName}, ezért az eredetieket a helyükön hagyta.",
+  "errors.write.moveNotConfirmed.message.named": "A Cmdr nem tudta ellenőrizni, hogy az utolsó fájlok kiíródtak-e ide: {volumeName}, ezért ezeknek az eredetijét megtartotta.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "A Cmdr nem tudta ellenőrizni, hogy az áthelyezett fájlok kiíródtak-e a célhelyre, ezért az eredetieket a helyükön hagyta.",
+  "errors.write.moveNotConfirmed.message.unnamed": "A Cmdr nem tudta ellenőrizni, hogy az utolsó fájlok kiíródtak-e a célhelyre, ezért ezeknek az eredetijét megtartotta.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "Nézd meg a célhelyet, majd próbáld újra az áthelyezést. Az eredetiek nem mozdultak el.",
+  "errors.write.moveNotConfirmed.suggestion": "Nézd meg a célhelyet, majd próbáld újra az áthelyezést. Ami nem került át, az a helyén maradt.",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {A Lomtár nem támogatott} other {A Kuka nem támogatott}}",
   "@errors.write.trashNotSupported.title": {

@@ -1561,17 +1561,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "Cmdr konnte nicht bestätigen, dass die bewegten Dateien auf {volumeName} geschrieben wurden, deshalb hat es deine Originale dort gelassen, wo sie waren.",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr konnte nicht bestätigen, dass die letzten Dateien auf {volumeName} geschrieben wurden, deshalb hat es deren Originale behalten.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr konnte nicht bestätigen, dass die bewegten Dateien am Ziel geschrieben wurden, deshalb hat es deine Originale dort gelassen, wo sie waren.",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr konnte nicht bestätigen, dass die letzten Dateien am Ziel geschrieben wurden, deshalb hat es deren Originale behalten.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "Sieh am Ziel nach und versuche es dann noch einmal. Deine Originale liegen noch dort, wo sie waren.",
+  "errors.write.moveNotConfirmed.suggestion": "Sieh am Ziel nach und versuche es dann noch einmal. Was nicht bewegt wurde, liegt noch dort, wo es war.",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {Papierkorb nicht unterstützt} other {Papierkorb nicht unterstützt}}",
   "@errors.write.trashNotSupported.title": {

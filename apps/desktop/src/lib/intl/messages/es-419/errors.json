@@ -507,13 +507,13 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "13fc0e4"
   },
-  "errors.write.moveNotConfirmed.message.named": "Cmdr no pudo confirmar que los archivos movidos se guardaran en {volumeName}, así que conservó tus originales donde estaban.",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr no pudo confirmar que los últimos archivos se guardaran en {volumeName}, así que conservó los originales de esos archivos.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "5a1896e"
+    "sourceHash": "5c0db19"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr no pudo confirmar que los archivos movidos se guardaran en el destino, así que conservó tus originales donde estaban.",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr no pudo confirmar que los últimos archivos se guardaran en el destino, así que conservó los originales de esos archivos.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "38c7a18"
+    "sourceHash": "6a9ecf4"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {La Papelera de reciclaje no se admite} other {El basurero no se admite}}",
   "@errors.write.trashNotSupported.title": {

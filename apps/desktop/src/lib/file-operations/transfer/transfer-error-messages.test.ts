@@ -299,8 +299,8 @@ describe('getUserFriendlyMessage', () => {
       })
     })
 
-    // The move kept every original because nothing could prove the copies were on
-    // disk. The sentence is about the originals, never about a failure.
+    // The move kept the originals of the last batch, because nothing could prove those copies were on disk.
+    // ❗ Earlier batches may have moved for good, so no sentence speaks for every original.
     describe('a move that could not be confirmed', () => {
       it('names the destination drive and says the originals stayed', () => {
         const error: WriteOperationError = {
@@ -313,7 +313,7 @@ describe('getUserFriendlyMessage', () => {
 
         expect(result.title).toBe('Couldn’t confirm the move')
         expect(result.message).toContain('saved on Tëstkamera')
-        expect(result.message).toContain('kept your originals')
+        expect(result.message).toContain('kept the originals of those')
       })
 
       it('says the same thing without a name when there is none', () => {
@@ -326,7 +326,7 @@ describe('getUserFriendlyMessage', () => {
         const result = getUserFriendlyMessage(error, 'move')
 
         expect(result.message).toContain('saved at the destination')
-        expect(result.message).toContain('kept your originals')
+        expect(result.message).toContain('kept the originals of those')
       })
 
       it('puts the errno and the volume in the technical details', () => {

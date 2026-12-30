@@ -380,8 +380,8 @@ Evidence: macOS 26.6.2 live bundles, 2026-09-06/07; richest is `NetAuthAgent.app
 
 ## A move that could not be confirmed (`errors.write.moveNotConfirmed.title`, `errors.write.moveNotConfirmed.*`)
 
-- Cmdr kept the originals BECAUSE it's unsure, so `chưa xác nhận được` over `không thể xác nhận`. haven't moved →
-  `vẫn ở nguyên chỗ cũ` over `chưa di chuyển` (still waiting).
+- Cmdr kept the originals BECAUSE it's unsure, so `chưa xác nhận được` over `không thể xác nhận`. still where it was →
+  `vẫn ở nguyên chỗ cũ`.
 
 ## Thư mục làm việc còn lại (`fileOperations.leftovers.stagingFolderKept`)
 

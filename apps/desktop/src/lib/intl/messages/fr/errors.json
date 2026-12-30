@@ -1561,17 +1561,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "Cmdr n’a pas pu confirmer que les fichiers déplacés étaient bien enregistrés sur {volumeName}, et a donc laissé vos originaux là où ils étaient.",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr n’a pas pu confirmer que les derniers fichiers étaient bien enregistrés sur {volumeName}, et a donc conservé leurs originaux.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr n’a pas pu confirmer que les fichiers déplacés étaient bien enregistrés à destination, et a donc laissé vos originaux là où ils étaient.",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr n’a pas pu confirmer que les derniers fichiers étaient bien enregistrés à destination, et a donc conservé leurs originaux.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "Jetez un œil à la destination, puis réessayez le déplacement. Vos originaux restent où ils sont.",
+  "errors.write.moveNotConfirmed.suggestion": "Jetez un œil à la destination, puis réessayez le déplacement. Ce qui n’a pas été déplacé est toujours à sa place.",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {Corbeille non prise en charge} other {Corbeille non prise en charge}}",
   "@errors.write.trashNotSupported.title": {

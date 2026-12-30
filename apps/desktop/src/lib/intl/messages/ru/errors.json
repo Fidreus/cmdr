@@ -1561,17 +1561,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "Cmdr не удалось подтвердить сохранение перемещенных файлов на томе {volumeName}, поэтому оригиналы оставлены на месте.",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr не удалось подтвердить сохранение последних файлов на томе {volumeName}, поэтому их оригиналы оставлены на месте.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr не удалось подтвердить сохранение перемещенных файлов в целевом месте, поэтому оригиналы оставлены на месте.",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr не удалось подтвердить сохранение последних файлов в целевом месте, поэтому их оригиналы оставлены на месте.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "Проверьте целевое место и повторите перемещение. Оригиналы остались на месте.",
+  "errors.write.moveNotConfirmed.suggestion": "Проверьте целевое место и повторите перемещение. Все, что не переместилось, осталось на месте.",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {Корзина не поддерживается} other {Корзина не поддерживается}}",
   "@errors.write.trashNotSupported.title": {

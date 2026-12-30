@@ -2364,15 +2364,15 @@
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.moveNotConfirmed.title": "Couldn’t confirm the move",
-  "errors.write.moveNotConfirmed.message.named": "Cmdr couldn’t confirm the moved files were saved on {volumeName}, so it kept your originals where they were.",
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr couldn’t confirm the moved files were saved at the destination, so it kept your originals where they were.",
-  "errors.write.moveNotConfirmed.suggestion": "Have a look at the destination, then try the move again. Your originals haven’t moved.",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr couldn’t confirm the last files were saved on {volumeName}, so it kept the originals of those.",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr couldn’t confirm the last files were saved at the destination, so it kept the originals of those.",
+  "errors.write.moveNotConfirmed.suggestion": "Have a look at the destination, then try the move again. What hasn’t moved is still where it was.",
   "@errors.write.moveNotConfirmed.title": {
-    "description": "Title of the move error dialog when the destination couldn't confirm the copied files were written to disk, so the move kept every original. Plain text. Deliberately not worded as a failure: nothing was lost, the move simply didn't complete.",
+    "description": "Title of the move error dialog when the destination couldn't confirm that the last copied files were written to disk, so the move kept the originals of those. Plain text. Deliberately not worded as a failure: nothing was lost, the move simply didn't complete.",
     "screenshot": "transfer-error-move_not_confirmed.png"
   },
   "@errors.write.moveNotConfirmed.message.named": {
-    "description": "Body of that dialog when the destination drive's name is known. Plain text. This is a raw errors.* string (no ICU). The literal {volumeName} is a do-not-translate placeholder replaced at runtime with the destination drive's name. \"Couldn't confirm\" is literal: the files may well be there, and Cmdr keeps the originals exactly because it can't prove it.",
+    "description": "Body of that dialog when the destination drive's name is known. Plain text. This is a raw errors.* string (no ICU). The literal {volumeName} is a do-not-translate placeholder replaced at runtime with the destination drive's name. \"Couldn't confirm\" is literal: the files may well be there, and Cmdr keeps the originals exactly because it can't prove it. A move takes its originals away in batches, so files from before may have moved for good (a line below can say \"310 moved\"): the sentence speaks only of the last ones.",
     "screenshot": "transfer-error-move_not_confirmed.png"
   },
   "@errors.write.moveNotConfirmed.message.unnamed": {
@@ -2381,7 +2381,7 @@
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.moveNotConfirmed.suggestion": {
-    "description": "Recovery suggestion for that dialog. Plain text. Asks the user to check the destination and try again, and repeats that their originals are untouched.",
+    "description": "Recovery suggestion for that dialog. Plain text. Asks the user to check the destination and try again, and says that whatever hasn't moved is still in its old place. Some files may have moved for good, so don't say that all originals are there.",
     "screenshot": "transfer-error-move_not_confirmed.png"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {Recycle Bin not supported} other {Trash not supported}}",

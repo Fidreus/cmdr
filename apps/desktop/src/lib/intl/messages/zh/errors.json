@@ -1560,17 +1560,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "Cmdr 无法确认移过去的文件是否已经保存到 {volumeName} 上，所以把你的原文件留在了原处。",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr 无法确认最后一批文件是否已经保存到 {volumeName} 上，所以保留了这些文件的原文件。",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr 无法确认移过去的文件是否已经保存到目标位置，所以把你的原文件留在了原处。",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr 无法确认最后一批文件是否已经保存到目标位置，所以保留了这些文件的原文件。",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "去目标位置看一下，然后再移动一次。你的原文件还在原来的位置。",
+  "errors.write.moveNotConfirmed.suggestion": "去目标位置看一下，然后再移动一次。没有移动的文件还在原来的位置。",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {不支持回收站} other {不支持废纸篓}}",
   "@errors.write.trashNotSupported.title": {

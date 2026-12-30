@@ -1561,17 +1561,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "O Cmdr não conseguiu confirmar que os arquivos movidos foram salvos no disco {volumeName}, então ele manteve seus originais onde estavam.",
+  "errors.write.moveNotConfirmed.message.named": "O Cmdr não conseguiu confirmar que os últimos arquivos foram salvos no disco {volumeName}, então ele manteve os originais desses arquivos.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "O Cmdr não conseguiu confirmar que os arquivos movidos foram salvos no destino, então ele manteve seus originais onde estavam.",
+  "errors.write.moveNotConfirmed.message.unnamed": "O Cmdr não conseguiu confirmar que os últimos arquivos foram salvos no destino, então ele manteve os originais desses arquivos.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "Dê uma olhada no destino e depois tente mover de novo. Seus originais não saíram do lugar.",
+  "errors.write.moveNotConfirmed.suggestion": "Dê uma olhada no destino e depois tente mover de novo. O que não foi movido continua no mesmo lugar.",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {A Lixeira não tem suporte} other {O Lixo não tem suporte}}",
   "@errors.write.trashNotSupported.title": {

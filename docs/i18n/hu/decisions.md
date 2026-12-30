@@ -403,8 +403,8 @@ The name after a colon. `{doneText} / {totalText}` (Foundation `Progress`).
 
 ## A move that could not be confirmed (`errors.write.moveNotConfirmed.*`)
 
-`ellenőrizni`, ❌ not `megerősíteni` (reads as user approval). `Az eredetiek nem mozdultak el.`, apart from
-`a helyükön hagyta`, as English varies.
+`ellenőrizni`, ❌ not `megerősíteni` (reads as user approval). `megtartotta` for „kept the originals“, and
+`a helyén maradt` for what hasn't moved, as English varies.
 
 ## Maradék munkamappa (`fileOperations.leftovers.stagingFolderKept`)
 

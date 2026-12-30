@@ -309,9 +309,8 @@ const cases: Case[] = [
     op: 'move',
     expected: {
       title: 'Couldn’t confirm the move',
-      message:
-        'Cmdr couldn’t confirm the moved files were saved on Tëstkamera, so it kept your originals where they were.',
-      suggestion: 'Have a look at the destination, then try the move again. Your originals haven’t moved.',
+      message: 'Cmdr couldn’t confirm the last files were saved on Tëstkamera, so it kept the originals of those.',
+      suggestion: 'Have a look at the destination, then try the move again. What hasn’t moved is still where it was.',
     },
   },
   {
@@ -320,9 +319,8 @@ const cases: Case[] = [
     op: 'move',
     expected: {
       title: 'Couldn’t confirm the move',
-      message:
-        'Cmdr couldn’t confirm the moved files were saved at the destination, so it kept your originals where they were.',
-      suggestion: 'Have a look at the destination, then try the move again. Your originals haven’t moved.',
+      message: 'Cmdr couldn’t confirm the last files were saved at the destination, so it kept the originals of those.',
+      suggestion: 'Have a look at the destination, then try the move again. What hasn’t moved is still where it was.',
     },
   },
   {

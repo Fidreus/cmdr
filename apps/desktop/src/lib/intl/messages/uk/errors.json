@@ -1561,17 +1561,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "Cmdr не вдалося підтвердити, що переміщені файли збережено на диску «{volumeName}», тож ваші оригінали лишилися там, де були.",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr не вдалося підтвердити, що останні файли збережено на диску «{volumeName}», тож їхні оригінали лишилися там, де були.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr не вдалося підтвердити, що переміщені файли збережено в місці призначення, тож ваші оригінали лишилися там, де були.",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr не вдалося підтвердити, що останні файли збережено в місці призначення, тож їхні оригінали лишилися там, де були.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "Перегляньте місце призначення, а тоді спробуйте перемістити ще раз. Ваші оригінали лишилися на місці.",
+  "errors.write.moveNotConfirmed.suggestion": "Перегляньте місце призначення, а тоді спробуйте перемістити ще раз. Те, що не перемістилося, лишилося на місці.",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {Кошик не підтримується} other {Смітник не підтримується}}",
   "@errors.write.trashNotSupported.title": {

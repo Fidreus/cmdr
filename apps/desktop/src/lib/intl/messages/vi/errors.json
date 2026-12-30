@@ -1561,17 +1561,17 @@
   "@errors.write.moveNotConfirmed.title": {
     "sourceHash": "8f1fe29"
   },
-  "errors.write.moveNotConfirmed.message.named": "Cmdr chưa xác nhận được là các tệp vừa di chuyển đã được lưu trên {volumeName}, nên nó giữ nguyên các bản gốc của bạn ở chỗ cũ.",
+  "errors.write.moveNotConfirmed.message.named": "Cmdr chưa xác nhận được là các tệp cuối cùng đã được lưu trên {volumeName}, nên nó giữ lại bản gốc của các tệp đó.",
   "@errors.write.moveNotConfirmed.message.named": {
-    "sourceHash": "442f2fe"
+    "sourceHash": "833eb06"
   },
-  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr chưa xác nhận được là các tệp vừa di chuyển đã được lưu ở đích, nên nó giữ nguyên các bản gốc của bạn ở chỗ cũ.",
+  "errors.write.moveNotConfirmed.message.unnamed": "Cmdr chưa xác nhận được là các tệp cuối cùng đã được lưu ở đích, nên nó giữ lại bản gốc của các tệp đó.",
   "@errors.write.moveNotConfirmed.message.unnamed": {
-    "sourceHash": "565e4b8"
+    "sourceHash": "63219cb"
   },
-  "errors.write.moveNotConfirmed.suggestion": "Hãy kiểm tra đích, rồi thử lại việc di chuyển. Các bản gốc của bạn vẫn ở nguyên chỗ cũ.",
+  "errors.write.moveNotConfirmed.suggestion": "Hãy kiểm tra đích, rồi thử lại việc di chuyển. Những gì chưa di chuyển vẫn ở nguyên chỗ cũ.",
   "@errors.write.moveNotConfirmed.suggestion": {
-    "sourceHash": "4d7fedc"
+    "sourceHash": "de587b9"
   },
   "errors.write.trashNotSupported.title": "{platform, select, windows {Không hỗ trợ Thùng rác} other {Không hỗ trợ thùng rác}}",
   "@errors.write.trashNotSupported.title": {
