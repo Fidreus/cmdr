@@ -1,7 +1,8 @@
 /**
- * Toggling the function key bar re-places a toast stack that sits above it, at once: the
- * container follows the `appearance.showFunctionKeyBar` setting (subscribed, not polled) and
- * asks the placement watcher to measure again.
+ * What no DOM event announces, the container asks the placement watcher to measure again for:
+ * the function key bar toggling under a stack that sits above it (it follows the
+ * `appearance.showFunctionKeyBar` setting, subscribed, not polled), and one message taking
+ * another's place.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -22,7 +23,7 @@ vi.mock('#lib/settings/reactive-settings.svelte.js', async () => {
 
 import ToastContainer from './ToastContainer.svelte'
 import { showBar } from './toast-fkeybar-fixture.svelte'
-import { addToast, clearAllToasts } from './toast-store.svelte'
+import { addToast, clearAllToasts, dismissToast } from './toast-store.svelte'
 
 let component: ReturnType<typeof mount> | null = null
 
@@ -55,5 +56,25 @@ describe('the function key bar toggling under the toasts', () => {
     showBar.show = true
     flushSync()
     expect(placement.remeasure).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('a message taking another’s place', () => {
+  // "Sent to the background" gives way to "Copied 1 file" in one turn, so neither the count nor the
+  // stack's size may change; unmeasured, the new one would lie over an open dialog's buttons.
+  it('is measured too, though there are as many as before', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    component = mount(ToastContainer, { target })
+    addToast('Sent to the background.', { id: 'first' })
+    await tick()
+    flushSync()
+    placement.remeasure.mockClear()
+
+    dismissToast('first')
+    addToast('Copied 1 file.', { id: 'second' })
+    flushSync()
+
+    expect(placement.remeasure).toHaveBeenCalled()
   })
 })
