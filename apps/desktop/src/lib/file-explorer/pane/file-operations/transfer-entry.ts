@@ -164,6 +164,9 @@ export function checkTransferSourceGuard(
 /**
  * {@link checkTransferSourceGuard} for a MOVE, whose originals go: a read-only place (inside a disk image,
  * a tar, a git snapshot, a write-protected stick) refuses before the dialog, ❌ not after Enter.
+ *
+ * ❗ A camera or phone over MTP doesn't: its `mountIsReadOnly` says only that it takes no new files, and
+ * many a camera like that still deletes, so moving photos off it works.
  */
 export function checkMoveSourceGuard(
   sourceVolumeId: string,
@@ -172,6 +175,7 @@ export function checkMoveSourceGuard(
 ): { ok: true } | { ok: false; alert: TransferGuardAlert } {
   const source = checkTransferSourceGuard(sourceVolumeId, sourcePath)
   if (!source.ok) return source
+  if (capabilitiesForPane(sourceVolumeId, sourcePath).kind === 'mtp') return source
   const alert = readOnlyPlaceAlert(sourceVolumeId, volumes, sourcePath)
   return alert === null ? source : { ok: false, alert }
 }

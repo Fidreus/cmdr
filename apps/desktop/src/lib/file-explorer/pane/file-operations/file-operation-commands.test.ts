@@ -695,6 +695,22 @@ describe('openTransferDialog', () => {
     expect(dialogs.showTransfer).toHaveBeenCalledTimes(1)
   })
 
+  it('still moves photos off a camera that takes no new files, since it may delete all the same', async () => {
+    buildFromCursorSpy.mockResolvedValue({ operationType: 'move' })
+    const access = buildAccess({
+      focusedPane: 'left',
+      volumeIds: { left: 'mtp-test-1:65537', right: 'root' },
+      paths: { left: 'mtp://test-1/65537/DCIM', right: '/right' },
+      volumes: [volume({ id: 'mtp-test-1:65537', name: 'Test camera', mountIsReadOnly: true }), volume()],
+    })
+    const dialogs = buildDialogs()
+
+    await create(access, dialogs).openTransferDialog('move', { initiator: 'user' })
+
+    expect(dialogs.showAlert).not.toHaveBeenCalled()
+    expect(dialogs.showTransfer).toHaveBeenCalledTimes(1)
+  })
+
   it('allows a zip destination (opposite pane inside a zip) and opens the transfer dialog', async () => {
     // Both panes are on the writable root drive; the opposite pane's PATH crosses a
     // zip. A zip is a writable destination now, so no refusal fires and the
