@@ -122,6 +122,7 @@ export const notInDemo = {
   probeSfxArchive: SFX_PROBE,
   cancelSfxProbe: SFX_PROBE,
   linkTargetIsDir: LINK_TARGET,
+  isPlainFolder: ARCHIVES,
   archiveWritability: ADDED_ARCHIVE_WRITABILITY,
   openRulesSave: OS_SHELL,
   openRulesRemove: OS_SHELL,

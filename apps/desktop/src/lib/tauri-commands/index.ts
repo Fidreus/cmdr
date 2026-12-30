@@ -45,6 +45,7 @@ export {
   freeArchivePath,
   statPathsKinds,
   linkTargetIsDir,
+  isPlainFolder,
   storedSpellings,
   editedDestination,
   createDirectory,
