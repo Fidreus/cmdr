@@ -9,8 +9,7 @@ use super::headed_folders::missing_above;
 use crate::carry_on::{AtItsPlace, FailedItem, SourceLook};
 use crate::scan_cache::UnreadableFolder;
 use crate::state::WriteOperationState;
-use crate::types::Headed;
-use crate::types::WriteOperationError;
+use crate::types::{Headed, PermissionSide, WriteOperationError};
 use crate::validation::{is_real_directory, path_exists_or_is_symlink};
 use crate::wire_paths::{engine_app, engine_text};
 
@@ -78,6 +77,9 @@ impl FailedLocal<'_> {
         else {
             return false;
         };
+        if refuses_every_file(state, error, path, *is_staged) {
+            return state.carry_on.stop();
+        }
         let ours = state.placed.holds(path);
         let at_its_place = match AtItsPlace::of(*was_taken, path_exists_or_is_symlink(path), ours) {
             AtItsPlace::Nothing if ends_up.as_deref().is_some_and(path_exists_or_is_symlink) => AtItsPlace::TheOriginal,
@@ -104,6 +106,35 @@ impl FailedLocal<'_> {
             at_its_place,
         })
     }
+}
+
+/// Whether a missing right is the whole destination's: the folder everything goes in takes no files any
+/// more, or one this operation made (a staging folder too) doesn't, which leaves only the drive. Every file
+/// after this one would fail the same way. ❗ A folder of the person's in there that refuses is the failure
+/// of what was to go in it, and no more.
+///
+/// A copy that writes the bytes itself knows that the refusal is the destination's, and what refuses its
+/// scratch file is the folder of `place`. Any other call knows only what `access(W_OK)` proved.
+fn refuses_every_file(state: &WriteOperationState, error: &WriteOperationError, place: &Path, is_staged: bool) -> bool {
+    let WriteOperationError::PermissionDenied {
+        side, refused_folder, ..
+    } = error
+    else {
+        return false;
+    };
+    let refuses = match (side, refused_folder) {
+        (Some(PermissionSide::Destination), _) => {
+            if is_staged {
+                return true;
+            }
+            place.parent()
+        }
+        (None, Some(folder)) => Some(cmdr_fs::native_text::os_path(folder)),
+        _ => None,
+    };
+    refuses.is_some_and(|folder| {
+        state.placed.holds(folder) || engine_app(folder).is_ok_and(|folder| state.carry_on.is_all_in(&folder))
+    })
 }
 
 /// `None` where there's no telling where it goes, or a path has no app spelling.

@@ -312,6 +312,11 @@ impl CarryOn {
         self.left_out.lock_ignore_poison().stayed.look_again(missing);
     }
 
+    /// Whether `folder` is the one the operation puts everything in.
+    pub(crate) fn is_all_in(&self, folder: &AppPath) -> bool {
+        self.lands_in.get().is_some_and(|lands_in| **lands_in == *folder)
+    }
+
     /// Notes the folder the operation puts everything in, for [`Self::what_stayed`].
     pub(crate) fn note_lands_in(&self, folder: &AppPath) {
         self.lands_in.get_or_init(|| folder.to_owned());

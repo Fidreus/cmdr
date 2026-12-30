@@ -480,3 +480,167 @@ async fn a_file_without_read_rights_stays_and_the_rest_goes_to_another_disk() {
         assert_eq!(rig.scratch_left(), Vec::<PathBuf>::new(), "move: {is_move}");
     }
 }
+
+/// Takes the right to write into a folder away once the operation is about to write a file named `at`.
+#[cfg(unix)]
+struct Closes {
+    at: &'static str,
+    folder: Box<dyn Fn() -> PathBuf + Send + Sync>,
+}
+
+#[cfg(unix)]
+fn chmod(path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).expect("chmod");
+}
+
+/// Whether a folder's missing rights stop nobody here: root, as in the Linux container.
+#[cfg(unix)]
+fn rights_stop_nobody(dir: &Path) -> bool {
+    let closed = dir.join("closed");
+    std::fs::create_dir(&closed).expect("mkdir");
+    chmod(&closed, 0o555);
+    let is_root = std::fs::write(closed.join("probe"), "").is_ok();
+    chmod(&closed, 0o755);
+    is_root
+}
+
+#[cfg(unix)]
+impl OwnWrites for Closes {
+    fn announce(&self, path: &Path) {
+        if path.file_name().is_some_and(|name| name == self.at) {
+            chmod(&(self.folder)(), 0o555);
+        }
+    }
+}
+
+/// ❗ A destination that stops taking files midway refuses every one after that, so the first refusal
+/// ends the operation: ❌ never a list of all the rest, each with a reason of "its own". Within a disk, to
+/// another one, and for a move, which stages.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_destination_folder_that_refuses_every_file_stops_the_operation() {
+    const LOOSE: [&str; 6] = ["0.txt", "1.txt", "2.txt", "3.txt", "4.txt", "5.txt"];
+    for (is_move, to_another_disk) in [(false, false), (false, true), (true, true)] {
+        let cell = format!("move: {is_move}, to another disk: {to_another_disk}");
+        let dir = TestDir::new("carry-on-closed");
+        if rights_stop_nobody(&dir) {
+            return;
+        }
+        for path in LOOSE {
+            write(&dir.join("from").join(path), path);
+        }
+        let to = dir.join("to");
+        std::fs::create_dir(&to).expect("mkdir");
+        let closes = to.clone();
+        let folder = move || match is_move {
+            false => closes.clone(),
+            // What takes a move's files first is its staging folder.
+            true => {
+                let entries = std::fs::read_dir(&closes).expect("reads").flatten();
+                let mut names = entries.map(|entry| entry.path());
+                names
+                    .find(|path| path.to_string_lossy().contains(".cmdr-staging-"))
+                    .expect("it stages")
+            }
+        };
+        let closes = Arc::new(Closes {
+            at: "2.txt",
+            folder: Box::new(folder),
+        });
+        let journaled = Journaled::with(|engine| {
+            let engine = engine.carrying_on_past_failures().own_writes(closes);
+            match to_another_disk {
+                true => engine.items_on_another_disk(|_| true),
+                false => engine,
+            }
+        });
+        let sources = LOOSE.map(|name| app_path_of(&dir.join("from").join(name)));
+        journaled
+            .transfer(
+                Route::on_the_disk(is_move),
+                sources.to_vec(),
+                &app_path_of(&to),
+                ConflictResolution::Stop,
+                journaled.events.clone(),
+            )
+            .await;
+        chmod(&to, 0o755);
+        for entry in std::fs::read_dir(&to).expect("reads").flatten() {
+            if entry.path().is_dir() {
+                chmod(&entry.path(), 0o755);
+            }
+        }
+
+        assert!(
+            journaled.events.complete.lock_ignore_poison().is_empty(),
+            "{cell}: it stops"
+        );
+        let failed = journaled.events.errors.lock_ignore_poison();
+        assert!(
+            matches!(failed[0].error, WriteOperationError::PermissionDenied { .. }),
+            "{cell}: {failed:?}"
+        );
+        assert!(failed[0].not_transferred.is_none(), "{cell}: {failed:?}");
+        for path in LOOSE {
+            assert!(holds(&dir.join("from").join(path), path), "{cell}: ❗ {path} is there");
+            let landed = !is_move && ["0.txt", "1.txt"].contains(&path);
+            assert_eq!(holds(&to.join(path), path), landed, "{cell}: {path}");
+        }
+    }
+}
+
+/// One folder of the person's that takes no files is its own files' failure, and the rest arrives.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_folder_in_the_destination_that_refuses_files_keeps_only_those_out() {
+    for to_another_disk in [false, true] {
+        let rig = Rig::new(to_another_disk, "no such file", BAD);
+        if rights_stop_nobody(&rig.dir) {
+            return;
+        }
+        let closed = rig.dir.join("to/photos/deep/er");
+        std::fs::create_dir_all(&closed).expect("mkdir");
+        chmod(&closed, 0o555);
+        rig.run(false, ConflictResolution::Stop).await;
+        chmod(&closed, 0o755);
+
+        let left = rig.finished();
+        assert_eq!(left.files, 2, "to another disk: {to_another_disk}: {left:?}");
+        for path in FILES {
+            assert_eq!(rig.at_dest(path), !path.starts_with("photos/deep/er/"), "{path}");
+        }
+    }
+}
+
+/// A file whose bytes are refused only once they're asked for: one that's in the cloud alone, or that
+/// macOS protects, opens fine and answers "Operation not permitted" to the read.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_file_that_opens_and_refuses_the_read_stays_and_the_rest_goes_to_another_disk() {
+    struct RefusesTheRead;
+    impl OwnWrites for RefusesTheRead {
+        fn announce(&self, _: &Path) {}
+        fn bad_spot(&self, source: &Path) -> Option<(u64, i32)> {
+            source.ends_with(BAD).then_some((0, libc::EPERM))
+        }
+    }
+    for is_move in [false, true] {
+        let mut rig = Rig::new(true, "no such file", BAD);
+        rig.journaled = Journaled::with(|engine| {
+            engine
+                .carrying_on_past_failures()
+                .own_writes(Arc::new(RefusesTheRead))
+                .items_on_another_disk(|_| true)
+        });
+        rig.run(is_move, ConflictResolution::Stop).await;
+
+        let left = rig.finished();
+        assert_eq!(left.files, 1, "move: {is_move}");
+        assert_eq!(left.items[0].kind, NotTransferredReason::PermissionDenied);
+        for path in FILES {
+            assert_eq!(rig.at_dest(path), path != BAD, "move: {is_move}, {path}");
+            assert_eq!(rig.at_source(path), !is_move || path == BAD, "move: {is_move}, {path}");
+        }
+    }
+}
