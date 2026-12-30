@@ -201,10 +201,14 @@ pub(in crate::transfer) fn move_with_staging(
     // What a Retry stages in a folder below goes on into one that's there.
     let folders_between = staged_at.folders_between();
     for folder in apart_folders.iter().chain(folders_between.iter().rev()) {
-        fs::create_dir(folder).map_err(|e| WriteOperationError::IoError {
-            path: crate::wire_paths::engine_text(folder),
-            message: format!("Failed to create staging directory: {}", e).into(),
-        })?;
+        match fs::create_dir(folder) {
+            // Two spellings of one folder, on a disk that takes them for one.
+            Err(_) if is_real_directory(folder) => {}
+            made => made.map_err(|e| WriteOperationError::IoError {
+                path: crate::wire_paths::engine_text(folder),
+                message: format!("Failed to create staging directory: {}", e).into(),
+            })?,
+        }
     }
 
     // How a stop ends the move until Phase 4, which has its own say (`source_sweep.rs`).
@@ -531,6 +535,7 @@ pub(in crate::transfer) fn move_with_staging(
                 if skipped_source_paths.contains_key(source) {
                     return Ok(());
                 }
+                headed_folders::still_there(&config.leaves, source, destination)?;
 
                 // When both staged and final are real directories, merge
                 // recursively. No MoveTransaction needed here: staging cleanup

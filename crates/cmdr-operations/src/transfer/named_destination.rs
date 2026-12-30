@@ -96,12 +96,19 @@ impl Landings {
         staging: &Path,
         leaves: &TransferLeaves,
     ) -> (Self, Vec<PathBuf>) {
-        let mut taken: HashSet<String> = HashSet::new();
+        let fold = |leaf: &Path| cmdr_fs::name_fold::fold_name(&leaf.to_string_lossy()).into_owned();
+        // ❗ A folder a Retry's item goes into is staged for that one (`Landings::folders_between`): another
+        // item of its name would take what's in there along.
+        let mut taken: HashSet<String> = sources
+            .iter()
+            .filter_map(|source| Some(Path::new(leaves.leaf_of(source)?)))
+            .flat_map(|leaf| leaf.ancestors().skip(1).filter(|folder| !folder.as_os_str().is_empty()))
+            .map(fold)
+            .collect();
         let mut apart = Vec::new();
         let landings = Self::listing(sources.iter().filter_map(|source| {
             let leaf = leaves.leaf_of(source)?;
-            let key = cmdr_fs::name_fold::fold_name(&leaf.to_string_lossy()).into_owned();
-            let root = if taken.insert(key) {
+            let root = if taken.insert(fold(Path::new(leaf))) {
                 // allowed-std-join: the local cross-FS move's own staging folder, a native path on its disk.
                 staging.join(leaf)
             } else {

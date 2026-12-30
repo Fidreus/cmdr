@@ -200,7 +200,11 @@ pub(crate) fn sources_that_still_go(
         let mut made = Vec::new();
         for folder in folders.to_make() {
             let folder = start_native(&folder)?;
-            fs::create_dir(&folder).map_err(|e| classify_io_error(&e, engine_text(&folder)))?;
+            match fs::create_dir(&folder) {
+                // Two spellings of one folder, on a disk that takes them for one.
+                Err(_) if is_real_directory(&folder) => continue,
+                made => made.map_err(|e| classify_io_error(&e, engine_text(&folder)))?,
+            }
             state.placed.note(&folder);
             made.push(folder);
         }
@@ -226,6 +230,41 @@ fn look(folder: &Path) -> Result<Found, WriteOperationError> {
         }
         Err(e) => Err(classify_io_error(&e, engine_text(folder))),
     }
+}
+
+/// Looks once more at the folders the local `source` of a Retry is headed for, right before a rename lands
+/// it: the ones above it can take hours, and a rename goes wherever a link in its path leads. Nothing to
+/// ask for any other transfer.
+///
+/// # Errors
+///
+/// The folder that isn't one any more. That ends the move, with every original it hasn't landed in place.
+pub(super) fn still_there(
+    leaves: &TransferLeaves,
+    source: &Path,
+    destination: &Path,
+) -> Result<(), WriteOperationError> {
+    if !leaves.is_headed() {
+        return Ok(());
+    }
+    // allowed-native-text: the leaf's native name, which a local engine joins
+    let Some(place) = leaves.chosen_for(source).map(Path::new) else {
+        return Ok(());
+    };
+    let folders = place
+        .ancestors()
+        .skip(1)
+        .filter(|folder| !folder.as_os_str().is_empty());
+    for folder in folders.collect::<Vec<_>>().into_iter().rev() {
+        let folder = destination.join(folder); // allowed-std-join: the local move's native paths
+        let path = engine_text(&folder);
+        match look(&folder)? {
+            Found::Folder => {}
+            Found::Missing => return Err(WriteOperationError::DestinationNotFound { path }),
+            Found::SomethingElse => return Err(WriteOperationError::DestinationNotAFolder { path }),
+        }
+    }
+    Ok(())
 }
 
 /// How many of the folders right above the local `place` aren't there.

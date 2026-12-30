@@ -30,6 +30,7 @@ use crate::locked_sources::{LockedScan, plan_locked_local};
 use crate::reversal::is_undone;
 use crate::state::{OperationIntent, WindDown, WriteOperationState};
 use crate::transfer::failed_local::{FailedLocal, Place};
+use crate::transfer::headed_folders;
 use crate::transfer_tree::{TreeLanding, TreeOrder, from_sources};
 use crate::types::{
     CancelRollback, CancelRollbackOutcome, SourceItemOutcome, WriteCancelledEvent, WriteCompleteEvent,
@@ -194,6 +195,8 @@ pub(super) fn move_with_rename(
                     );
                     return Ok(());
                 }
+
+                headed_folders::still_there(&config.leaves, source, destination)?;
 
                 // Snapshot the source (kind + mtime) BEFORE the rename for the
                 // journal's top-level `rollback_unit` row; `item_overwrote` records
