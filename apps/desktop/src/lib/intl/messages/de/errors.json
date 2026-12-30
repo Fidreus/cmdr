@@ -2373,7 +2373,7 @@
   "@errors.write.archiveTooLarge.suggestion": {
     "sourceHash": "91bf713"
   },
-  "errors.write.noRoomOnThisComputer.title": "Auf diesem Computer ist nicht genug Speicherplatz frei",
+  "errors.write.noRoomOnThisComputer.title": "Auf diesem Computer ist nicht genügend Speicherplatz frei",
   "@errors.write.noRoomOnThisComputer.title": {
     "sourceHash": "dd38ddb"
   },
@@ -3077,7 +3077,7 @@
   "@errors.volume.nestedArchive": {
     "sourceHash": "6e0afb0"
   },
-  "errors.volume.noRoomOnThisComputer": "Auf diesem Computer ist nicht genug Speicherplatz frei, um „{path}“ innerhalb deines Telefons zu kopieren. Gib etwas Speicherplatz frei und versuch es dann noch einmal.",
+  "errors.volume.noRoomOnThisComputer": "Auf diesem Computer ist nicht genügend Speicherplatz frei, um „{path}“ innerhalb deines Telefons zu kopieren. Gib etwas Speicherplatz frei und versuch es dann noch einmal.",
   "@errors.volume.noRoomOnThisComputer": {
     "sourceHash": "e05216a"
   },
