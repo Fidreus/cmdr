@@ -32,6 +32,7 @@ mod conflict_compare;
 mod errors;
 mod events;
 mod extract;
+mod first_try;
 mod kept_aside;
 mod kept_leftovers;
 mod known_size;
@@ -60,6 +61,8 @@ pub use conflict_compare::*;
 pub use errors::*;
 pub use events::*;
 pub use extract::{ArchiveExamination, ExtractLanding};
+pub use first_try::FirstTry;
+pub(crate) use first_try::{Ends, Served, Tried};
 pub(crate) use kept_aside::*;
 pub use kept_leftovers::*;
 pub use known_size::KnownSize;
@@ -719,6 +722,10 @@ pub struct VolumeCopyConfig {
     /// the person's word for such a move's originals, so they're asked.
     #[serde(default)]
     pub first_started_by_agent: bool,
+    /// Move only: a paste of the files that the clipboard holds as a cut, started with no dialog. Such a
+    /// paste leaves alone what an earlier one of the same cut brought here already, and finishes it.
+    #[serde(default)]
+    pub pastes_cut: bool,
     /// The answers an operation nobody is watching starts with, so it never
     /// parks on a person. ❌ Never on the wire. See [`StartAnswers`].
     #[serde(skip)]
@@ -733,6 +740,10 @@ pub struct VolumeCopyConfig {
     /// ❌ Never on the wire: the start that extracts says it.
     #[serde(skip)]
     pub is_extract: bool,
+    /// Move only: an earlier try at this very job, which this start goes on from if it still can
+    /// (`first_try.rs`). ❌ Never on the wire.
+    #[serde(skip)]
+    pub goes_on_from: Option<FirstTry>,
 }
 
 impl VolumeCopyConfig {

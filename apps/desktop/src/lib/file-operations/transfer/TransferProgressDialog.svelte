@@ -124,6 +124,8 @@
         warnedOfLostStreams?: boolean
         /** Move only: a Retry of a move that an agent started. */
         firstStartedByAgent?: boolean
+        /** Move only: ⌘V of cut files, handed to the dispatch. */
+        pastesCut?: boolean
         /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
         spaceShortfall?: SpaceShortfall
         /** Trash only: the person's "Ask Finder to delete" (`../delete/ask-finder.ts`). */
@@ -201,6 +203,7 @@
         onlyFiles,
         warnedOfLostStreams,
         firstStartedByAgent,
+        pastesCut,
         spaceShortfall,
         askFinderToTrash,
         acceptHiddenLinks,
@@ -302,6 +305,7 @@
         onlyFiles,
         warnedOfLostStreams,
         firstStartedByAgent,
+        pastesCut,
         spaceShortfall,
         askFinderToTrash,
         acceptHiddenLinks,

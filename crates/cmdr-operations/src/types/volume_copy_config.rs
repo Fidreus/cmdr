@@ -24,6 +24,7 @@ impl Default for VolumeCopyConfig {
             already_gone: Vec::new(),
             landed_before: LandedBefore::default(),
             is_extract: false,
+            goes_on_from: None,
         }
     }
 }
@@ -52,6 +53,7 @@ impl From<&WriteOperationConfig> for VolumeCopyConfig {
             already_gone: config.already_gone.clone(),
             landed_before: config.landed_before.clone(),
             is_extract: false,
+            goes_on_from: None,
         }
     }
 }

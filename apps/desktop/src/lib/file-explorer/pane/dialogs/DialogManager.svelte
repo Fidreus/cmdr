@@ -266,6 +266,7 @@
             onlyFiles={transferProgressProps.onlyFiles}
             warnedOfLostStreams={transferProgressProps.warnedOfLostStreams}
             firstStartedByAgent={transferProgressProps.firstStartedByAgent}
+            pastesCut={transferProgressProps.pastesCut}
             compressPassword={transferProgressProps.compressPassword}
             compressEncryptFilenames={transferProgressProps.compressEncryptFilenames}
             compressMovesSources={transferProgressProps.compressMovesSources}
