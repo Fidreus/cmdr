@@ -279,7 +279,7 @@ pull can report progress to that window and stop when it closes. `pending_open.r
   dropping an in-flight MTP window read wedges the phone. **A file inside an archive is the exception**
   (`materialize_stream.rs::unless_stopped`, also `inspect_file`'s): a crafted archive's decoder can work for hours
   without a chunk, and it runs on a thread of its own that stops once nobody listens, whatever drive the archive is on.
-  A stop is looked for every 200 ms there. A close costs at most the chunk already on the wire: 64 KiB
+  Opening it is raced too, since that may read the whole archive first. A stop is looked for every 200 ms there. A close costs at most the chunk already on the wire: 64 KiB
   on ADB, 255 KiB on SFTP, 8 MiB on MTP. Pinned by
   `materialize_test::closing_the_window_mid_pull_stops_reading_and_leaves_no_temp`, whose counting slow volume proves
   the reads stop and the stream drops, not just that the temp goes.
@@ -293,7 +293,8 @@ pull can report progress to that window and stop when it closes. `pending_open.r
 - **A disk image's check comes first, and counts as life.** Nothing comes out of a local image before all of it was
   compared (`crates/cmdr-archive/src/read/DETAILS.md` § "Disk images"), which for a big one takes longer than the 45 s.
   So `stream_to_file` asks for the check itself (`Volume::check_before_copying_out`) and records how far it is
-  (`PendingOpen::record_check`). ❌ Not by opening the stream alone: it waits for the same check without a word.
+  (`PendingOpen::record_check`). The check reports on a timer, so only a report that got further restarts the 45 s: a
+  server that stops answering in the middle of it still ends the open. ❌ Not by opening the stream alone: it waits for the same check without a word.
 - **Why 45 s.** Above each backend's own read timeout, so a backend that notices a dead connection answers first with
   its own error: MTP gives one USB transfer 30 s, WebDAV allows 10 s between body chunks. ADB's sync stream and SFTP's
   read window carry no read timeout (verified in code, 2026-09-10), so for them this rule is the only guard.

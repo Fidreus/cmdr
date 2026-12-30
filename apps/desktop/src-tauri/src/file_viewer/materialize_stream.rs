@@ -13,7 +13,7 @@ use cmdr_fs::deadline::unless_stopped;
 use cmdr_viewer::preview_temp::StreamedMember;
 
 use super::{MaterializedFile, TEMP_SUBDIR_PREFIX, stopped_error, temp_basename};
-use crate::file_system::volume::{RoutedKind, Volume, VolumeError, VolumeReadStream};
+use crate::file_system::volume::{RoutedKind, Volume, VolumeReadStream};
 
 /// Streams the file into `temp_file`, enforcing the byte-cap as a backstop against a
 /// reported size that understates the real one. Records progress on `open` against
@@ -30,7 +30,7 @@ use crate::file_system::volume::{RoutedKind, Volume, VolumeError, VolumeReadStre
     clippy::too_many_arguments,
     reason = "one pull's inputs; a struct would exist only to pass them here"
 )]
-pub(super) async fn stream_to_file(
+pub(crate) async fn stream_to_file(
     volume: &dyn Volume,
     entry_path: &AppPath,
     temp_file: &Path,
@@ -50,10 +50,6 @@ pub(super) async fn stream_to_file(
     .ok_or_else(|| stopped_error(open, cancel).unwrap_or(ViewerError::Cancelled))?
     .map_err(|e| map_volume_error(e, routed, entry_path))?;
     open.record_pull(0, declared_size);
-    let stream = volume
-        .open_read_stream(entry_path)
-        .await
-        .map_err(|e| map_volume_error(e, routed, entry_path))?;
     let pull = StreamPull {
         entry_path,
         cap,
@@ -62,6 +58,10 @@ pub(super) async fn stream_to_file(
         open,
         cancel,
     };
+    let stream = pull
+        .unless_stopped(volume.open_read_stream(entry_path))
+        .await?
+        .map_err(|e| map_volume_error(e, routed, entry_path))?;
     write_stream(stream, temp_file, &pull).await
 }
 
@@ -81,16 +81,15 @@ impl StreamPull<'_> {
         stopped_error(self.open, self.cancel)
     }
 
-    /// The stream's next chunk, or why the pull stopped waiting for it.
-    async fn next_chunk(
-        &self,
-        stream: &mut Box<dyn VolumeReadStream>,
-    ) -> Result<Option<Result<Vec<u8>, VolumeError>>, ViewerError> {
+    /// What `wait` answers, or why the pull stopped waiting for it: opening a file out of an
+    /// archive may read all of the archive first, and a chunk of one may be a while coming.
+    /// ❌ Any other source is waited for: dropping its read halfway is what wedges a phone.
+    async fn unless_stopped<T>(&self, wait: impl Future<Output = T>) -> Result<T, ViewerError> {
         if self.routed != Some(RoutedKind::Archive) {
-            return Ok(stream.next_chunk().await);
+            return Ok(wait.await);
         }
-        let next = unless_stopped(stream.next_chunk(), || self.stopped().is_some()).await;
-        next.ok_or_else(|| self.stopped().unwrap_or(ViewerError::Cancelled))
+        let answer = unless_stopped(wait, || self.stopped().is_some()).await;
+        answer.ok_or_else(|| self.stopped().unwrap_or(ViewerError::Cancelled))
     }
 }
 
@@ -105,7 +104,7 @@ async fn write_stream(
 
     let mut file = std::fs::File::create(temp_file)?;
     let mut written: u64 = 0;
-    while let Some(chunk) = pull.next_chunk(&mut stream).await? {
+    while let Some(chunk) = pull.unless_stopped(stream.next_chunk()).await? {
         let chunk = chunk.map_err(|e| map_volume_error(e, pull.routed, pull.entry_path))?;
         written = written.saturating_add(chunk.len() as u64);
         if written > pull.cap {

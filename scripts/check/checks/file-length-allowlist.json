@@ -9,6 +9,10 @@
     "scripts/check/checks/registry.go": "append-only check registry (one CheckDefinition entry per check); line count tracks the number of checks, not splittable logic"
   },
   "files": {
+    "apps/desktop/src-tauri/src/file_viewer/materialize_test.rs": {
+      "lines": 1208,
+      "reason": "TODO: split off the pulls that are watched or given up (`SlowPhone`, `QuietMember`, and their tests, a third of the file) into a test file of their own"
+    },
     "apps/desktop/src-tauri/src/lib.rs": {
       "lines": 1030,
       "reason": "the crate's module map plus `run()`, one launch sequence whose order is load-bearing (the file's own comment above `run()` says how). Order-free work already has homes: `tauri_builder.rs` for registrations, `platform_startup/` for each OS's observers and hooks. Lifting a stretch of what's left into a helper would hide its ordering constraints from the call site."

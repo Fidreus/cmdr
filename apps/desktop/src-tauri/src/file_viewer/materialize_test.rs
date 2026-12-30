@@ -11,8 +11,9 @@ use std::sync::{Arc, Mutex};
 use super::ViewerError;
 use super::materialize::{
     PREVIEW_CAP_BYTES, extract_if_routed_with, init_materialize_dir, is_orphan_temp_name, materialize_cancellable_in,
-    materialize_for_viewer_with, reap_orphan_temps, stream_member_to_temp_in,
+    materialize_for_viewer_with, reap_orphan_temps, stream_member_to_temp_in, stream_to_file,
 };
+use super::pending_open::PendingOpen;
 use super::volume_error::map_volume_error;
 use crate::file_system::volume::RoutedKind;
 use crate::file_system::volume::VolumeError;
@@ -334,7 +335,7 @@ fn a_file_past_the_cap_on_a_volume_the_os_cant_open_is_refused_before_a_temp_exi
         &test_volume_id("viewer-pull-cap-cell"),
         &extract,
         10,
-        &super::PendingOpen::new(),
+        &PendingOpen::new(),
     );
     assert!(
         matches!(outcome, Err(ViewerError::TooLargeToPreview { size, cap: 10 }) if size == entry_len as u64),
@@ -356,6 +357,8 @@ struct SlowPhone {
     stream_dropped: Arc<AtomicBool>,
     /// Set for one that checks before it reads.
     check_may_end: Option<Arc<AtomicBool>>,
+    /// Set for one that never gets a file open, and flipped once it's asked to.
+    asked_to_open: Option<Arc<AtomicBool>>,
 }
 
 /// 64 KiB, `InMemoryVolume`'s chunk size.
@@ -472,6 +475,10 @@ impl crate::file_system::volume::Volume for SlowPhone {
         >,
     > {
         Box::pin(async move {
+            if let Some(asked) = &self.asked_to_open {
+                asked.store(true, Ordering::SeqCst);
+                std::future::pending::<()>().await;
+            }
             let inner = self.inner.open_read_stream(path).await?;
             Ok(Box::new(CountingStream {
                 inner,
@@ -516,6 +523,7 @@ fn a_slow_phone_that_checks(
             chunks_served: Arc::clone(&chunks_served),
             stream_dropped: Arc::clone(&stream_dropped),
             check_may_end,
+            asked_to_open: None,
         }),
     );
     (path, chunks_served, stream_dropped)
@@ -539,7 +547,7 @@ fn an_inspection_cancel_stops_the_pull_and_removes_its_partial_temp() {
                 &test_volume_id("inspect-pull-cancel-cell"),
                 &dir,
                 EXTRACT_CAP_FOR_TESTS,
-                &super::PendingOpen::new(),
+                &PendingOpen::new(),
                 &cancel,
             )
         })
@@ -639,6 +647,32 @@ fn giving_up_on_a_quiet_archive_stops_its_decoder_and_leaves_no_temp() {
     assert_eq!(left, 0, "no temp");
 }
 
+/// Opening a file in an archive may read all of the archive first (a `.pkg`, a `.tar.gz`), so
+/// giving up ends that wait too. It hangs, as the one above, if the pull waits for the open.
+#[test]
+fn giving_up_while_an_archive_opens_its_file_ends_the_pull() {
+    let dir = crate::test_support::TestDir::new("viewer_pull_opening");
+    let given_up = Arc::new(AtomicBool::new(false));
+    let volume = SlowPhone {
+        inner: crate::file_system::volume::InMemoryVolume::new("Package"),
+        chunks_served: Arc::default(),
+        stream_dropped: Arc::default(),
+        check_may_end: None,
+        asked_to_open: Some(Arc::clone(&given_up)),
+    };
+    let outcome = tauri::async_runtime::block_on(stream_to_file(
+        &volume,
+        &app_path_of_wire("/setup.pkg/Payload/notes.txt"),
+        &dir.join("notes.txt"),
+        PREVIEW_CAP_BYTES,
+        Some(1000),
+        Some(RoutedKind::Archive),
+        &PendingOpen::new(),
+        Some(&given_up),
+    ));
+    assert!(matches!(outcome, Err(ViewerError::Cancelled)), "{outcome:?}");
+}
+
 /// Closing the viewer window mid-pull stops the pull at the source: it reads no
 /// further chunks, drops the stream (which cancels a network backend's producer),
 /// deletes the partial temp, and the open answers `Cancelled`. Pre-fix the pull ran
@@ -701,7 +735,7 @@ fn closing_the_window_mid_pull_stops_reading_and_leaves_no_temp() {
 fn a_pull_reports_its_progress_against_the_declared_size() {
     let extract = crate::test_support::TestDir::new("viewer_pull_progress");
     let (path, _, _) = a_slow_phone("viewer-pull-progress-cell");
-    let open = Arc::new(super::PendingOpen::new());
+    let open = Arc::new(PendingOpen::new());
 
     let puller = {
         let open = Arc::clone(&open);
@@ -747,7 +781,7 @@ fn a_pull_reports_the_check_that_comes_before_it() {
     let extract = crate::test_support::TestDir::new("viewer_pull_check");
     let check_may_end = Arc::new(AtomicBool::new(false));
     let path = a_slow_phone_that_checks("viewer-pull-check-cell", Some(Arc::clone(&check_may_end))).0;
-    let open = Arc::new(super::PendingOpen::new());
+    let open = Arc::new(PendingOpen::new());
 
     let puller = {
         let open = Arc::clone(&open);
@@ -823,7 +857,7 @@ fn switching_the_view_mode_reuses_the_windows_temp_and_reads_nothing_from_the_ph
             window,
             false,
             super::RowText::Raw,
-            &super::PendingOpen::new(),
+            &PendingOpen::new(),
         )
         .expect("the first open");
     let after_first = chunks_served.load(Ordering::SeqCst);
@@ -840,7 +874,7 @@ fn switching_the_view_mode_reuses_the_windows_temp_and_reads_nothing_from_the_ph
             window,
             true,
             super::RowText::Raw,
-            &super::PendingOpen::new(),
+            &PendingOpen::new(),
         )
         .expect("the view-as-text open");
     assert_eq!(
@@ -894,7 +928,7 @@ fn another_window_on_the_same_file_shares_the_kept_copy() {
             "viewer-window-one",
             false,
             super::RowText::Raw,
-            &super::PendingOpen::new(),
+            &PendingOpen::new(),
         )
         .expect("the first window's open");
     let after_first = chunks_served.load(Ordering::SeqCst);
@@ -905,7 +939,7 @@ fn another_window_on_the_same_file_shares_the_kept_copy() {
             "viewer-window-two",
             false,
             super::RowText::Raw,
-            &super::PendingOpen::new(),
+            &PendingOpen::new(),
         )
         .expect("the second window's open");
     assert_eq!(

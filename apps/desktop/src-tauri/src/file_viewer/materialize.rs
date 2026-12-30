@@ -68,7 +68,7 @@ mod stream;
 
 pub(crate) use cmdr_viewer::preview_temp::{MaterializedFile, PREVIEW_CAP_BYTES};
 pub(crate) use stream::stream_member_to_temp_in;
-use stream::stream_to_file;
+pub(crate) use stream::stream_to_file;
 
 /// Prefix on each extraction's subdir. The startup reaper matches on it, and it's the
 /// `.cmdr-` family the project uses for recoverable temps.
