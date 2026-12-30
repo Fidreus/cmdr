@@ -477,6 +477,7 @@ export {
   placeQueuedOperation,
   startQueuedOperationNow,
   retryFailedOperation,
+  getKeptOperation,
   onOperationsChanged,
   onQueueSelectAll,
   onQueueRowContextAction,
