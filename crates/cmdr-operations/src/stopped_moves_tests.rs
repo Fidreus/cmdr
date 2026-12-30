@@ -528,3 +528,73 @@ async fn without_a_record_it_asks_as_ever() {
         rig.assert_asks("to", None, "no record").await;
     }
 }
+
+/// The history offers both pastes, in either order, and one alone. ❗ Each file is always in one place at least,
+/// and all are home once both are undone.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undoing_either_paste_or_both_loses_nothing() {
+    for between in BOTH {
+        for order in [&[1, 0][..], &[0, 1], &[0], &[1]] {
+            let cell = format!("{between:?}, undoing {order:?}");
+            let rig = Rig::new(between).await;
+            let first = rig.canceled().await.expect("its id");
+            let second = rig.paste("to", Some(first.clone())).await;
+            assert!(second.done.is_some(), "{cell}");
+            rig.journaled.log.writer().flush_blocking().expect("the journal drains");
+            let ids = [first, second.id];
+
+            for undone in order {
+                rig.journaled.undo(&ids[*undone]).await;
+            }
+
+            for name in ["a.txt", "b.txt", "c.txt"] {
+                let home = rig.read(&format!("cut/{name}")).await;
+                let landed = rig.read(&format!("to/{name}")).await;
+                assert!(home.is_some() || landed.is_some(), "❗ {cell}: {name}");
+                if order.contains(&1) {
+                    assert_eq!(home.as_deref(), Some("mine"), "❗ {cell}: {name}");
+                }
+            }
+        }
+    }
+}
+
+/// An undo of the first paste in between takes its copy back, so the next one brings it again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_paste_after_the_first_one_was_undone_brings_everything() {
+    for between in BOTH {
+        let rig = Rig::new(between).await;
+        let first = rig.canceled().await.expect("its id");
+        rig.journaled.log.writer().flush_blocking().expect("the journal drains");
+        rig.journaled.undo(&first).await;
+        assert!(rig.read("cut/a.txt").await.is_some(), "❗ {between:?}");
+
+        let pasted = rig.paste("to", Some(first)).await;
+
+        assert!(pasted.done.is_some(), "{between:?}: {:?}", pasted.asked);
+        for name in ["a.txt", "b.txt", "c.txt"] {
+            let landed = rig.read(&format!("to/{name}")).await;
+            assert_eq!(landed.as_deref(), Some("mine"), "❗ {between:?}: {name}");
+        }
+    }
+}
+
+/// ❗ The destination folder is gone, and a link to the folder of the originals has its name.
+#[cfg(unix)] // Making a symlink takes a privilege on Windows.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_destination_that_became_a_link_to_the_originals_takes_none() {
+    let rig = Rig::new(Between::Disks).await;
+    let first = rig.canceled().await;
+    std::fs::remove_dir_all(rig.native("to")).expect("it goes");
+    std::os::unix::fs::symlink(rig.native("cut"), rig.native("to")).expect("a link");
+
+    rig.paste("to", first).await;
+
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        assert_eq!(
+            rig.read(&format!("cut/{name}")).await.as_deref(),
+            Some("mine"),
+            "❗ {name}"
+        );
+    }
+}
