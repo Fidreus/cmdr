@@ -8,7 +8,7 @@
     import { tallyLines } from '../partly-done/partly-done-wording'
     import { createStayedRetry } from '../partly-done/stayed-retry.svelte'
     import { showStartedRetry } from '../partly-done/started-retries'
-    import { keptTally, keptWithoutRetry, type StoppedOperation } from '../partly-done/stopped-operation'
+    import { keptList, keptTally, keptWithoutRetry, type StoppedOperation } from '../partly-done/stopped-operation'
     import { getErrorDisplayMeta, finishesBothPlaces, isCuredOutside, offersRetry } from './transfer-error-display-meta'
     import { connectingMayHelp, isSwitchedOff } from './share-link-error-messages'
     import FallbackErrorContent from './FallbackErrorContent.svelte'
@@ -103,7 +103,10 @@
     /** What became of each file, once the job had got anywhere (`partly-done-wording.ts`). */
     const tally = $derived(
         gotAnywhere
-            ? tallyLines(numbers, operationType === 'move', names, showRetry && finishesBothPlaces(error))
+            ? tallyLines(numbers, operationType === 'move', names, {
+                  finishesBoth: showRetry && finishesBothPlaces(error),
+                  list: keptList(stopped?.operationId ?? null),
+              })
             : null,
     )
 

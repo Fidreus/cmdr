@@ -4,6 +4,7 @@
  */
 
 import type {
+  NotTransferred,
   NotTransferredReason,
   OperationSnapshot,
   RetryOf,
@@ -231,17 +232,39 @@ export interface TallyLine {
   button?: string
 }
 
+/** What the line about files that failed needs to know of them. */
+type TalliedList = Pick<NotTransferred, 'reasons'>
+
+/** What the numbers alone don't say. */
+export interface TallyDetails {
+  /** "Move the rest" is there, and compares the files in both places. */
+  finishesBoth?: boolean
+  /** `null` until the queue has the job's row: then no line says more than the numbers do. */
+  list?: TalliedList | null
+}
+
+/** ❗ "Each for a reason of its own" only where the reasons differ. */
+function failedKey(isMove: boolean, reasonsDiffer: boolean): MessageKey {
+  if (isMove) {
+    return reasonsDiffer
+      ? 'fileOperations.partlyDone.tallyLeftMoved'
+      : 'fileOperations.partlyDone.tallyLeftMovedOneReason'
+  }
+  return reasonsDiffer
+    ? 'fileOperations.partlyDone.tallyLeftCopied'
+    : 'fileOperations.partlyDone.tallyLeftCopiedOneReason'
+}
+
 /**
  * What became of every file of a job that stopped, a line per outcome that has any. ❗ The numbers add
  * up to the whole job, as the backend's tally does. `null` when nothing had happened yet: then the job
- * stopped before it began, and "Copy the rest" would be the whole. `finishesBoth`: "Move the rest" is there, and
- * compares the files in both places.
+ * stopped before it began, and "Copy the rest" would be the whole.
  */
 export function tallyLines(
   tally: TransferTally | null | undefined,
   isMove: boolean,
   names: { source: string; destination: string },
-  finishesBoth = false,
+  { finishesBoth = false, list = null }: TallyDetails = {},
 ): TallyLine[] | null {
   if (!tally || tally.notReached >= tally.total) return null
   const { source, destination } = names
@@ -249,6 +272,7 @@ export function tallyLines(
   // have found the file. So "already there" is only half of it, and both lines say one thing.
   const broughtBefore = isMove ? 0 : tally.broughtBefore
   const inBothPlaces = tally.inBothPlaces + (isMove ? tally.broughtBefore : 0)
+  const reasonsDiffer = (list?.reasons?.length ?? 0) > 1
   const lines: TallyLine[] = [
     {
       id: 'done',
@@ -267,7 +291,7 @@ export function tallyLines(
     {
       id: 'notTransferred',
       count: tally.notTransferred,
-      key: isMove ? 'fileOperations.partlyDone.tallyLeftMoved' : 'fileOperations.partlyDone.tallyLeftCopied',
+      key: failedKey(isMove, reasonsDiffer),
       folder: source,
     },
     {

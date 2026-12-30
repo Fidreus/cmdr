@@ -10,6 +10,7 @@ import {
   reasonLogHint,
   reasonsInShort,
   tallyLines,
+  type TallyDetails,
   type PartlyDoneFacts,
 } from './partly-done-wording'
 import messages from '#lib/intl/messages/en/fileOperations.json'
@@ -137,11 +138,26 @@ describe('the numbers of a stopped job', () => {
 
   it('counts what an earlier move brought among the files in both places, since their originals stand', () => {
     const stopped = tally({ total: 61, done: 0, notTransferred: 0, inBothPlaces: 31, broughtBefore: 29, notReached: 1 })
-    const lines = tallyLines(stopped, true, names, true) ?? []
+    const lines = tallyLines(stopped, true, names, { finishesBoth: true }) ?? []
     expect(lines.map(({ id, count }) => [id, count])).toEqual([
       ['inBothPlaces', 60],
       ['notReached', 1],
     ])
+  })
+
+  const keysOf = (list: TallyDetails['list'], isMove = false) => {
+    const numbers = tally({ total: 9, done: 5, notTransferred: 2, notSure: 1, notReached: 1 })
+    return (tallyLines(numbers, isMove, names, { list }) ?? []).map(({ key }) => key.split('.').at(-1))
+  }
+  const reasons = (...kinds: NotTransferredReason[]) => kinds.map((reason) => ({ reason, files: 1 }))
+
+  it('says “each for a reason of its own” only when the reasons differ', () => {
+    expect(keysOf({ reasons: reasons('permissionDenied') })).toContain('tallyLeftCopiedOneReason')
+    expect(keysOf({ reasons: reasons('permissionDenied', 'inUse') })).toContain('tallyLeftCopied')
+    expect(keysOf({ reasons: reasons('inUse') }, true)).toContain('tallyLeftMovedOneReason')
+    expect(keysOf({ reasons: reasons('inUse', 'locked') }, true)).toContain('tallyLeftMoved')
+    // Until the queue has the job's row, nobody knows the reasons.
+    expect(keysOf(null)).toContain('tallyLeftCopiedOneReason')
   })
 
   it('has none for a job that stopped before it did anything', () => {
