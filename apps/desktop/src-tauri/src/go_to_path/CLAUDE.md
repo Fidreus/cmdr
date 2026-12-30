@@ -42,7 +42,8 @@ Decision rationale and v1 limitations: `DETAILS.md`.
   so an MTP stat isn't dropped mid-transaction. The frontend's `withTimeout` is the second layer.
 - ❗ **A typed NAME never touches another drive.** `about::place`'s walk, the boot disk alone near and cloud downloads
   off, comes first (`is_gone`, `name_leads`). ❌ Never `exists()` / `metadata`: they follow a link onto a share.
-- ❗ **Folders on screen come from the pane's listing in memory**, ❌ never a new one
+- ❗ **Folders on screen come from the pane's listing in memory**, ❌ never a new one, nor a stat on a drive where
+  that lists the folder (MTP).
 - **Visits and gone folders are bounded** (`VISITS_BUDGET`, `GONE_BUDGET`): late visits are `visitsPending`, ❌ never
   "no match".
 - **A listed row is `GoToText::Listed`**: exactly that path, trailing space kept.

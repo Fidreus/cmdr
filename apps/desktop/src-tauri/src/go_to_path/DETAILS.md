@@ -71,7 +71,8 @@ A text that's no path (`isPathText`, the frontend's) is a folder's name, and `by
 included, and its table test is where a change of the numbers shows:
 
 1. The recent whose number was typed.
-2. What the text names in the current folder: `resolve`'s answer (as `GoToText::Name`), passed in by the dialog.
+2. What the text names in the current folder: `resolve`'s answer (as `GoToText::Name`), passed in by the dialog, or
+   while there's none, a folder on screen with exactly that name.
 3. Visited folders that match from a word's start, by count times how recent (`FADES`), then the recents that do.
 4. Visited folders that match only mid-word, then the recents that do.
 5. Folders on screen in the focused pane that match, the best match first (`Quality`).
@@ -88,11 +89,17 @@ included, and its table test is where a change of the numbers shows:
   `MOST_ON_SCREEN` paths. Left out is what going by its path doesn't reach: a server's shares, and rows inside a `.git`
   view, a snapshot, or an archive. ❗ A phone's rows over MTP count from the storage (`/DCIM`), so they go back under the
   pane's drive first, and the dialog's `base_dir` is `getFocusedPaneAddress` for the same reason. A search-results pane has no listing in the backend, so its folders aren't matched.
+  Rows count only while the listing is on the pane's drive: one that switches drives keeps the last one's rows for a
+  moment, and `/DCIM/Burst` would read as a folder of this computer. While a listing loads there are none.
+- **A phone over MTP isn't asked what the text names** (`Volume::stat_lists_the_parent`): it would list the whole folder
+  for each letter, seconds for a full camera folder. So `DCIM/Camera` or a file's name finds nothing there; `./` in
+  front makes it a path, which is asked once typing rests.
 - **A server's or a phone's name** stands for its address (`NamedPlace`): shown, and matched as the folder above
   (`phone burst`), while `mtp://0-5/65537` never matches. The dialog sends the names, since only the frontend's volume
   list has them all (a nameless phone's word, a server's own name).
 - **One folder is one row**, by the folded path. The exception is two folders on screen that differ only in case, which
-  a server can hold: both show.
+  a server can hold: both show. A folder reached through a link and by its real path is two rows, as in
+  the recents: paths are shown as they were gone to, never canonicalized.
 - **Connected drives only.** A registered drive whose session dropped is left out, asked in memory.
 - **A folder that's gone**, visited or a recent, is left out where the boot disk can tell: `about::place`'s walk (name by name from the root,
   each placed in the mount table before it's looked at, links read where they live), over a table where only the boot
@@ -103,13 +110,14 @@ included, and its table test is where a change of the numbers shows:
   folder that exists, with the toast.
 - **A name that leads off the boot disk** (`nas`, a link to a share, or a mount point in `/Volumes`) is offered as a
   folder without a look behind it, and Enter finds out what it is. `nas/photos` is past the edge, so it's no row: only
-  a path says that. A pane already on another drive, a server, or a phone is asked as usual, since the person is there.
+  a path says that. A pane already on another drive or a server is asked as usual, since the person is there.
 - **Speed**: ranking 50,000 visits takes about 20 ms, or 65 ms for two words, on top of 25 ms to read them (verified on
   an M-series Mac, a release build of `rank` and `VisitStore::visits`, 2026-12-30). Folding is what costs, so `is_same`
   and `Text::new` skip it for plain ASCII, and a parent's text is made only for words the name lacks.
   Over 100,000 folders on screen, a letter takes about 25 ms, or 45 ms for two words (same Mac, 2026-12-30,
   `time_a_letter_over_a_full_folder`). Files cost next to nothing.
-- **Typed in another case**, a folder that was visited or is on screen shows its own spelling. Any other in the current
+- **Typed in another case**, a folder that was visited, is on screen, or is a recent on a disk shows its own spelling (a
+  server's recent doesn't count: `Burst` and `burst` can be two folders there). Any other in the current
   folder shows the text as typed, as a typed path always did.
 - **A pane on `~`** (its first start) is a pane on the home folder, for names and relative paths alike (`pane_folder`).
 

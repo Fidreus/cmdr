@@ -79,7 +79,7 @@ pub enum GoToText {
     /// A typed or pasted path, read as a person means it.
     Path,
     /// Part of a folder's name, asked about with every letter. ❗ Looking it up wakes no drive
-    /// but the one the pane is on.
+    /// but the one the pane is on, and lists no folder.
     Name,
     /// The app path of a row in the list: exactly that place, a space at its end included.
     Listed,
@@ -94,6 +94,16 @@ async fn resolve_name(
     boot_disk: impl FnOnce() -> Option<Mounts> + Send + 'static,
 ) -> GoToPathResolution {
     let base = pane_folder(base_dir);
+    // ❗ A phone over MTP lists the whole folder to look one name up, for every letter. What the
+    // pane shows is matched from memory (`by_name::folders_on_screen`).
+    let lists_to_look = |base: &AppPathBuf| {
+        base.kind() == PathKind::Scheme && host.volume(base).is_ok_and(|volume| volume.stat_lists_the_parent())
+    };
+    if base.as_ref().is_some_and(lists_to_look) {
+        return GoToPathResolution::Invalid {
+            reason: "looking it up would list the whole folder".into(),
+        };
+    }
     let name = input.trim();
     let asked = (base.as_ref().map(|base| base.wire().into_owned()), name.to_owned());
     let look = host.within(async move {

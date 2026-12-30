@@ -238,6 +238,10 @@ fn folders_on_screen(
         Some(path.to_owned())
     };
     let id = ListingId::from_wire(pane.listing_id.as_str());
+    // ❗ A pane that switches drives has the last one's rows until the next listing starts.
+    if listings.location(&id).is_none_or(|(on, _)| on != drive.id) {
+        return Vec::new();
+    }
     let found = listings.with_rows(&id, pane.include_hidden, |rows| {
         let folders = rows.iter().filter(|entry| entry.is_directory);
         let named = folders.map(|entry| (entry.name.shown(), &*entry.path));
