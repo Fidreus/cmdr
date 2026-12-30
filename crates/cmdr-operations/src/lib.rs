@@ -185,6 +185,7 @@ mod mounted_dates_tests;
 #[cfg(all(test, target_os = "macos"))] // A share macOS mounted, whose listing is the subject.
 mod mounted_twins_test;
 mod mounted_walk;
+mod moved_temp;
 mod mutation_error;
 mod mutation_reply;
 mod name_rules;

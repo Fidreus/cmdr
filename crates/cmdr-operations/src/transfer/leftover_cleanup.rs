@@ -66,6 +66,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use super::super::in_flight_temps::{self, VolumeHome};
+use super::super::moved_temp::delete_left_temp;
 use super::super::state::WriteOperationState;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -280,7 +281,12 @@ async fn delete_each(pass: &Pass, temps: Vec<AppPathBuf>) -> Deletes {
             round.remaining.push(temp);
             continue;
         }
-        match crate::rt::time::timeout(state.outage_policy.attempt_timeout, volume.delete(&temp)).await {
+        match crate::rt::time::timeout(
+            state.outage_policy.attempt_timeout,
+            delete_left_temp(volume.as_ref(), &temp),
+        )
+        .await
+        {
             Ok(Ok(()) | Err(VolumeError::NotFound(_))) => {
                 in_flight_temps::retire_temp(state, pass.home.clone(), &temp);
             }

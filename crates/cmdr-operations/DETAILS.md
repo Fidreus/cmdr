@@ -5333,7 +5333,11 @@ plugged in at launch.
 - **A temp** (`.cmdr-tmp-*`) holds bytes on their way in. Nothing else has them, so a leftover is garbage and goes. A
   local one that refuses its `unlink` is cleared (`uchg`, ACL) and retried once (`Surface::remove_temp`): an APFS clone
   copies the source's Locked flag and ACL onto the temp in the same call, so a crash before the landing clears them
-  leaves one. ❌ Only a temp: an aside is the user's own file, and its flags stay theirs.
+  leaves one. ❌ Only a temp: an aside is the user's own file, and its flags stay theirs. **"Not found" isn't "gone"
+  yet** on a volume (`src/moved_temp.rs`): a folder on its way may have been renamed while the file was coming in, or
+  moved to ` (unfinished)` by a synchronize run. So a delete that finds nothing looks for that very name (its UUID is
+  ours alone, so whatever wears it is what we wrote) in the folders beside the first missing one, 64 at most, and after
+  the operation also under ` (unfinished)`. ❌ Never for anything that only looks like a temp.
 - **A landing** (`ItemKind::Landing`, also `.cmdr-tmp-*`) is a cross-volume staged write's complete temp whose way to
   its name may have been cleared (`transfer/staged_write.rs::land`), so it can be the destination's only copy. ❌ Never
   removed. The temp is read FIRST: gone means the landing rename went through (a crash before its record retired), so

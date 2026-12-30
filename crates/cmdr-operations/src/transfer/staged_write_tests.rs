@@ -946,3 +946,51 @@ mod ledger;
 
 #[path = "staged_write_cut_off_tests.rs"]
 mod cut_off;
+
+/// Someone renames the folder, or one above it, while a file is on its way in: the write ends, its rename
+/// finds no folder, and the temp is in the renamed one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_landing_whose_folder_was_renamed_leaves_no_temp_there() {
+    use crate::moved_temp::tests::{files_on, share};
+
+    for (renamed, to) in [
+        (app_path!("/Photos"), app_path!("/Pictures")),
+        (app_path!("/Photos/2026"), app_path!("/Photos/Summer")),
+    ] {
+        let share = share(
+            &[app_path!("/Photos"), app_path!("/Photos/2026"), app_path!("/Other")],
+            &[
+                // Another run's, for all anyone knows.
+                app_path!("/Photos/2026/b.jpg.cmdr-tmp-11111111"),
+                app_path!("/Other/a.jpg.cmdr-tmp-22222222"),
+                app_path!("/Photos/2026/kept.jpg"),
+            ],
+        )
+        .await;
+        let volume: Arc<dyn Volume> = share.clone();
+        let engine = TestOperations::new();
+        let state = Arc::new(engine.new_operation_state(Duration::ZERO));
+        let staged = StagedWrite::begin_unannounced(&state, app_path!("/Photos/2026/a.jpg"), WriteStaging::Stage);
+        share
+            .create_file(staged.target_app(), b"whole")
+            .await
+            .expect("the bytes");
+        let before = files_on(&share).await.len();
+        share.rename(renamed, to, false).await.expect("somebody renames it");
+
+        let landed = staged.commit_without_a_wait(&volume, 5).await;
+
+        assert!(landed.is_err(), "its folder is gone");
+        let left = files_on(&share).await;
+        assert_eq!(left.len(), before - 1, "{left:?}");
+        assert!(
+            !left
+                .iter()
+                .any(|file| file.contains("a.jpg.cmdr-tmp-") && !file.contains("22222222"))
+        );
+        assert!(
+            state.in_flight_volume_temps.lock().expect("temps").is_empty(),
+            "and its record goes"
+        );
+    }
+}

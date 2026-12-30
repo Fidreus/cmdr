@@ -18,6 +18,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::in_flight_temps;
 use super::super::super::ledger::WrittenFile;
+use super::super::super::moved_temp::delete_left_temp;
 use super::super::super::reversal::{ReversalTally, drained};
 use super::super::super::state::{WindDown, WriteOperationState};
 use super::super::super::types::{
@@ -327,7 +328,7 @@ async fn remove_what_a_live_destination_takes(
             left.out.push(temp);
             continue;
         }
-        match crate::rt::time::timeout_at(deadline, volume.delete(&temp)).await {
+        match crate::rt::time::timeout_at(deadline, delete_left_temp(volume.as_ref(), &temp)).await {
             // Already gone counts as removed: the end state this wants already
             // holds, and reporting it would send the user hunting for a file
             // that isn't there.

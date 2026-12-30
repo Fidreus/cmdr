@@ -46,6 +46,7 @@ use std::sync::Arc;
 
 use super::super::host::AnnouncedOnVolume;
 use super::super::in_flight_temps::{self, VolumeHome};
+use super::super::moved_temp::delete_temp;
 use super::super::state::WriteOperationState;
 use super::leftover_cleanup::{LeftBehind, finish_in_background};
 use super::original_look::OriginalLook;
@@ -471,7 +472,7 @@ impl StagedWrite {
         // the driver's post-loop cleanup takes it later, whatever the ending, or
         // the ledger does on the share's next reconnect. Retired first, it would
         // be forgotten on the share.
-        match dest_volume.delete(temp.app()).await {
+        match delete_temp(dest_volume.as_ref(), temp.app()).await {
             // The cut-off upload may land after this delete (a WebDAV server
             // still reading the dropped PUT stores what arrived, #732), so the
             // background pass asks again, and retires it then.

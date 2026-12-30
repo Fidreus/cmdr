@@ -17,6 +17,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use super::{Outcome, local_name};
 use crate::carry::{Beside, Carried, NobodyToTell, ToTheEnd, carry, carry_back, keep_beside};
 use crate::local_disk::rename_exclusive as rename_local_exclusive;
+use crate::moved_temp::delete_left_temp;
 use crate::unique_name::{AppNameCandidates, NameCandidates, recovered_sibling, recovered_sibling_app};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -288,18 +289,12 @@ impl Surface for VolumeSurface {
     }
 
     async fn remove_file(&self, path: &AppPath) -> Removal {
-        match self.0.delete(path).await {
-            Ok(()) => Removal::Removed,
-            Err(VolumeError::NotFound(_)) => Removal::AlreadyGone,
-            Err(e) => {
-                log::debug!(target: "copy", "couldn't remove the leftover {}: {e}", LogPrivate::file_path(path), e = LogError(&e));
-                Removal::Refused
-            }
-        }
+        self.removed(path, self.0.delete(path).await)
     }
 
     async fn remove_temp(&self, path: &AppPath) -> Removal {
-        self.remove_file(path).await
+        // Its folder may have been renamed, or moved to ` (unfinished)` by this very sweep.
+        self.removed(path, delete_left_temp(&*self.0, path).await)
     }
 
     /// A volume has no primitive that promises an empty-only removal, so it
@@ -386,6 +381,17 @@ impl Surface for VolumeSurface {
 }
 
 impl VolumeSurface {
+    fn removed(&self, path: &AppPath, answer: Result<(), VolumeError>) -> Removal {
+        match answer {
+            Ok(()) => Removal::Removed,
+            Err(VolumeError::NotFound(_)) => Removal::AlreadyGone,
+            Err(e) => {
+                log::debug!(target: "copy", "couldn't remove the leftover {}: {e}", LogPrivate::file_path(path), e = LogError(&e));
+                Removal::Refused
+            }
+        }
+    }
+
     fn moved(&self, carried: Result<Carried, VolumeError>, from: &AppPath, to: &AppPath) -> Renaming {
         match carried {
             Ok(Carried::Whole) => Renaming::Renamed,

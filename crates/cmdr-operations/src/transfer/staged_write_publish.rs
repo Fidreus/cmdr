@@ -193,7 +193,7 @@ impl Publish {
                 .map(|kept| kept.of(&self.final_path)),
             Replacing::SetAside(None) | Replacing::Atomically => None,
         };
-        match dest_volume.delete(self.temp.app()).await {
+        match super::super::super::moved_temp::delete_temp(dest_volume.as_ref(), self.temp.app()).await {
             Ok(()) | Err(VolumeError::NotFound(_)) => super::super::super::in_flight_temps::retire_temp(
                 &self.state,
                 home_of(self.home_volume.as_ref()),

@@ -202,7 +202,7 @@ pub(super) enum Discarded {
 /// registered, and `cleanup.rs::reap_stale_transfer_temps` on the next transfer
 /// into that folder once it is an hour old.
 pub(super) async fn discard_unplaced_temp(dest_volume: &dyn Volume, temp: &Temp) -> Discarded {
-    match dest_volume.delete(temp.app()).await {
+    match crate::moved_temp::delete_temp(dest_volume, temp.app()).await {
         Ok(()) => Discarded::Deleted,
         Err(VolumeError::NotFound(_)) => Discarded::WasGone,
         Err(e) => {

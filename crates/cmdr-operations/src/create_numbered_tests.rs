@@ -122,6 +122,31 @@ async fn a_paste_the_connection_cuts_off_leaves_nothing_under_the_real_name() {
     );
 }
 
+/// The server goes away as the paste's scratch file takes its name, and comes back: the scratch file goes
+/// then, ❌ not only at the next launch.
+#[tokio::test(start_paused = true)]
+async fn a_paste_cut_off_at_its_rename_leaves_no_scratch_file_once_the_server_is_back() {
+    use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
+
+    let engine = TestOperations::new();
+    let store = Arc::new(a_server());
+    store.create_directory(app_path!("/inbox")).await.expect("the folder");
+    let server = OutageVolume::wrap(Arc::clone(&store), "paste-rename-drop");
+    server.drop_at_rename(0, RenameDrop::BeforeTheServerSeesIt);
+    let id = test_volume_id("paste-rename-drop");
+    engine.volumes().register(&id, Arc::clone(&server) as Arc<dyn Volume>);
+
+    let pasted = engine
+        .create_numbered_file(Some(id), app_path!("/inbox"), "pasted", "png", PASTED, Initiator::User)
+        .await;
+
+    assert!(matches!(pasted, Err(MutationError::Volume { .. })), "{pasted:?}");
+    server.become_reachable();
+    engine.leftover_cleanups_settled().await;
+    let left = store.list_directory(app_path!("/inbox"), None).await.expect("lists");
+    assert!(left.is_empty(), "{left:?}");
+}
+
 #[tokio::test]
 async fn a_name_taken_while_the_paste_uploads_keeps_its_file() {
     let (pasted, held) = paste(a_server(), OnUpload::NameTaken).await;

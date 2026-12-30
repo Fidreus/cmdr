@@ -10,9 +10,11 @@
 //!
 //! ❗ The bytes stage on a `.cmdr-tmp-*` sibling first ([`place`]): a phone unplugged
 //! or a share dropped mid-upload takes the clean-up down with it, and half a
-//! screenshot stayed there as `pasted.png`.
+//! screenshot stayed there as `pasted.png`. What the drop left of it goes to the background
+//! clean-up once the volume is back ([`hand_off_temps`]).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::numbered_names::numbered_name;
 
 use cmdr_fs::volume::{Volume, VolumeError, VolumeId, root_volume_id};
@@ -20,9 +22,11 @@ use cmdr_operation_log::types::{EntryType, Initiator, OpKind};
 use std::sync::Arc;
 
 use super::host::AnnouncedOnVolume;
+use super::in_flight_temps::VolumeHome;
 use super::mutation_error::MutationError;
 use super::routed_writes::route_serving;
 use super::state::WriteOperationState;
+use super::transfer::leftover_cleanup::{LeftBehind, finish_in_background};
 use super::transfer::staged_write::{LandingError, StagedWrite};
 use super::transfer::volume::failed_path_text;
 use super::types::WriteOperationType;
@@ -135,6 +139,7 @@ impl super::Operations {
             .manager()
             .run_instant(descriptor, Arc::clone(&state), write_and_journal)
             .await;
+        hand_off_temps(&state, &volume, &volume_id_str);
         let (new_path_app, final_name) = result?;
 
         // Synthetic listing diff so the new file appears and the FE cursor-lands
@@ -150,6 +155,21 @@ impl super::Operations {
 
         Ok(final_name)
     }
+}
+
+/// Leaves the scratch files the volume didn't let go of (a drop takes the clean-up down with it) to the
+/// background clean-up, as a copy's end does: no loop of an operation comes back for them.
+fn hand_off_temps(state: &Arc<WriteOperationState>, volume: &Arc<dyn Volume>, volume_id: &VolumeId) {
+    // The app is quitting: the next launch's sweep has their records.
+    if state.backend_abort.is_cancelled() {
+        return;
+    }
+    let out = std::mem::take(&mut *state.in_flight_volume_temps.lock_ignore_poison());
+    let left = LeftBehind {
+        out,
+        ..LeftBehind::default()
+    };
+    finish_in_background(volume, state, Some(VolumeHome::new(volume_id)), left);
 }
 
 /// Puts `bytes` at `at`, whole or not at all, and answers `AlreadyExists` where something holds
