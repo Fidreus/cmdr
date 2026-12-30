@@ -102,45 +102,58 @@ fn later_on_main(app: &AppHandle, work: impl FnOnce(MainThreadMarker) -> Result<
 
 /// Compares and writes in one turn of the main thread, so no write of Cmdr's lands in between.
 pub(crate) fn end_remote_cut(app: AppHandle, mark: EntryMark, left: Option<CarriedFiles>, rest_is_on: RestIsOn) {
-    later_on_main(&app, move |mtm| {
-        let before = Some(super::super::clipboard_write_count(mtm));
-        let held = super::super::read_remote_entry_from_clipboard(mtm).map(|bytes| EntryMark::of(&bytes));
-        if held != Some(mark) {
-            return Ok(());
+    later_on_main(&app, move |mtm| end_remote_cut_now(mtm, mark, left, rest_is_on));
+}
+
+fn end_remote_cut_now(
+    mtm: MainThreadMarker,
+    mark: EntryMark,
+    left: Option<CarriedFiles>,
+    rest_is_on: RestIsOn,
+) -> Result<(), String> {
+    let before = Some(super::super::clipboard_write_count(mtm));
+    let held = super::super::read_remote_entry_from_clipboard(mtm).map(|bytes| EntryMark::of(&bytes));
+    if held != Some(mark) {
+        return Ok(());
+    }
+    match left {
+        Some(files) => {
+            let now = super::super::write_remote_entry_to_clipboard(mtm, &files.entry, files.names.join("\n"))?;
+            super::super::state::entry_rewritten(&EntryMark::of(&files.entry), before, Some(now));
+            rest_is_on();
         }
-        match left {
-            Some(files) => {
-                let now = super::super::write_remote_entry_to_clipboard(mtm, &files.entry, files.names.join("\n"))?;
-                super::super::state::entry_rewritten(&EntryMark::of(&files.entry), before, Some(now));
-                rest_is_on();
-            }
-            None => super::super::clear_clipboard(mtm),
-        }
-        Ok(())
-    });
+        None => super::super::clear_clipboard(mtm),
+    }
+    Ok(())
 }
 
 /// As [`end_remote_cut`], by the pasteboard's count: the paths alone can't tell a copy of the same
 /// files made since. The rest is a cut by `state.rs`, set in the same turn.
 pub(crate) fn end_cut(app: AppHandle, was: ClipboardFiles, left: CutLeft, rest_is_on: RestIsOn) {
-    later_on_main(&app, move |mtm| {
-        if was.write_count != Some(super::super::clipboard_write_count(mtm)) {
-            super::super::state::end_handed_over(&was.paths);
-            return Ok(());
+    later_on_main(&app, move |mtm| end_cut_now(mtm, was, left, rest_is_on));
+}
+
+fn end_cut_now(mtm: MainThreadMarker, was: ClipboardFiles, left: CutLeft, rest_is_on: RestIsOn) -> Result<(), String> {
+    let still_on = was.write_count == Some(super::super::clipboard_write_count(mtm));
+    let put_back = match left {
+        CutLeft::Files(rest) if still_on && !rest.is_empty() => {
+            super::super::write_file_urls_to_clipboard(mtm, &rest).map(|now| Some((rest, now)))
         }
-        match left {
-            CutLeft::Files(rest) if !rest.is_empty() => {
-                let now = super::super::write_file_urls_to_clipboard(mtm, &rest)?;
-                super::super::state::leave_cut(rest, Some(now));
-                rest_is_on();
-            }
-            CutLeft::Files(_) | CutLeft::UsedUp => {
+        CutLeft::Files(_) | CutLeft::UsedUp => {
+            if still_on {
                 super::super::clear_clipboard(mtm);
-                super::super::state::end_handed_over(&was.paths);
             }
+            Ok(None)
         }
-        Ok(())
-    });
+    };
+    if let Ok(Some((rest, now))) = put_back {
+        super::super::state::leave_cut(rest, Some(now));
+        rest_is_on();
+        return Ok(());
+    }
+    // Whatever wasn't put back as a waiting cut is over, a refused write included.
+    super::super::state::end_handed_over(&was.paths);
+    put_back.map(|_| ())
 }
 
 /// The file URL's path as an app path, or its lossy text when no app path holds it unescaped.
@@ -237,4 +250,138 @@ pub(crate) async fn paste_as_file(
         crate::settled::broadcast_settled(app, std::convert::identity),
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clipboard::{self, cut_paste, state};
+    use cmdr_fs::app_path::AppPathBuf;
+    use cmdr_operation_log::types::OperationId;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// The clipboard and the cut state are one per process: cells take turns.
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn mtm() -> MainThreadMarker {
+        // SAFETY: a test's clipboard is `store.rs` (`pasteboard.rs::use_mock`), so the marker reaches no
+        // AppKit call.
+        unsafe { MainThreadMarker::new_unchecked() }
+    }
+
+    fn told() -> (Arc<AtomicUsize>, RestIsOn) {
+        let times = Arc::new(AtomicUsize::new(0));
+        let counts = Arc::clone(&times);
+        (
+            times,
+            Box::new(move || {
+                counts.fetch_add(1, Ordering::SeqCst);
+            }),
+        )
+    }
+
+    /// Cuts `paths` and lets a move take the cut over, as a paste does.
+    fn cut_taken_over(paths: &[PathBuf]) -> ClipboardFiles {
+        let count = clipboard::write_file_urls_to_clipboard(mtm(), paths).expect("a cut");
+        state::set_cut_state(paths.to_vec(), Some(count));
+        let texts: Vec<String> = paths.iter().filter_map(|path| app_text(path)).collect();
+        cut_paste::note_read(&texts, Some(Box::new(|_, _| {})));
+        let sources: Vec<AppPathBuf> = texts
+            .iter()
+            .map(|text| AppPathBuf::from_wire(text).expect("an app path"))
+            .collect();
+        assert!(cut_paste::claim_for_operation(
+            &OperationId::from_wire("op-macos-arm"),
+            &sources
+        ));
+        ClipboardFiles {
+            paths: paths.to_vec(),
+            marked_cut: false,
+            write_count: Some(count),
+        }
+    }
+
+    fn on_clipboard() -> ClipboardFiles {
+        ClipboardFiles {
+            paths: clipboard::read_file_urls_from_clipboard(mtm()).expect("a read"),
+            marked_cut: false,
+            write_count: Some(clipboard::clipboard_write_count(mtm())),
+        }
+    }
+
+    #[test]
+    fn the_rest_is_the_waiting_cut_before_anyone_hears_of_it() {
+        let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        let cut = [PathBuf::from("/nowhere/a.txt"), PathBuf::from("/nowhere/b.txt")];
+        let rest = cut[1..].to_vec();
+        let was = cut_taken_over(&cut);
+        let (times, count) = told();
+        let expected = rest.clone();
+        let rest_is_on: RestIsOn = Box::new(move || {
+            assert!(state::cut_waits(&expected));
+            count();
+        });
+        end_cut_now(mtm(), was, CutLeft::Files(rest.clone()), rest_is_on).expect("ended");
+        assert_eq!(times.load(Ordering::SeqCst), 1);
+        let held = on_clipboard();
+        assert_eq!(held.paths, rest);
+        let ours = state::held_cut(&held, state::changes()).expect("nothing changed since");
+        assert!(ours.is_some_and(|cut| cut.waits), "by the count of that very write");
+    }
+
+    #[test]
+    fn an_end_that_puts_nothing_back_ends_the_cut_and_says_nothing() {
+        let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        let cut = [PathBuf::from("/nowhere/a.txt"), PathBuf::from("/nowhere/b.txt")];
+        for (left, newer_copy) in [
+            (CutLeft::UsedUp, false),
+            (CutLeft::Files(Vec::new()), false),
+            (CutLeft::UsedUp, true),
+            (CutLeft::Files(cut[1..].to_vec()), true),
+        ] {
+            let was = cut_taken_over(&cut);
+            if newer_copy {
+                clipboard::write_file_urls_to_clipboard(mtm(), &cut).expect("a copy of the same files");
+            }
+            let changes = state::changes();
+            let (times, rest_is_on) = told();
+            end_cut_now(mtm(), was, left, rest_is_on).expect("ended");
+            assert_eq!(times.load(Ordering::SeqCst), 0);
+            assert_eq!(on_clipboard().paths.len(), if newer_copy { 2 } else { 0 });
+            assert_ne!(state::changes(), changes, "`state.rs` heard that the cut is over");
+            assert_eq!(state::get_cut_state(), None);
+        }
+    }
+
+    #[test]
+    fn the_rest_of_a_remote_cut_is_this_runs_own_and_a_newer_copy_stays() {
+        let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        let files = |entry: &[u8]| CarriedFiles {
+            entry: entry.to_vec(),
+            names: vec!["b.jpg".into()],
+        };
+        for newer_copy in [false, true] {
+            let (cut, rest) = (files(b"the cut"), files(b"the rest"));
+            let (mark, rest_mark) = (EntryMark::of(&cut.entry), EntryMark::of(&rest.entry));
+            let count = clipboard::write_remote_entry_to_clipboard(mtm(), &cut.entry, String::new()).expect("a cut");
+            state::set_entry(mark, Some(count), &[]);
+            if newer_copy {
+                clipboard::write_file_urls_to_clipboard(mtm(), &[PathBuf::from("/nowhere/x")]).expect("a copy");
+            }
+            state::hand_entry_on(&mark, rest_mark);
+            let (times, rest_is_on) = told();
+            end_remote_cut_now(mtm(), mark, Some(rest.clone()), rest_is_on).expect("ended");
+            assert_eq!(times.load(Ordering::SeqCst), usize::from(!newer_copy));
+            let held = clipboard::read_remote_entry_from_clipboard(mtm());
+            if newer_copy {
+                assert_eq!(held, None);
+                assert_eq!(on_clipboard().paths.len(), 1);
+            } else {
+                assert_eq!(held, Some(rest.entry));
+                let now = Some(clipboard::clipboard_write_count(mtm()));
+                assert_eq!(state::doubt_about_entry(Some((&rest_mark, now))), None, "nothing asks");
+            }
+        }
+    }
 }

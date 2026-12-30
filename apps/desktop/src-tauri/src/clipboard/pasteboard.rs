@@ -35,8 +35,9 @@ use super::store::ClipboardData;
 static USE_MOCK_BACKEND: LazyLock<bool> =
     LazyLock::new(|| std::env::var("CMDR_CLIPBOARD_BACKEND").as_deref() == Ok("mock"));
 
+/// ❗ Always in a unit test: ❌ none writes over what the person at the computer copied.
 fn use_mock() -> bool {
-    *USE_MOCK_BACKEND
+    cfg!(test) || *USE_MOCK_BACKEND
 }
 
 /// Writes file URLs to the system pasteboard.
