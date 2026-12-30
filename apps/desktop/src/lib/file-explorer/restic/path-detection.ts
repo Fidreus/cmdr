@@ -7,10 +7,11 @@
  * (`crates/cmdr-restic/src/path.rs`): the FIRST `Browse snapshots` component
  * marks the view, and the repo is the folder holding it. Keep the two in sync.
  *
- * A real folder of that name outside a repo matches too. The backend passes
- * such a folder through to the disk; the frontend can't tell without I/O, and
- * accepts the same edge the git portal's detector has.
+ * A real folder of that name outside a repo matches too, until a pane has opened it: the listing
+ * loader asks the backend then (`../pane/volume/plain-folders.svelte.ts`).
  */
+
+import { isKnownPlainFolder } from '../pane/volume/plain-folders.svelte'
 
 /** The view folder's name. A path component, so it stays English in every locale. */
 export const RESTIC_VIEW_FOLDER_NAME = 'Browse snapshots'
@@ -22,7 +23,9 @@ const SEPARATOR = '/'
  * so a caller can order the view against other routed boundaries.
  */
 export function resticViewComponentIndex(components: readonly string[]): number {
-  return components.indexOf(RESTIC_VIEW_FOLDER_NAME)
+  return components.findIndex(
+    (name, index) => name === RESTIC_VIEW_FOLDER_NAME && !isKnownPlainFolder(components, index + 1),
+  )
 }
 
 /** Whether `path` runs through a restic repo's snapshot view. */

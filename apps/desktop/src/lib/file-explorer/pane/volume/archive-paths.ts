@@ -3,14 +3,16 @@
  * are writable, and the two boundary checks (`pathCrossesArchiveBoundary` /
  * `pathInsideArchive`) every archive-aware site picks between. Pure string work, no
  * I/O: a leaf `volume-capabilities.ts` and its consumers build on. Besides the path it
- * reads two session facts: which `.exe` files the backend confirmed
- * (`confirmed-sfx-archives.svelte.ts`), and the person's edits to the suffix table
+ * reads three session facts: which `.exe` files the backend confirmed
+ * (`confirmed-sfx-archives.svelte.ts`), which archive-named folders it found to be real
+ * ones (`plain-folders.svelte.ts`), and the person's edits to the suffix table
  * (`archive-extension-overrides.svelte.ts`, Settings › Opening files).
  */
 
 import type { ArchiveExtensionOverrides } from '#lib/tauri-commands/index.js'
 import { archiveExtensionOverrides } from './archive-extension-overrides.svelte'
 import { isConfirmedSfxArchive } from './confirmed-sfx-archives.svelte'
+import { isKnownPlainFolder } from './plain-folders.svelte'
 
 /**
  * The BUILT-IN archive-name SUFFIXES, MIRRORING the backend's `format_for_name`
@@ -147,12 +149,14 @@ export function addedArchiveOf(path: string): string | null {
 
 /**
  * The index of the first segment that is an archive boundary: one carrying a supported archive
- * extension, or an `.exe` the backend confirmed. `-1` when none. Leftmost wins, as in the backend.
+ * extension and not known to be a real folder, or an `.exe` the backend confirmed. `-1` when none.
+ * Leftmost wins, as in the backend.
  */
 export function archiveBoundaryIndex(segments: readonly string[]): number {
   return segments.findIndex(
     (segment, index) =>
-      hasSupportedArchiveExtension(segment) || isConfirmedSfxArchive(segments.slice(0, index + 1).join('/')),
+      (hasSupportedArchiveExtension(segment) && !isKnownPlainFolder(segments, index + 1)) ||
+      isConfirmedSfxArchive(segments.slice(0, index + 1).join('/')),
   )
 }
 
@@ -263,9 +267,8 @@ export function isWritableArchiveName(name: string): boolean {
  * reach for `pathInsideArchive` instead: the `.zip` file itself is an ordinary
  * file there.
  *
- * This is a lower bound the backend corrects: a real directory literally named
- * `foo.zip`, or a mislabeled non-archive file, is NOT decidable here (it needs a
- * stat + magic sniff). The FE uses it only for read-only capability gating, where
+ * A real directory literally named `foo.zip` counts until a pane has opened it, which asks
+ * the backend (`plain-folders.svelte.ts`); a mislabeled non-archive file always does. The FE uses it only for read-only capability gating, where
  * a false "read-only" is safe (the backend rejects a genuinely writable-target
  * mistake) and a missed one is caught by the backend `ReadOnlyDevice` net.
  */

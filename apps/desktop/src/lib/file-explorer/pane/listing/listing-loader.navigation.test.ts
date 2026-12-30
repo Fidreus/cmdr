@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   pathExistsChecked: vi.fn(),
   probeSfxArchive: vi.fn(),
   archiveWritability: vi.fn(),
+  isPlainFolder: vi.fn(),
   resolvePathVolume: vi.fn(),
   trackEvent: vi.fn(),
   trackLiveListing: vi.fn(),
@@ -51,6 +52,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   pathExistsChecked: h.pathExistsChecked,
   probeSfxArchive: h.probeSfxArchive,
   archiveWritability: h.archiveWritability,
+  isPlainFolder: h.isPlainFolder,
   resolvePathVolume: h.resolvePathVolume,
   trackEvent: h.trackEvent,
 }))
@@ -104,6 +106,7 @@ beforeEach(() => {
   h.getSetting.mockReturnValue(false) // 'listing.showTags' off → skip the tag sweep
   h.probeSfxArchive.mockResolvedValue('program')
   h.archiveWritability.mockResolvedValue('notAnArchive')
+  h.isPlainFolder.mockResolvedValue(false)
   resetSfxArchivesForTests()
   resetWritableArchivesForTests()
   resetArchiveExtensionOverridesForTests()
@@ -432,6 +435,34 @@ describe('createListingLoader — a path inside an `.exe` nobody pressed Enter o
       expect(h.listDirectoryStart).toHaveBeenCalledTimes(2)
     })
     expect(h.probeSfxArchive).not.toHaveBeenCalled()
+  })
+})
+
+describe('createListingLoader — a folder named like an archive or a snapshot view', () => {
+  it('asks on every load, from the left, up to the first that is no real folder', async () => {
+    h.isPlainFolder.mockImplementation((_volumeId: string, path: string) => Promise.resolve(path === '/x/old.tar'))
+    const { loader } = makeHarness({ volumeId: 'root' })
+    await loader.loadDirectory({ path: '/x/old.tar/in.7z/b.zip' })
+    await vi.waitFor(() => {
+      expect(h.isPlainFolder).toHaveBeenCalledTimes(2)
+    })
+    expect(h.isPlainFolder.mock.calls).toEqual([
+      ['root', '/x/old.tar'],
+      ['root', '/x/old.tar/in.7z'],
+    ])
+    expect(pathInsideArchive('/x/old.tar/a.txt')).toBe(false)
+    expect(pathInsideArchive('/x/old.tar/in.7z/a.txt')).toBe(true)
+
+    // An archive took its place: the next load hears it.
+    h.isPlainFolder.mockResolvedValue(false)
+    await loader.loadDirectory({ path: '/x/old.tar' })
+    await vi.waitFor(() => {
+      expect(pathInsideArchive('/x/old.tar/a.txt')).toBe(true)
+    })
+
+    h.isPlainFolder.mockClear()
+    await loader.loadDirectory({ path: '/x/docs' })
+    expect(h.isPlainFolder).not.toHaveBeenCalled()
   })
 })
 

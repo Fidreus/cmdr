@@ -306,6 +306,12 @@ export const probeSfxArchive = forwardIpc(() => commands.probeSfxArchive)
  */
 export const archiveWritability = forwardIpc(() => commands.archiveWritability)
 
+/**
+ * Whether `path` on `volumeId`, whose name says an archive or a snapshot view, is a real folder of
+ * its drive: what a pane asks when it opens one (`plain-folders.svelte.ts`).
+ */
+export const isPlainFolder = forwardIpc(() => commands.isPlainFolder)
+
 /** Stops the probe `probeId` names (Esc): it answers `cancelled`. A no-op once it answered. */
 export const cancelSfxProbe = forwardIpc(() => commands.cancelSfxProbe)
 

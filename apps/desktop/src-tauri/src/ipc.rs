@@ -163,6 +163,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::get_file_beside,
                     crate::commands::file_system::get_archive_set_first_part,
                     crate::commands::file_system::archive_writability,
+                    crate::commands::file_system::is_plain_folder,
                     crate::commands::file_system::probe_sfx_archive,
                     crate::commands::file_system::cancel_sfx_probe,
                     crate::commands::file_system::get_selection_entries,

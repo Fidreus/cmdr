@@ -18,8 +18,8 @@ do. Backend: `crates/cmdr-drives/src/restic/CLAUDE.md` (the route and the row) a
 - **The detector must agree with the backend's `restic_route`** (`crates/cmdr-fs/src/restic_view.rs`): the FIRST
   `Browse snapshots` component marks the view, exact match. Change one, change both.
 - **`Browse snapshots` is a path component, ❌ never translate it.** History, favorites, and the agent address paths.
-- **A real folder named `Browse snapshots` outside a repo reads as read-only here** while the backend passes it through.
-  Accepted: confirming needs I/O, and the git portal has the same edge.
+- **A real folder named `Browse snapshots` outside a repo matches by name only until a pane opens it**: the listing
+  loader asks the backend (`../pane/volume/plain-folders.svelte.ts`).
 - **Routed kinds nest, and the leftmost boundary wins** (`capabilitiesForPane`), as in the backend's `resolve`.
 
 What a pane inside the view may do, the row's icon, index progress, and its QA repro: `DETAILS.md`.

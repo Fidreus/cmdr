@@ -351,3 +351,33 @@ async fn a_folder_named_like_an_added_extension_hands_over_to_the_archive_inside
         "the folder itself is no archive"
     );
 }
+
+/// A name alone says nothing: a pane in a real folder called like an archive or a snapshot view
+/// takes writes (F6, a rename, F5 into it), and one in an archive goes by the archive's rules.
+#[tokio::test]
+async fn a_real_folder_named_like_an_archive_or_a_snapshot_view_is_a_plain_folder() {
+    let dir = AppTestDir::new("plain-folder");
+    for folder in ["old.tar", "old.tar/photos.zip", "Browse snapshots"] {
+        std::fs::create_dir(dir.native().join(folder)).expect("a folder");
+    }
+    std::fs::write(dir.native().join("real.zip"), build_zip(&[stored("a.txt", "fake")])).expect("a zip");
+    let manager = VolumeManager::with_archive_extensions(table(&KTMOD));
+    let root = test_volume_id("root");
+    let drive = cmdr_local::LocalVolume::local_folder(
+        "Root",
+        dir.native().to_path_buf(),
+        cmdr_fs::volume::host::VolumeHost::detached(),
+    );
+    manager.register(&root, Arc::new(drive));
+
+    for (path, is_plain) in [
+        ("old.tar", true),
+        ("old.tar/photos.zip", true),
+        ("Browse snapshots", true),
+        ("real.zip", false),
+        ("gone.tar", false),
+    ] {
+        let answer = manager.is_a_plain_folder(&root, &at(dir.app_path(), path)).await;
+        assert_eq!(answer, is_plain, "{path}");
+    }
+}

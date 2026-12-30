@@ -802,6 +802,13 @@ export const commands = {
   archiveWritability: (volumeId: string, path: string) =>
     __TAURI_INVOKE<ArchiveWritability>('archive_writability', { volumeId, path }),
   /**
+   *  Whether `path` on `volume_id` is a real folder of its drive, whatever its name says: a folder
+   *  called `old.tar`, or a `Browse snapshots` outside a restic repo. `false` for an archive, a
+   *  snapshot view, and anything the drive won't say. Resolves the path as a listing entering it
+   *  would, plus a stat.
+   */
+  isPlainFolder: (volumeId: string, path: string) => __TAURI_INVOKE<boolean>('is_plain_folder', { volumeId, path }),
+  /**
    *  Probes the `.exe` at `path` on `volume_id`. `probe_id` is the caller's, so an Esc can
    *  name the probe it stops ([`cancel_sfx_probe`]). Answers
    *  [`SfxProbeAnswer::Program`] for anything but a clear archive or a cancel, so a failure

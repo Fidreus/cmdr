@@ -717,9 +717,9 @@ export function paneFolderIsPolledForDeletion(volumeId: string, path: string): b
  * The three nest both ways (a zip backed up in a snapshot, a repo inside a git
  * snapshot), so the LEFTMOST boundary decides, as in the backend's `resolve`. An
  * archive inside an archive is read-only (a second archive name past the first).
- * The backend also confirms each boundary and this can't, so a real folder
- * named `photos.zip` or `Browse snapshots` reads as routed here: the accepted
- * lexical edge.
+ * The backend also confirms each boundary: a real folder named `photos.zip` or
+ * `Browse snapshots` reads as routed here only until a pane has opened it
+ * (`plain-folders.svelte.ts`).
  *
  * The fourth is a server's share list: the `network` volume at `smb://<server>`
  * (exactly one authority, no share). ❗ This is the ONE place that reads such a path

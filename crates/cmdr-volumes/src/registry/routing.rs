@@ -173,6 +173,20 @@ impl VolumeManager {
         self.resolve_as(volume_id, path, ArchiveRoot::Folder).await
     }
 
+    /// Whether `path`, whose name says an archive or a snapshot view, is a real folder of its drive
+    /// after all (`old.tar`, `Browse snapshots`): nothing routes there, and the drive has a folder.
+    /// `false` while either can't be told.
+    pub async fn is_a_plain_folder(&self, volume_id: &VolumeId, path: &AppPath) -> bool {
+        let resolved = self.resolve_to_list(volume_id, path).await;
+        if resolved.routed.is_some() || resolved.unconfirmed.is_some() {
+            return false;
+        }
+        let Some(volume) = resolved.volume else {
+            return false;
+        };
+        volume.get_metadata(path).await.is_ok_and(|entry| entry.is_directory)
+    }
+
     async fn resolve_as(&self, volume_id: &VolumeId, path: &AppPath, archive_root: ArchiveRoot) -> ResolvedVolume {
         // The leftmost route that couldn't decide, for when none confirms.
         let mut undecided: Option<RoutedKind> = None;

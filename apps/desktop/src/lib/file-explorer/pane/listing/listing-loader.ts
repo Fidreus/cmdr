@@ -69,6 +69,7 @@ import { trackLiveListing, untrackLiveListing } from './listing-liveness'
 import { beforeFirstDotDot, lastName } from '#lib/path/grammar.js'
 import { addedArchiveOf, unconfirmedSfxArchiveOf } from '../volume/archive-paths'
 import { rememberSfxArchive } from '../volume/confirmed-sfx-archives.svelte'
+import { askAboutPlainFolders } from '../volume/ask-plain-folders'
 import { rememberArchiveWritability } from '../volume/confirmed-writable-archives.svelte'
 
 const log = getAppLogger('fileExplorer')
@@ -351,6 +352,8 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     // made it a writable zip, alongside the listing.
     const addedArchive = addedArchiveOf(path)
     if (addedArchive !== null) void confirmAddedArchiveWritability(volumeId, addedArchive)
+
+    void askAboutPlainFolders(volumeId, path)
 
     const includeHidden = deps.getIncludeHidden()
 
