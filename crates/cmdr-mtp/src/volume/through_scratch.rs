@@ -73,8 +73,8 @@ impl MtpVolume {
 
         let create = file.clone();
         let mut out = on_disk(&runtime, move || {
-            cmdr_fs::disk::open_with(OpenOptions::new().write(true).create_new(true), &create)
-                .map_err(|e| VolumeError::from_io_at(&e, &create))
+            // Somebody's photo, and the scratch folder is only as closed as the data folder it's in.
+            cmdr_fs::private_file::create_new(&create).map_err(|e| VolumeError::from_io_at(&e, &create))
         })
         .await?;
         let mut read = 0u64;

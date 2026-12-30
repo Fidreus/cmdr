@@ -174,6 +174,34 @@ async fn a_phone_that_reads_only_whole_files_copies_too() {
     phone.unplugged().await;
 }
 
+/// The copy on this computer is somebody's photo: no other account may read it.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_scratch_file_is_this_users_alone() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let _guard = device_lock().await;
+    let phone = Phone::new().await;
+    let modes = Mutex::new(Vec::new());
+    phone
+        .copy(&|_| {
+            for folder in cmdr_fs::dir_read::read_dir(&phone.scratch).expect("lists").flatten() {
+                if let Ok(file) = std::fs::metadata(folder.path().join("copy")) {
+                    modes.lock_ignore_poison().push(file.permissions().mode() & 0o777);
+                }
+            }
+            ControlFlow::Continue(())
+        })
+        .await
+        .expect("copies");
+    let modes = modes.lock_ignore_poison().clone();
+    assert!(
+        !modes.is_empty() && modes.iter().all(|mode| *mode == 0o600),
+        "{modes:?}"
+    );
+    phone.unplugged().await;
+}
+
 /// `Break` at the first report past `after` bytes: 0 stops the read, over half stops the upload.
 async fn cancelled_past(fixture: VirtualDeviceFixture, after: u64) {
     let phone = Phone::with_room(fixture, 1 << 30).await;

@@ -240,10 +240,10 @@ that's this phone, reads it to its end into a file on this computer first (`volu
 that. The lane is the phone's, so two storages of one phone count as one, and an archive on the phone answers with its
 phone's lane, so extracting onto the same phone takes this way too.
 
-- **The scratch file** is in a private folder from the host's `ScratchSpace::reserve_for_copy`, which checks the free
-  space before the first read. The folder goes when the upload's stream drops, so after success, a failure, and a Cancel
-  alike; the host reaps what a crash left at the next launch. Too little room is `VolumeError::NoRoomOnThisComputer`, ❌
-  never `StorageFull`, which blames the phone.
+- **The scratch file** opens for this user alone (`private_file::create_new`), in a folder of its own from the host's
+  `ScratchSpace::reserve_for_copy`, which checks the free space before the first read. The folder goes when the upload's
+  stream drops, so after success, a failure, and a Cancel alike; the host reaps what a crash left at the next launch.
+  Too little room is `VolumeError::NoRoomOnThisComputer`, ❌ never `StorageFull`, which blames the phone.
 - **Nothing is on the phone while the file is read**, and other calls get their turn between two reads. The upload after
   it is an ordinary one: its partial goes on a Cancel or a failure (`src/connection/DETAILS.md` § "Upload partial
   cleanup").
