@@ -95,7 +95,7 @@ test.describe('Browser demo', () => {
 
     await openGoTo()
     // The first jump is a recent now.
-    await expect(dialog.getByText('/Users/you/Downloads')).toBeVisible()
+    await expect(dialog.getByRole('option', { name: 'Downloads' })).toBeVisible()
     await page.keyboard.type('~/Documents/not-here/deeper')
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
