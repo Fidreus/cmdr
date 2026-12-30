@@ -767,7 +767,48 @@ pub(in crate::transfer) fn move_with_staging(
         }
     };
 
+    // What would have refused a staged item's rename goes on once it's in its final place: a folder's
+    // mode, the ACL, then the flags (`apply_landed`). Deepest first, so a folder's own mode can't refuse
+    // the lookups its children's need. Best effort: a refusal costs the item those classes, never the move.
+    //
+    // ❗ Only to an item that landed as ITSELF. A staged folder a merge folded
+    // into the user's folder never landed: what `landed_at` maps it to is the
+    // user's folder, which keeps its own metadata.
+    let landed_as_itself = |staged: &Path| -> Option<PathBuf> {
+        for ancestor in staged.ancestors().take_while(|a| *a != staging_dir.as_path()) {
+            if landings.contains_key(ancestor) || discarded_staged.contains(ancestor) {
+                break;
+            }
+            if merged_staged.contains(ancestor) {
+                return None;
+            }
+        }
+        landed_at(staged)
+    };
+    let put_on_landed = |landed: &dyn Fn(&Path) -> bool| {
+        let mut deferred: Vec<(PathBuf, &LandedMetadata)> = deferred_landed
+            .iter()
+            .filter(|(staged, _)| landed(staged))
+            .filter_map(|(staged, set)| landed_as_itself(staged).map(|landed| (landed, set)))
+            .collect();
+        deferred.sort_by_key(|(landed, _)| std::cmp::Reverse(landed.components().count()));
+        for (landed, set) in deferred {
+            let report = apply_landed(&landed, set);
+            if report.any_refused() {
+                log::warn!(
+                    target: "copy",
+                    "move_with_staging: op={} {} landed without some of its metadata: {report:?}",
+                    operation_id,
+                    LogPrivate::path(&landed)
+                );
+            }
+        }
+    };
+
     if let Err(e) = rename_result {
+        // "Move the rest" may take these originals (`both_places.rs`), and only they wear it all until now.
+        // ❗ What still stands in the staging folder never landed: at its place is someone else's.
+        put_on_landed(&|staged| !path_exists_or_is_symlink(staged));
         let unlanded = staged_move.unlanded(StoppedLanding {
             taken_up,
             staged: &landed_files,
@@ -800,43 +841,8 @@ pub(in crate::transfer) fn move_with_staging(
     // A failure keeps every source and everything that landed. Emits a
     // `Flushing`-phase event first so the FE shows "Writing the last piece…".
     //
-    // Every staged item is in its final place now, so what would have refused
-    // its rename goes on: a folder's mode, the ACL, then the flags
-    // (`apply_landed`). Deepest first, so a folder's own mode can't refuse the
-    // lookups its children's need. Before the flush, which then makes them
-    // durable with everything else. Best effort: a refusal costs the item those
-    // classes, never the move.
-    //
-    // ❗ Only to an item that landed as ITSELF. A staged folder a merge folded
-    // into the user's folder never landed: what `landed_at` maps it to is the
-    // user's folder, which keeps its own metadata.
-    let landed_as_itself = |staged: &Path| -> Option<PathBuf> {
-        for ancestor in staged.ancestors().take_while(|a| *a != staging_dir.as_path()) {
-            if landings.contains_key(ancestor) || discarded_staged.contains(ancestor) {
-                break;
-            }
-            if merged_staged.contains(ancestor) {
-                return None;
-            }
-        }
-        landed_at(staged)
-    };
-    let mut deferred: Vec<(PathBuf, &LandedMetadata)> = deferred_landed
-        .iter()
-        .filter_map(|(staged, set)| landed_as_itself(staged).map(|landed| (landed, set)))
-        .collect();
-    deferred.sort_by_key(|(landed, _)| std::cmp::Reverse(landed.components().count()));
-    for (landed, set) in deferred {
-        let report = apply_landed(&landed, set);
-        if report.any_refused() {
-            log::warn!(
-                target: "copy",
-                "move_with_staging: op={} {} landed without some of its metadata: {report:?}",
-                operation_id,
-                LogPrivate::path(&landed)
-            );
-        }
-    }
+    // Before the flush, which then makes it durable with everything else.
+    put_on_landed(&|_| true);
     let final_dests: Vec<PathBuf> = transaction
         .created_file_paths()
         .iter()
