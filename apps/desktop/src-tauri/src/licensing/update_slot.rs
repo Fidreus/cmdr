@@ -15,7 +15,9 @@ use crate::ignore_poison::IgnorePoison;
 use crate::licensing::key_storage::{self, save_license_file};
 use crate::licensing::managed_key::{self, KeyBinding};
 use crate::licensing::managed_slot;
-use crate::licensing::update_window::{UpdateRecord, UpdateWindow};
+use crate::licensing::update_window::UpdateRecord;
+#[cfg(any(debug_assertions, feature = "playwright-e2e"))]
+use crate::licensing::update_window::UpdateWindow;
 
 const STORE_KEY: &str = "update_windows";
 
