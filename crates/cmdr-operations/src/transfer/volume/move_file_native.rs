@@ -15,7 +15,7 @@ use super::super::super::state::WriteOperationState;
 use super::super::super::types::WriteOperationError;
 use super::super::super::wire_paths::local_file;
 use super::super::copy_strategy::copy_file_with_strategy;
-use super::move_file::OnFileProgress;
+use super::move_file::{LandedNatively, OnFileProgress};
 
 /// Both ends of a file's way home, on this computer's disks.
 pub(super) struct NativeEnds {
@@ -32,8 +32,8 @@ impl NativeEnds {
         })
     }
 
-    /// Copies the file whole, onto a name that's free, with everything it wears. `Ok(true)`: the drive
-    /// refused its bytes as they landed.
+    /// Copies the file onto a name that's free, with everything it wears. ❗ To its end as the drive tells
+    /// it, so the caller holds the count to the file's size.
     ///
     /// ❗ What landed is owed a flush by the OPERATION's barriers, ❌ not the volume's:
     /// [`flush_landed_natively`](super::move_file::flush_landed_natively).
@@ -44,7 +44,7 @@ impl NativeEnds {
         self,
         state: &Arc<WriteOperationState>,
         on_file_progress: OnFileProgress<'_>,
-    ) -> Result<bool, VolumeError> {
+    ) -> Result<LandedNatively, VolumeError> {
         let Self { from, to } = self;
         let written = Arc::new((AtomicU64::new(0), Notify::new()));
         let (telling, copying_under) = (Arc::clone(&written), Arc::clone(state));
@@ -64,7 +64,10 @@ impl NativeEnds {
                 true => None,
                 false => state.barriers.hand_over(&to).err(),
             };
-            Ok(refused.is_some_and(|error| !cmdr_fs::durable::is_sync_unsupported(&error)))
+            Ok(LandedNatively {
+                bytes: copied.bytes,
+                refused: refused.is_some_and(|error| !cmdr_fs::durable::is_sync_unsupported(&error)),
+            })
         });
         loop {
             tokio::select! {

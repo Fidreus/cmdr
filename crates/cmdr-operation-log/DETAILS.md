@@ -1167,8 +1167,10 @@ because of what stands somewhere else**, and it does that only on a record's wor
 - **The tags count too**: two files of the same bytes on this computer's disks that wear different attributes both stay.
 - **So does another program's data beside the file** (Windows' alternate data streams): a moved copy that holds a stream
   the file at home lacks stays, as `MovedCopyHoldsMore`. Asked before the first delete (`HalfMoved::holds_more`) and
-  again by every later try (`InverseAct::RemoveMovedCopy`), since two files of the same bytes say nothing of it. ❗ A
-  stream that can't be read is one that's lacking. macOS and Linux ask nothing.
+  again by every later try (`RollbackRunner::holds_more`), since two files of the same bytes say nothing of it. ❗ A
+  stream that can't be read is one that's lacking. ❗ The question opens both files, so the last look comes after it,
+  and before its answer: the history then says to delete the moved copy, which has to hold nothing else. macOS and Linux
+  ask nothing.
 - **Any doubt keeps both files** and says which it is: `HomeChanged` or `MovedCopyChanged` where one provably changed,
   `BothKept` for anything that can't be told: other bytes behind the same look, a link that may join the two, a volume
   that couldn't answer, a file without a date. A moved copy that something holds so that nobody may read it (Windows) is
@@ -1250,7 +1252,8 @@ The rules, each pinned by `cmdr-operations`' `planner_tests/shared_flush_tests.r
   undo every file that is copied to a disk joins the group.
 - ❗ **A file whose bytes the drive refused keeps both, whatever the flush says** (`HalfMoved::unsynced`, from
   `StreamWritten::is_unsynced`). Another operation on that drive can't be kept from flushing it in between, and then
-  that one hears of the lost write. A drive that offers no sync is no refusal.
+  that one hears of the lost write. A drive that offers no sync is no refusal. The same goes for a file of which fewer
+  bytes came home than its look said (`land_file`).
 - ❗ **The flush speaks for what landed, so what's at home has to be that still** (`HalfMoved::arrived`, compared after
   the flush and again right before each removal). Someone may have saved over it, or put something else there: a group
   can wait as long as a pause lasts. Then the moved copy may be the only one there is, so both stay, and the row says

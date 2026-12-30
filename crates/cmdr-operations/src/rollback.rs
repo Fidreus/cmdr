@@ -410,17 +410,7 @@ impl RollbackRunner for ReversalRunner {
                     .await
                     .map_err(ActRefusal::MovedCopyStays),
                 // ❗ A plain delete, which clears no lock: the person may have set it since.
-                InverseAct::RemoveMovedCopy {
-                    volume,
-                    path,
-                    home,
-                    home_path,
-                } => {
-                    if holds_more_streams(&self.state, (&**volume, path), (&**home, home_path)).await {
-                        return Err(ActRefusal::MovedCopyHoldsMore);
-                    }
-                    Ok(volume.delete(path).await?)
-                }
+                InverseAct::RemoveMovedCopy { volume, path } => Ok(volume.delete(path).await?),
                 // The two acts that change an item in place (`rollback/in_place_acts.rs`).
                 InverseAct::WriteXattr {
                     volume_id,
@@ -497,6 +487,18 @@ impl RollbackRunner for ReversalRunner {
                 },
             }
         })
+    }
+
+    fn holds_more<'a>(
+        &'a self,
+        copy: (&'a Arc<dyn Volume>, &'a AppPath),
+        kept: (&'a Arc<dyn Volume>, &'a AppPath),
+    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(holds_more_streams(
+            &self.state,
+            (&**copy.0, copy.1),
+            (&**kept.0, kept.1),
+        ))
     }
 
     fn one_rename_carries<'a>(

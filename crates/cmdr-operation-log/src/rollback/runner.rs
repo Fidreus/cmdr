@@ -146,11 +146,6 @@ pub enum InverseAct<'a> {
         volume: &'a Arc<dyn Volume>,
         /// The copy.
         path: &'a AppPath,
-        /// The volume its file came home to.
-        home: &'a Arc<dyn Volume>,
-        /// The file there. The runner answers [`ActRefusal::MovedCopyHoldsMore`] when it lacks
-        /// something the copy holds.
-        home_path: &'a AppPath,
     },
     /// Replace extended attribute `name` on `path` with `value` (a tag write's undo,
     /// verified to still carry what the write left). Never creates the file.
@@ -210,7 +205,8 @@ pub struct HalfMoved {
     /// Why its removal was refused; `None` when none was tried, since the source changed while
     /// it was copied.
     pub refused: Option<VolumeError>,
-    /// The drive at home refused its bytes as they landed. ❗ No flush that comes later vouches
+    /// The drive at home refused its bytes as they landed, or fewer of them came than the source
+    /// holds. ❗ No flush that comes later vouches
     /// for them: a drive tells of a lost write once, and another operation may have asked first.
     pub unsynced: bool,
     /// What landed, as it stood right then, when the moved copy waits: all that the flush covers.
@@ -267,9 +263,6 @@ pub enum ActRefusal {
     /// A [`InverseAct::Restore`] whose moved copy may wait: the file is home, ❗ and nothing says
     /// yet that it's on the drive.
     MovedCopyWaits(Box<HalfMoved>),
-    /// An [`InverseAct::RemoveMovedCopy`] whose copy holds data the file at home lacks
-    /// ([`HalfMoved::holds_more`]). Nothing was removed.
-    MovedCopyHoldsMore,
     /// The path no longer holds the item the planner checked: a link, or another node,
     /// took its name between the check and the act. Nothing was written.
     NotTheCheckedItem,
@@ -336,6 +329,17 @@ pub trait RollbackRunner: Sync {
         _size: u64,
     ) -> HoldsTheSame<'a> {
         Box::pin(std::future::ready(Ok(false)))
+    }
+
+    /// Whether the file or link at `copy` holds data beside its own that the one at `kept` lacks
+    /// ([`HalfMoved::holds_more`]). It may open both, so the planner looks at them again after it.
+    /// Any doubt is a yes, and so is the default, for a runner that can't look.
+    fn holds_more<'a>(
+        &'a self,
+        _copy: (&'a Arc<dyn Volume>, &'a AppPath),
+        _kept: (&'a Arc<dyn Volume>, &'a AppPath),
+    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(std::future::ready(true))
     }
 
     /// Whether one rename carries a folder between `a` and `b`, both on `volume`. A volume can

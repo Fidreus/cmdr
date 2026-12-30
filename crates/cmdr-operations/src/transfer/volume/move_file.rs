@@ -143,7 +143,11 @@ pub(crate) async fn land_file(
     )
     .await
     {
-        unsynced = landed?;
+        let landed = landed?;
+        // ❗ As the streamed way holds a file to its length (`source_reads.rs`): a read that ended early
+        // says nothing, and the source may look as it did.
+        let is_whole = source.size.is_none_or(|size| size == landed.bytes);
+        unsynced = landed.refused || !is_whole;
     } else {
         let piped = stream_pipe_file(
             source_volume,
@@ -176,13 +180,20 @@ pub(crate) async fn land_file(
     })
 }
 
+/// What the local engine's copy step brought home.
+pub(super) struct LandedNatively {
+    pub(super) bytes: u64,
+    /// The drive refused them as they landed.
+    pub(super) refused: bool,
+}
+
 /// [`NativeEnds::land`] between two of this computer's drives, `None` anywhere else.
 async fn land_natively(
     (source_volume, source): (&Arc<dyn Volume>, &AppPath),
     (dest_volume, dest): (&Arc<dyn Volume>, &AppPath),
     state: &Arc<WriteOperationState>,
     on_file_progress: OnFileProgress<'_>,
-) -> Option<Result<bool, VolumeError>> {
+) -> Option<Result<LandedNatively, VolumeError>> {
     #[cfg(not(target_family = "wasm"))]
     {
         let ends = NativeEnds::of((&**source_volume, source), (&**dest_volume, dest))?;
@@ -272,12 +283,11 @@ pub(crate) async fn remove_landed_source(
     if landed == FileLook::default() && dest_volume.fresh_metadata(dest_app).await.is_err() {
         return stays(None);
     }
-    // ❗ What another program keeps beside the source may be nowhere else (#2423). Before the look
-    // below, so nothing slow comes between that one and the delete.
+    // ❗ What another program keeps beside the source may be nowhere else (#2423). Asked before the
+    // look below, so nothing slow comes between that one and the delete, and answered after it: a
+    // source that was saved over holds more than that.
     let twins = ((&**source_volume, source_app), (&**dest_volume, dest_app));
-    if holds_more_streams(state, twins.0, twins.1).await {
-        return stays_as(None, true);
-    }
+    let holds_more = holds_more_streams(state, twins.0, twins.1).await;
     // ❗ Someone may have saved over the source while its bytes were on their way, minutes for a
     // big file. The save isn't in what landed, so the source is the only place it is. A link is
     // known by where it leads, and a file by its look: without a size or a date, or with a look
@@ -295,6 +305,9 @@ pub(crate) async fn remove_landed_source(
             return Ok(());
         }
         return stays(None);
+    }
+    if holds_more {
+        return stays_as(None, true);
     }
     match source_volume.delete(source_app).await {
         Ok(()) | Err(VolumeError::NotFound(_)) => Ok(()),

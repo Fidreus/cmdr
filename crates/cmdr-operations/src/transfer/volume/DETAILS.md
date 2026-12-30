@@ -117,6 +117,7 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   mid-file cancel that only `stream_pipe_file` has. Between two of this computer's own drives `move_file_native.rs`
   lands the file instead, through the local engine's `copy_file_with_strategy`, as the move itself did: it keeps the
   exact mode and Windows' data streams, and its bytes are owed to the operation's barriers (`flush_landed_natively`).
+  That step reads to the end the drive tells, so `land_file` holds the count to the file's size, as a streamed read is.
   Between the two it runs the destination's barrier (`flush_writes`), and it removes only a source that's provably what
   it read, a link by where it leads: otherwise both stay (`cmdr-operation-log/DETAILS.md` § "A move back that's half
   done"). The three steps are functions of their own (`land_file`, `prove_durable`, `remove_landed_source`), since the

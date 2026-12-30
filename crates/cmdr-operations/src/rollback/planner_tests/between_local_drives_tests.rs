@@ -131,6 +131,39 @@ async fn a_moved_copy_that_holds_more_than_what_came_home_stays_and_the_history_
     assert_eq!(std::fs::read(&moved.files[0]).expect("home"), b"tagged.txt");
 }
 
+/// Holds none, and is saved over at the very moment it's asked.
+fn saved_over_when_asked(item: &Path) -> io::Result<bool> {
+    std::fs::write(item, "saved while it was asked")?;
+    Ok(false)
+}
+
+/// ❗ Asking a moved copy for other programs' data opens it, which can take a while. A save in that time
+/// is nowhere else, so the last look comes after the question.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_moved_copy_saved_over_while_it_was_asked_stays() {
+    let moved = Moved::files(&[("home", "tagged.txt")]);
+    let holding = |reversal: &Reversal| {
+        reversal
+            .state()
+            .destination_streams
+            .pretend_for_test(only_the_moved_ones);
+    };
+    let first = moved.undo(1, holding).await;
+    assert_eq!(reasons(&first), [(SkipReason::MovedCopyHoldsMore, 1)]);
+
+    let saving = |reversal: &Reversal| {
+        reversal
+            .state()
+            .destination_streams
+            .pretend_for_test(saved_over_when_asked);
+    };
+    let second = moved.undo(2, saving).await;
+
+    assert_eq!(reasons(&second), [(SkipReason::MovedCopyChanged, 1)]);
+    let copy = std::fs::read(moved.moved_copy("tagged.txt")).expect("the save");
+    assert_eq!(copy, b"saved while it was asked");
+}
+
 /// ❗ The local engine's copies are owed to the operation's own barriers, which say a refusal once. So
 /// one from the second drive has to reach the files on it, though the first drive is asked first.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

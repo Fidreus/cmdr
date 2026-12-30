@@ -56,10 +56,14 @@ pub(super) async fn remove_moved_copy(
 ) -> ItemResult {
     const KEEP: ItemResult = ItemResult::Skipped(SkipReason::BothKept);
     if matches!(moved.volume.read_link_target(moved.path).await, Ok(Some(_))) {
+        let holds_more = holds_more(runner, moved, home).await;
         if !still_the_two_links(record, moved, home).await {
             return KEEP;
         }
-        return delete_moved_copy(runner, moved, home).await;
+        return match holds_more {
+            true => HOLDS_MORE,
+            false => delete_moved_copy(runner, moved).await,
+        };
     }
     if let Err(reason) = still_the_two(runner, unit, record, moved, home, links).await {
         return ItemResult::Skipped(reason);
@@ -76,29 +80,39 @@ pub(super) async fn remove_moved_copy(
             Err(VolumeError::Cancelled(_)) => return ItemResult::Skipped(SkipReason::MovedCopyInUse),
             Err(refused) => return ItemResult::Skipped(moved_copy_stays(&refused)),
         }
-        // Reading them can take minutes, so everything else is looked at again, right before
-        // the act.
-        if let Err(reason) = still_the_two(runner, unit, record, moved, home, links).await {
-            return ItemResult::Skipped(reason);
-        }
     }
-    delete_moved_copy(runner, moved, home).await
+    // ❗ Two files of the same bytes say nothing of the data beside them.
+    let holds_more = holds_more(runner, moved, home).await;
+    // Reading them can take minutes, and that question opens both, so everything else is looked at
+    // again, right before the act. ❗ Before its answer too: a copy that changed holds more than that.
+    if let Err(reason) = still_the_two(runner, unit, record, moved, home, links).await {
+        return ItemResult::Skipped(reason);
+    }
+    match holds_more {
+        true => HOLDS_MORE,
+        false => delete_moved_copy(runner, moved).await,
+    }
 }
 
-async fn delete_moved_copy(runner: &dyn RollbackRunner, moved: End<'_>, home: End<'_>) -> ItemResult {
+const HOLDS_MORE: ItemResult = ItemResult::Skipped(SkipReason::MovedCopyHoldsMore);
+
+async fn holds_more(runner: &dyn RollbackRunner, moved: End<'_>, home: End<'_>) -> bool {
+    runner
+        .holds_more((moved.volume, moved.path), (home.volume, home.path))
+        .await
+}
+
+async fn delete_moved_copy(runner: &dyn RollbackRunner, moved: End<'_>) -> ItemResult {
     let removed = runner
         .perform(InverseAct::RemoveMovedCopy {
             volume: moved.volume,
             path: moved.path,
-            home: home.volume,
-            home_path: home.path,
         })
         .await;
     match removed {
         Ok(()) => ItemResult::Reversed,
         Err(ActRefusal::Volume(VolumeError::NotFound(_))) => missing_item(&[(moved.volume.as_ref(), moved.path)]),
         Err(ActRefusal::Volume(refused)) => ItemResult::Skipped(moved_copy_stays(&refused)),
-        Err(ActRefusal::MovedCopyHoldsMore) => ItemResult::Skipped(SkipReason::MovedCopyHoldsMore),
         Err(
             ActRefusal::Locked
             | ActRefusal::NotTheCheckedItem

@@ -390,6 +390,9 @@ mod extract_mark_of_the_web_tests;
 #[cfg(test)]
 mod metadata_loss_tests;
 
+/// Bringing one file home between two of this computer's drives, attacked between its steps.
+#[cfg(test)]
+mod move_file_tests;
 /// Another program's data beside a file (Windows): what a move does with the original.
 #[cfg(test)]
 mod other_streams_tests;
