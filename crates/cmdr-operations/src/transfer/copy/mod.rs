@@ -138,7 +138,6 @@ pub(crate) fn copy_files_with_progress_inner(
             cached
         } else {
             before.carry_on()?;
-            // Cache miss despite frontend coordination: scan may not have completed yet
             log::warn!(
                 "preview_id={} cache miss despite frontend coordination, starting fresh scan for operation_id={}",
                 preview_id,
@@ -154,8 +153,7 @@ pub(crate) fn copy_files_with_progress_inner(
     before.carry_on()?;
     // What the person's filter left out is no part of anything below: no clash, no row, no count.
     state.endings.left_out_by_filter(&scan_result.left_out_by_filter);
-    let sources = scan_result.left_out_by_filter.left_of(sources);
-    let sources = sources.as_slice();
+    let sources: &[PathBuf] = &scan_result.left_out_by_filter.left_of(sources);
     log::debug!(
         "copy_files_with_progress: scan complete for operation_id={}, files={}, bytes={}",
         operation_id,
