@@ -57,6 +57,7 @@ pub(super) async fn compare(
     let original = (source, pair.original.as_app_path());
     let copy = (destination, pair.copy.as_app_path());
     let compared = loop {
+        progress.catch_up_if_paused();
         if state.stop_or_park_async().await {
             return Compared::Stopped;
         }

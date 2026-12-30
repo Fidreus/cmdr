@@ -1397,6 +1397,10 @@
   "@fileOperations.transferProgress.titlePaused": {
     "sourceHash": "e159b06"
   },
+  "fileOperations.transferProgress.titlePausedMove": "{stage, select, moving {Đã tạm dừng khi đang di chuyển} comparing {Đã tạm dừng khi đang so sánh các tệp có ở cả hai nơi} removingOriginals {Đã tạm dừng khi đang xóa các bản gốc} other {Đã tạm dừng}}",
+  "@fileOperations.transferProgress.titlePausedMove": {
+    "sourceHash": "ce12340"
+  },
   "fileOperations.transferProgress.pause": "Tạm dừng",
   "@fileOperations.transferProgress.pause": {
     "sourceHash": "858e4ba"

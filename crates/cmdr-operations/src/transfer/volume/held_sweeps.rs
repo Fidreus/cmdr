@@ -382,7 +382,13 @@ impl HeldSweeps {
                     progress.tick(before + files.min(held_files), || label_of(last));
                 }
             };
-            if let Err(e) = self.sweep_one(&mut held, &Removals::telling(&tell)).await {
+            let catch_up = || {
+                if let Some(progress) = &progress {
+                    progress.catch_up_if_paused();
+                }
+            };
+            let removals = Removals::telling(&tell).catching_up(&catch_up);
+            if let Err(e) = self.sweep_one(&mut held, &removals).await {
                 self.put_back(std::iter::once(held).chain(rest).collect());
                 return Err(e);
             }

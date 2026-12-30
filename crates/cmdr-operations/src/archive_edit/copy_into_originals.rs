@@ -80,7 +80,8 @@ impl MaterializedSources {
                 progress.tick(files_through + gone.min(files), || label_of(last));
             };
             // A zip edit has no undo, so nothing asks which files went, only how many.
-            let removals = Removals::telling(&tell);
+            let catch_up = || progress.catch_up_if_paused();
+            let removals = Removals::telling(&tell).catching_up(&catch_up);
             let swept = sweep_carried_source(
                 state,
                 &self.source_volume,

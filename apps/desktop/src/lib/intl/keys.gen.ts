@@ -4209,6 +4209,7 @@ export type MessageKey =
   | 'fileOperations.transferProgress.titleDoneTagRename'
   | 'fileOperations.transferProgress.titleFlushing'
   | 'fileOperations.transferProgress.titlePaused'
+  | 'fileOperations.transferProgress.titlePausedMove'
   | 'fileOperations.transferProgress.titlePreparing'
   | 'fileOperations.transferProgress.titleRefusedNameNotAllowed'
   | 'fileOperations.transferProgress.titleRefusedNameTooLong'

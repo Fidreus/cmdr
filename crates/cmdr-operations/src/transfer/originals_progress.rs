@@ -25,8 +25,16 @@ pub(crate) struct OriginalsProgress<'a> {
     /// What the operation reports itself as: a move into a zip is an archive edit.
     operation_type: WriteOperationType,
     total: usize,
-    /// When the last tick was, and what it said. Behind a lock, so a sweep can tick from inside a folder.
-    last_tick: Mutex<(Instant, usize)>,
+    /// Behind a lock, so a sweep can tick from inside a folder.
+    last_tick: Mutex<LastTick>,
+}
+
+/// The last tick that went out.
+struct LastTick {
+    at: Instant,
+    said: usize,
+    /// What the throttle held back since: how many, and the last one's name.
+    unsaid: Option<(usize, Option<String>)>,
 }
 
 impl<'a> OriginalsProgress<'a> {
@@ -45,19 +53,46 @@ impl<'a> OriginalsProgress<'a> {
             operation_id,
             operation_type,
             total,
-            last_tick: Mutex::new((crate::rt::now(), done)),
+            last_tick: Mutex::new(LastTick {
+                at: crate::rt::now(),
+                said: done,
+                unsaid: None,
+            }),
         };
         progress.emit(None, done);
         progress
     }
 
-    /// `done` originals are dealt with, the last of them called `name`. Throttled, and silent when nothing new is.
+    /// `done` originals are dealt with, the last of them called `name`. Throttled but on a Pause, where the
+    /// next one may be hours away, and silent when nothing new is.
     pub(crate) fn tick(&self, done: usize, name: impl FnOnce() -> Option<String>) {
         let mut last_tick = self.last_tick.lock_ignore_poison();
-        let (at, said) = *last_tick;
-        if done != said && crate::rt::since(at) >= self.state.progress_interval {
-            self.emit(name(), done);
-            *last_tick = (crate::rt::now(), done);
+        if done == last_tick.said {
+            return;
+        }
+        last_tick.unsaid = Some((done, name()));
+        if self.state.is_paused() || crate::rt::since(last_tick.at) >= self.state.progress_interval {
+            self.say(&mut last_tick);
+        }
+    }
+
+    /// Says what the throttle still holds back, if a Pause is on. ❗ Right before the sweep parks.
+    pub(crate) fn catch_up_if_paused(&self) {
+        if self.state.is_paused() {
+            self.say(&mut self.last_tick.lock_ignore_poison());
+        }
+    }
+
+    /// `WriteOperationState::stop_or_park_sync`, with the count current while it's parked.
+    pub(crate) fn stop_or_park_sync(&self) -> bool {
+        self.catch_up_if_paused();
+        self.state.stop_or_park_sync()
+    }
+
+    fn say(&self, last_tick: &mut LastTick) {
+        if let Some((done, name)) = last_tick.unsaid.take() {
+            self.emit(name, done);
+            (last_tick.at, last_tick.said) = (crate::rt::now(), done);
         }
     }
 
@@ -107,3 +142,7 @@ impl SweptFiles {
         self.gone.set(self.gone.get() + usize::from(went));
     }
 }
+
+#[cfg(test)]
+#[path = "originals_progress_tests.rs"]
+mod tests;

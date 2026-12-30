@@ -14,7 +14,7 @@ use crate::outage_slot::OutagePolicy;
 use crate::rollback::Reversal;
 use crate::testing::{TestOperationLog, TestOperations, app_path_buf, app_path_bufs};
 use crate::transfer::volume::watched_source::{Moment, WatchedSource};
-use crate::types::{ConflictResolution, StoppedMoveFiles};
+use crate::types::{ConflictResolution, StoppedMoveFiles, WriteOperationPhase};
 use crate::{OperationIntent, journal};
 use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::volume::InMemoryVolume;
@@ -45,6 +45,8 @@ pub(super) struct MoveRun {
     pub(super) source: Arc<WatchedSource>,
     pub(super) dest: Arc<InMemoryVolume>,
     pub(super) events: Arc<CollectorEventSink>,
+    /// How far apart its progress ticks are at least.
+    ticks_every: Duration,
 }
 
 impl MoveRun {
@@ -64,6 +66,7 @@ impl MoveRun {
             memory,
             dest: Arc::new(InMemoryVolume::new("Dst").with_space_info(1_000_000, 900_000)),
             events: Arc::new(CollectorEventSink::new()),
+            ticks_every: Duration::ZERO,
         }
     }
 
@@ -85,7 +88,7 @@ impl MoveRun {
     ) -> Result<(), WriteFailure> {
         let mut state = self
             .engine
-            .new_operation_state(Duration::ZERO)
+            .new_operation_state(self.ticks_every)
             .with_journal_volumes(test_volume_id("src"), test_volume_id("dst"))
             .with_outage_policy(OutagePolicy {
                 budget: Duration::from_secs(30),
@@ -570,6 +573,53 @@ async fn a_pause_and_a_resume_leave_a_history_that_undoes_whole() {
             saved.map(String::from).into_iter().collect::<Vec<_>>(),
             "{what}: the moved bytes of the one whose place is taken stay where they landed"
         );
+    }
+}
+
+/// While it's paused, the count is the originals that went, however lately the last tick was: on a
+/// Pause as one goes, and on one as the sweep looks at the next.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pause_shows_how_many_originals_went() {
+    for (nth, on_the_look_after) in [(3, false), (3, true)] {
+        let run = MoveRun {
+            ticks_every: Duration::from_secs(3_600),
+            ..MoveRun::of(None).await
+        };
+        let events = Arc::clone(&run.events);
+        let removed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let shown = Arc::new(std::sync::Mutex::new(None::<usize>));
+        let noted = Arc::clone(&shown);
+        let ended = run
+            .watched(ConflictResolution::Stop, move |state, moment| {
+                use std::sync::atomic::Ordering;
+                let just_went = moment == (Moment::Removed { nth });
+                let looks_after = moment == Moment::Looks && removed.load(Ordering::SeqCst);
+                removed.fetch_or(just_went, Ordering::SeqCst);
+                if (on_the_look_after && !looks_after) || (!on_the_look_after && !just_went) || state.is_paused() {
+                    return;
+                }
+                removed.store(false, Ordering::SeqCst);
+                state.pause_gate.pause();
+                let (gate, events, noted) = (Arc::clone(&state.pause_gate), Arc::clone(&events), Arc::clone(&noted));
+                std::thread::spawn(move || {
+                    let last = || {
+                        let progress = events.progress.lock_ignore_poison();
+                        let deleting = progress.iter().rfind(|e| e.phase == WriteOperationPhase::Deleting);
+                        deleting.map(|event| event.files_done)
+                    };
+                    let start = Instant::now();
+                    while last() != Some(nth) && start.elapsed() < Duration::from_secs(5) {
+                        std::thread::yield_now();
+                    }
+                    *noted.lock_ignore_poison() = last();
+                    gate.resume();
+                });
+            })
+            .await;
+
+        assert!(ended.is_ok(), "{ended:?}");
+        let what = format!("paused after removal {nth}, on the look after it: {on_the_look_after}");
+        assert_eq!(*shown.lock_ignore_poison(), Some(nth), "{what}");
     }
 }
 

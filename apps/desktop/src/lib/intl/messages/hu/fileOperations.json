@@ -1398,6 +1398,10 @@
   "@fileOperations.transferProgress.titlePaused": {
     "sourceHash": "e159b06"
   },
+  "fileOperations.transferProgress.titlePausedMove": "{stage, select, moving {Áthelyezés közben szüneteltetve} comparing {A mindkét helyen meglévő fájlok összehasonlítása közben szüneteltetve} removingOriginals {Az eredeti fájlok eltávolítása közben szüneteltetve} other {Szüneteltetve}}",
+  "@fileOperations.transferProgress.titlePausedMove": {
+    "sourceHash": "ce12340"
+  },
   "fileOperations.transferProgress.pause": "Szüneteltetés",
   "@fileOperations.transferProgress.pause": {
     "sourceHash": "858e4ba"

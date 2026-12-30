@@ -611,6 +611,11 @@ impl WriteOperationState {
         self.pause_gate.wait_while_paused_until(&|| self.work_stopped()).await;
     }
 
+    /// Whether a Pause is on, for progress that has to be current before it stands still.
+    pub(crate) fn is_paused(&self) -> bool {
+        self.pause_gate.is_paused()
+    }
+
     /// The cheap half of the boundary: `true` when there is anything to ask
     /// about. Two atomic loads, which is what lets a copy SCAN put the boundary
     /// on its per-entry path (`cmdr_fs::volume::ScanStopSignal`).

@@ -81,12 +81,28 @@ export function progressTitle(state: ProgressTitleState): string {
   return movingTitle(state)
 }
 
+/**
+ * "Paused", and for a move what it was doing: its stages count different things under one bar, so without
+ * that the numbers say nothing while they stand still.
+ */
+function pausedTitle(opKind: OpKind, phase: WriteOperationPhase | null): string {
+  const stage = isRemovingOriginals(opKind, phase)
+    ? 'removingOriginals'
+    : phase === 'comparing_both'
+      ? 'comparing'
+      : opKind === 'move' && phase === 'copying'
+        ? 'moving'
+        : null
+  if (stage === null) return tString('fileOperations.transferProgress.titlePaused')
+  return tString('fileOperations.transferProgress.titlePausedMove', { stage })
+}
+
 /** The title while the work goes ahead: nothing being undone, cancelled, or asked. */
 function movingTitle({ operationType, opKind, phase, extracts, ...state }: ProgressTitleState): string {
   // Before scanning, not after: a paused scan is stopped, so
   // "Scanning to copy..." over it would describe a walk that isn't
   // walking.
-  if (state.isPaused) return tString('fileOperations.transferProgress.titlePaused')
+  if (state.isPaused) return pausedTitle(opKind, phase)
   if (state.isStarting) return tString('fileOperations.transferProgress.titleStarting')
   // After cancelling and rolling back, not before: the phase stays
   // `scanning` while a cancel issued mid-count winds down, and the

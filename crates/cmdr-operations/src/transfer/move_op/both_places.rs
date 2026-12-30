@@ -102,7 +102,7 @@ pub(super) fn compare(
     pair: &InBoth<PathBuf>,
     progress: &ComparingProgress<'_>,
 ) -> Compared {
-    if state.stop_or_park_sync() {
+    if progress.stop_or_park_sync() {
         return Compared::Stopped;
     }
     let name = pair
@@ -156,7 +156,7 @@ fn check(
     // ❗ Only bytes that are on this device: a cloud provider would download the others.
     let same = read_on_device(&SystemFiles, original, |left| {
         read_on_device(&SystemFiles, copy, |right| {
-            have_the_same_bytes(left, right, *size, &|| state.stop_or_park_sync(), &|run| {
+            have_the_same_bytes(left, right, *size, &|| progress.stop_or_park_sync(), &|run| {
                 progress.compared(run);
             })
         })

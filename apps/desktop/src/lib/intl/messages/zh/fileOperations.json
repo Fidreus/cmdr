@@ -1395,6 +1395,10 @@
   "@fileOperations.transferProgress.titlePaused": {
     "sourceHash": "e159b06"
   },
+  "fileOperations.transferProgress.titlePausedMove": "{stage, select, moving {移动时已暂停} comparing {比较两处都有的文件时已暂停} removingOriginals {移除原文件时已暂停} other {已暂停}}",
+  "@fileOperations.transferProgress.titlePausedMove": {
+    "sourceHash": "ce12340"
+  },
   "fileOperations.transferProgress.pause": "暂停",
   "@fileOperations.transferProgress.pause": {
     "sourceHash": "858e4ba"

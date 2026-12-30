@@ -31,6 +31,8 @@ struct At {
     size: u64,
     name: Option<String>,
     last_emit: Option<Instant>,
+    /// Whether the throttle held back something since.
+    unsaid: bool,
 }
 
 impl<'a> ComparingProgress<'a> {
@@ -54,6 +56,7 @@ impl<'a> ComparingProgress<'a> {
                 size: 0,
                 name: None,
                 last_emit: None,
+                unsaid: false,
             }),
         }
     }
@@ -82,10 +85,26 @@ impl<'a> ComparingProgress<'a> {
         self.emit(&mut at, is_last);
     }
 
+    /// Says what the throttle still holds back, if a Pause is on. ❗ Right before the comparison parks: the
+    /// next tick may be hours away.
+    pub(crate) fn catch_up_if_paused(&self) {
+        let mut at = self.at.lock_ignore_poison();
+        if at.unsaid && self.state.is_paused() {
+            self.emit(&mut at, true);
+        }
+    }
+
+    /// `WriteOperationState::stop_or_park_sync`, with the numbers current while it's parked.
+    pub(crate) fn stop_or_park_sync(&self) -> bool {
+        self.catch_up_if_paused();
+        self.state.stop_or_park_sync()
+    }
+
     /// One tick, throttled unless it's the first or `must_send`.
     fn emit(&self, at: &mut At, must_send: bool) {
         let is_early = |last| crate::rt::since(last) < self.state.progress_interval;
-        if !must_send && at.last_emit.is_some_and(is_early) {
+        at.unsaid = !must_send && at.last_emit.is_some_and(is_early);
+        if at.unsaid {
             return;
         }
         at.last_emit = Some(crate::rt::now());

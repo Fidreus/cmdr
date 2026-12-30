@@ -401,7 +401,7 @@ pub(super) fn delete_sources_after_move(
         // destination is already durable by now, so parking here holds the
         // originals in place, which is exactly what a paused move should look
         // like. Inside a source, `remove_landed` asks again before each file.
-        if state.stop_or_park_sync() {
+        if progress.stop_or_park_sync() {
             return Err(cancelled(sources_total - sources_done + originals_spared));
         }
 
@@ -456,7 +456,7 @@ pub(super) fn delete_sources_after_move(
         }
         if source_present {
             let landed = &sweep.per_source[index];
-            let stops = || state.stop_or_park_sync();
+            let stops = || progress.stop_or_park_sync();
             let spares = |original: &Path| sweep.spares(state, original);
             let dealt_with = |original: &Path, went: bool| {
                 files.note(went);

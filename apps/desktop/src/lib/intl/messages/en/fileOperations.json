@@ -2235,6 +2235,13 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
+  "fileOperations.transferProgress.titlePausedMove": "{stage, select, moving {Paused while moving} comparing {Paused while comparing the files in both places} removingOriginals {Paused while removing the originals} other {Paused}}",
+  "@fileOperations.transferProgress.titlePausedMove": {
+    "description": "Title of the progress dialog while a MOVE is paused: that it's paused, and what it was doing. \"comparing\" is a stage where Cmdr compares files that are in both the old and the new place (fileOperations.transferProgress.stageComparingBoth), \"removingOriginals\" the last one, where everything has arrived and the originals go (fileOperations.transferProgress.titleRemovingOriginals): use the words of those two. \"other\" is fileOperations.transferProgress.titlePaused, word for word. Nothing is going on right now, so no trailing ellipsis.",
+    "placeholders": {
+      "stage": "what the move was doing: moving, comparing, removingOriginals, or something else"
+    }
+  },
   "fileOperations.transferProgress.pause": "Pause",
   "@fileOperations.transferProgress.pause": {
     "description": "Button on the progress dialog that pauses this transfer in place. It can be resumed later. Toggles to \"Resume\". Short control label.",

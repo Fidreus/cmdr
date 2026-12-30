@@ -1397,6 +1397,10 @@
   "@fileOperations.transferProgress.titlePaused": {
     "sourceHash": "e159b06"
   },
+  "fileOperations.transferProgress.titlePausedMove": "{stage, select, moving {Призупинено під час переміщення} comparing {Призупинено під час порівняння файлів, які є в обох місцях} removingOriginals {Призупинено під час видалення оригіналів} other {Призупинено}}",
+  "@fileOperations.transferProgress.titlePausedMove": {
+    "sourceHash": "ce12340"
+  },
   "fileOperations.transferProgress.pause": "Призупинити",
   "@fileOperations.transferProgress.pause": {
     "sourceHash": "858e4ba"

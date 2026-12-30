@@ -649,6 +649,7 @@ pub(crate) async fn sweep_carried_source(
     let mut met_an_outage = false;
     let mut swept_before = false;
     loop {
+        removals.about_to_park();
         if state.stop_or_park_async().await {
             return Ok(Swept::Stopped);
         }

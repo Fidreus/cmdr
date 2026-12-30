@@ -1401,6 +1401,10 @@
   "@fileOperations.transferProgress.titlePaused": {
     "sourceHash": "e159b06"
   },
+  "fileOperations.transferProgress.titlePausedMove": "{stage, select, moving {Beim Bewegen angehalten} comparing {Beim Vergleichen der Dateien an beiden Orten angehalten} removingOriginals {Beim Entfernen der Originale angehalten} other {Angehalten}}",
+  "@fileOperations.transferProgress.titlePausedMove": {
+    "sourceHash": "ce12340"
+  },
   "fileOperations.transferProgress.pause": "Anhalten",
   "@fileOperations.transferProgress.pause": {
     "sourceHash": "858e4ba",

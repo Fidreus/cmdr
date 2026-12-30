@@ -211,6 +211,10 @@
   "@fileOperations.transferProgress.rollbackTooltipStopAndMoveBack": {
     "sourceHash": "3c227c1"
   },
+  "fileOperations.transferProgress.titlePausedMove": "{stage, select, moving {En pausa mientras se movía} comparing {En pausa mientras se comparaban los archivos que están en ambos lugares} removingOriginals {En pausa mientras se eliminaban los originales} other {En pausa}}",
+  "@fileOperations.transferProgress.titlePausedMove": {
+    "sourceHash": "1f0332d"
+  },
   "fileOperations.compressMove.keptCannotOpen": "Los originales se quedaron donde estaban: Cmdr no puede abrir el archivo comprimido para comprobar que esté todo.",
   "@fileOperations.compressMove.keptCannotOpen": {
     "sourceHash": "671ebf2"

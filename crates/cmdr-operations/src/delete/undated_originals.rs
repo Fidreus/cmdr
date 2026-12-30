@@ -93,6 +93,7 @@ pub(super) async fn delete_undated_originals(
     let nothing_skipped = HashSet::new();
     let mut through = 0;
     for (source, carried) in originals.sources() {
+        progress.catch_up_if_paused();
         if state.stop_or_park_async().await {
             return Err(emit_stopped(
                 events,
@@ -120,7 +121,8 @@ pub(super) async fn delete_undated_originals(
             }
         };
         let tell = |gone: usize, last: &AppPath| progress.tick(through + gone.min(files), || label_of(last));
-        let removals = Removals::telling_each(&tell, &journal);
+        let catch_up = || progress.catch_up_if_paused();
+        let removals = Removals::telling_each(&tell, &journal).catching_up(&catch_up);
         let swept = match &copies_on {
             Some(copies_on) => {
                 let check = UndatedCheck {

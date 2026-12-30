@@ -17,6 +17,9 @@ type OnFiles<'a> = dyn Fn(usize, &AppPath) + Sync + 'a;
 /// Told what the volume just removed.
 type OnGone<'a> = dyn Fn(&AppPath) + Sync + 'a;
 
+/// Told that the sweep is about to park on a Pause.
+type OnPause<'a> = dyn Fn() + Sync + 'a;
+
 /// The originals a sweep asked its volume to remove, for the history of a move
 /// that stopped partway: they're the ones an undo has to bring home.
 ///
@@ -35,6 +38,8 @@ pub(crate) struct Removals<'a> {
     files: AtomicUsize,
     /// Hears of each file or folder the volume said it removed, right then.
     on_gone: Option<&'a OnGone<'a>>,
+    /// Hears of a Pause right before the sweep parks on it.
+    on_pause: Option<&'a OnPause<'a>>,
 }
 
 impl<'a> Removals<'a> {
@@ -50,6 +55,20 @@ impl<'a> Removals<'a> {
         Self {
             on_gone: Some(on_gone),
             ..Self::telling(on_files)
+        }
+    }
+
+    /// `on_pause` hears of a Pause before the sweep parks, so what it shows is current while it stands still.
+    pub(crate) fn catching_up(self, on_pause: &'a OnPause<'a>) -> Self {
+        Self {
+            on_pause: Some(on_pause),
+            ..self
+        }
+    }
+
+    pub(super) fn about_to_park(&self) {
+        if let Some(on_pause) = self.on_pause {
+            on_pause();
         }
     }
 
