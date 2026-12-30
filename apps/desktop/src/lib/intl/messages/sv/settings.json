@@ -4079,9 +4079,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr sparar var en mapp finns, hur ofta du har öppnat den och när du senast gjorde det. ”Gå till mapp” använder det, och Cmdr också, för att förstå vilka mappar som är viktiga för dig. Om du stänger av det här slutar Cmdr räkna; knappen nedanför raderar det som har sparats hittills. När AI kommenterar en mapp i ”Berätta om det här” får den veta hur ofta du har öppnat mappen.",
+  "settings.folderVisits.enabled.description": "Cmdr sparar var en mapp finns, hur ofta du har öppnat den och när du senast gjorde det. ”Gå till mapp” använder det, och Cmdr också, för att förstå vilka mappar som är viktiga för dig. Om du stänger av det här slutar Cmdr räkna, och ”Gå till mapp” visar inte heller mapparna som redan är kända; knappen nedanför raderar det som har sparats hittills. När AI kommenterar en mapp i ”Berätta om det här” får den veta hur ofta du har öppnat mappen.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "besök, besökta, historik, senaste, ofta, räkna, spårning, vanor, integritet",
   "@settings.folderVisits.enabled.keywords": {

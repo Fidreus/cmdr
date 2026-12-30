@@ -2309,6 +2309,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "Cmdr také smaže svůj seznam složek, které jste tam otevřeli.",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "Zapomenout i uložené heslo",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

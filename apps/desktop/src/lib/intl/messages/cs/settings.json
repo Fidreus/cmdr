@@ -4070,9 +4070,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr si ukládá, kde složka je, jak často jste ji otevřeli a kdy naposledy. Používá to „Otevřít složku“ a také Cmdr, když odhaduje, na kterých složkách vám záleží. Když to vypnete, Cmdr přestane počítat; tlačítko níže smaže, co si zatím uložil. Když AI komentuje složku v „Povězte mi o tom“, dozví se, jak často jste ji otevřeli.",
+  "settings.folderVisits.enabled.description": "Cmdr si ukládá, kde složka je, jak často jste ji otevřeli a kdy naposledy. Používá to „Otevřít složku“ a také Cmdr, když odhaduje, na kterých složkách vám záleží. Když to vypnete, Cmdr přestane počítat a „Otevřít složku“ nebude ukazovat ani složky, které už zná; tlačítko níže smaže, co si zatím uložil. Když AI komentuje složku v „Povězte mi o tom“, dozví se, jak často jste ji otevřeli.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "návštěvy, navštívené, historie, nedávné, časté, počítání, sledování, zvyky, soukromí",
   "@settings.folderVisits.enabled.keywords": {

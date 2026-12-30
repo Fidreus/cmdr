@@ -531,9 +531,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "b8f8fb8"
   },
-  "settings.folderVisits.enabled.description": "Cmdr guarda dónde está una carpeta, cuántas veces la abriste y cuándo fue la última. Lo usa “Ir a la carpeta”, y también Cmdr para saber qué carpetas te importan. Si lo desactivas, Cmdr deja de contar; el botón de abajo elimina lo que guardó hasta ahora. Cuando la IA comenta una carpeta en “Háblame de esto”, recibe cuántas veces la abriste.",
+  "settings.folderVisits.enabled.description": "Cmdr guarda dónde está una carpeta, cuántas veces la abriste y cuándo fue la última. Lo usa “Ir a la carpeta”, y también Cmdr para saber qué carpetas te importan. Si lo desactivas, Cmdr deja de contar, y “Ir a la carpeta” tampoco muestra las carpetas que ya conoce; el botón de abajo elimina lo que guardó hasta ahora. Cuando la IA comenta una carpeta en “Háblame de esto”, recibe cuántas veces la abriste.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "2624304"
+    "sourceHash": "81d2989"
   },
   "settings.folderVisits.deleteDialog.message": "Cmdr elimina su lista de las carpetas que abriste, en todas las unidades y servidores. Las carpetas en sí y tus rutas recientes se quedan como están.",
   "@settings.folderVisits.deleteDialog.message": {

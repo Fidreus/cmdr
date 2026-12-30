@@ -2303,6 +2303,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "Cmdr 还会删除你在那里打开过的文件夹列表。",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "同时清除保存的密码",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

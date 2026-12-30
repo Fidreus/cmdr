@@ -4072,9 +4072,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr guarda dónde está una carpeta, cuántas veces la has abierto y cuándo fue la última. Lo usa “Ir a la carpeta”, y también Cmdr para saber qué carpetas te importan. Si lo desactivas, Cmdr deja de contar; el botón de abajo elimina lo que ha guardado hasta ahora. Cuando la IA comenta una carpeta en “Háblame de esto”, recibe cuántas veces la has abierto.",
+  "settings.folderVisits.enabled.description": "Cmdr guarda dónde está una carpeta, cuántas veces la has abierto y cuándo fue la última. Lo usa “Ir a la carpeta”, y también Cmdr para saber qué carpetas te importan. Si lo desactivas, Cmdr deja de contar, y “Ir a la carpeta” tampoco muestra las carpetas que ya conoce; el botón de abajo elimina lo que ha guardado hasta ahora. Cuando la IA comenta una carpeta en “Háblame de esto”, recibe cuántas veces la has abierto.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "visitas, visitadas, historial, recientes, frecuentes, contar, seguimiento, hábitos, privacidad",
   "@settings.folderVisits.enabled.keywords": {

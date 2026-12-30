@@ -4068,9 +4068,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr 會儲存資料夾的位置、你開啟過幾次，以及上次開啟的時間。「前往資料夾」會用到這些資訊，Cmdr 也靠它判斷哪些資料夾對你重要。關閉後，Cmdr 會停止計數；下方的按鈕可以刪除目前已儲存的內容。當 AI 在「告訴我這是什麼」中評論資料夾時，它會得知你開啟過這個資料夾幾次。",
+  "settings.folderVisits.enabled.description": "Cmdr 會儲存資料夾的位置、你開啟過幾次，以及上次開啟的時間。「前往資料夾」會用到這些資訊，Cmdr 也靠它判斷哪些資料夾對你重要。關閉後，Cmdr 會停止計數，「前往資料夾」也不再顯示已知的資料夾；下方的按鈕可以刪除目前已儲存的內容。當 AI 在「告訴我這是什麼」中評論資料夾時，它會得知你開啟過這個資料夾幾次。",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "造訪, 瀏覽, 歷史, 記錄, 最近, 常用, 計數, 追蹤, 習慣, 隱私",
   "@settings.folderVisits.enabled.keywords": {

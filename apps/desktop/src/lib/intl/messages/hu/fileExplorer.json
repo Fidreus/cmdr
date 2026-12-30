@@ -2307,6 +2307,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "A Cmdr az ott megnyitott mappáid listáját is törli.",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "A mentett jelszó elfelejtése is",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

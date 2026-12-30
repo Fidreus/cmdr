@@ -4070,9 +4070,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr lưu vị trí của thư mục, số lần bạn đã mở và lần mở gần nhất. “Đi tới thư mục” dùng thông tin này, và Cmdr cũng dùng để biết thư mục nào quan trọng với bạn. Nếu bạn tắt mục này, Cmdr ngừng đếm; nút bên dưới xóa những gì đã lưu đến giờ. Khi AI nhận xét về một thư mục trong “Cho tôi biết về mục này”, AI được cho biết bạn đã mở thư mục đó bao nhiêu lần.",
+  "settings.folderVisits.enabled.description": "Cmdr lưu vị trí của thư mục, số lần bạn đã mở và lần mở gần nhất. “Đi tới thư mục” dùng thông tin này, và Cmdr cũng dùng để biết thư mục nào quan trọng với bạn. Nếu bạn tắt mục này, Cmdr ngừng đếm và “Đi tới thư mục” cũng không hiển thị các thư mục đã biết; nút bên dưới xóa những gì đã lưu đến giờ. Khi AI nhận xét về một thư mục trong “Cho tôi biết về mục này”, AI được cho biết bạn đã mở thư mục đó bao nhiêu lần.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "lượt mở, đã mở, lịch sử, gần đây, thường xuyên, đếm, theo dõi, thói quen, quyền riêng tư",
   "@settings.folderVisits.enabled.keywords": {

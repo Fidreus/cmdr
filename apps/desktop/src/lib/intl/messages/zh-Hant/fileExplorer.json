@@ -2303,6 +2303,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "Cmdr 也會刪除你在那裡開啟過的資料夾清單。",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "同時忘記已儲存的密碼",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

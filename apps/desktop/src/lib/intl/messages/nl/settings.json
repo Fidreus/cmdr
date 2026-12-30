@@ -4087,9 +4087,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr bewaart waar een map staat, hoe vaak je die hebt geopend en wanneer voor het laatst. ‘Ga naar map’ gebruikt dit, en Cmdr schat ermee in welke mappen belangrijk voor je zijn. Als je dit uitzet, stopt Cmdr met tellen; de knop hieronder verwijdert wat tot nu toe is bewaard. Als AI een map bespreekt in ‘Vertel me hierover’, krijgt die te horen hoe vaak je de map hebt geopend.",
+  "settings.folderVisits.enabled.description": "Cmdr bewaart waar een map staat, hoe vaak je die hebt geopend en wanneer voor het laatst. ‘Ga naar map’ gebruikt dit, en Cmdr schat ermee in welke mappen belangrijk voor je zijn. Als je dit uitzet, stopt Cmdr met tellen, en ‘Ga naar map’ toont ook de al bekende mappen niet; de knop hieronder verwijdert wat tot nu toe is bewaard. Als AI een map bespreekt in ‘Vertel me hierover’, krijgt die te horen hoe vaak je de map hebt geopend.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "bezoeken, bezocht, geschiedenis, recent, vaak, tellen, volgen, gewoontes, privacy",
   "@settings.folderVisits.enabled.keywords": {

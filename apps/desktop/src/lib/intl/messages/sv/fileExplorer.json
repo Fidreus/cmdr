@@ -2307,6 +2307,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "Cmdr raderar också sin lista över mappar du har öppnat där.",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "Glöm också det sparade lösenordet",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

@@ -156,13 +156,13 @@ export async function forgetSavedServer(volumeId: string, volumeName: string): P
 }
 
 /**
- * Forget server's question: the body `message`, and "Also forget the saved password",
- * checked, under it. ❗ Checked by default: someone forgetting a server rarely means to
+ * Forget server's question: the body `message`, what goes with every server (the folders opened
+ * there, `visits_host.rs::forget_servers`), and "Also forget the saved password", checked, under it. ❗ Checked by default: someone forgetting a server rarely means to
  * leave its password behind, and nothing saved it anywhere they'd look for it.
  */
 export function forgetServerQuestion(message: string, checkboxLabel?: string): CheckboxQuestion {
   return {
-    message,
+    message: `${message}\n\n${tString('fileExplorer.navigation.forgetServerVisits')}`,
     title: tString('fileExplorer.navigation.forgetServerConfirmTitle'),
     confirmLabel: tString('fileExplorer.navigation.forgetConfirmButton'),
     checkboxLabel: checkboxLabel ?? tString('fileExplorer.navigation.forgetPasswordToo'),

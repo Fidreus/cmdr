@@ -2315,6 +2315,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "O Cmdr também apaga a lista das pastas que você abriu lá.",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "Esquecer também a senha salva",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

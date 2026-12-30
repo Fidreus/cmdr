@@ -144,6 +144,15 @@ describe('runServerRowAction', () => {
     expect(disconnectPlace).toHaveBeenCalledWith('sftp-nas-local-22-test_user_1')
   })
 
+  it('says that the folders opened on the server are forgotten with it', async () => {
+    await runServerRowAction(payload('forget-server'))
+    expect(confirmWithCheckbox).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('Cmdr also deletes its list of the folders you opened there.') as string,
+      }),
+    )
+  })
+
   it('asks before forgetting a server, and before forgetting its password', async () => {
     await runServerRowAction(payload('forget-server'))
     await runServerRowAction(payload('forget-secret'))

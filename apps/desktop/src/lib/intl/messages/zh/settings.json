@@ -4068,9 +4068,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr 会保存文件夹的位置、你打开过多少次，以及上次打开的时间。“前往文件夹”会用到这些信息，Cmdr 也靠它判断哪些文件夹对你重要。关闭后，Cmdr 会停止计数；下方的按钮可以删除已保存的内容。当 AI 在“介绍一下这个”中解读文件夹时，它会得知你打开过这个文件夹多少次。",
+  "settings.folderVisits.enabled.description": "Cmdr 会保存文件夹的位置、你打开过多少次，以及上次打开的时间。“前往文件夹”会用到这些信息，Cmdr 也靠它判断哪些文件夹对你重要。关闭后，Cmdr 会停止计数，“前往文件夹”也不再显示已知的文件夹；下方的按钮可以删除已保存的内容。当 AI 在“介绍一下这个”中解读文件夹时，它会得知你打开过这个文件夹多少次。",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "访问、历史、记录、最近、常用、计数、跟踪、习惯、隐私",
   "@settings.folderVisits.enabled.keywords": {

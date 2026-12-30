@@ -2306,6 +2306,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "Cmdr также удалит свой список папок, которые вы там открывали.",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "Также забыть сохраненный пароль",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

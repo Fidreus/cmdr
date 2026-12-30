@@ -4083,9 +4083,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr conserve l’emplacement d’un dossier, le nombre de fois où vous l’avez ouvert et la date de la dernière ouverture. « Aller au dossier » s’en sert, et Cmdr aussi, pour savoir quels dossiers comptent pour vous. Si vous désactivez cette option, Cmdr cesse de compter ; le bouton ci-dessous supprime ce qu’il a conservé jusqu’ici. Quand l’IA commente un dossier dans « Parlez-moi de ceci », elle reçoit le nombre de fois où vous l’avez ouvert.",
+  "settings.folderVisits.enabled.description": "Cmdr conserve l’emplacement d’un dossier, le nombre de fois où vous l’avez ouvert et la date de la dernière ouverture. « Aller au dossier » s’en sert, et Cmdr aussi, pour savoir quels dossiers comptent pour vous. Si vous désactivez cette option, Cmdr cesse de compter, et « Aller au dossier » n’affiche pas non plus les dossiers déjà connus ; le bouton ci-dessous supprime ce qu’il a conservé jusqu’ici. Quand l’IA commente un dossier dans « Parlez-moi de ceci », elle reçoit le nombre de fois où vous l’avez ouvert.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "visites, visités, historique, récents, fréquents, compter, suivi, habitudes, confidentialité, vie privée",
   "@settings.folderVisits.enabled.keywords": {

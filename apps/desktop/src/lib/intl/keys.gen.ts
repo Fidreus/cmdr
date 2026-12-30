@@ -3210,6 +3210,7 @@ export type MessageKey =
   | 'fileExplorer.navigation.forgetServerConfirm'
   | 'fileExplorer.navigation.forgetServerConfirmTitle'
   | 'fileExplorer.navigation.forgetServerRefusedToast'
+  | 'fileExplorer.navigation.forgetServerVisits'
   | 'fileExplorer.navigation.groupCloud'
   | 'fileExplorer.navigation.groupFavorites'
   | 'fileExplorer.navigation.groupMobile'

@@ -260,7 +260,9 @@ describe('forget', () => {
   it('asks with a Forget title and a Forget button, and says Forgot after', async () => {
     await actions().forget(savedHostRow)
     expect(confirmWithCheckbox).toHaveBeenCalledWith({
-      message: 'Forget Attic NAS? Cmdr stops listing it and the shares saved under it. Nothing gets unmounted.',
+      message:
+        'Forget Attic NAS? Cmdr stops listing it and the shares saved under it. Nothing gets unmounted.\n\n' +
+        'Cmdr also deletes its list of the folders you opened there.',
       title: 'Forget server',
       confirmLabel: 'Forget',
       checkboxLabel: 'Also forget the saved password',
@@ -347,7 +349,7 @@ describe('forget', () => {
     expect(confirmWithCheckbox).toHaveBeenCalledWith(
       expect.objectContaining({
         message:
-          'Some of Attic NAS’s shares are still mounted, so Cmdr would list it again right away. Unmount them and forget Attic NAS?',
+          'Some of Attic NAS’s shares are still mounted, so Cmdr would list it again right away. Unmount them and forget Attic NAS?\n\nCmdr also deletes its list of the folders you opened there.',
         confirmLabel: 'Unmount and forget',
       }),
     )

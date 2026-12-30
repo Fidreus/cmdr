@@ -2325,6 +2325,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "Cmdr verwijdert ook zijn lijst met mappen die je daar hebt geopend.",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "Ook het opgeslagen wachtwoord vergeten",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

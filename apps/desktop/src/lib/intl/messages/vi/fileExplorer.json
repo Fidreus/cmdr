@@ -2310,6 +2310,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "Cmdr cũng xóa danh sách các thư mục bạn đã mở ở đó.",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "Quên cả mật khẩu đã lưu",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

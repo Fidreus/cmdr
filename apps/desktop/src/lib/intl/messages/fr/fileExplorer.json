@@ -2317,6 +2317,10 @@
   "@fileExplorer.navigation.forgetServerConfirm": {
     "sourceHash": "6a43f67"
   },
+  "fileExplorer.navigation.forgetServerVisits": "Cmdr supprime aussi sa liste des dossiers que vous y avez ouverts.",
+  "@fileExplorer.navigation.forgetServerVisits": {
+    "sourceHash": "122a0a1"
+  },
   "fileExplorer.navigation.forgetPasswordToo": "Oublier aussi le mot de passe enregistré",
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"

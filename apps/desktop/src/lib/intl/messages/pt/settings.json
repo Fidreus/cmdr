@@ -4072,9 +4072,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "O Cmdr guarda onde uma pasta está, quantas vezes você a abriu e quando foi a última. “Ir para pasta” usa isso, e o Cmdr também, para saber quais pastas são importantes para você. Se você desativar, o Cmdr para de contar; o botão abaixo apaga o que ele guardou até agora. Quando a IA comenta uma pasta em “Fale sobre isto”, ela recebe quantas vezes você abriu essa pasta.",
+  "settings.folderVisits.enabled.description": "O Cmdr guarda onde uma pasta está, quantas vezes você a abriu e quando foi a última. “Ir para pasta” usa isso, e o Cmdr também, para saber quais pastas são importantes para você. Se você desativar, o Cmdr para de contar, e “Ir para pasta” também não mostra as pastas que já conhece; o botão abaixo apaga o que ele guardou até agora. Quando a IA comenta uma pasta em “Fale sobre isto”, ela recebe quantas vezes você abriu essa pasta.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "visitas, visitadas, histórico, recentes, frequentes, contar, rastreamento, hábitos, privacidade",
   "@settings.folderVisits.enabled.keywords": {

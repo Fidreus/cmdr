@@ -4072,9 +4072,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "A Cmdr eltárolja, hol van egy mappa, hányszor nyitottad meg, és mikor utoljára. Ezt használja az „Ugrás mappához”, és ebből becsüli meg a Cmdr, mely mappák fontosak neked. Ha kikapcsolod, a Cmdr abbahagyja a számolást; az alábbi gomb törli, amit eddig eltárolt. Amikor az AI véleményt ír egy mappáról a „Mesélj erről” ablakban, megkapja, hányszor nyitottad meg azt a mappát.",
+  "settings.folderVisits.enabled.description": "A Cmdr eltárolja, hol van egy mappa, hányszor nyitottad meg, és mikor utoljára. Ezt használja az „Ugrás mappához”, és ebből becsüli meg a Cmdr, mely mappák fontosak neked. Ha kikapcsolod, a Cmdr abbahagyja a számolást, és az „Ugrás mappához” a már ismert mappákat sem mutatja; az alábbi gomb törli, amit eddig eltárolt. Amikor az AI véleményt ír egy mappáról a „Mesélj erről” ablakban, megkapja, hányszor nyitottad meg azt a mappát.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "látogatások, meglátogatott, előzmények, legutóbbi, gyakori, számolás, követés, szokások, adatvédelem",
   "@settings.folderVisits.enabled.keywords": {

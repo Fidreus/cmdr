@@ -4082,9 +4082,9 @@
   "@settings.folderVisits.enabled.summary": {
     "sourceHash": "9c55759"
   },
-  "settings.folderVisits.enabled.description": "Cmdr speichert, wo ein Ordner liegt, wie oft du ihn geöffnet hast und wann zuletzt. „Gehe zu Ordner“ nutzt das, und Cmdr schätzt damit ein, welche Ordner dir wichtig sind. Wenn du das ausschaltest, hört Cmdr auf zu zählen; die Taste darunter löscht, was bisher gespeichert ist. Wenn die KI in „Erzähl mir etwas darüber“ einen Ordner kommentiert, erfährt sie, wie oft du ihn geöffnet hast.",
+  "settings.folderVisits.enabled.description": "Cmdr speichert, wo ein Ordner liegt, wie oft du ihn geöffnet hast und wann zuletzt. „Gehe zu Ordner“ nutzt das, und Cmdr schätzt damit ein, welche Ordner dir wichtig sind. Wenn du das ausschaltest, hört Cmdr auf zu zählen, und „Gehe zu Ordner“ zeigt auch die schon bekannten Ordner nicht; die Taste darunter löscht, was bisher gespeichert ist. Wenn die KI in „Erzähl mir etwas darüber“ einen Ordner kommentiert, erfährt sie, wie oft du ihn geöffnet hast.",
   "@settings.folderVisits.enabled.description": {
-    "sourceHash": "e4b6827"
+    "sourceHash": "1ce1e42"
   },
   "settings.folderVisits.enabled.keywords": "Besuche, besucht, Verlauf, zuletzt, häufig, zählen, Tracking, Gewohnheiten, Datenschutz, Privatsphäre",
   "@settings.folderVisits.enabled.keywords": {

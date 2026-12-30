@@ -5123,7 +5123,7 @@
   "@settings.folderVisits.enabled.summary": {
     "description": "Line under the switch settings.folderVisits.enabled.label: why Cmdr remembers opened folders, and where the list is kept. “Go to folder” is the dialog's name: match goToPath.dialog.title exactly. \"their\" is the folders'."
   },
-  "settings.folderVisits.enabled.description": "Cmdr keeps where a folder is, how often you opened it, and when you last did. “Go to folder” uses this, and so does Cmdr’s sense of which folders matter to you. If you turn this off, Cmdr stops counting; the button below deletes what it kept so far. When AI comments on a folder in “Tell me about this”, it’s told how often you opened that folder.",
+  "settings.folderVisits.enabled.description": "Cmdr keeps where a folder is, how often you opened it, and when you last did. “Go to folder” uses this, and so does Cmdr’s sense of which folders matter to you. If you turn this off, Cmdr stops counting, and “Go to folder” doesn’t show the folders it already knows either; the button below deletes what it kept so far. When AI comments on a folder in “Tell me about this”, it’s told how often you opened that folder.",
   "@settings.folderVisits.enabled.description": {
     "description": "The longer explanation behind the (i) next to settings.folderVisits.enabled.label. Says what is kept, what uses it, what turning it off does, and the one case where a count goes to the AI service the person picked. “Go to folder” matches goToPath.dialog.title and “Tell me about this” matches commands.fileTellMeAbout.label, both exactly. \"the button below\" is settings.folderVisits.delete."
   },
