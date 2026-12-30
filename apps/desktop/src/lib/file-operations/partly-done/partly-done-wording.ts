@@ -232,8 +232,8 @@ export interface TallyLine {
   button?: string
 }
 
-/** What the line about files that failed needs to know of them. */
-type TalliedList = Pick<NotTransferred, 'reasons'>
+/** What the lines about files that failed or are in doubt need to know of them. */
+type TalliedList = Pick<NotTransferred, 'reasons' | 'notSure'>
 
 /** What the numbers alone don't say. */
 export interface TallyDetails {
@@ -273,6 +273,8 @@ export function tallyLines(
   const broughtBefore = isMove ? 0 : tally.broughtBefore
   const inBothPlaces = tally.inBothPlaces + (isMove ? tally.broughtBefore : 0)
   const reasonsDiffer = (list?.reasons?.length ?? 0) > 1
+  const notSure = list?.notSure ?? []
+  const onlyFolders = notSure.length > 0 && notSure.every(({ isFolder }) => isFolder)
   const lines: TallyLine[] = [
     {
       id: 'done',
@@ -287,7 +289,13 @@ export function tallyLines(
       folder: source,
       ...(finishesBoth && { button: tString('fileOperations.partlyDone.moveRest') }),
     },
-    { id: 'notSure', count: tally.notSure, key: 'fileOperations.partlyDone.tallyNotSure', folder: destination },
+    {
+      id: 'notSure',
+      count: tally.notSure,
+      // A folder is only ever in doubt over its rename, so nothing of it was on its way.
+      key: onlyFolders ? 'fileOperations.partlyDone.tallyNotSureFolder' : 'fileOperations.partlyDone.tallyNotSure',
+      folder: destination,
+    },
     {
       id: 'notTransferred',
       count: tally.notTransferred,
