@@ -743,7 +743,7 @@
           "type": "string",
           "required": true,
           "holds": "path",
-          "help": "The new folder's name: one name, not a path."
+          "help": "The new item's path: its last part is the new name."
         }
       ],
       "flags": [
@@ -774,7 +774,7 @@
           "type": "string",
           "required": true,
           "holds": "path",
-          "help": "The new file's name: one name, not a path. The file starts empty."
+          "help": "The new item's path: its last part is the new name."
         }
       ],
       "flags": [

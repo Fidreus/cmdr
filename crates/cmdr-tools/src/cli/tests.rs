@@ -215,3 +215,22 @@ fn a_verb_that_fixes_the_action_requires_what_it_takes_by_position() {
     let file: Value = serde_json::from_str(&write(&[entry("frob_items", BY_ID)])).unwrap();
     assert_eq!(file["verbs"][0]["args"][0]["required"], json!(true));
 }
+
+/// `mkdir` takes a path, and the tool's own words for the name it splits off ask for no path.
+#[test]
+fn a_verb_that_splits_a_path_asks_for_one() {
+    let file: Value = serde_json::from_str(&write(&table())).unwrap();
+    let verbs = file["verbs"].as_array().unwrap();
+    let split: Vec<&Value> = verbs
+        .iter()
+        .map(|verb| &verb["args"][0])
+        .filter(|arg| arg["lastPartField"].is_string())
+        .collect();
+    assert_eq!(split.len(), 2);
+    for arg in split {
+        assert!(
+            arg["help"].as_str().unwrap().starts_with("The new item's path"),
+            "{arg}"
+        );
+    }
+}
