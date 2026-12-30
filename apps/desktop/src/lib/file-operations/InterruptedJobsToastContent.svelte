@@ -40,10 +40,12 @@
     /**
      * Whether files arrive somewhere one by one. A zip changes whole or not at all. ❌ Not a move: one to
      * another disk of this computer gathers everything in a hidden folder first, so nothing had arrived.
+     * ❌ Nor a lone file, which lands whole at the end: the person would look for it and find nothing.
      */
     const keepsWhatArrived = $derived(
         jobs.reverses === null &&
             (items?.zipEdit ?? null) === null &&
+            !(items?.count === 1 && items.kinds?.files === 1) &&
             ['copy', 'sync'].includes(jobs.operationType),
     )
 

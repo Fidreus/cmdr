@@ -13,12 +13,13 @@ import InterruptedJobsToastContent from './InterruptedJobsToastContent.svelte'
 
 const oneFile: OperationItems = {
   count: 1,
-  kinds: null,
+  kinds: { files: 1, folders: 0 },
   names: ['trip.mov'],
   from: '~/Movies',
   to: 'testnas/Movies',
   zipEdit: null,
 }
+const threeItems: OperationItems = { ...oneFile, count: 3, kinds: null, names: [] }
 
 function job(over: Partial<InterruptedJobs> = {}): InterruptedJobs {
   return {
@@ -57,10 +58,15 @@ afterEach(() => {
 
 describe('InterruptedJobsToastContent', () => {
   it('names one job, where it went, and what stays', async () => {
-    const target = await show(job())
+    const target = await show(job({ summary: { source: null, destination: null, items: threeItems } }))
     expect(toastSpeech(target)).toBe(
-      'An operation didn’t finish last time Copying: trip.mov, to testnas/Movies Whatever had already arrived is still there.',
+      'An operation didn’t finish last time Copying: 3 items, to testnas/Movies Whatever had already arrived is still there.',
     )
+  })
+
+  it('promises nothing about a lone file, which lands whole or not at all', async () => {
+    const target = await show(job())
+    expect(toastSpeech(target)).toBe('An operation didn’t finish last time Copying: trip.mov, to testnas/Movies')
   })
 
   it('counts several and names the newest', async () => {
@@ -72,7 +78,14 @@ describe('InterruptedJobsToastContent', () => {
 
   it('promises that things stay only where they arrive one by one', async () => {
     const cases: [InterruptedJobs, boolean][] = [
-      [job(), true],
+      [job(), false],
+      [job({ summary: { source: null, destination: null, items: threeItems } }), true],
+      // A lone folder's files land one by one, and one item of an unknown kind may be a folder.
+      [
+        job({ summary: { source: null, destination: null, items: { ...oneFile, kinds: { files: 0, folders: 1 } } } }),
+        true,
+      ],
+      [job({ summary: { source: null, destination: null, items: { ...oneFile, kinds: null } } }), true],
       // A move to another drive on this computer gathers everything in a hidden folder first.
       [job({ operationType: 'move' }), false],
       [job({ operationType: 'sync', summary: { source: 'Photos', destination: 'Backup', items: null } }), true],
@@ -93,8 +106,11 @@ describe('InterruptedJobsToastContent', () => {
   it('words an undo as an undo, and a synchronize run by its two sides', async () => {
     const undo = await show(job({ reverses: 'move' }))
     expect(toastSpeech(undo)).toContain('Putting files back: trip.mov')
-    const sync = job({ operationType: 'sync', summary: { source: 'Photos', destination: 'Backup', items: null } })
-    expect(toastSpeech(await show(sync))).toContain('Synchronizing: Photos, to Backup')
+    const sync = job({
+      operationType: 'sync',
+      summary: { source: '~/Photos', destination: 'Backup/Photos', items: null },
+    })
+    expect(toastSpeech(await show(sync))).toContain('Synchronizing: ~/Photos, to Backup/Photos')
   })
 
   it('opens the operation log and goes, or only goes', async () => {
