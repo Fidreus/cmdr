@@ -949,6 +949,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} bestand stond er al, en het origineel is gebleven waar het was} other {{countText} bestanden stonden er al, en de originelen zijn gebleven waar ze waren}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Ongedaan maken",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

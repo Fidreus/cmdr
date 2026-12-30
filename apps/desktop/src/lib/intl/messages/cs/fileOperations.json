@@ -949,6 +949,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} soubor už tam byl a původní soubor zůstal, kde byl} few {{countText} soubory už tam byly a původní soubory zůstaly, kde byly} many {{countText} souboru už tam bylo a původní soubory zůstaly, kde byly} other {{countText} souborů už tam bylo a původní soubory zůstaly, kde byly}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Odvolat",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

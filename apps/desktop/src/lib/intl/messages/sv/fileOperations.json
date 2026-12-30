@@ -950,6 +950,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} fil fanns redan där, och originalet stannade där det var} other {{countText} filer fanns redan där, och originalen stannade där de var}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Ångra",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

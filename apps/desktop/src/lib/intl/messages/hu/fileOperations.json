@@ -949,6 +949,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} fájl már ott volt, és az eredetije a helyén maradt} other {{countText} fájl már ott volt, és az eredetijük a helyén maradt}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Visszavonás",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

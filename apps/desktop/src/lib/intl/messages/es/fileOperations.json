@@ -948,6 +948,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} archivo ya estaba ahí y su original se ha quedado donde estaba} many {{countText} archivos ya estaban ahí y sus originales se han quedado donde estaban} other {{countText} archivos ya estaban ahí y sus originales se han quedado donde estaban}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Deshacer",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

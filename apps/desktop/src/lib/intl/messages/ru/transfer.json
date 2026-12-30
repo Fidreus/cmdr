@@ -131,6 +131,10 @@
   "@transfer.broughtBefore": {
     "sourceHash": "c97e001"
   },
+  "transfer.broughtBeforeMove": "{count, plural, =1 {{countText} файл уже был на месте, а его оригинал остался там, где был.} one {{countText} файл уже был на месте, а оригиналы остались там, где были.} few {{countText} файла уже были на месте, а оригиналы остались там, где были.} many {{countText} файлов уже были на месте, а оригиналы остались там, где были.} other {{countText} файла уже были на месте, а оригиналы остались там, где были.}}",
+  "@transfer.broughtBeforeMove": {
+    "sourceHash": "75c2e91"
+  },
   "transfer.lockedSkipped": "{count, plural, one {{countText} защищенный объект остался на месте.} few {{countText} защищенных объекта остались на месте.} many {{countText} защищенных объектов остались на месте.} other {{countText} защищенного объекта остались на месте.}}",
   "@transfer.lockedSkipped": {
     "sourceHash": "5b9d086"

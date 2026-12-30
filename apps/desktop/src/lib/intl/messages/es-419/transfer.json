@@ -83,6 +83,10 @@
   "@transfer.leftOutByFilter": {
     "sourceHash": "1ccab1b"
   },
+  "transfer.broughtBeforeMove": "{count, plural, one {{countText} archivo ya estaba ahí y su original se quedó donde estaba.} many {{countText} archivos ya estaban ahí y sus originales se quedaron donde estaban.} other {{countText} archivos ya estaban ahí y sus originales se quedaron donde estaban.}}",
+  "@transfer.broughtBeforeMove": {
+    "sourceHash": "c707a75"
+  },
   "transfer.skipReason.changed": "{count, plural, one {{countText} elemento cambió después de la revisión.} many {{countText} elementos cambiaron después de la revisión.} other {{countText} elementos cambiaron después de la revisión.}}",
   "@transfer.skipReason.changed": {
     "sourceHash": "7f9bfd9"

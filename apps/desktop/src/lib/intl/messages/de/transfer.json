@@ -131,6 +131,10 @@
   "@transfer.broughtBefore": {
     "sourceHash": "c97e001"
   },
+  "transfer.broughtBeforeMove": "{count, plural, one {{countText} Datei war bereits da, und das Original ist geblieben, wo es war.} other {{countText} Dateien waren bereits da, und die Originale sind geblieben, wo sie waren.}}",
+  "@transfer.broughtBeforeMove": {
+    "sourceHash": "75c2e91"
+  },
   "transfer.lockedSkipped": "{count, plural, one {{countText} geschütztes Objekt ist geblieben, wo es war.} other {{countText} geschützte Objekte sind geblieben, wo sie waren.}}",
   "@transfer.lockedSkipped": {
     "sourceHash": "5b9d086"

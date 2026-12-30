@@ -131,6 +131,10 @@
   "@transfer.broughtBefore": {
     "sourceHash": "c97e001"
   },
+  "transfer.broughtBeforeMove": "{count, plural, one {{countText} bestand stond er al, en het origineel is gebleven waar het was.} other {{countText} bestanden stonden er al, en de originelen zijn gebleven waar ze waren.}}",
+  "@transfer.broughtBeforeMove": {
+    "sourceHash": "75c2e91"
+  },
   "transfer.lockedSkipped": "{count, plural, one {{countText} beveiligd onderdeel is gebleven waar het was.} other {{countText} beveiligde onderdelen zijn gebleven waar ze waren.}}",
   "@transfer.lockedSkipped": {
     "sourceHash": "5b9d086"

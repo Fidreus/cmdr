@@ -948,6 +948,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, other {{countText} tệp đã có sẵn ở đó, và bản gốc vẫn nằm nguyên chỗ cũ}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Hoàn tác",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

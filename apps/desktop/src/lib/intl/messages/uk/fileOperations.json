@@ -948,6 +948,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, =1 {{countText} файл уже був на місці, а його оригінал залишився там, де був} one {{countText} файл уже був на місці, а оригінали залишилися там, де були} few {{countText} файли вже були на місці, а оригінали залишилися там, де були} many {{countText} файлів уже були на місці, а оригінали залишилися там, де були} other {{countText} файлу вже були на місці, а оригінали залишилися там, де були}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Відмінити",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

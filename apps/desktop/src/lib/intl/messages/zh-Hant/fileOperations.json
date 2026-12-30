@@ -947,6 +947,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, other {{countText} 個檔案已經在那裡了，原本的檔案留在原處}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "還原",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

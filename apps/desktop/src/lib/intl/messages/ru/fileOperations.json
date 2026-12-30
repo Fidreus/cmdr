@@ -948,6 +948,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, =1 {{countText} файл уже был на месте, а его оригинал остался там, где был} one {{countText} файл уже был на месте, а оригиналы остались там, где были} few {{countText} файла уже были на месте, а оригиналы остались там, где были} many {{countText} файлов уже были на месте, а оригиналы остались там, где были} other {{countText} файла уже были на месте, а оригиналы остались там, где были}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Отменить",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"

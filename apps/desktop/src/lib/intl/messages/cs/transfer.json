@@ -131,6 +131,10 @@
   "@transfer.broughtBefore": {
     "sourceHash": "c97e001"
   },
+  "transfer.broughtBeforeMove": "{count, plural, one {{countText} soubor už tam byl a původní soubor zůstal, kde byl.} few {{countText} soubory už tam byly a původní soubory zůstaly, kde byly.} many {{countText} souboru už tam bylo a původní soubory zůstaly, kde byly.} other {{countText} souborů už tam bylo a původní soubory zůstaly, kde byly.}}",
+  "@transfer.broughtBeforeMove": {
+    "sourceHash": "75c2e91"
+  },
   "transfer.lockedSkipped": "{count, plural, one {{countText} zamčená položka zůstala na místě.} few {{countText} zamčené položky zůstaly na místě.} many {{countText} zamčené položky zůstalo na místě.} other {{countText} zamčených položek zůstalo na místě.}}",
   "@transfer.lockedSkipped": {
     "sourceHash": "5b9d086"

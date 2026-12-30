@@ -952,6 +952,10 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} fichier était déjà là et son original est resté à sa place} many {{countText} fichiers étaient déjà là et leurs originaux sont restés à leur place} other {{countText} fichiers étaient déjà là et leurs originaux sont restés à leur place}}",
+  "@fileOperations.transferProgress.doneBroughtBeforeMove": {
+    "sourceHash": "6d9fddb"
+  },
   "fileOperations.transferProgress.undo": "Annuler",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
