@@ -2,7 +2,7 @@
 //! "Waiting out a dropped share").
 //!
 //! The walk's reads are safe to run twice, so they go through
-//! [`through_outages`] as they are. A delete isn't: a delete whose reply the
+//! [`through_outages_announced`] as they are. A delete isn't: a delete whose reply the
 //! drop swallowed may have gone through, and during the outage another client
 //! may have put a different file at that path. So each entry's delete waits on
 //! its own loop here, and every attempt after a wait first re-checks the entry
@@ -35,8 +35,8 @@ use crate::state::WriteOperationState;
 use crate::transfer::retry::WaitBudget;
 use crate::transfer::volume::{PathRole, map_failure_after_wait};
 use crate::transfer::volume_outage::{
-    LostConnection, OutageEnd, OutageFailure, StartedOn, cancelled, last_look, lost_connection, run_again,
-    through_outages,
+    LostConnection, OutageAnnounce, OutageEnd, OutageFailure, StartedOn, cancelled, last_look, lost_connection,
+    run_again, through_outages_announced,
 };
 use crate::types::WriteOperationError;
 use cmdr_fs::entry::FileEntry;
@@ -468,17 +468,18 @@ impl OutageFailure for ReadStop {
 }
 
 /// Runs one of the walk's reads (a listing, a type probe), waiting out an
-/// outage of `volume` and running it again: a read is safe to run twice.
+/// outage of `volume`, which `announce` hears of, and running it again: a read is safe to run twice.
 pub(in crate::delete) async fn read_through_outages<T, F, Fut>(
     volume: &Arc<dyn Volume>,
     state: &Arc<WriteOperationState>,
+    announce: &OutageAnnounce<'_>,
     mut read: F,
 ) -> Result<T, ReadStop>
 where
     F: FnMut() -> Fut,
     Fut: Future<Output = Result<T, VolumeError>>,
 {
-    through_outages(state, &[volume], || {
+    through_outages_announced(state, &[volume], Some(announce), || {
         let running = read();
         async move { running.await.map_err(ReadStop::from) }
     })

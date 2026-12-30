@@ -190,8 +190,10 @@ to read them again. A real share is untested.)
 A volume delete on a server (SMB, SFTP, WebDAV, S3) or a phone over ADB waits for a dropped session the way a copy does
 (`../transfer/volume_outage.rs`: bounded, cancelable at once, pausable, shared per lane), in `run/outage.rs`:
 
-- **The walk's reads** (the type probe, each listing) are safe to run twice, so they go through `through_outages` as
-  they are.
+- **The dialog says so**: each wait re-sends the newest progress as it starts and once it's over (`OutageAnnounce`, as a
+  copy's walk does), since a delete that stands still sends none. A synchronize run's own deletes don't announce.
+- **The walk's reads** (the type probe, each listing) are safe to run twice, so they go through
+  `through_outages_announced` as they are.
 - **Each delete, file or folder, waits on its own loop** (`outage::delete_entry`), because a delete isn't safe to run
   twice blind: the drop may have swallowed the reply of a delete that went through, and during the outage another client
   may have put a different file at that path. So every attempt after a wait first asks whether the folders on its way

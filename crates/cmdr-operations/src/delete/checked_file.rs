@@ -28,7 +28,7 @@ pub(crate) async fn delete_checked_file(
 ) -> Result<(), WriteOperationError> {
     let listed = Listed::of(entry);
     // What's on the way to `at` is its caller's to know, so it's a run of this one item.
-    let run = DeleteRun::before_the_walk(volume, state, std::slice::from_ref(&at.to_owned()));
+    let run = DeleteRun::before_the_walk(volume, state, std::slice::from_ref(&at.to_owned()), None);
     match run.delete_entry(at, listed, Start::Now).await {
         Ok(Removed::Deleted) => super::super::journal::record_volume_leaf(
             state.scope(),

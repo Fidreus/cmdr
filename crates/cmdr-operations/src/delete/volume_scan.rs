@@ -15,6 +15,7 @@ use super::super::types::{WriteOperationError, WriteOperationPhase, WriteOperati
 use super::run::outage::{Listed, read_through_outages};
 use super::volume_loops;
 use crate::transfer::volume::{PathRole, failed_path_text, listed_path, map_volume_error, take_out_unreached};
+use crate::transfer::volume_outage::OutageAnnounce;
 use cmdr_fs::dir_read::hidden_loops::Place;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -137,9 +138,11 @@ pub(super) async fn scan_volume_recursive(
     // we avoid it whenever the oracle can answer.
     let probed = match hint {
         Some(listed) => listed,
-        None => read_through_outages(volume, state, || top_level_entry(volume.as_ref(), path))
-            .await
-            .map_err(|stop| stop.into_error(path))?,
+        None => read_through_outages(volume, state, &scan.announce(), || {
+            top_level_entry(volume.as_ref(), path)
+        })
+        .await
+        .map_err(|stop| stop.into_error(path))?,
     };
 
     if probed.kind == EntryKind::Symlink {
@@ -185,7 +188,7 @@ pub(super) async fn scan_volume_recursive(
                 .into_owned();
             let mut child_kind = EntryKind::of(&child);
             if child_kind == EntryKind::Directory && !listings_mark_links {
-                child_kind = read_through_outages(volume, state, || volume.entry_kind(&child_path))
+                child_kind = read_through_outages(volume, state, &scan.announce(), || volume.entry_kind(&child_path))
                     .await
                     .map_err(|stop| stop.into_error(&child_path))?;
             }
@@ -265,6 +268,15 @@ struct DeleteScan<'s> {
 }
 
 impl DeleteScan<'_> {
+    /// Who hears that the scan waits for its server.
+    fn announce(&self) -> OutageAnnounce<'_> {
+        OutageAnnounce {
+            sink: self.events,
+            operation_id: self.operation_id,
+            operation_type: WriteOperationType::Delete,
+        }
+    }
+
     /// Before each folder: a cancelled delete stops scanning.
     fn check_cancel(&self) -> Result<(), WriteOperationError> {
         if self.state.intent().is_cancelled() {
@@ -360,7 +372,7 @@ impl DeleteScan<'_> {
                 on_progress(tally);
                 cached
             }
-            None => read_through_outages(volume, state, || {
+            None => read_through_outages(volume, state, &self.announce(), || {
                 volume.list_directory_with_cancel(path, Some(&on_progress), Some(&state.backend_cancel))
             })
             .await

@@ -129,6 +129,47 @@ async fn a_delete_cut_before_the_server_saw_it_waits_and_deletes() {
     assert_eq!(run.files_deleted(), 2);
 }
 
+/// What the dialog shows meanwhile, "Waiting for Testnas to come back…": a delete has nothing else that
+/// would speak for it, so it says so as the wait starts and again once it's over. In the walk and in the
+/// deletes alike.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delete_that_waits_for_its_server_says_so() {
+    for during_the_walk in [true, false] {
+        let engine = TestOperations::new();
+        let state = outage_state(&engine, WAIT);
+        let op_id = if during_the_walk {
+            "delete-says-walk"
+        } else {
+            "delete-says-delete"
+        };
+        let (_inner, nas) = nas(op_id).await;
+        if during_the_walk {
+            nas.go_away();
+        } else {
+            nas.drop_at_delete_of(Path::new("/dir/b.txt"), RenameDrop::BeforeTheServerSeesIt);
+        }
+        let control = Arc::clone(&nas);
+        when_waited_for(&state, async move { control.become_reachable() });
+
+        let run = delete(&engine, op_id, &state, nas.clone(), &["/dir"]).await;
+
+        assert!(run.result.is_ok(), "{:?}", run.result);
+        let progress = run.sink.progress.lock_ignore_poison();
+        let waits_for = |event: &crate::types::WriteProgressEvent| {
+            let activity = event.activity.as_ref();
+            activity.and_then(|activity| activity.reconnecting_volume.clone())
+        };
+        let said = progress
+            .iter()
+            .position(|event| waits_for(event).as_deref() == Some("Testnas"));
+        let said = said.unwrap_or_else(|| panic!("during the walk: {during_the_walk}: {progress:?}"));
+        assert!(
+            progress[said..].iter().any(|event| waits_for(event).is_none()),
+            "and that it's over: {progress:?}"
+        );
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_selected_file_the_walk_only_probed_is_still_proven_before_its_re_run() {
     let engine = TestOperations::new();

@@ -246,6 +246,22 @@ async fn wait_out(
 pub(crate) async fn through_outages<T, E, F, Fut>(
     state: &Arc<WriteOperationState>,
     volumes: &[&Arc<dyn Volume>],
+    call: F,
+) -> Result<T, E>
+where
+    E: OutageFailure,
+    F: FnMut() -> Fut,
+    Fut: Future<Output = Result<T, E>>,
+{
+    through_outages_announced(state, volumes, None, call).await
+}
+
+/// [`through_outages`] for work with no other progress to speak for it: `announce` hears of each wait,
+/// as [`wait_after_failure_announced`] has it.
+pub(crate) async fn through_outages_announced<T, E, F, Fut>(
+    state: &Arc<WriteOperationState>,
+    volumes: &[&Arc<dyn Volume>],
+    announce: Option<&OutageAnnounce<'_>>,
     mut call: F,
 ) -> Result<T, E>
 where
@@ -260,7 +276,14 @@ where
         Err(error) => error,
     };
     loop {
-        match wait_after_failure(state, error.volume_error(), volumes, &started_on, &budget).await {
+        let failed = error.volume_error();
+        let ended = match announce {
+            Some(announce) => {
+                wait_after_failure_announced(state, failed, volumes, &started_on, &budget, announce).await
+            }
+            None => wait_after_failure(state, failed, volumes, &started_on, &budget).await,
+        };
+        match ended {
             OutageEnd::Back => {}
             OutageEnd::Cancelled => return Err(error.into_cancelled()),
             ended @ (OutageEnd::GaveUp { .. } | OutageEnd::NotWaitable) => {

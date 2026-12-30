@@ -19,7 +19,9 @@ use tokio_util::sync::CancellationToken;
 use super::super::state::WriteOperationState;
 use super::super::transfer::retry::WaitBudget;
 use super::super::transfer::volume::{PathRole, failed_path_text, map_failure_after_wait};
-use super::super::transfer::volume_outage::{OutageEnd, StartedOn, lost_connection, wait_after_failure};
+use super::super::transfer::volume_outage::{
+    OutageAnnounce, OutageEnd, StartedOn, lost_connection, wait_after_failure, wait_after_failure_announced,
+};
 use super::super::types::WriteOperationError;
 use super::after_a_wait::{FoldersOnTheWay, Waits, WayStop};
 use super::entry_stop::EntryStop;
@@ -32,6 +34,7 @@ pub(super) mod outage;
 pub(super) struct DeleteRun<'r> {
     pub(super) volume: &'r Arc<dyn Volume>,
     pub(super) state: &'r Arc<WriteOperationState>,
+    announce: Option<OutageAnnounce<'r>>,
     /// What the person picked: the way to one of these is theirs.
     sources: HashSet<AppPathBuf>,
     folders: Mutex<FoldersOnTheWay>,
@@ -63,16 +66,19 @@ impl Drop for Unsettled<'_> {
 }
 
 impl<'r> DeleteRun<'r> {
-    /// ❗ Before the walk, so a session lost during it counts as a wait too.
+    /// ❗ Before the walk, so a session lost during it counts as a wait too. `announce` hears of each wait:
+    /// a delete has no other progress while it stands still.
     pub(super) fn before_the_walk(
         volume: &'r Arc<dyn Volume>,
         state: &'r Arc<WriteOperationState>,
         sources: &[AppPathBuf],
+        announce: Option<OutageAnnounce<'r>>,
     ) -> Self {
         let waits = Waits::of(state);
         Self {
             volume,
             state,
+            announce,
             sources: sources.iter().cloned().collect(),
             folders: Mutex::new(FoldersOnTheWay::walked(&**volume, &waits)),
             waits,
@@ -222,11 +228,11 @@ impl<'r> DeleteRun<'r> {
         loop {
             // Nothing to dial: it's back already, or it reads connected and didn't answer.
             if self.volume.connection_state() != Some(ConnectionState::Disconnected) {
-                return wait_after_failure(self.state, error, &[self.volume], started_on, budget).await;
+                return self.wait_for_server(error, started_on, budget).await;
             }
             let mut last = self.line.lock().await;
             if last.round == seen {
-                let ended = wait_after_failure(self.state, error, &[self.volume], started_on, budget).await;
+                let ended = self.wait_for_server(error, started_on, budget).await;
                 last.round += 1;
                 last.ended = ended;
                 self.round.store(last.round, Ordering::SeqCst);
@@ -236,6 +242,16 @@ impl<'r> DeleteRun<'r> {
             if last.ended != OutageEnd::Back {
                 return last.ended;
             }
+        }
+    }
+
+    async fn wait_for_server(&self, error: &VolumeError, started_on: &StartedOn, budget: &WaitBudget) -> OutageEnd {
+        let volumes = [self.volume];
+        match &self.announce {
+            Some(announce) => {
+                wait_after_failure_announced(self.state, error, &volumes, started_on, budget, announce).await
+            }
+            None => wait_after_failure(self.state, error, &volumes, started_on, budget).await,
         }
     }
 }

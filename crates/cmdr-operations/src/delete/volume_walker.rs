@@ -11,6 +11,7 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::state::WriteOperationState;
 use super::super::target_binding::TargetExpectation;
 use super::super::transfer::volume::failed_path_text;
+use super::super::transfer::volume_outage::OutageAnnounce;
 use super::super::types::{
     DryRunResult, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType,
     WriteProgressEvent,
@@ -143,7 +144,12 @@ pub(super) async fn delete_volume_files_with_progress_probed(
     use std::sync::atomic::Ordering;
 
     // Phase 1: Scan. Recursively enumerate the tree via volume.list_directory().
-    let run = DeleteRun::before_the_walk(&volume, state, sources);
+    let announce = OutageAnnounce {
+        sink: events,
+        operation_id,
+        operation_type: WriteOperationType::Delete,
+    };
+    let run = DeleteRun::before_the_walk(&volume, state, sources, Some(announce));
     // Fast path: if the scan preview already enumerated the top-level shape (file
     // vs dir + size per source), reuse it. The per-source `top_level_is_directory`
     // and `total_bytes` flags come from `CachedScanResult::per_path` populated by
