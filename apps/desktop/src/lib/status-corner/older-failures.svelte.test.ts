@@ -47,6 +47,7 @@ function row(operationId: string, status: OperationSnapshot['status'], operation
       rollbackSupport: 'supported',
       reverses: null,
       error: status === 'failed' ? { type: 'source_not_found', path: '/src/a' } : null,
+      notTransferred: null,
       canRetry: false,
       conflictPolicy: null,
       startedAt: null,
