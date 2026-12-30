@@ -945,6 +945,10 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} fájl már ott volt} other {{countText} fájl már ott volt}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "sourceHash": "059f11e"
+  },
   "fileOperations.transferProgress.undo": "Visszavonás",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
@@ -1970,6 +1974,10 @@
   "@fileOperations.transferTree.skippedCount": {
     "sourceHash": "3cb9b95"
   },
+  "fileOperations.transferTree.alreadyThereCount": "{countText} már ott volt",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "09785af"
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, one {{countText} nem fejeződött be} other {{countText} nem fejeződött be}}",
   "@fileOperations.transferTree.failedCount": {
     "sourceHash": "367fc30"
@@ -1997,6 +2005,10 @@
   "fileOperations.transferTree.state.skipped": "Kihagyva",
   "@fileOperations.transferTree.state.skipped": {
     "sourceHash": "12698ce"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Már ott volt",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "b324580"
   },
   "fileOperations.transferTree.state.failed": "Nem sikerült befejezni",
   "@fileOperations.transferTree.state.failed": {
@@ -2553,6 +2565,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>kihagyva.</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "sourceHash": "9c167b5"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>már ott volt.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "dc18392"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>bizonytalan.</strong> Úton volt, amikor megszakadt a kapcsolat, úgyhogy nézd meg, megérkezett-e.",
   "@fileOperations.partlyDone.tallyNotSure": {

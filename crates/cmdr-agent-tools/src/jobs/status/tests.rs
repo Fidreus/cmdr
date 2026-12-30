@@ -139,6 +139,7 @@ impl FakeJournal {
                     item_count: None,
                     items_done: 4,
                     items_skipped,
+                    items_brought_before: 0,
                     bytes_total: 0,
                     dev_summary: None,
                     not_transferred,

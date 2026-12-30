@@ -318,7 +318,7 @@ async fn move_or_fail(item: SameVolumeItem, seen: &Seen) -> Result<TransferOutco
         if left_any.load(std::sync::atomic::Ordering::Relaxed) && !moved_any.load(std::sync::atomic::Ordering::Relaxed)
         {
             let tree = state.transfer_tree.reporter();
-            tree.skip_whole(tree.source(&source_app));
+            tree.skip_whole(tree.source(&source_app), NotLanded::ALREADY_THERE.left_as());
             state.endings.source_left_out(true);
             let verdict = match failed_any.load(std::sync::atomic::Ordering::Relaxed) {
                 true => SourceVerdict::Failed,

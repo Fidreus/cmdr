@@ -904,6 +904,7 @@ fn the_columns_outside_the_ladder_take_no_schema_version_so_an_older_version_sti
         "items_skipped",
         "ways",
         "originals_kept",
+        "items_brought_before",
         "job",
         "job_run",
         "stopped_on_purpose",

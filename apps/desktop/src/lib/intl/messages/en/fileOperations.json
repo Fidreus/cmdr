@@ -1511,6 +1511,14 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} file was already there} other {{countText} files were already there}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "description": "Line in a finished copy or move’s progress dialog. The copy or move had stopped earlier, and the person pressed “Copy the rest” or “Move the rest”. These files had arrived the first time, so this run left them as they are. Nobody chose to skip them, so don’t use the word for “skipped”. A neutral fact, no full stop.",
+    "placeholders": {
+      "count": "how many files, used only to pick the plural form",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
   "fileOperations.transferProgress.undo": "Undo",
   "@fileOperations.transferProgress.undo": {
     "description": "Button in a finished operation's progress dialog that reverses what the operation did (asks for confirmation first). Short control label, a verb.",
@@ -3158,6 +3166,13 @@
       "count": "the same number (drives the plural form and any agreement your language needs)"
     }
   },
+  "fileOperations.transferTree.alreadyThereCount": "{countText} already there",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "description": "How many files inside a folder were there already, in the small gray count text of the folder’s row in the live file tree of a copy or move, for example “310 already there”. The copy or move had stopped earlier, and the person pressed “Copy the rest” or “Move the rest”. These files had arrived the first time, so this run left them as they are. Nobody chose to skip them, so don’t use the word for “skipped”. Follows the file count after a middle dot, and screen readers hear it as one item of a comma-separated list, so it has to read on its own. The number may come after the words. Tight space: keep it short.",
+    "placeholders": {
+      "countText": "the number of files, already formatted (e.g. 310)"
+    }
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, one {{countText} couldn’t finish} other {{countText} couldn’t finish}}",
   "@fileOperations.transferTree.failedCount": {
     "description": "How many files inside a folder couldn’t be transferred, in red in the count text of the folder’s row in the live file tree of a copy/move/compress, for example “1 couldn’t finish”. Follows the file count after a middle dot, and screen readers hear it as one item of a comma-separated list, so it has to read on its own. Gentle wording on purpose, the same as the queue’s status for an operation that stopped (queue.row.status): avoid the words error and failed. Word order is free: the number may come after the phrase. Tight space: keep it short.",
@@ -3193,6 +3208,10 @@
   "fileOperations.transferTree.state.skipped": "Skipped",
   "@fileOperations.transferTree.state.skipped": {
     "description": "State of a file or folder that was left out on purpose (for example the user chose Skip when it already existed at the destination), in the live file tree of a copy/move/compress. Shown as the gray count text of a skipped file’s row, as the accessible name of the small marker beside it, and in the row’s screen-reader description. A row can be a file or a folder, so use a form that needs no agreement, or your language’s usual status form (masculine where that’s the convention)."
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Already there",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "description": "State of a file or folder that was there already, in the live file tree of a copy or move. The copy or move had stopped earlier, and the person pressed “Copy the rest” or “Move the rest”. These files had arrived the first time, so this run left them as they are. Nobody chose to skip them, so don’t use the word for “skipped”. Shown as the gray count text of the file’s row, as the accessible name of the small checkmark beside it, and in the row’s screen-reader description. A row can be a file or a folder, so use a form that needs no agreement."
   },
   "fileOperations.transferTree.state.failed": "Couldn’t finish",
   "@fileOperations.transferTree.state.failed": {
@@ -4026,6 +4045,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>skipped.</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "description": "Like tallyCopied: files left out on purpose, for example since they were there already."
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>already there.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "description": "Like tallyCopied: files that had arrived before. The copy or move had stopped earlier, and the person pressed “Copy the rest” or “Move the rest”. These files had arrived the first time, so this run left them as they are. Nobody chose to skip them, so don’t use the word for “skipped”. "
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>not sure.</strong> On the way when the connection dropped, so check whether they arrived.",
   "@fileOperations.partlyDone.tallyNotSure": {

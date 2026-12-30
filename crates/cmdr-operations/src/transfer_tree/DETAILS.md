@@ -75,16 +75,17 @@ for a walker's level.
 ## Mutations and folder state
 
 One call per file boundary: `begin` (with the driver's live byte counter), `complete`, `withdraw` (stopped without
-landing: back to waiting), `skip`, `fail` (keeps the typed `WriteOperationError`; a folder can fail too, and counts
-itself), `folder_created` (only an EMPTY folder reads it), `discover`. A second report on a settled file is ignored, so
-nothing counts twice. Whole-subtree calls, one per subtree: `complete_subtree` and `skip_subtree` settle every file
-below (plus what an opaque folder's scan counted and its walk never named), and `empty_folders_created` finishes every
-empty folder at once.
+landing: back to waiting), `leave` (left as it was: skipped, or brought by an earlier run, `LeftAs`), `fail` (keeps the
+typed `WriteOperationError`; a folder can fail too, and counts itself), `folder_created` (only an EMPTY folder reads
+it), `discover`. A second report on a settled file is ignored, so nothing counts twice. Whole-subtree calls, one per
+subtree: `complete_subtree` and `leave_subtree` settle every file below (plus what an opaque folder's scan counted and
+its walk never named), and `empty_folders_created` finishes every empty folder at once.
 
 Folder state is derived at read time, never stored: failed if any file below failed; else, once every file is settled
-and nothing below is in flight, skipped if all were skipped, done otherwise; else active if anything below is in flight
-or landed; else waiting. An empty folder is done once created. "Nothing in flight" matters for an opaque folder whose
-scan counted fewer files than its walk finds: its counts read complete while the newcomer is still landing.
+and nothing below is in flight, skipped if all were left as they were, or already there if an earlier run brought them
+all, done otherwise; else active if anything below is in flight or landed; else waiting. An empty folder is done once
+created. "Nothing in flight" matters for an opaque folder whose scan counted fewer files than its walk finds: its counts
+read complete while the newcomer is still landing.
 
 **A file of unknown size** (a single `.gz`, whose length shows only at its end) is recorded through
 `ScanRecorder::file_of_unknown_size` and held in `file_sizes` as the `UNKNOWN_FILE_SIZE` sentinel, so the 16-byte node

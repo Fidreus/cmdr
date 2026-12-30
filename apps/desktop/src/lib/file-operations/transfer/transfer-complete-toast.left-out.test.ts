@@ -139,3 +139,12 @@ describe('a copy of only some files (#707)', () => {
     }
   })
 })
+
+describe('"Copy the rest" and "Move the rest"', () => {
+  it('say the files the stopped job brought are already there, and never that they were skipped', () => {
+    const input = { filesProcessed: 5, filesSkipped: 3, filesBroughtBefore: 3, fileCount: 5, folderCount: 0 }
+    const said = composeTransferCompleteToast({ operationType: 'copy', ...input })
+    expect(said).toContain('3 files were already there.')
+    expect(said).not.toMatch(/skipped/i)
+  })
+})

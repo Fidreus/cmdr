@@ -77,6 +77,7 @@ fn done() -> FinalizeInputs {
         item_count: None,
         items_done: 1,
         items_skipped: None,
+        items_brought_before: 0,
         landed: 1,
         bytes_total: 10,
         dev_summary: None,

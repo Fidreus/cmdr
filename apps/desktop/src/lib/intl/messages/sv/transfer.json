@@ -127,6 +127,10 @@
   "@transfer.leftOutByFilter": {
     "sourceHash": "be3a4a1"
   },
+  "transfer.broughtBefore": "{count, plural, one {{countText} fil fanns redan där.} other {{countText} filer fanns redan där.}}",
+  "@transfer.broughtBefore": {
+    "sourceHash": "c97e001"
+  },
   "transfer.lockedSkipped": "{count, plural, one {{countText} låst objekt stannade där det var.} other {{countText} låsta objekt stannade där de var.}}",
   "@transfer.lockedSkipped": {
     "sourceHash": "5b9d086"

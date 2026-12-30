@@ -361,6 +361,14 @@
   "@operationLog.summary.withSkipped": {
     "sourceHash": "765c9a2"
   },
+  "operationLog.summary.withAlreadyThere": "{summary} (já no lugar: {alreadyThereText})",
+  "@operationLog.summary.withAlreadyThere": {
+    "sourceHash": "3ae8273"
+  },
+  "operationLog.summary.withAlreadyThereAndSkipped": "{summary} (já no lugar: {alreadyThereText}, ignorados: {skippedText})",
+  "@operationLog.summary.withAlreadyThereAndSkipped": {
+    "sourceHash": "e0d12af"
+  },
   "operationLog.summary.withCopied": "{summary}, {copiedText} só copiados",
   "@operationLog.summary.withCopied": {
     "sourceHash": "97fe856"

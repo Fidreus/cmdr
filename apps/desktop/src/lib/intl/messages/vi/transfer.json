@@ -127,6 +127,10 @@
   "@transfer.leftOutByFilter": {
     "sourceHash": "be3a4a1"
   },
+  "transfer.broughtBefore": "{count, plural, other {{countText} tệp đã có sẵn ở đó.}}",
+  "@transfer.broughtBefore": {
+    "sourceHash": "c97e001"
+  },
   "transfer.lockedSkipped": "{count, plural, other {{countText} mục bị khóa vẫn nằm nguyên chỗ cũ.}}",
   "@transfer.lockedSkipped": {
     "sourceHash": "5b9d086"

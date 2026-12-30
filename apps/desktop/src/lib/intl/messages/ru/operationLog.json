@@ -360,6 +360,14 @@
   "@operationLog.summary.withSkipped": {
     "sourceHash": "765c9a2"
   },
+  "operationLog.summary.withAlreadyThere": "{summary} (уже на месте: {alreadyThereText})",
+  "@operationLog.summary.withAlreadyThere": {
+    "sourceHash": "3ae8273"
+  },
+  "operationLog.summary.withAlreadyThereAndSkipped": "{summary} (уже на месте: {alreadyThereText}, пропущено: {skippedText})",
+  "@operationLog.summary.withAlreadyThereAndSkipped": {
+    "sourceHash": "e0d12af"
+  },
   "operationLog.summary.withCopied": "{summary}, только скопировано: {copiedText}",
   "@operationLog.summary.withCopied": {
     "sourceHash": "97fe856"

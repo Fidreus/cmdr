@@ -18,6 +18,7 @@ use cmdr_operation_log::types::{ExecutionStatus, SkipReason};
 
 use super::mutation_error::MutationError;
 use super::scan_cache::LeftOutByFilter;
+use super::transfer_tree::LeftAs;
 use super::types::{
     AttributeSkip, SkipReasonCount, TopLevelSkipped, TransferTally, Unpackable, WriteCompleteEvent,
     WriteOperationError, WriteOperationType,
@@ -71,6 +72,10 @@ pub(crate) enum LeftOut {
     /// Its place was taken and the answer was Skip, or what stands there is the item itself. The
     /// one reason the completion event doesn't list: a person hears it as "already existed".
     AlreadyThere,
+    /// The stopped job this one takes the rest of had brought it over, and nobody changed it since
+    /// (`brought_before.rs`). Nobody chose to skip it, so a person hears "already there"
+    /// (`WriteCompleteEvent::files_brought_before`).
+    BroughtBefore,
     /// Anything else.
     Because(SkipReason),
     /// A reason only one kind of operation has. Its completion says it in a field or a wording of its
@@ -106,7 +111,7 @@ impl LeftOut {
     /// The reason an event or a source's verdict carries.
     pub(crate) fn reason(self) -> Option<SkipReason> {
         match self {
-            Self::AlreadyThere | Self::InOwnWords(_) | Self::Failed => None,
+            Self::AlreadyThere | Self::BroughtBefore | Self::InOwnWords(_) | Self::Failed => None,
             Self::Because(reason) => Some(reason),
         }
     }
@@ -142,6 +147,14 @@ impl NotLanded {
             Self::OutOfReach => ItemEnding::OutOfReach { bytes },
         }
     }
+
+    /// What its row in the transfer tree reads as.
+    pub(crate) fn left_as(self) -> LeftAs {
+        match self {
+            Self::LeftOut(LeftOut::BroughtBefore) => LeftAs::AlreadyThere,
+            Self::LeftOut(_) | Self::OutOfReach => LeftAs::Skipped,
+        }
+    }
 }
 
 /// How many items were left out, per reason, in the order each first came up. For an engine that
@@ -162,6 +175,7 @@ impl LeftOutCounts {
             LeftOut::Failed,
             completion.not_transferred.as_ref().map_or(0, |list| list.files),
         );
+        counts.add(LeftOut::BroughtBefore, completion.files_brought_before);
         let explained = counts.total() + unreached;
         counts.add(
             LeftOut::AlreadyThere,
@@ -209,6 +223,8 @@ pub(crate) struct HeaderCounts {
     pub(crate) items_done: u64,
     /// What it left out, whyever: the number its message says.
     pub(crate) items_skipped: u64,
+    /// Of those, what an earlier run had brought ([`LeftOut::BroughtBefore`]).
+    pub(crate) items_brought_before: u64,
     pub(crate) bytes_total: u64,
 }
 
@@ -585,6 +601,7 @@ impl Endings {
             top_level_skipped: Some(totals.top_level),
             folders_removed: totals.folders_removed,
             left_out_by_filter: totals.left_out_by_filter,
+            files_brought_before: totals.left_out.of(LeftOut::BroughtBefore),
             ..WriteCompleteEvent::counted(
                 operation_id,
                 operation_type,
@@ -604,13 +621,15 @@ impl Endings {
         let totals = self.0.lock_ignore_poison();
         let (planned, _) = totals.planned?;
         let recorded = totals.left_out.of(LeftOut::Failed);
+        let brought_before = totals.left_out.of(LeftOut::BroughtBefore);
         let accounted = totals.settled() - recorded + failed + not_sure;
         let total = (planned + totals.left_before_plan).max(accounted);
         Some(TransferTally {
             total,
             done: totals.moved() + totals.removed,
             in_both_places: totals.landed.min(totals.originals_stayed),
-            skipped: totals.skipped() - recorded + totals.in_place,
+            skipped: totals.skipped() - recorded - brought_before + totals.in_place,
+            brought_before,
             not_transferred: failed,
             not_sure,
             not_reached: total - accounted,
@@ -626,6 +645,7 @@ impl Endings {
     pub(crate) fn header(&self, execution_status: ExecutionStatus) -> HeaderCounts {
         let totals = self.0.lock_ignore_poison();
         let items_skipped = totals.skipped() as u64;
+        let items_brought_before = totals.left_out.of(LeftOut::BroughtBefore) as u64;
         let (planned_items, planned_bytes) = totals.planned.unwrap_or((0, 0));
         let settled_any = totals.settled() + totals.folders_removed > 0;
         if execution_status == ExecutionStatus::Done && settled_any {
@@ -634,6 +654,7 @@ impl Endings {
                 item_count: Some(done),
                 items_done: done,
                 items_skipped,
+                items_brought_before,
                 bytes_total: match done {
                     0 => 0,
                     _ if totals.is_removal => totals.bytes,
@@ -648,6 +669,7 @@ impl Endings {
                 item_count: Some(planned_items.max(totals.settled()) as u64),
                 items_done: done as u64,
                 items_skipped,
+                items_brought_before,
                 bytes_total: if done == 0 { 0 } else { planned_bytes },
             };
         }
@@ -657,6 +679,7 @@ impl Endings {
                 item_count: None,
                 items_done: done as u64,
                 items_skipped,
+                items_brought_before,
                 bytes_total: 0,
             };
         }
@@ -664,6 +687,7 @@ impl Endings {
             item_count: Some(planned_items as u64),
             items_done: done.min(planned_items) as u64,
             items_skipped,
+            items_brought_before,
             bytes_total: planned_bytes,
         }
     }

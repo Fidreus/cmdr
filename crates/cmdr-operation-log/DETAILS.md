@@ -110,15 +110,15 @@ backfilling is the decision, not a shortcut: a v1 row's skip has no recorded rea
 a fabricated fact in the user's own history. NULL reads as "reason not recorded" everywhere (`Option<SkipReason>` on the
 read side), which is what actually happened.
 
-**Eight columns are outside the ladder**: `operations.items_skipped`, `operations.ways`, `operations.originals_kept`,
-`operations.files_not_transferred`, `operations.retried_as`, `operations.job`, `operations.job_run`, and
-`operations.stopped_on_purpose` (`migrations.rs::BESIDE_THE_LADDER`, Decision/Why), and one table,
-`operation_not_transferred` (§ "What a job left behind"). A version number makes every older build refuse the whole log
-after going back (0.66.0 is on v12), and a column nobody has to understand is no reason for that. Each is added at open
-where it's missing, with no version: 0.66.0 names its columns, so it skips these, and leaves them NULL ("not known") on
-rows it writes. How many items were skipped can't come from the rows instead: an item the operation left out has none.
-(Verified on a log this build wrote, read and written by the code at tag `v0.66.0`, 2026-12-26.) ❗ Only a nullable
-column that no earlier version has to understand may go this way.
+**Nine columns are outside the ladder**: `operations.items_skipped`, `operations.items_brought_before`,
+`operations.ways`, `operations.originals_kept`, `operations.files_not_transferred`, `operations.retried_as`,
+`operations.job`, `operations.job_run`, and `operations.stopped_on_purpose` (`migrations.rs::BESIDE_THE_LADDER`,
+Decision/Why), and one table, `operation_not_transferred` (§ "What a job left behind"). A version number makes every
+older build refuse the whole log after going back (0.66.0 is on v12), and a column nobody has to understand is no reason
+for that. Each is added at open where it's missing, with no version: 0.66.0 names its columns, so it skips these, and
+leaves them NULL ("not known") on rows it writes. How many items were skipped can't come from the rows instead: an item
+the operation left out has none. (Verified on a log this build wrote, read and written by the code at tag `v0.66.0`,
+2026-12-26.) ❗ Only a nullable column that no earlier version has to understand may go this way.
 
 **v13 says the journal holds an `edit`, and is no step** (`migrations.rs::HOLDS_AN_EDIT`, Decision/Why). An older build
 fails its whole History on an operation kind or a not-rollbackable reason it doesn't know, so it has to refuse such a
@@ -394,6 +394,8 @@ it in the operation's scope (`OpScope`, `crates/cmdr-operations/src/scope.rs`) f
   LEAF files, a same-FS move reports top-level ITEMS (one rename-back reverses a whole subtree, so that's what its rows
   count). These fields are informational (the dialog's title words them, `operation-log-labels.ts::operationSummary`),
   NOT the rollback yardstick — completeness still compares ISSUED vs written per `row_role` (above).
+- **`items_brought_before` says how many of the skipped ones an earlier run of the same job had brought already**, which
+  the UI words as "already there". NULL is none.
 - **A finished op counts what it did, and `items_skipped` says what it left out** (#2549). `item_count` and `items_done`
   agree there. An undo is the exception: its `item_count` keeps the items it left alone, and the title reads
   `items_done`. ❗ **NULL means "not known"**, ❌ never 0: a row still running, one a crash cut off, a Finder tag edit,

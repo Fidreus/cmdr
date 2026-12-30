@@ -75,6 +75,8 @@ pub struct TransferTally {
     pub in_both_places: usize,
     /// Left out by an answer or a rule, a file that already existed among them.
     pub skipped: usize,
+    /// Brought by the stopped job this one takes the rest of, so left as it is.
+    pub brought_before: usize,
     /// Failed, each for its own reason ([`NotTransferred::files`]).
     pub not_transferred: usize,
     /// Nobody can tell ([`NotTransferred::not_sure`]).

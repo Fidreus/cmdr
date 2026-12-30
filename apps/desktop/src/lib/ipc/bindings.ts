@@ -10195,6 +10195,7 @@ export type ActivityDetail =
       itemCount: number
       itemsDone: number
       itemsSkipped: number | null
+      itemsBroughtBefore: number
     }
   | { kind: 'security'; event: SecurityActivity }
 
@@ -11536,6 +11537,8 @@ export type AskFacts =
       itemsDone: number
       // How many it left out, where the history knows (`OperationRow::items_skipped`).
       itemsSkipped: number | null
+      // How many of those an earlier run of the job had brought (`OperationRow::items_brought_before`).
+      itemsBroughtBefore: number
       executionStatus: ExecutionStatus
       // Part of it came back before, so this run picks up the rest.
       rest: boolean
@@ -23262,6 +23265,11 @@ export type OperationRow = {
    */
   itemsSkipped: number | null
   /**
+   *  Of `items_skipped`, how many the stopped job this one took the rest of had brought already, so
+   *  nobody chose to skip them. 0 for anything else.
+   */
+  itemsBroughtBefore: number
+  /**
    *  Of `items_done`, how many a finished move only copied: their originals stayed because the
    *  device gives no dates. Goes down as a person has those deleted, and 0 for anything else.
    */
@@ -33139,6 +33147,8 @@ export type TransferTally = {
   inBothPlaces: number
   // Left out by an answer or a rule, a file that already existed among them.
   skipped: number
+  // Brought by the stopped job this one takes the rest of, so left as it is.
+  broughtBefore: number
   // Failed, each for its own reason ([`NotTransferred::files`]).
   notTransferred: number
   // Nobody can tell ([`NotTransferred::not_sure`]).
@@ -33181,6 +33191,7 @@ export type TransferTreeRow = {
   bytesTotal: number
   // Descendant counts (folders).
   skipped: number
+  alreadyThere: number
   failed: number
   // Failed files only.
   failure: WriteOperationError | null
@@ -33658,7 +33669,7 @@ export type TreeRowRole =
   | 'notReversible'
 
 // A row's state as the view shows it, for files and folders alike.
-export type TreeRowState = 'waiting' | 'active' | 'done' | 'skipped' | 'failed'
+export type TreeRowState = 'waiting' | 'active' | 'done' | 'skipped' | 'alreadyThere' | 'failed'
 
 // Whether the tree can be read, and if not, why.
 export type TreeSummaryView =
@@ -36750,6 +36761,12 @@ export type WriteCompleteEvent = {
    *  all it was asked. Its files are among `files_skipped`. See [`NotTransferred`].
    */
   notTransferred?: NotTransferred | null
+  /**
+   *  How many files the stopped job this one takes the rest of had brought already, so this one left
+   *  them as they are. Among `files_skipped`, though nobody chose to skip them. Zero, the ordinary
+   *  case, says nothing.
+   */
+  filesBroughtBefore?: number
 }
 
 /**

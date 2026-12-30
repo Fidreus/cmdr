@@ -59,6 +59,7 @@ const PAYLOAD = {
   foldersRemoved: 0,
   nothingLeft: false,
   leftOutByFilter: 0,
+  filesBroughtBefore: 0,
 }
 
 function complete(nothingLeft = false): void {

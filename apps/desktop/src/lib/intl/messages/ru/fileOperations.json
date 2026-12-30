@@ -944,6 +944,10 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} файл уже был на месте} few {{countText} файла уже были на месте} many {{countText} файлов уже были на месте} other {{countText} файла уже были на месте}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "sourceHash": "059f11e"
+  },
   "fileOperations.transferProgress.undo": "Отменить",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
@@ -1969,6 +1973,10 @@
   "@fileOperations.transferTree.skippedCount": {
     "sourceHash": "3cb9b95"
   },
+  "fileOperations.transferTree.alreadyThereCount": "уже на месте: {countText}",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "09785af"
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, one {не завершено: {countText}} few {не завершено: {countText}} many {не завершено: {countText}} other {не завершено: {countText}}}",
   "@fileOperations.transferTree.failedCount": {
     "sourceHash": "367fc30"
@@ -1996,6 +2004,10 @@
   "fileOperations.transferTree.state.skipped": "Пропущено",
   "@fileOperations.transferTree.state.skipped": {
     "sourceHash": "12698ce"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Уже на месте",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "b324580"
   },
   "fileOperations.transferTree.state.failed": "Не удалось завершить",
   "@fileOperations.transferTree.state.failed": {
@@ -2551,6 +2563,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>пропущено.</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "sourceHash": "9c167b5"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>уже на месте.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "dc18392"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>неясно.</strong> Были в пути, когда прервалось соединение. Проверьте, дошли ли они.",
   "@fileOperations.partlyDone.tallyNotSure": {

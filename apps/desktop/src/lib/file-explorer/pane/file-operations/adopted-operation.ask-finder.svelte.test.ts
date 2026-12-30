@@ -63,6 +63,7 @@ function completeWith(finderMayTrash: string[]) {
     foldersRemoved: 0,
     nothingLeft: false,
     leftOutByFilter: 0,
+    filesBroughtBefore: 0,
   }
 }
 

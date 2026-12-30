@@ -392,6 +392,7 @@ fn read_operations(
                     item_count: op.item_count,
                     items_done: op.items_done,
                     items_skipped: op.items_skipped,
+                    items_brought_before: op.items_brought_before,
                 },
             }
         })

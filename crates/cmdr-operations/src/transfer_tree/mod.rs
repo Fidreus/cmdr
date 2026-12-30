@@ -31,7 +31,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub(crate) use build::{TreeRecorder, from_archive_plan, from_local_scan, from_per_path, from_sources, sort_sources};
 pub use model::TreeRowState;
 
-pub(crate) use model::{NodeId, TreeLanding, TreeModel};
+pub(crate) use model::{LeftAs, NodeId, TreeLanding, TreeModel};
 pub(crate) use order::TreeOrder;
 pub(crate) use report::{TreeLeaf, TreeLevel, TreeReporter};
 #[cfg(any(test, feature = "testing"))]

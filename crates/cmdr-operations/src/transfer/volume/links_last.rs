@@ -549,7 +549,7 @@ impl LinkPass<'_> {
                 if let Some(why) = created.why_left_out() {
                     outcome.bytes_done += leaves.bytes;
                     let snapshot = self.leaf_ledger.credit_skipped_source(leaves);
-                    progress.tree().skip_whole(progress.node());
+                    progress.tree().skip_whole(progress.node(), why.left_as());
                     self.state.note_skipped(leaves.files, leaves.bytes);
                     self.state
                         .endings

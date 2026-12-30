@@ -360,6 +360,14 @@
   "@operationLog.summary.withSkipped": {
     "sourceHash": "765c9a2"
   },
+  "operationLog.summary.withAlreadyThere": "{summary} (đã có sẵn: {alreadyThereText})",
+  "@operationLog.summary.withAlreadyThere": {
+    "sourceHash": "3ae8273"
+  },
+  "operationLog.summary.withAlreadyThereAndSkipped": "{summary} (đã có sẵn: {alreadyThereText}, đã bỏ qua: {skippedText})",
+  "@operationLog.summary.withAlreadyThereAndSkipped": {
+    "sourceHash": "e0d12af"
+  },
   "operationLog.summary.withCopied": "{summary}, chỉ sao chép {copiedText}",
   "@operationLog.summary.withCopied": {
     "sourceHash": "97fe856"

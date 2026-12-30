@@ -946,6 +946,10 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} Datei war bereits da} other {{countText} Dateien waren bereits da}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "sourceHash": "059f11e"
+  },
   "fileOperations.transferProgress.undo": "Widerrufen",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
@@ -1974,6 +1978,10 @@
   "@fileOperations.transferTree.skippedCount": {
     "sourceHash": "3cb9b95"
   },
+  "fileOperations.transferTree.alreadyThereCount": "{countText} bereits da",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "09785af"
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, one {{countText} nicht abgeschlossen} other {{countText} nicht abgeschlossen}}",
   "@fileOperations.transferTree.failedCount": {
     "sourceHash": "367fc30"
@@ -2001,6 +2009,10 @@
   "fileOperations.transferTree.state.skipped": "Übersprungen",
   "@fileOperations.transferTree.state.skipped": {
     "sourceHash": "12698ce"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Bereits da",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "b324580"
   },
   "fileOperations.transferTree.state.failed": "Nicht abgeschlossen",
   "@fileOperations.transferTree.state.failed": {
@@ -2560,6 +2572,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>übersprungen.</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "sourceHash": "9c167b5"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>bereits da.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "dc18392"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>unklar.</strong> Unterwegs, als die Verbindung abbrach. Sieh nach, ob sie angekommen sind.",
   "@fileOperations.partlyDone.tallyNotSure": {

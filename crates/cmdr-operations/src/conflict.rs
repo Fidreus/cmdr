@@ -553,6 +553,7 @@ fn decide_conflict(
     let kind = ClashKind::of(incoming, destination_is_real_dir);
     let brought = state.placed.before.get();
     if incoming == IncomingItem::Leaf && brought.is_some_and(|before| is_there_already(before, source, dest_path)) {
+        *why = LeftOut::BroughtBefore;
         return Ok(None);
     }
 

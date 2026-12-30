@@ -380,6 +380,7 @@ fn a_finalize_that_landed_first_wins() {
             item_count: None,
             items_done: 1,
             items_skipped: None,
+            items_brought_before: 0,
             bytes_total: 1,
             dev_summary: None,
             not_transferred: None,

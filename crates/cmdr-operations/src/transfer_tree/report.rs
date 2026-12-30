@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use super::TransferTree;
 use super::keys::TreePath;
-use super::model::{NodeId, NodeKind};
+use super::model::{LeftAs, NodeId, NodeKind};
 use crate::types::{TransferLeaves, WriteOperationError};
 
 /// An operation's tree as its drivers see it: cheap to clone, and silent when
@@ -104,9 +104,9 @@ impl TreeReporter {
         self.on(node, |model, node| model.complete_subtree(node));
     }
 
-    /// `node` was skipped whole: a file, or a folder and everything below it.
-    pub(crate) fn skip_whole(&self, node: Option<NodeId>) {
-        self.on(node, |model, node| model.skip_subtree(node));
+    /// `node` was left whole, and reads as `left`: a file, or a folder and everything below it.
+    pub(crate) fn skip_whole(&self, node: Option<NodeId>, left: LeftAs) {
+        self.on(node, |model, node| model.leave_subtree(node, left));
     }
 
     /// A folder the driver created or merged into. Only an empty folder's row
@@ -207,9 +207,9 @@ impl TreeLeaf {
         self.settle(|model, node| model.complete(node));
     }
 
-    /// The transfer declined the file.
-    pub(crate) fn skip(&self) {
-        self.settle(|model, node| model.skip(node));
+    /// The transfer left the file as it was, and it reads as `left`.
+    pub(crate) fn skip(&self, left: LeftAs) {
+        self.settle(|model, node| model.leave(node, left));
     }
 
     fn settle(&self, apply: impl FnOnce(&mut super::TreeModel, NodeId)) {

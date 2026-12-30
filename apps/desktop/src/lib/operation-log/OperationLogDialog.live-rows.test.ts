@@ -91,6 +91,7 @@ function row(opId: string, over: Partial<OperationRow> = {}): OperationRow {
     itemCount: 3,
     itemsDone: 3,
     itemsSkipped: null,
+    itemsBroughtBefore: 0,
     originalsKept: 0,
     bytesTotal: 0,
     searchCoverage: 'full',

@@ -14,6 +14,7 @@ import { formatInteger } from '#lib/intl/number-format.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
 import { attributeSkipSentences } from '../attributes/attributes-outcome'
 import { askedAboutArchiveSentences } from './asked-about-archive'
+import { broughtBeforeLines } from './brought-before'
 import { landedMoveHeadline } from './cancel-rollback-toast'
 import { leftOutSentences } from './compress-left-out'
 import { leftOutByFilterSentences } from './left-out-by-filter'
@@ -122,6 +123,7 @@ export function doneSkippedLines(event: WriteCompleteEvent): string[] {
   }
   const counted = countedSkips(event)
   return [
+    ...broughtBeforeLines(event.filesBroughtBefore),
     ...(counted === null ? [] : [counted]),
     ...leftOutByFilterSentences(event.leftOutByFilter),
     ...lockedKeptSentences(event.lockedKept),
@@ -133,7 +135,8 @@ export function doneSkippedLines(event: WriteCompleteEvent): string[] {
 function countedSkips(event: WriteCompleteEvent): string | null {
   if (event.filesSkipped <= 0) return null
   // What couldn't be reached was never there already: the warning toast says it (`out-of-reach-toast.ts`).
-  const filesSkipped = countsWithinReach(event).filesSkipped - (event.notTransferred?.files ?? 0)
+  const filesSkipped =
+    countsWithinReach(event).filesSkipped - (event.notTransferred?.files ?? 0) - (event.filesBroughtBefore ?? 0)
   if (filesSkipped <= 0) return null
   if (event.operationType === 'tag') {
     return tString('fileOperations.transferProgress.tagRenameSkipped', {

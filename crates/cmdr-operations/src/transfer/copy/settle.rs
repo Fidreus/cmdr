@@ -80,7 +80,7 @@ pub(super) fn record_file_done(
 ) {
     match verdict {
         FileVerdict::CarriedOut => ctx.row.complete(),
-        FileVerdict::Skipped(_) => ctx.row.skip(),
+        FileVerdict::Skipped(why) => ctx.row.skip(why.left_as()),
     }
     *files_done += 1;
     *bytes_done += write_weight;

@@ -137,14 +137,16 @@ pub(crate) const HOLDS_A_PARTLY_DONE: u32 = 14;
 /// - `items_skipped`: how many items the operation left out (#2549).
 /// - `ways`: where the folders a transfer ran between really were (`ways.rs`, #2596).
 /// - `originals_kept`: how many of a move's items it only copied so far (`writer/originals_left.rs`, #2552).
+/// - `items_brought_before`: how many of `items_skipped` an earlier run of the job had brought (#261).
 /// - `files_not_transferred`: how many files a copy or move left behind for a failure (`not_transferred.rs`, #261).
 /// - `retried_as`: the operation a Retry of this one started (`writer/retried.rs`, #261).
 /// - `job`, `job_run`, `stopped_on_purpose`: what it was doing and whether somebody stopped it, for the
 ///   message after a crash (`job_notes.rs`, #2670).
-const BESIDE_THE_LADDER: [(&str, &str); 8] = [
+const BESIDE_THE_LADDER: [(&str, &str); 9] = [
     ("items_skipped", "INTEGER"),
     ("ways", "TEXT"),
     ("originals_kept", "INTEGER"),
+    ("items_brought_before", "INTEGER"),
     ("files_not_transferred", "INTEGER"),
     ("retried_as", "TEXT"),
     ("job", "TEXT"),

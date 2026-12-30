@@ -24,6 +24,7 @@ function folder(overrides: Partial<TransferTreeRow> = {}): TransferTreeRow {
     bytesDone: 1.2 * GB,
     bytesTotal: 4 * GB,
     skipped: 0,
+    alreadyThere: 0,
     failed: 0,
     failure: null,
     sizeUnknown: false,
@@ -95,6 +96,8 @@ describe('countSegments', () => {
       '4.0 GB',
       '3 skipped',
     ])
+    const rest = folder({ state: 'done', filesDone: 1_000, bytesDone: 4 * GB, alreadyThere: 2, skipped: 3 })
+    expect(text(rest).slice(2)).toEqual(['2 already there', '3 skipped'])
   })
 
   it('keeps a failed folder’s progress and says how many failed, in the error tone', () => {
@@ -127,6 +130,7 @@ describe('countSegments', () => {
     expect(text(file({ state: 'waiting', bytesDone: 0 }))).toEqual(['4.0 MB'])
     expect(text(file({ state: 'done', bytesDone: 4_000_000, filesDone: 1 }))).toEqual(['4.0 MB'])
     expect(text(file({ state: 'skipped' }))).toEqual(['Skipped'])
+    expect(text(file({ state: 'alreadyThere' }))).toEqual(['Already there'])
     const [reason] = text(file({ state: 'failed', failure: { type: 'source_not_found', path: '/src/IMG_0001.jpg' } }))
     expect(reason.startsWith('!')).toBe(true)
     expect(reason.length).toBeGreaterThan(1)

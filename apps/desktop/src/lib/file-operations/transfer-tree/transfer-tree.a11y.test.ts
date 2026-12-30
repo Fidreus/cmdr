@@ -33,7 +33,7 @@ async function settle(): Promise<void> {
 }
 
 describe('TransferTreeRow a11y', () => {
-  it.each(['waiting', 'active', 'done', 'skipped', 'failed'] as const)(
+  it.each(['waiting', 'active', 'done', 'skipped', 'alreadyThere', 'failed'] as const)(
     'has no violations as a %s row',
     async (state) => {
       const host = document.createElement('div')
@@ -58,6 +58,7 @@ describe('TransferTreeRow a11y', () => {
             bytesDone: 1_000,
             bytesTotal: 4_000,
             skipped: 0,
+            alreadyThere: 0,
             failed: 0,
             failure: state === 'failed' ? { type: 'source_not_found', path: '/src/IMG_0001.jpg' } : null,
             sizeUnknown: false,

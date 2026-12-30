@@ -104,6 +104,7 @@ pub(super) fn complete_event(operation_id: &str, operation_type: WriteOperationT
         operation_type,
         files_processed: 3,
         files_skipped: 0,
+        files_brought_before: 0,
         bytes_processed: 30,
         appeared_during_move: None,
         top_level_skipped: None,

@@ -752,6 +752,7 @@ async fn a_canceled_original_op_rolls_back_exactly_its_completed_items() {
             item_count: None,
             items_done: 1,
             items_skipped: None,
+            items_brought_before: 0,
             bytes_total: 0,
             dev_summary: None,
             not_transferred: None,
@@ -899,6 +900,7 @@ async fn a_folder_copy_and_its_rollback_report_the_same_item_count() {
             // has rows.
             items_done: 2,
             items_skipped: None,
+            items_brought_before: 0,
             bytes_total: 0,
             dev_summary: None,
             not_transferred: None,
@@ -991,6 +993,7 @@ async fn a_housekeeping_directory_does_not_hide_a_skipped_file_in_the_inverse_he
             item_count: Some(2),
             items_done: 2,
             items_skipped: None,
+            items_brought_before: 0,
             bytes_total: 0,
             dev_summary: None,
             not_transferred: None,

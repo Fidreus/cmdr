@@ -160,6 +160,7 @@ function journalDetail(executionStatus: ExecutionStatus): Awaited<ReturnType<typ
       itemCount: 3,
       itemsDone: 3,
       itemsSkipped: null,
+      itemsBroughtBefore: 0,
       originalsKept: 0,
       bytesTotal: 300,
       searchCoverage: 'full',
@@ -385,6 +386,7 @@ describe('TransferProgressDialog cancel-settle gate', () => {
           foldersRemoved: 0,
           nothingLeft: false,
           leftOutByFilter: 0,
+          filesBroughtBefore: 0,
         },
         { keptOpen: false },
       )

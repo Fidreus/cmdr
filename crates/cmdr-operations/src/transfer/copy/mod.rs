@@ -378,7 +378,7 @@ pub(crate) fn copy_files_with_progress_inner(
         // tracking per-source outcomes has to hear that the user's "Skip all"
         // covered them, or it waits on a verdict that isn't coming.
         for source in &pre_skip_top_levels {
-            tree.skip_whole(tree.native_source(source));
+            tree.skip_whole(tree.native_source(source), NotLanded::ALREADY_THERE.left_as());
             events.emit_source_item_done(WriteSourceItemDoneEvent {
                 operation_id: operation_id.to_string(),
                 source_path: crate::wire_paths::engine_text(source),

@@ -23,6 +23,7 @@ function tree(lines: string[]): TransferTreeRow[] {
       bytesDone: 0,
       bytesTotal: 1,
       skipped: 0,
+      alreadyThere: 0,
       failed: 0,
       failure: null,
       sizeUnknown: false,

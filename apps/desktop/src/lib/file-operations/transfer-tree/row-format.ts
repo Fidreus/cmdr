@@ -62,6 +62,7 @@ export function countSegments(row: TransferTreeRow, operation: TransferTreeOpera
   if (row.bytesTotal > 0) {
     segments.push({ text: sizeLine(inProgress ? row.bytesDone : null, row.bytesTotal), tone: 'quiet' })
   }
+  if (row.alreadyThere > 0) segments.push({ text: alreadyThereText(row.alreadyThere), tone: 'quiet' })
   if (row.skipped > 0) segments.push({ text: skippedText(row.skipped), tone: 'quiet' })
   if (row.failed > 0) segments.push({ text: failedText(row.failed), tone: 'error' })
   return segments
@@ -77,7 +78,8 @@ function fileSegments(row: TransferTreeRow, operation: TransferTreeOperation): C
     case 'active':
       return [{ text: sizeLine(row.bytesDone, row.bytesTotal), tone: 'quiet' }]
     case 'skipped':
-      return [{ text: stateWord('skipped', 'copy'), tone: 'quiet' }]
+    case 'alreadyThere':
+      return [{ text: stateWord(row.state, 'copy'), tone: 'quiet' }]
     case 'failed':
       return [{ text: failureReason(row, operation), tone: 'error' }]
     case 'waiting':
@@ -124,6 +126,8 @@ export function stateWord(state: TreeRowState, operation: TransferTreeOperation)
       return tString('fileOperations.transferTree.state.done')
     case 'skipped':
       return tString('fileOperations.transferTree.state.skipped')
+    case 'alreadyThere':
+      return tString('fileOperations.transferTree.state.alreadyThere')
     case 'failed':
       return tString('fileOperations.transferTree.state.failed')
   }
@@ -146,6 +150,11 @@ function filesTotalText(count: number): string {
 
 function skippedText(count: number): string {
   return tString('fileOperations.transferTree.skippedCount', { countText: formatInteger(count), count })
+}
+
+/** Files an earlier run of the job had brought, which nobody chose to skip. */
+function alreadyThereText(count: number): string {
+  return tString('fileOperations.transferTree.alreadyThereCount', { countText: formatInteger(count), count })
 }
 
 function failedText(count: number): string {

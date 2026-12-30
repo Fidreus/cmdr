@@ -384,7 +384,7 @@ impl ConcurrentCopy<'_> {
         // A file of unknown length in it no longer keeps the copy an estimate.
         self.leaf_ledger.source_ended(source_path);
         let tree = self.state.transfer_tree.reporter();
-        tree.skip_whole(tree.source(source_path));
+        tree.skip_whole(tree.source(source_path), why.left_as());
         emit_source_outcome(
             &*self.events,
             self.operation_id,

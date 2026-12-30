@@ -707,6 +707,7 @@ describe('an archive password, for a job with no dialog', () => {
       foldersRemoved: 0,
       nothingLeft: false,
       leftOutByFilter: 0,
+      filesBroughtBefore: 0,
     })
     await settle()
 

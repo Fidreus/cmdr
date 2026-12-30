@@ -138,11 +138,9 @@ pub struct JournalItem {
     pub attributes: Option<AttributesChange>,
 }
 
-/// The terminal update at finalize. The capture layer computes the
-/// eligibility (`rollback_state` + reason) and coverage from what actually
-/// happened — the archive subkind and net-new flag feed THAT computation
-/// upstream; this writer stores the already-typed result and reports the durable
-/// counts.
+/// The terminal update at finalize. The capture layer computes the eligibility (`rollback_state` + reason)
+/// and coverage from what actually happened — the archive subkind and net-new flag feed THAT computation
+/// upstream; this writer stores the already-typed result and reports the durable counts.
 #[derive(Debug, Clone)]
 pub struct FinalizeOperation {
     /// The operation to finalize.
@@ -169,13 +167,14 @@ pub struct FinalizeOperation {
     pub item_count: Option<u64>,
     /// Items the operation finished.
     pub items_done: u64,
-    /// Items it left out, or `None` when nobody counted them, which the log then doesn't claim.
+    /// Items it left out, or `None` when nobody counted them.
     pub items_skipped: Option<u64>,
+    /// Of those, the ones an earlier run of the job had brought already.
+    pub items_brought_before: u64,
     /// Bytes it moved or wrote.
     pub bytes_total: u64,
-    /// An optional dev-only summary for the Debug panel / dump bin. NEVER shown
-    /// in the alpha dialog (that label is formatted client-side from typed
-    /// fields so it localizes).
+    /// An optional dev-only summary for the Debug panel / dump bin. NEVER shown in the alpha dialog (that
+    /// label is formatted client-side from typed fields so it localizes).
     pub dev_summary: Option<String>,
     /// What a copy or move couldn't transfer, however it ended.
     pub not_transferred: Option<LoggedNotTransferred>,

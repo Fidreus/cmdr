@@ -362,6 +362,14 @@
   "@operationLog.summary.withSkipped": {
     "sourceHash": "765c9a2"
   },
+  "operationLog.summary.withAlreadyThere": "{summary} ({alreadyThereText} al aanwezig)",
+  "@operationLog.summary.withAlreadyThere": {
+    "sourceHash": "3ae8273"
+  },
+  "operationLog.summary.withAlreadyThereAndSkipped": "{summary} ({alreadyThereText} al aanwezig, {skippedText} overgeslagen)",
+  "@operationLog.summary.withAlreadyThereAndSkipped": {
+    "sourceHash": "e0d12af"
+  },
   "operationLog.summary.withCopied": "{summary}, {copiedText} alleen gekopieerd",
   "@operationLog.summary.withCopied": {
     "sourceHash": "97fe856"

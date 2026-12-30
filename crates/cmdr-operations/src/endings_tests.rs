@@ -88,6 +88,7 @@ fn a_header_counts_what_was_done_and_never_what_was_skipped() {
         item_count: Some(item_count),
         items_done,
         items_skipped: 3,
+        items_brought_before: 0,
         bytes_total: 40,
     };
 
@@ -115,6 +116,7 @@ fn a_partly_done_header_says_out_of_how_many() {
             item_count: Some(700),
             items_done: 696,
             items_skipped: 4,
+            items_brought_before: 0,
             bytes_total: 7_000,
         }
     );
@@ -214,6 +216,7 @@ fn a_tally_adds_up_to_the_whole_job() {
     endings.plan(99, 1_000);
     endings.record(landed(10), 40);
     endings.record(NotLanded::ALREADY_THERE.ending(0), 5);
+    endings.record(NotLanded::LeftOut(LeftOut::BroughtBefore).ending(0), 6);
     endings.record(NotLanded::because(SkipReason::NameRefused).ending(0), 2);
     endings.record(NotLanded::FAILED.ending(0), 3);
     endings.record(ItemEnding::InPlace, 1);
@@ -221,13 +224,17 @@ fn a_tally_adds_up_to_the_whole_job() {
     let tally = endings.tally(4, 2).expect("a plan");
     assert_eq!((tally.total, tally.done, tally.in_both_places), (100, 40, 0));
     assert_eq!((tally.skipped, tally.not_transferred, tally.not_sure), (8, 4, 2));
-    assert_eq!(tally.not_reached, 46);
+    assert_eq!(
+        (tally.brought_before, tally.not_reached),
+        (6, 40),
+        "❗ nobody chose to skip those six"
+    );
 
     // A move whose originals went for 30 of them.
     endings.only_went(30);
     let tally = endings.tally(4, 2).expect("a plan");
     assert_eq!((tally.done, tally.in_both_places), (30, 10));
-    let sum = tally.done + tally.in_both_places + tally.skipped + tally.not_transferred;
+    let sum = tally.done + tally.in_both_places + tally.skipped + tally.brought_before + tally.not_transferred;
     assert_eq!(sum + tally.not_sure + tally.not_reached, tally.total);
 }
 

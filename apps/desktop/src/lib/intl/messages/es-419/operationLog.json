@@ -15,6 +15,14 @@
   "@operationLog.skipReason.archiveUnverifiable": {
     "sourceHash": "dbdfbcc"
   },
+  "operationLog.summary.withAlreadyThere": "{summary} (ya en su lugar: {alreadyThereText})",
+  "@operationLog.summary.withAlreadyThere": {
+    "sourceHash": "f2aaf54"
+  },
+  "operationLog.summary.withAlreadyThereAndSkipped": "{summary} (ya en su lugar: {alreadyThereText}, omitidos: {skippedText})",
+  "@operationLog.summary.withAlreadyThereAndSkipped": {
+    "sourceHash": "88d1d20"
+  },
   "operationLog.summary.trash": "{platform, select, windows {{count, plural, one {Se movió {countText} elemento a la Papelera de reciclaje} many {Se movieron {countText} elementos a la Papelera de reciclaje} other {Se movieron {countText} elementos a la Papelera de reciclaje}}} other {{count, plural, one {Se movió {countText} elemento al basurero} many {Se movieron {countText} elementos al basurero} other {Se movieron {countText} elementos al basurero}}}}",
   "@operationLog.summary.trash": {
     "sourceHash": "4da0100"

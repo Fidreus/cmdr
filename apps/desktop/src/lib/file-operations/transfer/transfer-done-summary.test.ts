@@ -295,6 +295,19 @@ describe('doneFigures', () => {
   })
 })
 
+describe('doneSkippedLines of "Copy the rest"', () => {
+  it('says what the stopped job had brought is already there, apart from what was skipped', () => {
+    expect(doneSkippedLines(event({ filesSkipped: 1_240, filesBroughtBefore: 1_240 }))).toEqual([
+      '1,240 files were already there',
+    ])
+    expect(doneSkippedLines(event({ filesSkipped: 1, filesBroughtBefore: 1 }))).toEqual(['1 file was already there'])
+    expect(doneSkippedLines(event({ filesSkipped: 9, filesBroughtBefore: 3 }))).toEqual([
+      '3 files were already there',
+      ...doneSkippedLines(event({ filesSkipped: 6 })),
+    ])
+  })
+})
+
 describe('doneSkippedLines of a copy of only some files (#707)', () => {
   it('says what the filter left out on a line of its own, apart from the skips', () => {
     expect(doneSkippedLines(event({ leftOutByFilter: 88 }))).toEqual([

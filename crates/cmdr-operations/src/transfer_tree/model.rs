@@ -24,6 +24,10 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use super::keys::{LandingFolders, TreePath, TreeSources};
 use crate::types::{TransferLeaves, WriteOperationError};
 
+mod leave;
+
+pub(crate) use leave::LeftAs;
+
 /// A node's stable id: its index in the arena. Assigned once when the scan's
 /// tree is built and never reused, so the frontend keys rows and hand toggles
 /// by it for the whole operation.
@@ -81,12 +85,17 @@ pub(crate) enum LeafState {
     Active,
     Done,
     Skipped,
+    /// An earlier run of the job had brought it, so this one left it.
+    AlreadyThere,
     Failed,
 }
 
 impl LeafState {
     fn is_settled(self) -> bool {
-        matches!(self, LeafState::Done | LeafState::Skipped | LeafState::Failed)
+        matches!(
+            self,
+            LeafState::Done | LeafState::Skipped | LeafState::AlreadyThere | LeafState::Failed
+        )
     }
 }
 
@@ -102,6 +111,7 @@ pub enum TreeRowState {
     Active,
     Done,
     Skipped,
+    AlreadyThere,
     Failed,
 }
 
@@ -127,12 +137,13 @@ pub(crate) struct FolderAgg {
     first_child: u32,
     child_count: u32,
     pub(crate) files_total: u32,
-    /// Landed plus skipped.
+    /// Landed, skipped, and there already.
     pub(crate) files_done: u32,
     pub(crate) skipped: u32,
+    pub(crate) already_there: u32,
     pub(crate) failed: u32,
     pub(crate) bytes_total: u64,
-    /// Bytes of landed and skipped files. In-flight bytes are added at read
+    /// Bytes of the files in `files_done`. In-flight bytes are added at read
     /// time (`view.rs`), never stored here.
     pub(crate) bytes_done: u64,
 }
@@ -467,12 +478,15 @@ impl TreeModel {
             return match self.nodes[id.index()].state {
                 LeafState::Done => TreeRowState::Done,
                 LeafState::Skipped => TreeRowState::Skipped,
+                LeafState::AlreadyThere => TreeRowState::AlreadyThere,
                 _ if active_beneath => TreeRowState::Active,
                 _ => TreeRowState::Waiting,
             };
         }
         if agg.files_done >= agg.files_total && !active_beneath {
-            return if agg.skipped >= agg.files_done {
+            return if agg.already_there >= agg.files_done {
+                TreeRowState::AlreadyThere
+            } else if agg.skipped + agg.already_there >= agg.files_done {
                 TreeRowState::Skipped
             } else {
                 TreeRowState::Done
@@ -569,19 +583,6 @@ impl TreeModel {
         self.nodes[file.index()].state = LeafState::Waiting;
     }
 
-    /// A file the transfer skipped: done for the bars, counted as skipped.
-    pub(crate) fn skip(&mut self, file: NodeId) {
-        if !self.settle(file, LeafState::Skipped) {
-            return;
-        }
-        let size = self.file_size(file).unwrap_or(0);
-        self.for_each_ancestor(file, |agg| {
-            agg.files_done += 1;
-            agg.bytes_done = agg.bytes_done.saturating_add(size);
-            agg.skipped += 1;
-        });
-    }
-
     /// A file or folder that failed, with the typed reason the row shows. A
     /// folder counts itself among its failures, so it reads failed whatever
     /// its files did.
@@ -619,30 +620,24 @@ impl TreeModel {
 
     /// `top` landed whole in one step (a rename): every file below it is done.
     pub(crate) fn complete_subtree(&mut self, top: NodeId) {
-        self.settle_subtree(top, LeafState::Done);
+        self.settle_subtree(top, None);
     }
 
-    /// `top` was skipped whole (a top-level Skip, a bulk pre-known conflict):
-    /// every file below it not already settled is skipped.
-    pub(crate) fn skip_subtree(&mut self, top: NodeId) {
-        self.settle_subtree(top, LeafState::Skipped);
-    }
-
-    /// Settles every unsettled file below `top` as `state` (`Done` or
-    /// `Skipped`), plus what an opaque folder's scan counted and its walk never
-    /// named. One report per subtree, O(its size), so ❌ never per file.
-    fn settle_subtree(&mut self, top: NodeId, state: LeafState) {
+    /// Settles every unsettled file below `top` as done, or as what it was `left` as, plus what an
+    /// opaque folder's scan counted and its walk never named. One report per subtree, O(its size), so
+    /// ❌ never per file.
+    fn settle_subtree(&mut self, top: NodeId, left: Option<LeftAs>) {
         let mut stack = vec![top];
         let mut opaque = Vec::new();
         while let Some(id) = stack.pop() {
             match self.kind(id) {
-                NodeKind::File => match state {
-                    LeafState::Skipped => self.skip(id),
-                    _ => self.complete(id),
+                NodeKind::File => match left {
+                    Some(as_) => self.leave(id, as_),
+                    None => self.complete(id),
                 },
                 kind => {
                     if self.leaf_state(id) == LeafState::Waiting {
-                        self.nodes[id.index()].state = state;
+                        self.nodes[id.index()].state = left.map_or(LeafState::Done, LeftAs::state);
                     }
                     if kind == NodeKind::Opaque {
                         opaque.push(id);
@@ -663,13 +658,14 @@ impl TreeModel {
             if files == 0 && bytes == 0 {
                 continue;
             }
-            let skipped = if state == LeafState::Skipped { files } else { 0 };
             let mut at = Some(folder);
             while let Some(ancestor) = at {
                 let agg = self.folder_mut(ancestor);
                 agg.files_done += files;
                 agg.bytes_done = agg.bytes_done.saturating_add(bytes);
-                agg.skipped += skipped;
+                if let Some(as_) = left {
+                    *as_.count(agg) += files;
+                }
                 at = self.parent(ancestor);
             }
         }

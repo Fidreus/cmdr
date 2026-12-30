@@ -141,6 +141,12 @@ async fn the_rest_leaves_what_the_first_run_landed_alone_and_asks_nothing() {
             assert_eq!(all.len(), 3, "❗ {cell}: no second copy");
             let asked = rig.journaled.events.conflicts.lock_ignore_poison().len();
             assert_eq!(asked, 0, "❗ {cell}");
+            // Nobody chose to skip those two, so a person must not read that.
+            let done = rig.journaled.events.complete.lock_ignore_poison().last().cloned();
+            let done = done.expect("it went through");
+            assert_eq!((done.files_skipped, done.files_brought_before), (2, 2), "{cell}");
+            let ended = OperationId::from_wire(done.operation_id);
+            assert_eq!(rig.journaled.row(&ended).items_brought_before, 2, "{cell}");
         }
     }
 }

@@ -127,6 +127,10 @@
   "@transfer.leftOutByFilter": {
     "sourceHash": "be3a4a1"
   },
+  "transfer.broughtBefore": "{count, plural, one {{countText} fájl már ott volt.} other {{countText} fájl már ott volt.}}",
+  "@transfer.broughtBefore": {
+    "sourceHash": "c97e001"
+  },
   "transfer.lockedSkipped": "{count, plural, one {{countText} zárolt elem a helyén maradt.} other {{countText} zárolt elem a helyén maradt.}}",
   "@transfer.lockedSkipped": {
     "sourceHash": "5b9d086"

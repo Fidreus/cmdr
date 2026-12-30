@@ -172,6 +172,8 @@ pub enum AskFacts {
         items_done: u64,
         /// How many it left out, where the history knows (`OperationRow::items_skipped`).
         items_skipped: Option<u64>,
+        /// How many of those an earlier run of the job had brought (`OperationRow::items_brought_before`).
+        items_brought_before: u64,
         execution_status: ExecutionStatus,
         /// Part of it came back before, so this run picks up the rest.
         rest: bool,

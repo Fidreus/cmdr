@@ -26,6 +26,7 @@ pub(crate) fn finalize_archive_op(
         item_count,
         items_done,
         items_skipped,
+        items_brought_before,
         bytes_total,
     } = endings.header(execution_status);
     journal_finalize(
@@ -39,6 +40,7 @@ pub(crate) fn finalize_archive_op(
             item_count,
             items_done,
             items_skipped: Some(items_skipped),
+            items_brought_before,
             landed: endings.took_effect() as u64,
             bytes_total,
             dev_summary: None,

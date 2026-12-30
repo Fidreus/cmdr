@@ -185,6 +185,8 @@ pub struct FinalizeInputs {
     pub items_done: u64,
     /// Items it left out, or `None` when the caller didn't count them.
     pub items_skipped: Option<u64>,
+    /// Of those, the ones an earlier run of the job had brought already, so nobody chose to skip them.
+    pub items_brought_before: u64,
     /// How many items it brought somewhere, changed, or took away: `items_done` without the ones a
     /// finished operation found in place already. Held against the rows, which should name every one of them.
     /// ❗ Zero only when surely nothing changed: whatever may have counts as one.
@@ -654,6 +656,7 @@ impl OperationJournal for WriterJournal {
             item_count: inputs.item_count,
             items_done: inputs.items_done,
             items_skipped: inputs.items_skipped,
+            items_brought_before: inputs.items_brought_before,
             bytes_total: inputs.bytes_total,
             dev_summary: inputs.dev_summary,
             not_transferred: accum.not_transferred.take(),

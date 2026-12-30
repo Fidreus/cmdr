@@ -231,6 +231,12 @@ export function tallyLines(
       key: isMove ? 'fileOperations.partlyDone.tallyLeftMoved' : 'fileOperations.partlyDone.tallyLeftCopied',
       folder: source,
     },
+    {
+      id: 'broughtBefore',
+      count: tally.broughtBefore,
+      key: 'fileOperations.partlyDone.tallyBroughtBefore',
+      folder: destination,
+    },
     { id: 'skipped', count: tally.skipped, key: 'fileOperations.partlyDone.tallySkipped', folder: source },
     {
       id: 'notReached',

@@ -287,6 +287,7 @@ pub(super) fn finalize_inverse(
         item_count: Some(totals.item_count),
         items_done: totals.items_done,
         items_skipped: Some(totals.item_count.saturating_sub(totals.items_done)),
+        items_brought_before: 0,
         bytes_total: 0,
         dev_summary: None,
         not_transferred: None,

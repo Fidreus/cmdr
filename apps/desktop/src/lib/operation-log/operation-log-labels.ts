@@ -67,7 +67,7 @@ export type SummaryFacts = Pick<
   editedFile?: string | null
 } &
   // Only the history has it: an activity row and a question count what was done.
-  Partial<Pick<OperationRow, 'originalsKept'>>
+  Partial<Pick<OperationRow, 'originalsKept' | 'itemsBroughtBefore'>>
 
 /**
  * The one-line summary of an operation ("Moved 214 items"), formatted from the
@@ -106,8 +106,7 @@ export function operationSummary(op: SummaryFacts): string {
     case 'done': {
       if (op.itemsSkipped === null) return counted(op.itemCount)
       const summary = finishedSummary(op, counted)
-      if (op.itemsSkipped === 0) return summary
-      return tString('operationLog.summary.withSkipped', { summary, skippedText: formatInteger(op.itemsSkipped) })
+      return withWhatStayedOut(summary, op.itemsSkipped, op.itemsBroughtBefore ?? 0)
     }
     case 'partlyDone':
       return partlyDoneSummary(op) ?? endedEarlySummary(op, counted)
@@ -115,6 +114,19 @@ export function operationSummary(op: SummaryFacts): string {
     case 'failed':
       return endedEarlySummary(op, counted)
   }
+}
+
+/** Adds how many items a finished one skipped, and how many of them the stopped job it took the rest of had
+ *  brought already: nobody chose to skip those, so they read as "already there". */
+function withWhatStayedOut(summary: string, skipped: number, broughtBefore: number): string {
+  const chosen = skipped - broughtBefore
+  const alreadyThereText = formatInteger(broughtBefore)
+  const skippedText = formatInteger(chosen)
+  if (broughtBefore > 0 && chosen > 0) {
+    return tString('operationLog.summary.withAlreadyThereAndSkipped', { summary, alreadyThereText, skippedText })
+  }
+  if (broughtBefore > 0) return tString('operationLog.summary.withAlreadyThere', { summary, alreadyThereText })
+  return chosen > 0 ? tString('operationLog.summary.withSkipped', { summary, skippedText }) : summary
 }
 
 /** An operation's kind as the queue's row words it. */

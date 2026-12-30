@@ -200,6 +200,7 @@ fn create(conn: &Connection, save: &EditSave) -> Result<(), OperationLogStoreErr
             item_count: Some(1),
             items_done: 1,
             items_skipped: Some(0),
+            items_brought_before: 0,
             bytes_total: bytes_of(save),
             dev_summary: None,
             not_transferred: None,

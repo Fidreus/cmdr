@@ -80,6 +80,14 @@ describe('operationSummary', () => {
     expect(operationSummary({ ...copy, itemsSkipped: 0 })).toBe('Copied 2 items')
   })
 
+  it('says what the stopped job before it had brought is already there', () => {
+    const copy = { kind: 'copy', archiveSubkind: null, itemCount: 2, itemsDone: 2, executionStatus: 'done' } as const
+    const said = (itemsSkipped: number, itemsBroughtBefore: number) =>
+      operationSummary({ ...copy, itemsSkipped, itemsBroughtBefore })
+    expect(said(1_234, 1_234)).toBe('Copied 2 items (1,234 already there)')
+    expect(said(7, 3)).toBe('Copied 2 items (3 already there, 4 skipped)')
+  })
+
   it('counts what an undo brought back, whose planned count has the ones it left alone too', () => {
     const undo = { kind: 'move', archiveSubkind: null, itemCount: 5, itemsDone: 3, executionStatus: 'done' } as const
     expect(operationSummary({ ...undo, itemsSkipped: 2 })).toBe('Moved 3 items (2 skipped)')

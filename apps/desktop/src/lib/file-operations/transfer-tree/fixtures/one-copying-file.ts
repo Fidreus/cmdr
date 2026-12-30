@@ -27,6 +27,7 @@ export const oneCopyingFile: TransferTreeView = {
       bytesDone: 1_000,
       bytesTotal: 4_000,
       skipped: 0,
+      alreadyThere: 0,
       failed: 0,
       failure: null,
       sizeUnknown: false,

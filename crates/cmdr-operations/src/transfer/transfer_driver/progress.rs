@@ -454,7 +454,7 @@ impl SourceProgress {
     /// folder name.
     pub(in crate::transfer) fn skip_leaves(&self, files: usize, bytes: u64, node: Option<NodeId>, why: NotLanded) {
         let ledger = &self.ledger;
-        ledger.tree.skip_whole(node);
+        ledger.tree.skip_whole(node, why.left_as());
         let snapshot = {
             let mut totals = ledger.totals.lock_ignore_poison();
             totals.finished += bytes;

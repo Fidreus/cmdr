@@ -122,6 +122,7 @@ pub(super) fn finish(
             item_count: None,
             items_done: 0,
             items_skipped: None,
+            items_brought_before: 0,
             bytes_total: 0,
             dev_summary: None,
             not_transferred: None,

@@ -52,6 +52,7 @@ import type { NonErrorToastLevel } from '#lib/ui/toast/index.js'
 import { askedAboutArchiveSentences } from './asked-about-archive'
 import { leftOutSentences } from './compress-left-out'
 import { composeExtractOutcome } from './extract-complete-toast'
+import { broughtBeforeSentences } from './brought-before'
 import { leftOutByFilterSentences } from './left-out-by-filter'
 import { lockedKeptSentences } from './locked-kept'
 import { metadataLeftBehindSentences } from './metadata-left-behind'
@@ -130,6 +131,9 @@ export interface TransferCompleteToastInput {
   nothingLeft?: boolean
   /** How many files a copy left out because the person asked for only some. In no count above. */
   leftOutByFilter?: number
+  /** Of `filesSkipped`, how many the stopped job this one took the rest of had brought already. They
+   *  read as "already there" in a sentence of their own, ❌ never as skipped. */
+  filesBroughtBefore?: number
 }
 
 /**
@@ -149,6 +153,7 @@ export function composeTransferCompleteToast(input: TransferCompleteToastInput):
   const ownLine = input.operationType === 'sync'
   const outcome = joinSentences([
     composeOutcome(input),
+    ...broughtBeforeSentences(input.filesBroughtBefore),
     ...(ownLine ? [] : unlisted),
     ...leftBehindInCompletion(input),
     ...(ownLine ? [] : leftBehind),
@@ -610,7 +615,8 @@ function composeOutcome(all: TransferCompleteToastInput): string {
  *  sentence follows on a line of its own. */
 function composeTransferOutcome(input: TransferCompleteToastInput): string {
   const { operationType, fileCount, folderCount, topLevelSkipped } = input
-  const filesSkipped = unexplainedSkips(input.filesSkipped, input.skipReasons)
+  const broughtBefore = input.filesBroughtBefore ?? 0
+  const filesSkipped = unexplainedSkips(input.filesSkipped - broughtBefore, input.skipReasons)
   const filesProcessed = input.filesProcessed - (input.filesSkipped - filesSkipped)
   if (filesProcessed === 0 && input.filesProcessed > 0) return nothingLanded(operationType)
   const verb = verbParam(operationType)
@@ -644,7 +650,7 @@ function composeTransferOutcome(input: TransferCompleteToastInput): string {
     canSplit(fileCount, folderCount, topLevelSkipped)
   ) {
     const phrase = describeCounts(
-      topLevelFilesDone(fileCount, folderCount, filesSkipped, topLevelSkipped),
+      topLevelFilesDone(fileCount, folderCount, filesSkipped + broughtBefore, topLevelSkipped),
       topLevelFoldersDone(folderCount, topLevelSkipped) - (input.outOfReach?.foldersKept ?? 0),
     )
 

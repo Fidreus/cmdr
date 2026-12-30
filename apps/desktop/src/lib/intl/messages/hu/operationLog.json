@@ -360,6 +360,14 @@
   "@operationLog.summary.withSkipped": {
     "sourceHash": "765c9a2"
   },
+  "operationLog.summary.withAlreadyThere": "{summary} (már ott volt: {alreadyThereText})",
+  "@operationLog.summary.withAlreadyThere": {
+    "sourceHash": "3ae8273"
+  },
+  "operationLog.summary.withAlreadyThereAndSkipped": "{summary} (már ott volt: {alreadyThereText}, kihagyva: {skippedText})",
+  "@operationLog.summary.withAlreadyThereAndSkipped": {
+    "sourceHash": "e0d12af"
+  },
   "operationLog.summary.withCopied": "{summary}, csak másolva: {copiedText}",
   "@operationLog.summary.withCopied": {
     "sourceHash": "97fe856"

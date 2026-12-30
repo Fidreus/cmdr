@@ -944,6 +944,10 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, other {{countText} tệp đã có sẵn ở đó}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "sourceHash": "059f11e"
+  },
   "fileOperations.transferProgress.undo": "Hoàn tác",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
@@ -1969,6 +1973,10 @@
   "@fileOperations.transferTree.skippedCount": {
     "sourceHash": "3cb9b95"
   },
+  "fileOperations.transferTree.alreadyThereCount": "đã có sẵn: {countText}",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "09785af"
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, other {{countText} chưa hoàn tất được}}",
   "@fileOperations.transferTree.failedCount": {
     "sourceHash": "367fc30"
@@ -1996,6 +2004,10 @@
   "fileOperations.transferTree.state.skipped": "Đã bỏ qua",
   "@fileOperations.transferTree.state.skipped": {
     "sourceHash": "12698ce"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Đã có sẵn",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "b324580"
   },
   "fileOperations.transferTree.state.failed": "Chưa hoàn tất được",
   "@fileOperations.transferTree.state.failed": {
@@ -2551,6 +2563,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>đã bỏ qua.</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "sourceHash": "9c167b5"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>đã có sẵn.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "dc18392"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>chưa rõ.</strong> Đang trên đường thì mất kết nối, nên hãy kiểm tra xem đã đến nơi chưa.",
   "@fileOperations.partlyDone.tallyNotSure": {

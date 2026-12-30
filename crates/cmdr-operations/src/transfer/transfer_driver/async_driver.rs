@@ -100,7 +100,7 @@ where
         if let Some(ledger) = &config.skip_ledger {
             ledger.source_ended(source);
         }
-        tree.skip_whole(tree.source(source));
+        tree.skip_whole(tree.source(source), why.left_as());
         state.endings.source_left_out_whole(why, leaves.is_folder, leaves.bytes);
         if config.report_source_outcomes {
             let verdict = SourceVerdict::left_out(why);

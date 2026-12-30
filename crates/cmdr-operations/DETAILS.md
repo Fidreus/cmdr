@@ -2813,9 +2813,14 @@ first one's policy and "Only some files", that meets clashes afresh, and a move'
 ### The rest of a stopped job
 
 A `Failed` row's Retry ("Copy the rest", "Move the rest") is the whole start again (`sparing_what_landed`), so it meets
-every file the first run landed. Each that hasn't changed since on either side stays as it is and counts as skipped,
-whatever the policy: no question, no second copy, no ` (1)` beside it (`brought_before.rs`). One that changed is a clash
-like any other, and so is a file the first run never landed.
+every file the first run landed. Each that hasn't changed since on either side stays as it is, whatever the policy: no
+question, no second copy, no ` (1)` beside it (`brought_before.rs`). One that changed is a clash like any other, and so
+is a file the first run never landed.
+
+- **Its ending is `LeftOut::BroughtBefore`**, one of `files_skipped` and `items_skipped` and counted apart as well:
+  `WriteCompleteEvent::files_brought_before`, `TransferTally::brought_before` (❗ not in the tally's `skipped`), the
+  log's `items_brought_before`, and `TreeRowState::AlreadyThere`. Nobody chose to skip it, so every surface a person
+  reads says "already there". An agent's list keeps it as a conflict.
 
 - **What's known**: which file landed where, by source AND place (`types/landed_before.rs::Brought`, noted by
   `PlacedEntries::note_from` / `note_app_from`), through a Retry of a Retry too. By place alone, a second picked item of

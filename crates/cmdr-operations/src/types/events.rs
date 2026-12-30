@@ -273,6 +273,11 @@ pub struct WriteCompleteEvent {
     /// all it was asked. Its files are among `files_skipped`. See [`NotTransferred`].
     #[serde(default)]
     pub not_transferred: Option<NotTransferred>,
+    /// How many files the stopped job this one takes the rest of had brought already, so this one left
+    /// them as they are. Among `files_skipped`, though nobody chose to skip them. Zero, the ordinary
+    /// case, says nothing.
+    #[serde(default)]
+    pub files_brought_before: usize,
 }
 
 impl WriteCompleteEvent {
@@ -311,6 +316,7 @@ impl WriteCompleteEvent {
             nothing_left: false,
             left_out_by_filter: 0,
             not_transferred: None,
+            files_brought_before: 0,
         }
     }
 }

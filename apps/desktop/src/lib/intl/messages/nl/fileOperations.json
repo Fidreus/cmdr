@@ -945,6 +945,10 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} bestand stond er al} other {{countText} bestanden stonden er al}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "sourceHash": "059f11e"
+  },
   "fileOperations.transferProgress.undo": "Ongedaan maken",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
@@ -1971,6 +1975,10 @@
   "@fileOperations.transferTree.skippedCount": {
     "sourceHash": "3cb9b95"
   },
+  "fileOperations.transferTree.alreadyThereCount": "{countText} al aanwezig",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "09785af"
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, one {{countText} niet voltooid} other {{countText} niet voltooid}}",
   "@fileOperations.transferTree.failedCount": {
     "sourceHash": "367fc30"
@@ -1998,6 +2006,10 @@
   "fileOperations.transferTree.state.skipped": "Overgeslagen",
   "@fileOperations.transferTree.state.skipped": {
     "sourceHash": "12698ce"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Al aanwezig",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "b324580"
   },
   "fileOperations.transferTree.state.failed": "Niet voltooid",
   "@fileOperations.transferTree.state.failed": {
@@ -2554,6 +2566,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>overgeslagen.</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "sourceHash": "9c167b5"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>al aanwezig.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "dc18392"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>onzeker.</strong> Onderweg toen de verbinding wegviel, dus kijk of ze zijn aangekomen.",
   "@fileOperations.partlyDone.tallyNotSure": {

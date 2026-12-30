@@ -22,6 +22,7 @@ export function keptEndingOf(snapshot: OperationSnapshot): KeptEnding | null {
       operationType: snapshot.operationType,
       filesProcessed: tally.total,
       filesSkipped: tally.total - tally.done - tally.inBothPlaces,
+      filesBroughtBefore: tally.broughtBefore,
       bytesProcessed: tally.bytes,
       notTransferred: list,
     },

@@ -47,6 +47,7 @@ export function tally(over: Partial<TransferTally> = {}): TransferTally {
     done: 696,
     inBothPlaces: 0,
     skipped: 0,
+    broughtBefore: 0,
     notTransferred: 4,
     notSure: 0,
     notReached: 0,

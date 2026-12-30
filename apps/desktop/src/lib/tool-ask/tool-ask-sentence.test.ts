@@ -322,6 +322,7 @@ describe('askSentence', () => {
         itemCount: 3,
         itemsDone: 3,
         itemsSkipped: 0,
+        itemsBroughtBefore: 0,
         executionStatus: 'done',
         rest: false,
         cautions: [],

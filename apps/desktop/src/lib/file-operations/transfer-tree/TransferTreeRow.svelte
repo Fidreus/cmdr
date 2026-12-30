@@ -94,6 +94,10 @@
     <span class="mark">
         {#if row.state === 'done'}
             <span class="mark-done"><StatusGlyph name="check" label={stateWord('done', operation)} tooltip={null} /></span>
+        {:else if row.state === 'alreadyThere'}
+            <span class="mark-done"
+                ><StatusGlyph name="check" label={stateWord('alreadyThere', operation)} tooltip={null} /></span
+            >
         {:else if row.state === 'skipped'}
             <StatusGlyph name="circle-slash" label={stateWord('skipped', operation)} tooltip={null} />
         {:else if row.state === 'failed'}

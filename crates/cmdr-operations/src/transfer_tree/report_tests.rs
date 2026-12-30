@@ -8,10 +8,11 @@ use std::sync::atomic::Ordering;
 
 use cmdr_fs::volume::ScanRecorder;
 
-use super::model::{LeafState, NodeId, TreeRowState};
+use super::model::{LeafState, LeftAs, NodeId, TreeRowState};
 use super::test_support::{english, node_at};
 use super::view::{TransferTreeViewRequest, TreeWindow};
 use super::{TransferTree, TransferTreeSlot, TreeLanding, TreeLeaf, TreeRecorder, TreeReporter};
+use crate::endings::NotLanded;
 use crate::types::{ProgressAxis, TransferLeaves, WriteOperationError};
 
 /// `/src/top/{a.bin 10 B, sub/c.bin 30 B}`, landing in `/dest`, installed in a slot.
@@ -255,7 +256,7 @@ fn with_no_tree_and_no_row_every_report_is_silent() {
     assert_eq!(nothing.source(cmdr_fs::app_path!("/src/top")), None);
     let mut level = nothing.level(None, []);
     assert_eq!(level.child("a.bin", false, 1), None);
-    nothing.skip_whole(None);
+    nothing.skip_whole(None, LeftAs::Skipped);
     nothing.complete_whole(None);
     nothing.empty_folders_in_place();
     let row = nothing.leaf(None);
@@ -287,7 +288,7 @@ fn a_report_that_panics_turns_the_tree_off_and_the_driver_carries_on() {
     let reporter = slot.reporter();
     let row = reporter.leaf(Some(file));
     row.complete();
-    reporter.skip_whole(Some(file));
+    reporter.skip_whole(Some(file), LeftAs::Skipped);
     assert!(tree(&slot).read(|model| model.leaf_state(file)).is_none());
     assert!(!slot.view(&request(), ProgressAxis::Bytes).ready);
 }
@@ -352,7 +353,7 @@ fn a_whole_source_skipped_by_its_path_settles_its_rows() {
     let slot = installed();
     let reporter = slot.reporter();
 
-    reporter.skip_whole(reporter.source(cmdr_fs::app_path!("/src/top")));
+    reporter.skip_whole(reporter.source(cmdr_fs::app_path!("/src/top")), LeftAs::Skipped);
 
     let view = slot.view(&request(), ProgressAxis::Bytes);
     assert!(view.ready);
@@ -391,4 +392,16 @@ fn a_listed_newcomer_keeps_its_folder_open_until_it_lands() {
 
     reporter.leaf(level.child("late.bin", false, 5)).complete();
     assert_eq!(folder_state(&slot), TreeRowState::Done);
+}
+
+/// Nobody chose to skip what an earlier run had brought, so its row says so, and its folder counts it apart.
+#[test]
+fn a_file_an_earlier_run_brought_reads_as_there_already() {
+    let slot = installed();
+    let reporter = slot.reporter();
+    let brought = NotLanded::LeftOut(crate::endings::LeftOut::BroughtBefore).left_as();
+    reporter.skip_whole(reporter.source(cmdr_fs::app_path!("/src/top")), brought);
+    let view = slot.view(&request(), ProgressAxis::Bytes);
+    assert_eq!(view.rows[0].state, TreeRowState::AlreadyThere);
+    assert_eq!((view.rows[0].skipped, view.rows[0].already_there), (0, 2));
 }

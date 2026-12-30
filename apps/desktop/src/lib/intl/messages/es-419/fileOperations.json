@@ -451,6 +451,14 @@
   "@fileOperations.validation.pathShareMissing": {
     "sourceHash": "8a4290e"
   },
+  "fileOperations.transferTree.alreadyThereCount": "{countText} ya en su lugar",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "be943f7"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Ya en su lugar",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "11762f9"
+  },
   "fileOperations.attributes.changedCount": "{count, plural, =0 {No se cambió nada.} one {Se cambiaron los atributos de {countText} elemento.} many {Se cambiaron los atributos de {countText} elementos.} other {Se cambiaron los atributos de {countText} elementos.}}",
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "effee8f"
@@ -622,6 +630,10 @@
   "fileOperations.partlyDone.tallyLeftMoved": "<strong>no se pudieron mover,</strong> cada uno por su propio motivo. Siguen en “{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMoved": {
     "sourceHash": "404ec89"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>ya en su lugar.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "3792bee"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>sin confirmar.</strong> Iban de camino cuando se cortó la conexión, así que comprueba si llegaron.",
   "@fileOperations.partlyDone.tallyNotSure": {

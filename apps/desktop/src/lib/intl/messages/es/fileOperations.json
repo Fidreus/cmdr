@@ -944,6 +944,10 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} archivo ya estaba ahí} many {{countText} archivos ya estaban ahí} other {{countText} archivos ya estaban ahí}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "sourceHash": "059f11e"
+  },
   "fileOperations.transferProgress.undo": "Deshacer",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
@@ -1970,6 +1974,10 @@
   "@fileOperations.transferTree.skippedCount": {
     "sourceHash": "3cb9b95"
   },
+  "fileOperations.transferTree.alreadyThereCount": "{countText} ya en su sitio",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "09785af"
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, one {{countText} sin completar} many {{countText} sin completar} other {{countText} sin completar}}",
   "@fileOperations.transferTree.failedCount": {
     "sourceHash": "367fc30"
@@ -1997,6 +2005,10 @@
   "fileOperations.transferTree.state.skipped": "Omitido",
   "@fileOperations.transferTree.state.skipped": {
     "sourceHash": "12698ce"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Ya en su sitio",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "b324580"
   },
   "fileOperations.transferTree.state.failed": "No se ha podido completar",
   "@fileOperations.transferTree.state.failed": {
@@ -2554,6 +2566,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>omitidos.</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "sourceHash": "9c167b5"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>ya en su sitio.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "dc18392"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>sin confirmar.</strong> Iban de camino cuando se cortó la conexión, así que comprueba si han llegado.",
   "@fileOperations.partlyDone.tallyNotSure": {

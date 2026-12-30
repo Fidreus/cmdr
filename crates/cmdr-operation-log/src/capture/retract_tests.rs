@@ -71,6 +71,7 @@ pub(super) fn done() -> FinalizeInputs {
         item_count: None,
         items_done: 0,
         items_skipped: None,
+        items_brought_before: 0,
         landed: 0,
         bytes_total: 0,
         dev_summary: None,

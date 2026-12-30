@@ -75,7 +75,8 @@ pub(super) fn finalize_in(tx: &Connection, f: &FinalizeOperation) -> Result<Fina
             items_done = ?10,
             bytes_total = ?11,
             dev_summary = ?12,
-            items_skipped = ?13
+            items_skipped = ?13,
+            items_brought_before = ?14
          WHERE op_id = ?1",
         rusqlite::params![
             f.op_id.as_str(),
@@ -91,6 +92,8 @@ pub(super) fn finalize_in(tx: &Connection, f: &FinalizeOperation) -> Result<Fina
             f.bytes_total as i64,
             f.dev_summary,
             f.items_skipped.map(|c| c as i64),
+            // NULL for none, as in every row from before the column.
+            (f.items_brought_before > 0).then_some(f.items_brought_before as i64),
         ],
     )?;
     read_rows_written(tx, &f.op_id)

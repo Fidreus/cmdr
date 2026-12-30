@@ -139,6 +139,7 @@ function completed(over: Partial<TransferCompletePayload> = {}): TransferComplet
     foldersRemoved: 0,
     nothingLeft: false,
     leftOutByFilter: 0,
+    filesBroughtBefore: 0,
     ...over,
   }
 }

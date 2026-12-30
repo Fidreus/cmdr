@@ -180,6 +180,7 @@ pub enum ActivityDetail {
         item_count: u64,
         items_done: u64,
         items_skipped: Option<u64>,
+        items_brought_before: u64,
     },
     Security {
         event: SecurityActivity,

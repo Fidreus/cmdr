@@ -943,6 +943,10 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, other {{countText} 个文件已经在那里了}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "sourceHash": "059f11e"
+  },
   "fileOperations.transferProgress.undo": "撤销",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
@@ -1967,6 +1971,10 @@
   "@fileOperations.transferTree.skippedCount": {
     "sourceHash": "3cb9b95"
   },
+  "fileOperations.transferTree.alreadyThereCount": "{countText} 个已在那里",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "09785af"
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, other {{countText} 个无法完成}}",
   "@fileOperations.transferTree.failedCount": {
     "sourceHash": "367fc30"
@@ -1994,6 +2002,10 @@
   "fileOperations.transferTree.state.skipped": "已跳过",
   "@fileOperations.transferTree.state.skipped": {
     "sourceHash": "12698ce"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "已在那里",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "b324580"
   },
   "fileOperations.transferTree.state.failed": "无法完成",
   "@fileOperations.transferTree.state.failed": {
@@ -2549,6 +2561,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>已跳过。</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "sourceHash": "9c167b5"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>已在那里。</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "dc18392"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>不确定。</strong>连接断开时正在传输，请查看是否已送达。",
   "@fileOperations.partlyDone.tallyNotSure": {

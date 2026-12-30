@@ -191,6 +191,7 @@ async fn the_question_names_the_operation_and_who_started_it_and_a_yes_takes_it_
         item_count,
         items_done,
         items_skipped,
+        items_brought_before,
         execution_status,
         rest,
         cautions,
@@ -205,8 +206,8 @@ async fn the_question_names_the_operation_and_who_started_it_and_a_yes_takes_it_
     assert_eq!(edited_file.as_deref(), None, "only an edit names its file");
     assert_eq!(*started_by, Initiator::AiClient, "the question says who started it");
     assert_eq!(
-        (*item_count, *items_done, *items_skipped, *rest),
-        (1, 1, Some(0), false)
+        (*item_count, *items_done, *items_skipped, *items_brought_before, *rest),
+        (1, 1, Some(0), 0, false)
     );
     assert_eq!(*execution_status, ExecutionStatus::Done);
     assert!(cautions.is_empty() && agreed.is_empty());
@@ -300,6 +301,7 @@ fn the_wire_carries_the_facts_a_dialog_words_and_nothing_to_run_from() {
         item_count: 3,
         items_done: 2,
         items_skipped: Some(1),
+        items_brought_before: 0,
         execution_status: ExecutionStatus::Canceled,
         rest: true,
         cautions: Vec::new(),
@@ -317,6 +319,7 @@ fn the_wire_carries_the_facts_a_dialog_words_and_nothing_to_run_from() {
             "itemCount": 3,
             "itemsDone": 2,
             "itemsSkipped": 1,
+            "itemsBroughtBefore": 0,
             "executionStatus": "canceled",
             "rest": true,
             "cautions": [],

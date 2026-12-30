@@ -359,6 +359,14 @@
   "@operationLog.summary.withSkipped": {
     "sourceHash": "765c9a2"
   },
+  "operationLog.summary.withAlreadyThere": "{summary}（{alreadyThereText} 個已在那裡）",
+  "@operationLog.summary.withAlreadyThere": {
+    "sourceHash": "3ae8273"
+  },
+  "operationLog.summary.withAlreadyThereAndSkipped": "{summary}（{alreadyThereText} 個已在那裡，已略過 {skippedText} 個）",
+  "@operationLog.summary.withAlreadyThereAndSkipped": {
+    "sourceHash": "e0d12af"
+  },
   "operationLog.summary.withCopied": "{summary}，僅複製 {copiedText} 個",
   "@operationLog.summary.withCopied": {
     "sourceHash": "97fe856"

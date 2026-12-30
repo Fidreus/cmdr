@@ -139,6 +139,7 @@ pub struct TransferTreeRow {
     pub bytes_total: u64,
     /// Descendant counts (folders).
     pub skipped: u32,
+    pub already_there: u32,
     pub failed: u32,
     /// Failed files only.
     pub failure: Option<WriteOperationError>,
@@ -404,7 +405,7 @@ impl<'m> Layout<'m> {
     fn row(&self, key: NodeId, depth: u16, position: u32, parent: NodeId) -> TransferTreeRow {
         let model = self.model;
         let size_unknown = model.file_size_is_unknown(key);
-        let (kind, state, files, bytes, skipped, failed) = match model.folder(key) {
+        let (kind, state, files, bytes, (skipped, already_there, failed)) = match model.folder(key) {
             Some(agg) => {
                 let in_flight = self.in_flight.get(&key.get()).copied();
                 let bytes_done = agg
@@ -416,8 +417,7 @@ impl<'m> Layout<'m> {
                     model.folder_state(key, in_flight.is_some()),
                     (u64::from(agg.files_done), u64::from(agg.files_total)),
                     (bytes_done, agg.bytes_total),
-                    agg.skipped,
-                    agg.failed,
+                    (agg.skipped, agg.already_there, agg.failed),
                 )
             }
             None => {
@@ -433,9 +433,10 @@ impl<'m> Layout<'m> {
                     ),
                     LeafState::Done => (TreeRowState::Done, 1, size),
                     LeafState::Skipped => (TreeRowState::Skipped, 1, size),
+                    LeafState::AlreadyThere => (TreeRowState::AlreadyThere, 1, size),
                     LeafState::Failed => (TreeRowState::Failed, 0, 0),
                 };
-                (TreeRowKind::File, state, (files_done, 1), (bytes_done, size), 0, 0)
+                (TreeRowKind::File, state, (files_done, 1), (bytes_done, size), (0, 0, 0))
             }
         };
         TransferTreeRow {
@@ -453,6 +454,7 @@ impl<'m> Layout<'m> {
             bytes_done: bytes.0,
             bytes_total: bytes.1,
             skipped,
+            already_there,
             failed,
             failure: model.failure(key).cloned(),
             size_unknown,

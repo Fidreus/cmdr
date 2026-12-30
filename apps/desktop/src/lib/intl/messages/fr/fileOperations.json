@@ -948,6 +948,10 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} fichier était déjà là} many {{countText} fichiers étaient déjà là} other {{countText} fichiers étaient déjà là}}",
+  "@fileOperations.transferProgress.doneBroughtBefore": {
+    "sourceHash": "059f11e"
+  },
   "fileOperations.transferProgress.undo": "Annuler",
   "@fileOperations.transferProgress.undo": {
     "sourceHash": "a8283ad"
@@ -1974,6 +1978,10 @@
   "@fileOperations.transferTree.skippedCount": {
     "sourceHash": "3cb9b95"
   },
+  "fileOperations.transferTree.alreadyThereCount": "{countText} déjà là",
+  "@fileOperations.transferTree.alreadyThereCount": {
+    "sourceHash": "09785af"
+  },
   "fileOperations.transferTree.failedCount": "{count, plural, one {{countText} non terminé} many {{countText} non terminés} other {{countText} non terminés}}",
   "@fileOperations.transferTree.failedCount": {
     "sourceHash": "367fc30"
@@ -2001,6 +2009,10 @@
   "fileOperations.transferTree.state.skipped": "Ignoré",
   "@fileOperations.transferTree.state.skipped": {
     "sourceHash": "12698ce"
+  },
+  "fileOperations.transferTree.state.alreadyThere": "Déjà là",
+  "@fileOperations.transferTree.state.alreadyThere": {
+    "sourceHash": "b324580"
   },
   "fileOperations.transferTree.state.failed": "N’a pas pu se terminer",
   "@fileOperations.transferTree.state.failed": {
@@ -2560,6 +2572,10 @@
   "fileOperations.partlyDone.tallySkipped": "<strong>ignorés.</strong>",
   "@fileOperations.partlyDone.tallySkipped": {
     "sourceHash": "9c167b5"
+  },
+  "fileOperations.partlyDone.tallyBroughtBefore": "<strong>déjà là.</strong>",
+  "@fileOperations.partlyDone.tallyBroughtBefore": {
+    "sourceHash": "dc18392"
   },
   "fileOperations.partlyDone.tallyNotSure": "<strong>incertains.</strong> En route quand la connexion a été coupée : vérifiez s’ils sont arrivés.",
   "@fileOperations.partlyDone.tallyNotSure": {

@@ -264,6 +264,7 @@ export function createScriptedTransfer(options: ScriptedTransferOptions): Script
       bytesDone: node.folder ? own.bytesDone : leaf === 'failed' ? 0 : own.bytesDone,
       bytesTotal: own.bytesTotal,
       skipped: node.folder ? own.skipped : 0,
+      alreadyThere: 0,
       failed: node.folder ? own.failed : 0,
       failure: !node.folder && leaf === 'failed' ? failureFor(`/Users/you/Transfers/${pathOf(key)}`) : null,
       sizeUnknown: false,

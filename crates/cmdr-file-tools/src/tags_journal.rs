@@ -197,6 +197,7 @@ impl TagWrites {
             item_count: finished.then_some(count),
             items_done: count,
             items_skipped: None,
+            items_brought_before: 0,
             landed: count,
             bytes_total: 0,
             dev_summary: None,

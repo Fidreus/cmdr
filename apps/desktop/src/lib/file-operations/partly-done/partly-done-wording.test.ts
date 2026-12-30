@@ -106,6 +106,13 @@ describe('the numbers of a stopped job', () => {
     expect(lines.reduce((sum, { count }) => sum + count, 0)).toBe(3_400)
   })
 
+  it('tells what the job before it had brought from what was skipped', () => {
+    const lines = tallyLines(tally({ total: 700, done: 100, broughtBefore: 590, skipped: 6 }), false, names) ?? []
+    const counted = lines.map(({ id, count }) => [id, count])
+    expect(counted).toContainEqual(['broughtBefore', 590])
+    expect(counted).toContainEqual(['skipped', 6])
+  })
+
   it('has none for a job that stopped before it did anything', () => {
     expect(tallyLines(tally({ total: 9, done: 0, notTransferred: 0, notReached: 9 }), false, names)).toBeNull()
     expect(tallyLines(null, false, names)).toBeNull()

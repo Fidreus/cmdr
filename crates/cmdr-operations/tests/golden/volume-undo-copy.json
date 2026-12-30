@@ -32,6 +32,7 @@
             "attributeSkips": null,
             "bytesProcessed": 18,
             "durabilityUnconfirmed": null,
+            "filesBroughtBefore": 0,
             "filesProcessed": 4,
             "filesSkipped": 0,
             "foldersRemoved": 0,

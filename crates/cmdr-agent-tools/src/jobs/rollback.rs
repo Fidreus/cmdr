@@ -98,6 +98,8 @@ pub struct RollbackPlan {
     pub items: u64,
     /// How many it left out, where the journal knows.
     pub items_skipped: Option<u64>,
+    /// Of those, what an earlier run of the job had brought (`OperationRow::items_brought_before`).
+    pub items_brought_before: u64,
 }
 
 /// The missing volume of [`RollbackToolRefusal::VolumeUnavailable`], shaped as the journal's own
@@ -312,6 +314,7 @@ async fn plan_for(
         cautions,
         items: row.items_done,
         items_skipped: row.items_skipped,
+        items_brought_before: row.items_brought_before,
     })
 }
 

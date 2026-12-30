@@ -187,7 +187,10 @@ pub(super) fn move_with_rename(
                 // Locked, and the person said to leave it (or the system locked it):
                 // it stays exactly where it is, the way a Skip on a clash leaves it.
                 if locked.skips(source) {
-                    tree.skip_whole(tree.native_source(source));
+                    tree.skip_whole(
+                        tree.native_source(source),
+                        NotLanded::because(SkipReason::Locked).left_as(),
+                    );
                     left_whole(
                         source,
                         is_real_directory(source),
@@ -283,7 +286,7 @@ pub(super) fn move_with_rename(
                     // (`DirectoryMerge`), and nothing has moved yet to take back. Skipped as the
                     // clash it is, so the outcome names it with the folder that stayed.
                     note_clash_skip(state, source, &dest_path);
-                    tree.skip_whole(tree.native_source(source));
+                    tree.skip_whole(tree.native_source(source), NotLanded::ALREADY_THERE.left_as());
                     left_whole(source, true, NotLanded::ALREADY_THERE);
                     return Ok(());
                 } else if merges {
@@ -319,7 +322,7 @@ pub(super) fn move_with_rename(
                     let out_of_reach = state.out_of_reach_count() > out_of_reach_before;
                     // Every child stayed, so the folder moved nothing: it's skipped, like one refused whole.
                     if move_tx.steps.len() == steps_before && (files_skipped > 0 || out_of_reach) {
-                        tree.skip_whole(tree.native_source(source));
+                        tree.skip_whole(tree.native_source(source), NotLanded::ALREADY_THERE.left_as());
                         // One kept over an item out of reach is `OutOfReach::folders_kept`'s to count.
                         if !out_of_reach {
                             state.endings.source_left_out(true);
@@ -394,7 +397,7 @@ pub(super) fn move_with_rename(
                         }
                         ClashOutcome::Leave(why) => {
                             // Skip this file
-                            tree.skip_whole(tree.native_source(source));
+                            tree.skip_whole(tree.native_source(source), NotLanded::LeftOut(why).left_as());
                             left_whole(source, source_is_dir, NotLanded::LeftOut(why));
                             return Ok(());
                         }
@@ -500,7 +503,7 @@ pub(super) fn move_with_rename(
                 if move_tx.steps.len() > steps_before || !failed.is_left_out(state, &error) {
                     return Err(error);
                 }
-                tree.skip_whole(tree.native_source(source));
+                tree.skip_whole(tree.native_source(source), NotLanded::FAILED.left_as());
                 left_whole(source, failed.is_folder, NotLanded::FAILED);
             }
         }

@@ -231,6 +231,8 @@ export interface TransferCompletePayload {
   nothingLeft: boolean
   /** How many files a copy left out because the person asked for only some. In no count above. */
   leftOutByFilter: number
+  /** Of `filesSkipped`, how many the stopped job this one took the rest of had brought already. */
+  filesBroughtBefore: number
 }
 
 /**
