@@ -952,6 +952,8 @@ six rules `facts.rs` and `check.rs` implement: `docs/notes/disk-image-proof-2026
     attribute, we don't carry it.
   - A link on a UDF disc from `hdiutil` has no target anywhere; macOS can't read it either (`LinkTarget::Unreadable`).
   - Listing may read 16 GiB at most, so a small disc whose folders all claim one long run of bytes ends as `TooLarge`.
+  - A read past the disc's end is `Damaged`, on UDF too, where the library alone would give zeros for what a cut-off
+    download is missing.
 - **Limits**, all held before or while the library reads: 8 MiB of property list (`atlas-dmg` allows 256 MiB, and hunts
   for a trailer through 512 MiB when the last 512 bytes hold none, which `container.rs` refuses first), 32 MiB a chunk,
   256 volumes, a set of visited folders per volume (one in two places is `Unsupported`, which is where a loop ends), the

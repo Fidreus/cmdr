@@ -6,6 +6,7 @@
 use std::io::Read;
 use std::sync::Arc;
 
+use atlas_fs_core::io::block::BlockSource;
 use cmdr_fs::archive_format::DiskImageKind;
 use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::DiskImageFault;
@@ -324,6 +325,20 @@ async fn a_disc_cut_short_is_refused_where_it_ends() {
     }
 }
 
+/// The same on a UDF disc, whose library fills up a file the disc ends inside with zeros.
+#[tokio::test]
+async fn a_udf_disc_cut_inside_a_file_never_gives_zeros_for_the_rest() {
+    let whole = udf();
+    let at = find(&whole, &inner_bytes()[..64]);
+    for kept in [1000, 2048, 4000] {
+        let cut = &whole[..at + kept];
+        let index = opened(cut);
+        let answer = read(&index, cut, "Folder/inner.bin").await.map(|bytes| bytes.len());
+        let refused = answer.expect_err("refused");
+        assert_eq!(fault(&refused), Some(DiskImageFault::Damaged), "cut {kept} B into it");
+    }
+}
+
 /// A size is a claim: nothing is held for it, and the read says it isn't there.
 #[tokio::test]
 async fn a_file_that_claims_too_much_lists_and_then_fails() {
@@ -371,7 +386,7 @@ fn folders_that_take_too_much_reading_are_refused() {
     let source = near(&image);
     let bytes = Arc::new(super::bytes::ImageBytes::new(source.size()));
     let _bound = bytes.bind(source, Arc::new(|| true));
-    let disk: Arc<dyn atlas_fs_core::io::block::BlockSource> = Arc::clone(&bytes) as _;
+    let disk: Arc<dyn BlockSource> = Arc::clone(&bytes) as _;
     let volume = super::disc::mount(&bytes, disk, super::disc::Standard::Iso9660).expect("mounts");
     let disc = volume.disc.as_ref().expect("a disc");
     disc.leave_for_listing(50);
@@ -386,6 +401,38 @@ fn folders_that_take_too_much_reading_are_refused() {
     bytes
         .call(|| volume.files.metadata(volume.files.root()))
         .expect("a file's reads don't count");
+}
+
+/// The library leaves out what such a folder holds past its own limit.
+#[test]
+fn a_folder_longer_than_the_library_reads_is_refused() {
+    let mut image = plain();
+    let folder = record_of(&image, b"FOLDER");
+    set_long(&mut image, folder + 10, 64 * 1024 * 1024 + 2048);
+    let refused = refusal(&image);
+    assert!(matches!(refused, ArchiveError::TooLarge(_)), "{refused:?}");
+}
+
+/// The library asks a UDF disc's length over and over between two reads.
+#[test]
+fn asking_how_long_a_disc_is_ends_a_walk_nobody_waits_for() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let image = udf();
+    let source = near(&image);
+    let bytes = Arc::new(super::bytes::ImageBytes::new(source.size()));
+    let wanted = Arc::new(AtomicBool::new(true));
+    let asked = Arc::clone(&wanted);
+    let _bound = bytes.bind(source, Arc::new(move || asked.load(Ordering::Relaxed)));
+    let disk: Arc<dyn BlockSource> = Arc::clone(&bytes) as _;
+    let volume = super::disc::mount(&bytes, disk, super::disc::Standard::Udf).expect("mounts");
+    let disc = volume.disc.as_ref().expect("a disc");
+    let answer = bytes.call(|| {
+        assert!(disc.len() > 0);
+        wanted.store(false, Ordering::Relaxed);
+        Ok(disc.len())
+    });
+    assert!(matches!(answer, Err(ArchiveError::Io { .. })), "{answer:?}");
 }
 
 /// A listing reads the records, never the files.

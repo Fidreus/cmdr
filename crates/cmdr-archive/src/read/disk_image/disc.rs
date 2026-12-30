@@ -7,7 +7,11 @@
 //!   `hdiutil` makes, and then shows `A RATHER LONG FILE NAME T.TEXT`. [`Disc`] hides the mark
 //!   that announces Rock Ridge, so it takes Joliet as macOS does.
 //! - It ends a folder early, without a word, where the file does. To it, [`Disc`] is longer than
-//!   any folder reaches, and a read past what's there is damage.
+//!   any folder reaches, and a read past what's there is damage. A UDF file that goes on past
+//!   the disc's end it fills up with zeros, so once mounted, a UDF disc is that long too.
+//! - It leaves out what a folder of over 64 MiB holds beyond that, so such a folder is refused.
+//! - It can work for hours on one UDF folder without a read, asking only how long the disc is.
+//!   So that question is where a walk nobody waits for ends ([`Disc::len`]).
 //! - It hands out the raw bytes of a file the disc packs or scatters in a way it doesn't know
 //!   ([`Oddity::Unreadable`]), and lists a Mac file's resource fork as a second file of the
 //!   same name ([`Oddity::NotAnItem`]).
@@ -38,7 +42,8 @@ const MAX_DESCRIPTORS: u64 = 64;
 /// long run of zeros would be read for days.
 const MAX_LISTING_BYTES: u64 = 16 * 1024 * 1024 * 1024;
 
-/// How long an ISO 9660 disc is to the library: past every place a record can name.
+/// How long a disc is to the library: past every place a record can name. A UDF one only once
+/// it's mounted, since its first descriptors are found from its end.
 const ENDLESS: u64 = 1 << 50;
 
 /// The most continuations of one record's extra fields that are followed.
@@ -97,7 +102,7 @@ pub(super) fn mount(
 ) -> std::result::Result<ImageVolume, ArchiveError> {
     let mut disc = Disc {
         bytes: Arc::clone(bytes),
-        len: disk.len(),
+        len: AtomicU64::new(disk.len()),
         disk,
         block: DESCRIPTOR as u64,
         hidden: None,
@@ -109,6 +114,7 @@ pub(super) fn mount(
             let disc = Arc::new(disc);
             let source: Arc<dyn BlockSource> = Arc::clone(&disc) as _;
             let files = bytes.call(|| udf::mount(source))?;
+            disc.len.store(ENDLESS, Ordering::Relaxed);
             (disc, Arc::new(files))
         }
         Standard::Iso9660 => {
@@ -149,7 +155,7 @@ pub(super) struct Disc {
     bytes: Arc<ImageBytes>,
     disk: Arc<dyn BlockSource>,
     /// How long the library takes it to be.
-    len: u64,
+    len: AtomicU64,
     /// The size of a logical block.
     block: u64,
     /// A byte the library is to read as zero.
@@ -197,7 +203,7 @@ impl Disc {
             return Ok(());
         }
         self.block = block;
-        self.len = ENDLESS;
+        self.len.store(ENDLESS, Ordering::Relaxed);
         if has_joliet {
             self.hidden = self.useless_rock_ridge(&primary[156..190])?;
         }
@@ -244,6 +250,10 @@ impl Disc {
             return Ok(Oddity::None);
         };
         if record[25] & FOLDER != 0 {
+            if u64::from(long(record, 10)) > iso9660::MAX_DIR_BYTES {
+                let refusal = ArchiveError::TooLarge("a folder of too many items".to_string());
+                return Err(self.bytes.refuse(refusal));
+            }
             return Ok(Oddity::None);
         }
         if record[25] & ASSOCIATED != 0 {
@@ -286,8 +296,12 @@ impl Disc {
 }
 
 impl BlockSource for Disc {
+    /// Nothing once nobody waits: the library then gives up, and the answer is the refusal.
     fn len(&self) -> u64 {
-        self.len
+        match self.bytes.still_wanted() {
+            Ok(()) => self.len.load(Ordering::Relaxed),
+            Err(_) => 0,
+        }
     }
 
     fn sector_size(&self) -> u32 {
@@ -296,7 +310,7 @@ impl BlockSource for Disc {
 
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<()> {
         self.bytes.still_wanted()?;
-        check_range(offset, buf.len(), self.len)?;
+        check_range(offset, buf.len(), self.len.load(Ordering::Relaxed))?;
         let len = buf.len() as u64;
         if offset + len > self.disk.len() {
             return Err(self.bytes.refuse(damaged("something past the disc's end")));

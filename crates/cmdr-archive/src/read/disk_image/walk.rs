@@ -91,6 +91,9 @@ struct Pending {
 impl Walk<'_> {
     fn volume(&mut self, volume: &ImageVolume, index: usize, path: String) -> Result<(), ArchiveError> {
         let root = self.bytes.call(|| Ok(volume.files.root()))?;
+        if let Some(disc) = &volume.disc {
+            self.bytes.call(|| disc.oddity(root))?;
+        }
         let mut seen = HashSet::from([root]);
         let depth = usize::from(!path.is_empty());
         let mut pending = vec![Pending {
