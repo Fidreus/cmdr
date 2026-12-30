@@ -9,7 +9,7 @@
     import { createStayedRetry } from '../partly-done/stayed-retry.svelte'
     import { showStartedRetry } from '../partly-done/started-retries'
     import { keptTally, keptWithoutRetry, type StoppedOperation } from '../partly-done/stopped-operation'
-    import { getErrorDisplayMeta, offersRetry } from './transfer-error-display-meta'
+    import { getErrorDisplayMeta, isCuredOutside, offersRetry } from './transfer-error-display-meta'
     import { connectingMayHelp, isSwitchedOff } from './share-link-error-messages'
     import FallbackErrorContent from './FallbackErrorContent.svelte'
     import { leftRestOfCut } from './cut-rest.svelte'
@@ -100,7 +100,7 @@
     const showRetry = $derived(
         tally === null
             ? onRetry !== undefined && offersRetry(error)
-            : takesTheRest && offersRetry(error),
+            : takesTheRest && (offersRetry(error) || isCuredOutside(error)),
     )
 
     function retry(): void {
