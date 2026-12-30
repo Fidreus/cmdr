@@ -29,7 +29,6 @@ mod tests {
     #[test]
     fn copied_text_goes_in_the_box_and_the_text_beside_copied_files_does_not() {
         let offered = |text: &str, files: &[PathBuf], remote| text_to_go_to(Some(text.into()), files, remote);
-        // allowed-native-text: what the OS hands over for a file on the clipboard
         let file = [PathBuf::from("/a/x.txt")];
         assert_eq!(offered("/a/x.txt", &[], false).as_deref(), Some("/a/x.txt"));
         assert_eq!(offered("/a/x.txt", &file, false), None);

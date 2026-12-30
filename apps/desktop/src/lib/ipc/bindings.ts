@@ -16947,7 +16947,7 @@ export type GoToText =
   | 'path'
   /**
    *  Part of a folder's name, asked about with every letter. ❗ Looking it up wakes no drive
-   *  but the one the pane is on.
+   *  but the one the pane is on, and lists no folder.
    */
   | 'name'
   // The app path of a row in the list: exactly that place, a space at its end included.
