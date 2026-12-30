@@ -246,6 +246,26 @@ describe('announceFailures', () => {
     expect(failureToasts()).toHaveLength(1)
   })
 
+  it('takes the notice of a failure away with its row, and leaves the others’', () => {
+    announceFailures([failedRow('a'), failedRow('b'), partlyDoneRow('c')])
+    announceFailures([failedRow('b'), partlyDoneRow('c')])
+    expect(failureToasts().map(({ id }) => id)).toEqual(['operation-failure:b'])
+    expect(partlyDoneToasts()).toHaveLength(1)
+    announceFailures([failedRow('b')])
+    expect(partlyDoneToasts()).toHaveLength(0)
+  })
+
+  it('keeps a summary while anything it counts is there', () => {
+    const [failed, partlyDone] = [['a', 'b', 'c', 'd'].map(failedRow), ['e', 'f', 'g', 'h'].map(partlyDoneRow)]
+    announceFailures([...failed, ...partlyDone])
+    announceFailures([failed[0], partlyDone[0]])
+    expect(getToasts().map(({ id }) => id)).toEqual([FAILURE_SUMMARY_TOAST_ID, PARTLY_DONE_SUMMARY_TOAST_ID])
+    announceFailures([partlyDone[0]])
+    expect(getToasts().map(({ id }) => id)).toEqual([PARTLY_DONE_SUMMARY_TOAST_ID])
+    announceFailures([])
+    expect(getToasts()).toHaveLength(0)
+  })
+
   it('forgets a dismissed failure, so the set cannot grow without bound', () => {
     announceFailures([failedRow('a')])
     expect(failureToasts()).toHaveLength(1)

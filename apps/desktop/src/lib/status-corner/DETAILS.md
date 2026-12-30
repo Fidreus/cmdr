@@ -285,6 +285,8 @@ new one. It's a reaction to the snapshot the window already subscribes to: no ne
   and level but NOT props — a prop-carried count would freeze at whatever the fourth failure saw. Reading live also
   keeps it honest as the user clears rows. `toastGroup: 'operation-failure'` (cap `MAX_FAILURE_TOASTS + 1`, pure
   backstop) keeps a burst from evicting unrelated toasts.
+- **A notice goes with its row**: Dismiss in the queue takes it away too, and a summary goes with the last one it
+  counts.
 - **Announced ids are remembered, and forgotten when the row leaves.** A re-emitted snapshot can't double-toast, and the
   set can't grow for the life of the process. Operation ids are never reused, so forgetting one can't resurrect it.
   Suppressed failures count as announced: they were reported, just not by us, and must not get a late toast when the

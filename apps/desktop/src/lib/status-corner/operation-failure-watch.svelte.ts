@@ -56,6 +56,7 @@ export const FAILURE_SUMMARY_TOAST_ID = 'operation-failure-summary'
 const MAX_IN_GROUP = MAX_FAILURE_TOASTS + 1
 
 const failureToastId = (operationId: string): string => `operation-failure:${operationId}`
+const partlyDoneToastId = (operationId: string): string => `operation-partly-done:${operationId}`
 
 /**
  * Operations already spoken for, so a re-emitted snapshot can't toast twice. It
@@ -100,7 +101,7 @@ function raisePartlyDoneToast(row: OperationRow): void {
   if (live.length < MAX_FAILURE_TOASTS) {
     addToast(PartlyDoneToastContent, {
       ...shared,
-      id: `operation-partly-done:${row.snapshot.operationId}`,
+      id: partlyDoneToastId(row.snapshot.operationId),
       props: { snapshot: row.snapshot },
     })
     return
@@ -160,8 +161,15 @@ export function announceFailures(rows: OperationRow[]): void {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- transient local, not reactive state
   const present = new Set(unfinished.map((row) => row.snapshot.operationId))
   for (const id of announced) {
-    if (!present.has(id)) announced.delete(id)
+    if (present.has(id)) continue
+    announced.delete(id)
+    // Dismissed in the queue (nothing else drops the row), so its notice has nothing left to show.
+    dismissToast(failureToastId(id))
+    dismissToast(partlyDoneToastId(id))
   }
+  // A summary goes with the last one it counts.
+  if (failureCount === 0) dismissToast(FAILURE_SUMMARY_TOAST_ID)
+  if (failureCount === unfinished.length) dismissToast(PARTLY_DONE_SUMMARY_TOAST_ID)
 
   // ❗ While a progress dialog waits to learn its id, a new failure may be ITS:
   // a move of a locked file fails inside its start command, so the row lands
