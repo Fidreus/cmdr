@@ -244,7 +244,8 @@ export interface TallyDetails {
 }
 
 /** ❗ "Each for a reason of its own" only where the reasons differ. */
-function failedKey(isMove: boolean, reasonsDiffer: boolean): MessageKey {
+function failedKey(isMove: boolean, reasons: TalliedList['reasons'] | undefined): MessageKey {
+  const reasonsDiffer = (reasons?.length ?? 0) > 1
   if (isMove) {
     return reasonsDiffer
       ? 'fileOperations.partlyDone.tallyLeftMoved'
@@ -253,6 +254,16 @@ function failedKey(isMove: boolean, reasonsDiffer: boolean): MessageKey {
   return reasonsDiffer
     ? 'fileOperations.partlyDone.tallyLeftCopied'
     : 'fileOperations.partlyDone.tallyLeftCopiedOneReason'
+}
+
+/** A folder is only ever in doubt over its rename, so nothing of it was on its way. */
+function notSureKey(notSure: NonNullable<TalliedList['notSure']>): MessageKey {
+  const onlyFolders = notSure.length > 0 && notSure.every(({ isFolder }) => isFolder)
+  return onlyFolders ? 'fileOperations.partlyDone.tallyNotSureFolder' : 'fileOperations.partlyDone.tallyNotSure'
+}
+
+function notReachedKey(isMove: boolean): MessageKey {
+  return isMove ? 'fileOperations.partlyDone.tallyNotReachedMoved' : 'fileOperations.partlyDone.tallyNotReachedCopied'
 }
 
 /**
@@ -272,9 +283,6 @@ export function tallyLines(
   // have found the file. So "already there" is only half of it, and both lines say one thing.
   const broughtBefore = isMove ? 0 : tally.broughtBefore
   const inBothPlaces = tally.inBothPlaces + (isMove ? tally.broughtBefore : 0)
-  const reasonsDiffer = (list?.reasons?.length ?? 0) > 1
-  const notSure = list?.notSure ?? []
-  const onlyFolders = notSure.length > 0 && notSure.every(({ isFolder }) => isFolder)
   const lines: TallyLine[] = [
     {
       id: 'done',
@@ -292,14 +300,13 @@ export function tallyLines(
     {
       id: 'notSure',
       count: tally.notSure,
-      // A folder is only ever in doubt over its rename, so nothing of it was on its way.
-      key: onlyFolders ? 'fileOperations.partlyDone.tallyNotSureFolder' : 'fileOperations.partlyDone.tallyNotSure',
+      key: notSureKey(list?.notSure ?? []),
       folder: destination,
     },
     {
       id: 'notTransferred',
       count: tally.notTransferred,
-      key: failedKey(isMove, reasonsDiffer),
+      key: failedKey(isMove, list?.reasons),
       folder: source,
     },
     {
@@ -312,9 +319,7 @@ export function tallyLines(
     {
       id: 'notReached',
       count: tally.notReached,
-      key: isMove
-        ? 'fileOperations.partlyDone.tallyNotReachedMoved'
-        : 'fileOperations.partlyDone.tallyNotReachedCopied',
+      key: notReachedKey(isMove),
       folder: source,
     },
   ]

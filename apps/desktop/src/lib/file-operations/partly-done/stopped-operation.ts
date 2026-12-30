@@ -54,6 +54,19 @@ export function stoppedOperation(
   }
 }
 
+const NOTHING_SHOWN: Shown = { sourcePath: null, destinationPath: null }
+
+/** What the operation's row says of it, for all that its progress dialog didn't show. */
+function shownByRow(row: OperationSnapshot | undefined): Shown {
+  if (row === undefined) return NOTHING_SHOWN
+  return {
+    sourcePath: row.source,
+    destinationPath: row.destination,
+    names: folderNames(row),
+    extracts: row.items?.extracts,
+  }
+}
+
 /**
  * ❗ The row's own paths come last: between volumes they name the volume, where the lines name the folder. Its
  * items' folders come after the names the dialog showed: a Retry's are the ones its first file is in.
@@ -63,17 +76,19 @@ function watchedOperation(
   row: OperationSnapshot | undefined,
   shown: Shown | null,
 ): StoppedOperation {
-  const sourcePath = shown?.sourcePath ?? row?.source ?? null
-  const destinationPath = shown?.destinationPath ?? row?.destination ?? null
+  const first = shown ?? NOTHING_SHOWN
+  const second = shownByRow(row)
+  const sourcePath = first.sourcePath ?? second.sourcePath
+  const destinationPath = first.destinationPath ?? second.destinationPath
   // Both know the drive, which a path alone doesn't: "/" is the top of any server.
-  const names = shown?.names ?? (row === undefined ? undefined : folderNames(row))
+  const names = first.names ?? second.names
   return {
     operationId,
     sourcePath,
     destinationPath,
     sourceName: names?.source ?? nameOf(sourcePath),
     destinationName: names?.destination ?? nameOf(destinationPath),
-    extracts: shown?.extracts ?? row?.items?.extracts ?? false,
+    extracts: first.extracts ?? second.extracts ?? false,
   }
 }
 

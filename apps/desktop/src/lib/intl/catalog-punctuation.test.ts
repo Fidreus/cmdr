@@ -1,3 +1,4 @@
+/* eslint-disable custom/no-isolated-tests -- it reads the catalogs themselves: its subject is their text, which no module changes */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
