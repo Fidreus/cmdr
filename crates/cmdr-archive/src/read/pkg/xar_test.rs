@@ -61,7 +61,7 @@ fn a_name_is_read_with_its_entities_and_nothing_else_named() {
     let package = Package::new()
         .raw(
             "<file><ea><name>not.this</name><offset>7</offset></ea><name>a &amp; b&#33;</name>\
-             <name>later</name><type>file</type></file>",
+             <type>file</type></file>",
         )
         .build();
     assert_eq!(names(&opened(&package), ""), ["a & b!"]);
@@ -97,6 +97,78 @@ async fn a_link_is_text_alone() {
         read(&package, &index, "l").await,
         Err(ArchiveError::IsALink(_))
     ));
+}
+
+/// As `/usr/bin/xar` (macOS 27) lists two names of one file: the content is with one alone.
+#[tokio::test]
+async fn a_hard_link_has_the_content_of_the_file_it_shares() {
+    let data = "<data><offset>20</offset><length>5</length><size>5</size></data>";
+    let package = |shares: &str| {
+        let mut package = Package::new()
+            .raw(&format!(
+                "<file id=\"2\"><name>b</name><type link=\"{shares}\">hardlink</type></file>"
+            ))
+            .raw(&format!(
+                "<file id=\"1\"><name>a</name><type link=\"original\">hardlink</type>{data}</file>"
+            ));
+        package.heap.extend_from_slice(b"hello");
+        package.build()
+    };
+    let sound = package("1");
+    let index = opened(&sound);
+    for name in ["a", "b"] {
+        assert_eq!(index.get(name).expect("listed").size, Some(5), "{name}");
+        assert_eq!(read(&sound, &index, name).await.expect("reads"), b"hello", "{name}");
+    }
+    for nowhere in ["2", "7"] {
+        let refusal = refusal(&package(nowhere));
+        assert!(matches!(refusal, ArchiveError::Corrupt(_)), "{nowhere}: {refusal:?}");
+    }
+    let to_none = Package::new().raw("<file><name>b</name><type>hardlink</type></file>");
+    assert!(matches!(refusal(&to_none.build()), ArchiveError::Corrupt(_)));
+}
+
+/// Installer could go by the other one, and what's shown is what it would install. Said twice
+/// alike is fine: `productbuild` does it with names.
+#[test]
+fn a_list_that_contradicts_itself_is_refused() {
+    let whole = "<name>a</name><type>file</type><mode>0644</mode><data><offset>20</offset><length>0</length>\
+                 <size>0</size><encoding style=\"application/octet-stream\"/></data>";
+    let file = |more: &str| Package::new().raw(&format!("<file>{whole}{more}</file>")).build();
+    for alike in ["", "<name>a</name>", "<data><offset>20</offset></data>"] {
+        assert_eq!(names(&opened(&file(alike)), ""), ["a"], "{alike}");
+    }
+    for more in [
+        "<name>b</name>",
+        "<type>directory</type>",
+        "<type link=\"original\">file</type>",
+        "<data><offset>30</offset></data>",
+        "<data><length>9</length></data>",
+        "<data><size>3</size></data>",
+        "<data><encoding style=\"application/x-gzip\"/></data>",
+    ] {
+        let refusal = refusal(&file(more));
+        assert!(matches!(refusal, ArchiveError::Corrupt(_)), "{more}: {refusal:?}");
+    }
+}
+
+/// ❌ Never copied as if it had none.
+#[tokio::test]
+async fn a_checksum_that_isnt_one_is_refused() {
+    let package = |style: &str| {
+        let mut package = Package::new().raw(&format!(
+            "<file><name>f</name><data><offset>20</offset><length>5</length><size>5</size>\
+             <extracted-checksum style=\"{style}\">12345</extracted-checksum></data></file>"
+        ));
+        package.heap.extend_from_slice(b"hello");
+        package.build()
+    };
+    for known in ["sha1", "sha256", "SHA512"] {
+        let refusal = refusal(&package(known));
+        assert!(matches!(refusal, ArchiveError::Corrupt(_)), "{known}: {refusal:?}");
+    }
+    let unknown = package("sha3");
+    assert_eq!(read(&unknown, &opened(&unknown), "f").await.expect("reads"), b"hello");
 }
 
 #[tokio::test]

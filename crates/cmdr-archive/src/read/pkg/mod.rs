@@ -18,7 +18,7 @@ mod payload;
 mod xar;
 
 use std::collections::HashMap;
-use std::io::{BufReader, Read};
+use std::io::{self, BufReader, Read};
 use std::sync::Arc;
 
 use cmdr_fs::metadata::Xattr;
@@ -132,22 +132,24 @@ fn parse_in_pieces_of(
             && payload::is_payload_name(&item.path)
             && stored.packing != Packing::Unknown
             && stored.size > 0
-            && let Some(wrapping) = Wrapping::of(content(heap, stored, Arc::clone(source))?)?
         {
+            // Before the first look, which already unpacks a block of it.
             packed = packed.saturating_add(stored.len);
             if packed > source.size() {
                 return Err(ArchiveError::Corrupt(
                     "the package's payloads are longer than the package".to_string(),
                 ));
             }
-            let payload = Payload {
-                stored: stored.clone(),
-                wrapping,
-            };
-            if let Some(records) = payload.records(heap, Arc::clone(source))? {
-                lists.read(records, &item, payloads.len())?;
-                payloads.push(payload);
-                continue;
+            if let Some(wrapping) = Wrapping::of(content(heap, stored, Arc::clone(source))?)? {
+                let payload = Payload {
+                    stored: stored.clone(),
+                    wrapping,
+                };
+                if let Some(records) = payload.records(heap, Arc::clone(source))? {
+                    lists.read(records, &item, payloads.len())?;
+                    payloads.push(payload);
+                    continue;
+                }
             }
         }
         lists.entries.extend(entry(item, order));
@@ -344,8 +346,12 @@ struct Content {
 impl Payload {
     /// The unpacked payload from its start.
     fn open(&self, heap: u64, source: Arc<dyn ArchiveByteSource>) -> Result<Unpacked, ArchiveError> {
-        let unpacked = self.wrapping.open(content(heap, &self.stored, source)?)?;
-        Ok(BufReader::with_capacity(CHUNK_SIZE, unpacked))
+        let packed = content(heap, &self.stored, Arc::clone(&source))?;
+        let unpacked = WhileWanted {
+            inner: self.wrapping.open(packed)?,
+            source,
+        };
+        Ok(BufReader::with_capacity(CHUNK_SIZE, Box::new(unpacked)))
     }
 
     /// The files in it, `None` when it holds something else.
@@ -413,13 +419,32 @@ impl PkgStore {
     }
 }
 
+/// Unpacked bytes that stop coming once nobody waits for them.
+///
+/// The source's own reads stop then too, but bytes packed twice unpack for hours between two of
+/// those. So this goes around each layer that unpacks.
+struct WhileWanted<R> {
+    inner: R,
+    source: Arc<dyn ArchiveByteSource>,
+}
+
+impl<R: Read> Read for WhileWanted<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if !self.source.is_wanted() {
+            // ❌ Not `Interrupted`, which a reader answers by asking again.
+            return Err(io::Error::other("nobody waits for this package any more"));
+        }
+        self.inner.read(buf)
+    }
+}
+
 /// The unpacked content of a file the xar archive holds.
 fn content(
     heap: u64,
     stored: &Stored,
     source: Arc<dyn ArchiveByteSource>,
 ) -> Result<Box<dyn Read + Send>, ArchiveError> {
-    let packed = SourceRangeReader::new(source, heap.saturating_add(stored.offset), stored.len);
+    let packed = SourceRangeReader::new(Arc::clone(&source), heap.saturating_add(stored.offset), stored.len);
     let unpacked: Box<dyn Read + Send> = match stored.packing {
         Packing::None => Box::new(packed),
         Packing::Zlib => {
@@ -435,7 +460,8 @@ fn content(
             ));
         }
     };
-    Ok(Box::new(Checked::new(unpacked, stored)))
+    let inner = Checked::new(unpacked, stored);
+    Ok(Box::new(WhileWanted { inner, source }))
 }
 
 #[cfg(test)]

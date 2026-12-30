@@ -3,6 +3,7 @@
 
 use std::io::Write as _;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use cmdr_fs::rt::Runtime;
 
@@ -380,4 +381,75 @@ fn a_name_that_isnt_utf_8_is_decoded() {
     let list = Cpio::new().item(b"./caf\xe9.txt", 0o100_644, b"x").done();
     let index = opened(&holding(&gzip(&list)));
     assert_eq!(tree(&index, ""), ["Payload/", "Payload/caf\u{e9}.txt"]);
+}
+
+/// A package whose reader leaves after some questions. Its bytes keep coming, so only the question
+/// can stop the work.
+struct Abandoned {
+    bytes: BytesSource,
+    asked: AtomicU64,
+}
+
+impl ArchiveByteSource for Abandoned {
+    fn size(&self) -> u64 {
+        self.bytes.size()
+    }
+
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.bytes.read_at(offset, buf)
+    }
+
+    fn is_wanted(&self) -> bool {
+        self.asked.fetch_add(1, Ordering::Relaxed) < 100
+    }
+}
+
+/// Zeros packed twice: a few KB, all of them read at the start, unpack for as long as anybody
+/// lets them.
+#[test]
+fn a_payload_that_unpacks_without_end_stops_when_nobody_waits() {
+    let big = 0o7_777_777_777;
+    let mut packer = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    packer
+        .write_all(&Cpio::new().claiming(b"./zeros", 0o100_644, big, b"").0)
+        .expect("packs");
+    for _ in 0..300 {
+        packer.write_all(&[0; 1 << 20]).expect("packs");
+    }
+    let once = packer.finish().expect("packs");
+    let twice = super::test_packages::zlib(&once);
+    let mut package = Package::new().raw(&format!(
+        "<file><name>Payload</name><data><offset>20</offset><length>{}</length><size>{}</size>\
+         <encoding style=\"application/x-gzip\"/></data></file>",
+        twice.len(),
+        once.len(),
+    ));
+    package.heap.extend(twice);
+    let source = Arc::new(Abandoned {
+        bytes: BytesSource::new(package.build()),
+        asked: AtomicU64::new(0),
+    });
+    let refusal = ArchiveIndex::parse(source.clone(), ArchiveFormat::Pkg, None).expect_err("nobody waits");
+    assert!(matches!(refusal, ArchiveError::Io { .. }), "{refusal:?}");
+    assert!(source.asked.load(Ordering::Relaxed) < 110, "it went on");
+}
+
+/// The list's checksum covers what's behind the payload's own end too, however it's packed.
+#[test]
+fn a_payload_with_another_checksum_is_refused() {
+    let list = Cpio::new().file("./a", &[b'a'; 5_000]).done();
+    let whole = list.len() as u64;
+    for (what, payload) in [
+        ("bare", list.clone()),
+        ("gzip", gzip(&list)),
+        ("xz", xz(&list)),
+        ("pbzx", pbzx(&[(whole, &xz(&list))])),
+    ] {
+        let mut package = Package::new().file("Payload", &payload);
+        let at = package.list.find("\"sha1\">").expect("a checksum") + 7;
+        let digit = if package.list.as_bytes()[at] == b'0' { "1" } else { "0" };
+        package.list.replace_range(at..=at, digit);
+        let refusal = refusal(&package.build());
+        assert!(matches!(refusal, ArchiveError::Corrupt(_)), "{what}: {refusal:?}");
+    }
 }

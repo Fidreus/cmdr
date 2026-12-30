@@ -997,6 +997,13 @@ already and never gets here.
 - **Checks**: a file in the xar is held to its listed size and checksum (SHA-1, 256, or 512) as it's read (`Checked`).
   The parse reads each payload to its end, so gzip's, xz's, and xar's own checksums are all compared before the first
   listing. Damage anywhere refuses the whole package (`Corrupt`), ❌ never a list with files missing.
+- **The list may not contradict itself**: one that gives a file two names, types, places, or sizes that differ is
+  `Corrupt`, since Installer could go by the other one. The same thing twice is fine: `productbuild` repeats names. A
+  checksum of a known kind that isn't one is `Corrupt` too; of an unknown kind, the file goes unchecked.
+- **A xar hard link** (`<type link="2">hardlink</type>`) has no data of its own and gets that of the file with that
+  `id`; the one with the data says `link="original"` (verified with `/usr/bin/xar` on macOS 27, 2026-12-30).
+- **Cancel** reaches between two reads of the package (`WhileWanted`), since bytes packed twice unpack for hours without
+  one.
 - **The signature isn't checked**: what's shown is what's in the package, whoever signed it. The Installer app does
   that.
 - **Limits**: 64 MiB of document (packed and unpacked), 300 levels in it, and no document type (where an XML bomb

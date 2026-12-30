@@ -5,6 +5,7 @@
 //! are capped, a document type (where an XML bomb hides its entities) is refused, and a name
 //! goes to the shared sanitizer like any other archive's.
 
+use std::collections::HashMap;
 use std::io::{self, Read};
 
 use flate2::read::ZlibDecoder;
@@ -41,7 +42,7 @@ pub(super) enum ItemKind {
     File(Stored),
     /// With its target.
     Link(String),
-    /// A pipe, a device, or a hard link: nothing a `.pkg` holds.
+    /// A pipe or a device: nothing a `.pkg` holds.
     Other,
 }
 
@@ -203,15 +204,25 @@ impl Element {
 }
 
 fn style(start: &BytesStart<'_>) -> Option<String> {
+    attribute(start, "style")
+}
+
+fn attribute(start: &BytesStart<'_>, name: &str) -> Option<String> {
     let mut attributes = start.attributes().flatten();
-    let style = attributes.find(|attribute| attribute.key.local_name().as_ref() == "style")?;
-    Some(style.value.to_string())
+    let found = attributes.find(|attribute| attribute.key.local_name().as_ref() == name)?;
+    Some(found.value.to_string())
 }
 
 /// A file as far as it's been read.
 struct Draft {
     /// The folder it's in, by its place in the list.
     folder: Option<usize>,
+    /// What a hard link to it calls it.
+    id: Option<String>,
+    /// Of a hard link, the `id` of the file whose content it shares, or [`ORIGINAL`].
+    shares: Option<String>,
+    /// What the list has said about it, a bit each.
+    said: u16,
     name: Option<String>,
     kind: Option<String>,
     link: Option<String>,
@@ -220,10 +231,53 @@ struct Draft {
     data: Option<Stored>,
 }
 
+/// What the hard link that carries the content has for the file it shares.
+const ORIGINAL: &str = "original";
+
+/// The type of a file with more names than one.
+const HARD_LINK: &str = "hardlink";
+
+/// The bit in [`Draft::said`] of how a file is packed, which is an attribute, ❌ not a [`Field`].
+const PACKING_BIT: u16 = 1 << 15;
+
+/// The same for [`Draft::shares`].
+const SHARES_BIT: u16 = 1 << 14;
+
+impl Field {
+    fn bit(self) -> u16 {
+        match self {
+            Self::Name => 1,
+            Self::Type => 1 << 1,
+            Self::Mode => 1 << 2,
+            Self::Modified => 1 << 3,
+            Self::Link => 1 << 4,
+            Self::Offset => 1 << 5,
+            Self::Len => 1 << 6,
+            Self::Size => 1 << 7,
+            Self::Sum(_) => 1 << 8,
+        }
+    }
+}
+
+/// Puts `said` in `place`, unless the list said something else there before (`is_repeat`).
+///
+/// `productbuild` itself writes a name twice, alike. Of two that differ, Installer could go by
+/// the other one, and what's shown here must be what it installs.
+fn settle<T: PartialEq>(place: &mut T, said: T, is_repeat: bool) -> Result<(), ArchiveError> {
+    if is_repeat && *place != said {
+        return Err(damaged("the package's contents list contradicts itself about a file"));
+    }
+    *place = said;
+    Ok(())
+}
+
 impl Draft {
-    fn in_folder(folder: Option<usize>) -> Self {
+    fn in_folder(folder: Option<usize>, id: Option<String>) -> Self {
         Self {
             folder,
+            id,
+            shares: None,
+            said: 0,
             name: None,
             kind: None,
             link: None,
@@ -243,36 +297,55 @@ impl Draft {
         })
     }
 
-    /// Takes what `field` says. Of two that say the same thing, the first counts.
+    /// Takes what `field` says.
     fn set(&mut self, field: Field, text: String) -> Result<(), ArchiveError> {
         let number = || {
             let number = text.trim().parse::<u64>();
             number.map_err(|_| damaged("the package's contents list has a number that isn't one"))
         };
+        let is_repeat = self.is_repeat(field.bit());
         match field {
-            Field::Name => drop(self.name.get_or_insert(text)),
-            Field::Type => drop(self.kind.get_or_insert(text)),
-            Field::Link => drop(self.link.get_or_insert(text)),
+            Field::Name => settle(&mut self.name, Some(text), is_repeat),
+            Field::Type => settle(&mut self.kind, Some(text), is_repeat),
+            Field::Link => settle(&mut self.link, Some(text), is_repeat),
             // ❌ Never setuid, setgid, or sticky, as for every archive.
-            Field::Mode => self.mode = u32::from_str_radix(text.trim(), 8).ok().map(|mode| mode & 0o777),
+            Field::Mode => {
+                let mode = u32::from_str_radix(text.trim(), 8).ok().map(|mode| mode & 0o777);
+                settle(&mut self.mode, mode, is_repeat)
+            }
             Field::Modified => {
                 let date = text.trim().parse::<jiff::Timestamp>();
                 // `productbuild` writes 1970 for the packages it puts in one: it has no date.
-                self.modified = date.ok().map(|date| date.as_second()).filter(|date| *date != 0);
+                let modified = date.ok().map(|date| date.as_second()).filter(|date| *date != 0);
+                settle(&mut self.modified, modified, is_repeat)
             }
-            Field::Offset => self.data().offset = number()?,
-            Field::Len => self.data().len = number()?,
-            Field::Size => self.data().size = number()?,
-            Field::Sum(kind) => self.data().sum = kind.and_then(|kind| Sum::of_hex(kind, text.trim())),
+            Field::Offset => settle(&mut self.data().offset, number()?, is_repeat),
+            Field::Len => settle(&mut self.data().len, number()?, is_repeat),
+            Field::Size => settle(&mut self.data().size, number()?, is_repeat),
+            // Of a kind this build doesn't know, the content goes unchecked. ❌ But never one it
+            // knows and can't read, which would copy a changed file without a word.
+            Field::Sum(kind) => {
+                let sum = kind.map(|kind| {
+                    let sum = Sum::of_hex(kind, text.trim());
+                    sum.ok_or_else(|| damaged("the package's contents list has a checksum that isn't one"))
+                });
+                settle(&mut self.data().sum, sum.transpose()?, is_repeat)
+            }
         }
-        Ok(())
+    }
+
+    /// Whether the list has already said the thing `bit` stands for about this file.
+    fn is_repeat(&mut self, bit: u16) -> bool {
+        let before = self.said;
+        self.said |= bit;
+        before & bit != 0
     }
 
     fn finished(self, path: String) -> Item {
         let kind = match self.kind.as_deref() {
             Some("directory") => ItemKind::Folder,
             Some("symlink") => ItemKind::Link(self.link.unwrap_or_default()),
-            Some("file") | None => ItemKind::File(self.data.unwrap_or(Stored {
+            Some("file" | HARD_LINK) | None => ItemKind::File(self.data.unwrap_or(Stored {
                 offset: 0,
                 len: 0,
                 size: 0,
@@ -317,13 +390,19 @@ fn items(text: &str) -> Result<Vec<Item>, ArchiveError> {
                         files.push(drafts.len());
                     }
                     let folder = files.iter().rev().find(|file| **file != drafts.len()).copied();
-                    drafts.push(Draft::in_folder(folder));
+                    drafts.push(Draft::in_folder(folder, attribute(start, "id")));
+                }
+                if element == Element::Field(Field::Type)
+                    && let Some(file) = files.last()
+                {
+                    let is_repeat = drafts[*file].is_repeat(SHARES_BIT);
+                    settle(&mut drafts[*file].shares, attribute(start, "link"), is_repeat)?;
                 }
                 if around == Element::Data
                     && start.local_name().as_ref() == "encoding"
                     && let Some(file) = files.last()
                 {
-                    drafts[*file].data().packing = match style(start).as_deref() {
+                    let packing = match style(start).as_deref() {
                         Some("application/octet-stream") | None => Packing::None,
                         // Its name is wrong: the bytes are a zlib stream, without gzip's header.
                         Some("application/x-gzip") => Packing::Zlib,
@@ -331,6 +410,8 @@ fn items(text: &str) -> Result<Vec<Item>, ArchiveError> {
                         Some("application/x-xz") => Packing::Xz,
                         Some(_) => Packing::Unknown,
                     };
+                    let is_repeat = drafts[*file].is_repeat(PACKING_BIT);
+                    settle(&mut drafts[*file].data().packing, packing, is_repeat)?;
                 }
                 if !is_empty {
                     open.push(element);
@@ -358,7 +439,31 @@ fn items(text: &str) -> Result<Vec<Item>, ArchiveError> {
             Event::Eof => return Err(malformed()),
         }
     }
+    share_content(&mut drafts)?;
     placed(drafts)
+}
+
+/// Gives each hard link the content of the file it's another name of. The list has it there alone.
+fn share_content(drafts: &mut [Draft]) -> Result<(), ArchiveError> {
+    let is_link = |draft: &Draft| draft.kind.as_deref() == Some(HARD_LINK) && draft.shares.as_deref() != Some(ORIGINAL);
+    if !drafts.iter().any(is_link) {
+        return Ok(());
+    }
+    let mut content = HashMap::new();
+    for draft in drafts.iter().filter(|draft| !is_link(draft)) {
+        if let Some(id) = &draft.id
+            && content.insert(id.clone(), draft.data.clone()).is_some()
+        {
+            return Err(damaged("two files in the package have one number"));
+        }
+    }
+    for draft in drafts.iter_mut().filter(|draft| is_link(draft)) {
+        let shared = draft.shares.as_ref().and_then(|shares| content.get(shares));
+        draft.data = shared
+            .ok_or_else(|| damaged("a hard link in the package leads to no file"))?
+            .clone();
+    }
+    Ok(())
 }
 
 /// `drafts` with their paths, which a file knows only once its folder's name is read.
