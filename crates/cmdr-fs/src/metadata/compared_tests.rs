@@ -423,7 +423,6 @@ fn a_side_that_cant_report_is_unknown() {
     );
 }
 
-/// A clash answered mid-read stops the reading, between two slices of a fork too.
 /// A disk with no place for attributes matches a file that wears none, and only that. Any other
 /// refusal says nothing.
 #[test]
@@ -481,6 +480,7 @@ fn attributes_in_memory_compare_by_the_same_rule() {
     assert_eq!(compare_xattrs(&left, &[]), MetadataComparison::OthersDiffer);
 }
 
+/// A clash answered mid-read stops the reading, between two slices of a fork too.
 #[test]
 fn a_stopped_comparison_knows_nothing() {
     let fork = vec![7u8; FORK_SLICE * 3];

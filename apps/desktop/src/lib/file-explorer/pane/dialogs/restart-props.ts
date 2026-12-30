@@ -6,10 +6,11 @@ import type { TransferProgressPropsData } from './dialog-props'
  * The birth context a Retry dispatches: the same sources, destination, and
  * conflict policy, as a NEW operation.
  *
- * Three fields can't carry over. `previewId`: the backend refuses a second claim
+ * Four things can't carry over. `previewId`: the backend refuses a second claim
  * on one preview. `preKnownConflicts`: the failed run may have landed files, so
  * the old pre-flight's list is stale, and the backend finds conflicts itself
- * without one. (`pastesCut` goes for the clipboard's sake: the click is no paste.) `mcpRequestId` and `initiator`: the click is the user's, and an
+ * without one. `pastesCut`: the click is no paste, so it mustn't go on from the
+ * cut's last one. `mcpRequestId` and `initiator`: the click is the user's, and an
  * MCP round-trip that already got its answer mustn't get a second one. What an
  * agent started stays marked `firstStartedByAgent`, though: a Retry isn't the
  * person's word for deleting undated originals.
