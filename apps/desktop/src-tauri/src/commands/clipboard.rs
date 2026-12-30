@@ -284,25 +284,40 @@ async fn read_remote_for_paste(
     .await?;
     // ❗ Before a refusal returns: an entry nobody can paste ends the last one written too.
     let written_by_this_run = clipboard::still_holds_entry(Some(&mark));
-    let (intent, placed) = read?;
+    let (intent, mut placed) = read?;
     let is_cut = intent == ClipboardIntent::Cut;
+    let mut nothing_left = false;
     if is_cut {
+        // ❗ The clipboard can still name what a move already took: its end asks the source first.
+        let still_cut = clipboard::cut_paste::still_on(&mark, placed.paths.clone());
+        nothing_left = still_cut.is_empty();
+        if !nothing_left {
+            placed.paths = still_cut;
+        }
         let volume_id = placed.volume_id.clone();
         let on_volume = clipboard_rest::RemoteCut::new(volume_id.clone(), placed.paths.clone());
-        let cut = placed.paths.len();
+        let (cut, placed_paths) = (placed.paths.len(), placed.paths.clone());
         let owed: Owed = Box::new(move |end| {
+            clipboard::cut_paste::take_off(&mark, on_volume.taken(&end));
             if end == CutEnd::UsedUp {
-                clipboard::use_up_entry(&mark);
-                end_cut(mark, None);
+                if let Some(held) = clipboard::cut_paste::entry_now(&mark)
+                    && clipboard::cut_paste::hand_line_on(&held, None)
+                {
+                    clipboard::use_up_entry(&held);
+                    end_cut(held, None);
+                }
                 return;
             }
             tauri::async_runtime::spawn(async move {
                 let left = on_volume.left(end).await;
+                let left = clipboard::cut_paste::still_on(&mark, left);
                 let count = left.len();
                 log::info!(target: "clipboard", "A move of cut items stopped early: {count} of {cut} stay cut");
                 if count == cut {
                     return;
                 }
+                let stays: HashSet<&String> = left.iter().collect();
+                clipboard::cut_paste::take_off(&mark, placed_paths.into_iter().filter(|path| !stays.contains(path)));
                 leave_remote_rest(key, facts, volume_id, mark, left, end_cut).await;
             });
         });
@@ -313,7 +328,8 @@ async fn read_remote_for_paste(
         is_directory: vec![None; placed.paths.len()],
         remote_source: Some(RemoteClipboardSource {
             volume_id: placed.volume_id,
-            written_by_this_run,
+            // A used-up cut on its way off the clipboard, or put back by another app: ask.
+            written_by_this_run: written_by_this_run && !nothing_left,
         }),
         paths: placed.paths,
     })
@@ -321,7 +337,8 @@ async fn read_remote_for_paste(
 
 /// Puts the items `left` of the cut `mark` names on the clipboard, as a cut of the same volume.
 /// Without any, or when they can't be carried, the cut goes: ❌ never the old one, which names files
-/// that moved.
+/// that moved. Another paste of the same cut can end meanwhile, so it starts over when the entry it
+/// was about to replace is no longer the one there.
 async fn leave_remote_rest(
     key: fn() -> EntryKey,
     facts: VolumeFacts,
@@ -331,18 +348,30 @@ async fn leave_remote_rest(
     end_cut: impl FnOnce(EntryMark, Option<CarriedFiles>) + Send + 'static,
 ) {
     let ended = off_runtime(move || {
-        let files = if left.is_empty() {
-            Ok(None)
-        } else {
-            remote::carry(&key(), &facts, &volume_id, &left, ClipboardIntent::Cut).map(Some)
-        };
-        match &files {
-            Ok(Some(files)) => clipboard::hand_entry_on(&mark, EntryMark::of(&files.entry)),
-            Ok(None) | Err(_) => clipboard::use_up_entry(&mark),
+        let mut left = left;
+        while let Some(held) = clipboard::cut_paste::entry_now(&mark) {
+            left = clipboard::cut_paste::still_on(&mark, left);
+            let files = if left.is_empty() {
+                Ok(None)
+            } else {
+                remote::carry(&key(), &facts, &volume_id, &left, ClipboardIntent::Cut).map(Some)
+            };
+            let rest = match &files {
+                Ok(Some(files)) => Some(EntryMark::of(&files.entry)),
+                Ok(None) | Err(_) => None,
+            };
+            if !clipboard::cut_paste::hand_line_on(&held, rest) {
+                continue;
+            }
+            match rest {
+                Some(rest) => clipboard::hand_entry_on(&held, rest),
+                None => clipboard::use_up_entry(&held),
+            }
+            let refused = files.as_ref().err().cloned();
+            end_cut(held, files.unwrap_or(None));
+            return refused.map_or(Ok(()), Err);
         }
-        let refused = files.as_ref().err().cloned();
-        end_cut(mark, files.unwrap_or(None));
-        refused.map_or(Ok(()), Err)
+        Ok(())
     })
     .await;
     if let Err(error) = ended {

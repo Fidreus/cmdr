@@ -10,14 +10,19 @@
 //! - **Settled** by `host_wiring::operations::terminal_effects` with how the move ended
 //!   ([`MoveEnding`]): the cut is used up, or its rest goes back on the clipboard.
 //!
+//! ❗ Paths compare composed (NFC): a paste from a share names its files as the server spells them
+//! (`stored_spellings`), which can be another Unicode form than the clipboard's.
+//!
 //! Portable and pure.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{LazyLock, Mutex};
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::name_fold::composed;
 use cmdr_operation_log::types::OperationId;
 
+use super::remote::EntryMark;
 use crate::ignore_poison::IgnorePoison;
 
 /// A cut the clipboard carried at the last read: the app paths the frontend got (and sends back to
@@ -48,11 +53,39 @@ pub(crate) enum CutEnd {
     UsedUp,
     /// Some of it, or all.
     Stopped {
-        /// The paths the move reported as gone from their place, as its volume spells them. ❗ What has such a name now is
-        /// somebody else's file, ❌ never part of the cut.
+        /// The paths the move reported as gone from their place, as its volume spells them, composed:
+        /// ask through [`CutEnd::took`]. ❗ What has such a name now is somebody else's file, ❌ never
+        /// part of the cut.
         gone: HashSet<String>,
     },
 }
+
+impl CutEnd {
+    /// Whether the move reported `path` gone, in either Unicode form.
+    pub(crate) fn took(&self, path: &str) -> bool {
+        match self {
+            Self::UsedUp => true,
+            Self::Stopped { gone } => gone.contains(&*composed(path)),
+        }
+    }
+}
+
+/// One cut of files on a server or a phone, through every entry that held it or its rest. Two pastes
+/// can read one entry before the first one's end replaces it, so the second's end has to find the entry
+/// that's there now, and neither may name what the other took.
+#[derive(Debug)]
+struct EntryLine {
+    /// Every entry of it so far.
+    marks: Vec<EntryMark>,
+    /// The one on the clipboard, or `None` once the cut is used up.
+    now: Option<EntryMark>,
+    /// The cut's paths that are off it for good.
+    off: HashSet<String>,
+}
+
+/// How many cuts' lines to remember: a paste reads its entry seconds before the move ends, and few
+/// cuts are under way at once.
+const LINE_MEMORY: usize = 16;
 
 /// The cut a paste may claim, and the moves that claimed one. `T` is what the end of the move owes
 /// the clipboard.
@@ -67,6 +100,8 @@ pub(crate) struct CutPastes<T> {
     /// lands after the start returns, and a one-file rename can finish first (as
     /// `drop_in/folders.rs` meets it).
     ended_unclaimed: VecDeque<(OperationId, CutEnd)>,
+    /// The cuts of server and phone files a move took something from, the newest last.
+    lines: VecDeque<EntryLine>,
 }
 
 /// How many unclaimed endings to remember: far more than can race one claim.
@@ -90,6 +125,7 @@ impl<T> Default for CutPastes<T> {
             claimed: HashMap::new(),
             gone: HashMap::new(),
             ended_unclaimed: VecDeque::new(),
+            lines: VecDeque::new(),
         }
     }
 }
@@ -104,8 +140,8 @@ impl<T> CutPastes<T> {
     /// forgets any earlier cut (the clipboard moved on).
     pub(crate) fn note_read(&mut self, app: &[String], owed: Option<T>) {
         self.marked = owed.filter(|_| !app.is_empty()).map(|owed| MarkedCut {
-            app: app.iter().cloned().collect(),
-            names: app.iter().map(|path| name_of(path).to_string()).collect(),
+            app: app.iter().map(|path| composed(path).into_owned()).collect(),
+            names: app.iter().map(|path| composed(name_of(path)).into_owned()).collect(),
             owed,
         });
     }
@@ -116,7 +152,7 @@ impl<T> CutPastes<T> {
         let Some(marked) = &self.marked else {
             return Claimed::No;
         };
-        let got: HashSet<String> = sources.iter().map(|s| s.wire().into_owned()).collect();
+        let got: HashSet<String> = sources.iter().map(|s| composed(&s.wire()).into_owned()).collect();
         if marked.app != got {
             return Claimed::No;
         }
@@ -141,12 +177,12 @@ impl<T> CutPastes<T> {
             || self
                 .marked
                 .as_ref()
-                .is_some_and(|marked| marked.names.contains(name_of(source)));
+                .is_some_and(|marked| marked.names.contains(&*composed(name_of(source))));
         if of_the_cut {
             self.gone
                 .entry(operation_id.clone())
                 .or_default()
-                .insert(source.to_string());
+                .insert(composed(source).into_owned());
         }
     }
 
@@ -167,6 +203,57 @@ impl<T> CutPastes<T> {
             return None;
         };
         Some((owed, end))
+    }
+
+    fn line_of(&mut self, mark: &EntryMark) -> &mut EntryLine {
+        let at = match self.lines.iter().position(|line| line.marks.contains(mark)) {
+            Some(at) => at,
+            None => {
+                if self.lines.len() == LINE_MEMORY {
+                    self.lines.pop_front();
+                }
+                self.lines.push_back(EntryLine {
+                    marks: vec![*mark],
+                    now: Some(*mark),
+                    off: HashSet::new(),
+                });
+                self.lines.len() - 1
+            }
+        };
+        &mut self.lines[at]
+    }
+
+    /// `paths` are off the cut the entry `mark` belongs to.
+    fn take_off(&mut self, mark: &EntryMark, paths: impl IntoIterator<Item = String>) {
+        self.line_of(mark).off.extend(paths);
+    }
+
+    /// `paths` without what's off the cut the entry `mark` belongs to.
+    fn still_on(&self, mark: &EntryMark, mut paths: Vec<String>) -> Vec<String> {
+        if let Some(line) = self.lines.iter().find(|line| line.marks.contains(mark)) {
+            paths.retain(|path| !line.off.contains(path));
+        }
+        paths
+    }
+
+    /// The entry that holds what's left of `mark`'s cut now, or `None` once it's used up.
+    fn entry_now(&self, mark: &EntryMark) -> Option<EntryMark> {
+        match self.lines.iter().find(|line| line.marks.contains(mark)) {
+            Some(line) => line.now,
+            None => Some(*mark),
+        }
+    }
+
+    /// `rest` takes the place of the entry `held`, or nothing does. Whether `held` was still the one
+    /// there: another paste's end may have come first.
+    fn hand_line_on(&mut self, held: &EntryMark, rest: Option<EntryMark>) -> bool {
+        let line = self.line_of(held);
+        if line.now != Some(*held) {
+            return false;
+        }
+        line.now = rest;
+        line.marks.extend(rest);
+        true
     }
 }
 
@@ -199,6 +286,26 @@ pub(crate) fn claim_for_operation(operation_id: &OperationId, sources: &[AppPath
 /// [`CutPastes::note_gone`] on the process-wide ledger.
 pub(crate) fn note_gone(operation_id: &OperationId, source: &str) {
     CUT_PASTES.lock_ignore_poison().note_gone(operation_id, source);
+}
+
+/// [`CutPastes::take_off`] on the process-wide ledger.
+pub(crate) fn take_off(mark: &EntryMark, paths: impl IntoIterator<Item = String>) {
+    CUT_PASTES.lock_ignore_poison().take_off(mark, paths);
+}
+
+/// [`CutPastes::still_on`] on the process-wide ledger.
+pub(crate) fn still_on(mark: &EntryMark, paths: Vec<String>) -> Vec<String> {
+    CUT_PASTES.lock_ignore_poison().still_on(mark, paths)
+}
+
+/// [`CutPastes::entry_now`] on the process-wide ledger.
+pub(crate) fn entry_now(mark: &EntryMark) -> Option<EntryMark> {
+    CUT_PASTES.lock_ignore_poison().entry_now(mark)
+}
+
+/// [`CutPastes::hand_line_on`] on the process-wide ledger.
+pub(crate) fn hand_line_on(held: &EntryMark, rest: Option<EntryMark>) -> bool {
+    CUT_PASTES.lock_ignore_poison().hand_line_on(held, rest)
 }
 
 /// [`CutPastes::settle`] on the process-wide ledger, then what the end owes.

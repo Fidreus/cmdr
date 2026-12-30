@@ -456,3 +456,55 @@ async fn the_rest_of_an_earlier_runs_cut_still_asks() {
     assert_eq!(next.paths, [row("a.jpg")]);
     assert!(next.is_cut && !written_by_this_run(&next));
 }
+
+/// ⌘V in the moment between a move's end and the server's word on what stayed: the clipboard still
+/// names everything, but ❌ never does the paste take a name the move already emptied.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_paste_before_the_rest_is_known_leaves_a_newcomer_alone() {
+    let _turn = TURN.lock().await;
+    let (source, dest, dest_id) = volumes(InMemoryVolume::new("inbox"), "clip-dest-early").await;
+    dest.create_file(&at("/a.jpg"), b"theirs").await.expect("a clash");
+    press(ClipboardIntent::Cut, &["a.jpg", "b.jpg"]).await;
+    let cut = store::read_remote().expect("the cut");
+
+    let read = paste_read(sftp(true)).await.expect("a read");
+    let ended = start_move(&read, &dest_id, "/", ConflictResolution::Skip).await;
+    ended.wait().await;
+    source
+        .create_file(&at(&row("b.jpg")), b"new")
+        .await
+        .expect("a newcomer");
+    ended.settle();
+    next_paste_after(&cut).await;
+
+    // The old entry again, as the clipboard has it until the answer is in.
+    store::write_remote(&cut, "a.jpg\nb.jpg".to_string());
+    let early = paste_read(sftp(true)).await.expect("a read");
+    assert_eq!(early.paths, [row("a.jpg")]);
+}
+
+/// Two pastes of one cut: the first is canceled, the second takes the rest. ❗ The clipboard then
+/// holds nothing, though the first one's end changed the entry the second was read from.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_paste_of_the_same_cut_uses_up_what_the_first_left() {
+    let _turn = TURN.lock().await;
+    let (_source, _dest, _) = volumes(InMemoryVolume::new("inbox"), "clip-dest-twice").await;
+    press(ClipboardIntent::Cut, &["a.jpg", "b.jpg"]).await;
+    let cut = store::read_remote().expect("the cut");
+    let (first, second) = (
+        OperationId::from_wire("op-twice-1"),
+        OperationId::from_wire("op-twice-2"),
+    );
+    let mut sources = Vec::new();
+    for operation_id in [&first, &second] {
+        let read = paste_read(sftp(true)).await.expect("a read");
+        sources = read.paths.iter().map(|path| at(path)).collect();
+        assert!(clipboard::cut_paste::claim_for_operation(operation_id, &sources));
+    }
+    clipboard::cut_paste::note_gone(&first, &sources[0].wire());
+    clipboard::cut_paste::settle_for_operation(&first, MoveEnding::LeftSome);
+    assert_eq!(next_paste_after(&cut).await.paths, [row("b.jpg")]);
+
+    clipboard::cut_paste::settle_for_operation(&second, MoveEnding::TookEverything);
+    assert_eq!(store::read_remote(), None, "nothing is left to paste");
+}

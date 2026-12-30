@@ -78,9 +78,18 @@ impl RemoteCut {
         }
     }
 
+    /// The items the move took, as the cut spells them.
+    pub(crate) fn taken(&self, end: &CutEnd) -> Vec<String> {
+        let items = self.paths.iter().zip(&self.as_rows);
+        items
+            .filter(|(path, as_row)| end.took(path) || end.took(as_row))
+            .map(|(path, _)| path.clone())
+            .collect()
+    }
+
     /// The items that stay cut, in order: none when it's used up.
     pub(crate) async fn left(self, end: CutEnd) -> Vec<String> {
-        let CutEnd::Stopped { gone } = end else {
+        let CutEnd::Stopped { gone } = &end else {
             return Vec::new();
         };
         let asks: Vec<_> = self
@@ -88,7 +97,7 @@ impl RemoteCut {
             .iter()
             .zip(&self.as_rows)
             .map(|(path, as_row)| {
-                let is_gone = gone.contains(path) || gone.contains(as_row);
+                let is_gone = end.took(path) || end.took(as_row);
                 ask_unless_gone(self.volume_id.clone(), path.clone(), is_gone)
             })
             .collect();
@@ -123,13 +132,13 @@ async fn ask_volume(volume_id: &VolumeId, path: &str) -> Found {
 /// What's left of a cut of local files, `natives` as the clipboard held them and `paths` the same as
 /// app paths. Blocks on the disk.
 pub(super) fn of_local(natives: Vec<PathBuf>, paths: &[String], end: CutEnd) -> CutLeft {
-    let CutEnd::Stopped { gone } = end else {
+    let CutEnd::Stopped { gone } = &end else {
         return CutLeft::UsedUp;
     };
     let found: Vec<Option<Found>> = natives
         .iter()
         .zip(paths)
-        .map(|(native, path)| (!gone.contains(path)).then(|| ask_disk(native)))
+        .map(|(native, path)| (!end.took(path)).then(|| ask_disk(native)))
         .collect();
     CutLeft::Files(keep(natives, &stays(&found, !gone.is_empty())))
 }

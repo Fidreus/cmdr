@@ -41,8 +41,11 @@ pub(crate) fn read_file_urls(app: AppHandle) -> Result<ClipboardFiles, Clipboard
     let (tx, rx) = std::sync::mpsc::channel();
     app.run_on_main_thread(move || {
         let mtm = MainThreadMarker::new().expect("run_on_main_thread runs on the main thread");
+        // ❗ The count first: another app's write between the two then makes it too old, which ends
+        // nothing, ❌ never a newer clipboard's count on these paths.
+        let write_count = super::super::clipboard_write_count(mtm);
         let result = super::super::read_file_urls_from_clipboard(mtm);
-        let _ = tx.send(result.map(|paths| (paths, super::super::clipboard_write_count(mtm))));
+        let _ = tx.send(result.map(|paths| (paths, write_count)));
     })
     .map_err(|e| unexpected(format!("Couldn't run on main thread: {e}")))?;
 

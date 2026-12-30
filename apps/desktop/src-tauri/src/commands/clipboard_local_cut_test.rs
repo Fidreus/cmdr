@@ -197,3 +197,53 @@ async fn a_newer_copy_of_the_same_files_stays_a_copy() {
     assert_eq!(board.held(), cut);
     assert!(!board.paste_read().await.is_cut);
 }
+
+/// A paste from a share asks how the server spells an accented name (`stored_spellings`), so the move
+/// can name `é` composed where the clipboard has it decomposed. ❗ It's that cut's move all the same:
+/// unclaimed, the cut would stay armed on files that are gone.
+#[test]
+fn a_move_that_spells_the_cut_another_way_still_takes_it_over() {
+    use crate::clipboard::cut_paste::{Claimed, CutEnd, CutPastes};
+
+    let (decomposed, composed) = ("/share/Cafe\u{301}.txt", "/share/Caf\u{e9}.txt");
+    let operation_id = OperationId::from_wire("op-respelled");
+    let sources = [cmdr_fs::app_path::AppPathBuf::from_wire(composed).expect("an app path")];
+    let mut ledger = CutPastes::default();
+    ledger.note_read(&[decomposed.to_string()], Some(()));
+    assert_eq!(ledger.claim(&operation_id, &sources), Claimed::Pending);
+
+    ledger.note_gone(&operation_id, composed);
+    let (_, end) = ledger.settle(&operation_id, MoveEnding::LeftSome).expect("claimed");
+    let CutEnd::Stopped { gone } = &end else {
+        panic!("{end:?}");
+    };
+    assert_eq!(gone.len(), 1);
+    let native = PathBuf::from("/nowhere/Cafe\u{301}.txt");
+    assert_eq!(
+        clipboard_rest::of_local(vec![native], &[decomposed.to_string()], end),
+        CutLeft::Files(Vec::new()),
+        "the move took it, however it spelled it"
+    );
+}
+
+/// The cut state goes with that claim too, or a second ⌘V would move whatever has the name by then.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_respelled_move_leaves_no_cut_state() {
+    let _turn = TURN.lock().await;
+    let native = cmdr_fs::app_path::AppPathBuf::from_wire(if cfg!(windows) {
+        "C:/share/Cafe\u{301}.txt"
+    } else {
+        "/share/Cafe\u{301}.txt"
+    })
+    .expect("an app path");
+    let composed =
+        cmdr_fs::app_path::AppPathBuf::from_wire(&cmdr_fs::name_fold::composed(&native.wire())).expect("an app path");
+    let paths = vec![native.to_native_plain().expect("native")];
+    clipboard::set_cut_state(paths);
+    clipboard::cut_paste::note_read(&[native.wire().into_owned()], Some(Box::new(|_| {})));
+    assert!(clipboard::cut_paste::claim_for_operation(
+        &OperationId::from_wire("op-respelled-state"),
+        &[composed]
+    ));
+    assert_eq!(clipboard::get_cut_state(), None);
+}

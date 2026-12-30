@@ -96,7 +96,10 @@ paste takes the rest. Nothing left, and it's empty. The same on every OS for an 
 A folder that merged, or kept files a Skip left in it, is still at its source, so it stays on the cut. On Windows the rest of
 an Explorer cut becomes Cmdr's: Explorer gets no word, since `Paste Succeeded` speaks for every file.
 
-Until step 5 lands, a paste reads the old cut. The questions of step 4 have no deadline (dropping a phone's answer wedges
+Until step 5 lands, a paste reads the old entry, less what the ledger knows is off it (`cut_paste.rs::still_on`, from the
+terminal event on). Two pastes of one entry share its line there: each end replaces whatever entry holds the rest by then, and
+names nothing the other took. Paths compare composed: a paste from a share names its files as the server spells them, and an
+unclaimed cut would stay armed on files that are gone. The questions of step 4 have no deadline (dropping a phone's answer wedges
 the phone); a late one finds the clipboard moved on and changes nothing.
 
 ## Windows

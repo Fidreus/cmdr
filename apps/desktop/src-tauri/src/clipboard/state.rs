@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::sync::{LazyLock, RwLock};
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::name_fold::composed;
 
 use super::remote::EntryMark;
 use crate::ignore_poison::RwLockIgnorePoison;
@@ -40,12 +41,16 @@ pub fn get_cut_state() -> Option<Vec<PathBuf>> {
 }
 
 /// A move of `sources` took over the cut of exactly those files: while it runs, another paste copies
-/// them. A cut of other files stays.
+/// them. A cut of other files stays. In either Unicode form, as `cut_paste.rs` claims it.
 pub(super) fn hand_over_cut_files(sources: &[AppPathBuf]) {
     let mut last = LAST_WRITE.write_ignore_poison();
     if let Some(LastWrite::CutFiles(paths)) = &*last {
-        let cut: HashSet<Option<String>> = paths.iter().map(|path| super::platform::app_text(path)).collect();
-        if cut == sources.iter().map(|path| Some(path.wire().into_owned())).collect() {
+        let cut: HashSet<Option<String>> = paths
+            .iter()
+            .map(|path| super::platform::app_text(path).map(|text| composed(&text).into_owned()))
+            .collect();
+        let taken = sources.iter().map(|path| Some(composed(&path.wire()).into_owned()));
+        if cut == taken.collect() {
             *last = None;
         }
     }
