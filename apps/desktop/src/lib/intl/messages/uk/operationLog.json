@@ -636,12 +636,11 @@
   "@operationLog.interrupted.newest": {
     "sourceHash": "23b0c41"
   },
-  "operationLog.interrupted.job": "{action}: {what}",
+  "operationLog.interrupted.job": "{action} {what}",
   "@operationLog.interrupted.job": {
-    "sourceHash": "55e0651",
-    "sameAsSourceJustification": "Only placeholders and a colon, which this language writes the same way."
+    "sourceHash": "55e0651"
   },
-  "operationLog.interrupted.jobTo": "{action}: {what}, куди: {place}",
+  "operationLog.interrupted.jobTo": "{action} {what}, куди: {place}",
   "@operationLog.interrupted.jobTo": {
     "sourceHash": "44eaa9f"
   },

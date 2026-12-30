@@ -115,6 +115,10 @@ Odpojit zařízení {name} / Odpojit server {name}: the head noun carries gender
 
 3 z 10 souborů: fileNoun/dirNoun carry genitive branches, unlike the nominative `fileOperations.*.scanFile`.
 
+## Counts after an action are genitive (`queue.row.itemCount`/`.folderCount`/`.fileCount`, `operationLog.interrupted.job*`)
+
+Kopírování 3 položek: the verbal noun governs the count, so the message after a crash has no colon between the two.
+
 ## Errors and retries (`errors.listing.*.title`, `errors.listing.*.suggestion`, `errors.write.*`, `errors.eject.*`, `servers.hub.status.notConnectedYet`)
 
 Errno titles reuse macOS ErrnoErrors; Host is down → Hostitel nereaguje; Connection reset → Připojení bylo přerušeno.

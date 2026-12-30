@@ -1,8 +1,8 @@
 <script lang="ts">
     /**
      * What a crash or a force quit cut off: one job by what its queue row said, several by their
-     * count and the newest one. It says only what's known: that they didn't finish, and for a
-     * transfer that what had arrived stays. ❌ Nothing about half copies: the cleanup may not have
+     * count and the newest one. It says only what's known: that they didn't finish, and for a copy
+     * or a synchronize run that what had arrived stays. ❌ Nothing about half copies: the cleanup may not have
      * reached their drive yet.
      */
     import type { InterruptedJobs } from '#lib/ipc/bindings.js'
@@ -37,11 +37,14 @@
             ? tString('operationLog.interrupted.jobTo', { action, what, place: shownLocation(where) })
             : tString('operationLog.interrupted.job', { action, what })
     })
-    /** Whether files arrive somewhere one by one. A zip changes whole or not at all. */
+    /**
+     * Whether files arrive somewhere one by one. A zip changes whole or not at all. ❌ Not a move: one to
+     * another disk of this computer gathers everything in a hidden folder first, so nothing had arrived.
+     */
     const keepsWhatArrived = $derived(
         jobs.reverses === null &&
             (items?.zipEdit ?? null) === null &&
-            ['copy', 'move', 'sync'].includes(jobs.operationType),
+            ['copy', 'sync'].includes(jobs.operationType),
     )
 
     function openLog(): void {
@@ -55,7 +58,7 @@
         >{tString('operationLog.interrupted.title', { count: jobs.count, countText: formatInteger(jobs.count) })}</span
     >
     <span class="job"
-        >{#if jobs.count > 1}{tString('operationLog.interrupted.newest')}{' '}{/if}{job}</span
+        >{#if jobs.count > 1}{tString('operationLog.interrupted.newest')} <br />{/if}{job}</span
     >
     {#if keepsWhatArrived}
         <span class="notice-detail">{tString('operationLog.interrupted.arrivedStays')}</span>

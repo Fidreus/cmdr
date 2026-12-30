@@ -94,8 +94,8 @@ Umbrella-level files:
 - `interrupted-jobs.ts` + `InterruptedJobsToastContent.svelte`: the one message at the start after a crash or a force
   quit, naming the job it cut off, or their count and the newest one, with a way to the Operation log. It names the job
   with the queue row's own words (`queue/row-items.ts`, `reversal-wording.ts`), and says that what arrived stays only
-  for a copy, a move, or a synchronize run. ❌ Never that a half copy is gone. BE: `crates/cmdr-operations/DETAILS.md` §
-  "Telling the person what a crash cut off".
+  for a copy or a synchronize run (a local move to another disk gathers everything in `.cmdr-staging-<op>` first). ❌
+  Never that a half copy is gone. BE: `crates/cmdr-operations/DETAILS.md` § "Telling the person what a crash cut off".
 
 ## S3 cost line
 

@@ -88,7 +88,11 @@ fn jobs_of(operations: Vec<InterruptedOperation>) -> Option<InterruptedJobs> {
     let row = &newest.operation;
     let said = newest.job.as_ref().and_then(|job| {
         serde_json::from_str::<JobSaid>(&job.text)
-            .inspect_err(|e| log::warn!(target: "operation_log", "what a cut-off job was doing doesn't read: {e}"))
+            // ❌ Never the error's own text, which can quote a file's name.
+            .inspect_err(|e| {
+                let (kind, column) = (e.classify(), e.column());
+                log::warn!(target: "operation_log", "what a cut-off job was doing doesn't read: {kind:?} at {column}");
+            })
             .ok()
     });
     let JobSaid {

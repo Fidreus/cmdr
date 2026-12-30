@@ -46,9 +46,10 @@ locative.
 Object of the title verb or a `-но` participle («1 папку / 2 папки / 5 папок»); the split from nominative keys is
 grammar, not drift.
 
-### Genitive count parts (`fileExplorer.summary.fileNoun`/`.dirNoun`, `queue.row.itemCount`/`.folderCount`/`.fileCount`, `askCmdr.decision.approved`)
+### Genitive count parts (`fileExplorer.summary.fileNoun`/`.dirNoun`, `queue.row.itemCount`/`.folderCount`/`.fileCount`, `askCmdr.decision.approved`, `operationLog.interrupted.job`/`.jobTo`)
 
-After «з» or a verbal noun («Копіювання 2 папок»): «елемента/елементів/елементів/елемента».
+After «з» or a verbal noun («Копіювання 2 папок»): «елемента/елементів/елементів/елемента». So the message after a crash
+has no colon between the action and the count.
 
 ### Ungendered user (`onboarding.stepBeta.terms.consent`, `servers.hostKey.changedDisclosure`, `servers.certificate.changedDisclosure`, `settings.askCmdr.toolGroupsOnAnswer.opt.keep`, `settings.mediaIndex.*.description`)
 

@@ -1057,7 +1057,7 @@
   },
   "operationLog.interrupted.newest": "The newest one:",
   "@operationLog.interrupted.newest": {
-    "description": "Part of the one notice (toast) in the corner of Cmdr's main window at the start after Cmdr crashed, was force-quit, or lost power while file operations (a copy, a move, a delete, ...) were running. Shown only when several operations were cut off, right before the name of the one that started last, as in \"The newest one: Copying: trip.mov, to Backup/Movies\". \"One\" is an operation. Keep the colon."
+    "description": "Part of the one notice (toast) in the corner of Cmdr's main window at the start after Cmdr crashed, was force-quit, or lost power while file operations (a copy, a move, a delete, ...) were running. Shown only when several operations were cut off, on a line of its own above the name of the one that started last, which reads like \"Copying: trip.mov, to Backup/Movies\". \"One\" is an operation. Keep the colon."
   },
   "operationLog.interrupted.job": "{action}: {what}",
   "@operationLog.interrupted.job": {
@@ -1078,7 +1078,7 @@
   },
   "operationLog.interrupted.arrivedStays": "Whatever had already arrived is still there.",
   "@operationLog.interrupted.arrivedStays": {
-    "description": "Part of the one notice (toast) in the corner of Cmdr's main window at the start after Cmdr crashed, was force-quit, or lost power while file operations (a copy, a move, a delete, ...) were running. The line under the operation, only for a copy, a move, or a synchronize run: the files that had landed at the destination before the cut stay there. It must not promise anything about a half-copied file. A full sentence."
+    "description": "Part of the one notice (toast) in the corner of Cmdr's main window at the start after Cmdr crashed, was force-quit, or lost power while file operations (a copy, a move, a delete, ...) were running. The line under the operation, only for a copy or a synchronize run: the files that had landed at the destination before the cut stay there. It must not promise anything about a half-copied file. A full sentence."
   },
   "operationLog.interrupted.dismiss": "Dismiss",
   "@operationLog.interrupted.dismiss": {

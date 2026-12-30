@@ -72,7 +72,9 @@ describe('InterruptedJobsToastContent', () => {
 
   it('promises that things stay only where they arrive one by one', async () => {
     const cases: [InterruptedJobs, boolean][] = [
-      [job({ operationType: 'move' }), true],
+      [job(), true],
+      // A move to another drive on this computer gathers everything in a hidden folder first.
+      [job({ operationType: 'move' }), false],
       [job({ operationType: 'sync', summary: { source: 'Photos', destination: 'Backup', items: null } }), true],
       [
         job({ operationType: 'delete', summary: { source: null, destination: null, items: { ...oneFile, to: null } } }),
