@@ -82,8 +82,9 @@ fn address_at(place: Result<SocketPlace, NoPlace>, data_dir: &Path) -> String {
     let path = match place {
         Ok(place) => place.path(),
         // What this process may not look at has to be allowed first. ❌ Never the usual path, where Cmdr isn't then.
-        Err(NoPlace::Io { at, .. }) => at,
-        Err(NoPlace::TooLong | NoPlace::NotOurs) => socket_path(data_dir),
+        Err(NoPlace::Io { at, err }) if err.kind() != ErrorKind::NotFound => at,
+        // A data dir that isn't there has nothing to allow.
+        Err(NoPlace::Io { .. } | NoPlace::TooLong | NoPlace::NotOurs) => socket_path(data_dir),
     };
     path.display().to_string()
 }
@@ -260,6 +261,11 @@ mod tests {
         assert_eq!(connect_at(Err(kept("/home"))).err(), Some(ConnectError::Blocked));
         assert_eq!(address_at(Err(kept("/home")), data), "/home");
         assert_eq!(address_at(Err(NoPlace::TooLong), data), "/data/agent-socket/cmdr.sock");
+        let gone = NoPlace::Io {
+            at: data.into(),
+            err: ErrorKind::NotFound.into(),
+        };
+        assert_eq!(address_at(Err(gone), data), "/data/agent-socket/cmdr.sock");
     }
 
     /// The short folder stands on its own, so a loose one is nobody's word for being Cmdr's.
