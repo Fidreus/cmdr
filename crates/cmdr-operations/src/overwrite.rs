@@ -137,8 +137,8 @@ pub(super) struct Landed {
 ///    may get past, rename the existing entry to `dest.cmdr-temp-{uuid}` (the
 ///    aside).
 /// 3. Rename the temp onto `dest`, a [`Onto::HeldName`] cleared of Cmdr's own empty
-///    file first. Only a replacing one clobbers: any other refuses an entry that
-///    appeared underneath us ([`rename_no_replace`]), keeping the
+///    file first. It refuses an entry that appeared underneath us, also once the
+///    old one is aside ([`rename_no_replace`]), keeping the
 ///    `O_EXCL`-shaped guarantee a direct create used to give. A refusal the temp
 ///    itself causes (`uchg` or a `deny delete` ACL, which an APFS clone carries
 ///    over) is cleared and the rename retried ONCE; a second refusal surfaces the
@@ -325,7 +325,9 @@ where
         asked_to_land(state, temp_path, dest, || {
             #[cfg(test)]
             announced.renamed_unanswered(temp_path)?;
-            land_temp(temp_path, dest, replacing)
+            // ❗ Free by now: what was there is aside, or the caller expected nothing. So whatever
+            // another app put there since is nobody's to replace.
+            rename_no_replace(temp_path, dest)
         })
     }) {
         // Restore the aside if we set one. If the restore ALSO fails, the user's

@@ -276,13 +276,13 @@
         "calls": {
           "rename": 3
         },
-        "safe": "TODO: name what proves `land_temp`'s replacing rename safe after an entry was set aside. The other two replace nothing: they set the old entry aside, under a scratch name with a fresh UUID, recorded first."
+        "safe": "The person's Overwrite, which takes what's at the name in one step. The other two replace nothing: they set the old entry aside, under a scratch name with a fresh UUID, recorded first."
       },
       {
         "calls": {
-          "rename_no_replace": 1
+          "rename_no_replace": 2
         },
-        "safe": "It replaces nothing: it refuses a taken name."
+        "safe": "None replaces: every one refuses a taken name."
       },
       {
         "calls": {
@@ -480,7 +480,7 @@
       },
       {
         "calls": {
-          "rename_no_replace": 2
+          "rename_no_replace": 3
         },
         "safe": "Neither replaces: both refuse a taken name."
       },

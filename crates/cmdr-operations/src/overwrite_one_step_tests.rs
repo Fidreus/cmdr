@@ -198,6 +198,46 @@ fn a_replace_whose_temp_is_gone_sets_nothing_aside() {
     rig.assert_only("old");
 }
 
+/// ❗ Once the original is aside the name is free, and what another app saves there meanwhile is
+/// nobody's to replace: it stays, the original goes beside it, and the write says the name is taken.
+#[test]
+fn a_file_saved_at_the_name_while_the_original_is_aside_stays() {
+    for folder_in_the_way in [false, true] {
+        let rig = Rig::new("saved-meanwhile");
+        rig.state.scope().replace_hook().refuse();
+        if folder_in_the_way {
+            std::fs::remove_file(rig.dest()).expect("remove");
+            std::fs::create_dir(rig.dest()).expect("mkdir");
+            std::fs::write(rig.dest().join("inside.txt"), "old").expect("write");
+        }
+        let name = rig.dest();
+        rig.state.scope().lost_answers().set(move |from, to| {
+            let lands = to == name && from.to_string_lossy().contains(cmdr_fs::staging::STAGING_TEMP_MARKER);
+            if lands {
+                std::fs::write(to, "somebody else's").expect("the name is free");
+            }
+            None
+        });
+
+        let refused = rig.overwrite(&rig.dest()).expect_err("the name is taken");
+
+        assert!(
+            matches!(refused, WriteOperationError::DestinationExists { .. }),
+            "{refused:?}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(rig.dest()).expect("it's there"),
+            "somebody else's"
+        );
+        let mut original = rig.dir.join("notes (recovered).txt");
+        if folder_in_the_way {
+            original = original.join("inside.txt");
+        }
+        assert_eq!(std::fs::read_to_string(original).expect("the original"), "old");
+        assert_eq!(rig.names().len(), 2, "no scratch file stays: {:?}", rig.names());
+    }
+}
+
 /// A folder in the way can't be replaced by a rename, so it's never tried.
 #[test]
 fn a_folder_in_the_way_goes_aside() {
