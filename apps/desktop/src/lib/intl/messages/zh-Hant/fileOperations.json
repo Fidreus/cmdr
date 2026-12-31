@@ -2588,7 +2588,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>兩處都有。</strong>「{button}」會將每個原本的檔案與其副本比對，如果相同，就移除原本的檔案。",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>無法複製，</strong>原因各不相同。",
   "@fileOperations.partlyDone.tallyLeftCopied": {

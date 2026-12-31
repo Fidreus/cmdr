@@ -4095,7 +4095,7 @@
       "folder": "the name of the folder the files are in, where the move started"
     }
   },
-  "fileOperations.partlyDone.tallyBothCompares": "<strong>in both places.</strong> “{button}” compares each original with its copy, and removes it if the two are the same.",
+  "fileOperations.partlyDone.tallyBothCompares": "<strong>in both places.</strong> “{button}” compares each original with its copy, and removes the original if the two are the same.",
   "@fileOperations.partlyDone.tallyBothCompares": {
     "description": "Stands in place of tallyBoth when the dialog has the button that goes on with the move. It says what a press of that button does to these files, before the press: Cmdr reads both files whole, and takes the original away only when they’re identical. Otherwise both stay. The number stands in its own column before it, so write it to fit any number.",
     "placeholders": {

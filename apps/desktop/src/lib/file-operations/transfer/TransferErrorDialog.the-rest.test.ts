@@ -290,7 +290,9 @@ describe('files a stopped move left in both places', () => {
   it('says before the press that "Move the rest" compares them and removes the originals', async () => {
     await render(both, 'move')
     expect(button('Move the rest')).toBeDefined()
-    expect(text()).toContain('“Move the rest” compares each original with its copy')
+    expect(text()).toContain(
+      '“Move the rest” compares each original with its copy, and removes the original if the two are the same.',
+    )
   })
 
   it('promises nothing where there is no such button', async () => {

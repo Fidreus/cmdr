@@ -2590,7 +2590,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>ở cả hai nơi.</strong> “{button}” sẽ so sánh từng bản gốc với bản sao và xóa bản gốc nếu hai bản giống nhau.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>không sao chép được,</strong> mỗi tệp có lý do riêng.",
   "@fileOperations.partlyDone.tallyLeftCopied": {

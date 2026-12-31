@@ -2592,7 +2592,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>mindkét helyen megvan.</strong> „{button}”: a Cmdr minden eredetit összehasonlít a másolatával, és ha a kettő egyezik, eltávolítja az eredetit.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>nem másolható,</strong> mindegyik a saját okából.",
   "@fileOperations.partlyDone.tallyLeftCopied": {

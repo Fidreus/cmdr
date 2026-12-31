@@ -655,9 +655,9 @@
   "@fileOperations.partlyDone.tallyBoth": {
     "sourceHash": "f50476f"
   },
-  "fileOperations.partlyDone.tallyBothCompares": "<strong>en ambos lugares.</strong> “{button}” compara cada original con su copia y lo elimina si los dos son iguales.",
+  "fileOperations.partlyDone.tallyBothCompares": "<strong>en ambos lugares.</strong> “{button}” compara cada original con su copia y elimina el original si los dos son iguales.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "1f454aa"
+    "sourceHash": "0f314d2"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>no se pudieron copiar,</strong> cada uno por su propio motivo.",
   "@fileOperations.partlyDone.tallyLeftCopied": {

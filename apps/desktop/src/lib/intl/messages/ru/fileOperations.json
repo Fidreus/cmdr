@@ -2590,7 +2590,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>в обоих местах.</strong> «{button}» сравнит каждый оригинал с его копией и удалит оригинал, если они одинаковые.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>не удалось скопировать,</strong> у каждого своя причина.",
   "@fileOperations.partlyDone.tallyLeftCopied": {

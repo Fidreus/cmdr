@@ -2592,7 +2592,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>na obou místech.</strong> „{button}“ porovná každý originál s jeho kopií, a když jsou stejné, originál odstraní.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>nešlo zkopírovat,</strong> každý z vlastního důvodu.",
   "@fileOperations.partlyDone.tallyLeftCopied": {

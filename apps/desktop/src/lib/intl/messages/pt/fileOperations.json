@@ -2594,7 +2594,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>nos dois lugares.</strong> “{button}” compara cada original com a cópia e apaga o original se os dois forem iguais.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>não puderam ser copiados,</strong> cada um por um motivo próprio.",
   "@fileOperations.partlyDone.tallyLeftCopied": {

@@ -2588,7 +2588,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>两处都有。</strong>“{button}”会将每个原件与其副本比较，如果相同，就移除原件。",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>无法拷贝，</strong>原因各不相同。",
   "@fileOperations.partlyDone.tallyLeftCopied": {

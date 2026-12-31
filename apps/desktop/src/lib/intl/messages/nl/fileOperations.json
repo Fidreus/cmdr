@@ -2593,7 +2593,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>op beide plekken.</strong> ‘{button}’ vergelijkt elk origineel met de kopie en verwijdert het origineel als ze hetzelfde zijn.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>niet te kopiëren,</strong> elk om een eigen reden.",
   "@fileOperations.partlyDone.tallyLeftCopied": {

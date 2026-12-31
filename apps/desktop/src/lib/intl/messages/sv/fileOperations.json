@@ -2594,7 +2594,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>på båda ställena.</strong> ”{button}” jämför varje original med kopian och tar bort originalet om de är likadana.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>gick inte att kopiera,</strong> var och en av sin egen anledning.",
   "@fileOperations.partlyDone.tallyLeftCopied": {

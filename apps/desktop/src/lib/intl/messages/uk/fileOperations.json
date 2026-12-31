@@ -2591,7 +2591,7 @@
   },
   "fileOperations.partlyDone.tallyBothCompares": "<strong>в обох місцях.</strong> «{button}» порівняє кожен оригінал з його копією та видалить оригінал, якщо вони однакові.",
   "@fileOperations.partlyDone.tallyBothCompares": {
-    "sourceHash": "19c0a4e"
+    "sourceHash": "af1889b"
   },
   "fileOperations.partlyDone.tallyLeftCopied": "<strong>не вдалося скопіювати,</strong> кожен із власної причини.",
   "@fileOperations.partlyDone.tallyLeftCopied": {
