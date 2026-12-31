@@ -9654,6 +9654,7 @@ export const events = {
   operationLogTreeIndexesSettled: makeEvent<OperationLogTreeIndexesSettled>('operation-log-tree-indexes-settled'),
   operationsChanged: makeEvent<OperationsChanged>('operations-changed'),
   osLocalesChanged: makeEvent<OsLocalesChanged>('os-locales-changed'),
+  pasteChecksPhone: makeEvent<PasteChecksPhone>('paste-checks-phone'),
   persistRestrictedSetting: makeEvent<PersistRestrictedSetting>('persist-restricted-setting'),
   promiseDropFailed: makeEvent<PromiseDropFailed>('promise-drop-failed'),
   promiseDropReady: makeEvent<PromiseDropReady>('promise-drop-ready'),
@@ -24291,6 +24292,12 @@ export type PasswordForgotten =
    *  locked keychain, a denied prompt), so the next launch still finds it.
    */
   | 'storeKeptIt'
+
+/**
+ *  `paste-checks-phone`: a paste asks a phone which of a cut's items are still on it, which can take
+ *  seconds. Carries nothing; the paste's own answer ends it.
+ */
+export type PasteChecksPhone = null
 
 /**
  *  What `paste_clipboard_as_file` answers within its reply deadline. A refusal

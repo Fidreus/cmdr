@@ -951,6 +951,10 @@
   "@fileExplorer.clipboard.stillPasting": {
     "sourceHash": "0e98ca7"
   },
+  "fileExplorer.clipboard.checkingPhone": "Telefon ellenőrzése…",
+  "@fileExplorer.clipboard.checkingPhone": {
+    "sourceHash": "5e7d351"
+  },
   "fileExplorer.clipboard.notPasted": "A Cmdr nem tudott fájlt létrehozni a vágólap tartalmából. {reason}",
   "@fileExplorer.clipboard.notPasted": {
     "sourceHash": "a6e63c7"

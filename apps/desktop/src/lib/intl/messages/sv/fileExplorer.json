@@ -952,6 +952,10 @@
   "@fileExplorer.clipboard.stillPasting": {
     "sourceHash": "0e98ca7"
   },
+  "fileExplorer.clipboard.checkingPhone": "Kontrollerar din telefon…",
+  "@fileExplorer.clipboard.checkingPhone": {
+    "sourceHash": "5e7d351"
+  },
   "fileExplorer.clipboard.notPasted": "Cmdr kunde inte skapa en fil från urklipp. {reason}",
   "@fileExplorer.clipboard.notPasted": {
     "sourceHash": "a6e63c7"

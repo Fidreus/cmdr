@@ -949,6 +949,10 @@
   "@fileExplorer.clipboard.stillPasting": {
     "sourceHash": "0e98ca7"
   },
+  "fileExplorer.clipboard.checkingPhone": "正在检查你的手机…",
+  "@fileExplorer.clipboard.checkingPhone": {
+    "sourceHash": "5e7d351"
+  },
   "fileExplorer.clipboard.notPasted": "Cmdr 无法用剪贴板内容创建文件。{reason}",
   "@fileExplorer.clipboard.notPasted": {
     "sourceHash": "a6e63c7"

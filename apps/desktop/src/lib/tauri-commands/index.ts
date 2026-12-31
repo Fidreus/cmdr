@@ -456,6 +456,7 @@ export {
   onRenamedItemsBackQueued,
   takeRenamedItemsBack,
   onCutRestLeft,
+  onPasteChecksPhone,
   onInterruptedJobsFound,
   takeInterruptedJobs,
 } from './write-operations'

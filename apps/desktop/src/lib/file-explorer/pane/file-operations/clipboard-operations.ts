@@ -29,6 +29,7 @@ import { readPressedRows } from '../listing/pressed-rows'
 import { breadcrumbDisplayPath } from '../chrome/breadcrumb-bar'
 import { capabilitiesFor, capabilitiesForPane } from '../volume/volume-capabilities'
 import { rowIsOnPhoneOrServer } from '../volume/row-capabilities'
+import { sayingWhilePhoneIsChecked } from './paste-phone-check'
 import { pasteClipboardContentAsFile } from './paste-clipboard-as-file'
 import { passesHomeFolderGuard } from '../navigate/home-folder-guard'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
@@ -487,7 +488,7 @@ export function createClipboardOperations(
     const destVolId = access.getPaneVolumeId(focused)
     if (refusesPaste(focused, destPath)) return false
 
-    const result = await readClipboardFiles()
+    const result = await sayingWhilePhoneIsChecked(focused, readClipboardFiles)
 
     if (result.paths.length === 0) {
       // No file URLs on the clipboard. Fall back to the "paste content as a

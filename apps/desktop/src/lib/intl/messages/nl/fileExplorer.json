@@ -958,6 +958,10 @@
   "@fileExplorer.clipboard.stillPasting": {
     "sourceHash": "0e98ca7"
   },
+  "fileExplorer.clipboard.checkingPhone": "Je telefoon controleren…",
+  "@fileExplorer.clipboard.checkingPhone": {
+    "sourceHash": "5e7d351"
+  },
   "fileExplorer.clipboard.notPasted": "Cmdr kon geen bestand aanmaken met de klembordinhoud. {reason}",
   "@fileExplorer.clipboard.notPasted": {
     "sourceHash": "a6e63c7"

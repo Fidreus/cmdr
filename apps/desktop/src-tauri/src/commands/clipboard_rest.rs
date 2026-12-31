@@ -9,6 +9,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use cmdr_agent_tools::place::{VolumeFacts, VolumeKind};
 use cmdr_fs::deadline::{Raced, race_detached};
 use cmdr_fs::volume::{VolumeError, VolumeId};
 use cmdr_operation_log::types::OperationId;
@@ -41,6 +42,38 @@ pub(super) fn tell_windows(app: tauri::AppHandle) -> TellRestLeft {
             log::warn!(target: "clipboard", "Couldn't say that the rest of a cut is on the clipboard: {error}");
         }
     })
+}
+
+/// `paste-checks-phone`: a paste asks a phone which of a cut's items are still on it, which can take
+/// seconds. Carries nothing; the paste's own answer ends it.
+#[derive(Debug, Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "paste-checks-phone")]
+pub struct PasteChecksPhone;
+
+/// Tells the windows that a paste checks a phone.
+pub(super) type TellChecksPhone = Box<dyn FnOnce() + Send>;
+
+/// What the windows hear of a paste of files on a server or a phone.
+pub(super) type Tellers = (TellRestLeft, TellChecksPhone);
+
+pub(super) fn tellers(app: &tauri::AppHandle) -> Tellers {
+    let to_ask = app.clone();
+    let checks_phone = Box::new(move || {
+        if let Err(error) = PasteChecksPhone.emit(&to_ask) {
+            log::warn!(target: "clipboard", "Couldn't say that a paste checks a phone: {error}");
+        }
+    });
+    (tell_windows(app.clone()), checks_phone)
+}
+
+/// Whether `volume_id` is a phone.
+pub(super) fn is_a_phone(facts: &VolumeFacts, volume_id: &VolumeId) -> bool {
+    let kind = facts
+        .volumes
+        .iter()
+        .find(|fact| fact.id == *volume_id)
+        .map(|fact| fact.kind);
+    matches!(kind, Some(VolumeKind::Mtp | VolumeKind::Adb))
 }
 
 /// How many items a server or phone is asked about at once.
@@ -195,8 +228,17 @@ fn remote_left(paths: Vec<String>, found: &[Option<Found>]) -> RemoteLeft {
 
 /// The ones of `paths` that are surely gone from their volume, asked again for a paste. ❌ None when
 /// the volume takes longer than `budget`: the asking goes on by itself, since dropping it wedges a
-/// phone, and the paste asks the person either way.
-pub(super) async fn gone_by_now(volume_id: VolumeId, paths: Vec<String>, budget: Duration) -> Vec<String> {
+/// phone, and the paste asks the person either way. `checks_phone` hears it when that's a
+/// phone.
+pub(super) async fn gone_by_now(
+    (facts, volume_id): (&VolumeFacts, VolumeId),
+    paths: Vec<String>,
+    budget: Duration,
+    checks_phone: TellChecksPhone,
+) -> Vec<String> {
+    if is_a_phone(facts, &volume_id) {
+        checks_phone();
+    }
     let asked = async move {
         let asks = paths.into_iter().map(|path| {
             let volume_id = volume_id.clone();

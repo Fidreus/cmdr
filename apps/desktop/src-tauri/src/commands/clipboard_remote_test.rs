@@ -15,6 +15,7 @@ use cmdr_operation_log::types::{Initiator, OperationId};
 use cmdr_operations::testing::CollectorEventSink;
 use cmdr_operations::{ConflictResolution, OperationEventSink, VolumeCopyConfig};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 const SETTLE_BUDGET: Duration = Duration::from_secs(5);
@@ -121,11 +122,17 @@ async fn press(intent: ClipboardIntent, names: &[&str]) -> usize {
 /// The moves the windows were told left a rest on the clipboard.
 static TOLD: std::sync::Mutex<Vec<OperationId>> = std::sync::Mutex::new(Vec::new());
 
+/// How often the windows were told that a paste checks a phone.
+static CHECKED_A_PHONE: AtomicUsize = AtomicUsize::new(0);
+
 /// ⌘V's read of the entry on the clipboard.
 async fn paste_read(facts: VolumeFacts) -> Result<ClipboardReadResult, ClipboardFilesError> {
     let held = store::read_held().expect("an entry on the clipboard");
     let tell = Box::new(|operation_id| TOLD.lock_ignore_poison().push(operation_id));
-    read_remote_for_paste(key, facts, held, store::end_remote, tell).await
+    let checks_phone = Box::new(|| {
+        CHECKED_A_PHONE.fetch_add(1, Ordering::SeqCst);
+    });
+    read_remote_for_paste(key, facts, held, store::end_remote, (tell, checks_phone)).await
 }
 
 /// Why a move of what was read asks first, if it does.
@@ -654,6 +661,39 @@ async fn items_nobody_could_ask_about_stay_and_ask_at_the_next_paste() {
             vec![row("a.jpg"), row("b.jpg")]
         };
         assert_eq!(back.paths, expected, "reported: {reported}");
+    }
+}
+
+/// While it asks a phone what's still there, the paste says so, ❌ never for a server or for this
+/// computer's drives.
+#[tokio::test]
+async fn a_paste_that_asks_a_phone_says_so() {
+    let _turn = TURN.lock().await;
+    let of_kind = |kind: VolumeKind| {
+        let mut facts = sftp(true);
+        facts.volumes[0].kind = kind;
+        facts
+    };
+    let checked = || CHECKED_A_PHONE.load(Ordering::SeqCst);
+    let before = checked();
+    press(ClipboardIntent::Cut, &["a.jpg"]).await;
+    paste_read(of_kind(VolumeKind::Adb)).await.expect("a read");
+    assert_eq!(checked(), before, "nothing is unclear, so nothing is asked");
+
+    let mark = EntryMark::of(&store::read_remote().expect("the cut"));
+    clipboard::cut_paste::note_unsure(&mark, vec![row("a.jpg")]);
+    paste_read(sftp(true)).await.expect("a read");
+    assert_eq!(checked(), before, "a server is no phone");
+    paste_read(of_kind(VolumeKind::Adb)).await.expect("a read");
+    assert_eq!(checked(), before + 1);
+
+    for (kind, is_a_phone) in [
+        (VolumeKind::Mtp, true),
+        (VolumeKind::Local, false),
+        (VolumeKind::Smb, false),
+    ] {
+        let asked = clipboard_rest::is_a_phone(&of_kind(kind), &test_volume_id(SFTP_ID));
+        assert_eq!(asked, is_a_phone, "{kind:?}");
     }
 }
 

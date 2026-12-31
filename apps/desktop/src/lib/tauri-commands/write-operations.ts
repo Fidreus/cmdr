@@ -297,6 +297,14 @@ export const onInterruptedJobsFound = listenVoidEvent(() => events.interruptedJo
  */
 export const onCutRestLeft = listenEvent(() => events.cutRestLeft)
 
+/**
+ * Subscribe to `paste-checks-phone`: the clipboard read a paste waits for asks a phone what's still on
+ * it. It carries nothing, and that read's answer ends it.
+ *
+ * ⚠️ It reaches EVERY window. Subscribe from the main window only.
+ */
+export const onPasteChecksPhone = listenVoidEvent(() => events.pasteChecksPhone)
+
 /** Only emitted in Stop conflict resolution mode. */
 export const onWriteConflict = listenEvent(() => events.writeConflict)
 

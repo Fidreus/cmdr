@@ -951,6 +951,10 @@
   "@fileExplorer.clipboard.stillPasting": {
     "sourceHash": "0e98ca7"
   },
+  "fileExplorer.clipboard.checkingPhone": "Проверка телефона…",
+  "@fileExplorer.clipboard.checkingPhone": {
+    "sourceHash": "5e7d351"
+  },
   "fileExplorer.clipboard.notPasted": "Cmdr не удалось создать файл из буфера обмена. {reason}",
   "@fileExplorer.clipboard.notPasted": {
     "sourceHash": "a6e63c7"

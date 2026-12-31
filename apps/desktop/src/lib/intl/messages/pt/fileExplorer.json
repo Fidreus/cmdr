@@ -952,6 +952,10 @@
   "@fileExplorer.clipboard.stillPasting": {
     "sourceHash": "0e98ca7"
   },
+  "fileExplorer.clipboard.checkingPhone": "Verificando o seu celular…",
+  "@fileExplorer.clipboard.checkingPhone": {
+    "sourceHash": "5e7d351"
+  },
   "fileExplorer.clipboard.notPasted": "O Cmdr não conseguiu criar um arquivo a partir da área de transferência. {reason}",
   "@fileExplorer.clipboard.notPasted": {
     "sourceHash": "a6e63c7"

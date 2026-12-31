@@ -38,6 +38,7 @@ import { startDragOutEventBridge } from '#lib/file-explorer/drag/drag-out-event-
 import { startOsMountNoticeBridge } from '#lib/file-explorer/network/os-mount-notice-bridge.js'
 import { startLeftoverNoticeBridge } from '#lib/file-operations/leftover-notice-bridge.js'
 import { startRenamedItemsBackNotices } from '#lib/file-operations/renamed-items-back.js'
+import { startPhoneCheckListener } from '#lib/file-explorer/pane/file-operations/paste-phone-check.js'
 import { startCutRestListener } from '#lib/file-operations/transfer/cut-rest.svelte.js'
 import { startInterruptedJobsNotice } from '#lib/file-operations/interrupted-jobs.js'
 import { startOpenWithCopyBridge } from '#lib/file-explorer/open-with-copy-bridge.js'
@@ -394,6 +395,10 @@ export async function startWindowServices(scope: MountScope, ctx: WindowServices
     // Whose stopped move left the rest of a cut on the clipboard, for that move's dialog.
     async (s) => {
       s.add(await startCutRestListener())
+    },
+    // A paste that asks a phone what's still on it, for the pane's "Checking your phone…".
+    async (s) => {
+      s.add(await startPhoneCheckListener())
     },
     // "Open with" copy notices: `open-with-copy-refused` turns a file inside an archive that
     // couldn't be copied out for the chosen app (too big, damaged) into a warning toast, or, for

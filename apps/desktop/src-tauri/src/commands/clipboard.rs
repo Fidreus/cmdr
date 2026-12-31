@@ -269,9 +269,9 @@ pub async fn read_clipboard_files(app: tauri::AppHandle) -> Result<ClipboardRead
         .await;
     };
     let facts = crate::location::facts::now().await;
-    let teller = clipboard_rest::tell_windows(app.clone());
+    let tellers = clipboard_rest::tellers(&app);
     let end_cut = move |mark, left, rest_is_on| clipboard::platform::end_remote_cut(app, mark, left, rest_is_on);
-    read_remote_for_paste(EntryKey::of_this_installation, facts, held, end_cut, teller).await
+    read_remote_for_paste(EntryKey::of_this_installation, facts, held, end_cut, tellers).await
 }
 
 /// The paste's read of an entry of files on a server or a phone: `held` as the clipboard had
@@ -282,7 +282,7 @@ async fn read_remote_for_paste(
     facts: VolumeFacts,
     held: HeldEntry,
     end_cut: impl FnOnce(EntryMark, Option<CarriedFiles>, RestIsOn) + Send + 'static,
-    tell: clipboard_rest::TellRestLeft,
+    (tell, checks_phone): clipboard_rest::Tellers,
 ) -> Result<ClipboardReadResult, ClipboardFilesError> {
     // Whatever cut was read before, this isn't it.
     clipboard::cut_paste::note_read(&[], None, None);
@@ -312,7 +312,8 @@ async fn read_remote_for_paste(
         // What nobody could ask about when the last move ended: its place may be empty by now.
         let unsure = clipboard::cut_paste::unsure_of(&mark, &placed.paths);
         if !unsure.is_empty() {
-            let gone = clipboard_rest::gone_by_now(volume_id.clone(), unsure, SESSION_IO_TIMEOUT).await;
+            let place = (&facts, volume_id.clone());
+            let gone = clipboard_rest::gone_by_now(place, unsure, SESSION_IO_TIMEOUT, checks_phone).await;
             clipboard::cut_paste::take_off(&mark, gone);
             placed.paths = clipboard::cut_paste::still_on(&mark, placed.paths);
         }

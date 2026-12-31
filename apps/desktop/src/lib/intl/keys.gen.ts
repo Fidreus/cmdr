@@ -2826,6 +2826,7 @@ export type MessageKey =
   | 'fileExplorer.attributes.tooltipPermissions'
   | 'fileExplorer.breadcrumb.navigateTooltip'
   | 'fileExplorer.clipboard.busy'
+  | 'fileExplorer.clipboard.checkingPhone'
   | 'fileExplorer.clipboard.copied'
   | 'fileExplorer.clipboard.copiedPath'
   | 'fileExplorer.clipboard.copiedPaths'

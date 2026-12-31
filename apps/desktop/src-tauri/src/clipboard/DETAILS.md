@@ -135,7 +135,9 @@ paste takes the rest. Nothing left, and it's empty. The same on every OS for an 
 4. **Every other item is asked for at its source** (`commands/clipboard_rest.rs`), off the terminal event: a stop can land
    between the removal and its report. It stays only if it's there, or if its server or phone
    can't say (unplugged halfway). Those are **unsure**: the next paste asks the source again, for up to 10 s, drops what's
-   gone, and opens F6's dialog for the rest (`MoveDoubt::LastMoveUnclear`), ❌ never moves them unasked. A local file's
+   gone, and opens F6's dialog for the rest (`MoveDoubt::LastMoveUnclear`), ❌ never moves them unasked. A
+   phone that's asked is told to the windows (`paste-checks-phone`), so the pane says "Checking your phone…" after a
+   moment. A local file's
    missing answer (a pulled stick) counts as gone, except when nothing at all left: a local paste has no way to ask first.
    A local file is "gone" only from a folder that's still there (`moved_away`).
 5. **The clipboard changes only while it still holds that very cut** (`platform::end_cut`, `end_remote_cut`), compared and

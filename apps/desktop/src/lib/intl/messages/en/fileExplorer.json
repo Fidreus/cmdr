@@ -1546,6 +1546,10 @@
   "@fileExplorer.clipboard.stillPasting": {
     "description": "Toast shown when pasting clipboard content (text, an image, a PDF) as a new file takes more than a couple of seconds on a slow volume (a network share or phone). The file is still being written and will most likely appear; this toast goes away by itself when it does, and another toast then names the file."
   },
+  "fileExplorer.clipboard.checkingPhone": "Checking your phone…",
+  "@fileExplorer.clipboard.checkingPhone": {
+    "description": "Notice in a pane right after a paste, while Cmdr asks a phone which of the files cut on it are still there (the last move of them was cut off). It goes once the phone answers, after a few seconds at most, and the paste goes on. “Checking” means looking what's on it, ❌ not testing the phone."
+  },
   "fileExplorer.clipboard.notPasted": "Cmdr couldn’t create a file from the clipboard. {reason}",
   "@fileExplorer.clipboard.notPasted": {
     "description": "Toast shown when the volume refuses to save the clipboard content (text, an image, a PDF) as a new file, for example a read-only folder. It can arrive a while after the paste on a slow volume.",
