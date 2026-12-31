@@ -587,7 +587,8 @@ The index covers the whole registry (Advanced and `hidden` included, a `needsCap
 the searchable rows, and runs through the shared engine in `#lib/utils/unicode-fuzzy.ts` (the command palette's): every
 script counts as letters, accents fold on both sides (`tema` finds `Téma`, `ngon ngu` finds `Ngôn ngữ`), and a CJK query
 matches exactly, since one typo in a two-to-five-character term is a different word. The engine's rules and why:
-`../utils/DETAILS.md` § unicode-fuzzy.ts.
+`../utils/DETAILS.md` § unicode-fuzzy.ts. A search that finds nothing shows "No settings match" in place of the page
+(`SettingsContent.svelte`).
 
 **The query is one phrase first.** Only when that finds nothing do its words count on their own, all of them anywhere in
 an entry's text and in any order (`withEveryWord`), so `threshold drag` finds "Drag threshold". Beside a phrase that's

@@ -26,7 +26,9 @@
     import AdvancedSection from '#lib/settings/sections/AdvancedSection.svelte'
     import SectionSummary from './SectionSummary.svelte'
     import SettingLinkMenu from './SettingLinkMenu.svelte'
-    import { getMatchingSettingIdsInSection } from '#lib/settings/settings-search.js'
+    import WindowEmptyState from '#lib/ui/WindowEmptyState.svelte'
+    import { getMatchingSections, getMatchingSettingIdsInSection } from '#lib/settings/settings-search.js'
+    import { tString } from '#lib/intl/messages.svelte.js'
     import { sectionDomId } from '#lib/settings/settings-navigation.js'
     import { searchAllCommands } from '#lib/commands/fuzzy-search.js'
 
@@ -43,6 +45,9 @@
     const isTopLevelSection = $derived(!searchQuery.trim() && selectedSection.length === 1)
     const sectionsWithSubsections = ['Appearance', 'Behavior', 'Indexing', 'AI', 'File systems']
     const showSummary = $derived(isTopLevelSection && sectionsWithSubsections.includes(selectedSection[0]))
+
+    // The sidebar tells a screen reader the same.
+    const nothingMatches = $derived(searchQuery.trim() !== '' && getMatchingSections(searchQuery).size === 0)
 
     function handleNavigate(path: string[]) {
         onNavigate?.(path)
@@ -86,6 +91,10 @@
 <SettingLinkMenu>
     {#if showSummary}
         <SectionSummary sectionName={selectedSection[0]} onNavigate={handleNavigate} />
+    {:else if nothingMatches}
+        <div class="nothing-matches">
+            <WindowEmptyState icon="search" body={tString('settings.sidebar.matchCount', { count: 0, countText: '0' })} />
+        </div>
     {:else}
         <!-- Appearance -->
         {#if shouldShowSection(['Appearance', 'Colors and formats'])}
@@ -240,6 +249,11 @@
      * Window min/max in `lib/settings/settings-window.ts` make the available
      * content area scale proportionally with text size, so the right edge of
      * the content always snaps to the right edge of the window. */
+
+    .nothing-matches {
+        display: flex;
+        min-height: 80vh;
+    }
 
     section {
         margin-bottom: var(--spacing-lg);

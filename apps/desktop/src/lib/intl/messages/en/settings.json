@@ -4735,7 +4735,7 @@
   },
   "settings.sidebar.matchCount": "{count, plural, =0 {No settings match} one {{countText} section matches} other {{countText} sections match}}",
   "@settings.sidebar.matchCount": {
-    "description": "Said by a screen reader (never shown) after the user types in the settings sidebar’s search box: how many sidebar sections still show because they hold a matching setting, for example “3 sections match”, or that nothing matched.",
+    "description": "Said by a screen reader after the user types in the settings sidebar’s search box: how many sidebar sections still show because they hold a matching setting, for example “3 sections match”, or that nothing matched. The =0 text (“No settings match”) is also shown to everyone, alone in the middle of the settings window; the counts never are.",
     "placeholders": {
       "countText": "how many sections match, already formatted for display",
       "count": "the same number (drives the singular/plural form and the no-match wording)"

@@ -91,6 +91,20 @@ function keyboardShortcutsSection(): HTMLElement | null {
   return target.querySelector('[data-section-id="keyboard-shortcuts"]')
 }
 
+describe('a search that finds nothing', () => {
+  it('says so where the settings were', async () => {
+    component = mount(SettingsContent, { target, props: { searchQuery: 'qqzzxx', selectedSection: [] } })
+    await tick()
+    expect(target.textContent.trim()).toBe('No settings match')
+  })
+
+  it('stays out of the way of a search that finds something', async () => {
+    component = mount(SettingsContent, { target, props: { searchQuery: 'hidden files', selectedSection: [] } })
+    await tick()
+    expect(target.textContent).not.toContain('No settings match')
+  })
+})
+
 describe('SettingsContent section ids', () => {
   function leafPaths(sections: SettingsSection[]): string[][] {
     return sections.flatMap((s) => (s.subsections.length > 0 ? leafPaths(s.subsections) : [s.path]))
