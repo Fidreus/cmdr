@@ -912,8 +912,8 @@ a reversal does with that identity").
 Why the seam is here: the act a cross-volume restore needs is the staged, retrying, stall-detecting per-file transfer,
 and that machinery is private to `cmdr-operations`, behind its `transfer::volume` facade — unreachable from this crate,
 and it must stay that way (this subsystem holds no file-moving code). Injection buys the reach without the dependency,
-the same move the `spawn` hook in `rollback_operation` makes. The loop stays here; its end-to-end cells drive it with
-the real executor, so they and their rig live beside that executor
+the same move the `spawn` hook in `rollback_operation_with_selection` makes. The loop stays here; its end-to-end cells
+drive it with the real executor, so they and their rig live beside that executor
 (`crates/cmdr-operations/src/rollback/planner_tests/`), and only the pure decision helpers are tested here
 (`src/rollback/decision_tests.rs`). Three of them are also PROVEN for every input with Kani (`src/rollback/proofs.rs`,
 `pnpm check kani`): `verify_snapshot` matches exactly when every recorded field is present and unchanged (over every
@@ -2615,7 +2615,7 @@ the write engine, whose `OperationVolumes` is its supertrait.
 
 ### The public surface is capped
 
-`index-crate-isolation` holds the surface to 13 root promises, 12 `OperationLog` methods, seven public modules, and 116
+`index-crate-isolation` holds the surface to 13 root promises, 12 `OperationLog` methods, seven public modules, and 112
 items in them, with no headroom: measured at the extraction, re-measured when the journal API took `OperationId`,
 tightened when the test-only accessors went behind `cfg(test)`, raised for the item tree's backfill (`tree_backfills`,
 and in `query` the backfill job, its four wire types, `BackfillRegistry`, `BackfillProgress`, and `UnbuiltReason`; start
@@ -2643,7 +2643,9 @@ crash (`take_interrupted` with `InterruptedOperation` and `JobNote`; § "Telling
 (`scripts/check/checks/index-crate-isolation-ceilings.go`). `capture::IntendedRows`, a chunk of rows on its way from
 intended to settled, came in without a raise: `compute_eligibility`, which nothing outside ever called, went
 crate-private for it. A helper only this crate's tests call stays `#[cfg(test)]` (`OperationLogStore::conn` and
-`schema_version`, `query::coverage_is_complete`), so the count promises nothing to no caller. By module:
+`schema_version`, `query::coverage_is_complete`), and one the engine's tests call too is `testing`-gated
+(`rollback::rollback_operation`, `rollback::execute_rollback`, `store::read_inverse_op`), so the count promises nothing
+to no caller. By module:
 
 - **Root**: `OperationLog` (the handle), `OpJournal`, `OpenError`, `InterruptedOperation`, `JobNote`,
   `new_operation_id`, and the seven modules below. The handle's methods are `detached`, `open`, `set_recording`,

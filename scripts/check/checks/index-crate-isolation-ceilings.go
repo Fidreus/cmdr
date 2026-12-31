@@ -691,9 +691,7 @@ var surfaceGuardedCrates = []struct {
 		// gate, which normalizes and refuses a selection), `execute_rollback_with_selection`
 		// (the run, which `cmdr-operations`' managed dispatch calls), and
 		// `SelectionRefusal` (the typed reason inside `RollbackRefusal::Selection`,
-		// which crosses into `bindings.ts`). `rollback_operation` and `execute_rollback`
-		// stay as their `None` wrappers on purpose: about 20 callers across both crates
-		// and the app's backend suites reverse a whole op and stay byte-identical.
+		// which crosses into `bindings.ts`).
 		//
 		// Raised 95 -> 97 on 2026-11-13 for "Tell me about this" (#1104): in `query`,
 		// `landed_at` (which operation put the node now at a path there) and its
@@ -765,13 +763,16 @@ var surfaceGuardedCrates = []struct {
 		// (#2670): `take_interrupted` with `InterruptedOperation`, since only `open` knows what it ended
 		// and a query can't tell a crash's `failed` from any other, and `JobNote`, what the write engine
 		// notes to name it by. The quit's mark is a method of the writer, which hosts hold already.
+		//
+		// Tightened 116 -> 112 on 2026-12-31 (#2599): `rollback_operation`, `execute_rollback`, and
+		// `read_inverse_op` have only tests as callers, so they're `testing`-gated and count apart.
 		Name:       "cmdr-operation-log",
 		HandleType: "OperationLog",
 		Ceilings: surfaceCeilings{
 			RootPromises:   13,
 			HandleMethods:  12,
 			PublicModules:  7,
-			SubsystemItems: 116,
+			SubsystemItems: 112,
 		},
 	},
 	{
