@@ -288,17 +288,6 @@ pub(super) async fn ask_a_person(
                 response.resolution,
                 response.apply_to_all,
             );
-            if needs_another_look(response.resolution) {
-                let now = look_at(state, dest_volume, dest_app).await?;
-                // A store without folder entries has a look at a folder find nothing.
-                if now.is_gone() && !(destination_is_directory && asked_about.is_gone()) {
-                    // Nothing to compare or to consent to: the item takes the free name.
-                    return Ok(Asked::Answered(ConflictResolution::Overwrite, DestinationNow::Gone));
-                }
-                if !asked_about.covers(&now) {
-                    return Ok(Asked::Again { was_asked: true });
-                }
-            }
             // Hold the answer to what it can consent to at this shape
             // before the conditional reduction, which across types
             // would be comparing against a directory. Local twin:
@@ -314,11 +303,29 @@ pub(super) async fn ask_a_person(
                 source_size,
             )
             .await?;
+            let as_asked = DestinationNow::Holds {
+                is_directory: destination_is_directory,
+            };
+            if !needs_another_look(response.resolution) {
+                return Ok(Asked::Answered(effective, as_asked));
+            }
+            // ❗ The look comes LAST: each question before it can wait out a dropped share for minutes,
+            // and nothing may change unseen meanwhile. A store without folder entries has a look at a
+            // folder find nothing, so the type has a say in what's gone. A comparison that came to a Skip
+            // replaces nothing, so the type can stay as asked.
             let is_directory = match effective {
                 ConflictResolution::Overwrite => resolve_dest_is_directory(state, dest_volume, dest_app).await?,
                 _ => destination_is_directory,
             };
-            Ok(Asked::Answered(effective, DestinationNow::Holds { is_directory }))
+            let now = look_at(state, dest_volume, dest_app).await?;
+            if now.is_gone() && !(is_directory && asked_about.is_gone()) {
+                // Nothing to compare or to consent to: the item takes the free name.
+                return Ok(Asked::Answered(ConflictResolution::Overwrite, DestinationNow::Gone));
+            }
+            if is_directory != destination_is_directory || !asked_about.covers(&now) {
+                return Ok(Asked::Again { was_asked: true });
+            }
+            Ok(Asked::Answered(effective, as_asked))
         }
         // Sender dropped = operation cancelled
         Err(_) => Err(cancelled_at(dest_app)),

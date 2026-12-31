@@ -616,7 +616,8 @@ fn decide_conflict(
             let source_stat = fs::metadata(source);
             let dest_stat = fs::metadata(dest_path);
             let (source_meta, dest_meta) = (source_stat.as_ref().ok(), dest_stat.as_ref().ok());
-            if destination_is_real_dir.is_some_and(|was_dir| was_dir != is_real_directory(dest_path)) {
+            // ❗ One that was gone and is back counts as changed too: nobody read what it is.
+            if !asked_about.is_gone() && destination_is_real_dir != Some(is_real_directory(dest_path)) {
                 return Ok(Decided::Again { was_asked: false });
             }
             // Emit conflict event for frontend to handle. The kinds it names

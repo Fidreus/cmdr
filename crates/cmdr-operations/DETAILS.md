@@ -1525,6 +1525,8 @@ rename's question uses), and where another item has the name by then they decide
   merge, as any two folders do, and on the local disk, whose resolver can't merge, the incoming one stays and is
   reported as skipped.
 - **Skip and Rename** replace nothing, so they take no second look.
+- **Between volumes, the look at the answer comes LAST**, after the comparison and the entry's type: each of them can
+  wait out a dropped share for minutes, and a folder that took the name in between would go aside unseen.
 - **The look comes BEFORE the facts the question shows** (the entry's type, asked again after it, included), so a change
   between the two asks once too often, ❌ never once too seldom. Between volumes the question shows a fresh stat, ❌
   never the caller's size hint, which can be a listing from the start of the operation. "Smaller" and "older" stat the

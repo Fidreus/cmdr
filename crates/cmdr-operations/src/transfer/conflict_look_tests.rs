@@ -15,7 +15,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::types::OperationId;
 use futures_util::FutureExt;
 
@@ -336,6 +336,8 @@ struct Through {
 /// When [`Meddler`] acts.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Moment {
+    /// As the resolver asks for the item's type once an answer is in, before it hears.
+    TypeAsked,
     /// Once the look at the item has its answer.
     Looked,
 }
@@ -368,6 +370,14 @@ impl Meddler {
 crate::forward_volume_methods!(impl Volume for Meddler, inner => every_other_method {
     fn as_any(&self) -> &dyn std::any::Any {
         self
+    }
+
+    fn entry_kind<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<EntryKind, VolumeError>> + Send + 'a>> {
+        self.meddle(Moment::TypeAsked, path);
+        self.inner.entry_kind(path)
     }
 
     fn fresh_metadata<'a>(
@@ -726,6 +736,25 @@ async fn a_destination_folder_that_went_meanwhile_loses_nothing() {
             let kept = original.or(landed);
             assert_eq!(kept.as_deref(), Some(INCOMING), "{way:?} {name}");
         }
+    }
+}
+
+/// A folder that takes the name between the looks after the answer was never on screen either.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_that_took_the_name_as_the_answer_is_acted_on_is_asked_about() {
+    for way in VOLUME_WAYS {
+        let ran = transfer_meddled(
+            way,
+            &[(Overwrite, false), (Skip, false)],
+            |_, _| {},
+            Moment::TypeAsked,
+            |place| place.save_a_folder("dst/a.txt"),
+        )
+        .await;
+        let inside = ran.place.read("dst/a.txt/inside.txt").await;
+        assert_eq!(inside.as_deref(), Some(SAVED), "{way:?}");
+        assert_eq!(ran.says_it_changed(), [false, true], "{way:?}");
+        assert_eq!(ran.place.read("src/a.txt").await.as_deref(), Some(INCOMING), "{way:?}");
     }
 }
 
