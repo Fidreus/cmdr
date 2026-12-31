@@ -184,8 +184,8 @@ sentence would read first and push every row down as it streamed.
 ## The footer's actions
 
 `AboutActions` draws `derived.actions` in `ModalDialog`'s `footerLeading`, with Close in `footer`: the shown ones as
-buttons, the rest in a house `Menu` under "More". Which actions, their order, and the split are Rust's
-(`crates/cmdr-about/DETAILS.md` § Next actions); the words are `about-actions.ts`.
+buttons, the rest in a house `Menu` under "More". In a window too narrow for one row, they wrap. Which actions, their
+order, and the split are Rust's (`crates/cmdr-about/DETAILS.md` § Next actions); the words are `about-actions.ts`.
 
 - **Every action leaves the card**, so a press calls `actFromCard`: it closes the card (cancelling the gathering), then
   hands the action to the opener's `act` hook (`apps/desktop/src/routes/(main)/command-handlers/about-this-opener.ts`).

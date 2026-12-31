@@ -66,14 +66,17 @@ describe('declaredStyle', () => {
 })
 
 describe('panelMinWidth', () => {
+  /** The button row's share: never more than the window has room for, or the panel would be cut off. */
+  const row = (px: number) => `min(${String(px)}px, calc(100vw - 2 * var(--spacing-xl)))`
+
   it('takes the larger of the caller’s floor and the footer’s button row', () => {
-    expect(panelMinWidth('width: 580px; min-width: 580px', true, 640)).toBe('max(580px, 640px)')
-    expect(panelMinWidth('width: 400px', false, 430)).toBe('430px')
+    expect(panelMinWidth('width: 580px; min-width: 580px', true, 640)).toBe(`max(580px, ${row(640)})`)
+    expect(panelMinWidth('width: 400px', false, 430)).toBe(row(430))
   })
 
   it('gives a resizable panel its own floor when the caller sets none', () => {
     expect(panelMinWidth('width: 400px', true, 0)).toBe('360px')
-    expect(panelMinWidth('width: 400px', true, 430)).toBe('max(360px, 430px)')
+    expect(panelMinWidth('width: 400px', true, 430)).toBe(`max(360px, ${row(430)})`)
   })
 
   it('leaves a footerless panel the caller’s floor, or none', () => {

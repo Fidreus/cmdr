@@ -128,18 +128,27 @@ export function declaredStyle(style: string, property: 'height' | 'min-width'): 
 }
 
 /**
- * How wide the panel must be to hold its footer's action buttons on one row: the row's
- * own width, the footer's side padding, and the panel's border. The row never wraps
- * or shrinks (`.modal-footer-actions`), so its width is its content's whatever the
- * panel's is, and raising the panel to this can't change it.
+ * How wide the panel must be to hold its footer's action buttons on one row: the buttons,
+ * the gaps between them, the footer's side padding, and the panel's border. ❗ Added up from
+ * the buttons, whose labels never wrap, since the row's own width is only that much while
+ * the window has room for it (`panelMinWidth`). `0` when nothing has a width yet.
  */
 export function footerRowWidth(panel: HTMLElement, actions: HTMLElement): number {
   const footer = actions.parentElement
   const padding = footer
     ? cssLength(getComputedStyle(footer).paddingLeft, 0) + cssLength(getComputedStyle(footer).paddingRight, 0)
     : 0
-  return Math.ceil(actions.offsetWidth + padding + panel.offsetWidth - panel.clientWidth)
+  const buttons = Array.from(actions.children, (button) => (button instanceof HTMLElement ? button.offsetWidth : 0))
+  if (buttons.every((width) => width === 0)) return 0
+  const gaps = cssLength(getComputedStyle(actions).columnGap, 0) * Math.max(0, buttons.length - 1)
+  // `offsetWidth` rounds, so each button may be up to half a pixel wider than it says. A row
+  // a hair too narrow would wrap.
+  const row = buttons.reduce((sum, width) => sum + width + 0.5, gaps)
+  return Math.ceil(row + padding + panel.offsetWidth - panel.clientWidth)
 }
+
+/** What a panel can take of the window's width at most, as `max-width` has it for a resizable one. */
+const WINDOW_ROOM = 'calc(100vw - 2 * var(--spacing-xl))'
 
 /** How narrow a resizable panel can get when the caller sets no floor of its own. */
 export const RESIZABLE_MIN_WIDTH_PX = 360
@@ -147,26 +156,39 @@ export const RESIZABLE_MIN_WIDTH_PX = 360
 /**
  * The panel's `min-width`: the caller's floor (`containerStyle`'s, else
  * `RESIZABLE_MIN_WIDTH_PX` for a resizable panel), raised to the footer's button row
- * (`footerRowWidth`, `0` with no footer) when that's wider. A `min-width` beats both
- * `width` and `max-width`, so it holds against any size the caller or a drag sets.
+ * (`footerRowWidth`, `0` with no footer) when that's wider, as far as the window has room: past
+ * that the buttons wrap. A `min-width` beats both `width` and `max-width`, so it holds against
+ * any size the caller or a drag sets.
  */
 export function panelMinWidth(style: string, resizable: boolean, footerRowPx: number): string {
   const declared = declaredStyle(style, 'min-width')
   const floor = declared !== '' ? declared : resizable ? `${String(RESIZABLE_MIN_WIDTH_PX)}px` : ''
   if (footerRowPx <= 0) return floor
-  return floor === '' ? `${String(footerRowPx)}px` : `max(${floor}, ${String(footerRowPx)}px)`
+  const row = `min(${String(footerRowPx)}px, ${WINDOW_ROOM})`
+  return floor === '' ? row : `max(${floor}, ${row})`
 }
 
-/** Calls `onWidth` with `footerRowWidth` now and whenever the row resizes; returns the teardown. */
+/**
+ * Calls `onWidth` with `footerRowWidth` now and whenever a button resizes, comes, or goes;
+ * returns the teardown. It watches each button, since a row that wrapped can keep its size
+ * while a label changes.
+ */
 export function observeFooterRow(panel: HTMLElement, actions: HTMLElement, onWidth: (px: number) => void): () => void {
   const measure = () => {
     onWidth(footerRowWidth(panel, actions))
   }
-  measure()
-  // eslint-disable-next-line no-restricted-syntax -- the row's width is its buttons', which the panel's min-width doesn't move
-  const observer = new ResizeObserver(measure)
-  observer.observe(actions)
+  // eslint-disable-next-line no-restricted-syntax -- it adds up the buttons, which the panel's min-width doesn't move
+  const sizes = new ResizeObserver(measure)
+  const watchButtons = () => {
+    sizes.disconnect()
+    for (const button of actions.children) sizes.observe(button)
+    measure()
+  }
+  watchButtons()
+  const buttons = new MutationObserver(watchButtons)
+  buttons.observe(actions, { childList: true })
   return () => {
-    observer.disconnect()
+    sizes.disconnect()
+    buttons.disconnect()
   }
 }

@@ -918,25 +918,43 @@ describe('ModalDialog footer floor', () => {
   }
 
   it('raises the panel’s floor to the button row’s width, over the caller’s own floor', async () => {
-    const layout = installLayoutMock({ '.modal-footer-actions': { offsetWidth: 520 } })
+    const layout = installLayoutMock({ '.modal-footer-actions button': { offsetWidth: 520 } })
     const { target, panel, component } = await mountWithFooter('width: 300px; min-width: 280px')
 
-    expect(panel.style.minWidth).toBe('max(280px, 520px)')
+    expect(panel.style.minWidth).toBe('max(280px, min(521px, calc(100vw - 2 * var(--spacing-xl))))')
 
     // A label that grows (Pause turning into a longer Resume, a language switch) moves it.
-    layout.resize('.modal-footer-actions', { offsetWidth: 610 })
+    layout.resize('.modal-footer-actions button', { offsetWidth: 610 })
     await tick()
-    expect(panel.style.minWidth).toBe('max(280px, 610px)')
+    expect(panel.style.minWidth).toBe('max(280px, min(611px, calc(100vw - 2 * var(--spacing-xl))))')
+
+    void unmount(component)
+    target.remove()
+  })
+
+  it('measures the buttons, so a row that wrapped still knows its width on one line', async () => {
+    installLayoutMock({
+      '.modal-footer-actions': { offsetWidth: 90 },
+      '.modal-footer-actions button': { offsetWidth: 200 },
+    })
+    const { target, panel, component } = await mountWithFooter('width: 300px')
+    expect(panel.style.minWidth).toBe('min(201px, calc(100vw - 2 * var(--spacing-xl)))')
+
+    // Another button comes: the floor counts it too.
+    target.querySelector('.modal-footer-actions')?.append(document.createElement('button'))
+    await vi.waitFor(() => {
+      expect(panel.style.minWidth).toBe('min(401px, calc(100vw - 2 * var(--spacing-xl)))')
+    })
 
     void unmount(component)
     target.remove()
   })
 
   it('keeps a resizable panel’s own floor when the caller sets none', async () => {
-    installLayoutMock({ '.modal-footer-actions': { offsetWidth: 320 } })
+    installLayoutMock({ '.modal-footer-actions button': { offsetWidth: 320 } })
     const { target, panel, component } = await mountWithFooter('width: 300px', true)
 
-    expect(panel.style.minWidth).toBe('max(360px, 320px)')
+    expect(panel.style.minWidth).toBe('max(360px, min(321px, calc(100vw - 2 * var(--spacing-xl))))')
 
     void unmount(component)
     target.remove()

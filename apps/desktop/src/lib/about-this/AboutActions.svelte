@@ -90,12 +90,13 @@
     .actions {
         display: flex;
         flex: 1 1 auto;
-        flex-wrap: nowrap;
+        /* Past the card's own width (a small window, a long translation), the last ones go to a second row. */
+        flex-wrap: wrap;
         gap: var(--spacing-md);
         min-width: 0;
     }
 
-    /* ❌ No shrinking or ellipsis: a label is whole or the row drops below (the footer's own rule). */
+    /* ❌ No shrinking or ellipsis: a label is whole or its button drops below (the footer's own rule). */
     .action {
         display: inline-flex;
         flex: none;

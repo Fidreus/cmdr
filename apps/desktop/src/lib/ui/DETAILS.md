@@ -201,31 +201,32 @@ and its padded background hangs below the words.
 **Layout convention.** Title and body text are LEFT-aligned; action buttons are RIGHT-aligned, written in macOS order
 (primary action last), which Windows and KDE show reversed (§ Platform conventions). Pass buttons via the `footer`
 snippet: `ModalDialog` renders them in a `.modal-footer` that owns the right-alignment, gap, and the dialog's bottom
-padding, so callers don't hand-roll a button-row. The buttons sit in one `.modal-footer-actions` row that never wraps,
-in any language: neither a label nor a button drops to a second line. Instead the panel's `min-width` rises to the row's
-width (`modal-resize.ts::panelMinWidth` over `footerRowWidth`, re-measured by a `ResizeObserver` on the row, since a
-label can change while the dialog is open), so a long translation widens the dialog. A `min-width` beats the caller's
-`width` and `max-width`, so this holds against any `containerStyle` and any drag. **Why**: French's "Revenir en arrière"
-dropped the progress dialog's Rollback onto a row of its own under the fixed 580 px. When the footer can't also hold a
-`footerLeading` control beside them, the whole group drops to its own row below it, still right-aligned (the trash
-dialog's switch + Cancel + Background + "Move to trash" squeezed each label onto two lines before). A dialog that
-hand-rolls its buttons in `children` gets none of this, so put them in `footer`, and a left-side group (the rename
-conflict's Cancel + Continue renaming, the error report's dev-only Save to disk) in `footerLeading`; the floor covers
-the `footer` row only, so keep a leading group short. `cmdr/dialog-buttons-in-footer` enforces it: inside a
-`ModalDialog` body, two or more full-size `Button`s in one parent (seeing through `{#if}` / `{#each}`) are a hand-built
-row. `size="mini"` toolbars and a lone in-body button pass. A layout the footer can't express opts out per element with
-its reason (`SuggestedOpsDialog`'s per-card actions, `CommercialReminderModal`'s equal-width pair). Pinned by
-`ModalDialog.svelte.test.ts` § "footer floor" (the arithmetic) and `dialog-resize.spec.ts` § "Dialog footer" (the
-progress dialog, plus each dialog whose row moved into the footer, opened through the gallery, with every button's
-longest translation). The title bar's padding, the footer's, and the body's side inset all come from ONE token
-(`--spacing-dialog`), so title, body, and buttons line up flush at the same inset and nothing crowds the title or the
-action row. **The body inset is not opt-outable**: there is no `padded` prop, and a body section must never re-add a
-horizontal inset of its OWN, in any token (that's a double inset; the offenders that drifted in all paid it with
-`--spacing-xl`, which is why grepping for `--spacing-dialog` found none of them). A block that genuinely needs to reach
-the panel edge cancels the inset locally with a negative inline margin, so the exception is visible at the one place it
-applies instead of the rule being off for the whole dialog. `dialog-inset.spec.ts` measures it: it walks the dialog
-gallery and compares the CONTENT edges (rect + border + padding, so a padded `<p>` can't pass on its box alone) of each
-title and its first body section.
+padding, so callers don't hand-roll a button-row. The buttons sit in one `.modal-footer-actions` row, and no label ever
+wraps, in any language. The panel's `min-width` rises to what the buttons take on one row
+(`modal-resize.ts::panelMinWidth` over `footerRowWidth`, which adds up the buttons and is re-measured when one resizes,
+comes, or goes), so a long translation widens the dialog. A `min-width` beats the caller's `width` and `max-width`, so
+this holds against any `containerStyle` and any drag, up to the window's own width less a margin: past that, the buttons
+wrap onto more rows, each whole and right-aligned, since a floor wider than the window cut off the outermost ones (the
+German rename question). **Why**: French's "Revenir en arrière" dropped the progress dialog's Rollback onto a row of its
+own under the fixed 580 px. When the footer can't also hold a `footerLeading` control beside them, the whole group drops
+to its own row below it, still right-aligned (the trash dialog's switch + Cancel + Background + "Move to trash" squeezed
+each label onto two lines before). A dialog that hand-rolls its buttons in `children` gets none of this, so put them in
+`footer`, and a left-side group (the rename conflict's Cancel + Continue renaming, the error report's dev-only Save to
+disk) in `footerLeading`; the floor covers the `footer` row only, so keep a leading group short.
+`cmdr/dialog-buttons-in-footer` enforces it: inside a `ModalDialog` body, two or more full-size `Button`s in one parent
+(seeing through `{#if}` / `{#each}`) are a hand-built row. `size="mini"` toolbars and a lone in-body button pass. A
+layout the footer can't express opts out per element with its reason (`SuggestedOpsDialog`'s per-card actions,
+`CommercialReminderModal`'s equal-width pair). Pinned by `ModalDialog.svelte.test.ts` § "footer floor" (the arithmetic)
+and `dialog-resize.spec.ts` § "Dialog footer" (the progress dialog, plus each dialog whose row moved into the footer,
+opened through the gallery, with every button's longest translation). The title bar's padding, the footer's, and the
+body's side inset all come from ONE token (`--spacing-dialog`), so title, body, and buttons line up flush at the same
+inset and nothing crowds the title or the action row. **The body inset is not opt-outable**: there is no `padded` prop,
+and a body section must never re-add a horizontal inset of its OWN, in any token (that's a double inset; the offenders
+that drifted in all paid it with `--spacing-xl`, which is why grepping for `--spacing-dialog` found none of them). A
+block that genuinely needs to reach the panel edge cancels the inset locally with a negative inline margin, so the
+exception is visible at the one place it applies instead of the rule being off for the whole dialog.
+`dialog-inset.spec.ts` measures it: it walks the dialog gallery and compares the CONTENT edges (rect + border + padding,
+so a padded `<p>` can't pass on its box alone) of each title and its first body section.
 
 **The body wraps unbreakable tokens, and only those** (`overflow-wrap: break-word`). A path, a URL, or a long filename
 has no break opportunity inside its last segment, so without it the string overflows the inset and runs to the panel

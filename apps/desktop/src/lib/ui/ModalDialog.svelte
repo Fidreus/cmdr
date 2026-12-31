@@ -302,9 +302,9 @@
     let footerRowPx = $state(0)
 
     /**
-     * A footer's buttons never wrap, in any language: the panel's `min-width` rises to the
-     * width they take on one row (`panelMinWidth`, written below), so a long translation
-     * widens the dialog instead. Observed: a label can change while the dialog is open.
+     * A footer's buttons keep to one row, in any language: the panel's `min-width` rises to the
+     * width they take on it (`panelMinWidth`, written below), so a long translation widens the
+     * dialog, until the window is too narrow. Observed: a label can change while the dialog is open.
      */
     $effect(() => {
         const [panel, actions] = [dialogElement, footerActionsElement]
@@ -1206,15 +1206,16 @@
         margin-top: calc(-1 * var(--spacing-xs));
     }
 
-    /* The buttons are one row that never shrinks, never wraps, and never wraps a
-       label: the panel's floor rises to fit it (`footerRowPx` in the script). When
-       the footer can't also hold the leading control beside them (a longer
-       translation, a third button), the whole group drops to a row of its own, still
-       hard right, rather than squeezing each label onto two lines. */
+    /* The buttons are one row that never wraps a label: the panel's floor rises to fit it
+       (`footerRowPx` in the script), up to what the window has room for. Only past that do
+       they wrap, each still whole and hard right. When the footer can't also hold the
+       leading control beside them (a longer translation, a third button), the whole group
+       drops to a row of its own first. */
     .modal-footer-actions {
         display: flex;
         flex-shrink: 0;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
+        max-width: 100%;
         justify-content: flex-end;
         align-items: center;
         gap: var(--spacing-dialog-actions-gap);
@@ -1226,6 +1227,7 @@
        still hard right. Only the order flips; Tab follows it through `data-focus-order`. */
     .modal-footer-actions.affirmative-first {
         flex-direction: row-reverse;
+        justify-content: flex-start; /* The right edge, in a reversed row. */
     }
 
     /* An access key's keytip, drawn while Alt is held where underlines can't paint (no Highlight

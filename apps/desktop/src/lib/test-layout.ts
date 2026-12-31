@@ -155,6 +155,7 @@ export class TestResizeObserver implements ResizeObserver {
 
   observe(target: Element): void {
     this.#targets.add(target)
+    liveObservers.add(this) // A disconnected observer watches again once it's given a target.
   }
 
   unobserve(target: Element): void {
