@@ -469,6 +469,8 @@ jobs:
               - 'fuzz/fuzz_targets/**'
               # The generated-sequences seeds, which `cmdr-operations`' replay reads.
               - 'fuzz/seeds/write_sequences/**'
+              # `cmdr-cli`'s tests hold this page to the command.
+              - 'docs/cli-reference.md'
               - '.github/workflows/rust-lane.yml'
               - '.github/actions/free-disk-if-small/**'
               - '.github/actions/pinned-rust-toolchain/**'
@@ -842,6 +844,7 @@ jobs:
             # them out of the class. `analytics-event-catalog` compares this one with the Rust code.
             docs-with-readers:
               - 'apps/desktop/src-tauri/src/analytics/DETAILS.md'
+              - 'docs/cli-reference.md'
             # The paths OpenSSF Scorecard's file-based checks read (scorecard v5.5.0, `checks/raw/`),
             # minus the content-based half the light lane looks for itself:
             # - `.github/**`: Dangerous-Workflow, SAST, and Token-Permissions read

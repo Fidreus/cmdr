@@ -321,6 +321,8 @@ var rustTestScopeRules = []rustScopeRule{
 		Why: "the copy engine's one-pass and batch tests copy out of real RAR fixtures (`transfer/volume/sequential_batch_tests.rs`, `copy_sequential_batch_tests.rs`, `strategy_sequential_tests.rs`), and the agent grants' tests open a split one (`tool_cells/granted_escape_tests.rs`)"},
 
 	// Paths outside every member that a member's tests or build read.
+	{Glob: "docs/cli-reference.md", Effect: scopeReaders, Readers: []string{"cmdr-cli"},
+		Why: "`reference.rs` holds the page to what the command says"},
 	{Glob: "CHANGELOG.md", Effect: scopeReaders, Readers: []string{"cmdr"},
 		Why: "`whats_new` embeds it and a test parses it"},
 	{Glob: "apps/desktop/src/lib/commands/command-ids.ts", Effect: scopeReaders, Readers: []string{"cmdr"},

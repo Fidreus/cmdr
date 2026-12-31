@@ -340,9 +340,10 @@ against 167 s through the light lane (19 runs, 2026-12-09 to 12-21). The recipe 
   `CONTRIBUTING.md`, and the Markdown in `docs/` and its `business`, `guides`, `notes`, `specs`, and `tooling` folders.
 - **Out, on purpose**: `docs/i18n/**` (the i18n checks read it), `CHANGELOG.md` (compiled into the app and shown on the
   site), website content, agent prompts, `docs/security.md` and `SECURITY.md` (Scorecard), docs in `apps/api-server` and
-  `apps/analytics-dashboard` (their filters have no docs exception), and `analytics/DETAILS.md` (`docs-with-readers`:
-  `analytics-event-catalog` compares it with the Rust code). A deletion, a rename, or an odd file mode takes a PR out
-  too: the website's trust source map names docs by path.
+  `apps/analytics-dashboard` (their filters have no docs exception), and the two in `docs-with-readers`:
+  `analytics/DETAILS.md` (`analytics-event-catalog` compares it with the Rust code) and `docs/cli-reference.md`
+  (`cmdr-cli`'s tests compare it with the command). A deletion, a rename, or an odd file mode takes a PR out too: the
+  website's trust source map names docs by path.
 - **What runs**: `scripts/check-docs.sh --ci`, which formats and link-checks the docs. `ci-coverage` rule 10 fails when
   a check the light lane runs on every change reads a doc of the class and isn't in that script (or in
   `docsOnlySkippedChecks`, with why a doc edit can't break it).
