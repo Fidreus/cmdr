@@ -2,11 +2,9 @@
 //! around it is written by hand.
 
 use std::collections::BTreeMap;
-use std::ffi::OsString;
 
-use crate::command_line::{own_flags, read};
+use crate::command_line::own_flags;
 use crate::help;
-use crate::shell_path::Shell;
 use crate::verbs::{Does, Field, Verb, Verbs};
 
 const PAGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/cli-reference.md");
@@ -200,56 +198,65 @@ fn wrapped(text: &str, indent: &str) -> String {
     out
 }
 
-/// Run it with `UPDATE_SNAPSHOT=1` after `verbs.json` or a verb's help changed, and commit the page.
-#[test]
-fn the_reference_page_is_up_to_date() {
-    let verbs = Verbs::read().expect("the embedded file reads");
-    let page = std::fs::read_to_string(PAGE).expect("the page").replace("\r\n", "\n");
-    let (before, rest) = page.split_once(FROM).expect("the first mark");
-    let (was, after) = rest.split_once(TO).expect("the second mark");
-    let now = section(&verbs);
-    if std::env::var_os("UPDATE_SNAPSHOT").is_some() {
-        std::fs::write(PAGE, format!("{before}{FROM}{now}{TO}{after}")).expect("write");
-        return;
-    }
-    let differs = now.lines().zip(was.lines()).find(|(now, was)| now != was);
-    assert!(
-        now == was,
-        "docs/cli-reference.md is out of date. Run this test with UPDATE_SNAPSHOT=1 and read the diff. \
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsString;
+
+    use super::*;
+    use crate::command_line::read;
+    use crate::shell_path::Shell;
+
+    /// Run it with `UPDATE_SNAPSHOT=1` after `verbs.json` or a verb's help changed, and commit the page.
+    #[test]
+    fn the_reference_page_is_up_to_date() {
+        let verbs = Verbs::read().expect("the embedded file reads");
+        let page = std::fs::read_to_string(PAGE).expect("the page").replace("\r\n", "\n");
+        let (before, rest) = page.split_once(FROM).expect("the first mark");
+        let (was, after) = rest.split_once(TO).expect("the second mark");
+        let now = section(&verbs);
+        if std::env::var_os("UPDATE_SNAPSHOT").is_some() {
+            std::fs::write(PAGE, format!("{before}{FROM}{now}{TO}{after}")).expect("write");
+            return;
+        }
+        let differs = now.lines().zip(was.lines()).find(|(now, was)| now != was);
+        assert!(
+            now == was,
+            "docs/cli-reference.md is out of date. Run this test with UPDATE_SNAPSHOT=1 and read the diff. \
          First line that differs (now, in the file): {differs:?}"
-    );
-}
-
-#[test]
-fn the_examples_are_good_command_lines() {
-    let verbs = Verbs::read().expect("the embedded file reads");
-    let mut named: Vec<&str> = verbs.verbs.iter().map(|verb| verb.name.as_str()).collect();
-    named.sort_unstable();
-    assert_eq!(
-        EXAMPLES.map(|(name, _)| name).to_vec(),
-        named,
-        "one for each verb, by name"
-    );
-    for (name, words) in EXAMPLES {
-        let words: Vec<OsString> = words.iter().map(|word| word.into()).collect();
-        let line = read(
-            verbs.find(name).expect("a verb"),
-            &words,
-            Shell::at("/work"),
-            std::io::empty(),
         );
-        assert!(line.is_ok(), "{name}: {line:?}");
     }
-}
 
-/// The page's own list of codes is by hand, and every one a refusal can end with has to be in it.
-#[test]
-fn the_page_explains_every_exit_code() {
-    let verbs = Verbs::read().expect("the embedded file reads");
-    let page = std::fs::read_to_string(PAGE).expect("the page");
-    let by_hand = page.split_once(FROM.trim_end()).expect("the first mark").0;
-    let ours = [0, 1, 2, 3, 6, 7, 9, 10, 11, 130];
-    for code in ours.iter().chain(verbs.exit_codes.values()) {
-        assert!(by_hand.contains(&format!("\n- **{code}**: ")), "{code}");
+    #[test]
+    fn the_examples_are_good_command_lines() {
+        let verbs = Verbs::read().expect("the embedded file reads");
+        let mut named: Vec<&str> = verbs.verbs.iter().map(|verb| verb.name.as_str()).collect();
+        named.sort_unstable();
+        assert_eq!(
+            EXAMPLES.map(|(name, _)| name).to_vec(),
+            named,
+            "one for each verb, by name"
+        );
+        for (name, words) in EXAMPLES {
+            let words: Vec<OsString> = words.iter().map(|word| word.into()).collect();
+            let line = read(
+                verbs.find(name).expect("a verb"),
+                &words,
+                Shell::at("/work"),
+                std::io::empty(),
+            );
+            assert!(line.is_ok(), "{name}: {line:?}");
+        }
+    }
+
+    /// The page's own list of codes is by hand, and every one a refusal can end with has to be in it.
+    #[test]
+    fn the_page_explains_every_exit_code() {
+        let verbs = Verbs::read().expect("the embedded file reads");
+        let page = std::fs::read_to_string(PAGE).expect("the page");
+        let by_hand = page.split_once(FROM.trim_end()).expect("the first mark").0;
+        let ours = [0, 1, 2, 3, 6, 7, 9, 10, 11, 130];
+        for code in ours.iter().chain(verbs.exit_codes.values()) {
+            assert!(by_hand.contains(&format!("\n- **{code}**: ")), "{code}");
+        }
     }
 }
