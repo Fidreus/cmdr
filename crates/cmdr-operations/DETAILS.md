@@ -3024,8 +3024,9 @@ compares nothing.
 the same comparison. The clipboard's cut knows its last paste.
 
 - **The record is the `LandedBefore`** that a stopped row's Retry would start with (`RetryRecipe::landed_before`), kept
-  by operation id with the places the job ran between (`manager/retry/stopped_moves.rs`, the last eight). The app's sink
-  reports a stop or a Cancel through `retain_unfinished`, as for a row.
+  by operation id with the places the job ran between (`manager/retry/stopped_moves.rs`, the last eight, and a name
+  somebody still goes by is the newest again, `still_in_use`). The app's sink reports a stop or a Cancel through
+  `retain_unfinished`, as for a row.
 - **The next start names the operation** (`LandedBefore::go_on_from`), and `start_volume_move` puts the record in its
   place (`going_on`). From there on nothing knows it was a paste.
 - **❗ It only counts for the same job**: the same two volume ids and the same folder, by its text, once each path is at

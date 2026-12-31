@@ -162,6 +162,24 @@ async fn a_rest_canceled_while_its_checked_says_that_files_are_there() {
     }
 }
 
+/// The clipboard keeps the name of the paste that was canceled in the queue, however many are canceled in their checks
+/// after it, and only the last few names are kept. ❗ The one it goes by is never the one that's forgotten.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_name_the_clipboard_goes_by_isnt_forgotten() {
+    for between in BOTH {
+        let cell = format!("{between:?}");
+        let waiting = Waiting::after(First::Canceled, between).await;
+        let queued = waiting.asked_for_and_canceled(By::APaste, &waiting.run.id).await;
+        for _ in 0..12 {
+            waiting
+                .asked_for_and_canceled_in_its_checks(By::APaste, &queued, &cell)
+                .await;
+        }
+        waiting.lets_go().await;
+        waiting.assert_a_paste_finishes_it(queued, &cell).await;
+    }
+}
+
 /// The start whose checks still run has no say in the rest any more once it was canceled: a press in between has it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_press_right_after_the_cancel_keeps_the_rest() {

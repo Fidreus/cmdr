@@ -137,6 +137,27 @@ impl StoppedMoves {
         None
     }
 
+    /// Somebody goes by the name `operation_id` still, so it and what it leads to are the newest: ❗ else the names of
+    /// later rests that never began take its room, and the next paste knows nothing.
+    pub(crate) fn still_in_use(&mut self, operation_id: &OperationId) {
+        let mut at = operation_id.clone();
+        // As in `of`.
+        for _ in 0..REMEMBERED {
+            let Some(known) = self.take(&at) else {
+                return;
+            };
+            let next = match &known {
+                Known::Brought { .. } => None,
+                Known::WentOnAs(next) | Known::NeverBegan(next) => Some(next.clone()),
+            };
+            self.keep(&at, known);
+            let Some(next) = next else {
+                return;
+            };
+            at = next;
+        }
+    }
+
     /// Whose button `operation_id`'s is: its own, but for a rest that never began.
     pub(crate) fn stands_for(&self, operation_id: &OperationId) -> OperationId {
         let mut at = operation_id;

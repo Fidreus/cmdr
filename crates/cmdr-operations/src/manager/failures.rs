@@ -183,7 +183,9 @@ impl OperationManager {
     /// What the stopped move `operation_id` brought, if that's still known, and which one says so
     /// ([`StoppedMoves::of`](super::StoppedMoves::of)).
     pub(crate) fn stopped_move(&self, operation_id: &OperationId) -> Option<(OperationId, StoppedMove)> {
-        self.inner.lock_ignore_poison().stopped_moves.of(operation_id)
+        let mut inner = self.inner.lock_ignore_poison();
+        inner.stopped_moves.still_in_use(operation_id);
+        inner.stopped_moves.of(operation_id)
     }
 
     /// Keeps the row: `Failed` with an `error`, `PartlyDone` without one.
