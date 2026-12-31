@@ -95,6 +95,7 @@ fn a_place_that_isnt_there_is_a_sentence_for_a_person() {
     let json = end("list", nothing_there(), true);
     assert_eq!(json.code, 6);
     assert!(json.out.is_some_and(|out| out.contains("notFound")));
+    assert_eq!(json.err, Vec::<String>::new());
 }
 
 #[test]

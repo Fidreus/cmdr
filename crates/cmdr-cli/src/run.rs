@@ -96,10 +96,11 @@ pub(crate) fn verb(verbs: &Verbs, verb: &Verb, words: &[OsString]) -> ExitCode {
 
 /// Prints `end`, and ends with its code.
 fn finish(end: &End, voice: &mut Voice) -> ExitCode {
-    let message = end.answer.as_ref().map(|answer| &answer["message"]);
+    let in_the_object =
+        |line: &str| (end.answer.as_ref()).is_some_and(|answer| answer["message"] == line || answer["detail"] == line);
     for line in &end.err {
-        // With `--json` a refusal's sentence is in the object.
-        if voice.format == Format::Plain || message != Some(&json!(line)) {
+        // With `--json` a refusal's sentence is in the object, and so is why nothing is there.
+        if voice.format == Format::Plain || !in_the_object(line) {
             voice.say(line);
         }
     }
