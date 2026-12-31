@@ -234,9 +234,7 @@ pub async fn move_volumes_with_progress(
         .cloned()
         .collect();
     let Some(locked) = plan_locked_on_volume(&*events, operation_id, state, &source_volume, &going).await else {
-        return Err(WriteFailure::synthetic(WriteOperationError::Cancelled {
-            message: "Operation cancelled by user".into(),
-        }));
+        return Err(WriteFailure::synthetic(WriteOperationError::cancelled()));
     };
     let locked = Arc::new(locked);
     let links = Arc::new(LinkCarry::for_move(state, &source_volume, &dest_volume, dest_path));
@@ -919,9 +917,7 @@ pub async fn move_volumes_with_progress(
                 files_processed: state.endings.moved(),
                 rollback,
             });
-            Err(WriteFailure::synthetic(WriteOperationError::Cancelled {
-                message: "Operation cancelled by user".into(),
-            }))
+            Err(WriteFailure::synthetic(WriteOperationError::cancelled()))
         }
         PostLoopIntent::Failed(err) => {
             // `err` is already the typed `WriteOperationError` the FE renders
