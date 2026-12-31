@@ -40,7 +40,8 @@ The types keep their names (`AgentDb`, `AgentStoreError`), and so do the log tar
 `main.db` holds agent state (conversations, messages, cost) and lives for years, so it can't be a delete-and-recreate
 cache like the drive index or `importance.db`. The operation-log effort built the forward-migration ladder as a reusable
 template (agent decision D3: a second consumer proves it generalizes). `migrations.rs` and `connection.rs` mirror the
-operation log's structure closely: a `meta` anchor table outside the ladder, one transaction per step, refuse-downgrade,
+operation log's structure closely: a `meta` anchor table outside the ladder, one transaction per step (it takes the
+write lock first and reads the version again under it, since every write connection climbs on open), refuse-downgrade,
 set aside and recreate only on the typed corrupt-DB sqlite code, and WAL + incremental auto-vacuum pragmas with NO
 custom collation (so the file stays `sqlite3`-inspectable). The two ladders are deliberately separate copies of the same
 tiny mechanism (each store self-contained, no cross-subsystem coupling); the `token_enum!` macro is duplicated in

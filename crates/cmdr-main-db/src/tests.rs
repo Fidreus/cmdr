@@ -2,6 +2,8 @@
 //! open→recreate/refuse behavior, consent, and the token round-trips. The conversation / message /
 //! FTS / cost query round-trips live in `crates/cmdr-agent/src/store/`.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use rusqlite::Transaction;
 
 use super::migrations::read_schema_version;
@@ -306,6 +308,55 @@ fn a_v18_dbs_calls_take_their_tools_new_names_once() {
         )
         .expect("the search index");
     assert_eq!(found, 1, "search still finds the message, once");
+}
+
+/// Every write connection runs the ladder, so two that open at launch can both read v18. The one that comes
+/// second has to look again: renamed twice, a stored `copy_items` would read as `initiate_copy`.
+#[test]
+fn a_ladder_that_another_connection_climbed_meanwhile_changes_nothing() {
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let db = main_db_path(dir.path());
+    let call = |tool: &str| format!(r#"[{{"tool_call":{{"call_id":"a","tool":"{tool}","arguments":{{}}}}}}]"#);
+    let first = cmdr_fs::sqlite_util::open(&db).expect("open");
+    first
+        .execute_batch("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;")
+        .expect("pragmas");
+    run_migrations(&first, &MIGRATIONS[..18]).expect("run up to v18");
+    first
+        .execute_batch(&format!(
+            "INSERT INTO conversations (id, title, created_at, updated_at) VALUES (100, 'old thread', 10, 10);
+             INSERT INTO messages (conversation_id, seq, role, content_blocks, text_for_search, created_at)
+             VALUES (100, 0, 'assistant', '{}', '', 10);",
+            call("copy_items")
+        ))
+        .expect("a message");
+
+    // It holds the lock with its step done and not committed, so the second one reads v18 and waits.
+    let climbing = Transaction::new_unchecked(&first, rusqlite::TransactionBehavior::Immediate).expect("the lock");
+    (MIGRATIONS[18].up)(&climbing).expect("v19");
+    climbing
+        .execute("UPDATE meta SET value = '19' WHERE key = 'schema_version'", [])
+        .expect("the stamp");
+    static WAITS: AtomicBool = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        let second = scope.spawn(|| {
+            let mut second = cmdr_fs::sqlite_util::open(&db).expect("open");
+            second
+                .busy_handler(Some(|_| {
+                    WAITS.store(true, Ordering::SeqCst);
+                    std::thread::yield_now();
+                    true
+                }))
+                .expect("a handler");
+            run_migrations(&second, &MIGRATIONS[..19])
+        });
+        while !WAITS.load(Ordering::SeqCst) && !second.is_finished() {
+            std::thread::yield_now();
+        }
+        climbing.commit().expect("the first one is through");
+        second.join().expect("no panic").expect("the second one opens too");
+    });
+    assert_eq!(stored_texts(&first), [call("copy")]);
 }
 
 /// Only a call is renamed, to the letter: an answer, a text, another tool, and a provider's own state stay as

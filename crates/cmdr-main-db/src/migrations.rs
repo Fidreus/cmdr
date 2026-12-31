@@ -22,7 +22,7 @@
 //! transforms the previous schema in place. Never edit or renumber a shipped step
 //! (users' DBs already ran it); the `up` runs against whatever the prior steps produced.
 
-use rusqlite::{Connection, Transaction};
+use rusqlite::{Connection, Transaction, TransactionBehavior};
 
 use super::AgentStoreError;
 
@@ -167,7 +167,13 @@ pub fn run_migrations(conn: &Connection, migrations: &[Migration]) -> Result<(),
     let mut pending: Vec<&Migration> = migrations.iter().filter(|m| m.version > current).collect();
     pending.sort_by_key(|m| m.version);
     for migration in pending {
-        let tx = conn.unchecked_transaction()?;
+        // The write lock first, and the version once more under it: every write connection climbs when it
+        // opens, so another one may have taken this step meanwhile, and a step run twice isn't harmless
+        // (v19 would take `copy_items` to `copy`, and that on to `initiate_copy`).
+        let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+        if read_schema_version(&tx)? >= migration.version {
+            continue;
+        }
         (migration.up)(&tx)?;
         stamp_schema_version(&tx, migration.version)?;
         tx.commit()?;
