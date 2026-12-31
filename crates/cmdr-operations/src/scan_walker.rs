@@ -554,6 +554,15 @@ impl<E> Walk<'_, '_, E> {
                     let mut repeated = Vec::new();
                     let kept: Vec<PathBuf> = entries
                         .flatten()
+                        // Judging a row can cost (an agent's copy asks its rules about each name), and a
+                        // folder can hold hundreds of thousands: Cancel, then Pause, as at every item.
+                        .take_while(|_| {
+                            let goes_on = !(ctx.is_cancelled)();
+                            if goes_on {
+                                (ctx.park_while_paused)();
+                            }
+                            goes_on
+                        })
                         .filter(|entry| {
                             let is_directory = entry.file_type().is_ok_and(|kind| kind.is_dir());
                             !is_left_out(ctx, path, device, &entry.file_name(), is_directory)
@@ -567,6 +576,10 @@ impl<E> Walk<'_, '_, E> {
                         })
                         .map(|entry| entry.path())
                         .collect();
+                    // ❗ Cut short then, so never walked on with.
+                    if (ctx.is_cancelled)() {
+                        return Err((ctx.on_cancelled)());
+                    }
                     self.note_repeated(path, repeated);
                     Children::Disk(kept.into_iter())
                 }

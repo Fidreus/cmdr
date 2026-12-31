@@ -280,6 +280,45 @@ fn run_walker_with_sources(sources: &[PathBuf]) -> WalkOutcome {
     }
 }
 
+/// A folder's rows are each judged before the first one is visited, and an agent's copy asks its
+/// rules about every name: 200,000 took 46 s in a dev build, with Cancel pressed and nothing happening.
+#[test]
+fn a_cancel_is_heard_between_the_rows_of_one_folder() {
+    let dir = cmdr_fs::testing::TestDir::new("scan-cancel-in-a-folder");
+    let root: &Path = &dir;
+    fs::create_dir(root.join("album")).unwrap();
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        fs::write(root.join("album").join(name), b"x").unwrap();
+    }
+    let judged = std::cell::Cell::new(0);
+    let canceled_at_the_first = |_: &Path, _: bool| {
+        judged.set(judged.get() + 1);
+        false
+    };
+    let is_cancelled = || judged.get() > 0;
+    let ctx = WalkContext {
+        protected: Some(&canceled_at_the_first),
+        is_cancelled: &is_cancelled,
+        ..plain_walk_context()
+    };
+
+    let walked = walk_sources_with_per_path(
+        &[root.join("album")],
+        &mut Vec::new(),
+        &mut Vec::new(),
+        &mut 0,
+        &mut 0,
+        &mut Instant::now(),
+        &mut HashSet::new(),
+        &mut HashSet::new(),
+        None,
+        &ctx,
+    );
+
+    assert_eq!(walked.err().as_deref(), Some("Cancelled"));
+    assert_eq!(judged.get(), 1, "the rows after the Cancel aren't judged any more");
+}
+
 #[test]
 fn walker_emits_current_dir_for_files() {
     let temp = tempfile::tempdir().unwrap();
