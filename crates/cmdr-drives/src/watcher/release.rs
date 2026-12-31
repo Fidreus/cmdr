@@ -226,7 +226,7 @@ impl ListingWatches {
         self.0.side.host().runtime().spawn(async move {
             tokio::time::sleep(quiet).await;
             if watches.rearm(&listing_id, generation) {
-                watches.handle_directory_change(&listing_id).await;
+                watches.reread_soon(&listing_id);
             }
         });
     }

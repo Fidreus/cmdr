@@ -68,4 +68,6 @@ mod watcher_incremental_test;
 #[cfg(all(test, not(target_os = "macos")))] // The `notify` half, which macOS doesn't build
 mod watcher_notify_test;
 #[cfg(test)]
+mod watcher_rereads_test;
+#[cfg(test)]
 mod watcher_test;

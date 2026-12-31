@@ -10,6 +10,7 @@
   per-platform streams speak one `ListingChange`: `watcher/fsevents.rs` (macOS, our `cmdr-fsevent-stream` fork, with its
   own debounce window) and `watcher/notify_stream.rs` (elsewhere, `notify-debouncer-full` over inotify).
 - `watcher/release.rs`: letting a watch go for Cmdr's own write or a leaving drive, and taking it back.
+- `watcher/rereads.rs`: the full re-reads a watch asks for, one at a time per folder.
 
 ## Watcher threading
 
@@ -20,6 +21,26 @@ events or ambiguous event kinds), then again in v0.24.0 via the git watcher's `F
 engine spawns every re-read on the runtime it was built with (`crates/cmdr-listing/CLAUDE.md`, enforced by its
 `clippy.toml`), so a `FullRefresh` from any thread is safe. App code on a watcher OS thread uses the host's runtime
 (`ListingSide::host`), on every watcher OS thread (git, SMB, MTP, archive), not just notify-rs.
+
+## One re-read at a time
+
+Every full re-read a watch asks for (a batch over 500, a `Rescan`, a replaced root, an arm that missed a change, a
+re-arm) goes through `rereads.rs::reread_soon`. One runs per folder; what asks meanwhile is remembered, and however many
+ask, each listing is read once more when it's through. That last read started after the last change, so the pane ends up
+right.
+
+- **Why**: a move of many files sends a batch per debounce window, and a read of a huge folder outlasts many windows.
+  Each window's own read held a runtime worker, both panes' folders change, and once every worker was taken a Cancel
+  waited like anything else. Moving 200,000 empty files between two open folders, 5,300 a second, with the cancel asked
+  for at 22,000 on the same runtime: 5.5 s and 39,500 more files before, under 1 ms and two files after, and the panes
+  were right 4.5 s after the cancel rather than 15.2 s (macOS 27, 10 cores, debug build, `rename` in a loop,
+  2026-12-31).
+- **❌ Not ⌘R**: `handle_directory_change` reads now, beside a watch's read. `crates/cmdr-listing/DETAILS.md` § "Read
+  generations" says why it never queues, and what keeps an older read from landing over a newer one.
+- **A read counts as given up on once its listing is closed**: one on a mount that died may never return, and the
+  folder's next pane must not wait for it.
+
+Pinned by `watcher_rereads_test.rs`.
 
 ## Arming a listing watch is detached
 

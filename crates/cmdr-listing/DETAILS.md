@@ -1550,7 +1550,8 @@ carried the older state, and nothing corrected it: a 3,000-file `cmd` loop on Wi
 berth is taken, so an awaited ⌘R would return before its read landed and E2E's `flush_file_watcher` would go flaky; a
 turn held by a read stalled on a dead mount is held forever (a read is never aborted), so ⌘R would queue behind it
 instead of reading through the recovered mount; and the turnstile keys on the notifier's raw path while a listing keys
-on its `ListingPath`, which differ for MTP. Pinned by `read_generation_test.rs`.
+on its `ListingPath`, which differ for MTP. Pinned by `read_generation_test.rs`. The local watch bounds its own bursts
+of `refresh` before they get here (`crates/cmdr-drives/src/watcher/DETAILS.md` § "One re-read at a time").
 
 ## Index sizes off the lock
 

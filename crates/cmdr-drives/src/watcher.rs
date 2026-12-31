@@ -36,6 +36,7 @@ mod fsevents;
 #[cfg(not(target_os = "macos"))]
 mod notify_stream;
 mod release;
+mod rereads;
 #[cfg(target_os = "macos")]
 pub(super) use fsevents::WatchRoot;
 #[cfg(all(test, target_os = "macos"))]
@@ -136,6 +137,8 @@ struct Inner {
     side: Arc<dyn ListingSide>,
     /// NOTE: No entries here: the listing cache holds them.
     watches: RwLock<HashMap<ListingId, WatchedDirectory>>,
+    /// Which folders are being re-read for a watch (`watcher/rereads.rs`).
+    rereads: rereads::Rereads,
     /// Drives held for a removal or lock query, in the listing spelling: nothing under one re-arms
     /// (a write's quiet timer included) until [`ListingWatches::take_back_drive`].
     held_drives: Mutex<Vec<PathBuf>>,
@@ -150,6 +153,7 @@ impl ListingWatches {
         Self(Arc::new(Inner {
             side,
             watches: RwLock::default(),
+            rereads: rereads::Rereads::default(),
             held_drives: Mutex::default(),
             #[cfg(any(test, feature = "testing"))]
             real_streams: Mutex::default(),
@@ -403,15 +407,7 @@ impl ListingWatches {
                 "start_watching_detached: {} may have changed before its watch started, re-reading",
                 LogPrivate::dir_path(path)
             );
-            let lid = listing_id.clone();
-            // The host's runtime: this runs on the blocking pool, outside any
-            // Tokio context (see `handle_directory_change_incremental`).
-            let watches = self.clone();
-            self.0
-                .side
-                .host()
-                .runtime()
-                .spawn(async move { watches.handle_directory_change(&lid).await });
+            self.reread_soon(listing_id);
         }
     }
 }
@@ -564,20 +560,11 @@ fn watch_root_identity_changed(changes: &[ListingChange], dir_path: &Path, canon
 impl ListingWatches {
     /// Processes individual file-system events incrementally instead of re-reading the whole directory.
     ///
-    /// Falls back to `handle_directory_change` when the batch is too big or says the OS lost
+    /// Falls back to a full re-read (`Self::reread_soon`) when the batch is too big or says the OS lost
     /// history (`ListingChange::Rescan`).
     pub(super) fn handle_directory_change_incremental(&self, listing_id: &ListingId, changes: Vec<ListingChange>) {
         if changes.len() > FULL_REREAD_THRESHOLD || changes.contains(&ListingChange::Rescan) {
-            let lid = listing_id.clone();
-            // The host's runtime instead of `tokio::spawn`: this runs on notify's
-            // debouncer thread or the blocking pool, neither of which is in a Tokio
-            // context. A runtime in hand works from any thread.
-            let watches = self.clone();
-            self.0
-                .side
-                .host()
-                .runtime()
-                .spawn(async move { watches.handle_directory_change(&lid).await });
+            self.reread_soon(listing_id);
             return;
         }
 
@@ -611,14 +598,7 @@ impl ListingWatches {
         // Re-read instead: that diffs against disk, replaces the listing, and emits
         // `directory-deleted` plus stops the watch when the directory is really gone.
         if watch_root_identity_changed(&changes, &dir_path, &canonical_dir) {
-            let lid = listing_id.clone();
-            // The host's runtime, not `tokio::spawn`: see the fallback above.
-            let watches = self.clone();
-            self.0
-                .side
-                .host()
-                .runtime()
-                .spawn(async move { watches.handle_directory_change(&lid).await });
+            self.reread_soon(listing_id);
             return;
         }
 
@@ -654,8 +634,8 @@ impl ListingWatches {
     }
 
     /// Force a re-read of a directory listing, computing and emitting any diff.
-    /// Called by the file watcher on change events, and also available as a Tauri
-    /// command for cases where the watcher doesn't fire (e.g. rename-move on Linux).
+    /// Behind the watcher's own re-reads (`watcher/rereads.rs`) and the refresh command, which
+    /// never waits for one of those: a person's ⌘R reads now.
     ///
     /// The engine re-reads through the listing's volume (`Listings::refresh`); this
     /// wrapper owns what the app does with the outcome: `directory-deleted` plus
