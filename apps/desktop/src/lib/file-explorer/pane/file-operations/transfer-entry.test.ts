@@ -5,6 +5,7 @@ import {
   letsNothingGo,
   resolveSourceVolumeId,
   sourceVolumeIdOrToast,
+  whyNoMoveFrom,
 } from './transfer-entry'
 import { clearAllToasts, getToasts } from '#lib/ui/toast/index.js'
 import { searchResultsNotAFolderToast } from '#lib/search/capabilities.js'
@@ -354,5 +355,10 @@ describe('letsNothingGo', () => {
     ['a camera that takes no new files', 'mtp-0-5:65537', '/DCIM/a.jpg', false],
   ])('%s', (_, volumeId, path, answer) => {
     expect(letsNothingGo({ volumeId, paths: [path] }, volumes)).toBe(answer)
+  })
+
+  it('grays Move out in the dialog by the same rule', () => {
+    expect(whyNoMoveFrom('image', volumes, '/Volumes/Test image')).toContain('Test image')
+    expect(whyNoMoveFrom('mtp-0-5:65537', volumes, '/DCIM')).toBeNull()
   })
 })

@@ -753,7 +753,7 @@ copy/move:
   branch marks it with `.is-active` instead).
 - **Move is grayed out where nothing can be taken away** (a disk image, a tar, a backup, a read-only drive), with the
   reason as its tooltip and in its `aria-label`; F6 does nothing there. `transfer-entry.ts::whyNoMoveFrom` asks the same
-  thing as the guard that refuses F6 in the pane.
+  thing as the guard that refuses F6 in the pane, so a camera that only takes no new files keeps its Move.
 - **Both compress-only blocks live in one `.compress-extras` wrapper** that stacks them on the dialog body's rhythm and
   gives the mode switch a single element to `transition:slide`. The dialog passes `growDownward` to `ModalDialog` so the
   extra height extends downward instead of re-centering the whole dialog mid-switch (`lib/ui/DETAILS.md` § ModalDialog).

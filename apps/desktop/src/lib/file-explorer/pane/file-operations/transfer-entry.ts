@@ -188,10 +188,11 @@ export function checkMoveSourceGuard(
 
 /**
  * Why nothing can be moved out of the place a transfer takes from, for the dialog that a copy from there
- * opens, or `null` where a move can be picked too.
+ * opens, or `null` where a move can be picked too: by the rule of {@link checkMoveSourceGuard}, as F6 goes.
  */
 export function whyNoMoveFrom(sourceVolumeId: string, volumes: VolumeInfo[], sourcePath: string): string | null {
-  return readOnlyPlaceAlert('source', sourceVolumeId, volumes, sourcePath)?.message ?? null
+  const source = checkMoveSourceGuard(sourceVolumeId, sourcePath, volumes)
+  return source.ok ? null : source.alert.message
 }
 
 /**

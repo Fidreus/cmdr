@@ -523,10 +523,10 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     // Captured here, all of it: the drop menu below may stay up while a tab moves on.
     const { destination } = verdict
     const sourcePaneSide = sourcePaneOf(source.origin)
-    const transfer = (op: 'move' | 'copy') => {
+    const transfer = (op: 'move' | 'copy', isOffLabel = offLabel) => {
       reportDropReceived(origin, 'transfer', op, paths.length)
       const { identity } = source
-      void handleFileDrop({ paths, destination, operation: op, identity, sourcePaneSide, isOffLabel: offLabel })
+      void handleFileDrop({ paths, destination, operation: op, identity, sourcePaneSide, isOffLabel })
     }
     // A right-button drop asks first where the platform does (Explorer's Copy here, Move here,
     // Cancel), offering the keys' and volumes' answer first. The identity is consumed above, so
@@ -534,8 +534,11 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     if (rightButton && convention('rightDrag') === 'asksOnDrop') {
       void askDropChoice(position, operation).then((choice) => {
         if (choice === null) report('cancelled')
-        // The menu offers Move whatever the items' place; the dialog then says why it's a copy.
-        else transfer(choice === 'noMenu' || nothingLeaves(source) ? operation : choice)
+        else if (choice === 'noMenu') transfer(operation)
+        // The menu offers Move whatever the items' place. ❗ The dialog then says why it's a copy, so it
+        // shows also with "Skip confirmation" on: else the picked Move would copy unseen.
+        else if (choice === 'move' && nothingLeaves(source)) transfer('copy', true)
+        else transfer(choice)
       })
       return
     }

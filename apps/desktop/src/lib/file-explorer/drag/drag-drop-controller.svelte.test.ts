@@ -589,44 +589,44 @@ describe('drag-drop-controller', () => {
       return trackEventSpy.mock.calls.filter(([name]) => name === 'drop_received').map(([, props]) => props)
     }
 
-    it('asks first on Windows, offering the plain drop’s operation, and runs the pick', async () => {
-      withConventions('windows')
-      askDropChoiceSpy.mockResolvedValue('copy')
+    /** Drops `path` on a folder of the main disk with the right button, on Windows where `picks` answers its menu. */
+    async function dropWithRightButton(picks?: string | null, path = SAME_VOL_PATH_A, volumes = [ROOT_VOLUME]) {
+      if (picks !== undefined) withConventions('windows')
+      askDropChoiceSpy.mockResolvedValue(picks)
       resolveDropTargetSpy.mockReturnValue(folderTarget(SAME_VOL_PATH_B, 'right'))
-      const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
-      controller.handleDrop([SAME_VOL_PATH_A], { x: 7, y: 9 }, true)
-      expect(askDropChoiceSpy).toHaveBeenCalledWith({ x: 7, y: 9 }, 'move')
+      const { controller, showTransfer } = create({ volumes })
+      controller.handleDrop([path], { x: 7, y: 9 }, true)
       await flushSettled()
+      return showTransfer
+    }
+
+    it('asks first on Windows, offering the plain drop’s operation, and runs the pick', async () => {
+      const showTransfer = await dropWithRightButton('copy')
+      expect(askDropChoiceSpy).toHaveBeenCalledWith({ x: 7, y: 9 }, 'move')
       expect(showTransfer).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'copy' }))
       expect(dropEvents()).toEqual([expect.objectContaining({ outcome: 'transfer', op: 'copy' })])
     })
 
     it('does nothing but report when the person cancels', async () => {
-      withConventions('windows')
-      askDropChoiceSpy.mockResolvedValue(null)
-      resolveDropTargetSpy.mockReturnValue(folderTarget(SAME_VOL_PATH_B, 'right'))
-      const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
-      controller.handleDrop([SAME_VOL_PATH_A], { x: 1, y: 1 }, true)
-      await flushSettled()
+      const showTransfer = await dropWithRightButton(null)
       expect(showTransfer).not.toHaveBeenCalled()
       expect(dropEvents()).toEqual([expect.objectContaining({ outcome: 'cancelled' })])
     })
 
     it('runs the plain drop when the window draws no menu', async () => {
-      withConventions('windows')
-      askDropChoiceSpy.mockResolvedValue('noMenu')
-      resolveDropTargetSpy.mockReturnValue(folderTarget(SAME_VOL_PATH_B, 'right'))
-      const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
-      controller.handleDrop([SAME_VOL_PATH_A], { x: 1, y: 1 }, true)
-      await flushSettled()
+      const showTransfer = await dropWithRightButton('noMenu')
       expect(showTransfer).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'move' }))
     })
 
+    it('copies from a read-only drive when Move is picked, and always shows the dialog that says why', async () => {
+      const showTransfer = await dropWithRightButton('move', `${EXT_VOLUME.path}/a.txt`, [
+        { ...EXT_VOLUME, mountIsReadOnly: true },
+      ])
+      expect(showTransfer.mock.calls[0][0]).toMatchObject({ operationType: 'copy', confirmDestination: true })
+    })
+
     it('never asks where the right button doesn’t drag (macOS)', async () => {
-      resolveDropTargetSpy.mockReturnValue(folderTarget(SAME_VOL_PATH_B, 'right'))
-      const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
-      controller.handleDrop([SAME_VOL_PATH_A], { x: 1, y: 1 }, true)
-      await flushSettled()
+      const showTransfer = await dropWithRightButton()
       expect(askDropChoiceSpy).not.toHaveBeenCalled()
       expect(showTransfer).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'move' }))
     })
