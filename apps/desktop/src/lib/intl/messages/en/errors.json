@@ -2594,6 +2594,15 @@
     "description": "Body of the copy/move/delete error dialog when reading the source failed. Plain text. Uses a contraction (\"Couldn't\").",
     "screenshot": "transfer-error-read_error.png"
   },
+  "errors.write.readError.messageNamed": "Couldn’t read {path}.",
+  "@errors.write.readError.messageNamed": {
+    "description": "Like errors.write.readError.message, with the item it stopped at by its path: a copy, move, or delete of many items ended there. The path can be a file or a folder, and takes no case ending. Plain text.",
+    "placeholders": {
+      "path": "the path of the file or folder that couldn’t be read"
+    },
+    "screenshot": "transfer-error-read_error.png"
+  },
+
   "@errors.write.readError.suggestion": {
     "description": "Recovery suggestion when reading the source failed. Plain text. \"technical details below\" refers to an expandable section in the same dialog.",
     "screenshot": "transfer-error-read_error.png"
@@ -3479,6 +3488,16 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.permissionDenied.message.sourceMoveNamed": "You don’t have permission to move {path} out of its folder.",
+  "@errors.write.permissionDenied.message.sourceMoveNamed": {
+    "description": "Like errors.write.permissionDenied.message.sourceMove, with the item the move stopped at by its path (a file or a folder; the path takes no case ending). Either it couldn’t be read, or it couldn’t be taken out of its folder. Plain text.",
+    "placeholders": {
+      "path": "the path of the file or folder that stays where it was"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+
   "@errors.write.permissionDenied.suggestion.sourceRead": {
     "description": "Recovery suggestion when the SOURCE of a copy refused to be read. Plain text. Uses a contraction (\"it's\"). Raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",

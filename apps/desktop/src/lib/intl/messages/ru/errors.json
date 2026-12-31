@@ -1729,6 +1729,10 @@
   "@errors.write.readError.title.compress": {
     "sourceHash": "357023b"
   },
+  "errors.write.readError.messageNamed": "Не удалось прочитать {path}.",
+  "@errors.write.readError.messageNamed": {
+    "sourceHash": "9fa0c48"
+  },
   "errors.write.writeError.title.copy": "Не удалось скопировать",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -2220,6 +2224,10 @@
   "errors.write.permissionDenied.message.sourceCopyNamed": "У вас нет разрешения читать {path}, поэтому этот объект нельзя скопировать.",
   "@errors.write.permissionDenied.message.sourceCopyNamed": {
     "sourceHash": "c069ea3"
+  },
+  "errors.write.permissionDenied.message.sourceMoveNamed": "У вас нет разрешения перемещать {path} из его папки.",
+  "@errors.write.permissionDenied.message.sourceMoveNamed": {
+    "sourceHash": "1583736"
   },
   "errors.write.insufficientSpace.title": "Возможно, в целевом месте не хватит места",
   "@errors.write.insufficientSpace.title": {

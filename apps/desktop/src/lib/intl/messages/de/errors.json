@@ -1729,6 +1729,10 @@
   "@errors.write.readError.title.compress": {
     "sourceHash": "357023b"
   },
+  "errors.write.readError.messageNamed": "{path} ließ sich nicht lesen.",
+  "@errors.write.readError.messageNamed": {
+    "sourceHash": "9fa0c48"
+  },
   "errors.write.writeError.title.copy": "Kopieren nicht möglich",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -2220,6 +2224,10 @@
   "errors.write.permissionDenied.message.sourceCopyNamed": "Du hast keine Berechtigung, {path} zu lesen, deshalb lässt sich dieses Objekt nicht kopieren.",
   "@errors.write.permissionDenied.message.sourceCopyNamed": {
     "sourceHash": "c069ea3"
+  },
+  "errors.write.permissionDenied.message.sourceMoveNamed": "Du hast keine Berechtigung, {path} aus seinem Ordner zu bewegen.",
+  "@errors.write.permissionDenied.message.sourceMoveNamed": {
+    "sourceHash": "1583736"
   },
   "errors.write.insufficientSpace.title": "Am Ziel ist vielleicht nicht genügend Speicherplatz frei",
   "@errors.write.insufficientSpace.title": {

@@ -1729,6 +1729,10 @@
   "@errors.write.readError.title.compress": {
     "sourceHash": "357023b"
   },
+  "errors.write.readError.messageNamed": "No se ha podido leer {path}.",
+  "@errors.write.readError.messageNamed": {
+    "sourceHash": "9fa0c48"
+  },
   "errors.write.writeError.title.copy": "No se ha podido copiar",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -2220,6 +2224,10 @@
   "errors.write.permissionDenied.message.sourceCopyNamed": "No tienes permiso para leer {path}, así que no se puede copiar.",
   "@errors.write.permissionDenied.message.sourceCopyNamed": {
     "sourceHash": "c069ea3"
+  },
+  "errors.write.permissionDenied.message.sourceMoveNamed": "No tienes permiso para mover {path} fuera de su carpeta.",
+  "@errors.write.permissionDenied.message.sourceMoveNamed": {
+    "sourceHash": "1583736"
   },
   "errors.write.insufficientSpace.title": "Puede que el destino no tenga suficiente espacio",
   "@errors.write.insufficientSpace.title": {

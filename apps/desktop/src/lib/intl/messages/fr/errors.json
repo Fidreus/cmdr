@@ -1729,6 +1729,10 @@
   "@errors.write.readError.title.compress": {
     "sourceHash": "357023b"
   },
+  "errors.write.readError.messageNamed": "Impossible de lire {path}.",
+  "@errors.write.readError.messageNamed": {
+    "sourceHash": "9fa0c48"
+  },
   "errors.write.writeError.title.copy": "Copie impossible",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -2220,6 +2224,10 @@
   "errors.write.permissionDenied.message.sourceCopyNamed": "Vous n’avez pas l’autorisation de lire {path}, cet élément ne peut donc pas être copié.",
   "@errors.write.permissionDenied.message.sourceCopyNamed": {
     "sourceHash": "c069ea3"
+  },
+  "errors.write.permissionDenied.message.sourceMoveNamed": "Vous n’avez pas l’autorisation de déplacer {path} hors de son dossier.",
+  "@errors.write.permissionDenied.message.sourceMoveNamed": {
+    "sourceHash": "1583736"
   },
   "errors.write.insufficientSpace.title": "La destination n’a peut-être pas assez d’espace libre",
   "@errors.write.insufficientSpace.title": {

@@ -1729,6 +1729,10 @@
   "@errors.write.readError.title.compress": {
     "sourceHash": "357023b"
   },
+  "errors.write.readError.messageNamed": "Kon {path} niet lezen.",
+  "@errors.write.readError.messageNamed": {
+    "sourceHash": "9fa0c48"
+  },
   "errors.write.writeError.title.copy": "Kopiëren lukte niet",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -2220,6 +2224,10 @@
   "errors.write.permissionDenied.message.sourceCopyNamed": "Je hebt geen bevoegdheid om {path} te lezen, dus dit onderdeel kan niet worden gekopieerd.",
   "@errors.write.permissionDenied.message.sourceCopyNamed": {
     "sourceHash": "c069ea3"
+  },
+  "errors.write.permissionDenied.message.sourceMoveNamed": "Je hebt geen bevoegdheid om {path} uit zijn map te verplaatsen.",
+  "@errors.write.permissionDenied.message.sourceMoveNamed": {
+    "sourceHash": "1583736"
   },
   "errors.write.insufficientSpace.title": "De bestemming heeft misschien niet genoeg ruimte",
   "@errors.write.insufficientSpace.title": {

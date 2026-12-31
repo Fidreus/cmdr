@@ -551,6 +551,10 @@
   "@errors.write.readError.title.compress": {
     "sourceHash": "016474b"
   },
+  "errors.write.readError.messageNamed": "No se pudo leer {path}.",
+  "@errors.write.readError.messageNamed": {
+    "sourceHash": "971160f"
+  },
   "errors.write.writeError.title.copy": "No se pudo copiar",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "5a77ac4"

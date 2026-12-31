@@ -153,17 +153,6 @@ const simpleMessageFactories: Partial<
     message: w('destinationFull.message'),
     suggestion: w('destinationFull.suggestion'),
   }),
-  read_error: (op) => ({
-    title: titleForOperation('readError.title', op),
-    message: w('readError.message'),
-    suggestion: w('readError.suggestion'),
-  }),
-  // Worded as the failure it is one kind of, until the summary dialog gives it words of its own (#261).
-  source_damaged: (op) => ({
-    title: titleForOperation('readError.title', op),
-    message: w('readError.message'),
-    suggestion: w('readError.suggestion'),
-  }),
   write_error: (op) => ({
     title: titleForOperation('writeError.title', op),
     message: w('writeError.message'),
@@ -297,10 +286,16 @@ function permissionDeniedMessage(
   }
 }
 
-/** The source refused. A copy names the file it can't read, since the picked folder can hold thousands. */
+/** The source refused. A copy and a move name the item they stopped at, since the picked folder can hold thousands. */
 function sourceRefusedKey(op: TransferOperationType, path: string): string {
-  if (op === 'copy') return path === '' ? 'sourceCopy' : 'sourceCopyNamed'
-  return op === 'move' ? 'sourceMove' : 'other'
+  const named = path === '' ? '' : 'Named'
+  if (op === 'copy') return `sourceCopy${named}`
+  return op === 'move' ? `sourceMove${named}` : 'other'
+}
+
+/** A source that didn't read, by the item it stopped at where the backend knows it. */
+function unreadableMessage(path: string): string {
+  return path === '' ? w('readError.message') : w('readError.messageNamed', { path: pathHtml(path) })
 }
 
 /** The advice half of `permissionDeniedMessage`: the errno's answer first, then the operation's. */
@@ -667,6 +662,15 @@ function operationWordedMessage(
     // which of the files it was, and that there's no archive.
     case 'source_changed':
       return namedItemSentences(operationType === 'compress' ? 'sourceChangedInCompress' : 'sourceChanged', error.path)
+    // `source_damaged` is worded as the failure it is one kind of, until the summary dialog gives it words of its
+    // own (#261).
+    case 'read_error':
+    case 'source_damaged':
+      return {
+        title: titleForOperation('readError.title', operationType),
+        message: unreadableMessage(error.path),
+        suggestion: w('readError.suggestion'),
+      }
     default:
       return refusalMessage(error, operationType) ?? shareLinkMessage(error)
   }

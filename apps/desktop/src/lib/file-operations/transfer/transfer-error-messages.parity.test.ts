@@ -358,7 +358,7 @@ const cases: Case[] = [
     op: 'move',
     expected: {
       title: 'Couldn’t move',
-      message: 'Couldn’t read from the source.',
+      message: 'Couldn’t read /p.',
       suggestion: 'Try again. If the problem persists, check the technical details below.',
     },
   },
@@ -368,7 +368,7 @@ const cases: Case[] = [
     op: 'move',
     expected: {
       title: 'Couldn’t move',
-      message: 'Couldn’t read from the source.',
+      message: 'Couldn’t read /p.',
       suggestion: 'Try again. If the problem persists, check the technical details below.',
     },
   },
@@ -1709,7 +1709,7 @@ const cases: Case[] = [
     op: 'trash',
     expected: {
       title: 'Couldn’t move to trash',
-      message: 'Couldn’t read from the source.',
+      message: 'Couldn’t read /p.',
       suggestion: 'Try again. If the problem persists, check the technical details below.',
     },
   },
@@ -1903,7 +1903,7 @@ const cases: Case[] = [
     mac: true,
     expected: {
       title: 'Couldn’t access this location',
-      message: 'You don’t have permission to move this item out of its folder.',
+      message: 'You don’t have permission to move /Volumes/share/a.txt out of its folder.',
       suggestion:
         'Check that you have write access to the parent folder. The file may be locked. Unlock it in Finder (Get Info > uncheck Locked) and try again.',
     },
