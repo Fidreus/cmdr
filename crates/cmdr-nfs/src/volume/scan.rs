@@ -24,4 +24,8 @@ impl ScanSource for NfsVolume {
     fn rows_answer_for_a_stat(&self) -> bool {
         true
     }
+
+    fn shown_entry_count(&self, folder: &AppPath) -> Option<usize> {
+        self.inner.host.listings().shown_entry_count(self.volume_id(), folder)
+    }
 }

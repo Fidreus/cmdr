@@ -393,8 +393,9 @@ The mode, and nothing else: SFTP v3 attrs carry no flags or DOS attributes, so `
   tree from a server that stopped answering, and leaves Cancel with nothing to land on until the whole subtree is
   counted. The boundary is `cmdr_fs::volume::ScanBoundary`, threaded by `scan_walk`, so both the cumulative-for-the-call
   promise and the per-entry stop come for free and can't drift from the other backends'.
-- **From 16 picked items in one folder, their own stats are that folder's listing** (`rows_answer_for_a_stat`,
-  `crates/cmdr-fs/DETAILS.md` § "`ScanBoundary`: one seam, so a walk can't count without asking").
+- **Many picked items of one folder come off its listing, not their own stats** (`rows_answer_for_a_stat`; a row sent
+  without its mode, which holds the kind, or without a date is asked about: `crates/cmdr-fs/DETAILS.md` §
+  "`ScanBoundary`: one seam, so a walk can't count without asking").
 - ⚠️ **The batch walks EVERY path's whole subtree, one path at a time.** There's no pipelined-stat shortcut here (SMB
   has one; this backend runs `scan_recursive` per path and only borrows the single path's `top_level_is_directory` for
   the aggregate). So a batch of one directory is a full recursive walk, ❌ never a cheap "what is this path?". A caller

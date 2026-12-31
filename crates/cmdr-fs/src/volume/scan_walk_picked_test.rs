@@ -14,6 +14,7 @@ fn loose_files(count: usize) -> (FakeTree, Vec<AppPathBuf>) {
     // The link's own stat follows it to a file, which its row can't say.
     tree.files.insert("/loose/way".into(), 7);
     tree.rows_answer = true;
+    tree.shown = Some(count + 2);
     let picked = names.iter().map(String::as_str).chain(["sub", "way"]);
     let paths = picked.map(|name| app(&format!("/loose/{name}"))).collect();
     (tree, paths)
@@ -90,4 +91,61 @@ async fn what_the_listing_does_not_answer_is_asked_by_itself() {
     paths.push(app("/loose/gone.txt"));
     let gone = scan_trees(&tree, &paths, &ScanBoundary::silent()).await;
     assert!(matches!(gone, Err(VolumeError::NotFound(path)) if path == "/loose/gone.txt"));
+}
+
+/// A listing of a huge folder takes minutes on a slow line, and sixteen questions a second.
+#[tokio::test]
+async fn a_few_dozen_items_of_a_huge_folder_are_asked_about_one_by_one() {
+    for shown in [Some(100_000), None] {
+        let (mut tree, paths) = loose_files(40);
+        tree.shown = shown;
+        scan_trees(&tree, &paths, &ScanBoundary::silent()).await.expect("scans");
+        // Its subfolder is a picked item, so only that one is listed.
+        assert_eq!(tree.listings_of("/loose"), 0, "{shown:?}");
+        assert_eq!(tree.statted.lock_ignore_poison().len(), paths.len(), "{shown:?}");
+    }
+}
+
+#[test]
+fn a_listing_pays_when_enough_of_the_folder_is_picked() {
+    assert!(listing_pays(16, Some(400)));
+    assert!(!listing_pays(16, Some(401)));
+    assert!(!listing_pays(15, Some(15)));
+    assert!(listing_pays(4_000, Some(100_000)));
+    assert!(!listing_pays(1_000, None), "nobody knows how big it is");
+    assert!(listing_pays(2_000, None));
+}
+
+/// "Overwrite older" reads the date, and a link whose row doesn't say so has its own size.
+#[tokio::test]
+async fn a_row_that_leaves_something_out_is_asked_about_by_itself() {
+    let (mut tree, paths) = loose_files(ONE_LISTING_FROM);
+    let rows = tree.dirs.get_mut("/loose").expect("the folder");
+    rows[1].modified_at = None;
+    rows[2].size = None;
+    tree.short_rows = vec!["f1.txt".into(), "f3.txt".into()];
+    let scanned = scan_trees(&tree, &paths, &ScanBoundary::silent()).await.expect("scans");
+    assert_eq!(
+        *tree.statted.lock_ignore_poison(),
+        ["/loose/f1.txt", "/loose/f2.txt", "/loose/f3.txt", "/loose/way"]
+    );
+    let dates: Vec<_> = scanned.per_path[..ONE_LISTING_FROM]
+        .iter()
+        .map(|(_, one)| (one.total_bytes, one.top_level_modified_at))
+        .collect();
+    assert_eq!(dates, vec![(10, Some(DATED_FROM + 10)); ONE_LISTING_FROM]);
+}
+
+/// Two names that look the same are two files where the server keeps both.
+#[tokio::test]
+async fn a_row_answers_only_for_the_very_same_letters() {
+    let (mut tree, mut paths) = loose_files(ONE_LISTING_FROM);
+    let (composed, apart) = ("/loose/caf\u{e9}", "/loose/cafe\u{301}");
+    let mut row = FileEntry::test_row("caf\u{e9}", composed, false, false);
+    (row.size, row.modified_at) = (Some(99), Some(DATED_FROM));
+    tree.dirs.get_mut("/loose").expect("the folder").push(row);
+    tree.files.insert(apart.into(), 3);
+    paths.push(app(apart));
+    let scanned = scan_trees(&tree, &paths, &ScanBoundary::silent()).await.expect("scans");
+    assert_eq!(scanned.per_path.last().expect("the last one").1.total_bytes, 3);
 }

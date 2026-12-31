@@ -2,6 +2,7 @@
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::host::listings::RecordingListings;
 
 use super::fake_dav::FakeDav;
 use super::testing::at;
@@ -15,7 +16,11 @@ async fn many_loose_files_of_one_folder_are_counted_by_one_listing() {
     for name in &names {
         server.put_file(name, b"0123456789");
     }
-    let (volume, _) = server.connected().await;
+    let (unshown, _) = server.connected().await;
+    let folder = at(&unshown, "tree");
+    let volume = server
+        .connected_beside(RecordingListings::new().with_shown_entry_count(&folder, 40))
+        .await;
     let picked: Vec<AppPathBuf> = names.iter().map(|name| at(&volume, &format!("tree/{name}"))).collect();
 
     let before = server.requests("PROPFIND");
@@ -35,5 +40,13 @@ async fn many_loose_files_of_one_folder_are_counted_by_one_listing() {
         server.requests("PROPFIND") - before,
         3,
         "a few are asked about one by one"
+    );
+
+    let before = server.requests("PROPFIND");
+    unshown.scan_for_copy_batch(&picked).await.expect("scans");
+    assert_eq!(
+        server.requests("PROPFIND") - before,
+        40,
+        "a folder no pane shows may be huge"
     );
 }

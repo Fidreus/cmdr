@@ -14,6 +14,7 @@ use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::scan_walk::{ScanSource, Walking};
 
 use super::SftpVolume;
+use super::mapping::lacks_kind_or_date;
 
 impl ScanSource for SftpVolume {
     fn scan_stat<'a>(&'a self, path: &'a AppPath) -> Walking<'a, FileEntry> {
@@ -27,5 +28,13 @@ impl ScanSource for SftpVolume {
     /// Both read the same attributes, and a link says it's one.
     fn rows_answer_for_a_stat(&self) -> bool {
         true
+    }
+
+    fn shown_entry_count(&self, folder: &AppPath) -> Option<usize> {
+        self.inner.host.listings().shown_entry_count(self.volume_id(), folder)
+    }
+
+    fn row_leaves_something_out(&self, row: &FileEntry) -> bool {
+        lacks_kind_or_date(row)
     }
 }

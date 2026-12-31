@@ -2201,11 +2201,14 @@ everything on `scan_walk`) asks per entry; one whose per-path scan is a bounded 
 (in-memory, archive) asks per source path, which is the smallest unit of waiting it has. `volume::conformance`'s
 `assert_batch_scan_stops_when_told` and `assert_batch_scan_asks_inside_the_walk` pin which is which.
 
-**Loose files picked in one folder come off one listing of it** (`scan_walk::picked_rows`), from 16 of them
-(`ONE_LISTING_FROM`) and only where a backend's rows say what its stat does (`ScanSource::rows_answer_for_a_stat`: SFTP,
-WebDAV, NFS). A link, a row without a size, a name the listing doesn't hold, and a folder that won't list go to their
-own stat. **Why not always**: a few files in a huge folder are cheaper one by one, and no size is known before the
-listing. **Why not S3**: a file's own date is on its HEAD alone, and a copy decides "older" by it.
+**Loose files picked in one folder come off one listing of it** (`scan_walk::picked_rows`), where that's cheaper
+(`listing_pays`: 16 or more, and at most 25 rows per picked item) and only where a backend's rows say what its stat does
+(`ScanSource::rows_answer_for_a_stat`: SFTP, WebDAV, NFS). A link, a row without a size, one that leaves out what the
+stat may say (SFTP: a date, or the kind), a name the listing doesn't hold, and a folder that won't list go to their own
+stat. **Why not always**: 16 files of a 100,000-file folder are 16 round trips one by one, and about 1,000 as an SFTP
+listing. How big the folder is comes from the pane that shows it (`ListingHost::shown_entry_count`), watched or not: ❗
+a hint of cost, ❌ never what's in it. A folder no pane shows counts as 50,000. **Why not S3**: a file's own date is on
+its HEAD alone, and a copy decides "older" by it.
 
 **A read the walk may abandon races the stop.** Between boundaries, a stop waits out the read in flight: one round trip
 on a share, but a listing in a restic snapshot can wait on the repo's whole index load, minutes on a big repo. A

@@ -92,6 +92,10 @@ most entangled one, with archive, MTP, and local POSIX checked for anything SMB 
 - `volumes_with_open_listings` ⇐ `Listings::volume_ids_with_listings`. For a DEVICE backend, one level above the volumes
   it serves: an MTP phone's event names a bare PTP handle, and resolving it costs a round trip per storage, so the
   backend asks which storages a pane is showing and searches only those.
+- `shown_entry_count` ⇐ `Listings::listings_for_path_on_volume` and `Listings::summaries`. How big a pane's view of a
+  folder is, watched or not, so a scan can weigh one listing against a question per picked item
+  (`crates/cmdr-fs/DETAILS.md` § "`ScanBoundary`: one seam, so a walk can't count without asking"). ❗ Cost alone, ❌
+  never a fact about the folder.
 - `open_listing_paths` ⇐ `Listings::open_listing_paths`. For a backend with nothing to subscribe to: NFSv3's poller
   sends one `GETATTR` per directory this answers, per tick, and nothing when it answers empty. Defaults to empty, so
   every host without panes needs no change.

@@ -38,6 +38,7 @@ use std::time::Duration;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::credentials::{CredentialStore, InMemoryCredentials};
 use cmdr_fs::volume::host::events::{RecordingVolumeEvents, VolumeEventSink};
+use cmdr_fs::volume::host::listings::RecordingListings;
 use cmdr_fs::volume::liveness::Timings;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -341,11 +342,32 @@ impl FakeDav {
         params: WebdavConnectionParams,
         credentials: Arc<dyn CredentialStore>,
     ) -> (WebdavVolume, Arc<RecordingVolumeEvents>) {
+        self.connect_beside(params, credentials, RecordingListings::new()).await
+    }
+
+    /// A volume on the fake server, beside panes that show what `listings` says.
+    pub(super) async fn connected_beside(&self, listings: RecordingListings) -> WebdavVolume {
+        let store = InMemoryCredentials::new().with_entry(
+            &self.credential_service(),
+            Some("test_user_1"),
+            "test_user_1",
+            "secret",
+        );
+        self.connect_beside(self.params(), Arc::new(store), listings).await.0
+    }
+
+    async fn connect_beside(
+        &self,
+        params: WebdavConnectionParams,
+        credentials: Arc<dyn CredentialStore>,
+        listings: RecordingListings,
+    ) -> (WebdavVolume, Arc<RecordingVolumeEvents>) {
         let events = Arc::new(RecordingVolumeEvents::new());
         let host = VolumeHost::builder()
             .runtime(tokio::runtime::Handle::current())
             .events(Arc::clone(&events) as Arc<dyn VolumeEventSink>)
             .credentials(credentials)
+            .listings(Arc::new(listings))
             .build();
         let id = cmdr_fs::testing::test_volume_id("webdav-fake");
         let volume = connect_webdav_volume("fake", &id, params, host, CancellationToken::new())

@@ -52,6 +52,14 @@ impl ListingHost for AppListings {
         crate::listing_host::listings().open_listing_paths(volume_id)
     }
 
+    fn shown_entry_count(&self, volume_id: &VolumeId, path: &AppPath) -> Option<usize> {
+        let listings = crate::listing_host::listings();
+        let shown = listings.listings_for_path_on_volume(volume_id, path);
+        let summaries = listings.summaries().into_iter();
+        let counts = summaries.filter_map(|one| shown.contains(&one.listing_id).then_some(one.entry_count));
+        counts.max()
+    }
+
     fn row_xattrs_may_have_changed(&self, volume_id: &VolumeId, parent_path: &AppPath, paths: Vec<AppPathBuf>) {
         crate::file_system::tags_io::refresh_rows(volume_id, parent_path, paths);
     }
@@ -173,6 +181,9 @@ mod tests {
                 .is_none(),
             "an unwatched listing must send the caller to the protocol"
         );
+        let count = |path| AppListings.shown_entry_count(&test_volume_id(&volume_id), &app_text(path));
+        assert_eq!(count(path), Some(1), "how big it is needs no watcher");
+        assert_eq!(count("/host/elsewhere"), None);
 
         drop(listing);
         get_volume_manager().unregister(&volume_id);

@@ -92,6 +92,16 @@ pub trait ListingHost: Send + Sync {
         Vec::new()
     }
 
+    /// How many entries a pane showing `path` on `volume_id` holds, watched or not, or `None` when no
+    /// pane shows it.
+    ///
+    /// ❗ A hint about COST alone, for a scan that weighs one listing of the directory against a question
+    /// per picked item: the view can be stale, so ❌ never read "empty" or "complete" into it. The default
+    /// is `None`, the right answer for a host with no panes.
+    fn shown_entry_count(&self, _volume_id: &VolumeId, _path: &AppPath) -> Option<usize> {
+        None
+    }
+
     /// `paths`, all in the directory `parent_path` of `volume_id`, changed in a way
     /// that may have touched their xattrs, so a pane showing them should read their
     /// Finder tags again. One call per directory per batch, never per entry.
@@ -211,6 +221,7 @@ mod recording {
         watched: Mutex<Vec<(String, AppPathBuf, Vec<FileEntry>)>>,
         open_volumes: Mutex<Vec<String>>,
         open_paths: Mutex<Vec<(String, AppPathBuf)>>,
+        shown_counts: Mutex<Vec<(AppPathBuf, usize)>>,
         authoritative_lookups: AtomicUsize,
         archive_refreshes: Mutex<Vec<(String, AppPathBuf)>>,
         retagged: Mutex<Vec<AppPathBuf>>,
@@ -268,6 +279,13 @@ mod recording {
             self
         }
 
+        /// Makes `count` the answer to
+        /// [`shown_entry_count`](super::ListingHost::shown_entry_count) for `path`, whichever volume asks.
+        pub fn with_shown_entry_count(self, path: &AppPath, count: usize) -> Self {
+            self.shown_counts.lock_ignore_poison().push((path.to_owned(), count));
+            self
+        }
+
         /// A pane opens on `path` on `volume_id`: one of the answers to
         /// [`open_listing_paths`](super::ListingHost::open_listing_paths) from
         /// now on. Takes `&self` so a cell can open and close panes while a
@@ -315,6 +333,11 @@ mod recording {
     }
 
     impl ListingHost for RecordingListings {
+        fn shown_entry_count(&self, _volume_id: &VolumeId, path: &AppPath) -> Option<usize> {
+            let counts = self.shown_counts.lock_ignore_poison();
+            counts.iter().find(|(shown, _)| shown == path).map(|(_, count)| *count)
+        }
+
         fn full_disk_access_pending(&self) -> bool {
             self.full_disk_access_pending
         }

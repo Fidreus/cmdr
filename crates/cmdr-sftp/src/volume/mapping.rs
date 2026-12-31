@@ -45,6 +45,13 @@ fn entry_of_type(name: &str, app_path: &str, file_type: Option<RawFileType>) -> 
     Ok(entry)
 }
 
+/// Whether the attributes `row` was made of came without the mode, which holds the kind, or without the
+/// dates. SFTP v3 marks each one as sent or not, answer by answer, so a stat of the same entry may say more.
+pub(super) fn lacks_kind_or_date(row: &FileEntry) -> bool {
+    let says_its_kind = row.permissions & !0o7777 != 0;
+    !says_its_kind || row.modified_at.is_none()
+}
+
 /// The free and total space of the filesystem a `statvfs@openssh.com` answer describes.
 ///
 /// Read the way `statvfs(3)` defines it, the same as the local backend does:
@@ -162,6 +169,19 @@ mod tests {
         let entry = metadata_to_file_entry("x", "sftp://h/x", &meta).expect("a plain row");
         assert_eq!(entry.permissions & 0o7777, 0o4750);
         assert_eq!(permission_bits(Permissions::from(0o644u16)), 0o644);
+    }
+
+    #[test]
+    fn a_row_without_its_kind_or_date_leaves_something_out() {
+        let row = |file_type, modified_at| {
+            let mut row = entry_of_type("x", "sftp://h/x", file_type).expect("a plain row");
+            row.permissions |= 0o644;
+            row.modified_at = modified_at;
+            row
+        };
+        assert!(!lacks_kind_or_date(&row(Some(RawFileType::RegularFile), Some(1))));
+        assert!(lacks_kind_or_date(&row(Some(RawFileType::RegularFile), None)));
+        assert!(lacks_kind_or_date(&row(None, Some(1))));
     }
 
     #[test]

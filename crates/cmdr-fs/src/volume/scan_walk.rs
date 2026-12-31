@@ -12,10 +12,10 @@
 //! listing already carries every child's size and type, so a 1,000-file folder
 //! costs one round trip per DIRECTORY instead of one per file. Over a 50 ms link
 //! that is the difference between a second and a minute. The picked items themselves
-//! ([`scan_trees`]) come off one listing of their folder too, once there are
-//! [`ONE_LISTING_FROM`] of them in it and the backend says its rows answer for a stat.
+//! ([`scan_trees`]) come off one listing of their folder too, where that's the cheaper way
+//! ([`listing_pays`]) and the backend says its rows answer for a stat.
 //!
-//! ❌ **Nothing here consults a listing cache.** A backend whose watcher backs
+//! ❌ **Nothing here consults a listing cache** (a pane's row COUNT is only a hint of cost). A backend whose watcher backs
 //! the claim may short-circuit its own batch scan against
 //! `authoritative_listing` (SMB and MTP do, in their own `scan.rs`); a backend
 //! with no watcher must not, or a pre-flight conflict scan misses a file and a
@@ -53,10 +53,23 @@ use crate::volume::{NotAChildName, VolumeError};
 /// method an implementor writes.
 pub type Walking<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
 
-/// From how many picked items in one folder a scan lists the folder rather than ask about each.
-/// A few items in a huge folder are cheaper one by one, and nothing says how big a folder is before
-/// it's listed; past this many, a listing costs at most what opening the folder did.
+/// From how many picked items in one folder a scan may list the folder rather than ask about each.
 pub(crate) const ONE_LISTING_FROM: usize = 16;
+
+/// How many rows of a listing cost at most what one question about an item does. OpenSSH sends a listing
+/// 100 rows per round trip, NFS several hundred, and a WebDAV row is up to 1 KB of XML; the margin is for
+/// slow lines, where the bytes count more than the trips.
+const ROWS_PER_QUESTION: usize = 25;
+
+/// How big a folder no pane shows is taken for: too big for a listing to be worth a few hundred
+/// questions. Listing 100,000 rows can take a minute over a 50 ms link.
+const UNSEEN_FOLDER: usize = 50_000;
+
+/// Whether one listing of a folder answers for `picked` of its items sooner than asking about each.
+/// `shown` is how many entries a pane holds for it.
+fn listing_pays(picked: usize, shown: Option<usize>) -> bool {
+    picked >= ONE_LISTING_FROM && shown.unwrap_or(UNSEEN_FOLDER) <= picked.saturating_mul(ROWS_PER_QUESTION)
+}
 
 /// The two operations a tree walk needs from a backend.
 ///
@@ -79,13 +92,26 @@ pub trait ScanSource: Sync {
 
     /// Whether a row of [`scan_list`](Self::scan_list) says of an entry what
     /// [`scan_stat`](Self::scan_stat) does: its kind, size, and dates. Then [`scan_trees`] may ask
-    /// for the folder once, in place of each picked item in it. A link, or a row without a size, is
-    /// always asked about by itself.
+    /// for the folder once, in place of each picked item in it. A link, a row without a size, and one that
+    /// [leaves something out](Self::row_leaves_something_out) are always asked about by themselves.
     ///
     /// ❌ Off by default. S3 stays off: a file's own date is only on its HEAD, and a copy decides
     /// "older" by it.
     fn rows_answer_for_a_stat(&self) -> bool {
         false
+    }
+
+    /// Whether `row` lacks what [`scan_stat`](Self::scan_stat) may still say, for a protocol whose
+    /// listing can carry less than its stat: a date "overwrite older" reads, or the kind, without which
+    /// a link or a folder reads as a file.
+    fn row_leaves_something_out(&self, _row: &FileEntry) -> bool {
+        false
+    }
+
+    /// How many entries a pane showing `folder` holds (`ListingHost::shown_entry_count`). ❗ Only for
+    /// what a listing costs, ❌ never for what's in the folder.
+    fn shown_entry_count(&self, _folder: &AppPath) -> Option<usize> {
+        None
     }
 
     /// Whether [`scan_trees`] keeps every file's size and date in
@@ -184,9 +210,9 @@ impl ErrorLogText for RefusedListedName {
     }
 }
 
-/// The rows of the folders that hold [`ONE_LISTING_FROM`] or more of `paths`, by path, where the
-/// source's rows may answer for a stat. ❗ Only for the paths asked about: whatever is missing here
-/// (a link, a row without a size, a name the folder spells another way, a folder that can't be
+/// The rows of the folders where one listing beats asking about each of `paths` ([`listing_pays`]), by
+/// path, where the source's rows may answer for a stat. ❗ Only for the paths asked about: whatever is
+/// missing here (a link, a row that leaves something out, a name the folder spells another way, a folder that can't be
 /// listed) gets its own stat, which has the last word on it.
 async fn picked_rows(
     source: &dyn ScanSource,
@@ -203,10 +229,10 @@ async fn picked_rows(
             picked.entry(folder).or_default().insert(path);
         }
     }
-    for (dir, picked) in picked
-        .into_iter()
-        .filter(|(_, picked)| picked.len() >= ONE_LISTING_FROM)
-    {
+    for (dir, picked) in picked {
+        if !listing_pays(picked.len(), source.shown_entry_count(dir)) {
+            continue;
+        }
         boundary.check().await?;
         let listed = boundary
             .through_outages(dir, || unless_stopped(source, boundary, source.scan_list(dir)))
@@ -219,7 +245,8 @@ async fn picked_rows(
         };
         let folder = ListedFolder::new(dir);
         for entry in entries {
-            if entry.is_symlink || (!entry.is_directory && entry.size.is_none()) {
+            let without_size = !entry.is_directory && entry.size.is_none();
+            if entry.is_symlink || without_size || source.row_leaves_something_out(&entry) {
                 continue;
             }
             if let Ok(path) = child_of(&folder, dir, &entry.name.wire())
