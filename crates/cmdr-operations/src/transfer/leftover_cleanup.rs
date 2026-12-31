@@ -68,6 +68,7 @@ use tokio_util::task::TaskTracker;
 use super::super::in_flight_temps::{self, VolumeHome};
 use super::super::moved_temp::delete_left_temp;
 use super::super::state::WriteOperationState;
+use super::volume_outage::reads_live;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{ConnectionState, Volume, VolumeError};
@@ -302,12 +303,6 @@ async fn delete_each(pass: &Pass, temps: Vec<AppPathBuf>) -> Deletes {
         }
     }
     round
-}
-
-/// Whether `volume` takes calls right now: a live session, or no session to
-/// lose at all.
-fn reads_live(volume: &Arc<dyn Volume>) -> bool {
-    volume.connection_state().is_none_or(ConnectionState::is_live)
 }
 
 /// One reconnect attempt for a destination that's out, then a short wait for
