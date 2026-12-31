@@ -541,6 +541,8 @@ impl<P> ReversalTally<P> {
             recovered: Vec::new(),
             may_be_deleted: None,
             deletes_unanswered: 0,
+            // Said on the event's way out (`ending_said.rs`).
+            goes_on: false,
         }
     }
 }

@@ -730,6 +730,10 @@ pub struct CancelRollback {
     /// gone or still there, and `files_processed` counts none of them.
     #[serde(default)]
     pub deletes_unanswered: u32,
+    /// It took the rest of a stopped copy or move, so files are at the destination that `files_processed`
+    /// doesn't count.
+    #[serde(default)]
+    pub goes_on: bool,
 }
 
 impl CancelRollback {
@@ -744,6 +748,7 @@ impl CancelRollback {
             recovered: Vec::new(),
             may_be_deleted: None,
             deletes_unanswered: 0,
+            goes_on: false,
         }
     }
 

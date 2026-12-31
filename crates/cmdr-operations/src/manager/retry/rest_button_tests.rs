@@ -496,7 +496,10 @@ async fn a_rest_canceled_at_once_leaves_the_way_on_and_says_what_is_there() {
 
             let kept = rig.journaled.engine.kept_operation(&third);
             assert!(kept.is_some_and(|row| row.can_retry), "❗ {cell}");
-            for canceled in &run.events.cancelled.lock_ignore_poison()[1..] {
+            let canceled = run.events.cancelled.lock_ignore_poison().clone();
+            assert!(!canceled[0].rollback.goes_on, "{cell}: the first run");
+            for canceled in &canceled[1..] {
+                assert!(canceled.rollback.goes_on, "❗ {cell}: {canceled:?}");
                 let said = canceled.rollback.originals_still_in_place.is_some();
                 assert_eq!(said, is_move, "❗ {cell}: {canceled:?}");
             }

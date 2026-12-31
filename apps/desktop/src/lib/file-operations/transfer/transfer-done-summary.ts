@@ -61,7 +61,7 @@ export function doneTitle(
 
 /** What the alert after a cancel needs from the event. */
 export type CancelAcknowledgement = Pick<WriteCancelledEvent, 'operationType' | 'filesProcessed'> &
-  Partial<Pick<WriteCancelledEvent['rollback'], 'originalsStillInPlace' | 'deletesUnanswered'>>
+  Partial<Pick<WriteCancelledEvent['rollback'], 'originalsStillInPlace' | 'deletesUnanswered' | 'goesOn'>>
 
 /** The operations whose alert after a cancel says how many items it had done, and the text each has. */
 const COUNTED_CANCEL_KEYS: Partial<Record<CancelAcknowledgement['operationType'], MessageKey>> = {
@@ -100,12 +100,22 @@ export function canceledMessage(
 }
 
 function canceledOutcome(event: CancelAcknowledgement, extracted: boolean): string {
-  if (event.originalsStillInPlace) return landedMoveHeadline(event.originalsStillInPlace)
-  const counted = extracted ? 'fileOperations.extract.canceledMessage' : COUNTED_CANCEL_KEYS[event.operationType]
+  if (event.originalsStillInPlace) return landedMoveHeadline(event.originalsStillInPlace, event.goesOn)
+  const counted = countedCancelKey(event, extracted)
   if (counted !== undefined && (event.deletesUnanswered ?? 0) === 0) {
     return tString(counted, { count: event.filesProcessed, countText: formatInteger(event.filesProcessed) })
   }
   return tString('fileOperations.transferProgress.canceledAlertMessage', { type: event.operationType })
+}
+
+/** ❗ The rest of a stopped copy counts its own files alone, so its text says that there are others. */
+function countedCancelKey(
+  { operationType, goesOn }: CancelAcknowledgement,
+  extracted: boolean,
+): MessageKey | undefined {
+  if (extracted) return 'fileOperations.extract.canceledMessage'
+  if (operationType === 'copy' && goesOn) return 'fileOperations.transferProgress.canceledCopyRestMessage'
+  return COUNTED_CANCEL_KEYS[operationType]
 }
 
 /** What was left out, a line each: "Skipped 12 files that already existed", then a counted sentence

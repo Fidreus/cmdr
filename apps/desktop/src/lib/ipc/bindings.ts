@@ -12490,6 +12490,11 @@ export type CancelRollback = {
    *  gone or still there, and `files_processed` counts none of them.
    */
   deletesUnanswered?: number
+  /**
+   *  It took the rest of a stopped copy or move, so files are at the destination that `files_processed`
+   *  doesn't count.
+   */
+  goesOn?: boolean
 }
 
 /**

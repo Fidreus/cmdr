@@ -2879,8 +2879,9 @@ whole start again with its `LandedBefore`, through `retry_failed_operation`.
 - **A rest that stops before it did anything has a way on too**, since the job got somewhere before it:
   `TransferTally::goes_on` says so (the frontend's `gotAnywhere` reads it), and one that never knew its destination
   hands on what it was given (`StartAgain::goes_on_from`). A move's Cancel then says that copies are at the destination
-  (`EndingSaid::over_move`), whichever engine and wherever it stopped. A rest canceled from the queue while it waits
-  there ends without an event, so it leaves none, and the next paste asks.
+  (`EndingSaid::over_move`), whichever engine and wherever it stopped. Its Cancel, a copy's too, carries
+  `CancelRollback::goes_on`, since its own count leaves out what came before it. A rest canceled from the queue while it
+  waits there ends without an event, so it leaves none, and the next paste asks.
 - **An extract has none after a missing right either**, in the dialog and on its row: its Retry does the whole again.
 - **A press before the right is back** ends as done, with those files "already there" still in both places: a comparison
   whose original won't go keeps both (next section). Then it takes a new move.

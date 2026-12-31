@@ -84,9 +84,14 @@ impl WriteOperationState {
         let tally = self.endings.tally(failed, not_sure).filter(|_| self.carry_on.is_on())?;
         Some(TransferTally {
             nothing_moved: tally.nothing_moved && !self.has_something_to_tell_about_the_destination(),
-            goes_on: self.placed.before.get().is_some(),
+            goes_on: self.is_a_rest(),
             ..tally
         })
+    }
+
+    /// Whether it takes the rest of a stopped copy or move, which got somewhere before it.
+    pub(crate) fn is_a_rest(&self) -> bool {
+        self.placed.before.get().is_some()
     }
 
     /// For a move whose Cancel says of no original that it's still in place: the rest of a stopped one, which has

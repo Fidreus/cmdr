@@ -98,6 +98,33 @@ describe('canceledMessage', () => {
     expect(said(1_234)).toBe('You’ve canceled this copy. 1,234 files are already copied and stay where they are.')
   })
 
+  it('counts only what came on top when the rest of a stopped copy was canceled, since files are there already', () => {
+    const said = (filesProcessed: number) => canceledMessage({ operationType: 'copy', filesProcessed, goesOn: true })
+    expect(said(0)).toBe(
+      'Cmdr stopped before any more files were copied. What’s already at the destination stays there.',
+    )
+    expect(said(1)).toBe('Cmdr copied 1 more file, then stopped. What’s already at the destination stays there.')
+    expect(said(1_234)).toBe(
+      'Cmdr copied 1,234 more files, then stopped. What’s already at the destination stays there.',
+    )
+  })
+
+  it('does the same for the rest of a stopped move', () => {
+    const said = (moved: number) =>
+      canceledMessage({
+        operationType: 'move',
+        filesProcessed: moved,
+        originalsStillInPlace: { count: 1, files: { moved, left: 827 } },
+        goesOn: true,
+      })
+    expect(said(0)).toBe(
+      'Cmdr stopped before any more files were moved. 827 files are still in their old place. Copies that already reached the destination stay there.',
+    )
+    expect(said(12)).toBe(
+      'Cmdr moved 12 more files, then stopped. 827 files are still in their old place. Copies that already reached the destination stay there.',
+    )
+  })
+
   it('calls a stopped extract an extract, though the backend ran it as a copy', () => {
     const stopped = (filesProcessed: number) => ({ operationType: 'copy' as const, filesProcessed })
     expect(canceledTitle(stopped(1), { extracted: true })).toBe('Extract canceled')

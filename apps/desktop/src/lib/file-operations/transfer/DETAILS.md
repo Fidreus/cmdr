@@ -1842,6 +1842,8 @@ press that the originals go only after a comparison. The press closes both dialo
 - **Decision/Why here**: the alert already says what the Cancel left behind, and it's up until the person answers it, so
   the button is still there a minute later. Cancel asks nothing new: OK, Return, and Escape do what they did. A row in
   the queue would light the corner chip for something the person chose, and the toast is gone in seconds.
+- A rest that's canceled in turn counts what it did itself, and says "more" (`rollback.goesOn`): "No files were copied"
+  would hide what the first run brought.
 - R presses it, after `DECISION_KEYS_ARM_MS`. A refused start says why in the alert.
 - **A cancel from the queue window has none**: that window says nothing about what stayed, and neither does the toast
   the dialog leaves when it's stopped from there.

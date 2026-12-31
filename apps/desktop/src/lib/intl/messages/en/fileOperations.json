@@ -1247,6 +1247,14 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
+  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Cmdr stopped before any more files were copied.} one {Cmdr copied {countText} more file, then stopped.} other {Cmdr copied {countText} more files, then stopped.}} What’s already at the destination stays there.",
+  "@fileOperations.transferProgress.canceledCopyRestMessage": {
+    "description": "Like fileOperations.transferProgress.canceledCopyMessage, but for a copy that was itself the second part of one: an earlier copy stopped partway, the person pressed “Copy the rest” (fileOperations.partlyDone.copyRest), and then canceled that too. The files from the first time are at the destination, and the number counts only what came after them, so “more” is the word that matters. The last sentence is about all of them. Worded like fileOperations.cancelRollback.moveRestStopped, which says the same for a move.",
+    "placeholders": {
+      "count": "how many files this second part copied, used only to pick the plural form",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
   "fileOperations.transferProgress.canceledTrashMessage": "{platform, select, windows {{count, plural, =0 {You’ve canceled this move to the Recycle Bin. Nothing was moved.} one {You’ve canceled this move to the Recycle Bin. {countText} item is already in the Recycle Bin, and the rest are where they were.} other {You’ve canceled this move to the Recycle Bin. {countText} items are already in the Recycle Bin, and the rest are where they were.}}} other {{count, plural, =0 {You’ve canceled this move to trash. Nothing was moved.} one {You’ve canceled this move to trash. {countText} item is already in the trash, and the rest are where they were.} other {You’ve canceled this move to trash. {countText} items are already in the trash, and the rest are where they were.}}}}",
   "@fileOperations.transferProgress.canceledTrashMessage": {
     "description": "Body of the alert that appears over the progress dialog once a move to the trash the user canceled has fully stopped. Says how many items (files or folders) had gone to the trash by then. 'The rest' are the items it hadn't reached. The screenshot shows the macOS wording.",
@@ -2543,6 +2551,16 @@
     "description": "Shown when the user stops a move between two different drives, or into an existing zip, and Cmdr knows how many files it moved. Such a move copies first and only then removes the originals, so a stop can leave files in both places. Three sentences: how many files left the folder the move started from (the same number the operation log says for this move), how many files are still there, and that the copies at the destination stay, since carrying them back would mean copying everything a second time. Never suggest that anything gets undone, and don't say whether it stopped while copying or while removing. Nothing went wrong, so keep it calm, and never use the words \"error\" or \"failed\". fileOperations.cancelRollback.moveAlreadyLanded says it where the files weren't counted.",
     "placeholders": {
       "moved": "how many files are gone from their old place, used only to pick the plural form",
+      "movedText": "the same number, already formatted for display (e.g. 1,234)",
+      "staying": "how many files are still in their old place, used only to pick the plural form",
+      "stayingText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Cmdr stopped before any more files were moved.} one {Cmdr moved {movedText} more file, then stopped.} other {Cmdr moved {movedText} more files, then stopped.}} {staying, plural, one {{stayingText} file is still in its old place.} other {{stayingText} files are still in their old place.}} Copies that already reached the destination stay there.",
+  "@fileOperations.cancelRollback.moveRestStopped": {
+    "description": "Like fileOperations.cancelRollback.moveStopped, but for a move that was itself the second part of one: an earlier move stopped partway, the person pressed “Move the rest” (fileOperations.partlyDone.moveRest), and then stopped that too. The first number counts only what moved since that press, so “more” is the word that matters. Word the second and the third sentence exactly like that one’s.",
+    "placeholders": {
+      "moved": "how many files this second part moved, used only to pick the plural form",
       "movedText": "the same number, already formatted for display (e.g. 1,234)",
       "staying": "how many files are still in their old place, used only to pick the plural form",
       "stayingText": "the same number, already formatted for display (e.g. 1,234)"

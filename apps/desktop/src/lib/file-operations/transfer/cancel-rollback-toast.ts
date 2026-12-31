@@ -288,10 +288,14 @@ function partialHeadline(operationType: WriteOperationType, reversed: number): s
  * still sitting in the folder the move started from — the ones already deleted
  * are gone, and this line must never suggest otherwise.
  */
-export function landedMoveHeadline({ count, files }: OriginalsStillInPlace): string {
+export function landedMoveHeadline({ count, files }: OriginalsStillInPlace, goesOn = false): string {
   // In files wherever the backend counted them: one picked folder with 270 of its 300 files left isn't "one original".
   if (files !== null) {
-    return tString('fileOperations.cancelRollback.moveStopped', {
+    // The rest of a stopped move counts what it moved itself.
+    const key: MessageKey = goesOn
+      ? 'fileOperations.cancelRollback.moveRestStopped'
+      : 'fileOperations.cancelRollback.moveStopped'
+    return tString(key, {
       moved: files.moved,
       movedText: formatNumber(files.moved),
       staying: files.left,
@@ -351,8 +355,9 @@ function readNothingReversed(
   originalsStillInPlace: CancelRollback['originalsStillInPlace'],
   staged: string[],
   recovered: string[],
+  goesOn: boolean | undefined,
 ): CancelRollbackReadout | null {
-  const landed = originalsStillInPlace === null ? null : landedMoveHeadline(originalsStillInPlace)
+  const landed = originalsStillInPlace === null ? null : landedMoveHeadline(originalsStillInPlace, goesOn)
   if (landed === null && staged.length === 0 && recovered.length === 0) return null
   return {
     headline: landed,
@@ -401,7 +406,7 @@ export function readCancelRollback(
   const { outcome, reversed, skips, stagedLeftovers, originalsStillInPlace } = rollback
   const staged = stagedLeftovers.map(stagedLine)
   const recovered = rollback.recovered.map(keptAsideLine)
-  if (outcome === 'notRolledBack') return readNothingReversed(originalsStillInPlace, staged, recovered)
+  if (outcome === 'notRolledBack') return readNothingReversed(originalsStillInPlace, staged, recovered, rollback.goesOn)
   if (outcome === 'rolledBack') return readCompletedReversal(operationType, reversed, staged, recovered)
 
   const reasons = skips.map(reasonLine).filter((line): line is string => line !== null)

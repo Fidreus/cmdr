@@ -211,6 +211,7 @@ impl Operations {
                         &state,
                         usize::try_from(item_count).unwrap_or(usize::MAX),
                     ),
+                    WriteOperationType::Copy => EndingSaid::over_transfer(Arc::clone(&events), &state),
                     _ => EndingSaid::over(Arc::clone(&events)),
                 };
                 let events_for_handler: Arc<dyn OperationEventSink> = Arc::new(ErrorHeard {
