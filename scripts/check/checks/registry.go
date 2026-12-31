@@ -2316,8 +2316,7 @@ var AllChecks = []CheckDefinition{
 			[]string{"crates/cmdr-operations/src/**", "crates/cmdr-operations/tests/golden/**", "crates/cmdr-fs/src/volume/mod.rs"},
 			runnerDataInputs("operations-removals-allowlist.json"),
 		),
-		Run:     RunOperationsRemovals,
-		NotInCI: "its step belongs in rust-lane.yml, beside operations-local-disk-boundary, and isn't there yet (#2657); until then `--fast` and the milestone runs hold it",
+		Run: RunOperationsRemovals,
 	},
 	{
 		ID:          "ci-coverage",

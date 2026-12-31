@@ -114,6 +114,11 @@ jobs:
       - name: Check the write engine's local-disk boundary
         run: ./scripts/check/check --check operations-local-disk-boundary --ci
 
+      # Every delete, rename, and replace in the write engine says what makes it safe,
+      # so a new one is seen before it can cost somebody a file.
+      - name: Check the write engine's deletes and renames
+        run: ./scripts/check/check --check operations-removals --ci
+
       # A dependency bump past a vendored fork's version makes cargo quietly resolve
       # crates.io again, so the fix stops shipping with nothing but a build warning.
       - name: Check vendored patches still apply
