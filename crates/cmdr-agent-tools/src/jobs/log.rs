@@ -551,6 +551,7 @@ fn operation_as_a_tool_says_it(row: &OperationRow) -> Value {
     // For a person's list: a tool has every name in `names` or the items. ❗ First, while they're the last fields.
     if let Some(fields) = value.as_object_mut() {
         fields.remove("cutOff");
+        fields.remove("extracts");
         fields.remove("editedIn");
         fields.remove("editedFile");
     }
