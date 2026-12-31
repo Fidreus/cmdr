@@ -384,7 +384,7 @@ fn ran_under(ctrl_c: &CtrlC, words: &[&str], live: bool, script: impl FnOnce(mps
     let (name, words) = words.split_first().expect("a verb");
     let verb = verbs.find(name).expect("a verb");
     let words: Vec<OsString> = words.iter().map(|word| word.into()).collect();
-    let line = command_line::read(verb, &words, Shell::here()).expect("a good line");
+    let line = command_line::read(verb, &words, Shell::here(), std::io::empty()).expect("a good line");
     let (say, heard) = mpsc::channel();
     let mut fake = Fake {
         script: script(say.clone()),

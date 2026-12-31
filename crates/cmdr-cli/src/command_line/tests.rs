@@ -4,13 +4,18 @@ use super::*;
 use crate::platform;
 use crate::verbs::Verbs;
 
+/// A stdin nobody types into.
+const NOTHING: &[u8] = b"";
+
 /// The params of `cmdr <line>`, run in `folder`.
 fn run_in(folder: &str, line: &[&str]) -> Result<Value, String> {
     let verbs = Verbs::read().expect("the embedded file reads");
     let (name, words) = line.split_first().expect("a verb");
     let verb = verbs.find(name).expect("a known verb");
     let words: Vec<OsString> = words.iter().map(|word| word.into()).collect();
-    read(verb, &words, Shell::at(folder)).map(|line| line.params)
+    read(verb, &words, Shell::at(folder), NOTHING)
+        .map(|line| line.params)
+        .map_err(|wrong| wrong.says)
 }
 
 fn run(line: &[&str]) -> Result<Value, String> {
@@ -151,7 +156,7 @@ fn every_other_verb_that_needs_a_word_is_refused_without_it() {
     let verbs = Verbs::read().expect("the embedded file reads");
     for verb in &verbs.verbs {
         let needs_one = verb.args.iter().any(|arg| arg.required);
-        let answer = read(verb, &[], Shell::at("/work")).map(|line| line.params);
+        let answer = read(verb, &[], Shell::at("/work"), NOTHING).map(|line| line.params);
         assert_eq!(answer.is_err(), needs_one, "{}", verb.name);
         let falls_back = verb.args.iter().any(|arg| arg.or_here);
         assert_eq!(falls_back, verb.name == "list", "{}", verb.name);
@@ -169,7 +174,7 @@ fn an_empty_word_is_refused_wherever_it_stands() {
                 .map(|at| OsString::from(if at == empty_at { "" } else { "/x/y" }))
                 .collect();
             assert!(
-                read(verb, &words, Shell::at("/work")).is_err(),
+                read(verb, &words, Shell::at("/work"), NOTHING).is_err(),
                 "{} {words:?}",
                 verb.name
             );
@@ -178,7 +183,7 @@ fn an_empty_word_is_refused_wherever_it_stands() {
             let mut words: Vec<OsString> = verb.args.iter().map(|_| "/x/y".into()).collect();
             words.push(format!("--{}=", flag.name).into());
             assert!(
-                read(verb, &words, Shell::at("/work")).is_err(),
+                read(verb, &words, Shell::at("/work"), NOTHING).is_err(),
                 "{} {words:?}",
                 verb.name
             );
@@ -202,16 +207,124 @@ fn an_option_nobody_knows_is_refused_with_the_ones_there_are() {
     }
 }
 
+fn with_params(line: &[&str], stdin: &str) -> Result<Line, Wrong> {
+    let verbs = Verbs::read().expect("the embedded file reads");
+    let (name, words) = line.split_first().expect("a verb");
+    let words: Vec<OsString> = words.iter().map(|word| word.into()).collect();
+    read(
+        verbs.find(name).expect("a verb"),
+        &words,
+        Shell::at("/work"),
+        stdin.as_bytes(),
+    )
+}
+
+/// Many renames, which no words can say. Nothing in it is changed, a relative path neither.
 #[test]
-fn an_option_that_comes_later_is_refused() {
-    assert_refused(&["copy", "/a", "/b", "--params"], "isn't ready yet");
+fn params_are_the_whole_object_as_it_is() {
+    let whole = r#"{"renames":[{"path":"a.txt","newName":"b"},{"path":"/c","newName":"d"}],"dryRun":true}"#;
+    let expected: Value = serde_json::from_str(whole).expect("JSON");
+    let joined = format!("--params={whole}");
+    for (line, stdin) in [
+        (&["rename", "--params", whole][..], ""),
+        (&["rename", &joined, "--json"], ""),
+        (&["rename", "--params", "-"], whole),
+        (&["rename", "--params=-"], whole),
+    ] {
+        let line = with_params(line, stdin).expect("a good line");
+        assert_eq!(line.params, expected);
+        assert_eq!(line.wait, Wait::UntilOver(None));
+    }
+    let left = with_params(&["rename", "--params", whole, "--no-wait"], "").expect("a good line");
+    assert_eq!(left.wait, Wait::No);
+}
+
+#[test]
+fn params_that_are_no_json_object_are_refused_with_a_token() {
+    for bad in [
+        "",
+        " ",
+        "{",
+        "{'paths':[]}",
+        "[]",
+        "\"/a\"",
+        "7",
+        "null",
+        r#"{"paths":["/a"]} x"#,
+    ] {
+        for (line, stdin) in [
+            (&["trash", &format!("--params={bad}")][..], ""),
+            (&["trash", "--params", "-"], bad),
+        ] {
+            let wrong = with_params(line, stdin).expect_err("no object");
+            assert_eq!(wrong.refusal, Some("paramsNotJson"), "{bad:?}: {wrong:?}");
+        }
+    }
+}
+
+/// Half in words and half in JSON, nobody could say which half wins.
+#[test]
+fn params_take_nothing_of_the_verbs_beside_them() {
+    let whole = r#"{"paths":["/a"],"destination":"/b"}"#;
+    for beside in ["/c", "--dry-run", "--on-conflict=skip"] {
+        for line in [["copy", beside, "--params", whole], ["copy", "--params", whole, beside]] {
+            assert_refused(&line, "beside it");
+        }
+    }
+    assert_refused(&["copy", "--params", whole, "--params", whole], "twice");
+    assert_refused(&["copy", "--params"], "needs a value");
+    assert_refused(&["copy", "--params", "--json"], "needs a value");
+}
+
+/// `cmdr pause` can't cancel, and `cmdr job --wait` needs a job to wait for.
+#[test]
+fn params_keep_the_verb_what_it_is() {
+    assert_eq!(
+        run(&["pause", "--params", r#"{"operationId":"op-1"}"#]),
+        Ok(json!({ "operationId": "op-1", "action": "pause" }))
+    );
+    assert_refused(
+        &["pause", "--params", r#"{"operationId":"op-1","action":"cancel"}"#],
+        "itself",
+    );
+    assert_eq!(run(&["volumes", "--params", "{}"]), Ok(json!({})));
+    assert_refused(&["job", "--wait", "--params", "{}"], "`operationId`");
+    assert_refused(
+        &["job", "--wait", "--params", r#"{"operationId":null}"#],
+        "`operationId`",
+    );
+    assert_refused(&["job", "--wait", "--params", r#"{"operationId":7}"#], "`operationId`");
+    assert_refused(&["job", "--wait", "--params", r#"{"operationId":""}"#], "`operationId`");
+    assert_refused(&["rename", "--params", r#"{"renames":[]}"#], "`renames/0/path`");
+    assert_refused(&["mkdir", "--params", r#"{"parent":"/a"}"#], "`name`");
+}
+
+/// It'd sit there until somebody ends the input, only to refuse.
+#[test]
+fn a_line_thats_wrong_anyway_reads_no_stdin() {
+    struct Never;
+    impl Read for Never {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            panic!("nobody may read stdin here");
+        }
+    }
+    let verbs = Verbs::read().expect("the embedded file reads");
+    let copy = verbs.find("copy").expect("a verb");
+    for line in [
+        &["/a", "/b"][..],
+        &["--params", "-", "/a"],
+        &["--params", "-", "--bogus"],
+    ] {
+        let words: Vec<OsString> = line.iter().map(|word| word.into()).collect();
+        let _ = read(copy, &words, Shell::at("/work"), Never);
+    }
 }
 
 fn wait_of(words: &[&str]) -> Wait {
     let verbs = Verbs::read().expect("the embedded file reads");
     let (name, words) = words.split_first().expect("a verb");
     let words: Vec<OsString> = words.iter().map(|word| word.into()).collect();
-    read(verbs.find(name).expect("a verb"), &words, Shell::here())
+    read(verbs.find(name).expect("a verb"), &words, Shell::here(), NOTHING)
         .expect("a good line")
         .wait
 }
@@ -301,10 +414,10 @@ fn a_name_with_odd_bytes_is_refused_in_any_place() {
     let odd = || OsString::from_vec(b"/x/\xff.txt".to_vec());
     let verbs = Verbs::read().expect("the embedded file reads");
     let trash = verbs.find("trash").expect("a verb");
-    let why = read(trash, &["/a".into(), odd()], Shell::at("/work")).expect_err("odd bytes");
-    assert!(why.contains("exactly"), "{why}");
+    let why = read(trash, &["/a".into(), odd()], Shell::at("/work"), NOTHING).expect_err("odd bytes");
+    assert!(why.says.contains("exactly"), "{why:?}");
     let list = verbs.find("list").expect("a verb");
-    assert!(read(list, &["--volume-id".into(), odd()], Shell::at("/work")).is_err());
+    assert!(read(list, &["--volume-id".into(), odd()], Shell::at("/work"), NOTHING).is_err());
     let flag = OsString::from_vec(b"--volume-id=\xff".to_vec());
-    assert!(read(list, &["/a".into(), flag], Shell::at("/work")).is_err());
+    assert!(read(list, &["/a".into(), flag], Shell::at("/work"), NOTHING).is_err());
 }

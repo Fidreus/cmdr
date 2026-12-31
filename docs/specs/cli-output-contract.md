@@ -37,11 +37,14 @@ cli: Cli::Not("moves a pane"),
 - **Flags**: every other field, camelCase to kebab-case (`onConflict` → `--on-conflict keepBoth`), values as in the
   schema. A nested field joins its path (`--find-query`), an array repeats its flag. A bare flag means true; `=false`
   says false. A field that means nothing to a verb is left out by name (`hiding`), so a new one always shows up.
-- **`--params '<json>'`**, or `--params -` for stdin, gives the whole params object instead (many renames, say). Not
-  built yet.
-- **On every verb**: `--json`, `--jsonl`, `--help`. On changes that start a job: `--no-wait`. On `job`, a read that
-  answers at once: `--wait`. Wherever something waits (those, `cancel`, `request-access`): `--timeout <seconds>`. A tool
-  field with one of these names fails the check.
+- **`--params '<json>'`**, or `--params -` for stdin, gives the whole params object instead (many renames, say), under
+  the schema's own names. No argument and no flag of the tool's goes beside it, since nobody could say which wins;
+  `cmdr`'s own flags do. What makes the verb itself (`pause`'s action) is added, and saying another is a wrong command
+  line. The rest goes on as it is: Cmdr refuses a relative path in it, a field it doesn't know, and a value that doesn't
+  fit. Text that's no JSON object is `paramsNotJson` (2).
+- **On every verb**: `--params`, `--json`, `--jsonl`, `--help`. On changes that start a job: `--no-wait`. On `job`, a
+  read that answers at once: `--wait`. Wherever something waits (those, `cancel`, `request-access`):
+  `--timeout <seconds>`. A tool field with one of these names fails the check.
 - **`--` ends the flags**, and every word after it is taken as it is. A flag's value that starts with a dash needs `=`.
 - **An empty word is a wrong command line**, wherever it stands: it's a variable nobody set.
 - **Paths**: tools refuse relative ones (`pathRelative`), so `cmdr` puts the shell's folder in front of a path that
@@ -187,9 +190,9 @@ refusal is a sentence on stderr and stdout stays empty. Only color and live prog
 
 - **0**: done, all of it. With `--no-wait`, begun. Any answer no line below claims.
 - **1**: something broke inside Cmdr: an error with no token (JSON-RPC -32603).
-- **2**: the command line is wrong, and nothing happened. `cmdr`'s parser, -32602 with no token, `invalidParams`,
-  `invalidValue`, `badDate`, `badSize`, `queryRefused`, `scopeSpansVolumes`, `sourcesSpanVolumes`, `pathEmpty`,
-  `pathNotAPath`, `pathOffRoot`, `pathRelative`.
+- **2**: the command line is wrong, and nothing happened. `cmdr`'s parser (`paramsNotJson` where `--params` holds no
+  JSON object), -32602 with no token, `invalidParams`, `invalidValue`, `badDate`, `badSize`, `queryRefused`,
+  `scopeSpansVolumes`, `sourcesSpanVolumes`, `pathEmpty`, `pathNotAPath`, `pathOffRoot`, `pathRelative`.
 - **3**: Cmdr refused, and nothing changed. Every token not named here, new ones too; a `connect` that didn't.
 - **4**: the grant doesn't allow it. `needsGrant`, `agentNotAllowed`, `outsideGrant`, `contentsNotGranted`, and
   `request-access` answering `notAllowed`, `notRaised`, or `off`.
@@ -325,9 +328,8 @@ Each at most M and useful alone. **None ships before 1 to 5 are done**, since th
    `queue` answers.
 2. **The `cli` column, `verbs.json`, and its test (M).** Done: § From the table to a command, and the tools have their
    new names: § Renaming the MCP tools.
-3. **Run a verb (M)**: Done: `crates/cmdr-cli/DETAILS.md` § The verbs. Left out: `--params`. An agent's name is still
-   the program right above `cmdr`, which for a verb is the shell: #1994's rule for that has to land before a release
-   with verbs.
+3. **Run a verb (M)**: Done: `crates/cmdr-cli/DETAILS.md` § The verbs. An agent's name is still the program right above
+   `cmdr`, which for a verb is the shell: #1994's rule for that has to land before a release with verbs.
 4. **Plain output and help (S).** Done, with a sentence for each change: `crates/cmdr-cli/DETAILS.md` § The verbs. A
    verb's table (`showing`) and its own words (`saying`, `explaining`) stand in the column.
 5. **Waiting (M)**: Done: `crates/cmdr-cli/DETAILS.md` § The verbs, and `untilProgress` and MCP progress in

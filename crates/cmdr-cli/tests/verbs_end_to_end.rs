@@ -8,7 +8,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
 
 use cmdr_cli::address::{NoPlace, SocketPlace};
@@ -156,6 +156,36 @@ impl Cmdr {
     }
 }
 
+#[test]
+fn params_come_from_stdin_and_a_broken_object_reaches_nobody() {
+    let cmdr = Cmdr::answering(&json!({ "renamed": 2 }), 0);
+    let ask = |stdin: &str| {
+        let mut child = command(cmdr.data.path())
+            .args(["rename", "--params", "-", "--json"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the command runs");
+        let mut input = child.stdin.take().expect("its stdin");
+        input.write_all(stdin.as_bytes()).expect("write");
+        drop(input);
+        child.wait_with_output().expect("its end")
+    };
+    let broken = ask(r#"{"renames":"#);
+    assert_eq!(broken.status.code(), Some(2));
+    let said: Value = serde_json::from_str(&stdout(&broken)).expect("JSON");
+    assert_eq!(said["refusal"], "paramsNotJson");
+    assert_eq!(cmdr.heard(), Vec::<Value>::new());
+
+    let params = json!({ "renames": [{ "path": "/a", "newName": "b" }, { "path": "/c", "newName": "d" }] });
+    assert_eq!(ask(&params.to_string()).status.code(), Some(0));
+    assert_eq!(
+        cmdr.heard().last().expect("a call"),
+        &json!({ "name": "rename", "arguments": params })
+    );
+}
+
 /// A long account name makes such a path. The one test that asks the OS for the folder short sockets go in.
 #[test]
 fn a_data_folder_too_deep_for_a_socket_is_reached_all_the_same() {
@@ -279,8 +309,8 @@ fn copy_that_runs(cmdr: &Cmdr) -> std::process::Child {
     let child = command(cmdr.data.path())
         .args(["copy", "a", "b"])
         .current_dir(cmdr.work.path())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .expect("the command runs");
     let mut heard = cmdr.calls.iter();

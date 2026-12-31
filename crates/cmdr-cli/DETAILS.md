@@ -132,8 +132,12 @@ What a script may rely on is `docs/specs/cli-output-contract.md`; this is how it
 - **The words** (`command_line.rs`): every one has to have a place, or the line is refused. The one list takes what the
   arguments after it leave. An empty word is an unset variable, so it's refused everywhere. A flag's value that starts
   with a dash needs `=`, since `--on-conflict --dry-run` is a forgotten value. A flag that would do nothing for a verb
-  (`--no-wait` on a read) is refused, and so is `--params`, which nothing does yet: ignored, they'd change what an exit
-  code means.
+  (`--no-wait` on a read) is refused: ignored, it'd change what an exit code means.
+- **`--params`** goes on as it was given, so a path in it isn't made whole, and Cmdr's own checks answer for the rest.
+  Checked here is what this side counts on: that it's one JSON object (`paramsNotJson`, the one token a wrong line has),
+  that nothing of the verb's stands beside it, that it doesn't contradict what the verb fixes (`cmdr pause` with
+  `action: "cancel"` would end without the wait), and that what the verb needs is there (`cmdr job --wait` asks about
+  the id itself). stdin is read last, so a line that's wrong anyway doesn't sit waiting for input.
 - **Paths** (`shell_path.rs`): `getcwd()` goes in front, not `$PWD`, so a path names what `rm` would act on with it.
   Nothing else changes, trailing slashes and `..` included. Refused, since they can't go on exactly: bytes that aren't
   Unicode (the call is JSON), a relative path beside a volume, a drive-relative one on Windows, and a `~` or a scheme

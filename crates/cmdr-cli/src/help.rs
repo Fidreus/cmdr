@@ -66,6 +66,10 @@ pub(crate) fn of(verbs: &Verbs, verb: &Verb) -> String {
 /// How one of `cmdr`'s own flags is typed, and what it does for `verb`.
 fn own_flag(name: &str, verb: &Verb) -> (&'static str, &'static str) {
     match name {
+        "params" => (
+            "--params <json>",
+            "Give everything this takes as one JSON object instead, with the names Cmdr's tools use, or `-` to read it from stdin. Nothing but the options below goes beside it.",
+        ),
         "no-wait" => (
             "--no-wait",
             "End once the job has begun, with 0. It isn't done then: `cmdr job <id> --wait` waits for that.",

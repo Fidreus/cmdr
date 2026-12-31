@@ -90,9 +90,9 @@ pub(crate) fn verb(verbs: &Verbs, verb: &Verb, words: &[OsString]) -> ExitCode {
         };
         return finish(&end, &mut voice);
     }
-    let end = match command_line::read(verb, words, Shell::here()) {
+    let end = match command_line::read(verb, words, Shell::here(), std::io::stdin()) {
         Ok(line) => connect_and_run(verbs, verb, &line, &mut voice),
-        Err(wrong) => refused(Map::new(), None, &wrong, WRONG_COMMAND_LINE),
+        Err(wrong) => refused(Map::new(), wrong.refusal, &wrong.says, WRONG_COMMAND_LINE),
     };
     finish(&end, &mut voice)
 }

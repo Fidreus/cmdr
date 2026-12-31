@@ -4,6 +4,7 @@
 //! `"$variable"` never starts part of what was meant.
 
 use std::ffi::{OsStr, OsString};
+use std::io::Read;
 use std::time::Duration;
 
 use serde_json::{Map, Value, json};
@@ -13,8 +14,25 @@ use crate::shell_path::{Shell, names_a_folder_by_its_dots};
 use crate::verbs::{Field, Holds, Kind, Verb, Waits};
 use crate::voice::Format;
 
-/// A flag every verb will have, and doesn't yet.
-const LATER_FLAG: &str = "params";
+/// What `--params` is refused with when it holds no JSON object. `cmdr`'s own, like the ones for a Cmdr it can't
+/// reach.
+const PARAMS_NOT_JSON: &str = "paramsNotJson";
+
+/// `--params -` reads stdin.
+const FROM_STDIN: &str = "-";
+
+/// A command line that makes no sense: a sentence about why, and a token where a script may want to branch.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Wrong {
+    pub(crate) refusal: Option<&'static str>,
+    pub(crate) says: String,
+}
+
+impl From<String> for Wrong {
+    fn from(says: String) -> Self {
+        Self { refusal: None, says }
+    }
+}
 
 /// How the words ask for the answer, readable even when the rest of them makes no sense.
 pub(crate) fn format(words: &[OsString]) -> Format {
@@ -51,8 +69,9 @@ pub(crate) fn asks_for_help(words: &[OsString]) -> bool {
         .any(|word| word == "--help" || word == "-h")
 }
 
-/// What `words` ask of `verb`, or a sentence about what's wrong with them.
-pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell) -> Result<Line, String> {
+/// What `words` ask of `verb`, or what's wrong with them. `stdin` is read for `--params -` alone, and last, so a
+/// line that's wrong anyway waits for nothing.
+pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell, stdin: impl Read) -> Result<Line, Wrong> {
     let SortedOut {
         by_position,
         flags,
@@ -60,7 +79,22 @@ pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell) -> Result<Line
     } = sort_out(verb, words)?;
     let wait = own.wait(verb)?;
     if format(words) == Format::JsonLines && own.json {
-        return Err("`--json` and `--jsonl` are two ways to print the answer. Pick one.".to_string());
+        return Err("`--json` and `--jsonl` are two ways to print the answer. Pick one."
+            .to_string()
+            .into());
+    }
+    if let Some(given) = own.params {
+        if let Some(beside) =
+            (by_position.first().map(shown)).or_else(|| flags.first().map(|(flag, _)| format!("--{}", flag.name)))
+        {
+            return Err(format!(
+                "`--params` holds everything `cmdr {}` takes, so `{beside}` can't stand beside it. Put it in the JSON, or leave out `--params`.",
+                verb.name
+            )
+            .into());
+        }
+        let params = whole_params(verb, given, stdin)?;
+        return Ok(Line { params, wait });
     }
     let names_a_volume = flags
         .iter()
@@ -94,7 +128,8 @@ pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell) -> Result<Line
                         .filter(|arg| arg.required)
                         .map(|arg| format!("<{}>", arg.name))
                 )
-            ));
+            )
+            .into());
         }
         let (mine, others) = rest.split_at(takes);
         rest = others;
@@ -105,7 +140,8 @@ pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell) -> Result<Line
             "`cmdr {}` doesn't know what to do with `{}`. If it's part of a name with spaces, put the name in quotes.",
             verb.name,
             shown(extra)
-        ));
+        )
+        .into());
     }
     for field in &verb.flags {
         let given: Vec<&OsStr> = flags
@@ -114,7 +150,7 @@ pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell) -> Result<Line
             .map(|(_, value)| *value)
             .collect();
         if given.len() > 1 && !field.many {
-            return Err(format!("`--{}` is there twice, and it takes one value.", field.name));
+            return Err(format!("`--{}` is there twice, and it takes one value.", field.name).into());
         }
         if !given.is_empty() {
             call.fill(field, &given)?;
@@ -126,28 +162,81 @@ pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell) -> Result<Line
     })
 }
 
+/// The params `--params` gives, as they are: a path in them is Cmdr's to read, which refuses a relative one, and so
+/// is a field it doesn't know. Only what makes this verb itself is added, and has to be there.
+fn whole_params(verb: &Verb, given: &OsStr, mut stdin: impl Read) -> Result<Value, Wrong> {
+    let not_json = |why: String| Wrong {
+        refusal: Some(PARAMS_NOT_JSON),
+        says: format!("`--params` takes one JSON object, and {why}."),
+    };
+    let mut bytes = Vec::new();
+    let text = match given == FROM_STDIN {
+        true => {
+            (stdin.read_to_end(&mut bytes)).map_err(|err| not_json(format!("stdin couldn't be read: {err}")))?;
+            bytes.as_slice()
+        }
+        false => given.as_encoded_bytes(),
+    };
+    let mut params: Value = serde_json::from_slice(text).map_err(|err| not_json(format!("this isn't one: {err}")))?;
+    if !params.is_object() {
+        return Err(not_json("this is something else".to_string()));
+    }
+    // `cmdr pause` pauses, whatever the JSON says: how long the command stays hangs on it.
+    for (at, value) in &verb.sets {
+        let there = params.pointer(&format!("/{at}"));
+        if there.is_some_and(|there| there != value) {
+            return Err(format!(
+                "`cmdr {}` sets `{at}` to `{}` itself. Leave it out of `--params`.",
+                verb.name,
+                value.as_str().unwrap_or_default()
+            )
+            .into());
+        }
+        put(&mut params, at, value.clone());
+    }
+    // `cmdr job --wait` asks about the job by its id before Cmdr sees any of this.
+    let is_there = |arg: &Field, field: &str| match params.pointer(&format!("/{field}")) {
+        None | Some(Value::Null) => false,
+        Some(value) if arg.kind == Kind::String && !arg.many => value.as_str().is_some_and(|text| !text.is_empty()),
+        Some(_) => true,
+    };
+    let needed = (verb.args.iter().filter(|arg| arg.required))
+        .flat_map(|arg| {
+            std::iter::once(&arg.field)
+                .chain(&arg.last_part_field)
+                .map(move |field| (arg, field))
+        })
+        .find(|(arg, field)| !is_there(arg, field))
+        .map(|(_, field)| field);
+    match needed {
+        Some(field) => Err(format!("`cmdr {}` needs `{field}` in `--params`.", verb.name).into()),
+        None => Ok(params),
+    }
+}
+
 /// The words by position, each flag of the tool's with its value, and `cmdr`'s own flags.
 struct SortedOut<'a> {
     by_position: Vec<&'a OsStr>,
     flags: Vec<(&'a Field, &'a OsStr)>,
-    own: OwnFlags,
+    own: OwnFlags<'a>,
 }
 
 /// The flags `cmdr` answers itself.
 #[derive(Default)]
-struct OwnFlags {
+struct OwnFlags<'a> {
+    params: Option<&'a OsStr>,
     json: bool,
     no_wait: bool,
     wait: bool,
     timeout: Option<Duration>,
 }
 
-impl OwnFlags {
+impl<'a> OwnFlags<'a> {
     /// Whether `verb` has the flag `name`. One that would do nothing is refused like any other it doesn't
     /// have, ❌ never ignored.
     fn fits(name: &str, verb: &Verb) -> bool {
         match name {
-            "json" | "jsonl" | "help" => true,
+            "params" | "json" | "jsonl" | "help" => true,
             "no-wait" => verb.waits == Some(Waits::ForItsOwn),
             "wait" => verb.waits == Some(Waits::IfAsked),
             "timeout" => verb.waits.is_some(),
@@ -156,11 +245,16 @@ impl OwnFlags {
     }
 
     /// Notes flag `name`, which [`fits`](Self::fits). `value` gives the word it needs.
-    fn note<'a>(&mut self, name: &str, value: impl FnOnce() -> Result<&'a OsStr, String>) -> Result<(), String> {
+    fn note(&mut self, name: &str, value: impl FnOnce() -> Result<&'a OsStr, String>) -> Result<(), String> {
         match name {
             "json" => self.json = true,
             "no-wait" => self.no_wait = true,
             "wait" => self.wait = true,
+            "params" => {
+                if self.params.replace(value()?).is_some() {
+                    return Err("`--params` is there twice, and it takes one object.".to_string());
+                }
+            }
             "timeout" => {
                 let value = value()?;
                 let seconds = value
@@ -200,7 +294,7 @@ impl OwnFlags {
 
 /// The flags of `cmdr`'s own that `verb` has.
 pub(crate) fn own_flags(verb: &Verb) -> impl Iterator<Item = &'static str> {
-    let all = ["no-wait", "wait", "timeout", "json", "jsonl", "help"];
+    let all = ["params", "no-wait", "wait", "timeout", "json", "jsonl", "help"];
     all.into_iter().filter(|name| OwnFlags::fits(name, verb))
 }
 
@@ -241,21 +335,20 @@ fn sort_out<'a>(verb: &'a Verb, words: &'a [OsString]) -> Result<SortedOut<'a>, 
             Some((name, value)) => (name, Some(value)),
             None => (named, None),
         };
-        if name == LATER_FLAG {
-            return Err(format!("`--{name}` isn't ready yet, so nothing happened."));
-        }
         // `--on-conflict --dry-run` is a forgotten value, not a value that looks like a flag.
         let mut value_after = || match value {
             Some(value) => Ok(OsStr::new(value)),
             None => (words.next())
-                .filter(|value| !value.as_encoded_bytes().starts_with(b"-"))
+                .filter(|value| {
+                    !value.as_encoded_bytes().starts_with(b"-") || (name == "params" && *value == FROM_STDIN)
+                })
                 .map(OsString::as_os_str)
                 .ok_or_else(|| {
                     format!("`--{name}` needs a value. If the value starts with a dash, write `--{name}=<value>`.")
                 }),
         };
         // A bare one takes no value: `--json=true` is no flag.
-        if OwnFlags::fits(name, verb) && (value.is_none() || name == "timeout") {
+        if OwnFlags::fits(name, verb) && (value.is_none() || matches!(name, "timeout" | "params")) {
             own.note(name, value_after)?;
             continue;
         }
