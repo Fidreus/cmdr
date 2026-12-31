@@ -59,7 +59,7 @@ describe('the title is the count', () => {
   })
 
   it('says an extract extracted, though the backend ran it as a copy', () => {
-    const items = { ...(keptRow().items ?? { count: 1, names: [], from: null, to: null }), extracts: true }
+    const items = { count: 700, kinds: null, names: [], from: null, to: null, zipEdit: null, extracts: true }
     expect(factsOfRow(keptRow({ items }))?.took).toBe('extracted')
     expect(partlyDoneTitle(factsOfEvent(completed(), null, true))).toBe('Extracted 696 of 700 files')
   })

@@ -66,7 +66,7 @@ impl SeenItem {
         // A mounted share shows the server's own date only once the file was opened.
         let _ = MountedDates::default().settle(path);
         let metadata = cmdr_fs::disk::symlink_metadata(path)?;
-        let size = (!metadata.is_dir()).then(|| metadata.len());
+        let size = (!metadata.is_dir()).then_some(metadata.len());
         Ok(Self(format!(
             "{:?}",
             (

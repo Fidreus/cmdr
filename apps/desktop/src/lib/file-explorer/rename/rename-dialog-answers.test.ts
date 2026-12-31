@@ -57,7 +57,7 @@ const CONFLICT: RenameValidityResult = {
   error: null,
   hasConflict: true,
   isCaseOnlyRename: false,
-  conflict: { name: 'taken.txt', size: 4, modifiedAt: 1_700_000_000, isDirectory: false, seen: 'the-asked-file' },
+  conflict: { name: 'taken.txt', size: 4, modified: 1_700_000_000, isDirectory: false, seen: 'the-asked-file' },
   byMove: null,
 }
 

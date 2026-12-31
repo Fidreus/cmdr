@@ -103,7 +103,7 @@
   "@fileExplorer.rename.takenAgain": {
     "sourceHash": "a3053d6"
   },
-  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Tu elemento “{name}” anterior está en la Papelera de reciclaje. Desde entonces apareció aquí otro “{name}”, así que Cmdr todavía no renombró nada. Presiona Intro para comparar los dos.} other {Tu elemento “{name}” anterior está en la papelera. Desde entonces apareció aquí otro “{name}”, así que Cmdr todavía no renombró nada. Presiona Intro para comparar los dos.}}",
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Tu elemento “{name}” anterior está en la Papelera de reciclaje. Desde entonces apareció aquí otro “{name}”, así que Cmdr todavía no renombró nada. Presiona Intro para comparar los dos.} other {Tu elemento “{name}” anterior está en el basurero. Desde entonces apareció aquí otro “{name}”, así que Cmdr todavía no renombró nada. Presiona Intro para comparar los dos.}}",
   "@fileExplorer.rename.takenAgainPressEnter": {
     "sourceHash": "91bb2f6"
   },

@@ -15,7 +15,6 @@ import type {
   Initiator,
   NotRollbackableReason,
   OpKind,
-  ArchiveSubkind,
   ExecutionStatus,
   OperationRow,
   RollbackRefusal,

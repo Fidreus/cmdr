@@ -23479,10 +23479,7 @@ export type OperationRow = {
    *  original says it. Resolved like [`Self::inverse_op_id`].
    */
   cutOff: CutOffJob | null
-  /**
-   *  An [`OpKind::Copy`] that took files out of an archive. Resolved like [`Self::inverse_op_id`]; `false` too for
-   *  one from before the journal kept what a job was.
-   */
+  // A copy out of an archive. Resolved like [`Self::inverse_op_id`]; `false` too for one with no job note.
   extracts: boolean
 }
 
