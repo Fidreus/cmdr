@@ -2,6 +2,8 @@ package checks
 
 import (
 	"fmt"
+	"io"
+	"net/http"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -36,6 +38,9 @@ const WebdavNextcloudTestAtom = "volume::nextcloud_test::"
 // webdavNextcloudPackage is the crate `WebdavNextcloudTestAtom`'s cells live in.
 const webdavNextcloudPackage = "cmdr-webdav"
 
+// nextcloudReadyTimeout covers the container's start and its self-install together.
+const nextcloudReadyTimeout = 300 * time.Second
+
 // RunWebdavNextcloudTests runs the `cmdr-webdav` cells that need a real
 // Nextcloud.
 //
@@ -54,11 +59,16 @@ func RunWebdavNextcloudTests(ctx *CheckContext) (CheckResult, error) {
 		)
 	}
 
-	// ❗ A longer wait than the other stacks get. Every other fixture container
-	// binds its port within a second of starting; this one installs Nextcloud
-	// first, and the port staying unbound IS the install still running.
-	if err := waitForContainers("webdav-fixture", WebdavNextcloudServices(), 300*time.Second); err != nil {
+	// ❗ A longer wait than the other stacks get, and for an answer, not only for a running
+	// container: this one installs Nextcloud before it serves anything (~25 s, longer on a loaded
+	// runner). A lane whose tests are already built reaches the cells long before that.
+	started := time.Now()
+	if err := waitForContainers("webdav-fixture", WebdavNextcloudServices(), nextcloudReadyTimeout); err != nil {
 		return CheckResult{}, err
+	}
+	statusURL := fmt.Sprintf("http://127.0.0.1:%d/status.php", webdavServiceHostPorts["NEXTCLOUD"])
+	if err := waitForHTTPAnswer(statusURL, nextcloudReadyTimeout-time.Since(started), time.Second); err != nil {
+		return CheckResult{}, fmt.Errorf("the Nextcloud fixture runs but doesn't serve: %w", err)
 	}
 
 	// Debug, and the same question `desktop-rust-tests` asks cargo (`buildNextestLane`),
@@ -95,4 +105,29 @@ func RunWebdavNextcloudTests(ctx *CheckContext) (CheckResult, error) {
 	result := Success(message + lane.scope.note())
 	result.Total = count
 	return result, nil
+}
+
+// waitForHTTPAnswer polls url until it answers 200, or the timeout expires. ❗ An open port isn't
+// enough: Docker's own proxy accepts connections on a published port before the server listens.
+func waitForHTTPAnswer(url string, timeout, interval time.Duration) error {
+	client := &http.Client{Timeout: 5 * time.Second}
+	deadline := time.Now().Add(timeout)
+	for {
+		response, err := client.Get(url)
+		last := ""
+		if err != nil {
+			last = err.Error()
+		} else {
+			_, _ = io.Copy(io.Discard, response.Body)
+			_ = response.Body.Close()
+			if response.StatusCode == http.StatusOK {
+				return nil
+			}
+			last = response.Status
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("%s gave no 200 within %s, last: %s", url, timeout.Round(time.Second), last)
+		}
+		time.Sleep(interval)
+	}
 }
