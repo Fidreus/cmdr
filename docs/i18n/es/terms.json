@@ -1291,7 +1291,7 @@
   },
   "extract": {
     "chosen": "extraer",
-    "accept": ["extrae", "extrajo", "extraíd", "extray", "extracción"],
+    "accept": ["extrae", "extrajo", "extraíd", "extray", "extracción", "extráelo"],
     "avoid": [
       {
         "form": "descomprimir",

@@ -671,11 +671,11 @@
   "@operationLog.interrupted.extracting": {
     "sourceHash": "e9549ac"
   },
-  "operationLog.interrupted.undoing": "Terugdraaien",
+  "operationLog.interrupted.undoing": "Bezig met terugdraaien",
   "@operationLog.interrupted.undoing": {
     "sourceHash": "8b9e964"
   },
-  "operationLog.interrupted.happened": "{kind, select, copy {Cmdr is gesloten voordat het klaar was met het kopiëren van {what} naar {place}.} extract {Cmdr is gesloten voordat het klaar was met het uitpakken van {what} naar {place}.} move {Cmdr is gesloten voordat het klaar was met het verplaatsen van {what} naar {place}.} delete {Cmdr is gesloten voordat het klaar was met het verwijderen van {what}.} compress {Cmdr is gesloten voordat het klaar was met het comprimeren van {what} in {place}.} archiveEdit {Cmdr is gesloten voordat het klaar was met het wijzigen van het archief {place}.} sync {Cmdr is gesloten voordat het klaar was met het synchroniseren van {what} met {place}.} other {Cmdr is gesloten voordat dit klaar was: {job}.}}",
+  "operationLog.interrupted.happened": "{kind, select, copy {Cmdr is afgesloten voordat het klaar was met het kopiëren van {what} naar {place}.} extract {Cmdr is afgesloten voordat het klaar was met het uitpakken van {what} naar {place}.} move {Cmdr is afgesloten voordat het klaar was met het verplaatsen van {what} naar {place}.} delete {Cmdr is afgesloten voordat het klaar was met het verwijderen van {what}.} compress {Cmdr is afgesloten voordat het klaar was met het comprimeren van {what} in {place}.} archiveEdit {Cmdr is afgesloten voordat het klaar was met het wijzigen van het archief {place}.} sync {Cmdr is afgesloten voordat het klaar was met het synchroniseren van {what} met {place}.} other {Cmdr is afgesloten voordat dit klaar was: {job}.}}",
   "@operationLog.interrupted.happened": {
     "sourceHash": "635ea0d"
   },
@@ -683,7 +683,7 @@
   "@operationLog.interrupted.next": {
     "sourceHash": "cae6ead"
   },
-  "operationLog.interrupted.severalHappened": "Cmdr is gesloten voordat dit klaar was:",
+  "operationLog.interrupted.severalHappened": "Cmdr is afgesloten voordat dit klaar was:",
   "@operationLog.interrupted.severalHappened": {
     "sourceHash": "a3093da"
   },
@@ -708,7 +708,7 @@
   "@operationLog.interrupted.titleNotStarted": {
     "sourceHash": "b841aa0"
   },
-  "operationLog.interrupted.notStarted": "Cmdr is gesloten voordat dit kon beginnen: {job}. Er is niets veranderd. Start het opnieuw als je het nog nodig hebt.",
+  "operationLog.interrupted.notStarted": "Cmdr is afgesloten voordat dit kon beginnen: {job}. Er is niets veranderd. Start het opnieuw als je het nog nodig hebt.",
   "@operationLog.interrupted.notStarted": {
     "sourceHash": "83429cf"
   },

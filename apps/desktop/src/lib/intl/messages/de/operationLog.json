@@ -709,7 +709,7 @@
   "@operationLog.interrupted.titleNotStarted": {
     "sourceHash": "b841aa0"
   },
-  "operationLog.interrupted.notStarted": "Cmdr wurde geschlossen, bevor das hier anfangen konnte: {job}. Es hat sich nichts geändert. Starte es noch einmal, wenn du es noch brauchst.",
+  "operationLog.interrupted.notStarted": "Cmdr wurde geschlossen, bevor das hier starten konnte: {job}. Es hat sich nichts geändert. Starte es noch einmal, wenn du es noch brauchst.",
   "@operationLog.interrupted.notStarted": {
     "sourceHash": "83429cf"
   },

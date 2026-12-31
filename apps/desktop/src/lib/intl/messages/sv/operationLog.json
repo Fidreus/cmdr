@@ -658,7 +658,7 @@
   "@operationLog.rollback.refusalUnexpected": {
     "sourceHash": "bef54f1"
   },
-  "operationLog.interrupted.titleOne": "Avbröts: {action}",
+  "operationLog.interrupted.titleOne": "Blev inte klar: {action}",
   "@operationLog.interrupted.titleOne": {
     "sourceHash": "0107e13"
   },

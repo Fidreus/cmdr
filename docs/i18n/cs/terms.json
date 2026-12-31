@@ -4963,7 +4963,7 @@
   },
   "start": {
     "chosen": "spustit",
-    "accept": ["spust", "spouš", "zaháj", "začn", "začít"],
+    "accept": ["spust", "spouš", "zaháj", "začn", "začít", "nespuštěn"],
     "forms": "Couldn’t start → Nepodařilo se spustit; until you start it → dokud ho nespustíte; the button Start server → Spustit server",
     "confidence": "tentative",
     "sources": "Cmdr catalog (ai.local.startServer Spustit server, ai.local.statusStarting Spouštění…)"

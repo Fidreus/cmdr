@@ -667,7 +667,7 @@
   "@operationLog.interrupted.extracting": {
     "sourceHash": "e9549ac"
   },
-  "operationLog.interrupted.undoing": "回滚",
+  "operationLog.interrupted.undoing": "正在回滚",
   "@operationLog.interrupted.undoing": {
     "sourceHash": "8b9e964"
   },

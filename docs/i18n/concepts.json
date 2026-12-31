@@ -931,7 +931,11 @@
       "complete new",
       "complete file",
       "complete files",
-      "may be incomplete"
+      "may be incomplete",
+      {
+        "key": "operationLog.interrupted.next",
+        "why": "\"the complete one\" is a whole folder, not an operation reaching its end"
+      }
     ],
     "note": "A scan or an AI answer being finished may take a different word than a file operation; see the locale's note.",
     "sense": "An operation or a wizard reaching its end, or a rollback being finished."
@@ -1071,6 +1075,10 @@
       {
         "key": "errors.write.archiveEntryDamaged.suggestion",
         "why": "\"a download that was cut short\" means interrupted, not the clipboard Cut command"
+      },
+      {
+        "key": "operationLog.interrupted.titleOne",
+        "why": "\"was cut off\" means interrupted, not the clipboard Cut command"
       }
     ]
   },
@@ -1296,7 +1304,17 @@
     "en": "Done",
     "match": ["done"],
     "note": "The lifecycle status and the screen-reader word after a finished checklist step can legitimately differ.",
-    "sense": "A finished state: an operation's lifecycle status, a wizard's close button, or a checklist step read aloud."
+    "sense": "A finished state: an operation's lifecycle status, a wizard's close button, or a checklist step read aloud.",
+    "notMatch": [
+      {
+        "key": "operationLog.interrupted.next",
+        "why": "prose about files (\"may be done already\"), not a status"
+      },
+      {
+        "key": "operationLog.interrupted.severalNext",
+        "why": "prose (\"What was done stays done\"), not a status"
+      }
+    ]
   },
   "double-click": {
     "en": "double-click",
@@ -4484,7 +4502,14 @@
       "item left",
       "items left"
     ],
-    "notMatch": ["left out", "left behind"],
+    "notMatch": [
+      "left out",
+      "left behind",
+      {
+        "key": "operationLog.interrupted.next",
+        "why": "\"what's left\" is what still needs doing by hand, not a progress readout"
+      }
+    ],
     "note": "\"Left\" as a direction (left pane), \"left alone\", \"left behind\", and \"left out\" (skipped) are other concepts.",
     "sense": "What a progress readout still has to go: time (\"3m left\") or a count (\"1,312 files left\"), shown side by side, so both take the same word."
   },
@@ -4574,7 +4599,14 @@
     "en": "Undo",
     "match": ["undo", "undone", "undoing", "can't be undone"],
     "note": "Three different actions share the English word; many locales need three words.",
-    "notMatch": ["undo the move", "nothing to undo here"],
+    "notMatch": [
+      "undo the move",
+      "nothing to undo here",
+      {
+        "key": "operationLog.interrupted.next",
+        "why": "the act is a rollback of an earlier operation, which rollback rules"
+      }
+    ],
     "sense": "Reversing an action: text undo, putting trashed files back, reverting an AI rename run, or reversing a whole finished operation (after a confirmation)."
   },
   "unexpected": {
