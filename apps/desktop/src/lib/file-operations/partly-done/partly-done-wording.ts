@@ -229,7 +229,7 @@ export function leftBehindSoFar(isMove: boolean, files: number): string | null {
 
 /** One line of a stopped job's numbers. `key` has a `<strong>` tag around its first words. */
 export interface TallyLine {
-  id: Exclude<keyof TransferTally, 'total' | 'bytes' | 'elapsedMs'>
+  id: Exclude<keyof TransferTally, 'total' | 'bytes' | 'goesOn' | 'elapsedMs'>
   count: number
   key: MessageKey
   folder: string
@@ -271,9 +271,11 @@ function notReachedKey(isMove: boolean): MessageKey {
   return isMove ? 'fileOperations.partlyDone.tallyNotReachedMoved' : 'fileOperations.partlyDone.tallyNotReachedCopied'
 }
 
-/** Whether a stopped job had got anywhere: "Copy the rest" would otherwise be the whole. */
+/** Whether a stopped job had got anywhere: "Copy the rest" would otherwise be the whole. ❗ The rest of a stopped one
+ *  always has, in the run before it. */
 export function gotAnywhere(tally: TransferTally | null | undefined): tally is TransferTally {
-  return tally !== null && tally !== undefined && tally.notReached < tally.total
+  if (tally === null || tally === undefined) return false
+  return tally.notReached < tally.total || (tally.goesOn === true && tally.total > 0)
 }
 
 /**

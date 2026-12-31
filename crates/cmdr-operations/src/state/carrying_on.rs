@@ -11,7 +11,7 @@ use super::WriteOperationState;
 use crate::carry_on::FailedItem;
 use crate::endings::NotLanded;
 use crate::stayed::WhatStayed;
-use crate::types::{Headed, LandedBefore, NotTransferred, TransferTally, WriteOperationError};
+use crate::types::{Headed, LandedBefore, NotTransferred, OriginalsStillInPlace, TransferTally, WriteOperationError};
 use crate::wire_paths::start_native;
 
 impl WriteOperationState {
@@ -84,8 +84,18 @@ impl WriteOperationState {
         let tally = self.endings.tally(failed, not_sure).filter(|_| self.carry_on.is_on())?;
         Some(TransferTally {
             nothing_moved: tally.nothing_moved && !self.has_something_to_tell_about_the_destination(),
+            goes_on: self.placed.before.get().is_some(),
             ..tally
         })
+    }
+
+    /// For a move whose Cancel says of no original that it's still in place: the rest of a stopped one, which has
+    /// files in both places from before. `None` for any other, or once none is left.
+    pub(crate) fn originals_from_before(&self, picked: usize) -> Option<OriginalsStillInPlace> {
+        let before = self.placed.before.get()?;
+        let left = self.endings.files_still_in_place();
+        (!before.is_empty() && left != Some(0))
+            .then(|| OriginalsStillInPlace::counted(picked, self.endings.moved(), left))
     }
 
     /// The list for a result that went through, with its numbers: ❗ the same ones its kept row has, or the

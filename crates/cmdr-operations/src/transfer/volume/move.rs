@@ -324,9 +324,9 @@ impl crate::Operations {
         let state_for_op = Arc::clone(&state);
         let deferred = move |ops: crate::Operations| -> Pin<Box<dyn Future<Output = ()> + Send>> {
             Box::pin(async move {
-                let (events, ending) = EndingSaid::over(events_for_op);
                 let op_id = op_id_outer;
                 let state = state_for_op;
+                let (events, ending) = EndingSaid::over_move(events_for_op, &state, source_paths.len());
                 let task_guard = manager::ManagedTaskGuard::new(ops.manager(), op_id.clone());
                 // Settle guard: emits `write-settled` at end of scope, after the
                 // terminal event and after `on_settled`'s cache cleanup.

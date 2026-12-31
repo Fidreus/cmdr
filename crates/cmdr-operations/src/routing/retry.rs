@@ -437,6 +437,20 @@ impl StartAgain for RetryRecipe {
         })
     }
 
+    fn goes_on_from(&self) -> Option<StoppedMove> {
+        let landed = self.config.landed_before.clone();
+        landed.all.as_ref()?;
+        if matches!(self.start, RetryStart::Extract(_)) {
+            return None;
+        }
+        Some(StoppedMove {
+            ends: self.ends(),
+            served: self.served.clone(),
+            landed,
+            rest: Arc::new(self.clone()),
+        })
+    }
+
     fn is_an_agents(&self) -> bool {
         self.retry_config().first_started_by_agent
     }

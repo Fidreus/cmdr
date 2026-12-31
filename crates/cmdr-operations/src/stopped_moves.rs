@@ -79,6 +79,9 @@ enum Known {
         /// The way on that its canceled dialog offers, as a kept row has one. ❌ Never in the queue: a cancel is
         /// no failure to read about.
         canceled: Option<Box<RetainedFailure>>,
+        /// Somebody is starting its rest right now. ❗ Here and not on the row alone, which can be dismissed
+        /// meanwhile.
+        claimed: bool,
     },
     /// Its rest started as this operation, which hands on what both brought.
     WentOnAs(OperationId),
@@ -102,6 +105,7 @@ impl StoppedMoves {
         let known = Known::Brought {
             stopped,
             canceled: canceled.map(Box::new),
+            claimed: false,
         };
         self.0.push_back((operation_id.clone(), known));
     }
@@ -139,6 +143,25 @@ impl StoppedMoves {
         match known.find(|(id, _)| id == operation_id) {
             Some((_, Known::Brought { canceled, .. })) => canceled.as_deref_mut(),
             _ => None,
+        }
+    }
+
+    /// Takes the rest of `operation_id` for one start. `Some(false)` when another has it, or it started already;
+    /// `None` when nothing is known of it.
+    pub(crate) fn claim(&mut self, operation_id: &OperationId) -> Option<bool> {
+        let mut known = self.0.iter_mut().rev();
+        match known.find(|(id, _)| id == operation_id)? {
+            (_, Known::Brought { claimed, .. }) => Some(!std::mem::replace(claimed, true)),
+            (_, Known::WentOnAs(_)) => Some(false),
+        }
+    }
+
+    /// The start that claimed it was refused.
+    pub(crate) fn give_back(&mut self, operation_id: &OperationId) {
+        for (_, known) in self.0.iter_mut().filter(|(id, _)| id == operation_id) {
+            if let Known::Brought { claimed, .. } = known {
+                *claimed = false;
+            }
         }
     }
 

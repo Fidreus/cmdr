@@ -18,13 +18,16 @@ export function offersRowRetry(snapshot: OperationSnapshot): boolean {
   return offersRetry(error) || isCuredOutside(error) || offersRestAfterMissingRight(snapshot)
 }
 
-/** ❗ Only a copy's or a move's: another job (a synchronize run) that stopped for a right has no rest to speak of. */
+/** ❗ Only a copy's or a move's: another job (a synchronize run) that stopped for a right has no rest to speak of. ❌ Nor
+ *  an extract's: its second start does the whole again, in a folder of its own. */
 export function offersRestAfterMissingRight({
   operationType,
   error,
   canRetry,
   notTransferred,
+  items,
 }: OperationSnapshot): boolean {
+  if (items?.extracts === true) return false
   if (!canRetry || error === null || !isMissingRight(error)) return false
   if (operationType !== 'copy' && operationType !== 'move') return false
   return hasRest(notTransferred?.tally, operationType === 'move')

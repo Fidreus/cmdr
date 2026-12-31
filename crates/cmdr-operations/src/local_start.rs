@@ -204,7 +204,15 @@ impl Operations {
 
                 let op_id_for_blocking = op_id.clone();
                 let errored = Arc::new(AtomicBool::new(false));
-                let (events_heard, ending) = EndingSaid::over(Arc::clone(&events));
+                let (events_heard, ending) = match operation_type {
+                    // A local start's `item_count` is its sources.
+                    WriteOperationType::Move => EndingSaid::over_move(
+                        Arc::clone(&events),
+                        &state,
+                        usize::try_from(item_count).unwrap_or(usize::MAX),
+                    ),
+                    _ => EndingSaid::over(Arc::clone(&events)),
+                };
                 let events_for_handler: Arc<dyn OperationEventSink> = Arc::new(ErrorHeard {
                     inner: events_heard,
                     errored: Arc::clone(&errored),

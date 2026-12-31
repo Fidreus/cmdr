@@ -8,21 +8,42 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::host::{OperationEventSink, SinkDecorator};
+use crate::state::WriteOperationState;
 use crate::types::{
     CancelRollback, NotTransferred, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationType,
 };
 
-/// Hears an operation's terminal event on its way out, and forwards every event unchanged.
+/// Hears an operation's terminal event on its way out, and forwards it: unchanged, but for what
+/// [`Self::over_move`] adds.
 pub(crate) struct EndingSaid {
     inner: Arc<dyn OperationEventSink>,
     said: AtomicBool,
+    /// A move's state, and how many items it was to take.
+    of_a_move: Option<(Arc<WriteOperationState>, usize)>,
 }
 
 impl EndingSaid {
     /// The sink to run an engine over, and the same one to ask once it's done.
     pub(crate) fn over(inner: Arc<dyn OperationEventSink>) -> (Arc<dyn OperationEventSink>, Arc<Self>) {
+        Self::with(inner, None)
+    }
+
+    /// [`Self::over`] for a move of `picked` items. ❗ The rest of a stopped one says on any Cancel that copies are
+    /// at the destination, also where its engine got to none of them: "Nothing was moved" hides those.
+    pub(crate) fn over_move(
+        inner: Arc<dyn OperationEventSink>,
+        state: &Arc<WriteOperationState>,
+        picked: usize,
+    ) -> (Arc<dyn OperationEventSink>, Arc<Self>) {
+        Self::with(inner, Some((Arc::clone(state), picked)))
+    }
+
+    fn with(
+        inner: Arc<dyn OperationEventSink>,
+        of_a_move: Option<(Arc<WriteOperationState>, usize)>,
+    ) -> (Arc<dyn OperationEventSink>, Arc<Self>) {
         let said = AtomicBool::new(false);
-        let ending = Arc::new(Self { inner, said });
+        let ending = Arc::new(Self { inner, said, of_a_move });
         (Arc::clone(&ending) as Arc<dyn OperationEventSink>, ending)
     }
 
@@ -58,8 +79,15 @@ impl SinkDecorator for EndingSaid {
         self.said.store(true, Ordering::Release);
         self.inner.emit_complete(event);
     }
-    fn emit_cancelled(&self, event: WriteCancelledEvent) {
+    fn emit_cancelled(&self, mut event: WriteCancelledEvent) {
         self.said.store(true, Ordering::Release);
+        let rollback = &mut event.rollback;
+        if let Some((state, picked)) = &self.of_a_move
+            && rollback.took_nothing_back()
+            && rollback.originals_still_in_place.is_none()
+        {
+            rollback.originals_still_in_place = state.originals_from_before(*picked);
+        }
         self.inner.emit_cancelled(event);
     }
     fn emit_error(&self, event: WriteErrorEvent) {

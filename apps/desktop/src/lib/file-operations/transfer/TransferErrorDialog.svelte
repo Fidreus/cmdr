@@ -97,6 +97,8 @@
      *  as another, is the backend's. */
     const offersOnceAllowed = $derived(
         isMissingRight(error) &&
+            // Its second start does the whole again, in a folder of its own.
+            stopped?.extracts !== true &&
             hasRest(numbers, operationType === 'move') &&
             (rest.starting || canStartAgain(stopped?.operationId ?? null)),
     )

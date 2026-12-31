@@ -687,6 +687,7 @@ impl Endings {
             nothing_moved: !totals.an_original_went
                 && !totals.unaccounted
                 && totals.landed + totals.removed + brought_before + not_sure == 0,
+            goes_on: false,
             elapsed_ms: None,
         })
     }

@@ -33395,6 +33395,8 @@ export type TransferTally = {
    *  this run or the ones before it. `false` whenever there's a doubt.
    */
   nothingMoved: boolean
+  // It takes the rest of a stopped job, so the whole got somewhere even where this run reached nothing.
+  goesOn?: boolean
   // How long it ran, in milliseconds, on a row the queue keeps.
   elapsedMs: number | null
 }

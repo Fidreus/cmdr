@@ -73,7 +73,7 @@ async function render(
         destinationPath: '/disk/backup',
         sourceName: 'photos',
         destinationName: 'backup',
-        extracts: true,
+        extracts: operationType === 'copy',
       },
       onClose,
       onRetry,
@@ -311,6 +311,17 @@ describe('a move that a missing right stopped', () => {
     await render(half, 'move', denied)
     expect(button('Move the rest')).toBeUndefined()
     expect(button('Retry')).toBeUndefined()
+  })
+
+  it('offers it for a rest that stopped before it did anything', async () => {
+    await render(tally({ total: 60, done: 0, notTransferred: 0, notReached: 60, goesOn: true }), 'move', denied)
+    expect(button('Move the rest')).toBeDefined()
+    expect(lines()).toEqual(['60'])
+  })
+
+  it('offers nothing for an extract, whose second start does the whole again', async () => {
+    await render(tally({ total: 60, done: 30, notTransferred: 0, notReached: 30 }), 'copy', denied)
+    expect(button('Copy the rest')).toBeUndefined()
   })
 
   it('offers nothing with nothing left to do', async () => {

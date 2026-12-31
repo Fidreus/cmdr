@@ -131,10 +131,17 @@ impl OperationManager {
             let inner = self.inner.lock_ignore_poison();
             inner.records.get(operation_id).and_then(|record| record.retry.clone())
         };
-        let (Some(stayed), Some(start)) = (state.what_stayed(), start) else {
+        let Some(start) = start else {
             return;
         };
-        let Some(stopped) = start.stopped_with(&stayed) else {
+        let earlier = start.goes_on_from();
+        let is_a_rest = earlier.is_some();
+        let stopped = match state.what_stayed() {
+            Some(stayed) => start.stopped_with(&stayed),
+            // It never knew its destination, so it landed nothing.
+            None => earlier,
+        };
+        let Some(stopped) = stopped else {
             return;
         };
         let tally = state.transfer_tally();
@@ -142,7 +149,7 @@ impl OperationManager {
         let offers_the_rest = error.is_none()
             && !start.is_an_agents()
             && !state.was_asked_to_roll_back()
-            && tally.is_some_and(|tally| tally.stopped_midway(is_move));
+            && tally.map_or(is_a_rest, |tally| tally.stopped_midway(is_move));
         let list = offers_the_rest
             .then(|| self.kept_list(operation_id, None, tally))
             .flatten();

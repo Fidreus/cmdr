@@ -2873,8 +2873,15 @@ whole start again with its `LandedBefore`, through `retry_failed_operation`.
   folder of its own, beside the first), or when either volume was registered anew.
 - **One rest, started once.** A press and a paste of the same cut both claim it under the manager's lock (`retrying`,
   `claims_the_rest`), and a refused start gives it back (`rest_was_claimed`). Once started, the record points at the
-  operation that goes on (`StoppedMoves::went_on_as`): while that one runs, a paste of the cut knows nothing and asks,
-  and when it stops, the paste goes on from what both brought.
+  operation that goes on (`StoppedMoves::went_on_as`). ❗ The claim sits on the record (`StoppedMoves::claim`), since a
+  row can be dismissed while its rest is starting, and a paste may have looked before a press and claim after it. While
+  that one runs, a paste of the cut knows nothing and asks, and when it stops, the paste goes on from what both brought.
+- **A rest that stops before it did anything has a way on too**, since the job got somewhere before it:
+  `TransferTally::goes_on` says so (the frontend's `gotAnywhere` reads it), and one that never knew its destination
+  hands on what it was given (`StartAgain::goes_on_from`). A move's Cancel then says that copies are at the destination
+  (`EndingSaid::over_move`), whichever engine and wherever it stopped. A rest canceled from the queue while it waits
+  there ends without an event, so it leaves none, and the next paste asks.
+- **An extract has none after a missing right either**, in the dialog and on its row: its Retry does the whole again.
 - **A press before the right is back** ends as done, with those files "already there" still in both places: a comparison
   whose original won't go keeps both (next section). Then it takes a new move.
 - Pinned by `rest_button_tests.rs`, between disks and between servers.

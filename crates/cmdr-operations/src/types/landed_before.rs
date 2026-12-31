@@ -62,6 +62,10 @@ impl Brought {
         }
     }
 
+    pub(crate) fn is_empty(&self) -> bool {
+        self.landings.is_empty() && self.renamed.is_empty() && self.renamed_apps.is_empty()
+    }
+
     /// `later` on top of these.
     pub(crate) fn and(mut self, later: &Self) -> Self {
         self.landings.extend(&later.landings);

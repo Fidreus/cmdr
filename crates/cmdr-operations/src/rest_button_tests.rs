@@ -203,6 +203,7 @@ fn only_a_job_with_something_left_stopped_midway() {
         not_reached,
         bytes: 0,
         nothing_moved: false,
+        goes_on: false,
         elapsed_ms: None,
     };
     for (cell, tally, of_a_move, of_a_copy) in [
@@ -215,6 +216,14 @@ fn only_a_job_with_something_left_stopped_midway() {
     ] {
         assert_eq!(tally.stopped_midway(true), of_a_move, "❗ a move, {cell}");
         assert_eq!(tally.stopped_midway(false), of_a_copy, "❗ a copy, {cell}");
+    }
+    for (cell, tally, has_rest) in [
+        ("nothing done", tally(0, 0, 0, 0, 10), true),
+        ("all done", tally(10, 0, 0, 0, 0), false),
+    ] {
+        let rest = TransferTally { goes_on: true, ..tally };
+        assert_eq!(rest.stopped_midway(true), has_rest, "❗ the rest of a job, {cell}");
+        assert_eq!(rest.stopped_midway(false), has_rest, "❗ the rest of a job, {cell}");
     }
 }
 
@@ -422,5 +431,190 @@ async fn on_a_disk_the_rest_finishes_a_read_only_folder_once_it_takes_changes() 
     for path in ["a", "b", "c", "closed/d", "closed/e", "closed/f"] {
         let landed = rig.read(&format!("to/cut/{path}.txt")).await;
         assert_eq!(landed.as_deref(), Some("mine"), "❗ {path}");
+    }
+}
+
+/// ❗ Between the paste's look at the record and its claim, the press started and the rest was done.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_paste_that_looked_before_the_press_claims_nothing_after_it() {
+    for between in BOTH {
+        let rig = Rig::as_the_app(between).await;
+        let run = rig.canceled_run().await;
+        let manager = rig.journaled.engine.manager();
+        let (looked_at, _) = manager.stopped_move(&run.id).expect("its record");
+
+        rig.takes_the_rest(&run).await;
+
+        assert!(
+            !manager.claims_the_rest(&looked_at),
+            "❗ {between:?}: the button took it"
+        );
+    }
+}
+
+/// Closing the dialog drops the row while its rest is starting, or while a paste has it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rest_that_is_starting_stays_taken_once_its_row_is_dismissed() {
+    let (rig, run) = stopped_by_a_missing_right(Initiator::User).await;
+    let (knows, claimed) = rig.a_paste_goes_on_from(&run);
+    assert!(knows);
+
+    rig.journaled.engine.dismiss_failed_operations(Some(&run.id));
+
+    assert!(!rig.a_paste_goes_on_from(&run).0, "❗ one job, started once");
+    rig.journaled.engine.went_on(claimed.as_ref(), None);
+    assert!(rig.a_paste_goes_on_from(&run).0, "it was refused, so it's there again");
+}
+
+/// Presses the button of `run`, and cancels the rest before it got to anything. Its id.
+async fn stopped_at_once(rig: &Rig, run: &Pasted, id: &OperationId, runs: usize) -> OperationId {
+    let RetryOutcome::Started { operation_id } = rig.press(id).await else {
+        panic!("❗ {:?}: nothing started", rig.between);
+    };
+    let rest = OperationId::from_wire(operation_id);
+    rig.journaled.engine.cancel_write_operation(&rest, false);
+    rig.ends(run, runs).await;
+    rest
+}
+
+/// ❗ A rest that stopped before it did anything is no first run: files are in both places still, so it says so
+/// and has the button, however often.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rest_canceled_at_once_leaves_the_way_on_and_says_what_is_there() {
+    for between in BOTH {
+        for (is_move, whole_folder) in [(true, false), (true, true), (false, false), (false, true)] {
+            let cell = format!("{between:?}, move: {is_move}, folder: {whole_folder}");
+            let mut rig = Rig::as_the_app(between).await;
+            (rig.is_move, rig.whole_folder) = (is_move, whole_folder);
+            let into = if whole_folder { "to/cut" } else { "to" };
+            rig.write(&format!("{into}/b.txt"), "theirs", BEFORE).await;
+            let run = rig.paste_with("to", None, OnAsk::Cancels).await;
+            rig.remove(&format!("{into}/b.txt")).await;
+
+            let second = stopped_at_once(&rig, &run, &run.id, 2).await;
+            let third = stopped_at_once(&rig, &run, &second, 3).await;
+
+            let kept = rig.journaled.engine.kept_operation(&third);
+            assert!(kept.is_some_and(|row| row.can_retry), "❗ {cell}");
+            for canceled in &run.events.cancelled.lock_ignore_poison()[1..] {
+                let said = canceled.rollback.originals_still_in_place.is_some();
+                assert_eq!(said, is_move, "❗ {cell}: {canceled:?}");
+            }
+            assert!(
+                matches!(rig.press(&third).await, RetryOutcome::Started { .. }),
+                "{cell}"
+            );
+            rig.ends(&run, 4).await;
+            assert_eq!(
+                asked_about(&run.events),
+                ["b.txt"],
+                "❗ {cell}: only the first run asked"
+            );
+            for name in ["a.txt", "b.txt", "c.txt"] {
+                let landed = rig.read(&format!("{into}/{name}")).await;
+                assert_eq!(landed.as_deref(), Some("mine"), "❗ {cell}: {name}");
+                let original = rig.read(&format!("cut/{name}")).await;
+                assert_eq!(original.is_none(), is_move, "❗ {cell}: {name}");
+            }
+        }
+    }
+}
+
+/// A folder's rest that asks about a file of it, on a disk while everything is staged still.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folders_rest_canceled_at_a_question_says_that_copies_are_there() {
+    for between in BOTH {
+        let mut rig = Rig::as_the_app(between).await;
+        rig.whole_folder = true;
+        rig.write("to/cut/b.txt", "theirs", BEFORE).await;
+        let run = rig.paste_with("to", None, OnAsk::Cancels).await;
+        rig.remove("to/cut/b.txt").await;
+        rig.write("to/cut/c.txt", "theirs", BEFORE).await;
+        let RetryOutcome::Started { operation_id } = rig.press(&run.id).await else {
+            panic!("it starts");
+        };
+        wait_until_async(BUDGET, "it asks about c", || asked_about(&run.events).len() == 2).await;
+        let rest = OperationId::from_wire(operation_id);
+        rig.journaled.engine.cancel_write_operation(&rest, false);
+        rig.ends(&run, 2).await;
+
+        let said = run.events.cancelled.lock_ignore_poison()[1]
+            .rollback
+            .originals_still_in_place
+            .clone();
+        let files = said
+            .and_then(|said| said.files)
+            .expect("❗ it says what's in both places");
+        assert_eq!((files.moved, files.left), (0, 3), "❗ {between:?}");
+        let kept = rig.journaled.engine.kept_operation(&rest);
+        assert!(kept.is_some_and(|row| row.can_retry), "❗ {between:?}");
+    }
+}
+
+/// What happened to `a` between the Cancel and the press. ❗ Whatever it was, its bytes are still in a file of
+/// their own after it, and nobody else's are gone.
+#[cfg(unix)] // Making a symlink takes a privilege on Windows.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_press_loses_a_file_that_was_swapped_since_the_cancel() {
+    use std::os::unix::fs::symlink;
+    type Swap = fn(cut: &std::path::Path, landed: &std::path::Path);
+    let swaps: [(&str, Swap); 7] = [
+        ("the copy is gone", |_, landed| std::fs::remove_file(landed).unwrap()),
+        ("the copy is a link to the original", |cut, landed| {
+            std::fs::remove_file(landed).unwrap();
+            symlink(cut, landed).unwrap();
+        }),
+        ("the copy is a hard link to the original", |cut, landed| {
+            std::fs::remove_file(landed).unwrap();
+            std::fs::hard_link(cut, landed).unwrap();
+        }),
+        ("the original is a link to the copy", |cut, landed| {
+            std::fs::remove_file(cut).unwrap();
+            symlink(landed, cut).unwrap();
+        }),
+        ("the copy is cut short, with its date", |_, landed| {
+            let date = std::fs::metadata(landed).unwrap().modified().unwrap();
+            std::fs::write(landed, "mi").unwrap();
+            let file = std::fs::File::options().write(true).open(landed).unwrap();
+            file.set_modified(date).unwrap();
+        }),
+        ("the copy is a folder", |_, landed| {
+            std::fs::remove_file(landed).unwrap();
+            std::fs::create_dir(landed).unwrap();
+        }),
+        ("the destination is a link to the source folder", |cut, landed| {
+            let (from, to) = (cut.parent().unwrap(), landed.parent().unwrap());
+            std::fs::remove_dir_all(to).unwrap();
+            symlink(from, to).unwrap();
+        }),
+    ];
+    for (cell, swap) in swaps {
+        let rig = Rig::as_the_app(Between::Disks).await;
+        let run = rig.canceled_run().await;
+        let (cut, landed) = (rig.native("cut/a.txt"), rig.native("to/a.txt"));
+        swap(&cut, &landed);
+
+        // A refusal is as good as any other way to leave the files alone.
+        if let Ok(RetryOutcome::Started { operation_id }) = rig.journaled.engine.retry_failed_operation(&run.id).await {
+            let rest = OperationId::from_wire(operation_id);
+            let is_over = || run.events.settled.lock_ignore_poison().len() == 2;
+            wait_until_async(BUDGET, "the rest asks or ends", || {
+                is_over() || asked_about(&run.events).len() > 1
+            })
+            .await;
+            if !is_over() {
+                rig.journaled.engine.cancel_write_operation(&rest, false);
+            }
+            rig.ends(&run, 2).await;
+        }
+
+        for name in ["a.txt", "b.txt", "c.txt"] {
+            let whole = [format!("cut/{name}"), format!("to/{name}")].iter().any(|path| {
+                let path = rig.native(path);
+                let is_file = std::fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_file());
+                is_file && std::fs::read_to_string(&path).is_ok_and(|text| text == "mine")
+            });
+            assert!(whole, "❗ {cell}: {name}");
+        }
     }
 }

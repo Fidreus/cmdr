@@ -45,6 +45,12 @@ pub(crate) trait StartAgain: Send + Sync {
         None
     }
 
+    /// What this start goes on from, when it's itself the rest of a stopped job. For one that stopped before it
+    /// did anything: what was there before is there still. `None` for any other start.
+    fn goes_on_from(&self) -> Option<StoppedMove> {
+        None
+    }
+
     /// Whether an agent started the job this one goes back to, however often a person retried it.
     fn is_an_agents(&self) -> bool {
         false
@@ -198,14 +204,17 @@ impl OperationManager {
     }
 
     /// Takes the rest of the stopped `operation_id` for a start that isn't its button's. `false` when the button
-    /// has it already: ❗ one job, started once.
+    /// has it, or it started since the caller looked: ❗ one job, started once.
     pub(crate) fn claims_the_rest(&self, operation_id: &OperationId) -> bool {
         let mut inner = self.inner.lock_ignore_poison();
-        match inner.kept_mut(operation_id) {
-            Some(kept) => !std::mem::replace(&mut kept.retrying, true),
-            // Nothing offers it but the clipboard.
-            None => true,
+        let is_free = inner.kept_mut(operation_id).is_none_or(|kept| !kept.retrying);
+        if !is_free || inner.stopped_moves.claim(operation_id) != Some(true) {
+            return false;
         }
+        if let Some(kept) = inner.kept_mut(operation_id) {
+            kept.retrying = true;
+        }
+        true
     }
 
     /// What was claimed started as `started`, so nothing offers it any more, or was refused, and is there again.
@@ -216,8 +225,9 @@ impl OperationManager {
                 kept.retrying = false;
                 started.is_some() && kept.retry.take().is_some()
             });
-            if let Some(started) = started {
-                inner.stopped_moves.went_on_as(operation_id, started);
+            match started {
+                Some(started) => inner.stopped_moves.went_on_as(operation_id, started),
+                None => inner.stopped_moves.give_back(operation_id),
             }
             was_offered
         };
@@ -239,14 +249,17 @@ impl OperationManager {
             let Some(failure) = inner.kept_mut(operation_id) else {
                 return Ok(RetryOutcome::NothingToRetry);
             };
-            match (&failure.retry, failure.retrying) {
+            let taken = match (&failure.retry, failure.retrying) {
                 (Some(retry), false) => {
                     let retry = Arc::clone(retry);
                     failure.retrying = true;
                     (retry, first_job_of(&failure.snapshot), failure.tied_to_its_drives)
                 }
                 _ => return Ok(RetryOutcome::NothingToRetry),
-            }
+            };
+            // The clipboard goes by this one. A copy's stop has none, and a move's may be forgotten.
+            let _ = inner.stopped_moves.claim(operation_id);
+            taken
         };
         if tied && !retry.is_served_as_before(&self.host) {
             log::info!(target: "op_manager", "no retry of op={operation_id}: a volume it used went away since");

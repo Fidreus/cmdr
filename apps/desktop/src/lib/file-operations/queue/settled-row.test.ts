@@ -69,6 +69,20 @@ describe('a move that a missing right stopped', () => {
     expect(offersRowRetry(row(denied, numbers))).toBe(false)
   })
 
+  it('offers it for a rest that stopped before it did anything, since the job had got somewhere before', () => {
+    const rest = row(denied, tally({ total: 60, done: 0, notTransferred: 0, notReached: 60, goesOn: true }))
+    expect(offersRowRetry(rest)).toBe(true)
+    expect(rowRetryKey(rest)).toBe('fileOperations.partlyDone.moveRest')
+  })
+
+  it('offers nothing for an extract, whose second start lands in a folder of its own', () => {
+    const extract = row(denied, tally({ total: 60, done: 30, notReached: 30, notTransferred: 0 }), {
+      operationType: 'copy',
+      items: { extracts: true } as OperationSnapshot['items'],
+    })
+    expect(offersRowRetry(extract)).toBe(false)
+  })
+
   it('offers nothing where the backend doesn’t, or for a synchronize run', () => {
     expect(offersRowRetry(row(denied, HALF, { canRetry: false }))).toBe(false)
     expect(offersRowRetry(row(denied, HALF, { operationType: 'sync' }))).toBe(false)

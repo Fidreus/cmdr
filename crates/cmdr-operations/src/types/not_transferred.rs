@@ -88,6 +88,9 @@ pub struct TransferTally {
     /// For a move: it's sure that nothing got to its new place, and that no original left its old one, by
     /// this run or the ones before it. `false` whenever there's a doubt.
     pub nothing_moved: bool,
+    /// It takes the rest of a stopped job, so the whole got somewhere even where this run reached nothing.
+    #[serde(default)]
+    pub goes_on: bool,
     /// How long it ran, in milliseconds, on a row the queue keeps.
     pub elapsed_ms: Option<u64>,
 }
@@ -97,7 +100,7 @@ impl TransferTally {
     /// answer or a rule left out isn't.
     pub(crate) fn stopped_midway(&self, is_move: bool) -> bool {
         let brought_before = if is_move { 0 } else { self.brought_before };
-        self.not_reached < self.total && self.done + self.skipped + brought_before < self.total
+        (self.goes_on || self.not_reached < self.total) && self.done + self.skipped + brought_before < self.total
     }
 }
 
