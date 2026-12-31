@@ -33,10 +33,15 @@ const SUMMARY = 'How Cmdr looks.'
 
 const control = createRawSnippet(() => ({ render: () => '<input id="theme.mode" />' }))
 
-/** What the row's lines under the label read, tags and all. */
+/** What the row's lines under the label read, with a tag around each part that has one. */
 const linesOf = (target: HTMLElement) =>
   [...target.querySelectorAll('.setting-description')].map((line) =>
-    line.innerHTML.replace(/<!--.*?-->| class="[^"]*"/g, ''),
+    [...line.childNodes]
+      .filter((node) => node.nodeType !== Node.COMMENT_NODE)
+      .map((node) =>
+        node instanceof Element ? `<${node.localName}>${node.textContent}</${node.localName}>` : node.textContent,
+      )
+      .join(''),
   )
 
 async function render(
