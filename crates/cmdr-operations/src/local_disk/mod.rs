@@ -115,6 +115,19 @@ pub(crate) fn wears_what_its_copy_does(original: &Path, copy: &Path, stopped: &d
     }
 }
 
+/// The same for two links, by what they wear themselves (`cmdr_fs::metadata::link_wears_what_its_copy_does`, blocking).
+pub(crate) fn link_wears_what_its_copy_does(original: &Path, copy: &Path) -> bool {
+    #[cfg(not(target_family = "wasm"))]
+    {
+        cmdr_fs::metadata::link_wears_what_its_copy_does(original, copy)
+    }
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = (original, copy);
+        false
+    }
+}
+
 /// Whether two servers' attributes say the same (`cmdr_fs::metadata::compare_xattrs`).
 pub(crate) fn say_the_same(left: &[cmdr_fs::metadata::Xattr], right: &[cmdr_fs::metadata::Xattr]) -> bool {
     #[cfg(not(target_family = "wasm"))]

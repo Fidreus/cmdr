@@ -58,7 +58,7 @@ use crate::validation::is_real_directory;
 
 use super::super::left_in_source::LeftInSource;
 use super::super::originals_progress::{OriginalsProgress, SweptFiles};
-use super::both_places::{Compared, InBothPlaces, compare, journal_finished};
+use super::both_places::{Compared, InBothPlaces, compare, journal_finished, leads_there};
 use super::read_as::ReadAs;
 use cmdr_fs::file_identity::device_of;
 
@@ -622,6 +622,12 @@ fn finish_one(
         });
     }
     if sweep.spares(state, &pair.original) {
+        return Ok(Finished::BothStay);
+    }
+    // ❗ Once more, after the questions above: a file that took the link's name is the only one there is.
+    if let Some(leads_to) = &pair.link_to
+        && !leads_there(&pair.original, leads_to)
+    {
         return Ok(Finished::BothStay);
     }
     let unlocked = locked.unlock(&pair.original);

@@ -12,8 +12,8 @@
 //! 5. The original is where the person picked it, ❌ not behind a link to a folder, whose files a move leaves.
 //! 6. Neither changed since right before the comparison, asked again right before the delete.
 //!
-//! A link has no bytes to compare: it goes when both lead to the same place, by their own words, and 2, 4, 5, and 6
-//! hold. ❗ Never anything behind it. A volume move takes its links on its walk already
+//! A link has no bytes to compare: it goes when both lead to the same place, by their own words, wear the same
+//! tags and attributes themselves, and 2, 4, 5, and 6 hold. ❗ Never anything behind it. A volume move takes its links on its walk already
 //! (`transfer/volume/merge_leaves.rs::take_landed_link`).
 //!
 //! Each engine does it by its own ways to read and delete: `transfer/volume/both_places.rs` and

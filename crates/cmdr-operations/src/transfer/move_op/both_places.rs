@@ -215,6 +215,9 @@ fn check_link(
     if !are_two {
         return Err("nothing proves that the two aren't one link");
     }
+    if !crate::local_disk::link_wears_what_its_copy_does(original, copy) {
+        return Err("the two wear different tags or attributes");
+    }
     is_where_it_was_picked(source, original)?;
     // The original's own look is the last one.
     match [copy, original].into_iter().all(|link| leads_there(link, leads_to)) {
@@ -223,7 +226,8 @@ fn check_link(
     }
 }
 
-fn leads_there(link: &Path, leads_to: &Path) -> bool {
+/// Whether `link` is a link, and to `leads_to`.
+pub(super) fn leads_there(link: &Path, leads_to: &Path) -> bool {
     fs::symlink_metadata(link).is_ok_and(|metadata| metadata.is_symlink())
         && fs::read_link(link).is_ok_and(|now| now == leads_to)
 }

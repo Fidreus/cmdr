@@ -2911,8 +2911,9 @@ compares nothing.
   other bytes, a side that can't be read, a file whose bytes a cloud provider would have to download, other tags or
   attributes, a drive that won't sync the copy, or a delete the volume refuses.
 - **A link has no bytes**, so between disks it goes when it and its copy lead to the same place by their own words, are
-  two links, and the copy's folders are synced (`move_op/both_places.rs::check_link`), and ❗ never anything behind it.
-  A volume move takes its links on its walk (§ "The rest of a stopped job").
+  two links, wear the same tags and attributes themselves, and the copy's folders are synced
+  (`move_op/both_places.rs::check_link`), and ❗ never anything behind it. A volume move takes its links on its walk (§
+  "The rest of a stopped job").
 - **What the two wear** is compared too: on this computer by `cmdr_fs::metadata::wears_what_its_copy_does`, where a
   failed read is a no, and with a server by what the two streams report, as a copy asks them. What the copy's side has
   no place for goes with the original, and `metadata_losses.rs` tells the person: the stopped run never did.

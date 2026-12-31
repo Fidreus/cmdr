@@ -744,6 +744,26 @@ async fn a_link_whose_copy_is_no_longer_its_copy_stays() {
     }
 }
 
+/// ❗ A link can wear Finder tags of its own. Put on after the copy was made, only the original has them, as with a file.
+#[cfg(target_os = "macos")] // Linux keeps no such attribute on a link.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_link_that_wears_something_its_copy_lacks_stays() {
+    const NOTE: &str = "com.test.note";
+    for on_both in [false, true] {
+        let mut rig = OnDisk::new(Engine::Local);
+        rig.link_in_both("from/f/z", "to/f/z", Path::new("/some/place"));
+        xattr::set(rig.path("from/f/z"), NOTE, b"mine").expect("a link takes it");
+        if on_both {
+            xattr::set(rig.path("to/f/z"), NOTE, b"mine").expect("a link takes it");
+        }
+
+        rig.move_the_rest().await;
+
+        assert_eq!(rig.stands("from/f/z"), !on_both, "❗ on both: {on_both}");
+        assert!(!rig.stands("from/f/a.txt"), "the control");
+    }
+}
+
 /// ❗ "The other link" is the very same one, reached another way: taking it would take the only one.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

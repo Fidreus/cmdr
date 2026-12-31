@@ -58,6 +58,20 @@ pub fn wears_what_its_copy_does(original: &Path, copy: &Path, stopped: &dyn Fn()
     }
 }
 
+/// [`wears_what_its_copy_does`] for two links: what they wear themselves, ❌ never what they lead to.
+pub fn link_wears_what_its_copy_does(original: &Path, copy: &Path) -> bool {
+    let own = |link: &Path| -> io::Result<Vec<Xattr>> {
+        let mut own = Vec::new();
+        for name in super::xattr_names_at(link)? {
+            if let Some(value) = platform::read_xattr_at(link, &name)? {
+                own.push(Xattr { name, value });
+            }
+        }
+        Ok(own)
+    };
+    matches!((own(original), own(copy)), (Ok(original), Ok(copy)) if compare_xattrs(&original, &copy) == MetadataComparison::Same)
+}
+
 /// [`compare_local_metadata`] for attributes that two servers told, each with its value.
 pub fn compare_xattrs(left: &[Xattr], right: &[Xattr]) -> MetadataComparison {
     compare_attributes(&left, &right, &|| false)
