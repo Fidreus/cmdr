@@ -21,6 +21,64 @@ fn the_wider_removal_takes_every_store_either_takes() {
     }
 }
 
+/// A phone's id has a `:`, which Windows takes for a stream inside another file: no listing shows one,
+/// and the file it's in looks empty.
+#[test]
+fn a_phones_files_have_names_every_os_can_store_and_list() {
+    let dir = cmdr_fs::testing::TestDir::new("volume-files-phone");
+    let phone = test_volume_id("mtp-test-phone-0123456789abcdef:65537");
+    let dirs = StoreDirs::single(&dir);
+    for (store, file) in write_every_file(&dirs, &phone) {
+        let name = file.file_name().and_then(|name| name.to_str()).expect("a name");
+        assert!(
+            name.contains("mtp-test-phone-0123456789abcdef_65537."),
+            "{store:?}: {name}"
+        );
+        assert!(!name.contains(':'), "{store:?}: {name}");
+    }
+
+    for store in VolumeStore::ALL {
+        assert_eq!(
+            store.volume_ids_in(&dir),
+            [phone.clone()],
+            "{store:?} reads the id back"
+        );
+    }
+    assert_eq!(volume_ids_on_disk(&dirs, Removal::Unreachable), [phone.clone()]);
+    remove(&dirs, &phone, Removal::Unreachable).expect("remove");
+    assert!(volume_ids_on_disk(&dirs, Removal::Unreachable).is_empty());
+}
+
+/// macOS and Linux keep the files older builds made, whose names have the `:`.
+#[cfg(not(windows))]
+#[test]
+fn a_phones_files_from_an_older_build_are_still_the_ones_in_use() {
+    let dir = cmdr_fs::testing::TestDir::new("volume-files-older-phone");
+    let phone = test_volume_id("mtp-test-phone-0123456789abcdef:65537");
+    let dirs = StoreDirs::single(&dir);
+    for store in VolumeStore::ALL {
+        let older = dir.join(format!("{}{phone}.db", store.prefix()));
+        std::fs::write(&older, b"rows").expect("write");
+        assert_eq!(dirs.db_path(store, &phone), older, "{store:?}");
+        // A downgrade can leave both. It's one volume.
+        std::fs::write(
+            dir.join(format!(
+                "{}{}.db",
+                store.prefix(),
+                "mtp-test-phone-0123456789abcdef_65537"
+            )),
+            b"new",
+        )
+        .expect("write");
+        assert_eq!(dirs.db_path(store, &phone), older, "{store:?}");
+        assert_eq!(store.volume_ids_in(&dir), [phone.clone()], "{store:?}");
+    }
+
+    remove(&dirs, &phone, Removal::Unreachable).expect("remove");
+    let left: Vec<_> = std::fs::read_dir(&dir).expect("list").collect();
+    assert!(left.is_empty(), "a removal takes both: {left:?}");
+}
+
 /// Write every file every store keeps for `volume_id`, and hand them back by
 /// store.
 fn write_every_file(dirs: &StoreDirs, volume_id: &VolumeId) -> Vec<(VolumeStore, PathBuf)> {

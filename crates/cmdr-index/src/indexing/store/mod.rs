@@ -59,6 +59,8 @@ pub(crate) use stored::StoredIndex;
 
 pub(in crate::indexing) use meta::now_unix;
 
+/// Where a volume's index database is, by the one rule that names it.
+pub use crate::volume_files::index_db_path;
 pub use collation::{normalize_for_comparison, register_platform_case_collation};
 pub use errors::{IndexFailure, IndexStoreError, UnreadableCause};
 pub(crate) use paths::resolve_path_under;

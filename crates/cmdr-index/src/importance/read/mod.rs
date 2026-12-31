@@ -581,6 +581,8 @@ pub fn scored_volume_ids(data_dir: &std::path::Path) -> Vec<VolumeId> {
         Err(_) => Vec::new(),
     };
     ids.sort();
+    // A phone's database can be there under two names (`VolumeStore::db_path`).
+    ids.dedup();
     ids.sort_by_key(|id| id.as_str() != crate::ROOT_VOLUME_ID);
     ids
 }

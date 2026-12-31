@@ -105,7 +105,7 @@ impl SearchDirs {
 
     /// A volume's drive-index database, whether or not it exists.
     fn index_db(&self, volume_id: &VolumeId) -> PathBuf {
-        self.drive_index.join(format!("index-{volume_id}.db"))
+        cmdr_index::store::index_db_path(&self.drive_index, volume_id)
     }
 }
 

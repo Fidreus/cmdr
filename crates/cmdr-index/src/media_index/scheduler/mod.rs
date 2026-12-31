@@ -757,9 +757,11 @@ fn media_volume_ids(data_dir: &std::path::Path) -> Vec<VolumeId> {
     let Ok(entries) = cmdr_fs::dir_read::read_dir(data_dir) else {
         return Vec::new();
     };
-    entries
+    // Each id once: a phone's database can be there under two names (`VolumeStore::db_path`).
+    let ids: std::collections::BTreeSet<VolumeId> = entries
         .filter_map(|e| e.ok())
         .filter_map(|e| e.file_name().into_string().ok())
         .filter_map(|name| crate::volume_files::VolumeStore::Media.volume_id_of(&name))
-        .collect()
+        .collect();
+    ids.into_iter().collect()
 }

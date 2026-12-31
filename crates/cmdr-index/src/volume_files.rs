@@ -30,6 +30,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use cmdr_fs::app_path::PathFlavor;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::sqlite_util;
@@ -160,9 +161,27 @@ impl VolumeStore {
     }
 
     /// The store's database for `volume_id` in `dir`, which is this store's own
-    /// folder ([`StoreDirs::of`]).
+    /// folder ([`StoreDirs::of`]): the one an older build named, while that's there.
     pub(crate) fn db_path(self, dir: &Path, volume_id: &VolumeId) -> PathBuf {
-        dir.join(format!("{}{volume_id}.db", self.prefix()))
+        let (current, older) = self.spellings(dir, volume_id);
+        older.filter(|older| older.exists()).unwrap_or(current)
+    }
+
+    /// Everywhere `volume_id`'s database may be in `dir`: under the name it has now, and under
+    /// the one an older build gave a phone's.
+    ///
+    /// ❗ A phone's id has a `:` (`mtp-…:65537`), which Windows takes for a stream inside another
+    /// file: no listing shows one, so there an index is never found again. macOS and Linux keep the
+    /// files that have one.
+    fn spellings(self, dir: &Path, volume_id: &VolumeId) -> (PathBuf, Option<PathBuf>) {
+        let named = |volume_id: &dyn std::fmt::Display| dir.join(format!("{}{volume_id}.db", self.prefix()));
+        match volume_id.as_str().rsplit_once(':') {
+            Some((device, storage)) => {
+                let older = (PathFlavor::HOST != PathFlavor::Windows).then(|| named(volume_id));
+                (named(&format_args!("{device}_{storage}")), older)
+            }
+            None => (named(volume_id), None),
+        }
     }
 
     /// The volume id a database filename belongs to, or `None` for anything that
@@ -174,7 +193,14 @@ impl VolumeStore {
     /// id read back from a store's folder becomes a [`VolumeId`].
     pub(crate) fn volume_id_of(self, file_name: &str) -> Option<VolumeId> {
         let id = file_name.strip_prefix(self.prefix())?.strip_suffix(".db")?;
-        Some(VolumeId::from_wire(id))
+        // A phone's, whose `:` can't be in a name: `spellings`.
+        let phone = id.rsplit_once('_').filter(|(device, storage)| {
+            device.starts_with("mtp-") && !storage.is_empty() && storage.bytes().all(|byte| byte.is_ascii_digit())
+        });
+        Some(match phone {
+            Some((device, storage)) => VolumeId::from_wire(format!("{device}:{storage}")),
+            None => VolumeId::from_wire(id),
+        })
     }
 
     /// Every volume with any of this store's SQLite files in `dir`: its database,
@@ -221,6 +247,12 @@ impl VolumeStore {
         files.extend(self.derived_files(db_path));
         files
     }
+}
+
+/// `volume_id`'s drive index in `drive_index_dir`, whether or not it exists, for a host that reads one
+/// itself. ❗ A phone's file isn't named by its id as it is ([`VolumeStore::db_path`]).
+pub fn index_db_path(drive_index_dir: &Path, volume_id: &VolumeId) -> PathBuf {
+    VolumeStore::Index.db_path(drive_index_dir, volume_id)
 }
 
 /// Why a volume's files are being removed, which decides which stores go.
@@ -333,6 +365,7 @@ fn release_holders(store: VolumeStore, data_dir: &Path, volume_id: &VolumeId) {
 pub(crate) fn remove(dirs: &StoreDirs, volume_id: &VolumeId, why: Removal) -> Result<(), String> {
     let mut first_refusal = None;
     for store in why.stores() {
+        // The path in use. No older build scored a phone, so its other spelling holds no visits.
         let db_path = dirs.db_path(store, volume_id);
         if store == VolumeStore::Importance && holds_visit_rows(&db_path) {
             log::warn!(
@@ -364,17 +397,19 @@ pub(crate) fn remove_every_media_store(dirs: &StoreDirs) -> Result<(), String> {
 /// database (through [`sqlite_util::delete_database`]), then what it derives. A file
 /// that isn't there is fine; a refusal lands in `first_refusal` unless one already did.
 fn delete_store(dirs: &StoreDirs, store: VolumeStore, volume_id: &VolumeId, first_refusal: &mut Option<String>) {
-    let db_path = dirs.db_path(store, volume_id);
     release_holders(store, &dirs.data, volume_id);
-    if let Err(e) = sqlite_util::delete_database(&db_path) {
-        first_refusal.get_or_insert(format!("Failed to delete {}: {e}", db_path.display()));
-    }
-    for file in store.derived_files(&db_path) {
-        match std::fs::remove_file(&file) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => {
-                first_refusal.get_or_insert(format!("Failed to delete {}: {e}", file.display()));
+    let (current, older) = store.spellings(dirs.of(store), volume_id);
+    for db_path in std::iter::once(current).chain(older) {
+        if let Err(e) = sqlite_util::delete_database(&db_path) {
+            first_refusal.get_or_insert(format!("Failed to delete {}: {e}", db_path.display()));
+        }
+        for file in store.derived_files(&db_path) {
+            match std::fs::remove_file(&file) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => {
+                    first_refusal.get_or_insert(format!("Failed to delete {}: {e}", file.display()));
+                }
             }
         }
     }
@@ -471,7 +506,11 @@ pub(crate) fn volume_ids_on_disk(dirs: &StoreDirs, why: Removal) -> Vec<VolumeId
 /// that can't be read counts as zero.
 pub(crate) fn bytes_on_disk(dirs: &StoreDirs, volume_id: &VolumeId, why: Removal) -> u64 {
     why.stores()
-        .flat_map(|store| store.files(&dirs.db_path(store, volume_id)))
+        .flat_map(|store| {
+            let (current, older) = store.spellings(dirs.of(store), volume_id);
+            let databases = std::iter::once(current).chain(older);
+            databases.flat_map(move |db_path| store.files(&db_path))
+        })
         .map(|file| std::fs::metadata(file).map(|m| m.len()).unwrap_or(0))
         .sum()
 }

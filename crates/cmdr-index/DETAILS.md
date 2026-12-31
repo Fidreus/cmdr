@@ -224,6 +224,11 @@ live"):
 - The media index: `media-{id}.db`, the same two, and one vector index per ANN space beside it
   (`media-{id}.clip.usearch`, `.usearch.meta`, `.usearch.dirty`).
 
+**A phone's files say `_` for the `:` of its id** (`index-mtp-…_65537.db`): Windows takes a `:` for a stream inside
+another file, which no listing shows, so its index was never found again there. On macOS and Linux a file an older build
+named with the `:` stays the one in use while it's there, and a removal takes both names. `volume_id_of` reads either
+back as the id, and a reader outside the crate asks `index_db_path`, ❌ never builds the name.
+
 Each store opens and migrates its own database. `volume_files.rs` owns what they share: the NAMES (every store's path
 function delegates to `VolumeStore::db_path`, and `media_index/ann` names its files through `ann_file`) and REMOVAL. A
 leaf over `std` and `cmdr_fs::sqlite_util`, importing no subsystem.
