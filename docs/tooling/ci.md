@@ -757,20 +757,30 @@ Gotchas:
 
 `desktop-rust-clippy` runs a second pass after its workspace one: `cargo clippy --locked --package cmdr -- -D warnings`
 (`shippedAppClippyArgs` in `scripts/check/checks/desktop-rust-clippy.go`), the app alone with its default features, its
-lib and bins only. It runs wherever the check runs: the Linux lane, the macOS lane, the Windows lane, and every local
-`pnpm check clippy`. `pnpm check clippy-windows` asks it too, cross-targeted.
+lib and bins only, and our own crates without debug assertions. It runs wherever the check runs: the Linux lane, the
+macOS lane, the Windows lane, and every local `pnpm check clippy`. `pnpm check clippy-windows` asks it too,
+cross-targeted.
 
 - **Why the workspace pass can't ask it**: cargo unifies features across the selection, and `--all-targets` builds test
   targets, whose dev-dependencies turn `testing` on in every crate below them. Code only a `testing` build uses reads as
   used there and as dead in the app a release compiles. So `main` stopped building the Windows app on `unused = "deny"`
   (`cmdr-local`'s `read_dir_entries`, #1382) while every lane stayed green, and the real-Windows check found it.
-- **What it costs**: on a warm build directory it's free (0.5 s on the laptop, 2026-11-22), and the two passes don't
-  evict each other: a `--fresh` re-run of both took 1.7 s. Cold, it re-checks only the members whose feature set
-  differs, plus the app; third-party crates come warm from the workspace pass.
+- **Why without debug assertions**: every other everyday build has them, so an import that only
+  `cfg(any(debug_assertions, feature = "playwright-e2e"))` code used was fine everywhere and stopped the release build
+  on every OS (`licensing/update_slot.rs`, #2647). The weekly Store package build found it.
+- **How it still shares the workspace pass's build**: two `--config` flags turn debug assertions off in the dev profile
+  and back on for `package."*"`, which is every crate that's no workspace member. So the third-party crates are the ones
+  already there. ❌ Not `--release`: a profile and a directory of its own, so every dependency builds again.
+- **What it costs**: warm, 1 s, and the two passes don't evict each other. Cold, 79 s after a 340 s workspace pass, the
+  same as with debug assertions on: it re-checks all 48 members under the app instead of 39. After an edit in the app
+  crate, 33 s. It only checks, so it peaks at 2.7 GiB for its biggest process, far below what the test build needs (§
+  The app's second copy). Four-core Linux container, no incremental files, rustc 1.100.1, one run each, 2026-12-31.
 - **Never `--fix`**: what it finds is code the tests use and the app doesn't, which wants a gate
   (`#[cfg(any(..., test, feature = "testing"))]`), a removal, or a real use. ❌ Never an `allow`.
 - **Proof it bites** (2026-11-22): on `main`'s `01407cb5d7`, `pnpm check clippy-windows` went red on this pass alone
-  (`unused import: read_dir_entries`, `function read_dir_entries is never used`), its workspace pass green.
+  (`unused import: read_dir_entries`, `function read_dir_entries is never used`), its workspace pass green. And with the
+  old import back in `update_slot.rs`, this pass is red on `unused import: UpdateWindow`, green without it, and green on
+  both with debug assertions on (2026-12-31).
 
 ## macOS lane (`desktop-rust-macos`)
 
@@ -932,7 +942,7 @@ later PR happened to fix it.
   `cmdr-multi-rename`, `cmdr-restic`, and `cmdr-demo` the same day, and the app (`cmdr`) last, after
   `cargo clippy -p cmdr --all-targets -D warnings` passed on the builder: `windowsPending` is empty, so every member
   must compile. Milestones and the builder's test runs: `docs/notes/windows-port/build-progress.md`. The same step also
-  lints the app as it ships, alone and without `testing` (§ The shipped app's own build).
+  lints the app as it ships, alone, without `testing` and debug assertions (§ The shipped app's own build).
 - **The break report (never red)**: `desktop-rust-windows-breaks` runs one `cargo check --keep-going --all-targets` over
   every other member that builds on Linux, and classifies each: compiles (ready to join), fails (its error count and
   first errors), or blocked (the failing crates in its dependency closure, ours or third-party, a failed build script

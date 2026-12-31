@@ -105,15 +105,28 @@ const appPackage = "cmdr"
 // used there and as dead in the shipped app: `main` stopped building the Windows app on
 // `unused = "deny"` while every lane stayed green (#1382, `cmdr-local`'s `read_dir_entries`).
 // No `--all-targets` here on purpose, for the same reason. Pure, so the shape is testable.
+//
+// And our crates compile without debug assertions, as in a release: an import that only
+// `cfg(debug_assertions)` code uses is fine in every other build and stops a release one
+// (#2647, `licensing/update_slot.rs`).
 func shippedAppClippyArgs(extra ...string) []string {
-	args := append([]string{"clippy", "--locked", "--package", appPackage}, extra...)
+	args := append([]string{"clippy", "--locked"}, membersWithoutDebugAssertions...)
+	args = append(append(args, "--package", appPackage), extra...)
 	return append(args, "--", "-D", "warnings")
+}
+
+// membersWithoutDebugAssertions turns debug assertions off in the dev profile for the
+// workspace's own crates and leaves them on for everything else (cargo's `package."*"` is
+// every package that's no member). So third-party crates stay the ones the workspace pass
+// built. ❌ Not `--release`: its profile and directory share nothing, so it builds them all again.
+var membersWithoutDebugAssertions = []string{
+	"--config", "profile.dev.debug-assertions=false",
+	"--config", `profile.dev.package."*".debug-assertions=true`,
 }
 
 // clippyShippedApp runs `shippedAppClippyArgs` on this host, after the workspace pass, so
 // third-party crates whose features match come warm out of that pass's build directory and
-// only the members whose feature set differs (the ones with a `testing` feature, and what's
-// above them) re-check. It reports and never fixes: what it finds is code the `testing`
+// only the members re-check. It reports and never fixes: what it finds is code the `testing`
 // build uses and the app doesn't, which wants a gate or a removal, never a machine fix.
 // `docs/tooling/ci.md` § "The shipped app's own build".
 func clippyShippedApp(rootDir string) error {
@@ -122,7 +135,7 @@ func clippyShippedApp(rootDir string) error {
 	rawOutput, err := RunCommand(cmd, true)
 	if err != nil {
 		output, _ := parseClippyJSON(rawOutput)
-		return fmt.Errorf("the app as it ships (`-p %s`, default features, no tests) has clippy issues the workspace pass can't see\n%s",
+		return fmt.Errorf("the app as it ships (`-p %s`, default features, no tests, no debug assertions) has clippy issues the workspace pass can't see\n%s",
 			appPackage, indentOutput(output))
 	}
 	return nil

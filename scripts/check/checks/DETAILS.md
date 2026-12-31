@@ -1486,9 +1486,9 @@ Who stays out, and why it's not an oversight:
   fingerprints, so running it either way left the test build at 0.7 s / 0 crates. (It also means the `virtual-mtp` code
   is compiled by the test lane and linted by nothing.
   `cargo clippy --workspace --all-targets --features cmdr/virtual-mtp` passes clean today, so closing that is available
-  whenever someone wants it.) Its second pass, the app alone with default features (`shippedAppClippyArgs`), is a
-  different feature set on purpose, and lands beside the first without evicting it (`docs/tooling/ci.md` § The shipped
-  app's own build).
+  whenever someone wants it.) Its second pass, the app alone with default features and without debug assertions
+  (`shippedAppClippyArgs`), is a different build on purpose, and lands beside the first without evicting it
+  (`docs/tooling/ci.md` § The shipped app's own build).
 - **`desktop-rust-tests-linux`** builds on its per-worktree Docker volume, and deliberately omits the feature: that lane
   is already tight against the 8 s per-test cap on a slower VM, and MTP's virtual-device coverage doesn't differ by
   platform.

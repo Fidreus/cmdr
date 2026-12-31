@@ -62,11 +62,14 @@ func TestClippySuccessCountsCheckingLinesFromJSONRuns(t *testing.T) {
 }
 
 // The shipped-app pass asks what a release build compiles (#1382): the app package alone,
-// default features, no test targets (their dev-dependencies turn `testing` on below), and
-// warnings denied. The workspace pass's union of features hid dead code in `cmdr-local`.
+// default features, no test targets (their dev-dependencies turn `testing` on below), our
+// crates without debug assertions, and warnings denied. The workspace pass's union of features
+// hid dead code in `cmdr-local`, and its debug assertions hid an import only debug builds use
+// (#2647). Third-party crates keep their profile, or they'd all build a second time.
 func TestShippedAppClippyLintsTheAppAsItShips(t *testing.T) {
 	got := strings.Join(shippedAppClippyArgs(), " ")
-	if want := "clippy --locked --package " + appPackage + " -- -D warnings"; got != want {
+	if want := "clippy --locked --config profile.dev.debug-assertions=false " +
+		`--config profile.dev.package."*".debug-assertions=true --package ` + appPackage + " -- -D warnings"; got != want {
 		t.Errorf("the shipped-app clippy is %q, want %q", got, want)
 	}
 	for _, banned := range []string{"--all-targets", "--workspace", "--features", "--all-features", "--fix", "--tests"} {
@@ -75,7 +78,8 @@ func TestShippedAppClippyLintsTheAppAsItShips(t *testing.T) {
 		}
 	}
 	cross := strings.Join(windowsShippedAppClippyArgs(), " ")
-	if want := "clippy --locked --package " + appPackage + " --target " + windowsCrossTarget + " -- -D warnings"; cross != want {
+	if want := "clippy --locked --config profile.dev.debug-assertions=false " +
+		`--config profile.dev.package."*".debug-assertions=true --package ` + appPackage + " --target " + windowsCrossTarget + " -- -D warnings"; cross != want {
 		t.Errorf("the Windows cross-lint's shipped-app clippy is %q, want %q", cross, want)
 	}
 	for _, tree := range rustMemberTrees {

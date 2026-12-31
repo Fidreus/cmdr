@@ -57,7 +57,7 @@ func RunClippyWindows(ctx *CheckContext) (CheckResult, error) {
 	}
 	// Then the app as it ships, like the native lane's `desktop-rust-clippy` (#1382).
 	if appOutput, err := dockerExec(container, containerCargoScript(windowsShippedAppClippyArgs()...)); err != nil {
-		return CheckResult{}, fmt.Errorf("the app as it ships (`-p %s`, default features, no tests) has clippy issues on Windows (%s)%s\n%s",
+		return CheckResult{}, fmt.Errorf("the app as it ships (`-p %s`, default features, no tests, no debug assertions) has clippy issues on Windows (%s)%s\n%s",
 			appPackage, windowsCrossTarget, env.buildNote(), indentOutput(trimCargoProgress(appOutput)))
 	}
 	result := clippySuccess(output, " on Windows ("+windowsCrossTarget+")")
