@@ -74,7 +74,7 @@ use super::super::dest_name_index::{DestLookup, DestNameIndex};
 use super::super::volume_outage::{OutageFailure, through_outages};
 use super::conflict::{ClashOutcome, ResolvedConflict, resolve_volume_conflict};
 use super::cut_off_rename::rename_riding_out_drops;
-use super::displaced_destination::{DisplacedDestination, displace_destination};
+use super::displaced_destination::DisplacedDestination;
 use super::listed_name::{ListedName, listed_path};
 use super::one_step_replace::{FileReplaced, replace_file};
 use super::preflight::entry_kind_through_outages;
@@ -640,22 +640,17 @@ async fn apply_child_decision(
                 dest: write_path,
             }));
         }
-        // Replacing a dest FILE with this dir subtree destroys it: an overwrite.
-        // ❗ It goes ASIDE, never straight to a delete — the rename that replaces
-        // it is a separate call the backend can refuse. The resolver has usually
-        // done that already; anything that appeared at the name since goes the
-        // same way.
-        let displaced = match aside {
-            Some(aside) => Some(aside),
-            None => displace_destination(ctx.state, ctx.volume, &write_path, false)
-                .await
-                .map_err(|e| e.into_write_error())?,
-        };
-        if displaced.is_some() {
+        // Replacing a dest FILE with this dir subtree destroys it: an overwrite. The resolver
+        // set it ASIDE, ❗ never deleted it: the rename that replaces it is a separate call the
+        // backend can refuse. ❌ Nothing else goes here: with no aside the name was found free or
+        // holds Cmdr's own placeholder, and whatever came to it since, the rename refuses.
+        if aside.is_some() {
             ctx.overwrote.store(true, std::sync::atomic::Ordering::Relaxed);
+        } else if placeholder {
+            clear_our_placeholder(ctx, &write_path).await;
         }
         note_both_halves(child_source, &write_path);
-        return rename_replacing(ctx, child_source, &write_path, true, displaced)
+        return rename_replacing(ctx, child_source, &write_path, true, aside)
             .await
             .map(|()| None);
     }
@@ -705,15 +700,7 @@ async fn apply_child_decision(
         // else's, and the rename below refuses the taken name.
         None => {
             if placeholder {
-                // Ours to clear, so no longer the post-loop's to take back.
-                ctx.state.claimed_names.release_placeholder(&write_path);
-                if clear_on_volume(ctx.volume.as_ref(), &write_path).await != Cleared::Yes {
-                    log::warn!(
-                        target: "move",
-                        "the held name {} isn't Cmdr's empty file any more, so it stays",
-                        LogPrivate::path(&write_path)
-                    );
-                }
+                clear_our_placeholder(ctx, &write_path).await;
             }
             (write_path, None)
         }
@@ -722,6 +709,20 @@ async fn apply_child_decision(
     rename_replacing(ctx, child_source, &target, false, displaced)
         .await
         .map(|()| None)
+}
+
+/// Clears the empty file that held the name `write_path` for a Keep both, ❗ and nothing else
+/// (`removal/placeholder.rs`): what somebody else put there stays, and the rename refuses the name.
+async fn clear_our_placeholder(ctx: &RenameMergeCtx<'_>, write_path: &AppPath) {
+    // Ours to clear, so no longer the post-loop's to take back.
+    ctx.state.claimed_names.release_placeholder(write_path);
+    if clear_on_volume(ctx.volume.as_ref(), write_path).await != Cleared::Yes {
+        log::warn!(
+            target: "move",
+            "the held name {} isn't Cmdr's empty file any more, so it stays",
+            LogPrivate::path(write_path)
+        );
+    }
 }
 
 /// Renames `child_source` onto `target`, answering for the entry the rename is

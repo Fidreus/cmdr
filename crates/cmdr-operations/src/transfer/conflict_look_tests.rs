@@ -835,6 +835,32 @@ async fn a_clash_inside_a_merged_folder_holds_to_its_item_too() {
     }
 }
 
+/// A folder inside a merged one takes a name found free, and leaves a file that came back to it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_merged_folders_child_leaves_what_comes_back_to_a_name_found_free() {
+    for way in VOLUME_WAYS {
+        let place = Place::new(way).await;
+        for folder in ["src/box", "src/box/a.txt", "dst/box"] {
+            place.make_a_folder(folder);
+        }
+        place.save("src/box/a.txt/song.txt", INCOMING, 2_000_000);
+        place.save("dst/box/a.txt", SHOWN, 1_000_000);
+        let ran = run_meddled(
+            way,
+            place,
+            "box",
+            &[(Overwrite, false)],
+            |place, _| place.remove("dst/box/a.txt"),
+            Moment::Looked,
+            |place| place.save("dst/box/a.txt", SAVED, 3_000_000),
+        )
+        .await;
+        assert_eq!(ran.place.read("dst/box/a.txt").await.as_deref(), Some(SAVED), "{way:?}");
+        let song = ran.place.read("src/box/a.txt/song.txt").await;
+        assert_eq!(song.as_deref(), Some(INCOMING), "{way:?}");
+    }
+}
+
 /// A disk volume with a root of its own takes paths from that root, and the look finds the item there.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_answer_on_a_volume_of_one_folder_is_held_to_the_item_in_that_folder() {
