@@ -4,8 +4,9 @@
 //! Split out of `staged_write.rs`, which owns where a write goes; this owns how
 //! it arrives. How a cut-off landing settles (`resume`, `give_up`) lives in
 //! `staged_write_landing_cut_off.rs`, a swap's aside steps in
-//! `staged_write_landing_aside.rs`, and its one replacing rename in
-//! `staged_write_landing_one_step.rs`.
+//! `staged_write_landing_aside.rs`, its one replacing rename in
+//! `staged_write_landing_one_step.rs`, and what a rename's answer says in
+//! `staged_write_landing_rename.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::Arc;
@@ -14,8 +15,7 @@ use super::super::super::carry::NobodyToTell;
 use super::super::super::in_flight_temps::{self, TrackedRecord};
 use super::super::super::journal;
 use super::super::super::state::WriteOperationState;
-use super::super::super::unanswered_rename::a_disk_refused;
-use super::super::interrupted_landing::{NameHeld, rename_onto_a_free_name, unless_cut_off};
+use super::super::interrupted_landing::{NameHeld, unless_cut_off};
 use super::super::original_look::OriginalLook;
 use super::super::recovered_name::{
     AfterARefusedDelete, Discarded, FinalizeFailure, LandingAftermath, discard_unplaced_temp, rescue_out_of_temp_space,
@@ -40,6 +40,9 @@ mod cut_off_landing;
 #[path = "staged_write_landing_one_step.rs"]
 mod one_step;
 use one_step::{replace_in_one_step, temp_is_gone, took_the_free_name};
+
+#[path = "staged_write_landing_rename.rs"]
+mod rename;
 
 /// Why a landing didn't give the bytes their name.
 #[derive(Debug)]
@@ -218,41 +221,6 @@ impl Landing {
     fn landed(&mut self) {
         self.in_doubt = false;
         self.settled();
-    }
-
-    /// Renames the temp onto its final name. ❗ Every landing's rename goes through here, or through
-    /// [`Self::take_the_free_name`]: until its answer comes, the landing is [in doubt](Self::in_doubt).
-    async fn take_the_name(&mut self, dest_volume: &Arc<dyn Volume>, force: bool) -> Result<(), VolumeError> {
-        let was_unsure = self.is_unsure();
-        (self.in_doubt, self.refused_here) = (true, false);
-        let renamed = dest_volume.rename(self.temp.app(), &self.final_path, force).await;
-        self.answered(dest_volume, was_unsure, &renamed);
-        renamed
-    }
-
-    /// [`Self::take_the_name`] of a name that has to be free, asked again while a lost session still
-    /// holds the temp of a [resumed](Self::resumed) landing open.
-    async fn take_the_free_name(&mut self, dest_volume: &Arc<dyn Volume>) -> Result<(), VolumeError> {
-        let was_unsure = self.is_unsure();
-        (self.in_doubt, self.refused_here) = (true, false);
-        let renamed = rename_onto_a_free_name(dest_volume, self.temp.app(), &self.final_path, self.resumed).await;
-        self.answered(dest_volume, was_unsure, &renamed);
-        renamed
-    }
-
-    /// Nobody can say whether the temp took its name.
-    fn is_unsure(&self) -> bool {
-        self.in_doubt && !self.refused_here
-    }
-
-    /// What `renamed` says of a rename onto the final name, before which it [was unsure](Self::is_unsure) or not.
-    fn answered(&mut self, dest_volume: &Arc<dyn Volume>, was_unsure: bool, renamed: &Result<(), VolumeError>) {
-        match renamed {
-            Ok(()) => self.in_doubt = false,
-            Err(error) => {
-                self.refused_here = !was_unsure && a_disk_refused(dest_volume.as_ref(), error);
-            }
-        }
     }
 
     /// The way to the final name is about to be cleared: the temp becomes a

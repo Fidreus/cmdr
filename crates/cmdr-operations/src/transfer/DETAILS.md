@@ -1959,12 +1959,12 @@ all; see `../delete/CLAUDE.md`.
 **Decision**: a cross-volume file write streams into a `.cmdr-tmp-<uuid>` sibling and is renamed onto its final name
 only after its last byte, whether or not a conflict made it a safe-replace, unless the destination publishes every write
 whole (`volume/DETAILS.md` § "Whole-publish destinations"). `staged_write.rs` owns it (its landing, `land` and the
-ledger hand-off, in `staged_write_landing.rs`, its aside swap in `staged_write_landing_aside.rs`, a cut-off landing's
-settle in `staged_write_landing_cut_off.rs`; the generated-file publishes in `staged_write_publish.rs`; a write whose
-destination may land it too, in `staged_write_arrival.rs`; its cells in `staged_write_tests.rs`, with
-`staged_write_ledger_tests.rs` and `staged_write_cut_off_tests.rs` beside it). Its write sites: `stream_pipe_file`, the
-sequential extractor, and the server-side copy here, plus a fresh compress and a remote zip edit's swap in
-`../archive_edit/`.
+ledger hand-off, in `staged_write_landing.rs`, its aside swap in `staged_write_landing_aside.rs`, its rename in
+`staged_write_landing_rename.rs`, a cut-off landing's settle in `staged_write_landing_cut_off.rs`; the generated-file
+publishes in `staged_write_publish.rs`; a write whose destination may land it too, in `staged_write_arrival.rs`; its
+cells in `staged_write_tests.rs`, with `staged_write_ledger_tests.rs` and `staged_write_cut_off_tests.rs` beside it).
+Its write sites: `stream_pipe_file`, the sequential extractor, and the server-side copy here, plus a fresh compress and
+a remote zip edit's swap in `../archive_edit/`.
 
 **Typed end to end**: a staged write holds its final name as an `AppPathBuf` and its temp as `Temp` (in the leaf
 `staged_paths.rs`, because `recovered_name.rs` names it too, and importing it from `staged_write` closes a cycle through

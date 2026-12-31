@@ -2631,7 +2631,7 @@
   "@fileOperations.partlyDone.tallyNotSureHere": {
     "sourceHash": "0c145fa"
   },
-  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>sin confirmar.</strong> {count, plural, one {El disco no llegó a confirmar el traslado de la carpeta, así que comprueba dónde está ahora.} many {El disco no llegó a confirmar el traslado de las carpetas, así que comprueba dónde están ahora.} other {El disco no llegó a confirmar el traslado de las carpetas, así que comprueba dónde están ahora.}}",
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>sin confirmar.</strong> {count, plural, one {El disco no llegó a confirmar el movimiento de la carpeta, así que comprueba dónde está ahora.} many {El disco no llegó a confirmar el movimiento de las carpetas, así que comprueba dónde están ahora.} other {El disco no llegó a confirmar el movimiento de las carpetas, así que comprueba dónde están ahora.}}",
   "@fileOperations.partlyDone.tallyNotSureFolderHere": {
     "sourceHash": "9c88756"
   },

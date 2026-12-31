@@ -154,4 +154,21 @@
         flex-shrink: 0;
         color: var(--color-text-tertiary);
     }
+
+    /* A stopped row's title holds its counts, which are what the row is for, so it
+       takes the first line and the row's status and buttons go below it. They wrap
+       where a long language needs it. DETAILS § "Row layout". */
+    :global(.queue-row.is-stopped .queue-summary) {
+        grid-column: 3 / -1;
+    }
+
+    :global(.queue-row.is-stopped .status-cell) {
+        grid-column: 3;
+    }
+
+    :global(.queue-row.is-stopped .actions-cell) {
+        grid-column: 4 / -1;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
 </style>

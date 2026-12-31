@@ -2201,7 +2201,7 @@
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
     "sourceHash": "6b2290c"
   },
-  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {A mappa a tiéd, de csak olvasható. Engedélyezd az írási hozzáférést a Finderben, az Infó megjelenítése ablakban, majd próbáld újra.} windows {A mappa a tiéd, de csak olvasható. Engedélyezd az írási hozzáférést a mappa Tulajdonságok ablakában, majd próbáld újra.} other {A mappa a tiéd, de csak olvasható. Engedélyezd az írási hozzáférést, majd próbáld újra.}}",
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {A mappa a tiéd, de csak olvasható. Engedélyezd az írási hozzáférést a Finderben, az Infó megjelenítése ablakban, majd próbáld újra.} windows {A mappa a tiéd, de írásvédett. Engedélyezd az írási hozzáférést a mappa Tulajdonságok ablakában, majd próbáld újra.} other {A mappa a tiéd, de csak olvasható. Engedélyezd az írási hozzáférést, majd próbáld újra.}}",
   "@errors.write.permissionDenied.suggestion.ownFolder": {
     "sourceHash": "29e7824"
   },

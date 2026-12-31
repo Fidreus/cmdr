@@ -149,6 +149,10 @@ pub struct OperationDetail {
     #[serde(skip)]
     #[specta(skip)]
     pub left_out: Option<String>,
+    /// What a person picked for it, where the log knows. For the agent tools: it doesn't cross the wire.
+    #[serde(skip)]
+    #[specta(skip)]
+    pub picked: Option<crate::store::job_notes::PickedItems>,
 }
 
 /// One item row with its interned dir prefixes resolved to full paths and real
@@ -201,14 +205,6 @@ fn view_from_row(conn: &Connection, item: &OperationItemRow) -> Result<Operation
         overwrote: item.overwrote,
         rollback_skip_reason: item.rollback_skip_reason,
     })
-}
-
-/// What a person picked for `op_id`, where the log knows it.
-pub fn picked_items(
-    conn: &Connection,
-    op_id: &OperationId,
-) -> Result<Option<crate::PickedItems>, OperationLogStoreError> {
-    crate::store::job_notes::picked(conn, op_id)
 }
 
 /// The most recent operations by the time the list shows for each (newest first), paged: when it ended, or
@@ -334,6 +330,7 @@ pub fn get_operation(
         not_transferred: read_not_transferred(conn, op_id)?,
         retried_as: read_retried_as(conn, op_id)?,
         left_out: read_left_out(conn, op_id)?,
+        picked: crate::store::job_notes::picked(conn, op_id)?,
     }))
 }
 

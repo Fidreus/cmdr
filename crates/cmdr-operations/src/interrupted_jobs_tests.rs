@@ -224,11 +224,12 @@ fn the_history_names_what_was_cut_off_by_the_engines_note() {
     }
     log.writer().flush_blocking().expect("flush");
     let conn = open_read_connection(log.db()).expect("a connection");
-    let picked = |op_id| cmdr_operation_log::query::picked_items(&conn, &OperationId::from_wire(op_id)).expect("read");
-    let lone = cmdr_operation_log::PickedItems {
-        names: vec!["trip.mov".to_string()],
-        folder: Some("~/Movies".to_string()),
+    let picked = |op_id| {
+        let detail = cmdr_operation_log::query::get_operation(&conn, &OperationId::from_wire(op_id), 1, 0);
+        let picked = detail.expect("read").expect("a row").picked;
+        picked.map(|picked| (picked.names, picked.folder))
     };
+    let lone = (vec!["trip.mov".to_string()], Some("~/Movies".to_string()));
     assert_eq!((picked("lone"), picked("part")), (Some(lone), None));
     let read = |conn: &_, op_id: &str| {
         cmdr_operation_log::store::read_operation(conn, &OperationId::from_wire(op_id))

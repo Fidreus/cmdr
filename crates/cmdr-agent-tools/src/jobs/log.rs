@@ -17,7 +17,6 @@
 use std::sync::Arc;
 
 use cmdr_fs::byte_size::format_size;
-use cmdr_operation_log::PickedItems;
 use cmdr_operation_log::query::{self, NameFilter, NameMatch, OperationItemView, OperationSearchFilters};
 use cmdr_operation_log::store::OperationRow;
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, RollbackState};
@@ -291,6 +290,13 @@ impl ListedOperation {
     }
 }
 
+/// What the person picked, as the log's note says it.
+struct PickedItems {
+    names: Vec<String>,
+    /// The deepest folder that holds them all, as a person reads it.
+    folder: Option<String>,
+}
+
 /// A picked item's folder and name, at its source and where it went.
 #[derive(Debug, PartialEq, Eq)]
 struct PickedPath<'a> {
@@ -389,11 +395,14 @@ impl Tool for OperationsListTool {
             rows.into_iter()
                 .map(|row| {
                     let id = OperationId::from_wire(row.op_id.as_str());
+                    let detail = query::get_operation(conn, &id, NAMED_ITEMS, 0)?;
+                    let (first_items, picked) = detail.map(|detail| (detail.items, detail.picked)).unwrap_or_default();
                     Ok(ListedOperation {
-                        picked: query::picked_items(conn, &id)?,
-                        first_items: query::get_operation(conn, &id, NAMED_ITEMS, 0)?
-                            .map(|detail| detail.items)
-                            .unwrap_or_default(),
+                        picked: picked.map(|picked| PickedItems {
+                            names: picked.names,
+                            folder: picked.folder,
+                        }),
+                        first_items,
                         row,
                         days: Arc::clone(&days),
                     })

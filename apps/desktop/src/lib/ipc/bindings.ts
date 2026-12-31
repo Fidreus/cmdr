@@ -20283,8 +20283,6 @@ export type LoggedNotSureItem = {
   isFolder: boolean
   // Where at the destination it may be.
   place: string
-  // `place` is on a disk of this computer, so no connection had a part in it.
-  onThisComputer: boolean
 }
 
 // What a copy or move couldn't transfer, as the log keeps it: it did the rest.
@@ -22672,6 +22670,8 @@ export type NotSureItem = {
   isFolder: boolean
   // Where at the destination it may be.
   place: string
+  // `place` is on a disk of this computer, so no connection had a part in it.
+  onThisComputer: boolean
 }
 
 /**

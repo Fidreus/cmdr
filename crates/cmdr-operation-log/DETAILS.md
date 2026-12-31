@@ -2145,8 +2145,8 @@ gate and the executor, `cmdr-operations`'
   (`src/store/job_notes.rs`): a crash inside one big file leaves no item row to name it by. The log reads from it only
   what it lists of such an operation (`OperationRow::cut_off`, `CutOffJob`): its lone item or its count, and where it
   went. `the_history_names_what_was_cut_off_by_the_engines_note` (`cmdr-operations`) holds the two spellings together.
-  An agent's `operations_list` says the lone item in `names`, a field it already has. `query::picked_items` reads from
-  it what was picked, for that list's `from` and `to`: the rows are the files inside. `job_run` is the id of the job a
+  An agent's `operations_list` says the lone item in `names`, a field it already has. `OperationDetail::picked` is what
+  it says was picked, for that list's `from` and `to`: the rows are the files inside. `job_run` is the id of the job a
   person started, which a synchronize run's operations share.
 - **`operations.stopped_on_purpose`** is set by a Cancel (`note_stopped`, by job) and by the exit
   (`OperationLogWriter::note_quit`, every one under way), and such an operation isn't handed out. A quit can end the
