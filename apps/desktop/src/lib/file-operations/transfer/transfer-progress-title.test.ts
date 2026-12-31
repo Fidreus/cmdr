@@ -16,6 +16,7 @@ const RUNNING: ProgressTitleState = {
   cancelling: null,
   conflict: null,
   isPaused: false,
+  isWaiting: false,
   isStarting: false,
   archivePhaseText: null,
 }
@@ -37,4 +38,9 @@ describe('the title of a paused operation', () => {
     const removal = { ...copy, operationType: 'delete', opKind: 'delete', phase: 'deleting' } as const
     expect(progressTitle(removal)).toBe('Paused')
   })
+})
+
+it('says that an operation behind another one waits, whatever it is to do', () => {
+  expect(progressTitle({ ...RUNNING, isWaiting: true, phase: null })).toBe('Waiting')
+  expect(progressTitle({ ...RUNNING, isWaiting: true, phase: 'scanning' })).toBe('Waiting')
 })

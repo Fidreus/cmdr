@@ -736,3 +736,36 @@ describe('TransferProgressDialog while the operation is still counting', () => {
     expect(rollback?.disabled).toBe(true)
   })
 })
+
+describe('a dialog that adopted an operation behind another one ("Move the rest")', () => {
+  it('says that it waits for its turn, and drops that once it runs', async () => {
+    listOperationsMock.mockResolvedValue([...snapshot('queued'), otherOp('op-2', 'running')])
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const onQueue = vi.fn()
+    const props = {
+      adoptOperationId: 'op-1',
+      operationType: 'move' as const,
+      sourceFolderPath: '/Users/test/things',
+      destinationPath: '/Users/test/dest',
+      onComplete: () => {},
+      onCancelled: () => {},
+      onError: () => {},
+      onQueue,
+    }
+    track(mount(TransferProgressDialog, { target, props }))
+    await flushPromises()
+    emitSnapshot([...snapshot('queued'), otherOp('op-2', 'running')])
+    await tick()
+    const title = () => target.querySelector('h2')?.textContent.trim()
+    const sentence = '1 operation ahead of this one, so it’s waiting its turn.'
+    expect(title()).toBe('Waiting')
+    expect(target.textContent).toContain(sentence)
+    expect(onQueue).not.toHaveBeenCalled()
+
+    emitSnapshot(snapshot('running'))
+    await tick()
+    expect(title()).toBe('Moving…')
+    expect(target.textContent).not.toContain(sentence)
+  })
+})

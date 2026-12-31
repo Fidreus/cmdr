@@ -37,6 +37,8 @@ export interface ProgressTitleState {
   cancelling: 'underWay' | 'slow' | null
   conflict: Parameters<typeof conflictTitle>[0] | null
   isPaused: boolean
+  /** Another operation holds its drive, so nothing of it has begun. */
+  isWaiting: boolean
   isStarting: boolean
   /** What an archive's own phase is called, or `null` outside one. */
   archivePhaseText: string | null
@@ -103,6 +105,8 @@ function movingTitle({ operationType, opKind, phase, extracts, ...state }: Progr
   // "Scanning to copy..." over it would describe a walk that isn't
   // walking.
   if (state.isPaused) return pausedTitle(opKind, phase)
+  // The queue row's own word. ❌ Never "Moving…" over a job that hasn't had its turn.
+  if (state.isWaiting) return tString('queue.row.status', { status: 'queued' })
   if (state.isStarting) return tString('fileOperations.transferProgress.titleStarting')
   // After cancelling and rolling back, not before: the phase stays
   // `scanning` while a cancel issued mid-count winds down, and the

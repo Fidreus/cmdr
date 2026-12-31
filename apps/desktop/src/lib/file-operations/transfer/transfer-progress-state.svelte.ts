@@ -68,6 +68,7 @@ import {
   setForegroundOperationId,
 } from '../foreground-operation.svelte'
 import { getMainWindowOperationRows } from '#lib/file-operations/queue/main-window-operations.svelte.js'
+import { waitingItsTurn } from '#lib/file-operations/queue/queue-backlog.js'
 import type {
   TransferOperationType,
   ConflictResolution,
@@ -815,18 +816,9 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
    *  exactly like a manual Queue. */
   function handleAutoQueued(): void {
     if (backgrounded || !operationId) return
-    // How many operations this one is waiting behind: the ones occupying lanes
-    // right now, from the same live rows the Background/Queue label reads.
-    const ahead = getMainWindowOperationRows().filter(
-      (row) =>
-        row.snapshot.operationId !== operationId &&
-        (row.snapshot.status === 'running' || row.snapshot.status === 'paused'),
-    ).length
-    const aheadCount = Math.max(1, ahead)
-    log.info('Operation queued behind {ahead} on a busy lane; backgrounding it', { ahead: aheadCount })
+    log.info('Operation {operationId} queued on a busy lane; backgrounding it', { operationId })
     handOff(operationId)
-    const countText = tString('fileOperations.transferProgress.queuedToastCount', { count: aheadCount })
-    showQueueHandoffToast(tString('fileOperations.transferProgress.queuedToast', { countText }), operationId)
+    showQueueHandoffToast(waitingItsTurn(getMainWindowOperationRows(), operationId), operationId)
     config.onQueue?.(operationId)
   }
 
@@ -1099,6 +1091,10 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     },
     get isPaused(): boolean {
       return session()?.status === 'paused'
+    },
+    /** It hasn't had its turn yet. Only an adopted view stays up for that (a Retry behind another job). */
+    get isWaiting(): boolean {
+      return session()?.status === 'queued' && session()?.leftRegistry !== true
     },
     get pauseInFlight(): boolean {
       return session()?.pauseInFlight ?? false

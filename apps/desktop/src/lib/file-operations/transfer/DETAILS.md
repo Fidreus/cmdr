@@ -1784,7 +1784,8 @@ otherwise the same one, down to the buttons. Four things differ, each for its ow
 
 - **Auto-queue is off.** It is a decision a DISPATCHING view makes (don't stack a second modal over the one already up);
   a view opened precisely to watch this operation would instead bounce it back out of sight, which reads as the button
-  doing nothing. The queue row correspondingly doesn't offer Show on a `queued` row.
+  doing nothing. The queue row correspondingly doesn't offer Show on a `queued` row. A Retry ("Move the rest") does open
+  on a waiting one: its title is "Waiting", with the auto-queue toast's own sentence under it (`waitingItsTurn`).
 - **Rollback comes from the registry row.** `rollbackSupport` reads the snapshot's verdict, which is a promise about the
   OPERATION; an adopted view has no volume ids or direction to reason from. The props-only same-volume-move rule stands
   beside it for the window before the first snapshot lands, and the two phase gates (nothing written during a scan,

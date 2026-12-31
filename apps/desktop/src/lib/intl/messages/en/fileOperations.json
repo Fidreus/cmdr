@@ -2302,7 +2302,7 @@
   },
   "fileOperations.transferProgress.queuedToast": "{countText} ahead of this one, so it’s waiting its turn.",
   "@fileOperations.transferProgress.queuedToast": {
-    "description": "Quiet toast shown when a new copy/move/delete can’t start right away because another operation is busy on the same drive, so it waits in the queue. No window opens; the toast carries a \"Show in operation queue\" button (queue.handoffToast.action) under this sentence.",
+    "description": "Quiet toast shown when a new copy/move/delete can’t start right away because another operation is busy on the same drive, so it waits in the queue. No window opens; the toast carries a \"Show in operation queue\" button (queue.handoffToast.action) under this sentence. A “Move the rest” that has to wait says the same in its progress dialog, under the title “Waiting”.",
     "placeholders": {
       "countText": "preformatted count phrase of operations ahead, for example \"1 operation\" or \"3 operations\""
     },

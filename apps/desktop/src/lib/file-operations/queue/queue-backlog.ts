@@ -7,6 +7,7 @@
  * every gate is provable without a DOM.
  */
 
+import { tString } from '#lib/intl/messages.svelte.js'
 import { isInstantOperation, isTerminalStatus, type OperationRow } from './operations-store.svelte'
 
 /**
@@ -32,4 +33,17 @@ export function hasOtherQueuedWork(rows: OperationRow[], selfOperationId: string
       !isInstantOperation(row.snapshot.operationType) &&
       !isTerminalStatus(row.snapshot.status),
   )
+}
+
+/**
+ * "1 operation ahead of this one, so it's waiting its turn.", for the toast of an operation that had to wait and the
+ * dialog of one that still does. It counts the ones occupying lanes right now.
+ */
+export function waitingItsTurn(rows: OperationRow[], selfOperationId: string | null): string {
+  const ahead = rows.filter(
+    ({ snapshot }) =>
+      snapshot.operationId !== selfOperationId && (snapshot.status === 'running' || snapshot.status === 'paused'),
+  ).length
+  const countText = tString('fileOperations.transferProgress.queuedToastCount', { count: Math.max(1, ahead) })
+  return tString('fileOperations.transferProgress.queuedToast', { countText })
 }

@@ -62,7 +62,7 @@
     import { opKindForTransferType } from '../op-kind'
     import { getMainWindowOperationRows } from '#lib/file-operations/queue/main-window-operations.svelte.js'
     import type { FolderNames } from '#lib/file-operations/queue/row-items.js'
-    import { hasOtherQueuedWork } from '#lib/file-operations/queue/queue-backlog.js'
+    import { hasOtherQueuedWork, waitingItsTurn } from '#lib/file-operations/queue/queue-backlog.js'
     import { loadProgressDialogHeight, saveProgressDialogHeight } from '#lib/app-status-store.js'
 
     interface Props {
@@ -448,6 +448,7 @@
                 isCancelling || progress.cancelEventReceived ? (progress.settleSlow ? 'slow' : 'underWay') : null,
             conflict: conflictEvent,
             isPaused,
+            isWaiting: progress.isWaiting,
             isStarting,
             archivePhaseText,
         }),
@@ -698,6 +699,14 @@
             <p class="conflict-policy-caption type-fine-print">{conflictPolicyCaption(conflictPolicy)}</p>
         {/if}
 
+        <!-- A "Move the rest" behind another job: only a view that adopted its operation stays up for
+             the wait, and it says what the handoff toast of any other start says. -->
+        {#if progress.isWaiting && done === null}
+            <p class="waiting-turn type-small" role="status">
+                {waitingItsTurn(getMainWindowOperationRows(), progress.operationId)}
+            </p>
+        {/if}
+
         {#if done !== null && summary.shown}
             <PartlyDoneSummary
                 event={done.event}
@@ -915,6 +924,10 @@
 
     /* A quiet aside under the from → to line: static, secondary to everything
        that moves. */
+    .waiting-turn {
+        margin: var(--spacing-md) 0 0;
+    }
+
     .conflict-policy-caption {
         margin: var(--spacing-xs) 0 0;
     }
