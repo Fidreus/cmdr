@@ -138,6 +138,50 @@ async fn create_directory_managed_journals_a_create_folder_op() {
     assert!(created.ends_with("made-folder"));
 }
 
+/// One function makes both, so each has to keep its own kind of operation, row, and event: a file
+/// journaled as a folder would be undone as one.
+#[tokio::test]
+async fn a_new_folder_and_a_new_file_are_each_journaled_and_reported_as_what_they_are() {
+    use crate::host::InstantOp;
+    use cmdr_fs::ignore_poison::IgnorePoison;
+    use cmdr_operation_log::store::{open_read_connection, read_operation_items, recent_operations};
+    use cmdr_operation_log::types::{EntryType, Initiator, OpKind};
+
+    for (makes_a_folder, op_kind, entry_type, reported) in [
+        (true, OpKind::CreateFolder, EntryType::Dir, InstantOp::CreateFolder),
+        (false, OpKind::CreateFile, EntryType::File, InstantOp::CreateFile),
+    ] {
+        let log = TestOperationLog::new("create_managed_kinds");
+        let engine = TestOperations::journaling_into(&log);
+        engine.register_local_root();
+        let tmp = create_test_dir("managed_kinds");
+        let parent = crate::testing::app_path_of(tmp.path());
+
+        let created = if makes_a_folder {
+            engine
+                .create_directory_managed(None, parent, "made".into(), Initiator::User)
+                .await
+        } else {
+            engine
+                .create_file_managed(None, parent, "made".into(), Initiator::User)
+                .await
+        };
+        created.expect("the create");
+
+        assert_eq!(tmp.path().join("made").is_dir(), makes_a_folder);
+        let conn = open_read_connection(log.db()).expect("read conn");
+        let ops = recent_operations(&conn, 10).expect("ops");
+        assert_eq!(ops.iter().map(|op| op.kind).collect::<Vec<_>>(), [op_kind]);
+        let items = read_operation_items(&conn, &OperationId::from_wire(&ops[0].op_id), 10).expect("items");
+        assert_eq!(
+            items.iter().map(|item| item.entry_type).collect::<Vec<_>>(),
+            [entry_type]
+        );
+        let facts = engine.events().instant_mutations.lock_ignore_poison().clone();
+        assert_eq!(facts.iter().map(|fact| fact.op).collect::<Vec<_>>(), [reported]);
+    }
+}
+
 #[tokio::test]
 async fn create_directory_success() {
     let engine = TestOperations::new();

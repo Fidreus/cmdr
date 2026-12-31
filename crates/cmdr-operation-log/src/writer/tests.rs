@@ -406,6 +406,55 @@ fn rollback_unit_keeps_the_exact_spelling_of_a_case_twin_folder() {
     writer.shutdown();
 }
 
+/// The reason says why an operation can't be undone, so it goes with the state it explained.
+#[test]
+fn set_rollback_state_clears_the_reason_the_operation_ended_with() {
+    let (store, writer, _dir) = fresh();
+    let op = OperationId::from_wire("op");
+    writer
+        .open_operation(OpenOperation {
+            op_id: op.clone(),
+            kind: OpKind::Copy,
+            archive_subkind: None,
+            initiator: Initiator::User,
+            source_volume_id: Some(test_volume_id("vol-1")),
+            dest_volume_id: Some(test_volume_id("vol-1")),
+            item_count: 0,
+            started_at: 1,
+            rolls_back_op_id: None,
+            execution_status: ExecutionStatus::Running,
+        })
+        .expect("open");
+    writer
+        .finalize_operation(FinalizeOperation {
+            op_id: op.clone(),
+            execution_status: ExecutionStatus::Done,
+            rollback_state: RollbackState::NotRollbackable,
+            not_rollbackable_reason: Some(NotRollbackableReason::Overwrote),
+            archive_subkind: None,
+            search_coverage: SearchCoverage::Full,
+            search_coverage_reason: None,
+            ended_at: 2,
+            item_count: None,
+            items_done: 0,
+            items_skipped: None,
+            items_brought_before: 0,
+            bytes_total: 0,
+            dev_summary: None,
+            not_transferred: None,
+        })
+        .expect("finalize");
+    let read = || read_operation(store.conn(), &op).expect("read").expect("row");
+    assert_eq!(read().not_rollbackable_reason, Some(NotRollbackableReason::Overwrote));
+
+    writer
+        .set_rollback_state(&op, RollbackState::Rollbackable)
+        .expect("set");
+
+    assert_eq!(read().rollback_state, RollbackState::Rollbackable);
+    assert_eq!(read().not_rollbackable_reason, None);
+}
+
 /// `set_rollback_state` transitions the two-axis rollback state (+ reason) and
 /// acts as a barrier; `set_item_outcomes` flips per-item outcomes by `(op_id, seq)`.
 /// These back the rollback engine's rolling_back transitions and the "mark reversed items

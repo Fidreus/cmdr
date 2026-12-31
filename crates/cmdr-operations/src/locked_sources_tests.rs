@@ -84,6 +84,7 @@ fn move_anyway_unlocks_the_locked_items_and_still_skips_the_system_ones() {
 
     let asked = events.locked_sources.lock_ignore_poison().clone();
     assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].operation_type, WriteOperationType::Move);
     assert_eq!(asked[0].locked_count, 2, "only the Locked items are asked about");
     assert_eq!(asked[0].locked_sample, vec!["/a".to_string(), "/b".to_string()]);
     assert!(plan.unlocks(Path::new("/a")) && plan.unlocks(Path::new("/b")));

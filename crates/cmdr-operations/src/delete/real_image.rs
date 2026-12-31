@@ -22,13 +22,14 @@ use super::volume_walker::delete_volume_files_with_progress_inner;
 use super::walker::delete_files_with_progress_inner;
 use crate::Operations;
 use crate::event_sinks::{CollectorEventSink, CollectorScanPreviewSink, ScanPreviewEventSink};
+use crate::mount_boundary::refuse_deleting_a_volume_mount;
 use crate::mount_boundary::test_support::{NestedMount, PendingMount, assert_refused_at_the_mount};
 use crate::scan_cache::ScanPreviewState;
 use crate::scan_preview::run_scan_preview;
 use crate::scan_watchdog::{ScanTarget, ScanWatchdog};
 use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
-use crate::types::{ScanPreviewPurpose, WriteOperationConfig};
+use crate::types::{MountedVolumeAction, ScanPreviewPurpose, WriteOperationConfig, WriteOperationError};
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
 
 fn state(engine: &TestOperations) -> Arc<WriteOperationState> {
@@ -269,4 +270,30 @@ async fn a_volume_delete_of_a_folder_holding_a_mounted_drive_refuses_and_deletes
 
     assert_refused_at_the_mount(result);
     nested.assert_untouched();
+}
+
+/// What a volume delete asks right before it removes anything. The walk's own test refuses the
+/// folder in [`a_volume_delete_of_a_folder_holding_a_mounted_drive_refuses_and_deletes_nothing`]
+/// first, so this look is asked by itself: it's all there is for a drive mounted after the walk.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "attaches a real disk image; run via `pnpm check disk-images`"]
+async fn the_last_look_before_a_volume_delete_refuses_a_folder_holding_a_mounted_drive() {
+    let nested = NestedMount::mount();
+    let engine = TestOperations::new();
+    let volume = LocalPosixVolume::local_folder("V", nested.dir.to_path_buf(), crate::host::testing::pane_order_host());
+    let folder = crate::testing::under_root(&volume, "folder");
+
+    let result = refuse_deleting_a_volume_mount(&volume, &[folder], &state(&engine)).await;
+
+    assert!(
+        matches!(
+            result,
+            Err(WriteOperationError::MountedVolumeInside {
+                action: MountedVolumeAction::Delete,
+                ..
+            })
+        ),
+        "{result:?}"
+    );
+    assert_refused_at_the_mount(result);
 }

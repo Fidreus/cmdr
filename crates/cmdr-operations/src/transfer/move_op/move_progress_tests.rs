@@ -261,10 +261,25 @@ fn same_fs_local_move_emits_flushing_phase_before_complete() {
     assert!(dst_dir.join("file.bin").exists(), "and the destination holds it");
 
     let progress = events.progress.lock().unwrap();
-    assert!(
-        progress.iter().any(|p| p.phase == WriteOperationPhase::Flushing),
-        "same-FS move: expected a Flushing-phase progress event, got phases {:?}",
-        progress.iter().map(|p| p.phase).collect::<Vec<_>>(),
+    let flushing = progress
+        .iter()
+        .find(|p| p.phase == WriteOperationPhase::Flushing)
+        .unwrap_or_else(|| {
+            panic!(
+                "same-FS move: expected a Flushing-phase progress event, got phases {:?}",
+                progress.iter().map(|p| p.phase).collect::<Vec<_>>(),
+            )
+        });
+    assert_eq!(flushing.operation_type, WriteOperationType::Move);
+    assert_eq!(
+        (flushing.files_done, flushing.files_total),
+        (1, 1),
+        "every item is moved by now"
+    );
+    assert_eq!(
+        (flushing.bytes_done, flushing.bytes_total),
+        (0, 0),
+        "a rename moves no bytes"
     );
     assert_eq!(events.complete.lock().unwrap().len(), 1, "exactly one write-complete");
 }
