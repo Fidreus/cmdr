@@ -86,6 +86,18 @@ jobs:
       - name: Leave out the app's second copy
         run: ./scripts/check/leave-out-app-targets.sh Cmdr examples
 
+      # ❗ Before the check below, which starts the servers first and compiles beside them. The build peaks near
+      # the runner's whole memory (`docs/tooling/ci.md` § The app's second copy), and both jobs of this file hung in
+      # that mix until their time limits. The same cargo question as the check asks, so it compiles nothing again.
+      - name: Build the test binaries
+        if: env.CMDR_RUST_TEST_SCOPE != 'none'
+        timeout-minutes: 15
+        run: |
+          ./scripts/check/check --install-nextest
+          printed="$(./scripts/check/check --print-host-cargo-args)"
+          mapfile -t args <<<"$printed"
+          cargo nextest list --list-type binaries-only --message-format json --locked "${args[@]}" >/dev/null
+
       - name: Run the Docker fixture integration tests (SMB, SFTP, WebDAV, S3, and NFS)
         run: ./scripts/check/check --check desktop-rust-integration-tests --ci
 
@@ -156,6 +168,16 @@ jobs:
       # Last before the build, ❗ after the cache restore and the scope (the script says why).
       - name: Leave out the app's second copy
         run: ./scripts/check/leave-out-app-targets.sh Cmdr examples
+
+      # ❗ Before the check, which starts the server first (see the job above).
+      - name: Build the test binaries
+        if: env.CMDR_RUST_TEST_SCOPE != 'none'
+        timeout-minutes: 15
+        run: |
+          ./scripts/check/check --install-nextest
+          printed="$(./scripts/check/check --print-host-cargo-args)"
+          mapfile -t args <<<"$printed"
+          cargo nextest list --list-type binaries-only --message-format json --locked "${args[@]}" >/dev/null
 
       - name: Run the WebDAV cells against a real Nextcloud (sabre/dav)
         run: ./scripts/check/check --check desktop-rust-webdav-nextcloud --ci

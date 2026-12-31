@@ -144,6 +144,10 @@ off, so cargo compiles the app crate once, as its test build, and not a second t
   peaks can still meet at ~14.
 - **The safety net is swap**: `.github/actions/free-disk-if-small` adds 8 GB on every runner it runs on. With 14 GiB of
   memory and 3 GB of swap, the old build passed in 160 s against 145, where it ran out without any (same setup).
+- **The fixture jobs build before their servers start** ("Build the test binaries" in `rust-fixtures-lane.yml`): a check
+  starts its containers first, and compiling beside them hung both jobs at once until their time limits, in two of about
+  30 runs, while the job that compiles without containers never did (2026-12-31). Memory is the likely cause, not a
+  proven one: a job that ends this way leaves no log.
 - **No gain for memory**: `debug = 0` (12.8 GiB), two or three cargo jobs (13.4 and 14.0 GiB, in 195 and 140 s), and 64
   codegen units (13.8 GiB, 174 s). The linker isn't in the peak: lld takes 1.6 GiB, after it (same runs).
 - **What it saves**: 9.7 CPU minutes against 12.1 to rebuild after an edit in the app crate, 5.2 minutes against 6.6
