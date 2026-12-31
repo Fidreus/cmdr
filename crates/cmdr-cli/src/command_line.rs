@@ -10,6 +10,7 @@ use std::time::Duration;
 use serde_json::{Map, Value, json};
 
 use crate::plain::shown;
+use crate::platform::{self, Start};
 use crate::shell_path::{Shell, names_a_folder_by_its_dots};
 use crate::verbs::{Field, Holds, Kind, Verb, Waits};
 use crate::voice::Format;
@@ -17,6 +18,9 @@ use crate::voice::Format;
 /// What `--params` is refused with when it holds no JSON object. `cmdr`'s own, like the ones for a Cmdr it can't
 /// reach.
 const PARAMS_NOT_JSON: &str = "paramsNotJson";
+
+/// The fields that say which volume a path is on.
+const VOLUMES: [&str; 2] = ["volumeId", "destinationVolumeId"];
 
 /// `--params -` reads stdin.
 const FROM_STDIN: &str = "-";
@@ -93,12 +97,10 @@ pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell, stdin: impl Re
             )
             .into());
         }
-        let params = whole_params(verb, given, stdin)?;
+        let params = whole_params(verb, given, shell, stdin)?;
         return Ok(Line { params, wait });
     }
-    let names_a_volume = flags
-        .iter()
-        .any(|(field, _)| field.field == "volumeId" || field.field == "destinationVolumeId");
+    let names_a_volume = flags.iter().any(|(field, _)| VOLUMES.contains(&field.field.as_str()));
     let mut call = Call {
         verb,
         shell: shell.beside_a_volume(names_a_volume),
@@ -162,9 +164,10 @@ pub(crate) fn read(verb: &Verb, words: &[OsString], shell: Shell, stdin: impl Re
     })
 }
 
-/// The params `--params` gives, as they are: a path in them is Cmdr's to read, which refuses a relative one, and so
-/// is a field it doesn't know. Only what makes this verb itself is added, and has to be there.
-fn whole_params(verb: &Verb, given: &OsStr, mut stdin: impl Read) -> Result<Value, Wrong> {
+/// The params `--params` gives, as they are: a path in them is Cmdr's to read, which refuses a relative one. What
+/// makes this verb itself is added, and has to be there. ❗ Nothing gets by this way that the verb's own words
+/// couldn't say ([`InJson`]).
+fn whole_params(verb: &Verb, given: &OsStr, shell: Shell, mut stdin: impl Read) -> Result<Value, Wrong> {
     let not_json = |why: String| Wrong {
         refusal: Some(PARAMS_NOT_JSON),
         says: format!("`--params` takes one JSON object, and {why}."),
@@ -194,6 +197,12 @@ fn whole_params(verb: &Verb, given: &OsStr, mut stdin: impl Read) -> Result<Valu
         }
         put(&mut params, at, value.clone());
     }
+    let names_a_volume = VOLUMES.iter().any(|field| !params[field].is_null());
+    InJson {
+        verb,
+        shell: shell.beside_a_volume(names_a_volume),
+    }
+    .check(&params, "")?;
     // `cmdr job --wait` asks about the job by its id before Cmdr sees any of this.
     let is_there = |arg: &Field, field: &str| match params.pointer(&format!("/{field}")) {
         None | Some(Value::Null) => false,
@@ -211,6 +220,88 @@ fn whole_params(verb: &Verb, given: &OsStr, mut stdin: impl Read) -> Result<Valu
     match needed {
         Some(field) => Err(format!("`cmdr {}` needs `{field}` in `--params`.", verb.name).into()),
         None => Ok(params),
+    }
+}
+
+/// What's in `--params`, held to what the verb takes in words.
+struct InJson<'v> {
+    verb: &'v Verb,
+    shell: Shell,
+}
+
+impl InJson<'_> {
+    /// Goes through `value`, which sits at `at` (`renames/0`, and `""` for all of it). A type that doesn't fit is
+    /// Cmdr's to refuse.
+    fn check(&self, value: &Value, at: &str) -> Result<(), String> {
+        match value {
+            Value::Object(fields) => (fields.iter()).try_for_each(|(name, value)| self.check_field(name, value, at)),
+            // `verbs.json` has the first row for all of them.
+            Value::Array(rows) => rows.iter().try_for_each(|row| self.check(row, &format!("{at}/0"))),
+            _ => Ok(()),
+        }
+    }
+
+    fn check_field(&self, name: &str, value: &Value, at: &str) -> Result<(), String> {
+        let unknown = || {
+            Err(format!(
+                "`cmdr {}` takes no `{}` in `--params`.",
+                self.verb.name,
+                shown(name)
+            ))
+        };
+        // `renames/0/path` is this side's way to write a place, and no name.
+        if name.contains('/') {
+            return unknown();
+        }
+        let at = match at.is_empty() {
+            true => name.to_string(),
+            false => format!("{at}/{name}"),
+        };
+        let verb = self.verb;
+        let field = (verb.args.iter().chain(&verb.flags))
+            .find(|field| field.field == at || field.last_part_field.as_ref() == Some(&at));
+        let above = || {
+            let inside = format!("{at}/");
+            (verb.args.iter().chain(&verb.flags)).any(|field| field.field.starts_with(&inside))
+        };
+        match field {
+            Some(field) => self.check_items(field, value),
+            None if verb.sets.contains_key(&at) => Ok(()),
+            None if above() => self.check(value, &at),
+            // One that the tool has for a sibling of this verb counts too: `cmdr untag` takes no `colors`, and Cmdr
+            // would clear every tag without a word about them.
+            None => unknown(),
+        }
+    }
+
+    fn check_items(&self, field: &Field, value: &Value) -> Result<(), String> {
+        if field.holds != Some(Holds::Item) {
+            return Ok(());
+        }
+        let items = match value {
+            Value::Array(items) => items.as_slice(),
+            one => std::slice::from_ref(one),
+        };
+        for item in items.iter().filter_map(Value::as_str) {
+            refuse_dots(self.verb, item)?;
+            // Cmdr refuses a relative one, and this folder says nothing about any other.
+            if platform::start_of(item) == Start::Whole {
+                self.shell.item(item)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `rm` and `mv` refuse these too: in `sh`, `.*` finds `..`.
+fn refuse_dots(verb: &Verb, typed: &str) -> Result<(), String> {
+    match verb.takes_away && names_a_folder_by_its_dots(typed) {
+        true => Err(format!(
+            "`cmdr {}` doesn't take a folder by its dots, as in `{}`, since `.*` finds those too. Give the folder's own path.",
+            verb.name,
+            shown(typed)
+        )),
+        false => Ok(()),
     }
 }
 
@@ -410,14 +501,7 @@ impl Call<'_> {
         }
         if field.holds == Some(Holds::Item) {
             let typed = text(field, given)?;
-            // `rm` and `mv` refuse these too: in `sh`, `.*` finds `..`.
-            if self.verb.takes_away && names_a_folder_by_its_dots(typed) {
-                return Err(format!(
-                    "`cmdr {}` doesn't take a folder by its dots, as in `{}`, since `.*` finds those too. Give the folder's own path.",
-                    self.verb.name,
-                    shown(typed)
-                ));
-            }
+            refuse_dots(self.verb, typed)?;
             return self.shell.item(typed).map(Value::from);
         }
         let text = text(field, given)?;

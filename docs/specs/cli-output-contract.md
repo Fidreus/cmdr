@@ -40,8 +40,8 @@ cli: Cli::Not("moves a pane"),
 - **`--params '<json>'`**, or `--params -` for stdin, gives the whole params object instead (many renames, say), under
   the schema's own names. No argument and no flag of the tool's goes beside it, since nobody could say which wins;
   `cmdr`'s own flags do. What makes the verb itself (`pause`'s action) is added, and saying another is a wrong command
-  line. The rest goes on as it is: Cmdr refuses a relative path in it, a field it doesn't know, and a value that doesn't
-  fit. Text that's no JSON object is `paramsNotJson` (2).
+  line, and so is a field the verb doesn't take in words or an item it would refuse there. The rest goes on as it is:
+  Cmdr refuses a relative path in it, and a value that doesn't fit. Text that's no JSON object is `paramsNotJson` (2).
 - **On every verb**: `--params`, `--json`, `--jsonl`, `--help`. On changes that start a job: `--no-wait`. On `job`, a
   read that answers at once: `--wait`. Wherever something waits (those, `cancel`, `request-access`):
   `--timeout <seconds>`. A tool field with one of these names fails the check.

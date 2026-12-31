@@ -299,6 +299,101 @@ fn params_keep_the_verb_what_it_is() {
     assert_refused(&["mkdir", "--params", r#"{"parent":"/a"}"#], "`name`");
 }
 
+/// Cmdr takes the tool's other fields and leaves out what doesn't go with the action: `untag` with `colors` would clear
+/// every tag, and `cancel` with both ids would cancel some of the jobs.
+#[test]
+fn params_have_no_field_the_verb_doesnt() {
+    for (line, field) in [
+        (["untag", r#"{"paths":["/a"],"colors":["red"]}"#], "colors"),
+        (
+            ["cancel", r#"{"operationIds":["op-1"],"operationId":"op-2"}"#],
+            "operationId",
+        ),
+        (
+            ["pause", r#"{"operationId":"op-1","operationIds":["op-2"]}"#],
+            "operationIds",
+        ),
+        (["pause-all", r#"{"operationId":"op-1"}"#], "operationId"),
+        (["job", r#"{"operationId":"op-1","waitSeconds":60}"#], "waitSeconds"),
+        (
+            [
+                "rename",
+                r#"{"renames":[{"path":"/a","newName":"b"},{"path":"/c","newname":"d"}]}"#,
+            ],
+            "newname",
+        ),
+        (
+            [
+                "rename",
+                r#"{"renames/0/path":"/a","renames":[{"path":"/a","newName":"b"}]}"#,
+            ],
+            "renames/0/path",
+        ),
+        (["read", r#"{"paths":["/a"],"find":{"query":"x","color":1}}"#], "color"),
+    ] {
+        assert_refused(&[line[0], "--params", line[1]], &format!("takes no `{field}`"));
+    }
+    for (verb, whole) in [
+        ("read", r#"{"paths":["/a"],"find":{"query":"x","regex":true}}"#),
+        ("tag", r#"{"paths":["/a"],"colors":["red"],"action":"set"}"#),
+        ("mkdir", r#"{"parent":"/a","name":"b","dryRun":true}"#),
+    ] {
+        assert!(run(&[verb, "--params", whole]).is_ok(), "{verb}");
+    }
+}
+
+/// The same items as in words are refused, wherever they stand.
+#[test]
+fn params_take_no_item_the_words_wouldnt() {
+    assert_refused(&["trash", "--params", r#"{"paths":["/a","/b/.."]}"#], "by its dots");
+    assert_refused(
+        &["move", "--params", r#"{"paths":["/a/."],"destination":"/b"}"#],
+        "by its dots",
+    );
+    assert_refused(
+        &[
+            "rename",
+            "--params",
+            r#"{"renames":[{"path":"/a","newName":"b"},{"path":"/c/..","newName":"d"}]}"#,
+        ],
+        "by its dots",
+    );
+    let folder = tempfile::tempdir().expect("tempdir");
+    let file = folder.path().join("file");
+    std::fs::write(&file, b"").expect("write");
+    let file = format!("{}/", file.to_str().expect("UTF-8"));
+    let whole = json!({ "paths": [file] });
+    assert_refused(&["trash", "--params", &whole.to_string()], "ends in a slash");
+    // On a volume it names, this disk has no say.
+    let whole = json!({ "paths": [file], "volumeId": "v" });
+    assert!(run(&["trash", "--params", &whole.to_string()]).is_ok());
+}
+
+/// Every field the verb has in words goes in JSON too.
+#[test]
+fn params_take_whatever_the_words_make() {
+    let verbs = Verbs::read().expect("the embedded file reads");
+    for verb in &verbs.verbs {
+        let words: Vec<OsString> = verb.args.iter().map(|_| "~/x/y".into()).collect();
+        let flags = verb.flags.iter().map(|flag| {
+            let value = match (&flag.values, flag.kind) {
+                (Some(values), _) => values[0].as_str(),
+                (None, Kind::String) => "~/v",
+                (None, Kind::Integer | Kind::Number) => "1",
+                (None, Kind::Boolean) => "true",
+            };
+            format!("--{}={value}", flag.name).into()
+        });
+        let words: Vec<OsString> = words.into_iter().chain(flags).collect();
+        let said = read(verb, &words, Shell::at("/work"), NOTHING)
+            .expect("a good line")
+            .params;
+        let whole = [format!("--params={said}").into()];
+        let given = read(verb, &whole, Shell::at("/work"), NOTHING).map(|line| line.params);
+        assert_eq!(given, Ok(said), "{}", verb.name);
+    }
+}
+
 /// It'd sit there until somebody ends the input, only to refuse.
 #[test]
 fn a_line_thats_wrong_anyway_reads_no_stdin() {

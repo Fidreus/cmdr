@@ -45,8 +45,9 @@ cmdr copy --help                     # what one verb takes
 - `--jsonl`: print a line of JSON for each thing that happens (`started`, `progress`, and last `end`, with `exit` and
   `answer`). Skip an `event` you don't know.
 - `--params <json>`: everything the verb takes as one JSON object, or `-` to read it from stdin. The names are the ones
-  in brackets below. No other argument or option of the verb goes beside it, and paths in it have to be whole or start
-  with `~/`. It can say what no flag can, like many renames at once:
+  in brackets below, or the word itself where there are none. No other argument or option of the verb goes beside it,
+  and paths in it have to be whole or start with `~/`. A name that isn't listed for the verb is refused. It can say what
+  no flag can, like many renames at once:
 
   ```sh
   cmdr rename --json --params '{ "renames": [{ "path": "~/a.txt", "newName": "b.txt" }, { "path": "~/c.txt", "newName": "d.txt" }] }'
