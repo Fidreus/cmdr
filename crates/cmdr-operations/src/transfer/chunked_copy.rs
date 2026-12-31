@@ -58,7 +58,8 @@ pub(crate) fn is_network_filesystem(path: &Path) -> bool {
 /// abandons the thread instead: `../../DETAILS.md` § "A local blocking read or
 /// write cannot be given a timeout".
 ///
-/// `dest` (the staged temp) is created owner-only, so a private file is never
+/// `dest` (the staged temp) has to be free: a file or a link already there stays,
+/// and the copy is refused. It's created owner-only, so a private file is never
 /// readable by others while its bytes stream. After the data and its flush, on
 /// the open fd (`cmdr_fs::metadata::apply_staged_local`): the xattrs, the source's
 /// exact mode, then birth, mtime, and atime in one call.
@@ -89,12 +90,19 @@ pub(crate) fn chunked_copy_with_metadata(
 
     let mut dst_file = cmdr_fs::disk::open_with(
         crate::local_disk::with_mode(
-            std::fs::OpenOptions::new().write(true).create(true).truncate(true),
+            // ❌ Never `create` + `truncate`: that empties a file already there.
+            std::fs::OpenOptions::new().write(true).create_new(true),
             0o600,
         ),
         dest,
     )
-    .map_err(|e| classify_refused_write(&e, crate::wire_paths::engine_text(dest), "create destination file"))?;
+    .map_err(|e| {
+        let path = crate::wire_paths::engine_text(dest);
+        if e.kind() == std::io::ErrorKind::AlreadyExists {
+            return WriteOperationError::DestinationExists { path };
+        }
+        classify_refused_write(&e, path, "create destination file")
+    })?;
 
     let bytes = copy_data_chunked(
         &mut src_file,
@@ -366,6 +374,46 @@ mod tests {
         assert_eq!(result.unwrap().bytes, 20); // "Hello, chunked copy!" is 20 bytes
         assert!(dst.exists());
         assert_eq!(fs::read_to_string(&dst).unwrap(), "Hello, chunked copy!");
+    }
+
+    #[test]
+    fn a_copy_onto_an_existing_file_is_refused_and_leaves_it() {
+        let temp_dir = create_temp_dir("exclusive");
+        let src = temp_dir.join("source.txt");
+        let dst = temp_dir.join("dest.txt");
+        fs::write(&src, "source").unwrap();
+        fs::write(&dst, "existing").unwrap();
+
+        let (_engine, state) = running_state();
+        let result = chunked_copy_with_metadata(&src, &dst, &state, None).map(|staged| staged.bytes);
+
+        assert!(
+            matches!(result, Err(WriteOperationError::DestinationExists { .. })),
+            "got {result:?}"
+        );
+        assert_eq!(fs::read_to_string(&dst).unwrap(), "existing");
+    }
+
+    /// A create that follows the link would write into the file it leads to.
+    #[cfg(unix)]
+    #[test]
+    fn a_copy_onto_a_link_is_refused_and_leaves_what_it_leads_to() {
+        let temp_dir = create_temp_dir("exclusive_link");
+        let src = temp_dir.join("source.txt");
+        let kept = temp_dir.join("kept.txt");
+        let dst = temp_dir.join("link.txt");
+        fs::write(&src, "source").unwrap();
+        fs::write(&kept, "existing").unwrap();
+        cmdr_fs::testing::symlink(&kept, &dst).unwrap();
+
+        let (_engine, state) = running_state();
+        let result = chunked_copy_with_metadata(&src, &dst, &state, None).map(|staged| staged.bytes);
+
+        assert!(
+            matches!(result, Err(WriteOperationError::DestinationExists { .. })),
+            "got {result:?}"
+        );
+        assert_eq!(fs::read_to_string(&kept).unwrap(), "existing");
     }
 
     #[test]

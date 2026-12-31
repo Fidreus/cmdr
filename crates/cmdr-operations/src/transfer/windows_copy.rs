@@ -323,8 +323,8 @@ fn writable_temp(temp: &Path, source_attributes: u32) -> io::Result<std::fs::Fil
 }
 
 /// Removes whatever a refused `CopyFileExW` left at the temp (it normally deletes
-/// its own), so the chunked loop's create starts from nothing: a hidden leftover
-/// would refuse its truncating create.
+/// its own), so the chunked loop's create, which refuses a taken name, starts from
+/// nothing.
 fn remove_leftover(temp: &Path) {
     match cmdr_fs::disk::remove_file(temp) {
         Ok(()) => {}

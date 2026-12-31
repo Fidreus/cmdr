@@ -304,6 +304,8 @@ pub(crate) fn copy_single_file_native(
     // `state` is the live, non-null handle (callback + ctx set above, ctx outlives this call); and
     // `flags` is a valid copyfile flag set.
     let result = unsafe { copyfile(src_cstring.as_ptr(), dst_cstring.as_ptr(), state, flags) };
+    // Read at once: any later call may write over `errno`.
+    let refusal = (result != 0).then(std::io::Error::last_os_error);
     log::debug!("copyfile: completed with result={}", result);
 
     // Free state.
@@ -318,13 +320,17 @@ pub(crate) fn copy_single_file_native(
     if let Some(ctx) = context
         && ctx.cancelled.is_cancelled()
     {
-        let _ = cmdr_fs::disk::remove_file(destination);
+        // ❌ Never what was already there: a refused name holds no byte of ours.
+        let was_taken = refusal
+            .as_ref()
+            .is_some_and(|e| e.kind() == std::io::ErrorKind::AlreadyExists);
+        if !was_taken {
+            let _ = cmdr_fs::disk::remove_file(destination);
+        }
         return Err(WriteOperationError::cancelled());
     }
 
-    if result != 0 {
-        // Get the actual error
-        let err = std::io::Error::last_os_error();
+    if let Some(err) = refusal {
         return Err(classify_copy_io_error(&err, source, destination));
     }
 
@@ -523,10 +529,54 @@ mod tests {
         fs::write(&dst, "existing").unwrap();
 
         let result = copy_single_file_native(&src, &dst, None);
-        assert!(result.is_err());
+        assert!(
+            matches!(result, Err(WriteOperationError::DestinationExists { .. })),
+            "got {result:?}"
+        );
 
         // Original content should be preserved
         assert_eq!(fs::read_to_string(&dst).unwrap(), "existing");
+    }
+
+    /// The cancel's cleanup takes back what this copy made, and it made nothing here.
+    #[test]
+    fn a_canceled_copy_leaves_the_file_already_there() {
+        let temp_dir = create_temp_dir("cancel_existing");
+        let src = temp_dir.join("source.txt");
+        let dst = temp_dir.join("dest.txt");
+        fs::write(&src, "source").unwrap();
+        fs::write(&dst, "existing").unwrap();
+
+        let context = CopyProgressContext::with_cancellation(IntentCell::reading(crate::OperationIntent::Stopped));
+        let result = copy_single_file_native(&src, &dst, Some(&context));
+
+        assert!(
+            matches!(result, Err(WriteOperationError::Cancelled { .. })),
+            "got {result:?}"
+        );
+        assert_eq!(fs::read_to_string(&dst).unwrap(), "existing");
+    }
+
+    /// Nothing clones off the sealed system volume, so `copyfile` copies the bytes itself, and that
+    /// path has to refuse a taken name too.
+    #[test]
+    fn a_copy_that_cant_clone_refuses_a_taken_name_too() {
+        let temp_dir = create_temp_dir("exclusive_no_clone");
+        let src = Path::new("/bin/ls");
+        let dst = temp_dir.join("dest");
+        fs::write(&dst, "existing").unwrap();
+
+        for context in [
+            None,
+            Some(CopyProgressContext::with_cancellation(IntentCell::running())),
+        ] {
+            let result = copy_single_file_native(src, &dst, context.as_ref());
+            assert!(
+                matches!(result, Err(WriteOperationError::DestinationExists { .. })),
+                "got {result:?}"
+            );
+            assert_eq!(fs::read_to_string(&dst).unwrap(), "existing");
+        }
     }
 
     #[test]

@@ -303,7 +303,10 @@ mod tests {
 
         let (_engine, state) = running_state();
         let result = copy_single_file_linux(&src, &dst, &state, None);
-        assert!(result.is_err());
+        assert!(
+            matches!(result, Err(WriteOperationError::DestinationExists { .. })),
+            "got {result:?}"
+        );
         assert_eq!(fs::read_to_string(&dst).unwrap(), "existing");
     }
 

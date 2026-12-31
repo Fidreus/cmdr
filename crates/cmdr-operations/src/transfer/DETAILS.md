@@ -740,7 +740,8 @@ route it through `overwrite::safe_overwrite_dir`; the copy's folder→file case 
   `volume/copy_tests/conflicts.rs::test_volume_overwrite_{file_over_existing_folder,folder_over_existing_file}`.
 
 **Copy strategy selection** (`copy_strategy.rs`). `select_local_copy_strategy` names the mechanism, `copy_file_using`
-runs it:
+runs it. ❗ Each creates its destination and refuses a taken name with `DestinationExists`; a cancel takes back only
+what the copy itself made. Replacing a file is `overwrite::stage_and_land_file`'s alone:
 
 - macOS, same APFS volume → `LocalCopyStrategy::AppleClone`, `copyfile(3)` with `COPYFILE_CLONE` for instant clonefile
 - macOS, everything else → `Chunked` (`chunked_copy_with_metadata`, 1 MB chunks, cancel and pause between chunks)
