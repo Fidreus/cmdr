@@ -137,6 +137,18 @@ async fn a_zip_inside_a_zip_lists_and_reads() {
     assert_eq!(nest.scratch.reservations(), 1);
 }
 
+/// The outer archive may be readable by this user alone, and the scratch folder
+/// is only as closed as the folder it's in.
+#[tokio::test]
+async fn the_local_copy_opens_for_this_user_alone() {
+    let nest = Nest::new(1 << 20);
+    let outer = nest.outer("outer.zip", &build_zip(&[stored("inner.zip", inner_zip())]));
+    let inner = nest.inner(&outer, "inner.zip");
+
+    let copy = inner.local_copy(None).await.expect("unpacks");
+    assert!(cmdr_fs::private_file::is_private_to_current_user(&copy).expect("reads its access"));
+}
+
 #[tokio::test]
 async fn a_gzip_tar_inside_a_zip_lists_and_reads() {
     let nest = Nest::new(1 << 20);

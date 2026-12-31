@@ -392,8 +392,9 @@ All four are machine-readable.
   quadratic. The inner archive is unpacked ONCE into the host's scratch space (`VolumeHost::scratch`,
   `crates/cmdr-fs/src/volume/host/scratch.rs`) and then parses as a local file, the `LocalFileSource` path. The copy
   lives as long as the volume (the archive LRU bounds both), is remade when the outer entry's size or date changes, and
-  its folder goes when the volume drops. There's no magic sniff for an inner archive: the unpack is the confirm, and a
-  mislabeled one lists as unreadable.
+  its folder goes when the volume drops. It opens for this user alone from its first byte, and a link at its name is
+  refused (`cmdr_fs::private_file::create_new`). There's no magic sniff for an inner archive: the unpack is the confirm,
+  and a mislabeled one lists as unreadable.
 - **One budget for every level of every stack**, the host's (the app sizes it like the viewer's kept copies). A declared
   size over it is refused before a byte is written; a source that declares none (a single `.gz`) or lies (a zip's
   central directory is only checked at the end) stops AT the cap. Both answer the typed

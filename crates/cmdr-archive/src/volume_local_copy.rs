@@ -92,8 +92,9 @@ impl ArchiveVolume {
         let runtime = self.host.runtime();
         let path = file.clone();
         let mut out = parse_blocking(&runtime, move || {
-            cmdr_fs::disk::open_with(std::fs::OpenOptions::new().write(true).create_new(true), &path)
-                .map_err(|e| VolumeError::from_io_at(&e, &path))
+            // The outer archive may be this user's alone, and the scratch folder is only as closed
+            // as the folder it's in.
+            cmdr_fs::private_file::create_new(&path).map_err(|e| VolumeError::from_io_at(&e, &path))
         })
         .await?;
         let report = |done_bytes: u64| {
