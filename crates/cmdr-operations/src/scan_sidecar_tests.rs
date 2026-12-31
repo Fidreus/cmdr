@@ -45,6 +45,7 @@ fn walk(sources: &[PathBuf], sidecars: &SidecarRule) -> Walked {
         on_cancelled: &|| "Cancelled".to_string(),
         on_symlink_loop: &|path| format!("Symlink loop detected: {}", path.display()),
         on_hidden_loop: &|_| {},
+        on_special_file: &|_| {},
         on_mount_boundary: None,
         on_progress: &|_, _, _, _, _| {},
         on_file: None,

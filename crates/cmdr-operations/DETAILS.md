@@ -1316,7 +1316,9 @@ available move is to stop WAITING for the thread, which is what the quit deadlin
 it costs nothing because every local write stages, so a wedged worker is only ever filling a `.cmdr-tmp-*` nobody will
 rename.
 
-**Special files skipped.** Sockets, FIFOs, and device files are filtered out during scan.
+**Special files skipped.** Sockets, FIFOs, and device files are filtered out during scan. A copy or move that walks for
+itself counts and lists each one (`SkipCause::SpecialFile`, `scan.rs::leave_out_special`), so `cmdr copy a b && rm -r a`
+stops. ❗ One that starts from a scan preview, as the window's do, still leaves them out uncounted.
 
 ## Comparing a clash's files
 
@@ -2116,8 +2118,8 @@ M8a.
   agent's walk that would have to follow one, and any transfer's link whose target is gone, `stream_pipe.rs`),
   `linkToDestination` and `linkUnverifiable` (an Overwrite by a link that kept both, `src/transfer/DETAILS.md` § "A link
   never replaces what it leads to"), `sourceGone`, `nameRefused` (whether a person skipped it, their "Skip all" did, or
-  nobody was there to ask). Capped at `SKIP_LIST_CAP` (100) named, counted past it. A protected folder is one entry that
-  says how many files it holds (`SkippedItem::files_inside`), since it stays with all of them.
+  nobody was there to ask), `specialFile`. Capped at `SKIP_LIST_CAP` (100) named, counted past it. A protected folder is
+  one entry that says how many files it holds (`SkippedItem::files_inside`), since it stays with all of them.
   `WriteSettledGuard:: reporting_skips` carries it on `write-settled` for a copy, a move, and a fresh compress, with how
   many items a copy or move didn't do, whyever (`SkippedItems::not_done` from `Endings::not_done`: a stopped one's list
   names what it chose to leave, ❌ never what it didn't reach). Neither addition crosses the wire; every other

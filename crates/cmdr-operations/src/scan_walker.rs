@@ -126,6 +126,9 @@ pub(super) struct WalkContext<'a, E> {
     /// (`cmdr_fs::dir_read::hidden_loops`). The caller owes it an answer: a transfer counts
     /// it as skipped, and a delete refuses, since the link would stay behind.
     pub(super) on_hidden_loop: &'a dyn Fn(&Path),
+    /// Told of each pipe, socket, and device, which the walk leaves out: there's nothing in it to copy. A
+    /// transfer owes it an answer, since it stays behind.
+    pub(super) on_special_file: &'a dyn Fn(&Path),
     /// Told of each item the walk leaves out because no path reaches it
     /// (`cmdr_fs::listed_once`), by the path its row spells, once per row. The caller owes it an
     /// answer: the item stays, and the person hears so.
@@ -576,6 +579,7 @@ impl<E> Walk<'_, '_, E> {
             }));
         } else {
             log::debug!("scan: skipping special file: {}", LogPrivate::path(path));
+            (ctx.on_special_file)(path);
         }
         self.tick_after(path);
         Ok(None)

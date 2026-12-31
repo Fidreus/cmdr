@@ -307,6 +307,8 @@ pub enum SkipCause {
     /// The destination folder lists its name for an item no path reaches, so writing it would add
     /// a second one that looks the same.
     NameTakenOutOfReach,
+    /// It's a pipe, a socket, or a device: there's nothing in it to copy.
+    SpecialFile,
 }
 
 /// What kind of entry stands at a clash's destination name.

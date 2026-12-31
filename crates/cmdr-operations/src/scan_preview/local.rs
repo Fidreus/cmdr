@@ -193,6 +193,7 @@ pub(crate) fn run_scan_preview(
                 path: crate::wire_paths::engine_text(path),
             },
             on_hidden_loop: &|path| loops_left_out.borrow_mut().push(path.to_path_buf()),
+            on_special_file: &|_| {},
             // A delete's preview stops where its delete would: the delete reuses
             // this walk's file list, so a list that crossed a mount would be
             // deleted as is.

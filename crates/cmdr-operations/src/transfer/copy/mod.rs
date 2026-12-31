@@ -787,6 +787,9 @@ mod link_landing_tests;
 #[path = "folder_dates_tests.rs"]
 mod folder_dates_tests;
 
+#[cfg(all(test, unix))]
+mod special_file_tests;
+
 #[cfg(test)]
 #[path = "overwrite_identity_tests.rs"]
 mod overwrite_identity_tests;

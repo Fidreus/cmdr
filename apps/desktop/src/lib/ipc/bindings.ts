@@ -30401,6 +30401,8 @@ export type SkipCause =
    *  a second one that looks the same.
    */
   | { kind: 'nameTakenOutOfReach' }
+  // It's a pipe, a socket, or a device: there's nothing in it to copy.
+  | { kind: 'specialFile' }
 
 /**
  *  Why a rollback left one item alone rather than reversing it — the rollback
