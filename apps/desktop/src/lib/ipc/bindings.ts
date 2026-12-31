@@ -32576,7 +32576,7 @@ export type TagRenameCountReply = {
   mergeColor: number | null
 }
 
-// A tag rename the dialog (or the MCP `tag` tool) asks for.
+// A tag rename the dialog (or the MCP `tag_in_pane` tool) asks for.
 export type TagRenameRequest = {
   // The tag's current name, in any spelling.
   from: string
