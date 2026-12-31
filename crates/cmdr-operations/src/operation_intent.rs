@@ -786,3 +786,7 @@ mod tests {
         waiter.await.expect("the waiter goes on");
     }
 }
+
+#[cfg(all(test, feature = "shuttle"))]
+#[path = "operation_intent_shuttle_tests.rs"]
+mod shuttle_tests;
