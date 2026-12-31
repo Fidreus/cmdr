@@ -237,7 +237,7 @@ fn got_through(status: StatusCode) -> bool {
 impl WebdavClient {
     /// Signs `request`, sends it, and notes the answer's headers as the server
     /// being there. ❗ Every request that expects an answer goes out through here
-    /// or through [`Self::propfind`], or it carries no sign-in at all and its
+    /// or through [`Self::propfind_within`], or it carries no sign-in at all and its
     /// bytes never count against silence.
     ///
     /// Signing waits until here because a Digest answer covers the method and
