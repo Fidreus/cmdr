@@ -1,11 +1,10 @@
 //! One landed file on its way out of a volume a cancel is reversing, and what a try remembers
 //! of it for the next when something else holds it.
 //!
-//! **Data-safety-critical.** The ledger knows a volume's file by its size alone
-//! (`WrittenIdentity::VolumeFile`), which is as much as one look right after the copy can
-//! prove. A retry comes after a wait, and whoever held the file is who would save over it, so
-//! a retry also needs everything an earlier try saw to hold still: the file's own stamp, and
-//! the links on the way to it. A server's stat follows those, so once the copy's folder is a
+//! **Data-safety-critical.** The ledger knows a volume's file by its size, and by the date and
+//! the version it landed with where the backend told them (`WrittenFile`). A retry comes after a
+//! wait, and whoever held the file is who would save over it, so a retry also needs everything
+//! an earlier try saw to hold still: the file's own stamp, and the links on the way to it. A server's stat follows those, so once the copy's folder is a
 //! link to the originals, "the copy" is an original.
 
 use std::borrow::Cow;
@@ -123,7 +122,7 @@ impl HeldFile {
             Some(StillThe::CantTell) => return Ok(PresentRecheck::Skip(SkipReason::UnverifiablePrecondition)),
             Some(StillThe::Same) | None => {}
         }
-        Ok(recheck_volume(&self.file.identity, live.size, &self.file.path))
+        Ok(recheck_volume(&self.file, &live))
     }
 
     /// What a recheck that couldn't read the file comes to.
@@ -169,7 +168,7 @@ fn removal_result(path: &AppPath, removed: Result<(), RemovalRefused>) -> ItemRe
 /// The links on the way to what a cancel takes back: none at a folder the operation made, and
 /// above those whatever the first refusal of a held file saw.
 ///
-/// ❗ Asked for every item, held or not: a volume's file is known by its size alone and an empty
+/// ❗ Asked for every item, held or not: a volume's file may be known by its size alone and an empty
 /// folder by nothing, so each has to be where the operation made it.
 ///
 /// By what changed, ❌ not by a link's date as the history engine does: the waits are seconds,

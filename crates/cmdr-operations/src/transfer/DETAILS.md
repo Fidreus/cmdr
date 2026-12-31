@@ -136,8 +136,7 @@ history, where they choose it with the whole picture in front of them. Pinned by
 Three ledgers say what an operation currently has at the destination, and each one feeds a reversal that deletes or
 renames back: `CopyTransaction` (local copy, `state.rs`), `MoveTransaction` (local move, `move_op/mod.rs`), and the
 volume path's `copied_paths` (`volume/copy.rs`, fed from `CreatedPaths.files`). They share one vocabulary, `ledger.rs`'s
-`WrittenFile`: a destination path plus the identity it landed with. (It also carries the landed modified time a write
-reported, `landed_modified`, which only the operation log reads; the reversals here never do.)
+`WrittenFile`: a destination path plus the identity it landed with, and on a volume how the file looked once it landed.
 
 **Why an identity at all.** A reversal acts destructively at a path the operation may have written hours ago. A bare
 path can only answer "is something here", and "something is here" is what deletes the file a sync client, another app,
@@ -149,18 +148,25 @@ or the user replaced in the meantime.
   DIFFERENT file of the same size, which is exactly what an editor's write-temp-then-rename produces (the most common
   real drift there is); a rename-into-place preserves no node id, so the check correctly refuses. Nothing changes a node
   id without someone touching the file, so it adds no false alarms of its own.
-- **Volume (SMB, MTP, archive): size only.** No backend but the local filesystem offers a stable node id, so these carry
-  the same-size exposure the operation log's own reversal has always carried.
+- **Volume (SMB, MTP, a server, an archive): size, plus the look it landed with.** No backend but the local filesystem
+  offers a stable node id. The look is the destination's own modified date and, where the server names versions (an ETag
+  on S3, WebDAV, and NFS), that version: a save of the same size shows in those alone. Both come from what's paid for
+  anyway: the date a write reported (S3), else the operation log's read-back of each finished top-level source
+  (`journal_landed::LandedReadBack::note_on`). ❗ Size is all there is, and a same-size save goes with the copy, for: a
+  backend that reports neither, a transfer that doesn't journal, and the files of a source the stop cut off or that
+  failed (S3's dates aside), because a stop never waits on the share to read them back.
 - **Unverifiable** is the honest answer when the stat that would have snapshotted an entry failed, and the only route to
   it.
 
-**❌ No mtime, on any path.** (This is the ledgers' identity check only; a copy itself does keep the source's date:
-`volume/DETAILS.md` § "Copies keep the source's metadata".) The obvious rule — mtime locally, since local copies
-preserve it deliberately, size only on volumes — keys on how Cmdr WRITES, while the failure keys on what the destination
-filesystem STORES. Snapshots are whole seconds; FAT32 stores mtime at 2-second granularity and network mounts round too,
-so copy to a USB stick, cancel, roll back, and every preserved mtime reads back truncated: every file "drifted", the
-whole copy left on the stick. Symlinks are worse, and unconditionally: the snapshot is the link's, but `copy_symlink`
-creates a fresh link with no mtime preservation, so every copied link would be left behind.
+**❌ No mtime in a local identity, and never the SOURCE's date anywhere.** (This is the ledgers' identity check only; a
+copy itself does keep the source's date: `volume/DETAILS.md` § "Copies keep the source's metadata".) The obvious rule —
+mtime locally, since local copies preserve it deliberately, size only on volumes — keys on how Cmdr WRITES, while the
+failure keys on what the destination filesystem STORES. Snapshots are whole seconds; FAT32 stores mtime at 2-second
+granularity and network mounts round too, so copy to a USB stick, cancel, roll back, and every preserved mtime reads
+back truncated: every file "drifted", the whole copy left on the stick. Symlinks are worse, and unconditionally: the
+snapshot is the link's, but `copy_symlink` creates a fresh link with no mtime preservation, so every copied link would
+be left behind. A volume's date is free of this because it's read back from the destination after the write, rounding
+included.
 
 **Where each snapshot comes from.**
 
@@ -209,7 +215,8 @@ answers a plain stat from a listing up to five seconds old.
 means for both, and the verdicts are `SkipReason`s (`Drift`, `UnverifiablePrecondition`, `RestoreTargetOccupied`,
 `DirNotEmpty`, `AlreadyGone`, `Failed`, `Locked`, `InUse`). ❌ Don't fork either: a user shouldn't meet two answers to
 one question. Locally the node id is checked first (exact), then the size through `verify_snapshot`; on a volume the
-size is all there is.
+version, then size and date through `verify_snapshot`, each where the ledger has it (`recheck_volume`). A version or
+date that was recorded and that the server no longer tells proves nothing, so the file stays.
 
 **`AlreadyGone` counts as reversed**, not as a skip: the end state the reversal wanted already holds, and a person
 doesn't need telling about it.

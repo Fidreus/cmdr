@@ -17,6 +17,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
+use cmdr_fs::entry::VersionTag;
 use cmdr_fs::volume::LandedModified;
 
 use super::displaced_entry::DisplacedEntry;
@@ -43,10 +44,13 @@ pub(crate) struct WrittenFile<P = PathBuf> {
     pub(crate) identity: WrittenIdentity,
     /// The landed modified time the write reported for `path`
     /// ([`LandedModified`]), which the operation log records instead of reading
-    /// it back (`journal_landed::LandedReadBack`). ❗ The journal's, never the in-flight
-    /// reversal's: that one rechecks [`Self::identity`] alone (see
-    /// [`WrittenIdentity`] for why no mtime goes there).
+    /// it back, or what was read back (`journal_landed::LandedReadBack::note_on`). A volume's
+    /// reversal rechecks it beside [`Self::identity`] (`reversal::recheck_volume`): it's the
+    /// destination's own answer, ❌ never the source's date (see [`WrittenIdentity`]).
+    /// `Unknown` on a local entry, whose node says it all.
     pub(crate) landed_modified: LandedModified,
+    /// The version its server named when it was read back, where servers name them.
+    pub(crate) landed_version: Option<VersionTag>,
     /// The original's own modified time as the copy read it (Unix seconds), which the
     /// operation log records for the copy's undo. `None` when nothing told it, and on a
     /// local entry, whose row takes it from the stat the copy made. ❗ The journal's, like
@@ -73,6 +77,7 @@ impl WrittenFile {
             path,
             identity,
             landed_modified: LandedModified::Unknown,
+            landed_version: None,
             source_modified: None,
         }
     }
@@ -88,6 +93,7 @@ impl WrittenFile {
             stat_date: meta.and_then(|meta| meta.modified().ok()),
             path,
             landed_modified: LandedModified::Unknown,
+            landed_version: None,
             source_modified: None,
         }
     }
@@ -119,6 +125,7 @@ impl<P> WrittenFile<P> {
             path,
             identity: WrittenIdentity::VolumeFile { size },
             landed_modified: LandedModified::Unknown,
+            landed_version: None,
             source_modified: None,
             stat_date: None,
         }
@@ -130,6 +137,7 @@ impl<P> WrittenFile<P> {
             path,
             identity: WrittenIdentity::VolumeLink { target },
             landed_modified: LandedModified::Unknown,
+            landed_version: None,
             source_modified: None,
             stat_date: None,
         }
@@ -175,9 +183,10 @@ pub(crate) enum WrittenIdentity {
     /// would fire on a folder someone merely dropped a file into.
     LocalDir { node: NodeId },
     /// A complete file on a `Volume` backend (SMB, MTP, an archive): the size the
-    /// write reported, and nothing else. No backend but the local filesystem
-    /// offers a stable node id, so these carry the same-size exposure the
-    /// operation log's own reversal has always carried.
+    /// write reported. No backend but the local filesystem offers a stable node id. How the
+    /// file looked once it landed is beside it, where the backend said so
+    /// ([`WrittenFile::landed_modified`], [`WrittenFile::landed_version`]); without that, a
+    /// save of the same size passes.
     VolumeFile { size: u64 },
     /// A symlink on a `Volume` backend: the target it landed holding. A link has
     /// no size worth comparing (`LocalPosixVolume` reports none), and its target

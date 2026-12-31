@@ -140,7 +140,7 @@ impl Settlements {
             bytes,
             source_modified,
             overwrote,
-            created_files,
+            mut created_files,
             created_dirs: task_created_dirs,
             landed_from,
             landed,
@@ -202,13 +202,13 @@ impl Settlements {
         // dest-only files. For a FILE source, record the landed path;
         // `created_*` are empty.
         if source_is_dir {
+            landed.note_on(&mut created_files);
             ctx.cells.copied_paths.lock_ignore_poison().extend(created_files);
             ctx.cells.created_dirs.lock_ignore_poison().extend(task_created_dirs);
         } else {
-            ctx.cells
-                .copied_paths
-                .lock_ignore_poison()
-                .push(WrittenFile::volume_at(recorded_path, bytes));
+            let mut file = [WrittenFile::volume_at(recorded_path, bytes)];
+            landed.note_on(&mut file);
+            ctx.cells.copied_paths.lock_ignore_poison().extend(file);
         }
         // Per-file milestone emit. The task's `on_file_complete` bumped
         // the ledger's `files_done`; the FE's files-axis needs a Copying event that

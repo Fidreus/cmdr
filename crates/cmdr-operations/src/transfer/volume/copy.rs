@@ -1087,6 +1087,9 @@ mod resume_tests;
 #[path = "copy_retry_tests.rs"]
 mod retry_tests;
 #[cfg(test)]
+#[path = "copy_rollback_saved_tests.rs"]
+mod rollback_saved_tests;
+#[cfg(test)]
 #[path = "copy_rollback_tests.rs"]
 mod rollback_tests;
 #[cfg(test)]

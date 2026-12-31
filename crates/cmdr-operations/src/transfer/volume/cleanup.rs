@@ -69,7 +69,7 @@ const STALE_TEMP_MIN_AGE: Duration = Duration::from_secs(60 * 60);
 /// [`prune_created_dir_if_empty`], so a directory that reaches this ledger by mistake costs
 /// the user a leftover, never a file.
 ///
-/// Every entry is rechecked against the size it landed with immediately before the delete;
+/// Every entry is rechecked against how it landed immediately before the delete;
 /// one the backend now reports differently is left alone and counted, never removed. The
 /// bar drains over the LEDGER's own length, so it reaches zero whether an entry was removed,
 /// left alone, or refused to go. What got left, and why, comes back in the returned

@@ -20,8 +20,8 @@ Drivers: `transfer_driver/CLAUDE.md`. Files and depth: `DETAILS.md`.
   `links_left_out.rs`, `volume/link_carry.rs`) and to every copy's DESTINATION**: ask `validation::is_real_directory` /
   `Volume::entry_kind`, ❌ never `Path::is_dir` / `Volume::is_directory`. DETAILS § "Symlinks are opaque to a move".
 - **An Overwrite by a link asks where it leads** (`../removal/replace.rs`): ❌ never bypass the resolvers.
-- **A ledger entry carries the identity it landed with, ❌ never an mtime** (`../ledger.rs`): local = size +
-  `(dev,ino)`, volume = size. Ledgers POP as they reverse. DETAILS § "What the in-flight ledgers record".
+- **A ledger entry carries its landed identity, ❌ not the source's date** (`../ledger.rs`): local = size + `(dev,ino)`,
+  volume = size, landed date, version. Ledgers POP reversing. DETAILS § "What the in-flight ledgers record".
 - **A reversal RECHECKS each entry right before acting, ❌ never a batch** (`../reversal.rs`): changed or unprovable ⇒
   leave it, report it on `write-cancelled`; ❌ nothing goes on sight; a move-back never overwrites an occupied source.
   The `Drop` net rechecks by itself; ❌ don't route it through `reversal.rs` (module cycle). § "What a reversal does

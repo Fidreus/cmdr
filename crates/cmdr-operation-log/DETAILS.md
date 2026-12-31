@@ -2216,9 +2216,9 @@ deleted it with the user's edits (#519).
   volume lists no size for one, so its row records none: with either, undoing a copy left every link in it, and their
   folders, behind. A landed `lstat` that fails falls back to the source's date. Pinned by
   `landed_node_undo_tests.rs::undoing_a_copy_removes_the_link_it_landed`.
-- The in-flight reversals (`crates/cmdr-operations/src/reversal.rs`) keep the size-only volume recheck: their ledger
-  carries no mtime by design (`crates/cmdr-operations/src/transfer/DETAILS.md` § "What the in-flight ledgers record"),
-  and they run seconds after the write, not days.
+- The in-flight reversals (`crates/cmdr-operations/src/reversal.rs`) recheck the same date, and a server's version too
+  (`crates/cmdr-operations/src/transfer/DETAILS.md` § "What the in-flight ledgers record"). ❗ A row has no field for a
+  version, so an undo from history sees a same-size save by its date alone; recording one takes a new column.
 
 Pinned by `crates/cmdr-operations/src/journal_capture_volume_tests.rs` (`a_serial_…`, `a_concurrent_…`, the cross-volume
 move, `undoing_a_volume_copy_keeps_a_file_edited_since_at_the_same_length`, and the S3-shaped double's

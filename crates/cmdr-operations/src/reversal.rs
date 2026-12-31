@@ -33,8 +33,10 @@ use cmdr_fs::disk as fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{RemovalRefusal, remove_dir_clearing_blockers, remove_file_clearing_blockers};
+use cmdr_fs::volume::LandedModified;
 
 use cmdr_operation_log::rollback::{
     InUseWaits, ItemResult, ItemsInUse, SkipTally, SnapshotVerdict, WaitPhase, verify_snapshot,
@@ -149,17 +151,34 @@ fn recheck_stat(file: &WrittenFile, live: &fs::Metadata) -> Recheck {
 
 /// Is what the backend reports at a volume path still what this operation wrote?
 ///
-/// `live_size` comes off the entry the caller already fetched, which is why the
+/// By its size, and by the date and the version it had once it landed, where the backend
+/// told them: a save of the same size shows in those alone. One that was told and isn't
+/// any more proves nothing, so the file stays.
+///
+/// `live` is the entry the caller already fetched, which is why the
 /// answer is a [`PresentRecheck`]: a path the backend says is gone never reaches
 /// here, so nothing pays a second round trip to re-ask.
-pub(crate) fn recheck_volume(
-    identity: &WrittenIdentity,
-    live_size: Option<u64>,
-    path: &(impl cmdr_fs::log_private::LogText + ?Sized),
+pub(crate) fn recheck_volume<P: cmdr_fs::log_private::LogText>(
+    file: &WrittenFile<P>,
+    live: &FileEntry,
 ) -> PresentRecheck {
-    match identity {
+    match &file.identity {
         WrittenIdentity::VolumeFile { size } => {
-            PresentRecheck::of(verify_snapshot(Some(*size as i64), None, live_size, None))
+            match (file.landed_version, live.version) {
+                (Some(landed), Some(now)) if landed != now => return PresentRecheck::Skip(SkipReason::Drift),
+                (Some(_), None) => return PresentRecheck::Skip(SkipReason::UnverifiablePrecondition),
+                _ => {}
+            }
+            let landed_at = match file.landed_modified {
+                LandedModified::Known(at) => at.and_then(|secs| i64::try_from(secs).ok()),
+                LandedModified::Unknown => None,
+            };
+            PresentRecheck::of(verify_snapshot(
+                Some(*size as i64),
+                landed_at,
+                live.size,
+                live.modified_at,
+            ))
         }
         // No volume backend reports a node id, so a local identity can't be
         // rechecked here, and a link answers to `recheck_volume_link`. Reaching
@@ -167,7 +186,7 @@ pub(crate) fn recheck_volume(
         WrittenIdentity::LocalFile { .. } | WrittenIdentity::LocalDir { .. } | WrittenIdentity::VolumeLink { .. } => {
             log::warn!(
                 "reversal: {} was recorded as a local entry but is being rechecked through a volume, leaving it",
-                LogPrivate::path(path)
+                LogPrivate::path(&file.path)
             );
             PresentRecheck::Skip(SkipReason::UnverifiablePrecondition)
         }

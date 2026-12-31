@@ -487,7 +487,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                             // destroy dest-only files. For a FILE source,
                             // record the landed path; never a temp.
                             if by_leaves {
-                                let files = created.hand_over_landed();
+                                let mut files = created.hand_over_landed();
                                 let dirs = std::mem::take(&mut *created.dirs.lock_ignore_poison());
                                 // Journal the per-leaf rows under the REAL volume
                                 // ids (dir source: rebased from `landed_path`, the
@@ -501,6 +501,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                                         &files,
                                     )
                                     .await;
+                                    landed.note_on(&mut files);
                                     journal::record_volume_transfer_source(
                                         state.scope(),
                                         src_vol,
@@ -520,6 +521,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                                 copied_paths.lock_ignore_poison().extend(files);
                                 created_dirs.lock_ignore_poison().extend(dirs);
                             } else {
+                                let mut file = [WrittenFile::volume_at(landed_path.clone(), bytes_copied)];
                                 if let Some((src_vol, dst_vol)) = journal_volumes.as_ref() {
                                     let landed = crate::journal_landed::LandedReadBack::read_back(
                                         state.scope(),
@@ -529,6 +531,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                                         &[],
                                     )
                                     .await;
+                                    landed.note_on(&mut file);
                                     journal::record_volume_transfer_source(
                                         state.scope(),
                                         src_vol,
@@ -545,9 +548,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                                         &created.take_landed_from(),
                                     );
                                 }
-                                copied_paths
-                                    .lock_ignore_poison()
-                                    .push(WrittenFile::volume_at(landed_path, bytes_copied));
+                                copied_paths.lock_ignore_poison().extend(file);
                             }
                             if waits_for_links {
                                 held_for_links.lock_ignore_poison().push(HeldSource::folder(

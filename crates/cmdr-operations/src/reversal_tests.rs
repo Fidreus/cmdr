@@ -2,6 +2,7 @@
 //! difference.
 
 use super::*;
+use cmdr_fs::entry::VersionTag;
 use cmdr_fs::os_error::OsErrorClass;
 use std::fs;
 use std::path::PathBuf;
@@ -137,26 +138,62 @@ fn a_created_directory_someone_put_a_file_into_stays() {
     assert!(!dir.exists());
 }
 
-/// Volumes carry no node id, so size is the whole identity — the same exposure
-/// the operation log's own reversal has always carried.
+/// What a backend's stat says of a file of `size`.
+fn stat_of(size: Option<u64>, modified_at: Option<u64>, version: Option<VersionTag>) -> FileEntry {
+    FileEntry {
+        size,
+        modified_at,
+        version,
+        ..FileEntry::test_row("report.pdf", "/share/report.pdf", false, false)
+    }
+}
+
+/// A file the backend said nothing of but its size once it landed is known by that alone.
 #[test]
 fn a_volume_file_the_backend_now_reports_at_another_size_is_left_alone() {
     let recorded = WrittenFile::volume(PathBuf::from("/share/report.pdf"), 4096);
 
     assert_eq!(
-        recheck_volume(&recorded.identity, Some(4096), &recorded.path),
+        recheck_volume(&recorded, &stat_of(Some(4096), Some(7), None)),
         PresentRecheck::Act
     );
     assert_eq!(
-        recheck_volume(&recorded.identity, Some(9000), &recorded.path),
+        recheck_volume(&recorded, &stat_of(Some(9000), Some(7), None)),
         PresentRecheck::Skip(SkipReason::Drift),
         "a different size is a different file"
     );
     assert_eq!(
-        recheck_volume(&recorded.identity, None, &recorded.path),
+        recheck_volume(&recorded, &stat_of(None, Some(7), None)),
         PresentRecheck::Skip(SkipReason::UnverifiablePrecondition),
         "a backend that won't say fails safe"
     );
+}
+
+/// ❗ A save of the same size shows in the date or in the version, so what the backend told of
+/// either once the file landed has to be told again.
+#[test]
+fn a_volume_file_saved_again_at_its_size_is_left_alone() {
+    let tag = |text| VersionTag::of_etag(text);
+    let mut recorded =
+        WrittenFile::volume(PathBuf::from("/share/report.pdf"), 10).landed_at(LandedModified::Known(Some(7)));
+    recorded.landed_version = tag("one");
+    let (drift, unproven) = (
+        PresentRecheck::Skip(SkipReason::Drift),
+        PresentRecheck::Skip(SkipReason::UnverifiablePrecondition),
+    );
+    for (modified_at, version, expected) in [
+        (Some(7), tag("one"), PresentRecheck::Act),
+        (Some(8), tag("one"), drift),
+        (Some(7), tag("two"), drift),
+        (None, tag("one"), unproven),
+        (Some(7), None, unproven),
+    ] {
+        assert_eq!(
+            recheck_volume(&recorded, &stat_of(Some(10), modified_at, version)),
+            expected,
+            "{modified_at:?} {version:?}"
+        );
+    }
 }
 
 /// The three outcomes a cancel can report, and the boundary between them.

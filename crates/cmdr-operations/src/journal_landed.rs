@@ -11,6 +11,7 @@
 //! keeps the checks a row from before identities gets.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::entry::{FileEntry, VersionTag};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::Metadata;
 use std::path::Path;
@@ -57,6 +58,9 @@ pub(crate) fn landed_node(scope: &OpScope, landed_at: &Path, metadata: Option<&M
 /// S3 a listing is the upload time and a HEAD the source's date, so every write
 /// there reports, and an undo of a folder copy reverses it (#651).
 ///
+/// The operation's own Rollback rechecks the same time, and the version a server names
+/// beside it ([`Self::note_on`]).
+///
 /// **The node** ([`NodeIdentity`]) is read only where the destination is a local
 /// disk whose filesystem keeps one ([`volume_keeps_landed_nodes`]): one `lstat` per
 /// landed file there, and ❌ no call at all on a share, a server, or a phone, whose
@@ -76,6 +80,8 @@ pub(crate) struct LandedReadBack {
     /// Keyed by app path, compared as text: on Windows a `std::path` key would
     /// read a POSIX server's `a\b` as the file `b` in a folder `a`.
     modified: HashMap<AppPathBuf, i64>,
+    /// Which version each is, where the server names them.
+    versions: HashMap<AppPathBuf, VersionTag>,
     nodes: HashMap<AppPathBuf, NodeIdentity>,
 }
 
@@ -90,9 +96,24 @@ impl LandedReadBack {
         source_is_dir: bool,
         files: &[WrittenFile<AppPathBuf>],
     ) -> Self {
-        Self {
-            modified: Self::modified_times(dest, landed, source_is_dir, files).await,
+        let mut read = Self {
             nodes: Self::nodes(scope, dest, landed, source_is_dir, files).await,
+            ..Self::default()
+        };
+        read.read_looks(dest, landed, source_is_dir, files).await;
+        read
+    }
+
+    /// Notes on each of `files` what was read back of it, for this operation's own reversal to
+    /// recheck. ❗ Before the files join the ledger. A time its write reported stays.
+    pub(crate) fn note_on(&self, files: &mut [WrittenFile<AppPathBuf>]) {
+        for file in files {
+            if file.landed_modified == LandedModified::Unknown
+                && let Some(secs) = self.modified(&file.path).and_then(|secs| u64::try_from(secs).ok())
+            {
+                file.landed_modified = LandedModified::Known(Some(secs));
+            }
+            file.landed_version = file.landed_version.or_else(|| self.versions.get(&file.path).copied());
         }
     }
 
@@ -133,24 +154,18 @@ impl LandedReadBack {
         nodes
     }
 
-    async fn modified_times(
+    async fn read_looks(
+        &mut self,
         dest: &dyn Volume,
         landed: &AppPath,
         source_is_dir: bool,
         files: &[WrittenFile<AppPathBuf>],
-    ) -> HashMap<AppPathBuf, i64> {
-        let mut times = HashMap::new();
+    ) {
         if !source_is_dir {
-            if let Some(secs) = dest
-                .get_metadata(landed)
-                .await
-                .ok()
-                .and_then(|entry| entry.modified_at)
-                .and_then(|secs| i64::try_from(secs).ok())
-            {
-                times.insert(landed.to_owned(), secs);
+            if let Ok(entry) = dest.get_metadata(landed).await {
+                self.note(landed, &entry);
             }
-            return times;
+            return;
         }
         // Each folder's landed files by name, split as the walk joined them (the
         // app path's own split, so a POSIX server's `a\b` stays one name on
@@ -182,12 +197,20 @@ impl LandedReadBack {
                 } else {
                     !entry.is_directory && !entry.is_symlink
                 };
-                if is_what_landed && let Some(secs) = entry.modified_at.and_then(|secs| i64::try_from(secs).ok()) {
-                    times.insert(file.path.clone(), secs);
+                if is_what_landed {
+                    self.note(&file.path, entry);
                 }
             }
         }
-        times
+    }
+
+    fn note(&mut self, path: &AppPath, entry: &FileEntry) {
+        if let Some(secs) = entry.modified_at.and_then(|secs| i64::try_from(secs).ok()) {
+            self.modified.insert(path.to_owned(), secs);
+        }
+        if let Some(version) = entry.version {
+            self.versions.insert(path.to_owned(), version);
+        }
     }
 
     /// The landed mtime read back for `path`, if one was.
