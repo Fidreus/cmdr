@@ -5,6 +5,7 @@
 //! event, which feed indexing's "a transfer trumps me" gauge, and which become a
 //! PostHog capture under which name.
 
+use crate::clipboard::cut_paste::MoveEnding;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::VolumeId;
 use serde_json::{Value, json};
@@ -86,6 +87,11 @@ impl EngineEvents for TauriEngineEvents {
     fn item_left(&self, place: &AppPath) {
         // The op's settle follows, and rewrites the clipboard once for all of them.
         crate::clipboard::cut_paste::note_left_for_good(&place.wire());
+    }
+
+    fn queued_operation_canceled(&self, operation_id: &OperationId) {
+        // A paste of cut files that never began: the clipboard gets its cut back.
+        crate::clipboard::cut_paste::settle_for_operation(operation_id, MoveEnding::LeftSome);
     }
 
     fn instant_mutation_settled(&self, fact: InstantMutationFact) {

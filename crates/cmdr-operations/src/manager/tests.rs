@@ -359,6 +359,11 @@ async fn cancel_queued_op_removes_it_without_spawning() {
     assert!(canceled, "should report it cancelled a queued op");
     assert!(left.is_ok(), "nobody told the one waiting for it");
     assert_eq!(
+        *engine.events().queued_operations_canceled.lock_ignore_poison(),
+        std::slice::from_ref(&op_b),
+        "the host hears of an end no sink tells"
+    );
+    assert_eq!(
         engine.manager().lifecycle_status(&op_b),
         None,
         "queued op removed from registry"
@@ -398,6 +403,14 @@ async fn cancel_if_queued_returns_false_for_running_op() {
     assert!(
         !engine.manager().cancel_if_queued(&op),
         "a Running op must not be cancellable via the queued-cancel fast path"
+    );
+    assert!(
+        engine
+            .events()
+            .queued_operations_canceled
+            .lock_ignore_poison()
+            .is_empty(),
+        "its own sink tells its end"
     );
     assert_eq!(engine.manager().lifecycle_status(&op), Some(LifecycleStatus::Running));
 

@@ -10,7 +10,7 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::rollback::RollbackReport;
-use cmdr_operation_log::types::Initiator;
+use cmdr_operation_log::types::{Initiator, OperationId};
 
 use super::super::types::{
     LeftoversKeptEvent, OperationsChanged, RenamedItemBack, WriteConflictCompareProgressEvent,
@@ -57,6 +57,10 @@ pub trait EngineEvents: Send + Sync {
     /// follows once per op.
     fn item_left(&self, place: &AppPath);
 
+    /// A waiting operation was canceled before it began, and is out of the queue. Exactly one per such
+    /// cancel. It never ran, so its sink emits nothing: what a host tied to its end settles here.
+    fn queued_operation_canceled(&self, operation_id: &OperationId);
+
     /// An instant metadata op (rename, new folder, new file) finished, however
     /// it ended. Exactly one per op, from the wrapper around its whole driver.
     fn instant_mutation_settled(&self, fact: InstantMutationFact);
@@ -99,6 +103,7 @@ impl EngineEvents for NoEngineEvents {
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
     fn renamed_item_back(&self, _notice: RenamedItemBack) {}
     fn item_left(&self, _place: &AppPath) {}
+    fn queued_operation_canceled(&self, _operation_id: &OperationId) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}
     fn rollback_settled(&self, _initiator: Initiator, _narrowed: bool, _report: &RollbackReport) {}
     fn error_report(&self, _report: OperationErrorReport) {}

@@ -568,6 +568,7 @@ impl OperationManager {
             self.registry.forget(operation_id);
             self.departures.notify_waiters();
             log::info!(target: "op_manager", "cancel queued op={operation_id}");
+            self.host.events().queued_operation_canceled(operation_id);
             self.emit_changed();
         }
         was_queued

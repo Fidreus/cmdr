@@ -512,6 +512,32 @@ async fn a_file_an_undo_took_back_is_off_the_cut() {
     assert_eq!(read.paths, [crate::test_support::native_app_path(&cut[1]).wire()]);
 }
 
+/// A paste canceled while it waited for its turn never ran, so no sink tells its end.
+#[tokio::test]
+async fn a_paste_canceled_in_the_queue_leaves_the_whole_cut() {
+    let _turn = TURN.lock().await;
+    let dir = AppTestDir::new("clipboard_local_queued");
+    let (cut, _to) = files(&dir, &["a.txt", "b.txt"]);
+    let board = Pasteboard::default();
+    board.cut(&cut);
+    let waiting = OperationId::from_wire("clipboard-local-queued");
+    let sources = cut
+        .iter()
+        .map(|path| crate::test_support::native_app_path(path))
+        .collect::<Vec<_>>();
+    let read = board.paste_read().await;
+    assert!(clipboard::cut_paste::claim_for_operation(&waiting, &sources));
+    assert!(!board.paste_read().await.is_cut, "the waiting move has the cut");
+    // That read moved the noted cut on, so the waiting move alone still owes the clipboard.
+
+    crate::host_wiring::operations::events::TauriEngineEvents::new(None).queued_operation_canceled(&waiting);
+    board.cut_ended().await;
+
+    let again = board.paste_read().await;
+    assert!(again.is_cut, "the next paste moves again");
+    assert_eq!(again.paths, read.paths);
+}
+
 /// Windows: the clipboard moved on from a cut that lost a file, so another app's cut of a newcomer with
 /// that name isn't Cmdr's cut any more.
 #[tokio::test]

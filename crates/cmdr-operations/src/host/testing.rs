@@ -43,7 +43,7 @@ use super::{
     VolumeAnswer,
 };
 use cmdr_operation_log::rollback::RollbackReport;
-use cmdr_operation_log::types::Initiator;
+use cmdr_operation_log::types::{Initiator, OperationId};
 
 /// Records every engine-wide fact it hears.
 // DEFAULT-OK: a recorder that has heard nothing yet is exactly empty lists.
@@ -60,6 +60,7 @@ pub struct RecordingEngineEvents {
     pub leftovers_kept: Mutex<Vec<LeftoversKeptEvent>>,
     pub renamed_items_back: Mutex<Vec<RenamedItemBack>>,
     pub items_left: Mutex<Vec<AppPathBuf>>,
+    pub queued_operations_canceled: Mutex<Vec<OperationId>>,
     pub instant_mutations: Mutex<Vec<InstantMutationFact>>,
     /// `(initiator, narrowed, report)` per reversal that ran.
     pub rollbacks: Mutex<Vec<(Initiator, bool, RollbackReport)>>,
@@ -90,6 +91,11 @@ impl EngineEvents for RecordingEngineEvents {
     }
     fn item_left(&self, place: &AppPath) {
         self.items_left.lock_ignore_poison().push(place.to_owned());
+    }
+    fn queued_operation_canceled(&self, operation_id: &OperationId) {
+        self.queued_operations_canceled
+            .lock_ignore_poison()
+            .push(operation_id.clone());
     }
     fn instant_mutation_settled(&self, fact: InstantMutationFact) {
         self.instant_mutations.lock_ignore_poison().push(fact);

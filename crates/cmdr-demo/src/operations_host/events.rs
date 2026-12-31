@@ -47,6 +47,7 @@ impl EngineEvents for DemoEngineEvents {
     fn renamed_item_back(&self, _notice: RenamedItemBack) {}
 
     fn item_left(&self, _place: &cmdr_fs::app_path::AppPath) {}
+    fn queued_operation_canceled(&self, _operation_id: &cmdr_operation_log::types::OperationId) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}
 
     fn rollback_settled(&self, _initiator: Initiator, _narrowed: bool, _report: &RollbackReport) {}
