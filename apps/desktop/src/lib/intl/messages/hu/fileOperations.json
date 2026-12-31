@@ -2626,6 +2626,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>bizonytalan.</strong> A lemez nem erősítette meg, úgyhogy nézd meg, megérkezett-e.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>bizonytalan.</strong> {count, plural, one {A lemez nem erősítette meg a mappa áthelyezését, úgyhogy nézd meg, hol van most.} other {A lemez nem erősítette meg a mappák áthelyezését, úgyhogy nézd meg, hol vannak most.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>nincs átmásolva.</strong> A Cmdr nem jutott el odáig.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

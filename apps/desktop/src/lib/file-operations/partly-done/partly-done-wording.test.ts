@@ -152,7 +152,9 @@ describe('the numbers of a stopped job', () => {
   }
   const reasons = (...kinds: NotTransferredReason[]) => kinds.map((reason) => ({ reason, files: 1 }))
   const inDoubt = (...folders: boolean[]) =>
-    folders.map((isFolder, at) => ({ path: `/a/${String(at)}`, isFolder, place: `/b/${String(at)}` }))
+    folders.map((isFolder, at) => {
+      return { path: `/a/${String(at)}`, isFolder, place: `/b/${String(at)}`, onThisComputer: false }
+    })
 
   it('says “each for a reason of its own” only when the reasons differ', () => {
     expect(keysOf({ reasons: reasons('permissionDenied'), notSure: [] })).toContain('tallyLeftCopiedOneReason')
@@ -167,6 +169,14 @@ describe('the numbers of a stopped job', () => {
     expect(keysOf({ reasons: [], notSure: inDoubt(true) }, true)).toContain('tallyNotSureFolder')
     expect(keysOf({ reasons: [], notSure: inDoubt(true, false) }, true)).toContain('tallyNotSure')
     expect(keysOf({ reasons: [], notSure: inDoubt(false) })).toContain('tallyNotSure')
+  })
+
+  it('blames no connection where a disk of this computer is in doubt', () => {
+    const here = (isFolder: boolean) => inDoubt(isFolder).map((item) => ({ ...item, onThisComputer: true }))
+    expect(keysOf({ reasons: [], notSure: here(false) })).toContain('tallyNotSureHere')
+    expect(keysOf({ reasons: [], notSure: here(true) }, true)).toContain('tallyNotSureFolderHere')
+    // Before the queue has the row, nobody knows which: a server is the usual one.
+    expect(keysOf(null)).toContain('tallyNotSure')
   })
 
   it('has none for a job that stopped before it did anything', () => {

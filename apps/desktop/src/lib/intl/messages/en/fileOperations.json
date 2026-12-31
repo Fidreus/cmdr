@@ -4143,6 +4143,17 @@
       "count": "how many folders, shown in front of the line (drives the plural)"
     }
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>not sure.</strong> The disk never confirmed them, so check whether they arrived.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "description": "Like tallyNotSure, on a disk of this computer: the disk broke off while the file was given its name there, and no connection was involved."
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>not sure.</strong> {count, plural, one {The disk never confirmed the move of the folder, so check where it is now.} other {The disk never confirmed the move of the folders, so check where they are now.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "description": "Like tallyNotSureFolder, on a disk of this computer, with no connection involved. The folder is in its old place or in the new one.",
+    "placeholders": {
+      "count": "how many folders, shown in front of the line (drives the plural)"
+    }
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>not copied.</strong> Cmdr didn’t get that far.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "description": "Like tallyCopied: files the copy never got to."

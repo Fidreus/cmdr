@@ -2627,6 +2627,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>onzeker.</strong> De schijf heeft ze nooit bevestigd, dus kijk of ze zijn aangekomen.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>onzeker.</strong> {count, plural, one {De schijf heeft de verplaatsing van de map nooit bevestigd, dus kijk waar die nu staat.} other {De schijf heeft de verplaatsing van de mappen nooit bevestigd, dus kijk waar ze nu staan.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>niet gekopieerd.</strong> Zo ver kwam Cmdr niet.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

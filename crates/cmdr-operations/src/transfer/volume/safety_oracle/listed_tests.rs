@@ -278,6 +278,7 @@ fn judge_doubt(act: &StepAct, after: &Entries, failed: Vec<NotTransferredItem>, 
             path: BAD.to_owned(),
             is_folder: false,
             place: place.to_owned(),
+            on_this_computer: false,
         }],
     )));
     let (before, after) = (snapshot(&start()), snapshot(after));
@@ -328,6 +329,7 @@ fn an_operation_that_finished_is_sure_of_everything() {
             path: BAD.to_owned(),
             is_folder: false,
             place: PLACE.to_owned(),
+            on_this_computer: false,
         });
     }
     trips(LIST_UNTRUE, judge(&start(), &moved(), &act(true), &event));

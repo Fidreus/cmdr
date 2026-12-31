@@ -3923,6 +3923,8 @@ export type MessageKey =
   | 'fileOperations.partlyDone.tallyNotReachedMoved'
   | 'fileOperations.partlyDone.tallyNotSure'
   | 'fileOperations.partlyDone.tallyNotSureFolder'
+  | 'fileOperations.partlyDone.tallyNotSureFolderHere'
+  | 'fileOperations.partlyDone.tallyNotSureHere'
   | 'fileOperations.partlyDone.tallySkipped'
   | 'fileOperations.partlyDone.titleCopied'
   | 'fileOperations.partlyDone.titleMoved'

@@ -144,7 +144,7 @@ describe('a copy that had to stop', () => {
   })
 
   it('says one shared reason once, and that a renamed folder is in one place or the other', async () => {
-    const notSure = [{ path: '/card/photos/may', isFolder: true, place: '/disk/backup/may' }]
+    const notSure = [{ path: '/card/photos/may', isFolder: true, place: '/disk/backup/may', onThisComputer: false }]
     hooks.rows = [
       { snapshot: keptRow({ status: 'failed', notTransferred: { ...FOUR, items: [], notSure } }), progress: null },
     ]

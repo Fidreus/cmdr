@@ -2625,6 +2625,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>невідомо.</strong> Диск не підтвердив їх запис. Перевірте, чи дійшли вони.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>невідомо.</strong> {count, plural, =1 {Диск не підтвердив переміщення папки. Перевірте, де вона зараз.} one {Диск не підтвердив переміщення папок. Перевірте, де вони зараз.} few {Диск не підтвердив переміщення папок. Перевірте, де вони зараз.} many {Диск не підтвердив переміщення папок. Перевірте, де вони зараз.} other {Диск не підтвердив переміщення папок. Перевірте, де вони зараз.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>не скопійовано.</strong> До них Cmdr не дійшов.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

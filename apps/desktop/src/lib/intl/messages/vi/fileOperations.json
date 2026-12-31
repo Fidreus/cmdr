@@ -2624,6 +2624,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>chưa rõ.</strong> Ổ đĩa chưa hề xác nhận, nên hãy kiểm tra xem đã đến nơi chưa.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>chưa rõ.</strong> {count, plural, other {Ổ đĩa chưa hề xác nhận việc di chuyển thư mục, nên hãy kiểm tra xem thư mục hiện ở đâu.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>chưa sao chép.</strong> Cmdr chưa đến được chỗ này.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

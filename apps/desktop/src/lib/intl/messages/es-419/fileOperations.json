@@ -683,6 +683,10 @@
   "@fileOperations.partlyDone.tallyNotSure": {
     "sourceHash": "8545c90"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>sin confirmar.</strong> El disco no llegó a confirmarlos, así que comprueba si llegaron.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "42466d2"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>sin copiar.</strong> Cmdr no llegó hasta ahí.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "308d1f5"

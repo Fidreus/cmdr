@@ -2628,6 +2628,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>osäkra.</strong> Disken bekräftade dem aldrig, så kolla om de kom fram.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>osäkert.</strong> {count, plural, one {Disken bekräftade aldrig flytten av mappen, så kolla var den ligger nu.} other {Disken bekräftade aldrig flytten av mapparna, så kolla var de ligger nu.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>inte kopierade.</strong> Cmdr hann inte så långt.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

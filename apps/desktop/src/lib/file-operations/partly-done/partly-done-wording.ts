@@ -280,9 +280,15 @@ function failedKey(isMove: boolean, reasons: TalliedList['reasons'] | undefined)
     : 'fileOperations.partlyDone.tallyLeftCopiedOneReason'
 }
 
-/** A folder is only ever in doubt over its rename, so nothing of it was on its way. */
+/** A folder is only ever in doubt over its rename, so nothing of it was on its way. A disk of this computer has no
+ *  connection to blame. */
 function notSureKey(notSure: NonNullable<TalliedList['notSure']>): MessageKey {
   const onlyFolders = notSure.length > 0 && notSure.every(({ isFolder }) => isFolder)
+  if (notSure.length > 0 && notSure.every(({ onThisComputer }) => onThisComputer)) {
+    return onlyFolders
+      ? 'fileOperations.partlyDone.tallyNotSureFolderHere'
+      : 'fileOperations.partlyDone.tallyNotSureHere'
+  }
   return onlyFolders ? 'fileOperations.partlyDone.tallyNotSureFolder' : 'fileOperations.partlyDone.tallyNotSure'
 }
 

@@ -2628,6 +2628,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>incertos.</strong> O disco nunca os confirmou, então confira se chegaram.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>sem confirmação.</strong> {count, plural, one {O disco nunca confirmou a movimentação da pasta, então confira onde ela está agora.} many {O disco nunca confirmou a movimentação das pastas, então confira onde elas estão agora.} other {O disco nunca confirmou a movimentação das pastas, então confira onde elas estão agora.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>não copiados.</strong> O Cmdr não chegou até aí.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

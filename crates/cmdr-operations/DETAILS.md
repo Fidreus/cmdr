@@ -4454,6 +4454,11 @@ decision; `src/state/carrying_on.rs` asks it, adding what only the whole state k
     has landed and takes its mark back.
   - ❗ A server lost while a scratch file was still filling leaves no doubt: that file isn't there, and it's the job's
     own failure as ever.
+  - ❗ A landing that a disk of this computer refused, where even the temp couldn't be taken away (the right to write
+    went away mid-extract), stops the job and keeps everything just as one in doubt does, but it's on no list: that file
+    didn't arrive, so it counts as not reached (`NotSure::was_refused`, `unanswered_rename.rs::a_disk_refused`). A
+    server's refusal is no such proof, since it can refuse a rename it performed.
+  - `NotSureItem::on_this_computer` tells the dialog that no connection had a part in it. The history doesn't keep it.
   - A move that renames takes the original itself, so there it's at one end or the other, and the item names both.
   - The local engines have it on a share the OS mounted, where the rename that gives the item its name ends in what
     `unanswered_rename.rs::may_have_happened` can't call a refusal (`asked_to_land`, `is_landing_in_doubt`). ❗ Once in

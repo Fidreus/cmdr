@@ -124,6 +124,8 @@ pub struct NotSureItem {
     pub is_folder: bool,
     /// Where at the destination it may be.
     pub place: String,
+    /// `place` is on a disk of this computer, so no connection had a part in it.
+    pub on_this_computer: bool,
 }
 
 /// One item a copy or move couldn't transfer.

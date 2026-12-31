@@ -2626,6 +2626,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>nejisté.</strong> Disk je nikdy nepotvrdil, takže zkontrolujte, jestli dorazily.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>nejisté.</strong> {count, plural, one {Disk přesun složky nikdy nepotvrdil, takže zkontrolujte, kde teď je.} few {Disk přesun složek nikdy nepotvrdil, takže zkontrolujte, kde teď jsou.} many {Disk přesun složek nikdy nepotvrdil, takže zkontrolujte, kde teď jsou.} other {Disk přesun složek nikdy nepotvrdil, takže zkontrolujte, kde teď jsou.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>nezkopírováno.</strong> Tak daleko se Cmdr nedostal.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

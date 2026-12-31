@@ -42,6 +42,7 @@ use std::sync::Arc;
 
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{NotSureItem, WriteOperationError};
+use super::super::super::unanswered_rename::is_a_disk_here;
 use super::super::cut_off_call::{CutOff, Settled, ride_out_drops};
 use super::super::volume_outage::{OutageEnd, OutageFailure, lost_connection};
 use super::preflight::{SourceHint, source_merges_as_a_directory};
@@ -93,6 +94,7 @@ pub(super) fn rename_failure(
             path: failed_path_text(source),
             is_folder,
             place: failed_path_text(dest),
+            on_this_computer: is_a_disk_here(volume.as_ref()),
         });
     }
     let failure = PathedVolumeError::new(PathRole::Source, source, error);

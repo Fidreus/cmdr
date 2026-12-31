@@ -2633,6 +2633,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>incertains.</strong> Le disque ne les a jamais confirmés : vérifiez s’ils sont arrivés.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>à vérifier.</strong> {count, plural, one {Le disque n’a jamais confirmé le déplacement du dossier, alors regardez où il se trouve maintenant.} many {Le disque n’a jamais confirmé le déplacement des dossiers, alors regardez où ils se trouvent maintenant.} other {Le disque n’a jamais confirmé le déplacement des dossiers, alors regardez où ils se trouvent maintenant.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>non copiés.</strong> Cmdr n’est pas allé jusque-là.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

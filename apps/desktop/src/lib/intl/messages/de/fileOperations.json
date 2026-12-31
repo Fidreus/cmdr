@@ -2633,6 +2633,14 @@
   "@fileOperations.partlyDone.tallyNotSureFolder": {
     "sourceHash": "3e090ee"
   },
+  "fileOperations.partlyDone.tallyNotSureHere": "<strong>unklar.</strong> Das Laufwerk hat sie nie bestätigt. Sieh nach, ob sie angekommen sind.",
+  "@fileOperations.partlyDone.tallyNotSureHere": {
+    "sourceHash": "0c145fa"
+  },
+  "fileOperations.partlyDone.tallyNotSureFolderHere": "<strong>unklar.</strong> {count, plural, one {Das Laufwerk hat das Bewegen des Ordners nie bestätigt. Sieh nach, wo er jetzt ist.} other {Das Laufwerk hat das Bewegen der Ordner nie bestätigt. Sieh nach, wo sie jetzt sind.}}",
+  "@fileOperations.partlyDone.tallyNotSureFolderHere": {
+    "sourceHash": "9c88756"
+  },
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>nicht kopiert.</strong> So weit kam Cmdr nicht.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"

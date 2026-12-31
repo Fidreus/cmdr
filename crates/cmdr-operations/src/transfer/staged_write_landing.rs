@@ -14,6 +14,7 @@ use super::super::super::carry::NobodyToTell;
 use super::super::super::in_flight_temps::{self, TrackedRecord};
 use super::super::super::journal;
 use super::super::super::state::WriteOperationState;
+use super::super::super::unanswered_rename::a_disk_refused;
 use super::super::interrupted_landing::{NameHeld, rename_onto_a_free_name, unless_cut_off};
 use super::super::original_look::OriginalLook;
 use super::super::recovered_name::{
@@ -94,6 +95,9 @@ pub(super) struct Landing {
     /// onto it goes out until its answer, or a proof, settles it. A landing that ends like this
     /// says so on the operation (`WriteOperationState::landing_in_doubt`).
     in_doubt: bool,
+    /// While [in doubt](Self::in_doubt): a disk of this computer said no to every rename so far, so the
+    /// temp is all there is. ❗ Only for what the person reads: the landing stays in doubt for the rest.
+    refused_here: bool,
     /// What stood at a claimed name as [`clear_the_way`] set out to delete it,
     /// from one stat right before the delete; `None` until then, or when that
     /// stat didn't answer. Only the same entry may be cleared again on a resume
@@ -151,6 +155,7 @@ impl Landing {
             discard_asked: false,
             resumed: false,
             in_doubt: false,
+            refused_here: false,
             in_the_way: None,
             only_over: None,
             temp_looked: None,
@@ -218,23 +223,36 @@ impl Landing {
     /// Renames the temp onto its final name. ❗ Every landing's rename goes through here, or through
     /// [`Self::take_the_free_name`]: until its answer comes, the landing is [in doubt](Self::in_doubt).
     async fn take_the_name(&mut self, dest_volume: &Arc<dyn Volume>, force: bool) -> Result<(), VolumeError> {
-        self.in_doubt = true;
+        let was_unsure = self.is_unsure();
+        (self.in_doubt, self.refused_here) = (true, false);
         let renamed = dest_volume.rename(self.temp.app(), &self.final_path, force).await;
-        if renamed.is_ok() {
-            self.in_doubt = false;
-        }
+        self.answered(dest_volume, was_unsure, &renamed);
         renamed
     }
 
     /// [`Self::take_the_name`] of a name that has to be free, asked again while a lost session still
     /// holds the temp of a [resumed](Self::resumed) landing open.
     async fn take_the_free_name(&mut self, dest_volume: &Arc<dyn Volume>) -> Result<(), VolumeError> {
-        self.in_doubt = true;
+        let was_unsure = self.is_unsure();
+        (self.in_doubt, self.refused_here) = (true, false);
         let renamed = rename_onto_a_free_name(dest_volume, self.temp.app(), &self.final_path, self.resumed).await;
-        if renamed.is_ok() {
-            self.in_doubt = false;
-        }
+        self.answered(dest_volume, was_unsure, &renamed);
         renamed
+    }
+
+    /// Nobody can say whether the temp took its name.
+    fn is_unsure(&self) -> bool {
+        self.in_doubt && !self.refused_here
+    }
+
+    /// What `renamed` says of a rename onto the final name, before which it [was unsure](Self::is_unsure) or not.
+    fn answered(&mut self, dest_volume: &Arc<dyn Volume>, was_unsure: bool, renamed: &Result<(), VolumeError>) {
+        match renamed {
+            Ok(()) => self.in_doubt = false,
+            Err(error) => {
+                self.refused_here = !was_unsure && a_disk_refused(dest_volume.as_ref(), error);
+            }
+        }
     }
 
     /// The way to the final name is about to be cleared: the temp becomes a
@@ -324,7 +342,7 @@ impl Landing {
 impl Drop for Landing {
     fn drop(&mut self) {
         if self.in_doubt {
-            self.state.note_landing_in_doubt(&self.final_path);
+            self.state.note_landing_in_doubt(&self.final_path, self.refused_here);
         }
         self.keep_landing();
         if let Some(aside) = self.aside.take() {

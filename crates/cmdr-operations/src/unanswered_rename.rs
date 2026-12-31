@@ -10,7 +10,7 @@
 use std::path::Path;
 
 use cmdr_fs::os_error::OsErrorClass;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{MountClass, Volume, VolumeError};
 
 use super::wire_paths::engine_text;
 
@@ -120,6 +120,19 @@ pub(crate) fn a_volumes_may_have_happened(failed_with: &VolumeError) -> bool {
             failed.transport_fault().is_some() || failed.os_class().is_some_and(|class| says(class) != Says::Refused)
         }
     }
+}
+
+/// Whether `volume` is a disk of this computer, which refuses for good and has no connection to lose.
+/// ❗ `false` where its registration found no answer.
+pub(crate) fn is_a_disk_here(volume: &dyn Volume) -> bool {
+    volume.mount_class() == Some(MountClass::LocalDisk)
+}
+
+/// Whether `volume` is a disk of this computer that ended a rename in `failed_with`, so said no to it. A server can refuse one it performed (a request sent twice, the first answer lost).
+pub(crate) fn a_disk_refused(volume: &dyn Volume, failed_with: &VolumeError) -> bool {
+    is_a_disk_here(volume)
+        && failed_with.transport_fault().is_none()
+        && failed_with.os_class().is_some_and(|class| says(class) == Says::Refused)
 }
 
 /// Runs `rename`, the one that takes `from` to `to`. One that may have happened without saying so is

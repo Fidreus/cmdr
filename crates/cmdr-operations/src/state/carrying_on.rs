@@ -135,10 +135,15 @@ impl WriteOperationState {
                 .is_some_and(|sides| sides.vanished_side(None).is_some())
     }
 
-    /// Nobody can tell whether what was to land at `place` did.
-    pub(crate) fn note_landing_in_doubt(&self, place: &AppPath) {
+    /// Nobody can tell whether what was to land at `place` did, or it was `refused` there and its temp stayed.
+    /// ❗ Both end the operation alike. Only what's said and counted differs.
+    pub(crate) fn note_landing_in_doubt(&self, place: &AppPath, refused: bool) {
         self.landing_in_doubt.store(true, Ordering::Relaxed);
-        self.carry_on.not_sure.may_have_landed(|| place.wire().into_owned());
+        let place = || place.wire().into_owned();
+        match refused {
+            true => self.carry_on.not_sure.was_refused(place),
+            false => self.carry_on.not_sure.may_have_landed(place),
+        }
     }
 
     /// Whether a landing left something at the destination that only a stopped operation's message

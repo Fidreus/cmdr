@@ -250,6 +250,7 @@ fn an_item_in_doubt_stops_the_operation_whatever_its_error_says() {
         path: "/b".into(),
         is_folder: false,
         place: "/to/b".into(),
+        on_this_computer: false,
     });
     assert!(!state.goes_on_without(item("/a", &refused)));
 }

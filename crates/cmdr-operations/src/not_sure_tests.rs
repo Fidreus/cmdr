@@ -15,6 +15,7 @@ fn item(place: &str) -> NotSureItem {
         path: format!("/from{place}"),
         is_folder: false,
         place: place.to_owned(),
+        on_this_computer: false,
     }
 }
 
@@ -46,6 +47,35 @@ fn an_item_that_landed_after_all_isnt_listed() {
     mine.landed();
     drop(UntilSure::of(&not_sure, || item("/a")));
     assert!(listed(&not_sure).is_empty() && !not_sure.is_unsure_of("/a"));
+}
+
+/// ❗ One a disk here refused stops the operation like one in doubt, and isn't listed: it didn't arrive.
+#[test]
+fn a_refused_item_stops_the_operation_and_isnt_listed() {
+    let not_sure = kept();
+    let mine = UntilSure::of(&not_sure, || item("/a"));
+    not_sure.was_refused(|| "/a".to_owned());
+    assert!(not_sure.is_unsure_of("/a") && !not_sure.is_unsure_of("/b"));
+    drop(mine);
+    assert!(listed(&not_sure).is_empty());
+    assert!(not_sure.is_unsure_of("/b"), "❗ the operation is over");
+}
+
+/// Whichever of the two came first: the unanswered step may have landed it.
+#[test]
+fn a_refusal_never_takes_a_doubt_back() {
+    for refused_first in [true, false] {
+        let not_sure = kept();
+        let mine = UntilSure::of(&not_sure, || item("/a"));
+        let place = || "/a".to_owned();
+        if refused_first {
+            not_sure.was_refused(place);
+        }
+        not_sure.may_have_landed(place);
+        not_sure.was_refused(place);
+        drop(mine);
+        assert_eq!(listed(&not_sure), ["/from/a"]);
+    }
 }
 
 #[test]

@@ -8,8 +8,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
+#[cfg(unix)]
+use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::{ConnectionState, InMemoryVolume, Volume};
+#[cfg(unix)]
+use cmdr_fs::volume::{MountClass, VolumeError};
 use cmdr_operation_log::types::OperationId;
 
 use crate::event_sinks::CollectorEventSink;
@@ -115,8 +119,19 @@ impl Nas {
         into: &str,
         picked: &[&str],
     ) -> Result<(), WriteOperationError> {
-        let (id, events) = (OperationId::from_wire("unsure"), Arc::new(CollectorEventSink::new()));
         let to = Arc::clone(&self.nas) as Arc<dyn Volume>;
+        self.run_onto(to, from, is_move, into, picked).await
+    }
+
+    async fn run_onto(
+        &self,
+        to: Arc<dyn Volume>,
+        from: Arc<dyn Volume>,
+        is_move: bool,
+        into: &str,
+        picked: &[&str],
+    ) -> Result<(), WriteOperationError> {
+        let (id, events) = (OperationId::from_wire("unsure"), Arc::new(CollectorEventSink::new()));
         let (picked, into, config) = (app_path_bufs(picked), app_path_buf(into), VolumeCopyConfig::default());
         let state = &self.state;
         let ended = match is_move {
@@ -315,11 +330,9 @@ async fn without_the_switch_an_unanswered_landing_stops_the_job_as_it_always_did
     }
 }
 
-/// A one-pass archive's members land one by one, and one of them can go unanswered too.
+/// A one-pass archive of `d/a.txt`, `d/b.txt`, and `d/c.txt` in `dir`, and the picked folder in it.
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_member_of_an_archive_whose_landing_got_no_answer_is_listed_as_not_sure() {
-    let dir = TestDir::new("carry-on-unsure-tar");
+fn one_pass_archive(dir: &TestDir) -> (Arc<dyn Volume>, String) {
     let path = dir.join("box.tar.gz");
     let mut tar = ::tar::Builder::new(flate2::write::GzEncoder::new(
         std::fs::File::create(&path).expect("create"),
@@ -338,17 +351,78 @@ async fn a_member_of_an_archive_whose_landing_got_no_answer_is_listed_as_not_sur
         cmdr_archive::ArchiveFormat::Tar(cmdr_archive::TarCodec::Gzip),
         cmdr_fs::volume::host::VolumeHost::detached(),
     ));
+    (archive, path.join("d").to_str().expect("text").to_owned())
+}
+
+/// A one-pass archive's members land one by one, and one of them can go unanswered too.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_member_of_an_archive_whose_landing_got_no_answer_is_listed_as_not_sure() {
+    let dir = TestDir::new("carry-on-unsure-tar");
+    let (archive, picked) = one_pass_archive(&dir);
     let rig = Nas::new(true, 1).await;
     rig.nas.drop_at_rename(1, SIDES[1]);
-    let picked = path.join("d");
-    let ended = rig
-        .run_from(archive, false, "/", &[picked.to_str().expect("text")])
-        .await;
+    let ended = rig.run_from(archive, false, "/", &[&picked]).await;
     ended.expect_err("it stops");
     let list = rig.list().expect("a list");
     assert_eq!((list.files, list.not_sure.len()), (0, 1), "{list:?}");
     assert!(list.not_sure[0].path.ends_with("box.tar.gz/d/b.txt"), "{list:?}");
     assert_eq!(list.not_sure[0].place, "/d/b.txt");
+}
+
+/// A volume that plays a disk of this computer, or a server.
+#[cfg(unix)]
+struct Classed {
+    inner: Arc<InMemoryVolume>,
+    class: Option<MountClass>,
+}
+
+#[cfg(unix)]
+crate::forward_volume_methods!(impl Volume for Classed, inner => every_other_method {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn mount_class(&self) -> Option<MountClass> {
+        self.class
+    }
+});
+
+/// ❗ The right to write went away mid-extract: the disk refuses the file's name, and the removal of its
+/// temp too. That file didn't arrive, and the job says so, but it stops and keeps what it kept before. A
+/// server that says the same may have done it, and its item stays one nobody can tell about.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_member_whose_name_a_disk_here_refused_didnt_arrive() {
+    for (class, not_sure) in [(Some(MountClass::LocalDisk), 0), (None, 1)] {
+        let dir = TestDir::new("carry-on-unsure-refused");
+        let (archive, picked) = one_pass_archive(&dir);
+        let refused = VolumeError::PermissionDenied {
+            path: "/d/a.txt".to_owned(),
+            raw_os_error: OsErrorClass::AccessDenied.host_code(),
+        };
+        let disk = memory("Disk", 1).with_rename_failing(refused).with_delete_failing();
+        let disk: Arc<dyn Volume> = Arc::new(Classed {
+            inner: Arc::new(disk),
+            class,
+        });
+        let rig = Nas::new(true, 1).await;
+        let ended = rig.run_onto(Arc::clone(&disk), archive, false, "/", &[&picked]).await;
+        assert!(
+            matches!(ended, Err(WriteOperationError::PermissionDenied { .. })),
+            "{class:?}: {ended:?}"
+        );
+        assert_eq!(rig.list().map_or(0, |list| list.not_sure.len()), not_sure, "{class:?}");
+        let tally = rig.state.transfer_tally().expect("a tally");
+        assert_eq!((tally.not_sure, tally.done), (not_sure, 0), "{class:?}: {tally:?}");
+        assert_eq!(tally.not_reached + tally.not_sure, tally.total, "{class:?}: {tally:?}");
+        assert!(!tally.nothing_moved, "{class:?}: its temp is there");
+        assert!(
+            rig.state.is_in_doubt_about_what_landed(),
+            "❗ {class:?}: nothing else changes"
+        );
+        assert!(!has(&*disk, "/d/a.txt").await, "{class:?}");
+    }
 }
 
 /// A share the OS mounted, that loses the answer to the rename onto a file of this name.

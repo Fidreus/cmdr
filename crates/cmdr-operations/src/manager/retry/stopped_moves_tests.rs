@@ -54,7 +54,7 @@ impl SinkDecorator for TellsOfStops {
         let id = OperationId::from_wire(event.operation_id.as_str());
         if self.in_doubt {
             let state = self.engine.registry().get(&id).expect("it's still known");
-            state.note_landing_in_doubt(&app_path_buf("/to/b.txt"));
+            state.note_landing_in_doubt(&app_path_buf("/to/b.txt"), false);
         }
         let error = self.stopped_by.lock_ignore_poison().take();
         self.engine
