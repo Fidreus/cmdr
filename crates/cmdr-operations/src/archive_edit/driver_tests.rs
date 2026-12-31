@@ -41,10 +41,7 @@ async fn a_successful_edit_rewrites_the_archive_and_emits_complete_then_settled(
         initiator: Initiator::User,
     };
 
-    let start = engine
-        .archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0)
-        .await
-        .expect("start archive edit");
+    let start = engine.archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0);
     assert_eq!(start.operation_type, WriteOperationType::ArchiveEdit);
 
     wait_until_async(Duration::from_secs(5), "the write-complete event", || {
@@ -256,10 +253,7 @@ async fn a_missing_archive_emits_a_write_error_not_a_panic() {
         initiator: Initiator::User,
     };
 
-    engine
-        .archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0)
-        .await
-        .expect("start archive edit");
+    engine.archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0);
 
     wait_until_async(Duration::from_secs(5), "the write-error event", || {
         !events.errors.lock_ignore_poison().is_empty()
@@ -612,11 +606,7 @@ async fn an_empty_changeset_in_a_zip_leaves_no_journal_row() {
         packed_by: None,
         initiator: Initiator::User,
     };
-    let start = edit
-        .engine
-        .archive_edit_start(edit.events.clone(), request, 0)
-        .await
-        .expect("start");
+    let start = edit.engine.archive_edit_start(edit.events.clone(), request, 0);
     assert_eq!(edit.settled(0).await, start.operation_id);
     assert_eq!(edit.events.complete.lock_ignore_poison().len(), 1);
     assert!(edit.engine.own_writes().announced_under(edit.dir.path()).is_empty());

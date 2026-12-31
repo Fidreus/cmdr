@@ -95,12 +95,6 @@ pub enum MutationError {
     /// The archive-edit driver isn't wired up yet (no Tauri event sink), which
     /// only happens before the app finishes starting.
     ArchiveEditNotReady,
-    /// The archive edit refused to start.
-    ArchiveEditCouldntStart {
-        /// Why the driver refused (its `WriteOperationError`, kept typed so a log line marks
-        /// its paths), for the technical-details disclosure.
-        detail: ErrorDetail,
-    },
     /// Something already holds that name.
     AlreadyExists {
         /// The name the user asked for, which is what the message quotes.
@@ -218,10 +212,6 @@ impl ErrorLogText for MutationError {
             Self::RenameOutOfArchive => out.write_str("rename out of an archive"),
             Self::RenameAcrossArchives => out.write_str("rename across archives"),
             Self::ArchiveEditNotReady => out.write_str("archive-edit driver not ready"),
-            Self::ArchiveEditCouldntStart { detail } => {
-                out.write_str("archive edit didn't start: ")?;
-                out.error(detail)
-            }
             Self::AlreadyExists { name } => {
                 out.write_str("already exists: ")?;
                 out.value(LogPrivate::name(name))

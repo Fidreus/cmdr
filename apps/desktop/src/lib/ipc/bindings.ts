@@ -21996,15 +21996,6 @@ export type MutationError =
    *  only happens before the app finishes starting.
    */
   | { type: 'archiveEditNotReady' }
-  // The archive edit refused to start.
-  | {
-      type: 'archiveEditCouldntStart'
-      /**
-       *  Why the driver refused (its `WriteOperationError`, kept typed so a log line marks
-       *  its paths), for the technical-details disclosure.
-       */
-      detail: string
-    }
   // Something already holds that name.
   | {
       type: 'alreadyExists'

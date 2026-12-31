@@ -335,7 +335,7 @@ impl StepContext<'_> {
                 packed_by: None,
                 initiator: Initiator::User,
             };
-            crate::testing::archive_edit_start(self.engine, events, request, 0).await
+            Ok(crate::testing::archive_edit_start(self.engine, events, request, 0))
         };
         let outcome = settle(self.engine, &sink, started).await;
         let act = StepAct::ZipEdit {

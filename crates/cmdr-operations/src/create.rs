@@ -389,14 +389,7 @@ async fn route_archive_create(
         packed_by: None,
         initiator,
     };
-    let started =
-        engine
-            .archive_edit_start(events, request, 200)
-            .await
-            .map_err(|e| MutationError::ArchiveEditCouldntStart {
-                detail: cmdr_fs::error_detail::ErrorDetail::of(e),
-            })?;
-    Ok(started.operation_id)
+    Ok(engine.archive_edit_start(events, request, 200).operation_id)
 }
 
 /// Builds the instant-op descriptor: no lanes, the new entry's name as the

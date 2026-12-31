@@ -213,7 +213,7 @@ fn a_failed_move_ships_no_part_of_a_file_name_holding_a_comma() {
         // A `MutationError` that wraps it keeps it typed, so its log text marks the path too.
         format!(
             "WARN rename: {}",
-            cmdr_fs::log_error::LogError(&cmdr_operations::MutationError::ArchiveEditCouldntStart {
+            cmdr_fs::log_error::LogError(&cmdr_operations::MutationError::Unexpected {
                 detail: ErrorDetail::of(error.clone()),
             })
         ),

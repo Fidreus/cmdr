@@ -4036,7 +4036,7 @@
       "indexing.step.statusPending": "A step status: Not started → Pendiente, the status word, not a verb."
     },
     "confidence": "high",
-    "sources": "shipped catalog (suggestedOps.refusal.label Por qué no ha empezado, fileOperations.transferProgress.rowsStillSettlingToast no ha empezado nada, multiRename.error.couldntStart, errors.mutation.archiveEditCouldntStart); macOS es has 4 empez- vs 37 inici- hits, the latter mostly start-up and sign-in (grep over the pile's macOS folder, 2026-10-28)"
+    "sources": "shipped catalog (suggestedOps.refusal.label Por qué no ha empezado, fileOperations.transferProgress.rowsStillSettlingToast no ha empezado nada, multiRename.error.couldntStart); macOS es has 4 empez- vs 37 inici- hits, the latter mostly start-up and sign-in (grep over the pile's macOS folder, 2026-10-28)"
   },
   "zip": {
     "chosen": "zip",

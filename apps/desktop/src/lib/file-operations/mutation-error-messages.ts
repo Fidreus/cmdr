@@ -176,7 +176,6 @@ const MUTATION_MESSAGE: {
   renameOutOfArchive: () => raw('errors.mutation.renameOutOfArchive'),
   renameAcrossArchives: () => raw('errors.mutation.renameAcrossArchives'),
   archiveEditNotReady: () => raw('errors.mutation.archiveEditNotReady'),
-  archiveEditCouldntStart: () => raw('errors.mutation.archiveEditCouldntStart'),
   timedOut: () => raw('errors.mutation.timedOut'),
   // A name the volume can't store reads with that name when the caller knows
   // it: the rename toast has no field beside it to say which name.
@@ -259,11 +258,7 @@ function volumeDetail(volume: VolumeError): string | null {
 }
 
 /** `MutationError` variants that carry their own free-text `detail` field. */
-const DETAIL_BEARING_VARIANTS = new Set<MutationError['type']>([
-  'unexpected',
-  'archiveEditCouldntStart',
-  'trashRefused',
-])
+const DETAIL_BEARING_VARIANTS = new Set<MutationError['type']>(['unexpected', 'trashRefused'])
 
 /**
  * The backend's own words for this refusal, for a technical-details disclosure

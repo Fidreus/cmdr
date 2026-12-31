@@ -2997,10 +2997,6 @@
   "@errors.mutation.archiveEditNotReady": {
     "sourceHash": "1a71ae7"
   },
-  "errors.mutation.archiveEditCouldntStart": "Úpravu archivu se nepodařilo spustit.",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "sourceHash": "c67e249"
-  },
   "errors.mutation.timedOut": "Svazek zatím neodpověděl, takže se změna ještě může provést.",
   "@errors.mutation.timedOut": {
     "sourceHash": "94a8419"

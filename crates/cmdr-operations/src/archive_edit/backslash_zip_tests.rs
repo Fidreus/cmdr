@@ -91,10 +91,7 @@ async fn renaming_in_a_backslash_zip_renames_what_was_picked() {
         initiator: cmdr_operation_log::types::Initiator::User,
     };
 
-    engine
-        .archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0)
-        .await
-        .expect("start the rename");
+    engine.archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0);
     wait_terminal(&events).await;
 
     assert_eq!(changed(&events), 1);

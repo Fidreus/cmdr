@@ -240,13 +240,13 @@ pub use super::rollback::Reversal;
 
 /// Starts `request` as a managed archive edit on `engine`: the driver a routed
 /// create, rename, or transfer into a zip lands in.
-pub async fn archive_edit_start(
+pub fn archive_edit_start(
     engine: &Operations,
     events: Arc<dyn OperationEventSink>,
     request: ArchiveEditRequest,
     progress_interval_ms: u64,
-) -> Result<WriteOperationStartResult, WriteOperationError> {
-    engine.archive_edit_start(events, request, progress_interval_ms).await
+) -> WriteOperationStartResult {
+    engine.archive_edit_start(events, request, progress_interval_ms)
 }
 
 /// Routes an in-archive delete of `sources` on `engine`, as a routed delete does.

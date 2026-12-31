@@ -480,9 +480,7 @@ mod an_open_listing_inside_the_zip {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             request,
             0,
-        )
-        .await
-        .expect("start archive edit");
+        );
         wait_for_complete(&events).await;
 
         assert_eq!(zip.names(), vec!["added.txt", "keep.txt"]);

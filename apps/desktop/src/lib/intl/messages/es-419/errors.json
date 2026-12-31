@@ -1091,10 +1091,6 @@
   "@errors.mutation.volumeGone": {
     "sourceHash": "55a88e1"
   },
-  "errors.mutation.archiveEditCouldntStart": "La edición del archivo comprimido no llegó a empezar.",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "sourceHash": "6578bf9"
-  },
   "errors.mutation.unexpected": "Algo salió mal y Cmdr no pudo saber qué.",
   "@errors.mutation.unexpected": {
     "sourceHash": "fa2c0b0"

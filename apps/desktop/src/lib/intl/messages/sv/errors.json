@@ -2997,10 +2997,6 @@
   "@errors.mutation.archiveEditNotReady": {
     "sourceHash": "1a71ae7"
   },
-  "errors.mutation.archiveEditCouldntStart": "Redigeringen av arkivet startade inte.",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "sourceHash": "c67e249"
-  },
   "errors.mutation.timedOut": "Volymen har inte svarat än, så ändringen kan fortfarande gå igenom.",
   "@errors.mutation.timedOut": {
     "sourceHash": "94a8419"

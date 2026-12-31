@@ -2997,10 +2997,6 @@
   "@errors.mutation.archiveEditNotReady": {
     "sourceHash": "1a71ae7"
   },
-  "errors.mutation.archiveEditCouldntStart": "La modification de l’archive n’a pas démarré.",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "sourceHash": "c67e249"
-  },
   "errors.mutation.timedOut": "Le volume n’a pas encore répondu, donc la modification peut encore aboutir.",
   "@errors.mutation.timedOut": {
     "sourceHash": "94a8419"

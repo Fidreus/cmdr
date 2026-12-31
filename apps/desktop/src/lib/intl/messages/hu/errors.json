@@ -2997,10 +2997,6 @@
   "@errors.mutation.archiveEditNotReady": {
     "sourceHash": "1a71ae7"
   },
-  "errors.mutation.archiveEditCouldntStart": "Az archívum szerkesztése nem indult el.",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "sourceHash": "c67e249"
-  },
   "errors.mutation.timedOut": "A kötet még nem válaszolt, így a módosítás attól még végbemehet.",
   "@errors.mutation.timedOut": {
     "sourceHash": "94a8419"

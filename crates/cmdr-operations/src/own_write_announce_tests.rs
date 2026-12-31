@@ -485,9 +485,7 @@ async fn an_archive_edit_announces_its_temp_then_the_archive_it_replaces() {
         initiator: Initiator::User,
     };
     rig.engine
-        .archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0)
-        .await
-        .expect("start archive edit");
+        .archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0);
     wait_settled(&events).await;
 
     // The mutator builds a sibling temp, then announces the archive it is about

@@ -2997,10 +2997,6 @@
   "@errors.mutation.archiveEditNotReady": {
     "sourceHash": "1a71ae7"
   },
-  "errors.mutation.archiveEditCouldntStart": "Việc chỉnh sửa tệp nén chưa bắt đầu được.",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "sourceHash": "c67e249"
-  },
   "errors.mutation.timedOut": "Ổ đĩa vẫn chưa phản hồi, nên thay đổi vẫn có thể đã được thực hiện.",
   "@errors.mutation.timedOut": {
     "sourceHash": "94a8419"

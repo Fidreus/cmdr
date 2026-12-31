@@ -2996,10 +2996,6 @@
   "@errors.mutation.archiveEditNotReady": {
     "sourceHash": "1a71ae7"
   },
-  "errors.mutation.archiveEditCouldntStart": "这次压缩文件编辑没能开始。",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "sourceHash": "c67e249"
-  },
   "errors.mutation.timedOut": "这个宗卷还没有响应，所以这次改动也许仍会生效。",
   "@errors.mutation.timedOut": {
     "sourceHash": "94a8419"

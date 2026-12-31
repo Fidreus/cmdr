@@ -2997,10 +2997,6 @@
   "@errors.mutation.archiveEditNotReady": {
     "sourceHash": "1a71ae7"
   },
-  "errors.mutation.archiveEditCouldntStart": "這次封存檔編輯沒能開始。",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "sourceHash": "c67e249"
-  },
   "errors.mutation.timedOut": "這個卷宗還沒回應，所以這次更動也許還是會生效。",
   "@errors.mutation.timedOut": {
     "sourceHash": "94a8419"

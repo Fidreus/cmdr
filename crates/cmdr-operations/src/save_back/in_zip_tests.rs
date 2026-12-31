@@ -591,13 +591,13 @@ async fn a_save_and_a_delete_in_its_zip_take_turns() {
                 packed_by: None,
                 initiator: Initiator::User,
             };
-            let delete = rig.engine.archive_edit_start(events.clone(), request, 50);
+            let delete = || rig.engine.archive_edit_start(events.clone(), request, 50);
             let started = if save_first {
                 let started = rig.engine.save_back(save, Arc::new(quiet));
-                delete.await.expect("starts");
+                delete();
                 started
             } else {
-                delete.await.expect("starts");
+                delete();
                 rig.engine.save_back(save, Arc::new(quiet))
             };
             landed(ended(started).await, &label);

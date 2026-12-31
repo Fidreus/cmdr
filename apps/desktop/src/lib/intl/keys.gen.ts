@@ -2183,7 +2183,6 @@ export type MessageKey =
   | 'errors.mount.timeout'
   | 'errors.mount.unexpected'
   | 'errors.mount.unsupportedProtocol'
-  | 'errors.mutation.archiveEditCouldntStart'
   | 'errors.mutation.archiveEditNotReady'
   | 'errors.mutation.archiveNotEditable'
   | 'errors.mutation.archiveReadOnly'

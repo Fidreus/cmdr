@@ -275,27 +275,27 @@ impl crate::Operations {
             packed_by,
             initiator,
         };
-        self.archive_edit_start(events, request, progress_interval_ms).await
+        Ok(self.archive_edit_start(events, request, progress_interval_ms))
     }
 
     /// Starts an archive edit as a managed operation, returning its id immediately
-    /// (the queue row shows at once; the mutator runs when the parent lane is free).
-    pub(crate) async fn archive_edit_start(
+    /// (the queue row shows at once; the mutator runs when the parent lane is free). It always
+    /// starts: what goes wrong after this is the operation's own end.
+    pub(crate) fn archive_edit_start(
         &self,
         events: Arc<dyn OperationEventSink>,
         request: ArchiveEditRequest,
         progress_interval_ms: u64,
-    ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        Ok(self.archive_edit_start_as(
+    ) -> WriteOperationStartResult {
+        self.archive_edit_start_as(
             cmdr_operation_log::new_operation_id(),
             events,
             request,
             progress_interval_ms,
-        ))
+        )
     }
 
-    /// A rename already has an id credited to the caller before routing. It always starts: what goes
-    /// wrong after this is the operation's own end.
+    /// A rename already has an id credited to the caller before routing.
     pub(crate) fn archive_edit_start_as(
         &self,
         operation_id: OperationId,

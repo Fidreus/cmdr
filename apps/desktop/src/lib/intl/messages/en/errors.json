@@ -4919,12 +4919,6 @@
     "screenshot": "mkdir-confirmation-too-long.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
   },
-  "errors.mutation.archiveEditCouldntStart": "The archive edit didn’t start.",
-  "@errors.mutation.archiveEditCouldntStart": {
-    "description": "Shown when Cmdr couldn't begin rewriting a zip file. Deliberately short: the technical reason appears separately under \"Technical details\". Inline one-line message under the name field in Cmdr's Rename / New folder / New file flow, or in a brief toast. Plain text, one sentence, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
-    "screenshot": "mkdir-confirmation-too-long.png",
-    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
-  },
   "errors.mutation.timedOut": "The volume hasn’t answered yet, so the change may still land.",
   "@errors.mutation.timedOut": {
     "description": "Shown when the drive or share didn't reply inside Cmdr's wait. IMPORTANT: the operation was NOT canceled and may still succeed, so don't word this as a failure. \"Volume\" means a drive, disk, or network share. Inline one-line message under the name field in Cmdr's Rename / New folder / New file flow, or in a brief toast. Plain text, one sentence, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
