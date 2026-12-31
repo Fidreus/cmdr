@@ -7,7 +7,7 @@ use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt}
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_cli::address::{fits_in_a_socket_address, socket_dir, socket_path};
+use cmdr_cli::address::{NoPlace, SocketPlace};
 use tauri::{AppHandle, Runtime};
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
@@ -28,16 +28,21 @@ pub(crate) fn socket_file(bound: &Bound) -> Option<PathBuf> {
     Some(bound.path.clone())
 }
 
-/// Bind `<data_dir>/agent-socket/cmdr.sock`. The folder is made owner-only (and refused when
-/// another user owns it), and the socket file 0600. Any socket file already there is stale: the
+/// Bind the socket of the Cmdr on `data_dir`, where `cmdr` looks for it. Its folder is made owner-only (and
+/// refused when another user owns it), and the socket file 0600. Any socket file already there is stale: the
 /// instance lock means no other Cmdr runs on this data dir.
 pub(crate) fn bind(data_dir: &Path) -> Result<Bound, SocketError> {
-    let path = socket_path(data_dir);
-    if !fits_in_a_socket_address(&path) {
-        return Err(SocketError::AddressTooLong);
-    }
-    let dir = socket_dir(data_dir);
-    make_private_dir(&dir)?;
+    bind_at(SocketPlace::of(data_dir))
+}
+
+fn bind_at(place: Result<SocketPlace, NoPlace>) -> Result<Bound, SocketError> {
+    let place = place.map_err(|why| match why {
+        NoPlace::TooLong => SocketError::AddressTooLong,
+        NoPlace::NotOurs => SocketError::NotPrivate,
+        NoPlace::Io(err) => SocketError::Io(err),
+    })?;
+    let path = place.path();
+    make_private_dir(place.dir())?;
     match fs::symlink_metadata(&path) {
         Ok(meta) if meta.file_type().is_socket() => fs::remove_file(&path).map_err(SocketError::Io)?,
         Ok(_) => return Err(SocketError::Occupied),
@@ -119,6 +124,8 @@ pub(crate) async fn serve<R: Runtime + 'static>(
 
 #[cfg(test)]
 mod tests {
+    use cmdr_cli::address::{socket_dir, socket_path};
+
     use super::*;
 
     fn short_tempdir() -> tempfile::TempDir {
@@ -175,9 +182,37 @@ mod tests {
     }
 
     #[test]
-    fn a_data_dir_too_deep_gets_no_socket() {
-        let deep = PathBuf::from(format!("/tmp/{}", "d".repeat(120)));
-        assert!(matches!(bind(&deep), Err(SocketError::AddressTooLong)));
-        assert!(!deep.exists(), "nothing was created on the way");
+    fn a_data_dir_too_deep_with_no_short_place_gets_no_socket() {
+        assert!(matches!(
+            bind_at(Err(NoPlace::TooLong)),
+            Err(SocketError::AddressTooLong)
+        ));
+        assert!(matches!(bind_at(Err(NoPlace::NotOurs)), Err(SocketError::NotPrivate)));
+    }
+
+    /// The same modes as the usual one's, and the same refusal of what isn't ours.
+    #[test]
+    fn a_data_dir_too_deep_listens_at_its_short_place_owner_only() {
+        let (home, root) = (short_tempdir(), short_tempdir());
+        let data = root.path().join("d".repeat(120));
+        fs::create_dir(&data).expect("mkdir");
+        let place = || SocketPlace::with(&data, || Ok(Some(home.path().to_path_buf())));
+        let at = place().expect("a place");
+
+        let bound = bind_at(place()).expect("bind");
+        assert_eq!(bound.path, at.path());
+        assert_eq!(fs::metadata(at.dir()).expect("dir").mode() & 0o777, 0o700);
+        assert_eq!(fs::symlink_metadata(&bound.path).expect("socket").mode() & 0o777, 0o600);
+        assert!(std::os::unix::net::UnixStream::connect(at.path()).is_ok());
+        assert!(!socket_dir(&data).exists(), "nothing in the data dir");
+        drop(bound);
+
+        fs::set_permissions(at.dir(), fs::Permissions::from_mode(0o777)).expect("chmod");
+        drop(bind_at(place()).expect("a stale one is replaced"));
+        assert_eq!(fs::metadata(at.dir()).expect("dir").mode() & 0o777, 0o700);
+
+        fs::rename(at.dir(), home.path().join("moved")).expect("rename");
+        std::os::unix::fs::symlink(home.path().join("moved"), at.dir()).expect("a link");
+        assert!(matches!(bind_at(place()), Err(SocketError::NotPrivate)), "a link");
     }
 }

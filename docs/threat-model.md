@@ -95,8 +95,9 @@ risk.
 
 - **Entry points**:
   - **The Cmdr MCP server** (for AI agents driving the app): the agent socket, a Unix domain socket in an owner-only
-    folder of the data dir (a named pipe on Windows) that the bundled `cmdr mcp` forwards to. Debug and `playwright-e2e`
-    builds also serve HTTP on `127.0.0.1`; release builds have no TCP listener.
+    folder of the data dir, or of the OS's own folder for this user when that path is too long (a named pipe on Windows)
+    that the bundled `cmdr mcp` forwards to. Debug and `playwright-e2e` builds also serve HTTP on `127.0.0.1`; release
+    builds have no TCP listener.
   - **`llama-server`** (local AI): a child process on a loopback port.
   - **Apple Events**: "open documents" and "Reveal in Cmdr" (`NSFileViewer`).
   - **The Services menu, drag and drop in, and the Dock menu.**
@@ -106,15 +107,18 @@ risk.
 - **Mitigations**:
   - **MCP server**: off by default and turned on by a setting. In a release build it's the agent socket alone: no port,
     no token on disk, no DNS-rebinding surface. The socket's folder is `0700` and the socket `0600`, so another user
-    can't connect; the pipe has an owner-only DACL, refuses remote clients, and won't start if someone else holds its
-    name, and `cmdr` checks the pipe's server runs as its user. Each connection's peer is read from the kernel at accept
-    (macOS: the audit token, pinned and rechecked after every read, so a peer that `exec`s something else is dropped
-    before its bytes count) and recorded with an identity level, a label for grants (getcmdr/cmdr#1994), never a lock:
-    same-user code can pose as any agent. The debug-only HTTP door binds loopback only, requires a per-start random
-    bearer token on every request (compared in constant time), stores that token in an owner-only file, and refuses a
-    non-localhost `Origin`. A refused `Origin` is also shown to the person, and every refusal lands in the security
-    event log. Mechanism: `apps/desktop/src-tauri/src/mcp/DETAILS.md` § The agent socket; the HTTP door's is
-    `apps/desktop/src-tauri/src/mcp/DETAILS.md` § Authentication; and `docs/security.md` § The agent socket.
+    can't connect. Where the data dir's path is too long, that folder is in one the OS makes for each user, used only
+    while nobody else can write in it, so nobody can plant the socket or a link there first
+    (`crates/cmdr-cli/DETAILS.md` § A path that's too long). The pipe has an owner-only DACL, refuses remote clients,
+    and won't start if someone else holds its name, and `cmdr` checks the pipe's server runs as its user. Each
+    connection's peer is read from the kernel at accept (macOS: the audit token, pinned and rechecked after every read,
+    so a peer that `exec`s something else is dropped before its bytes count) and recorded with an identity level, a
+    label for grants (getcmdr/cmdr#1994), never a lock: same-user code can pose as any agent. The debug-only HTTP door
+    binds loopback only, requires a per-start random bearer token on every request (compared in constant time), stores
+    that token in an owner-only file, and refuses a non-localhost `Origin`. A refused `Origin` is also shown to the
+    person, and every refusal lands in the security event log. Mechanism: `apps/desktop/src-tauri/src/mcp/DETAILS.md` §
+    The agent socket; the HTTP door's is `apps/desktop/src-tauri/src/mcp/DETAILS.md` § Authentication; and
+    `docs/security.md` § The agent socket.
   - **Apple Events and the "Open in Cmdr" service** only navigate: an incoming path raises the window, opens at most one
     pane's worth of tabs, and moves the cursor, nothing more (`apps/desktop/src-tauri/src/reveal/CLAUDE.md`). Any app
     can call the service. Cmdr registers no URL scheme.

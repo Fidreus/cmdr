@@ -275,10 +275,10 @@ the grant answer itself. No exception in `admit`; like any first command, it rai
 ### A sandboxed shell
 
 Some agents run commands that may not open a socket or start an app. When the OS refuses the socket, the answer is
-`socketBlocked`, whose sentence names the one to allow, `agent-socket/cmdr.sock` in Cmdr's data folder. When it refuses
-`open`, the answer is `cmdrNotFound`, whose sentence says to open Cmdr by hand. Both are built, for `cmdr mcp`:
-`crates/cmdr-cli/DETAILS.md` § Reaching Cmdr. The reference page adds that the grant then decides what's reachable. ❌
-No fallback over TCP or files.
+`socketBlocked`, whose sentence names the one to allow, most often `agent-socket/cmdr.sock` in Cmdr's data folder. When
+it refuses `open`, the answer is `cmdrNotFound`, whose sentence says to open Cmdr by hand. Both are built, for
+`cmdr mcp`: `crates/cmdr-cli/DETAILS.md` § Reaching Cmdr. The reference page adds that the grant then decides what's
+reachable. ❌ No fallback over TCP or files.
 
 ## Five commands
 
@@ -313,12 +313,9 @@ Left out 1 item:
 
 ### When the data folder's path is too long
 
-A socket's address holds 103 bytes on a Mac. The default folder leaves 23 of them for the account's name
-(`/Users/<name>/Library/Application Support/com.veszelovszki.cmdr/agent-socket/cmdr.sock`), so **this can happen to
-people**: with an account name of 24 characters or more, as a company's directory makes from a full name, or a home
-folder that isn't right under `/Users`. A developer meets it with a long worktree name. `cmdr` answers `addressTooLong`
-(7), by how much, and what to do: a shorter `CMDR_DATA_DIR`, for Cmdr and the command alike. That starts with fresh
-settings, so it's no real answer for a person. One would be a second, short address for such a folder.
+A long account name makes the socket's path longer than the system allows. Cmdr and `cmdr` then meet at a short address
+both work out (`crates/cmdr-cli/DETAILS.md` § A path that's too long). `addressTooLong` (7) is left for a Linux with no
+login session, and says by how much and what to do.
 
 ## Cards
 

@@ -7,7 +7,7 @@ use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 
-use cmdr_cli::address::{fits_in_a_socket_address, socket_dir, socket_path};
+use cmdr_cli::address::{NoPlace, SocketPlace, socket_path};
 
 use super::{ConnectError, Start};
 use crate::shell_path::has_a_scheme;
@@ -43,17 +43,25 @@ pub(crate) fn escaped_for_a_scope(path: &str) -> String {
 /// The socket's folder must be this user's (the app makes it `0700`); one owned by anyone else
 /// isn't Cmdr's, whoever answers in it.
 pub(crate) fn connect(data_dir: &Path) -> Result<Connection, ConnectError> {
-    let path = socket_path(data_dir);
-    if !fits_in_a_socket_address(&path) {
-        return Err(ConnectError::AddressTooLong);
-    }
-    match std::fs::symlink_metadata(socket_dir(data_dir)) {
+    connect_at(SocketPlace::of(data_dir))
+}
+
+fn connect_at(place: Result<SocketPlace, NoPlace>) -> Result<Connection, ConnectError> {
+    let place = place.map_err(|why| match why {
+        NoPlace::TooLong => ConnectError::AddressTooLong,
+        NoPlace::NotOurs => ConnectError::NotOurs,
+        // A data dir that isn't there yet: nobody listens on it.
+        NoPlace::Io(err) => why_not(&err),
+    })?;
+    match std::fs::symlink_metadata(place.dir()) {
         // SAFETY: a plain call with no arguments.
         Ok(meta) if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } => return Err(ConnectError::NotOurs),
+        // No data dir is around the short one to keep others out, so it has to itself.
+        Ok(meta) if place.is_short() && meta.mode() & 0o077 != 0 => return Err(ConnectError::NotOurs),
         Ok(_) => {}
         Err(err) => return Err(why_not(&err)),
     }
-    UnixStream::connect(&path).map_err(|err| why_not(&err))
+    UnixStream::connect(place.path()).map_err(|err| why_not(&err))
 }
 
 /// What the OS's answer to a look at the folder, or to a `connect`, says about the socket.
@@ -67,7 +75,8 @@ fn why_not(err: &io::Error) -> ConnectError {
 }
 
 pub(crate) fn address(data_dir: &Path) -> String {
-    socket_path(data_dir).display().to_string()
+    let path = SocketPlace::of(data_dir).map_or_else(|_| socket_path(data_dir), |place| place.path());
+    path.display().to_string()
 }
 
 /// Holds SIGINT back on every thread and hands it to one that waits for it, so `told` runs as plain code
@@ -155,6 +164,7 @@ fn copy_flushing(mut from: impl Read, mut to: impl Write) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_cli::address::socket_dir;
     use std::os::unix::fs::PermissionsExt;
     use std::os::unix::net::UnixListener;
 
@@ -223,8 +233,36 @@ mod tests {
 
     #[test]
     fn a_data_dir_too_deep_for_a_socket_is_its_own_answer() {
-        let deep = format!("/tmp/{}", "d".repeat(120));
-        assert_eq!(connect(Path::new(&deep)).err(), Some(ConnectError::AddressTooLong));
+        assert_eq!(
+            connect_at(Err(NoPlace::TooLong)).err(),
+            Some(ConnectError::AddressTooLong)
+        );
+    }
+
+    /// The short folder stands on its own, so a loose one is nobody's word for being Cmdr's.
+    #[test]
+    fn a_long_data_dir_is_reached_at_its_short_place_if_only_we_can_enter_it() {
+        let (home, root) = (short_tempdir(), short_tempdir());
+        let data = root.path().join("d".repeat(120));
+        std::fs::create_dir(&data).expect("mkdir");
+        let place = || SocketPlace::with(&data, || Ok(Some(home.path().to_path_buf())));
+        assert_eq!(connect_at(place()).err(), Some(ConnectError::NotListening));
+
+        let at = place().expect("a place");
+        std::fs::create_dir(at.dir()).expect("mkdir");
+        let _listener = UnixListener::bind(at.path()).expect("bind");
+        for (mode, answer) in [
+            (0o755, Some(ConnectError::NotOurs)),
+            (0o710, Some(ConnectError::NotOurs)),
+            (0o700, None),
+        ] {
+            std::fs::set_permissions(at.dir(), std::fs::Permissions::from_mode(mode)).expect("chmod");
+            assert_eq!(connect_at(place()).err(), answer, "{mode:o}");
+        }
+
+        std::fs::rename(at.dir(), home.path().join("moved")).expect("rename");
+        std::os::unix::fs::symlink(home.path().join("moved"), at.dir()).expect("a link");
+        assert_eq!(connect_at(place()).err(), Some(ConnectError::NotOurs), "a link");
     }
 
     #[test]

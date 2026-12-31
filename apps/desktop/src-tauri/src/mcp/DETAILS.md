@@ -18,11 +18,14 @@ where `server::HTTP_DOOR` holds (debug and `playwright-e2e` builds). The handler
 What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the only door in a release build.
 
 - **Where**: `<data_dir>/agent-socket/cmdr.sock` (Unix) or `\\.\pipe\cmdr-agent-<hash of the data dir>` (Windows),
-  both from `cmdr_cli::address`, which the binary uses too. One per data dir, the instance lock's unit.
+  both from `cmdr_cli::address`, which the binary uses too. One per data dir, the instance lock's unit. A data dir whose
+  path is too long for a socket has it in a short folder of the OS's own folder for this user instead
+  (`crates/cmdr-cli/DETAILS.md` § A path that's too long), under the same rules.
 - **Who may connect** (`unix.rs`, `windows.rs`): the folder is created `0700`, tightened if it's looser, and refused if
   it isn't a folder this user owns; the socket is `0600`. A socket file already there is stale (the instance lock rules
   out another Cmdr) and replaced; anything else at the path is left alone and the socket doesn't start (`Occupied`). A
-  data dir deep enough to overflow `sun_path` gets no socket (`AddressTooLong`), said in the log and by `cmdr`. The
+  path that's too long on a system with no folder for a short one gets no socket (`AddressTooLong`), said in the log and
+  by `cmdr`, and neither does one where that folder is open to somebody else (`NotPrivate`). The
   pipe: an owner-only DACL, remote clients refused, `first_pipe_instance` so a squatted name fails the start.
 - **Who did connect** (`socket/peer.rs`, one `platform/` arm per OS): worked out once at accept into a `SocketPeer`
   (is the peer our own `cmdr`; the `IdentityLevel`; the agent's `AgentCall`: key, id, label). Each arm gathers

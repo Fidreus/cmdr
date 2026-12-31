@@ -23,7 +23,7 @@ const POLL_EVERY: Duration = Duration::from_millis(50);
 pub(crate) enum Unreachable {
     /// No data dir to look in: no `HOME` (or `APPDATA`), and no `CMDR_DATA_DIR`.
     NoDataDir,
-    /// The data dir is so deep the socket path overflows the kernel's limit.
+    /// The socket path overflows the kernel's limit, and this system has no folder for a short one.
     AddressTooLong,
     /// Starting Cmdr didn't work: no bundle answered `open`, or this process may not run it.
     NotFound,

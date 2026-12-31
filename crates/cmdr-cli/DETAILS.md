@@ -20,16 +20,40 @@ Up: `CLAUDE.md`. Issue: [#1992](https://github.com/getcmdr/cmdr/issues/1992). Pl
 (`current_exe` through symlinks, then `Contents/Helpers` inside a bundle with an `Info.plist`, whose
 `CFBundleIdentifier` is read from the XML), then `com.veszelovszki.cmdr`. The data dir is `CMDR_DATA_DIR`, else the OS
 folder Tauri's `app_data_dir()` builds on plus the id (`~/Library/Application Support`, `$XDG_DATA_HOME` or
-`~/.local/share`, `%APPDATA%`). The socket's path is `cmdr_cli::address`'s, which the app binds through, so the two
+`~/.local/share`, `%APPDATA%`). The socket's place is `cmdr_cli::address`'s, which the app binds through, so the two
 can't name it differently.
+
+### A path that's too long (`address.rs`)
+
+A socket's address holds 103 bytes on a Mac. The default folder leaves 23 of them for the account's name, so an account
+name of 24 characters or more, a home folder that isn't right under `/Users`, or a developer's long worktree name passes
+it. Then `SocketPlace::of` gives a **short folder** instead, `<the user's own folder>/cmdr-agent-<hash>/cmdr.sock`:
+
+- **The user's own folder** is one the OS makes for each user: `/var/folders/<xx>/<id>/0` on macOS
+  (`confstr(_CS_DARWIN_USER_DIR)`), `/run/user/<uid>` on Linux. Both come from the user's id alone, so the app and a
+  shell with another environment agree. Neither is world-writable, so nobody else can have made our folder first. ❌
+  Never `/tmp`, and ❌ never `$TMPDIR` or `$XDG_RUNTIME_DIR`, which a shell can change.
+- **It's checked each time, on both sides**: a folder and no link, this user's, that no one else can write in. If not,
+  the app doesn't listen (`NotPrivate`) and `cmdr` answers `couldNotConnect`.
+- **Our folder in it** gets what the usual one gets: the app makes it `0700`, tightens a looser one, and refuses a link
+  or somebody else's; the socket is `0600`. `cmdr` also refuses it when anyone else could enter, since no data dir
+  around it keeps them out.
+- **The hash** is of the data dir as the disk names it (`canonicalize`), so a link on the way or a slash too many leads
+  to one folder.
+- **Where the usual path fits, nothing changes**, so an app and a `cmdr` of different versions meet as before. ❗ Which
+  one is used and how the short one is named can't change between versions; `the_short_folders_name_is_pinned` holds it.
+- **`addressTooLong` is left for a system with no such folder**: a Linux with no login session (a container, some cron
+  jobs). `CMDR_DATA_DIR` with a shorter path is the way out there.
+- **One gap**: whether the path is too long goes by how it was typed. Two spellings of one folder, one short enough and
+  one not, lead to two places.
+- The empty folder stays after Cmdr quits, as the usual one does.
 
 ## Reaching Cmdr (`reach.rs`)
 
-1. Connect. A missing or refused socket is `NotListening`; a path past `sun_path` is `AddressTooLong`; on Windows a pipe
-   served by another user is `NotOurs` (a pipe name is machine-wide). An address the OS refuses this process (`EPERM`,
-   `EACCES`, or access denied on a pipe) is `Blocked`, and nothing gets started: a sandbox around the shell wouldn't let
-   the next try through either. When a path gets too long, for whom, and what's missing:
-   `docs/specs/cli-output-contract.md` § When the data folder's path is too long.
+1. Connect. A missing or refused socket is `NotListening`; a path past `sun_path` with no short place is
+   `AddressTooLong`; on Windows a pipe served by another user is `NotOurs` (a pipe name is machine-wide). An address the
+   OS refuses this process (`EPERM`, `EACCES`, or access denied on a pipe) is `Blocked`, and nothing gets started: a
+   sandbox around the shell wouldn't let the next try through either.
 2. The socket folder isn't a folder this user owns: `NotOurs`, whoever answers in it.
 3. Nobody listening, and this bundle's main executable is already running (`proc_listallpids` + `proc_pidpath` against
    `Contents/MacOS/<CFBundleExecutable>`): `NotAccepting` at once, since the setting is off.
@@ -207,6 +231,9 @@ case-insensitive volume.
 
 ## Unverified
 
+- The short folder on a Mac: `confstr`'s answer, its owner and mode, and that macOS never clears `0` (it does clear `T`)
+  are from Apple's documentation and source. It compiles for macOS, and
+  `a_data_folder_too_deep_for_a_socket_is_reached_all_the_same` asks the real one there.
 - The signed, notarized bundle with `Helpers/cmdr` comes out of the first release built with this workflow; the steps
   mirror the Finder extension's, which notarizes today.
 - Windows and Linux: the pump, the pipe check, and a verb's turns on the pipe compile (`clippy-windows`) but haven't

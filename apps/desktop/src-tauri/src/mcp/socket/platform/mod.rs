@@ -22,7 +22,8 @@ mod unix;
 /// Why the socket didn't come up. Logged; the HTTP door's outcome type stays its own.
 #[derive(Debug, thiserror::Error)]
 pub enum SocketError {
-    /// A Unix socket address holds about 100 bytes; a pipe is named by a short hash.
+    /// A Unix socket address holds about 100 bytes, and this system has no folder for a short one
+    /// (`cmdr_cli::address`); a pipe is named by a short hash.
     #[cfg(unix)]
     #[error("the data folder is too deep for a socket address")]
     AddressTooLong,

@@ -631,10 +631,12 @@ local socket. There's no port, no token on disk, and no web page can reach it. M
   `developer.mcpEnabled` carries over only before settings migration 12 (`_schemaVersion` below 12), and no agent can
   write either switch.
 - **Who can connect**: the socket sits in `<data_dir>/agent-socket/`, made `0700` (and refused when another user owns
-  it), the socket itself `0600`. On Windows a named pipe with an owner-only DACL, remote clients refused, and
-  `first_pipe_instance`, so a squatted name stops Cmdr listening rather than splitting traffic; `cmdr` also checks the
-  pipe's server runs as its own user. Any process running as the user can connect: that's the threat model's same-user
-  scope.
+  it), the socket itself `0600`. A data dir whose path is too long for a socket gets the same in a folder the OS makes
+  for each user and nobody else can write in, checked for its owner, its mode, and links each time, ❌ never in `/tmp`
+  (`crates/cmdr-cli/DETAILS.md` § A path that's too long). On Windows a named pipe with an owner-only DACL, remote
+  clients refused, and `first_pipe_instance`, so a squatted name stops Cmdr listening rather than splitting traffic;
+  `cmdr` also checks the pipe's server runs as its own user. Any process running as the user can connect: that's the
+  threat model's same-user scope.
 - **Who did connect**: read from the kernel at accept, never by pid alone. On macOS the peer's audit token is pinned and
   compared after every read, and a read from a changed peer is taken back before `rmcp` sees it, closing the connection
   (an `exec` bumps the token's pid version). The peer is checked against our own `cmdr`'s code requirement, and the

@@ -7,9 +7,9 @@ bundle's `sh` script (`apps/desktop/src-tauri/src/cli/`).
 
 ## Module map
 
-- **Library** (`lib.rs`): `address` (the socket folder, file, and pipe name per data dir), `launch_mode` (the
-  `--background` argument a no-window start carries), and `answer_code` (how an exit code rides an answer). The app's
-  `mcp/socket/` binds what `address` names.
+- **Library** (`lib.rs`): `address` (the socket folder, file, and pipe name per data dir, and a short folder for a path
+  that's too long), `launch_mode` (the `--background` argument a no-window start carries), and `answer_code` (how an
+  exit code rides an answer). The app's `mcp/socket/` binds what `address` names.
 - **Binary** (`main.rs`): `locate` (bundle, bundle id, data dir), `reach` (connect, or start Cmdr and wait; typed
   `Unreachable`), `unreachable` (the JSON-RPC error each request gets when Cmdr can't be reached), and the `platform/`
   seam: the byte pump (threads on Unix in `unix.rs`, a current-thread runtime on Windows), starting Cmdr, the script
@@ -40,6 +40,8 @@ bundle's `sh` script (`apps/desktop/src-tauri/src/cli/`).
 - **No `print!`**: stdout is the MCP stream or a verb's answer, written through `io::Write`; human words go to stderr.
 - **The launch hook is background mode's** (getcmdr/cmdr#1991): this crate defines `BACKGROUND_ARG`; acting on it is the
   app's job (`apps/desktop/src-tauri/src/background/launch.rs`).
+- ❗ **An app and a `cmdr` of two versions have to pick one address**: ❌ never change how `SocketPlace` picks or names
+  one. A short folder goes only where nobody else can write, ❌ never `/tmp`, and never by an environment variable.
 - **Typed answers only**: every way `cmdr` fails to reach Cmdr is an `Unreachable` token in `data.refusal`, the key
   every Cmdr refusal uses.
 

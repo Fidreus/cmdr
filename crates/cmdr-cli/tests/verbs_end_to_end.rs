@@ -11,14 +11,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::mpsc::{self, Receiver};
 
-use cmdr_cli::address::{socket_dir, socket_path};
+use cmdr_cli::address::{NoPlace, SocketPlace};
 use cmdr_cli::answer_code::{CAPABILITY, META_KEY, SIZE_UNITS, WAIT_KEY};
 use serde_json::{Value, json};
 // The package's other dependencies, which its library and binary use.
 use libc as _;
 use {serde as _, sha2 as _};
 
-/// A data folder short enough for a socket's address, with a Cmdr on it.
+/// A data folder with a Cmdr on it.
 struct Cmdr {
     data: tempfile::TempDir,
     work: tempfile::TempDir,
@@ -80,10 +80,14 @@ impl Cmdr {
                 .tempdir_in("/tmp")
                 .expect("tempdir")
         };
-        let (data, work) = (short(), short());
-        std::fs::create_dir(socket_dir(data.path())).expect("mkdir");
-        std::fs::set_permissions(socket_dir(data.path()), std::fs::Permissions::from_mode(0o700)).expect("chmod");
-        let listener = UnixListener::bind(socket_path(data.path())).expect("bind");
+        Self::on(short(), short(), does)
+    }
+
+    fn on(data: tempfile::TempDir, work: tempfile::TempDir, does: Does) -> Self {
+        let place = SocketPlace::of(data.path()).expect("a place for the socket");
+        std::fs::create_dir(place.dir()).expect("mkdir");
+        std::fs::set_permissions(place.dir(), std::fs::Permissions::from_mode(0o700)).expect("chmod");
+        let listener = UnixListener::bind(place.path()).expect("bind");
         let (heard, calls) = mpsc::channel();
         // Ends with the test's process.
         std::thread::spawn(move || {
@@ -150,6 +154,41 @@ impl Cmdr {
         let folder = self.work.path().canonicalize().expect("a real folder");
         folder.join(name).to_str().expect("Unicode").to_string()
     }
+}
+
+/// A long account name makes such a path. The one test that asks the OS for the folder short sockets go in.
+#[test]
+fn a_data_folder_too_deep_for_a_socket_is_reached_all_the_same() {
+    let root = tempfile::tempdir().expect("tempdir");
+    let deep = |prefix: &str| {
+        tempfile::Builder::new()
+            .prefix(prefix)
+            .tempdir_in(root.path())
+            .expect("tempdir")
+    };
+    let data = deep(&"d".repeat(120));
+    let place = match SocketPlace::of(data.path()) {
+        Ok(place) => place,
+        // A Linux with no login session has no such folder, and says so.
+        Err(NoPlace::TooLong) if cfg!(target_os = "linux") => {
+            let output = command(data.path()).args(["volumes", "--json"]).output().expect("runs");
+            assert_eq!(output.status.code(), Some(7));
+            let said: Value = serde_json::from_str(&stdout(&output)).expect("JSON");
+            assert_eq!(said["refusal"], "addressTooLong");
+            return;
+        }
+        Err(why) => panic!("{why:?}"),
+    };
+    assert!(place.is_short());
+    let answers = Does::Answers(json!({ "result": {
+        "content": [{ "type": "text", "text": "{}" }],
+        "_meta": { META_KEY: 0 },
+    }}));
+    let cmdr = Cmdr::on(data, deep("w"), answers);
+    let output = cmdr.run(&["volumes", "--json"]);
+    std::fs::remove_file(place.path()).expect("rm");
+    std::fs::remove_dir(place.dir()).expect("rmdir");
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
 }
 
 fn command(data: &Path) -> Command {
