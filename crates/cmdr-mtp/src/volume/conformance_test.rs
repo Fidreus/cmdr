@@ -188,6 +188,28 @@ async fn create_directory_all_honors_the_shared_honesty_contract() {
     device.teardown(test_connection_manager()).await;
 }
 
+/// The storage's own top folder, by the URL a pane at it sends, is there already. Read as an item named
+/// after the storage id, it isn't, so a copy to the top of a phone left a folder called `65537` on it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_top_folder_by_its_url_is_never_made_as_an_item() {
+    let _guard = device_lock().await;
+    let (device, volume) = connect_primed_volume(None).await;
+    let top = volume.root().to_owned();
+    let names = async || {
+        let rows = volume.list_directory(&top, None).await.expect("the top folder lists");
+        rows.into_iter()
+            .map(|row| row.name.wire().into_owned())
+            .collect::<Vec<_>>()
+    };
+    let before = names().await;
+
+    let made = volume.create_directory_all(&top).await.expect("it's there");
+
+    assert_eq!(made, cmdr_fs::volume::DirectoryCreation::AlreadyExisted);
+    assert_eq!(names().await, before);
+    device.teardown(test_connection_manager()).await;
+}
+
 /// The shared file-in-the-way assertion, over a real `MtpVolume`.
 ///
 /// MTP addresses a new folder by its parent's object handle, so nothing in the
