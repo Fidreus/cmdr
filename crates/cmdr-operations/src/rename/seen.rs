@@ -35,10 +35,11 @@ impl SeenItem {
     }
 
     /// The item at `path` on `volume`, asked of the drive now. A local disk's own `lstat` says more than
-    /// its row does: a date finer than a second, and which file it is.
+    /// its row does: a date finer than a second, and which file it is. ❗ Asked under the volume's own
+    /// root: a path from there, taken for one of the whole disk, finds nothing and reads as gone.
     pub(crate) async fn at(host: &EngineHost, volume: &dyn Volume, path: &AppPath) -> Result<Self, VolumeError> {
         if volume.supports_local_fs_access()
-            && let Ok(native) = crate::wire_paths::start_native(path)
+            && let Ok(native) = crate::wire_paths::start_native_on(volume, path)
         {
             let look = move || Self::of_local(&native).map_err(|error| VolumeError::from_io_at(&error, &native));
             let unfinished = |_| {

@@ -879,7 +879,12 @@ async fn what_changed_while_a_person_was_asked_is_looked_at_again() {
             let engine = TestOperations::new();
             let state = Arc::new(engine.new_operation_state(Duration::ZERO));
             let (folder, outside) = (scene.out("d"), scene.dir.join("outside"));
+            let changed = std::sync::Once::new();
             let change = move || {
+                if changed.is_completed() {
+                    return;
+                }
+                changed.call_once(|| ());
                 if the_name_itself {
                     std::fs::remove_file(folder.join("x")).expect("the file");
                     std::fs::create_dir(folder.join("x")).expect("a folder");
@@ -889,8 +894,12 @@ async fn what_changed_while_a_person_was_asked_is_looked_at_again() {
                     cmdr_fs::testing::symlink(&outside, &folder).expect("link");
                 }
             };
-            let events =
-                Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Overwrite, false).on_prompt(change));
+            // A folder there is another item than the file that was shown, so it's asked about by itself.
+            let answers = [
+                (ConflictResolution::Overwrite, false),
+                (ConflictResolution::Skip, false),
+            ];
+            let events = Arc::new(ConflictResponderSink::scripted(&engine, "op", &state, answers).on_prompt(change));
             let _ = scene
                 .copy_with(
                     &["d"],
@@ -903,7 +912,7 @@ async fn what_changed_while_a_person_was_asked_is_looked_at_again() {
             let what = format!("{format:?}, the name itself: {the_name_itself}");
             assert_eq!(
                 events.inner.conflicts.lock_ignore_poison().len(),
-                1,
+                if the_name_itself { 2 } else { 1 },
                 "{what}: it was asked"
             );
             assert_eq!(scene.around(), around, "{what}");

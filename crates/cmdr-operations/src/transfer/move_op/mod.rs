@@ -479,6 +479,10 @@ fn remove_staged_copy(staged_path: &Path) {
     }
 }
 
+/// The move to another disk, for a cell that runs it on one.
+#[cfg(test)]
+pub(in crate::transfer) use cross_fs::move_with_staging as move_to_another_disk;
+
 /// The rig both local-move suites share (engine call-throughs, operation state).
 #[cfg(test)]
 #[path = "test_support.rs"]

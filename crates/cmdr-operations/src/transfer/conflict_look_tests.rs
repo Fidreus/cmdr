@@ -18,7 +18,8 @@ use futures_util::FutureExt;
 
 use super::conflict_responder_test_support::ConflictResponderSink;
 use super::copy::copy_files_with_progress_inner;
-use super::move_op::move_files_with_progress_inner;
+use super::move_op::{move_files_with_progress_inner, move_to_another_disk};
+use super::outage_volume_test_support::OutageVolume;
 use super::volume::{copy_volumes_with_progress, move_volumes_with_progress, move_within_same_volume_with_progress};
 use crate::testing::TestOperations;
 use crate::types::ConflictResolution::{Overwrite, OverwriteOlder, OverwriteSmaller, Rename, Skip, Stop};
@@ -40,14 +41,19 @@ const SAVED_LATER: &[u8] = b"and somebody saved this one while the second questi
 enum Way {
     LocalCopy,
     LocalMove,
+    /// A move to another disk: copied beside the destination first, and asked about as it lands.
+    LocalMoveAcross,
     VolumeCopy,
     VolumeMove,
     MoveInOneVolume,
 }
 
-const WAYS: [Way; 5] = [
+const VOLUME_WAYS: [Way; 3] = [Way::VolumeCopy, Way::VolumeMove, Way::MoveInOneVolume];
+
+const WAYS: [Way; 6] = [
     Way::LocalCopy,
     Way::LocalMove,
+    Way::LocalMoveAcross,
     Way::VolumeCopy,
     Way::VolumeMove,
     Way::MoveInOneVolume,
@@ -66,7 +72,7 @@ enum Place {
 impl Place {
     async fn new(way: Way) -> Self {
         match way {
-            Way::LocalCopy | Way::LocalMove => {
+            Way::LocalCopy | Way::LocalMove | Way::LocalMoveAcross => {
                 let dir = TestDir::new(&format!("conflict_look_{}", uuid::Uuid::new_v4()));
                 std::fs::create_dir(dir.join("src")).unwrap();
                 std::fs::create_dir(dir.join("dst")).unwrap();
@@ -197,13 +203,34 @@ async fn run(
     answers: &[(ConflictResolution, bool)],
     while_asked: impl Fn(&Place, usize) + Send + Sync + 'static,
 ) -> Ran {
+    run_through(way, place, names, answers, while_asked, None).await
+}
+
+/// [`run`], with `through` in front of the volume the items go to, which holds the same files.
+async fn run_through(
+    way: Way,
+    place: Place,
+    names: &[&str],
+    answers: &[(ConflictResolution, bool)],
+    while_asked: impl Fn(&Place, usize) + Send + Sync + 'static,
+    through: Option<Through>,
+) -> Ran {
     let engine = TestOperations::new();
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     let _registered = engine.register_state(OPERATION, Arc::clone(&state));
     let (asked, there) = (AtomicUsize::new(0), place.clone());
+    let (canceler, cancel_after) = (engine.clone(), through.as_ref().and_then(|t| t.cancel_after));
     let events = Arc::new(
-        ConflictResponderSink::scripted(&engine, OPERATION, &state, answers.iter().copied())
-            .on_prompt(move || while_asked(&there, asked.fetch_add(1, Ordering::Relaxed))),
+        ConflictResponderSink::scripted(&engine, OPERATION, &state, answers.iter().copied()).on_prompt(move || {
+            while_asked(&there, asked.fetch_add(1, Ordering::Relaxed));
+            if let Some(wait) = cancel_after {
+                let engine = canceler.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(wait);
+                    engine.cancel_write_operation(&OperationId::from_wire(OPERATION), false);
+                });
+            }
+        }),
     );
     let id = OperationId::from_wire(OPERATION);
     let config = VolumeCopyConfig {
@@ -220,19 +247,33 @@ async fn run(
                     conflict_resolution: Stop,
                     ..WriteOperationConfig::default()
                 };
-                let carry = match way {
-                    Way::LocalMove => move_files_with_progress_inner,
-                    _ => copy_files_with_progress_inner,
-                };
                 let state = Arc::clone(&state);
-                let work = move || carry(&*events, &id, &state, &sources, &destination, &config).is_ok();
+                let work = move || {
+                    let (events, id, sources) = (&*events, &id, sources.as_slice());
+                    let carried = match way {
+                        Way::LocalMove => {
+                            move_files_with_progress_inner(events, id, &state, sources, &destination, &config)
+                        }
+                        Way::LocalMoveAcross => {
+                            move_to_another_disk(events, id, &state, sources, &destination, &config, 0)
+                        }
+                        _ => copy_files_with_progress_inner(events, id, &state, sources, &destination, &config),
+                    };
+                    carried.is_ok()
+                };
                 tokio::task::spawn_blocking(work).await.unwrap()
             }
             Place::Volumes { source, destination } => {
                 let sources: Vec<AppPathBuf> = names.iter().map(|name| app(&format!("/src/{name}"))).collect();
                 let into = app("/dst");
-                let source = Arc::clone(source) as Arc<dyn Volume>;
-                let destination = Arc::clone(destination) as Arc<dyn Volume>;
+                let destination = match &through {
+                    Some(through) => Arc::clone(&through.volume),
+                    None => Arc::clone(destination) as Arc<dyn Volume>,
+                };
+                let source = match way {
+                    Way::MoveInOneVolume => Arc::clone(&destination),
+                    _ => Arc::clone(source) as Arc<dyn Volume>,
+                };
                 let events = events.clone();
                 match way {
                     Way::VolumeCopy => {
@@ -261,6 +302,13 @@ async fn run(
         prompts,
         succeeded,
     }
+}
+
+/// What stands in front of the destination volume.
+struct Through {
+    volume: Arc<dyn Volume>,
+    /// Cancels the transfer this long after a question goes out.
+    cancel_after: Option<Duration>,
 }
 
 /// Saves [`SAVED`] under the first question and [`SAVED_LATER`] under the second.
@@ -328,6 +376,34 @@ async fn a_second_change_asks_a_third_time() {
             "{way:?}"
         );
         assert_eq!(ran.says_it_changed(), [false, true, true], "{way:?}");
+    }
+}
+
+/// A log or a download that's written to all the time asks again after each Overwrite, and every other
+/// answer gets the person out.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_file_that_never_stops_changing_leaves_every_way_out() {
+    let ways_out = [
+        Some((Skip, false)),
+        Some((Rename, false)),
+        Some((Overwrite, true)),
+        // The script ends, so the last question is canceled.
+        None,
+    ];
+    for way in WAYS {
+        for out in ways_out {
+            let mut answers = vec![(Overwrite, false); 5];
+            answers.extend(out);
+            let grows = |place: &Place, asked| {
+                place.save("dst/a.txt", &SAVED[..=asked], 3_000_000 + asked as u64);
+            };
+            let ran = transfer(way, &answers, grows).await;
+            assert_eq!(ran.prompts.len(), 6, "{way:?} {out:?}");
+            assert_eq!(ran.succeeded, out.is_some(), "{way:?} {out:?}");
+            let there = ran.place.read("dst/a.txt").await;
+            let replaced = there.as_deref() == Some(INCOMING);
+            assert_eq!(replaced, out == Some((Overwrite, true)), "{way:?} {out:?}");
+        }
     }
 }
 
@@ -484,4 +560,51 @@ async fn an_all_answer_reads_the_next_file_when_its_turn_comes() {
             }
         }
     }
+}
+
+/// The share drops as the answer is given and stays away: Cancel ends the wait, and nothing changed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_ends_a_look_that_waits_for_a_lost_share() {
+    for way in VOLUME_WAYS {
+        let place = Place::new(way).await;
+        place.save("src/a.txt", INCOMING, 2_000_000);
+        place.save("dst/a.txt", SHOWN, 1_000_000);
+        let share = OutageVolume::wrap(Arc::clone(place.volume_of("dst")), &format!("look-{way:?}"));
+        let through = Through {
+            volume: Arc::clone(&share) as Arc<dyn Volume>,
+            cancel_after: Some(Duration::from_millis(100)),
+        };
+        let went = move |_: &Place, _| share.go_away();
+        let ran = run_through(way, place, &["a.txt"], &[(Overwrite, false)], went, Some(through)).await;
+        assert_eq!(ran.place.read("dst/a.txt").await.as_deref(), Some(SHOWN), "{way:?}");
+        assert_eq!(ran.place.read("src/a.txt").await.as_deref(), Some(INCOMING), "{way:?}");
+        assert!(!ran.succeeded, "{way:?}");
+        assert_eq!(ran.prompts.len(), 1, "{way:?}");
+    }
+}
+
+/// A disk volume with a root of its own takes paths from that root, and the look finds the item there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_answer_on_a_volume_of_one_folder_is_held_to_the_item_in_that_folder() {
+    let place = Place::new(Way::VolumeCopy).await;
+    place.save("src/a.txt", INCOMING, 2_000_000);
+    let disk = Arc::new(TestDir::new("conflict_look_folder_volume"));
+    std::fs::create_dir(disk.join("dst")).unwrap();
+    std::fs::write(disk.join("dst/a.txt"), SHOWN).unwrap();
+    let volume =
+        cmdr_local::LocalPosixVolume::local_folder("Folder", disk.join(""), crate::host::testing::pane_order_host());
+    let through = Through {
+        volume: Arc::new(volume),
+        cancel_after: None,
+    };
+    let there = Arc::clone(&disk);
+    let saved = move |_: &Place, asked| {
+        if asked == 0 {
+            std::fs::write(there.join("dst/a.txt"), SAVED).unwrap();
+        }
+    };
+    let answers = [(Overwrite, false), (Skip, false)];
+    let ran = run_through(Way::VolumeCopy, place, &["a.txt"], &answers, saved, Some(through)).await;
+    assert_eq!(std::fs::read(disk.join("dst/a.txt")).unwrap(), SAVED);
+    assert_eq!(ran.says_it_changed(), [false, true]);
 }
