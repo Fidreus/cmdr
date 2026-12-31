@@ -14,7 +14,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::metadata::MetadataAsk;
+use cmdr_fs::metadata::{MetadataAsk, MetadataCaps, MetadataClasses};
 use cmdr_fs::testing::{TestDir, symlink, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume, VolumeError, VolumeReadStream};
 use cmdr_local::LocalVolume;
@@ -49,6 +49,16 @@ crate::forward_volume_methods!(impl Volume for ListsLinksAsLinks, inner => every
     }
     fn backend_kind(&self) -> BackendKind {
         BackendKind::Sftp
+    }
+    /// ❗ Without what only a local NTFS disk reports: a server has no other programs' streams. The sweep
+    /// asks a disk that reports them about each original, through a `local_path` this one lacks, and
+    /// keeps what it can't ask about.
+    fn metadata_caps(&self) -> MetadataCaps {
+        let caps = self.inner.metadata_caps();
+        MetadataCaps {
+            reports: caps.reports.without(MetadataClasses::OTHER_STREAMS),
+            ..caps
+        }
     }
     /// One item after another, so what a file stops comes after it.
     fn max_concurrent_ops(&self) -> usize {
@@ -321,7 +331,9 @@ impl InTheHistory {
     async fn new() -> Self {
         let rig = Rig::new(true);
         for (name, target) in LINKS {
-            symlink(target, rig.dir.join("src/album").join(name)).expect("symlink");
+            // Windows follows no link whose relative target is spelled with `/`.
+            let spelled = target.replace('/', std::path::MAIN_SEPARATOR_STR);
+            symlink(spelled, rig.dir.join("src/album").join(name)).expect("symlink");
         }
         let dst = Arc::new(
             InMemoryVolume::new("dst")
