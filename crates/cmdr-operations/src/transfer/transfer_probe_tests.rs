@@ -1072,6 +1072,7 @@ impl EngineEvents for TableWatchingEvents {
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
     fn item_left(&self, _place: &AppPath) {}
     fn queued_operation_canceled(&self, _operation_id: &OperationId) {}
+    fn lone_trash_settled(&self, _operation_id: &OperationId, _trashed: bool) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}
     fn rollback_settled(
         &self,

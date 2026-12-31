@@ -214,10 +214,12 @@ impl super::super::Operations {
                 }
                 let gone = ItemEnding::Removed { bytes: 0 };
                 super::super::journal::finalize_one_item(&scope, OpKind::Trash, Some(gone));
+                self.host().events().lone_trash_settled(&op_id, true);
                 Ok(MayBeDeletedItems::one(source, &landing))
             }
             Err(e) => {
                 super::super::journal::finalize_one_item(&scope, OpKind::Trash, None);
+                self.host().events().lone_trash_settled(&op_id, false);
                 Err(e)
             }
         }

@@ -417,6 +417,7 @@ impl EngineEvents for GatedBusyEvents {
     fn leftovers_kept(&self, _notice: crate::types::LeftoversKeptEvent) {}
     fn item_left(&self, _place: &cmdr_fs::app_path::AppPath) {}
     fn queued_operation_canceled(&self, _operation_id: &cmdr_operation_log::types::OperationId) {}
+    fn lone_trash_settled(&self, _operation_id: &cmdr_operation_log::types::OperationId, _trashed: bool) {}
     fn instant_mutation_settled(&self, _fact: super::super::host::InstantMutationFact) {}
     fn rollback_settled(
         &self,

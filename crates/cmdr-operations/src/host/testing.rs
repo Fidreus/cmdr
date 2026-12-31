@@ -62,6 +62,8 @@ pub struct RecordingEngineEvents {
     pub items_left: Mutex<Vec<AppPathBuf>>,
     pub queued_operations_canceled: Mutex<Vec<OperationId>>,
     pub instant_mutations: Mutex<Vec<InstantMutationFact>>,
+    /// `(operation_id, trashed)` per trash of one item without a sink.
+    pub lone_trashes: Mutex<Vec<(OperationId, bool)>>,
     /// `(initiator, narrowed, report)` per reversal that ran.
     pub rollbacks: Mutex<Vec<(Initiator, bool, RollbackReport)>>,
     pub error_reports: Mutex<Vec<OperationErrorReport>>,
@@ -99,6 +101,11 @@ impl EngineEvents for RecordingEngineEvents {
     }
     fn instant_mutation_settled(&self, fact: InstantMutationFact) {
         self.instant_mutations.lock_ignore_poison().push(fact);
+    }
+    fn lone_trash_settled(&self, operation_id: &OperationId, trashed: bool) {
+        self.lone_trashes
+            .lock_ignore_poison()
+            .push((operation_id.clone(), trashed));
     }
     fn rollback_settled(&self, initiator: Initiator, narrowed: bool, report: &RollbackReport) {
         self.rollbacks

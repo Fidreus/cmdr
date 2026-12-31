@@ -51,6 +51,7 @@ impl EngineEvents for HeldAtTheEmptyQueue {
     fn leftovers_kept(&self, _: LeftoversKeptEvent) {}
     fn item_left(&self, _place: &cmdr_fs::app_path::AppPath) {}
     fn queued_operation_canceled(&self, _operation_id: &OperationId) {}
+    fn lone_trash_settled(&self, _operation_id: &OperationId, _trashed: bool) {}
     fn instant_mutation_settled(&self, _: InstantMutationFact) {}
     fn rollback_settled(&self, _: Initiator, _: bool, _: &RollbackReport) {}
     fn error_report(&self, _: OperationErrorReport) {}
@@ -187,6 +188,7 @@ impl EngineEvents for StateAtEveryChange {
     fn leftovers_kept(&self, _: LeftoversKeptEvent) {}
     fn item_left(&self, _place: &cmdr_fs::app_path::AppPath) {}
     fn queued_operation_canceled(&self, _operation_id: &OperationId) {}
+    fn lone_trash_settled(&self, _operation_id: &OperationId, _trashed: bool) {}
     fn instant_mutation_settled(&self, _: InstantMutationFact) {}
     fn rollback_settled(&self, _: Initiator, _: bool, _: &RollbackReport) {}
     fn error_report(&self, _: OperationErrorReport) {}

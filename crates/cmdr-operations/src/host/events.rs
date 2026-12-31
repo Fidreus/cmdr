@@ -65,6 +65,11 @@ pub trait EngineEvents: Send + Sync {
     /// it ended. Exactly one per op, from the wrapper around its whole driver.
     fn instant_mutation_settled(&self, fact: InstantMutationFact);
 
+    /// The trash of one item without a sink ([`Operations::trash_single_journaled`](crate::Operations::trash_single_journaled))
+    /// ended, `trashed` or refused, and its history entry is on its way to the disk. Exactly one per such trash: no
+    /// `write-settled` comes, so a host writes down here what the operation left out.
+    fn lone_trash_settled(&self, operation_id: &OperationId, trashed: bool);
+
     /// A rollback's reversal finished, however it ended: who asked, whether the
     /// gate handed it a narrowed selection, and the run's own report. Exactly one
     /// per reversal that ran, from the managed inverse's single exit; a dispatch the
@@ -105,6 +110,7 @@ impl EngineEvents for NoEngineEvents {
     fn item_left(&self, _place: &AppPath) {}
     fn queued_operation_canceled(&self, _operation_id: &OperationId) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}
+    fn lone_trash_settled(&self, _operation_id: &OperationId, _trashed: bool) {}
     fn rollback_settled(&self, _initiator: Initiator, _narrowed: bool, _report: &RollbackReport) {}
     fn error_report(&self, _report: OperationErrorReport) {}
     fn scan_wait_progress(&self, _event: WriteProgressEvent) {}

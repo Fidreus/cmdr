@@ -112,6 +112,10 @@ impl EngineEvents for TauriEngineEvents {
         }
     }
 
+    fn lone_trash_settled(&self, operation_id: &OperationId, trashed: bool) {
+        super::terminal_effects::keep_what_was_left_out(operation_id, &super::terminal_effects::lone_trash(trashed));
+    }
+
     fn rollback_settled(&self, initiator: Initiator, narrowed: bool, report: &RollbackReport) {
         crate::clipboard::cut_paste::shrink_waiting_cut();
         crate::analytics::events::capture("operation_rollback_run", rollback_props(initiator, narrowed, report));

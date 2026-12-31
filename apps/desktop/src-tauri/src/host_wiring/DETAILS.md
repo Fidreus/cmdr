@@ -148,6 +148,8 @@ sends a batch of one per item (`WriteSourceItemsDoneEvent::of_one`), which its f
   holds the whole cut again (`clipboard/DETAILS.md` § "What a stopped move leaves"), and a promised drop's folder goes.
 - `instant_mutation_settled` → `rename_used` / `folder_created` / `file_created`, with the `initiator`, `target`, and
   `outcome` tokens `analytics/DETAILS.md` § "Starter event set" catalogs.
+- `lone_trash_settled` → `OperationLogWriter::note_left_out`, with the record a job's `write-settled` writes: the trash of
+  one item has no terminal event, and a history entry without a record reads as "nobody knows".
 - `error_report` → `log_error!`, one arm per `OperationErrorReport` variant, each with the message and target the
   engine's code always raised it with. A report that had no explicit target carries the engine module's path as a
   literal (`cmdr_operations::overwrite`, …), the target the engine's own `log` lines under that module carry, so

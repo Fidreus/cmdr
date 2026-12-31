@@ -426,3 +426,27 @@ async fn a_trash_of_an_item_in_the_trash_journals_no_item() {
         .expect("the item rows");
     assert_eq!(rows, 0);
 }
+
+/// No `write-settled` comes for a trash of one item, so the host hears of its end apart, once, whether the OS
+/// took the item or not, and by the id its history entry has.
+#[test]
+fn a_single_trash_tells_the_host_how_it_ended() {
+    let log = TestOperationLog::new("lone-trash-settled");
+    let engine = TestOperations::journaling_into(&log);
+    let (_dir, _root, file) = one_file("lone-trash-settled");
+    let _cleanup = crate::testing::TrashCleanup::of(&[&file]);
+
+    let trashed = engine.trash_single_journaled(&file, Initiator::User).is_ok();
+
+    let heard = engine.events().lone_trashes.lock_ignore_poison().clone();
+    let [(id, said)] = heard.as_slice() else {
+        panic!("once: {heard:?}");
+    };
+    assert_eq!(*said, trashed);
+    read_header(&log, id.as_str());
+
+    // One that's gone never gets as far as an operation.
+    let gone = engine.trash_single_journaled(Path::new("/no_such_folder/test_file_1.txt"), Initiator::User);
+    assert!(gone.is_err());
+    assert_eq!(engine.events().lone_trashes.lock_ignore_poison().len(), 1);
+}

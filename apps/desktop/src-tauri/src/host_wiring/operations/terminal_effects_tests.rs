@@ -273,6 +273,22 @@ fn a_complete_tells_agents_what_the_trash_refused() {
     assert_eq!(*fx.1.lock_ignore_poison(), (Some(3), Some(2)));
 }
 
+/// A trash of one item has no terminal event, and its history still says that nothing was left out, as a job's does.
+/// Without a record it would read as one nobody can tell about.
+#[test]
+fn a_lone_trash_has_the_record_a_job_has() {
+    let record = |trashed| terminal_effects::lone_trash(trashed).for_the_log().expect("a record");
+    let done: serde_json::Value = serde_json::from_str(&record(true)).expect("JSON");
+    assert_eq!((&done["filesSkipped"], &done["list"]), (&json!(0), &json!(null)));
+    assert_eq!(done["listIsMissing"], json!(false));
+    let refused: serde_json::Value = serde_json::from_str(&record(false)).expect("JSON");
+    assert_eq!(
+        refused["filesSkipped"],
+        json!(null),
+        "it did nothing, so nothing was skipped"
+    );
+}
+
 /// So does one that stopped on a problem: the bar's count holds the skipped files too.
 #[test]
 fn an_error_tells_agents_what_it_did_and_never_the_bars_count() {

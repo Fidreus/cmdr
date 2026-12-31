@@ -56,6 +56,39 @@ pub(crate) trait TerminalEffects {
     fn settle_clipboard_cut(&self, operation_id: &OperationId, ending: MoveEnding);
 }
 
+/// The history keeps what the ring forgets after a few jobs and a restart. ❗ One that isn't written down
+/// reads as "nobody knows", ❌ never as nothing left out.
+pub(super) fn keep_what_was_left_out(operation_id: &OperationId, ending: &SettledOp) {
+    if let (Some(record), Some(writer)) = (
+        ending.for_the_log(),
+        crate::operation_log_host::operation_log().writer(),
+    ) {
+        writer.note_left_out(operation_id, record);
+    }
+}
+
+/// How a trash of one item without a sink ended, in the words of one with (`complete` and `error` below).
+/// A trash keeps no list of what it skipped.
+pub(super) fn lone_trash(trashed: bool) -> SettledOp {
+    SettledOp {
+        operation_type: WriteOperationType::Trash,
+        ending: match trashed {
+            true => SettledEnding::Completed,
+            false => SettledEnding::Failed,
+        },
+        files_done: Some(u64::from(trashed)),
+        files_skipped: trashed.then_some(0),
+        bytes_done: None,
+        originals_kept: 0,
+        error: None,
+        skipped: SkipList::Unrecorded,
+        not_transferred: None,
+        not_confirmed: false,
+        stayed_in_source: 0,
+        archive_files_left_out: 0,
+    }
+}
+
 /// The production effects, retaining failures on `operations` (`None` only
 /// before `install`, which no sink can reach).
 pub(crate) struct AppTerminalEffects<'a> {
@@ -75,13 +108,8 @@ impl TerminalEffects for AppTerminalEffects<'_> {
 
     fn note_settled(&self, operation_id: &OperationId, skipped: Option<SkippedItems>) {
         let ending = terminal_ops::settle(operation_id, skipped);
-        // The history keeps what the ring forgets after a few jobs and a restart. ❗ One that isn't written down
-        // reads as "nobody knows", ❌ never as nothing left out.
-        if let (Some(record), Some(writer)) = (
-            ending.and_then(|ending| ending.for_the_log()),
-            crate::operation_log_host::operation_log().writer(),
-        ) {
-            writer.note_left_out(operation_id, record);
+        if let Some(ending) = ending {
+            keep_what_was_left_out(operation_id, &ending);
         }
     }
 
