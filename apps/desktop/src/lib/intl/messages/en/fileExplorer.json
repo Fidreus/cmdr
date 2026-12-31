@@ -3652,7 +3652,7 @@
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr also deletes its list of the folders you opened there.",
   "@fileExplorer.navigation.forgetServerVisits": {
-    "description": "A paragraph of its own at the end of every question asked before Cmdr forgets a saved server (fileExplorer.navigation.forgetServerConfirm, fileExplorer.network.browser.removeHostConfirm, and the like). \"Its list\" is Cmdr's count of the folders the person opened, the same list as in settings.folderVisits.deleteDialog.message: use the same words. \"There\" is the server. ❗ The folders themselves stay."
+    "description": "A paragraph of its own at the end of every question asked before Cmdr forgets a saved server or a saved share (fileExplorer.navigation.forgetServerConfirm, fileExplorer.network.browser.removeHostConfirm, servers.hub.forgetShareConfirm, and the like). \"Its list\" is Cmdr's count of the folders the person opened, the same list as in settings.folderVisits.deleteDialog.message: use the same words. \"There\" is the server or the share. ❗ The folders themselves stay."
   },
   "fileExplorer.navigation.forgetPasswordToo": "Also forget the saved password",
   "@fileExplorer.navigation.forgetPasswordToo": {

@@ -426,13 +426,13 @@ export function createServerRowActions(deps: ServerRowActionDeps): ServerRowActi
 
 /**
  * Forgets the saved share whose place is `volumeId`, after asking: its row and its pin. ❗ A
- * mounted share stays mounted and no password is touched, which the question says. A share-list
- * row's menu runs it; the row's dot leaves with the
+ * mounted share stays mounted, and the list of folders opened there goes, which the question says. No
+ * password is touched. A share-list row's menu runs it; the row's dot leaves with the
  * `volumes-changed` the command emits.
  */
 export async function forgetSavedShare(volumeId: string, name: string): Promise<void> {
   const confirmed = await confirmDialog(
-    tString('servers.hub.forgetShareConfirm', { name }),
+    `${tString('servers.hub.forgetShareConfirm', { name })}\n\n${tString('fileExplorer.navigation.forgetServerVisits')}`,
     tString('servers.hub.forgetShareConfirmTitle'),
     tString('fileExplorer.navigation.forgetConfirmButton'),
   )

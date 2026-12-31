@@ -97,7 +97,7 @@ vi.mock('#lib/utils/confirm-dialog.js', () => ({
   confirmWithCheckbox: (question: unknown) => confirmWithCheckbox(question),
 }))
 
-import { createServerRowActions, editServerRow, editServerInView } from './servers-list-actions'
+import { createServerRowActions, editServerRow, editServerInView, forgetSavedShare } from './servers-list-actions'
 import type { ServerRow } from './server-row-of-entry'
 import type { KeptShare, VolumeContextActionKind } from '#lib/ipc/bindings.js'
 import type { ServerRowMenuEntry } from '../navigation/row-menu'
@@ -775,5 +775,24 @@ describe('an S3 account', () => {
     await editServerRow(account)
     expect(openEditServerSheet).toHaveBeenCalledExactlyOnceWith(account.saved)
     expect(addToast).not.toHaveBeenCalled()
+  })
+})
+
+describe('forgetSavedShare', () => {
+  it('says that the list of opened folders goes too, before it forgets the share', async () => {
+    await forgetSavedShare('smb-testnas-archive', 'archive')
+    expect(confirmDialog).toHaveBeenCalledExactlyOnceWith(
+      'Forget archive? Cmdr stops listing it. If it’s mounted, it stays mounted, and your files stay on the server.\n\n' +
+        'Cmdr also deletes its list of the folders you opened there.',
+      'Forget share',
+      'Forget',
+    )
+    expect(forgetServer).toHaveBeenCalledExactlyOnceWith('smb-testnas-archive')
+  })
+
+  it('forgets nothing when the question is declined', async () => {
+    confirmDialog.mockResolvedValueOnce(false)
+    await forgetSavedShare('smb-testnas-archive', 'archive')
+    expect(forgetServer).not.toHaveBeenCalled()
   })
 })

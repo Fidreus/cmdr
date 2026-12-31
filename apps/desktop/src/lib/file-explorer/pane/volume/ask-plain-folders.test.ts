@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const isPlainFolder = vi.fn<(volumeId: string, path: string) => Promise<boolean>>()
+const isPlainFolder = vi.fn<(asked: { volumeId: string; path: string }) => Promise<boolean>>()
 vi.mock('#lib/tauri-commands/index.js', () => ({
-  isPlainFolder: (volumeId: string, path: string) => isPlainFolder(volumeId, path),
+  isPlainFolder: (volumeId: string, path: string) => isPlainFolder({ volumeId, path }),
 }))
 
 import { ANSWER_PATIENCE_MS, askAboutPlainFolders } from './ask-plain-folders'
