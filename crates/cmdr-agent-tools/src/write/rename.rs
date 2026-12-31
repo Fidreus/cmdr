@@ -37,13 +37,13 @@ use tokio_util::sync::CancellationToken;
 
 use super::gate::{cautions_under, check_agent_name, check_leaving_sources, check_new_path};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
-use super::place::{PlacedMiss, Side, app_path, leaf_of, volume_id_of};
+use super::place::{PlacedMiss, Side, SourceState, app_path, leaf_of, volume_id_of};
 use super::start_from::require_undoable_or_agreed;
 use super::transfer::{
     Planned, Seams, answers_for, fingerprint, held_to_the_yes, hold_sources, intent_to_run, is_folder, is_taken,
     place_the_sources, seams_over,
 };
-use super::transfer_refusal::{SourceState, TransferRefusal};
+use super::transfer_refusal::TransferRefusal;
 use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{Credited, Host};
 use crate::json::{self, decode_request, failure_for, wire};

@@ -20,6 +20,16 @@ pub(crate) enum Side {
     Destination,
 }
 
+/// Why a source can't be read for the plan.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum SourceState {
+    /// Nothing is at the path.
+    Gone,
+    /// Something may be there, but it didn't answer.
+    Unreadable,
+}
+
 /// The location contract's miss, plus which end of the write it's about.
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]

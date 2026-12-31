@@ -39,12 +39,12 @@ use cmdr_operations::host::Grounds;
 
 use self::shape::{Sign, Tally, human};
 use super::gate::{check_new_path, check_sources};
-use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
+use super::place::{PlacedMiss, Side, SourceState, app_path, place, volume_facts, volume_id_of};
 use super::terms::Terms;
 use super::transfer::{OnConflict, Planned, TransferRequest, is_folder, plan_up_to, start_up_to};
 use super::transfer_answer::{TransferAnswer, shape as shape_transfer};
 use super::transfer_kind::TransferKind;
-use super::transfer_refusal::{SourceState, TransferRefusal};
+use super::transfer_refusal::TransferRefusal;
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::Host;
 use crate::json::{decode_request, failure_for};

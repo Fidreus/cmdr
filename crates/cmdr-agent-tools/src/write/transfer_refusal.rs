@@ -8,21 +8,11 @@ use cmdr_operations::{LinkDoubt, MutationError, WriteOperationError};
 use serde::Serialize;
 
 use super::intent::ReversibilityView;
-use super::place::Side;
+use super::place::{Side, SourceState};
 use super::tag::SourceGroup;
 use crate::ctx::Caution;
 use crate::host::WriteTargetRefusal;
 use crate::tool::WireRefusal;
-
-/// Why a source can't be read for the plan.
-#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum SourceState {
-    /// Nothing is at the path.
-    Gone,
-    /// Something may be there, but it didn't answer.
-    Unreadable,
-}
 
 /// Why a name an agent chose isn't one plain, visible name.
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
