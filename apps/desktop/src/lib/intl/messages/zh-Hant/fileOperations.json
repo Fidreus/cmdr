@@ -951,9 +951,9 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
-  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, other {{countText} 個檔案已經在那裡了}}",
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, other {{countText} 個檔案在複製停下之前就已經到達}}",
   "@fileOperations.transferProgress.doneBroughtBefore": {
-    "sourceHash": "059f11e"
+    "sourceHash": "342f52b"
   },
   "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, other {{countText} 個檔案在移動停下之前就已經到達，現在仍然兩處都有}}",
   "@fileOperations.transferProgress.doneBroughtBeforeMove": {

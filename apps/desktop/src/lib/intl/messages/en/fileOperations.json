@@ -1526,9 +1526,9 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
-  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} file was already there} other {{countText} files were already there}}",
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} file had arrived before the copy stopped} other {{countText} files had arrived before the copy stopped}}",
   "@fileOperations.transferProgress.doneBroughtBefore": {
-    "description": "Line in a finished copy or move’s progress dialog. The copy or move had stopped earlier, and the person pressed “Copy the rest” or “Move the rest”. These files had arrived the first time, so this run left them as they are. Nobody chose to skip them, so don’t use the word for “skipped”. A neutral fact, no full stop.",
+    "description": "Line in a finished copy’s progress dialog. The copy had stopped earlier, and the person pressed “Copy the rest”. These files had arrived the first time, so this run left them as they are. Nobody chose to skip them, so don’t use the word for “skipped”. It can follow a sentence about other files that were skipped because they were “already at the target”, so it must never read as one of those told again: say when they arrived, ❌ not that they were “already there”. Use the same words for “arrived before … stopped” as the move’s sentence (doneBroughtBeforeMove). A neutral fact, no full stop.",
     "placeholders": {
       "count": "how many files, used only to pick the plural form",
       "countText": "the same number, already formatted for display (e.g. 1,234)"

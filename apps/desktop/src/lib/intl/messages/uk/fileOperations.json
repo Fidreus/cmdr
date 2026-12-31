@@ -952,9 +952,9 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
-  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} файл уже був на місці} few {{countText} файли вже були на місці} many {{countText} файлів уже були на місці} other {{countText} файлу вже були на місці}}",
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} файл потрапив у місце призначення до зупинки копіювання} few {{countText} файли потрапили в місце призначення до зупинки копіювання} many {{countText} файлів потрапили в місце призначення до зупинки копіювання} other {{countText} файлу потрапили в місце призначення до зупинки копіювання}}",
   "@fileOperations.transferProgress.doneBroughtBefore": {
-    "sourceHash": "059f11e"
+    "sourceHash": "342f52b"
   },
   "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} файл, який потрапив у місце призначення до зупинки переміщення, досі в обох місцях} few {{countText} файли, які потрапили в місце призначення до зупинки переміщення, досі в обох місцях} many {{countText} файлів, які потрапили в місце призначення до зупинки переміщення, досі в обох місцях} other {{countText} файлу, які потрапили в місце призначення до зупинки переміщення, досі в обох місцях}}",
   "@fileOperations.transferProgress.doneBroughtBeforeMove": {

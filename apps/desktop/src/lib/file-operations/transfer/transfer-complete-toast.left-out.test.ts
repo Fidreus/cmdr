@@ -144,7 +144,7 @@ describe('"Copy the rest" and "Move the rest"', () => {
   it('say the files the stopped job brought are already there, and never that they were skipped', () => {
     const input = { filesProcessed: 5, filesSkipped: 3, filesBroughtBefore: 3, fileCount: 5, folderCount: 0 }
     const said = composeTransferCompleteToast({ operationType: 'copy', ...input })
-    expect(said).toContain('3 files were already there.')
+    expect(said).toContain('3 files had arrived before the copy stopped.')
     expect(said).not.toMatch(/skipped/i)
   })
 
@@ -171,7 +171,7 @@ describe('"Copy the rest" and "Move the rest"', () => {
   it('count every picked file at the target, the ones the stopped job brought included', () => {
     const input = { filesProcessed: 3000, filesSkipped: 362, filesBroughtBefore: 361 }
     expect(composeTransferCompleteToast({ operationType: 'copy', ...input })).toBe(
-      'Copy complete: copied 2,638, skipped 1. All 3,000 of your selected files are now at the target. 361 files were already there.',
+      'Copy complete: copied 2,638, skipped 1. All 3,000 of your selected files are now at the target. 361 files had arrived before the copy stopped.',
     )
   })
 })

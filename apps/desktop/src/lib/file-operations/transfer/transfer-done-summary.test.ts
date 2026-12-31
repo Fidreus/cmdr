@@ -325,11 +325,13 @@ describe('doneFigures', () => {
 describe('doneSkippedLines of "Copy the rest"', () => {
   it('says what the stopped job had brought is already there, apart from what was skipped', () => {
     expect(doneSkippedLines(event({ filesSkipped: 1_240, filesBroughtBefore: 1_240 }))).toEqual([
-      '1,240 files were already there',
+      '1,240 files had arrived before the copy stopped',
     ])
-    expect(doneSkippedLines(event({ filesSkipped: 1, filesBroughtBefore: 1 }))).toEqual(['1 file was already there'])
+    expect(doneSkippedLines(event({ filesSkipped: 1, filesBroughtBefore: 1 }))).toEqual([
+      '1 file had arrived before the copy stopped',
+    ])
     expect(doneSkippedLines(event({ filesSkipped: 9, filesBroughtBefore: 3 }))).toEqual([
-      '3 files were already there',
+      '3 files had arrived before the copy stopped',
       ...doneSkippedLines(event({ filesSkipped: 6 })),
     ])
   })

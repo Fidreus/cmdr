@@ -953,9 +953,9 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
-  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} soubor už tam byl} few {{countText} soubory už tam byly} many {{countText} souboru už tam bylo} other {{countText} souborů už tam bylo}}",
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} soubor dorazil, než se kopírování zastavilo} few {{countText} soubory dorazily, než se kopírování zastavilo} many {{countText} souboru dorazilo, než se kopírování zastavilo} other {{countText} souborů dorazilo, než se kopírování zastavilo}}",
   "@fileOperations.transferProgress.doneBroughtBefore": {
-    "sourceHash": "059f11e"
+    "sourceHash": "342f52b"
   },
   "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} soubor, který dorazil, než se přesun zastavil, je pořád na obou místech} few {{countText} soubory, které dorazily, než se přesun zastavil, jsou pořád na obou místech} many {{countText} souboru, které dorazilo, než se přesun zastavil, je pořád na obou místech} other {{countText} souborů, které dorazily, než se přesun zastavil, je pořád na obou místech}}",
   "@fileOperations.transferProgress.doneBroughtBeforeMove": {

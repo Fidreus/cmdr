@@ -1,6 +1,6 @@
 /**
  * What "Copy the rest" and "Move the rest" say about the files the stopped job had brought already. The
- * engine counts them as skipped, but nobody chose that, so they read as "already there". For a move they are
+ * engine counts them as skipped, but nobody chose that, so they "had arrived before the copy stopped". For a move they are
  * the ones still in both places: "the rest" compares each original the stopped job hadn't removed with its copy,
  * takes the ones that are the same, and leaves both files alone only where they differ or it can't be sure.
  */

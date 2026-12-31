@@ -132,7 +132,7 @@ export interface TransferCompleteToastInput {
   /** How many files a copy left out because the person asked for only some. In no count above. */
   leftOutByFilter?: number
   /** Of `filesSkipped`, how many the stopped job this one took the rest of had brought already. They
-   *  read as "already there" in a sentence of their own, ❌ never as skipped. */
+   *  read as having arrived before it stopped, in a sentence of their own, ❌ never as skipped. */
   filesBroughtBefore?: number
 }
 

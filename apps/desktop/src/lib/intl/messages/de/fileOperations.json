@@ -954,9 +954,9 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
-  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} Datei war bereits da} other {{countText} Dateien waren bereits da}}",
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, one {{countText} Datei war angekommen, bevor das Kopieren gestoppt hat} other {{countText} Dateien waren angekommen, bevor das Kopieren gestoppt hat}}",
   "@fileOperations.transferProgress.doneBroughtBefore": {
-    "sourceHash": "059f11e"
+    "sourceHash": "342f52b"
   },
   "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} Datei, die angekommen war, bevor das Bewegen gestoppt hat, liegt noch an beiden Orten} other {{countText} Dateien, die angekommen waren, bevor das Bewegen gestoppt hat, liegen noch an beiden Orten}}",
   "@fileOperations.transferProgress.doneBroughtBeforeMove": {

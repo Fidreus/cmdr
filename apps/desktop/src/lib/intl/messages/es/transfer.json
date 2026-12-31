@@ -127,9 +127,9 @@
   "@transfer.leftOutByFilter": {
     "sourceHash": "be3a4a1"
   },
-  "transfer.broughtBefore": "{count, plural, one {{countText} archivo ya estaba ahí.} many {{countText} archivos ya estaban ahí.} other {{countText} archivos ya estaban ahí.}}",
+  "transfer.broughtBefore": "{count, plural, one {{countText} archivo había llegado antes de que se detuviera la copia.} many {{countText} archivos habían llegado antes de que se detuviera la copia.} other {{countText} archivos habían llegado antes de que se detuviera la copia.}}",
   "@transfer.broughtBefore": {
-    "sourceHash": "c97e001"
+    "sourceHash": "d2820a2"
   },
   "transfer.broughtBeforeMove": "{count, plural, one {{countText} archivo que llegó antes de que se detuviera el movimiento sigue en ambos sitios.} many {{countText} archivos que llegaron antes de que se detuviera el movimiento siguen en ambos sitios.} other {{countText} archivos que llegaron antes de que se detuviera el movimiento siguen en ambos sitios.}}",
   "@transfer.broughtBeforeMove": {

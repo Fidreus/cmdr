@@ -127,9 +127,9 @@
   "@transfer.leftOutByFilter": {
     "sourceHash": "be3a4a1"
   },
-  "transfer.broughtBefore": "{count, plural, other {{countText} 个文件已经在那里了。}}",
+  "transfer.broughtBefore": "{count, plural, other {{countText} 个文件在拷贝停下之前就已经到达。}}",
   "@transfer.broughtBefore": {
-    "sourceHash": "c97e001"
+    "sourceHash": "d2820a2"
   },
   "transfer.broughtBeforeMove": "{count, plural, other {{countText} 个文件在移动停下之前就已经到达，现在仍然两处都有。}}",
   "@transfer.broughtBeforeMove": {

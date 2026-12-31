@@ -127,9 +127,9 @@
   "@transfer.leftOutByFilter": {
     "sourceHash": "be3a4a1"
   },
-  "transfer.broughtBefore": "{count, plural, one {{countText} bestand stond er al.} other {{countText} bestanden stonden er al.}}",
+  "transfer.broughtBefore": "{count, plural, one {{countText} bestand was al aangekomen voordat het kopiëren stopte.} other {{countText} bestanden waren al aangekomen voordat het kopiëren stopte.}}",
   "@transfer.broughtBefore": {
-    "sourceHash": "c97e001"
+    "sourceHash": "d2820a2"
   },
   "transfer.broughtBeforeMove": "{count, plural, one {{countText} bestand dat al was aangekomen voordat het verplaatsen stopte, staat nog op beide plekken.} other {{countText} bestanden die al waren aangekomen voordat het verplaatsen stopte, staan nog op beide plekken.}}",
   "@transfer.broughtBeforeMove": {

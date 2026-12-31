@@ -127,9 +127,9 @@
   "@transfer.leftOutByFilter": {
     "sourceHash": "be3a4a1"
   },
-  "transfer.broughtBefore": "{count, plural, other {{countText} tệp đã có sẵn ở đó.}}",
+  "transfer.broughtBefore": "{count, plural, other {{countText} tệp đã đến đích trước khi việc sao chép dừng lại.}}",
   "@transfer.broughtBefore": {
-    "sourceHash": "c97e001"
+    "sourceHash": "d2820a2"
   },
   "transfer.broughtBeforeMove": "{count, plural, other {{countText} tệp đã đến đích trước khi việc di chuyển dừng lại vẫn nằm ở cả hai nơi.}}",
   "@transfer.broughtBeforeMove": {

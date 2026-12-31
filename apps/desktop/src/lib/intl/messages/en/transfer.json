@@ -320,9 +320,9 @@
       "countText": "the same number, already formatted for display (e.g. 1,234)"
     }
   },
-  "transfer.broughtBefore": "{count, plural, one {{countText} file was already there.} other {{countText} files were already there.}}",
+  "transfer.broughtBefore": "{count, plural, one {{countText} file had arrived before the copy stopped.} other {{countText} files had arrived before the copy stopped.}}",
   "@transfer.broughtBefore": {
-    "description": "Sentence after the outcome (“Copied 90 files.”) in the notice (toast) after a copy or move. The copy or move had stopped earlier, and the person pressed “Copy the rest” or “Move the rest”. These files had arrived the first time, so this run left them as they are. Nobody chose to skip them, so don’t use the word for “skipped”. Word it like fileOperations.transferProgress.doneBroughtBefore, with a full stop.",
+    "description": "Sentence after the outcome (“Copied 90 files.”) in the notice (toast) after a copy. The copy had stopped earlier, and the person pressed “Copy the rest”. These files had arrived the first time, so this run left them as they are. Nobody chose to skip them, so don’t use the word for “skipped”. It can follow a sentence about other files that were skipped because they were “already at the target”, so it must never read as one of those told again: say when they arrived, ❌ not that they were “already there”. Use the same words for “arrived before … stopped” as the move’s sentence (doneBroughtBeforeMove). Word it like fileOperations.transferProgress.doneBroughtBefore, with a full stop.",
     "placeholders": {
       "count": "how many files, used only to pick the plural form",
       "countText": "the same number, already formatted for display (e.g. 1,234)"

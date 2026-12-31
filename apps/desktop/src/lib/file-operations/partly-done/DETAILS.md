@@ -20,7 +20,7 @@ Must-knows and the map: `CLAUDE.md`. The design is David's, in getcmdr/cmdr#261 
   side to trust. Retry reads "Copy the rest" or "Move the rest", but stays "Retry" for an extract, which starts over in
   a new folder. A job that stopped before it did anything has no numbers and keeps the plain Retry.
 - **In the background**: the notice, and the queue row, whose Show opens the summary. After "Copy the rest" the notice
-  also says how many were already there, since its title counts only what this run copied.
+  also says how many had arrived before the stop, since its title counts only what this run copied.
 
 ## Retry
 

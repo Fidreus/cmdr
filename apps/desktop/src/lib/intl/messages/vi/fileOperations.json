@@ -952,9 +952,9 @@
   "@fileOperations.transferProgress.doneSkipped": {
     "sourceHash": "a6d800b"
   },
-  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, other {{countText} tệp đã có sẵn ở đó}}",
+  "fileOperations.transferProgress.doneBroughtBefore": "{count, plural, other {{countText} tệp đã đến đích trước khi việc sao chép dừng lại}}",
   "@fileOperations.transferProgress.doneBroughtBefore": {
-    "sourceHash": "059f11e"
+    "sourceHash": "342f52b"
   },
   "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, other {{countText} tệp đã đến đích trước khi việc di chuyển dừng lại vẫn nằm ở cả hai nơi}}",
   "@fileOperations.transferProgress.doneBroughtBeforeMove": {

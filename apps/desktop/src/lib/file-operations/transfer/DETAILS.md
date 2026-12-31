@@ -1955,13 +1955,14 @@ keep their own flows, and a backgrounded operation has no dialog to keep. It app
   doesn't open under the modal.
 - **What it shows**: a past-tense title off `WriteCompleteEvent` that counts what the operation DID, skips excluded
   ("Copied 1,234 files", "Nothing copied" when all were skipped), with a line of its own for the files a stopped job had
-  brought before "Copy the rest" (`brought-before.ts`: "were already there", ❌ never "skipped"; for a move that they're
-  "still in both places", or beside a skip it reads as one file told twice); both bars full from the completion's own
-  counts (each from the last tick where that's higher: a folder skipped whole is one item of no size in the completion,
-  and all its files in the bars), with no rate or time left; the #483 caption; the tree, when it was showing; then
-  `TransferDoneSummary`: size, time, and average speed (time from the snapshot's `startedAt`, the admission stamp, so an
-  adopted dialog has it too; under a second or unknown, the size alone), the conflict skips ("Skipped 12 files that
-  already existed"), and what the OS refused to trash, in the trash toast's own words.
+  brought before "Copy the rest" (`brought-before.ts`: they "had arrived before the copy stopped", for a move they're
+  "still in both places"; ❌ never "skipped" or "already there", or beside a skip it reads as one file told twice); both
+  bars full from the completion's own counts (each from the last tick where that's higher: a folder skipped whole is one
+  item of no size in the completion, and all its files in the bars), with no rate or time left; the #483 caption; the
+  tree, when it was showing; then `TransferDoneSummary`: size, time, and average speed (time from the snapshot's
+  `startedAt`, the admission stamp, so an adopted dialog has it too; under a second or unknown, the size alone), the
+  conflict skips ("Skipped 12 files that already existed"), and what the OS refused to trash, in the trash toast's own
+  words.
 - **Toasts stay quiet about what the dialog says** (`planCompletionToasts`, shared by the started and adopted arms): no
   plain completion toast and no refused-trash toast while kept open, but one that carries something the dialog doesn't
   (items a move left behind, metadata the destination couldn't keep, Locked items, files an archive still holds) still
