@@ -194,6 +194,8 @@ The full top-level inventory is here:
   a server's file wears, `held_by_archive.rs` for the same question about a move into a zip
   (`src/archive_edit/DETAILS.md` § "The driver, op by op"), and `sidecar_pairs.rs` for the `._name` files that go along
   with them (`src/delete/DETAILS.md` § "Originals a compress packed").
+- Which node of a local disk an entry is: `node_id.rs`, a leaf the ledgers and the stamps share (❌ no `ledger` in
+  `removal/stamp.rs`: `carry.rs` asks a stamp, and that closes a module circle).
 - The in-flight ledgers and what reverses them: `ledger.rs` (`CopyTransaction` and `WrittenFile`, the vocabulary of what
   an operation currently has at the destination, plus the `Drop` panic net) and `reversal.rs` (the policy over it: the
   recheck before each destructive act, and `ReversalTally`), plus `unblocked_removal.rs` (the one removal every reversal

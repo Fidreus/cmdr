@@ -15,7 +15,8 @@ use std::sync::Arc;
 
 use super::super::error_classification::{IoResultExt, classify_io_error};
 use super::super::host::Announced;
-use super::super::ledger::{WrittenFile, WrittenIdentity};
+use super::super::ledger::WrittenFile;
+use super::super::node_id::NodeId;
 use super::super::overwrite::{NotMade, rename_no_replace, safe_overwrite_dir};
 use super::super::reversal::{LocalRetries, Recheck, ReversalTally, recheck_local, refusal_reason};
 use super::super::state::{WindDown, WriteOperationState};
@@ -350,7 +351,7 @@ fn restore_rename(landed: &Path, original_source: &Path, force: bool, rename: &R
 /// The recorded node id is the right side to compare: the recheck above just
 /// proved the entry still at the landed path carries it.
 fn occupant_is_the_item_itself(item: &MovedItem, at: &Path, occupant: &fs::Metadata) -> bool {
-    match (item.landed.identity.node(), WrittenIdentity::node_of_stat(at, occupant)) {
+    match (item.landed.identity.node(), NodeId::of_stat(at, occupant)) {
         (Some(recorded), Some(live)) => recorded == live,
         // Nothing to compare, so nothing is proven — and an unproven restore that
         // might overwrite is one we don't make.

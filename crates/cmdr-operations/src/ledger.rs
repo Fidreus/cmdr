@@ -16,11 +16,10 @@ use std::fs::Metadata;
 use std::path::Path;
 use std::path::PathBuf;
 
-use cmdr_fs::file_identity::{FileId, Follow};
-
 use cmdr_fs::volume::LandedModified;
 
 use super::displaced_entry::DisplacedEntry;
+use super::node_id::NodeId;
 use super::types::RecoveredOriginal;
 
 /// One destination path this operation put on disk, with the identity a reversal
@@ -180,7 +179,7 @@ impl WrittenIdentity {
             return Self::Unverifiable;
         };
         // No node id, no identity: size alone isn't one worth deleting on.
-        let Some(node) = Self::node_of_stat(path, meta) else {
+        let Some(node) = NodeId::of_stat(path, meta) else {
             return Self::Unverifiable;
         };
         if meta.is_dir() {
@@ -207,17 +206,6 @@ impl WrittenIdentity {
         }
     }
 
-    /// The node id of the entry at `path`, which the caller already stat'd with
-    /// `symlink_metadata`: off `meta` where the OS's metadata carries one (POSIX's
-    /// `st_dev`/`st_ino`, no extra call), else read through a handle at `path`, the
-    /// link itself (Windows' volume serial and file id, `FileId::at`). `None` where
-    /// neither answers.
-    pub(crate) fn node_of_stat(path: &Path, meta: &Metadata) -> Option<NodeId> {
-        FileId::of(meta)
-            .or_else(|| FileId::at(path, Follow::NotLinks))
-            .map(NodeId)
-    }
-
     /// The size this entry was recorded with, for the journal row that mirrors
     /// it. `None` wherever a size was never part of the identity.
     pub(crate) fn recorded_size(&self) -> Option<u64> {
@@ -227,11 +215,6 @@ impl WrittenIdentity {
         }
     }
 }
-
-/// A local filesystem node. Equal ids are the same file: the device disambiguates
-/// node numbers, which are only unique per filesystem.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct NodeId(FileId);
 
 // ============================================================================
 // The local copy's ledger

@@ -14,7 +14,7 @@ use cmdr_fs::metadata::{CarriedMetadata, UserFlags};
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::Volume;
 
-use super::super::ledger::{NodeId, WrittenIdentity};
+use super::super::node_id::NodeId;
 
 /// What comparing two looks at one path came to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,7 +70,7 @@ impl LocalStamp {
         Self {
             size: metadata.len(),
             modified: metadata.modified().ok(),
-            node: WrittenIdentity::node_of_stat(path, metadata),
+            node: NodeId::of_stat(path, metadata),
             changed: None,
             sidecar: None,
             flags: CarriedMetadata::of_local_stat(metadata).flags,

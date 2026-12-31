@@ -44,6 +44,7 @@ use cmdr_operation_log::types::SkipReason;
 #[cfg(test)]
 use super::ledger::CopyTransaction;
 use super::ledger::{WrittenFile, WrittenIdentity};
+use super::node_id::NodeId;
 use super::put_back::is_in_use;
 use super::state::WindDown;
 use super::types::{CancelRollback, CancelRollbackOutcome};
@@ -131,14 +132,14 @@ fn recheck_stat(file: &WrittenFile, live: &fs::Metadata) -> Recheck {
             );
             Recheck::Skip(SkipReason::UnverifiablePrecondition)
         }
-        WrittenIdentity::LocalDir { node } => match WrittenIdentity::node_of_stat(&file.path, live) {
+        WrittenIdentity::LocalDir { node } => match NodeId::of_stat(&file.path, live) {
             // A directory's own size shifts as children come and go, so the node
             // id is the whole check.
             Some(live_node) if live_node == *node => Recheck::Act,
             Some(_) => Recheck::Skip(SkipReason::Drift),
             None => Recheck::Skip(SkipReason::UnverifiablePrecondition),
         },
-        WrittenIdentity::LocalFile { size, node } => match WrittenIdentity::node_of_stat(&file.path, live) {
+        WrittenIdentity::LocalFile { size, node } => match NodeId::of_stat(&file.path, live) {
             Some(live_node) if live_node != *node => Recheck::Skip(SkipReason::Drift),
             Some(_) => Recheck::of(verify_snapshot(Some(*size as i64), None, Some(live.len()), None)),
             None => Recheck::Skip(SkipReason::UnverifiablePrecondition),

@@ -189,6 +189,7 @@ mod moved_temp;
 mod mutation_error;
 mod mutation_reply;
 mod name_rules;
+mod node_id;
 #[cfg(test)]
 mod non_utf8_name_tests;
 mod not_sure;
