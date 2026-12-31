@@ -2714,7 +2714,7 @@
   "@fileOperations.partlyDone.hint.linkRefused": {
     "sourceHash": "b1de061"
   },
-  "fileOperations.partlyDone.reason.linkNotHeld": "Odkaz, který v cíli nejde znovu vytvořit",
+  "fileOperations.partlyDone.reason.linkNotHeld": "Odkaz, který v cíli nejde znovu vytvořit",
   "@fileOperations.partlyDone.reason.linkNotHeld": {
     "sourceHash": "64724a8"
   },
