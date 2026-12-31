@@ -31,8 +31,8 @@ pub(crate) enum Unreachable {
     DidNotStart,
     /// Cmdr is running, but it isn't listening for agents (the setting is off).
     NotAccepting,
-    /// Cmdr isn't running, and this copy of the command can't start it: it isn't inside a bundle
-    /// (and no `CMDR_BUNDLE_ID` names one), or no bundle ships it on this OS yet.
+    /// Nobody listens, and this copy of the command can neither look for a running Cmdr nor start one: it isn't
+    /// inside a bundle (and no `CMDR_BUNDLE_ID` names one), or no bundle ships it on this OS yet.
     CantStartHere,
     /// Something answers at the address, but it isn't this user's Cmdr, or the connection broke
     /// on the way in.
@@ -87,7 +87,7 @@ impl Unreachable {
                 return Cow::Borrowed(not_accepting(place.data_dir.as_deref().is_some_and(short)));
             }
             Unreachable::CantStartHere => {
-                "Cmdr isn't running, and this copy of the command can't start it. Open Cmdr, then try again."
+                "Nothing answers for Cmdr. Either it isn't running, and this copy of the command can't start it, or it isn't accepting agents. Open Cmdr, check that Settings > AI > MCP server is on, then try again."
             }
             Unreachable::CouldNotConnect => {
                 "Couldn't connect to Cmdr: something else answered at its address, or the connection broke. Quit and reopen Cmdr, then try again."
@@ -228,6 +228,16 @@ mod tests {
             not_accepting(false)
         );
         assert!(!not_accepting(false).contains("reopen") && not_accepting(true).contains("quit and reopen"));
+    }
+
+    /// Outside a bundle nobody looked for a running Cmdr, so it says what's possible: with the switch off, it may
+    /// well be running.
+    #[test]
+    fn outside_a_bundle_it_never_claims_that_cmdr_is_not_running() {
+        assert_eq!(
+            Unreachable::CantStartHere.message(&place_on("/data")),
+            "Nothing answers for Cmdr. Either it isn't running, and this copy of the command can't start it, or it isn't accepting agents. Open Cmdr, check that Settings > AI > MCP server is on, then try again."
+        );
     }
 
     /// Whoever runs the sandbox has to know what to allow, and nothing else tells them.

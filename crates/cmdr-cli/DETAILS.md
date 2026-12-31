@@ -66,7 +66,8 @@ it. Then `SocketPlace::of` gives a **short folder** instead, `<the user's own fo
    it would otherwise start the installed Cmdr for whatever data dir it was pointed at.
 5. Poll the socket every 50 ms for up to 20 s. Then `NotAccepting` if Cmdr runs by now, else `DidNotStart`.
 
-Off macOS there's no bundle with this binary in it yet, so step 4 answers `CantStartHere` (`cmdrNotRunning`).
+Off macOS there's no bundle with this binary in it yet, so step 4 answers `CantStartHere` (`cmdrNotRunning`). Outside a
+bundle step 3 has nothing to look for, so its sentence names both reasons: Cmdr isn't running, or its switch is off.
 
 **Decision: an in-band typed error, not an exit.** When Cmdr can't be reached, `cmdr mcp` stays up and answers each
 request with JSON-RPC `-32603`, a sentence, and `data.refusal` (`noDataDir`, `addressTooLong`, `cmdrNotFound`,

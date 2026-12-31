@@ -78,7 +78,8 @@ All of these end with 7, and `message` says what to do:
 
 - `notAcceptingAgents`: Cmdr runs, and "MCP server" is off in Settings > AI. Or it was updated and not reopened yet,
   which matters only where the path of its data folder is very long.
-- `cmdrNotRunning`, `cmdrNotFound`, `cmdrDidNotStart`: Cmdr isn't running, and couldn't be started from here.
+- `cmdrNotFound`, `cmdrDidNotStart`: Cmdr isn't running, and couldn't be started from here.
+- `cmdrNotRunning`: the same, or it runs with "MCP server" off. A copy of the command outside `Cmdr.app` can't tell.
 - `socketBlocked`: the system kept the command from Cmdr's socket, most often a sandbox around the shell. The message
   names the address to allow.
 - `cmdrTooOld`: the Cmdr that runs is older than the command. Quit and reopen it.
