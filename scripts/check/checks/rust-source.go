@@ -286,9 +286,13 @@ func rustWords(masked, word string) func(yield func(int) bool) {
 }
 
 // rustIdentAfter reads the identifier at or after the offset, whitespace aside, and where it
-// ends. The name is "" when something else comes first.
+// ends. The name is "" when something else comes first. A raw one (`r#move`) is the word it spells:
+// that's what its file is called too.
 func rustIdentAfter(masked string, at int) (name string, end int) {
 	start := skipRustSpace(masked, at)
+	if raw := start + len("r#"); strings.HasPrefix(masked[start:], "r#") && raw < len(masked) && isRustIdentByte(masked[raw]) {
+		start = raw
+	}
 	end = start
 	for end < len(masked) && isRustIdentByte(masked[end]) {
 		end++

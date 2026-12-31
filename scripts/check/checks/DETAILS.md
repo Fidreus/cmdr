@@ -1307,14 +1307,15 @@ Who may change an allowlist, and when. The short form is in `AGENTS.md` § Hard 
   when that's a genuine architectural win, bump otherwise. Every entry carries a `reason` for that call, or
   `TODO: <why it should be split, and how>` when the bump shouldn't stay; the commit says which.
 - **Every other allowlist needs David's explicit consent to loosen**: a new entry, a raised number, a new `exempt`. That
-  covers `module-cycles`, `module-pairs`, `app-globals`, and `operations-removals` (following a rename or a move there
-  isn't loosening), the coverage allowlist, the E2E duration allowlist, and the error-level `docs-reachable` /
-  `desktop-i18n-doc-citations` (connect the orphan, or repoint the citation).
-- **Three carve-outs**: an i18n `decisionsBytes` budget rises when new rulings need room (distill first);
-  `invariant-density` is mothballed (no lane runs it, its allowlist is hand-bumpable); an `index-crate-isolation`
-  ceiling rises when the lead agent (the session that spawned the work, or a solo session) judges the wider surface
-  reasonable, without asking David, said in the crate's root `DETAILS.md` (its capped-surface section, for example
-  `crates/cmdr-operations/DETAILS.md` § "The public surface is capped") and the commit, ❌ never merely to pass.
+  covers `module-cycles`, `module-pairs`, `app-globals`, the coverage allowlist, the E2E duration allowlist, and the
+  error-level `docs-reachable` / `desktop-i18n-doc-citations` (connect the orphan, or repoint the citation).
+- **Four carve-outs**: an `operations-removals` entry with a real proof is the agent's to add, and only a `TODO` one
+  needs David's OK (§ "Operations removals"); an i18n `decisionsBytes` budget rises when new rulings need room (distill
+  first); `invariant-density` is mothballed (no lane runs it, its allowlist is hand-bumpable); an
+  `index-crate-isolation` ceiling rises when the lead agent (the session that spawned the work, or a solo session)
+  judges the wider surface reasonable, without asking David, said in the crate's root `DETAILS.md` (its capped-surface
+  section, for example `crates/cmdr-operations/DETAILS.md` § "The public surface is capped") and the commit, ❌ never
+  merely to pass.
 
 ## svelte-tests coverage isolation
 
@@ -2402,22 +2403,35 @@ once at most; a global made by a macro isn't seen; a new global can take a remov
 `operations-removals` (`IsFast`, `cmdr-operations` alone, #2657) lists every call in the write engine's shipped code
 that deletes, renames, or replaces, per file, with what proves it's safe there. A call that isn't on
 `operations-removals-allowlist.json`, or one more of a name, fails, and the message points to
-`crates/cmdr-operations/src/removal/`. It started at 131 calls in 64 files, with 82 reasons (2026-12-31), and takes ~0.1
-s for 545 files.
+`crates/cmdr-operations/src/removal/`. It takes ~0.1 s.
 
 **It can't tell whether a reason is true.** It makes sure that somebody wrote one, and that a review sees it change. A
 reason names the proof (the stamp compared, the record that Cmdr made the file, the person's answer), ❌ not what the
 call does. `TODO: ` marks one that still needs its proof named, and the success message counts those.
 
+**Who may add one**: an agent, by itself, for an entry with a real proof, once it has read the code that proves it. An
+entry that starts with `TODO` needs David's OK. No proof: keep the file, and don't make the call.
+
+The list has three parts:
+
+- **`files`**: a file's calls and their reason.
+- **`refusesTakenName`**: how many of a file's renames refuse a taken name. None can replace a file, so they're only
+  counted. The scan tells them itself: the no-replace functions by name, and a `Volume::rename` whose last argument is a
+  literal `false` (`.rename(false)`), which its trait promises and every backend's conformance run checks. One whose
+  `force` turns `true` or into a variable is a `.rename`, and needs a reason.
+- **`callersAsk`**: pass-throughs that ask nothing, each with the files that do. Every one of those has to have a reason
+  under `files`. ❌ Only for a pass-through whose own name is counted, or a new caller goes unseen.
+
 What counts:
 
-- **`Volume`'s** `delete`, `delete_with_cancel`, `delete_directory`, `delete_files`, and `rename`, as a method on
-  anything but a bare `self`. The list spells a method with a dot (`.rename`) and a function without (`rename`).
+- **`Volume`'s** `delete`, `delete_with_cancel`, `delete_directory`, `delete_files`, `rename`, and `publish_whole`, as a
+  method on anything but a bare `self`. The list spells a method with a dot (`.rename`) and a function without
+  (`rename`).
 - **The disk's**: the removing and renaming functions of `cmdr_fs::disk`, `cmdr_fs::dir_read`, `cmdr_fs::metadata` (past
   a lock), and `cmdr_local`, `std::fs`'s and the systems' own by name, and the trash calls of macOS, Windows, and the
-  `trash` crate. Called, or handed on as a value, under any `use … as`.
-- **The engine's wrappers that ask nothing** (`rename_no_replace`, `rename_exclusive`, `delete_clearing_blockers`): the
-  question is their callers', so each caller is listed too.
+  `trash` crate. Called, or handed on as a value, under any `use … as`, and once where a `pub use … as` gives one out.
+- **The engine's wrappers that ask nothing** (`rename_no_replace`, `rename_exclusive`, `delete_clearing_blockers`, the
+  leftover sweep's `remove_temp` and `remove_empty_dir`): the question is their callers', so each caller is listed too.
 
 **Decision: a scan by name, not by type.** Why: Clippy's `disallowed-methods` knows the types, but its `#[expect]`
 covers a whole function and every banned call in it, the `std::fs` ban included, and it sees one OS at a time.
@@ -2428,16 +2442,18 @@ covers a whole function and every banned call in it, the `std::fs` ban included,
 **Decision: a feature that never ships is test code here** (`cfgNode.neverShips`): `any(test, feature = "testing")` is
 this crate's usual test gate.
 
-**A file that moves takes its entry along by hand**, which needs no OK. A failing run leaves the list alone, so the
-entry is still there.
+**A file that moves takes its entry along by hand.** A failing run leaves the list alone, so the entry is still there.
 
 **Blind spots**:
 
-- A call that changes what it's asked, not how often it's there: `force` turning `true`, a check above it going away.
+- A call that changes what it's asked, not how often it's there: a `force` variable turning `true`, a check above it
+  going away.
 - One call swapped for another of the same name in the same file.
 - A route through one of the engine's bigger doors (`carry`, `stage_and_land_file`, `DisplacedDestination::discard`,
   `delete_temp`): the call inside is listed once, its callers aren't.
 - A volume's method on a bare `self`, and a `.rename` with fewer than three arguments: a type's own.
+- A function a parent module renames with a private `use … as` and a child calls by that name, and a call spelled
+  `r#delete` or `.delete::<>()`.
 - What empties a file by writing it (`disk::create`, `truncate(true)`, a write in place on an object store).
 - Carbon's trash call and Finder's, which go by a looked-up symbol and an Apple event, and what a macro builds.
 - Everything below the engine: `cmdr-archive`, `cmdr-local`, `cmdr-operation-log`, and the backends.

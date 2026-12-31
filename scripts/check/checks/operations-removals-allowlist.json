@@ -1,5 +1,71 @@
 {
-  "$comment": "Every call in shipped code of `cmdr-operations` that deletes, renames, or replaces, per file below `crates/cmdr-operations/src/`, with what proves it's safe there (`operations-removals`, #2657). `.rename` is a method (a volume's), `rename` a function (the disk's). `safe` names the proof: the stamp that's compared, the record that says Cmdr made it, the person's answer. `TODO: ` marks one that still needs its proof named. A local run lowers the counts. A new entry or a higher number needs David's OK (scripts/check/checks/DETAILS.md § Allowlist consent); after moving or renaming a file, move its entry along.",
+  "$comment": "Every call in shipped code of `cmdr-operations` that deletes, renames, or replaces, per file below `crates/cmdr-operations/src/` (`operations-removals`, #2657). `files` says what proves each one safe: the stamp that's compared, the record that says Cmdr made it, the person's answer. `.rename` is a method (a volume's), `rename` a function (the disk's). `refusesTakenName` only counts a file's renames that can't replace anything. `callersAsk` has the calls that ask nothing themselves, with the files that do. An entry with a real proof is yours to add; one that starts with `TODO` needs David's OK (scripts/check/checks/DETAILS.md § Operations removals). A local run lowers the counts. After moving or renaming a file, move its entry along.",
+  "refusesTakenName": {
+    "carry.rs": 2,
+    "displaced_entry.rs": 1,
+    "in_flight_sweep_parked.rs": 1,
+    "in_flight_sweep_put_back.rs": 3,
+    "in_flight_sweep_surface.rs": 1,
+    "local_disk/mod.rs": 1,
+    "overwrite.rs": 2,
+    "put_back.rs": 2,
+    "rename.rs": 1,
+    "rename/bulk.rs": 7,
+    "rename/bulk/remote.rs": 1,
+    "transfer/interrupted_landing.rs": 2,
+    "transfer/move_op/mod.rs": 3,
+    "transfer/recovered_name.rs": 1,
+    "transfer/staged_write_landing_aside.rs": 1,
+    "transfer/volume/cut_off_rename.rs": 1,
+    "transfer/volume/displaced_destination.rs": 1
+  },
+  "callersAsk": {
+    "in_flight_sweep_surface.rs": {
+      "calls": {
+        ".delete": 1,
+        "remove_file": 1,
+        "remove_file_clearing_blockers": 1,
+        "remove_dir": 1
+      },
+      "callers": ["in_flight_sweep.rs"]
+    },
+    "local_disk/platform/mod.rs": {
+      "calls": {
+        "remove_leaf": 1
+      },
+      "callers": ["delete/walker.rs", "overwrite.rs", "transfer/move_op/source_sweep.rs"]
+    },
+    "local_disk/platform/unix.rs": {
+      "calls": {
+        "remove_leaf": 1
+      },
+      "callers": ["delete/walker.rs", "overwrite.rs", "transfer/move_op/source_sweep.rs"]
+    },
+    "local_disk/platform/windows.rs": {
+      "calls": {
+        "remove_leaf": 1
+      },
+      "callers": ["delete/walker.rs", "overwrite.rs", "transfer/move_op/source_sweep.rs"]
+    },
+    "rollback/verified_removal.rs": {
+      "calls": {
+        "delete_clearing_blockers": 1
+      },
+      "callers": ["rollback.rs", "rollback/empty_folder.rs"]
+    },
+    "unblocked_removal.rs": {
+      "calls": {
+        ".delete": 1,
+        ".delete_directory": 1
+      },
+      "callers": [
+        "rollback.rs",
+        "rollback/empty_folder.rs",
+        "transfer/volume/cleanup.rs",
+        "transfer/volume/held_file.rs"
+      ]
+    }
+  },
   "files": {
     "archive_edit/fresh_compress.rs": [
       {
@@ -7,6 +73,14 @@
           "remove_file": 1
         },
         "safe": "Cmdr's own: the spool in the scratch folder this compress made."
+      }
+    ],
+    "archive_edit/place_whole.rs": [
+      {
+        "calls": {
+          ".publish_whole": 1
+        },
+        "safe": "An edit's save, onto a free name (`PublishOnto::FreeName`) or over a file that still looks the way the edit read it (`PublishOnto::Only`, `OriginalLook::is_still`), which the volume asks right before."
       }
     ],
     "archive_edit/remote.rs": [
@@ -27,12 +101,6 @@
       }
     ],
     "carry.rs": [
-      {
-        "calls": {
-          ".rename": 2
-        },
-        "safe": "None replaces: every one refuses a taken name."
-      },
       {
         "calls": {
           ".delete": 3
@@ -70,7 +138,7 @@
           ".delete_with_cancel": 1,
           ".delete_directory": 1
         },
-        "safe": "The person's yes to this delete, or the caller's own look (`checked_file.rs`). A second try compares kind, size, and date first, and a folder goes only when empty."
+        "safe": "The person's yes to this delete, or the caller's own look (`checked_file.rs`). A second try first compares kind, size, and, where the server dates its files, the date, and a folder goes only when empty."
       }
     ],
     "delete/trash/platform/linux.rs": [
@@ -132,7 +200,7 @@
         "calls": {
           ".delete": 1
         },
-        "safe": "Not a volume's: `FileDeletes::delete`, whose calls are in `volume_files.rs` and `run/outage.rs`."
+        "safe": "Not a volume's: `FileDeletes::delete`, whose own calls are listed at `delete/volume_files.rs` and `delete/run/outage.rs`."
       }
     ],
     "delete/walker.rs": [
@@ -147,15 +215,9 @@
     "displaced_entry.rs": [
       {
         "calls": {
-          "rename_exclusive": 1
-        },
-        "safe": "It replaces nothing: it refuses a taken name."
-      },
-      {
-        "calls": {
           "rename": 1
         },
-        "safe": "It replaces nothing: the entry the person agreed to replace moves to a scratch name with a fresh UUID, recorded first."
+        "safe": "The entry the person agreed to replace moves to a scratch name with a fresh UUID, recorded first."
       },
       {
         "calls": {
@@ -179,34 +241,18 @@
           ".remove_file": 1
         },
         "safe": "The ledger's record: Cmdr set this file aside for a replacement of a known size, and a file of exactly that size has the name now. Where the record says how the old file looked, that's compared too."
-      }
-    ],
-    "in_flight_sweep_parked.rs": [
+      },
       {
         "calls": {
-          ".rename_no_replace": 1
+          ".remove_temp": 3
         },
-        "safe": "It replaces nothing: it refuses a taken name."
-      }
-    ],
-    "in_flight_sweep_put_back.rs": [
+        "safe": "The ledger's record says Cmdr wrote it as a temp, under a name only Cmdr gives, and it never took its final name: a landing has another record."
+      },
       {
         "calls": {
-          ".rename_no_replace": 3
+          ".remove_empty_dir": 1
         },
-        "safe": "None replaces: every one refuses a taken name."
-      }
-    ],
-    "in_flight_sweep_surface.rs": [
-      {
-        "calls": {
-          ".delete": 1,
-          "remove_file": 1,
-          "remove_file_clearing_blockers": 1,
-          "remove_dir": 1,
-          "rename_exclusive": 1
-        },
-        "safe": "The sweep's hands. `settle_kind` decides by the ledger's record and a name only Cmdr gives, the folder goes only when empty, and the rename refuses a taken name."
+        "safe": "The ledger's record says Cmdr made the staging folder, and it goes only when empty."
       }
     ],
     "instant_outage.rs": [
@@ -231,38 +277,6 @@
         "safe": "The copy's ledger says it made the folder, and only an empty one goes."
       }
     ],
-    "local_disk/mod.rs": [
-      {
-        "calls": {
-          "rename_local_exclusive": 1
-        },
-        "safe": "It replaces nothing: it refuses a taken name."
-      }
-    ],
-    "local_disk/platform/mod.rs": [
-      {
-        "calls": {
-          "remove_leaf": 1
-        },
-        "safe": "Calls nothing: it checks the function's type on every OS."
-      }
-    ],
-    "local_disk/platform/unix.rs": [
-      {
-        "calls": {
-          "remove_leaf": 1
-        },
-        "safe": "Its callers' to prove: the one-line way to `cmdr_local::remove_leaf`."
-      }
-    ],
-    "local_disk/platform/windows.rs": [
-      {
-        "calls": {
-          "remove_leaf": 1
-        },
-        "safe": "Its callers' to prove: the one-line way to `cmdr_local::remove_leaf`."
-      }
-    ],
     "moved_temp.rs": [
       {
         "calls": {
@@ -276,13 +290,7 @@
         "calls": {
           "rename": 3
         },
-        "safe": "The person's Overwrite, which takes what's at the name in one step. The other two replace nothing: they set the old entry aside, under a scratch name with a fresh UUID, recorded first."
-      },
-      {
-        "calls": {
-          "rename_no_replace": 2
-        },
-        "safe": "None replaces: every one refuses a taken name."
+        "safe": "The person's Overwrite, which takes what's at the name in one step. The other two set the old entry aside, under a scratch name with a fresh UUID, recorded first."
       },
       {
         "calls": {
@@ -295,15 +303,6 @@
           "remove_leaf": 1
         },
         "safe": "Cmdr's own: the temp this write recorded, whose source still stands."
-      }
-    ],
-    "put_back.rs": [
-      {
-        "calls": {
-          ".rename": 1,
-          "rename_exclusive": 1
-        },
-        "safe": "Neither replaces: both refuse a taken name."
       }
     ],
     "removal/placeholder.rs": [
@@ -321,28 +320,6 @@
           "rename": 1
         },
         "safe": "Only onto the item itself (the same path or file), or as the person's confirmed replace of a folder, which the OS refuses if it holds something, or of a target nobody could read."
-      },
-      {
-        "calls": {
-          "rename_no_replace": 1
-        },
-        "safe": "It replaces nothing: it refuses a taken name."
-      }
-    ],
-    "rename/bulk.rs": [
-      {
-        "calls": {
-          "rename_exclusive": 7
-        },
-        "safe": "None replaces: every one refuses a taken name. Each item is first compared with the fingerprint from the review."
-      }
-    ],
-    "rename/bulk/remote.rs": [
-      {
-        "calls": {
-          ".rename": 1
-        },
-        "safe": "It replaces nothing: it refuses a taken name. Each item is first compared with the fingerprint from the review."
       }
     ],
     "reversal.rs": [
@@ -364,14 +341,14 @@
         "calls": {
           ".rename": 1
         },
-        "safe": "The history's look right before: the item is unchanged. It refuses a taken name, unless what's there is the item itself, in another case."
+        "safe": "The history's look right before: the item is unchanged. `force` is on only where what's at the name is the item itself, in another case."
       },
       {
         "calls": {
           ".delete": 1,
           "delete_clearing_blockers": 2
         },
-        "safe": "The history's record says what the operation made, and its look right before finds the file unchanged with its original in place (`cmdr-operation-log`'s `inverse.rs`, `came_home.rs`), or the folder empty."
+        "safe": "The history's record says what the operation made, and its look right before (`cmdr-operation-log`'s `inverse.rs`, `came_home.rs`) finds a copy unchanged with its original in place, a new file still empty and plain, a moved file's second copy the same byte for byte as the one back home, or a folder empty."
       }
     ],
     "rollback/empty_folder.rs": [
@@ -380,14 +357,6 @@
           "delete_clearing_blockers": 1
         },
         "safe": "A listing right before finds the folder empty, and it's back at its home by then."
-      }
-    ],
-    "rollback/verified_removal.rs": [
-      {
-        "calls": {
-          "delete_clearing_blockers": 1
-        },
-        "safe": "Its callers' to prove (`rollback.rs`, `empty_folder.rs`): it only translates the error."
       }
     ],
     "scratch_dir.rs": [
@@ -420,14 +389,6 @@
           ".delete_directory": 2
         },
         "safe": "The volume refuses a folder that holds something: a folder of the replaced entry, whose files each went by a look against the review, or an empty one a stopped replacement left."
-      }
-    ],
-    "transfer/interrupted_landing.rs": [
-      {
-        "calls": {
-          ".rename": 2
-        },
-        "safe": "Neither replaces: both refuse a taken name."
       }
     ],
     "transfer/linux_copy.rs": [
@@ -480,12 +441,6 @@
       },
       {
         "calls": {
-          "rename_no_replace": 3
-        },
-        "safe": "None replaces: every one refuses a taken name."
-      },
-      {
-        "calls": {
           "remove_dir_all": 1,
           "remove_file": 1
         },
@@ -497,7 +452,7 @@
         "calls": {
           "remove_leaf": 1
         },
-        "safe": "The stamp from before the copy still matches right before (`compare_since_copy`), or a whole comparison with the copy did (`both_places.rs`). The copy is flushed, and its drive is still there."
+        "safe": "The stamp from before the copy still matches right before (`compare_since_copy`), or a whole comparison with the copy did (`both_places.rs`). The copy is flushed, and its drive is still there. A link that stands where a scanned folder was goes by its path alone, and what it leads to stays."
       },
       {
         "calls": {
@@ -505,14 +460,6 @@
           "remove_dir": 2
         },
         "safe": "The OS refuses a folder that holds something. The files are system files the move left out, by name, and only when nothing else is in the folder."
-      }
-    ],
-    "transfer/recovered_name.rs": [
-      {
-        "calls": {
-          ".rename": 1
-        },
-        "safe": "It replaces nothing: it refuses a taken name."
       }
     ],
     "transfer/staged_write_landing.rs": [
@@ -527,14 +474,6 @@
           ".delete": 1
         },
         "safe": "The name was claimed for this file, and a look right before finds Cmdr's empty placeholder (`placeholder::judge`). Can't tell: it stays."
-      }
-    ],
-    "transfer/staged_write_landing_aside.rs": [
-      {
-        "calls": {
-          ".rename": 1
-        },
-        "safe": "It replaces nothing: the entry the person agreed to replace moves to a scratch name with a fresh UUID, recorded first."
       }
     ],
     "transfer/staged_write_publish.rs": [
@@ -560,21 +499,7 @@
         "safe": "The copy's ledger says Cmdr made the folder, and a listing right before finds it empty."
       }
     ],
-    "transfer/volume/cut_off_rename.rs": [
-      {
-        "calls": {
-          ".rename": 1
-        },
-        "safe": "It replaces nothing: it refuses a taken name."
-      }
-    ],
     "transfer/volume/displaced_destination.rs": [
-      {
-        "calls": {
-          ".rename": 1
-        },
-        "safe": "It replaces nothing: the entry the person agreed to replace moves to a scratch name with a fresh UUID, recorded first."
-      },
       {
         "calls": {
           ".delete": 2
@@ -587,7 +512,7 @@
         "calls": {
           "delete_clearing_blockers": 1
         },
-        "safe": "The copy's ledger says Cmdr made the file, and its size (a link's target) still matches right before, below folders that aren't links now. One that something held also needs its stamp to match."
+        "safe": "The copy's ledger says Cmdr made the file, and its size (a link's target) still matches right before, below folders that aren't links now. A save of the very same size doesn't show on the first try; one that something held also needs its stamp to match."
       }
     ],
     "transfer/volume/move_file.rs": [
@@ -621,7 +546,7 @@
           ".delete_files": 2,
           ".delete_directory": 1
         },
-        "safe": "The stamp from before the copy still matches right before (`last_look.rs`, `undated.rs`). A folder goes only when empty, with the system files the move left out, once nothing else is in it."
+        "safe": "The stamp from before the copy still matches right before (`last_look.rs`). An original whose server gives no date goes only once the person said so (`undated.rs`). A folder goes only when empty, with the system files the move left out, once nothing else is in it."
       }
     ],
     "transfer/windows_copy.rs": [
@@ -630,15 +555,6 @@
           "remove_file": 1
         },
         "safe": "Cmdr's own: the temp this copy minted."
-      }
-    ],
-    "unblocked_removal.rs": [
-      {
-        "calls": {
-          ".delete": 1,
-          ".delete_directory": 1
-        },
-        "safe": "Its callers' to prove: they call it only on an item just verified as their own."
       }
     ]
   }

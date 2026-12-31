@@ -12,10 +12,12 @@ import (
 
 // operationsRemovalMethods are `Volume`'s own, counted on any receiver but a bare `self`: a volume
 // is always a field or an argument in the engine, and `self.delete(…)` is a type's own method, whose
-// body is read like any other. The last two are what macOS and Windows call their trash by.
+// body is read like any other. The last group is what macOS and Windows call theirs.
 var operationsRemovalMethods = []string{
-	"delete", "delete_with_cancel", "delete_directory", "delete_files", "rename",
-	"trashItemAtURL_resultingItemURL_error", "DeleteItem",
+	"delete", "delete_with_cancel", "delete_directory", "delete_files", "rename", "publish_whole",
+	"trashItemAtURL_resultingItemURL_error", "removeItemAtURL_error", "removeItemAtPath_error",
+	"moveItemAtURL_toURL_error", "moveItemAtPath_toPath_error",
+	"replaceItemAtURL_withItemAtURL_backupItemName_options_resultingItemURL_error", "DeleteItem",
 }
 
 // operationsRemovalFunctions are counted by name, under any path or `use` that reaches them, and as
@@ -30,14 +32,29 @@ var operationsRemovalFunctions = []string{
 	"remove_file_clearing_blockers", "remove_dir_clearing_blockers", "remove_tree_clearing_blockers",
 	// `cmdr_local`, and the systems' own.
 	"remove_leaf", "rename_local_exclusive", "rename_local_exclusive_at",
-	"renamex_np", "renameat2", "renameat", "unlink", "unlinkat", "rmdir",
-	"MoveFileExW", "ReplaceFileW", "DeleteFileW", "RemoveDirectoryW",
+	"renamex_np", "renameatx_np", "renameat2", "renameat", "unlink", "unlinkat", "rmdir",
+	"MoveFileW", "MoveFileExW", "ReplaceFileW", "DeleteFileW", "RemoveDirectoryW", "SetFileInformationByHandle",
 	// The engine's own wrappers.
-	"rename_exclusive", "rename_no_replace", "delete_clearing_blockers",
+	"rename_exclusive", "rename_no_replace", "delete_clearing_blockers", "remove_temp", "remove_empty_dir",
+}
+
+// operationsRefusingNames are the renames that refuse a taken name, so none can cost a file: the
+// kernel's no-replace ones by what they're called, and `Volume::rename` where `force` is a literal
+// `false`, which its trait promises and every backend's conformance run checks.
+var operationsRefusingNames = []string{
+	"rename_exclusive", "rename_no_replace", "rename_local_exclusive", "rename_local_exclusive_at", refusingVolumeRename,
+}
+
+const refusingVolumeRename = ".rename(false)"
+
+// refusesTakenName reports whether a call of this name is one of those. The leftover sweep's surfaces
+// have theirs as methods.
+func (r operationsRemoval) refusesTakenName() bool {
+	return slices.Contains(operationsRefusingNames, r.name) || slices.Contains(operationsRefusingNames, strings.TrimPrefix(r.name, "."))
 }
 
 // operationsRemovalAmbiguous are function names too common to count by themselves (`disk::rename`,
-// `trash::delete`): they need a path, or a `use` that names them.
+// `trash::delete`): they need a path, a `use` that names them, or a glob that can bring them.
 var operationsRemovalAmbiguous = []string{"rename", "delete"}
 
 // operationsRemoval is one counted call. name has a leading dot for a method.
@@ -89,20 +106,24 @@ func (f *rustModuleFile) operationsRemovals(srcDir string) []operationsRemoval {
 	for _, name := range slices.Concat(operationsRemovalMethods, operationsRemovalFunctions) {
 		words[name] = name
 	}
+	type hit struct {
+		at   int
+		name string
+	}
+	var hits []hit
 	imported := map[string]bool{}
 	for _, imp := range imports {
 		if name := lastPathSegment(imp.path); isOperationsRemovalFunction(name) && !inRegions(f.testSpans, imp.start) {
+			// Given out under a name nobody looks for (`pub use … as gone`), it's as good as called.
+			if words[imp.name] == "" && f.isPublicUse(imp.start) {
+				hits = append(hits, hit{imp.start, name})
+			}
 			words[imp.name], imported[imp.name] = name, true
 		}
 	}
 
 	lineStarts := lineStartOffsets(f.source)
 	lines := strings.Split(f.source, "\n")
-	type hit struct {
-		at   int
-		name string
-	}
-	var hits []hit
 	for _, word := range sortedKeys(words) {
 		for at := range rustWords(f.masked, word) {
 			if inRegions(f.testSpans, at) || imports.cover(at) {
@@ -142,10 +163,25 @@ func (f *rustModuleFile) removalAt(at int, word, name string, imported bool, imp
 	if imported {
 		return name
 	}
-	if f.isCallAt(next) && f.reachesByBareName(word, imports) {
+	if (f.isCallAt(next) || f.isHandedOn(before, next)) && f.reachesByBareName(word, next, imports) {
 		return word
 	}
 	return ""
+}
+
+// isPublicUse reports whether the `use` at the offset gives its names out: `pub`, `pub(crate)`.
+func (f *rustModuleFile) isPublicUse(at int) bool {
+	before := strings.TrimRight(f.masked[:at], " \t\r\n")
+	if strings.HasSuffix(before, ")") {
+		before = strings.TrimRight(before[:strings.LastIndexByte(before, '(')+1], "( \t\r\n")
+	}
+	return endsWithRustWord(before, "pub")
+}
+
+// isHandedOn reports whether a bare word is a value on its own: an argument, or what a `let` takes.
+func (f *rustModuleFile) isHandedOn(before string, next int) bool {
+	return next < len(f.masked) && strings.IndexByte(",);", f.masked[next]) >= 0 &&
+		before != "" && strings.IndexByte("(,=", before[len(before)-1]) >= 0
 }
 
 func (f *rustModuleFile) isCallAt(next int) bool {
@@ -159,21 +195,35 @@ func (f *rustModuleFile) removalMethod(receiver, word string, next int) string {
 	if !f.isCallAt(next) || !isOurs || endsWithBareSelf(receiver) {
 		return ""
 	}
-	// `Volume::rename` takes both ends and `force`; a type's own `rename` rarely does.
-	if word == "rename" && rustArgumentCommas(f.masked, next) < 2 {
-		return ""
+	if word == "rename" {
+		// `Volume::rename` takes both ends and `force`; a type's own `rename` rarely does.
+		args := rustArguments(f.masked, next)
+		if len(args) < 3 {
+			return ""
+		}
+		if args[2] == "false" {
+			return refusingVolumeRename
+		}
 	}
 	return "." + word
 }
 
 // reachesByBareName reports whether a bare name that no `use` spells out can be the function: it's
 // from a glob, or defined right here. Else a parameter or a binding shares the name.
-func (f *rustModuleFile) reachesByBareName(word string, imports rustImportList) bool {
-	if slices.Contains(operationsRemovalAmbiguous, word) {
-		return slices.ContainsFunc(imports, func(i rustImport) bool { return i.name == "*" && lastPathSegment(i.path) == "disk" })
+func (f *rustModuleFile) reachesByBareName(word string, next int, imports rustImportList) bool {
+	hasGlob := func(over ...string) bool {
+		return slices.ContainsFunc(imports, func(i rustImport) bool {
+			return i.name == "*" && (len(over) == 0 || slices.Contains(over, lastPathSegment(i.path)))
+		})
 	}
-	return isOperationsRemovalFunction(word) &&
-		(slices.ContainsFunc(imports, func(i rustImport) bool { return i.name == "*" }) || definesRustFunction(f.masked, word))
+	switch {
+	case word == "delete":
+		return hasGlob("trash")
+	case word == "rename":
+		// Any glob may bring the disk's, which takes both ends; a closure of the name rarely does.
+		return hasGlob("disk", "fs") || hasGlob() && f.isCallAt(next) && len(rustArguments(f.masked, next)) == 2
+	}
+	return isOperationsRemovalFunction(word) && (hasGlob() || definesRustFunction(f.masked, word))
 }
 
 func isOperationsRemovalFunction(name string) bool {
@@ -200,24 +250,32 @@ func endsWithBareSelf(receiver string) bool {
 	return endsWithRustWord(receiver, "self") && !strings.HasSuffix(strings.TrimSuffix(receiver, "self"), ".")
 }
 
-// rustArgumentCommas counts the commas between the arguments of the call that opens at the offset.
-func rustArgumentCommas(masked string, open int) int {
-	depth, commas := 0, 0
+// rustArguments splits the call that opens at the offset into its arguments.
+func rustArguments(masked string, open int) []string {
+	var args []string
+	depth, start := 0, open+1
+	take := func(end int) {
+		if arg := strings.TrimSpace(masked[start:end]); arg != "" {
+			args = append(args, arg)
+		}
+		start = end + 1
+	}
 	for i := open; i < len(masked); i++ {
 		switch masked[i] {
 		case '(', '[', '{':
 			depth++
 		case ')', ']', '}':
 			if depth--; depth == 0 {
-				return commas
+				take(i)
+				return args
 			}
 		case ',':
 			if depth == 1 {
-				commas++
+				take(i)
 			}
 		}
 	}
-	return commas
+	return args
 }
 
 func definesRustFunction(masked, name string) bool {

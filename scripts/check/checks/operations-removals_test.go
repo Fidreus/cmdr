@@ -14,11 +14,17 @@ import (
 // `src/`) and accepted calls, and returns the list as the run left it.
 func runOperationsRemovalsOn(t *testing.T, files map[string]string, accepted map[string][]operationsRemovalGroup, ci bool) (map[string][]operationsRemovalGroup, CheckResult, error) {
 	t.Helper()
+	left, res, err := runOperationsRemovalsWith(t, files, operationsRemovalsAllowlist{Files: accepted}, ci)
+	return left.Files, res, err
+}
+
+func runOperationsRemovalsWith(t *testing.T, files map[string]string, accepted operationsRemovalsAllowlist, ci bool) (operationsRemovalsAllowlist, CheckResult, error) {
+	t.Helper()
 	root := t.TempDir()
 	for rel, body := range files {
 		mustWrite(t, filepath.Join(root, operationsSrcDir, rel), body)
 	}
-	seeded, err := json.Marshal(operationsRemovalsAllowlist{Files: accepted})
+	seeded, err := json.Marshal(accepted)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +40,7 @@ func runOperationsRemovalsOn(t *testing.T, files map[string]string, accepted map
 	if jsonErr := json.Unmarshal(data, &left); jsonErr != nil {
 		t.Fatal(jsonErr)
 	}
-	return left.Files, res, err
+	return left, res, err
 }
 
 // removals is one group of accepted calls with a reason.
@@ -68,8 +74,14 @@ func TestOperationsRemovals_FindsEverySpellingOfACall(t *testing.T) {
 		{".delete_with_cancel", "async fn f(volume: &dyn Volume) { volume.delete_with_cancel(path, cancel).await; }"},
 		{".delete_directory", "async fn f(volume: &dyn Volume) { volume.delete_directory(path, None).await; }"},
 		{".delete_files", "async fn f(volume: &dyn Volume) { volume.delete_files(&paths).await; }"},
-		{".rename", "async fn f(volume: &dyn Volume) { volume.rename(from, to, false).await; }"},
+		{".rename", "async fn f(volume: &dyn Volume) { volume.rename(from, to, true).await; }"},
 		{".rename", "async fn f(volume: &dyn Volume) { volume.rename(\n    &a(1, 2),\n    to,\n    force,\n).await; }"},
+		{".rename", "async fn f(volume: &dyn Volume) { volume.rename(from, to, is_it(false)).await; }"},
+		// `false` refuses a taken name, so it's a call of its own: one that turns `true` is a new one.
+		{".rename(false)", "async fn f(volume: &dyn Volume) { volume.rename(from, to, false).await; }"},
+		{".rename(false)", "async fn f(volume: &dyn Volume) { volume.rename(\n    &a(1, 2),\n    to,\n    false,\n).await; }"},
+		{".publish_whole", "async fn f(volume: &dyn Volume) { volume.publish_whole(path, onto, length, stream, &tell).await; }"},
+		{".remove_temp", "async fn f<S: Surface>(surface: &S) { surface.remove_temp(path).await; }"},
 		{".remove_file", "async fn f<S: Surface>(surface: &S) { surface.remove_file(path).await; }"},
 		{"delete", "async fn f(volume: &dyn Volume) { Volume::delete(volume, path).await; }"},
 		{"delete", "fn f() { trash::delete(path); }"},
@@ -79,6 +91,14 @@ func TestOperationsRemovals_FindsEverySpellingOfACall(t *testing.T) {
 		{"remove_file", "fn f() { cmdr_fs::disk::remove_file(path); }"},
 		{"remove_file", "fn f() { cmdr_fs :: disk\n    :: remove_file(path); }"},
 		{"remove_file", "use cmdr_fs::disk::*;\nfn f() { remove_file(path); }"},
+		{"remove_file", "use cmdr_fs::disk::*;\nfn f() { let go = remove_file; }"},
+		{"remove_file", "use cmdr_fs::disk::*;\nfn f() { paths.iter().try_for_each(remove_file); }"},
+		{"rename", "use super::*;\nfn f() { rename(a, b); }"},
+		{"rename", "use std::fs::*;\nfn f() { rename(a, b); }"},
+		{"delete", "use trash::*;\nfn f() { delete(path); }"},
+		// Given out under a name nobody looks for.
+		{"remove_file", "pub(crate) use cmdr_fs::disk::remove_file as gone;"},
+		{"rename", "pub use cmdr_fs::disk::{metadata, rename as put};"},
 		// Handed on as a value, it's called somewhere the scan can't follow.
 		{"remove_file", "use cmdr_fs::disk as fs;\nfn f() { paths.iter().try_for_each(fs::remove_file); }"},
 		{"remove_dir", "use cmdr_fs::disk as fs;\nfn f() { fs::remove_dir(path); }"},
@@ -101,6 +121,7 @@ func TestOperationsRemovals_LeavesOutWhatIsNoCall(t *testing.T) {
 		"// volume.delete(path)\n/* fs::rename(a, b) */\nfn f() {}",
 		"/// `volume.delete(path)`\nfn f() { log(\"volume.delete(path)\", r#\"fs::remove_file(path)\"#); }",
 		"use cmdr_fs::disk::{remove_file, rename};",
+		"pub(crate) use cmdr_fs::disk::remove_file;",
 		"mod delete { pub mod trash {} }\nfn f() { crate::delete::trash::start(); }",
 		"pub(in crate::delete) struct Listed;\nfn f(item: &DeleteItem) {}",
 		"trait Surface { async fn remove_file(&self, path: &Path) -> Removal; }",
@@ -108,6 +129,7 @@ func TestOperationsRemovals_LeavesOutWhatIsNoCall(t *testing.T) {
 		"impl Run { async fn go(&self) { self.delete(item).await; Self::delete(item); } }",
 		"impl Publish { async fn go(self) { publish.rename(dest_volume).await; } }",
 		"fn f(remove_file: impl Fn(&Path)) { remove_file(path); }",
+		"use super::*;\nfn f(rename: impl Fn() -> Done) { rename(); }",
 		"fn f() { queue.delete_later(path); names.renamed(a, b, c); }",
 	} {
 		if got := removalCallsIn(t, body); len(got) > 0 {
@@ -194,6 +216,86 @@ func TestOperationsRemovals_ASwappedCallFails(t *testing.T) {
 	accepted := map[string][]operationsRemovalGroup{"sweep.rs": removals(map[string]int{"rename_exclusive": 1})}
 	if _, _, err := runOperationsRemovalsOn(t, files, accepted, true); err == nil {
 		t.Error("a replacing rename took the place of one that refuses")
+	}
+}
+
+// A call whose rename refuses a taken name needs a count and no reason; the day it replaces, it does.
+func TestOperationsRemovals_ARenameThatRefusesATakenNameNeedsNoReason(t *testing.T) {
+	refusing := `async fn f(volume: &dyn Volume) {
+    volume.rename(from, to, false).await;
+    rename_exclusive(a, b);
+}
+fn rename_exclusive(a: &Path, b: &Path) {}`
+	files := map[string]string{"lib.rs": "mod sweep;", "sweep.rs": refusing}
+	if _, _, err := runOperationsRemovalsWith(t, files, operationsRemovalsAllowlist{}, true); err == nil {
+		t.Error("a new one passed uncounted")
+	} else if !strings.Contains(err.Error(), "`refusesTakenName`") || strings.Contains(err.Error(), "vouched") {
+		t.Errorf("the message asks for a reason:\n%v", err)
+	}
+
+	list := operationsRemovalsAllowlist{RefusesTakenName: map[string]int{"sweep.rs": 2}}
+	if _, _, err := runOperationsRemovalsWith(t, files, list, true); err != nil {
+		t.Errorf("counted, it fails: %v", err)
+	}
+	files["sweep.rs"] = strings.Replace(refusing, "false", "true", 1)
+	if _, _, err := runOperationsRemovalsWith(t, files, list, true); err == nil || !strings.Contains(err.Error(), "1 `.rename`, 0 listed") {
+		t.Errorf("the one that replaces now passed as the one that refused: %v", err)
+	}
+
+	files["sweep.rs"] = "fn f() {}"
+	left, res, err := runOperationsRemovalsWith(t, files, list, false)
+	if err != nil || !res.MadeChanges || len(left.RefusesTakenName) != 0 {
+		t.Errorf("both gone: left %v, changes %v, err %v", left.RefusesTakenName, res.MadeChanges, err)
+	}
+}
+
+// A pass-through asks nothing, so it names who does, and each of those has to have a reason.
+func TestOperationsRemovals_APassThroughNamesWhoAsks(t *testing.T) {
+	files := map[string]string{
+		"lib.rs":     "mod unblock;\nmod undo;",
+		"unblock.rs": "async fn delete_clearing_blockers(volume: &dyn Volume) { volume.delete(path).await; }",
+		"undo.rs":    "async fn f() { crate::unblock::delete_clearing_blockers(volume).await; }",
+	}
+	list := func(callers ...string) operationsRemovalsAllowlist {
+		return operationsRemovalsAllowlist{
+			CallersAsk: map[string]operationsPassThrough{"unblock.rs": {Calls: map[string]int{".delete": 1}, Callers: callers}},
+			Files:      map[string][]operationsRemovalGroup{"undo.rs": removals(map[string]int{"delete_clearing_blockers": 1})},
+		}
+	}
+	if _, _, err := runOperationsRemovalsWith(t, files, list("undo.rs"), true); err != nil {
+		t.Errorf("with its caller named: %v", err)
+	}
+	for name, callers := range map[string][]string{"none": nil, "a file that's gone": {"undone.rs"}, "itself": {"unblock.rs"}} {
+		if _, _, err := runOperationsRemovalsWith(t, files, list(callers...), true); err == nil {
+			t.Errorf("%s passed for its callers", name)
+		}
+	}
+	twice := list("undo.rs")
+	twice.Files["unblock.rs"] = removals(map[string]int{".delete": 1})
+	if _, _, err := runOperationsRemovalsWith(t, files, twice, true); err == nil {
+		t.Error("one call passed as asked for here and by its callers")
+	}
+	files["unblock.rs"] += "\nasync fn g(volume: &dyn Volume) { volume.delete(path).await; }"
+	if _, _, err := runOperationsRemovalsWith(t, files, list("undo.rs"), true); err == nil {
+		t.Error("a second call in a pass-through passed")
+	}
+	files["unblock.rs"] = ""
+	left, res, err := runOperationsRemovalsWith(t, files, list("undo.rs"), false)
+	if err != nil || !res.MadeChanges || len(left.CallersAsk) != 0 {
+		t.Errorf("its call gone: left %v, changes %v, err %v", left.CallersAsk, res.MadeChanges, err)
+	}
+}
+
+func TestOperationsRemovals_ReadsAModuleNamedByAKeyword(t *testing.T) {
+	files := map[string]string{
+		"lib.rs":                "mod transfer;",
+		"transfer/mod.rs":       "mod r#move;",
+		"transfer/move.rs":      "mod deep;",
+		"transfer/move/deep.rs": "fn f() { cmdr_fs::disk::remove_file(a); }",
+	}
+	_, _, err := runOperationsRemovalsOn(t, files, nil, true)
+	if err == nil || !strings.Contains(err.Error(), "src/transfer/move/deep.rs:1") {
+		t.Errorf("`mod r#move;` hid what's below it: %v", err)
 	}
 }
 
