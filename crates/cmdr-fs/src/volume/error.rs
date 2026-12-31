@@ -328,6 +328,16 @@ pub enum VolumeError {
     /// to a file that isn't the version it was reading (`cmdr-smb` `resume.rs`),
     /// which the viewer reloads on.
     SourceChanged(String),
+    /// [`SourceChanged`](Self::SourceChanged) during a rename that copies, whose copy is still at
+    /// the new name: it replaced what was there, or the server wouldn't let go of it. The source
+    /// stays too. ❗ Its own variant because "nothing was saved" isn't true then. Raised by an S3
+    /// rename (`cmdr-s3` `mutation.rs`).
+    SourceChangedCopyStays {
+        /// The source, which holds the new version.
+        path: String,
+        /// Where the copy is. It may be of the version before.
+        copy: String,
+    },
     /// The entry has no bytes a copy can carry: a symlink the backend can't
     /// recreate, or a device, fifo, or socket. Carries the path.
     ///
@@ -498,6 +508,10 @@ impl ErrorLogText for VolumeError {
                 LogPrivate::file_path(path),
             ),
             Self::SourceChanged(path) => ("The source changed during the copy: ", LogPrivate::file_path(path)),
+            Self::SourceChangedCopyStays { path, .. } => (
+                "The source changed during its rename, and the copy stays: ",
+                LogPrivate::file_path(path),
+            ),
             Self::NoContent(path) => ("No bytes to copy (a link or a special file): ", LogPrivate::path(path)),
             Self::HoldsUnlistedItems(path) => (
                 "Holds only items under names no path can address: ",

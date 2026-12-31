@@ -30,6 +30,16 @@ pub enum RenameWork {
     CopyThenDelete,
 }
 
+/// How [`Volume::rename_as_listed`] ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AsListed {
+    /// It's at its new name.
+    Renamed,
+    /// Nothing happened: the file isn't what the row says, or this volume can't tell without
+    /// asking for the row again.
+    NotAsListed,
+}
+
 /// What [`Volume::tally_subtree`] counted under
 /// one path.
 #[derive(Debug, Clone, PartialEq, Eq)]

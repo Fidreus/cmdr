@@ -18,7 +18,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_error::OsErrorClass;
-use cmdr_fs::volume::{EntryKind, ServerCopyProgress, Volume, VolumeError, WriteMode};
+use cmdr_fs::volume::{AsListed, EntryKind, ServerCopyProgress, Volume, VolumeError, WriteMode};
 use futures_util::future::BoxFuture;
 
 use super::removal::{Stamp, StillThe};
@@ -31,8 +31,8 @@ pub(crate) trait Along: Send + Sync {
         false
     }
 
-    /// Whether [`takes`](Self::takes) is asked about a file's row listed right before it goes. For
-    /// who has a review to hold it to: the folder's listing can be many files old by then.
+    /// Whether each file has to be what [`takes`](Self::takes) took right before it goes, too. For who
+    /// has a review to hold it to: the folder's listing can be many files old by then.
     fn asks_again(&self) -> bool {
         false
     }
@@ -101,6 +101,7 @@ pub(crate) async fn carry(
     match volume.rename(from, to, false).await {
         Ok(()) => return Ok(Carried::Whole),
         Err(VolumeError::SourceChanged(_)) => return Ok(Carried::Stayed),
+        Err(VolumeError::SourceChangedCopyStays { .. }) => return Ok(Carried::InPart),
         Err(VolumeError::NotSupported) if volume.renames_can_copy() => {}
         Err(error) => return Err(error),
     }
@@ -186,7 +187,7 @@ pub(crate) async fn holds_something(volume: &dyn Volume, folder: &AppPath, error
             .is_ok_and(|entries| !entries.is_empty())
 }
 
-/// [`Carried::Whole`] or [`Carried::Stayed`], and `AlreadyExists` for a name that's taken.
+/// Moves the lone file `entry` lists, and answers `AlreadyExists` for a name that's taken.
 async fn one_file(
     volume: &dyn Volume,
     entry: &FileEntry,
@@ -194,22 +195,41 @@ async fn one_file(
     to: &AppPath,
     along: &dyn Along,
 ) -> Result<Carried, VolumeError> {
-    // The listing's row again, ❌ never a stat: an object store dates the two differently.
-    let again = match along.asks_again() {
-        true => match listed_again(volume, from).await? {
-            Some(row) => Some(row),
-            None => return Ok(Carried::Stayed),
-        },
-        false => None,
-    };
-    if !along.takes(again.as_ref().unwrap_or(entry)) {
+    if !along.takes(entry) {
         return Ok(Carried::Stayed);
     }
-    let carried = move_one(volume, from, to).await?;
+    let carried = match along.asks_again() {
+        true => move_as_listed(volume, entry, from, to, along).await?,
+        false => move_one(volume, from, to).await?,
+    };
     if carried == Carried::Whole {
         along.moved(from);
     }
     Ok(carried)
+}
+
+/// [`move_one`] for a file that's still what `along` takes right before it goes. The volume holds it
+/// to `entry` where it can, which costs nothing. Else its row is asked for again.
+async fn move_as_listed(
+    volume: &dyn Volume,
+    entry: &FileEntry,
+    from: &AppPath,
+    to: &AppPath,
+    along: &dyn Along,
+) -> Result<Carried, VolumeError> {
+    match volume.rename_as_listed(from, to, entry).await {
+        Ok(AsListed::Renamed) => return Ok(Carried::Whole),
+        Err(VolumeError::SourceChanged(_)) => return Ok(Carried::Stayed),
+        Err(VolumeError::SourceChangedCopyStays { .. }) => return Ok(Carried::InPart),
+        // Not that file, as far as the volume can tell, or too big for one call.
+        Ok(AsListed::NotAsListed) | Err(VolumeError::NotSupported) => {}
+        Err(error) => return Err(error),
+    }
+    // The listing's row, ❌ never a stat: an object store dates the two differently.
+    match listed_again(volume, from).await? {
+        Some(row) if along.takes(&row) => move_one(volume, from, to).await,
+        _ => Ok(Carried::Stayed),
+    }
 }
 
 /// The row `file` has in its folder's listing now. `None` when it's gone.
@@ -229,6 +249,8 @@ async fn move_one(volume: &dyn Volume, from: &AppPath, to: &AppPath) -> Result<C
         Ok(()) => return Ok(Carried::Whole),
         // Saved here while a store without a rename copied it.
         Err(VolumeError::SourceChanged(_)) => return Ok(Carried::Stayed),
+        // Its copy wouldn't go again, so something of it is at the new name.
+        Err(VolumeError::SourceChangedCopyStays { .. }) => return Ok(Carried::InPart),
         Err(VolumeError::NotSupported) => {}
         Err(error) => return Err(error),
     }

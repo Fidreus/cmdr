@@ -71,6 +71,8 @@ pub(super) struct Stored {
     pub meta: Vec<String>,
     /// The ACL and tags it was written with.
     pub said: Said,
+    /// The second it was uploaded in, of the one minute this store knows.
+    pub second: u8,
 }
 
 /// Another writer replacing `replaced` once `heads_left` more HEADs of `looked_at` were answered.
@@ -78,6 +80,8 @@ struct Replacement {
     looked_at: String,
     heads_left: usize,
     replaced: String,
+    /// Whether it saves the very bytes that are there, which keep their ETag.
+    same_bytes: bool,
 }
 
 /// A multipart upload in progress: its key, the metadata its creation named,
@@ -108,8 +112,14 @@ struct World {
     throttle_batch_deletes: usize,
     /// Every `DeleteObjects` request that reached the store.
     batch_deletes: usize,
-    /// Another writer's save, waiting for its moment.
-    replace_after_head: Option<Replacement>,
+    /// Other writers' saves, each waiting for its moment.
+    replace_after_head: Vec<Replacement>,
+    /// Another app's delete ([`FakeS3::delete_after_heads`]).
+    delete_after_head: Option<(String, usize, String)>,
+    /// Which key's HEADs fault, and after how many ([`FakeS3::fault_heads_of`]).
+    fault_heads_of: Option<(String, usize)>,
+    refuses_deletes: bool,
+    deletes: usize,
     /// Bytes per second each connection's body is read at; `None` is as fast
     /// as they come.
     read_rate: Option<usize>,
@@ -144,6 +154,30 @@ struct World {
     versioning: Option<String>,
     /// Every `GetBucketVersioning` that reached the fake.
     versioning_asks: usize,
+}
+
+impl World {
+    /// Another writer saves over `key`, as long as before and half a minute later.
+    fn replace_later(&mut self, key: &str, same_bytes: bool) {
+        let Some(before) = self.objects.get(key).cloned() else {
+            return;
+        };
+        self.writes += 1;
+        let etag = match same_bytes {
+            true => before.etag,
+            false => format!("\"r{}\"", self.writes),
+        };
+        self.objects.insert(
+            key.to_string(),
+            Stored {
+                len: before.len,
+                etag,
+                meta: Vec::new(),
+                said: Said::default(),
+                second: before.second + 30,
+            },
+        );
+    }
 }
 
 /// An object GET's answer: close-delimited, with no `content-length`, and
@@ -304,21 +338,58 @@ impl FakeS3 {
 
     /// [`Self::replace_after_head`] once `count` HEADs of `key` were answered.
     pub(super) fn replace_after_heads(&self, key: &str, count: usize) {
-        self.world.lock_ignore_poison().replace_after_head = Some(Replacement {
+        self.world.lock_ignore_poison().replace_after_head.push(Replacement {
             looked_at: key.to_string(),
             heads_left: count,
             replaced: key.to_string(),
+            same_bytes: false,
         });
     }
 
     /// The next HEAD that finds an object at `looked_at` answers as usual, and then another writer
     /// replaces the one at `replaced`.
     pub(super) fn replace_after_head_of(&self, looked_at: &str, replaced: &str) {
-        self.world.lock_ignore_poison().replace_after_head = Some(Replacement {
+        self.world.lock_ignore_poison().replace_after_head.push(Replacement {
             looked_at: looked_at.to_string(),
             heads_left: 1,
             replaced: replaced.to_string(),
+            same_bytes: false,
         });
+    }
+
+    /// [`Self::replace_after_head_of`] one key itself, by its very own bytes, saved later.
+    pub(super) fn save_the_same_bytes_after_heads(&self, key: &str, count: usize) {
+        self.world.lock_ignore_poison().replace_after_head.push(Replacement {
+            looked_at: key.to_string(),
+            heads_left: count,
+            replaced: key.to_string(),
+            same_bytes: true,
+        });
+    }
+
+    /// Another writer's save over `key`, as long as before, right now.
+    pub(super) fn replace(&self, key: &str) {
+        self.world.lock_ignore_poison().replace_later(key, false);
+    }
+
+    /// Another app deletes `gone` once `count` HEADs of `key` were answered.
+    pub(super) fn delete_after_heads(&self, key: &str, count: usize, gone: &str) {
+        self.world.lock_ignore_poison().delete_after_head = Some((key.to_string(), count, gone.to_string()));
+    }
+
+    /// Every HEAD of `key` past the next `count` answers `500`.
+    pub(super) fn fault_heads_of(&self, key: &str, count: usize) {
+        self.world.lock_ignore_poison().fault_heads_of = Some((key.to_string(), count));
+    }
+
+    /// From now on, a `DeleteObject` is refused.
+    pub(super) fn refuse_deletes(&self) {
+        self.world.lock_ignore_poison().refuses_deletes = true;
+    }
+
+    /// How many `DeleteObject`s reached the store.
+    pub(super) fn deletes(&self) -> usize {
+        self.world.lock_ignore_poison().deletes
     }
 
     /// From now on, every request body is read at `bytes_per_second` per
@@ -356,6 +427,7 @@ impl FakeS3 {
                 etag: "\"original\"".into(),
                 meta: meta.iter().map(|line| (*line).to_string()).collect(),
                 said: Said::default(),
+                second: 0,
             },
         );
     }
@@ -368,6 +440,7 @@ impl FakeS3 {
                 etag: "\"original\"".into(),
                 meta: Vec::new(),
                 said: Said::default(),
+                second: 0,
             },
         );
     }

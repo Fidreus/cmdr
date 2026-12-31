@@ -723,6 +723,11 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
         VolumeError::SourceChanged(_) => WriteOperationError::SourceChanged {
             path: context_path.to_string(),
         },
+        // Not `SourceChanged`, whose text says that nothing was saved.
+        VolumeError::SourceChangedCopyStays { path, copy } => WriteOperationError::IoError {
+            message: format!("It changed while it moved, so it stays. A copy of it is at {copy}").into(),
+            path,
+        },
         // A merge walk skips such a child and carries on (`merge_leaves.rs::copy_leaf`),
         // so this reaches the dialog only for a link or special file selected on
         // its own.

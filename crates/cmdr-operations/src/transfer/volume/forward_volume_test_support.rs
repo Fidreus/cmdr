@@ -104,7 +104,7 @@ macro_rules! forward_volume_methods {
             read_link_target, parent_for_dot_dot, can_hold_links, links_land_last, links_among, create_symlink,
             node_identity, reached_node, resolved_path, create_file, create_directory, create_directory_all,
             apply_metadata, folder_metadata, clear_blockers, delete, delete_with_cancel, delete_directory, rename,
-            rename_work, renames_can_copy, tally_subtree, delete_files, delete_batch_size, max_concurrent_deletes, list_files_again,
+            rename_as_listed, rename_work, renames_can_copy, tally_subtree, delete_files, delete_batch_size, max_concurrent_deletes, list_files_again,
             notify_mutation, connection_state, off_switch, connection_generation, backend_kind, namer, sign_in_prompt,
             retirement, on_unmount, on_superseded, rejoin_as_superseded, attempt_reconnect, reconnect_with_credentials,
             remember_sign_in, can_watch_listings, supports_local_fs_access, paths_are_os_visible, opens_by_working_copy,

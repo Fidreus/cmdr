@@ -3141,6 +3141,10 @@
   "@errors.volume.sourceChanged": {
     "sourceHash": "18062cb"
   },
+  "errors.volume.sourceChangedCopyStays": "Файл «{path}» змінився, поки Cmdr його перейменовував, тож файл залишився на місці під старою назвою. Є також копія «{copy}» — можливо, це версія, яка була до зміни.",
+  "@errors.volume.sourceChangedCopyStays": {
+    "sourceHash": "040edbe"
+  },
   "errors.volume.noContent": "Елемент «{path}» — це символічне посилання або спеціальний файл, тож у ньому немає вмісту, який Cmdr міг би скопіювати.",
   "@errors.volume.noContent": {
     "sourceHash": "8b56bde"

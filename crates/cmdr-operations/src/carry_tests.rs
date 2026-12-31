@@ -390,3 +390,92 @@ async fn a_file_its_store_saw_saved_during_the_rename_stays() {
         assert!(there(&volume, "/d/a.txt").await, "{whole}");
     }
 }
+
+/// An object store that holds a file to its row by itself, and counts the listings it's asked for.
+struct HoldsToTheRow {
+    inner: Arc<InMemoryVolume>,
+    listings: std::sync::atomic::AtomicUsize,
+}
+
+crate::forward_volume_methods!(impl Volume for HoldsToTheRow, inner => every_other_method {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn list_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        on_progress: Option<&'a (dyn Fn(ListingProgress) + Sync)>,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
+        self.listings.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.inner.list_directory(path, on_progress)
+    }
+
+    fn list_files_again<'a>(
+        &'a self,
+        dir: &'a AppPath,
+        files: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
+        self.listings.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.inner.list_files_again(dir, files)
+    }
+
+    fn rename_as_listed<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        _row: &'a FileEntry,
+    ) -> Pin<Box<dyn Future<Output = Result<AsListed, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.inner.rename(from, to, false).await.map(|()| AsListed::Renamed) })
+    }
+});
+
+/// ❗ Where the rename itself holds a file to its row, no file costs a listing of its own: a folder of
+/// ten thousand would cost ten thousand.
+#[tokio::test]
+async fn a_store_that_holds_files_to_their_rows_is_asked_for_no_other() {
+    const REVIEWED: u64 = 1_700_000_000;
+    let along = Reviewed { at: REVIEWED, size: 1 };
+    let mut listings = Vec::new();
+    for files in [1, 9] {
+        let inner = Arc::new(object_store());
+        inner.create_directory(app_path!("/d")).await.expect("a folder");
+        for n in 0..files {
+            let path = app_path_buf(&format!("/d/{n}.txt"));
+            inner.create_file(&path, b"x").await.expect("a file");
+            inner.set_modified_at(&path, Some(REVIEWED));
+        }
+        let volume = HoldsToTheRow {
+            inner,
+            listings: 0.into(),
+        };
+
+        let carried = carry(&volume, app_path!("/d"), app_path!("/kept"), &along).await;
+
+        assert_eq!(carried.expect("nothing failed"), Carried::Whole);
+        listings.push(volume.listings.into_inner());
+    }
+    assert_eq!(listings[0], listings[1]);
+}
+
+/// A copy the store couldn't take back is something at the new name, so the carry isn't "nothing went".
+#[tokio::test]
+async fn a_copy_that_stays_at_the_new_name_counts_as_a_part() {
+    for whole in ["/d", "/d/a.txt"] {
+        let copy_stays = VolumeError::SourceChangedCopyStays {
+            path: "a".into(),
+            copy: "b".into(),
+        };
+        let nth = if whole == "/d" { 2 } else { 1 };
+        let volume = FaultyVolume::wrapping(holding_a_folder(object_store()).await).failing_call(
+            FaultyOp::Rename,
+            nth,
+            copy_stays,
+        );
+
+        let carried = carry(&volume, &app_path_buf(whole), app_path!("/kept"), &ToTheEnd).await;
+
+        assert_eq!(carried.expect("nothing failed"), Carried::InPart, "{whole}");
+        assert!(there(&volume, "/d/a.txt").await, "{whole}");
+    }
+}

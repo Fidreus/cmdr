@@ -47,6 +47,7 @@ const VOLUME_CASES: VolumeError[] = [
   { type: 'linkTargetUnreachable', data: '/smb/nas/data/holiday.raw' },
   { type: 'linkNeedsConsent', data: { path: '/smb/nas/data/holiday.raw', server: 'nas', target: 'fs01' } },
   { type: 'sourceChanged', data: '/docs/report.pdf' },
+  { type: 'sourceChangedCopyStays', data: { path: '/docs/report.pdf', copy: '/docs/final.pdf' } },
   { type: 'noContent', data: '/backup/Users/me/link' },
   { type: 'holdsUnlistedItems', data: '/photos/exports' },
   { type: 'linkActsOnTarget', data: '/smb/nas/data/report.pdf' },
@@ -118,6 +119,16 @@ describe('renderVolumeError', () => {
     expect(renderVolumeError({ type: 'notFound', data: '/Volumes/share/holiday.raw' })).toContain(
       '/Volumes/share/holiday.raw',
     )
+  })
+
+  it('names both files when the copy of a changed one stays, and never says that nothing was saved', () => {
+    const message = renderVolumeError({
+      type: 'sourceChangedCopyStays',
+      data: { path: '/docs/report.pdf', copy: '/docs/final.pdf' },
+    })
+    expect(message).toContain('/docs/report.pdf')
+    expect(message).toContain('/docs/final.pdf')
+    expect(message).not.toBe(renderVolumeError({ type: 'sourceChanged', data: '/docs/report.pdf' }))
   })
 
   it('names the locked container the backend said, a backup or an archive', () => {

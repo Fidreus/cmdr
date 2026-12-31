@@ -940,6 +940,29 @@ pub trait Volume: Send + Sync {
         Box::pin(async { Err(VolumeError::NotSupported) })
     }
 
+    /// [`rename`](Self::rename) without `force`, of a file that `row`, its folder's listing, said is
+    /// there. It goes only while it's still that file, held to it by the same look the copy starts
+    /// from, so a save since the listing is never taken along.
+    ///
+    /// For a folder that moves file by file, whose listing is minutes old by the last one: on an
+    /// object store the rename looks at each file anyway, so holding it to the row is free.
+    ///
+    /// Default [`AsListed::NotAsListed`], with no I/O: the caller asks for the row again
+    /// ([`list_files_again`](Self::list_files_again)) and renames by itself.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`rename`](Self::rename), its `NotSupported` for a file too big for one call among them.
+    fn rename_as_listed<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        row: &'a FileEntry,
+    ) -> Pin<Box<dyn Future<Output = Result<AsListed, VolumeError>> + Send + 'a>> {
+        let _ = (from, to, row);
+        Box::pin(async { Ok(AsListed::NotAsListed) })
+    }
+
     /// Whether renaming the entry at `path` is one cheap server-side call here,
     /// or a copy of its bytes plus a delete ([`RenameWork`], `server_side.rs`).
     ///
@@ -3168,7 +3191,7 @@ pub use ids::*;
 pub use presence::Presence;
 pub use publish::{GivenAccess, NotPublished, PublishOnto, PublishedFile, Unsure};
 pub use real_path::RealPath;
-pub use server_side::{RenameWork, ServerCopyProgress, SubtreeTally};
+pub use server_side::{AsListed, RenameWork, ServerCopyProgress, SubtreeTally};
 pub use share_link::{ShareLink, ShareLinkExpiry};
 pub use source_version::{HttpEntityVersion, SourceVersion};
 pub use supported_dates::SupportedDates;

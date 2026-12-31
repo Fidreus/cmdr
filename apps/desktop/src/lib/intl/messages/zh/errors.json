@@ -3140,6 +3140,10 @@
   "@errors.volume.sourceChanged": {
     "sourceHash": "18062cb"
   },
+  "errors.volume.sourceChangedCopyStays": "“{path}”在 Cmdr 重命名期间发生了变化，所以文件仍以原来的名称留在原处。另外还有一个副本“{copy}”，可能是变化之前的版本。",
+  "@errors.volume.sourceChangedCopyStays": {
+    "sourceHash": "040edbe"
+  },
   "errors.volume.noContent": "“{path}”是符号链接或特殊文件，没有可供 Cmdr 拷贝的内容。",
   "@errors.volume.noContent": {
     "sourceHash": "8b56bde"

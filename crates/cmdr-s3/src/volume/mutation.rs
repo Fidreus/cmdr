@@ -31,13 +31,13 @@ use cmdr_fs::volume::host::listings::ListingHost;
 use cmdr_fs::volume::mkdir_all::{self, LeadsTo, MakesDirectories};
 use cmdr_fs::volume::patching::{PatchSource, patch_created, patch_deleted, patch_renamed};
 use cmdr_fs::volume::scan_walk::Walking;
-use cmdr_fs::volume::{DirectoryCreation, RenameWork, VolumeError, VolumeId, WriteMode};
+use cmdr_fs::volume::{AsListed, DirectoryCreation, RenameWork, VolumeError, VolumeId, WriteMode};
 use log::{debug, warn};
 
 use super::errors::map_s3_error;
 use super::listing::{FolderContents, can_hold_keys, folder_contents};
 use super::paths::{Holder, Resolved, Target, target_of};
-use super::query::body_error;
+use super::query::{body_error, unix_secs};
 use super::writes::{Landed, Landing, judge_landing, refuse_unstorable};
 use super::{S3Volume, S3VolumeInner};
 use crate::error::S3Error;
@@ -260,7 +260,15 @@ impl S3Volume {
     /// The source goes only after the copy is verified, so the worst a failure
     /// leaves is two copies, never none. One last HEAD of the source goes
     /// before that delete: a save since the first is `SourceChanged` and stays.
-    pub(super) async fn rename_impl(&self, from: &AppPath, to: &AppPath, force: bool) -> Result<(), VolumeError> {
+    ///
+    /// With a `row`, only while the first HEAD answers for the object that row lists.
+    pub(super) async fn rename_impl(
+        &self,
+        from: &AppPath,
+        to: &AppPath,
+        force: bool,
+        row: Option<&FileEntry>,
+    ) -> Result<AsListed, VolumeError> {
         let Resolved {
             remote: remote_from,
             holder,
@@ -284,7 +292,7 @@ impl S3Volume {
             return Err(VolumeError::NotSupported);
         };
         if remote_from == remote_to {
-            return Ok(());
+            return Ok(AsListed::Renamed);
         }
         let client = self.clone_client().await?;
         refuse_unstorable(&client, to_key, &remote_to)?;
@@ -306,6 +314,9 @@ impl S3Volume {
         let size: u64 = head.object_length().unwrap_or(0);
         if !self.copies_whole(size) {
             return Err(VolumeError::NotSupported);
+        }
+        if row.is_some_and(|row| !is_the_listed_object(row, &head)) {
+            return Ok(AsListed::NotAsListed);
         }
         if !force && self.name_holds(&client, to_bucket, to_key, &remote_to).await? != NameHolds::Nothing {
             return Err(VolumeError::AlreadyExists(remote_to));
@@ -337,13 +348,11 @@ impl S3Volume {
         } else {
             WriteMode::CreateNew
         };
-        let landed = self
-            .head_object(&client, to_bucket, to_key, &remote_to)
-            .await?
-            .map(|answer| Landed {
-                size: answer.object_length(),
-                etag: answer.header("etag").map(str::to_string),
-            });
+        let copy = self.head_object(&client, to_bucket, to_key, &remote_to).await?;
+        let landed = copy.as_ref().map(|answer| Landed {
+            size: answer.object_length(),
+            etag: answer.header("etag").map(str::to_string),
+        });
         match judge_landing(size, copied.etag.as_deref(), landed.as_ref(), mode) {
             Landing::Verified => {}
             Landing::TakenAfterUs => {
@@ -358,41 +367,60 @@ impl S3Volume {
                 });
             }
         }
-        // ❗ A save since the first HEAD may be at the source alone. One that's gone has its copy.
-        if let Some(now) = self.head_object(&client, from_bucket, from_key, &remote_from).await?
-            && !is_the_same_object(&head, &now)
-        {
-            warn!(target: "volume", "s3: {remote_from} was saved again during its rename; it stays", remote_from = LogPrivate::path(&remote_from));
-            // Over an object the caller gave up, the copy is all that name has left.
-            if !force {
-                self.take_back_copy(&client, to_bucket, to_key, &remote_to, copied.etag.as_deref())
-                    .await;
+        // ❗ A save since the first HEAD may be at the source alone. When this look fails, both stay.
+        match self.head_object(&client, from_bucket, from_key, &remote_from).await? {
+            // Gone, and its copy is here. ❌ No delete: one now could only take what comes next.
+            None => {}
+            Some(now) if is_the_same_object(&head, &now) => {
+                if let Err(e) = self.delete_key(&client, from_bucket, from_key, &remote_from).await {
+                    warn!(target: "volume", "s3: {remote_from} was copied to {remote_to} but its delete failed: {e}", remote_from = LogPrivate::path(&remote_from), remote_to = LogPrivate::path(&remote_to), e = LogError(&e));
+                    return Err(e);
+                }
             }
-            return Err(VolumeError::SourceChanged(remote_from));
-        }
-        if let Err(e) = self.delete_key(&client, from_bucket, from_key, &remote_from).await {
-            warn!(target: "volume", "s3: {remote_from} was copied to {remote_to} but its delete failed: {e}", remote_from = LogPrivate::path(&remote_from), remote_to = LogPrivate::path(&remote_to), e = LogError(&e));
-            return Err(e);
+            Some(_) => {
+                warn!(target: "volume", "s3: {remote_from} was saved again during its rename; it stays", remote_from = LogPrivate::path(&remote_from));
+                // Over an object the caller gave up, the copy is all that name has left.
+                let copy = copy.filter(|_| !force && copied.etag.is_some());
+                if let Some(copy) = copy
+                    && self.take_back_copy(&client, to_bucket, to_key, &remote_to, &copy).await
+                {
+                    return Err(VolumeError::SourceChanged(remote_from));
+                }
+                patch_created(self, to).await;
+                return Err(VolumeError::SourceChangedCopyStays {
+                    path: remote_from,
+                    copy: remote_to,
+                });
+            }
         }
         self.forget_beside_folder(&remote_from);
         patch_renamed(self, from, to).await;
-        Ok(())
+        Ok(AsListed::Renamed)
     }
 
-    /// Removes the copy a rename made at a free name, while it's still the object the copy
-    /// answered with (`ours`). One that can't be told for ours stays, and so does one the server
-    /// won't delete: a second whole file is the worst it leaves.
-    async fn take_back_copy(&self, client: &S3Client, bucket: &str, key: &str, remote: &str, ours: Option<&str>) {
-        let now = self.head_object(client, bucket, key, remote).await.ok().flatten();
-        let is_ours = match (ours, now.as_ref().and_then(|now| now.header("etag"))) {
-            (Some(ours), Some(now)) => normalize_etag(ours) == normalize_etag(now),
-            _ => false,
+    /// Removes the copy a rename made at a free name, while the object there is still the one the
+    /// HEAD after the copy found (`ours`), and answers whether the name is free again. One that
+    /// can't be told for ours stays, and so does one the server won't delete: a second whole file
+    /// is the worst it leaves.
+    async fn take_back_copy(&self, client: &S3Client, bucket: &str, key: &str, remote: &str, ours: &Answer) -> bool {
+        let is_ours = match self.head_object(client, bucket, key, remote).await {
+            Ok(None) => return true,
+            // ❗ The upload time too: an ETag is the content's, so the same bytes from somebody
+            // else have ours, and by now theirs may be the last copy of them.
+            Ok(Some(now)) => {
+                is_the_same_object(ours, &now) && ours.header("last-modified") == now.header("last-modified")
+            }
+            Err(_) => false,
         };
         if !is_ours {
-            return;
+            return false;
         }
-        if let Err(e) = self.delete_key(client, bucket, key, remote).await {
-            warn!(target: "volume", "s3: the copy at {} stays: {}", LogPrivate::path(remote), LogError(&e));
+        match self.delete_key(client, bucket, key, remote).await {
+            Ok(()) => true,
+            Err(e) => {
+                warn!(target: "volume", "s3: the copy at {} stays: {}", LogPrivate::path(remote), LogError(&e));
+                false
+            }
         }
     }
 
@@ -444,6 +472,17 @@ impl S3VolumeInner {
             ops::delete_object(client.profile(), bucket, key).map_err(|_| VolumeError::NotFound(remote.to_string()))?;
         self.ask(client, request, remote).await.map(|_| ())
     }
+}
+
+/// Whether `head` answers for the object `row` lists, by its size and its upload time, which is all a
+/// row holds. ❗ `Last-Modified` itself, ❌ never the source's date a HEAD's own row shows (`query.rs`).
+/// A row without a date proves nothing.
+fn is_the_listed_object(row: &FileEntry, head: &Answer) -> bool {
+    let uploaded = head
+        .header("last-modified")
+        .and_then(|text| httpdate::parse_http_date(text).ok())
+        .and_then(unix_secs);
+    uploaded.is_some() && row.modified_at == uploaded && row.size == head.object_length()
 }
 
 /// Whether two HEADs of one key answered for the same object: by ETag, else by length and upload

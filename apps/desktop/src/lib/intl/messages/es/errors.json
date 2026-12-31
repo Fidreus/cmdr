@@ -3141,6 +3141,10 @@
   "@errors.volume.sourceChanged": {
     "sourceHash": "18062cb"
   },
+  "errors.volume.sourceChangedCopyStays": "El archivo “{path}” ha cambiado mientras Cmdr lo renombraba, así que sigue ahí con su nombre anterior. También hay una copia en “{copy}”, que puede ser la versión de antes del cambio.",
+  "@errors.volume.sourceChangedCopyStays": {
+    "sourceHash": "040edbe"
+  },
   "errors.volume.noContent": "“{path}” es un enlace simbólico o un archivo especial, así que no tiene contenido que Cmdr pueda copiar.",
   "@errors.volume.noContent": {
     "sourceHash": "8b56bde"

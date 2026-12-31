@@ -717,3 +717,7 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   - Process: `i18n:check-locale` can't end all ✓ in the main clone, because `citations` wants a worktree or `-m` and the
     command can't pass it. The reference pile isn't in a cloud container, so the menu labels rest on shipped pairs.
     (all)
+- Rename-raced-a-save batch (`errors.volume.sourceChangedCopyStays`, `--lang all`, M1 `agents` account): the reference
+  pile isn't on that machine, so wording rests on the termbase and shipped neighbors. `term-consistency` and `termbase`
+  sweep the whole locale, so older drift keeps every language red and hides a batch's own finding; scope them to
+  `--keys-file` as `stale` is. The values file was written by a script, for 13 `values.json` files at once. (all)

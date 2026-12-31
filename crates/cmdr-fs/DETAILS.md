@@ -2102,19 +2102,19 @@ both sides read (`LogKind`, `CLOSER`, `RESERVED`, and `markers`, the lexer).
   own words and any backend message it carries are foreign text: their reserved chars print as U+FFFD. An empty value
   writes no span. `{:?}` of a `LogError` quotes the marked text as one field, spans one depth down.
 - **Converted**: `VolumeError` (each path variant marks its path by the kind it carries: `StaleDestinationHandle` and
-  `IsADirectory` a dir, `ColdStorage` and `SourceChanged` a file, the rest neutral; `ReadOnly` too, since some backends
-  put a message there; the message variants stay text), `FriendlyGitError`, `cmdr-index`'s `VolumeScanError` (whose
-  `ConsecutiveFailures` keeps the last error typed for this), `ScanError`, `WatcherError`, `NotWalkable`, and
-  `SizeError` (a root outside the index or a refused watch rides as a typed path, ❌ never a `format!`),
-  `cmdr-operations`' `MutationError`, conflict `VolumeScanError`, and `FlushFailure`, `MtpConnectionError`,
-  `cmdr-archive`'s `ArchiveError` and `MutationError`, `cmdr-operations`' `RenameStartError`, and the app's
-  `ReconnectError` and `ViewerError`. A log site formats them through `LogError`; the type system refuses `LogError` of
-  anything else, and `log-private-values` fails on one printed plainly (`{}` or a derived `{:?}`). `WriteOperationError`
-  (~50 variants, all IPC) writes its text as its JSON (`ErrorText::json`: the plain JSON in `Display`, each field marked
-  by its `log_detail` table in a log line), so a `MutationError` detail or a `VolumeError` message that wraps one holds
-  it as `ErrorDetail::of(e)`. A site logging the error itself uses `error.log_detail()`, in a `detail=` field (capped,
-  keyed the way the frontend's lines are). **Why**: its derived `Debug`, flattened with `format!("{e:?}")` into a detail
-  or logged as `{:?}`, shipped most of a filename holding `, ` (cmdr-reports#103).
+  `IsADirectory` a dir, `ColdStorage`, `SourceChanged`, and `SourceChangedCopyStays` a file, the rest neutral;
+  `ReadOnly` too, since some backends put a message there; the message variants stay text), `FriendlyGitError`,
+  `cmdr-index`'s `VolumeScanError` (whose `ConsecutiveFailures` keeps the last error typed for this), `ScanError`,
+  `WatcherError`, `NotWalkable`, and `SizeError` (a root outside the index or a refused watch rides as a typed path, ❌
+  never a `format!`), `cmdr-operations`' `MutationError`, conflict `VolumeScanError`, and `FlushFailure`,
+  `MtpConnectionError`, `cmdr-archive`'s `ArchiveError` and `MutationError`, `cmdr-operations`' `RenameStartError`, and
+  the app's `ReconnectError` and `ViewerError`. A log site formats them through `LogError`; the type system refuses
+  `LogError` of anything else, and `log-private-values` fails on one printed plainly (`{}` or a derived `{:?}`).
+  `WriteOperationError` (~50 variants, all IPC) writes its text as its JSON (`ErrorText::json`: the plain JSON in
+  `Display`, each field marked by its `log_detail` table in a log line), so a `MutationError` detail or a `VolumeError`
+  message that wraps one holds it as `ErrorDetail::of(e)`. A site logging the error itself uses `error.log_detail()`, in
+  a `detail=` field (capped, keyed the way the frontend's lines are). **Why**: its derived `Debug`, flattened with
+  `format!("{e:?}")` into a detail or logged as `{:?}`, shipped most of a filename holding `, ` (cmdr-reports#103).
 - **Finding the sites**: compile the workspace with a converted type's `Display` (and `Error`) removed; every error left
   is a site that formats it plainly. A log site switches to `LogError`; a site building IPC or technical-detail text
   stays plain on purpose.
@@ -2276,6 +2276,11 @@ only added uploads just its tail this way (`crates/cmdr-operations/src/archive_e
 commit"). `supports_write_at_offset` says whether to try, before any copy is made. Only into a temp the caller just
 made, and ❗ nothing past the last written byte is cut, so the write must reach the old end. Default `NotSupported`; SMB
 implements it (`crates/cmdr-smb/src/volume/write_at.rs`), and `InMemoryVolume` with `with_write_at_offset`.
+
+**`Volume::rename_as_listed(from, to, row)`** renames a file only while it's still what its listing's row says, with the
+look the rename starts from. The default answers `NotAsListed` with no I/O; `cmdr-s3` overrides it, since a rename there
+looks first anyway. **Why**: `cmdr-operations`' `carry.rs` moves a folder on an object store file by file, and asking
+for each row again was a listing request per file.
 
 **`Volume::rename_work(path)`** answers whether renaming one ENTRY is one call (`RenameWork::OneCall`, the default, with
 no I/O) or a copy plus a delete (`CopyThenDelete`: an object store's folder or big file). Every `rename` caller asks it

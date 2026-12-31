@@ -3970,13 +3970,14 @@ or an unreadable later file left neither.
   but after a stop it's in the trash or the folder, not in place.
 - **An object store renames no folder, and no object past 64 MiB** (`Volume::rename_work`), so there the entry moves
   file by file with server-side copies (`src/carry.rs`), each original going only once its copy is there, and only while
-  it's still what the person reviewed (its listed row, asked for again right before it goes: `Along::asks_again`) and
-  wasn't saved during its copy (which takes minutes for a big one). A save in the one round trip between that row and
-  the copy's own first look isn't seen. A move that stops halfway is gathered back the same way, by the run or by a
-  sweep. **The cost**: one object at a time, a listing request, a copy, and a delete each on the way aside, then a look
-  and a delete each (or the way back). The person sees each file (`run_replacement_moves.rs`): named under the run's own
-  numbers on the way aside, counted under `RollingBack` on the way back, which can't be stopped. On a store that gives no
-  dates, nothing proves that a big file wasn't saved, so it stays and the run holds that item back.
+  it's still what the person reviewed (`Along::asks_again`) and wasn't saved during its copy (which takes minutes for a
+  big one). `Volume::rename_as_listed` holds a file to its reviewed row with the look its rename starts from. For a big
+  object, or one that doesn't match, its row is listed again, and a save in the one round trip between that row and the
+  copy's own first look isn't seen. A move that stops halfway is gathered back the same way, by the run or by a sweep.
+  **The cost**: one object at a time, a copy and a delete each on the way aside (a listing request more past 64 MiB),
+  then a look and a delete each (or the way back). The person sees each file (`run_replacement_moves.rs`): named under
+  the run's own numbers on the way aside, counted under `RollingBack` on the way back, which can't be stopped. On a
+  store that gives no dates, nothing proves that a big file wasn't saved, so it stays and the run holds that item back.
 - **A copy's row in History names the path it landed at**, also when its folder then became ` (unfinished)`. An undo
   finds nothing of the run's there and leaves the old entry alone.
 

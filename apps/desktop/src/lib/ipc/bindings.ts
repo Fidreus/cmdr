@@ -36177,6 +36177,21 @@ export type VolumeError =
    */
   | { type: 'sourceChanged'; data: string }
   /**
+   *  [`SourceChanged`](Self::SourceChanged) during a rename that copies, whose copy is still at
+   *  the new name: it replaced what was there, or the server wouldn't let go of it. The source
+   *  stays too. ❗ Its own variant because "nothing was saved" isn't true then. Raised by an S3
+   *  rename (`cmdr-s3` `mutation.rs`).
+   */
+  | {
+      type: 'sourceChangedCopyStays'
+      data: {
+        // The source, which holds the new version.
+        path: string
+        // Where the copy is. It may be of the version before.
+        copy: string
+      }
+    }
+  /**
    *  The entry has no bytes a copy can carry: a symlink the backend can't
    *  recreate, or a device, fifo, or socket. Carries the path.
    *

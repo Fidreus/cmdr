@@ -5163,6 +5163,12 @@
     "screenshot": "mkdir-confirmation-too-long.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
   },
+  "errors.volume.sourceChangedCopyStays": "“{path}” changed while Cmdr was renaming it, so it’s still there under its old name. There’s also a copy at “{copy}”, which may be the version from before the change.",
+  "@errors.volume.sourceChangedCopyStays": {
+    "description": "Shown when someone renamed a file in cloud storage, and another app or person saved that file while Cmdr was at it. Cloud storage can’t rename, so Cmdr copies the file to its new name and then removes the old one. Here the old one stays, because it holds the newer version, and the copy stays at the new name as well, so there are now two files. Nothing is lost. The literal `{path}` and `{copy}` are do-not-translate placeholders replaced at runtime: `{path}` with the path of the file under its old name (the newer version), `{copy}` with the path of the copy under the new name (perhaps the older version). Two sentences in a brief toast or under a name field. Plain text, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "screenshot": "mkdir-confirmation-too-long.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). Plain text, no markdown, and it has to fit a narrow dialog."
+  },
   "errors.volume.noContent": "“{path}” is a symbolic link or a special file, so it has no contents for Cmdr to copy.",
   "@errors.volume.noContent": {
     "description": "Shown when someone copies, on its own, an item that has no contents of its own to copy: a symbolic link, or a special system file such as a device or a named pipe (for example inside a restic backup). Inside a copied folder Cmdr skips such items quietly; this message is for when the item was the only thing selected. The literal `{path}` is a do-not-translate placeholder replaced at runtime with the path. Inline one-line message in a brief toast or under a name field. Plain text, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",

@@ -122,6 +122,7 @@ impl VolumeError {
             | Self::FileInUse(_) // another handle keeps it out until someone closes it
             | Self::ColdStorage(_) // archived until someone restores it
             | Self::SourceChanged(_) // a new version is there; copying it is the person's call
+            | Self::SourceChangedCopyStays { .. } // and the name is taken by now
             | Self::NoContent(_) // a link or a special file has no bytes, however often asked
             | Self::HoldsUnlistedItems(_) // those keys stay until another tool removes them
             | Self::LinkActsOnTarget(_) // the same server acts through it next time too

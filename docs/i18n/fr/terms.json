@@ -2910,7 +2910,7 @@
     "sources": "catalog (Retirer la pièce jointe)"
   },
   "rename": {
-    "accept": ["renomme", "renommé", "renommage"],
+    "accept": ["renomme", "renommé", "renommage", "renommait"],
     "chosen": "Renommer",
     "confidence": "high",
     "exceptions": {

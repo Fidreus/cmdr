@@ -103,6 +103,7 @@ pub(super) async fn answer(
                         etag,
                         meta: Vec::new(),
                         said: Said::default(),
+                        second: 0,
                     },
                 );
                 let ended: Vec<String> = world
@@ -171,6 +172,7 @@ pub(super) async fn answer(
                         etag: etag.clone(),
                         meta,
                         said: Said::by(head),
+                        second: 0,
                     },
                 );
                 (etag, world.hang_up_after_commit)
@@ -194,6 +196,7 @@ pub(super) async fn answer(
                         etag,
                         meta: meta_lines(head),
                         said: Said::by(head),
+                        second: 0,
                     },
                 );
             }
@@ -226,6 +229,7 @@ pub(super) async fn answer(
                         etag: etag.clone(),
                         meta: meta_lines(head),
                         said: Said::by(head),
+                        second: 0,
                     },
                 );
                 if fault {
@@ -275,6 +279,7 @@ pub(super) async fn answer(
                     etag: etag.clone(),
                     meta: upload.meta,
                     said: upload.said,
+                    second: 0,
                 },
             );
             if world.hang_up_after_commit {
@@ -295,18 +300,19 @@ pub(super) async fn answer(
             )),
             None => error("404 Not Found", "NoSuchUpload"),
         },
-        ("HEAD", Some(_), None) if head_is_faulted(world) => {
+        ("HEAD", Some(key), None) if head_is_faulted(world) || head_of_it_is_faulted(world, &key) => {
             "HTTP/1.1 500 Internal Server Error\r\ncontent-length: 0\r\nconnection: close\r\n\r\n".into()
         }
         ("HEAD", Some(key), None) => match head_then_maybe_replace(world, &key) {
             Some(stored) => format!(
-                "HTTP/1.1 200 OK\r\n{}etag: {}\r\nlast-modified: Fri, 02 Oct 2026 10:00:00 GMT\r\n{}{}connection: close\r\n\r\n",
+                "HTTP/1.1 200 OK\r\n{}etag: {}\r\nlast-modified: Fri, 02 Oct 2026 10:00:{:02} GMT\r\n{}{}connection: close\r\n\r\n",
                 if world.lock_ignore_poison().heads_without_length {
                     String::new()
                 } else {
                     format!("content-length: {}\r\n", stored.len)
                 },
                 stored.etag,
+                stored.second,
                 stored.said.tag_count(&world.lock_ignore_poison().access),
                 stored.meta.iter().map(|m| format!("{m}\r\n")).collect::<String>()
             ),
@@ -327,7 +333,12 @@ pub(super) async fn answer(
             }
         }
         ("DELETE", Some(key), None) => {
-            world.lock_ignore_poison().objects.remove(&key);
+            let mut world = world.lock_ignore_poison();
+            world.deletes += 1;
+            if world.refuses_deletes {
+                return Some(error("403 Forbidden", "AccessDenied"));
+            }
+            world.objects.remove(&key);
             "HTTP/1.1 204 No Content\r\nconnection: close\r\n\r\n".into()
         }
         ("GET", None, None) if param(query, "uploads").is_some() => {
@@ -399,33 +410,46 @@ fn head_is_faulted(world: &Mutex<World>) -> bool {
     }
 }
 
+/// Whether a HEAD of `key` faults, taking one off those that still answer.
+fn head_of_it_is_faulted(world: &Mutex<World>, key: &str) -> bool {
+    match &mut world.lock_ignore_poison().fault_heads_of {
+        Some((of, left)) if of == key => {
+            let faults = *left == 0;
+            *left = left.saturating_sub(1);
+            faults
+        }
+        _ => false,
+    }
+}
+
 /// The object at `key` as a HEAD sees it, replacing it afterwards when a cell
 /// asked for that ([`super::FakeS3::replace_after_head`]).
 fn head_then_maybe_replace(world: &Mutex<World>, key: &str) -> Option<Stored> {
     let mut world = world.lock_ignore_poison();
     let seen = world.objects.get(key).cloned()?;
-    let due = match &mut world.replace_after_head {
-        Some(replacement) if replacement.looked_at == key => {
+    let mut due = Vec::new();
+    world.replace_after_head.retain_mut(|replacement| {
+        if replacement.looked_at == key {
             replacement.heads_left -= 1;
-            replacement.heads_left == 0
         }
-        _ => false,
+        if replacement.heads_left == 0 {
+            due.push((replacement.replaced.clone(), replacement.same_bytes));
+        }
+        replacement.heads_left > 0
+    });
+    for (replaced, same_bytes) in due {
+        world.replace_later(&replaced, same_bytes);
+    }
+    let gone = match &mut world.delete_after_head {
+        Some((of, left, gone)) if of == key => {
+            *left -= 1;
+            (*left == 0).then(|| gone.clone())
+        }
+        _ => None,
     };
-    if due
-        && let Some(replacement) = world.replace_after_head.take()
-        && let Some(before) = world.objects.get(&replacement.replaced).cloned()
-    {
-        world.writes += 1;
-        let etag = format!("\"r{}\"", world.writes);
-        world.objects.insert(
-            replacement.replaced,
-            Stored {
-                len: before.len,
-                etag,
-                meta: Vec::new(),
-                said: Said::default(),
-            },
-        );
+    if let Some(gone) = gone {
+        world.delete_after_head = None;
+        world.objects.remove(&gone);
     }
     Some(seen)
 }
@@ -458,8 +482,8 @@ fn list(world: &Mutex<World>, query: &str) -> String {
         .iter()
         .map(|(key, stored)| {
             format!(
-                "<Contents><Key>{key}</Key><Size>{}</Size><ETag>{}</ETag><LastModified>2026-10-02T10:00:00.000Z</LastModified></Contents>",
-                stored.len, stored.etag
+                "<Contents><Key>{key}</Key><Size>{}</Size><ETag>{}</ETag><LastModified>2026-10-02T10:00:{:02}.000Z</LastModified></Contents>",
+                stored.len, stored.etag, stored.second
             )
         })
         .collect();

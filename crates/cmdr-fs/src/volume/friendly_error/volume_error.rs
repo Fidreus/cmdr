@@ -255,7 +255,9 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
         VolumeError::StaleDestinationHandle(_) => kinds::not_found(&path_display, raw),
         // Copy-only too (a server-side copy's source changed under it); mapped
         // defensively to the generic serious I/O reason.
-        VolumeError::SourceChanged(_) => kinds::io_serious(&path_display, &raw, raw.clone()),
+        VolumeError::SourceChanged(_) | VolumeError::SourceChangedCopyStays { .. } => {
+            kinds::io_serious(&path_display, &raw, raw.clone())
+        }
         // Upload-only (an MTP device that never answered `SendObject`); a listing
         // never writes. Mapped defensively to the generic serious I/O reason.
         VolumeError::WriteNotConfirmed(_) => kinds::io_serious(&path_display, &raw, raw.clone()),

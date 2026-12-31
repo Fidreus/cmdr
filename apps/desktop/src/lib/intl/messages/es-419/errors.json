@@ -1131,6 +1131,10 @@
   "@errors.volume.sourceChanged": {
     "sourceHash": "899c296"
   },
+  "errors.volume.sourceChangedCopyStays": "El archivo “{path}” cambió mientras Cmdr lo renombraba, así que sigue ahí con su nombre anterior. También hay una copia en “{copy}”, que puede ser la versión de antes del cambio.",
+  "@errors.volume.sourceChangedCopyStays": {
+    "sourceHash": "062350f"
+  },
   "errors.mutation.trashPastBinLimit": "Esto es demasiado grande para la Papelera de reciclaje, así que se quedó donde estaba. Aumenta el límite en las Propiedades de la Papelera de reciclaje o elimínalo permanentemente.",
   "@errors.mutation.trashPastBinLimit": {
     "sourceHash": "bfea8aa"

@@ -3141,6 +3141,10 @@
   "@errors.volume.sourceChanged": {
     "sourceHash": "18062cb"
   },
+  "errors.volume.sourceChangedCopyStays": "Filen ”{path}” ändrades medan Cmdr bytte namn på den, så den ligger kvar under sitt gamla namn. Det finns också en kopia, ”{copy}”, som kan vara versionen från före ändringen.",
+  "@errors.volume.sourceChangedCopyStays": {
+    "sourceHash": "040edbe"
+  },
   "errors.volume.noContent": "”{path}” är en symbolisk länk eller en specialfil och har inget innehåll som Cmdr kan kopiera.",
   "@errors.volume.noContent": {
     "sourceHash": "8b56bde"

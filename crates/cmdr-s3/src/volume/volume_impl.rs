@@ -17,7 +17,7 @@ use std::time::Duration;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::http_session::HttpBackend;
 use cmdr_fs::volume::{
-    BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, MutationEvent,
+    AsListed, BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, MutationEvent,
     NotPublished, PublishOnto, PublishedFile, RenameWork, Retirement, ScanBoundary, ScanConflict, ServerCopyProgress,
     ShareLink, ShareLinkExpiry, SignInShape, SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress,
     StreamWritten, SubtreeTally, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
@@ -405,7 +405,20 @@ impl Volume for S3Volume {
         to: &'a AppPath,
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(async move { self.noting(self.rename_impl(from, to, force)).await })
+        Box::pin(async move {
+            // No row to hold it to, so it was renamed.
+            self.noting(self.rename_impl(from, to, force, None)).await.map(|_| ())
+        })
+    }
+
+    /// Held to the row by the rename's own first HEAD (`mutation.rs`).
+    fn rename_as_listed<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        row: &'a FileEntry,
+    ) -> Pin<Box<dyn Future<Output = Result<AsListed, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.noting(self.rename_impl(from, to, false, Some(row))).await })
     }
 
     /// A key is all an object has.

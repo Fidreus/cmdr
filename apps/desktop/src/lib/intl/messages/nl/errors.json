@@ -3141,6 +3141,10 @@
   "@errors.volume.sourceChanged": {
     "sourceHash": "18062cb"
   },
+  "errors.volume.sourceChangedCopyStays": "‘{path}’ is veranderd terwijl Cmdr de naam wijzigde, dus het bestand staat er nog onder de oude naam. Er staat ook een kopie op ‘{copy}’, misschien de versie van vóór die verandering.",
+  "@errors.volume.sourceChangedCopyStays": {
+    "sourceHash": "040edbe"
+  },
   "errors.volume.noContent": "‘{path}’ is een symbolische koppeling of een speciaal bestand, dus er is geen inhoud die Cmdr kan kopiëren.",
   "@errors.volume.noContent": {
     "sourceHash": "8b56bde"

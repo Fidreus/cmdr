@@ -2316,6 +2316,7 @@ export type MessageKey =
   | 'errors.volume.readOnly'
   | 'errors.volume.signatureInvalid'
   | 'errors.volume.sourceChanged'
+  | 'errors.volume.sourceChangedCopyStays'
   | 'errors.volume.staleDestinationHandle'
   | 'errors.volume.storageFull'
   | 'errors.volume.writeNotConfirmed'

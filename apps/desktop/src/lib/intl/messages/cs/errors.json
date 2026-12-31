@@ -3141,6 +3141,10 @@
   "@errors.volume.sourceChanged": {
     "sourceHash": "18062cb"
   },
+  "errors.volume.sourceChangedCopyStays": "Soubor „{path}“ se změnil, zatímco ho Cmdr přejmenovával, takže zůstal na místě pod původním názvem. Vznikla i kopie „{copy}“, ve které může být verze z doby před změnou.",
+  "@errors.volume.sourceChangedCopyStays": {
+    "sourceHash": "040edbe"
+  },
   "errors.volume.noContent": "„{path}“ je symbolický odkaz nebo speciální soubor, takže nemá žádný obsah, který by Cmdr mohl zkopírovat.",
   "@errors.volume.noContent": {
     "sourceHash": "8b56bde"

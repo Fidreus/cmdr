@@ -178,6 +178,13 @@ macro_rules! forward_volume_arm {
             force: bool
         ) -> Result<(), ::cmdr_fs::volume::VolumeError>);
     };
+    ($i:ident $w:tt, rename_as_listed) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, rename_as_listed(
+            from: &'a ::cmdr_fs::app_path::AppPath,
+            to: &'a ::cmdr_fs::app_path::AppPath,
+            row: &'a ::cmdr_fs::entry::FileEntry
+        ) -> Result<::cmdr_fs::volume::AsListed, ::cmdr_fs::volume::VolumeError>);
+    };
     ($i:ident $w:tt, rename_work) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, rename_work(path: &'a ::cmdr_fs::app_path::AppPath)
             -> Result<::cmdr_fs::volume::RenameWork, ::cmdr_fs::volume::VolumeError>);

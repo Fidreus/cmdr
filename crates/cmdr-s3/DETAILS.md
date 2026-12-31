@@ -889,11 +889,20 @@ folder wins over an object of the same name (`NameHolds`), except where the list
 - **`rename`** moves one file of up to the part floor (64 MiB, `copies_whole`): `CopyObject` keeping the metadata (so
   the mtime survives), a HEAD proving the copy is ours, a last HEAD of the source, then the source's delete, so the
   worst a failure leaves is two copies. `force: false` refuses a taken name first. ❗ A source whose ETag moved since
-  the first HEAD was saved again, and the copy may not hold that save: the source stays, the answer is `SourceChanged`,
-  and the copy goes again (`take_back_copy`, once a HEAD says it's still ours). With `force: true` the copy stays, since
-  what it replaced is gone. A save between that last HEAD and the delete, one round trip, isn't seen. Decision/Why a
-  HEAD: S3's conditional delete (`If-Match` on `DeleteObject`) would close that too, but the compatible providers'
-  answer to it is unknown, and one that ignores the header would delete regardless. Pinned by `rename_saved_test.rs`.
+  the first HEAD was saved again, and the copy may not hold that save: the source stays, and the copy goes again
+  (`take_back_copy`), which answers `SourceChanged`. ❗ Only once a HEAD says the copy is still ours, by ETag AND upload
+  time: an ETag is the content's, so the same bytes from somebody else have ours. A copy that isn't provably ours, one
+  the server won't delete, and one made with `force: true` (what it replaced is gone) stay, and the answer names them:
+  `SourceChangedCopyStays`. When that last HEAD gets no answer, both files stay; when the source is gone, no delete is
+  sent, since it could only take what comes to that name next. A save between that last HEAD and the delete, one round
+  trip, isn't seen. Decision/Why a HEAD: S3's conditional delete (`If-Match` on `DeleteObject`) would close that too,
+  but the compatible providers' answer to it is unknown, and one that ignores the header would delete regardless. Pinned
+  by `rename_saved_test.rs`.
+- **`rename_as_listed`** is that rename, held to a listing's row by its first HEAD: size and `Last-Modified`, ❌ never
+  the ETag alone or the source's date a HEAD's row shows. No request more than a plain rename, and no window between the
+  row and the rename. Anything it can't match is `NotAsListed`, and the caller lists the file again.
+  - ❌ Never give a listing's row a `version`: a listing names no version id, so its tag would never match a HEAD's in a
+    versioned bucket, and a Rollback would leave every copy there.
 - **`rename_work`** answers `CopyThenDelete` for a folder (any key under the prefix) and for an object past the part
   floor, so every caller sends those through the app's engine; `rename` itself still answers them `NotSupported`, so
   nothing copies a folder by accident. One capped listing, plus a HEAD for an object.
