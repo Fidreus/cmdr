@@ -387,6 +387,7 @@ pub async fn destination_root_echo(dest_volume_id: String, dest_path: String) ->
 /// A thin wrapper: the budgeted scan itself is
 /// `Operations::scan_volume_for_conflicts_within`,
 /// which is what a test hands a budget it can wait out.
+#[allow(clippy::too_many_arguments, reason = "Tauri commands require top-level arguments")]
 #[tauri::command]
 #[specta::specta]
 pub async fn scan_volume_for_conflicts(
