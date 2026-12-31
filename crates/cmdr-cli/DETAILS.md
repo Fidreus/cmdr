@@ -221,6 +221,10 @@ What a script may rely on is `docs/specs/cli-output-contract.md`; this is how it
 - **Help** (`help.rs`) is made from `verbs.json`, so it needs no Cmdr, and wins over anything wrong with the line. A
   verb has words of its own where the schema's are for a model or for several verbs
   (`crates/cmdr-tools/src/cli/verbs.rs`).
+- **The reference** (`docs/cli-reference.md`): its list of verbs is written by the test in `src/reference.rs`, from
+  `verbs.json` and the help, between two marks. The rest of the page is by hand. The test fails when the list is out of
+  date, when an example isn't a good command line, and when the page misses an exit code. Its Markdown has to be what
+  `oxfmt` would write, since that formats the page too.
 - **Completions** (`completions.rs`, one file per shell under `completions/`): `cmdr completions <shell>` prints a
   script with every verb, option, and fixed choice in it, so a Tab press starts no process and asks Cmdr nothing. It's
   loaded as the shell starts, so it's always this `cmdr`'s.

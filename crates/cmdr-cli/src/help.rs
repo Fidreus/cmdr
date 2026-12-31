@@ -9,8 +9,7 @@ const WIDTH: usize = 80;
 
 /// The help of `verb`, with no newline at its end.
 pub(crate) fn of(verbs: &Verbs, verb: &Verb) -> String {
-    let words: String = verb.args.iter().map(|arg| format!(" {}", as_usage(arg))).collect();
-    let mut out = vec![format!("Usage: cmdr {}{words} [options]", verb.name), String::new()];
+    let mut out = vec![format!("Usage: {}", usage(verb)), String::new()];
     out.extend(wrapped(&verb.brief, 0));
     let explained = |field: &Field| {
         let help = explained(verbs, verb, field);
@@ -41,30 +40,38 @@ pub(crate) fn of(verbs: &Verbs, verb: &Verb) -> String {
         entry(&mut out, typed, Some(help));
     }
     out.push(String::new());
-    out.extend(wrapped(
-        match (verb.does, verb.waits) {
-            // It's done once the job is, not once there's an answer.
-            (_, Some(Waits::IfAsked)) => {
-                "Ends with 0 only once all of the job is done, 9 when it ended with something left, and 10 while it isn't over."
-            }
-            (_, Some(Waits::ForItsOwn)) => {
-                "Stays until the job is over. Ends with 0 only when all of it is done, so what comes after `&&` runs only then; 9 when something was left out, 10 when it isn't over, and 11 when nobody knows. Ctrl-C cancels the job, and what has arrived stays."
-            }
-            (_, Some(Waits::ForWhatItStops)) => {
-                "Stays until the jobs have stopped, so their files are free after it. Then it ends with 0."
-            }
-            (Does::Reads, None) => {
-                "Ends with 0 once it has the answer, 6 when there's nothing there, and 7 when Cmdr can't be reached."
-            }
-            (Does::Changes, None) => "Ends with 0 only when all of it is done, so what comes after `&&` runs only then.",
-        },
-        0,
-    ));
+    out.extend(wrapped(ending(verb), 0));
     out.join("\n")
 }
 
+/// `cmdr copy <paths>... <destination> [options]`
+pub(crate) fn usage(verb: &Verb) -> String {
+    let words: String = verb.args.iter().map(|arg| format!(" {}", as_usage(arg))).collect();
+    format!("cmdr {}{words} [options]", verb.name)
+}
+
+/// When it ends, and with which code.
+pub(crate) fn ending(verb: &Verb) -> &'static str {
+    match (verb.does, verb.waits) {
+        // It's done once the job is, not once there's an answer.
+        (_, Some(Waits::IfAsked)) => {
+            "Ends with 0 only once all of the job is done, 9 when it ended with something left, and 10 while it isn't over."
+        }
+        (_, Some(Waits::ForItsOwn)) => {
+            "Stays until the job is over. Ends with 0 only when all of it is done, so what comes after `&&` runs only then; 9 when something was left out, 10 when it isn't over, and 11 when nobody knows. Ctrl-C cancels the job, and what has arrived stays."
+        }
+        (_, Some(Waits::ForWhatItStops)) => {
+            "Stays until the jobs have stopped, so their files are free after it. Then it ends with 0."
+        }
+        (Does::Reads, None) => {
+            "Ends with 0 once it has the answer, 6 when there's nothing there, and 7 when Cmdr can't be reached."
+        }
+        (Does::Changes, None) => "Ends with 0 only when all of it is done, so what comes after `&&` runs only then.",
+    }
+}
+
 /// What `field` of `verb` does, in a person's words.
-fn explained(verbs: &Verbs, verb: &Verb, field: &Field) -> Option<String> {
+pub(crate) fn explained(verbs: &Verbs, verb: &Verb, field: &Field) -> Option<String> {
     what_it_does(field).map(|help| said(verbs, verb, &help, &[]))
 }
 
@@ -125,7 +132,7 @@ fn as_usage(arg: &Field) -> String {
 const VALUES_WIDTH: usize = 50;
 
 /// What a flag's value can be, after its name. A bare flag means true.
-fn takes(flag: &Field) -> String {
+pub(crate) fn takes(flag: &Field) -> String {
     let value = match (values_beside(flag), flag.kind) {
         (Some(values), _) => values,
         (None, Kind::Boolean) => return String::new(),
@@ -136,7 +143,7 @@ fn takes(flag: &Field) -> String {
     format!(" <{value}>{again}")
 }
 
-fn values_beside(flag: &Field) -> Option<String> {
+pub(crate) fn values_beside(flag: &Field) -> Option<String> {
     let values = flag.values.as_ref()?.join("|");
     Some(values).filter(|values| values.len() <= VALUES_WIDTH)
 }

@@ -151,7 +151,7 @@ list, and its tests).
   it's no verb. If something here has that very name, Cmdr opens there, and nothing changes.
 - ❗ **A Cmdr from before the verbs reads every word as a path.** Where the folder holds something named `copy`,
   `cmdr copy a b` opens all three there and ends with 0, so `&& rm a` runs. With any option of a verb's (`--json`) it's
-  refused (2). So a script that may meet an older Cmdr always passes `--json`. The reference page has to say it.
+  refused (2). So a script that may meet an older Cmdr always passes `--json`, as the reference page says.
 - `cmdr <path>`, its flags, and its exit codes stay as they are. Verb flags come after the verb.
 
 ## What comes out
@@ -340,5 +340,6 @@ Each at most M and useful alone. **None ships before 1 to 5 are done**, since th
 9. **`rollback` (S).** Blocked by 3 and #1994's G10.
 10. **Completions for zsh, bash, fish, and PowerShell, from `verbs.json` (S).** Done: `crates/cmdr-cli/DETAILS.md` § The
     verbs.
-11. **The reference under `docs/`, generated where it can be (S).** Blocked by 4 and 5.
+11. **The reference under `docs/`, generated where it can be (S).** Done: `docs/cli-reference.md`. Its codes grow with 7
+    and 8.
 12. **`cmdr <path>` moves from the `sh` script into the binary (M)**, held by the script's tests. Free.

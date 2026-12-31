@@ -37,7 +37,8 @@ pipe on Windows), starts Cmdr with no window when nothing listens, and answers w
 (`crates/cmdr-cli/DETAILS.md`). A socket caller always gets the off-direct-mode rule, in every build. To try it against
 a dev build: `cargo build -p cmdr-cli`, then point it at the instance with
 `CMDR_DATA_DIR=<data_dir> target/debug/cmdr-cli mcp` (outside a bundle it can't start Cmdr, so start the app first). A
-verb runs the same way: `CMDR_DATA_DIR=<data_dir> target/debug/cmdr-cli list ~/docs --json`.
+verb runs the same way: `CMDR_DATA_DIR=<data_dir> target/debug/cmdr-cli list ~/docs --json`. What each verb takes:
+`docs/cli-reference.md`.
 
 ## Port discovery
 

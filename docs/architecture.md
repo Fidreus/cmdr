@@ -544,7 +544,8 @@ the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation
 - `crates/cmdr-cli/`: the `cmdr` command (shipped as `Cmdr.app/Contents/Helpers/cmdr`): `cmdr mcp` forwards an agent's
   stdio to the agent socket, starting Cmdr with no window when nothing listens; `cmdr <verb>` runs one tool there and
   waits for the job it starts; everything else goes to the bundled script. Its library half (the socket address, the
-  no-window launch argument, the key an exit code rides under) is what the app links. See `crates/cmdr-cli/CLAUDE.md`
+  no-window launch argument, the key an exit code rides under) is what the app links. See `crates/cmdr-cli/CLAUDE.md`,
+  and `docs/cli-reference.md` for what each verb takes and how it ends
 - `crates/cmdr-explorer-command/`: "Open in Cmdr" in Explorer's right-click menu for the Store build, a COM
   `IExplorerCommand` handler in a DLL of its own that starts `Cmdr.exe --open`. See
   `crates/cmdr-explorer-command/CLAUDE.md`

@@ -24,6 +24,8 @@ mod notes;
 mod plain;
 mod platform;
 mod reach;
+#[cfg(test)]
+mod reference;
 mod run;
 mod said;
 mod sentences;
