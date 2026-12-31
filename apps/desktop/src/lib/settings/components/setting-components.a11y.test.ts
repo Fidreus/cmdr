@@ -77,6 +77,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
 }))
 
 import SectionSummary from './SectionSummary.svelte'
+import CodeText from './CodeText.svelte'
 import SettingLinkMenu from './SettingLinkMenu.svelte'
 import SettingLinkMenuFixture from '../../../../test/fixtures/setting-link-menu-fixture.svelte'
 import SettingColorSwatchPicker from './SettingColorSwatchPicker.svelte'
@@ -693,5 +694,15 @@ describe('SettingLinkMenu a11y', () => {
       expect(document.querySelector('[data-menu] [role="menuitem"]')).not.toBeNull()
     })
     await expectNoA11yViolations(document.body)
+  })
+})
+
+describe('CodeText a11y', () => {
+  it('with a code part has no a11y violations', async () => {
+    const target = container()
+    mount(CodeText, { target, props: { text: 'Agents connect with the `cmdr mcp` command.' } })
+    await tick()
+    expect(target.querySelector('code')?.textContent).toBe('cmdr mcp')
+    await expectNoA11yViolations(target)
   })
 })

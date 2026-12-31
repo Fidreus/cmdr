@@ -462,12 +462,10 @@ export function createRenameFlow(deps: RenameFlowDeps) {
         break
       case 'error':
         showRenameRefusal(deps.paneId, result)
-        // After a click-away the editor is already blurred, so there's nothing to
-        // shake and no focused field to fix the name in: end the session instead
-        // of stranding an input the user has to hunt back to.
+        // After a click-away the editor is already blurred, with nothing to shake and no focused field
+        // to fix the name in: end the session, or the user has to hunt back to the input.
         if (commitFromClickAway) closeEditor()
-        // The question took the focus from the editor, and the notice says to press Enter in it.
-        else if (result.isNews) rename.requestRefocus()
+        else if (result.isNews) rename.requestRefocus() // The question took the focus, and the notice says to press Enter.
         else rename.triggerShake()
         break
       case 'still-renaming':

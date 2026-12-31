@@ -16,6 +16,7 @@ use super::ListingWatches;
 #[derive(Default)]
 pub(super) struct Rereads(Mutex<Folders>);
 
+// DEFAULT-OK: nothing is being read.
 #[derive(Default)]
 struct Folders {
     /// The last [`Reread::turn`] handed out.
