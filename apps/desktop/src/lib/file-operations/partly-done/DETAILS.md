@@ -41,7 +41,8 @@ Must-knows and the map: `CLAUDE.md`. The design is David's, in getcmdr/cmdr#261 
 - **After a missing right it's the rest or nothing** (`isMissingRight`, `hasRest`): a file has to be left, in both
   places included, and the queue's row has to be here and say `canRetry`, since only the backend knows an agent's job or
   a drive that came back as another. The advice ends in "Once you have access, “Move the rest” goes on from here."
-  (`besideTheRest`), in the dialog and on the row, ❌ never in "delete the original yourself" beside that button.
+  (`besideTheRest`), in the dialog and on the row, ❌ never in "delete the original yourself" beside that button. An
+  extract offers its plain Retry there instead, as after a full disk (`offersRetry`).
 - **After a Cancel the button is in the alert that says so** (`../transfer/TransferCanceledAlert.svelte`):
   `../transfer/DETAILS.md` § "The rest of a canceled job".
 - A folder that went midway gets words of its own (`folderGoneMidway`): the plain ones say the originals are untouched,

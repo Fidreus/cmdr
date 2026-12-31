@@ -231,11 +231,12 @@ function fixedElsewhere(reason: TrashRefusalKind): boolean {
  * Whether a failure is worth a Retry: a `transient` kind always, any other only
  * with its explicit `retryHint`. The ONE rule, shared by the error dialog's
  * Retry and a failed queue row's, so the two never disagree about the same
- * failure.
+ * failure. An extract is worth one after a missing right too, as after a full disk: it starts over once
+ * the person has access, where a copy or move offers its rest instead.
  */
-export function offersRetry(error: WriteOperationError): boolean {
+export function offersRetry(error: WriteOperationError, extracts: boolean): boolean {
   const meta = getErrorDisplayMeta(error)
-  return meta.category === 'transient' || meta.retryHint
+  return meta.category === 'transient' || meta.retryHint || (extracts && isMissingRight(error))
 }
 
 /**

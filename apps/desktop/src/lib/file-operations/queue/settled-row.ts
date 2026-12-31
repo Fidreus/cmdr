@@ -15,11 +15,15 @@ export function offersRowRetry(snapshot: OperationSnapshot): boolean {
   if (!canRetry) return false
   if (status === 'partly_done') return true
   if (status !== 'failed' || error === null) return false
-  return offersRetry(error) || isCuredOutside(error) || offersRestAfterMissingRight(snapshot)
+  return (
+    offersRetry(error, snapshot.items?.extracts === true) ||
+    isCuredOutside(error) ||
+    offersRestAfterMissingRight(snapshot)
+  )
 }
 
 /** ❗ Only a copy's or a move's: another job (a synchronize run) that stopped for a right has no rest to speak of. ❌ Nor
- *  an extract's: its second start does the whole again, in a folder of its own. */
+ *  an extract: its second start does the whole again, in a folder of its own, so it offers Retry (`offersRetry`). */
 export function offersRestAfterMissingRight({
   operationType,
   error,

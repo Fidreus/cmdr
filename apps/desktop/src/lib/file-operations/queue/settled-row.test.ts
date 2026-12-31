@@ -106,12 +106,13 @@ describe('a move that a missing right stopped', () => {
     expect(rowRetryKey(rest)).toBe('fileOperations.partlyDone.moveRest')
   })
 
-  it('offers nothing for an extract, whose second start lands in a folder of its own', () => {
-    const extract = row(denied, tally({ total: 60, done: 30, notReached: 30, notTransferred: 0 }), {
-      operationType: 'copy',
-      items: { extracts: true } as OperationSnapshot['items'],
-    })
-    expect(offersRowRetry(extract)).toBe(false)
+  it('offers "Retry" for an extract, as after a full disk, and no rest', () => {
+    const over = { operationType: 'copy', items: { extracts: true } as OperationSnapshot['items'] } as const
+    const extract = row(denied, tally({ total: 60, done: 30, notReached: 30, notTransferred: 0 }), over)
+    expect(offersRowRetry(extract)).toBe(true)
+    expect(rowRetryKey(extract)).toBe('queue.row.retry')
+    expect(failureReasonFor(extract)?.suggestion).not.toContain('goes on from here')
+    expect(offersRowRetry({ ...extract, canRetry: false })).toBe(false)
   })
 
   it('offers nothing where the backend doesn’t, or for a synchronize run', () => {

@@ -84,11 +84,11 @@ describe('a refused trash', () => {
     const asError = (reason: TrashRefusalKind) =>
       ({ type: 'trash_refused', itemCount: 1, reason, message: 'os words', onlineOnly: false }) as const
     for (const reason of FIXED_ELSEWHERE) {
-      expect(offersRetry(asError(reason)), reason).toBe(true)
+      expect(offersRetry(asError(reason), false), reason).toBe(true)
       expect(refused(reason).suggestion).toContain('try again')
     }
     for (const reason of ALL_REASONS.filter((r) => !FIXED_ELSEWHERE.includes(r))) {
-      expect(offersRetry(asError(reason)), reason).toBe(false)
+      expect(offersRetry(asError(reason), false), reason).toBe(false)
     }
   })
 

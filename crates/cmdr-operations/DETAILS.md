@@ -2959,7 +2959,8 @@ whole start again with its `LandedBefore`, through `retry_failed_operation`.
   (`StoppedMoves::stands_for`), which is how its dialog has the button back. The history hears of no Retry.
 - **Known limit**: a paste learns that it's a rest only once its whole list is read. One canceled before that says so as
   a first run does, with no button of its own. The job before it and the next paste keep theirs.
-- **An extract has none after a missing right either**, in the dialog and on its row: its Retry does the whole again.
+- **An extract has no rest after a missing right either.** Its Retry does the whole again, and its dialog and row offer
+  it as they do after a full disk (the frontend's `offersRetry`).
 - **A press before the right is back** ends as the first stop did, once everything else is through: with the same
   reason, the row, and the button (`BothPlaces::may_not_go`, `first_refusal`). ❗ Only for an original that was
   compared, is the same as its copy, and that a missing right alone keeps. One that differs or is in doubt stays with no

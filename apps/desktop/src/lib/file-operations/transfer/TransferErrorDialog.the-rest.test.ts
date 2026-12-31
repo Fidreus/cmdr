@@ -351,10 +351,15 @@ describe('a move that a missing right stopped', () => {
     expect(lines()).toEqual(['60'])
   })
 
-  it('offers nothing for an extract, whose second start does the whole again', async () => {
-    await render(tally({ total: 60, done: 30, notTransferred: 0, notReached: 30 }), 'copy', denied, true)
+  it.each([true, false])('offers "Retry" for an extract, as after a full disk (got anywhere: %s)', async (began) => {
+    const half = tally({ total: 60, done: 30, notTransferred: 0, notReached: 30 })
+    if (!began) hooks.rows = []
+    await render(began ? half : null, 'copy', denied, true)
     expect(button('Copy the rest')).toBeUndefined()
-    expect(button('Retry')).toBeUndefined()
+    expect(target.textContent).not.toContain('goes on from here')
+    button('Retry')?.click()
+    await settle()
+    expect(began ? hooks.retry : onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('offers nothing with nothing left to do', async () => {

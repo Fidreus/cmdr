@@ -91,12 +91,14 @@
      *  queue's row says it can't start again, or is starting it for the queue window right now. */
     const takesTheRest = $derived(rest.starting || !keptWithoutRetry(stopped?.operationId ?? null))
 
+    const extracts = $derived(stopped?.extracts === true)
+
     /** After a missing right, once the queue's row is here: ❗ its word on an agent's job, or a drive that came back
      *  as another, is the backend's. */
     const offersOnceAllowed = $derived(
         isMissingRight(error) &&
-            // Its second start does the whole again, in a folder of its own.
-            stopped?.extracts !== true &&
+            // Its second start does the whole again, in a folder of its own: a Retry (`offersRetry`), no rest.
+            !extracts &&
             hasRest(numbers, operationType === 'move') &&
             (rest.starting || canStartAgain(stopped?.operationId ?? null)),
     )
@@ -105,8 +107,8 @@
      *  anywhere it's the rest or nothing: `onRetry` starts the whole again, without knowing what was moved. */
     const showRetry = $derived(
         !gotAnywhere
-            ? onRetry !== undefined && offersRetry(error)
-            : (takesTheRest && (offersRetry(error) || isCuredOutside(error))) || offersOnceAllowed,
+            ? onRetry !== undefined && offersRetry(error, extracts)
+            : (takesTheRest && (offersRetry(error, extracts) || isCuredOutside(error))) || offersOnceAllowed,
     )
 
     /** What became of each file, once the job had got anywhere (`partly-done-wording.ts`). */
@@ -130,7 +132,7 @@
     const retryLabel = $derived.by(() => {
         if (rest.starting) return tString('fileOperations.transferProgress.titleStarting')
         // An extract starts over in a new folder, so there's no rest of it.
-        const startsOver = tally === null || stopped?.extracts === true
+        const startsOver = tally === null || extracts
         return startsOver ? tString('fileOperations.errorDialog.retry') : restLabel
     })
 
