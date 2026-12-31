@@ -755,11 +755,12 @@ Gotchas:
 
 ## The shipped app's own build
 
-`desktop-rust-clippy` runs a second pass after its workspace one: `cargo clippy --locked --package cmdr -- -D warnings`
-(`shippedAppClippyArgs` in `scripts/check/checks/desktop-rust-clippy.go`), the app alone with its default features, its
-lib and bins only, and our own crates without debug assertions. It runs wherever the check runs: the Linux lane, the
-macOS lane, the Windows lane, and every local `pnpm check clippy`. `pnpm check clippy-windows` asks it too,
-cross-targeted.
+`desktop-rust-clippy` lints the workspace with the features the tests build with (`cmdr/virtual-mtp`,
+`scripts/check/checks/DETAILS.md` § "One feature set across the cargo lanes"), and then runs a second pass:
+`cargo clippy --locked --package cmdr -- -D warnings` (`shippedAppClippyArgs` in
+`scripts/check/checks/desktop-rust-clippy.go`), the app alone with its default features, its lib and bins only, and our
+own crates without debug assertions. It runs wherever the check runs: the Linux lane, the macOS lane, the Windows lane,
+and every local `pnpm check clippy`. `pnpm check clippy-windows` asks it too, cross-targeted.
 
 - **Why the workspace pass can't ask it**: cargo unifies features across the selection, and `--all-targets` builds test
   targets, whose dev-dependencies turn `testing` on in every crate below them. Code only a `testing` build uses reads as

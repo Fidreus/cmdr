@@ -5287,6 +5287,13 @@ path names it: `transfer_table::nightly::moves::from::smb::to::mtp`.
   - An undo that leaves one file and says it's gone: every `undone` copy. A zip without the empty file: every plain
     compress. (Both tried without the phone over ADB.)
 
+- **❌ No new test that only asks whether a plain copy or move arrives**: a landing's cells ask it for every type,
+  within itself and to and from the local disk. A test beside the table asks for more: a date, a link, a name, a clash,
+  a cancel or a pause on a server that a landing's table doesn't stop, a server with a quirk
+  (`sftp-fixture-noposixrename`, Garage), or a bucket another tool filled
+  (`s3_integration_a_directory_tree_lands_intact_off_a_bucket_*`: its folders have no objects of their own, and the
+  table's do).
+
 The servers' cells need the fixture stacks up, and on Linux the virtual phone needs `/sys/bus/usb` to exist (a container
 without it finds no device). One pair:
 `cargo nextest run -p cmdr-operations --test backend_suites --run-ignored all -E 'test(from::smb::to::mtp)'`.
@@ -5308,9 +5315,11 @@ can reach: both directions of an actual copy were once broken while `cmdr-sftp`'
   directly, as their callers hand them both shapes. Six files, by what they prove:
   - `network_transfer_test_support.rs`: the byte path (below).
   - `network_semantics_test_support.rs`: merges under Skip / Overwrite / Rename / OverwriteSmaller, a move-merge that
-    spares what it skipped, whole-folder moves both ways, same-server move-merge, move, and copy, a missing nested
-    destination, a 6 MiB odd-length round trip, and 40 files at full concurrency. Every merge asserts through
-    `testing::assert_operation_was_safe`. Also the shared seeding and driving helpers (`seed`, `transfer`).
+    spares what it skipped, a same-server move-merge, a missing nested destination, a 6 MiB odd-length round trip, and
+    40 files at full concurrency. Every merge asserts through `testing::assert_operation_was_safe`. Whole-folder moves
+    both ways and a same-server move and copy are here for S3 on Garage and real accounts, for the SFTP server that
+    can't copy for itself, and for SMB's same-share move; everywhere else the transfer table asks (§ "The transfer
+    table"). Also the shared seeding and driving helpers (`seed`, `transfer`).
   - `network_safety_test_support.rs`: a failed merge copy or move onto the user's folder, a delete bound to a
     local-shaped preview, a recursive delete that takes exactly the selection, an unanswerable source-type probe, a
     download cancelled mid-file, and a name another writer takes mid-upload (never replaced, never deleted by the failed
@@ -5343,11 +5352,11 @@ can reach: both directions of an actual copy were once broken while `cmdr-sftp`'
   `CMDR_S3_LIVE=1`, `network_transfer_test_support::budget`). NFS drives the transfer, semantics, safety, and move-drift
   scenarios against the knfsd fixture's `/insecure` (`nfs_transfer_*`), plus cells of its own: a paused upload resuming,
   a file's mode kept, and the loss note naming xattrs (no `._` sidecar). It skips the link cells (the backend makes no
-  links) and the dialog-address ones. SFTP also points the same-server move and copy, the inline rename, and the remote
-  zip edit at `sftp-fixture-noposixrename`, where the server can't copy for itself and a rename has no atomic replace.
-  WebDAV points the zip browse at `webdav-fixture-norange`, whose whole-file answer to every ranged GET is what a zip
-  reader's many small windows have to be cut out of locally. SFTP alone holds a link, so its cell for a moved folder
-  holding a link to a folder outside the selection (#140) is its own, made through the test-only
+  links) and the dialog-address ones. SFTP also points the same-server move-merge and copy, the inline rename, and the
+  remote zip edit at `sftp-fixture-noposixrename`, where the server can't copy for itself and a rename has no atomic
+  replace. WebDAV points the zip browse at `webdav-fixture-norange`, whose whole-file answer to every ranged GET is what
+  a zip reader's many small windows have to be cut out of locally. SFTP alone holds a link, so its cell for a moved
+  folder holding a link to a folder outside the selection (#140) is its own, made through the test-only
   `SftpVolume::create_symlink_to_app_path`. It pins that the target keeps its files; the move itself fails on the link
   today (SFTP lists a link with lstat attributes, so the walk streams a folder link as a file). The dialog-addressed
   destination cells are SFTP's and SMB's own: the WebDAV fixture's remote root is `/`, where a volume-relative and a
@@ -5365,11 +5374,12 @@ can reach: both directions of an actual copy were once broken while `cmdr-sftp`'
   (`scripts/check/checks/fixture-lane-coverage.go`, enforced by `desktop-fixture-lane-coverage`), so a scenario promoted
   to a `#[tokio::test]` in the shared file would compile, look like coverage, and never run anywhere.
 - **What the shared scenarios pin**: a nested directory tree lands intact in both directions (structure and bytes, as
-  one `tree_fingerprint` comparison); a copy cancelled mid-upload leaves neither the user's filename nor a `.cmdr-tmp-*`
-  sibling; an Overwrite answer travels out as a `write-conflict` and back through `resolve_write_conflict` and lands the
-  source bytes; a PRE-EXISTING destination folder still probes each name under the concurrent driver (what a
-  wrongly-`Created` `DirectoryCreation` would turn into a silent overwrite of every clashing file); and awkward names
-  (`&`, `+`, `%`, `#`, non-ASCII) plus a zero-byte file survive a full round trip.
+  one `tree_fingerprint` comparison; S3 and the app's phone cells, the transfer table elsewhere); a copy cancelled
+  mid-upload leaves neither the user's filename nor a `.cmdr-tmp-*` sibling; an Overwrite answer travels out as a
+  `write-conflict` and back through `resolve_write_conflict` and lands the source bytes; a PRE-EXISTING destination
+  folder still probes each name under the concurrent driver (what a wrongly-`Created` `DirectoryCreation` would turn
+  into a silent overwrite of every clashing file); and awkward names (`&`, `+`, `%`, `#`, non-ASCII) plus a zero-byte
+  file survive a full round trip.
 - **Nothing here waits on a stopwatch to decide a verdict.** The fixture stack is machine-wide and shared with every
   sibling worktree, so a wait that expires says "the containers were busy" at least as loudly as it says "the code is
   wrong". Two consequences to keep: a wait for a clash also ends when the operation SETTLES, so a destination probe that
