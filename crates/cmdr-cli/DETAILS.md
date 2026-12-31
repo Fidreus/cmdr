@@ -221,6 +221,17 @@ What a script may rely on is `docs/specs/cli-output-contract.md`; this is how it
 - **Help** (`help.rs`) is made from `verbs.json`, so it needs no Cmdr, and wins over anything wrong with the line. A
   verb has words of its own where the schema's are for a model or for several verbs
   (`crates/cmdr-tools/src/cli/verbs.rs`).
+- **Completions** (`completions.rs`, one file per shell under `completions/`): `cmdr completions <shell>` prints a
+  script with every verb, option, and fixed choice in it, so a Tab press starts no process and asks Cmdr nothing. It's
+  loaded as the shell starts, so it's always this `cmdr`'s.
+  - A path is the shell's own to complete, since only it knows how to quote one. Where a word can only be an id, a date,
+    or a number, nothing is offered (PowerShell offers a path there, and bash before 4 too: neither can say no).
+  - bash and PowerShell offer a path for a first word only when no verb fits. zsh and fish list both.
+  - The scripts have the words bare and the help quoted. `every_word_is_plain_…` holds the first, and each shell's
+    `quoted` the second: PowerShell takes curly quotes for straight ones.
+  - Each shell that's installed loads the real script in a test and completes with it, macOS's bash 3.2 too, for which
+    there's no `mapfile` and no `source <(…)`. zsh completes only at a prompt, so there stand-ins say what its functions
+    are asked.
 - `cmdr read` and `cmdr ocr` show a file's text with its newlines escaped, on one line. `--json` has it whole.
 
 ## Bundling and signing
@@ -235,6 +246,8 @@ case-insensitive volume.
 
 ## Unverified
 
+- The completions in macOS's bash 3.2 and in Windows PowerShell 5.1. They ran at a prompt in zsh 5.9 and bash 5.2, and
+  through each shell's own completion call in fish 3.7 and PowerShell 7.4 (Linux, 2026-12-31).
 - The short folder on a Mac: `confstr`'s answer, its owner and mode, and that macOS never clears `0` (it does clear `T`)
   are from Apple's documentation and source. It compiles for macOS, and
   `a_data_folder_too_deep_for_a_socket_is_reached_all_the_same` asks the real one there.

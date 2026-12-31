@@ -59,7 +59,8 @@ Verbs run in Cmdr and answer here (add --json for one line of JSON):
            pause-all, resume-all
   Connect  connect, eject
 
-`cmdr <verb> --help` says what it takes.
+`cmdr <verb> --help` says what it takes, and `cmdr completions --help` how to
+complete all of this in your shell.
 
 The first word decides. To show a file or folder that has a verb's name, write
 `cmdr ./copy` or `cmdr -- copy`. For a name that starts with a dash, write

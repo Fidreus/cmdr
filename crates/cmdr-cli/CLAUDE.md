@@ -17,8 +17,8 @@ bundle's `sh` script (`apps/desktop/src-tauri/src/cli/`).
 
 - **Verbs**: `verbs` (reads `verbs.json`), `command_line` (words to params), `shell_path` (paths made whole), `forward`
   (the calls), `wait` + `ctrl_c` (a job until it's over), `run` (exit codes), `sentences`, `sizes`, `plain`, `notes`,
-  `said`, and `help` (what a person reads). `verb_switch` keeps them out of release builds for now. The contract:
-  `docs/specs/cli-output-contract.md`.
+  `said`, and `help` (what a person reads). `completions`: what a shell loads. `verb_switch` keeps them out of release
+  builds for now. The contract: `docs/specs/cli-output-contract.md`.
 
 ## Must-knows
 

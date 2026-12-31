@@ -186,6 +186,23 @@ fn params_come_from_stdin_and_a_broken_object_reaches_nobody() {
     );
 }
 
+/// It's text the command holds, so it needs no Cmdr. Where verbs are off, the word is a path like any other.
+#[test]
+fn completions_come_out_with_no_cmdr_there_and_only_where_verbs_run() {
+    let data = tempfile::tempdir().expect("tempdir");
+    let ask = |verbs: &str| {
+        command(data.path())
+            .env("CMDR_CLI_VERBS", verbs)
+            .args(["completions", "zsh"])
+            .output()
+            .expect("the command runs")
+    };
+    let on = ask("1");
+    assert_eq!(on.status.code(), Some(0), "{}", stderr(&on));
+    assert!(stdout(&on).starts_with("#compdef cmdr\n"));
+    assert_eq!(stdout(&ask("0")), "");
+}
+
 /// A long account name makes such a path. The one test that asks the OS for the folder short sockets go in.
 #[test]
 fn a_data_folder_too_deep_for_a_socket_is_reached_all_the_same() {

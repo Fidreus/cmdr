@@ -338,6 +338,7 @@ Each at most M and useful alone. **None ships before 1 to 5 are done**, since th
 7. **`status`, `request-access`, and the license in `initialize` (S).** The license is free; the rest needs 3 and G6a.
 8. **Queued changes: code 8 (S).** Blocked by 3 and #1994's G9a, and lands with it: a day later, queued reads as 0.
 9. **`rollback` (S).** Blocked by 3 and #1994's G10.
-10. **Completions for zsh, bash, fish, and PowerShell, from `verbs.json` (S).** Blocked by 2.
+10. **Completions for zsh, bash, fish, and PowerShell, from `verbs.json` (S).** Done: `crates/cmdr-cli/DETAILS.md` § The
+    verbs.
 11. **The reference under `docs/`, generated where it can be (S).** Blocked by 4 and 5.
 12. **`cmdr <path>` moves from the `sh` script into the binary (M)**, held by the script's tests. Free.

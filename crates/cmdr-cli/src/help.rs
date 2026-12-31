@@ -13,7 +13,7 @@ pub(crate) fn of(verbs: &Verbs, verb: &Verb) -> String {
     let mut out = vec![format!("Usage: cmdr {}{words} [options]", verb.name), String::new()];
     out.extend(wrapped(&verb.brief, 0));
     let explained = |field: &Field| {
-        let help = what_it_does(field).map(|help| said(verbs, verb, &help, &[]));
+        let help = explained(verbs, verb, field);
         match (&field.values, values_beside(field)) {
             (Some(values), None) => {
                 let one_of = format!("One of {}.", values.join(", "));
@@ -63,8 +63,28 @@ pub(crate) fn of(verbs: &Verbs, verb: &Verb) -> String {
     out.join("\n")
 }
 
+/// What `field` of `verb` does, in a person's words.
+fn explained(verbs: &Verbs, verb: &Verb, field: &Field) -> Option<String> {
+    what_it_does(field).map(|help| said(verbs, verb, &help, &[]))
+}
+
+/// The same, as much of it as fits beside a flag's name in a list.
+pub(crate) fn in_a_line(verbs: &Verbs, verb: &Verb, field: &Field) -> String {
+    match explained(verbs, verb, field) {
+        Some(help) => first_sentence(&help),
+        None => field.name.replace('-', " "),
+    }
+}
+
+/// The first sentence of `text`, with no line break and no full stop.
+pub(crate) fn first_sentence(text: &str) -> String {
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let first = line.split_once(". ").map_or(line.as_str(), |(first, _)| first);
+    first.trim_end_matches('.').to_string()
+}
+
 /// How one of `cmdr`'s own flags is typed, and what it does for `verb`.
-fn own_flag(name: &str, verb: &Verb) -> (&'static str, &'static str) {
+pub(crate) fn own_flag(name: &str, verb: &Verb) -> (&'static str, &'static str) {
     match name {
         "params" => (
             "--params <json>",
