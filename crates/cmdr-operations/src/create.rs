@@ -31,6 +31,7 @@ use super::archive_edit::{self, ArchiveEditRequest};
 use super::created_kind::CreatedKind;
 use super::host::{EngineHost, InstantMutationFact, InstantOp, InstantTarget};
 use super::instant_outage::{InstantWait, instant_announce};
+use super::journal_landed::LandedReadBack;
 use super::look_alike::{NewEntry, place_new_entry};
 use super::manager::{OperationDescriptor, OperationSummaryText};
 use super::mutation_error::MutationError;
@@ -262,13 +263,20 @@ async fn create_managed_inner(
     let create = async {
         let result = create_entry_core_on(engine.host(), volume_id, &parent, &name, kind, Some(&wait)).await;
         state.endings.mutation_failed(result.as_ref().err());
+        // Which file it is, so an undo never takes another empty one under its name.
+        let made_empty = match (&result, kind, engine.host().volumes().get(&journal_volume_id)) {
+            (Ok(created), CreatedKind::EmptyFile, Some(volume)) if scope.journal().is_some() => {
+                Some(LandedReadBack::read_back(&scope, &*volume, &created.app, false, &[]).await)
+            }
+            _ => None,
+        };
         super::journal::journal_instant_create(
             &scope,
             op_kind,
             entry_type,
             &journal_volume_id,
             result.as_ref().ok().map(|created| &*created.app),
-            matches!(kind, CreatedKind::EmptyFile).then_some(0),
+            made_empty.as_ref(),
             &state.endings,
         );
         result

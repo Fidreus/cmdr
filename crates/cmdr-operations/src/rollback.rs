@@ -53,7 +53,7 @@ use super::transfer::volume::{
 };
 use super::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use super::unblocked_removal::NodeKind;
-use super::volume_streams::holds_more_streams;
+use super::volume_streams::{holds_beside_its_bytes, holds_more_streams};
 
 /// Starting a reversal as a managed operation, and the claim it gives back when it never ran.
 mod dispatch;
@@ -524,6 +524,14 @@ impl RollbackRunner for ReversalRunner {
             (&**copy.0, copy.1),
             (&**kept.0, kept.1),
         ))
+    }
+
+    fn holds_beside_its_bytes<'a>(
+        &'a self,
+        volume: &'a Arc<dyn Volume>,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
+        Box::pin(holds_beside_its_bytes(&self.state, &**volume, path))
     }
 
     fn one_rename_carries<'a>(

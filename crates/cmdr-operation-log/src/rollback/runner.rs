@@ -343,6 +343,18 @@ pub trait RollbackRunner: Sync {
         Box::pin(std::future::ready(true))
     }
 
+    /// Whether the file at `path`, which has no bytes, holds something else that a person would miss:
+    /// tags, a comment, a Mac's resource fork, another program's stream. Asked before a new file goes
+    /// because it's still empty, so the planner looks at the file again after it. Any doubt is a yes, and
+    /// so is the default, for a runner that can't look. An `Err` is a volume that went away.
+    fn holds_beside_its_bytes<'a>(
+        &'a self,
+        _volume: &'a Arc<dyn Volume>,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
+        Box::pin(std::future::ready(Ok(true)))
+    }
+
     /// Whether one rename carries a folder between `a` and `b`, both on `volume`. A volume can
     /// hold several disks (`root` has every drive under it), and an object store renames by
     /// copying: there, a move made the folder it landed, and brings only an empty one home by

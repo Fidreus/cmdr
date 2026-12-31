@@ -22,6 +22,7 @@ use cmdr_operation_log::types::{
 use cmdr_operation_log::writer::{JournalItem, OpenOperation};
 
 use super::endings::{Endings, HeaderCounts, ItemEnding};
+use super::journal_landed::LandedReadBack;
 use super::scope::OpScope;
 use super::state::WriteOperationState;
 use super::trash_landing::TrashLanding;
@@ -511,9 +512,9 @@ pub(super) fn record_created_dirs_on(scope: &OpScope, dest_volume_id: &VolumeId,
 /// Journal the terminal state of a `run_instant` create (mkdir / mkfile) on
 /// volume `volume_id` (`"root"` for the local drive). On success the created path
 /// is a net-new item (source == dest, so the rollback removes it if still
-/// empty/unchanged). `size` is a file's, which that check goes by: ❗ without one an undo leaves the
-/// file, since nothing says it's unchanged. On failure the op finalizes `failed` with no item, by what `waited`, the op's own
-/// state's record, knows ([`finalize_refused_item`]). The
+/// empty/unchanged). `made_empty` is for a file made with nothing in it: what was read back of it, which that check goes by
+/// beside its zero bytes. ❗ Without it an undo leaves the file, since nothing says it's unchanged. On failure the op
+/// finalizes `failed` with no item, by what `waited`, the op's own state's record, knows ([`finalize_refused_item`]). The
 /// matching open call must have opened on the same `scope`.
 pub(super) fn journal_instant_create(
     scope: &OpScope,
@@ -521,21 +522,25 @@ pub(super) fn journal_instant_create(
     entry_type: EntryType,
     volume_id: &VolumeId,
     created: Option<&AppPath>,
-    size: Option<i64>,
+    made_empty: Option<&LandedReadBack>,
     waited: &Endings,
 ) {
     match created {
         Some(path) => {
-            record_volume_leaf(
+            record_split_row(
                 scope,
                 entry_type,
+                RowRole::RollbackUnit,
                 volume_id,
-                path,
-                Some((volume_id, path)),
-                size,
+                journal_split_app(path),
+                Some((volume_id, journal_split_app(path))),
+                // ❌ Never the size read back: whoever wrote to it by then isn't Cmdr.
+                made_empty.map(|_| 0),
+                made_empty.and_then(|landed| landed.modified(path)),
                 None,
                 false,
                 ItemOutcome::Done,
+                made_empty.and_then(|landed| landed.node(path)),
             );
             finalize_one_item(scope, kind, Some(ItemEnding::landed(0)));
         }

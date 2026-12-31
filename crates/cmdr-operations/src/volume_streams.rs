@@ -6,8 +6,9 @@ use std::io;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::metadata::MetadataClasses;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeError};
 
+use super::packed_attributes::are_plain;
 use super::state::WriteOperationState;
 use super::stream_losses::Dropped;
 
@@ -66,4 +67,34 @@ pub(crate) async fn holds_more_streams(
     // ❌ Not cut short by a stop: a file that's home by then is finished.
     let asked = state.scope().host().runtime().spawn_blocking(look).await;
     asked.unwrap_or(true)
+}
+
+/// Whether the file at `path`, which has no bytes, holds something else that a person would miss: an
+/// attribute (tags, a comment, a resource fork) or another program's stream. ❗ Any doubt is a yes.
+///
+/// # Errors
+///
+/// When the volume went away.
+pub(crate) async fn holds_beside_its_bytes(
+    state: &WriteOperationState,
+    volume: &dyn Volume,
+    path: &AppPath,
+) -> Result<bool, VolumeError> {
+    if are_plain(volume, &[path.to_owned()]).await? != [true] {
+        return Ok(true);
+    }
+    if !volume.metadata_caps().reports.contains(MetadataClasses::OTHER_STREAMS) {
+        return Ok(false);
+    }
+    let Some(native) = crate::wire_paths::local_file(volume, path) else {
+        return Ok(true);
+    };
+    let ask = state.destination_streams.asks(Dropped::OtherPrograms);
+    let asked = state
+        .scope()
+        .host()
+        .runtime()
+        .spawn_blocking(move || ask(&native))
+        .await;
+    Ok(asked.map_or(true, |holds| holds.unwrap_or(true)))
 }

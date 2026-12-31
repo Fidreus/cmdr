@@ -182,56 +182,164 @@ async fn a_new_folder_and_a_new_file_are_each_journaled_and_reported_as_what_the
     }
 }
 
-/// An undo takes a new file away again while it's as empty as it was made, and ❌ never one that
-/// holds something by now.
-#[tokio::test]
-async fn an_undo_removes_a_new_file_only_while_it_is_empty() {
+/// Creates `made.txt` in `parent` on `volume`, lets `meanwhile` happen to it, and undoes the create.
+/// Answers how that ended, and why the file stayed if it did.
+async fn undo_of_a_new_file(
+    volume: (&VolumeId, Arc<dyn Volume>),
+    parent: AppPathBuf,
+    meanwhile: impl AsyncFnOnce(),
+) -> (
+    cmdr_operation_log::types::RollbackState,
+    Option<cmdr_operation_log::types::SkipReason>,
+) {
     use crate::host::testing::FakeVolumes;
     use crate::rollback::Reversal;
     use cmdr_operation_log::rollback::{execute_rollback, rollback_operation};
     use cmdr_operation_log::store::{open_read_connection, recent_operations};
-    use cmdr_operation_log::types::{Initiator, RollbackState};
+    use cmdr_operation_log::types::Initiator;
 
-    for (written_since, ends, stays) in [
-        (&b""[..], RollbackState::RolledBack, false),
-        (b"words", RollbackState::PartiallyRolledBack, true),
-    ] {
-        let log = TestOperationLog::new("undo_new_file");
-        let engine = TestOperations::journaling_into(&log);
-        engine.register_local_root();
+    let log = TestOperationLog::new("undo_new_file");
+    let engine = TestOperations::journaling_into(&log);
+    let (volume_id, volume) = volume;
+    engine.volumes().register(volume_id, Arc::clone(&volume));
+    engine
+        .create_file_managed(Some(volume_id.clone()), parent, "made.txt".into(), Initiator::User)
+        .await
+        .expect("the create");
+    meanwhile().await;
+
+    let conn = open_read_connection(log.db()).expect("read conn");
+    let op = OperationId::from_wire(&recent_operations(&conn, 1).expect("ops")[0].op_id);
+    let volumes = FakeVolumes::default();
+    volumes.register(volume_id, volume);
+    let plan = rollback_operation(&volumes, log.writer(), &op, |_| Ok(())).expect("it can be undone");
+    let report = execute_rollback(
+        &volumes,
+        log.writer(),
+        &plan.original,
+        &plan.inverse_op_id,
+        Initiator::User,
+        Reversal::on(&engine, "undo-new-file").runner(),
+    )
+    .await;
+    (report.final_state, report.skips.first().map(|skip| skip.reason))
+}
+
+/// An undo takes a new file away again while it's the empty one Cmdr made, and ❌ never one that holds
+/// something by now, beside its bytes included, nor another one under its name.
+#[tokio::test]
+async fn an_undo_removes_a_new_file_only_while_it_is_the_empty_one_it_made() {
+    use cmdr_operation_log::types::{RollbackState, SkipReason};
+
+    type Meanwhile = fn(&Path);
+    let cases: Vec<(&str, Meanwhile, bool)> = vec![
+        ("nothing", |_| {}, false),
+        ("written to", |made| fs::write(made, b"words").unwrap(), true),
+        (
+            "another empty file renamed over it",
+            |made| {
+                let other = made.with_file_name("other");
+                fs::write(&other, b"").unwrap();
+                fs::rename(&other, made).unwrap();
+            },
+            true,
+        ),
+        #[cfg(unix)]
+        (
+            "a link to an empty file in its place",
+            |made| {
+                let other = made.with_file_name("other");
+                fs::rename(made, &other).unwrap();
+                std::os::unix::fs::symlink(&other, made).unwrap();
+            },
+            true,
+        ),
+        #[cfg(target_os = "macos")]
+        (
+            "tagged",
+            |made| {
+                let tags = std::ffi::OsStr::new("com.apple.metadata:_kMDItemUserTags");
+                cmdr_fs::metadata::set_xattr_at(made, tags, b"bplist00tags").unwrap();
+            },
+            true,
+        ),
+        #[cfg(target_os = "macos")]
+        (
+            "all its data in the resource fork",
+            |made| fs::write(made.join("..namedfork/rsrc"), b"an old Mac's data").unwrap(),
+            true,
+        ),
+    ];
+    for (what, meanwhile, stays) in cases {
         let tmp = create_test_dir("undo_new_file");
-        let parent = crate::testing::app_path_of(tmp.path());
-        engine
-            .create_file_managed(None, parent, "made.txt".into(), Initiator::User)
-            .await
-            .expect("the create");
         let made = tmp.path().join("made.txt");
-        if !written_since.is_empty() {
-            fs::write(&made, written_since).unwrap();
-        }
+        let root = TestOperations::new();
+        root.register_local_root();
+        let volume = root.host().volumes().get(root_volume_id_ref()).expect("the local root");
+        let parent = crate::testing::app_path_of(tmp.path());
 
-        let conn = open_read_connection(log.db()).expect("read conn");
-        let op = OperationId::from_wire(&recent_operations(&conn, 1).expect("ops")[0].op_id);
-        let volumes = FakeVolumes::default();
-        let root = engine
-            .host()
-            .volumes()
-            .get(root_volume_id_ref())
-            .expect("the local root");
-        volumes.register(root_volume_id_ref(), root);
-        let plan = rollback_operation(&volumes, log.writer(), &op, |_| Ok(())).expect("it can be undone");
-        let report = execute_rollback(
-            &volumes,
-            log.writer(),
-            &plan.original,
-            &plan.inverse_op_id,
-            Initiator::User,
-            Reversal::on(&engine, "undo-new-file").runner(),
+        let ended = undo_of_a_new_file((root_volume_id_ref(), volume), parent, async || meanwhile(&made)).await;
+
+        let expected = match stays {
+            true => (RollbackState::PartiallyRolledBack, Some(SkipReason::Drift)),
+            false => (RollbackState::RolledBack, None),
+        };
+        assert_eq!(ended, expected, "{what}");
+        assert_eq!(fs::symlink_metadata(&made).is_ok(), stays, "{what}");
+    }
+}
+
+/// The same on a server, which names no node: its own dates and kinds tell another item from the one made.
+#[tokio::test]
+async fn an_undo_on_a_server_leaves_what_took_a_new_files_name() {
+    use cmdr_operation_log::types::{RollbackState, SkipReason};
+
+    const MADE_AT: u64 = 1_700_000_000;
+    let path = app_path!("/made.txt");
+    let id = test_volume_id("undo-new-file-server");
+    type Meanwhile = fn(&InMemoryVolume, &AppPath);
+    let cases: [(&str, Meanwhile, bool); 4] = [
+        ("nothing", |_, _| {}, false),
+        (
+            "somebody else's empty file",
+            |server, path| server.replace_file_from_outside(path, Vec::new(), MADE_AT + 60),
+            true,
+        ),
+        // SMB gives a link its target's size.
+        (
+            "a link to an empty file",
+            |server, path| {
+                server.plant_symlink(Path::new("/made.txt"), Path::new("/other.txt"));
+                server.set_reported_size(path, 0);
+            },
+            true,
+        ),
+        (
+            "written to within the second",
+            |server, path| server.replace_file_from_outside(path, b"words".to_vec(), MADE_AT),
+            true,
+        ),
+    ];
+    for (what, meanwhile, stays) in cases {
+        let server = Arc::new(InMemoryVolume::new("Server").with_frozen_clock(MADE_AT));
+        let ended = undo_of_a_new_file(
+            (&id, Arc::clone(&server) as Arc<dyn Volume>),
+            app_path!("/").to_owned(),
+            async || {
+                if what.starts_with("a link") {
+                    server.delete(path).await.unwrap();
+                }
+                meanwhile(&server, path);
+            },
         )
         .await;
 
-        assert_eq!(report.final_state, ends);
-        assert_eq!(made.exists(), stays);
+        let expected = match stays {
+            true => (RollbackState::PartiallyRolledBack, Some(SkipReason::Drift)),
+            false => (RollbackState::RolledBack, None),
+        };
+        assert_eq!(ended, expected, "{what}");
+        assert_eq!(server.get_metadata(path).await.is_ok(), stays, "{what}");
     }
 }
 

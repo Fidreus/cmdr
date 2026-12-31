@@ -1589,7 +1589,8 @@ one an operation put there (§ "Where an item landed").
   onto a local disk (a download off a share or a phone, an extract out of an archive), one `lstat` per landed file, read
   back after its dates went on. Not: a folder the operation created (its row is source == dest, and its undo is "remove
   if empty"); a folder MERGED into one that was already there (the node at the destination is the old folder's); a
-  rename, a create, a compress; anything a stopped or failed volume source left (it reads nothing back).
+  rename, a pasted file, a compress; anything a stopped or failed volume source left (it reads nothing back). A new
+  empty file records it too, with its date.
 - **Only on a filesystem that keeps the pair for good** (`local_disk::keeps_node_identity`: APFS, HFS+, ext4, Btrfs,
   XFS, ZFS, and NTFS on Windows only), decided once per operation (`OpScope::records_landed_nodes`). FAT32 and exFAT
   derive the inode from a file's first cluster (`FilesystemKind::has_stable_inodes`), a network or FUSE mount's numbers
@@ -1783,8 +1784,13 @@ created-in-place override below and is the ONE per-item decision: the reversal a
   the snapshot, AND its original is still there, § "A copy's original must still be there"); dir: the created dir is
   `RemoveDirIfEmpty`. A copy of a whole tree removes its copied files, then its created dirs. A folder has no snapshot,
   so it has to be the one that was made (`LinksSinceCopy::reach_the_folder_made`), else it stays (`Drift`).
-- **create_file** → `RemoveFileIfUnchanged` (delete the created file only while it's still empty). A pasted one
-  (`create_numbered.rs`) has no size in its row, so an undo leaves it.
+- **create_file** → `RemoveFileIfUnchanged` (delete the created file only while it's the empty one Cmdr made). Its row
+  has 0 bytes, and the date and node read back right after the create (one `get_metadata`, so another client's empty
+  file on a server is told by its date). Zero bytes prove little by themselves, so the undo also wants a plain file (❌
+  a link: SMB gives one its target's size; ❌ a pipe) and nothing a person would miss beside the bytes: tags, a resource
+  fork, another program's stream (`RollbackRunner::holds_beside_its_bytes`). Then it looks at the file once more, right
+  before the delete. Known limit: a write between that look and the delete, or by a program that holds the file open and
+  hasn't written yet, isn't seen. A pasted one (`create_numbered.rs`) has no size in its row, so an undo leaves it.
 - **compress** (`archive_edit`) → `RemoveArchiveIfOriginalsStay` (delete the net-new archive only if it's unchanged — a
   later zip-edit drifts it, so it's left untouched — AND every original it packed is still there, § "A compress's
   originals must still be there").

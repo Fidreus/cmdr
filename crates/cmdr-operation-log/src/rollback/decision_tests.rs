@@ -289,3 +289,21 @@ fn a_run_over_a_partial_op_resolves_without_forgetting_the_earlier_run() {
         RollbackState::Rollbackable
     );
 }
+
+/// An undo of a new file removes a plain file alone: a link and a pipe can both read as 0 bytes.
+#[test]
+fn only_a_plain_file_is_one() {
+    let with_mode = |permissions| FileEntry {
+        permissions,
+        ..entry("f", None, Some(0), Some(MT))
+    };
+    // A local listing's whole mode, and a backend's that reports no type.
+    assert!(inverse::is_plain_file(&with_mode(0o100_644)));
+    assert!(inverse::is_plain_file(&with_mode(0o644)));
+    for pipe_socket_or_device in [0o010_644, 0o140_755, 0o020_666] {
+        assert!(!inverse::is_plain_file(&with_mode(pipe_socket_or_device)));
+    }
+    let link = FileEntry::test_row("f", "/f", false, true);
+    let folder = FileEntry::test_row("f", "/f", true, false);
+    assert!(!inverse::is_plain_file(&link) && !inverse::is_plain_file(&folder));
+}

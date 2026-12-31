@@ -42,7 +42,7 @@ pub(super) async fn reverse_item(
     };
     match action {
         InverseAction::RemoveFileIfUnchanged => {
-            remove_file_if_unchanged(volumes, runner, unit, Redundant::Always, last_try).await
+            remove_file_if_unchanged(volumes, runner, unit, Redundant::StillEmpty, last_try).await
         }
         InverseAction::RemoveCopyIfOriginalStays => {
             let redundant = Redundant::WhileItsOriginalStays(&mut originals.links);
@@ -62,8 +62,8 @@ pub(super) async fn reverse_item(
 
 /// What must hold beyond the file's own snapshot before a removal takes it.
 enum Redundant<'a> {
-    /// Nothing: the operation made the file from nothing (a new file).
-    Always,
+    /// A new file: it's a plain file as empty as it was made, with nothing beside its bytes.
+    StillEmpty,
     /// A copy: its original is still where it was copied from.
     WhileItsOriginalStays(&'a mut LinksSinceCopy),
     /// A compress's archive: every original it packed is still in place.
@@ -92,10 +92,16 @@ async fn remove_file_if_unchanged(
         return ItemResult::Skipped(SkipReason::Drift);
     }
     // Checking a big compress's originals can take minutes, long enough for someone to
-    // add to the archive, so its own check runs again right before the act.
-    let recheck = matches!(redundant, Redundant::WhileEveryOriginalStays(_));
+    // add to the archive, so its own check runs again right before the act. A new file is all
+    // there is of what somebody writes to it, so it gets the last look too.
+    let recheck = !matches!(redundant, Redundant::WhileItsOriginalStays(_));
     let kept = match redundant {
-        Redundant::Always => Ok(()),
+        Redundant::StillEmpty if !is_plain_file(&live) => Err(SkipReason::Drift),
+        Redundant::StillEmpty => match runner.holds_beside_its_bytes(&volume, app).await {
+            Ok(false) => Ok(()),
+            Ok(true) => Err(SkipReason::Drift),
+            Err(e) => Err(SkipReason::of_refusal(&e)),
+        },
         Redundant::WhileItsOriginalStays(links) => original_stays(volumes, unit, &live, runner, links).await,
         Redundant::WhileEveryOriginalStays(packed) => packed.stay(volumes, runner).await,
     };
@@ -112,6 +118,14 @@ async fn remove_file_if_unchanged(
         })
         .await;
     removal_verdict(removed, &*volume, app)
+}
+
+/// Whether `live` is a plain file. A row's size can't say so: SMB gives a link its target's size, and a
+/// pipe or a socket has 0. A backend that knows no such files reports no type bits.
+pub(super) fn is_plain_file(live: &FileEntry) -> bool {
+    const S_IFMT: u32 = 0o170_000;
+    const S_IFREG: u32 = 0o100_000;
+    EntryKind::of(live) == EntryKind::File && matches!(live.permissions & S_IFMT, 0 | S_IFREG)
 }
 
 /// The live entry at `app`, once it's proven to be what `unit`'s operation landed there,

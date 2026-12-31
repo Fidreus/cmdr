@@ -21,6 +21,7 @@
 //! live half of `pause_operation` / `resume_operation`, by operation id.
 
 use cmdr_fs::app_path;
+use cmdr_fs::app_path::AppPath;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -612,4 +613,65 @@ async fn a_stop_at_any_moment_is_told_alike_everywhere_and_the_next_undo_takes_t
             assert!(!rest.stopped_early, "{what}");
         }
     }
+}
+
+/// Removes what it's told to, and somebody writes to the file while the undo looks for its tags.
+struct WrittenToDuringTheLook(Arc<InMemoryVolume>);
+
+impl RollbackRunner for WrittenToDuringTheLook {
+    fn perform<'a>(
+        &'a self,
+        act: InverseAct<'a>,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<(), ActRefusal>> + Send + 'a>> {
+        Box::pin(async move {
+            match act {
+                InverseAct::RemoveFile { volume, path } => Ok(volume.delete(path).await?),
+                _ => Err(VolumeError::NotSupported.into()),
+            }
+        })
+    }
+
+    fn holds_beside_its_bytes<'a>(
+        &'a self,
+        _volume: &'a Arc<dyn Volume>,
+        path: &'a AppPath,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
+        self.0.replace_file_from_outside(path, b"words".to_vec(), MT);
+        Box::pin(std::future::ready(Ok(false)))
+    }
+
+    fn should_stop(&self) -> bool {
+        false
+    }
+
+    fn wait_while_paused(&self) -> std::pin::Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(std::future::ready(()))
+    }
+
+    fn report_progress(&self, _progress: RollbackProgress<'_>) {}
+}
+
+/// Looking for tags takes a round trip on a share, so the file's size is read again after it.
+#[tokio::test]
+async fn an_undo_keeps_a_new_file_that_was_written_to_while_it_looked() {
+    let rig = Rig::new();
+    let v = Arc::new(InMemoryVolume::new("V"));
+    put(&v, "/new.txt", b"").await;
+    rig.register("v", v.clone());
+    rig.seed(
+        "op",
+        OpKind::CreateFile,
+        "v",
+        Some("v"),
+        RollbackState::Rollbackable,
+        vec![file_unit(0, "v", "/new.txt", "v", "/new.txt", 0)],
+    );
+
+    let original = rig.read_op("op");
+    let inverse = OperationId::from_wire("inv");
+    let runner = WrittenToDuringTheLook(Arc::clone(&v));
+    let report = execute_rollback(&rig.vm, &rig.writer, &original, &inverse, Initiator::User, &runner).await;
+
+    assert_eq!((report.reversed, report.skipped), (0, 1), "{report:?}");
+    assert_eq!(read(&v, "/new.txt").await, b"words");
 }
