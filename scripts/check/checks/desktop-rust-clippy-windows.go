@@ -37,7 +37,7 @@ func RunClippyWindows(ctx *CheckContext) (CheckResult, error) {
 	if err != nil {
 		return CheckResult{}, err
 	}
-	selection := CargoSelectionArgs(members, "windows")
+	selection := CargoLaneArgs(members, "windows")
 
 	env, err := prepareLinuxContainer(ctx.RootDir)
 	if err != nil {

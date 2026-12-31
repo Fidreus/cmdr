@@ -304,13 +304,17 @@ func HostCargoLaneArgs(rootDir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	hostOS := cargoOSName(runtime.GOOS)
+	return CargoLaneArgs(members, cargoOSName(runtime.GOOS)), nil
+}
+
+// CargoLaneArgs is HostCargoLaneArgs for a given target OS, for a lane that lints for
+// another one than this machine's (`desktop-rust-clippy-linux`, `desktop-rust-clippy-windows`).
+func CargoLaneArgs(members []WorkspaceMember, targetOS string) []string {
 	builds := map[string]bool{}
 	for _, m := range members {
-		builds[m.Name] = m.BuildsOn(hostOS)
+		builds[m.Name] = m.BuildsOn(targetOS)
 	}
-	selection := CargoSelectionArgs(members, hostOS)
-	return append(selection, SharedTargetFeatureArgsFor(builds)...), nil
+	return append(CargoSelectionArgs(members, targetOS), SharedTargetFeatureArgsFor(builds)...)
 }
 
 // SharedTargetFeatureArgsFor is SharedTargetFeatureArgs narrowed to the packages

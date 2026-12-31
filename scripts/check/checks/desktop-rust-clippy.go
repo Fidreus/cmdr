@@ -17,8 +17,10 @@ func RunClippy(ctx *CheckContext) (CheckResult, error) {
 	// Workspace-wide: a member outside the selection is a lint-free zone, and the
 	// `[workspace.lints]` set it inherits would never actually be enforced.
 	// `--exclude`s come from the members' own manifests, because CI runs this lane
-	// on ubuntu, where a macOS-only member fails at `cargo check`.
-	selection, err := HostCargoSelectionArgs(ctx.RootDir)
+	// on ubuntu, where a macOS-only member fails at `cargo check`. With the features
+	// `desktop-rust-tests` builds with, or the code behind them (the virtual phone's tests)
+	// is compiled and never linted. `clippyShippedApp` below lints the app without them.
+	selection, err := HostCargoLaneArgs(ctx.RootDir)
 	if err != nil {
 		return CheckResult{}, err
 	}

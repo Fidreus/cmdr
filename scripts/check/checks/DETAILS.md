@@ -1476,17 +1476,19 @@ s. Full runs: `docs/notes/cargo-lane-feature-thrash.md`.
 
 So **`HostCargoLaneArgs` (`cargo-workspace.go`) is the one answer**, and every host lane that compiles builds its
 command line from it: `desktop-rust-tests`, `desktop-rust-integration-tests`, the five `desktop-rust-<provider>-smoke`
-lanes, and the bindings regen. It returns the workspace selection plus `SharedTargetFeatureArgs()` =
-`--features cmdr/virtual-mtp`. A lane that needs a genuinely different feature set needs its own `CARGO_TARGET_DIR`, not
-its own flags.
+lanes, the bindings regen, and `desktop-rust-clippy`. It returns the workspace selection plus
+`SharedTargetFeatureArgs()` = `--features cmdr/virtual-mtp`. A lane that needs a genuinely different feature set needs
+its own `CARGO_TARGET_DIR`, not its own flags.
+
+Clippy's units go through `clippy-driver` and land in their own fingerprints, so it takes the features for what it
+lints, not for the build: without them the virtual phone's tests were compiled by the test lane and linted by nothing.
+`desktop-rust-clippy-linux` and `desktop-rust-clippy-windows` ask the same through `CargoLaneArgs`, for their own OS.
+The lane's second pass, the app alone with default features (`shippedAppClippyArgs`), is a different feature set on
+purpose, and lands beside the first without evicting it (`docs/tooling/ci.md` § The shipped app's own build).
 
 Who stays out, and why it's not an oversight:
 
-- **`desktop-rust-clippy`** needs no alignment: its workspace units go through `clippy-driver` and land in their own
-  fingerprints, so running it either way left the test build at 0.7 s / 0 crates. (It also means the `virtual-mtp` code
-  is compiled by the test lane and linted by nothing.
-  `cargo clippy --workspace --all-targets --features cmdr/virtual-mtp` passes clean today, so closing that is available
-  whenever someone wants it.) Its second pass, the app alone with default features and without debug assertions
+- **`desktop-rust-clippy`'s second pass**, the app alone with default features and without debug assertions
   (`shippedAppClippyArgs`), is a different build on purpose, and lands beside the first without evicting it
   (`docs/tooling/ci.md` § The shipped app's own build).
 - **`desktop-rust-tests-linux`** builds on its per-worktree Docker volume, and deliberately omits the feature: that lane

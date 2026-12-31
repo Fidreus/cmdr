@@ -24,7 +24,7 @@ func RunClippyLinux(ctx *CheckContext) (CheckResult, error) {
 		return skip, nil
 	}
 
-	selection, err := linuxSelectionArgs(ctx.RootDir)
+	members, err := WorkspaceMembers(ctx.RootDir)
 	if err != nil {
 		return CheckResult{}, err
 	}
@@ -40,7 +40,7 @@ func RunClippyLinux(ctx *CheckContext) (CheckResult, error) {
 	}
 	defer removeLinuxContainer(container)
 
-	output, err := dockerExec(container, linuxClippyScript(selection))
+	output, err := dockerExec(container, linuxClippyScript(CargoLaneArgs(members, "linux")))
 	if err != nil {
 		return CheckResult{}, fmt.Errorf("clippy found issues on Linux%s\n%s",
 			env.buildNote(), indentOutput(trimCargoProgress(output)))
@@ -49,10 +49,6 @@ func RunClippyLinux(ctx *CheckContext) (CheckResult, error) {
 
 	// Then CI's rustdoc question, in the same container: an intra-doc link to an item
 	// gated to macOS resolves on the host and breaks only on Linux.
-	members, err := WorkspaceMembers(ctx.RootDir)
-	if err != nil {
-		return CheckResult{}, err
-	}
 	vendored, err := vendoredPatchDirs(ctx.RootDir)
 	if err != nil {
 		return CheckResult{}, err

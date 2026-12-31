@@ -13,11 +13,12 @@ func TestWindowsClippyAsksTheWindowsLanesQuestion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WorkspaceMembers: %v", err)
 	}
-	script := containerCargoScript(windowsClippyArgs(CargoSelectionArgs(members, "windows"))...)
+	script := containerCargoScript(windowsClippyArgs(CargoLaneArgs(members, "windows"))...)
 
 	for _, want := range []string{
 		"cargo 'clippy' '--locked' '--all-targets' '--target' 'x86_64-pc-windows-gnu' '--workspace'",
 		"'--exclude' 'cmdr-fsevent-stream'",
+		"'--features' 'cmdr/virtual-mtp'",
 		"'--' '-D' 'warnings'",
 	} {
 		if !strings.Contains(script, want) {

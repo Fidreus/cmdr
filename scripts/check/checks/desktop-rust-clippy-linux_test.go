@@ -7,14 +7,18 @@ import (
 
 // The lane exists to answer CI's question from a Mac, so it has to ask CI's question:
 // `desktop-rust-clippy --ci` on ubuntu runs `cargo clippy --locked --all-targets
-// --workspace --exclude cmdr-fsevent-stream -- -D warnings`.
+// --workspace --exclude cmdr-fsevent-stream --features cmdr/virtual-mtp -- -D warnings`.
 func TestLinuxClippyAsksCIsQuestion(t *testing.T) {
-	selection := repoSelection(t)
-	script := linuxClippyScript(selection)
+	members, err := WorkspaceMembers(repoRootForTest(t))
+	if err != nil {
+		t.Fatalf("WorkspaceMembers: %v", err)
+	}
+	script := linuxClippyScript(CargoLaneArgs(members, "linux"))
 
 	for _, want := range []string{
 		"cargo 'clippy' '--locked' '--all-targets' '--workspace'",
 		"'--exclude' 'cmdr-fsevent-stream'",
+		"'--features' 'cmdr/virtual-mtp'",
 		// The record's format flag is cargo's, so it goes before clippy's own arguments.
 		"'--message-format=json-render-diagnostics' '--' '-D' 'warnings'",
 	} {

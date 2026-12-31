@@ -431,6 +431,7 @@ var realTreeReadingTests = map[string][]string{
 	"TestLinuxContainerProvisionsTheMisePinnedGo":              {".mise.toml", "rust-toolchain.toml"},
 	"TestMiseGoVersionReadsThePin":                             {".mise.toml"},
 	"TestLinuxImageProvisionsThePinnedTools":                   {".mise.toml", "rust-toolchain.toml"},
+	"TestLinuxClippyAsksCIsQuestion":                           {"Cargo.toml", "crates/fsevent-stream/Cargo.toml", "apps/desktop/src-tauri/Cargo.toml"},
 	"TestLinuxRustdocAsksCIsQuestion":                          {"Cargo.toml", "crates/fsevent-stream/Cargo.toml", "apps/desktop/src-tauri/Cargo.toml"},
 	"TestWindowsClippyAsksTheWindowsLanesQuestion":             {"Cargo.toml", "crates/fsevent-stream/Cargo.toml"},
 	"TestCheckoutCacheKeyMatchesTheE2ELinuxScript":             {"apps/desktop/scripts/e2e-linux.sh"},
