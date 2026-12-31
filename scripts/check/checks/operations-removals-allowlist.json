@@ -465,15 +465,17 @@
     "transfer/staged_write_landing.rs": [
       {
         "calls": {
-          ".rename": 1
-        },
-        "safe": "It refuses a taken name, except for the person's Overwrite where the volume replaces in one step. A zip edit first compares the zip with the one it read (`original_look.rs`)."
-      },
-      {
-        "calls": {
           ".delete": 1
         },
         "safe": "The name was claimed for this file, and a look right before finds Cmdr's empty placeholder (`placeholder::judge`). Can't tell: it stays."
+      }
+    ],
+    "transfer/staged_write_landing_rename.rs": [
+      {
+        "calls": {
+          ".rename": 1
+        },
+        "safe": "It refuses a taken name, except for the person's Overwrite where the volume replaces in one step. A zip edit first compares the zip with the one it read (`original_look.rs`)."
       }
     ],
     "transfer/staged_write_publish.rs": [
