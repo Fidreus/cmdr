@@ -72,7 +72,7 @@ impl Phone {
     /// Every file under `/Documents/{folder}` on the phone's own storage, with its bytes.
     fn files(&self, folder: &str) -> BTreeMap<String, Vec<u8>> {
         fn walk(dir: &Path, base: &Path, found: &mut BTreeMap<String, Vec<u8>>) {
-            for entry in std::fs::read_dir(dir)
+            for entry in cmdr_fs::dir_read::read_dir(dir)
                 .expect("lists")
                 .map(|entry| entry.expect("an entry"))
             {

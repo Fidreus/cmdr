@@ -134,8 +134,12 @@ async fn virtual_mtp_a_file_copies_to_another_folder_of_its_phone() {
         std::fs::read(phone.on_disk("Documents/movie.mp4")).expect("kept"),
         movie()
     );
-    let progress = events.progress.lock_ignore_poison();
-    let moved: Vec<u64> = progress.iter().map(|event| event.bytes_done).collect();
+    let moved: Vec<u64> = events
+        .progress
+        .lock_ignore_poison()
+        .iter()
+        .map(|event| event.bytes_done)
+        .collect();
     let half = BIG as u64 / 2;
     assert!(
         moved.iter().any(|bytes| (1..half).contains(bytes)),
@@ -149,7 +153,6 @@ async fn virtual_mtp_a_file_copies_to_another_folder_of_its_phone() {
         moved.iter().all(|bytes| *bytes <= BIG as u64),
         "never past the end: {moved:?}"
     );
-    drop(progress);
     phone.unplugged().await;
 }
 
