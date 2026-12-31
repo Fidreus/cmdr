@@ -544,7 +544,11 @@ impl OperationManager {
             match inner.records.get(operation_id) {
                 Some(rec) if rec.status == LifecycleStatus::Queued => {
                     inner.order.retain(|id| id != operation_id);
-                    inner.records.remove(operation_id)
+                    let mut removed = inner.records.remove(operation_id);
+                    if let Some(before) = removed.as_mut().and_then(|rec| rec.before_the_rest.take()) {
+                        inner.rest_never_began(operation_id, before);
+                    }
+                    removed
                 }
                 _ => None,
             }
@@ -571,7 +575,6 @@ impl OperationManager {
             }
             self.registry.forget(operation_id);
             self.departures.notify_waiters();
-            self.rest_never_began(operation_id, rec.before_the_rest);
             log::info!(target: "op_manager", "cancel queued op={operation_id}");
             self.host.events().queued_operation_canceled(operation_id);
             self.emit_changed();

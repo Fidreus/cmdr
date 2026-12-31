@@ -2,11 +2,10 @@
 //! asked for the rest (#261): the row or the canceled dialog's button, and the cut's next paste. What that takes is
 //! kept on the waiting operation's own record, so it goes with the record once the rest begins.
 
-use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::types::OperationId;
 
 use super::stopped_moves::Known;
-use super::{ManagerInner, OperationManager, RetainedFailure};
+use super::{ManagerInner, RetainedFailure};
 use crate::types::LifecycleStatus;
 
 /// What a job was that a waiting rest goes on from, right before the rest took its place.
@@ -52,30 +51,25 @@ impl ManagerInner {
         }
         changed
     }
-}
 
-impl OperationManager {
-    /// `rest` was canceled while it waited, so the job it was to go on from is as it was `before`.
-    pub(in super::super) fn rest_never_began(&self, rest: &OperationId, before: Option<BeforeTheRest>) {
-        let Some(before) = before else {
-            return;
-        };
-        let inner = &mut *self.inner.lock_ignore_poison();
+    /// `rest` was canceled while it waited, so the job it was to go on from is as it was `before`. ❗ Under the lock
+    /// that takes `rest` off the queue: in between, a paste would find nobody's rest, and the button come back beside it.
+    pub(in super::super) fn rest_never_began(&mut self, rest: &OperationId, before: BeforeTheRest) {
         let BeforeTheRest {
             earlier,
             known,
             row,
             row_was_taken,
         } = before;
-        inner.stopped_moves.stands_again(&earlier, rest, known);
+        self.stopped_moves.stands_again(&earlier, rest, known);
         let Some(mut row) = row else {
             return;
         };
         row.retrying = false;
         let is_it = |failure: &RetainedFailure| failure.snapshot.operation_id == earlier.as_str();
-        match inner.failures.iter().position(is_it) {
-            Some(at) => inner.failures[at] = row,
-            None if row_was_taken => inner.keep_failure(row),
+        match self.failures.iter().position(is_it) {
+            Some(at) => self.failures[at] = row,
+            None if row_was_taken => self.keep_failure(row),
             None => {}
         }
     }
